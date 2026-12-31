@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 28)
+# Graph export: control flow and data flow as JSON lines (format 29)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 28. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
+Status: format 29. A base layer of an older format is refused, with exit status 3: write a new one with `analyze -o`. Size and speed:
 [Compression and speed](speed.md#compression-and-speed). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
@@ -161,7 +161,7 @@ The rules for these lines:
 - Properties are flat: strings, numbers, booleans and lists of strings. APOC exports hold no maps, so
   a position is written as separate properties ([Positions](#positions)).
 - A property whose value is empty is left out: an empty list, an empty string, `null`, and `false`
-  except for `found` and `analysed` (so a position without COPY statements has no `copy`).
+  except for `found` and `analysed` (so a position in text which no statement copied in has no `copy`).
 - In a file, all vertices come before all edges, as in an APOC export.
 - Every vertex and edge of a program has the property `unit`, the unit it belongs to
   ([Units](units.md#units-keys-and-the-manifest)). Vertices shared by programs (files, tables, columns,
@@ -275,7 +275,7 @@ the file: `program:PAYROLL@src/old/payroll.cbl`. A program that no other file ha
 - The manifest lists them by these ids in `programs`; the summary of such a program has `plain`, its
   id without `@<unit>`.
 - A CALL of the name, where no contained program of that name is nearer, and a CICS transaction which names it, go to each of them, `ambiguous`
-  ([Between programs](#between-programs)).
+  ([Between programs](#between-programs)); a CALL of Micro Focus only to the one in the file of that name, if there is one.
 - Adding a second program of an id changes the unit of the first: its ids get `@<unit>`
   ([The upper layer](units.md#the-upper-layer)). Removing it changes the remaining one back.
 - `analyze --program NAME` of such a name is refused, naming the units; `--program NAME@<unit>`
@@ -291,7 +291,7 @@ The vertices that come from source text have these properties:
 | `file` | the file of the text, relative to the project root, with `/`; for text from a copybook, the copybook |
 | `line`, `column` | the first character; both counted from 1; the column is the character in the physical line (in fixed format, column 8 is 8), counted in characters, not bytes |
 | `end_line`, `end_column` | the last character, included; left out where there is none |
-| `copy` | the chain of COPY statements which brought the text in, outermost first, each as `file:line:column` of the COPY statement; `[]` for text which is not from a copybook |
+| `copy` | the chain of statements which copied the text in (`COPY`, `EXEC SQL INCLUDE`, `-INC` and `++INCLUDE`), outermost first, each as `file:line:column` of the statement; `[]` for text which is not from a copybook |
 
 The same notation is used by the JSON of `check`, `run` and `test` and by the coverage output,
 written there as an object (`{"file":..., "line":..., ..., "copy":[{"file":...,"line":...,"column":...}]}`).
@@ -784,7 +784,7 @@ program (see [Units](units.md#units-keys-and-the-manifest)).
     has it in brackets: `PASSES[<statement id>#<order>]`; where a program passes its own parameter to itself, the return edge
     has `<` after the order: `PASSES[<statement id>#<order><]`;
   - which program a name stands for follows the scope of names, as in `cobaltite run` (HRLHLHCLANU008, HRLHLHPDF804; Enterprise COBOL 6.4 Language Reference, pp. 86, 87): first a program
-    contained in the caller, then one in each program around it from the inside out, then the separate programs and the ENTRY names; for Micro Focus an ENTRY counts only if no program has the name, as in `cobaltite run`: the manuals allow both names in a CALL (HRLHLHPDF804) and give no order. With `CASE` of Micro Focus (HRCDRHCDIR1R) a separate program or an ENTRY is joined only if it has the letters of the CALL, as in `cobaltite run`; the ids stay in capitals. A PROGRAM-ID without quotation marks has its name as written or in capitals (`UCA082`), and what either finds is joined; with that point at `unguaranteed` the name is as it is written. Between Micro Focus and another dialect each name goes by the rules of its own file. The letters of a name in an item count as those of a literal: with `CASE` of Micro Focus a separate program or an ENTRY is joined only with those letters, and `"sub"` and `"SUB"` in one item are joined to each; `ambiguous` comes only where one spelling finds several. One further
+    contained in the caller, then one in each program around it from the inside out, then the separate programs and the ENTRY names; for Micro Focus an ENTRY counts only if no program has the name, as in `cobaltite run`: the manuals allow both names in a CALL (HRLHLHPDF804) and give no order. With `CASE` of Micro Focus (HRCDRHCDIR1R) a separate program or an ENTRY is joined only if it has the letters of the CALL, as in `cobaltite run`; the ids stay in capitals. A `PROGRAM-ID` without quotation marks has its name as written (HRCDRHCDIR1R); no level of `UCA082` changes a `CALL`, and `UCA082` remains only for a capital letter in `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` with `NOCASE` and `FOLD-CALL-NAME"LOWER"`. Between Micro Focus and another dialect each name goes by the rules of its own file. The letters of a name in an item count as those of a literal: with `CASE` of Micro Focus a separate program or an ENTRY is joined only with those letters, and `"sub"` and `"SUB"` in one item are joined to each; `ambiguous` comes only where one spelling finds several. One further
     out counts only with COMMON, or if it is the caller itself; a contained program and what is in it find that program
     only if it is recursive for Micro Focus, always for GnuCOBOL (cobc 3.2); Enterprise COBOL allows no recursive contained program (p. 102). A program contained in another file is therefore never called from outside its container, and a
     separate program of the same name is not `ambiguous` with it. CICS LINK and XCTL reach separate programs only;
@@ -793,7 +793,8 @@ program (see [Units](units.md#units-keys-and-the-manifest)).
   - a name which more than one program of the same scope enters (two programs of one PROGRAM-ID in the files of the
     project, [Names of programs](#names-of-programs), or an ENTRY name of more than one, or, except for Micro Focus, a program and an ENTRY) gets a CALLS edge to each, with
     `ambiguous: true`, and PASSES to the USING of each: which one the run unit loads depends on how
-    it is built and loaded, which the source does not tell.
+    it is built and loaded, which the source does not tell. For Micro Focus a CALL of a PROGRAM-ID which several files have goes only to the
+    program in the file of that name, as in `cobaltite run` ([a copy of a program](../../using/program-names.md#a-copy-of-a-program));
 - **Files:**
   - each `FileDescription` is `ASSIGNED_TO` a `File` by its external name;
   - two programs that assign the same name share the `File` vertex;
@@ -1038,6 +1039,7 @@ What the analysis cannot know is said so, never guessed.
   - `use-reporting`: a GENERATE or TERMINATE that performs a USE BEFORE REPORTING procedure (HRLHLHRWRI11): it has no edge to it, and no
     `REACHES` goes through it;
   - `not-found`: a CALL whose program is not in the project, or is contained in another one where this CALL cannot name it;
+  - `form`: a place of a name in a statement for which nobody has decided what the statement does with it, text which the grammar skipped with a word or a number, or `WRITE FILE` and `REWRITE FILE` whose record the name of the file does not tell, where the dialect has the phrase (GnuCOBOL among them). The `USES` of what the statement does decide are there, and the name has `any`; not inside of EXEC SQL, CICS and HTML, whose reasons are their own; `INVOKE ... USING A NAMED B` of Hitachi has no `form`: NAMED is taken for the name of an item, which `check` says is not defined, and B for one more argument, passed as A is.
   - `parameter`: a CALL that passes an item to a parameter which is a name not defined, an item of a program around it, or an item of the program called which is not of level 01 or 77, or has an item after
     RETURNING or GIVING for that of the header which is no record of the LINKAGE SECTION of the program called (an item of its WORKING-STORAGE
     or FILE SECTION, or one which is not of level 01 or 77). A formal parameter of level 01 or 77 in the WORKING-STORAGE or FILE SECTION is a copy and has `PASSES` one way, no `parameter`. Also a CALL with an item after RETURNING or GIVING or an item as argument of
@@ -1094,6 +1096,27 @@ What the analysis cannot know is said so, never guessed.
 
 **A base layer of an older format is refused, so write a new one with `analyze -o` and load it anew.** The same sources give another graph where they have what this table names (tested by the cases of `apps/cobaltite-cli/tests/graph/cases` and `apps/cobaltite-cli/tests/graph_warnings.rs`).
 
+The rows on `form` and the answers which changed are new with format 29.
+
+Format 29 adds `form` to the words of `unknown`. An indexer writes a new base layer with `analyze -o`, loads it anew, and takes a name in a statement with `form` as one of which it is not known what is done with it (`any`).
+
+| In the source | Older graph | Graph of format 29 |
+| --- | --- | --- |
+| a place of a name without an answer (`START ... INDICATORS`, ON EXCEPTION of INVOKE and of START of a thread, REPLY A of Hitachi, PIC ... DEPENDING ON and LOCALE SIZE, ACCEPT ... FROM WINDOW, SET FIELD and SET ... WITH of Hitachi, SERVICE RELOAD, DISPLAY MESSAGE BOX, SORT of a table with USING, a name behind a parameter of a copybook which was not replaced, ON EXCEPTION behind the FROM forms of ACCEPT, CURSOR, PROMPT, BEFORE TIME, TIME-OUT and FIRST FIELD of DISPLAY, STARTING, ROLLING and TERMINAL of START), and text the grammar skips | `any`, or nothing told | `form` in `unknown` of the statement; `any` for the name |
+| `ACCEPT A FROM B` with B an item | `write` | `read` |
+| `DISPLAY A UPON B` with B an item | `any` | `read` |
+| `ACCEPT ... ON EXCEPTION M` | `read` | `write` |
+| `ACCEPT ... CURSOR M` | `read` | `update` |
+| `SET N TO LENGTH OF A` | no `USES` of A | `length` of A |
+| `JSON PARSE ... SUPPRESS X` | `write` | no `USES` of X; the group keeps its write, and a MOVE before reaches a read behind |
+| `ENTER "f" OF B`, `CALL N "S"`, `ENTRY N "E1"`, `CALL "S" OF B`, `EXHIBIT A UPON B`, `REPLY A UPON B`, `GENERATE N` | `write` or `any` | no `USES` of the name |
+| `SET LENGTH OF ...` and `SET SIZE OF ... TO` on an item with DYNAMIC LENGTH | `read` or `length`, and `write` | `update` |
+| `CALL ... BY VALUE LENGTH OF (A)` | `read` | `length` |
+| `WRITE FILE F FROM A` and `REWRITE FILE F FROM A` where the dialect has the phrase (GnuCOBOL among them) | `r:A` and nothing told | `form` in `unknown`: the record of the file is not found; `r:A` |
+| `PERFORM Q-S (N + 1)`, and A in `FUNCTION UPPER-CASE(A)` as an argument of PERFORM and ENTER | `any` | `read` |
+| `RECEIVE ... BEFORE TIME N` (ACUCOBOL-GT) | `any` | `read` |
+| `WAIT ... STATUS N` (ACUCOBOL-GT) | `any` | `write` |
+
 The three rows on what a program gives back, the row on a name in an item and the rows on calls by an item are new with format 28, the one on `parameter` with format 27, the one on `CASE` with format 26, the others with format 25.
 
 | In the source | Older graph | Graph of format 28 |
@@ -1137,7 +1160,7 @@ NonStop COBOL and the standard of 1985 have no GOBACK: for them the lines on it 
 
 The older graph read the values of the rules standing in, not those of the source. With `dialect = "ibm"` and `rules = ["MF"]` the source is Micro Focus (the rules give the syntax when `syntax` is not set); with `syntax = "IBM"` and `rules = ["MF"]` the source is IBM and the rules of Micro Focus stand in, so the older graph took the MF line and the graph of format 28 gives one `PASSES` from the program to the CALL, `parameter` for a CALL with the phrase and a header without it, Q to R for `CALL "SUB" GIVING R`, CAL002 status 0 for `GIVING Q` alone, no `next-call`, and no read of RETURN-CODE at GOBACK. With the rules of IBM standing in for ACUCOBOL-GT or NonStop COBOL the older graph took the IBM line and the graph of format 28 gives none with `parameter` for both sides, CAL002 status 0, check says nothing, status 0, and `parameter` for `CALL "SUB" GIVING R`, no `next-call`, and a read of RETURN-CODE at GOBACK with every header. ISO:2002, ISO:2014 and ISO:2023 are read with the rules of IBM (one `PASSES`, CAL002 status 0, no read at GOBACK for `GIVING Q` alone, no next-call); in the older graph `GIVING Q` alone at GOBACK was read for GnuCOBOL and was not read for the standard of 1985; now both read it. A Micro Focus source with the rules of another dialect and `syntax = "MF"` took the rules' line in the older graph; the graph of format 28 has Storage but no `returning`, so result items give `parameter`, `GIVING Q` alone gives CAL002 status 0, `CALL "SUB" GIVING R` gives `parameter` with check status 0, a header with RETURNING has no next-call, and GOBACK with `GIVING Q` alone reads no RETURN-CODE.
 
-The number of the format does not rise when a result is corrected ([Units](units.md#units-keys-and-the-manifest)). So two graphs of format 28 can differ too, by the version of Cobaltite which wrote them; the key of each unit has that version, so an upper layer has the changed units.
+The number of the format does not rise when a result is corrected ([Units](units.md#units-keys-and-the-manifest)). So two graphs of format 29 can differ too, by the version of Cobaltite which wrote them; the key of each unit has that version, so an upper layer has the changed units.
 
 | In the source | Older version of Cobaltite | Now |
 | --- | --- | --- |
@@ -1156,11 +1179,14 @@ The number of the format does not rise when a result is corrected ([Units](units
 | `CALL "INN"` where another program contains INN, and the caller cannot name it | `CALLS` and `PASSES` to the contained INN, `ambiguous` beside a separate INN or an `ENTRY "INN"`; a routine of the library with that name is hidden | never to the contained one: to the separate INN, else to the program with `ENTRY "INN"`, else to the `Routine` of that name, as `CBL_TOUPPER`; where there is none of these, `not-found` in `unknown`, and a `Program` INN with `found: false` |
 | `CALL "INN"` in a program which contains INN, with a separate INN or an `ENTRY "INN"` elsewhere | `CALLS` and `PASSES` to each, `ambiguous` | only to the contained one |
 | `CALL "INN"` with a separate program INN and an `ENTRY "INN"` in another program (Micro Focus) | `CALLS` and `PASSES` to both, `ambiguous` | only to the program INN |
+| `CALL "OLD"` with two programs of the `PROGRAM-ID` OLD, in `OLD.cbl` and `NEW.cbl` (Micro Focus) | `CALLS` and `PASSES` to both, `ambiguous` | only to the program in `OLD.cbl` |
 | a program whose literal in `PROGRAM-ID` has a space at its end, as `"INN "`, and `CALL "INN"` | the space is in `entries`, and the CALL has no `CALLS` to it, but `not-found` | `entries` has `INN`, and `CALLS` leads to it, as the run calls it ([calls of contained programs](../../using/contained-calls.md)) |
 | `CALL` of an item which gets `MOVE "B" TO I (4:1)`, a part of one place | `CALLS` to a program B | `CALLS` to the programs whose names the item has with the part, as SUBA and SUBB |
 | `CALL` of an item which gets parts of two places, or of a group with a prefix and a suffix which both change, also with `VALUE SPACES` | `CALLS` to each program whose name can be put together | no `CALLS`; `call-target` in `unknown` of the statement |
 | `CALL` of an item which redefines one with a `VALUE` | no `CALLS` to the program of that `VALUE` | `CALLS` to it too |
 | `CALL` of a name in small letters in a table which redefines its values, `NOCASE` (Micro Focus), IBM, GnuCOBOL | `not-found` in `unknown` | `CALLS` to the program of that name in any letters |
+| Text of `EXEC SQL INCLUDE`, `-INC` or `++INCLUDE` | No `copy`, that of a `COPY` of the same file before it, or not the statements around it | `copy` with every statement which copied it in |
+| `CALL` of a program or an `ENTRY` in other letters (Micro Focus), with `platform = "unix"` in the rules, from level 16 and with `MF` alone, without `CASE` or `NOCASE` | `CALLS` and `PASSES` to it | none, and `not-found`, as `CASE` is [the default there](../../using/program-names.md#the-default-on-unix) |
 
 
 Format 24 has `***` for the passwords of the statements of Oracle ([Passwords](#passwords)), and the differences of the second table below.

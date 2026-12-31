@@ -2315,12 +2315,24 @@ final class CobolDescription {
     }
 
     /** The bytes of an item are not what its kind is: `Wrong::Fault` of the Rust, with the text of its `Fault`. */
-    static final class Fault extends RuntimeException implements Cobol.Noted {
+    static final class Fault extends RuntimeException implements Cobol.Noted, Cobol.Marked {
         private static final long serialVersionUID = 1L;
+
+        private boolean isRunTimeError;
 
         Fault(String text) {
             super(text, null, false, false);
             Cobol.Left.here();
+        }
+
+        @Override
+        public void mark() {
+            isRunTimeError = true;
+        }
+
+        @Override
+        public boolean isMarked() {
+            return isRunTimeError;
         }
     }
 
@@ -2413,14 +2425,14 @@ final class CobolDescription {
                     Integer separate = place.equals("Leading") && bytes.length > 0 ? Integer.valueOf(bytes[0] & 0xFF)
                             : place.equals("Trailing") && bytes.length > 0 ? Integer.valueOf(bytes[bytes.length - 1] & 0xFF) : null;
                     if (signed && separate != null && separate != '+' && separate != '-') {
-                        throw new Fault(NOT_NUMERIC);
+                        throw Cobol.error(new Fault(NOT_NUMERIC));
                     }
                     Object[] z = zoned(bytes);
                     byte[] digits = (byte[]) z[0];
                     BigInteger big = BigInteger.ZERO;
                     for (byte d : digits) {
                         if (d < '0' || d > '9') {
-                            throw new Fault(NOT_NUMERIC);
+                            throw Cobol.error(new Fault(NOT_NUMERIC));
                         }
                         big = big.multiply(BigInteger.TEN).add(BigInteger.valueOf(d - '0'));
                     }
@@ -2428,7 +2440,7 @@ final class CobolDescription {
                 }
                 case "Packed" -> {
                     if (bytes.length == 0) {
-                        throw new Fault(NOT_NUMERIC);
+                        throw Cobol.error(new Fault(NOT_NUMERIC));
                     }
                     // The half byte which no digit uses is left out, or a point: see `Cobol.unusedHalf`.
                     int first = (bytes[0] & 0xFF) >> 4;
@@ -2442,14 +2454,14 @@ final class CobolDescription {
                         }
                         for (int h : halves) {
                             if (h > 9) {
-                                throw new Fault(NOT_NUMERIC);
+                                throw Cobol.error(new Fault(NOT_NUMERIC));
                             }
                             big = big.multiply(BigInteger.TEN).add(BigInteger.valueOf(h));
                         }
                     }
                     int half = bytes[bytes.length - 1] & 15;
                     if (half <= 9 || hasUnused && !Cobol.leavesOutUnusedHalf && (first > 9 || digits == 38)) {
-                        throw new Fault(NOT_NUMERIC);
+                        throw Cobol.error(new Fault(NOT_NUMERIC));
                     }
                     if (hasUnused && first <= 9) {
                         Cobol.unusedHalf(first, false);
@@ -2465,7 +2477,7 @@ final class CobolDescription {
                     int unused = Math.max(halves.length - digits, 0);
                     for (int i = Cobol.leavesOutUnusedHalf ? unused : 0; i < halves.length; i++) {
                         if (halves[i] > 9) {
-                            throw new Fault(NOT_NUMERIC);
+                            throw Cobol.error(new Fault(NOT_NUMERIC));
                         }
                     }
                     if (unused == 1 && halves[0] != 0 && halves[0] <= 9) {
@@ -2484,7 +2496,7 @@ final class CobolDescription {
                     for (int i = 0; i < end; i++) {
                         int d = bytes[i] & 0xFF;
                         if (d > 9) {
-                            throw new Fault(NOT_NUMERIC);
+                            throw Cobol.error(new Fault(NOT_NUMERIC));
                         }
                         big = big.multiply(BigInteger.TEN).add(BigInteger.valueOf(d));
                     }

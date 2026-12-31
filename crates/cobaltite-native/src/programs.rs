@@ -5,7 +5,6 @@
 use std::io::Write;
 
 use cobaltite_rules::libraries;
-use cobaltite_runtime::connection::Connection;
 use cobaltite_runtime::files;
 use cobaltite_runtime::performs::{no_room_for_call, MOST_FOR_CALLS};
 use cobaltite_runtime::letters::Wanted;
@@ -26,6 +25,18 @@ impl Named for ProgramMeta {
 
     fn file_name(&self) -> Option<&str> {
         self.file_name.as_deref()
+    }
+
+    fn ranked_file(&self) -> Option<&str> {
+        self.file_name.as_deref().or(self.file_without_id.as_deref())
+    }
+
+    fn file_letters(&self) -> Option<programs::FileLetters> {
+        programs::file_letters(&self.rules, self.windows)
+    }
+
+    fn name_without_as(&self) -> &str {
+        self.name_without_as.as_deref().unwrap_or(&self.name)
     }
 
     fn parent(&self) -> Option<usize> {
@@ -255,6 +266,14 @@ impl Ctx {
         }
     }
 
+    /// [MF] Before a CALL or CANCEL of a program by its own name: the run ends if another program of that name is there, which the name of a file
+    /// told apart, as in the interpreter.
+    pub(crate) fn has_no_other(&mut self, id: usize, verb: &str) {
+        if let Err(text) = programs::no_other_copy(&self.meta.programs, id, verb, |i| self.there_by[i].is_some()) {
+            self.fail(&text);
+        }
+    }
+
     /// Notes how a program of IBM is called by its name, or SET finds it, as the interpreter's
     /// `called_as`.
     pub(crate) fn called_as(&mut self, id: usize, is_dynamic: bool) {
@@ -278,23 +297,7 @@ impl Ctx {
             return;
         }
         self.held(id);
-        let p = &self.meta.programs[id];
-        for &(g, m) in &p.external_files {
-            match self.first_files[g as usize] {
-                None => self.first_files[g as usize] = Some(m),
-                Some(first) => {
-                    if let Some(text) = self.meta.external_files[g as usize][first as usize][m as usize].clone() {
-                        self.fail(&text);
-                    }
-                }
-            }
-        }
-        for &(file, shares, locks, through) in &self.meta.programs[id].external_shares {
-            // Refused if the file is open together with another one and locks its records in another way now.
-            if let Err(text) = self.files[file as usize].is_shared_as(&self.meta.files[file as usize].name, shares, locks, through) {
-                self.fail(&text);
-            }
-        }
+        self.load_external_files(id);
         let p = &self.meta.programs[id];
         for (g, name, size, start) in &p.externals {
             let g = *g as usize;
@@ -315,19 +318,46 @@ impl Ctx {
         }
     }
 
+    /// The EXTERNAL files of a program, or of the OBJECT or CLASS-OBJECT paragraph of an object which is being made.
+    pub(crate) fn load_external_files(&mut self, id: usize) {
+        let p = &self.meta.programs[id];
+        for &(g, m) in &p.external_files {
+            match self.first_files[g as usize] {
+                None => self.first_files[g as usize] = Some(m),
+                Some(first) => {
+                    if let Some(text) = self.meta.external_files[g as usize][first as usize][m as usize].clone() {
+                        self.fail(&text);
+                    }
+                }
+            }
+        }
+        for &(file, shares, locks, through) in &self.meta.programs[id].external_shares {
+            // Refused if the file is open together with another one and locks its records in another way now.
+            if let Err(text) = self.files[file as usize].is_shared_as(&self.meta.files[file as usize].name, shares, locks, through) {
+                self.fail(&text);
+            }
+        }
+    }
+
     /// Closes the files of program `id` which are open, as CANCEL does, and EXIT PROGRAM with RM of
     /// Micro Focus.
     fn close_files(&mut self, id: usize) {
-        let mut result = Ok(());
         let closes_externals = self.meta.programs[id].rules.cancel_closes_externals;
         let own = |f: &crate::meta::FileMeta| f.programs.contains(&(id as u32)) && (closes_externals || !f.is_external);
-        for f in (0..self.files.len()).filter(|&f| own(&self.meta.files[f])) {
+        let own: Vec<usize> = (0..self.files.len()).filter(|&f| own(&self.meta.files[f])).collect();
+        self.close_connectors(&own);
+    }
+
+    /// Closes those of these files which are open, as CANCEL does: without a USE procedure and without a FILE STATUS.
+    pub(crate) fn close_connectors(&mut self, own: &[usize]) {
+        let mut result = Ok(());
+        for &f in own {
             let c = &mut self.files[f];
             // A lock does not last longer than they do.
             c.forget_lock();
             if c.opened.is_on_pipe() {
                 let displayed = self.out.flush().and(self.errors.flush());
-                result = result.and(displayed.map_err(|e| e.to_string()));
+                result = result.and(displayed.map_err(|e| cobaltite_runtime::end_of_run::io_text(&e)));
             }
             if c.opened.is_open() && c.opened.close_left() != files::OK {
                 result = result.and(Err(files::not_closed_text(&self.meta.files[f].name)));
@@ -336,7 +366,7 @@ impl Ctx {
                 result = crate::refused_left(why, result, false, &mut self.errors, |why| why);
             }
             if let Some(text) = c.opened.take_unsaved() {
-                result = result.and(self.errors.write_all(text.as_bytes()).map_err(|e| e.to_string()));
+                result = result.and(self.errors.write_all(text.as_bytes()).map_err(|e| cobaltite_runtime::end_of_run::io_text(&e)));
             }
             // [MF] HOSTFD (HRCDRHCDIR8S): with the file closed, the marks of nothing filled since OPEN are gone.
             if self.meta.files[f].area_while_open && !self.files[f].opened.is_open() {
@@ -349,7 +379,7 @@ impl Ctx {
             if !self.failed_for_runner(&e, e.starts_with("not supported")) {
                 eprintln!("{e}");
             }
-            self.exit(3);
+            self.exit_failed(&e);
         }
     }
 
@@ -646,8 +676,7 @@ pub extern "C" fn cbl_enter(ctx: &mut Ctx, id: u32) -> bool {
         // Its files are as they were at first, as `renew` of the interpreter makes them. An
         // EXTERNAL one stays.
         for f in (0..ctx.files.len()).filter(|&f| ctx.meta.files[f].programs.contains(&(id as u32)) && !ctx.meta.files[f].is_external) {
-            let m = &ctx.meta.files[f];
-            ctx.files[f] = Connection::new(&m.shape, m.is_for_sort.then_some(None));
+            ctx.files[f] = crate::levels::fresh(&ctx.meta.files[f]);
         }
     }
     renews
@@ -754,6 +783,7 @@ pub extern "C" fn cbl_cancel(ctx: &mut Ctx, caller: u32, id: i32) {
     if ctx.is_of_ibm(id) && !ctx.ways[id].dynamically {
         return;
     }
+    ctx.has_no_other(id, "CANCEL");
     ctx.has_one_name(caller, id, "CANCEL", ByName::Own);
     ctx.cancel(caller, id);
 }
@@ -790,12 +820,13 @@ pub unsafe extern "C" fn cbl_find_by_file(ctx: &mut Ctx, caller: u32, name: *con
     }
 }
 
-/// [MF] Before a CALL in program `caller` of program `id`, whose file has a name of its own: `by_name` for one by the name of the program, else by a
+/// [MF] Before a CALL in program `caller` of program `id`, whose file has a name ([`Named::ranked_file`]): `by_name` for one by the name of the program, else by a
 /// pointer, which finds it by whichever name it is there.
 #[no_mangle]
 pub extern "C" fn cbl_loaded_as(ctx: &mut Ctx, caller: u32, id: u32, by_name: bool) {
     let id = id as usize;
     if by_name {
+        ctx.has_no_other(id, "CALL");
         ctx.has_one_name(caller, id, "CALL", ByName::Own);
     }
     ctx.there_by[id].get_or_insert(ByName::Own);

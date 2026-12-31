@@ -251,7 +251,7 @@ pub(crate) fn named_uses<'a>(p: &Program, id: ProgramId, item: ItemId, nodes: im
 
 /// A use of a special register which the statement names.
 pub(crate) fn use_of(program: ProgramId, item: ItemId, access: Access, node: &Rc<Tree>, step: StepId) -> Use {
-    Use { item, access, node: node.clone(), program, step: Some(step), implicit: false, may_keep: false, argument: None, in_out: false, new_address: None }
+    Use { item, access, node: node.clone(), program, step: Some(step), implicit: false, may_keep: false, argument: None, in_out: false, new_address: None, told_only: false }
 }
 
 fn uses_of(model: &Model, id: ProgramId, item: ItemId, calls: &[(Rc<Tree>, Sets)], sql: &[Rc<Tree>]) -> Vec<Use> {

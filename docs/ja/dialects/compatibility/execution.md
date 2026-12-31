@@ -122,7 +122,7 @@ Micro Focus の呼び出し規則 1024 では、`CALL` の `RETURNING` または
 - 省略された仮パラメータを `DELIMITED` のパラメータに渡すと、省略されたまま渡します（HRLHLHPDF60L、一般規則 1c）。複写は作りません。
 - データフローと `CALL` の検査も、プロトタイプの句を使います。
 
-実行の前に検査するもの：規則、句、引数の数、引数の記述、`DELIMITED`、そして `RETURNING` が両方にあるか両方にないか。
+実行の前に、呼び出しプロトタイプとプログラム プロトタイプに対して検査するもの：規則、句、引数の数、引数の記述、`DELIMITED`、そして `RETURNING` が両方にあるか両方にないか。
 
 - プロトタイプに合わない `CALL` は未規定の点 `UCA030` で、既定では拒否し、コンパイラのメッセージの番号があれば示します（`COBCH1056` から `COBCH1061`、`COBCH1964`）。コンパイラはレベル E のエラーを出したうえでコードを作りますが（HHCLCHCALL12）、そのコードが何をするかを述べるページはありません。
 - `RETURNING` の集団項目は、同じ項目が同じ順にある集団項目に合います。名前は問いません。
@@ -139,13 +139,23 @@ Micro Focus の呼び出し規則 1024 では、`CALL` の `RETURNING` または
 | --- | --- |
 | `RELAXED`、既定 | 上のとおり |
 | `NORMAL` | `BY VALUE` か `RETURNING` の後の 2 進項目は、大きさや用途がプロトタイプと違えば合わない |
-| `STRICT` | `NORMAL` と同じで、さらに `CALL` はプロトタイプから何も取らない。句と定数の大きさはプロトタイプのないときの規則に従い、呼び出し規則を書いていない `CALL` は合わない。`DELIMITED` のパラメータに対する引数は、複写を作るかどうかをページが述べていないので拒否 |
-| `REQUIRED` | 定数の `CALL` に対する呼び出しプロトタイプがソースにないこともエラーで（COBCH1956）、未規定の点 `UCA030`。`INFO` と `WARNING` ではエラーでない。既定は `OPTIONAL` |
-| `SEVERE` | プログラムが作られないので、合わない `CALL` を `--unspecified` のどのレベルでも拒否。`INFO`、`WARNING`、既定の `ERROR` では `UCA030`。`UCA034` と `UCA035` は、エラーかどうかを述べるページがないので、どの重大度でもそれぞれのレベルに従う |
+| `STRICT` | `NORMAL` と同じで、さらに `CALL` はプロトタイプから何も取らない。句と定数の大きさはプロトタイプのないときの規則に従い、呼び出し規則を書いていない `CALL` は呼び出しプロトタイプに合わない。`DELIMITED` のパラメータに対する引数は、複写を作るかどうかをページが述べていないので拒否 |
+| `REQUIRED` | 定数の `CALL` に対する呼び出しプロトタイプもプログラム プロトタイプもソースにないこともエラーで（COBCH1956）、未規定の点 `UCA030`。`INFO` と `WARNING` ではエラーでない。既定は `OPTIONAL` |
+| `SEVERE` | プログラムが作られないので、合わない `CALL` を `--unspecified` のどのレベルでも拒否。`INFO`、`WARNING`、既定の `ERROR` では `UCA030`。プログラム プロトタイプに合わない `CALL` は `INFO` と `WARNING` では動き、`check` が知らせる（CAL002）。`UCA034` と `UCA035` は、エラーかどうかを述べるページがないので、どの重大度でもそれぞれのレベルに従う |
 
 `REQUIRED`、`OPTIONAL`、重大度は、それより前のページには検査のレベルしかないので、Visual COBOL と Enterprise Developer の 6.0（レベル 21）から受け付けます。
 
-プログラム プロトタイプ（`PROGRAM-ID. X IS PROTOTYPE.`、HRLHLHPDFX02）は、`CALL 名前 AS X` と `CALL X` で使います。中に含まれるプログラムや共通プログラムには `CALL "名前" AS NESTED` を使います（HRLHLHPDF804）。レベル 12 から使えます。
+**定数の `CALL` は、その名前のプログラム プロトタイプ（`PROGRAM-ID. X IS PROTOTYPE.`、HRLHLHPDFX02）に対しても検査します。** コンパイラもそうします（Rocket コミュニティの記事 27962、Visual COBOL、ソースとメッセージつき）。メッセージごとの対処は[呼び出しの手引き](../../using/calls.md#a-call-beside-a-program-prototype)にあります。
+
+- 名前は `PROGRAM-ID` の `AS` の後の定数で、なければ自身の名前です（HRLHLHPDFX02）。項目による `CALL` は検査しません（HRLHLHPDF804）。中に含まれるプログラムに届く `CALL` も検査しません。
+- 制御が来ない `CALL` も、何も実行する前に検査します。
+- 数えるのは `LINKAGE SECTION` と手続き部の見出しで、`ENTRY` は数えません（HRLHLHPDF101）。`PROCEDURE DIVISION` がなければ何も比べません。
+- 同じ名前の呼び出しプロトタイプがあれば、それが決めます（HRLHLHPDFX02、書き方 3）。そのときプログラム プロトタイプに合わないことは `check` と `lint` が知らせます。
+- `CALL` はプログラム プロトタイプから何も取りません。ページがそう述べているのは呼び出しプロトタイプについてだけです（HRLHLHDPF602）。プロトタイプによって別の `CALL` になるものは `UCA037` で、見出しに `DELIMITED`、`ANY`、`REPEATED` があるときも同じです。
+- 実行の前に比べられないもの、たとえば `X10(1:N)`、`BY REFERENCE` の数字定数、見出しの `OPTIONAL` は動き、`check` と `lint` が知らせます（CAL002）。
+- レベル 12 より前の本に `IS PROTOTYPE` はありませんが、そのレベルでも同じように読んで検査します。拒否するのは `--strict` だけです。
+
+プログラム プロトタイプは、`CALL 名前 AS X` と `CALL X` でも使います。中に含まれるプログラムや共通プログラムには `CALL "名前" AS NESTED` を使います（HRLHLHPDF804）。レベル 12 から使えます。
 
 - `X` は `REPOSITORY` 段落のプログラム指定子（`PROGRAM X`）に書きます。それが指すのは、プログラム自身かそれを囲むプログラム、ソースのプログラム プロトタイプ、またはソースでこのプログラムより前にあるプログラムです（HRLHLHPDF206）。`CALL X` は、プロトタイプの `PROGRAM-ID` の `AS` の後の定数が示すプログラムを呼び、その定数がなければ `X` を呼びます。
 - 呼び出し規則は見出しのものです。
@@ -171,6 +181,8 @@ Micro Focus の呼び出し規則 1024 では、`CALL` の `RETURNING` または
 ### `RETURN-CODE` と省略されたパラメータ
 
 `RETURNING` を使うと、`RETURN-CODE` は `CALL` によって変わりません。IBM では、相手のプログラムが返すものは、そのプログラムが設定するまでは `LOW-VALUES` です。マニュアルがこれを未定義としているためです。Micro Focus では、`CALL` の項目が持つ値です（[前述](#by-value-と-returning)）。`OMITTED` のパラメータを使うことはエラーで、`CALL` の `SIZE` と `UNSIGNED` はサポートしていません。条件 `IF X IS OMITTED` は IBM の規則では拒否します（[後述](#the-omitted-argument-condition)）。
+
+実行時エラーは、`RETURN-CODE` の値にかかわらず、Micro Focus のプログラムを UNIX では状態 255、Windows では 32 で終わらせます（Server Express 2.0 と 4.0 SP2 の emrunt 4.2.6 "Return-code Values"。Rocket コミュニティーの旧 KB 14751 は 255 だけを挙げています）。Cobaltite が行わないものと、どのページにも数のないほかの方言のエラーは 3 で終わります（[変わること](../../using/status.md#a-run-time-error-ends-with-255)）。
 
 Micro Focus では、含まれるプログラムごとに自分の `RETURN-CODE` を持ちます（HRLHLHCLANU020）。IBM と GnuCOBOL では、外側のプログラムとその中のプログラムが一つを共用します（[影響するもの](../../using/directive-results.md#含まれるプログラムの-return-code)）。
 
@@ -428,7 +440,7 @@ GnuCOBOL の場合（cobc 3.2 で実測）：
 | `SET ADDRESS OF` | `LINKAGE` のレベル 01 または 77 のレコード。[`REDEFINES` を持つもの](../../using/calls.md#setting-the-address-of-a-redefining-item)も可 | および `BASED` 項目；外側のプログラムの `GLOBAL` 項目は不可（cobc がコンパイルしない） | IBM と同じ |
 | `SET ... UP BY`、`DOWN BY` | ✘ マニュアルにない | ✔ | ✔ レコードの中で。その外ではエラー |
 | 比較 | `=` と `NOT =`、`NULL = NULL` は不可 | `<`、`>` なども | IBM と同じ |
-| `MOVE`、`MOVE CORRESPONDING`、`INITIALIZE` | 認められていない；除外される | 転記される；`NULL` に設定される | 認められていない；`REPLACING` なしでは `NULL` に設定される |
+| `MOVE`、`MOVE CORRESPONDING`、`INITIALIZE` | 認められていない；除外される | 転記される；`NULL` に設定される | `MOVE` はレベル 16 から [`SET` と同じ](../../using/other-results.md#set-と-move-の-as-と-typedef)、それより前は認められていない；`REPLACING` なしでは `NULL` に設定される |
 | `DISPLAY` | 10 桁；手続きポインタと関数ポインタは不可 | `0x` と 16 進 16 桁 | 認められていない |
 | `BY REFERENCE`、`BY CONTENT`、`BY VALUE` | ✔ `ADDRESS OF` も | ✔ ただし `BY VALUE ADDRESS OF` は不可（cobc 3.2 が誤って扱う） | IBM と同じ |
 | `ALLOCATE`、`FREE` | ✔ `CHARACTERS` または `LINKAGE` のレベル 01 か 77 のレコード、`INITIALIZED`、`LOC 24` と `31`、`RETURNING` | ✔ `BASED` 項目の。小数部を持つ長さは不可 | IBM と同じ |
@@ -1118,7 +1130,7 @@ Java とコンパイルしたプログラムも同じ動作をします。テス
 - ほかのプログラムが開いているファイルを、Windows は置き換えさせません。たとえばウイルス対策ソフトです。Java のプログラムでは、別の実行が `OPEN` でファイルを調べている間も同じです。`CLOSE` は最長 5 秒間、繰り返し試します。それでもファイルが開いたままなら、`CLOSE` の状態は 30 で、ファイルは元のままです。
 - <a id="the-status-of-a-full-disk"></a>ディスクがいっぱいのときの状態は、Micro Focus では 9/007、つまり文字 `9` と数値 7 の 1 バイトです。すべての編成と、書き込みを行うすべての文に当てはまります（Visual COBOL 2.3 Update 2 から 11.0 の BKFHFHFSTAS008、12.0 の hfq1742952287070、[根拠](../../evidence/micro-focus.md#mf-full-disk)）。ページが例に挙げるのは `WRITE` です。`REWRITE`、`DELETE`、`OPEN`、`CLOSE` でも返ることは、その一般規則についてのここでの解釈です。ページは ANSI'74 の状態でも同じだと述べていますが、それを求める `NOANS85` はここでは拒否します。`INVALID KEY` はこれを受け取らず、`USE` 手続きは受け取ります。`FILE STATUS` がなければ実行は終わり、メッセージに `failed with the status 9/007` が出ます（エラー 007、HRERRHRERR09）。ほかの方言では 34 です。
 - `CLOSE` の状態が 30 のとき、またはディスクがいっぱいの状態のとき、実行が `OPEN` 以降にそのファイルへ行った書き込み、変更、削除はすべて失われます。各 `WRITE`、`REWRITE`、`DELETE` の状態が 00 であっても同じです。そのためプログラムは、`WRITE` の後だけでなく `CLOSE` の後にも `FILE STATUS` を確認する必要があります。共有の相対ファイルと索引ファイルでは変更が横のファイルの項目に残り、次の実行が書き込みます。
-- 相対ファイルや索引ファイルを保存できなかったときは、標準エラーにも、1 回の実行でファイルごとに 1 回、警告が出ます。どの方言でも同じで、プログラムが閉じなかったファイルでも出ます：`warning: the file F (data) could not be saved, so the changes made to it since OPEN are lost: ...`。末尾にはシステムが示す理由が付きます。同じ実行の、書き込みのできる別のファイルが同じレコードを開いているときは、`lost unless another file of the run which has it open saves them at its CLOSE` となります。プログラムがファイルを閉じるときは、状態からも分かります。開いたままのファイルでは、実行の終わりや `CANCEL` の時点で知らせる状態がないので、実行は終了コード 3 と `F could not be written` で終わります。`run`、コンパイルしたプログラム、Java のどれも同じです。
+- 相対ファイルや索引ファイルを保存できなかったときは、標準エラーにも、1 回の実行でファイルごとに 1 回、警告が出ます。どの方言でも同じで、プログラムが閉じなかったファイルでも出ます：`warning: the file F (data) could not be saved, so the changes made to it since OPEN are lost: ...`。末尾にはシステムが示す理由が付きます。同じ実行の、書き込みのできる別のファイルが同じレコードを開いているときは、`lost unless another file of the run which has it open saves them at its CLOSE` となります。プログラムがファイルを閉じるときは、状態からも分かります。開いたままのファイルでは、実行の終わりや `CANCEL` の時点で知らせる状態がないので、実行は `F could not be written` を表示し、終了コード 3、Micro Focus では [255](../../using/status.md#a-run-time-error-ends-with-255)（Windows では 32）で終わります。`run`、コンパイルしたプログラム、Java のどれも同じです。
 - <a id="open-output-and-folders"></a>Micro Focus の `OPEN OUTPUT` は、名前がフォルダーのものなら状態 9/021、ファイルを置くフォルダーがなければ 9/009 になります。文字 `9` と数値 21 または 9 の 1 バイトです（実行時エラー 021 と 009、Server Express 2.0 の emrunt）。どの編成でも、どの版でも同じです。021 の扱いはマニュアルの間で一致しません。Server Express と、Enterprise Developer 7.0、8.0、12.0 の英語の目次は致命的とし、6.0 から 11.0 の日本語の目次は回復可能とします。`FILE STATUS` があれば、どちらの I/O エラーも `9` とその番号を返すので（emrunt の 4.2.2）、そのとおりにしています。ほかの方言では 37 と 30 です。存在しないフォルダーにファイルを作ることになる `OPEN I-O` と `OPEN EXTEND` も 9/009 です（HRERRHRERR0B、[ファイル状態](../../using/file-statuses.md)）。プログラムが何を調べるべきかは [Micro Focus のファイル](../../using/files.md)にあります。
 - <a id="writing-through"></a>Micro Focus では、指令 `WRITETHROUGH`（HRCDRHCDIR7D）とファイル ハンドラー構成ファイルの `WRITETHRU=ON`（HRFLRHEXFH26）により、各変更はその `OPEN`、`WRITE`、`REWRITE`、`DELETE` が終わる前にディスクに書かれます："Ensure that all modifications are flushed to disk before the completion of each operation that updates the file"（Server Express 2.0 の fhcnfg）。ディスクがいっぱいのとき 9/007 になるのは `CLOSE` ではなくその文で、その変更はファイルに残りません。こうして失敗した `WRITE` は `LINAGE-COUNTER` も動かしません。順ファイルの `REWRITE` がこうして失敗した後は、古いレコードと新しいレコードのどちらがあるかは分かりません。
   - 相対ファイルと索引ファイルでは、変更のたびに `CLOSE` と同じくファイル全体を書きます。共有のファイルでは、横のファイルの項目が文の終わる前にディスク上にあり、`CLOSE` がデータファイルを書きます。
@@ -1301,7 +1313,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 
 | | 状態 |
 | --- | --- |
-| `MOVE`、`INITIALIZE`、`SET` | ✔ `OCCURS DEPENDING ON` を持つ集団項目の `INITIALIZE`：Micro Focus の 7.0 以降はありうるすべての反復を設定し、`ODOSLIDE` があると拒否する（HRLHLHPDF90B）。Net Express 4.0 から 6.0 までは現在の回数まで設定し、`ODOSLIDE` があると `URR059` とする。それより前の版と、IBM、X3.23-1985 では拒否する（[影響を受けるプログラム](../../using/initialize-depending.md)）。このような集団項目で `BY` の後に項目を持つ `INITIALIZE REPLACING` は、Micro Focus の 7.0 以降だけで使える。Micro Focus では `FILLER`、`VALUE`、`DEFAULT` も使える（HRLHLHPDF90B）。ポインター、オブジェクト参照、ビットデータ項目を持つ集団項目はまだです。Java はこの 3 つの句を拒否します。Java に翻訳した `INITIALIZE` は、まだゼロと空白を設定するだけだからです。他の方言もまだです。`INITIALIZE` は、Micro Focus、IBM、X3.23-1985、RM/COBOL では、最初の項目を設定する前に、すべての作用対象の添字と部分参照を一度だけ求める（[手引き](../../using/move-subscripts.md#initialize)）。GnuCOBOL は項目ごとに求め直す。`BY` の後が項目のときは cobc 3.2 と同じで、定数のときはまだ同じではない。 |
+| `MOVE`、`INITIALIZE`、`SET` | ✔ `OCCURS DEPENDING ON` を持つ集団項目の `INITIALIZE`：Micro Focus の 7.0 以降はありうるすべての反復を設定し、`ODOSLIDE` があると拒否する（HRLHLHPDF90B）。Net Express 4.0 から 6.0 までは現在の回数まで設定し、`ODOSLIDE` があると `URR059` とする。それより前の版と、IBM、X3.23-1985 では拒否する（[影響を受けるプログラム](../../using/initialize-depending.md)）。このような集団項目で `BY` の後に項目を持つ `INITIALIZE REPLACING` は、Micro Focus の 7.0 以降だけで使える。Micro Focus では `FILLER`、`VALUE`、`DEFAULT` も使える（HRLHLHPDF90B）。ポインター、オブジェクト参照、ビットデータ項目を持つ集団項目はまだです。Java はこの 3 つの句を拒否します。Java に翻訳した `INITIALIZE` は、まだゼロと空白を設定するだけだからです。他の方言もまだです。`INITIALIZE` は、Micro Focus、IBM、X3.23-1985、RM/COBOL では、最初の項目を設定する前に、すべての作用対象の添字と部分参照を一度だけ求める（[手引き](../../using/move-subscripts.md#initialize)）。GnuCOBOL は項目ごとに求め直す。`BY` の後が項目のときは cobc 3.2 と同じで、定数のときはまだ同じではない。`SET` は、GnuCOBOL を除き、最初の受取り側の前に送るものを一度だけ取り出し、受取り側は形ごとのページのとおりに求める（[手引き](../../using/move-subscripts.md#set)）。Micro Focus と IBM では、送るものが受取り側と記憶域を共有すると止まる（[`URR061`](../../using/overlapping-operands.md#set-が記憶域を共有するとき)）。IBM でまだのもの：レコードの `ADDRESS OF` の後ろにあり、添字がそのレコードの中にある受取り側に、文の実行前の添字を使うこと。 |
 | `ROUNDED`、`ON SIZE ERROR` を伴う `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE` | ✔ Micro Focus（と RM/COBOL）では、マニュアルが値を未定義とする `ON SIZE ERROR` なしのサイズエラーでプログラムが終わります。`HOSTARITHMETIC`、`TRUNC`、バイトを保つ項目はそのページのとおり実行します（[semantic-rules.md](../../execution/semantic-rules.md#micro-focus)） |
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`CONTINUE`、`STOP RUN`、定数付きの `STOP`、`GOBACK` | ✔ |
 | `MOVE`、`ADD`、`SUBTRACT` の `CORRESPONDING` | ✔ 項目のどれかが複数存在する名前を持つ場合、または転記のどれかが認められない場合は不可 |

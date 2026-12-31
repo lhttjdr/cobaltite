@@ -57,7 +57,7 @@ old
 | `"it"` with `"s"` on a line with a hyphen | The literal `"it""s"`, with a quotation mark in it | `its` | HRLHLHCPRO01U070 |
 | `/* it's */` in `EXEC SQL` | A comment | Refused | GUID-EA15DD4C |
 
-- **Other dialects:** the rows of `_` and of `:TAG:` hold for every dialect, so `==W==` leaves `W_A` as it is with `GC`, `IBM` and `RM`, too. The `#` counts for Micro Focus alone. The pages and measurements are in [REPLACING and REPLACE](../dialects/compatibility/execution.md#text-words-of-replacing-and-replace).
+- **Other dialects:** [where `REPLACE` ends](#end-of-replace) depends on the dialect, and in a comment-entry it is a part of the comment in every one. The rows of `_` and of `:TAG:` hold for every dialect, so `==W==` leaves `W_A` as it is with `GC`, `IBM` and `RM`, too. The `#` counts for Micro Focus alone. The pages and measurements are in [REPLACING and REPLACE](../dialects/compatibility/execution.md#text-words-of-replacing-and-replace).
 - **Remedy** where a program needs the old result: write the whole name, as `==W_A== BY ==V_A==`, or `LEADING ==W== BY ==V==`; write `==>=== BY ==<===` for the whole operator, and leave out the hyphen and the second pair of quotation marks, or write `"it" & "s"`, for a literal in two parts.
 
 ## REPLACE in EXEC SQL
@@ -200,4 +200,84 @@ It shows:
 
 ```
 024
+```
+
+<a id="end-of-replace"></a>
+
+## Where REPLACE ends, and what stands behind it on its line
+
+**A program is affected if it relies on a `REPLACE` beyond `END PROGRAM`, or on one in a comment-entry, with any dialect.** What stands behind a `REPLACE` on its line is read as a line of its own: another `REPLACE`, `END PROGRAM`, `EXEC SQL` or a paragraph such as `AUTHOR.`
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BILLS.
+       AUTHOR. SMITH. REPLACE =="net"== BY =="gross"==.
+       PROCEDURE DIVISION.
+           REPLACE =="EUR"== BY =="GBP"==. REPLACE OFF.
+           DISPLAY "net".
+           DISPLAY "EUR".
+           CALL "TAXES".
+           GOBACK.
+       REPLACE =="tax"== BY =="duty"==. END PROGRAM BILLS.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TAXES.
+       PROCEDURE DIVISION.
+           DISPLAY "tax".
+           GOBACK.
+       END PROGRAM TAXES.
+```
+
+```
+cobaltite run --dialect IBM --preprocess BILLS.cbl
+```
+
+```
+net
+EUR
+tax
+```
+
+| Program | An earlier Cobaltite | Now |
+| --- | --- | --- |
+| Two `REPLACE`, or `REPLACE` and `REPLACE OFF`, on one line | Refused | Each is done |
+| `REPLACE` and `END PROGRAM` on one line, then a second program; with a dialect of the first row below | The second program was replaced too: `duty` | `REPLACE` ends there |
+| The same with `END PROGRAM` on its own line; with these dialects but Micro Focus, where it was right | `duty` | `REPLACE` ends there |
+| `REPLACE` in a comment-entry; with every dialect, but with Micro Focus only in the two forms below, as the others were right | It was done: `gross` | A part of the comment |
+| `REPLACE OFF. AUTHOR. SMITH.` on one line, and on the next line from column 12 on `REPLACE … .`; with every dialect. A paragraph or a program which began behind a `REPLACE` on its line was not seen | The second `REPLACE` was done | A part of the comment |
+| `PROGRAM-ID. BILLS. REPLACE … .`, and on the next line `AUTHOR. SMITH. REPLACE OFF.`; with every dialect | `REPLACE OFF` was done | A part of the comment |
+| `AUTHOR. SMITH.`, on the next line in column 8 `REPLACE … .`, and `REPLACE OFF.` behind it on the line; with every dialect. With Micro Focus also with `REPLACE OFF.` on the next line from column 12 on | `REPLACE OFF` was a part of the comment | It is done |
+| `REPLACE` in columns 73 to 80 of fixed format, behind an entry | `Could not parse …`, and it ran | Not looked at |
+| A period in column 73 of a `REPLACE` which goes on in the next line | Refused | It does not end the `REPLACE` |
+
+| Dialect | Where `REPLACE` ends, unless another one comes first |
+| --- | --- |
+| Micro Focus, IBM Enterprise COBOL (also without `--dialect`), ISO 1985, Fujitsu, RM/COBOL, ACUCOBOL-GT, NonStop | At the `END PROGRAM` of the separately compiled program |
+| GnuCOBOL, ISO from 2002 on, ILE COBOL, Hitachi | At the end of the source |
+
+- **Remedy** where a program needs the old result: write the `REPLACE` again in front of the next program, and in front of the comment-entry:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BILLS.
+       REPLACE =="net"== BY =="gross"==.
+       AUTHOR. SMITH.
+       PROCEDURE DIVISION.
+           DISPLAY "net".
+           DISPLAY "EUR".
+           CALL "TAXES".
+           GOBACK.
+       END PROGRAM BILLS.
+       REPLACE =="tax"== BY =="duty"==.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TAXES.
+       PROCEDURE DIVISION.
+           DISPLAY "tax".
+           GOBACK.
+       END PROGRAM TAXES.
+```
+
+```
+gross
+EUR
+duty
 ```

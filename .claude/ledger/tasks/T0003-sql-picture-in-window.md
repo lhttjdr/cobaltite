@@ -1,8 +1,10 @@
 ---
 id: T0003
 title: "Desktop app: try the dynamic-SQL picture in the window"
+short: "桌面应用：试用窗口里的动态 SQL 图"
 owner: ec2-runner
 state: blocked
+wait_reason: "要有人在桌面窗口里操作"
 priority: low
 size:
 estimate_h:

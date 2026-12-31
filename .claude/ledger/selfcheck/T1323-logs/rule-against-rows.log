@@ -317,3 +317,27 @@ GC uc: uc.cbl:7:44: problem: NOPE is not defined~
 GC ucnl: ucnl.cbl:7:44: problem: NOPE is not defined~
 GC uc_m: 
 # free format, MF
+# round 2
+TANDEM uc: uc.cbl:7:44: problem: NOPE is not defined~
+TANDEM ucnl: ucnl.cbl:7:44: problem: NOPE is not defined~
+TANDEM uc_m: 
+TANDEM ce_b run: The storage rules of HP NonStop COBOL are not known: give them with --rules, as a rule file or the built-in ru
+MF two check: two.cbl: warning: not supported: REPLACE ==X(3)== BY ==X(4)==., at two.cbl:5:36, is not done: the text which COPY REPLACING or REPLACE makes~two.cbl:6:27: remark: "abcd" does not fit in A1, which has 3 characters [DAT006]~
+MF two_m check: 
+IBM unitoff compiled: abcd~oops~ java: abcd~oops~
+IBM unitnl compiled: abcd~oops~ java: abcd~oops~
+IBM unitoff_m compiled: abcd~wxyz~ java: abcd~wxyz~
+IBM two compiled: two.cbl: error: not supported: REPLACE ==X(3)== BY ==X(4)==., at two.cbl:5:36, is not done java: two.cbl: error: not supported: REPLACE ==X(3)== BY ==X(4)==., at two.cbl:5:36, is not done
+IBM two_m compiled: abcd~ java: abcd~
+MF au1: abcd~[0]~
+MF au1_m: au1_m.cbl:6:8: the length of A1 is not known: unsupported symbol Q in picture Q~au1_m.cbl:8:20: not supported: A1, as it does not have storage of its own, nor is it a parameter~
+MF au3: au3.cbl:6:8: the length of A1 is not known: unsupported symbol Q in picture Q~au3.cbl:8:20: not supported: A1, as it does not have storage of its own, nor is it a parameter~
+IBM au1: abcd~[0]~
+IBM au1_m: au1_m.cbl:6:8: the length of A1 is not known: unsupported symbol Q in picture Q~au1_m.cbl:8:20: not supported: A1, as it does not have storage of its own, nor is it a parameter~
+IBM au3: au3.cbl:6:8: the length of A1 is not known: unsupported symbol Q in picture Q~au3.cbl:8:20: not supported: A1, as it does not have storage of its own, nor is it a parameter~
+GC au1: abcd~[0]~
+GC au1_m: au1_m.cbl:6:8: the length of A1 is not known: unsupported symbol Q in picture Q~au1_m.cbl:8:20: not supported: A1, as it does not have storage of its own, nor is it a parameter~
+GC au3: au3.cbl:6:8: the length of A1 is not known: unsupported symbol Q in picture Q~au3.cbl:8:20: not supported: A1, as it does not have storage of its own, nor is it a parameter~
+cobc default au1: au1.cbl:2: error: ENVIRONMENT DIVISION header missing~au1.cbl:2: error: CONFIGURATION SECTION header missing~au1.cbl:2: error: SPECIAL-NAMES header missing~ => 
+cobc default au1_m:  => abcd
+cobc default au3: au3.cbl:2: error: ENVIRONMENT DIVISION header missing~au3.cbl:2: error: CONFIGURATION SECTION header missing~au3.cbl:2: error: SPECIAL-NAMES header missing~ => 

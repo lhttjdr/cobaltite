@@ -1,0 +1,36 @@
+a run --dialect RM | A B | 0 | 
+b run --dialect RM | A B | 0 | 
+c run --dialect RM | A Q C | 0 | 
+d run --dialect RM | A B | 0 | 
+e run --dialect RM | A Q | 0 | 
+s run --dialect RM | A3 FELL END | 0 | 
+never run --dialect RM | A | 0 | 
+notalt run --dialect RM | A B | 0 | 
+altered run --dialect RM | C | 0 | 
+inif run --dialect RM | A B | 0 | 
+inev run --dialect RM | A B | 0 | 
+seg run --dialect RM | B3 FELL B3 END | 0 | 
+decl run --dialect RM |  | 1 | decl.cob:6:19: it is not known how RM executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-con
+alt2 run --dialect RM | A C B | 0 | 
+cancel run --dialect RM --rules rm_names.toml |  | 2 | 
+b run --dialect MF | A B | 0 | 
+brm run --dialect MF |  | 3 | brm.cob:9:12: this needs a screen: a terminal, or `keys` in a description of the input
+bset run --dialect MF |  | 1 | bset.cob:2:8: not supported: running a program with DIALECT"RM", as what it changes besides setting the directives of its list is not all done here, such as the comparison of a literal of digits with 
+b run --rules GC,GC+RM | A B | 0 | 
+b run --dialect IBM | A B | 0 | 
+b run --dialect ISO:1985 | A B | 0 | 
+b run --dialect HITACHI | A B | 0 | 
+a java RM+ascii tr 0 | A B 
+b java RM+ascii tr 0 | A B 
+c java RM+ascii tr 0 | A Q C 
+d java RM+ascii tr 0 | A B 
+e java RM+ascii tr 0 | A Q 
+s java RM+ascii tr 0 | A3 FELL END 
+seg java RM+ascii tr 0 | B3 FELL B3 END 
+inif java RM+ascii tr 0 | A B 
+inev java RM+ascii tr 0 | A B 
+altered java RM+ascii tr 0 | C 
+a compiled RM 0 | A B 
+c compiled RM 0 | A Q C 
+seg compiled RM 0 | B3 FELL B3 END 
+a.cob:1:8: not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")

@@ -12,7 +12,7 @@ use cobaltite_api::{
     SqlPrecompiler, TokenInfo, TreeNode,
 };
 use cobaltite_core::inputs::Inputs;
-use cobaltite_core::data::{Data, Position, Replaced, Tag, Token, TokenRef};
+use cobaltite_core::data::{Data, Position, Tag, Token, TokenRef};
 use cobaltite_core::sources::{canonical_name, SourceBytes};
 use cobaltite_core::targets::all_tokens;
 use cobaltite_core::trees::Tree;
@@ -115,14 +115,8 @@ fn location(file: &MainFile, start: &Position, end: &Position) -> Location {
     }
 }
 
-fn replacing_chain(file: &MainFile, replaced: Option<&Rc<Replaced>>) -> Vec<Location> {
-    let mut out = Vec::new();
-    let mut cur = replaced;
-    while let Some(r) = cur {
-        out.push(location(file, &r.start, &r.end));
-        cur = r.context.as_ref();
-    }
-    out
+fn replacing_chain(file: &MainFile, token: &Token) -> Vec<Location> {
+    token.inclusions().map(|r| location(file, &r.start, &r.end)).collect()
 }
 
 /// Whitespace, line ends and comments: tokens which do not delimit nodes.
@@ -237,7 +231,7 @@ impl Builder {
                 categories: if self.is_shown { categories(t) } else { Vec::new() },
                 tags: if self.is_shown { t.tags().iter().map(|g| g.name().to_string()).collect() } else { Vec::new() },
                 source,
-                replacing: replacing_chain(&self.file, t.replaced()),
+                replacing: replacing_chain(&self.file, t),
             });
         }
     }

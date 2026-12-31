@@ -13,3 +13,10 @@ nest=h+a+'01 A1 PIC X(4) VALUE "abcd".\n'+a+'PROCEDURE DIVISION.\n'+s+'REPLACE =
 open('nest.cbl','w').write(nest)
 def uc(sep,off=''): return h+a+'PROCEDURE DIVISION.\n'+s+'GOBACK.\n'+a+'REPLACE ==DISPLAY W2== BY ==DISPLAY NOPE==.'+sep+'END PROGRAM T.\n'+off+h.replace('T.','U.')+a+'01 W2 PIC X VALUE "w".\n'+a+'PROCEDURE DIVISION.\n'+s+'DISPLAY W2.\n'+s+'GOBACK.\n'+a+'END PROGRAM U.\n'
 open('uc.cbl','w').write(uc(' ')); open('ucnl.cbl','w').write(uc(N)); open('uc_m.cbl','w').write(uc(N,a+'REPLACE OFF.\n'))
+# P16: a word before REPLACE on the line, and a header of a comment-entry behind it
+def p16(sep,fin='REPLACE OFF.',last='\n       '): return a+'IDENTIFICATION DIVISION.\n'+a+'PROGRAM-ID. T. '+B+sep+'AUTHOR. ME. '+fin+'\n'+a+'DATA DIVISION.\n'+a+'WORKING-STORAGE SECTION.\n'+it+a+'PROCEDURE DIVISION.\n'+s+'DISPLAY A1.\n'+s+'GOBACK.\n'
+open('au1.cbl','w').write(p16(' ').replace('PROGRAM-ID. T. REPLACE ==QQ== BY','PROGRAM-ID. T. REPLACE ==QQ== BY')); open('au1_m.cbl','w').write(p16(N))
+open('au0.cbl','w').write(p16(' ').replace(B+' ','')); open('au3.cbl','w').write(p16(' ','').replace('ME. \n','ME.\n'+s+'REPLACE OFF.\n'))
+
+for n in ('au1','au1_m','au3'):
+    x=open(n+'.cbl').read().replace('ME.','M.').replace('==QQ==','==Q==').replace('PIC QQ','PIC Q'); open(n+'.cbl','w').write(x)

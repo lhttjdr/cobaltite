@@ -1,0 +1,25 @@
+MF OSVS: own-line+text RAN | name+AUTHOR+WS RAN
+MF DOSVS: own-line+text RAN | name+AUTHOR+WS RAN
+MF VSC2"3": own-line+text RAN | name+AUTHOR+WS RAN
+MF DIALECT"OSVS": own-line+text r/fl.cbl:1:8: not supported: the option DIALECT"OSVS", as it sets NOANS85: not supported: the option NOANS85,  | name+AUTHOR+WS r/fl2.cbl:1:8: not supported: the option DIALECT"OSVS", as it sets NOANS85: not supported: the option NOANS85,
+MF DIALECT"VSC2": own-line+text r/fl.cbl:1:8: not supported: the option DIALECT"VSC2" | name+AUTHOR+WS r/fl2.cbl:1:8: not supported: the option DIALECT"VSC2"
+MF MS"2": own-line+text RAN | name+AUTHOR+WS RAN
+MF DG: own-line+text r/fl.cbl:1:8: not supported: the option DG, as what it changes for Data General Interactive COBOL 1.3, such as | name+AUTHOR+WS r/fl2.cbl:1:8: not supported: the option DG, as what it changes for Data General Interactive COBOL 1.3, such a
+MF RM: own-line+text r/fl.cbl:6:12: this needs a screen: a terminal, or `keys` in a description of the input | name+AUTHOR+WS r/fl2.cbl:6:12: this needs a screen: a terminal, or `keys` in a description of the input
+MF BS2000: own-line+text r/fl.cbl:1:8: not supported: the option BS2000, as the syntax which behaves differently with it (lhdsni01 of S | name+AUTHOR+WS r/fl2.cbl:1:8: not supported: the option BS2000, as the syntax which behaves differently with it (lhdsni01 of 
+GC,GC+MF: RAN
+GC,GC+IBM: RAN
+GC,GC+MVS: RAN
+GC,GC+BS2000: RAN
+GC,GC+ACU: r/areaA.cbl:5:12: not supported: DISPLAY without UPON or UPON CONSOLE, which is 
+GC,GC+RM: RAN
+GC,GC+COBOL85: r/areaA.cbl:0:0: it is not known how GC+COBOL85 executes programs: there are no 
+GC,GC+GCOS: r/areaA.cbl:0:0: it is not known how GC+GCOS executes programs: there is no rule
+RM: RAN
+HITACHI: RAN
+ISO:2002: The storage rules of ISO standard COBOL 2002 are not known: give them with --rules, as a rule file or the buil
+ISO:2014: The storage rules of ISO standard COBOL 2014 are not known: give them with --rules, as a rule file or the buil
+RM v2 today RAN rule Could not parse r/v2r.cbl
+HITACHI v2 today RAN rule Could not parse r/v2r.cbl
+osc preprocess: r/osc.cbl: preprocessing: Missing copybook NIX~RAN~
+dosc preprocess: RAN~

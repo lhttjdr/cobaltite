@@ -107,7 +107,8 @@ pub(crate) struct Holders {
     pub(crate) retired: Vec<(usize, Connector)>,
 }
 
-fn fresh(m: &FileMeta) -> Connector {
+/// The connector for a file, as at first.
+pub(crate) fn fresh(m: &FileMeta) -> Connector {
     Connection::new(&m.shape, m.is_for_sort.then_some(None))
 }
 

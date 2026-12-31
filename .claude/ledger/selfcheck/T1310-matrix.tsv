@@ -1,0 +1,334 @@
+file section	situation	way	answered by
+OBJECT, internal	one object	run	FILES-1555, 1556, 1545
+OBJECT, internal	one object	compiled	FILES-1555, 1556, 1545
+OBJECT, internal	one object	Java	FILES-1555, 1556, 1545
+OBJECT, internal	one object	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT, internal	two objects, two names	run	FILES-1530, 1532 to 1535, 1552
+OBJECT, internal	two objects, two names	compiled	FILES-1530, 1532 to 1535, 1552
+OBJECT, internal	two objects, two names	Java	FILES-1530, 1532 to 1535, 1552
+OBJECT, internal	two objects, two names	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT, internal	two objects, one name	run	FILES-1531, 1542
+OBJECT, internal	two objects, one name	compiled	FILES-1531, 1542
+OBJECT, internal	two objects, one name	Java	FILES-1531, 1542
+OBJECT, internal	two objects, one name	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT, internal	open at finalize	run	FILES-1543, 1544, 1546
+OBJECT, internal	open at finalize	compiled	FILES-1543, 1544, 1546
+OBJECT, internal	open at finalize	Java	FILES-1543, 1544, 1546
+OBJECT, internal	open at finalize	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT, internal	open at copy	run	FILES-1548, 1549
+OBJECT, internal	open at copy	compiled	FILES-1548, 1549
+OBJECT, internal	open at copy	Java	FILES-1548, 1549
+OBJECT, internal	open at copy	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT, internal	closed at copy	run	FILES-1550
+OBJECT, internal	closed at copy	compiled	FILES-1550
+OBJECT, internal	closed at copy	Java	FILES-1550
+OBJECT, internal	closed at copy	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT, internal	open at the end	run	FILES-1553, 1554
+OBJECT, internal	open at the end	compiled	FILES-1553, 1554
+OBJECT, internal	open at the end	Java	FILES-1553, 1554
+OBJECT, internal	open at the end	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT, internal	not used	run	FILES-1558
+OBJECT, internal	not used	compiled	FILES-1558
+OBJECT, internal	not used	Java	FILES-1558
+OBJECT, internal	not used	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+CLASS-OBJECT, internal	one object	run	FILES-1555, 1537
+CLASS-OBJECT, internal	one object	compiled	FILES-1555, 1537
+CLASS-OBJECT, internal	one object	Java	FILES-1555, 1537
+CLASS-OBJECT, internal	one object	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+CLASS-OBJECT, internal	two objects, two names	run	FILES-1536
+CLASS-OBJECT, internal	two objects, two names	compiled	FILES-1536
+CLASS-OBJECT, internal	two objects, two names	Java	FILES-1536
+CLASS-OBJECT, internal	two objects, two names	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+CLASS-OBJECT, internal	two objects, one name	run	FILES-1531 (the same connectors; the class object is an Instance)
+CLASS-OBJECT, internal	two objects, one name	compiled	FILES-1531 (the same connectors; the class object is an Instance)
+CLASS-OBJECT, internal	two objects, one name	Java	FILES-1531 (the same connectors; the class object is an Instance)
+CLASS-OBJECT, internal	two objects, one name	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+CLASS-OBJECT, internal	open at finalize	run	none: Base has "finalize" and "copy" for objects only (`if !is_class`, interp/src/objects.rs:1014, 1028)
+CLASS-OBJECT, internal	open at finalize	compiled	none: Base has "finalize" and "copy" for objects only (`if !is_class`, interp/src/objects.rs:1014, 1028)
+CLASS-OBJECT, internal	open at finalize	Java	none: Base has "finalize" and "copy" for objects only (`if !is_class`, interp/src/objects.rs:1014, 1028)
+CLASS-OBJECT, internal	open at finalize	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+CLASS-OBJECT, internal	open at copy	run	none: Base has "finalize" and "copy" for objects only (`if !is_class`, interp/src/objects.rs:1014, 1028)
+CLASS-OBJECT, internal	open at copy	compiled	none: Base has "finalize" and "copy" for objects only (`if !is_class`, interp/src/objects.rs:1014, 1028)
+CLASS-OBJECT, internal	open at copy	Java	none: Base has "finalize" and "copy" for objects only (`if !is_class`, interp/src/objects.rs:1014, 1028)
+CLASS-OBJECT, internal	open at copy	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+CLASS-OBJECT, internal	closed at copy	run	none: Base has "finalize" and "copy" for objects only (`if !is_class`, interp/src/objects.rs:1014, 1028)
+CLASS-OBJECT, internal	closed at copy	compiled	none: Base has "finalize" and "copy" for objects only (`if !is_class`, interp/src/objects.rs:1014, 1028)
+CLASS-OBJECT, internal	closed at copy	Java	none: Base has "finalize" and "copy" for objects only (`if !is_class`, interp/src/objects.rs:1014, 1028)
+CLASS-OBJECT, internal	closed at copy	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+CLASS-OBJECT, internal	open at the end	run	FILES-1553: the same loop over all connectors
+CLASS-OBJECT, internal	open at the end	compiled	FILES-1553: the same loop over all connectors
+CLASS-OBJECT, internal	open at the end	Java	FILES-1553: the same loop over all connectors
+CLASS-OBJECT, internal	open at the end	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+CLASS-OBJECT, internal	not used	run	FILES-1558
+CLASS-OBJECT, internal	not used	compiled	FILES-1558
+CLASS-OBJECT, internal	not used	Java	FILES-1558
+CLASS-OBJECT, internal	not used	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT, EXTERNAL	one object	run	FILES-1541
+OBJECT, EXTERNAL	one object	compiled	FILES-1541
+OBJECT, EXTERNAL	one object	Java	FILES-1541
+OBJECT, EXTERNAL	one object	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT, EXTERNAL	two objects, two names	run	none: one connector has one name, that of its OPEN
+OBJECT, EXTERNAL	two objects, two names	compiled	none: one connector has one name, that of its OPEN
+OBJECT, EXTERNAL	two objects, two names	Java	none: one connector has one name, that of its OPEN
+OBJECT, EXTERNAL	two objects, two names	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT, EXTERNAL	two objects, one name	run	FILES-1540
+OBJECT, EXTERNAL	two objects, one name	compiled	FILES-1540
+OBJECT, EXTERNAL	two objects, one name	Java	FILES-1540
+OBJECT, EXTERNAL	two objects, one name	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT, EXTERNAL	open at finalize	run	FILES-1547
+OBJECT, EXTERNAL	open at finalize	compiled	FILES-1547
+OBJECT, EXTERNAL	open at finalize	Java	FILES-1547
+OBJECT, EXTERNAL	open at finalize	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT, EXTERNAL	open at copy	run	FILES-1551
+OBJECT, EXTERNAL	open at copy	compiled	FILES-1551
+OBJECT, EXTERNAL	open at copy	Java	FILES-1551
+OBJECT, EXTERNAL	open at copy	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT, EXTERNAL	closed at copy	run	FILES-1551: an EXTERNAL file does not count
+OBJECT, EXTERNAL	closed at copy	compiled	FILES-1551: an EXTERNAL file does not count
+OBJECT, EXTERNAL	closed at copy	Java	FILES-1551: an EXTERNAL file does not count
+OBJECT, EXTERNAL	closed at copy	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT, EXTERNAL	open at the end	run	none: Ctx::files and Machine::files have it as that of a program (I3, study)
+OBJECT, EXTERNAL	open at the end	compiled	none: Ctx::files and Machine::files have it as that of a program (I3, study)
+OBJECT, EXTERNAL	open at the end	Java	none: Ctx::files and Machine::files have it as that of a program (I3, study)
+OBJECT, EXTERNAL	open at the end	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT, EXTERNAL	not used	run	FILES-1564
+OBJECT, EXTERNAL	not used	compiled	FILES-1564
+OBJECT, EXTERNAL	not used	Java	FILES-1564
+OBJECT, EXTERNAL	not used	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+CLASS-OBJECT, EXTERNAL	one object	run	FILES-1540: connector() finds it by its name, whatever the paragraph
+CLASS-OBJECT, EXTERNAL	one object	compiled	FILES-1540: connector() finds it by its name, whatever the paragraph
+CLASS-OBJECT, EXTERNAL	one object	Java	FILES-1540: connector() finds it by its name, whatever the paragraph
+CLASS-OBJECT, EXTERNAL	one object	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+CLASS-OBJECT, EXTERNAL	two objects, two names	run	FILES-1540: connector() finds it by its name, whatever the paragraph
+CLASS-OBJECT, EXTERNAL	two objects, two names	compiled	FILES-1540: connector() finds it by its name, whatever the paragraph
+CLASS-OBJECT, EXTERNAL	two objects, two names	Java	FILES-1540: connector() finds it by its name, whatever the paragraph
+CLASS-OBJECT, EXTERNAL	two objects, two names	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+CLASS-OBJECT, EXTERNAL	two objects, one name	run	FILES-1540: connector() finds it by its name, whatever the paragraph
+CLASS-OBJECT, EXTERNAL	two objects, one name	compiled	FILES-1540: connector() finds it by its name, whatever the paragraph
+CLASS-OBJECT, EXTERNAL	two objects, one name	Java	FILES-1540: connector() finds it by its name, whatever the paragraph
+CLASS-OBJECT, EXTERNAL	two objects, one name	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+CLASS-OBJECT, EXTERNAL	open at finalize	run	none: Base has "finalize" and "copy" for objects only (`if !is_class`, interp/src/objects.rs:1014, 1028)
+CLASS-OBJECT, EXTERNAL	open at finalize	compiled	none: Base has "finalize" and "copy" for objects only (`if !is_class`, interp/src/objects.rs:1014, 1028)
+CLASS-OBJECT, EXTERNAL	open at finalize	Java	none: Base has "finalize" and "copy" for objects only (`if !is_class`, interp/src/objects.rs:1014, 1028)
+CLASS-OBJECT, EXTERNAL	open at finalize	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+CLASS-OBJECT, EXTERNAL	open at copy	run	none: Base has "finalize" and "copy" for objects only (`if !is_class`, interp/src/objects.rs:1014, 1028)
+CLASS-OBJECT, EXTERNAL	open at copy	compiled	none: Base has "finalize" and "copy" for objects only (`if !is_class`, interp/src/objects.rs:1014, 1028)
+CLASS-OBJECT, EXTERNAL	open at copy	Java	none: Base has "finalize" and "copy" for objects only (`if !is_class`, interp/src/objects.rs:1014, 1028)
+CLASS-OBJECT, EXTERNAL	open at copy	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+CLASS-OBJECT, EXTERNAL	closed at copy	run	none: Base has "finalize" and "copy" for objects only (`if !is_class`, interp/src/objects.rs:1014, 1028)
+CLASS-OBJECT, EXTERNAL	closed at copy	compiled	none: Base has "finalize" and "copy" for objects only (`if !is_class`, interp/src/objects.rs:1014, 1028)
+CLASS-OBJECT, EXTERNAL	closed at copy	Java	none: Base has "finalize" and "copy" for objects only (`if !is_class`, interp/src/objects.rs:1014, 1028)
+CLASS-OBJECT, EXTERNAL	closed at copy	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+CLASS-OBJECT, EXTERNAL	open at the end	run	FILES-1553: the same loop over all connectors
+CLASS-OBJECT, EXTERNAL	open at the end	compiled	FILES-1553: the same loop over all connectors
+CLASS-OBJECT, EXTERNAL	open at the end	Java	FILES-1553: the same loop over all connectors
+CLASS-OBJECT, EXTERNAL	open at the end	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+CLASS-OBJECT, EXTERNAL	not used	run	FILES-1558
+CLASS-OBJECT, EXTERNAL	not used	compiled	FILES-1558
+CLASS-OBJECT, EXTERNAL	not used	Java	FILES-1558
+CLASS-OBJECT, EXTERNAL	not used	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class, used by an object of its subclass	one object	run	FILES-1539; MFC-052 where its own method names the file
+OBJECT of a class, used by an object of its subclass	one object	compiled	FILES-1539; MFC-052 where its own method names the file
+OBJECT of a class, used by an object of its subclass	one object	Java	FILES-1539; MFC-052 where its own method names the file
+OBJECT of a class, used by an object of its subclass	one object	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class, used by an object of its subclass	two objects, two names	run	FILES-1538
+OBJECT of a class, used by an object of its subclass	two objects, two names	compiled	FILES-1538
+OBJECT of a class, used by an object of its subclass	two objects, two names	Java	FILES-1538
+OBJECT of a class, used by an object of its subclass	two objects, two names	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class, used by an object of its subclass	two objects, one name	run	FILES-1531: two instances
+OBJECT of a class, used by an object of its subclass	two objects, one name	compiled	FILES-1531: two instances
+OBJECT of a class, used by an object of its subclass	two objects, one name	Java	FILES-1531: two instances
+OBJECT of a class, used by an object of its subclass	two objects, one name	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class, used by an object of its subclass	open at finalize	run	FILES-1543 to 1553: finalize, copy and the end go over all paragraphs of the instance
+OBJECT of a class, used by an object of its subclass	open at finalize	compiled	FILES-1543 to 1553: finalize, copy and the end go over all paragraphs of the instance
+OBJECT of a class, used by an object of its subclass	open at finalize	Java	FILES-1543 to 1553: finalize, copy and the end go over all paragraphs of the instance
+OBJECT of a class, used by an object of its subclass	open at finalize	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class, used by an object of its subclass	open at copy	run	FILES-1543 to 1553: finalize, copy and the end go over all paragraphs of the instance
+OBJECT of a class, used by an object of its subclass	open at copy	compiled	FILES-1543 to 1553: finalize, copy and the end go over all paragraphs of the instance
+OBJECT of a class, used by an object of its subclass	open at copy	Java	FILES-1543 to 1553: finalize, copy and the end go over all paragraphs of the instance
+OBJECT of a class, used by an object of its subclass	open at copy	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class, used by an object of its subclass	closed at copy	run	FILES-1543 to 1553: finalize, copy and the end go over all paragraphs of the instance
+OBJECT of a class, used by an object of its subclass	closed at copy	compiled	FILES-1543 to 1553: finalize, copy and the end go over all paragraphs of the instance
+OBJECT of a class, used by an object of its subclass	closed at copy	Java	FILES-1543 to 1553: finalize, copy and the end go over all paragraphs of the instance
+OBJECT of a class, used by an object of its subclass	closed at copy	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class, used by an object of its subclass	open at the end	run	FILES-1543 to 1553: finalize, copy and the end go over all paragraphs of the instance
+OBJECT of a class, used by an object of its subclass	open at the end	compiled	FILES-1543 to 1553: finalize, copy and the end go over all paragraphs of the instance
+OBJECT of a class, used by an object of its subclass	open at the end	Java	FILES-1543 to 1553: finalize, copy and the end go over all paragraphs of the instance
+OBJECT of a class, used by an object of its subclass	open at the end	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class, used by an object of its subclass	not used	run	FILES-1558
+OBJECT of a class, used by an object of its subclass	not used	compiled	FILES-1558
+OBJECT of a class, used by an object of its subclass	not used	Java	FILES-1558
+OBJECT of a class, used by an object of its subclass	not used	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class whose subclass inherits WITH DATA	one object	run	MFC-048, 049, 053: refused before the run; MFC-050 EXTERNAL; MFC-051 class body
+OBJECT of a class whose subclass inherits WITH DATA	one object	compiled	MFC-048, 049, 053: refused before the run; MFC-050 EXTERNAL; MFC-051 class body
+OBJECT of a class whose subclass inherits WITH DATA	one object	Java	none: refused by its own rule, "which a class inherits WITH DATA" (wnum, wdata); MFC-051 runs
+OBJECT of a class whose subclass inherits WITH DATA	one object	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class whose subclass inherits WITH DATA	two objects, two names	run	MFC-048, 049, 053: refused before the run; MFC-050 EXTERNAL; MFC-051 class body
+OBJECT of a class whose subclass inherits WITH DATA	two objects, two names	compiled	MFC-048, 049, 053: refused before the run; MFC-050 EXTERNAL; MFC-051 class body
+OBJECT of a class whose subclass inherits WITH DATA	two objects, two names	Java	none: refused by its own rule, "which a class inherits WITH DATA" (wnum, wdata); MFC-051 runs
+OBJECT of a class whose subclass inherits WITH DATA	two objects, two names	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class whose subclass inherits WITH DATA	two objects, one name	run	MFC-048, 049, 053: refused before the run; MFC-050 EXTERNAL; MFC-051 class body
+OBJECT of a class whose subclass inherits WITH DATA	two objects, one name	compiled	MFC-048, 049, 053: refused before the run; MFC-050 EXTERNAL; MFC-051 class body
+OBJECT of a class whose subclass inherits WITH DATA	two objects, one name	Java	none: refused by its own rule, "which a class inherits WITH DATA" (wnum, wdata); MFC-051 runs
+OBJECT of a class whose subclass inherits WITH DATA	two objects, one name	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class whose subclass inherits WITH DATA	open at finalize	run	MFC-048, 049, 053: refused before the run; MFC-050 EXTERNAL; MFC-051 class body
+OBJECT of a class whose subclass inherits WITH DATA	open at finalize	compiled	MFC-048, 049, 053: refused before the run; MFC-050 EXTERNAL; MFC-051 class body
+OBJECT of a class whose subclass inherits WITH DATA	open at finalize	Java	none: refused by its own rule, "which a class inherits WITH DATA" (wnum, wdata); MFC-051 runs
+OBJECT of a class whose subclass inherits WITH DATA	open at finalize	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class whose subclass inherits WITH DATA	open at copy	run	MFC-048, 049, 053: refused before the run; MFC-050 EXTERNAL; MFC-051 class body
+OBJECT of a class whose subclass inherits WITH DATA	open at copy	compiled	MFC-048, 049, 053: refused before the run; MFC-050 EXTERNAL; MFC-051 class body
+OBJECT of a class whose subclass inherits WITH DATA	open at copy	Java	none: refused by its own rule, "which a class inherits WITH DATA" (wnum, wdata); MFC-051 runs
+OBJECT of a class whose subclass inherits WITH DATA	open at copy	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class whose subclass inherits WITH DATA	closed at copy	run	MFC-048, 049, 053: refused before the run; MFC-050 EXTERNAL; MFC-051 class body
+OBJECT of a class whose subclass inherits WITH DATA	closed at copy	compiled	MFC-048, 049, 053: refused before the run; MFC-050 EXTERNAL; MFC-051 class body
+OBJECT of a class whose subclass inherits WITH DATA	closed at copy	Java	none: refused by its own rule, "which a class inherits WITH DATA" (wnum, wdata); MFC-051 runs
+OBJECT of a class whose subclass inherits WITH DATA	closed at copy	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class whose subclass inherits WITH DATA	open at the end	run	MFC-048, 049, 053: refused before the run; MFC-050 EXTERNAL; MFC-051 class body
+OBJECT of a class whose subclass inherits WITH DATA	open at the end	compiled	MFC-048, 049, 053: refused before the run; MFC-050 EXTERNAL; MFC-051 class body
+OBJECT of a class whose subclass inherits WITH DATA	open at the end	Java	none: refused by its own rule, "which a class inherits WITH DATA" (wnum, wdata); MFC-051 runs
+OBJECT of a class whose subclass inherits WITH DATA	open at the end	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class whose subclass inherits WITH DATA	not used	run	MFC-048, 049, 053: refused before the run; MFC-050 EXTERNAL; MFC-051 class body
+OBJECT of a class whose subclass inherits WITH DATA	not used	compiled	MFC-048, 049, 053: refused before the run; MFC-050 EXTERNAL; MFC-051 class body
+OBJECT of a class whose subclass inherits WITH DATA	not used	Java	none: refused by its own rule, "which a class inherits WITH DATA" (wnum, wdata); MFC-051 runs
+OBJECT of a class whose subclass inherits WITH DATA	not used	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class extension	one object	run	FILES-1561: refused before the run
+OBJECT of a class extension	one object	compiled	FILES-1561: refused before the run
+OBJECT of a class extension	one object	Java	FILES-1561: refused before the run
+OBJECT of a class extension	one object	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class extension	two objects, two names	run	FILES-1561: refused before the run
+OBJECT of a class extension	two objects, two names	compiled	FILES-1561: refused before the run
+OBJECT of a class extension	two objects, two names	Java	FILES-1561: refused before the run
+OBJECT of a class extension	two objects, two names	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class extension	two objects, one name	run	FILES-1561: refused before the run
+OBJECT of a class extension	two objects, one name	compiled	FILES-1561: refused before the run
+OBJECT of a class extension	two objects, one name	Java	FILES-1561: refused before the run
+OBJECT of a class extension	two objects, one name	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class extension	open at finalize	run	FILES-1561: refused before the run
+OBJECT of a class extension	open at finalize	compiled	FILES-1561: refused before the run
+OBJECT of a class extension	open at finalize	Java	FILES-1561: refused before the run
+OBJECT of a class extension	open at finalize	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class extension	open at copy	run	FILES-1561: refused before the run
+OBJECT of a class extension	open at copy	compiled	FILES-1561: refused before the run
+OBJECT of a class extension	open at copy	Java	FILES-1561: refused before the run
+OBJECT of a class extension	open at copy	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class extension	closed at copy	run	FILES-1561: refused before the run
+OBJECT of a class extension	closed at copy	compiled	FILES-1561: refused before the run
+OBJECT of a class extension	closed at copy	Java	FILES-1561: refused before the run
+OBJECT of a class extension	closed at copy	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class extension	open at the end	run	FILES-1561: refused before the run
+OBJECT of a class extension	open at the end	compiled	FILES-1561: refused before the run
+OBJECT of a class extension	open at the end	Java	FILES-1561: refused before the run
+OBJECT of a class extension	open at the end	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of a class extension	not used	run	FILES-1561: refused before the run
+OBJECT of a class extension	not used	compiled	FILES-1561: refused before the run
+OBJECT of a class extension	not used	Java	FILES-1561: refused before the run
+OBJECT of a class extension	not used	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+class body	one object	run	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	one object	compiled	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	one object	Java	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	one object	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+class body	two objects, two names	run	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	two objects, two names	compiled	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	two objects, two names	Java	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	two objects, two names	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+class body	two objects, one name	run	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	two objects, one name	compiled	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	two objects, one name	Java	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	two objects, one name	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+class body	open at finalize	run	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	open at finalize	compiled	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	open at finalize	Java	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	open at finalize	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+class body	open at copy	run	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	open at copy	compiled	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	open at copy	Java	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	open at copy	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+class body	closed at copy	run	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	closed at copy	compiled	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	closed at copy	Java	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	closed at copy	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+class body	open at the end	run	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	open at the end	compiled	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	open at the end	Java	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	open at the end	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+class body	not used	run	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	not used	compiled	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	not used	Java	none: one connector of the program of the class, unchanged (O07 of the study; MFC-051)
+class body	not used	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+method	one object	run	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	one object	compiled	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	one object	Java	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	one object	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+method	two objects, two names	run	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	two objects, two names	compiled	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	two objects, two names	Java	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	two objects, two names	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+method	two objects, one name	run	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	two objects, one name	compiled	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	two objects, one name	Java	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	two objects, one name	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+method	open at finalize	run	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	open at finalize	compiled	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	open at finalize	Java	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	open at finalize	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+method	open at copy	run	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	open at copy	compiled	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	open at copy	Java	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	open at copy	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+method	closed at copy	run	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	closed at copy	compiled	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	closed at copy	Java	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	closed at copy	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+method	open at the end	run	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	open at the end	compiled	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	open at the end	Java	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	open at the end	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+method	not used	run	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	not used	compiled	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	not used	Java	none: one connector of the program of the method, unchanged (O10 of the study; FILES-1556, 1560)
+method	not used	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of IBM	one object	run	FILES-1559: refused before the run; FILES-1560 the remedy
+OBJECT of IBM	one object	compiled	none: classes of IBM are refused there (I2 of the study)
+OBJECT of IBM	one object	Java	none: classes of IBM are refused there (I2 of the study)
+OBJECT of IBM	one object	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of IBM	two objects, two names	run	FILES-1559: refused before the run; FILES-1560 the remedy
+OBJECT of IBM	two objects, two names	compiled	none: classes of IBM are refused there (I2 of the study)
+OBJECT of IBM	two objects, two names	Java	none: classes of IBM are refused there (I2 of the study)
+OBJECT of IBM	two objects, two names	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of IBM	two objects, one name	run	FILES-1559: refused before the run; FILES-1560 the remedy
+OBJECT of IBM	two objects, one name	compiled	none: classes of IBM are refused there (I2 of the study)
+OBJECT of IBM	two objects, one name	Java	none: classes of IBM are refused there (I2 of the study)
+OBJECT of IBM	two objects, one name	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of IBM	open at finalize	run	FILES-1559: refused before the run; FILES-1560 the remedy
+OBJECT of IBM	open at finalize	compiled	none: classes of IBM are refused there (I2 of the study)
+OBJECT of IBM	open at finalize	Java	none: classes of IBM are refused there (I2 of the study)
+OBJECT of IBM	open at finalize	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of IBM	open at copy	run	FILES-1559: refused before the run; FILES-1560 the remedy
+OBJECT of IBM	open at copy	compiled	none: classes of IBM are refused there (I2 of the study)
+OBJECT of IBM	open at copy	Java	none: classes of IBM are refused there (I2 of the study)
+OBJECT of IBM	open at copy	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of IBM	closed at copy	run	FILES-1559: refused before the run; FILES-1560 the remedy
+OBJECT of IBM	closed at copy	compiled	none: classes of IBM are refused there (I2 of the study)
+OBJECT of IBM	closed at copy	Java	none: classes of IBM are refused there (I2 of the study)
+OBJECT of IBM	closed at copy	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of IBM	open at the end	run	FILES-1559: refused before the run; FILES-1560 the remedy
+OBJECT of IBM	open at the end	compiled	none: classes of IBM are refused there (I2 of the study)
+OBJECT of IBM	open at the end	Java	none: classes of IBM are refused there (I2 of the study)
+OBJECT of IBM	open at the end	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+OBJECT of IBM	not used	run	FILES-1559: refused before the run; FILES-1560 the remedy
+OBJECT of IBM	not used	compiled	none: classes of IBM are refused there (I2 of the study)
+OBJECT of IBM	not used	Java	none: classes of IBM are refused there (I2 of the study)
+OBJECT of IBM	not used	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+WITH DATA: only the class inherited from has it	any	run	MFC-048, 049, 053
+WITH DATA: only the class inherited from has it	any	compiled	MFC-048, 049, 053
+WITH DATA: only the class which inherits has it	any	run	MFC-054
+WITH DATA: only the class which inherits has it	any	compiled	MFC-054
+WITH DATA: both	any	run	MFC-054
+WITH DATA: both	any	compiled	MFC-054
+WITH DATA: the class inherited from has no data	any	run	MFC-055
+WITH DATA: the class inherited from has no data	any	compiled	MFC-055
+WITH DATA: EXTERNAL or class body, either class	any	run	MFC-050, 051, 056
+WITH DATA: EXTERNAL or class body, either class	any	compiled	MFC-050, 051, 056
+OBJECT, internal	open at finalize sent by a collection	run	FILES-1565
+OBJECT, internal	open at finalize sent by a collection	compiled	FILES-1565
+OBJECT, internal	open at finalize sent by a collection	Java	FILES-1565

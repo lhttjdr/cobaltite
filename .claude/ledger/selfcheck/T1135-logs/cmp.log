@@ -1,0 +1,64 @@
+pool-run: waiting, place 8: 1 machine full, 1 machine held for b308; before it: feas1338, des1272, t1279, t1277, t1268-2, t1265-code, t1276
+pool-run: waiting, place 7: 1 machine full, 1 machine held for b308; before it: feas1338, des1272, t1279, t1277, t1268-2, t1276
+pool-run: waiting, place 6: 1 machine full, 1 machine held for b308; before it: des1272, t1279, t1277, t1268-2, t1276
+pool-run: waiting, place 5: 1 machine full, 1 machine held for b308; before it: t1279, t1277, t1268-2, t1276
+pool-run: waiting, place 5: 1 machine drained, 1 machine held for b308; before it: t1279, t1277, t1268-2, t1276
+pool-run: waiting, place 4: 1 machine full, 1 machine held for b308; before it: t1277, t1268-2, t1276
+pool-run: waiting, place 4: 1 machine held for b308, 1 machine with a full disk; before it: t1277, t1268-2, t1276
+pool-run: waiting, place 4: 1 machine held for b308, 1 machine starting, 1 machine with a full disk; before it: t1277, t1268-2, t1276
+pool-run: waiting, place 4: 1 machine held for b308, 2 machines starting, 1 machine with a full disk; before it: t1277, t1268-2, t1276
+pool-run: took i-0121b1d0f9d482502: emptiest of 1: load 2 of 96, 4 runs
+pool-run: t1135 starts from the build of none
+mv: cannot overwrite '/home/ubuntu/history.git': Directory not empty
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+38 method programs: 38 same result on main and branch (translation status, message, javac, run), 0 differ
+same call_cases:calls-389 | translate 0 | (3, 'ag', 'm.cbl:19:26: M is cancelled before it came back')
+same call_cases:calls-397 | translate 0 | (0, '11', '')
+same call_cases:calls-664 | translate 0 | (3, 'start\n', 'again is called again before it came back, and there is no room for one more call: too many of them have not come back')
+same call_cases:calls-1461 | translate 0 | (3, 'in\n', 'm.cbl:19:1: LG is used, but it has no address')
+same call_cases:calls-1462 | translate 0 | (3, 'in\nm has run\n05ww\n', 'm.cbl:20:1: LE goes up to byte 8, but there are only 4 bytes from the address of its record on')
+same call_cases:calls-1468 | translate 0 | (3, 'in\n', 'm.cbl:12:1: LO is used, but it has no address')
+same call_cases:calls-1472 | translate 0 | (3, 'm has run\nwwwwwwwwwwww\n', 'm.cbl:20:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on')
+same call_cases:calls-1928 | translate 1 | m.cbl:1:1: not supported in Java: INVOKE and object references
+m.cbl:16:1: not supported in Java: classes and 
+same call_cases:calls-1932 | translate 1 | m.cbl:27:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address,
+same address_cases:calls-1923-ibm | translate 1 | m.cbl:36:16: not supported yet: setting the address of B, as it redefines A, which is a parameter of a method
+same address_cases:calls-1927-ibm | translate 1 | m.cbl:36:16: not supported yet: setting the address of D, as it redefines A, and the parameter B of the method
+same address_cases:calls-1927-b-ibm | translate 1 | m.cbl:36:16: not supported yet: setting the address of B, as it redefines A, and the parameter B of the method
+same address_cases:calls-1928-asked-ibm | translate 1 | m.cbl:39:4: not supported: D, as it does not have storage of its own, nor is it a parameter
+same address_cases:calls-1923-mf | translate 1 | m.cbl:37:16: not supported yet: setting the address of B, as it redefines A, which is a parameter of a method
+same address_cases:calls-1927-mf | translate 1 | m.cbl:37:16: not supported yet: setting the address of D, as it redefines A, and the parameter B of the method
+same address_cases:calls-1927-b-mf | translate 1 | m.cbl:37:16: not supported yet: setting the address of B, as it redefines A, and the parameter B of the method
+same address_cases:calls-1928-mf | translate 1 | m.cbl:27:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address,
+same address_cases:calls-1928-asked-mf | translate 1 | m.cbl:40:4: not supported: D, as it does not have storage of its own, nor is it a parameter
+same address_cases:calls-1923-mf-first | translate 0 | ('javac fails',)
+same address_cases:calls-1923-mf-both | translate 0 | ('javac fails',)
+same address_cases:calls-1927-a-mf | translate 1 | m.cbl:27:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address,
+same address_cases:calls-1938-mf | translate 1 | m.cbl:27:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address,
+same address_cases:calls-1938-gone-mf | translate 1 | m.cbl:41:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address,
+same address_cases:calls-1937-mf | translate 0 | (0, 'in\nnull\nB=7\n', '')
+same linkage_part_cases:lkp-081 | translate 0 | (0, 'bcdefghij\nabcdefghiz\n', '')
+same linkage_part_cases:lkp-187 | translate 0 | (0, 'called\nwxyzefghij\n', '')
+same linkage_part_cases:lkp-188 | translate 0 | (3, 'called\n', 'm.cbl:30:18: L goes up to byte 10, but the program was called with something of 9 bytes')
+same directive_cases:mdv-189-cut | translate 0 | (0, 'A\nIN\n', '')
+same directive_cases:mdv-189-whole | translate 0 | (3, 'A\n', 'm.cbl:11:1: the class object of acc does not understand "customer-balance-of-last-month-2024", so Base stops the run')
+same directive_cases:mdv-233b | translate 0 | (0, 'yes\n', '')
+same library_memory_cases:mlm-062 | translate 0 | (0, '0000000000\nboth\n', '')
+same library_memory_cases:mlm-107 | translate 0 | (0, 'end\n', '')
+same library_memory_cases:mlm-076 | translate 0 | (0, 'abc\n0000000000\n', '')
+same p18-1-ref | translate 0 | (0, 'in\nnull\nB=7\n', '')
+same p18-2-ref | translate 0 | (0, 'in\nnull\nB=7\n', '')
+same p18-0-value | translate 1 | m.cbl:27:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address,
+same p19-none | translate 1 | m.cbl:28:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address,
+same p19-sticky1 | translate 0 | ('javac fails',)
+== call_cases call_cases
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 16.09s
+== call_cases address_cases
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 9.61s
+== table_and_cases
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.12s
+== design_cases
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.64s
+pool-run: sccache: Compile requests 341 Cache hits 255 Cache misses 0 Non-cacheable calls 74 
+exit 0

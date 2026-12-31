@@ -1,0 +1,25 @@
+LEVEL full 0
+COUNT 3773 {'Paragraph': 11, 'Statement': 385, 'Program': 24, 'BasicBlock': 158, 'DataItem': 448, 'FileDescription': 2, 'Definitions': 146, 'Routine': 1, 'Copybook': 11, 'File': 2, 'Table': 5, 'Column': 13, 'CONTAINS': 396, 'COPIES': 33, 'HAS_BLOCK': 158, 'FLOWS_TO': 174, 'PERFORMS': 5, 'DEFINES': 197, 'HAS_PART': 253, 'REDEFINES': 1, 'OVERLAPS': 1, 'ASSIGNED_TO': 2, 'HAS_RECORD': 2, 'USES': 520, 'DEFINES_INTO': 373, 'REACHES': 221, 'WRITES': 15, 'READS': 11, 'CALLS': 41, 'PASSES': 164} {'COPY': 28, 'INCLUDE': 5}
+LEVEL summary 0
+COUNT 240 {'Paragraph': 11, 'Statement': 41, 'Program': 24, 'FileDescription': 2, 'Routine': 1, 'Copybook': 11, 'File': 2, 'Table': 5, 'Column': 13, 'CONTAINS': 52, 'COPIES': 33, 'ASSIGNED_TO': 2, 'DEFINES': 2, 'CALLS': 41} {'COPY': 28, 'INCLUDE': 5}
+
+real	0m19.696s
+user	0m19.175s
+sys	0m0.495s
+120
+06b17c4c4df7: Pull complete
+7698e7a7e396: Pull complete
+bf3ca2d05e39: Pull complete
+4f4fb700ef54: Pull complete
+62375fa13eb9: Pull complete
+Digest: sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892
+Status: Downloaded newer image for arcadedata/arcadedb@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f5341cc3f9185b44/out/graph-f5341cc3f9185b44)
+
+running 1 test
+test arcadedb_imports_the_base ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 136 filtered out; finished in 2.62s
+
+pool-run: sccache: Compile requests 17 Cache hits 0 Cache misses 10 Non-cacheable calls 7 

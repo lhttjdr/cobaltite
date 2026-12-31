@@ -1,0 +1,670 @@
+pool-run: waiting, place 1: 2 machines full, 1 machine held for b309
+pool-run: took i-020bc103dc1d38239: emptiest of 1: load 39 of 96, 4 runs
+pool-run: t1338 starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 18.00s
+=== ca_content
+[run]
+/home/ubuntu/t/dz/p/ca_content.cbl:31:30: not supported: O for the parameter G in a CALL of PX by its header, as it is not known before the run whether it is at least as long as the parameter (HRLHLHPDF620S002)
+[compiled]
+/home/ubuntu/t/dz/p/ca_content.cbl:31:30: not supported: O for the parameter G in a CALL of PX by its header, as it is not known before the run whether it is at least as long as the parameter (HRLHLHPDF620S002)
+=== ca_part
+[run]
+/home/ubuntu/t/dz/p/ca_part.cbl:31:19: not supported: O (1:N) for the parameter G in a CALL of PX by its header, as it is not known before the run whether it is at least as long as the parameter (HRLHLHPDF620S002)
+[compiled]
+/home/ubuntu/t/dz/p/ca_part.cbl:31:19: not supported: O (1:N) for the parameter G in a CALL of PX by its header, as it is not known before the run whether it is at least as long as the parameter (HRLHLHPDF620S002)
+=== ca_slide
+[run]
+/home/ubuntu/t/dz/p/ca_slide.cbl:32:19: not supported: O for the parameter G in a CALL of PX by its header, as it is not known before the run whether it is at least as long as the parameter (HRLHLHPDF620S002)
+[compiled]
+/home/ubuntu/t/dz/p/ca_slide.cbl:32:19: not supported: O for the parameter G in a CALL of PX by its header, as it is not known before the run whether it is at least as long as the parameter (HRLHLHPDF620S002)
+=== ca_slide12
+[run]
+/home/ubuntu/t/dz/p/ca_slide12.cbl:32:19: not supported: O for the parameter G in a CALL of PX by its header, as it is not known before the run whether it is at least as long as the parameter (HRLHLHPDF620S002)
+[compiled]
+/home/ubuntu/t/dz/p/ca_slide12.cbl:32:19: not supported: O for the parameter G in a CALL of PX by its header, as it is not known before the run whether it is at least as long as the parameter (HRLHLHPDF620S002)
+=== ca_ten
+[run]
+/home/ubuntu/t/dz/p/ca_ten.cbl:31:19: not supported: O for the parameter G in a CALL of PX by its header, as it is not known before the run whether it is at least as long as the parameter (HRLHLHPDF620S002)
+[compiled]
+/home/ubuntu/t/dz/p/ca_ten.cbl:31:19: not supported: O for the parameter G in a CALL of PX by its header, as it is not known before the run whether it is at least as long as the parameter (HRLHLHPDF620S002)
+=== ca_twelve
+[run]
+/home/ubuntu/t/dz/p/ca_twelve.cbl:31:19: not supported: O for the parameter G in a CALL of PX by its header, as it is not known before the run whether it is at least as long as the parameter (HRLHLHPDF620S002)
+[compiled]
+/home/ubuntu/t/dz/p/ca_twelve.cbl:31:19: not supported: O for the parameter G in a CALL of PX by its header, as it is not known before the run whether it is at least as long as the parameter (HRLHLHPDF620S002)
+=== ca_two
+[run]
+[aa]
+* bbccddee
+[compiled]
+[aa]
+* bbccddee
+=== gp_bit
+[run]
+/home/ubuntu/t/dz/p/gp_bit.cbl:8:26: not supported yet: the function BAD with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gp_bit.cbl:8:26: not supported yet: the function BAD with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== gp_idx
+[run]
+/home/ubuntu/t/dz/p/gp_idx.cbl:8:26: not supported yet: the function BAD with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gp_idx.cbl:8:26: not supported yet: the function BAD with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== gp_nat
+[run]
+/home/ubuntu/t/dz/p/gp_nat.cbl:8:26: not supported yet: the function BAD with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gp_nat.cbl:8:26: not supported yet: the function BAD with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== gp_odo
+[run]
+/home/ubuntu/t/dz/p/gp_odo.cbl:9:26: not supported yet: the function BAD with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gp_odo.cbl:9:26: not supported yet: the function BAD with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== gp_ptr
+[run]
+/home/ubuntu/t/dz/p/gp_ptr.cbl:8:26: not supported yet: the function BAD with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+/home/ubuntu/t/dz/p/gp_ptr.cbl:6:3: not supported yet: the function BAD has the pointer GP; keep it in the program, and pass the data as an argument
+[compiled]
+/home/ubuntu/t/dz/p/gp_ptr.cbl:8:26: not supported yet: the function BAD with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+/home/ubuntu/t/dz/p/gp_ptr.cbl:6:3: not supported yet: the function BAD has the pointer GP; keep it in the program, and pass the data as an argument
+=== gp_sign
+[run]
+/home/ubuntu/t/dz/p/gp_sign.cbl:9:26: not supported yet: the function BAD with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gp_sign.cbl:9:26: not supported yet: the function BAD with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== gp_unb
+[run]
+/home/ubuntu/t/dz/p/gp_unb.cbl:9:26: not supported yet: the function BAD with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gp_unb.cbl:9:26: not supported yet: the function BAD with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== gr_alphafor
+[run]
+/home/ubuntu/t/dz/p/gr_alphafor.cbl:9:26: not supported yet: the function CHG with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gr_alphafor.cbl:9:26: not supported yet: the function CHG with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== gr_behind
+[run]
+/home/ubuntu/t/dz/p/gr_behind.cbl:9:26: not supported yet: the function TXG with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gr_behind.cbl:9:26: not supported yet: the function TXG with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== gr_beside
+[run]
+/home/ubuntu/t/dz/p/gr_beside.cbl:9:26: not supported yet: the function CHNG with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gr_beside.cbl:9:26: not supported yet: the function CHNG with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== gr_beside_behind
+[run]
+/home/ubuntu/t/dz/p/gr_beside_behind.cbl:9:26: not supported yet: the function CHNG with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gr_beside_behind.cbl:9:26: not supported yet: the function CHNG with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== gr_beside_pure
+[run]
+/home/ubuntu/t/dz/p/gr_beside_pure.cbl:9:26: not supported yet: the function NUMG with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gr_beside_pure.cbl:9:26: not supported yet: the function NUMG with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== gr_editfor
+[run]
+/home/ubuntu/t/dz/p/gr_editfor.cbl:9:26: not supported yet: the function CHG with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gr_editfor.cbl:9:26: not supported yet: the function CHG with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== gr_elem
+[run]
+/home/ubuntu/t/dz/p/gr_elem.cbl:9:26: not supported yet: the function TEN with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gr_elem.cbl:9:26: not supported yet: the function TEN with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== gr_elemshort
+[run]
+/home/ubuntu/t/dz/p/gr_elemshort.cbl:8:26: not supported yet: the function TWELVE with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gr_elemshort.cbl:8:26: not supported yet: the function TWELVE with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== gr_expr
+[run]
+/home/ubuntu/t/dz/p/gr_expr.cbl:9:26: not supported yet: the function TX with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gr_expr.cbl:9:26: not supported yet: the function TX with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== gr_fornum
+[run]
+/home/ubuntu/t/dz/p/gr_fornum.cbl:34:23: H is described as a group, and the parameter P of NUM4 as PIC 9(4): an argument BY REFERENCE has the PICTURE, USAGE, SIGN, JUSTIFIED and BLANK clauses of its parameter (HRLHLHPDF620S004); MOVE it to an item described as the parameter, and give that
+[compiled]
+/home/ubuntu/t/dz/p/gr_fornum.cbl:34:23: H is described as a group, and the parameter P of NUM4 as PIC 9(4): an argument BY REFERENCE has the PICTURE, USAGE, SIGN, JUSTIFIED and BLANK clauses of its parameter (HRLHLHPDF620S004); MOVE it to an item described as the parameter, and give that
+=== gr_link
+[run]
+/home/ubuntu/t/dz/p/gr_link.cbl:9:26: not supported yet: the function CHG with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+/home/ubuntu/t/dz/p/gr_link.cbl:38:15: not supported yet: the function CHG with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/gr_link.cbl:39:37: not supported yet: the function CHG with E as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/gr_link.cbl:9:26: not supported yet: the function CHG with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+/home/ubuntu/t/dz/p/gr_link.cbl:38:15: not supported yet: the function CHG with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/gr_link.cbl:39:37: not supported yet: the function CHG with E as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that
+=== gr_lit
+[run]
+/home/ubuntu/t/dz/p/gr_lit.cbl:9:26: not supported yet: the function TX with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gr_lit.cbl:9:26: not supported yet: the function TX with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== gr_natfor
+[run]
+/home/ubuntu/t/dz/p/gr_natfor.cbl:9:26: not supported yet: the function CHG with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gr_natfor.cbl:9:26: not supported yet: the function CHG with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== gr_natlit
+[run]
+/home/ubuntu/t/dz/p/gr_natlit.cbl:9:26: not supported yet: the function TX with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gr_natlit.cbl:9:26: not supported yet: the function TX with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== gr_natlit6
+[run]
+/home/ubuntu/t/dz/p/gr_natlit6.cbl:35:16: not supported: N"ab"
+[compiled]
+/home/ubuntu/t/dz/p/gr_natlit6.cbl:35:16: not supported: N"ab"
+=== gr_numfor
+[run]
+/home/ubuntu/t/dz/p/gr_numfor.cbl:9:26: not supported yet: the function CHG with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gr_numfor.cbl:9:26: not supported yet: the function CHG with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== gr_numfor_fix
+[run]
+/home/ubuntu/t/dz/p/gr_numfor_fix.cbl:9:26: not supported yet: the function TX with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gr_numfor_fix.cbl:9:26: not supported yet: the function TX with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== gr_ok
+[run]
+/home/ubuntu/t/dz/p/gr_ok.cbl:63:40: H is described as a group, and the parameter P of TXT6 as PIC X(6): an argument BY REFERENCE has the PICTURE, USAGE, SIGN, JUSTIFIED and BLANK clauses of its parameter (HRLHLHPDF620S004); MOVE it to an item described as the parameter, and give that
+[compiled]
+/home/ubuntu/t/dz/p/gr_ok.cbl:63:40: H is described as a group, and the parameter P of TXT6 as PIC X(6): an argument BY REFERENCE has the PICTURE, USAGE, SIGN, JUSTIFIED and BLANK clauses of its parameter (HRLHLHPDF620S004); MOVE it to an item described as the parameter, and give that
+=== gr_short
+[run]
+/home/ubuntu/t/dz/p/gr_short.cbl:8:26: not supported yet: the function TWELVE with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gr_short.cbl:8:26: not supported yet: the function TWELVE with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== gr_short_fix
+[run]
+/home/ubuntu/t/dz/p/gr_short_fix.cbl:8:26: not supported yet: the function TWELVE with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gr_short_fix.cbl:8:26: not supported yet: the function TWELVE with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== gr_shortx
+[run]
+/home/ubuntu/t/dz/p/gr_shortx.cbl:9:26: not supported yet: the function CHG with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gr_shortx.cbl:9:26: not supported yet: the function CHG with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== gr_subit
+[run]
+/home/ubuntu/t/dz/p/gr_subit.cbl:24:26: not supported yet: the function SUBIT with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+/home/ubuntu/t/dz/p/gr_subit.cbl:25:25: not supported yet: the function CHANGE with G2 as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/gr_subit.cbl:24:26: not supported yet: the function SUBIT with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+/home/ubuntu/t/dz/p/gr_subit.cbl:25:25: not supported yet: the function CHANGE with G2 as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== gr_table
+[run]
+/home/ubuntu/t/dz/p/gr_table.cbl:11:26: not supported yet: the function SUMG with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gr_table.cbl:11:26: not supported yet: the function SUMG with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== nb_link
+[run]
+/home/ubuntu/t/dz/p/nb_link.cbl:44:22: not supported yet: the function ONE with LT as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/nb_link.cbl:44:22: not supported yet: the function ONE with LT as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== ob_calls
+[run]
+00016 0013
+0012
+[compiled]
+00016 0013
+0012
+=== ob_calls1
+[run]
+00016 0013
+0012
+[compiled]
+00016 0013
+0012
+=== ob_calls2
+[run]
+00015 0013
+0012
+[compiled]
+00015 0013
+0012
+=== ob_link
+[run]
+/home/ubuntu/t/dz/p/ob_link.cbl:46:45: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/ob_link.cbl:46:45: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== ob_method
+[run]
+/home/ubuntu/t/dz/p/ob_method.cbl:44:40: not supported yet: the function CHANGE with OI as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/ob_method.cbl:44:40: not supported yet: the function CHANGE with OI as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that
+=== od_count
+[run]
+/home/ubuntu/t/dz/p/od_count.cbl:46:44: not supported yet: the function CTX can change the operand N beside it; MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/od_count.cbl:46:44: not supported yet: the function CTX can change the operand N beside it; MOVE its result to an item in a statement before, and use the item
+=== od_six
+[run]
+/home/ubuntu/t/dz/p/od_six.cbl:9:26: not supported yet: the function TX with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/od_six.cbl:9:26: not supported yet: the function TX with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== od_ten
+[run]
+/home/ubuntu/t/dz/p/od_ten.cbl:9:26: not supported yet: the function TEN with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/od_ten.cbl:9:26: not supported yet: the function TEN with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== od_twelve
+[run]
+/home/ubuntu/t/dz/p/od_twelve.cbl:8:26: not supported yet: the function TWELVE with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/od_twelve.cbl:8:26: not supported yet: the function TWELVE with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== od_x6
+[run]
+/home/ubuntu/t/dz/p/od_x6.cbl:48:16: O is described as a group, and the parameter P of TXT6 as PIC X(6): an argument BY REFERENCE has the PICTURE, USAGE, SIGN, JUSTIFIED and BLANK clauses of its parameter (HRLHLHPDF620S004); MOVE it to an item described as the parameter, and give that
+[compiled]
+/home/ubuntu/t/dz/p/od_x6.cbl:48:16: O is described as a group, and the parameter P of TXT6 as PIC X(6): an argument BY REFERENCE has the PICTURE, USAGE, SIGN, JUSTIFIED and BLANK clauses of its parameter (HRLHLHPDF620S004); MOVE it to an item described as the parameter, and give that
+=== os_enough
+[run]
+/home/ubuntu/t/dz/p/os_enough.cbl:10:26: not supported yet: the function TX with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/os_enough.cbl:10:26: not supported yet: the function TX with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== os_ten
+[run]
+/home/ubuntu/t/dz/p/os_ten.cbl:10:26: not supported yet: the function TEN with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/os_ten.cbl:10:26: not supported yet: the function TEN with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== os_twelve
+[run]
+/home/ubuntu/t/dz/p/os_twelve.cbl:9:26: not supported yet: the function TWELVE with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/os_twelve.cbl:9:26: not supported yet: the function TWELVE with the group G; describe the parameter as an elementary number or as PIC X in LINKAGE
+=== ot_block
+[run]
+/home/ubuntu/t/dz/p/ot_block.cbl:30:23: not supported yet: the function CHBL with BL as argument, which is not in WORKING-STORAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/ot_block.cbl:30:23: not supported yet: the function CHBL with BL as argument, which is not in WORKING-STORAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== ot_block_fix
+[run]
+00001
+[compiled]
+00001
+=== ot_cd
+[run]
+/home/ubuntu/t/dz/p/ot_cd.cbl:35:25: not supported yet: the function CHANGE with CN as argument, which is not in WORKING-STORAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/ot_cd.cbl:35:25: not supported yet: the function CHANGE with CN as argument, which is not in WORKING-STORAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== ot_cd_fix
+[run]
+/home/ubuntu/t/dz/p/ot_cd_fix.cbl:29:1: this compiler does not have the communication module of COBOL 85, by the rule run.communication
+[compiled]
+/home/ubuntu/t/dz/p/ot_cd_fix.cbl:29:1: this compiler does not have the communication module of COBOL 85, by the rule run.communication
+=== ot_cond
+[run]
+/home/ubuntu/t/dz/p/ot_cond.cbl:30:25: not supported yet: the function CHANGE with XC as argument, which is no data item; SET an item to it, and give the item
+[compiled]
+/home/ubuntu/t/dz/p/ot_cond.cbl:30:25: not supported yet: the function CHANGE with XC as argument, which is no data item; SET an item to it, and give the item
+=== ot_report
+[run]
+/home/ubuntu/t/dz/p/ot_report.cbl:41:54: not supported yet: the function CHANGE with SC as argument, which is no data item; SET an item to it, and give the item
+[compiled]
+/home/ubuntu/t/dz/p/ot_report.cbl:41:54: not supported yet: the function CHANGE with SC as argument, which is no data item; SET an item to it, and give the item
+=== ot_report_fix
+[run]
+00013
+[compiled]
+00013
+=== ot_screen
+[run]
+/home/ubuntu/t/dz/p/ot_screen.cbl:32:25: not supported yet: the function CHANGE with SF as argument, which is no data item; SET an item to it, and give the item
+[compiled]
+/home/ubuntu/t/dz/p/ot_screen.cbl:32:25: not supported yet: the function CHANGE with SF as argument, which is no data item; SET an item to it, and give the item
+=== ot_screen_fix
+[run]
+00013
+[compiled]
+00013
+=== pl_based
+[run]
+/home/ubuntu/t/dz/p/pl_based.cbl:32:25: not supported yet: the function CHANGE with LC as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/pl_based.cbl:32:25: not supported yet: the function CHANGE with LC as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== pl_conds
+[run]
+/home/ubuntu/t/dz/p/pl_conds.cbl:41:16: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/pl_conds.cbl:42:32: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/pl_conds.cbl:41:16: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/pl_conds.cbl:42:32: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== pl_ext
+[run]
+/home/ubuntu/t/dz/p/pl_ext.cbl:30:39: not supported yet: the function CHANGE with E as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/pl_ext.cbl:30:39: not supported yet: the function CHANGE with E as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that
+=== pl_extfile
+[run]
+/home/ubuntu/t/dz/p/pl_extfile.cbl:39:25: not supported yet: the function CHANGE with FR as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/pl_extfile.cbl:39:25: not supported yet: the function CHANGE with FR as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that
+=== pl_file
+[run]
+/home/ubuntu/t/dz/p/pl_file.cbl:50:25: not supported yet: the function CHANGE with FR as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/pl_file.cbl:51:25: not supported yet: the function CHANGE with FQ as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/pl_file.cbl:53:22: not supported yet: the function ONE with FR as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/pl_file.cbl:50:25: not supported yet: the function CHANGE with FR as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/pl_file.cbl:51:25: not supported yet: the function CHANGE with FQ as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/pl_file.cbl:53:22: not supported yet: the function ONE with FR as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that
+=== pl_glob
+[run]
+/home/ubuntu/t/dz/p/pl_glob.cbl:42:25: not supported yet: the function CHANGE with GG as argument, which is not in WORKING-STORAGE but GLOBAL; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/pl_glob.cbl:51:25: not supported yet: the function CHANGE with GG as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/pl_glob.cbl:52:25: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/pl_glob.cbl:42:25: not supported yet: the function CHANGE with GG as argument, which is not in WORKING-STORAGE but GLOBAL; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/pl_glob.cbl:51:25: not supported yet: the function CHANGE with GG as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/pl_glob.cbl:52:25: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that
+=== pl_hostfd
+[run]
+/home/ubuntu/t/dz/p/pl_hostfd.cbl:40:25: not supported yet: the function CHANGE with FR as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/pl_hostfd.cbl:40:25: not supported yet: the function CHANGE with FR as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that
+=== pl_link
+[run]
+/home/ubuntu/t/dz/p/pl_link.cbl:43:25: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/pl_link.cbl:43:25: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== pl_local
+[run]
+/home/ubuntu/t/dz/p/pl_local.cbl:31:25: not supported yet: the function CHANGE with LS as argument, which is not in WORKING-STORAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/pl_local.cbl:31:25: not supported yet: the function CHANGE with LS as argument, which is not in WORKING-STORAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== pl_localagain
+[run]
+/home/ubuntu/t/dz/p/pl_localagain.cbl:35:24: not supported yet: the function REENT with LS as argument, which is not in WORKING-STORAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/pl_localagain.cbl:35:24: not supported yet: the function REENT with LS as argument, which is not in WORKING-STORAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== pl_localglob
+[run]
+/home/ubuntu/t/dz/p/pl_localglob.cbl:32:25: not supported yet: the function CHANGE with LS as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/pl_localglob.cbl:32:25: not supported yet: the function CHANGE with LS as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that
+=== pl_notgiven
+[run]
+/home/ubuntu/t/dz/p/pl_notgiven.cbl:43:25: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/pl_notgiven.cbl:44:25: not supported yet: the function CHANGE with LB as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/pl_notgiven.cbl:43:25: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/pl_notgiven.cbl:44:25: not supported yet: the function CHANGE with LB as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== pl_ownr
+[run]
+/home/ubuntu/t/dz/p/pl_ownr.cbl:24:25: not supported yet: the function CHANGE with R as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/pl_ownr.cbl:24:25: not supported yet: the function CHANGE with R as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== pl_ownr0
+[run]
+/home/ubuntu/t/dz/p/pl_ownr0.cbl:23:25: not supported yet: the function CHANGE with R as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/pl_ownr0.cbl:23:25: not supported yet: the function CHANGE with R as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== pl_passon
+[run]
+/home/ubuntu/t/dz/p/pl_passon.cbl:23:25: not supported yet: the function CHANGE with P as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/pl_passon.cbl:23:25: not supported yet: the function CHANGE with P as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== pl_qual
+[run]
+00013 0004 0013
+[compiled]
+00013 0004 0013
+=== pl_redef
+[run]
+/home/ubuntu/t/dz/p/pl_redef.cbl:43:25: not supported yet: the function CHANGE with LV as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/pl_redef.cbl:43:25: not supported yet: the function CHANGE with LV as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== pl_samearea
+[run]
+/home/ubuntu/t/dz/p/pl_samearea.cbl:41:25: not supported yet: the function CHANGE with FX as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/pl_samearea.cbl:41:25: not supported yet: the function CHANGE with FX as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that
+=== pl_table
+[run]
+/home/ubuntu/t/dz/p/pl_table.cbl:44:25: not supported yet: the function CHANGE with LT as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/pl_table.cbl:44:25: not supported yet: the function CHANGE with LT as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== rc_again
+[run]
+/home/ubuntu/t/dz/p/rc_again.cbl:39:29: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rc_again.cbl:39:29: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== rc_based
+[run]
+/home/ubuntu/t/dz/p/rc_based.cbl:33:29: not supported yet: the function CHANGE with LC as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rc_based.cbl:33:29: not supported yet: the function CHANGE with LC as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== rc_ext
+[run]
+/home/ubuntu/t/dz/p/rc_ext.cbl:35:29: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rc_ext.cbl:35:29: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== rc_ext2desc
+[run]
+/home/ubuntu/t/dz/p/rc_ext2desc.cbl:33:30: not supported yet: the function CHANGE with F1 as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rc_ext2desc.cbl:33:30: not supported yet: the function CHANGE with F1 as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that
+=== rc_extas
+[run]
+/home/ubuntu/t/dz/p/rc_extas.cbl:24:42: not supported yet: the function CHANGE with E2 as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/rc_extas.cbl:21:16: E2 has the external name XR, as E has, but those of a program have to differ (HRLHLHPDF409)
+[compiled]
+/home/ubuntu/t/dz/p/rc_extas.cbl:24:42: not supported yet: the function CHANGE with E2 as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/rc_extas.cbl:21:16: E2 has the external name XR, as E has, but those of a program have to differ (HRLHLHPDF409)
+=== rc_extrecv
+[run]
+/home/ubuntu/t/dz/p/rc_extrecv.cbl:35:17: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rc_extrecv.cbl:35:17: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== rc_exttell
+[run]
+/home/ubuntu/t/dz/p/rc_exttell.cbl:37:18: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rc_exttell.cbl:37:18: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== rc_file2
+[run]
+/home/ubuntu/t/dz/p/rc_file2.cbl:40:30: not supported yet: the function CHANGE with FQ as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rc_file2.cbl:40:30: not supported yet: the function CHANGE with FQ as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that
+=== rc_given
+[run]
+/home/ubuntu/t/dz/p/rc_given.cbl:44:29: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rc_given.cbl:44:29: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== rc_glob
+[run]
+/home/ubuntu/t/dz/p/rc_glob.cbl:46:29: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rc_glob.cbl:46:29: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== rc_index
+[run]
+/home/ubuntu/t/dz/p/rc_index.cbl:34:19: not supported yet: the function CHIX with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rc_index.cbl:34:19: not supported yet: the function CHIX with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== rc_linkop
+[run]
+/home/ubuntu/t/dz/p/rc_linkop.cbl:43:30: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rc_linkop.cbl:43:30: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== rc_linkrecv
+[run]
+/home/ubuntu/t/dz/p/rc_linkrecv.cbl:43:17: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rc_linkrecv.cbl:43:17: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== rc_rcinner
+[run]
+/home/ubuntu/t/dz/p/rc_rcinner.cbl:33:37: not supported yet: the function CHIX with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rc_rcinner.cbl:33:37: not supported yet: the function CHIX with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== rc_samearea
+[run]
+/home/ubuntu/t/dz/p/rc_samearea.cbl:41:30: not supported yet: the function CHANGE with FX as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rc_samearea.cbl:41:30: not supported yet: the function CHANGE with FX as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that
+=== rc_two
+[run]
+/home/ubuntu/t/dz/p/rc_two.cbl:53:22: not supported yet: the function ONE with LB as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/rc_two.cbl:53:36: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rc_two.cbl:53:22: not supported yet: the function ONE with LB as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/rc_two.cbl:53:36: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== rn_based
+[run]
+/home/ubuntu/t/dz/p/rn_based.cbl:33:29: not supported yet: the function CHANGE with LC as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rn_based.cbl:33:29: not supported yet: the function CHANGE with LC as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== rn_content
+[run]
+/home/ubuntu/t/dz/p/rn_content.cbl:44:29: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rn_content.cbl:44:29: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== rn_ext2
+[run]
+/home/ubuntu/t/dz/p/rn_ext2.cbl:24:57: not supported yet: the function CHANGE with E2 as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rn_ext2.cbl:24:57: not supported yet: the function CHANGE with E2 as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that
+=== rn_ext2part
+[run]
+/home/ubuntu/t/dz/p/rn_ext2part.cbl:35:30: not supported yet: the function CHANGE with F1 as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rn_ext2part.cbl:35:30: not supported yet: the function CHANGE with F1 as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that
+=== rn_file_other
+[run]
+/home/ubuntu/t/dz/p/rn_file_other.cbl:39:30: not supported yet: the function CHANGE with FR as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rn_file_other.cbl:39:30: not supported yet: the function CHANGE with FR as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that
+=== rn_localunit
+[run]
+/home/ubuntu/t/dz/p/rn_localunit.cbl:43:29: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/rn_localunit.cbl:44:30: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rn_localunit.cbl:43:29: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/rn_localunit.cbl:44:30: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== rn_pure
+[run]
+/home/ubuntu/t/dz/p/rn_pure.cbl:53:27: not supported yet: the function ONE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/rn_pure.cbl:55:24: not supported yet: the function ADDUP with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/rn_pure.cbl:56:22: not supported yet: the function ONE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/rn_pure.cbl:56:33: not supported yet: the function ONE with LB as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rn_pure.cbl:53:27: not supported yet: the function ONE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/rn_pure.cbl:55:24: not supported yet: the function ADDUP with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/rn_pure.cbl:56:22: not supported yet: the function ONE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/rn_pure.cbl:56:33: not supported yet: the function ONE with LB as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== rn_rc
+[run]
+/home/ubuntu/t/dz/p/rn_rc.cbl:34:37: not supported yet: the function CHIX with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rn_rc.cbl:34:37: not supported yet: the function CHIX with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== rn_recv
+[run]
+/home/ubuntu/t/dz/p/rn_recv.cbl:43:17: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/rn_recv.cbl:44:18: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/rn_recv.cbl:45:26: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rn_recv.cbl:43:17: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/rn_recv.cbl:44:18: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+/home/ubuntu/t/dz/p/rn_recv.cbl:45:26: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== rn_two
+[run]
+/home/ubuntu/t/dz/p/rn_two.cbl:53:35: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rn_two.cbl:53:35: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== rn_y
+[run]
+/home/ubuntu/t/dz/p/rn_y.cbl:43:29: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/rn_y.cbl:43:29: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== seq_again1
+[run]
+/home/ubuntu/t/dz/p/seq_again1.cbl:39:18: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/seq_again1.cbl:39:18: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== seq_again2
+[run]
+/home/ubuntu/t/dz/p/seq_again2.cbl:39:42: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/seq_again2.cbl:39:42: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== seq_ext1
+[run]
+/home/ubuntu/t/dz/p/seq_ext1.cbl:35:18: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/seq_ext1.cbl:35:18: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== seq_ext2
+[run]
+/home/ubuntu/t/dz/p/seq_ext2.cbl:35:42: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/seq_ext2.cbl:35:42: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== seq_glob1
+[run]
+/home/ubuntu/t/dz/p/seq_glob1.cbl:46:18: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/seq_glob1.cbl:46:18: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== seq_glob2
+[run]
+/home/ubuntu/t/dz/p/seq_glob2.cbl:46:42: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/seq_glob2.cbl:46:42: not supported yet: the function CHANGE with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== seq_index1
+[run]
+/home/ubuntu/t/dz/p/seq_index1.cbl:34:16: not supported yet: the function CHIX with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/seq_index1.cbl:34:16: not supported yet: the function CHIX with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== seq_index2
+[run]
+00001
+[compiled]
+00001
+=== seq_rc1
+[run]
+/home/ubuntu/t/dz/p/seq_rc1.cbl:34:16: not supported yet: the function CHIX with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/seq_rc1.cbl:34:16: not supported yet: the function CHIX with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== seq_rc2
+[run]
+/home/ubuntu/t/dz/p/seq_rc2.cbl:34:50: not supported yet: the function CHIX with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/seq_rc2.cbl:34:50: not supported yet: the function CHIX with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== seq_rcinner1
+[run]
+/home/ubuntu/t/dz/p/seq_rcinner1.cbl:33:16: not supported yet: the function CHIX with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/seq_rcinner1.cbl:33:16: not supported yet: the function CHIX with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== st_through
+[run]
+/home/ubuntu/t/dz/p/st_through.cbl:45:24: not supported yet: the function WRAP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/st_through.cbl:45:24: not supported yet: the function WRAP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+=== st_through_alone
+[run]
+Z 00000 K 0007
+[compiled]
+Z 00000 K 0007
+=== st_zkeep_external
+[run]
+/home/ubuntu/t/dz/p/st_zkeep_external.cbl:43:32: not supported yet: the function KEEP with K as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/st_zkeep_external.cbl:43:32: not supported yet: the function KEEP with K as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that
+=== st_zkeep_global
+[run]
+/home/ubuntu/t/dz/p/st_zkeep_global.cbl:41:32: not supported yet: the function KEEP with K as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/st_zkeep_global.cbl:41:32: not supported yet: the function KEEP with K as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that
+=== st_zkeep_linkage
+[run]
+/home/ubuntu/t/dz/p/st_zkeep_linkage.cbl:44:32: not supported yet: the function KEEP with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/st_zkeep_linkage.cbl:44:32: not supported yet: the function KEEP with LA as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+=== st_zkeep_outer
+[run]
+/home/ubuntu/t/dz/p/st_zkeep_outer.cbl:41:32: not supported yet: the function KEEP with K as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/st_zkeep_outer.cbl:41:32: not supported yet: the function KEEP with K as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that
+=== st_zkeep_own
+[run]
+/home/ubuntu/t/dz/p/st_zkeep_own.cbl:28:24: not supported yet: the function KEEP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/st_zkeep_own.cbl:28:24: not supported yet: the function KEEP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+#### extra
+pool-run: sccache: Compile requests 150 Cache hits 112 Cache misses 0 Non-cacheable calls 33 

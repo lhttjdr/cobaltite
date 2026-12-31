@@ -107,7 +107,7 @@ for est, t, sh, wt in starters[:8]:
 # Keeps the token counts of the agents, before their transcripts go (tools/pm/recorders).
 try:
     import subprocess
-    subprocess.run(['python3', '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../tools/pm/recorders/usage.py')], timeout=60, capture_output=True)
+    subprocess.run(['python3', '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../tools/pm/recorders/usage.py')], timeout=300, capture_output=True)
 except Exception as e:
     print('usage.py:', e)
 

@@ -1,0 +1,143 @@
+# Every kind of line behind PROGRAM-ID. A., PROGRAM-ID. A. AUTHOR. ME. and AUTHOR. ME. (sweep.py, sweep2.py), four positions, four dialects: check --for run of main's binary on the text of today and on the text changed as the rule reads it. Only the cells which change are listed; the first line has the counts. The output of those which run both ways was compared (last part, outs.py)
+{('mf', 'runs>runs'): 545, ('mf', 'stops>runs'): 49, ('mf', 'stops>stops'): 195, ('mf', 'runs>STOPS'): 75, ('ibm', 'runs>runs'): 532, ('ibm', 'stops>runs'): 46, ('ibm', 'stops>stops'): 207, ('ibm', 'runs>STOPS'): 79, ('gc', 'runs>runs'): 545, ('gc', 'stops>runs'): 49, ('gc', 'stops>stops'): 195, ('gc', 'runs>STOPS'): 75, ('iso1985', 'runs>runs'): 532, ('iso1985', 'stops>runs'): 46, ('iso1985', 'stops>stops'): 207, ('iso1985', 'runs>STOPS'): 79}
+stops>runs | name | same | WORKING-STORAGE | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | name | same | LOCAL-STORAGE | mf,ibm,gc,iso1985 | X is not defined
+runs>STOPS | name | same | SPECIAL-NAMES text | mf,ibm,gc,iso1985 | NONE. is not known in SPECIAL-NAMES: the grammar skips it
+runs>STOPS | name | same | FILE-CONTROL text | mf,ibm,gc,iso1985 | NONE. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+runs>STOPS | name | same | REPOSITORY text | mf,ibm,gc,iso1985 | NONE. is not known in the CONFIGURATION SECTION: the grammar skips it
+runs>STOPS | name | same | I-O-CONTROL text | mf,ibm,gc,iso1985 | NONE. is not known in I-O-CONTROL: the grammar skips it
+runs>STOPS | name | same | comment header text | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: fileSection < body < dataDivi
+runs>STOPS | name | same | comment section text | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: copyStatementBody < copyState
+runs>STOPS | name | same | LINKAGE +entry | mf,ibm,gc,iso1985 | not supported: X, as it does not have storage of its own, nor is it a 
+runs>STOPS | name | same | REPORT +entry | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: body < dataDivision < program
+runs>STOPS | name | same | COMMUNICATION +entry | mf,ibm,gc,iso1985 | there is no CD before this record
+runs>STOPS | name | same | FILE +entry | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: body < dataDivision < program
+runs>STOPS | name | same | DATA+LINKAGE +entry | mf,ibm,gc,iso1985 | not supported: X, as it does not have storage of its own, nor is it a 
+runs>STOPS | name | same | DATA+FILE +entry | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: body < dataDivision < program
+runs>STOPS | name | same | ENV text +entry | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: environmentDivision < program
+runs>STOPS | name | same | DATA text +entry | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: fileSection < body < dataDivi
+stops>runs | name | B | WORKING-STORAGE | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | name | B | LOCAL-STORAGE | mf,ibm,gc,iso1985 | X is not defined
+runs>STOPS | name | B | SPECIAL-NAMES text | mf,ibm,gc,iso1985 | NONE. is not known in SPECIAL-NAMES: the grammar skips it
+runs>STOPS | name | B | FILE-CONTROL text | mf,ibm,gc,iso1985 | NONE. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+runs>STOPS | name | B | REPOSITORY text | mf,ibm,gc,iso1985 | NONE. is not known in the CONFIGURATION SECTION: the grammar skips it
+runs>STOPS | name | B | I-O-CONTROL text | mf,ibm,gc,iso1985 | NONE. is not known in I-O-CONTROL: the grammar skips it
+runs>STOPS | name | B | comment header text | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: fileSection < body < dataDivi
+runs>STOPS | name | B | comment section text | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: copyStatementBody < copyState
+runs>STOPS | name | B | LINKAGE +entry | mf,ibm,gc,iso1985 | not supported: X, as it does not have storage of its own, nor is it a 
+runs>STOPS | name | B | REPORT +entry | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: body < dataDivision < program
+runs>STOPS | name | B | COMMUNICATION +entry | mf,ibm,gc,iso1985 | there is no CD before this record
+runs>STOPS | name | B | FILE +entry | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: body < dataDivision < program
+runs>STOPS | name | B | DATA+LINKAGE +entry | mf,ibm,gc,iso1985 | not supported: X, as it does not have storage of its own, nor is it a 
+runs>STOPS | name | B | DATA+FILE +entry | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: body < dataDivision < program
+runs>STOPS | name | B | ENV text +entry | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: environmentDivision < program
+runs>STOPS | name | B | DATA text +entry | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: fileSection < body < dataDivi
+stops>runs | AUTHOR | same | WORKING-STORAGE +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | same | LOCAL-STORAGE +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | same | LINKAGE +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | same | SCREEN +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | same | REPORT +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | same | COMMUNICATION +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | same | FILE +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | same | DATA +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | same | DATA+LINKAGE +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | same | DATA+LOCAL +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | same | DATA+SCREEN +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | same | DATA+FILE +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | same | ENV text +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | same | DATA text +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | B | WORKING-STORAGE +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | B | LOCAL-STORAGE +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | B | LINKAGE +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | B | SCREEN +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | B | REPORT +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | B | COMMUNICATION +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | B | FILE +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | B | DATA +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | B | DATA+LINKAGE +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | B | DATA+LOCAL +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | B | DATA+SCREEN +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | B | DATA+FILE +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | B | ENV text +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | B | DATA text +entry | mf,ibm,gc,iso1985 | X is not defined
+runs>STOPS | AUTHOR | col11 | ID DIVISION | mf | not supported: what starts here is not a program, as it has no PROGRAM
+runs>STOPS | AUTHOR | col11 | PROC DIVISION | mf,ibm,gc,iso1985 | not supported: what starts here is not a program, as it has no PROGRAM
+runs>STOPS | AUTHOR | col11 | PROC USING | mf,ibm,gc,iso1985 | Q is not defined
+stops>runs | AUTHOR | col11 | WORKING-STORAGE | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | col11 | LOCAL-STORAGE | mf,ibm,gc,iso1985 | X is not defined
+runs>STOPS | AUTHOR | col11 | SPECIAL-NAMES text | mf,ibm,gc,iso1985 | NONE. is not known in SPECIAL-NAMES: the grammar skips it
+runs>STOPS | AUTHOR | col11 | FILE-CONTROL text | mf,ibm,gc,iso1985 | NONE. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+runs>STOPS | AUTHOR | col11 | REPOSITORY text | mf,ibm,gc,iso1985 | NONE. is not known in the CONFIGURATION SECTION: the grammar skips it
+runs>STOPS | AUTHOR | col11 | I-O-CONTROL text | mf,ibm,gc,iso1985 | NONE. is not known in I-O-CONTROL: the grammar skips it
+runs>STOPS | AUTHOR | col11 | OPTIONS | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: arithmeticClause < optionsPar
+stops>runs | AUTHOR | col11 | item 01 | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | col11 | item 77 | mf,ibm,gc,iso1985 | X is not defined
+runs>STOPS | AUTHOR | col11 | DISPLAY | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: replaceStatement < programDef
+runs>STOPS | AUTHOR | col11 | STOP RUN | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: replaceStatement < programDef
+runs>STOPS | AUTHOR | col11 | paragraph | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: replaceStatement < programDef
+runs>STOPS | AUTHOR | col11 | own section | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: replaceStatement < programDef
+runs>STOPS | AUTHOR | col11 | comment | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: replaceStatement < programDef
+runs>STOPS | AUTHOR | col11 | comment DATA | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: dataDivision < programDefinit
+runs>STOPS | AUTHOR | col11 | comment PROCEDURE | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: header < procedureDivision < 
+runs>STOPS | AUTHOR | col11 | comment header text | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: fileSection < body < dataDivi
+runs>STOPS | AUTHOR | col11 | comment section text | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: copyStatementBody < copyState
+runs>STOPS | AUTHOR | col11 | comment DIVISION OF | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: dataDivision < programDefinit
+runs>STOPS | AUTHOR | col11 | COPY | mf,ibm,gc,iso1985 | something is missing here: COPY NIX. (its text is not in the program: 
+runs>STOPS | AUTHOR | col11 | COPY text | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: cobolWord < textName < copySt
+runs>STOPS | AUTHOR | col11 | REPLACE | mf,ibm,gc,iso1985 | something is missing here: REPLACE ==Q== BY ==Z==. (it was not done: t
+runs>STOPS | AUTHOR | col11 | REPLACE text | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: pointerAtStart < identifier <
+runs>STOPS | AUTHOR | col11 | END PROGRAM | mf | not supported: what starts here is not a program, as it has no PROGRAM
+runs>STOPS | AUTHOR | col11 | number | mf,ibm,gc,iso1985 | level 05 item without a level 01 item
+runs>STOPS | AUTHOR | col11 | literal | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: programIdParagraph < programD
+stops>runs | AUTHOR | col11 | WORKING-STORAGE +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | col11 | LOCAL-STORAGE +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | col11 | SCREEN +entry | mf,gc | X is not defined
+stops>runs | AUTHOR | col11 | DATA +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | col11 | DATA+LOCAL +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | col11 | DATA+SCREEN +entry | mf,gc | X is not defined
+runs>STOPS | AUTHOR | col11 | PROC text +entry | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: verb < paragraph < procedureD
+runs>STOPS | AUTHOR | col11 | EXEC | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: replaceStatement < programDef
+runs>STOPS | AUTHOR | A | ID DIVISION | mf | not supported: what starts here is not a program, as it has no PROGRAM
+stops>runs | AUTHOR | A | WORKING-STORAGE | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | A | LOCAL-STORAGE | mf,ibm,gc,iso1985 | X is not defined
+runs>STOPS | AUTHOR | A | SPECIAL-NAMES text | mf,ibm,gc,iso1985 | NONE. is not known in SPECIAL-NAMES: the grammar skips it
+runs>STOPS | AUTHOR | A | FILE-CONTROL text | mf,ibm,gc,iso1985 | NONE. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+runs>STOPS | AUTHOR | A | REPOSITORY text | mf,ibm,gc,iso1985 | NONE. is not known in the CONFIGURATION SECTION: the grammar skips it
+runs>STOPS | AUTHOR | A | I-O-CONTROL text | mf,ibm,gc,iso1985 | NONE. is not known in I-O-CONTROL: the grammar skips it
+runs>STOPS | AUTHOR | A | OPTIONS | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: arithmeticClause < optionsPar
+stops>runs | AUTHOR | A | item 01 | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | A | item 77 | mf,ibm,gc,iso1985 | X is not defined
+runs>STOPS | AUTHOR | A | DISPLAY | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: replaceStatement < programDef
+runs>STOPS | AUTHOR | A | STOP RUN | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: replaceStatement < programDef
+runs>STOPS | AUTHOR | A | paragraph | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: replaceStatement < programDef
+runs>STOPS | AUTHOR | A | own section | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: replaceStatement < programDef
+runs>STOPS | AUTHOR | A | comment | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: replaceStatement < programDef
+runs>STOPS | AUTHOR | A | comment section text | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: copyStatementBody < copyState
+runs>STOPS | AUTHOR | A | COPY | mf,ibm,gc,iso1985 | something is missing here: COPY NIX. (its text is not in the program: 
+runs>STOPS | AUTHOR | A | COPY text | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: cobolWord < textName < copySt
+runs>STOPS | AUTHOR | A | REPLACE | mf,ibm,gc,iso1985 | something is missing here: REPLACE ==Q== BY ==Z==. (it was not done: t
+runs>STOPS | AUTHOR | A | REPLACE text | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: pointerAtStart < identifier <
+runs>STOPS | AUTHOR | A | END PROGRAM | mf | not supported: what starts here is not a program, as it has no PROGRAM
+runs>STOPS | AUTHOR | A | number | mf,ibm,gc,iso1985 | level 05 item without a level 01 item
+runs>STOPS | AUTHOR | A | literal | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: programIdParagraph < programD
+stops>runs | AUTHOR | A | WORKING-STORAGE +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | A | LOCAL-STORAGE +entry | mf,ibm,gc,iso1985 | X is not defined
+stops>runs | AUTHOR | A | SCREEN +entry | mf,gc | X is not defined
+runs>STOPS | AUTHOR | A | EXEC | mf,ibm,gc,iso1985 | Incomplete parse. Last successful match: replaceStatement < programDef
+runs>STOPS | name | same | SCREEN +entry | ibm,iso1985 | not supported: X here
+runs>STOPS | name | same | DATA+SCREEN +entry | ibm,iso1985 | not supported: X here
+runs>STOPS | name | B | SCREEN +entry | ibm,iso1985 | not supported: X here
+runs>STOPS | name | B | DATA+SCREEN +entry | ibm,iso1985 | not supported: X here
+runs>STOPS | AUTHOR | col11 | ID DIVISION | ibm,gc,iso1985 | A has no PROCEDURE DIVISION
+runs>STOPS | AUTHOR | col11 | END PROGRAM | ibm,gc,iso1985 | A has no PROCEDURE DIVISION
+runs>STOPS | AUTHOR | A | ID DIVISION | ibm,gc,iso1985 | A has no PROCEDURE DIVISION
+runs>STOPS | AUTHOR | A | END PROGRAM | ibm,gc,iso1985 | A has no PROCEDURE DIVISION
+# outputs, run against run
+286
+mf S0057.cbl name same SCREEN +entry | [0] RAN | [3]  S0057.cbl:5:12: this needs a screen: a terminal, or `keys` in a description of the input
+mf S0064.cbl name same DATA+SCREEN +entry | [0] RAN | [3]  S0064.cbl:5:12: this needs a screen: a terminal, or `keys` in a description of the input
+mf S0856.cbl AUTHOR A DATA+SCREEN +entry | [3]  S0856.cbl:6:12: this needs a screen: a terminal, or `keys` in a description of the input | [3]  S0856.cbl:5:12: this needs a screen: a terminal, or `keys` in a description of the input
+gc S0057.cbl name same SCREEN +entry | [0] RAN | [3]  S0057.cbl:5:12: this needs a screen: a terminal, or `keys` in a description of the input
+gc S0064.cbl name same DATA+SCREEN +entry | [0] RAN | [3]  S0064.cbl:5:12: this needs a screen: a terminal, or `keys` in a description of the input
+gc S0856.cbl AUTHOR A DATA+SCREEN +entry | [3]  S0856.cbl:6:12: this needs a screen: a terminal, or `keys` in a description of the input | [3]  S0856.cbl:5:12: this needs a screen: a terminal, or `keys` in a description of the input
+done 286

@@ -1,0 +1,25 @@
+n_ix|run|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/n_ix.cbl:21:1: not supported: R is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S) (UFI|f.dat:b''
+n_ixi|run|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/n_ixi.cbl:21:1: not supported: R is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S) (UF|f.dat:b''
+n_ixs|run|0|end||f.dat:b'\x00\x00\x00\x00\x00\x00\x00\x00'
+n_red|run|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/n_red.cbl:21:1: not supported: R is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S) (UF|f.dat:b''
+n_redg|run|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/n_redg.cbl:21:1: not supported: R is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S) (U|f.dat:b''
+n_redf|run|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/n_redf.cbl:21:1: not supported: R is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S) (U|f.dat:b''
+n_grp|run|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/n_grp.cbl:21:1: not supported: R is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S) (UF|f.dat:b''
+n_88|run|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/n_88.cbl:21:1: not supported: R is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S) (UFI|f.dat:b''
+n_88s|run|0|end||f.dat:b'aa  YYYY'
+n_66|run|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/n_66.cbl:21:1: not supported: R is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S) (UFI|f.dat:b''
+n_con|run|1||/home/demo/.cobaltite/scratch-moved/T1273/des/p/n_con.cbl:11:1: the length of K is not known: the rules of MF do not tell the size of USAGE T~/home/demo/.cobaltite/scratch-moved/T1273/des
+i_ix|run|0|end||FDD:b'\x08\x00\x00\x00\x00\x00\x00\x00        '
+i_ixw|run|0|end||FDD:b'\x08\x00\x00\x00\x00\x00\x00\x00        '
+i_ptr|run|0|end||FDD:b'\x08\x00\x00\x00\x00\x00\x00\x00        '
+i_sync|run|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/i_sync.cbl:27:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Lang|FDD:b'\x04\x00\
+n_con|cmp|NOT|s it a parameter~/home/demo/.cobaltite/scratch-moved/T1273/des/p/n_con.cbl:22:7: not supported: R, as it does not have storage of its own, nor is it a parameter
+n_con|java|NOT|s it a parameter~/home/demo/.cobaltite/scratch-moved/T1273/des/p/n_con.cbl:22:7: not supported: R, as it does not have storage of its own, nor is it a parameter
+n_88|cmp|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/n_88.cbl:21:1: not supported: R is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S) (UFI|f.dat:b''
+n_88|java|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/n_88.cbl:21:1: not supported: R is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S) (UFI|f.dat:b''
+n_red|cmp|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/n_red.cbl:21:1: not supported: R is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S) (UF|f.dat:b''
+n_red|java|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/n_red.cbl:21:1: not supported: R is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S) (UF|f.dat:b''
+i_ptr|cmp|0|end||FDD:b'\x08\x00\x00\x00\x00\x00\x00\x00        '
+i_ptr|java|0|end||FDD:b'\x08\x00\x00\x00\x00\x00\x00\x00        '
+i_sync|cmp|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/i_sync.cbl:27:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Lang|FDD:b'\x04\x00\
+i_sync|java|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/i_sync.cbl:27:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Lang|FDD:b'\x04\x00

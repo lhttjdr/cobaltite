@@ -122,7 +122,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 - 被省略的形参传给 `DELIMITED` 形参时，仍作为省略的参数传递（HRLHLHPDF60L，一般规则 1c），不产生副本。
 - 数据流和对 `CALL` 的检查也使用原型的短语。
 
-运行之前检查的内容：约定、短语、实参个数、实参的描述、`DELIMITED`，以及 `RETURNING` 是否双方都有或都没有。
+运行之前按调用原型和程序原型检查的内容：约定、短语、实参个数、实参的描述、`DELIMITED`，以及 `RETURNING` 是否双方都有或都没有。
 
 - 不符合原型的 `CALL` 是未规定点 `UCA030`，默认拒绝，并给出编译器消息的编号（如果有：`COBCH1056` 至 `COBCH1061`、`COBCH1964`）。编译器给出级别 E 的错误，但仍然生成代码（HHCLCHCALL12），没有页面说明这些代码做什么。
 - `RETURNING` 的组项与具有相同数据项、相同顺序的组项相符，名称不计。
@@ -139,13 +139,23 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 | --- | --- |
 | `RELAXED`，默认值 | 如上所述 |
 | `NORMAL` | `BY VALUE` 或 `RETURNING` 之后的二进制数据项，如果大小或用法与原型不同，就不符合原型 |
-| `STRICT` | 与 `NORMAL` 相同，并且 `CALL` 不从原型取得任何内容：短语和字面量的大小按没有原型时的规则，没有写明调用约定的 `CALL` 不符合原型。对应 `DELIMITED` 形参的实参被拒绝，因为页面没有说明是否制作副本 |
-| `REQUIRED` | 带字面量的 `CALL` 在源程序中没有调用原型时也是错误（COBCH1956），即未规定点 `UCA030`；在 `INFO` 或 `WARNING` 下不是错误。默认值是 `OPTIONAL` |
-| `SEVERE` | 不符合原型的 `CALL` 在 `--unspecified` 的每个级别都被拒绝，因为不生成程序。在 `INFO`、`WARNING` 和默认的 `ERROR` 下是 `UCA030`。`UCA034` 和 `UCA035` 在任何严重程度下都按各自的级别处理，因为没有页面说明它们是不是错误 |
+| `STRICT` | 与 `NORMAL` 相同，并且 `CALL` 不从原型取得任何内容：短语和字面量的大小按没有原型时的规则，没有写明调用约定的 `CALL` 不符合调用原型。对应 `DELIMITED` 形参的实参被拒绝，因为页面没有说明是否制作副本 |
+| `REQUIRED` | 带字面量的 `CALL` 在源程序中没有调用原型和程序原型时也是错误（COBCH1956），即未规定点 `UCA030`；在 `INFO` 或 `WARNING` 下不是错误。默认值是 `OPTIONAL` |
+| `SEVERE` | 不符合原型的 `CALL` 在 `--unspecified` 的每个级别都被拒绝，因为不生成程序。在 `INFO`、`WARNING` 和默认的 `ERROR` 下是 `UCA030`；不符合程序原型的 `CALL` 在 `INFO` 和 `WARNING` 下可以运行，由 `check` 报告（CAL002）。`UCA034` 和 `UCA035` 在任何严重程度下都按各自的级别处理，因为没有页面说明它们是不是错误 |
 
 `REQUIRED`、`OPTIONAL` 和严重级别从 Visual COBOL 和 Enterprise Developer 6.0（级别 21）起接受，因为更早的页面只有检查级别。
 
-程序原型（`PROGRAM-ID. X IS PROTOTYPE.`，HRLHLHPDFX02）由 `CALL 名称 AS X`、`CALL X` 使用；对被包含的程序或公共程序则用 `CALL "名称" AS NESTED`（HRLHLHPDF804）。从级别 12 起可用：
+**带字面量的 `CALL` 也按同名的程序原型（`PROGRAM-ID. X IS PROTOTYPE.`，HRLHLHPDFX02）检查。** 编译器就是这样做的（Rocket 社区文章 27962，Visual COBOL，附源程序和消息）。每条消息的处理方法见[调用指南](../../using/calls.md#a-call-beside-a-program-prototype)。
+
+- 名称是 `PROGRAM-ID` 中 `AS` 之后的字面量，没有时是它自己的名称（HRLHLHPDFX02）。用数据项的 `CALL` 不检查（HRLHLHPDF804），到达被包含程序的 `CALL` 也不检查。
+- 执行不到的 `CALL` 也在运行任何内容之前检查。
+- 起作用的是 `LINKAGE SECTION` 和过程部头，而不是 `ENTRY`（HRLHLHPDF101）。没有 `PROCEDURE DIVISION` 时不作比较。
+- 同名的调用原型优先（HRLHLHPDFX02，格式 3）；此时与程序原型不符之处由 `check` 和 `lint` 报告。
+- `CALL` 不从程序原型取得任何内容：页面只对调用原型这样说明（HRLHLHDPF602）。有了原型就会成为另一种 `CALL` 的情况是 `UCA037`；过程部头含有 `DELIMITED`、`ANY` 或 `REPEATED` 时也是。
+- 运行之前无法比较的内容，例如 `X10(1:N)`、`BY REFERENCE` 的数字字面量或过程部头中的 `OPTIONAL`，可以运行，由 `check` 和 `lint` 报告（CAL002）。
+- 级别低于 12 的手册没有 `IS PROTOTYPE`，但在这些级别下仍以同样方式读取和检查；只有 `--strict` 会拒绝。
+
+程序原型还由 `CALL 名称 AS X`、`CALL X` 使用；对被包含的程序或公共程序则用 `CALL "名称" AS NESTED`（HRLHLHPDF804）。从级别 12 起可用：
 
 - `X` 写在 `REPOSITORY` 段的程序说明符（`PROGRAM X`）中。它代表程序本身或外层程序、源程序中的程序原型，或源程序中位于本程序之前的程序（HRLHLHPDF206）。`CALL X` 调用原型的 `PROGRAM-ID` 中 `AS` 之后的字面量所指的程序，没有该字面量时调用 `X`。
 - 调用约定是首部的约定。
@@ -171,6 +181,8 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 ### `RETURN-CODE` 和省略的参数
 
 使用 `RETURNING` 时，`CALL` 不改变 `RETURN-CODE`。对于 IBM，在另一程序设置之前，其返回值为 `LOW-VALUES`，因为手册未对此作定义；对于 Micro Focus，它是 `CALL` 的数据项所具有的值（[上文](#by-value-和-returning)）。使用 `OMITTED` 的形参是错误，`CALL` 中的 `SIZE` 和 `UNSIGNED` 不受支持。条件 `IF X IS OMITTED` 按 IBM 的规则被拒绝（[下文](#the-omitted-argument-condition)）。
+
+运行时错误以状态 255（UNIX）或 32（Windows）结束 Micro Focus 的程序，不管 `RETURN-CODE` 是什么（Server Express 2.0 和 4.0 SP2 的 emrunt 4.2.6 “Return-code Values”；Rocket 社区的旧 KB 14751 只提到 255）。Cobaltite 不做的内容，以及没有手册给出数值的其他方言的错误，以 3 结束（[有什么变化](../../using/status.md#a-run-time-error-ends-with-255)）。
 
 对 Micro Focus，每个被包含的程序有自己的 `RETURN-CODE`（HRLHLHCLANU020）；对 IBM 和 GnuCOBOL，外层程序和其中的程序共用一个（[受影响的程序](../../using/directive-results.md#被包含的程序的-return-code)）。
 
@@ -428,7 +440,7 @@ GnuCOBOL 的情况（用 cobc 3.2 实测）：
 | `SET ADDRESS OF` | `LINKAGE` 中 01 层或 77 层的记录，也包括[带 `REDEFINES` 的](../../using/calls.md#setting-the-address-of-a-redefining-item) | 以及 `BASED` 数据项；但不能是外层程序的 `GLOBAL` 数据项，cobc 无法编译 | 与 IBM 相同 |
 | `SET ... UP BY`、`DOWN BY` | ✘ 手册中没有 | ✔ | ✔ 在记录之内；超出记录是错误 |
 | 比较 | `=` 和 `NOT =`，不能是 `NULL = NULL` | 还有 `<`、`>` 等 | 与 IBM 相同 |
-| `MOVE`、`MOVE CORRESPONDING`、`INITIALIZE` | 不允许；略过 | 移动；设为 `NULL` | 不允许；不带 `REPLACING` 时设为 `NULL` |
+| `MOVE`、`MOVE CORRESPONDING`、`INITIALIZE` | 不允许；略过 | 移动；设为 `NULL` | `MOVE` 从级别 16 起可用，[与 `SET` 相同](../../using/other-results.md#set-和-move-中带-typedef-的-as)，之前不允许；不带 `REPLACING` 时设为 `NULL` |
 | `DISPLAY` | 10 位数字；过程指针和函数指针不能显示 | `0x` 加 16 位十六进制数字 | 不允许 |
 | `BY REFERENCE`、`BY CONTENT`、`BY VALUE` | ✔ 也可以是 `ADDRESS OF` | ✔ 但不能是 `BY VALUE ADDRESS OF`，cobc 3.2 对它处理有误 | 与 IBM 相同 |
 | `ALLOCATE`、`FREE` | ✔ `CHARACTERS` 或 `LINKAGE` 中 01 层或 77 层的记录、`INITIALIZED`、`LOC 24` 和 `31`、`RETURNING` | ✔ `BASED` 数据项的，长度不能带小数 | 与 IBM 相同 |
@@ -1118,7 +1130,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 - 文件被其他程序打开时，Windows 不允许替换它，例如病毒扫描程序；对 Java 程序来说，另一个运行在 `OPEN` 时查看该文件也算。`CLOSE` 会在最多 5 秒内反复重试。如果那时文件仍被打开，`CLOSE` 的状态为 30，文件保持原样。
 - <a id="the-status-of-a-full-disk"></a>磁盘已满的状态，在 Micro Focus 中是 9/007，即字符 `9` 加上一个数值为 7 的字节，适用于所有组织方式和每条写入语句（Visual COBOL 2.3 Update 2 至 11.0 的 BKFHFHFSTAS008，12.0 的 hfq1742952287070；[证据](../../evidence/micro-focus.md#mf-full-disk)）。手册页以 `WRITE` 为例；`REWRITE`、`DELETE`、`OPEN` 和 `CLOSE` 也得到它，是我们对其一般规则的理解。手册页说 ANSI'74 的状态也是如此，但要求这种状态的 `NOANS85` 在这里被拒绝。`INVALID KEY` 不处理它，`USE` 过程会处理。没有 `FILE STATUS` 时运行结束，消息中有 `failed with the status 9/007`（错误 007，HRERRHRERR09）。其他方言中是 34。
 - `CLOSE` 的状态为 30，或为磁盘已满的状态时，运行从 `OPEN` 起对该文件所做的写入、修改和删除全部丢失，尽管每个 `WRITE`、`REWRITE` 和 `DELETE` 的状态都是 00。因此程序不仅要在 `WRITE` 之后，也要在 `CLOSE` 之后检查 `FILE STATUS`。对共享的相对文件或索引文件，修改留在数据文件旁边的条目中，由下一个运行写入。
-- 相对文件或索引文件无法保存时，标准错误上也会有一条警告，一次运行中每个文件只提示一次，各方言都是如此，程序没有关闭的文件也一样：`warning: the file F (data) could not be saved, so the changes made to it since OPEN are lost: ...`，末尾是系统给出的原因。如果同一运行中另一个可写的文件也打开着这些记录，则写作 `lost unless another file of the run which has it open saves them at its CLOSE`。程序自己关闭文件时，状态也会说明这一点。文件若是被留着未关闭，在运行结束或 `CANCEL` 时就没有状态可以说明，运行以退出码 3 结束，并显示 `F could not be written`。`run`、编译后的程序和 Java 都一样。
+- 相对文件或索引文件无法保存时，标准错误上也会有一条警告，一次运行中每个文件只提示一次，各方言都是如此，程序没有关闭的文件也一样：`warning: the file F (data) could not be saved, so the changes made to it since OPEN are lost: ...`，末尾是系统给出的原因。如果同一运行中另一个可写的文件也打开着这些记录，则写作 `lost unless another file of the run which has it open saves them at its CLOSE`。程序自己关闭文件时，状态也会说明这一点。文件若是被留着未关闭，在运行结束或 `CANCEL` 时就没有状态可以说明，运行显示 `F could not be written`，并以退出码 3 结束，Micro Focus 为 [255](../../using/status.md#a-run-time-error-ends-with-255)（Windows 上为 32）。`run`、编译后的程序和 Java 都一样。
 - <a id="open-output-and-folders"></a>Micro Focus 的 `OPEN OUTPUT`：如果名字是一个文件夹的名字，状态是 9/021；如果文件所在的文件夹不存在，状态是 9/009，即字符 `9` 加上一个数值为 21 或 9 的字节（运行时错误 021 和 009，Server Express 2.0 的 emrunt）。所有组织方式和所有版本都是如此。各手册对 021 的说法不一致：Server Express 以及 Enterprise Developer 7.0、8.0 和 12.0 的英文目录称其为致命错误，6.0 至 11.0 的日文目录称其可恢复。有 `FILE STATUS` 时，这两类 I/O 错误都给出 `9` 和错误编号（emrunt 的 4.2.2），这里就是这样做的。其他方言给出 37 和 30。要在不存在的文件夹中创建文件的 `OPEN I-O` 和 `OPEN EXTEND` 也给出 9/009（HRERRHRERR0B；[文件状态](../../using/file-statuses.md)）。程序应查询什么，见 [Micro Focus 的文件](../../using/files.md)。
 - <a id="writing-through"></a>在 Micro Focus 中，指令 `WRITETHROUGH`（HRCDRHCDIR7D）和文件处理器配置文件的 `WRITETHRU=ON`（HRFLRHEXFH26）使每次改动在其 `OPEN`、`WRITE`、`REWRITE` 或 `DELETE` 结束之前就写到磁盘上："Ensure that all modifications are flushed to disk before the completion of each operation that updates the file"（Server Express 2.0 的 fhcnfg）。磁盘已满时，得到 9/007 的是该语句而不是 `CLOSE`，它的改动也不在文件中。这样失败的 `WRITE` 也不移动 `LINAGE-COUNTER`。顺序文件的 `REWRITE` 这样失败后，文件中是旧记录还是新记录无法知道。
   - 对相对文件或索引文件，每次改动都像 `CLOSE` 那样写出整个文件；在共享的文件中，旁文件里的条目在语句结束前已经在磁盘上，数据文件在 `CLOSE` 时写入。
@@ -1301,7 +1313,7 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 
 | | 状态 |
 | --- | --- |
-| `MOVE`、`INITIALIZE`、`SET` | ✔ 对含 `OCCURS DEPENDING ON` 的组项执行 `INITIALIZE`：Micro Focus 7.0 及以后设置所有可能的出现次数，使用 `ODOSLIDE` 时拒绝（HRLHLHPDF90B）；从 Net Express 4.0 到 6.0 设置到当前次数为止，使用 `ODOSLIDE` 时为 `URR059`；更早的版本以及 IBM 和 X3.23-1985 则拒绝（[哪些程序受影响](../../using/initialize-depending.md)）。对这种组项，`BY` 之后为数据项的 `INITIALIZE REPLACING` 只适用于 Micro Focus 7.0 及以后。对 Micro Focus 还支持 `FILLER`、`VALUE` 和 `DEFAULT`（HRLHLHPDF90B），但含指针、对象引用或位数据项的组项尚未支持。Java 拒绝这三个短语，因为它翻译的 `INITIALIZE` 目前只设置零和空格。其他方言尚未支持。`INITIALIZE` 在设置第一个项之前，一次性求出所有操作数的下标和引用修改，适用于 Micro Focus、IBM、X3.23-1985 和 RM/COBOL（[指南](../../using/move-subscripts.md#initialize)）。GnuCOBOL 对每个项重新求值：`BY` 之后为数据项时与 cobc 3.2 相同，为字面量时尚未如此。 |
+| `MOVE`、`INITIALIZE`、`SET` | ✔ 对含 `OCCURS DEPENDING ON` 的组项执行 `INITIALIZE`：Micro Focus 7.0 及以后设置所有可能的出现次数，使用 `ODOSLIDE` 时拒绝（HRLHLHPDF90B）；从 Net Express 4.0 到 6.0 设置到当前次数为止，使用 `ODOSLIDE` 时为 `URR059`；更早的版本以及 IBM 和 X3.23-1985 则拒绝（[哪些程序受影响](../../using/initialize-depending.md)）。对这种组项，`BY` 之后为数据项的 `INITIALIZE REPLACING` 只适用于 Micro Focus 7.0 及以后。对 Micro Focus 还支持 `FILLER`、`VALUE` 和 `DEFAULT`（HRLHLHPDF90B），但含指针、对象引用或位数据项的组项尚未支持。Java 拒绝这三个短语，因为它翻译的 `INITIALIZE` 目前只设置零和空格。其他方言尚未支持。`INITIALIZE` 在设置第一个项之前，一次性求出所有操作数的下标和引用修改，适用于 Micro Focus、IBM、X3.23-1985 和 RM/COBOL（[指南](../../using/move-subscripts.md#initialize)）。GnuCOBOL 对每个项重新求值：`BY` 之后为数据项时与 cobc 3.2 相同，为字面量时尚未如此。除 GnuCOBOL 外，`SET` 在第一个接收项之前只取一次发送的内容，并按每种形式的页面确定接收项（[指南](../../using/move-subscripts.md#set)）。对 Micro Focus 和 IBM，发送的内容与接收项共用存储时停止（[`URR061`](../../using/overlapping-operands.md#set-共用存储时)）。IBM 尚未完成：接收项位于 `ADDRESS OF` 某记录之后，而其下标在该记录中时，使用语句执行前的下标。 |
 | 带 `ROUNDED`、`ON SIZE ERROR` 的 `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE` | ✔ 对 Micro Focus（以及 RM/COBOL），手册说值未定义的、没有 `ON SIZE ERROR` 的长度错误会结束程序；`HOSTARITHMETIC`、`TRUNC` 和保留其字节的数据项按其页面执行（[semantic-rules.md](../../execution/semantic-rules.md#micro-focus)） |
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`CONTINUE`、`STOP RUN`、带字面量的 `STOP`、`GOBACK` | ✔ |
 | `MOVE`、`ADD` 和 `SUBTRACT` 的 `CORRESPONDING` | ✔ 其中某个数据项的名称出现多次时不行，其中某次移动不被允许时也不行 |

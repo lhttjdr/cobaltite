@@ -1,0 +1,936 @@
+# The ways of the guide, PHV-456, 460 to 463: programs 456-* and 46*-* of cases.txt; main of 2026-12-31 21:52, native library of 22:22
+##### run, compiled, Java; MF, IBM, GC; the last release of each program
+## 456-into | oracle:26 MF today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-into | oracle:26 IBM today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-into | oracle:26 GC today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-first | oracle:11.2 MF today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-first | oracle:11.2 IBM today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-first | oracle:11.2 GC today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-read | oracle:26 MF today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-read | oracle:26 IBM today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-read | oracle:26 GC today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-mixed | oracle:26 MF today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-mixed | oracle:26 IBM today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-mixed | oracle:26 GC today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table | oracle:26 MF today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table | oracle:26 IBM today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table | oracle:26 GC today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table-of-groups | oracle:26 MF today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table-of-groups | oracle:26 IBM today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table-of-groups | oracle:26 GC today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-inner-group | oracle:26 MF today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-inner-group | oracle:26 IBM today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-inner-group | oracle:26 GC today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-two-items | oracle:26 MF today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-two-items | oracle:26 IBM today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-two-items | oracle:26 GC today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-filler | oracle:26 MF today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-filler | oracle:26 IBM today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-filler | oracle:26 GC today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-linkage | oracle:11.2 MF today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-linkage | oracle:11.2 IBM today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-linkage | oracle:11.2 GC today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-guide | oracle:11.2 MF today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-guide | oracle:11.2 IBM today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-guide | oracle:11.2 GC today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-global | oracle:11.2 MF today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-global | oracle:11.2 IBM today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-global | oracle:11.2 GC today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-external | oracle:11.2 MF today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-external | oracle:11.2 IBM today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-external | oracle:11.2 GC today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-redefines | oracle:11.2 MF today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-redefines | oracle:11.2 IBM today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-redefines | oracle:11.2 GC today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-values | oracle:11.2 MF today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-values | oracle:11.2 IBM today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-values | oracle:11.2 GC today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-indexed | oracle:11.2 MF today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-indexed | oracle:11.2 IBM today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-indexed | oracle:11.2 GC today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 463-level-01 | oracle:11.2 MF today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 463-level-01 | oracle:11.2 IBM today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 463-level-01 | oracle:11.2 GC today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 463-filler | oracle:11.2 MF today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 463-filler | oracle:11.2 IBM today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 463-filler | oracle:11.2 GC today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 462-record | oracle:11.2 MF today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 462-record | oracle:11.2 IBM today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 462-record | oracle:11.2 GC today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 462-table | oracle:11.2 MF today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 462-table | oracle:11.2 IBM today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 462-table | oracle:11.2 GC today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 462-inner | oracle:11.2 MF today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 462-inner | oracle:11.2 IBM today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 462-inner | oracle:11.2 GC today
+  run: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+##### run, every release of each program
+## 456-into | oracle:8.0.5 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-into | oracle:8.0.5 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-into | oracle:8.0.5 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-into | oracle:11.2 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-into | oracle:11.2 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-into | oracle:11.2 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-into | oracle:26 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-into | oracle:26 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-into | oracle:26 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-first | oracle:11.2 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-first | oracle:11.2 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-first | oracle:11.2 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-read | oracle:8.0.5 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-read | oracle:8.0.5 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-read | oracle:8.0.5 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-read | oracle:11.2 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-read | oracle:11.2 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-read | oracle:11.2 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-read | oracle:26 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-read | oracle:26 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-read | oracle:26 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-mixed | oracle:8.0.5 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-mixed | oracle:8.0.5 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-mixed | oracle:8.0.5 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-mixed | oracle:11.2 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-mixed | oracle:11.2 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-mixed | oracle:11.2 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-mixed | oracle:26 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-mixed | oracle:26 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-mixed | oracle:26 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table | oracle:8.0.5 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table | oracle:8.0.5 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table | oracle:8.0.5 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table | oracle:11.2 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table | oracle:11.2 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table | oracle:11.2 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table | oracle:26 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table | oracle:26 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table | oracle:26 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table-of-groups | oracle:8.1.7 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table-of-groups | oracle:8.1.7 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table-of-groups | oracle:8.1.7 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table-of-groups | oracle:11.2 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table-of-groups | oracle:11.2 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table-of-groups | oracle:11.2 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table-of-groups | oracle:26 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table-of-groups | oracle:26 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-table-of-groups | oracle:26 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-inner-group | oracle:8.0.5 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-inner-group | oracle:8.0.5 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-inner-group | oracle:8.0.5 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-inner-group | oracle:11.2 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-inner-group | oracle:11.2 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-inner-group | oracle:11.2 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-inner-group | oracle:26 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-inner-group | oracle:26 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-inner-group | oracle:26 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-two-items | oracle:8.0.5 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-two-items | oracle:8.0.5 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-two-items | oracle:8.0.5 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-two-items | oracle:11.2 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-two-items | oracle:11.2 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-two-items | oracle:11.2 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-two-items | oracle:26 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-two-items | oracle:26 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-two-items | oracle:26 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-filler | oracle:8.0.5 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-filler | oracle:8.0.5 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-filler | oracle:8.0.5 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-filler | oracle:11.2 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-filler | oracle:11.2 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-filler | oracle:11.2 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-filler | oracle:26 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-filler | oracle:26 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 460-filler | oracle:26 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-linkage | oracle:11.2 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-linkage | oracle:11.2 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-linkage | oracle:11.2 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-guide | oracle:11.2 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-guide | oracle:11.2 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-guide | oracle:11.2 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-global | oracle:11.2 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-global | oracle:11.2 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-global | oracle:11.2 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-external | oracle:11.2 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-external | oracle:11.2 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-external | oracle:11.2 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-redefines | oracle:11.2 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-redefines | oracle:11.2 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-redefines | oracle:11.2 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-values | oracle:11.2 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-values | oracle:11.2 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-values | oracle:11.2 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-indexed | oracle:11.2 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-indexed | oracle:11.2 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 461-indexed | oracle:11.2 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 463-level-01 | oracle:11.2 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 463-level-01 | oracle:11.2 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 463-level-01 | oracle:11.2 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 463-filler | oracle:11.2 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 463-filler | oracle:11.2 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 463-filler | oracle:11.2 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 462-record | oracle:11.2 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 462-record | oracle:11.2 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 462-record | oracle:11.2 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 462-table | oracle:11.2 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 462-table | oracle:11.2 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 462-table | oracle:11.2 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 462-inner | oracle:11.2 MF release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 462-inner | oracle:11.2 IBM release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 462-inner | oracle:11.2 GC release
+  run: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal

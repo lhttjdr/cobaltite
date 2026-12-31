@@ -1,0 +1,187 @@
+=== scr-300 HOST-NUMMOVE: DISPLAY of a screen FROM S with 1a2b (HRLHLHPDF50C, HRCDRHCDIR8U)
+--- status stops run yes compiled yes java no
+$set host-nummove
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+screen section.
+01 g.
+03 line 1 column 1 pic x(4) from s.
+procedure division.
+move "1a2b" to sx
+display g
+goback.
+--- keys {Enter}
+--- out
+--- told moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== scr-300b the same with USING (HRLHLHPDF50C, HRCDRHCDIR8U)
+--- status stops run yes compiled yes java no
+$set host-nummove
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+screen section.
+01 g.
+03 line 1 column 1 pic x(4) using s.
+procedure division.
+move "1a2b" to sx
+display g
+accept g
+goback.
+--- keys {Enter}
+--- out
+--- told moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== scr-300c the same to 9(4), spaces (HRLHLHPDF50C, HRCDRHCDIR8U)
+--- status stops run yes compiled yes java no
+$set host-nummove
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+screen section.
+01 g.
+03 line 1 column 1 pic 9(4) from s.
+procedure division.
+move spaces to sx
+display g
+goback.
+--- keys {Enter}
+--- out
+--- told moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== scr-301 HOST-NUMMOVE: valid numbers, a part of S with 1a2b, its group (HRLHLHPDF50C, HRCDRHCDIR8U)
+--- status 0 run yes compiled yes java no
+$set host-nummove
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z.
+03 s pic 9(4).
+03 sx redefines s pic x(4).
+01 n pic 9(3) value 12.
+01 a pic x.
+screen section.
+01 g.
+03 line 1 column 1 pic x(4) from n.
+03 line 2 column 1 pic x(4) from s(1:2).
+03 line 3 column 1 pic x(4) from z.
+03 line 5 column 1 pic x to a.
+procedure division.
+move "1a2b" to sx
+display g
+accept g
+goback.
+--- keys {Enter}
+--- out
+012
+1a
+1a2b
+=== scr-302 $SET HOST-NUMMOVE behind the SCREEN SECTION and before the DISPLAY counts (HRLHLHPDF50C, HRCDRHCDIR8U)
+--- status stops run yes compiled yes java no
+*> none
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+screen section.
+01 g.
+03 line 1 column 1 pic x(4) from s.
+procedure division.
+move "1a2b" to sx
+$set host-nummove
+display g
+goback.
+--- keys {Enter}
+--- out
+--- told moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== scr-303 $SET NOHOST-NUMMOVE behind the SCREEN SECTION and before the DISPLAY counts (HRLHLHPDF50C, HRCDRHCDIR8U)
+--- status 0 run yes compiled yes java no
+$set host-nummove
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+01 a pic x.
+screen section.
+01 g.
+03 line 1 column 1 pic x(4) from s.
+03 line 5 column 1 pic x to a.
+procedure division.
+move "1a2b" to sx
+$set nohost-nummove
+display g
+accept g
+goback.
+--- keys {Enter}
+--- out
+1a2b
+=== scr-304 HOST-NUMMOVE and ACCEPTREFRESH: ACCEPT of a screen USING S with 1a2b (HRLHLHPDF50C, HRCDRHCDIR10, HRCDRHCDIR8U)
+--- status stops run yes compiled yes java no
+$set host-nummove acceptrefresh
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+screen section.
+01 g.
+03 line 1 column 1 pic x(4) using s.
+procedure division.
+move "1a2b" to sx
+accept g
+goback.
+--- keys {Enter}
+--- out
+--- told moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== scr-305 HOST-NUMMOVE without ACCEPTREFRESH: ACCEPT alone moves nothing to the screen (HRLHLHPDF50C, HRCDRHCDIR10, HRCDRHCDIR8U)
+--- status 0 run yes compiled yes java no
+$set host-nummove noacceptrefresh
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+01 a pic x.
+screen section.
+01 g.
+03 line 1 column 1 pic x(4) from s.
+03 line 5 column 1 pic x to a.
+procedure division.
+move "1a2b" to sx
+accept g
+goback.
+--- keys 9{Enter}
+--- out
+=== scr-306 HOST-NUMMOVE and SPZERO: DISPLAY of a screen FROM S with "1  2" (HRLHLHPDF50C, HRCDRHCDIR8U, HRCDRHCDIR64)
+--- status stops run yes compiled yes java no
+$set host-nummove spzero
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+screen section.
+01 g.
+03 line 1 column 1 pic x(4) from s.
+procedure division.
+move "1  2" to sx
+display g
+goback.
+--- keys {Enter}
+--- out
+--- told moving S with spaces in it, with HOST-NUMMOVE and SPZERO

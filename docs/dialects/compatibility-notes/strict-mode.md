@@ -177,11 +177,13 @@ Sources: the pages of `$IF` and `$DISPLAY` of Visual COBOL and Enterprise Develo
 Which versions define them:
 
 - They are defined for `MF:VC-9.0` and later, `MF:LEVEL-22` and `MF`, not for `MF:VC-8.0`, also of level 22, whose pages do not have them.
-- The pages of 10.0 and 11.0 no longer tell of them, but neither list of changes takes them away (what 10.0 does not support or deprecates in VS is SafeNet and `HOSTSIGNS`), so they stay.
+- The pages of 8.0 do not have them. The English pages of 11.0 and 12.0 do (F_OHIvRdNqw_07PRG8U6Yw, 92iUBR5~NysOsdQ2WkhOnw); only the Japanese ones of 10.0 and 11.0 do not.
 
 How their values are set:
 
-- The platform is that of the rules (`platform = "windows"` or `"unix"`), not the computer Cobaltite runs on. When it is not known, neither is defined, and `$IF`, `$ELIF` or `$WHEN` with one of them is refused, telling how to give it, unless `-D __windows` or `-D __unix` does (then the other is not defined).
+- The platform is that of the rules (`platform = "windows"` or `"unix"`), not the computer Cobaltite runs on. `-D __windows` or `-D __unix` gives it too (then the other is not defined).
+- Where it is not known, a condition of `$IF`, `$ELIF`, `>>IF` or `>>WHEN` with one of them, and a `>>DEFINE`, is worked out for both. The same result is taken; otherwise the program is refused, telling how to give the platform ([guide](../../using/directives.md#conditions-of-if-and-if)).
+- No page tells whether `>>IF` knows these constants. With a platform they count there as in `$IF`.
 - `run`, `compile` and the other commands count as native code, `cobaltite java` as `__jvm`; nothing is `__dotnet`, as there is no .NET code here.
 - Names given with `-D` are defined with them.
 - A name of a condition may start with underscores, for Micro Focus alone; before, `$IF __native DEFINED` was an unknown condition and both branches were compiled.

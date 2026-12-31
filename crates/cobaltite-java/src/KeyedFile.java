@@ -557,6 +557,12 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
+    KeyedFile keepsRecord() {
+        super.keepsRecord();
+        return this;
+    }
+
+    @Override
     KeyedFile withStatus() {
         super.withStatus();
         return this;
@@ -3209,7 +3215,12 @@ final class KeyedFile extends CobolFile {
         return orders.get(key).subMap(new Entry(value, 0), true, new Entry(value, Long.MAX_VALUE), true);
     }
 
-    /** Whether another record has the value of a key which only one can have. */
+    /** Whether a record has this prime key, or another one the value of an alternate key which only one can have. */
+    private boolean wouldDouble(String first, String record) {
+        return records.containsKey(first) || isTaken(first, record);
+    }
+
+    /** Whether another record has the value of an alternate key which only one can have. */
     private boolean isTaken(String first, String record) {
         for (int i = 1; i < keys.size(); i++) {
             for (String other : withValue(i, keys.get(i).in(record)).values()) {
@@ -3691,7 +3702,7 @@ final class KeyedFile extends CobolFile {
                 return "21";
             }
         }
-        if (records.containsKey(first) || isTaken(first, record)) {
+        if (wouldDouble(first, record)) {
             return "22";
         }
         int entryLength = keepsArea() ? writtenLength : record.length();
@@ -3733,7 +3744,7 @@ final class KeyedFile extends CobolFile {
             return withoutRead("REWRITE");
         }
         if (result.equals("23") && isGnuCobol && !isRelative) {
-            return "21";
+            return wouldDouble(own, record) ? "22" : "21";
         }
         if (!result.equals("00")) {
             return withoutRecord(result);
@@ -3747,7 +3758,7 @@ final class KeyedFile extends CobolFile {
             return RECORD_LOCKED;
         }
         if (!isRelative && !first.equals(own)) {
-            return "21";
+            return isGnuCobol && wouldDouble(own, record) ? "22" : "21";
         }
         if (isTaken(first, record)) {
             return "22";

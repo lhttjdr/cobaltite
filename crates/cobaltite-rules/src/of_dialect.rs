@@ -45,6 +45,17 @@ named! {
     Whose { Other = "other", MicroFocus = "micro-focus", GnuCobol = "gnucobol", }
 }
 named! {
+    /// MOVE with a pointer, `ADDRESS OF` or NULL.
+    PointersInMove {
+        /// The dialect does not have it at this level.
+        NotAllowed = "not-allowed",
+        /// It does what SET does, to `ADDRESS OF` too.
+        AsSet = "as-set",
+        /// `run.pointers` tells whether it is there.
+        ByRunRules = "by-run-rules",
+    }
+}
+named! {
     /// The omitted-argument condition.
     OmittedArguments { Refused = "refused", MicroFocus = "micro-focus", GnuCobol = "gnucobol", }
 }
@@ -227,6 +238,7 @@ of_dialect! {
     any_length: AnyLength = "any-length", AnyLength::read;
     omitted_and_instance_conditions: bool = "omitted-and-instance-conditions", yes_or_no;
     address_of_program: bool = "address-of-program", yes_or_no;
+    pointers_in_move: PointersInMove = "pointers-in-move", PointersInMove::read;
     commas_in_subscripts: CommasInSubscripts = "commas-in-subscripts", CommasInSubscripts::read;
     concatenation: Concatenation = "concatenation", Concatenation::read;
     z_and_h_literals: bool = "z-and-h-literals", yes_or_no;

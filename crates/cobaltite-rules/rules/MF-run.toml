@@ -109,6 +109,8 @@ size-error-bytes = "undefined"
 not-on-size-error-alone = "no-phrase"
 # Several literals in one operand are added together (the general rule; used only by GnuCOBOL).
 literals-of-add = "together"
+# A level 66 with THRU, or of a group, is "a group item" (HRLHLHPDF40L): MOVE takes its bytes.
+renames-moves = "group"
 # (HRLHLHSEGM01U006)
 independent-segments = "initial"
 # Intermediate code ends with run-time error 163 by default: the F run-time switch, on by default,
@@ -136,11 +138,13 @@ floating-point = "binary"
 moved-floats = "nearest"
 # (HRLHLHPDF40F)
 whole-groups = "if-changed"
-# NOCASE, the default for Windows. For UNIX it is CASE from 2.2 Update 2 on (HRCDRHCDIR1R), which is not done yet; the same page of 2.1
-# to 2.2 Update 1 has CASE and names no platform. Object COBOL 4.1 and Server Express up to 5.1 have NOCASE on UNIX too (cyadir;
-# docs/evidence/micro-focus.md#mf-case-default). Assumed is so the platform: `Rules::assumed` leaves the rule out where the page
-# has NOCASE, and the run names it only for a program with CALL, CANCEL or the like. The names of contained programs are "handled in a case-insensitive manner" with
-# CASE too (HRLHLHPDFX02 of Enterprise Developer 2.1).
+# NOCASE on Windows and up to level 15 (cyadir of Object COBOL 4.1 and Server Express; rhcdir1r of REUZE Developer 6.0d; levels 13
+# and 15: no page of CASE, release notes searched). On UNIX from level 16 on and with MF alone it is CASE (HRCDRHCDIR1R), which
+# Settings::new sets as the default before all directives; `cobaltite rules` keeps showing this file value
+# (docs/evidence/micro-focus.md#mf-case-default). For 2.1 to 2.2 Update 1 the page has CASE and names no platform. Assumed is so
+# the platform: `Rules::assumed` leaves the rule out where the page has NOCASE, and the run names it only for a program with CALL,
+# CANCEL or the like. The names of contained programs are "handled in a case-insensitive manner" with CASE too (HRLHLHPDFX02 of
+# Enterprise Developer 2.1).
 program-names = "any-case"
 # (HRLHLHPDF90C)
 inspect = "by-position"
@@ -516,6 +520,7 @@ initialize-depending = "all"
 "run.size-error-bytes" = "manual"
 "run.not-on-size-error-alone" = "manual"
 "run.literals-of-add" = "manual"
+"run.renames-moves" = "manual"
 "run.independent-segments" = "manual"
 "run.invalid-zoned" = "manual"
 "run.zoned-moves" = "manual"

@@ -1,0 +1,17 @@
+# kind	what	evidence
+reader	P1 the question is one function in each implementation, asked by WRITE and both REWRITE states; nothing of root Z in the diff	../../../koopa-rs-t1334/crates/cobaltite-java/src/KeyedFile.java ../../../koopa-rs-t1334/crates/cobaltite-runtime/src/keyed.rs
+reader	the check of the keys at OPEN (KeyedFile.java, keyed.rs) asks containsKey and isTaken of the records of the file; it stays	../../../koopa-rs-t1334/crates/cobaltite-java/src/KeyedFile.java
+valid	P2 IBM, ISO:1985, Micro Focus: 23 and 21 as before, six programs: FILES-1506; relative files do not reach either place (isRelative, keys.is_empty())	selfcheck/T1334-logs/tests.log
+valid	P3 P4 the alternate key of another record, one with duplicates equal and the other free: FILES-1500, 1501	selfcheck/T1334-logs/tests.log
+valid	P5 DYNAMIC and RANDOM (FILES-1501), SEQUENTIAL (FILES-1502, 1503, 1505); what stays 21 where cobc changes the key is marked wrong in the three ways: FILES-1504, and under Known limits	selfcheck/T1334-logs/tests.log
+valid	P6 READ NEXT behind each failed REWRITE, and all records read again: FILES-1500 to 1506	selfcheck/T1334-logs/tests.log
+valid	P7 INVALID KEY and NOT INVALID KEY in each program; without phrase and FILE STATUS the run ends and names 22: FILES-1508	selfcheck/T1334-logs/tests.log
+refusal	none: a status, nothing is refused	none
+claim	P8 DELETE gives 23: FILES-1507	selfcheck/T1334-logs/tests.log
+claim	P9 the programs of the rows with GC were run with cobc 3.2 as they stand in file_cases.txt: equal but for FILES-1503 b, c (the lost record) and FILES-1505 (its database error), as the rows say	selfcheck/T1334-logs/cobc.log ../../../koopa-rs-t1334/design/probes/rewrite-taken-key/cobc-3.2.txt
+when	has_gnucobol_statuses and keys (knows_position; isGnuCobol && !isRelative)	../../../koopa-rs-t1334/crates/cobaltite-runtime/src/keyed.rs
+told	P11 the row of other-results.md in en, zh, ja, with the record which cobc loses; no other page tells 21 for it (search REWRITE with 21 and 22 in docs)	../../../koopa-rs-t1334/docs/using/other-results.md
+control	P10 random.rs is not changed; keyed runs green with the seeds 1, 1001, 2001 and 3001, of which 1001 and 2001 were red	selfcheck/T1334-logs/tests.log
+control	knows_position before the question of the sequential state: FILES-1506; contains_key in it: FILES-1503; conflict: FILES-1502; the missing record: FILES-1500; the key in the record and not that which was read: 2p in FILES-1502	by reading
+question	cases.md, files: position behind a failed statement, two alternate keys, each ACCESS, without FILE STATUS, another dialect: FILES-1500 to 1508	selfcheck/T1334-logs/tests.log
+told	results_of_run: no program of the list has another result, so no line Changed-results is needed	selfcheck/T1334-logs/precheck.log

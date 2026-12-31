@@ -619,7 +619,7 @@ pub fn end_passes_over(end: &End) -> bool {
         | End::Declare { file: _, then: _, otherwise: _ }
         | End::StopSort { file: _, implied: _, next: _ }
         | End::Call { program: _, arguments: _, returning: _, convention: _, then: _, otherwise: _, letters: _ }
-        | End::Chain { program: _, arguments: _, otherwise: _ }
+        | End::Chain { program: _, arguments: _, moves: _, otherwise: _ }
         | End::Activate { function: _, arguments: _, result: _, then: _ }
         | End::XmlEvent(_)
         | End::Leave { or: _, given: _ }
@@ -735,7 +735,7 @@ fn list_of_end<'a>(program: &'a Program, end: &'a End) -> List<'a> {
             l.add(out.into_iter().map(Check::Known));
         }
         // CHAIN passes the values of its arguments to another program's header: each is read whole, as a MOVE sender.
-        End::Chain { program: name, arguments, otherwise: _ } => {
+        End::Chain { program: name, arguments, moves: _, otherwise: _ } => {
             l.told(name);
             arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).for_each(|a| l.used(&a.place));
         }
@@ -797,7 +797,7 @@ pub(crate) fn place<'a>(p: &'a Place, out: &mut impl Places<'a>) {
 /// What the bytes of a place depend on.
 pub(crate) fn inside<'a>(p: &'a Place, out: &mut impl Places<'a>) {
     let Place { name: _, area: _, address: _, size: _, kind: _, subscripts, cut: at_end, slides, part, item: _ } = p;
-    for Subscript { value, max: _, stride: _, within: _ } in subscripts {
+    for Subscript { value, max: _, stride: _, within: _, is_asked: _ } in subscripts {
         expression(value, out);
     }
     if let Some(slides) = slides {

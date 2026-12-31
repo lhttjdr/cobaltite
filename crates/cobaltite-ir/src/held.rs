@@ -723,6 +723,67 @@ impl Lowerer<'_> {
         Ok(())
     }
 
+    /// Holds what tells where a place is which a SET is sent. The operands are looked at where they are then.
+    pub(crate) fn hold_place(&mut self, p: &mut Place, changed: &[Place], s: &Tree) -> Result<()> {
+        let before = self.operations_so_far();
+        self.hold(p, changed, s)?;
+        self.check_after_new(before);
+        Ok(())
+    }
+
+    /// Holds what tells where the receivers of a SET are, by what those before each of them can change. One which `ADDRESS OF` its record
+    /// moves in the same statement stays that of its turn, not yet ([`Self::is_moved`]).
+    pub(crate) fn hold_receivers(&mut self, to: &mut [Place], s: &Tree) -> Result<()> {
+        let before = self.operations_so_far();
+        for n in 1..to.len() {
+            let (earlier, later) = to.split_at_mut(n);
+            if !self.is_moved(&later[0], earlier.iter()) {
+                self.hold(&mut later[0], earlier, s)?;
+            }
+        }
+        self.check_after_new(before);
+        Ok(())
+    }
+
+    /// Holds the number which a SET is sent, for an item of it whose place or contents `changed` can change: its subscripts, and then the
+    /// number at that place. [`Self::item_of_sender`] has the place for the check of shared storage.
+    pub(crate) fn hold_number_sent(&mut self, e: &mut Expression, changed: &[Place], s: &Tree) -> Result<()> {
+        let before = self.operations_so_far();
+        match e {
+            Expression::Item(p) => {
+                if !of_place(p).iter().any(|u| changed.iter().any(|c| can_share(u, c))) {
+                    return Ok(());
+                }
+                self.hold(p, changed, s)?;
+                let now = self.item_held(p);
+                self.for_the_call(&now);
+                self.sender_items.push((now.address, p.clone()));
+                let then = std::mem::replace(e, Expression::Item(now.clone()));
+                self.assign(now, then, s);
+            }
+            Expression::Negate(e) => self.hold_number_sent(e, changed, s)?,
+            Expression::Binary { left, right, .. } => {
+                self.hold_number_sent(left, changed, s)?;
+                self.hold_number_sent(right, changed, s)?;
+            }
+            Expression::Function(_) => self.hold_value(e, changed, s)?,
+            Expression::Number(_) | Expression::Float(_) | Expression::Value(_) => {}
+        }
+        self.check_after_new(before);
+        Ok(())
+    }
+
+    fn operations_so_far(&self) -> (crate::BlockId, usize) {
+        (self.current, self.blocks[self.current].operations.len())
+    }
+
+    /// [`Self::check_after_held`], if something was held since `before`.
+    fn check_after_new(&mut self, before: (crate::BlockId, usize)) {
+        if before != self.operations_so_far() {
+            self.check_after_held();
+        }
+    }
+
     /// Before the pairs of a group which CORRESPONDING gives its items, the number `n` of `groups`: the subscripts of the groups which an
     /// earlier pair can change are held, each in one hidden item for all pairs. What is sent is found once for all groups, or in RM/COBOL
     /// once for each; what tells how long an item is stays that of the turn of its pair (design/evaluate-when.md).

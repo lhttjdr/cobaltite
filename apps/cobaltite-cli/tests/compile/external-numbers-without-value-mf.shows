@@ -7,4 +7,5 @@ G SPACES
 E1
 E2 does not have a valid number in it, but X"202020"
 !AFTER
-exit Some(3)
+unix:exit Some(255)
+windows:exit Some(32)

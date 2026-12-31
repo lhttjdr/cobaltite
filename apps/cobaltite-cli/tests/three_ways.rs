@@ -386,7 +386,7 @@ fn compared(kit: &Kit, cases: &[Case], messages: &[Vec<&str>], always: impl Fn(u
     let first = each(&numbered, || Worker::start(&kit.work, false), |worker, (n, case)| worker.ask(&kit.work, base + n, case));
     let of_workers: String = cases.iter().zip(&first).filter_map(|(c, o)| Some((c, o.as_ref()?))).filter(|(_, o)| !o.differs.is_empty()).map(|(c, o)| told(c, o)).collect();
     fs::write(kit.work.join(format!("workers-{base}.txt")), of_workers).unwrap();
-    let again: Vec<(usize, &Case)> = numbered.into_iter().filter(|(n, c)| !c.is_only_read && first[*n].as_ref().is_none_or(|o| o.left_out.is_none() && (always(*n, c) || !o.differs.is_empty() && !has_known_messages(o, messages)))).collect();
+    let again: Vec<(usize, &Case)> = numbered.into_iter().filter(|(n, c)| !c.is_only_read && first[*n].as_ref().is_none_or(|o| o.left_out.is_none() && (always(*n, c) || !o.differs.is_empty() && !has_known_messages(o, &c.dialect, messages)))).collect();
     let servers = AtomicUsize::new(base);
     let server = || compiler::Server::start(&kit.work.join("runtime"), servers.fetch_add(1, Ordering::Relaxed), false);
     let second = each(&again, server, |server, (n, case)| kit.commands(server, case, base + n));
@@ -397,13 +397,18 @@ fn compared(kit: &Kit, cases: &[Case], messages: &[Vec<&str>], always: impl Fn(u
 
 /// The line of `messages.tsv` for messages which differ. No line is for a position which is another one: it sends the reader to a wrong
 /// place.
-fn known_message(m: &[String; 3], messages: &[Vec<&str>]) -> Option<usize> {
+/// A way with ` (not MF)` behind it has its line only for programs of other dialects than Micro Focus.
+fn known_message(m: &[String; 3], dialect: &str, messages: &[Vec<&str>]) -> Option<usize> {
     let ((here, ours), (there, theirs)) = (ways::position(&m[1]), ways::position(&m[2]));
     if there.is_some() && there != here {
         return None;
     }
     messages.iter().position(|l| {
-        l[0] == m[0]
+        let is_of_way = match l[0].strip_suffix(" (not MF)") {
+            Some(way) => way == m[0] && !dialect.starts_with("MF"),
+            None => l[0] == m[0],
+        };
+        is_of_way
             && match l[1] {
                 "(position)" => ours == theirs,
                 "(code)" => ours.strip_prefix(theirs).is_some_and(|rest| rest.starts_with(" (U") && rest.ends_with(')')),
@@ -413,8 +418,8 @@ fn known_message(m: &[String; 3], messages: &[Vec<&str>]) -> Option<usize> {
 }
 
 /// Whether nothing but messages differs, and `messages.tsv` has them.
-fn has_known_messages(o: &Outcome, messages: &[Vec<&str>]) -> bool {
-    o.differs.iter().all(|d| d.ends_with(" errors")) && o.messages.iter().all(|m| known_message(m, messages).is_some())
+fn has_known_messages(o: &Outcome, dialect: &str, messages: &[Vec<&str>]) -> bool {
+    o.differs.iter().all(|d| d.ends_with(" errors")) && o.messages.iter().all(|m| known_message(m, dialect, messages).is_some())
 }
 
 /// The generated programs: which ways take each snippet, then those which the same ways take together, then each alone of a
@@ -516,8 +521,8 @@ fn judged<'a>(tables: &Tables, cases: &'a [Case], outcomes: &'a [Outcome], is_fu
             }
             if let Some(way) = d.strip_suffix(" errors") {
                 let of_way = || o.messages.iter().filter(|m| m[0] == way);
-                of_way().filter_map(|m| known_message(m, &tables.messages)).for_each(|l| worded[l] = true);
-                of_way().filter(|m| known_message(m, &tables.messages).is_none()).for_each(|m| unknown.entry(format!("{}: {} ==> {}", m[0], m[1], m[2])).or_insert((0, &case.id)).0 += 1);
+                of_way().filter_map(|m| known_message(m, &case.dialect, &tables.messages)).for_each(|l| worded[l] = true);
+                of_way().filter(|m| known_message(m, &case.dialect, &tables.messages).is_none()).for_each(|m| unknown.entry(format!("{}: {} ==> {}", m[0], m[1], m[2])).or_insert((0, &case.id)).0 += 1);
             } else {
                 wrong.push(format!("{d}\t{}\t{}", case.id, case.dialect));
             }
@@ -826,7 +831,8 @@ fn a_turn_asks_for_the_new_place_hrlhlhdpf60ru032_hrlhlhpdfa02_hrlhlhpdfc03() {
 /// TWC-049: a known difference of the probe has the whole name of its program, and a program of [`generated`] whose receivers move has none.
 #[test]
 fn differences_of_the_probe_have_whole_names() {
-    let differences = table(include_str!("three_ways/differences.tsv"), 3..=3);
+    let text = include_str!("three_ways/differences.tsv").replace("\r\n", "\n");
+    let differences = table(&text, 3..=3);
     let probe: BTreeSet<String> = generated::snippets().into_iter().filter(|s| s.goes_on.is_some() || s.without_marks().is_some()).map(|s| format!("generated::{}", s.name)).collect();
     for line in differences.iter().filter(|d| d[1].starts_with("generated::")) {
         let is_wide = line[1].ends_with('*') && probe.iter().any(|name| name.starts_with(line[1].trim_end_matches('*')));
@@ -852,12 +858,19 @@ cases.extend(tables.into_iter().filter(|c| !c.needs_more).map(|c| Case { id: nam
     let numbered: Vec<(usize, &Case)> = cases.iter().enumerate().collect();
     let outcomes = each(&numbered, || Worker::start(&work, false), |worker, (n, case)| worker.ask(&work, *n, case));
     let (mut wrong, mut compared, mut statements) = (Vec::new(), 0, 0);
+    // What cannot be compared, by the dialect of the program alone: known before anything is read, so no defect of the analysis or of
+    // the lowering can put a program here.
+    const NEVER: [&str; 3] = ["a dialect which is not known", "a dialect without rules", "a version whose storage rules are not known"];
+    let mut never: BTreeMap<String, usize> = BTreeMap::new();
     // Of those compared: with EXEC SQL, CICS or DL/I; with WHENEVER; with INVOKE; with a declarative.
     let mut kinds = [0; 4];
     for (case, outcome) in cases.iter().zip(outcomes) {
         match outcome {
             None => wrong.push(format!("{} ({}): no answer", case.id, case.dialect)),
             Some(o) => {
+                if let Some(why) = o.left_out.as_ref().filter(|why| NEVER.contains(&why.as_str())) {
+                    *never.entry(why.clone()).or_default() += 1;
+                }
                 wrong.extend(o.differs.iter().map(|d| format!("{} ({}): {d}", case.id, case.dialect)));
                 let count: usize = o.result.and_then(|n| n.parse().ok()).unwrap_or(0);
                 compared += usize::from(count > 0);
@@ -871,9 +884,14 @@ cases.extend(tables.into_iter().filter(|c| !c.needs_more).map(|c| Case { id: nam
         }
     }
     eprintln!("ids of coverage: {statements} statements of {compared} programs, of {}; with EXEC, WHENEVER, INVOKE, declaratives: {kinds:?}", cases.len());
+    for (why, n) in &never {
+        eprintln!("ids of coverage: not counted: {n} programs, {why}");
+    }
+    let comparable = cases.len() - never.values().sum::<usize>();
+    eprintln!("ids of coverage: {compared} of {comparable} programs which can be compared");
     let _ = fs::remove_dir_all(&work);
     assert!(!is_full || kinds.iter().all(|n| *n > 0), "{kinds:?}");
-    assert!(compared * 2 > cases.len(), "only {compared} of {} programs were compared", cases.len());
+    assert!(compared * 2 > comparable, "only {compared} of {comparable} programs were compared");
     assert!(wrong.is_empty(), "{} are wrong:\n{}", wrong.len(), wrong.iter().take(60).cloned().collect::<Vec<_>>().join("\n"));
 }
 
@@ -1194,7 +1212,7 @@ fn a_class_which_cannot_start_is_not_yet() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("no-main-{}", std::process::id()));
     let kit = Kit::new(&work);
     let mut server = compiler::Server::start(&work.join("runtime"), 0, false);
-    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. deep RECURSIVE.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC 9 VALUE 0.\nLOCAL-STORAGE SECTION.\n01 L PIC 9.\nPROCEDURE DIVISION.\n    ADD 1 TO K.\n    IF K < 3 CALL 'DEEP'.\n    DISPLAY K.\n    GOBACK.\n";
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. deep RECURSIVE.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC 9 VALUE 0.\nLOCAL-STORAGE SECTION.\n01 L PIC 9.\nPROCEDURE DIVISION.\n    ADD 1 TO K.\n    IF K < 3 CALL 'deep'.\n    DISPLAY K.\n    GOBACK.\n";
     let case = Case { id: "a".into(), sources: vec![source.into()], dialect: "MF".into(), is_only_read: false, is_only_run: false, is_only_ids: false, rules: None, is_only_covered: false };
     let outcome = kit.commands(&mut server, &case, 0);
     assert_eq!((outcome.differs, outcome.silent), (Vec::new(), vec!["java".to_string()]), "{}", outcome.shown);

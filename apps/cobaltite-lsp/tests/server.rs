@@ -1208,6 +1208,75 @@ fn a_copybook_which_is_a_part_is_information_hrlhlhcomp02() {
     }
 }
 
+/// STR-338 (HRLHLHCOMP02): text of a data entry which is not understood is an error in the editor, for one in a copybook at the COPY with a link to its line; behind
+/// a COPY which was not read it is a warning.
+#[test]
+fn a_mistake_in_a_data_entry_is_told_hrlhlhcomp02() {
+    let toml = "[project]\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n\n[copybooks]\npaths = [\"copy\"]\n";
+    let program = |entries: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{entries}PROCEDURE DIVISION.\nGOBACK.\n");
+    let valu = "01 N PIC X(4) VALU \"A\".\n";
+    let (copied, own, behind) = (program("01 N\nCOPY PART.\n"), program(valu), program(&format!("COPY NOTHERE.\n{valu}")));
+    let folder = Folder::new("mistake-entry", &[("cobaltite.toml", toml), ("copy/PART.cpy", "PIC X(20) VALU \"A\".\n"), ("src/C.cbl", &copied), ("src/O.cbl", &own), ("src/B.cbl", &behind)]);
+    let editor = Editor::new(Some(&folder), json!({}));
+    for (file, text, severity, start) in [("src/C.cbl", &copied, 1, "5:0"), ("src/O.cbl", &own, 1, "4:19"), ("src/B.cbl", &behind, 2, "5:19")] {
+        let uri = folder.uri(file);
+        editor.open(&uri, text);
+        let (_, found) = editor.diagnostics(&uri);
+        let told: Vec<&Value> = found.iter().filter(|d| d["message"].as_str().unwrap().contains("not understood: \"A\"")).collect();
+        let [one] = told[..] else { panic!("{file}: {found:?}") };
+        assert!(one["severity"] == severity && show(&one["range"]).starts_with(&format!("{start}-")), "{file}: {one}");
+        if file == "src/C.cbl" {
+            assert!(one["message"].as_str().unwrap().contains("PART.cpy, line 1: "), "{one}");
+            let related = &one["relatedInformation"][0]["location"];
+            assert!(same_file(related["uri"].as_str().unwrap(), &folder.0.join("copy/PART.cpy")) && related["range"]["start"]["line"] == 0, "{one}");
+        }
+    }
+    editor.stop();
+}
+
+/// STR-370 (HRLHLHCOMP0N): the editor parses a changed source again with what it kept: the message is uncertain only as long as the condition before the
+/// entry has no value.
+#[test]
+fn a_condition_which_gets_its_value_in_the_editor_hrlhlhcomp0n() {
+    let toml = "[project]\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n";
+    let program = |constant: &str| format!("{constant}\n$IF A = 1\n*> ONE\n$END\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC X(4) VALU \"A\".\nPROCEDURE DIVISION.\nGOBACK.\n");
+    let (without, with) = (program("*> NONE"), program("$SET CONSTANT A(1)"));
+    let folder = Folder::new("condition-kept", &[("cobaltite.toml", toml), ("src/P.cbl", &without)]);
+    let editor = Editor::new(Some(&folder), json!({}));
+    let uri = folder.uri("src/P.cbl");
+    editor.open(&uri, &without);
+    for (version, text, severity) in [(1, &without, 2), (2, &with, 1), (3, &without, 2)] {
+        if version > 1 {
+            editor.change(&uri, version, text);
+        }
+        let (_, found) = editor.diagnostics(&uri);
+        let told: Vec<&Value> = found.iter().filter(|d| d["message"].as_str().unwrap().contains("not understood: \"A\"")).map(|d| &d["severity"]).collect();
+        assert_eq!(told, [&json!(severity)], "{version}: {found:?}");
+    }
+    editor.stop();
+}
+
+/// MIF-086 (HRLHLHCOMP0N): the editor tells a condition on the platform as `check` does: alone, though the other branch has a mistake, and with what was read; also
+/// when the source is changed and parsed again with what was kept, where the text as on UNIX does not parse.
+#[test]
+fn a_condition_on_the_platform_in_the_editor_hrlhlhcomp0n() {
+    let toml = "[project]\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n";
+    let program = |on_unix: &str, on_windows: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n>>IF __unix DEFINED\n{on_unix}\n>>ELSE\n{on_windows}\n>>END-IF\nGOBACK.\n");
+    let (unix, windows) = (program("DISPLAY \"U\".", "DISPLAY NOPE."), program("THIS IS NOT COBOL.", "DISPLAY \"W\"."));
+    let folder = Folder::new("condition-platform", &[("cobaltite.toml", toml), ("src/P.cbl", &unix)]);
+    let editor = Editor::new(Some(&folder), json!({}));
+    let uri = folder.uri("src/P.cbl");
+    editor.open(&uri, &unix);
+    for (version, text, note) in [(1, &unix, "; read as on UNIX: the branch for Windows was not checked"), (2, &windows, "; read as on Windows: the branch for UNIX was not checked"), (3, &unix, "; read as on UNIX: the branch for Windows was not checked")] {
+        if version > 1 {
+            editor.change(&uri, version, text);
+        }
+        let (_, found) = editor.diagnostics(&uri);
+        assert!(found.len() == 1 && found[0]["message"].as_str().unwrap().ends_with(note) && found[0]["range"]["start"]["line"] == 3, "{version}: {found:?}");
+    }
+    editor.stop();
+}
+
 /// STR-244 (HRLHLHPDF101): text before a program is an error at its place, a source without a program has a warning, and a copybook
 /// nothing.
 #[test]

@@ -50,6 +50,7 @@ mod length;
 pub(crate) mod looked_at;
 mod lower;
 mod markup;
+pub mod moved;
 mod national;
 mod nested;
 mod objects;
@@ -97,7 +98,7 @@ pub const RETURN_CODE_BEYOND: &str = "not supported: a RETURN-CODE which does no
 pub use any_length::{not_told_for, AnyLengthParameter, ArgumentLength};
 pub use calls::{beyond_system_area, check_main_program, check_parameter_count, check_return_codes, check_returning, end_of_returned, given_size, holds_returning_subscripts, is_little, is_of_type, is_integer_given, is_register_code, is_same_number, misplaced, not_of_size, not_of_type, omitted_value, passed, refused_given, refused_return_code, refused_returning_item, returned_size, returns_bytes, system_area, with_giving, Passed};
 pub use taking::{taken, Ask, EntryParameter, Taken, Takes};
-pub use syntax::{copies, end_of_statements, source_place, Copies};
+pub use syntax::{end_of_statements, source_place};
 pub use data::Datum;
 pub use lower::{binary_repr, join, lower, lower_debugging, lower_debugging_noting, lower_suite, lower_suite_noting, Options};
 pub use cobaltite_runtime::letters::InCapitals;
@@ -182,6 +183,8 @@ pub struct Program {
     pub name_in_capitals: Option<cobaltite_runtime::letters::InCapitals>,
     /// [MF] The name of its file, by which a CALL finds it where nothing else has that name (`cobaltite_runtime::programs::by_file`).
     pub file_name: Option<String>,
+    /// [MF] The same of a program without PROGRAM-ID, whose name is that of the file: only `ranked` of `cobaltite_runtime::programs` asks for it.
+    pub file_without_id: Option<String>,
     /// The name as it is written, in upper case if the case does not count. That of a module
     /// can be cut.
     pub written_name: String,
@@ -237,7 +240,7 @@ pub struct Program {
     /// [MF] The parameters `ANY LENGTH` of its header, one for each which can be.
     pub any_lengths: Vec<AnyLengthParameter>,
     /// For each of these, the place which describes it, if it has a layout: what a CHAIN USING moves into.
-    pub parameter_places: Vec<Option<Place>>,
+    pub parameter_places: Vec<Option<moved::Described>>,
     /// For each name after USING of the header, which can be there twice: its parameter.
     pub takes: Takes,
     /// [MF] The parameters which only ENTRY statements name (HRLHLHPDF902). The first has the number after that of
@@ -547,7 +550,7 @@ impl Program {
             self.copied_parameters
                 .iter()
                 .any(|c| c.number == n)
-                .then(|| self.parameter_places.get(n).and_then(|p| p.as_ref()).map(|p| p.size))
+                .then(|| self.parameter_places.get(n).and_then(|p| p.as_ref()).map(|p| p.place.size))
                 .flatten()
         })
     }
@@ -971,7 +974,7 @@ pub enum Advance {
     Lines(Expression),
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Store {
     pub to: Place,
     pub rounded: bool,
@@ -1038,7 +1041,8 @@ pub enum End {
     /// [MF] CHAIN: passes control to another program as the main program of a new run unit, without return. The values of
     /// `arguments` are moved into the storage of the new run unit, and every program of the run is cancelled first. A target
     /// which is not found goes to `otherwise` if it is there, and ends the run otherwise (HRLHLHPDF806).
-    Chain { program: Operand, arguments: Vec<Argument>, otherwise: Option<BlockId> },
+    /// `moves`: how MOVE takes them.
+    Chain { program: Operand, arguments: Vec<Argument>, moves: Box<ChainMoves>, otherwise: Option<BlockId> },
     /// [MF] A reference to a function of the user ([`Unit::Function`], by its name): goes to `then` when the function comes back, whose
     /// returning item is `result`. An end of its own, as nothing of what a CALL can reach, as a library or a name in an item, is for it
     /// (HRLHLHCLANU045F004).
@@ -1090,6 +1094,15 @@ pub enum Returning {
     Item(Place),
     /// RETURNING OMITTED or NOTHING.
     Nothing,
+}
+
+/// [MF] What the MOVE of each operand of CHAIN USING to its parameter asks, but the parameter ([`chains::values`]).
+#[derive(Clone, Debug)]
+pub struct ChainMoves {
+    /// Of each operand.
+    pub senders: Vec<moved::Traits>,
+    /// Those at the statement.
+    pub rules: moved::MoveRules,
 }
 
 /// What a program is called with. BY CONTENT is a copy, made before.
@@ -1465,6 +1478,9 @@ pub struct Subscript {
     /// For Micro Focus: where the place may be with a number which is not from 1 to `max`. It is the same for all subscripts of a
     /// place, which has no `slides` then. `None`: each number has to be from 1 to `max`.
     pub within: Option<cobaltite_runtime::statements::Within>,
+    /// Whether the program asks for the check of the subscript: not with NOBOUND of Micro Focus (HRCDRHCDIR1I). A number which is not from 1
+    /// to `max` then ends the run by a limit of ours, not by a run-time error (`statements::occurrence_of`).
+    pub is_asked: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -1632,15 +1648,15 @@ pub struct Position {
     pub file: Option<Rc<str>>,
     pub line: i32,
     pub column: i32,
-    /// Of text which a COPY statement brought in: where that statement is, itself with the COPY
-    /// which brought it in if it is in a copybook too. Coverage counts the lines of a copybook for
+    /// Of text which COPY, EXEC SQL INCLUDE, `-INC` or `++INCLUDE` copied in: where that statement is,
+    /// itself with the one which copied it in if it is in a copied file too. Coverage counts the lines of a copybook for
     /// the copybook and for the program which copied it (docs/execution/coverage.md).
     pub copied_at: Option<Rc<Position>>,
 }
 
 impl Position {
-    /// With `file`, that of the program, where the position has none, as it is not in a copybook; and so for the COPY
-    /// statements which brought its text in: for an error which is told beside those of other sources.
+    /// With `file`, that of the program, where the position has none, as it is not in a copybook; and so for the
+    /// statements which copied its text in: for an error which is told beside those of other sources.
     pub fn in_file(self, file: &str) -> Position {
         let copied_at = self.copied_at.map(|c| Rc::new((*c).clone().in_file(file)));
         Position { file: self.file.or_else(|| Some(file.into())), copied_at, line: self.line, column: self.column }

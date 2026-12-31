@@ -80,8 +80,7 @@ impl Ctx {
                     unreachable!("an object which does not inherit from Base does not understand \"finalize\"");
                 }
                 // That of Base, as `of_library` has it.
-                self.objects.all[e].is_gone = true;
-                self.objects.dependents.forget(e);
+                self.destroy(e);
                 continue;
             };
             if let UnitMeta::Method { has_parameters: true, .. } = self.unit(method) {

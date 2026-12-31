@@ -4021,8 +4021,8 @@ stop run.
 in
 exc
 after 0 0007    
-=== CHK-139 short-pointer-turn-undefined: SET Q1 TP(TN(N + 1)) TO NULL, N redefines Q1 and is 2, only TN(3) has a value (Language Reference of Enterprise COBOL 6.4, p. 429)
---- status stops dialect IBM run yes compiled yes java yes
+=== CHK-139 short-pointer-first-step-known: SET Q1 TP(TN(N + 1)) TO NULL, N redefines Q1 and is 2, only TN(3) has a value (Language Reference of Enterprise COBOL 6.4, PDF pp. 95 and 457, printed 67 and 429)
+--- status 0 dialect IBM run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -4057,9 +4057,11 @@ display "after " k " " c " " a.
 stop run.
 --- out
 in
---- told TN is used, but READ left it undefined
-=== CHK-140 short-pointer-turn-known: the same, only TN(1) has a value (Language Reference of Enterprise COBOL 6.4, p. 429)
---- status 0 dialect IBM run yes compiled yes java yes
+1 null
+after 0 0007    
+
+=== CHK-140 short-pointer-first-step-undefined: the same, only TN(1) has a value (Language Reference of Enterprise COBOL 6.4, PDF pp. 95 and 457, printed 67 and 429)
+--- status stops dialect IBM run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -4094,8 +4096,8 @@ display "after " k " " c " " a.
 stop run.
 --- out
 in
-1 null
-after 0 0007    
+--- told TN is used, but READ left it undefined
+
 === CHK-141 short-unstring-keeps-marks: CHK-079, and then DISPLAY TN(1), which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
 --- status stops dialect IBM run yes compiled yes java yes
 --- source
@@ -4162,8 +4164,8 @@ stop run.
 in
 exc
 --- told TN is used, but READ left it undefined
-=== CHK-143a short-pointer-moved: SET Q1 TP(N + 1) TO NULL, N redefines Q1 and is 3: TP(4) is not there before, TP(1) gets the address (Language Reference of Enterprise COBOL 6.4, p. 429)
---- status 0 dialect IBM run yes compiled yes java yes
+=== CHK-143a short-pointer-not-there: SET Q1 TP(N + 1) TO NULL, N redefines Q1 and is 3: TP(4) is not there before the statement (Language Reference of Enterprise COBOL 6.4, PDF pp. 95 and 457, printed 67 and 429)
+--- status stops dialect IBM run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -4196,9 +4198,9 @@ display "after " k " " c " " a.
 stop run.
 --- out
 in
-1 null
-after 0 0007    
-=== CHK-143b short-pointer-keeps-marks: the same, and then TP(2), which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- told a subscript of TP is 4, and has to be from 1 to 3
+
+=== CHK-143b short-pointer-not-there-used-behind: the same, with a use of TP(2) behind it, to which the run does not come (Language Reference of Enterprise COBOL 6.4, PDF pp. 95 and 457, printed 67 and 429)
 --- status stops dialect IBM run yes compiled yes java yes
 --- source
 identification division.
@@ -4233,8 +4235,8 @@ display "after " k " " c " " a.
 stop run.
 --- out
 in
-1 null
---- told TP is used, but READ left it undefined
+--- told a subscript of TP is 4, and has to be from 1 to 3
+
 === CHK-144 accepted-returning-keeps-marks: ACCEPT GX FROM ENVIRONMENT without the variable, CALL "NOSUCH" RETURNING EX(K) ON EXCEPTION, K = 0, then DISPLAY GX (HRLHLHPDF801)
 --- status stops dialect MF run yes compiled yes java no
 --- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
@@ -4255,7 +4257,7 @@ stop run.
 --- out
 exc
 --- told GX is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
-=== CHK-145 short-pointer-old-place-keeps-marks: SET Q1 TP(N + 1) TO NULL, N = 1: TP(2) is there before and gets nothing (Language Reference of Enterprise COBOL 6.4, p. 429)
+=== CHK-145 short-pointer-new-place-keeps-marks: SET Q1 TP(N + 1) TO NULL, N = 1: TP(2) gets the address, and TP(1), where N is 0 behind it, nothing (Language Reference of Enterprise COBOL 6.4, PDF pp. 95 and 457, printed 67 and 429)
 --- status stops dialect IBM run yes compiled yes java yes
 --- source
 identification division.
@@ -4284,14 +4286,15 @@ open output uf. move "AB" to us. write us. close uf.
 open input uf. read uf.
 display "in".
 move 1 to n set q1 tp(n + 1) to null.
-if tp(1) = null display "1 null" end-if.
 if tp(2) = null display "2 null" else display "2 set" end-if.
+if tp(1) = null display "1 null" end-if.
 display "after " k " " c " " a.
 stop run.
 --- out
 in
-1 null
+2 null
 --- told TP is used, but READ left it undefined
+
 === CHK-146 short-returning-gets-nothing: CALL "NOSUCH" RETURNING E(1) ON EXCEPTION, and then E(1), which READ left undefined (Language Reference of Enterprise COBOL 6.4, pp. 323 and 429)
 --- status stops dialect IBM run yes compiled yes java yes
 --- source
@@ -4995,3 +4998,80 @@ end program SUB1.
 in
 +0000000000000000007
 after
+=== CHK-169 look-no-address: MOVE UN(K) TO B(1), K = 2, the record of UN was set to NULL; TN of new memory has no value (HRLHLHDPF60RU032, HRCDRHCDIR6Q)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9(4) comp-5 value 2.
+01 b pic 9(4) comp-5 occurs 3 value 0.
+linkage section.
+01 t. 03 tn pic 9(4) comp-5 occurs 3.
+01 u. 03 un pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 6 0 returning s4.
+set address of t to pt.
+display "in".
+set address of u to pt. set address of u to null.
+move un(k) to b(1).
+display "after".
+stop run.
+--- out
+in
+--- told U is used, but it has no address
+=== CHK-170 look-subscript-outside: with $SET SSRANGE: MOVE TN(K) TO B(1), K = 9, TN of new memory OCCURS 3 (HRLHLHDPF60RU032, HRCDRHCDIR6Q)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+$set ssrange
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9(4) comp-5 value 9.
+01 b pic 9(4) comp-5 occurs 3 value 0.
+linkage section.
+01 t. 03 tn pic 9(4) comp-5 occurs 3.
+01 u. 03 un pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 6 0 returning s4.
+set address of t to pt.
+display "in".
+move tn(k) to b(1).
+display "after".
+stop run.
+--- out
+in
+--- told a subscript of TN is 9, and has to be from 1 to 3
+=== CHK-171 look-occurrences-depending: with $SET SSRANGE: MOVE VV(K) TO B(1), K = 4, VV OCCURS 1 TO 3 DEPENDING ON VN, which is 1 (HRLHLHDPF60RU032, HRCDRHCDIR6Q)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+$set ssrange
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9(4) comp-5 value 4.
+01 b pic 9(4) comp-5 occurs 3 value 0.
+01 vn pic 9 value 1.
+01 v. 03 vv pic 9 occurs 1 to 3 depending on vn.
+linkage section.
+01 t. 03 tn pic 9(4) comp-5 occurs 3.
+01 u. 03 un pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 6 0 returning s4.
+set address of t to pt.
+display "in".
+move vv(k) to b(1).
+display "after".
+stop run.
+--- out
+in
+--- told a subscript of VV is 4, and has to be from 1 to 3

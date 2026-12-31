@@ -61,7 +61,7 @@ display n
 stop run.
 ```
 
-符号付きの項目では同じように -012 +012 012- と表示します。このとき Java はまだ符号付きの項目を拒否し、`by the rule run.display-numbers = "sign-in-front"` と表示します：
+符号付きの項目では同じように -012 +012 012- と表示します：
 
 ```toml
 [unspecified]
@@ -136,4 +136,4 @@ sign-of-zero = "dropped"
 
 `cobaltite rules --rules our-run.toml --dialect HITACHI64 --why run.binary-byte-order` で確認します。
 
-**制限。** ファイルの終わりまたはエラーの `READ` の後、レコード領域は未定義で、それを使うプログラムは何も言われずに最後のレコードを得ます。5 バイトのレコードに `RECORD CONTAINS 5 TO 8` と書くと拒否されます。別の実行が開いているファイルは状態 93 で拒否されません。`USAGE INDEX`、`BINARY-LONG` などを含む集団項目は転記、比較、表示できません。`OCCURS DEPENDING ON` の表の後ろに項目がある集団項目への `INITIALIZE` は拒否されます。`SAMENDIO` または `SAMAADV` 付きの `CBLD_<file>` は読まれません。Java は `OCCURS DEPENDING ON` の表の後ろの項目、`URR070` の下で `DISPLAY` される符号付きの項目、表の `SORT`、および `OCCURS DEPENDING ON` を持つ集団項目への `STRING`・`UNSTRING` を拒否します。バイトが数でない項目に対するメッセージは `run` やコンパイルしたプログラムと異なります。
+**制限。** ファイルの終わりまたはエラーの `READ` の後、レコード領域は未定義で、それを使うプログラムは何も言われずに最後のレコードを得ます。5 バイトのレコードに `RECORD CONTAINS 5 TO 8` と書くと拒否されます。別の実行が開いているファイルは状態 93 で拒否されません。`USAGE INDEX`、`BINARY-LONG` などを含む集団項目は転記、比較、表示できません。`OCCURS DEPENDING ON` の表の後ろに項目がある集団項目への `INITIALIZE` は拒否されます。`SAMENDIO` または `SAMAADV` 付きの `CBLD_<file>` は読まれません。Java は `OCCURS DEPENDING ON` の表の後ろの項目、表の `SORT`、および `OCCURS DEPENDING ON` を持つ集団項目への `STRING`・`UNSTRING` を拒否します。バイトが数でない項目に対するメッセージは `run` やコンパイルしたプログラムと異なります。

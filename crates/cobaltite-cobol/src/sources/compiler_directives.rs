@@ -13,10 +13,10 @@ use std::rc::Rc;
 
 use cobaltite_core::sources::{Source, Unseen};
 use cobaltite_core::trees::Tree;
-use cobaltite_core::data::{tokens, DialectUse};
+use cobaltite_core::data::{tokens, DialectUse, Report, SourceLine};
 use cobaltite_core::{Data, Replaced, Tag, TokenRef};
 
-use super::conditional_compilation::{ConditionalCompilation, MicroFocus};
+use super::conditional_compilation::{Branches, ConditionalCompilation, MicroFocus};
 use super::source_characters::Characters;
 use super::{get_line, SourceFormat};
 
@@ -95,7 +95,7 @@ pub struct CompilerDirectives {
     blocks: Exec,
     entries: Entries,
     /// See [`CompilerDirectives::indented_directives`].
-    indented: Vec<String>,
+    indented: Vec<Report>,
 }
 
 /// The members which a precompiler copies into its input itself, as Pro*COBOL each one of EXEC SQL
@@ -107,7 +107,7 @@ pub type PrecompilerMembers = Rc<RefCell<Vec<Rc<Replaced>>>>;
 /// problem and how many lines have it.
 struct PrecompilerLines {
     check: LineCheck,
-    problems: Vec<(LineProblem, usize)>,
+    problems: Vec<(LineProblem, usize, SourceLine)>,
     /// Each line with a problem which is refused.
     refused: Vec<RefusedLine>,
     /// Each line of a block in fixed format which the check read, by its file and number: see
@@ -140,9 +140,9 @@ impl PrecompilerLines {
             if problem.refused {
                 self.refused.push(RefusedLine { resource: resource.clone(), line: number, kind: problem.kind, text: text.clone() });
             }
-            match self.problems.iter_mut().find(|(p, _)| p.kind == problem.kind) {
-                Some((_, n)) => *n += 1,
-                None => self.problems.push((LineProblem { text, ..problem }, 1)),
+            match self.problems.iter_mut().find(|(p, _, _)| p.kind == problem.kind) {
+                Some((_, n, _)) => *n += 1,
+                None => self.problems.push((LineProblem { text, ..problem }, 1, (resource.clone(), number))),
             }
         }
     }
@@ -316,23 +316,23 @@ impl CompilerDirectives {
 
     /// What the check of [`CompilerDirectives::with_precompiler_lines`] found which is refused: each
     /// kind of problem with the first line which has it, and how many more have it.
-    pub fn precompiler_problems(&self) -> Vec<String> {
+    pub fn precompiler_problems(&self) -> Vec<Report> {
         self.precompiler_problems_where(|p| p.refused)
     }
 
     /// Those of one kind.
-    pub fn precompiler_problems_of(&self, kind: &str) -> Vec<String> {
+    pub fn precompiler_problems_of(&self, kind: &str) -> Vec<Report> {
         self.precompiler_problems_where(|p| p.refused && p.kind == kind)
     }
 
-    fn precompiler_problems_where(&self, is_asked: impl Fn(&LineProblem) -> bool) -> Vec<String> {
+    fn precompiler_problems_where(&self, is_asked: impl Fn(&LineProblem) -> bool) -> Vec<Report> {
         let Some(lines) = &self.precompiler_lines else { return Vec::new() };
         let more = |n: usize| match n {
             1 => String::new(),
             2 => " (and 1 more line)".to_string(),
             n => format!(" (and {} more lines)", n - 1),
         };
-        lines.problems.iter().filter(|(p, _)| is_asked(p)).map(|(p, n)| format!("{}{}", p.text, more(*n))).collect()
+        lines.problems.iter().filter(|(p, _, _)| is_asked(p)).map(|(p, n, line)| Report { text: format!("{}{}", p.text, more(*n)), line: Some(line.clone()) }).collect()
     }
 
     /// Each line with a problem which [`CompilerDirectives::precompiler_problems`] refuses, so that the
@@ -366,8 +366,14 @@ impl CompilerDirectives {
     ///
     /// Also the comment lines which start with `$SET` where DIRECTIVES-IN-COMMENTS does not tell what it does with
     /// them, see [`CompilerDirectives::with_directives_in_comments`].
-    pub fn indented_directives(&self) -> &[String] {
+    pub fn indented_directives(&self) -> &[Report] {
         &self.indented
+    }
+
+    /// The lines which may be read otherwise than here, and of which no message tells: the conditions without a value, and what the
+    /// precompiler reads otherwise, which is told only when the program is to be executed.
+    pub fn lines_not_told(&self) -> Vec<SourceLine> {
+        self.conditions.lines_not_done().iter().cloned().chain(self.precompiler_refused_lines().iter().map(|l| (l.resource.clone(), l.line))).collect()
     }
 
     /// Takes note of a line of [`CompilerDirectives::indented_directives`].
@@ -389,14 +395,14 @@ impl CompilerDirectives {
             return;
         }
         let resource = first.start().resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
-        self.indented.push(format!(
+        self.indented.push(Report::at(first.start(), format!(
             "{resource}line {}: not supported: a line of ${} indented in free format: it is no directive here, as the $ \
              of one is in column 1, the indicator area (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0; \
              Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1); no page of Micro Focus tells what the \
              compiler does with it, and cobc 3.2 of GnuCOBOL takes it as a directive (docs/evidence/micro-focus.md, mf-dollar-column)",
             first.start().linenumber,
             word.to_ascii_uppercase()
-        ));
+        )));
     }
 
     /// Takes note of a comment line which starts with `$SET` while DIRECTIVES-IN-COMMENTS holds, where its page
@@ -437,21 +443,21 @@ impl CompilerDirectives {
         // With `*` in column 7 the page makes the line a $SET; this one the Directives grammar does not read as one, so
         // it is refused as such a `$SET` line would be, not left a comment.
         if indicator == '*' && column == 7 {
-            self.indented.push(format!(
+            self.indented.push(Report::at(first.start(), format!(
                 "{resource}line {}: not supported: a $SET in a comment line, with DIRECTIVES-IN-COMMENTS, which is not read as \
                  a $SET here: with the directive the page makes the line a $SET statement (HRCDRHCDIR2S of Visual COBOL 11.0; \
                  cyadir of Object COBOL 4.1)",
                 first.start().linenumber
-            ));
+            )));
             return;
         }
         let place = if column == 1 { format!("{indicator} in column 1 of free format") } else { "/ in column 7".to_string() };
-        self.indented.push(format!(
+        self.indented.push(Report::at(first.start(), format!(
             "{resource}line {}: not supported: $SET in a comment line with {place}, with DIRECTIVES-IN-COMMENTS: its page \
              tells that $SET is processed in a comment line with an asterisk in column 7, and of no other comment line \
              (HRCDRHCDIR2S of Visual COBOL 11.0; cyadir of Object COBOL 4.1)",
             first.start().linenumber
-        ));
+        )));
     }
 
     /// Where the line after this one is; the words of a comment-entry start no block.
@@ -474,12 +480,12 @@ impl CompilerDirectives {
         }
         let Some(first) = line.iter().find_map(|d| d.as_token()) else { return };
         let resource = first.start().resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
-        self.indented.push(format!(
+        self.indented.push(Report::at(first.start(), format!(
             "{resource}line {}: not supported: {} in a block of EXEC SQL, which Pro*COBOL reads before the compiler: it does not include the file \
              (\"Copy statements are not parsed by Pro*COBOL\", Programmer's Guide 26, 2.2.8, GUID-0499C071); write the text in the block",
             first.start().linenumber,
             text.split_whitespace().collect::<Vec<_>>().join(" ")
-        ));
+        )));
     }
 
     fn check_precompiler_line(&mut self, line: &[Data]) {
@@ -680,13 +686,29 @@ impl CompilerDirectives {
         self
     }
 
+    /// Which lines go on where the platform is not known and the source asks for it.
+    pub fn with_branches(mut self, branches: Branches) -> CompilerDirectives {
+        self.conditions.with_branches(branches);
+        self
+    }
+
+    /// See [`ConditionalCompilation::readings_differ`].
+    pub fn readings_differ(&self) -> bool {
+        self.conditions.readings_differ()
+    }
+
+    /// See [`ConditionalCompilation::number_of_readings`].
+    pub fn number_of_readings(&self) -> usize {
+        self.conditions.number_of_readings()
+    }
+
     /// What of conditional compilation is refused: see [`ConditionalCompilation::problems`].
-    pub fn condition_problems(&self) -> &[String] {
+    pub fn condition_problems(&self) -> &[Report] {
         self.conditions.problems()
     }
 
     /// What of conditional compilation is told and stops no program: see [`ConditionalCompilation::told`].
-    pub fn conditions_told(&self) -> &[String] {
+    pub fn conditions_told(&self) -> &[Report] {
         self.conditions.told()
     }
 
@@ -758,6 +780,9 @@ impl CompilerDirectives {
             if was_active && !self.blocks.inside {
                 self.check_indented(&line);
                 self.check_comment_set(&line);
+            }
+            // Also where the line counts for the other platform alone.
+            if !self.blocks.inside {
                 let in_copybook = line.iter().find_map(|d| d.as_token()).is_some_and(|t| t.replaced().is_some());
                 if let Some(text) = program_text(&line, self.format) {
                     self.conditions.line(&text, in_copybook);

@@ -493,7 +493,7 @@ END PROGRAM S.
 --- items
 E
 === ANL-015 OMITTED after a CALL which gave it: LENGTH OF it ends the run, and does not show the length of before (HRLHLHPDF403 (ED 7.0 en))
---- status 3 run yes compiled yes java no check no graph yes
+--- status 255 windows 32 run yes compiled yes java no check no graph yes
 --- not yet (java) not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -527,7 +527,7 @@ P is used, but the program was called without it
 --- items
 REC
 === ANL-016 the argument left out: the same for FUNCTION LENGTH (HRLHLHPDF403 (ED 7.0 en))
---- status 3 run yes compiled yes java no check no graph yes
+--- status 255 windows 32 run yes compiled yes java no check no graph yes
 --- not yet (java) not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1077,7 +1077,7 @@ S00071234567
 --- items
 REC
 === ANL-058 the same, and used after the ENTRY: it was not given (HRLHLHPDF403 (ED 7.0 en))
---- status 3 run yes compiled yes java no check no graph yes
+--- status 255 windows 32 run yes compiled yes java no check no graph yes
 --- not yet (java) not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1446,7 +1446,7 @@ ABC1234567
 --- items
 REC
 === ANL-037 the same with SSRANGE"2": the run ends (HRLHLHPDF403 (ED 7.0 en))
---- status 3 run yes compiled yes java no check no graph yes
+--- status 255 windows 32 run yes compiled yes java no check no graph yes
 --- not yet (java) not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it
 $SET SSRANGE"2"
 IDENTIFICATION DIVISION.

@@ -143,7 +143,7 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 | 规则 | 何时列出 | 手册已说明，不列出 |
 | --- | --- | --- |
 | `run.byte-order` | 程序有 `COMP-5`、`BINARY-LONG` 之类、指针或 `USAGE INDEX`；用到作为 `COMP-5` 的 `RETURN-CODE`（`RTNCODE-TYPE"COMP5"`）；以 `ADDRESS OF` 作为 `CALL` 的实参；有 `BY VALUE` 实参或形参；有 `CALL`、过程部头部、`GOBACK`、`EXIT PROGRAM` 或 `STOP RUN` 的 `GIVING` 或 `RETURNING`；有类和对象（哈希值，以及传给类库方法的数）；或者有自带长度字段或二进制字段的 SQL：`VARCHAR` 类型的 `EXEC SQL VAR`、SQLDA、`ALLOCATE DESCRIPTOR`、`SQL TYPE`、`GEN-SQLCA`。机器被当作 x86 或 x86-64 | 在这些机器上的值，Windows 和 Linux 都一样：Object COBOL 4.1 的 `prenvi`、wsr1742952511382。其他机器可能不同（bhx1742953021833） |
-| `run.program-names` | 程序有 `CALL`、`CHAIN`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM`、`LINK`、`XCTL`、`WHENEVER ... DO CALL` 或类 `entryCallback`：不区分大小写，即 `NOCASE` | 设置了 `platform = "windows"`、写了指令 `CASE` 或 `NOCASE`，以及级别 15 及以前（HRCDRHCDIR1R、cyadir）。2.1 至 2.2 Update 1 不在此列：其页面写的是 `CASE`，且没有指明平台 |
+| `run.program-names` | 程序有 `CALL`、`CHAIN`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM`、`LINK`、`XCTL`、`WHENEVER ... DO CALL` 或类 `entryCallback`：不区分大小写，即 `NOCASE` | 设置了 `platform = "windows"`、在 UNIX 上从级别 16 起和只写 `MF` 时（默认值 `CASE` 与页面一致）、写了指令 `CASE` 或 `NOCASE`，以及级别 15 及以前（cyadir；页面在所有平台上都给 `NOCASE`）。Windows 的级别 16 和 17（其页面没有指明平台）以及没有平台时的级别 16 以上和只写 `MF` 不在此列（HRCDRHCDIR1R，[证据](../../evidence/micro-focus.md#mf-case-default)） |
 | `run.display-comp-5` | `DISPLAY` 或 `EXHIBIT` 无符号、带小数，或位数不是 4 也不是 9 的 `COMP-5`、`BINARY-LONG` 之类；以及多于一个字节或带小数的 `COMP-X` | `S9(4)` 和 `S9(9)`：Object COBOL 4.1 的 `prh2cp`、kft1742952402734、vlkfnvUf_D5mIsajCK~khA。`PIC X COMP-X`：mzy1742953323607 |
 | `run.display-numbers` | `DISPLAY` 或 `EXHIBIT` 其他用法的数：`COMP`、`BINARY`、`COMP-3`、`COMP-6`、`COMP-1`、`COMP-2`，或 `RETURN-CODE` 等特殊寄存器；11.0 之前还包括带符号但不是 `SEPARATE` 的 `USAGE DISPLAY`，但 3.0 使用大型机方言时除外 | 其余的 `USAGE DISPLAY`：11.0 的发行说明（第 9 页）、gwe1742953112886_2、HRLHLHPDF80D；`LENGTH OF`，它是 `9(9)`（HRLHLHCLANU020） |
 
@@ -159,7 +159,7 @@ platform = "windows"
 byte-order = "little-endian"
 ```
 
-其他机器见 [Solaris 上的 Micro Focus COBOL 3.2J](#solaris-上的-micro-focus-cobol-32j)。设置 `platform = "unix"` 时，名字仍按 `NOCASE` 处理；从 2.2 Update 2 起，页面在 UNIX 上的默认值是 `CASE`，所以如果程序是用它编译的，请写上指令 `CASE`。
+其他机器见 [Solaris 上的 Micro Focus COBOL 3.2J](#solaris-上的-micro-focus-cobol-32j)。设置 `platform = "unix"` 时，名称从级别 16 起和只写 `MF` 时按 `CASE` 处理，与页面一致；级别 15 及以前、Windows 上和没有平台时按 `NOCASE` 处理（[UNIX 上的默认值](../../using/program-names.md#the-default-on-unix)）。
 
 ### 缺少规则时
 
@@ -682,6 +682,10 @@ Fujitsu 没有这样的规则。Hitachi COBOL2002 有[下文](#hitachi-cobol2002
   - `"any-case"`：它们是同一个记录（其他方言）。
   - 规则文件中没有它时，只拒绝带这种文字的 `EXTERNAL` 记录。文件使用 `files.external-names`。
 - `literals-of-add`：GnuCOBOL 中，一个算术操作数里的多个字面量怎样计算。`"together"`：取它们的和，作为一个整数；数据项后面跟字面量 0 时就是该数据项；`"apart"`（GnuCOBOL 的 `-std=acu`）：作为两个操作数，结果是绝对值（实测；[指南](../using/other-results.md#gnucobol-向二进制数据项加一个整数)）。
+- `renames-moves`：对 `MOVE` 来说，重命名多个项或一个组的级别 66 是什么；只重命名一个组的，在所有区分组的地方也由它决定，例如与国家字符项比较或在 `GIVING` 之后（[指南](../using/move.md#多个项或一个组的级别-66)）。
+  - `"group"`：组，移动它的字节（除 GnuCOBOL 外的所有方言；HRLHLHPDF40L）。
+  - `"alphanumeric"`：字母数字项（GnuCOBOL；用 cobc 3.2 实测）。
+  - 规则文件中没有它时，只拒绝在这样的级别 66 与字符和位数据项以外的项之间移动，或把它传给 `CHAIN USING` 的程序，以及把只重命名一个组的级别 66 与位数据项之间移动、与国家字符、DBCS 或位数据项比较、按 `DBSPACE"MIXED"` 与字符比较、写在 `REPLACING BOOLEAN BY` 之后，或写在 `STOP RUN`、`EXIT PROGRAM` 或 `GOBACK` 的 `GIVING` 之后的程序。
 - `string-operands = "checked"`：以下是错误：以组项作为 `STRING` 的目标，`POINTER` 容纳不下文本的长度，没有 `DELIMITED BY` 的 `DELIMITER IN` 和 `COUNT IN`，以数字作为 `REVERSE`、`UPPER-CASE`、`LOWER-CASE` 或 `TRIM` 的参数（HRLHLHPDFC07、HRLHLHPDFC0B、HRLHLHPDF71A）。见[要修改什么](../using/strings-functions.md)。
 - `fractional-position = "cut-or-rounded"`：引用修改的起始位置或长度不是整数时，定点数截断，浮点数四舍五入（HRLHLHCLANU045F005）。为 `"not-supported"` 时运行在此停止。
 - `unstring = "any-usage"`：`UNSTRING` 的各段可以放入除浮点以外任何 `USAGE` 的数字项和编辑项，与 `MOVE` 相同（HRLHLHPDFC0B）。为 `"display-only"` 时，这些项必须是 `USAGE DISPLAY`。
@@ -754,7 +758,7 @@ display-comp-5 = "as-described"
 `HITACHI` 和 `HITACHI64` 按 `HITACHI-run.toml` 和 `HITACHI.toml` 中的值执行程序。这些值来自使用の手引 手引編（3021-3-602-50）、言語 拡張仕様編（3021-3-605-60）以及手册所引用的标准（ISO/IEC FCD 1989:2001）。`[evidence]` 给出每个值的种类：
 
 - `manual`：`storage.embedded-sign = "ascii"`、`storage.after-variable-table = "moves"`、`run.division-by-zero = "error"`、`run.remainder = "stored-quotient"`、`run.max-digits = 18`、`run.return-code = "s9(9)-comp-5"`、`run.binary = "bytes"`、`run.comp-5-moves = "as-others"`、`run.size-error-decimal = "cut"`、`run.size-error-binary = "cut"`、`run.size-error-bytes = "cut"`、`run.not-on-size-error-alone = "keep"`、`run.independent-segments = "as-left"`、`run.inspect = "by-position"`、`run.occurs-count = "in-range"`、`run.external-records = "same-length"`、`run.byte-order = "little-endian"`、`run.quote = "apostrophe"`、`run.screens = "not-supported"`、`run.sign-of-zero = "kept-by-move"`、`run.abbreviated-not = "before-any-but-unequal"`、`run.files.variable-contents = "not-used"`、`run.files.missing-for-update = "error"`、`run.files.too-large-length = "error"`、`run.sort.missing-files = "error"`、`run.sort.file-status = "set"`、`run.sort.return-after-end = "error"`、`run.communication = "none"`。
-- `standard`：`run.invalid-zoned = "error"`、`run.whole-groups = "if-changed"`、`run.search-varying = "by-one"`、`run.set-condition = "as-value"`、`run.collating-sequence = "inherited"`、`run.fractional-position = "not-supported"`、`run.unstring = "display-and-functions"`、`run.numval-comma = "exchanged"`、`run.string-operands = "no-parts-of-target"`、`run.string-subscripts = "once"`、`run.ord-and-char = "by-sequence"`、`run.initialize-depending = "as-receiver"`、`run.integer-dates = "ansi"`、`run.files.external-after-cancel = "open"`、`run.sort.records = "as-released"`、`run.sort.tables = "by-sequence"`。
+- `standard`：`run.invalid-zoned = "error"`、`run.whole-groups = "if-changed"`、`run.search-varying = "by-one"`、`run.set-condition = "as-value"`、`run.collating-sequence = "inherited"`、`run.fractional-position = "not-supported"`、`run.unstring = "display-and-functions"`、`run.numval-comma = "exchanged"`、`run.string-operands = "no-parts-of-target"`、`run.string-subscripts = "once"`、`run.ord-and-char = "by-sequence"`、`run.initialize-depending = "as-receiver"`、`run.renames-moves = "group"`、`run.integer-dates = "ansi"`、`run.files.external-after-cancel = "open"`、`run.sort.records = "as-released"`、`run.sort.tables = "by-sequence"`。
 - `open`：`run.separate-signs-without-value = "as-others"`、`run.zoned-moves = "by-value"`、`run.length-digits = "as-needed"`、`run.performs-left = "end-when-repeated"`、`run.configuration = "none"`。
 - `assumed`：`run.data-without-value = "low-values"`。没有 VALUE 的项每个字节都是 X'00'，`run` 在输出之前把这条规则说明一次。字节全为 X'00' 的数字会加上 ` (X'00' is what an item without a VALUE has here: 3021-3-602-50, p. 358, does not tell its content)`。
 
@@ -843,7 +847,7 @@ byte-order = "big-endian"
 
 **请先查看你的编译器的许可证**：它是否允许这样做，以及结果是否可以公开。我们只用 GnuCOBOL 执行这些程序，也用其 `-std=ibm` 和 `-std=mf`。对于 IBM、Micro Focus、Fujitsu 和 Hitachi 的编译器，我们[不这样做](../dialects/compatibility/README.md#不做比较的编译器)，这些编译器的内置规则只来自文档。
 
-第一类**已完成**，涵盖大多数编译器都有的用法的大小和对齐。第二类也已完成，涵盖 `run`、`run.files` 和 `run.sort` 中的大部分规则（不包括手工测量的 `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`finding-programs`、`performs-left`、`dbcs-environment`、`files.line-sequential`、同样手工测量的 `files.variable-contents`、用 cobc 3.2 手工测量的四条长度错误规则 `size-error-decimal`、`size-error-binary`、`size-error-bytes` 和 `not-on-size-error-alone`，以及 `zoned-moves`（见 GC-run.toml），以及 Micro Focus 的四条 `comp-5`、`comp-5-moves`、`screens` 和 `configuration`，用 cobc 3.2 手工测量的 `binary-byte-order` 和 `stop-with-text`，`sign-of-zero`，还有其语句另行测量的 `json-and-xml`；`pointers` 来自 IBM 的手册和运行 cobc 3.2 的结果）；第三类也已完成，涵盖移动和比较：
+第一类**已完成**，涵盖大多数编译器都有的用法的大小和对齐。第二类也已完成，涵盖 `run`、`run.files` 和 `run.sort` 中的大部分规则（不包括手工测量的 `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`finding-programs`、`performs-left`、`dbcs-environment`、`files.line-sequential`、同样手工测量的 `files.variable-contents`、用 cobc 3.2 手工测量的四条长度错误规则 `size-error-decimal`、`size-error-binary`、`size-error-bytes` 和 `not-on-size-error-alone`，以及 `zoned-moves` 和 `renames-moves`（见 GC-run.toml），以及 Micro Focus 的四条 `comp-5`、`comp-5-moves`、`screens` 和 `configuration`，用 cobc 3.2 手工测量的 `binary-byte-order` 和 `stop-with-text`，`sign-of-zero`，还有其语句另行测量的 `json-and-xml`；`pointers` 来自 IBM 的手册和运行 cobc 3.2 的结果）；第三类也已完成，涵盖移动和比较：
 
 ```
 cobaltite probe -o programs                 writes PROBE01.cbl and so on

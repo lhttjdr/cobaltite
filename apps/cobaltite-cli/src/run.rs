@@ -510,7 +510,7 @@ pub fn lowered_together(each: Each, sink: &mut Sink) -> Result<Lowered, ExitCode
         for (k, (file, _)) in models.iter().enumerate() {
             accepted_notices(faults.notices.iter().filter(|(source, _)| *source == k).map(|(_, notice)| notice), file, sink);
         }
-        for (k, e) in &faults.errors {
+        for (k, e) in faults.of_run() {
             not_executable(e, &models[*k].0, &lowered[*k][0].unspecified, sink);
             code = 1;
         }
@@ -830,7 +830,7 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     if o.json {
         return run_document(o, sink, Some((&all, &result, &reached)), described.as_ref(), &written, &written_errors);
     }
-    Ok(result.map_or(ExitCode::from(3), ends))
+    Ok(result.map_or_else(|f| ExitCode::from(f.status() as u8), ends))
 }
 
 /// The points of behaviour no manual settles which a run reached, with the program and the position.
@@ -857,7 +857,7 @@ fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Fai
                 Failure::Program { text, .. } => text.clone(),
                 other => other.to_string(),
             };
-            (end, None, Some(serde_json::json!({ "text": text, "id": f.id(), "position": position })), i32::from(json::exit::IO))
+            (end, None, Some(serde_json::json!({ "text": text, "id": f.id(), "position": position })), f.status())
         }
     };
     let mut document = serde_json::Map::new();
@@ -882,7 +882,7 @@ fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Fai
     json::written(&mut document, "errors", written_errors);
     document.insert("exit".into(), exit.into());
     json::print(&serde_json::Value::Object(document)).map_err(|_| ExitCode::from(json::exit::IO))?;
-    // The program ended with a return code, or its exit is one of json::exit.
+    // The program ended with a return code, or its exit is that of an error (`Failure::status`).
     Ok(return_code.map_or(ExitCode::from(exit as u8), ends))
 }
 

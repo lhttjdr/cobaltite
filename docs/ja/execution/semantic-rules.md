@@ -143,7 +143,7 @@ Micro Focus では、マニュアルが述べていない部分をプログラ�
 | 規則 | 挙げる場合 | マニュアルにあるので挙げない場合 |
 | --- | --- | --- |
 | `run.byte-order` | `COMP-5`、`BINARY-LONG` など、ポインタ、`USAGE INDEX` があるプログラム。`COMP-5` としての `RETURN-CODE`（`RTNCODE-TYPE"COMP5"`）を使うもの。`ADDRESS OF` を `CALL` の引数にするもの。`BY VALUE` の引数やパラメーターがあるもの。`CALL`、手続き部の見出し、`GOBACK`、`EXIT PROGRAM`、`STOP RUN` の `GIVING` または `RETURNING` があるもの。クラスとオブジェクト（ハッシュ値と、クラス ライブラリのメソッドに渡す数）があるもの。長さや 2 進数のフィールドを自分で持つ SQL（`VARCHAR` 型の `EXEC SQL VAR`、SQLDA、`ALLOCATE DESCRIPTOR`、`SQL TYPE`、`GEN-SQLCA`）があるもの。機械を x86 または x86-64 とみなす | これらの機械での値。Windows でも Linux でも同じ：Object COBOL 4.1 の `prenvi`、wsr1742952511382。ほかの機械では異なることがある（bhx1742953021833） |
-| `run.program-names` | `CALL`、`CHAIN`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM`、`LINK`、`XCTL`、`WHENEVER ... DO CALL`、クラス `entryCallback` のいずれかがあるプログラム：大文字と小文字を区別しない。つまり `NOCASE` | `platform = "windows"` のとき、指令 `CASE` または `NOCASE` があるとき、レベル 15 まで（HRCDRHCDIR1R、cyadir）。2.1 から 2.2 Update 1 は除く：そのページは `CASE` で、環境を示していない |
+| `run.program-names` | `CALL`、`CHAIN`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM`、`LINK`、`XCTL`、`WHENEVER ... DO CALL`、クラス `entryCallback` のいずれかがあるプログラム：大文字と小文字を区別しない。つまり `NOCASE` | `platform = "windows"` のとき、UNIX でレベル 16 以降と `MF` だけのとき（既定の `CASE` がページと一致する）、指令 `CASE` または `NOCASE` があるとき、レベル 15 まで（cyadir；ページはどのプラットフォームでも `NOCASE` を与える）。Windows のレベル 16 と 17（ページが環境を示していない）と、環境がないときのレベル 16 以降と `MF` だけは除く（HRCDRHCDIR1R、[証拠](../../evidence/micro-focus.md#mf-case-default)） |
 | `run.display-comp-5` | 符号のない `COMP-5` や `BINARY-LONG` など、小数のあるもの、4 桁でも 9 桁でもないものの `DISPLAY` または `EXHIBIT`。2 バイト以上か小数のある `COMP-X` のものも | `S9(4)` と `S9(9)`：Object COBOL 4.1 の `prh2cp`、kft1742952402734、vlkfnvUf_D5mIsajCK~khA。`PIC X COMP-X`：mzy1742953323607 |
 | `run.display-numbers` | ほかの用途の数の `DISPLAY` または `EXHIBIT`：`COMP`、`BINARY`、`COMP-3`、`COMP-6`、`COMP-1`、`COMP-2`、`RETURN-CODE` などの特殊レジスタ。11.0 より前では、符号が `SEPARATE` でない `USAGE DISPLAY` も（3.0 のメインフレームの方言を除く） | それ以外の `USAGE DISPLAY`：11.0 のリリース ノート（9 ページ）、gwe1742953112886_2、HRLHLHPDF80D。`9(9)` である `LENGTH OF`（HRLHLHCLANU020） |
 
@@ -159,7 +159,7 @@ platform = "windows"
 byte-order = "little-endian"
 ```
 
-ほかの機械については [Solaris の Micro Focus COBOL 3.2J](#solaris-の-micro-focus-cobol-32j) を参照してください。`platform = "unix"` でも名前は `NOCASE` のままです。2.2 Update 2 からページの UNIX での既定は `CASE` なので、それでコンパイルしているプログラムには指令 `CASE` を書いてください。
+ほかの機械については [Solaris の Micro Focus COBOL 3.2J](#solaris-の-micro-focus-cobol-32j) を参照してください。`platform = "unix"` では、レベル 16 以降と `MF` だけのとき名前はページどおり `CASE` になります。レベル 15 まで、Windows、環境のないときは `NOCASE` のままです（[UNIX での既定](../../using/program-names.md#the-default-on-unix)）。
 
 ### 規則がないとき
 
@@ -682,6 +682,10 @@ Fujitsu にはそのような規則はありません。Hitachi COBOL2002 には
   - `"any-case"`：一つのレコードです（ほかの方言）。
   - 規則ファイルにこれがないときは、そのような定数のある `EXTERNAL` のレコードだけを拒否します。ファイルには `files.external-names` があります。
 - `literals-of-add`：GnuCOBOL で算術文の 1 オペランドに複数のリテラルがある場合の扱い。`"together"` はその和を 1 つの整数とし、項目の後にリテラル 0 が続くものはその項目とする。`"apart"`（GnuCOBOL の `-std=acu`）は 2 オペランドで、結果は絶対値（実測；[ガイド](../using/other-results.md#gnucobol-の-2-進項目に整数を一つ加える)）。
+- `renames-moves`：複数の項目または集団を改名するレベル 66 が `MOVE` で何になるか。集団だけを改名するものについては、各国語項目との比較や `GIVING` の後など、集団かどうかで変わるすべての場所でもこれで決まります（[ガイド](../using/move.md#複数の項目または集団のレベル-66)）。
+  - `"group"`：集団項目で、バイトを移します（GnuCOBOL 以外のすべての方言。HRLHLHPDF40L）。
+  - `"alphanumeric"`：英数字項目です（GnuCOBOL。cobc 3.2 で実測）。
+  - 規則ファイルにこれがないときは、このようなレベル 66 と文字とビットデータ項目以外の項目との間の転記、`CHAIN USING` に渡すもの、集団だけを改名するレベル 66 をビットデータ項目との間で移すもの、各国語、DBCS、ビットデータ項目と比較するもの、`DBSPACE"MIXED"` で文字と比較するもの、`REPLACING BOOLEAN BY` の後に書くもの、`STOP RUN`、`EXIT PROGRAM`、`GOBACK` の `GIVING` の後に書くものだけを拒否します。
 - `string-operands = "checked"`：次のものはエラーです：`STRING` の送り先の集団項目、テキストの長さが入らない `POINTER`、`DELIMITED BY` のない `DELIMITER IN` と `COUNT IN`、`REVERSE`、`UPPER-CASE`、`LOWER-CASE`、`TRIM` の引数の数字（HRLHLHPDFC07、HRLHLHPDFC0B、HRLHLHPDF71A）。[何を直すか](../using/strings-functions.md)を参照。
 - `fractional-position = "cut-or-rounded"`：部分参照の開始位置や長さが整数でないとき、固定小数点では切り捨て、浮動小数点では四捨五入します（HRLHLHCLANU045F005）。`"not-supported"` では実行がそこで止まります。
 - `unstring = "any-usage"`：`UNSTRING` の各部分は、浮動小数点以外のどの `USAGE` の数字項目にも、編集項目にも、`MOVE` と同じように入ります（HRLHLHPDFC0B）。`"display-only"` では項目は `USAGE DISPLAY` でなければなりません。
@@ -754,7 +758,7 @@ display-comp-5 = "as-described"
 `HITACHI` と `HITACHI64` は `HITACHI-run.toml` と `HITACHI.toml` の値でプログラムを実行します。値は使用の手引 手引編（3021-3-602-50）、言語 拡張仕様編（3021-3-605-60）、およびマニュアルが挙げる規格（ISO/IEC FCD 1989:2001）によります。`[evidence]` が各値の種類を示します：
 
 - `manual`：`storage.embedded-sign = "ascii"`、`storage.after-variable-table = "moves"`、`run.division-by-zero = "error"`、`run.remainder = "stored-quotient"`、`run.max-digits = 18`、`run.return-code = "s9(9)-comp-5"`、`run.binary = "bytes"`、`run.comp-5-moves = "as-others"`、`run.size-error-decimal = "cut"`、`run.size-error-binary = "cut"`、`run.size-error-bytes = "cut"`、`run.not-on-size-error-alone = "keep"`、`run.independent-segments = "as-left"`、`run.inspect = "by-position"`、`run.occurs-count = "in-range"`、`run.external-records = "same-length"`、`run.byte-order = "little-endian"`、`run.quote = "apostrophe"`、`run.screens = "not-supported"`、`run.sign-of-zero = "kept-by-move"`、`run.abbreviated-not = "before-any-but-unequal"`、`run.files.variable-contents = "not-used"`、`run.files.missing-for-update = "error"`、`run.files.too-large-length = "error"`、`run.sort.missing-files = "error"`、`run.sort.file-status = "set"`、`run.sort.return-after-end = "error"`、`run.communication = "none"`。
-- `standard`：`run.invalid-zoned = "error"`、`run.whole-groups = "if-changed"`、`run.search-varying = "by-one"`、`run.set-condition = "as-value"`、`run.collating-sequence = "inherited"`、`run.fractional-position = "not-supported"`、`run.unstring = "display-and-functions"`、`run.numval-comma = "exchanged"`、`run.string-operands = "no-parts-of-target"`、`run.string-subscripts = "once"`、`run.ord-and-char = "by-sequence"`、`run.initialize-depending = "as-receiver"`、`run.integer-dates = "ansi"`、`run.files.external-after-cancel = "open"`、`run.sort.records = "as-released"`、`run.sort.tables = "by-sequence"`。
+- `standard`：`run.invalid-zoned = "error"`、`run.whole-groups = "if-changed"`、`run.search-varying = "by-one"`、`run.set-condition = "as-value"`、`run.collating-sequence = "inherited"`、`run.fractional-position = "not-supported"`、`run.unstring = "display-and-functions"`、`run.numval-comma = "exchanged"`、`run.string-operands = "no-parts-of-target"`、`run.string-subscripts = "once"`、`run.ord-and-char = "by-sequence"`、`run.initialize-depending = "as-receiver"`、`run.renames-moves = "group"`、`run.integer-dates = "ansi"`、`run.files.external-after-cancel = "open"`、`run.sort.records = "as-released"`、`run.sort.tables = "by-sequence"`。
 - `open`：`run.separate-signs-without-value = "as-others"`、`run.zoned-moves = "by-value"`、`run.length-digits = "as-needed"`、`run.performs-left = "end-when-repeated"`、`run.configuration = "none"`。
 - `assumed`：`run.data-without-value = "low-values"`。VALUE のない項目は各バイトが X'00' で、`run` はこの規則を出力の前に一度告げます。バイトがすべて X'00' の数には ` (X'00' is what an item without a VALUE has here: 3021-3-602-50, p. 358, does not tell its content)` を加えます。
 
@@ -843,7 +847,7 @@ byte-order = "big-endian"
 
 **まずお使いのコンパイラのライセンスを確認してください**：これが許されるかどうか、また結果を公開してよいかどうか。私たちがこれらのプログラムを実行するのは GnuCOBOL だけで、その `-std=ibm` と `-std=mf` でも実行します。IBM、Micro Focus、Fujitsu、Hitachi のコンパイラでは[実行しません](../dialects/compatibility/README.md#比較していないコンパイラ)。それらの内蔵の規則は文書だけによるものです。
 
-最初の種類は、ほとんどのコンパイラが持つ用途の大きさと境界合わせについて**できています**。二つ目も、`run`、`run.files`、`run.sort` の規則の大部分について（手で測った `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`finding-programs`、`performs-left`、`dbcs-environment`、`files.line-sequential`、同じく手で測った `files.variable-contents`、cobc 3.2 で手で測ったサイズエラーの四つ `size-error-decimal`、`size-error-binary`、`size-error-bytes`、`not-on-size-error-alone`、`zoned-moves`（GC-run.toml を参照）、および Micro Focus 用の四つ `comp-5`、`comp-5-moves`、`screens`、`configuration`、cobc 3.2 で手で測った `binary-byte-order` と `stop-with-text`、`sign-of-zero`、文を別に測った `json-and-xml` を除く。`pointers` は IBM のマニュアルと cobc 3.2 の実行によるもの）できており、三つ目も転記と比較についてできています：
+最初の種類は、ほとんどのコンパイラが持つ用途の大きさと境界合わせについて**できています**。二つ目も、`run`、`run.files`、`run.sort` の規則の大部分について（手で測った `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`finding-programs`、`performs-left`、`dbcs-environment`、`files.line-sequential`、同じく手で測った `files.variable-contents`、cobc 3.2 で手で測ったサイズエラーの四つ `size-error-decimal`、`size-error-binary`、`size-error-bytes`、`not-on-size-error-alone`、`zoned-moves`、`renames-moves`（GC-run.toml を参照）、および Micro Focus 用の四つ `comp-5`、`comp-5-moves`、`screens`、`configuration`、cobc 3.2 で手で測った `binary-byte-order` と `stop-with-text`、`sign-of-zero`、文を別に測った `json-and-xml` を除く。`pointers` は IBM のマニュアルと cobc 3.2 の実行によるもの）できており、三つ目も転記と比較についてできています：
 
 ```
 cobaltite probe -o programs                 writes PROBE01.cbl and so on

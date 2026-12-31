@@ -2,11 +2,12 @@
 id: T1317
 title: Micro Focus: RECORD CONTAINS with a level 78 constant gives the file variable length
 short: MF：RECORD CONTAINS 写常量名时文件格式错，数据多出头部
-state: blocked
+state: running
+updated: 2027-01-01 06:33
 priority: high
 size: S
 estimate_h: 2
-owner: -
+owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1317
 branch: t1317
 depends: []
@@ -38,6 +39,7 @@ Found by FILES-1380 of T1298 (branch t1298). RECORD CONTAINS L with 78 L VALUE 4
 
 ## Time
 
+- 2027-01-01 06:31 → (open) runtime-engineer (code)
 - 2026-12-31 18:21 → 2026-12-31 18:40 task-investigator, study of T1317 and T1318 together
 - 2026-12-31 19:25 → 2026-12-31 20:18 internal-designer, design of T1317 and T1318 together
 - 2026-12-31 20:22 → 2026-12-31 20:44 internal-designer, corrections after return 1 of both

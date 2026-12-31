@@ -1,0 +1,164 @@
+which FETCH, host variable, state	ANSI92ENTRY	what the program does with it	way	rows
+INTO, item, NULL first / last	no	not used; DISPLAY at the end	run	ONI-001 ONI-002 ONI-003
+INTO, item, NULL first / last	no	not used; DISPLAY at the end	compiled	ONI-001 ONI-002 ONI-003
+INTO, item, NULL first / last	no	not used; DISPLAY at the end	java	ONI-001 ONI-002 ONI-003
+INTO, SQLCODE of its own, no SQLCA; SQLCA not looked at	no	not used; DISPLAY	run	ONI-004 ONI-005
+INTO, SQLCODE of its own, no SQLCA; SQLCA not looked at	no	not used; DISPLAY	compiled	ONI-004 ONI-005
+INTO, SQLCODE of its own, no SQLCA; SQLCA not looked at	no	not used; DISPLAY	java	ONI-004 ONI-005
+loop: value, NULL, value, NULL, end	no	used only when known, then used	run	ONI-012
+loop: value, NULL, value, NULL, end	no	used only when known, then used	compiled	ONI-012
+loop: value, NULL, value, NULL, end	no	used only when known, then used	java	ONI-012
+level 49, both parts	no	not used; length; text	run	ONI-013
+level 49, both parts	no	not used; length; text	compiled	ONI-013
+level 49, both parts	no	not used; length; text	java	ONI-013
+group of three items, NULL in the middle	no	each item	run	ONI-014
+group of three items, NULL in the middle	no	each item	compiled	ONI-014
+group of three items, NULL in the middle	no	each item	java	ONI-014
+table, NULL in row 2	no	rows 1 and 3, row 2, by literal and by data name	run	ONI-015
+table, NULL in row 2	no	rows 1 and 3, row 2, by literal and by data name	compiled	ONI-015
+table, NULL in row 2	no	rows 1 and 3, row 2, by literal and by data name	java	ONI-015
+one item twice, value then NULL	no	used	run	ONI-016
+one item twice, value then NULL	no	used	compiled	ONI-016
+one item twice, value then NULL	no	used	java	ONI-016
+SQLDA without indicators	no	not used; DISPLAY	run	ONI-017
+SQLDA without indicators	no	not used; DISPLAY	compiled	ONI-017
+SQLDA without indicators	no	not used; DISPLAY	java	ONI-017
+WHENEVER SQLERROR, SQLWARNING	no	not used	run	ONI-021
+WHENEVER SQLERROR, SQLWARNING	no	not used	compiled	ONI-021
+WHENEVER SQLERROR, SQLWARNING	no	not used	java	ONI-021
+SQLERRMC, SQLERRML	no	displayed	run	ONI-025
+SQLERRMC, SQLERRML	no	displayed	compiled	ONI-025
+SQLERRMC, SQLERRML	no	displayed	java	ONI-025
+through ODBC	no	codes; text	run	ONI-031 OES-049
+through ODBC	no	codes; text	compiled	none: no ODBC there yet (design/openesql-null.md, Known limits)
+through ODBC	no	codes; text	java	none: no ODBC there yet (design/openesql-null.md, Known limits)
+INTO, item, NULL first / last	yes	not used; DISPLAY at the end	run	ONI-001 ONI-002 ONI-003
+INTO, item, NULL first / last	yes	not used; DISPLAY at the end	compiled	ONI-001 ONI-002 ONI-003
+INTO, item, NULL first / last	yes	not used; DISPLAY at the end	java	ONI-001 ONI-002 ONI-003
+INTO, SQLCODE of its own, no SQLCA; SQLCA not looked at	yes	not used; DISPLAY	run	ONI-004 ONI-005
+INTO, SQLCODE of its own, no SQLCA; SQLCA not looked at	yes	not used; DISPLAY	compiled	ONI-004 ONI-005
+INTO, SQLCODE of its own, no SQLCA; SQLCA not looked at	yes	not used; DISPLAY	java	ONI-004 ONI-005
+loop: value, NULL, value, NULL, end	yes	used only when known, then used	run	ONI-012
+loop: value, NULL, value, NULL, end	yes	used only when known, then used	compiled	ONI-012
+loop: value, NULL, value, NULL, end	yes	used only when known, then used	java	ONI-012
+level 49, both parts	yes	not used; length; text	run	ONI-013
+level 49, both parts	yes	not used; length; text	compiled	ONI-013
+level 49, both parts	yes	not used; length; text	java	ONI-013
+group of three items, NULL in the middle	yes	each item	run	ONI-014
+group of three items, NULL in the middle	yes	each item	compiled	ONI-014
+group of three items, NULL in the middle	yes	each item	java	ONI-014
+table, NULL in row 2	yes	rows 1 and 3, row 2, by literal and by data name	run	ONI-015
+table, NULL in row 2	yes	rows 1 and 3, row 2, by literal and by data name	compiled	ONI-015
+table, NULL in row 2	yes	rows 1 and 3, row 2, by literal and by data name	java	ONI-015
+one item twice, value then NULL	yes	used	run	ONI-016
+one item twice, value then NULL	yes	used	compiled	ONI-016
+one item twice, value then NULL	yes	used	java	ONI-016
+SQLDA without indicators	yes	not used; DISPLAY	run	ONI-017
+SQLDA without indicators	yes	not used; DISPLAY	compiled	ONI-017
+SQLDA without indicators	yes	not used; DISPLAY	java	ONI-017
+WHENEVER SQLERROR, SQLWARNING	yes	not used	run	ONI-021
+WHENEVER SQLERROR, SQLWARNING	yes	not used	compiled	ONI-021
+WHENEVER SQLERROR, SQLWARNING	yes	not used	java	ONI-021
+SQLERRMC, SQLERRML	yes	displayed	run	ONI-025
+SQLERRMC, SQLERRML	yes	displayed	compiled	ONI-025
+SQLERRMC, SQLERRML	yes	displayed	java	ONI-025
+through ODBC	yes	codes; text	run	ONI-031 OES-049
+through ODBC	yes	codes; text	compiled	none: no ODBC there yet (design/openesql-null.md, Known limits)
+through ODBC	yes	codes; text	java	none: no ODBC there yet (design/openesql-null.md, Known limits)
+INTO, item	no	MOVE of characters, group MOVE, STRING	run	ONI-006
+INTO, item	no	MOVE of characters, group MOVE, STRING	compiled	ONI-006
+INTO, item	no	MOVE of characters, group MOVE, STRING	java	ONI-006
+INTO, item	yes	MOVE of characters, group MOVE, STRING	run	ONI-006
+INTO, item	yes	MOVE of characters, group MOVE, STRING	compiled	ONI-006
+INTO, item	yes	MOVE of characters, group MOVE, STRING	java	ONI-006
+INTO, item	no	IF, EVALUATE, DISPLAY, INSPECT, INSERT, part, UPPER-CASE	run	ONI-007
+INTO, item	no	IF, EVALUATE, DISPLAY, INSPECT, INSERT, part, UPPER-CASE	compiled	ONI-007
+INTO, item	no	IF, EVALUATE, DISPLAY, INSPECT, INSERT, part, UPPER-CASE	java	ONI-007
+INTO, item	yes	IF, EVALUATE, DISPLAY, INSPECT, INSERT, part, UPPER-CASE	run	ONI-007
+INTO, item	yes	IF, EVALUATE, DISPLAY, INSPECT, INSERT, part, UPPER-CASE	compiled	ONI-007
+INTO, item	yes	IF, EVALUATE, DISPLAY, INSPECT, INSERT, part, UPPER-CASE	java	ONI-007
+INTO, item	no	ADD, COMPUTE, MOVE of a number, IF, subscript, TIMES	run	ONI-007
+INTO, item	no	ADD, COMPUTE, MOVE of a number, IF, subscript, TIMES	compiled	ONI-007
+INTO, item	no	ADD, COMPUTE, MOVE of a number, IF, subscript, TIMES	java	ONI-007
+INTO, item	yes	ADD, COMPUTE, MOVE of a number, IF, subscript, TIMES	run	ONI-007
+INTO, item	yes	ADD, COMPUTE, MOVE of a number, IF, subscript, TIMES	compiled	ONI-007
+INTO, item	yes	ADD, COMPUTE, MOVE of a number, IF, subscript, TIMES	java	ONI-007
+INTO, item	no	WRITE FROM, WRITE of the record	run	ONI-008
+INTO, item	no	WRITE FROM, WRITE of the record	compiled	ONI-008
+INTO, item	no	WRITE FROM, WRITE of the record	java	ONI-008
+INTO, item	yes	WRITE FROM, WRITE of the record	run	ONI-008
+INTO, item	yes	WRITE FROM, WRITE of the record	compiled	ONI-008
+INTO, item	yes	WRITE FROM, WRITE of the record	java	ONI-008
+INTO, item	no	CALL argument by reference and content; called program looks, does not, sets	run	ONI-009
+INTO, item	no	CALL argument by reference and content; called program looks, does not, sets	compiled	ONI-009
+INTO, item	no	CALL argument by reference and content; called program looks, does not, sets	java	ONI-009
+INTO, item	yes	CALL argument by reference and content; called program looks, does not, sets	run	ONI-009
+INTO, item	yes	CALL argument by reference and content; called program looks, does not, sets	compiled	ONI-009
+INTO, item	yes	CALL argument by reference and content; called program looks, does not, sets	java	ONI-009
+INTO, item	no	a value first: MOVE, INITIALIZE, part, MOVE 0 and ADD, COMPUTE	run	ONI-011
+INTO, item	no	a value first: MOVE, INITIALIZE, part, MOVE 0 and ADD, COMPUTE	compiled	ONI-011
+INTO, item	no	a value first: MOVE, INITIALIZE, part, MOVE 0 and ADD, COMPUTE	java	ONI-011
+INTO, item	yes	a value first: MOVE, INITIALIZE, part, MOVE 0 and ADD, COMPUTE	run	ONI-011
+INTO, item	yes	a value first: MOVE, INITIALIZE, part, MOVE 0 and ADD, COMPUTE	compiled	ONI-011
+INTO, item	yes	a value first: MOVE, INITIALIZE, part, MOVE 0 and ADD, COMPUTE	java	ONI-011
+FETCH in a called program, into its parameter	no	caller without SQL: not used; used	run	ONI-010
+FETCH in a called program, into its parameter	no	caller without SQL: not used; used	compiled	ONI-010
+FETCH in a called program, into its parameter	no	caller without SQL: not used; used	java	ONI-010
+NULL, then a value for the same item in one row	no	used	run	ONI-016
+NULL, then a value for the same item in one row	no	used	compiled	ONI-016
+NULL, then a value for the same item in one row	no	used	java	ONI-016
+NULL, then a value for the same item in one row	yes	used	run	none: after the error no further column is processed (wyi1742952484157)
+NULL, then a value for the same item in one row	yes	used	compiled	none: after the error no further column is processed (wyi1742952484157)
+NULL, then a value for the same item in one row	yes	used	java	none: after the error no further column is processed (wyi1742952484157)
+SQLDA with indicators; INTO with indicators	no	item, indicator displayed	run	ONI-018 ONI-024
+SQLDA with indicators; INTO with indicators	no	item, indicator displayed	compiled	ONI-018 ONI-024
+SQLDA with indicators; INTO with indicators	no	item, indicator displayed	java	ONI-018 ONI-024
+SQLDA, level 49	no	length; text	run	ONI-017
+SQLDA, level 49	no	length; text	compiled	ONI-017
+SQLDA, level 49	no	length; text	java	ONI-017
+REDEFINES; EXTERNAL	no	the rest, the whole; another program	run	ONI-019
+REDEFINES; EXTERNAL	no	the rest, the whole; another program	compiled	ONI-019
+REDEFINES; EXTERNAL	no	the rest, the whole; another program	java	ONI-019
+LINKAGE item	no	used by the caller	run	ONI-010
+LINKAGE item	no	used by the caller	compiled	ONI-010
+LINKAGE item	no	used by the caller	java	ONI-010
+dynamic cursor	no	DISPLAY	run	ONI-020
+dynamic cursor	no	DISPLAY	compiled	ONI-020
+dynamic cursor	no	DISPLAY	java	ONI-020
+answer of the FETCH with sqlcode = 0	yes	DISPLAY	run	ONI-022
+answer of the FETCH with sqlcode = 0	yes	DISPLAY	compiled	ONI-022
+answer of the FETCH with sqlcode = 0	yes	DISPLAY	java	ONI-022
+answer or database with another SQLCODE	both	-	run	none: the point USQ084, unchanged (OES-049; null_without_an_indicator_in_fetch_through_odbc)
+answer or database with another SQLCODE	both	-	compiled	none: the point USQ084, unchanged (OES-049; null_without_an_indicator_in_fetch_through_odbc)
+answer or database with another SQLCODE	both	-	java	none: the point USQ084, unchanged (OES-049; null_without_an_indicator_in_fetch_through_odbc)
+no NULL comes	no	calculated, displayed	run	ONI-023
+no NULL comes	no	calculated, displayed	compiled	ONI-023
+no NULL comes	no	calculated, displayed	java	ONI-023
+TESTSQLSTATE	no	WHENEVER	run	ONI-021
+TESTSQLSTATE	no	WHENEVER	compiled	ONI-021
+TESTSQLSTATE	no	WHENEVER	java	ONI-021
+MFSQLMESSAGETEXT; ERRORMAP by text	yes	displayed	run	ONI-025 ONI-028
+MFSQLMESSAGETEXT; ERRORMAP by text	yes	displayed	compiled	ONI-025 ONI-028
+MFSQLMESSAGETEXT; ERRORMAP by text	yes	displayed	java	ONI-025 ONI-028
+SQLERRD(3)	yes	moved	run	ONI-026
+SQLERRD(3)	yes	moved	compiled	ONI-026
+SQLERRD(3)	yes	moved	java	ONI-026
+SELECT INTO of a NULL	no	-	run	ONI-027
+SELECT INTO of a NULL	no	-	compiled	ONI-027
+SELECT INTO of a NULL	no	-	java	ONI-027
+CALL of a NULL	no	-	run	none: refused as before at the statement (studies/T1379.md c1, c2); its emitted code is unchanged: ONI-033
+CALL of a NULL	no	-	compiled	none: refused as before at the statement (studies/T1379.md c1, c2); its emitted code is unchanged: ONI-033
+CALL of a NULL	no	-	java	none: refused as before at the statement (studies/T1379.md c1, c2); its emitted code is unchanged: ONI-033
+packed and DISPLAY numbers	no	NULL, value, NULL; ADD	run	ONI-029
+packed and DISPLAY numbers	no	NULL, value, NULL; ADD	compiled	ONI-029
+packed and DISPLAY numbers	no	NULL, value, NULL; ADD	java	ONI-029
+GEN-SQLCA	no	DISPLAY	run	ONI-030
+GEN-SQLCA	no	DISPLAY	compiled	ONI-030
+GEN-SQLCA	no	DISPLAY	java	ONI-030
+example of the guide	no	after a test of SQLSTATE	run	ONI-034
+example of the guide	no	after a test of SQLSTATE	compiled	ONI-034
+example of the guide	no	after a test of SQLSTATE	java	ONI-034
+emitted code: FETCH without / with indicators, by SQLDA, none, SELECT INTO, CALL, Pro*COBOL, Db2	-	-	compiled	ONI-033
+any	-	-	check	ONI-032
+any	-	-	lint	ONI-032
+any	-	-	graph	ONI-032

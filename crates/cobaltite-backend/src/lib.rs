@@ -31,6 +31,7 @@ use std::sync::mpsc::{channel, Sender};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 
+pub use cobaltite_parser::Platforms;
 use cobaltite_api::{
     ApiError, Backend, BackendInfo, BatchRow, CallEntry, CancelFlag, ClassSources, CopyEntry, DetectedDialect, ExecutedSql, FileIndex, FileStatus, GrammarText, IndexJob,
     IndexProgress, Message, Metrics, ParseId, ParseRequest, ParseResult, ParserSettings, Place,
@@ -50,8 +51,14 @@ use crate::session::Session;
 
 type Job = Box<dyn FnOnce(&mut Worker) + Send>;
 
-/// Those of [`Backend::set_class_sources`], for all workers.
-type SharedClassSources = Arc<Mutex<Option<Arc<dyn ClassSources>>>>;
+/// What all workers have in common.
+#[derive(Clone, Default)]
+struct Shared {
+    /// Those of [`Backend::set_class_sources`].
+    class_sources: Arc<Mutex<Option<Arc<dyn ClassSources>>>>,
+    /// See [`CobaltiteBackend::with_index_of`].
+    index_platforms: Platforms,
+}
 
 /// State of the worker thread.
 #[derive(Default)]
@@ -64,7 +71,7 @@ struct Worker {
     /// Those which were made for [`CobaltiteBackend::index_parsed`], by the rules
     /// which apply to them.
     models: HashMap<ParseId, (Arc<Rules>, Model)>,
-    class_sources: SharedClassSources,
+    shared: Shared,
     /// Read when a file first needs them.
     classes: Option<ClassTrees>,
 }
@@ -75,7 +82,7 @@ impl Worker {
         if !parsed.retained.tree.as_ref().is_some_and(cobaltite_semantics::inherited::needs_earlier) {
             return Ok(());
         }
-        let sources = self.class_sources.lock().unwrap().clone();
+        let sources = self.shared.class_sources.lock().unwrap().clone();
         ClassTrees::inherit(&mut self.classes, sources, &mut self.session, parsed);
         // The other files were read with settings of their own.
         session::set_thread(settings)
@@ -114,18 +121,18 @@ fn panic_text(e: Box<dyn std::any::Any + Send>) -> String {
 }
 
 impl WorkerThread {
-    fn spawn(name: &str, class_sources: &SharedClassSources) -> WorkerThread {
-        Self::spawn_with(name, None, class_sources)
+    fn spawn(name: &str, shared: &Shared) -> WorkerThread {
+        Self::spawn_with(name, None, shared)
     }
 
-    fn spawn_with(name: &str, session: Option<Session>, class_sources: &SharedClassSources) -> WorkerThread {
+    fn spawn_with(name: &str, session: Option<Session>, shared: &Shared) -> WorkerThread {
         let (tx, rx) = channel::<Job>();
-        let class_sources = class_sources.clone();
+        let shared = shared.clone();
         std::thread::Builder::new()
             .name(name.into())
             .stack_size(STACK_SIZE)
             .spawn(move || {
-                let mut worker = Worker { session: session.unwrap_or_default(), class_sources, ..Default::default() };
+                let mut worker = Worker { session: session.unwrap_or_default(), shared, ..Default::default() };
                 while let Ok(job) = rx.recv() {
                     job(&mut worker);
                 }
@@ -168,7 +175,7 @@ pub struct CobaltiteBackend {
     units: Arc<Mutex<HashMap<String, Vec<Unit<Place>>>>>,
     /// What came of the last [`Backend::link`].
     linked: Arc<Mutex<Linked>>,
-    class_sources: SharedClassSources,
+    shared: Shared,
 }
 
 #[derive(Default)]
@@ -185,15 +192,22 @@ impl Default for CobaltiteBackend {
 
 impl CobaltiteBackend {
     pub fn new() -> Self {
-        let class_sources = SharedClassSources::default();
+        let shared = Shared::default();
         CobaltiteBackend {
-            main: WorkerThread::spawn("cobaltite-parser", &class_sources),
-            batch: WorkerThread::spawn("cobaltite-batch", &class_sources),
+            main: WorkerThread::spawn("cobaltite-parser", &shared),
+            batch: WorkerThread::spawn("cobaltite-batch", &shared),
             indexers: OnceLock::new(),
             units: Arc::default(),
             linked: Arc::default(),
-            class_sources,
+            shared,
         }
+    }
+
+    /// Which text the files of [`Backend::index`] are read as, all branches unless set: before the first index. One platform is for the editor and the
+    /// desktop application, which show the findings of the index ([`FileIndex::names`]), the refusal for the platform among them.
+    pub fn with_index_of(mut self, platforms: Platforms) -> Self {
+        self.shared.index_platforms = platforms;
+        self
     }
 
     /// A backend whose worker threads share the grammars of the set, built for the settings, with
@@ -201,14 +215,14 @@ impl CobaltiteBackend {
     pub fn with_grammars(grammars: Arc<grammars::GrammarSet>, settings: &ParserSettings) -> Result<Self, ApiError> {
         let main = Session::with_grammars(grammars.clone(), settings)?;
         let batch = Session::with_grammars(grammars, settings)?;
-        let class_sources = SharedClassSources::default();
+        let shared = Shared::default();
         Ok(CobaltiteBackend {
-            main: WorkerThread::spawn_with("cobaltite-parser", Some(main), &class_sources),
-            batch: WorkerThread::spawn_with("cobaltite-batch", Some(batch), &class_sources),
+            main: WorkerThread::spawn_with("cobaltite-parser", Some(main), &shared),
+            batch: WorkerThread::spawn_with("cobaltite-batch", Some(batch), &shared),
             indexers: OnceLock::new(),
             units: Arc::default(),
             linked: Arc::default(),
-            class_sources,
+            shared,
         })
     }
 
@@ -326,7 +340,7 @@ impl CobaltiteBackend {
                 take_reached();
                 let mut parsed = w.session.parse_file_as_check(&job.file, &job.settings)?;
                 w.inherit(&mut parsed, &job.settings)?;
-                let session::Parsed { result, retained, endings, told } = parsed;
+                let session::Parsed { result, retained, endings, told, platforms: _ } = parsed;
                 // As for check: a copybook which cannot be read alone is no fault.
                 let is_copybook = session::is_copybook_of(Path::new(&job.file), &job.settings);
                 let is_part = result.is_only_part;
@@ -549,15 +563,9 @@ fn point(p: &cobaltite_core::data::Position) -> (u32, u32) {
     (p.linenumber.max(0) as u32, p.position_in_line.max(0) as u32)
 }
 
-/// The COPY statements which a word came through, the outermost first: file, line and column.
+/// The statements which copied a word in, the outermost first: file, line and column.
 fn copied_through(token: &cobaltite_core::data::TokenRef, main: &convert::MainFile) -> Vec<(String, u32, u32)> {
-    let mut copy = Vec::new();
-    let mut at = token.replaced();
-    while let Some(r) = at {
-        let (line, column) = point(&r.start);
-        copy.push((main.name_at(&r.start).to_string(), line, column));
-        at = r.context.as_ref();
-    }
+    let mut copy: Vec<(String, u32, u32)> = token.inclusions().map(|r| (main.name_at(&r.start).to_string(), point(&r.start))).map(|(file, (line, column))| (file, line, column)).collect();
     copy.reverse();
     copy
 }
@@ -668,7 +676,7 @@ impl Found {
 }
 
 fn index_file(w: &mut Worker, job: &IndexJob) -> Result<(FileIndex, Vec<Unit<Place>>), ApiError> {
-    let mut parsed = w.session.parse_file(&job.file, &job.settings)?;
+    let mut parsed = w.session.parse_file_for(&job.file, &job.settings, w.shared.index_platforms)?;
     w.inherit(&mut parsed, &job.settings)?;
     let session::Parsed { result, retained, .. } = parsed;
     record_problems(&retained.preprocessing);
@@ -707,14 +715,14 @@ fn indexed_or_error(w: &mut Worker, job: &IndexJob) -> (FileIndex, Vec<Unit<Plac
 
 impl Backend for CobaltiteBackend {
     fn set_class_sources(&self, sources: Option<Arc<dyn ClassSources>>) {
-        *self.class_sources.lock().unwrap() = sources;
+        *self.shared.class_sources.lock().unwrap() = sources;
     }
 
     /// Parses on several threads, so the entries come in any order.
     fn index(&self, jobs: Vec<IndexJob>, progress: &mut dyn FnMut(IndexProgress), cancel: &CancelFlag) {
         let workers = self.indexers.get_or_init(|| {
             let n = std::thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(1).clamp(1, 8));
-            (0..n).map(|i| WorkerThread::spawn(&format!("cobaltite-index-{i}"), &self.class_sources)).collect()
+            (0..n).map(|i| WorkerThread::spawn(&format!("cobaltite-index-{i}"), &self.shared)).collect()
         });
         let total = jobs.len();
         let queue = Arc::new(Mutex::new(VecDeque::from(jobs)));

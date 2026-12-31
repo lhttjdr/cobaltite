@@ -629,6 +629,9 @@ impl Translator<'_> {
                 return Ok(shifted(digits, -n.scale));
             }
             Expression::Item(p) => {
+                if let Some(n) = self.numbers_sent.get(&p.address).filter(|_| cobaltite_ir::held::is_held_item(p)) {
+                    return Ok(n.clone());
+                }
                 let (n, kind, mut max) = self.type_of(p)?;
                 let path = self.path(p)?;
                 if let Some((_, limit)) = self.limit.as_ref().filter(|l| l.0 == path) {

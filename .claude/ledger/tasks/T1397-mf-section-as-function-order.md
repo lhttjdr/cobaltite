@@ -1,0 +1,39 @@
+---
+id: T1397
+title: "Micro Focus: a section used as a function which changes an item beside it gives a value by the order, without a word"
+short: "Micro Focus 9.0：条件里把节当函数用时，先后顺序不对，结果错"
+state: running
+priority: high
+size: S
+estimate_h: 5
+depends: [T1339]
+after: [T1350]
+owner: runtime-engineer
+claims: []
+kind: code
+batch: -
+phases: [study, design, code, unit]
+---
+
+## Brief
+
+- `SEC (VALUE 4) + ONE (X)` where the section SEC sets X gives 108; taken in the other order it is 21. No message, run and compiled (T1339 author and reviewer, programs in ~/.cobaltite/scratch-moved/T1339-code/).
+- Done: the rule of T1339 (what does more than compute stands alone, or beside items it cannot change) holds for sections used as functions too, by the same code, or the page which gives the order is followed. Guide in three languages, run, compiled, Java.
+
+## Log
+
+- 2027-01-01 06:20 runtime-engineer: study handed over, studies/T1397.md; 50 programs in three ways (~/.cobaltite/scratch-moved/T1397/three-ways.log).
+
+- 2027-01-01 06:24 pm: decisions on studies/T1397.md: D1 (a) conditions first, a page settles them (HRLHLHPDF60Q001), then the refusals; D2 (a) the set of items a section reads and writes; D3 (b) told at the run where the second line comes, never by a DISPLAY which cannot be reached; D4 medium: these sections are in release 9.0 alone. To be cut in three when it starts (5, 5 and 2 h). Also open: they run at releases without them (2.3 U2, 10.0, 12.0) and with GC without a word: a line of `check` belongs to slice 1.
+
+- 2027-01-01 06:28 pm: D4 again: high (user 2027-01-01: release 9.0 is in use). This task is slice 1, conditions (5 h); slice 2, refusals and MOVE, is T1399; slice 3, UNTIL, SEARCH, EVALUATE, is T1400.
+
+## Time
+
+- 2027-01-01 06:11 → 06:20 runtime-engineer (study; the return of T1339 in between)
+
+## Result
+
+## Notes for others
+
+- Sections with parameters are in 9.0 alone by the pages, but run at VC 2.3 U2, 10.0 and 12.0 and with GC without a word: no task yet.

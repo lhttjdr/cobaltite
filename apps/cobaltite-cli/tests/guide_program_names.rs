@@ -27,6 +27,15 @@ fn example(text: &str) -> String {
     one.clone()
 }
 
+/// The one example between fences which has all of `has` and none of `has_not`.
+#[track_caller]
+fn block(has: &[&str], has_not: &[&str]) -> String {
+    let all = same(|page| page.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect());
+    let found: Vec<String> = all.into_iter().filter(|e| has.iter().all(|t| e.contains(t)) && has_not.iter().all(|t| !e.contains(t))).collect();
+    let [one] = &found[..] else { panic!("{has:?} without {has_not:?}: {}", found.len()) };
+    one.clone()
+}
+
 /// The message in the tables of the page which has this text.
 #[track_caller]
 fn told(text: &str) -> String {
@@ -146,11 +155,11 @@ fn as_with_the_name_of_another_program_hrlhlhpdfx02_hrlhlhclanu008() {
     // Copies with the same AS as well.
     let copies = changed(&changed(&two, "PROGRAM-ID. EXTY.", "PROGRAM-ID. S2 AS \"EXTY\"."), "END PROGRAM EXTY", "END PROGRAM S2");
     f.tells(&run, &copies, "start\n", &message);
-    let (accepted, document, errors) = f.command(&example("check --json --for run,compile"));
+    let (accepted, document, errors) = f.command(&example("check --json --for run,compile --dialect MF TWO.cbl"));
     assert!(accepted, "{errors}");
     assert!(document.contains("run.program.shared-name"), "{document}");
     f.write("TWO.cbl", &same);
-    let (accepted, document, errors) = f.command(&example("check --json --for run,compile"));
+    let (accepted, document, errors) = f.command(&example("check --json --for run,compile --dialect MF TWO.cbl"));
     assert!(accepted, "{errors}");
     for text in [example("there are several programs EXTY, so").trim(), "\"run.program.shared-name\""] {
         assert!(document.contains(text), "{text}: {document}");
@@ -269,28 +278,122 @@ fn a_rule_file_without_the_rule_hrlhlhpdfx02() {
     f.shows("cobaltite run --rules without.toml RULE.cbl", &changed(NAMES, "CALL \"S2\"", "CALL \"EXTY\""), "found\n");
 }
 
-/// With CASE no page settles the letters of a name without quotation marks (HRCDRHCDIR1R, HRLHLHCLANU005): the point UCA082, and each remedy
+/// With CASE an unquoted PROGRAM-ID is as it is written (HRCDRHCDIR1R): `CALL "sub"` finds it, `CALL "SUB"` finds nothing, with the remedies
 /// of the guide, in run and in Java.
 #[test]
 fn small_letters_with_case_hrcdrhcdir1r_hrlhlhclanu005() {
     let f = Folder::new("letters");
-    let (small, run, message) = (example("PROGRAM-ID. sub.\n"), example("MF SMALL.cbl"), example("CALL of sub, which finds"));
-    f.tells(&run, &small, "", &message);
+    let small = example("CALL \"sub\" ON EXCEPTION DISPLAY");
+    let run = example("run --dialect MF SMALL.cbl");
+    f.shows(&run, &small, "sub\nnone\n");
+    let capitals = example("           CALL \"SUB\"\n           STOP RUN.");
+    f.tells(&example("cobaltite run --dialect MF CAPITALS.cbl"), &capitals, "", &example("there is no program \"SUB\""));
     let quoted = changed(&changed(&small, "PROGRAM-ID. sub.", "PROGRAM-ID. \"sub\"."), "END PROGRAM sub.", "END PROGRAM \"sub\".");
     f.shows(&run, &quoted, "sub\nnone\n");
-    f.shows(&run, &changed(&small, "$SET CASE", "$SET CASE FOLDCALLNAME\"UPPER\""), "sub\nsub\n");
     f.shows(&run, &changed(&small, "$SET CASE", "$SET NOCASE"), "sub\nsub\n");
-    // A CALL without a phrase settles the name for what comes after it.
-    f.shows(&run, &changed(&small, "CALL \"sub\" ON EXCEPTION DISPLAY \"none\" END-CALL", "CALL \"sub\""), "sub\nnone\n");
-    f.shows("cobaltite run --dialect MF --unspecified UCA082=unguaranteed SMALL.cbl", &small, "sub\nnone\n");
-    f.tells("cobaltite java --dialect MF --unspecified UCA082=unguaranteed -o out SMALL.cbl", &small, "", "UCA082 is accepted, which Java does not follow");
-    assert!(!f.0.join("out").exists() || std::fs::read_dir(f.0.join("out")).unwrap().next().is_none(), "nothing is written");
-    let check = same(|page| page.split('`').filter(|c| c.starts_with("cobaltite check --json --for run,compile")).map(str::to_string).collect()).remove(0);
+    f.shows(&run, &changed(&capitals, "CALL \"SUB\"", "CALL \"sub\""), "sub\n");
+    let check = example("cobaltite check --json --for run,compile --dialect MF SMALL.cbl");
     f.write("SMALL.cbl", &small);
-    let (accepted, document, errors) = f.command(&format!("{check} --dialect MF SMALL.cbl"));
+    let (accepted, document, errors) = f.command(&check);
     assert!(accepted, "{errors}");
-    assert_eq!(document.matches("\"run.program.letters\"").count(), 2, "{document}");
+    assert_eq!(document.matches("\"run.program.letters\"").count(), 0, "{document}");
     // The capital letters of a SET ... TO ENTRY with FOLD-CALL-NAME"LOWER" are in `call_cases` (CALLS-1335, 1336).
+
+    // The default CASE on UNIX from level 16 and with MF alone (HRCDRHCDIR1R; MDR-629..642, CALLS-1779, 1780): every example of
+    // "The default on UNIX" runs as written.
+    let g = Folder::new("default");
+    let unix_toml = example("name = \"unix-mf\"");
+    let windows_toml = example("name = \"windows-mf\"");
+    let anycase_toml = example("name = \"anycase\"");
+    g.write("unix.toml", &unix_toml);
+    g.write("windows.toml", &windows_toml);
+    g.write("plain.toml", &example("name = \"plain-mf\""));
+    g.write("anycase.toml", &anycase_toml);
+    let default = block(&["CALL \"s\" ON EXCEPTION DISPLAY \"NONE\"", "DISPLAY \"DONE\"", "PROGRAM-ID. S."], &["$SET NOCASE"]);
+    g.shows("cobaltite run --rules unix.toml DEFAULT.cbl", &default, "NONE\nDONE\n");
+    g.shows("cobaltite run --rules windows.toml DEFAULT.cbl", &default, "IN S\nDONE\n");
+    g.write("DEFAULT.cbl", &default);
+    let (ended, out, errors) = g.command("cobaltite run --dialect MF DEFAULT.cbl");
+    assert_eq!((ended, out.as_str()), (true, "IN S\nDONE\n"), "{errors}");
+    assert!(errors.contains("run.program-names"), "MF alone without a platform: {errors}");
+    // Levels on UNIX, with platform unix (MDR-629..635).
+    let levels = example("--rules unix.toml --dialect MF:SX-4.0-SP2 DEFAULT.cbl");
+    for line in levels.lines().filter(|l| !l.trim().is_empty()) {
+        let (ended, out, errors) = g.command(line);
+        let is_nocase = line.contains("MF:SX-4.0-SP2") || line.contains("MF:LEVEL-15");
+        assert_eq!((ended, out.as_str()), (true, if is_nocase { "IN S\nDONE\n" } else { "NONE\nDONE\n" }), "{line}: {errors}");
+    }
+    // Windows and no platform at every level (MDR-636, MDR-637).
+    let elsewhere = example("--rules windows.toml --dialect MF:SX-4.0-SP2 DEFAULT.cbl");
+    for line in elsewhere.lines().filter(|l| !l.trim().is_empty()) {
+        let (ended, out, errors) = g.command(line);
+        assert_eq!((ended, out.as_str()), (true, "IN S\nDONE\n"), "{line}: {errors}");
+        // The warning names run.program-names as assumed at Windows levels 16 and 17 and without a platform at 16 and more;
+        // not at levels 12 and 15, on Windows from 18, or with MF alone on Windows (MDR-636, MDR-637).
+        let is_assumed = if line.contains("windows.toml") {
+            (line.contains("VC-2.1") || line.contains("VC-2.2-U1")) && !line.ends_with("--dialect MF DEFAULT.cbl")
+        } else {
+            !(line.contains("SX-4.0-SP2") || line.contains("LEVEL-15"))
+        };
+        assert_eq!(errors.contains("run.program-names"), is_assumed, "{line}: {errors}");
+    }
+    // MF alone without a platform (MDR-637).
+    g.write("ALONE.cbl", &default);
+    let (ended, out, errors) = g.command("cobaltite run --dialect MF ALONE.cbl");
+    assert_eq!((ended, out.as_str()), (true, "IN S\nDONE\n"), "{errors}");
+    assert!(errors.contains("run.program-names"), "{errors}");
+    // What wins over the default (MDR-639, MDR-640, MDR-641).
+    let nocase = block(&["$SET NOCASE", "PROGRAM-ID. M.", "PROGRAM-ID. S."], &[]);
+    g.shows("cobaltite run --rules unix.toml NOCASE.cbl", &nocase, "IN S\nDONE\n");
+    g.shows("cobaltite run --rules unix.toml --directives NOCASE DEFAULT.cbl", &default, "IN S\nDONE\n");
+    g.shows("cobaltite run --rules unix.toml --directives CASE DEFAULT.cbl", &default, "NONE\nDONE\n");
+    g.shows("cobaltite run --rules anycase.toml DEFAULT.cbl", &default, "IN S\nDONE\n");
+    g.shows("cobaltite run --rules unix.toml CASEPROG.cbl", &changed(&nocase, "$SET NOCASE", "$SET CASE"), "NONE\nDONE\n");
+    let inside = block(&["DISPLAY \"A B\"", "$SET CASE"], &[]);
+    g.shows("cobaltite run --rules unix.toml INSIDE.cbl", &inside, "A B\n");
+    // NOCASE in cobaltite.toml, of a project.
+    let project = Folder::new("default-project");
+    project.write("unix.toml", &unix_toml);
+    project.write("cobaltite.toml", "[project]\nname = \"p\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\nrules = [\"unix.toml\"]\ndirectives = [\"NOCASE\"]\n");
+    project.shows("cobaltite run --project . PROJ.cbl", &default, "IN S\nDONE\n");
+    // NOCASE in cobol.dir.
+    let coboldir = Folder::new("default-coboldir");
+    coboldir.write("unix.toml", &unix_toml);
+    coboldir.write("cobol.dir", "NOCASE\n");
+    coboldir.shows("cobaltite run --rules unix.toml COBDIR.cbl", &default, "IN S\nDONE\n");
+    // The remedies (CALLS-1779, CALLS-1780).
+    let two_m = block(&["$SET NOCASE", "PROGRAM-ID. M."], &["PROGRAM-ID. S."]);
+    let two_s = block(&["$SET NOCASE", "PROGRAM-ID. S."], &["PROGRAM-ID. M."]);
+    g.write("TWO-M.cbl", &two_m);
+    g.write("TWO-S.cbl", &two_s);
+    let (ended, out, errors) = g.command("cobaltite run --rules unix.toml TWO-M.cbl TWO-S.cbl");
+    assert_eq!((ended, out.as_str()), (true, "IN S\nDONE\n"), "{errors}");
+    let strip = |text: &str| text.replace("      $SET NOCASE\n", "");
+    g.write("NOM-M.cbl", &strip(&two_m));
+    g.write("NOM-S.cbl", &strip(&two_s));
+    let (ended, out, errors) = g.command("cobaltite run --rules unix.toml NOM-M.cbl NOM-S.cbl");
+    assert_eq!((ended, out.as_str()), (true, "NONE\nDONE\n"), "{errors}");
+    let (ended, out, errors) = g.command("cobaltite run --dialect MF NOM-M.cbl NOM-S.cbl");
+    assert_eq!((ended, out.as_str()), (true, "IN S\nDONE\n"), "{errors}");
+    let qsub = block(&["PROGRAM-ID. \"sub\".", "CALL \"sub\""], &["USING"]);
+    g.shows("cobaltite run --rules unix.toml QSUB.cbl", &qsub, "sub\nnone\n");
+    let same = block(&["CALL \"sub\"\n           CALL \"SUB\" ON EXCEPTION DISPLAY \"none\" END-CALL", "PROGRAM-ID. sub."], &[]);
+    g.shows("cobaltite run --rules unix.toml SAME.cbl", &same, "sub\nnone\n");
+    // Other dialects with platform unix keep their own rules (MDR-638).
+    g.write("gc-unix.toml", &example("name = \"gc-unix\""));
+    g.write("ibm-unix.toml", &example("name = \"ibm-unix\""));
+    g.write("iso-unix.toml", &example("name = \"iso-unix\""));
+    let others = example("--dialect GC --rules gc-unix.toml DEFAULT.cbl");
+    for (line, expected) in [
+        ("cobaltite run --dialect GC --rules gc-unix.toml DEFAULT.cbl", "NONE\nDONE\n"),
+        ("cobaltite run --dialect IBM --rules ibm-unix.toml DEFAULT.cbl", "IN S\nDONE\n"),
+        ("cobaltite run --dialect ISO:1985 --rules iso-unix.toml DEFAULT.cbl", "IN S\nDONE\n"),
+        ("cobaltite run --dialect ACU --rules unix.toml DEFAULT.cbl", "NONE\nDONE\n"),
+    ] {
+        assert!(others.lines().any(|l| l == line), "{line} is not in the guide's block");
+        let (ended, out, errors) = g.command(line);
+        assert_eq!((ended, out.as_str()), (true, expected), "{line}: {errors}");
+    }
 }
 
 /// The arguments of a CALL in check and lint with CASE (HRCDRHCDIR1R, HRLHLHCLANU005): the example of the guide, and its CALL in the letters of the program.
@@ -317,6 +420,19 @@ fn arguments_with_case_hrcdrhcdir1r_hrlhlhclanu005() {
             assert_eq!((ended, (out + &errors).contains(message.trim())), (passes, !passes), "{command} {name} in an item: {errors}");
         }
     }
+    // GRF-143, GRF-144: with the default CASE on UNIX (HRCDRHCDIR1R), PROGRAM-ID sub without quotation marks, CALL "sub" passes
+    // and CALL "SUB" finds no program, in check and in lint.
+    let g = Folder::new("arguments-default");
+    g.write("unix.toml", &example("name = \"unix-mf\""));
+    let short = example("CALL \"sub\" USING A");
+    let short_check = example("cobaltite check --rules unix.toml SHORT.cbl");
+    for (name, passes) in [("sub", false), ("SUB", true)] {
+        g.write("SHORT.cbl", &changed(&short, "CALL \"sub\"", &format!("CALL {name:?}")));
+        for command in [short_check.trim().to_string(), short_check.trim().replace("check", "lint")] {
+            let (ended, out, errors) = g.command(&command);
+            assert_eq!((ended, (out + &errors).contains(message.trim())), (passes, !passes), "{command} {name}: {errors}");
+        }
+    }
 }
 
 /// The graph of the same example (HRCDRHCDIR1R, HRLHLHCLANU005), and with the CALL in the letters of the program.
@@ -336,6 +452,23 @@ fn graph_with_case_hrcdrhcdir1r_hrlhlhclanu005() {
         assert_eq!(called, if is_called { vec!["program:SUB"] } else { vec![] });
         let is_told = graph.iter().any(|v| v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "not-found")));
         assert_eq!((is_told, graph.iter().any(|v| v["id"] == "missing:SUB")), (!is_called, !is_called), "{name}");
+    }
+    // GRF-143, GRF-144: the default CASE on UNIX with PROGRAM-ID sub without quotation marks (HRCDRHCDIR1R).
+    let g = Folder::new("graph-default");
+    g.write("unix.toml", &example("name = \"unix-mf\""));
+    g.write("cobaltite.toml", "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\nrules = [\"unix.toml\"]\n");
+    std::fs::create_dir_all(g.0.join("src")).unwrap();
+    let short = example("CALL \"sub\" USING A");
+    for (name, is_called) in [("\"SUB\"", false), ("\"sub\"", true)] {
+        g.write("src/SHORT.cbl", &changed(&short, "CALL \"sub\"", &format!("CALL {name}")));
+        let out = format!("out-{is_called}");
+        let (ended, _, errors) = g.command(&format!("cobaltite analyze --compress none --project . -o {out}"));
+        assert!(ended, "{errors}");
+        let graph: Vec<serde_json::Value> = std::fs::read_to_string(g.0.join(&out).join("graph.ndjson")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+        let called: Vec<&serde_json::Value> = graph.iter().filter(|v| v["label"] == "CALLS").map(|v| &v["end"]["id"]).collect();
+        assert_eq!(called, if is_called { vec!["program:SUB"] } else { vec![] });
+        let is_told = graph.iter().any(|v| v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "not-found")));
+        assert_eq!((is_told, graph.iter().any(|v| v["id"] == "missing:SUB")), (!is_called, !is_called), "default {name}");
     }
 }
 
@@ -367,6 +500,57 @@ fn a_program_called_by_its_file_hrlhlhpdf804() {
     assert!(!ended && errors.contains("CANCEL of TAKE-ORDER") && errors.contains("UCA083"), "{errors}");
 }
 
+/// A copy of a program (prcall 2.1.1.1 of Server Express 2.0; HRLHLHCLANU008): the example of the guide in both orders of the files, the stop while the copy is
+/// there, both remedies, and what names no file.
+#[test]
+fn a_copy_of_a_program_hrlhlhclanu008() {
+    let f = Folder::new("copy");
+    let (main, rates, command, message) = (example("PROGRAM-ID. START-RATES."), example("PROGRAM-ID. RATES."), example("START.cbl RATES.cbl"), example("CALL of RATES, the program"));
+    let old = changed(&rates, "\"rates\"", "\"old rates\"");
+    f.write("RATES.cbl", &rates);
+    f.write("RATES-OLD.cbl", &old);
+    let run = |main: &str, command: &str| {
+        f.write("START.cbl", main);
+        f.command(command.trim())
+    };
+    let shows = |main: &str, shown: &str| {
+        let (ended, out, errors) = run(main, &command);
+        assert_eq!((ended, out.as_str()), (true, shown), "{main}: {errors}");
+    };
+    let stops = |main: &str, shown: &str, told: &str| {
+        let (ended, out, errors) = run(main, &command);
+        assert!(!ended && out == shown && errors.contains(told), "{main}: {out} {errors}");
+    };
+    let call = "           CALL \"RATES\"\n";
+    let with = |before: &str, after: &str| changed(&main, call, &format!("{before}{call}{after}"));
+    let copy = "           CALL \"RATES-OLD\"\n";
+    shows(&main, "rates\n");
+    let (ended, out, errors) = run(&main, "cobaltite run --dialect MF START.cbl RATES-OLD.cbl RATES.cbl");
+    assert_eq!((ended, out.as_str()), (true, "rates\n"), "{errors}");
+    shows(&with("", copy), "rates\nold rates\n");
+    stops(&with(copy, ""), "old rates\n", message.trim());
+    stops(&changed(&main, call, &format!("{copy}           CANCEL \"RATES\"\n")), "old rates\n", &message.trim().replace("CALL of", "CANCEL of"));
+    // The main program is there from the start: START.cbl with the PROGRAM-ID of RATES.cbl.
+    stops(&changed(&main, "START-RATES", "RATES"), "", &message.trim().replace("file RATES-OLD:", "file START:"));
+    shows(&with(&format!("{copy}           CANCEL \"RATES-OLD\"\n"), ""), "old rates\nrates\n");
+    // A CALL which is never reached (CALLS-1976, HRLHLHPDF804): refused before the run by the convention of RATES.cbl, and the way out.
+    let never = changed(&main, call, "           DISPLAY \"start\"\n           IF 1 = 2 CALL \"RATES\" END-IF\n");
+    let convention = "       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n       SPECIAL-NAMES.\n           CALL-CONVENTION 1024 IS RMCONV.\n       PROCEDURE DIVISION RMCONV.\n";
+    f.write("RATES.cbl", &changed(&rates, "       PROCEDURE DIVISION.\n", convention));
+    stops(&never, "", example("RATES has the call convention 1024").trim());
+    let (ended, out, errors) = run(&never, "cobaltite run --dialect MF START.cbl RATES-OLD.cbl");
+    assert_eq!((ended, out.as_str()), (true, "start\n"), "{errors}");
+    f.write("RATES.cbl", &rates);
+    shows(&never, "start\n");
+    let several = "there are several programs RATES";
+    let pointer = "       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 P PROCEDURE-POINTER.\n       PROCEDURE DIVISION.\n           SET P TO ENTRY \"RATES\"\n";
+    stops(&changed(&main, "       PROCEDURE DIVISION.\n", pointer), "", several);
+    f.write("RATES-OLD.cbl", &format!("      $SET PROGID-INT-NAME\n{old}"));
+    stops(&main, "", several);
+    f.write("RATES-OLD.cbl", &changed(&old, "PROGRAM-ID. RATES.", "PROGRAM-ID. RATES-OLD."));
+    shows(&with(copy, ""), "old rates\nrates\n");
+}
+
 /// ADDRESS OF PROGRAM (HRLHLHCLANU045F012): the example of the guide with its warning, and with the program given.
 #[test]
 fn address_of_program_hrlhlhclanu045f012() {
@@ -377,4 +561,20 @@ fn address_of_program_hrlhlhclanu045f012() {
     assert_eq!((ended, out), (true, "no RATE\n".to_string()), "{errors}");
     assert!(errors.contains(example("warning: ADDRESS OF PROGRAM N").trim()), "{errors}");
     f.shows(&run, &(source + "       PROGRAM-ID. RATE.\n       PROCEDURE DIVISION.\n           DISPLAY \"rate\"\n           GOBACK.\n       END PROGRAM RATE.\n"), "rate\n");
+}
+
+/// CHAIN takes a name as CALL does (HRLHLHPDF806, HRCDRHCDIR1R; CALLS-1855): in other letters it finds no program, by a literal and by an item, with
+/// the default CASE of UNIX and with CASE written; the remedies of the guide, the same letters and NOCASE, run.
+#[test]
+fn chain_in_other_letters_hrcdrhcdir1r_hrlhlhpdf806() {
+    let f = Folder::new("chain");
+    f.write("unix.toml", &example("name = \"unix-mf\""));
+    let source = block(&["CHAIN \"SUB\""], &[]);
+    let message = example("there is no program SUB");
+    f.tells("cobaltite run --rules unix.toml CHAIN.cbl", &source, "none\nnone\n", &message);
+    let written = format!("      $SET CASE\n{source}");
+    f.tells("cobaltite run --dialect MF WRITTEN.cbl", &written, "none\nnone\n", &message);
+    f.shows("cobaltite run --rules unix.toml NOCASE.cbl", &format!("      $SET NOCASE\n{source}"), "sub\n");
+    let same = changed(&source, "           CHAIN \"SUB\" ON EXCEPTION", "           CHAIN \"sub\" ON EXCEPTION");
+    f.shows("cobaltite run --rules unix.toml SAME.cbl", &same, "sub\n");
 }

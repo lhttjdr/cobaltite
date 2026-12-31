@@ -28,6 +28,10 @@ Micro Focus 程序因为 `CONSTANT`、`REDEFINES`、`VALUE`、`EXTERNAL` 或级�
 | `78 L VALUE LENGTH OF G`，而组项 `G` 之后还没有任何项 | 整个组项的长度，也包括常量之后的项 | `L has LENGTH OF G, a group which is not complete there` | [把级别 78 放在下一个项之后](#组项的长度) |
 | 对后面才描述的项使用 `LENGTH OF`、`SIZE OF` 或 `START OF` | 该项的值 | `L has LENGTH OF G, which is described only after it` | 把级别 78 放在该项之后 |
 | 在描述之前使用级别 78：在 `VALUE`、条件名、文件描述、`SELECT`、屏幕或另一个级别 78 中 | 它的值 | `K is used before it has been described` | 把它的描述项放在前面，或直接写值。对于文件描述，可以放在 `FILE SECTION` 之前的 `WORKING-STORAGE SECTION` 中；在 `ENVIRONMENT DIVISION` 中只能写值 |
+| `ACCEPT A FROM B`，B 带 `CONSTANT` | B 因被写入而被拒绝 | 没有提示：B 只被读取 | — |
+| `ENTER "f" OF B USING A`，B 带 `CONSTANT` | B 被拒绝 | 没有提示：B 是文件助忆名，不使用 | — |
+| `JSON PARSE D INTO G SUPPRESS X OF G`，X 的类型带 `CONSTANT` | X 和 G 被拒绝 | 没有提示：X 不参与赋值，G 的写入不计 X | — |
+| 线程的 `START ... ON EXCEPTION N` 或 `INVOKE ... ON EXCEPTION N`，N 带 `CONSTANT`，且在 `RETURNING` 或 `GIVING`（`INVOKE`），或 `RETURNING`、`IDENTIFIED`、`STATUS`（`START`）之后 | N 因被写入而被拒绝 | 没有提示：N 是开放的（`any`） | — |
 
 对于基本类型带 `CONSTANT` 的项，以下写法可以运行（组类型带 `CONSTANT` 见下表中的 `UDT075`）：
 

@@ -74,3 +74,38 @@ any	differs by the platform	MF	editor	none: shows the issues of check
 >>IF	data division	MF	run	MIF-068
 >>IF	before the first and behind the last program, comments alone	MF	run	MIF-069
 >>IF	text in a literal	MF	run	MIF-067
+>>IF, $IF: what is in the branches	>>DEFINE of one name, other values	MF	run, compiled, Java	MIF-076
+>>IF, $IF: what is in the branches	>>DEFINE of one name, other values	MF	check	MIF-076
+>>IF, $IF: what is in the branches	>>DEFINE of one name, other values	MF	graph	MIF-076
+>>IF, $IF: what is in the branches	>>DEFINE of one name in one branch, or the same value in both	MF	run, compiled, Java	MIF-078
+>>IF, $IF: what is in the branches	>>DEFINE of one name in one branch, or the same value in both	MF	check	MIF-078
+>>IF, $IF: what is in the branches	>>DEFINE of one name in one branch, or the same value in both	MF	graph	MIF-078
+>>IF, $IF: what is in the branches	$SET CONSTANT, level 78	MF	run, compiled, Java	MIF-079
+>>IF, $IF: what is in the branches	$SET CONSTANT, level 78	MF	check	MIF-079
+>>IF, $IF: what is in the branches	$SET CONSTANT, level 78	MF	graph	MIF-079
+>>IF, $IF: what is in the branches	a condition with an error, a missing copybook	MF	run, compiled, Java	MIF-080
+>>IF, $IF: what is in the branches	a condition with an error, a missing copybook	MF	check	MIF-080
+>>IF, $IF: what is in the branches	a condition with an error, a missing copybook	MF	graph	MIF-080
+>>IF, $IF: what is in the branches	a part of an entry or sentence, a header, PROGRAM-ID	MF	run, compiled, Java	MIF-081
+>>IF, $IF: what is in the branches	a part of an entry or sentence, a header, PROGRAM-ID	MF	check	MIF-081
+>>IF, $IF: what is in the branches	a part of an entry or sentence, a header, PROGRAM-ID	MF	graph	MIF-081
+>>IF, $IF: what is in the branches	text which parses on one platform alone	MF	run, compiled, Java	MIF-082
+>>IF, $IF: what is in the branches	text which parses on one platform alone	MF	check	MIF-082
+>>IF, $IF: what is in the branches	text which parses on one platform alone	MF	graph	MIF-082
+>>IF, $IF: what is in the branches	two descriptions of an item	MF	run, compiled, Java	MIF-068
+>>IF, $IF: what is in the branches	two descriptions of an item	MF	check	MIF-068
+>>IF, $IF: what is in the branches	two descriptions of an item	MF	graph	MIF-068
+>>IF, $IF: what is in the branches	comments alone	MF	run, compiled, Java	MIF-069
+>>IF, $IF: what is in the branches	comments alone	MF	check	MIF-069
+>>IF, $IF: what is in the branches	comments alone	MF	graph	MIF-069
+>>IF, $IF: what is in the branches	statements alone	MF	run, compiled, Java	MIF-049
+>>IF, $IF: what is in the branches	statements alone	MF	check	MIF-049
+>>IF, $IF: what is in the branches	statements alone	MF	graph	MIF-049
+>>IF, $IF: what is in the branches	an error outside of the block, no end	MF	run, compiled, Java	MIF-083
+>>IF, $IF: what is in the branches	an error outside of the block, no end	MF	check	MIF-083
+>>IF, $IF: what is in the branches	an error outside of the block, no end	MF	graph	MIF-083
+>>DEFINE X AS __unix, then a condition on X	differs by the platform	MF	run, compiled, Java	MIF-077
+>>DEFINE X AS __unix, then a condition on X	differs by the platform	MF	check	MIF-077
+>>DEFINE X AS __unix, then a condition on X	differs by the platform	MF	graph	MIF-077
+>>IF, $IF	which text was read	MF	run, check, lint, graph	MIF-084
+any	no name of the platform, or it is known: cost	MF	any	MIF-085

@@ -40,6 +40,7 @@ For a task that changes behaviour, write a table into the task file ("## Cases")
 
 Builds, checks and tests run in the pool, never on the development machine (user, 2026-12-29): skill `ec2`.
 
+- Stop only processes which you started, by the process id you noted at the start. Never `pkill -f`, `killall` or a search of the command text: it hits the runs of other agents.
 - `/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh <machine> <worktree> '<command>'` sends the worktree and runs the command in folders of its own. Write no script of your own for it. The PM names the machine.
 - The code of a task and its tests are committed together; nothing untested is committed and nothing red is pushed. With no machine up, go on with code, docs and reading, and tell the PM.
 

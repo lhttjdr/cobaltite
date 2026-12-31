@@ -2,7 +2,7 @@
 
 One question, asked by `run`, compiled programs, Java, `check`, `lint` and the graph, and the one place which answers it. Cases: [cases/shared-storage.tsv](cases/shared-storage.tsv). For users: [when two operands of a statement share storage](../docs/using/overlapping-operands.md).
 
-State: slices 1a, 1b and 2a of section 12 are in the code, the others are not. Slice 4a, [one storage, one answer](#one-storage-one-answer), needs none of the others. Arguments of functions from every section ([mf-user-functions.md](mf-user-functions.md#where-an-argument-lies-and-groups-slice-3a)) stand on it. Section 2 tells what the parts did before them, with the lines of that tree. What is wrong today is `defect` in the table.
+State: slices 1a, 1b, 2a and 2b1 of section 12 are in the code, the others are not. Slice 4a, [one storage, one answer](#one-storage-one-answer), needs none of the others. Arguments of functions from every section ([mf-user-functions.md](mf-user-functions.md#where-an-argument-lies-and-groups-slice-3a)) stand on it. Section 2 tells what the parts did before them, with the lines of that tree. What is wrong today is `defect` in the table.
 
 ## 1. Purpose and limits
 
@@ -118,7 +118,7 @@ Each level asks the one below first and can only make `Maybe` narrower.
 | --- | --- | --- | --- |
 | 0 | `same_storage.rs`, new in cobaltite-semantics | one program's items: the root of the storage and the bytes in it | check, lint, graph, `count_items`, `room`, the levels above |
 | 1 | `shared.rs` of cobaltite-ir | two `Place`s of one program: areas, literal subscripts and parts, ranges for the others, bits | lowering: pairs, `held.rs`, `undefined.rs`, `hostfd.rs`, `cics.rs`, ACCEPT |
-| 2 | `reach.rs`, new in cobaltite-ir | all programs of the run: which items a parameter or an address can be | Java; dropping pairs; refusals before the run which need `Never` |
+| 2 | `storages.rs`, new in cobaltite-ir (`reach.rs` there answers for user functions) | all programs of the run: which items a parameter or an address can be | Java; dropping pairs; refusals before the run which need `Never` |
 | 3 | the runtime | real addresses | `Operation::Shares`, `Cobol.shareBytes` |
 
 ### Level 0
@@ -343,8 +343,8 @@ How it is done:
    - An empty list means: if the item is the first description, the members are the item alone; if it is another one, it is hidden, and nothing is done for it, neither an area nor `tested` nor `unset`.
    - One function answers it for all of `find_areas`: `members_of(in_use, first, own)`, the list, or `[own]` where it is empty or not there; `own` is what each place has now, which is not always `first`. Each `in_use.get(..)` of `areas.rs` with `unwrap_or` calls it. For the others the list is not empty: `used` has each named item with all groups around it. Only a record with `OCCURS UNBOUNDED` can be one that nobody names, and it gets the area which it has without a REDEFINES. The skip of a hidden one is only in the loop over `unset`.
 2. **A redefinition which is longer than the first description, and is named** (SHS-146 to 150; every dialect which allows it). The area is as long as the longest description, and `declare_area` (`areas.rs`) fills all of it, not only the length of the first one, `end`.
-   - What is behind `end` comes from the storage of the program (`self.ir.memory`), also for each record area of a file and for `find_reaching`. Where the start is not known (`start` is `None`: an area at an address, a parameter) spaces stay, as other bytes come before they are read.
-   - With one exception: behind a record of data (level 01 or 77, no file, and no subscript reaches it: `find_reaching`) there is the byte of `run.data-without-value`, where that is one byte: spaces, or the byte of `DEFAULTBYTE` (HRCDRHCDIR2L: "each undefined byte" gets the character given, and 64 is named for the space of EBCDIC). It holds by the value of the rule, not for Micro Focus alone: Micro Focus, RM/COBOL, and GnuCOBOL with `GC+MF`, `GC+ACU` or `GC+RM`; for IBM it is X"00", as the storage has. The bytes of an item with a `VALUE` there stay, also a longer description in the same storage or a table whose `VALUE` has `FROM` and `TO` (a rule file may set `types.table-values` on any dialect and `run.data-without-value` anywhere; the defaults alone do not settle what can be reached). The occurrences which no `VALUE` gives stay what the storage has there. The storage of `run` and compiled programs has X"00" there, not yet corrected (SHS-150), so where the page asks for another byte Java follows the page and `run` does not: spaces for Micro Focus, X"4040" with `DEFAULTBYTE"64"`. It is not for the records of a file, whose storage has `run.data-without-value` in all of the area, nor for an area which a subscript can reach.
+   - What is behind `end` comes from the storage of the program (`self.ir.memory`), for each record and each record area of a file. Where the start is not known (`start` is `None`: an area at an address, a parameter) spaces stay, as other bytes come before they are read.
+   - What the storage has there is told in "The bytes behind the first description" below (SHS-150, SHS-171 to 190). Java has no rule of its own for it.
    - By trial and not by reading: 747 programs in each of MF, IBM and GC, made from the length of the redefinition (shorter, equal, longer), the kind of both descriptions, which of them is named, and where the `VALUE` stands. Every difference is this case or case 1.
    - Where the longer redefinition is not named, Java refuses the program, as before (`a part of it only by the item which REDEFINES it, or not at all`), also after case 1: the area of the first description alone is too short for its group (SHS-149).
 3. **A zero with a minus sign** (HIT-199 to 204; where `run.sign-of-zero` is not `dropped`). `by_value` is for items whose bytes are read as a number, and the field gets `Format::constant`, a zero without a sign. So such an item stays out of `by_value`; the code behind it then takes it as every number whose bytes at the start are none, so it is a view where it can be used before it is set.
@@ -355,6 +355,38 @@ How it is done:
 `run`, compiled programs, check, lint and the graph have no such field.
 
 Who is affected: translated programs alone; translate them again. SHS-141 and 146: a group or a redefinition which had zeros or spaces has its characters. HIT-200: `000000-` in the place of `000000+`, or a stop at `UAR022`, as with `run`.
+
+### The bytes behind the first description
+
+**A record of data of level 01 or 77 which a longer one redefines has the byte of `run.data-without-value` behind its first description too, where that is one byte: spaces for Micro Focus and RM/COBOL, or the byte of `DEFAULTBYTE` (HRCDRHCDIR2L: "each undefined byte").** `run`, compiled programs and Java start with the same storage, so they agree (SHS-150, SHS-171 to 190).
+
+- **How**: `cleared` (`crates/cobaltite-ir/src/lower.rs`) fills each own record of data from its start to `extents[start]`, the greatest end of the descriptions there, and not only as long as the first one is. All else is put over it afterwards, as in any record: `VALUE`, bits with a `VALUE` (the other bits of their byte are those of the byte of the rule, SHS-186), object references (null), indexes.
+- **Java**: `declare_area` copies `ir.memory` behind the first description, and a field takes its bytes from there as well (where the program names only the longer record, BEHIND of the guide).
+- **A subscript which leads there** (`NOBOUND` with `NOBOUNDOPT`) changes nothing: no page has an exception for it (SHS-181 to 183, 189), whatever the statement (SHS-181 `shs-181-screen`).
+- **GnuCOBOL has X"00" there** with each -std, also where data without a `VALUE` is spaces (`GC+MF`, `GC+ACU`, `GC+RM`): measured with cobc 3.2 ([behind-3.2.txt](probes/shared-storage/behind-3.2.txt), SHS-178 to 180, 184). `cleared` keeps to the length of the first description for `Surroundings::GnuCobol`.
+- **A `VALUE` there**: Micro Focus refuses it (HRLHLHPDF40R; `value` of `crates/cobaltite-semantics/src/forbidden.rs`), but not with `$SET ACU` and not in the data of classes and objects; there, and for RM/COBOL, its bytes stay (SHS-186).
+- **The null byte of `COMP-6"1"`** before an item of 11 digits and more: the page "pads the space with a byte containing a zero" (compatibility-guide-32). That it is there in a redefinition too, where it lies behind what is redefined, is ours: the page speaks of redefining the group which holds the item ("included in any redefinition of group fields which contain the converted field"), not of an item in a redefinition. The bytes of what is redefined stay.
+  - One function answers it, `null_bytes_of` (`lower.rs`), for each occurrence by its own address: at the start (`cleared`), for an EXTERNAL record with all records which redefine it and for the records of an EXTERNAL file (`nulls_of`), and for `FDCLEAR` (`files.rs`). Rows: SHS-185 `shs-185-comp6`, `comp6in`, `comp6tab`, `comp6tabin`, `comp6ext`, `comp6extf`, `comp6fdc`.
+  - An object reference in a record which redefines an EXTERNAL one is null for the same reason: that storage is asked for all its records (HRLHLHPDF40R, SHS-188 `shs-188-extobject`).
+  - **Only if the first program of the run which has the record describes it so**: an EXTERNAL record gets its nulls from that program. If only a later one has the redefinition, it is not yet so: `run` and compiled programs stop at the object reference (`O does not refer to an object`), Java goes on and takes it for not null, and the null byte has the byte of `DEFAULTBYTE` in each way (SHS-188 `shs-188-extfirst`, `shs-188-extcomp6`).
+- **Not in it**: the record area of a file (all of it has the byte for Micro Focus, HRLHLHCPRO01U052; SHS-190), a parameter (the bytes of the caller, SHS-150), an EXTERNAL record (`first_of_external`, `shs-188-external`), IBM (X"00"). For the record area of a file only Micro Focus has a page; for RM/COBOL, and for a rule file of the user with spaces, it is not settled, and it has X"00".
+- **Who reads it**: the interpreter and compiled programs copy `Program.memory`; check, lint, graph and the formatter do not read it.
+- **Who is affected**: programs which read these bytes before they set them. They change from X"00" to the byte of the rule, also with `NOBOUND` and `NOBOUNDOPT`; in Java only where the program does not name the shorter record, or a subscript can lead there. Java with `GC+MF`, `GC+ACU` or `GC+RM` changes from spaces to X"00" where both are named. With `COMP-6"1"` the null byte in a redefinition in a group, an EXTERNAL record or a record area was the byte of `DEFAULTBYTE`. An object reference in a record which redefines an EXTERNAL one was not null: `IF O = NULL` stopped the run with `O does not refer to an object`, and is true now, if the first program of the run which has the record describes it so.
+- **Guide and compatibility**: in the three languages `docs/using/other-results.md` (section "The first value of a group in Java") replaces the sentence that `run` and compiled programs have X"00" there, not yet corrected, with that they have the byte of `run.data-without-value` as Java does; it keeps the clause that the byte is not used where the start is not known (a parameter of the first program, a record at an address). The affected note names programs which read behind the first description of a level 01 or 77 record with a longer top-level `REDEFINES` (old X"00", new the byte of the rule or `DEFAULTBYTE`; `DEFAULTBYTE"0"` stays X"00"; programs which read only bytes set by `VALUE` are not affected). Immediately after the MINUSES text block (the sentence ending "Without the `ADD 0` the `MOVE` to `SHOWN` stops the run at `UAR022`.") and before the heading `## The first value of an index-name` (the corresponding heading of the zh and ja pages), a new paragraph begins "A level 01 record whose top-level `REDEFINES` is longer than its first description has the byte of `run.data-without-value` behind it:" and introduces a new program BEHIND; it is followed in this order by the code block, then the text block with `SPACES`, then the sentence that `--dialect IBM` and `GC` show `LOW-VALUES`. The three languages carry the same position and the same code block and text block:
+  ```cobol
+         IDENTIFICATION DIVISION.
+         PROGRAM-ID. BEHIND.
+         DATA DIVISION.
+         WORKING-STORAGE SECTION.
+         01 PRODUCT PIC X(4) VALUE 'AB12'.
+         01 LONGER REDEFINES PRODUCT PIC X(6).
+         PROCEDURE DIVISION.
+             IF LONGER(5:2) = SPACES DISPLAY 'SPACES'
+             ELSE IF LONGER(5:2) = LOW-VALUES DISPLAY 'LOW-VALUES'
+             ELSE DISPLAY 'OTHER' END-IF END-IF
+             GOBACK.
+  ```
+  with text `SPACES` (what `--dialect MF` shows in `run`, compiled and Java) and the following sentence about `--dialect IBM` and `GC` showing `LOW-VALUES`. Because BEHIND is inserted after the MINUSES blocks, the blocks 21-26 stay CODES (21, 22), LONGER (23, 24) and MINUSES (25, 26), BEHIND is blocks 27 (code) and 28 (text), and FIRSTONE moves to 29-30. In `apps/cobaltite-cli/tests/arithmetic_cases.rs::the_guide_on_other_results` the positional destructuring therefore gets `behind_first, _` between the six `_` for CODES/LONGER/MINUSES and `first`, and the `all` array gets `("MF","BEHIND", behind_first, "SPACES\n", None)`, `("IBM","BEHIND", behind_first, "LOW-VALUES\n", None)` and `("GC","BEHIND", behind_first, "LOW-VALUES\n", None)`; `apps/cobaltite-cli/tests/data_cases.rs::the_guide_on_first_values_in_java_hrlhlhpdf40r` adds `shows_as_the_page(pages, "BEHIND", &["MF"])`. The compatibility row "Data without a `VALUE`" (en/zh/ja) drops "`run` has X"00" there ... not yet".
 
 ### Java, with the pairs of what is given away
 
@@ -422,24 +454,87 @@ Tried on main with every own item taken for given away, MF and IBM. `find_shared
   - With REPLACING behind it the two are done one after the other, as now (SHS-078).
   - `check_turns` of `when.rs` finds nothing twice here, as `Characters` is `Late` for GnuCOBOL. RM/COBOL and ISO, which find the operands once, keep their way.
   - **The two searches are held equal**: a test writes statements of two and three phrases (ALL, CHARACTERS, LEADING, TRAILING, FIRST; with BEFORE and AFTER; TALLYING and REPLACING) and runs each through `inspect_by_phrase` and through `inspectByPhrase` of `Cobol.java`. The measured list is a second test, of the values.
-- **SET, Micro Focus and IBM:** the sender with each receiver. IBM: "When the sending and receiving fields in a SET statement share part of their storage (that is, the operands overlap), the result of the execution of that SET statement is undefined" (Language Reference of Enterprise COBOL 6.4, PDF p. 468); Micro Focus speaks of any statement (HRLHLHDPF60RU031).
+- **SET, Micro Focus and IBM: each format has its own page for what is sent and for when a receiver is found, and a pair is asked about the places which that page means.** Two pages call the overlap undefined for all formats. IBM: "When the sending and receiving fields in a SET statement share part of their storage (that is, the operands overlap), the result of the execution of that SET statement is undefined" (Language Reference of Enterprise COBOL 6.4, PDF p. 468). Micro Focus speaks of "a sending and a receiving item in a statement" which "share a part of their storage areas, yet are not defined by the same data description entry" (HRLHLHDPF60RU031 of Enterprise Developer 2.1).
 
-  | Operation of `setStatement` | Pairs | `Allows` |
+  | Format (Micro Focus, IBM) | What is sent | When the sender is taken | When a receiver is found |
+  | --- | --- | --- | --- |
+  | Index TO (6, 1) | index-name, index data item, integer | "as it was at the beginning of the execution of the statement" (HRLHLHPDFC03); "the value at the beginning of SET statement execution" (PDF p. 470) | "immediately before the value of that data item is changed" (the same pages) |
+  | Index UP or DOWN BY (7, 2) | the item after BY; IBM calls it the sending field (PDF p. 470) | at the beginning, for each repetition (the same pages) | an index-name, which has no subscript |
+  | Pointer TO (3, 4, 8; 5, 6) | what is in the pointer. ADDRESS OF gives an address, and no item is sent | once, before the first receiver | Micro Focus: at its turn. Its page is silent, and the standard has it for this format: "Item identification of the data item referenced by identifier-5 is done immediately before the value of that data item is changed" (ISO/IEC FCD 1989:2001, PDF p. 550, format 7; format 8 has the same). IBM: its subscripts "only once as the first step in executing that statement", as no rule of these formats says otherwise (PDF p. 95). When the address of its record counts, no page of IBM tells (section 13) |
+  | Pointer UP or DOWN BY (5, none) | the item after BY is the "increment value" | once, before the first receiver | at its turn (FCD 2001, PDF p. 551, format 9) |
+  | Object reference TO (9, 7) | what is in the reference | once, before the first receiver: "a reference to the object identified by identifier-10 is placed into each data item" (HRLHLHPDFC03) | subscripts once, as the first step: no page has a rule for this format, so the general one holds (IBM PDF p. 95; ANSI X3.23-1985, IV-18; FCD 2001, 14.7.3, PDF p. 417) |
+  | Condition-name TO TRUE or FALSE (2, 4) | a literal | | as a SET for each (HRLHLHPDFC03; PDF p. 471) |
+
+  The search is in [evidence](../docs/evidence/README.md#subscripts-of-set).
+
+  **The pairs**, all added with `excepts`, so that for Micro Focus two operands of one entry are none:
+
+  | Operation of `setStatement` | Pairs | `Allows` | Rows |
+  | --- | --- | --- | --- |
+  | `Compute` | each item of the value with the receiver | `itself` | SHS-080, 191 to 195, 202, 211, 215 to 217 |
+  | `Point` | `Address::In(p)` with each receiver | `itself` | SHS-019, 080, 081, 194, 198, 205, 206, 208 to 210, 218, 222 |
+  | `Point` | the item after ENTRY (`Address::Program`) with each receiver | `Nothing` | SHS-199 |
+  | `Point` with `Address::Outermost`, `Address::Of` or `Address::Null` | none | | SHS-083, 200, 203 |
+  | `PointBy` | each item of `by` with the pointer | `Nothing` | SHS-082, 204 |
+  | `SetObject` which is not `returned`, with a sender | the sender with the receiver | `itself` | SHS-201, 207, 219 |
+  | `Move` of a literal, `Switch`, `SetClass`, `ForgetException` | none | | SHS-202 |
+
+  - **ADDRESS OF PROGRAM NM is no pair with NM.** It "creates a unique data item of class pointer", which has the address of the program "identified by the content of" NM (HRLHLHCLANU045F012). That item is sent, and it shares storage with nothing (SHS-200).
+  - **ENTRY NM and UP BY N of a pointer are pairs, though no page names NM or N the sending item.** HRLHLHPDFC03 has "ENTRY identifier-8 represents the sending value" and "identifier-3 represents the increment value", and names as sending area only the pointers and NULL. IBM labels identifier-8 neither sending nor receiving, where it labels the pointers (PDF p. 473). The item is read and the pointer changed all the same, so the result is not clear, and it is refused (SHS-082, 199, 204).
+  - **One place on both sides is no pair, for both dialects.** `Pairs` gets a check for this arm: the same `area`, `item`, `address` and `size`, and equal `subscripts`, `cut`, `slides` and `part` (compared as text, as `held.rs::is_same` does). `name` and `kind` do not count.
+    - It is needed: an index-name has no `item`, so `itself` gives `Nothing` for it, and `SET IX UP BY 1`, whose value has IX in it, would stop every program (SHS-202).
+    - `item` belongs to it: an index data item and its redefinition have the same bytes and are two entries, which stop (SHS-080).
+    - With it the common SET (`SET IX TO 1`, `SET IX UP BY 1`, `SET P TO ADDRESS OF X`) has no `Operation::Shares`.
+  - **Two receivers are no pair** (SHS-203, 212).
+
+  **What is found once goes into hidden items first**, as for a MOVE (`held.rs`), and only where an earlier receiver of the same phrase can change it. With one receiver nothing is held.
+
+  - *The sender of an index format, and the item after BY.* `set` computes the value once, at the first receiver which is a number or, for UP and DOWN, a pointer, and gives it to all; `set_to` and `move_pointer` take it as an expression. Before that, `hold_number_sent(value, changed, s)`, new in `held.rs`, goes through its items as `hold_value` does. `changed` are the receivers of the phrase but the last one. For an item of which `changed` can change the place or the contents (`of_place`):
+    1. its subscripts are held (`hold`), which gives the place at the beginning;
+    2. its number goes from there into a hidden number (`item_held`, `assign`), and the value uses that;
+    3. `sender_items` notes the hidden number with the place of step 1.
+    - A function goes the way of `hold_value`.
+    - So `SET JX IX TO TI(JX)` gives both what TI(old JX) has (SHS-215), and with the point accepted a receiver which overlaps the sender leaves the later ones their value (SHS-211).
+  - *The subscripts of a receiver of an object reference, and for IBM of a pointer.* `set_objects` and `set_pointers` call `hold` for each receiver behind the first one, with those before it (SHS-205, 206, 207, 218, 219). For Micro Focus pointers stay as they are, and for IBM each receiver which a register moves (`is_moved`, below: SHS-223, 226).
+  - *The sender of an object reference:* `hold` for its subscripts (SHS-221). Its contents are found again for each receiver; that can only be seen with the point accepted, between references which overlap in part (section 13).
+  - `Point` finds its address once already.
+  - For GnuCOBOL nothing is held: cobc 3.2 finds sender and receivers again each time ([cobc-3.2.txt](probes/shared-storage/cobc-3.2.txt)). ISO 1985, RM/COBOL and Hitachi get the same for the index formats (SHS-220, HIT-363):
+    - ISO 1985: the sender "is used as it was at the beginning of the execution of the statement", and the subscripts of a receiver "immediately before" it is changed (ANSI X3.23-1985, VI-128, rule 3d; rule 4 for BY).
+    - RM/COBOL has the beginning for UP and DOWN BY, and the turn for a receiver (RM/COBOL 12 Language Reference, PDF p. 423). For TO it has no sentence on the sender, so its subscripts are those of the general rule, "only once as the first operation" (PDF pp. 195 and 216). The contents are held with them.
+    - HITACHI and HITACHI64: the books of Hitachi have no sentence on it and refer to the standard for SET (3021-3-602-50, p. 117; 3021-3-605-60, p. 413), whose draft has the beginning for the sender of both formats and the turn for a receiver (ISO/IEC FCD 1989:2001, PDF p. 549, rules 2 and 3; HIT-363). They execute no pointers which this could change.
+  - `check_after_held` follows, so that the check of shared storage stands behind what is held.
+  - **A pair is asked about the place of step 1, not about the hidden number.** `check_shared` puts the item of `item_of_sender` in the place of each hidden number in `value` and `by`. So `SET JX Q TO TI(JX)` asks for TI(old JX): it goes on where Q is TI(new JX) (SHS-216), and stops where Q is TI(old JX) (SHS-217).
+
+  **When a pair is asked.** At the start of the statement, also that of a third receiver (SHS-081), but at the turn of the receiver (`Late`) where an earlier receiver changes where it is. By the first table these are the receivers of index formats and, for Micro Focus, of pointers. A held subscript no longer changes, so nothing else has to tell the formats apart.
+
+  - An earlier receiver can be of an earlier operation, as numbers and `PointBy` have one for each receiver, and `check_shared` puts what is not `Late` at the start. `SET JX TI(JX) TO Q` would then be asked with the old JX, and miss `TI(new JX)` (SHS-191, 192). So `note_turn` of `when.rs` takes `Statement::Set` beside those with `is_asked`, and `changed_by_move` becomes `changed_before` and gives the receivers so far for `Move` and for `Set`. `is_asked` and `wanted` stay, so `check_turns` compares nothing for SET.
+  - `receivers` of `shared.rs` gets `Point` (all of `to`) and `PointBy` (the pointer). `pairs` gives each `Late { first: None, second: n }`, with n = 0 where there is one receiver, and `check_shared` takes it back where nothing moves, as for a MOVE. `SetObject` is always asked at the start.
+  - **A record of LINKAGE is where its register says, and `SET ADDRESS OF` changes that.** So three things tell where a receiver is: its own subscripts, the address of its record, and a subscript which lies in such a record.
+    - Micro Focus finds all three at the turn, as item identification has them (FCD 2001, PDF pp. 416, 417 and 550): `SET ADDRESS OF NODE NEXT-P OF NODE TO Q` first moves NODE, and NEXT-P is then in the new one (SHS-208, 209); `SET ADDRESS OF NODE QE(K OF NODE) TO Q` takes K of the new one (SHS-222).
+    - `on` in `check_shared` therefore has, for the receiver and for each place in its subscripts, also the register of its record: for `Area::Based(n)` `self.based[n].pointer`, for `Area::OuterBased(up, n)` that of the program around, as `register_for` finds both.
+    - **IBM, not yet:** a receiver which one of these registers moves is found as it is today, at its turn, and its pair is dropped. By the page K is that of the first step (SHS-223), and for the address no page tells it (SHS-224, 225). A question about either place could stop a program which is right. One function, `is_moved(receiver, earlier)` in `shared.rs`, says so for both: an earlier receiver of the statement is the register of the record of the receiver, or of a place in its subscripts, by `area` and `address`. `check_shared` drops the pair where it is true, and `set_pointers` does not call `hold` for that receiver, not for another subscript of it either.
+      - Without that `hold` would take K of the first step as soon as an unrelated receiver stands before: in `SET ADDRESS OF NODE Q9 QE(K OF NODE) TO Q` `held.rs::can_share` says of K OF NODE and Q9 that they may be one storage, as it does of each item of LINKAGE and another item. The program would show another result than today, and than the one without Q9 (SHS-226).
+
+  **The engines.** Hidden numbers are operations which all three have. A late pair is new for two operations: whoever carries one out has to take it from `late_shares`, else it is left to the next MOVE.
+
+  | | `Point` | `PointBy` |
   | --- | --- | --- |
-  | `Compute`, for TO and UP or DOWN BY of numbers, index data items and indexes | each item of the value with the receiver | `itself` |
-  | `Point` | `Address::In(p)` with each receiver; the name in an item after ENTRY and after ADDRESS OF PROGRAM too. `Address::Of`, NULL and a literal read no storage | `itself` for `In`, else `Nothing` |
-  | `PointBy` | each item of `by` with the pointer | `Nothing` |
-  | `SetObject` without `returned` | the sender with the receiver | `itself` |
-  | `Move` of a literal for TO TRUE and TO FALSE, `Switch`, `SetClass`, `ForgetException` | none | |
+  | interpreter, `pointers.rs` | `point`: takes `late_shares`, finds the address, then `shares_late(&mut late, n, None)` before each `put_address` | `point_by`: first of all, with 0 |
+  | compiled, `emit.rs` | the same, before each `put_address` | the same |
+  | Java, `pointers.rs` | `point_to`: `shares_late(n)` in the place of `look_late(n)`, which it calls itself | `point_by`: first of all, with 0 |
 
-  - **Where a late pair is asked:** `point` of the interpreter, `Operation::Point` in `emit.rs` and `point_to` of Java call `shares_late(n)` before the receiver `n` is changed, as MOVE does. In Java `is_changing` of `check_shared_in` takes `Point` too, else a late pair finds no operation and the translation refuses it (SHS-081). `when.rs` keeps `Unasked` for SET.
-  - The two storages have to be one: a pointer in a node of a list, `SET NEXT-P OF NODE TO P`, where NODE is where P says, is asked and runs (SHS-105).
-  - `itself` lets `SET P1 TO P1` go on (SHS-083). Another item with all the same bytes is another entry and overlaps, so it stops (SHS-080), as a MOVE of a number to its redefinition does.
-  - The two items of `UP BY` which are one, the receiver as it was and as it will be, are no pair.
-  - Two receivers are no pair: both pages speak of the sending and the receiving item.
-  - With several receivers the value is that at the beginning, and the subscript of each is found at its turn (PDF p. 470; HRLHLHPDFC03). `Point` has them all, so `receivers` names them and the pairs of a later one are `Late` where an earlier one numbers it. The others are one operation each, whose check stands right before it (SHS-081).
-  - `check` has the same answer: `STATEMENTS` in `overlaps.rs` gets `setStatement`, with `Read` against `Write` and `Update`. `ADDRESS OF` an item is not that item, which `is_whole` sees to. It tells nothing where the length of a pointer is not known, as for Micro Focus without P64 or NOP64 (SHS-084, 085).
-- **`URR061=unguaranteed` runs the steps in the order of the program, each with what is in storage at that time.** For INSPECT of Micro Focus and IBM these are: read all operands; compare from the left, at each position all phrases in their order; add to the counters. So it shows 40 where GnuCOBOL shows 42, which is the order of phrase after phrase (SHS-088, 089). SET reads the sender, and then changes each receiver (SHS-090). No result of a program which ran before changes at this level; it gets the warning, one line for the point at the end of the run, with the count (SHS-086 to 090).
+  - **Java besides:**
+    - `statements.rs`, `compute`: the branch for one store without `with` does not ask today, and gets `shares_late(0)` before `assignment`.
+    - `held.rs`: `holds` takes `setStatement`, so that `begin_part` and `declare_part` declare the hidden numbers before the pairs; the arm of `setStatement` in `statement_itself` passes by what `is_number_held` says.
+    - `sent.rs`, `check_shared_in`: `is_changing` takes `Point` and `PointBy` too, and `is_several` lets `setStatement` pass as it does `moveStatement`. `begin_operation` sets `moving` for each operation of SET, so a late pair finds its own. Its first operand has held subscripts, so it can be found before the statement, as `check_shared_in` does.
+    - `held.rs`, `begin_part`: a SET can send a hidden number itself, whose place the hidden numbers before it tell. So each one has its looks at bytes which may have no value, then its variable, and the first operation comes behind them (SHS-228). `numbers_sent` keeps the range of the item from which the number was taken, so the receivers get the code and the notes which that item gives them (SHS-229).
+  - `keep_possible` stays. A pointer or an index which nothing gives away is no parameter, and a pointer in a node of a list is asked and runs (SHS-105). `SET ADDRESS OF NODE TO NEXT-P OF NODE` has no question: the register is storage of the program which no address leads to (SHS-196).
+  - An operand which is not there drops the pair as everywhere (SHS-210).
+  - **`check`** (`semantics/overlaps.rs`): `STATEMENTS` gets `setStatement`, and `shared` takes it in the arm of `inspectStatement`: `Read` against `Write`, `Update` and `ReadWrite`. The arm for all others pairs two receivers of `UP BY`, which are `Update`, with each other, and that is no pair (SHS-212).
+    - `is_whole` leaves out what stands in ADDRESS OF, so also NM of ADDRESS OF PROGRAM, and items with a subscript.
+    - The length of a pointer is not known for Micro Focus without P64, NOP64 or a platform. `check` says so and compares by the length which the layout has, as it does for STRING; the message is `uncertain` (SHS-084).
+  - `lint` and the graph do not ask for the operands of a statement, and do not change. GnuCOBOL and the other dialects have no pairs (SHS-213).
+- **`URR061=unguaranteed` runs the steps in the order of the program, each with what is in storage at that time.** For INSPECT of Micro Focus and IBM these are: read all operands; compare from the left, at each position all phrases in their order; add to the counters. So it shows 40 where GnuCOBOL shows 42, which is the order of phrase after phrase (SHS-088, 089). SET takes the sender once, and then changes each receiver (SHS-090, 211, 214). No result of a program which ran before changes at this level; it gets the warning, one line for the point at the end of the run, with the count (SHS-086 to 090).
 - **SAME AREA is one storage for Micro Focus.** "The area being shared includes all storage areas assigned to the files specified" (HRLHLHPDF20A). The run has it so; the graph and `check` follow, and DFL-279 changes. That only one of the files may be open does not matter: the record of a closed file can still be named.
 - **More pairs at run time were taken, not an analysis which proves that a parameter is no own item.** The question costs a comparison of two addresses. A proof over all programs comes with level 2 and may then drop pairs.
 - **Ruled out: a flag "assume that they are apart"**, as `held.rs` has it. It is the guess behind SHS-014.
@@ -465,17 +560,17 @@ Each cell has the rows which hold it. SHS rows are in the table of this page, th
 | Relation | URR061 at run time | Held, or GC's order | `check` | Remarks and lint | Graph | Java's areas | Undefined contents |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Parts of one item | NUM-421 to 423, 431 to 433 | NUM-444, 445 | whole items only | one item, no question | DFL-072, 557 | CALLS-220, 579 | UKC-047, 054 |
-| REDEFINES, a group and its items | NUM-420, 434, 574; SHS-080 to 082 | SHS-017, 040, 072 to 078, 094 to 096 | SHS-016, 024, 084 | SHS-029, 030 | DFL-065 | SHS-027 | SHS-038 |
+| REDEFINES, a group and its items | NUM-420, 434, 574; SHS-080 to 082, 191 to 193, 198, 199, 201, 204 to 207, 216 to 219 | SHS-017, 040, 072 to 078, 094 to 096 | SHS-016, 024, 084 | SHS-029, 030 | DFL-065 | SHS-027 | SHS-038 |
 | RENAMES | SHS-046 | as a group | SHS-046 | as a group | as a group | as a group | as a group |
-| Subscripts and parts known only at run time | NUM-441, 442 | SHS-044, 045 | never certain, not told | possibly, so not told | DFL-556, 557 | CALLS-579 | SHS-037, 038, 039 |
+| Subscripts and parts known only at run time | NUM-441, 442; SHS-191, 192, 203 to 207, 215 to 219 | SHS-044, 045 | never certain, not told | possibly, so not told | DFL-556, 557 | CALLS-579 | SHS-037, 038, 039 |
 | Records of one FD | SHS-050, 051; FILES-520, 521 | as REDEFINES | SHS-024 | SHS-030 | as SAME RECORD AREA | CALLS-1042, 1043 | SHS-052, 054 |
 | SAME RECORD AREA | SHS-028, 050; FILES-523 | as REDEFINES | SHS-025, 026, 028 | SHS-030 | DFL-016 | SHS-027; CALLS-405 | SHS-052 |
 | SAME AREA | SHS-031, 034, 035, 245 | as REDEFINES; SHS-245 | SHS-034, 249 | as SAME RECORD AREA | SHS-033, 248 | SHS-031, 032, 036 | as SAME RECORD AREA |
 | EXTERNAL described again in a contained unit | SHS-243, 244 | SHS-241, 242, 245 | only the run knows (SHS-246) | possibly, so not told | SHS-246 | SHS-241 to 245; a file: SHS-247 | as REDEFINES |
 | GLOBAL, EXTERNAL and a parameter | SHS-010, 011, 013, 021 to 023 | as two parameters | only the run knows | possibly, so not told | DFL-402, 015, 261 | SHS-021 | as two parameters |
-| Two parameters | SHS-015, 047, 048, 079; CALLS-651 | SHS-014, 018, 020, 041 to 045, 049, 097 | only the run knows | possibly, so not told | DFL-489 to 493 | SHS-043 | SHS-052 |
-| An own item which is given away | SHS-001, 002, 008, 066 to 070, 091 | SHS-006 | only the run knows | the CALL is a use | SHS-056 | SHS-001 | SHS-052 |
-| An address, SET ADDRESS OF | SHS-003 to 005, 012; CALLS-580 to 596 | SHS-006 | only the run knows | ADDRESS OF is a use | SHS-055; DFL-362 to 370 | CALLS-497 | SHS-053 |
+| Two parameters | SHS-015, 047, 048, 079, 194; CALLS-651 | SHS-014, 018, 020, 041 to 045, 049, 097 | only the run knows | possibly, so not told | DFL-489 to 493 | SHS-043 | SHS-052 |
+| An own item which is given away | SHS-001, 002, 008, 066 to 070, 091, 195 | SHS-006 | only the run knows | the CALL is a use | SHS-056 | SHS-001 | SHS-052 |
+| An address, SET ADDRESS OF | SHS-003 to 005, 012, 105, 196, 197, 208 to 210; CALLS-580 to 596 | SHS-006 | only the run knows | ADDRESS OF is a use | SHS-055; DFL-362 to 370 | CALLS-497 | SHS-053 |
 | Storage of another call, a copy | SHS-007, 009 | never the same | never the same | never the same | DFL-491 | CALLS-138 | never the same |
 
 **What a function of the user can change** ([mf-user-functions.md](mf-user-functions.md#what-an-argument-reaches-which-can-be-any-storage)) is one more asker. What it does for each relation was tried with `B + CHANGE (A)`, `ADD CHANGE (A) TO B` and `MOVE CHANGE (A) TO T (B)`; each is refused, by the root, the area, or as an item of LINKAGE:
@@ -510,24 +605,51 @@ Each can be coded and tested alone. Wrong results come first.
 | 1a | A pair with a place which is not there is dropped, in the three engines | SHS-058 to 065, 092, 093, 112 to 127 | programs which stopped run |
 | 1b | What a program gives away: `reachable`, `given_storage`, `keep_possible`, and the areas of Java | SHS-001 to 013, 020, 055, 056, 059, 064, 066 to 071, 086, 087, 091, 092, 100 to 104, 106 to 111, 128 to 137 | programs which ran to the end stop with URR061 |
 | 2a | INSPECT TALLYING of Micro Focus and IBM: the item, each pattern and each BEFORE/AFTER text with each counter, once per pair; IBM item against BEFORE/AFTER text | SHS-015, 016, 079, 088, 089, 151 to 163, 165 to 170 | the same; IBM stops where a BEFORE/AFTER text shares storage with the item |
-| 2b | SET, with `check` | SHS-019, 080 to 085, 090 | the same |
-| 2c | INSPECT of GnuCOBOL phrase by phrase, and LEADING | SHS-014, 017, 018, 072 to 078, 094 to 099 | GnuCOBOL shows what cobc shows, or refuses; LEADING behind another phrase counts and replaces more, also without shared storage |
+| 2b1 | SET: the sender once, the receivers by format, and the pairs of Micro Focus and IBM, with `check` | SHS-019, 080 to 085, 090, 191 to 222, 227 | the same: programs which ran to the end stop with URR061; SET of several items gives the value of the beginning, but for GnuCOBOL |
+| 2b2 | SET of IBM with a record whose address the same statement changes | SHS-223 to 226 | IBM: a subscript in such a record is that of the first step; a receiver in it stops with a point of its own |
 | 3 | A place without an item has its storage in Java; the name of the record in READ INTO | SHS-021 to 023 | Java stops as `run` does; the text for MF |
+| 2c1 | INSPECT, the search alone: what LEADING does behind another phrase, for TALLYING and REPLACING, in both runtimes | SHS-094, 095, 098, 099 | GnuCOBOL counts and replaces more, also without shared storage |
+| 2c2 | INSPECT TALLYING of GnuCOBOL phrase by phrase | SHS-014, 017, 018, 072 to 078, 096, 097 | GnuCOBOL shows what cobc shows, or refuses |
+| 5a | ACCEPT FROM ENVIRONMENT by the bytes, at run time | SHS-037 to 039 | programs which were refused run |
+| 6a | The zoned MOVE of GnuCOBOL between items of one storage | SHS-040 to 042 | valid programs which were refused run |
 | 4a | The root with SAME AREA, and one area for two descriptions of an EXTERNAL record; DFL-279 | SHS-031 to 036, 241 to 249; MUF-658 | [the table](#programs-which-run-today-and-change) |
-| 4 | The rest of level 0: `count_items`, `room` | SHS-024 to 026, 028 | `check` and graph only |
-| 5 | ACCEPT FROM ENVIRONMENT, and the pointer to the EIB, by level 1 | SHS-037 to 039, 054 | a program which was stopped runs; one more refusal for CICS |
-| 6 | `held.rs`, `undefined.rs`, `hostfd.rs`, `taking.rs` on level 1, and the test which lists such functions | SHS-040 to 042, 046 to 053, 057 | GnuCOBOL's zoned MOVE, else none |
-| 7 | Level 2 in cobaltite-ir, with the askers of Java | SHS-027, 043 to 045 | Java runs more programs |
-| 8 | Remarks and DAT010 by bytes | SHS-029, 030 | more remarks |
+| 4 | The rest of level 0: `count_items`, `room`, `overlaps.rs` | SHS-024 to 026, 028 | `check` and graph only |
+| 5b | The pointer to the EIB, by the root of level 0 | SHS-054 | one more refusal for CICS |
+| 6b | `held.rs`, `undefined.rs`, `hostfd.rs`, `taking.rs` on level 1, and the test which lists such functions | SHS-046 to 053, 057 | none |
+| 7a | Level 2 in cobaltite-ir: the analysis of `sharing.rs` moves, with the same answers | SHS-043 | none |
+| 7b | The askers of Java get three answers | SHS-027, 044, 045 | Java runs more programs |
+| 8 | Remarks and DAT010 by bytes | SHS-029, 030 | more remarks, and fewer for level 66 |
+| 9 | Bytes behind the first description in own data records of `run` and compiled programs, as Java has them: `cleared` fills as far as the longest description | SHS-150, SHS-171 to 190 | MF and RM/COBOL show the byte of `run.data-without-value` where they had X"00"; Java with `GC+MF`, `GC+ACU` and `GC+RM` shows X"00" where it had spaces |
 
-- **Each of 1a to 2c is one rule, a commit and a review of its own, in this order.** 1a comes before 1b: with more pairs, a program which passes an item to a CALL and has an operand without an address would stop, though it runs today (SHS-059, 064, 092). 2a, 2b and 2c do not need each other.
+- **Each line is one rule, a commit and a review of its own, in this order.** 1a comes before 1b: with more pairs, a program which passes an item to a CALL and has an operand without an address would stop, though it runs today (SHS-059, 064, 092). 2a, 2b1, 2c1, 3, 5a and 6a need no other line; 2b2 comes after 2b1; 2c2 comes after 2c1, as its rows show what LEADING counts.
 - **Slices 1, 2 and 6 are written on a tree which has the operands that are evaluated once** (`held.rs`, the checks of Java by operation) **and the parts of LINKAGE items** (`given.rs`). 
-- Slice 4 needs nothing of 1 to 3. Slice 6 needs 4, slice 7 needs 6, slice 8 needs 4.
-- Slices 2b and 2c also change what says today that SET is not checked or that GnuCOBOL's INSPECT is refused:
+- 4a needs nothing of the lines above it. 4, 5b, 6b and 8 need 4a, 7a needs 6b, 7b needs 7a.
+- **What the lines before 4a leave as it is:** `given.rs` (`find`, `collect`, `reachable`, `gives_away`), `first_there`, `share_storage` and `of_storage` of `uses.rs`, and the graph. An analysis which follows storage that is given away can be built on them. It asks for the root of a storage by `first_there` alone, and gets SAME AREA with 4a.
+- **Slice 2b1, in the same commit:**
+  - Code, all by section 8: `crates/cobaltite-ir/src/statements.rs` (`set`, `set_to`), `pointers.rs` (`set_pointers`, `move_pointer`), `objects.rs` (`set_objects`), `held.rs`, `shared.rs` and `when.rs`; `pointers.rs` of the interpreter; `emit.rs` of cobaltite-llvm; `pointers.rs`, `sent.rs`, `held.rs` and `statements.rs` of cobaltite-java; `overlaps.rs` of cobaltite-semantics. It can be two commits: what is found once (SHS-215, 218, 220, 221), then the pairs.
+  - Each row SHS-019, 080 to 083, 090, 191 to 211, 214 to 219, 221, 222, 226 and 227 becomes a case of `apps/cobaltite-cli/tests/shared_storage_cases.txt` for each dialect it names, with its program from `design/probes/shared-storage/`, in the three ways; SHS-213 for `GC`, SHS-220 for the dialects it names. SHS-084, 085 and 212 are cases of `crates/cobaltite-semantics/tests/uses.rs::operands_which_share_storage_hrlhlhdpf60ru031`, whose data get the items of the probes.
+  - WHN-167 (`SET IA IB TO N(IA)`) of [evaluate-when](evaluate-when.md) shows `35` for all dialects today. It becomes `33` for Micro Focus, IBM and ISO 1985, as the value is that of the beginning, and stays `35` for GnuCOBOL. Its row and the table of section 4 there tell this already; the commit sets the row to `ok` and splits the program by dialect.
+  - A unit test of `shared.rs` beside `only_storage_given_away_is_asked_for_hrlhlhdpf60ru031` counts no `Operation::Shares` for `SET IX TO 1`, `SET IX UP BY 1`, `SET IX TO IX`, `SET P TO ADDRESS OF W`, `SET P TO NULL`, `SET P TO P` and `SET ADDRESS OF P TO PT`, and one for a pointer to its redefinition, for both dialects. Another counts no hidden number for a SET with one receiver.
+  - `docs/using/overlapping-operands.md` in en, zh and ja:
+    - `SET` joins the list of statements which stop: of index-names and index data items, pointers, procedure-pointers and object references, also with the name after `ENTRY` or the number after `UP BY` or `DOWN BY` of a pointer in the storage of that pointer. It says of these two that the pages do not name them the sending item, so that the result is not clear.
+    - The table of those which go on gets `SET P TO P`; `SET P TO ADDRESS OF X`; `SET P TO ADDRESS OF PROGRAM NM` (Micro Focus). The sentence on a receiver which an earlier one numbers names SET.
+    - "Not yet" for IBM: where `SET ADDRESS OF NODE` has a later receiver in NODE, or one with a subscript in NODE, the later one is found in the record which NODE is then, and whether it shares storage with the sender is not asked. What to write: a SET of its own for `ADDRESS OF NODE`, before or after, as the program means it.
+    - A section "When SET shares storage" at the end has four blocks: the program `TWO-NAMES` (guide-set.cbl), its message `not supported: SET with WHERE-IT-IS and WHERE-TO-GO, which share storage, as the manual calls the result undefined`, the program with an item of its own for WHERE-TO-GO (guide-set-remedy.cbl), which shows `ABCDEFGH`, and the command with `--unspecified URR061=unguaranteed`, with which the first one shows `ABCDEFGH` and a warning. It names who is affected: `REDEFINES`, one item given twice to a CALL, an address. `arithmetic_cases.rs::the_guide_on_overlapping_operands_hrlhlhdpf60ru031` runs the blocks for both dialects.
+  - `docs/using/move-subscripts.md` in en, zh and ja: a section "`SET`" with the program of SHS-215 (stt.cbl, without the redefinition, whose bytes Hitachi does not tell): 2 with an earlier Cobaltite, 3 now, and 2 with GnuCOBOL; and what to write where the changed subscript is wanted, a SET for each receiver, which shows 2. `evaluate_when.rs::the_guide` runs it. The title and "Who is affected" name SET.
+  - `docs/using/other-results.md` in en, zh and ja, two lines with links to that section:
+
+    | Who is affected | An earlier Cobaltite | Now | What to do |
+    | --- | --- | --- | --- |
+    | IBM (Enterprise COBOL 6.4, PDF p. 470), ISO 1985 (ANSI X3.23-1985, VI-128), Micro Focus (HRLHLHPDFC03) and RM/COBOL (RM/COBOL 12, PDF pp. 195 and 423): `SET` of several index-names or index data items, or `UP BY`, where an earlier receiver changes the sender or its subscript, as `SET JX IX TO TI(JX)` | The later ones got what the changed subscript gave | All get the value of before the statement | One SET for each, where the changed one is wanted |
+    | IBM: `SET` of several pointers; IBM and Micro Focus: of several object references, where an earlier one is in the storage of a subscript of a later one | The later one was found with the changed subscript | With the subscript of before the statement | The same |
+
+  - `docs/unspecified-behaviour.md` in en, zh and ja: `SET` leaves the last sentence of URR061; ACCEPT, JSON and XML stay. The same in [move-arithmetic](move-arithmetic.md) and in the module comment of `overlaps.rs`. The texts of `run.toml` and `Unspecified.java` say "a statement which reads one operand and changes another one", which holds for SET as it is; the pages after `searched` get p. 468.
+  - `docs/dialects/compatibility/execution.md`, row `MOVE`, `INITIALIZE`, `SET`, in the three languages: SET takes the sender once, but for GnuCOBOL, and finds the receivers by format.
+  - The commit message: a line `Changed-results:` for each program which `results_of_run` names; WHN-167 is one. By a search of the programs of the tests none has a sender and a receiver of SET in one storage.
+- Slices 2c1 and 2c2 change what says today that GnuCOBOL's INSPECT is refused:
   - [string-subscripts](string-subscripts.md): the row of INSPECT TALLYING under "Refusals", the limit on two parameters (which then holds for STRING alone), and the rows SSC-026 and INS-006;
   - `docs/using/string-subscripts.md`, in the three languages: the row of `INSPECT TALLYING` for `GC`, and "Two parameters are taken for two items";
   - `apps/cobaltite-cli/tests/string_subscripts.rs`: `storage_at_an_address_is_refused_as_cobc_3_2_finds_it_once`, and the test of INSPECT TALLYING whose programs `pattern` and `before` are refused for `GC`. They then show what cobc shows, measured anew. None of them has LEADING;
-  - `docs/unspecified-behaviour.md`, in the three languages: URR061 names SET among what is not checked yet, and so does [move-arithmetic](move-arithmetic.md). ACCEPT, JSON and XML stay there;
   - `docs/using/other-results.md`, in the three languages: what LEADING counts and replaces behind another phrase for `GC`, old and new (SHS-098, 099);
   - the commit message: a line `Changed-results:` for each program of the tests whose result LEADING changes, and the guide says it for `GC`.
 - Slices 1 and 2 stop programs which run today. The guide on overlapping operands has to say so in the same commit, in the three languages, with an example: a recursive program which moves between its own item and the parameter that it gave itself, INSPECT with a counter and a pattern in one storage, and SET between two pointers of which one redefines the other. It also gets the order of INSPECT with the point accepted.
@@ -538,7 +660,14 @@ Each can be coded and tested alone. Wrong results come first.
 
 - Compiled programs: a function in a subscript of an operand of a pair which fails itself ends the run when the pair is asked, also where the statement does not come to that operand (SHS-127).
 - GnuCOBOL without shared storage: a phrase of INSPECT TALLYING behind LEADING can count otherwise than cobc 3.2 (`lead2.cbl`, `lea3.cbl`). This page changes only what LEADING itself counts.
-- A receiver of `SET` whose subscript the statement changes by a pointer which shares storage with that number is asked at its turn, and has no row.
+- `SET` of several object references with URR061 accepted, where one of them overlaps the sender in part, gives the later ones what is in the sender then.
+- IBM: `SET` with several receivers, one of which is ADDRESS OF a record of LINKAGE (SHS-223 to 226; slice 2b2). They run as today, each found at its turn, and nothing tells it:
+  - `SET ADDRESS OF NODE NEXT-P OF NODE TO Q`: no page of IBM tells whether NEXT-P is in the record of before or of after. That becomes an unspecified point of its own, asked before anything changes, and only where a later receiver is in NODE and the two addresses differ; accepted, it is the one of its turn, as today.
+  - `SET ADDRESS OF NODE QE(K OF NODE) TO Q`, also with further receivers between: K is that of the first step (Enterprise COBOL 6.4 Language Reference, PDF p. 95), today that of the new NODE (SHS-223, 226). `hold` has to get the registers too, and `is_moved` goes there.
+  - With both settled the pairs which are dropped until then are asked at the place found.
+  - Micro Focus is right today for both, by its turn (SHS-208, 209, 222, 227).
+- `SET` with receivers of two formats, as an index-name and a pointer before `UP BY`, is in no format of the pages, and is not told. Each receiver goes by its own format.
+- `SET` with RETURN-CODE where its size is not told (`return_code_untold`) goes by an item of the translation, so its sender is not compared with RETURN-CODE. They can be one storage only where a program gave RETURN-CODE to a CALL and got it back.
 - A pair whose place is not there is dropped without a word. The use of the operand tells the place; that two operands *would* share storage is not told then.
 - `check` tells an overlap with an operand which may not be there when the statement comes to it, as `uncertain`.
 - Rows with `read` in the column of compiled programs were not run there yet: they take the pairs from the same IR, and ask with `cbl_shares`. Each slice runs its rows in the three ways.

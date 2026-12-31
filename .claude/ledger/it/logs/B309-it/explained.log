@@ -1,0 +1,14 @@
+287 programs changed on the joined tree
+T1156: 192 189 messages 3->3; 3 output 0->0
+T1150: 82 37 status, output, messages 3->0; 17 status, output, messages 0->3; 11 messages 3->3; 7 output, messages 3->3; 4 status, messages 3->0; 3 output 0->0; 1 status, messages 0->3; 1 status, output, messages refused->0; 1 status, output, messages 0->refused
+T1276: 4 4 output 0->0
+NO TASK: 9 4 messages refused->refused; 2 status, output, messages 0->3; 2 output, messages 3->3; 1 status, output, messages 3->0
+NO TASK	crates/cobaltite-semantics/tests/understood.rs::ibm_and_iso#4162cdc5	IBM	messages	refused - b99c8e -	refused - 797b48 -
+NO TASK	crates/cobaltite-semantics/tests/understood.rs::micro_focus_and_managed#15921b2e	IBM	messages	refused - 5dc1df -	refused - 63fbb6 -
+NO TASK	apps/cobaltite-cli/tests/checks_cases.txt::CHK-139#5d5464fb	IBM	status, output, messages	3 ab5080 7775d3 c88b3d	0 af55a9 - c88b3d
+NO TASK	apps/cobaltite-cli/tests/checks_cases.txt::CHK-140#e82c8a1f	IBM	status, output, messages	0 af55a9 - c88b3d	3 ab5080 7775d3 c88b3d
+NO TASK	apps/cobaltite-cli/tests/checks_cases.txt::CHK-143a#e3be28bc	IBM	status, output, messages	0 af55a9 - c88b3d	3 ab5080 e39bc5 c88b3d
+NO TASK	apps/cobaltite-cli/tests/checks_cases.txt::CHK-143b#c4d5db97	IBM	output, messages	3 8abb56 21baa3 c88b3d	3 ab5080 e39bc5 c88b3d
+NO TASK	apps/cobaltite-cli/tests/checks_cases.txt::CHK-145#e01b1660	IBM	output, messages	3 8abb56 21baa3 c88b3d	3 ab5080 cabf3a c88b3d
+NO TASK	apps/cobaltite-cli/tests/thread_cases.txt::THR-019#100108ec	MF	messages	refused - b9460a -	refused - af6862 -
+NO TASK	apps/cobaltite-cli/tests/thread_cases.txt::THR-022#294b7fff	MF	messages	refused - c516b9 -	refused - d78742 -

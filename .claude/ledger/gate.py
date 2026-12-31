@@ -128,7 +128,9 @@ def record(verb, task, gate, who, what, to=''):
         if verb == 'pass' and who == 'pm': sys.exit('the PM passes nothing: a reviewer does')
     # Separate roles: the designer does not code, the reviewer of the design does not review the code.
     def of(v, g): return {e[4] for e in ev if e[1] == task and e[3] == g and e[2] in v}
-    if verb == 'submit' and gate == 'code' and who in of(['submit'], 'design') and not what.startswith('small:'):
+    # Who wrote the design up to its first pass; what the coder corrects in its words after a return is reviewed as design again.
+    d = [e for e in ev if e[1] == task and e[3] == 'design']; n = next((i for i, e in enumerate(d) if e[2] == 'pass'), len(d))
+    if verb == 'submit' and gate == 'code' and who in {e[4] for e in d[:n] if e[2] == 'submit'} and not what.startswith('small:'):
         sys.exit(f'{task}: the designer does not write the code (a small task: start the text with "small:")')
     # Who checked a study of somebody else may write the design (he knows it best); a third one reviews it. Only a small task may
     # have one reviewer for study and design.

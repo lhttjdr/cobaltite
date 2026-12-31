@@ -1,0 +1,63 @@
+p1-num | run | 0 '[0000000123]\n' 
+p1-num | compiled | 0 '[0000000123]\n' 
+p1-comp5 | run | 0 '[0000000012]\n' 
+p1-comp5 | compiled | 0 '[0000000012]\n' 
+p1-rem-swap | run | 0 '[000][0000000123]\n' 
+p1-rem-swap | compiled | 0 '[000][0000000123]\n' 
+p1-rem | run | 0 '[0000000123]\n' 
+p1-rem | compiled | 0 '[0000000123]\n' 
+p2-x | run | 0 '[abc][abcdefghij]\n' 
+p2-x | compiled | 0 '[abc][abcdefghij]\n' 
+p2-x5 | run | 0 '[abc][abcde     ]\n' 
+p2-x5 | compiled | 0 '[abc][abcde     ]\n' 
+p2-grp | run | 0 '[abc][abcdefghij]\n' 
+p2-grp | compiled | 0 '[abc][abcdefghij]\n' 
+p2-grpnum | run | 0 '[000][0000000890]\n' 
+p2-grpnum | compiled | 0 '[000][0000000890]\n' 
+p2-num-x | run | 0 '[000][00012]\n' 
+p2-num-x | compiled | 0 '[000][00012]\n' 
+p2-num-num | run | 0 '[001][00123]\n' 
+p2-num-num | compiled | 0 '[001][00123]\n' 
+p2-just | run | 0 '[abc][abcdefghij]\n' 
+p2-just | compiled | 0 '[abc][abcdefghij]\n' 
+p2-odo | run | 0 '[aba][ababa     ]\n' 
+p2-odo | compiled | 0 '[aba][ababa     ]\n' 
+p2-part | run | 0 '[abc][abcdef    ]\n' 
+p2-part | compiled | 0 '[abc][abcdef    ]\n' 
+p4-occurs | run | 3 '' p4-occurs.cbl:7:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)
+p4-occurs | compiled | 3 '' p4-occurs.cbl:7:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)
+p4-addr | run | 3 '' p4-addr.cbl:7:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)
+p4-addr | compiled | 3 '' p4-addr.cbl:7:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)
+p5-move | run | 0 '[ZZZ][wxyz]\n' 
+p5-move | compiled | 0 '[ZZZ][wxyz]\n' 
+p5d-move | run | 3 '' p5d-move.cbl:11:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+p5d-move | compiled | 3 '' p5d-move.cbl:11:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+p5d-move | java | 3 '' p5d-move.cbl:11:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+p5-string | run | 0 '[ZZZ][wxyz]\n' 
+p5-string | compiled | 0 '[ZZZ][wxyz]\n' 
+p5d-string | run | 3 '' p5d-string.cbl:11:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+p5d-string | compiled | 3 '' p5d-string.cbl:11:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+p5d-string | java | 3 '' p5d-string.cbl:11:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+p5-init | run | 0 '[   ][wxyz]\n' 
+p5-init | compiled | 0 '[   ][wxyz]\n' 
+p5d-init | run | 3 '' p5d-init.cbl:11:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+p5d-init | compiled | 3 '' p5d-init.cbl:11:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+p5d-init | java | 3 '' p5d-init.cbl:11:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+p5-inspect | run | 0 '[bbc][wxyz]\n' 
+p5-inspect | compiled | 0 '[bbc][wxyz]\n' 
+p5d-inspect | run | 3 '' p5d-inspect.cbl:11:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+p5d-inspect | compiled | 3 '' p5d-inspect.cbl:11:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+p5d-inspect | java | 3 '' p5d-inspect.cbl:11:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+/home/demo/Workspaces/koopa-rs-t1391/crates/cobaltite-llvm/src/emit.rs:1039:            let _ = writeln!(self.globals, "@chainlens{i} = private unnamed_addr constant [{} 
+/home/demo/Workspaces/koopa-rs-t1391/crates/cobaltite-llvm/src/emit.rs:4130:            self.line(format!("call void @cbl_chain(ptr %ctx, i32 {id}, i64 {}, ptr @chainptrs
+/home/demo/Workspaces/koopa-rs-t1391/crates/cobaltite-native/src/cics.rs:1023:    if ctx.chain_next.is_some() {
+/home/demo/Workspaces/koopa-rs-t1391/crates/cobaltite-native/src/lib.rs:175:    pub(crate) chain_next: Option<ChainNext>,
+/home/demo/Workspaces/koopa-rs-t1391/crates/cobaltite-native/src/lib.rs:386:        chain_next: None,
+/home/demo/Workspaces/koopa-rs-t1391/crates/cobaltite-native/src/programs.rs:931:pub unsafe extern "C" fn cbl_chain(ctx: &mut Ctx, id: u32, count: u64, ptrs: *const *cons
+/home/demo/Workspaces/koopa-rs-t1391/crates/cobaltite-native/src/programs.rs:936:    ctx.chain_next = Some(crate::ChainNext { program: id as usize, args, lens });
+/home/demo/Workspaces/koopa-rs-t1391/crates/cobaltite-native/src/programs.rs:939:/// [MF] The program which `main` starts next after CHAIN: its id, or -1 to end the run. 
+/home/demo/Workspaces/koopa-rs-t1391/crates/cobaltite-native/src/programs.rs:943:    match ctx.chain_next.take() {
+
+[exited with code 0]
+rem-chars | run | 0 '[abc][abcde     ]\n' 
+rem-chars | compiled | 0 '[abc][abcde     ]\n' 

@@ -27,8 +27,8 @@ For those who change `crates/cobaltite-java`. What is supported is in
 ## Where things come from
 
 The structure comes from the syntax tree, and the meaning from
-`cobaltite_ir::lower()`; the two are matched by their positions in the source, with the COPY statements
-which brought them in, so that a copybook copied several times into the `PROCEDURE DIVISION` is a place of
+`cobaltite_ir::lower()`; the two are matched by their positions in the source, with the statements
+which copied them in (`COPY`, `EXEC SQL INCLUDE`, `-INC`, `++INCLUDE`), so that a file copied several times into the `PROCEDURE DIVISION` is a place of
 its own in each copy (`position` in `syntax.rs`, as `source_place` of the IR). The
 interpreter decides what is right, and the tests compare with it.
 
@@ -713,7 +713,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
     that, or what the first program gives back when it comes to its end, closes the files, and calls `Cobol.ends`.
   - The class library of Micro Focus can end the run too (the system exception handler). It does not know a RETURN-CODE, so `run` of the
     program or method which called the library gives `StopRun` its own (`StopRun.in`).
-  - A run-time error ends with 3, whatever RETURN-CODE has.
+  - A run-time error of Micro Focus ends with 255, on Windows 32, and every other error with 3, whatever RETURN-CODE has: [the rule](../using/status.md#a-run-time-error-ends-with-255).
   - An item after `GIVING` of `GOBACK` which cannot be the status (`UCA041`) ends `main` with its message before the first statement,
     if the program runs first ([what to write instead](../using/status.md)).
   - On UNIX the system keeps the low 8 bits: 300 becomes 44.
@@ -728,7 +728,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   as by Java code, reads the description before its first statement (`Cobol.describe`;
   test `stop_with_a_literal`). A run which uses the screen is refused with it: Java has no screen.
 - **A run-time error** tells where it happened as the interpreter does, `<file>:<line>:<column>: <text>`
-  on the standard error, and the program ends with 3. Each class has a field `COBOL_LINES`, which gives for
+  on the standard error. Each class has a field `COBOL_LINES`, which gives for
   a line of the Java source the place of the COBOL statement it was translated from (the file as given to
   `cobaltite java`, a copybook relative to the folder of the program); `main` catches the exception and
   `Cobol.failed` looks up the first frame of a translated class in it. If the class library starts a program or method and that
@@ -1089,6 +1089,11 @@ Refused:
   `Cobol.Area`. One of the `LINKAGE SECTION` starts as `Cobol.Area.unset`, and `pointTo`
   finds the storage at the address. It need not fit there, as in the interpreter: only what
   is used has to be in it, so a part by reference modification is read and written alone.
+- Micro Focus without `STICKY-LINKAGE` unlinks the records of the `LINKAGE SECTION` which are not parameters
+  (HRCDRHCDIR6S): `run()` and `enterAt` of the program do it at each call.
+- For Micro Focus the area of a record of a program which is where a pointer says has a class of its own, so that a use of its
+  bytes while it has no address names the record, as `cobaltite run` does. `ADDRESS OF` and `SET ADDRESS OF` use none.
+- `CALL ... RETURNING` or `GIVING ADDRESS OF` a record gives it the address which the program gave back.
 - An address of no storage, or of storage which is gone, ends the program where it is used.
 - `DISPLAY` shows `0x` and 16 hexadecimal digits for GnuCOBOL, else 10 digits; addresses are
   compared as numbers without a sign; `SET UP BY` and `DOWN BY` add, for Micro Focus only
@@ -1321,9 +1326,7 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
 - **The rest of the record area** stays by the rules of GnuCOBOL when a shorter record is read. So
   `over(area.text())` tells what is there, before `read()`. `READ ... INTO` only gets what was read,
   `whole(text)`. In a relative file all of the area is kept, with the length of the record.
-- **A fixed-length record which is not complete** at the end of a file ends the program
-  by the rules of GnuCOBOL (`onlyWhole`): the rest of the area would stay
-  as it was, for which each `READ` would have to look at it.
+- **A fixed-length record which is not complete** at the end of a file is read by the rules of GnuCOBOL and ISO 1985, and the run goes on: each `READ` has `over(…)` with the record of the program. If the program has no field for the record, as only `INTO` and `FROM` name it, the file keeps it itself: `keepsRecord()`.
 - **Bytes which READ left undefined** for IBM, after a shorter record, end the program where the
   interpreter ends it, by the rules of `cobaltite_ir::undefined` (`undefined.rs`). The records of such
   a file are an area, and `Cobol` keeps the undefined bytes of areas: `Cobol.readTo` after `READ`,

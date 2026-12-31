@@ -110,6 +110,7 @@ not by the text.
 | `check.syntax.unparsable` | the file could not be parsed |
 | `check.syntax.copybook-part` | a copybook which cannot be read alone, as it is a part of an entry or a statement, or has a mistake |
 | `check.syntax.skipped` | a clause which the grammar does not know, and skips |
+| `check.syntax.not-understood` | text of a data entry which the grammar does not know, and skips |
 | `check.preprocessing.problem` | a problem of the preprocessor, such as a missing copybook, or `COPY`, `REPLACE` and `EXEC SQL INCLUDE` statements which were not read |
 | `check.encoding.bytes` | bytes of a source, copybook or member which are no character of its encoding |
 | `check.source.lone-cr` | a CR which ends no line, with text after it on its line |
@@ -224,6 +225,7 @@ not by the text.
 | `check.calls.numbers` | an argument whose number differs in form, decimals or byte order from the parameter |
 | `check.calls.routine` | a call of a routine of the library of the compiler which its page does not allow |
 | `check.calls.literal` | a constant as an argument which the compiler does not take or pass so |
+| `check.calls.chain` | a CHAIN whose program or parameters the statement cannot have, which ends a run that gets there |
 | `check.functions.name` | a function of the source which REPOSITORY does not name, or which is defined behind its reference ([functions](functions.md)) |
 | `check.functions.header` | the header of a function without RETURNING, or with a returning item which its page does not allow |
 | `check.functions.argument` | an argument of a function which does not fit its parameter |
@@ -234,12 +236,12 @@ not by the text.
 | `check.sort.repeated` | a file which MERGE names twice |
 | `check.objects.invoked` | a verb-signature of INVOKED without one of `<OBJECT>`, `<SELF>` and `<THIS>`, or with more than one (HRLHLHOOXT08) |
 | `check.objects.invoked-place` | INVOKED in the PROCEDURE DIVISION header of a unit which is neither a method of an external class nor a call prototype (HRLHLHOOXT08) |
-| `check.objects.inherited-data` | data which a class gets by WITH DATA and which is not known, as the source of the other class was not found, is one of several, could not be read, is the same source or gets data back, or cannot be inherited (15.2.1, HRLHLHOOXT02) |
+| `check.objects.inherited-data` | data which a class gets by WITH DATA and which is not known, as the source of the other class was not found, is one of several, could not be read, is the same source or gets data back, or cannot be inherited (15.2.1, HRLHLHOOXT02); also a class of whose source only the branches for one platform were read ([conditions](directives.md#conditions-of-if-and-if)) |
 | `check.cics.commarea-size` | a COMMAREA of another length than DFHCOMMAREA |
 | `check.sql.sqlca-not-filled` | the SQLCA moved as a whole or passed on, in which fields are not filled or can be not known ([SQL](input/sql.md#the-sqlca-as-a-whole)) |
 | `check.unsupported.feature` | what Cobaltite does not support, or the rules do not tell |
-| `run.program.letters` | a CALL, CANCEL, SET ... TO ENTRY or ADDRESS OF PROGRAM which finds a program only by one reading of a name without quotation marks, with CASE |
-| `run.program.shared-name` | a CALL, CANCEL, SET ... TO ENTRY or ADDRESS OF PROGRAM of a name which several programs or entry points have |
+| `run.program.letters` | a `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` with a capital letter, with `NOCASE` and `FOLD-CALL-NAME"LOWER"`, which can end the run with `UCA082` |
+| `run.program.shared-name` | a CALL, CHAIN, CANCEL, SET ... TO ENTRY or ADDRESS OF PROGRAM of a name which several programs or entry points have; not a CALL, CHAIN or CANCEL of Micro Focus where [one of the files has the name](program-names.md#a-copy-of-a-program) |
 | `run.program.not-executable` | what the sources have which cannot be executed |
 | `run.program.inherited-data` | data of a class which cannot be inherited |
 | `run.rules.assumed` | rules which what the program does depends on, and which are only assumed |
@@ -275,7 +277,7 @@ The code travels in the text of the error, which the resolver wrote. The interpr
 
 `check --json --for run,compile,java` also tells everything which these commands refuse before anything is executed. Any of the three can be named alone. Nothing is executed, and neither clang nor javac is needed.
 
-- Without `--for`, check only analyses: what cannot be executed does not change its result or its exit code.
+- Without `--for`, check only analyses: what cannot be executed does not change its result or its exit code, unless check finds it itself, as [text of a data entry which it does not understand](source-units.md#a-copybook-which-is-a-part-of-an-entry).
 - With `--for`, a refusal is an `error` and gives exit code 1. An agent fixes all of them, or sets the policy ([unspecified-behaviour.md](../unspecified-behaviour.md)), before it runs the program.
 - `--for` needs `--json`.
 
@@ -332,8 +334,9 @@ The parts of the document which matter here, with the texts cut:
 - An error which check finds itself, as a name which is not defined, is not repeated: it gets `refused_by`.
 - A point which the policy accepts is a warning, as `run` gives it, and refuses nothing.
 - A `CALL` of a [routine of the compiler's library](library-routines.md) which Cobaltite does not have refuses nothing, as the run ends only where it is reached. With `--for` its remark `CAL003` has the severity of the rule in `[lint]`, by default `warning`, and a warning or an error gives the exit code 1.
-- A `CALL`, `CANCEL`, `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` with the name of several programs or entry points is a warning too (`run.program.shared-name`), without `refused_by`: the run ends only if it gets there ([program-names.md](program-names.md#as-with-the-name-of-another-program)).
-- A `CALL`, `CANCEL`, `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` whose result depends on the letters of a program name without quotation marks, with the directive `CASE` of Micro Focus, is a warning (`run.program.letters`), without `refused_by`: a run which gets there can end with `UCA082`, but a `CALL` before it can have settled the name ([program-names.md](program-names.md#small-letters-with-case)). There is none where the policy accepts the point, nor for a name in an item. Without the description of the input `check` does not know which names its `[[calls]]` answers: a `CALL` of such a name can end the run too.
+- A `CHAIN` of Micro Focus with a literal which is certain to end a run that gets there is an error of the kind `problem` (`check.calls.chain`), only with `--for run` or `compile`, and gives the exit code 1. It has no `refused_by` and does not count in `refused`: the commands start the program, and a run which does not get to the `CHAIN` ends as it should. "Certain" is meant for the files which are given: the number of the operands, `RETURNING` in the header, a parameter `BY VALUE` or without a fixed size, an entry point as the name, and an operand which `MOVE` cannot move to its parameter ([calls.md](calls.md#programs-whose-chain-using-stops-or-gives-another-value)). What depends on a value, a name in an item and a program which was not given are told by none.
+- A `CALL`, `CHAIN`, `CANCEL`, `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` with the name of several programs or entry points is a warning too (`run.program.shared-name`), without `refused_by`: the run ends only if it gets there ([program-names.md](program-names.md#as-with-the-name-of-another-program)).
+- A `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` whose name has a capital letter, with `NOCASE` and `FOLD-CALL-NAME"LOWER"`, is a warning (`run.program.letters`), without `refused_by`: a run which gets there can end with `UCA082` ([program-names.md](program-names.md#small-letters-with-case)). There is none where the policy accepts the point, nor for a name in an item. No `CALL`, `CANCEL` or `SET` with `CASE` has this warning: with `CASE` the name is as it is written. A name in `[[calls]]` of the description of the input follows the letters of the program's rules: under the default `CASE` on UNIX from level 16 and with `MF` alone, a name in other letters no longer answers, and `NOCASE` or the same letters restores it ([program names](program-names.md#the-default-on-unix)).
 
 The object `for` has an entry for each command which was named:
 
@@ -367,7 +370,7 @@ The sources are read once for all commands which are named, on as many threads a
 | `file` | the file of the text: relative to the project (`--project`), else to the current folder, with `/`. When the text is in a copybook, it is the copybook. A file outside that folder keeps its full path |
 | `line`, `column` | where the text starts. Both count from 1. The column is that of the character in the physical line, counted in characters (not UTF-8 bytes): in fixed form, area A starts at column 8 |
 | `end_line`, `end_column` | the last character, included. Left out when it is not known, or when the text ends in another copybook |
-| `copy` | the COPY statements (and EXEC SQL INCLUDE statements) which the text came through, the one in the program first. Each is `{"file", "line", "column"}` of the statement. `[]` when the text is not from a copybook |
+| `copy` | the statements which copied the text in, the one in the program first: `COPY`, `EXEC SQL INCLUDE`, `-INC` and `++INCLUDE`. Each is `{"file", "line", "column"}` of the statement. `[]` when the text is not from a copybook |
 
 The COPY chain needs `--preprocess`. Without it, copybooks are not read, and their text is not
 checked.
@@ -435,9 +438,9 @@ These are the same with and without `--json`. `--json` with another command than
 | `end` | What happened | `exit` |
 |---|---|---|
 | `returned` | the run unit ended: STOP RUN, or GOBACK of the first program | the return code: its low 8 bits, on Windows [the whole number](status.md#the-exit-status-on-windows) |
-| `error` | the program did something wrong, or what is not supported; `failure` tells what and where | 3 |
+| `error` | the program did something wrong, or what is not supported; `failure` tells what and where | 255, on Windows 32, for [a run-time error of Micro Focus](status.md#a-run-time-error-ends-with-255); else 3 |
 | `input` | the description of the input does not fit the programs; nothing was executed | 3 |
-| `output` | what the program displays could not be written | 3 |
+| `output` | what the program displays could not be written | as for `error` |
 | `not-run` | a source has mistakes, or what cannot be executed; nothing was executed | 1 |
 
 - `return_code`: the return code (RETURN-CODE) when the run unit ended, else `null`.
@@ -488,7 +491,7 @@ in the SQLCA, after the error map of OpenESQL (ERRORMAP), if there is one.
   - `statement`: its text, as it is in the program but for that password.
   - `position`: where it is, as for a run-time error, with `copy`.
 
-The exit code of run is the return code, so 1, 2 and 3 can also be return codes. `end` tells
+The exit code of run is the return code, so 1, 2, 3, 32 and 255 can also be return codes. `end` tells
 which it is. Without `--json`, the exit codes are the same: 2 for the command line or a
 description which is wrong, and 3 for a source which cannot be read, without a document.
 

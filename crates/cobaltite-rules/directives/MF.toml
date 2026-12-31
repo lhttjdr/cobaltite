@@ -683,6 +683,8 @@ refused = "as its page says that it is reserved for the internal use of Micro Fo
 plain = true
 nothing = true
 
+# The page gives CASE as the default on UNIX from level 16 on and with MF alone (HRCDRHCDIR1R); Settings::new sets it there. On Windows,
+# up to level 15 and without a platform the default is NOCASE (cyadir; rhcdir1r of REUZE Developer 6.0d; docs/evidence/micro-focus.md#mf-case-default).
 [CASE]
 page = "HRCDRHCDIR1R"
 set = "any"

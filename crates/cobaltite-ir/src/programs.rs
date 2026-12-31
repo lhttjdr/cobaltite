@@ -19,6 +19,18 @@ impl Named for Program {
         self.file_name.as_deref()
     }
 
+    fn ranked_file(&self) -> Option<&str> {
+        self.file_name.as_deref().or(self.file_without_id.as_deref())
+    }
+
+    fn file_letters(&self) -> Option<cobaltite_runtime::programs::FileLetters> {
+        cobaltite_runtime::programs::file_letters(&self.rules, self.windows)
+    }
+
+    fn name_without_as(&self) -> &str {
+        self.name_without_as.as_deref().unwrap_or(&self.name)
+    }
+
     fn parent(&self) -> Option<usize> {
         self.parent
     }
@@ -115,6 +127,18 @@ impl Named for Placed<'_> {
 
     fn file_name(&self) -> Option<&str> {
         Named::file_name(self.program)
+    }
+
+    fn ranked_file(&self) -> Option<&str> {
+        self.program.ranked_file()
+    }
+
+    fn file_letters(&self) -> Option<cobaltite_runtime::programs::FileLetters> {
+        self.program.file_letters()
+    }
+
+    fn name_without_as(&self) -> &str {
+        Named::name_without_as(self.program)
     }
 
     fn parent(&self) -> Option<usize> {
@@ -401,7 +425,7 @@ struct WithoutAs<'a>(&'a Program);
 
 impl Named for WithoutAs<'_> {
     fn name(&self) -> &str {
-        self.0.name_without_as.as_deref().unwrap_or(&self.0.name)
+        Named::name_without_as(self.0)
     }
 
     fn parent(&self) -> Option<usize> {

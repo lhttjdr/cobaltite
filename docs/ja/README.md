@@ -19,12 +19,12 @@
 - [replace](using/replace.md)：Micro Focus の `REPLACE` と `COPY … REPLACING` がどの文字列をどこまで変えるか、`EXEC SQL` の中やホスト変数の記述項の `REPLACE` が拒否されたときの対処。
 - [input](using/input/README.md)：`cobaltite run` のプログラムの入力と `EXEC SQL`：Pro*COBOL、Oracle データベース、PL/SQL インタープリター、OpenESQL、動的 SQL の発見、Micro Focus の指令。
 - [calls](using/calls.md)：Micro Focus の `CALL` がプロトタイプや、1 つのパラメーターへの 2 つの引数のために、または最初のプログラムがその `RETURNING` のために拒否されるとき、何を直し、何を設定するか。`REDEFINES` を持つ項目への `SET ADDRESS OF` と `CHAIN` も。
-- [プログラムの名前](using/program-names.md)：`CALL` がどのプログラムを見つけるか、見つからないときや以前の Cobaltite と結果が違うときに何を直すか。
+- [プログラムの名前](using/program-names.md)：`CALL` がどのプログラムを見つけるか、見つからないときや以前の Cobaltite と結果が違うときに何を直すか。UNIX での Micro Focus の既定である `CASE` の場合も。
 - [プロジェクトの一覧での、内側のプログラムの呼び出し](using/contained-calls.md)：プログラムが別のプログラムに含まれるとき、`export` と `find` が `CALL` に対してどのプログラムを示すか、その CSV を読むツールで何を直すか。
-- [何も実行しないソース](using/source-units.md)：プログラムの前にテキストがある Micro Focus のソースが拒否されるとき、またはプログラムがないときに、何を直すか。記述項の一部だけの copybook の調べ方も。
+- [何も実行しないソース](using/source-units.md)：プログラムの前にテキストがある Micro Focus のソースが拒否されるとき、またはプログラムがないときに、何を直すか。記述項の一部だけの copybook の調べ方と、理解できない記述項のテキストを `check` と `lint` がどう扱うかも。
 - [コンパイラのライブラリのルーチン](using/library-routines.md)：Cobaltite にないルーチン（`PC_PRINT_FILE`、`X"91"`、`CEEDAYS` など）をプログラムが呼ぶときに何をするか、`CBL_ALLOC_MEM` のメモリをどう使うか、以前のビルドと何が違うか。
 - [Java での呼び出し](using/java-calls.md)：Java へ変換し直すと結果が変わるプログラムと、呼び出しが拒否されるときに直すこと。
-- [status](using/status.md)：Micro Focus の `STOP RUN` や `GOBACK` の `GIVING` の後の項目が拒否されるとき、何を直し、何を設定するか。また、以前の Cobaltite と違うテスト スイートの結果と、Java に翻訳したプログラムの終了コード。Micro Focus の値のない `EXTERNAL` レコードとファイルのレコード領域が何で始まるかも説明します。
+- [status](using/status.md)：Micro Focus の `STOP RUN` や `GOBACK` の `GIVING` の後の項目が拒否されるとき、何を直し、何を設定するか。また、以前の Cobaltite と違うテスト スイートの結果と、Java に翻訳したプログラムの終了コード。Micro Focus の実行時エラーの終了コード 255 と、値のない `EXTERNAL` レコードとファイルのレコード領域が何で始まるかも説明します。
 - [返される値](using/returning.md)：`CALL` や `INVOKE` の `RETURNING` や `GIVING` の後の項目や `RETURN-CODE` が以前の版と違う理由と、書き方。
 - [ユーザー関数](using/functions.md)：Micro Focus のプログラムがソースの関数（`FUNCTION-ID`）を参照する方法、条件や `EVALUATE` の中の関数がいつ有効になるか、拒否されたときの書き方。
 - [methods](using/methods.md)：Micro Focus の `METHOD-ID` の句や `OPERATOR-ID` が拒否されるとき、代わりに何を書くか。
@@ -51,7 +51,7 @@
 - [Java が書いた索引ファイル](using/java-files.md)：古い Java ランタイムが書いた、長さの異なるレコードの索引ファイルを変換する方法。
 - [コンパイルしたプログラム](using/compiled.md)：`cobaltite compile` で作ったプログラムが止まるか、古い版と違うものを表示する理由と、対処。
 - [自分の添字を変える `STRING`、`UNSTRING`、`INSPECT`](using/string-subscripts.md)：結果が古い版と違う理由と、書き方。
-- [自分の添字を変える `MOVE`（`CORRESPONDING` を含む）と `INITIALIZE`](using/move-subscripts.md)：結果が古い版と違う理由、止まるもの、書き方。
+- [自分の添字を変える `MOVE`（`CORRESPONDING` を含む）、`INITIALIZE`、`SET`](using/move-subscripts.md)：結果が古い版と違う理由、止まるもの、書き方。
 - [`READ INTO`](using/read-into.md)：結果が古い版と違う理由と、書き方や設定。
 - [`WRITE FROM`](using/write-from.md)、`REWRITE FROM`、`RELEASE FROM`：プログラムが拒否される、止まる、または古い版と違う数を書く理由と、書き方。
 - [Micro Focus のファイル](using/files.md)：フォルダーに対する `OPEN OUTPUT` の状態と、`WRITE ADVANCING` が拒否されたときに何を書くか、`ADVANCING` のある `WRITE` とない `WRITE` が混在する帳票に何が入るか、`SORT`、`MERGE`、2 度目の `OPEN` がどの `USE` の手続きを実行するか、相対レコード 0 と `NOT OPTIONAL` のある `OPEN EXTEND` の状態、どのファイルの文で実行が終わるか、`$`、`dd_`、`EXTERNAL` がファイル名をどうマップするか。

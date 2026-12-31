@@ -114,7 +114,7 @@ What this table shows:
 - **A. A look passes over a place which it cannot find.** The statement finds the place itself where it comes to it, and tells its own error then, or never comes to it.
 - **B. A receiver which an earlier receiver of the same operation can move is looked at when its turn comes**, and so is each receiver behind it. Before the operation nothing is asked about these. An earlier receiver moves it by changing a subscript, a part, a count or the address of its record.
 
-**Where they hold:** B for MOVE, the arithmetic statements and SET of pointers and of `ADDRESS OF`. A for these, for all with one receiver or none, and for STRING, UNSTRING and INSPECT of IBM, ISO 1985 and Micro Focus. Statements which can move an operand in another way keep the look of today: "Statements which keep the look of today" below.
+**Where they hold:** B for MOVE, the arithmetic statements and SET of pointers and of `ADDRESS OF`, but for the subscripts of pointers of IBM, below. A for these, for all with one receiver or none, and for STRING, UNSTRING and INSPECT of IBM, ISO 1985 and Micro Focus. Statements which can move an operand in another way keep the look of today: "Statements which keep the look of today" below.
 
 A without B is wrong: `ADD 1 TO K TN(K)` with K = 0 would pass over TN(0) and then add to TN(1) without asking whether that is known (CHK-032).
 
@@ -124,7 +124,8 @@ What the rules rest on:
 
 - B is the page. An arithmetic statement first computes, and then goes through its receivers from left to right as if each was a statement of its own, `ADD temp TO c`, `ADD temp TO d(c)` (HRLHLHDPF60RU032 of Enterprise Developer 2.1; "Multiple results", pp. 298 and 299 of the Language Reference of 6.4). A MOVE evaluates the subscript of a receiver "immediately before the data is moved" to it (HRLHLHPDFA02 of Enterprise Developer 2.1; p. 401).
 - STRING, UNSTRING and INSPECT of IBM, ISO 1985 and Micro Focus find all operands once, before anything changes (`run.string-subscripts = "once"`, [string-subscripts.md](string-subscripts.md)). The lowering puts what the statement changes into hidden items, so nothing can move and A alone is enough (CHK-067, 131).
-- A record which SET gives an address is at the new one when the next receiver is found: SET does its receivers one after the other (HRLHLHPDFC03).
+- SET of several pointers of IBM takes their subscripts "only once as the first step" (Enterprise COBOL 6.4 Language Reference, PDF p. 95, printed 67), also by hidden items ([shared-storage.md](shared-storage.md#8-decisions)). So a subscript which is not there or has no value stops the run before the first pointer is changed (CHK-139, 140, 143, 145). Not yet so where `ADDRESS OF` a record is among the receivers and the subscript is in that record. The formats for indexes have a rule of their own: a receiver is found "immediately before" it is changed (PDF p. 470), so B holds for index-names and index data items of IBM too (SHS-191, 192).
+- A record which SET gives an address is at the new one when the next receiver is found: SET of Micro Focus does its receivers one after the other (ISO/IEC FCD 1989:2001, PDF p. 550, as HRLHLHPDFC03 is silent; CHK-077).
 - A is ours. No page tells when `E(K)` behind `1 / K` is looked at: HRLHLHPDF60T and pp. 296 and 297 tell only what a size error does to the results. The reason is that a byte elsewhere in storage must not change what a statement does. The guide does not call such a program right by the manual.
 - A place which is found stops the run before the statement also if the statement would not come to it (CALLS-1224, CHK-013, CHK-060). That stays.
 
@@ -133,6 +134,8 @@ What the rules rest on:
 Each error of `Machine::range` but `Problem::Output`, as for a pair of shared storage ([shared-storage.md](shared-storage.md), "When a pair is asked"): a subscript, count or part out of range or without a valid number, a division by zero in one of them, a missing parameter, no address, storage which is gone, a place which goes beyond its storage. `range_if_there` of the interpreter and `if_there` of the compiler answer it. **There is no second form of it**: the looks use these two.
 
 **A look leaves nothing behind.** `range_if_there` puts back `random` and `zero_power` as they were, whatever it found; `cbl_ask` notes both and `cbl_asked` puts them back. Without that a look at `E(FUNCTION INTEGER(FUNCTION RANDOM * 3) + 1)` takes a random number away from the statement (CHK-087).
+
+**`if_there` asks the runtime only where it must** (`found_in_code`). Where each way on which a place is not there can be a branch of the code, the compiled program takes that branch and tells nothing. So it does where the subscripts are literals or binary items which are always there, without a cut, a part, a slide or a `within`: a parameter which is missing or gone, a place beyond its storage and a subscript outside its table leave the look in the code, and a record at a pointer is asked for with `cbl_based_there`, which gives null for no address and for one without storage (CHK-169 to 171).
 
 #### Which receivers wait
 
@@ -223,7 +226,7 @@ Every caller of the two functions was gone through; none needs its error of find
 | MOVE, arithmetic, SET of numbers and indexes, READ INTO, WRITE FROM | at the store, as before |
 | INITIALIZE | where a piece is put, so FILLER keeps the marks of HOSTFD, and in run and compiled programs of the returning item of a function. Not so those of READ and ACCEPT: they go in the whole item, FILLER too, though it stays as it was. Not yet |
 | READ, OPEN, CLOSE | where the record area is filled, opened or gone |
-| SET of pointers and of `ADDRESS OF`, also UP BY and DOWN BY, ALLOCATE ... RETURNING | at the store of each pointer, where it was found for that, as the address can change its subscript: `put_address`, `cbl_put_address`, `point_to` of Java (CHK-139, 140, 143, 145, 150, 155, 156) |
+| SET of pointers and of `ADDRESS OF`, also UP BY and DOWN BY, ALLOCATE ... RETURNING | at the store of each pointer, where it was found for that (IBM: with the subscript of the first step), as the address can change its subscript: `put_address`, `cbl_put_address`, `point_to` of Java (CHK-139, 140, 143, 145, 150, 155, 156) |
 | ACCEPT, from the console, a file, the date and the time, the command line and the environment | at the store. At the end of the file of INDD only the bytes which it filled. Java takes them before the statement: the item is the only one, nothing moves it, and it gets a value or the run ends. **Not yet right in Java at the end of the file of INDD with UDI078 accepted**: the rest of the item keeps what it has and loses its marks (only with `HOSTFD`) |
 | SET of an object reference or to a class | at the store. Java before the statement, for the same reason |
 | STRING, UNSTRING, INSPECT | nothing to take: all of their receiving items are used, so each has to be defined before. The characters which they fill are defined there |
@@ -271,7 +274,7 @@ Not of this part: Java does ON SIZE ERROR in `COMPUTE C = E(K) + 1 / K` of Micro
 | `FUNCTION RANDOM` in a subscript | the sequence has other numbers | the numbers of a run without such bytes |
 | **`ADD 1 TO K TN(K)`, K = 1, TN(2) not known, binary**; SUBTRACT, MULTIPLY, DIVIDE INTO alike | **goes on with what is in the bytes: a wrong result without a word** | **stops**: TN is used, but what is in it is not known (or: READ left it undefined) |
 | **Micro Focus: `SET ADDRESS OF NM E(TN(1) + 1) TO PT`, PT at new memory** | **goes on if NM had an address, in Java always** | **stops** for TN |
-| **A shorter record (IBM; Micro Focus with HOSTFD) or ACCEPT ... FROM ENVIRONMENT without the variable: a CALL or INVOKE whose item of RETURNING gets nothing, or SET of pointers one of which moves another, and later a use of undefined bytes** | **goes on with what is in the bytes, in some of these cases** | **stops** at the later use (CHK-142 to 147, 160 to 162) |
+| **A shorter record (IBM; Micro Focus with HOSTFD) or ACCEPT ... FROM ENVIRONMENT without the variable: a CALL or INVOKE whose item of RETURNING gets nothing, or SET of pointers one of which moves another, and later a use of undefined bytes** | **goes on with what is in the bytes, in some of these cases** | **stops** at the later use (CHK-142, 144 to 147, 160 to 162); IBM: at the SET, if the subscript of before is not there or has no value (CHK-140, 143) |
 | **Micro Focus: a program with SET of a pointer UP BY or DOWN BY, a use behind it of bytes which ACCEPT ... FROM ENVIRONMENT left undefined** | **goes on: all marks are forgotten before the SET** | **stops** at the use (CHK-155). The bytes which READ left undefined with HOSTFD stopped before too (CHK-159) |
 | Micro Focus with HOSTFD: the same program does a MOVE from an item of characters or a group to such items of its own, without CALL, INSPECT, STRING, UNSTRING, JSON, XML and ACCEPT ... FROM ENVIRONMENT | stops at the MOVE | goes on, and the marks go with the bytes (CHK-156) |
 | `COMPUTE K E(TN(K)) = 2`, `MOVE`, REMAINDER, the TN of the new K not known | stops: a subscript of E is 0, or 8224 | stops for TN |

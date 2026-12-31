@@ -1,0 +1,17 @@
+pool-run: took i-03a1711c58be1ad10: emptiest of 2: load 48 of 96, 3 runs
+commit   ok        1 s
+text     ok        4 s
+check    ok       38 s
+clippy   ok       26 s
+rules    ok       18 s
+tests    ok        8 s
+
+precheck of 57e68d966 against 6543d74a8: ok (96 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test arithmetic_cases -- the_table_has_the_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test call_cases -- the_guide_on_move_measured: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test gc_add_below_zero -- rows_match_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test call_cases -- level_66_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 1003 Cache hits 467 Cache misses 0 Non-cacheable calls 525 
+exit 0
