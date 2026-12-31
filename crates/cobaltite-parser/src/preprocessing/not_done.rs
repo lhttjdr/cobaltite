@@ -19,7 +19,7 @@ pub fn note_what_was_not_done(source: &mut dyn Source, tree: &Rc<Tree>) {
     let mut from_here: Vec<(Option<String>, i32)> = source.find_source::<CompilerDirectives>().map(|d| d.lines_not_done().cloned().collect()).unwrap_or_default();
     from_here.extend(source.find_source::<OldCopy>().into_iter().flat_map(|o| o.lines_not_done()).cloned());
     lines.extend(from_here.into_iter().map(|(file, line)| (file, line, NotDone::FromHere)));
-    // Later ones win: what counts from the line on goes over what counts for it.
+    // A line can have several: what reaches beyond it counts.
     let mut all: HashMap<(Option<&str>, i32), NotDone> = HashMap::new();
     for (file, line, what) in &lines {
         let known = all.entry((file.as_deref(), *line)).or_default();
