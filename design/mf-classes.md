@@ -41,7 +41,7 @@ Data which a class gets from another one, the files of objects, the initializati
 
 ## Files of objects
 
-Whose a file is which the `OBJECT` or `CLASS-OBJECT` paragraph describes. Cases: FILES-1530 to FILES-1565 of [files.tsv](cases/files.tsv), MFC-048 to MFC-053 of [mf-classes.tsv](cases/mf-classes.tsv). A file of the class body, of a method or of a program belongs to that unit, as [files.md](files.md) tells.
+Whose a file is which the `OBJECT` or `CLASS-OBJECT` paragraph describes. Cases: FILES-1530 to FILES-1565 of [files.tsv](cases/files.tsv), MFC-048 to MFC-056 of [mf-classes.tsv](cases/mf-classes.tsv). A file of the class body, of a method or of a program belongs to that unit, as [files.md](files.md) tells.
 
 ### What the pages say
 
@@ -74,6 +74,8 @@ A connector belongs to a program, except that of an internal file of an `OBJECT`
 
 `"finalize"` of Base closes the internal files of the object which are open, then marks the object as gone, then forgets its dependents. It does so in run, compiled programs and Java.
 
+- **One function ends an object of a class written in COBOL**, `destroy(object)`, in `interp/src/objects.rs` and in `native/src/objects.rs`. Two places call it: the arm `"finalize"` of `of_library`, and `go_on_finalizing` (`interp/src/objects.rs`, `native/src/objects/finalizing.rs`), which sends `"finalize"` to the elements of a collection for `"removeFirstandFinalize"`, `"removeLastandFinalize"` and `"deepFinalizeWithDepth"` and does that of Base itself where the class has none of its own (FILES-1565). Java has one place: `finalizeEach` goes through the arm `"finalize"` of `library`.
+
 - It closes as `CANCEL` does (HRLHLHPDF805 (ED 2.1 en)): no `USE` procedure, no `FILE STATUS`, the locks are given back, and a file which cannot be written ends the run with the words of `CANCEL`. The bodies of `close_files` in `interp/src/files.rs` and `native/src/programs.rs` become functions which get the connectors; the rule `cancel_closes_externals` stays with `CANCEL`.
 - A method `"finalize"` of the class which calls that of `SUPER` and then closes the file gets 42 (FILES-1546).
 - An `EXTERNAL` file stays open: it belongs to the run unit and not to the object (`opclap` of Server Express 4.0 SP2; FILES-1547).
@@ -85,7 +87,7 @@ A connector belongs to a program, except that of an internal file of an `OBJECT`
 `"copy"` and `"basicCopy"` of Base and `"deepCopy"` of a collection make a shallow copy (clbase03, clbase0d of Server Express 4.0 SP2) in one function for each way: `shallow_copy` of `interp/src/objects.rs` and of `native/src/objects.rs`, `shallowCopy` of `Cobol.java`. That function asks first whether an internal file of the object is open.
 
 - **None is open**: the copy has connectors of its own, as at first (FILES-1550). An `EXTERNAL` file does not count (FILES-1551).
-- **One is open**: the point `UOO134`, `unspecified.objects.copy-with-open-file`, class `unknown`, scope `MF`, refused by default. `unguaranteed` gives the copy the file closed (FILES-1549). The words:
+- **One is open**: the point `UOO134`, whose web search comes first. **The first step of the code is its result**: a page which settles the case replaces the point, the words and the rows FILES-1548 and 1549, which are `unsettled` until then; the rest of the design does not depend on it. Without such a page it is `UOO134`, `unspecified.objects.copy-with-open-file`, class `unknown`, scope `MF`, refused by default. `unguaranteed` gives the copy the file closed (FILES-1549). The words:
 
   `not supported: a copy of an object whose file G is open, as no page tells whether the copy has it open too: close G before the object is copied`
 
@@ -97,9 +99,9 @@ A connector belongs to a program, except that of an internal file of an `OBJECT`
 | --- | --- | --- |
 | IBM: a `FILE SECTION` in the `OBJECT` or `FACTORY` paragraph (FILES-1559) | `file_section_of_paragraph` in `ir/src/objects.rs`, called behind the unit in `lower.rs` beside `object_working_storage`, at the node `fileSection` | `the OBJECT paragraph has no FILE SECTION, only a program and a method have one (Enterprise COBOL 6.4 Language Reference, p. 162): describe the file in the method`; `FACTORY` for the other. The format is the same from 3.1 to 6.5 |
 | Micro Focus: the same in an `OBJECT` or `CLASS-OBJECT` paragraph of a class extension (FILES-1561) | the same function, if the class of the paragraph has `EXTEND` | `the OBJECT paragraph of the class extension X2 has no FILE SECTION: "the only other sections that may be specified in the Data Division of a Class Extension are the Working-Storage Section and the Linkage Section" (17.3 of lrooxt in Object COBOL 4.1): describe the file in the class which it extends, with the methods which use it` |
-| Micro Focus, run and compiled: `INHERITS … WITH DATA` or `EXTEND … WITH DATA` of a class whose paragraph of the same kind has a file with its record area or its `LINAGE-COUNTER` there (MFC-048, 049, 053) | `check_classes` of `ir/src/objects.rs`, at the class which inherits, in a list of its own, `ClassFaults::not_in_java`: `lowered_together` of `run.rs` tells it, `cobaltite-java` does not | `not supported: WITH DATA of K with C, whose OBJECT paragraph describes the file G: the record area of G is before the data which K gets, so the two classes would not find them at the same place; describe G as EXTERNAL, or in the body of the class C` |
+| Micro Focus, run and compiled: `INHERITS … WITH DATA` or `EXTEND … WITH DATA`, where the paragraph of the other class has data and the one or the other paragraph of the same kind has a file with its record area or its `LINAGE-COUNTER` there (MFC-048, 049, 053, 054) | `check_classes` of `ir/src/objects.rs`, at the class which inherits, in a list of its own, `ClassFaults::not_in_java`: `lowered_together` of `run.rs` tells it, `cobaltite-java` does not | `not supported: WITH DATA of K with C, whose OBJECT paragraph describes the file G: the record area of G is before the data which K gets, so the two classes would not find them at the same place; describe G as EXTERNAL, or in the body of the class C`. Where the class which inherits has the file: `… WITH DATA of K with C, as the OBJECT paragraph of K describes the file H: the record area of H is before the data which K gets, …; describe H as EXTERNAL, or in the body of the class K`. With a file in both the one of C is named |
 
-- The third is "not yet". `inherit_data` copies the data and not the file, so the data of the two classes are shifted by the record area. A `run` and a compiled program show wrong values today, with exit code 0; where the data of the subclass are shorter, the run stops with "is larger than the copy". An `EXTERNAL` record is not among the data (MFC-050). The condition is `File::outer` none and (`record.area` is `Area::Own` or `linage` is there).
+- The third is "not yet". The record areas of a paragraph stand before its data, and `inherit_data` copies the data alone, so the data of the two classes are shifted by the record area of either. Two record areas of one length would take the same bytes. A `run` and a compiled program show wrong values today, with exit code 0; where the data of the subclass are shorter, the run stops with "is larger than the copy". An `EXTERNAL` record is not among the data (MFC-050). The condition for a file is `File::outer` none and (`record.area` is `Area::Own` or `linage` is there); that for the data is that the memory of the paragraph of the other class is not empty: a class whose paragraph has methods alone gives no data, and a subclass of it with a file runs (MFC-055).
 - In Java each class has fields of its own, so nothing is shifted. It refuses inherited data by a rule of its own, "a group, table or redefinition which a class inherits WITH DATA".
 - `check --for run`, `compile` and `java` tell these as the commands do, as they lower the sources too. `check` and `lint` alone tell nothing, and nothing of the points of a run.
 - The graph has one `FileDescription` for the paragraph, not one for each object, as it has one `DataItem` for the data. Statements of all methods lead to it.
@@ -116,7 +118,7 @@ A connector belongs to a program, except that of an internal file of an `OBJECT`
 | IBM, a file in the `FACTORY` paragraph, or one in `OBJECT` which nothing uses | it ran | refused, at the `FILE SECTION`: describe the file in the method |
 | IBM, a file in `OBJECT` which a method uses | panic | refused |
 | Micro Focus, a file in a paragraph of a class extension | `run` panicked and a compiled program stopped at its first use; Java ran | refused, at the `FILE SECTION`: describe the file in the class which it extends |
-| `WITH DATA` of a class with a file | wrong values, or the run stopped | refused in run and compiled programs |
+| `WITH DATA` where one of the two classes has a file in the paragraph | wrong values, or the run stopped; right where only one of the two classes used its data | refused in run and compiled programs |
 
 ## Refusals
 
