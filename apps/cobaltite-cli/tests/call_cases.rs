@@ -6,6 +6,7 @@
 //! beyond their end. `address_cases.txt` has more programs of the rows on the address of an item which a parameter redefines: `calls-1114-group`
 //! is one of CALLS-1114, whose first one is in `call_cases.txt`. `shared_storage_cases.txt` has those of `design/cases/shared-storage.tsv`,
 //! each for Micro Focus and IBM; `-reached` is the same program where the statement comes to the operand which is not there.
+//! `own_part_cases.txt` has those of `design/cases/own-part.tsv`: `owp-001-ibm` is OWP-001 for IBM.
 //! `string_turn_cases.txt` has those on operands of STRING and UNSTRING which are not there: `calls-1720-mf` is CALLS-1720 for Micro Focus.
 //! `mixed_dialects_cases.txt` has those with programs of two dialects: `called IBM` behind the dialect is that of the files in `sub`, which a
 //! program of Micro Focus can name only by a call prototype or a prototype with AS (HRLHLHPDF804). `contained_cases.txt` has those of
@@ -225,7 +226,11 @@ fn address_cases() {
 
 /// The rows which name this test are those whose cases are in the file.
 fn each_has_its_row(file: &str, test: &str) {
-    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/calls.tsv")).unwrap();
+    rows_are_those_of(file, "calls.tsv", test);
+}
+
+fn rows_are_those_of(file: &str, table: &str, test: &str) {
+    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases").join(table)).unwrap();
     let named: Vec<&str> = table.lines().filter(|l| l.contains(test)).map(|l| l.split('\t').next().unwrap()).collect();
     let row = |c: &Case| c.title.split(' ').next().unwrap().split('-').take(2).collect::<Vec<_>>().join("-").to_uppercase();
     let rows: Vec<String> = cases(file).iter().map(row).collect();
@@ -247,6 +252,14 @@ fn name_letters_cases() {
 fn file_name_cases() {
     each_has_its_row("file_name_cases.txt", "call_cases.rs::file_name_cases");
     all_ways("file_name_cases.txt", 50);
+}
+
+/// A reference modification in a subscript is not one of the operand (HRLHLHCLANU045F005): the rows of design/cases/own-part.tsv which name
+/// this test, for Micro Focus, IBM and GnuCOBOL. What `check` tells of the other rows is in `lint.rs`.
+#[test]
+fn own_part_cases() {
+    rows_are_those_of("own_part_cases.txt", "own-part.tsv", "call_cases.rs::own_part_cases");
+    all_ways("own_part_cases.txt", 120);
 }
 
 /// STRING and UNSTRING ask whether an operand is there when they come to it: behind an overflow, for a receiver without a piece and with a

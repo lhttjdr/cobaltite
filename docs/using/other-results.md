@@ -70,6 +70,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | DL/I: [`REPL` and `DLET` after other calls, the place of a new segment, and parentage](../execution/dli.md#calls-which-changed) | `DJ` for a second `REPL`; the command codes of `ISRT` were not used; `GNP` went on after an `ISRT` elsewhere | As the pages of IMS have it; `F` and `L` together stop where no page decides (`UDL005`) | See the table there, with examples |
 | IBM and Micro Focus: [a statement between an own item and the parameter or address by which the program gets it back](overlapping-operands.md#an-own-item-which-comes-back-as-a-parameter), as `MOVE GIVEN(3:6) TO KEPT(1:6)` after `CALL "AGAIN" USING KEPT` | It ran without a message, and `KEPT` had `CDEFGHGH` | The run stops there (`URR061`) | Move the parameter to an item of its own first; `--unspecified URR061=unguaranteed` keeps the result, with a warning |
 | IBM and Micro Focus: [an operand without an address, or with a subscript out of range, to which the statement does not come](overlapping-operands.md#an-operand-which-is-not-there), as the `REMAINDER` of a `DIVIDE` by zero | The run stopped before the statement if another operand could share storage with it | It goes on, and if the statement has another error, the one it comes to first is told | Nothing |
+| Micro Focus, IBM and GnuCOBOL: [a statement with an element whose subscript has a reference modification](#a-reference-modification-within-a-subscript), such as `T(FUNCTION NUMVAL(P(1:1)))` | Arithmetic and other statements with a number were refused; a few which do not take such an item ran | As with `T(2)`: the first run, the others are refused before the run | Nothing for the first; for the others describe the item with `PIC X`, or move it over one |
 | Micro Focus: a script which compares the error output of `run` or `compile`, or the info `run.rules.assumed` of `--json` | Each run had "What the program does may depend on rules which are only assumed" with the same seven rules | Only [the rules which the program uses](../execution/semantic-rules.md#assumed-rules-of-micro-focus) where no page tells, and no message where there is none | Compare without this line |
 | Micro Focus 3.0 (`MF:VC-3.0`) with a `DIALECT` of the IBM mainframe: [`DISPLAY` of a number of `USAGE DISPLAY` with `S`](numbers.md#release-30-with-a-dialect-of-the-mainframe) without `SEPARATE` | `012-` for -12 | `01K`, the characters which are stored; `01r` with `CHARSET"ASCII"` | Write `SIGN TRAILING SEPARATE`, or show an edited item |
 | `java`, with the dialects of IBM and Micro Focus: a program which depends on [a rule which is only assumed](rule-files.md#rules-which-are-only-assumed) | No message | A line on the error output when it is translated; the Java code and the exit status are the same | Look at the exit status, not at the error output |
@@ -1308,6 +1309,138 @@ It shows:
 ```text
 today
 ```
+
+## A reference modification within a subscript
+
+**An element such as `T(FUNCTION NUMVAL(P(1:1)))` is the whole element of T, with its class and length: the reference modification is one of P (HRLHLHCLANU045F005).** Each statement does with it what it does with `T(2)`. The same holds for `T(LENGTH OF P(1:2))` and for every other subscript with a part in it, if the dialect takes the subscript: with IBM an expression with a function, such as `T(J + FUNCTION NUMVAL(Q))`, stays refused.
+
+**These run, which an earlier Cobaltite refused:** arithmetic, `PERFORM … TIMES` and `VARYING`, `GO TO … DEPENDING ON`, `SET … UP BY`, `POINTER` and `COUNT IN` of `STRING` and `UNSTRING`, `INSPECT` and `SET` of pointers. With Micro Focus also:
+
+- a `CALL` with a call prototype or by the header of the program, whose argument has a function or a length in its subscript, or a function as the start of its own reference modification, such as `W(FUNCTION NUMVAL(Q):3)`. As the length of that part it stays refused: `W(1:FUNCTION NUMVAL(Q))`, whose length is not known before the run, and `W(1:LENGTH OF P)`, whose length Cobaltite does not work out yet: write a number, `W(1:3)`. Only a call prototype whose parameter has one byte takes it;
+- `UPPER-CASE`, `LOWER-CASE`, `REVERSE` and `TRIM` of characters written `G::Y(…)` or `G(…)::Y` with a function in the subscript.
+
+**These are refused before the run, which ran by accident:**
+
+| Dialects | Statement | An earlier Cobaltite | What to do |
+| --- | --- | --- | --- |
+| Micro Focus, IBM, GnuCOBOL | `MOVE` of such a number or edited item to an item `PIC A`, and back | Moved the characters | Describe the item with `PIC X`, or move over an item `PIC X` |
+| Micro Focus, IBM, GnuCOBOL | `MOVE` of a number, `ZERO` or an edited item to such an element `PIC A`, and of that to a number | Moved the characters, or stopped at the `MOVE` | Describe the element with `PIC X`; `FUNCTION NUMVAL(…)` of it for the number |
+| IBM; GnuCOBOL to and from `PIC A` only | `MOVE` with such an element of `USAGE INDEX` | Ran | `SET` to an index-name, and from that to the number |
+| Micro Focus, IBM | `UPPER-CASE`, `REVERSE` and `TRIM` of such a number of `USAGE DISPLAY` | Gave its digits | Move the number to an item `PIC X`, and take the function of that |
+| Micro Focus | `STRING … INTO` such a group | Ran | Name an item of the group, or a part, `GR(…)(1:4)` |
+
+With `--dialect MF` this program stops with these messages, and nothing is executed:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 N PIC 9(3) VALUE 7.
+01 AA PIC A(3).
+01 G1.
+   05 T PIC 9(3) OCCURS 3 VALUE 1.
+01 G2.
+   05 AL PIC A(3) OCCURS 3.
+01 G3.
+   05 GR OCCURS 3.
+      10 NAME PIC X(4).
+      10 CODE-1 PIC 9(2).
+PROCEDURE DIVISION.
+    MOVE T(FUNCTION NUMVAL(P(1:1))) TO AA
+    MOVE N TO AL(FUNCTION NUMVAL(P(1:1)))
+    DISPLAY FUNCTION REVERSE(T(FUNCTION NUMVAL(P(1:1))))
+    STRING "ab" DELIMITED BY SIZE INTO GR(FUNCTION NUMVAL(P(1:1)))
+    STOP RUN.
+END PROGRAM SHOW.
+```
+
+```text
+SHOW.cbl:17:40: T(FUNCTION NUMVAL(P(1:1))) is numeric, so it cannot be moved to AA, which is alphabetic
+SHOW.cbl:18:15: N is numeric, so it cannot be moved to AL(FUNCTION NUMVAL(P(1:1))), which is alphabetic
+SHOW.cbl:19:30: T(FUNCTION NUMVAL(P(1:1))) is a number, but the argument of REVERSE has to be of letters or other characters (HRLHLHPDF71A)
+SHOW.cbl:20:40: GR(FUNCTION NUMVAL(P(1:1))) is a group, but the target of STRING has to be an elementary alphanumeric item (HRLHLHPDFC07)
+```
+
+This one runs, also with IBM and GnuCOBOL, and shows what is below it:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 N PIC 9(3) VALUE 7.
+01 AA PIC X(3).
+01 TX PIC X(3).
+01 G1.
+   05 T PIC 9(3) OCCURS 3 VALUE 1.
+01 G2.
+   05 AL PIC X(3) OCCURS 3.
+01 G3.
+   05 GR OCCURS 3.
+      10 NAME PIC X(4) VALUE SPACES.
+      10 CODE-1 PIC 9(2) VALUE 0.
+PROCEDURE DIVISION.
+    MOVE T(FUNCTION NUMVAL(P(1:1))) TO AA
+    DISPLAY AA
+    MOVE N TO AL(FUNCTION NUMVAL(P(1:1)))
+    DISPLAY AL(2)
+    MOVE FUNCTION NUMVAL(AL(FUNCTION NUMVAL(P(1:1)))) TO N
+    DISPLAY N
+    MOVE T(FUNCTION NUMVAL(P(1:1))) TO TX
+    DISPLAY FUNCTION REVERSE(TX)
+    STRING "ab" DELIMITED BY SIZE INTO NAME(FUNCTION NUMVAL(P(1:1)))
+    STRING "cd" DELIMITED BY SIZE INTO GR(FUNCTION NUMVAL(P(3:1)))(1:4)
+    DISPLAY NAME(2) NAME(1) "|"
+    STOP RUN.
+END PROGRAM SHOW.
+```
+
+```text
+001
+007
+007
+100
+ab  cd  |
+```
+
+With `--dialect IBM` this one stops with the message below it:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 N PIC 9(3).
+01 G1.
+   05 T PIC X OCCURS 3 INDEXED BY J.
+01 G2.
+   05 IDX INDEX OCCURS 3.
+PROCEDURE DIVISION.
+    SET J TO 3
+    SET IDX(2) TO J
+    MOVE IDX(FUNCTION NUMVAL(P(1:1))) TO N
+    DISPLAY N
+    STOP RUN.
+END PROGRAM SHOW.
+```
+
+```text
+SHOW.cbl:14:42: IDX(FUNCTION NUMVAL(P(1:1))) is an index, so it cannot be moved to N, which is numeric
+```
+
+In place of the `MOVE`:
+
+```cobol
+    SET J TO IDX(FUNCTION NUMVAL(P(1:1)))
+    SET N TO J
+```
+
+What `check` tells of such elements is in [the linter](lint.md#a-reference-modification-within-a-subscript).
+
 ## The number of bytes of a group with RM/COBOL
 
 **The number in the `USAGE` of a group is for the items in it which have no `USAGE` clause of their own** (RM/COBOL Language Reference 12, p. 141; for `DIALECT"RM"` of Micro Focus HRLHLHDRMF01U909). In this group `A` has 4 bytes, `B` 2 and `C` 3, so `LENGTH OF G` is 9; it was 11.

@@ -369,6 +369,72 @@ SHOW.cbl:13:10: remark: the programs which OTHER names are not all known: OTHER 
     MOVE "SUBB" TO OTHER.
 ```
 
+## 添字の中の部分参照
+
+**`check` と `lint` は `T(FUNCTION NUMVAL(P(1:1)))` について `T(2)` と同じことを報告します。部分参照は P のものだからです（HRLHLHCLANU045F005）。** 状態 0 で終わっていた `check` が、一部のプログラムでは 1 で終わります。実行結果の違いは[ほかの結果](other-results.md#添字の中の部分参照)にあります。
+
+| 方言 | 問題として報告すること | すること |
+| --- | --- | --- |
+| Micro Focus | そのような数へ移す文字、または `INITIALIZE` で入れる文字：`"ab" does not represent an integer, so zero is moved to T (HRLHLHPDFA02)` | `ZERO` か数を移す |
+| Micro Focus、IBM、GnuCOBOL | そのようなポインターや指標の `MOVE`、指標とポインターの間の `SET`、文字との比較。IBM と GnuCOBOL ではポインターと数の比較も | `SET` を使い、別のポインターか指標と比較する |
+| IBM、GnuCOBOL。Micro Focus は `PIC A` との間 | 小数のあるそのような数または浮動小数点数の、文字への `MOVE` | `USAGE DISPLAY` の整数か編集項目を使う |
+| IBM | 2 進、パック 10 進または小数のあるそのような数と `PIC X` の項目の比較 | 同じ |
+| IBM、GnuCOBOL。Micro Focus はポインターと指標 | `USAGE DISPLAY` でないそのような項目の `STRING` | `USAGE DISPLAY` の項目に移す |
+| Micro Focus、IBM、GnuCOBOL | 長さの違う要素を使う `INSPECT … REPLACING ALL "a" BY X(…)` | 同じ長さの文字列を使う |
+| Micro Focus、IBM | どの用途でも、そのような数の `UPPER-CASE`、`REVERSE`、`TRIM` | `PIC X` の項目を使う |
+| IBM、GnuCOBOL | そのような数字編集項目への `MOVE SPACES` | `MOVE ZERO`、または `PIC X` の項目を使う |
+| Micro Focus、IBM、GnuCOBOL | `CALL` のそのような引数が 2 進で、仮引数が 2 進でない | 仮引数を引数と同じに記述する |
+| Micro Focus、IBM、GnuCOBOL | `CALL` のそのような引数の小数部の桁数が仮引数と違う、または後ろに続く記憶域を含めても、プログラムが使うバイト数に足りない | 引数を仮引数と同じに記述する |
+| Micro Focus | ライブラリのルーチンのそのような引数が、ページの定める長さより短い：`CALL "CBL_CHECK_FILE_EXIST" with an item for file-details which is shorter than its 16 bytes` | その長さの項目を使う。短いものは実行でも拒否する |
+| Micro Focus、IBM、GnuCOBOL | プログラムが仮引数のそのような要素を使い、引数がその前で終わる。仮引数がそこで添字、部分参照の始まり、関数の引数である場合も | 引数を仮引数と同じ長さにする |
+
+このプログラムでは `cobaltite check` は状態 1 で終わります。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 A PIC X(5) VALUE "abcde".
+01 G.
+   05 LN PIC S9(9) COMP-5 OCCURS 3 VALUE 3.
+PROCEDURE DIVISION.
+    CALL "SHOWN" USING LN(FUNCTION NUMVAL(P(1:1)))
+    CALL "SHOWT" USING A
+    STOP RUN.
+END PROGRAM SHOW.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOWN.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC 9(4).
+PROCEDURE DIVISION USING L.
+    DISPLAY L
+    GOBACK.
+END PROGRAM SHOWN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOWT.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "131".
+LINKAGE SECTION.
+01 L.
+   05 F PIC X(4).
+   05 T PIC X(3) OCCURS 3.
+PROCEDURE DIVISION USING L.
+    DISPLAY T(FUNCTION NUMVAL(P(1:1)))
+    GOBACK.
+END PROGRAM SHOWT.
+```
+
+```text
+SHOW.cbl:10:24: problem: LN(FUNCTION NUMVAL(P(1:1))) is binary, but L of SHOWN is DISPLAY
+SHOW.cbl:11:24: problem: SHOWT uses 7 bytes of L, but A has only 5 bytes
+```
+
+SHOWN の `L` を `PIC S9(9) COMP-5`、`A` を `PIC X(13)` にすると、何も報告せず、状態 0 で終わります。
+
 ## MF、Pro*COBOL、CICS のコードでの検証
 
 各ルールの既定の設定で、Micro Focus と Pro*COBOL 向けの NIST でないコードに linter を実行しました。コーパスは解析できた 355 本のプログラムで、解析できなかった 8 本は除きました。ルールは合わせて 35,272 件を報告しました。偽陽性は 6 つのルールで修正し、残りは見つかったコードに対する妥当な結果です。生成したコーパスは `parse_speed write-corpus DIR 200 120` で、24 個の登録集原文を 1 回だけ数えると 25,252 行です。
