@@ -93,6 +93,18 @@ impl Test {
     }
 
     fn page(&self, issue: &str) -> Issue {
+        self.screen(|r, a| r.issue(issue, a))
+    }
+
+    /// Day and state of the sprints in the backlog.
+    fn sprints(&self) -> Vec<String> {
+        let asked = pm_core::BacklogQuestion::default();
+        let backlog = self.screen(|r, a| r.backlog(&asked, a));
+        let words = |s: &pm_api::board::Sprint| format!("{} {}", s.id, s.state);
+        backlog.sprints.iter().map(words).collect()
+    }
+
+    fn screen<T>(&self, what: impl Fn(&pm_core::Reader, &Around<'_>) -> pm_core::Result<T>) -> T {
         let around = Around {
             agents: &Agents(self.folder.path().join("projects")),
             epics: &Epics::default(),
@@ -101,7 +113,7 @@ impl Test {
             repository: self.folder.path(),
             now: self.now.load(Ordering::SeqCst),
         };
-        self.store.reader().unwrap().issue(issue, &around).unwrap()
+        what(&self.store.reader().unwrap(), &around).unwrap()
     }
 
     fn agent(&mut self, role: &str) -> String {
@@ -531,6 +543,10 @@ fn an_issue_stands_in_one_sprint_and_a_running_one_asks_why() {
     assert_eq!(test.no(out(None)).0, Code::SprintScope);
     test.done("human", out(Some("不急")));
     assert_eq!(open(&test, one), 0);
+    let asked = pm_core::BacklogQuestion::default();
+    let backlog = test.screen(|r, a| r.backlog(&asked, a));
+    assert!(backlog.sprints.iter().all(|s| s.issues.is_empty()));
+    assert_eq!(backlog.backlog.issues[0].id, "T0001");
 }
 
 #[test]
@@ -596,9 +612,20 @@ fn a_sprint_is_started_and_ended_by_hand() {
             "Sprint 2027-01-03 最早可以提前一天开始。".into()
         )
     );
+    let there = ["2027-01-01 next", "2027-01-03 planned"];
+    assert_eq!(test.sprints(), there, "that of today is over");
     test.done("human", choose(next, &other, None));
     test.done("human", start(next));
     test.done("server", Request::Clock {});
+    // It is the running one, a day before its time.
+    assert_eq!(
+        test.sprints(),
+        [
+            "2027-01-01 running",
+            "2027-01-02 next",
+            "2027-01-03 planned"
+        ]
+    );
     assert_eq!(
         (state(&test, today), state(&test, next)),
         (json!("closed"), json!("active"))
@@ -844,4 +871,25 @@ fn a_sprint_which_was_ended_meanwhile_takes_nothing() {
         version,
     };
     assert_eq!(test.no(late).0, Code::VersionConflict);
+}
+
+#[test]
+fn the_first_sprint_begun_and_ended_before_its_day_brings_no_other() {
+    let mut test = Test::with_issue();
+    let day = "2027-01-01";
+    test.done("human", choose(day, "T0001", None));
+    test.done(
+        "human",
+        Request::StartSprint {
+            sprint: day.into(),
+            version: None,
+        },
+    );
+    test.later(600);
+    test.done("human", end(day));
+    test.done("server", Request::Clock {});
+    assert_eq!(
+        test.sprints(),
+        ["2027-01-02 next", "2027-01-02 planned"][..1]
+    );
 }
