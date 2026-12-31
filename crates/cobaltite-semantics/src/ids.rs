@@ -19,6 +19,7 @@ ids! {
     SYNTAX_UNPARSABLE = "check.syntax.unparsable", "the file could not be parsed";
     SYNTAX_COPYBOOK_PART = "check.syntax.copybook-part", "a copybook which cannot be read alone, as it is a part of an entry or a statement, or has a mistake";
     SYNTAX_SKIPPED = "check.syntax.skipped", "a clause which the grammar does not know, and skips";
+    SYNTAX_NOT_UNDERSTOOD = "check.syntax.not-understood", "text of a data entry which the grammar does not know, and skips";
     PREPROCESSING = "check.preprocessing.problem", "a problem of the preprocessor, such as a missing copybook";
     ENCODING_BYTES = "check.encoding.bytes", "bytes of a source, copybook or member which are no character of its encoding";
     SOURCE_LONE_CR = "check.source.lone-cr", "a CR which ends no line, with text after it on its line";
@@ -85,6 +86,7 @@ ids! {
     DATA_CURRENCY_CASE = "check.data.currency-case", "two currency symbols which differ only in case";
     DATA_BWZ_STAR = "check.data.bwz-star", "BLANK WHEN ZERO of a picture with * under NOBWZSTAR";
     DATA_BLANK_WHEN_ZERO = "check.data.blank-when-zero", "BLANK WHEN ZERO of a group, but not of one on the screen of Micro Focus, or of an item which is not an unsigned number of USAGE DISPLAY nor numeric-edited";
+    DATA_JUSTIFIED = "check.data.justified", "JUSTIFIED of an external floating-point item (HRLHLHPDF40B, HRLHLHPDF40G)";
     DATA_EXTERNAL_NAME = "check.data.external-name", "two EXTERNAL entries of a program with the same external name";
 
     // Types: TYPEDEF, USAGE and TYPE with a type, SAME AS.
@@ -121,7 +123,7 @@ ids! {
     MOVES_DECIMALS = "check.moves.decimals", "a number with decimals moved where decimals are not taken";
 
     // Any statement with a sender and a receiver.
-    STORAGE_SHARED = "check.storage.shared", "a statement which reads one item and changes another one that shares storage with it";
+    STORAGE_SHARED = "check.storage.shared", "a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares storage with a text after `BEFORE` or `AFTER` (identifier-4), even though neither is changed (Enterprise COBOL 6.4 Language Reference, PDF p. 387)";
 
     // Arithmetic, comparisons, STRING, INSPECT.
     ARITHMETIC_NOT_NUMERIC = "check.arithmetic.not-numeric", "what is not a number in arithmetic";
@@ -158,6 +160,7 @@ ids! {
     CALLS_MISSING = "check.calls.missing", "a parameter which is used, but not given or OMITTED";
     CALLS_PASSING = "check.calls.passing", "BY VALUE where BY REFERENCE is expected, or the other way";
     CALLS_SIZE = "check.calls.size", "an argument which is shorter than the parameter";
+    CALLS_PARAMETER = "check.calls.parameter", "a parameter which is an item of another program, so that what is done with its argument is not known";
     CALLS_NUMBERS = "check.calls.numbers", "an argument whose number differs in form, decimals or byte order from the parameter";
     CALLS_ROUTINE = "check.calls.routine", "a call of a routine of the library of the compiler which its page does not allow";
     CALLS_LITERAL = "check.calls.literal", "a constant as an argument which the compiler does not take or pass so";

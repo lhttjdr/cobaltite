@@ -12,6 +12,8 @@ worktree:
 branch:
 depends: T0581
 claims: crates/cobaltite-description/src/cics/documents.rs (unescape), apps/cobaltite-cli/tests/compile.rs harness, docs/execution/cics.md
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

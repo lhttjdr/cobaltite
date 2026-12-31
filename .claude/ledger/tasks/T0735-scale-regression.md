@@ -9,6 +9,8 @@ estimate_h: 0.7
 actual_min: 0
 progress: 0
 depends: []
+kind: ops
+phases: [plan, do, verify]
 ---
 
 ## Brief

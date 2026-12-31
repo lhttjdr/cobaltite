@@ -12,6 +12,8 @@ worktree:
 branch:
 depends: T0578
 claims: apps/cobaltite-cli/tests/nist.rs (Java counts), docs/dialects/compatibility/README.md (that line)
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

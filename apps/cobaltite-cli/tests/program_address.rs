@@ -112,7 +112,7 @@ const SUB: &str = "PROGRAM-ID. sub.\nPROCEDURE DIVISION.\nDISPLAY \"sub\"\nGOBAC
 const LITERAL: &str = "no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)";
 
 /// PGA-015, 016, 017, 019, 020, 024, 046, 049, 071, 078, 079, 102, 107: a literal is told before the first statement with its place, once for
-/// each; a name in an item, and a literal which only the settled reading makes NULL, at the end of the run with how often, once for each text.
+/// each; a name in an item at the end of the run with how often, once for each text.
 #[test]
 fn warnings_in_each_way_hrlhlhclanu045f012() {
     let item = |name: &str, times: u32| format!("warning: ADDRESS OF PROGRAM N: no separate program \"{name}\" was given, so its value is NULL (HRLHLHCLANU045F012) (reached {times} times)");
@@ -126,9 +126,9 @@ fn warnings_in_each_way_hrlhlhclanu045f012() {
         ("contained", program("SET P TO ADDRESS OF PROGRAM \"C\" MOVE \"C\" TO N SET P TO ADDRESS OF PROGRAM N", "").replace("END PROGRAM M.", &format!("{contained}END PROGRAM M.")), vec![literal("C"), item("C", 1)]),
         ("entry", program("SET P TO ADDRESS OF PROGRAM \"E2\"", "PROGRAM-ID. S.\nPROCEDURE DIVISION.\nGOBACK.\nENTRY \"E2\".\nGOBACK.\nEND PROGRAM S.\n"), vec![literal("E2")]),
         ("quoted", format!("$SET CASE\n{}", program("SET P TO ADDRESS OF PROGRAM \"SUB\"", &SUB.replace("sub.", "\"sub\"."))), vec![literal("SUB")]),
-        ("settled", format!("$SET CASE\n{}", program("CALL \"sub\" SET P TO ADDRESS OF PROGRAM \"SUB\"", SUB)), vec![format!("{} (reached 1 times)", literal("SUB"))]),
-        // The point ends the run, and nothing is said of NULL.
-        ("point", format!("$SET CASE\n{}", program("SET P TO ADDRESS OF PROGRAM \"SUB\"", SUB)), vec![]),
+        // With CASE the name is as it is written: the literal is not found, and is told before the first statement.
+        ("settled", format!("$SET CASE\n{}", program("CALL \"sub\" SET P TO ADDRESS OF PROGRAM \"SUB\"", SUB)), vec![literal("SUB")]),
+        ("point", format!("$SET CASE\n{}", program("SET P TO ADDRESS OF PROGRAM \"SUB\"", SUB)), vec![literal("SUB")]),
         ("lower", format!("$SET FOLDCALLNAME\"LOWER\"\n{}", program("SET P TO ADDRESS OF PROGRAM \"SUB\"", SUB)), vec![]),
         ("lower-found", format!("$SET FOLDCALLNAME\"LOWER\"\n{}", program("SET P TO ADDRESS OF PROGRAM \"sub\"", SUB)), vec![]),
         // Also where the run fails after it.
@@ -143,6 +143,31 @@ fn warnings_in_each_way_hrlhlhclanu045f012() {
                 assert!(is.contains(wanted) && is.starts_with("warning") == wanted.contains("(reached"), "{id} {way}: {is}\n{wanted}");
             }
         }
+    }
+}
+
+/// PGA-107: FOLDCALLNAME"LOWER" without CASE, PROGRAM-ID sub: SET P TO ADDRESS OF PROGRAM "SUB" IF P = NULL. Default: UCA082 (NameOfSet) stops
+/// the run at the SET, with no warning of NULL. `unguaranteed`: the name is as written, NULL with the warning of UCA082 and of NULL at the end.
+/// `measured`: refused, as no source may be measured for Micro Focus. Java refuses the accepted level before translation.
+#[test]
+fn pga_107_has_the_levels_hrcdrhcdir3f_hrcdrhcdir1r() {
+    let source = format!("$SET FOLDCALLNAME\"LOWER\"\n{}", program("SET P TO ADDRESS OF PROGRAM \"SUB\" IF P = NULL DISPLAY \"T\" ELSE DISPLAY \"F\" END-IF", SUB));
+    let f = Folder::with("levels", &source);
+    for (way, ended, out, errors) in f.each_way(&["--format", "FREE", "--dialect", "MF"]) {
+        assert!(!ended && out.is_empty() && errors.contains("UCA082"), "{way}: {errors}");
+        assert!(!errors.contains("no separate program"), "{way}: {errors}");
+    }
+    for (way, ended, out, errors) in f.each_way(&["--format", "FREE", "--dialect", "MF", "--unspecified", "UCA082=unguaranteed"]) {
+        if way == "java" {
+            assert!(!ended && errors.contains("UCA082 is accepted, which Java does not follow"), "{way}: {errors}");
+        } else {
+            assert_eq!((ended, out.trim_end()), (true, "T"), "{way}: {errors}");
+            assert!(errors.contains("UCA082") && errors.contains("ADDRESS OF PROGRAM \"SUB\": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012) (reached 1 times)") && !errors.contains("before the first statement"), "{way}: {errors}");
+        }
+    }
+    for (way, ended, out, errors) in f.each_way(&["--format", "FREE", "--dialect", "MF", "--unspecified", "UCA082=measured"]) {
+        assert!(!ended && out.is_empty() && errors.contains("UCA082") && errors.contains("measured"), "{way}: {errors}");
+        assert!(!errors.contains("no separate program"), "{way}: {errors}");
     }
 }
 
@@ -291,7 +316,9 @@ fn conditions_are_looked_at_before_the_run_hrlhlhpdf60e() {
         format!("IF I = 1 AND NOT P = ADDRESS OF PROGRAM \"{name}\" DISPLAY \"a\" END-IF\nPERFORM UNTIL P = ADDRESS OF PROGRAM \"{name}\"\nEXIT PERFORM\nEND-PERFORM\nEVALUATE TRUE\nWHEN P = ADDRESS OF PROGRAM \"{name}\" DISPLAY \"b\"\nEND-EVALUATE")
     };
     assert_eq!(count("several", &program(&conditions("S"), &format!("{S}{S}")), "run.program.shared-name"), 3);
-    assert_eq!(count("letters", &format!("$SET CASE\n{}", program(&conditions("sub"), SUB)), "run.program.letters"), 3);
+    // With CASE the name is as it is written: no point. The point remains for a name in a SET with FOLD-CALL-NAME"LOWER".
+    assert_eq!(count("case", &format!("$SET CASE\n{}", program(&conditions("sub"), SUB)), "run.program.letters"), 0);
+    assert_eq!(count("letters", &format!("$SET FOLDCALLNAME\"LOWER\"\n{}", program(&conditions("SUB"), SUB)), "run.program.letters"), 3);
     assert_eq!(count("missing", &program(&conditions("NOWHERE"), S), "run.program.not-given"), 3);
     // The warning of the run itself for a routine.
     let f = Folder::with("routine", &program(&format!("IF I = 1\n{}\nEND-IF", conditions("CBL_THREAD_CREATE")), S));
@@ -327,6 +354,106 @@ fn a_pointer_in_a_program_with_the_same_name_in_ibm_and_gnucobol() {
         let f = Folder::with(&format!("same-name-{dialect}"), &source);
         for (way, shown, _) in f.all_in(dialect) {
             assert_eq!(shown, "S\nS\n", "{dialect} {way}");
+        }
+    }
+}
+
+/// Items whose names go on behind PROGRAM, PROCEDURE and FUNCTION with a digit or `_` are items after ADDRESS OF, in SET, in a condition and
+/// BY VALUE, for Micro Focus, IBM and GnuCOBOL (user-defined words, HRLHLHCLANU005 of Enterprise Developer 2.1; cobc 3.2, measured:
+/// design/probes/quoted-words/cobc-3.2.txt). GnuCOBOL has an address BY VALUE only from a pointer. Rows PGA-180 and PGA-181.
+#[test]
+fn items_whose_names_begin_with_program_hrlhlhclanu005() {
+    let names = ["PROGRAM1", "PROCEDURE1", "FUNCTION1", "PROGRAM_X"];
+    let texts = ["PROG", "PROC", "FUNC", "UNDE"];
+    let items: String = names.iter().zip(texts).map(|(n, t)| format!("01 {n} PIC X(4) VALUE \"{t}\".\n")).collect();
+    let shows: String = names.iter().map(|n| format!("SET P TO ADDRESS OF {n}\nSET ADDRESS OF L TO P\nDISPLAY L\n")).collect();
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{items}01 P USAGE POINTER.\nLINKAGE SECTION.\n01 L PIC X(4).\nPROCEDURE DIVISION.\n{shows}\
+         IF ADDRESS OF PROGRAM_X = P DISPLAY \"same\" END-IF\nIF ADDRESS OF PROGRAM1 = P DISPLAY \"wrong\" END-IF\nSET P TO ADDRESS OF PROCEDURE1\nIF ADDRESS OF PROCEDURE1 = P DISPLAY \"proc\" END-IF\nSET P TO ADDRESS OF FUNCTION1\nIF ADDRESS OF FUNCTION1 = P DISPLAY \"func\" END-IF\nSTOP RUN.\nEND PROGRAM M.\n"
+    );
+    // A record of the LINKAGE SECTION which gets an address in a program that is called is not yet in Java for Micro Focus (PGA-181).
+    let not_yet = "not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address";
+    for dialect in ["MF", "IBM", "GC"] {
+        let f = Folder::with(&format!("begins-{dialect}"), &source);
+        for (way, ended, shown, told) in f.each_way(&["--format", "FREE", "--dialect", dialect]) {
+            assert!(ended && shown == "PROG\nPROC\nFUNC\nUNDE\nsame\nproc\nfunc\n", "{dialect} {way}: {shown}{told}");
+        }
+    }
+    let by_reference = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nLINKAGE SECTION.\n01 PROGRAM1 PIC X(4).\n01 PROCEDURE1 PIC X(4).\n01 FUNCTION1 PIC X(4).\nPROCEDURE DIVISION.\nCALL \"S\" USING BY REFERENCE ADDRESS OF PROGRAM1 ADDRESS OF PROCEDURE1 ADDRESS OF FUNCTION1\nDISPLAY \"OK\"\nSTOP RUN.\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P1 USAGE POINTER.\n01 P2 USAGE POINTER.\n01 P3 USAGE POINTER.\nPROCEDURE DIVISION USING P1 P2 P3.\nGOBACK.\nEND PROGRAM S.\n";
+    for dialect in ["MF", "IBM", "GC"] {
+        let f = Folder::with(&format!("begins-ref-{dialect}"), by_reference);
+        for (way, ended, shown, told) in f.each_way(&["--format", "FREE", "--dialect", dialect]) {
+            assert!(ended && shown == "OK\n", "{dialect} {way}: {shown}{told}");
+        }
+    }
+    let by_value = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{items}PROCEDURE DIVISION.\nCALL \"S\" USING BY VALUE ADDRESS OF PROGRAM1\nCALL \"S\" USING BY VALUE ADDRESS OF PROCEDURE1\nCALL \"S\" USING BY VALUE ADDRESS OF FUNCTION1\n\
+        STOP RUN.\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P USAGE POINTER.\n01 L PIC X(4).\nPROCEDURE DIVISION USING BY VALUE P.\nSET ADDRESS OF L TO P\nDISPLAY L\nGOBACK.\nEND PROGRAM S.\n"
+    );
+    for dialect in ["MF", "IBM"] {
+        let f = Folder::with(&format!("begins-value-{dialect}"), &by_value);
+        for (way, ended, shown, told) in f.each_way(&["--format", "FREE", "--dialect", dialect]) {
+            if dialect == "MF" && way == "java" {
+                assert!(!ended && shown.is_empty() && told.contains(not_yet), "{dialect} {way}: {told}");
+                continue;
+            }
+            assert!(ended && shown == "PROG\nPROC\nFUNC\n", "{dialect} {way}: {shown}{told}");
+        }
+    }
+}
+
+/// ADDRESS OF PROGRAM in EVALUATE and after BY of INITIALIZE is of level 12 as in SET: lrclan.htm of Net Express 3.1 does not have it, that of 4.0
+/// has. Row PGA-189.
+#[test]
+fn evaluate_and_initialize_at_level_11_and_12_lrclan() {
+    let evaluate = program("SET P TO ENTRY \"S\"\nEVALUATE ADDRESS OF PROGRAM \"S\"\nWHEN P DISPLAY \"T\"\nWHEN OTHER DISPLAY \"F\"\nEND-EVALUATE", S);
+    let initialize = program("INITIALIZE P REPLACING PROGRAM-POINTER BY ADDRESS OF PROGRAM \"S\"\nCALL P", S);
+    for (name, source, out) in [("evaluate", evaluate, "T\n"), ("initialize", initialize, "S\n")] {
+        let f = Folder::with(&format!("levels-{name}"), &source);
+        for release in ["MF:NE-3.1", "MF:NE-4.0", "MF"] {
+            let options: &[&str] = &["--format", "FREE", "--dialect", release, "--rules", "MF"];
+            for (way, ended, shown, told) in f.each_way(if release == "MF" { &options[..4] } else { options }) {
+                if release == "MF:NE-3.1" {
+                    let why = "not supported: ADDRESS OF PROGRAM \"S\" at level 11 of Micro Focus, as it came with Net Express 4.0";
+                    assert!(!ended && shown.is_empty() && told.contains(why), "{name} {release} {way}: {shown}{told}");
+                } else {
+                    assert!(ended && shown == out, "{name} {release} {way}: {shown}{told}");
+                }
+            }
+        }
+    }
+}
+
+/// IBM and GnuCOBOL refuse the form in EVALUATE as in SET, before anything is executed, and not as text which cannot be parsed (as PGA-066).
+/// Row PGA-191.
+#[test]
+fn evaluate_in_ibm_and_gnucobol() {
+    let source = |statements: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P USAGE POINTER.\nPROCEDURE DIVISION.\nDISPLAY \"a\"\nSET P TO NULL\n{statements}\nSTOP RUN.\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\n{S}");
+    for (form, statements) in [
+        ("object", "EVALUATE P\nWHEN ADDRESS OF PROGRAM \"S\" DISPLAY \"T\"\nEND-EVALUATE"),
+        ("subject", "EVALUATE ADDRESS OF PROGRAM \"S\"\nWHEN P DISPLAY \"T\"\nEND-EVALUATE"),
+        ("not", "EVALUATE P ALSO TRUE\nWHEN NOT ADDRESS OF PROGRAM \"S\" ALSO TRUE DISPLAY \"T\"\nEND-EVALUATE"),
+    ] {
+        for dialect in ["IBM", "GC"] {
+            let f = Folder::with(&format!("others-{form}-{dialect}"), &source(statements));
+            for (way, ended, shown, told) in f.each_way(&["--format", "FREE", "--dialect", dialect]) {
+                assert!(!ended && shown.is_empty() && told.contains("not supported: ADDRESS OF PROGRAM \"S\"") && !told.contains("Incomplete parse"), "{form} {dialect} {way}: {shown}{told}");
+            }
+        }
+    }
+}
+
+/// A name behind the literal of ENTRY is of Micro Focus alone: cobc 3.2 has a syntax error there (design/probes/quoted-words/cobc-3.2.txt), and
+/// the ENTRY statement of IBM (Enterprise COBOL 6.4 Language Reference) has none. C0 and CONV are refused alike. Row CALLS-1762.
+#[test]
+fn entry_with_a_name_in_ibm_and_gnucobol() {
+    for name in ["C0", "PASCAL1", "C_X", "CONV"] {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\nCALL-CONVENTION 0 IS {name}.\nPROCEDURE DIVISION.\nDISPLAY \"a\"\nGOBACK.\nENTRY \"E\" {name}.\nGOBACK.\n");
+        for dialect in ["IBM", "GC"] {
+            let f = Folder::with(&format!("entry-{name}-{dialect}"), &source);
+            for (way, ended, shown, told) in f.each_way(&["--format", "FREE", "--dialect", dialect]) {
+                assert!(!ended && shown.is_empty() && told.contains(&format!("not supported: ENTRY \"E\" {name}")) && !told.contains("Incomplete parse"), "{name} {dialect} {way}: {shown}{told}");
+            }
         }
     }
 }
@@ -405,7 +532,7 @@ fn a_routine_which_the_description_answers_lib_051() {
 }
 
 /// PGA-161: with `[opentp1]` too a pointer does not call CBLDCRPC, and a CALL of its name in the place of the pointer does (OPEN gives 00000, PCBL0124
-/// of OpenTP1 3000-3-D55-A0). Compiled programs and Java take no `[opentp1]`.
+/// of OpenTP1 3000-3-D55-A0); compiled programs do the same with an S1 description, and without `[opentp1]` as before. Java takes no `[opentp1]`.
 #[test]
 fn a_routine_is_executed_for_a_call_of_its_name_pcbl0124() {
     let area = "01 A.\n02 C PIC X(8) VALUE \"OPEN\".\n02 R PIC X(5).\n02 FILLER PIC X(3).\n02 D PIC S9(9) COMP VALUE 0.\n02 E PIC S9(9) COMP VALUE 0.\n02 G PIC X(64).\n";
@@ -415,17 +542,25 @@ fn a_routine_is_executed_for_a_call_of_its_name_pcbl0124() {
         let f = Folder::with(name, &source);
         std::fs::write(f.0.join("in.toml"), "format = 1\n[opentp1]\natomic-update = true\n").unwrap();
         for (way, ended, shown, told) in f.each_way(&MF) {
-            let runs = way == "run" && is_called;
+            let runs = matches!(way, "run" | "compiled") && is_called;
             assert_eq!((ended, shown.as_str()), (runs, if runs { "00000\n" } else { "" }), "{name} {way}: {told}");
-            assert_eq!(told.contains(&told_of_pointer), way == "run" && !is_called, "{name} {way}: {told}");
+            assert_eq!(told.contains(&told_of_pointer), matches!(way, "run" | "compiled") && !is_called, "{name} {way}: {told}");
             // Java refuses the CALL of the name when it is translated or, with the pointer, the description.
             let refusal = match (way, is_called) {
-                ("compiled", _) => "not supported: [opentp1] in the description of a compiled program",
                 ("java", false) => "opentp1 is not taken by a program translated to Java",
                 _ => "",
             };
             assert!(told.contains(refusal), "{name} {way}: {told}");
         }
+        // Without [opentp1] compiled programs do as run does today: the pointer calls no routine, the name is no program.
+        let f = Folder::with(&format!("{name}-none"), &source);
+        let ways = f.each_way(&MF);
+        let of = |way: &str| ways.iter().find(|w| w.0 == way).unwrap();
+        let (run, compiled) = (of("run"), of("compiled"));
+        assert_eq!((run.1, &run.2), (compiled.1, &compiled.2), "{name} none: {} / {}", run.3, compiled.3);
+        assert!(!run.1 && run.2.is_empty(), "{name} none: {}", run.3);
+        let told = if is_called { "there is no program \"CBLDCRPC\"" } else { &told_of_pointer };
+        assert!(run.3.contains(told) && compiled.3.contains(told), "{name} none: {} / {}", run.3, compiled.3);
     }
 }
 

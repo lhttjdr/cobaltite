@@ -1,5 +1,5 @@
-# T1203, code. Tests and precheck run in the pool on 794f0fb42: selfcheck/T1203-logs/tests.log, precheck.log
-reader	P13 headers: uses.rs (2), prototypes.rs, calls::within (not in the design before; names and steps alone), parameters (again.rs) get the number of the program; readers of Declared::item: entry, parameters, commarea_parameter, differs, the test in uses.rs, all take None. Target with .. in calls.rs, forbidden.rs, resolve.rs: they ask the name or the kind alone	crates/cobaltite-semantics/src/calls.rs:1186
+# T1203, code. Corrections in 87e451c37 (docs/rows only; docs tests selfcheck/T1203-logs/docs-round3.log). Tests and precheck run in the pool on 794f0fb42: selfcheck/T1203-logs/tests.log, precheck.log
+reader	P13 headers: uses.rs (2), prototypes.rs, calls::within (not in the design before; names and steps alone), parameters (again.rs) get the number of the program; readers of Declared::item: entry, parameters, commarea_parameter, differs, the test in uses.rs, all take None. Target with .. in calls.rs, forbidden.rs, resolve.rs: they ask the name or the kind alone	crates/cobaltite-semantics/src/calls.rs:1199 (headers), 1205 (program == id)
 reader	P6 one condition in the IR, by the rule AsDescribed (IBM) and no method; 1024 is of Micro Focus alone, so is_first is gone	crates/cobaltite-ir/src/calls.rs
 reader	B1 not_found is read in analyze.rs at 10 places; unknown_parameters stands beside it at each: unit_part, UnitPart, entry, whole run, base, relinked, upper manifest	apps/cobaltite-cli/src/analyze.rs
 reader	B2 returns_elsewhere of Entry and of the summary; result of the CALL where no PASSES goes by RETURNING (RM, GC, IBM), looked at on main	crates/cobaltite-graph/src/calls.rs
@@ -14,12 +14,20 @@ claim	P10 RHOUT is expected to run, 3000040000: element 2 of the time of the CAL
 when	P18 check, lint for 12 dialects; run, compile and java without panic for those without rules	apps/cobaltite-cli/tests/lint.rs
 told	P14 P22 compatibility (row and bullet), other-results.md, json.md, graph-export README and units in en, zh, ja; no page said that a contained program cannot have RETURNING (grep)	docs/using/other-results.md
 told	P16 P23 CALLS-150 to 159 back, 1500 to 1551 present (row-ids.md: 1500 to 1547 and 1548 to 1551); design_cases green	design/cases/calls.tsv
-control	program == id in headers: CALLS-1500 panics, 1502 has a false problem without it	crates/cobaltite-semantics/src/calls.rs:1190
+control	program == id in headers: CALLS-1500 panics, 1502 has a false problem without it	crates/cobaltite-semantics/src/calls.rs:1205
 control	B3 only an item as the argument: CALLS-1549; parameter null: CALLS-1545, 1503	apps/cobaltite-cli/tests/graph.rs
 control	B4 the references of the program are gone through, not its headers, so a name is told once; ENTRY has its words: CALLS-1507	crates/cobaltite-semantics/src/uses.rs
 question	P11 CALLS-1545: check, lint, coverage in lint.rs, PASSES in graph.rs	apps/cobaltite-cli/tests/lint.rs
-question	run: tests.log run 1 and run 2 all green (contained_cases 96 programs, Java micro_focus etc.), precheck.log ok	selfcheck/T1203-logs/tests.log
+question	run: tests.log run 2 and precheck.log green; run 1 had parameters_which_are_items_of_another_program FAILED, fixed and rerun green in run 2	selfcheck/T1203-logs/tests.log
 cause	P24 the value null of using was taken for "none of the program", without asking who gives it: parameter_item takes records alone. Said in words, en, zh, ja; RETURNING of an item below level 01 has the reason too	crates/cobaltite-graph/src/calls.rs
 claim	P24 CALLS-1551: on main neither PASSES nor unknown for USING and RETURNING of an item at level 05	apps/cobaltite-cli/tests/graph.rs
 reader	the graph of one program (--program) has the reason for a program of its unit; units.md says so; compared in the test	apps/cobaltite-cli/src/analyze.rs
 claim	P24 round 2: RETURNING or GIVING R of the program itself below level 01 is told in the graph for MF, IBM, GC and RM: row CALLS-1551 and four lines in the graph test	selfcheck/T1203-logs/tests.log
+control	P5 P7 header_definition t.program != self.id: without it an item of the container goes to self.definition(name) and is refused with "not supported: R, which belongs to another program" without the remedy (elsewhere), so CALLS-1500 fails on the message; an own item of S (CALLS-1508) is just outside and passes	apps/cobaltite-cli/tests/contained_cases.txt
+control	P5 P6 P7 returned_by_header ByValue::AsDescribed && parent && !is_method: drop AsDescribed and Micro Focus contained RETURNING is refused (CALLS-1520, 1523..1539 red); drop parent and IBM contained RETURNING runs (CALLS-1542 red); !is_method holds (methods have parent Some, objects.rs uses Dialect::Ibm)	apps/cobaltite-cli/tests/contained_cases.txt
+claim	P24 CALLS-1551 reworded to the forms run: MF, IBM USING R; MF, IBM, GC RETURNING R; RM GIVING R	design/cases/calls.tsv
+claim	round 3: guide says a parameter is described in the program whose header names it, MF also a level 01/77 of WORKING-STORAGE or FILE SECTION with a copy; guide run dialects MF, IBM, GnuCOBOL, ISO 1985 (not RM)	docs/using/other-results.md
+cause	unit return: rows written from the design were not compared with what their tests drive after the tests existed (cell, words, programs, depth). All 53 rows CALLS-1500 to 1551 read again beside their tests and cases	design/cases/calls.tsv
+claim	a6aacdd44: rows narrowed or tests widened; CALLS-1517 is new, no-test, by reading; lint, graph, contained_cases, design_cases green	selfcheck/T1203-logs/unit-fix.log
+cause	expectation of a row written by analogy with USING and never run (CALLS-1517). The other rows of the task: none is left with no-test or read, and each ok or refused row has its programs or commands compared by a test	design/cases/calls.tsv
+claim	CALLS-1517: run and compiled give URR061, 234456 accepted, and the BYTE-MODE-MOVE refusal; Java refuses both in the translation; design_cases green	selfcheck/T1203-logs/unit-1517.log

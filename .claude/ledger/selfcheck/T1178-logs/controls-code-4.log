@@ -1,0 +1,25 @@
+pool-run: took i-00c948de407cf26f3: emptiest of 1: load 61 of 96, 3 runs
+pool-run: t1178 starts from the build of none
+  Executable tests/source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b2d99334422cc87f/out/source_units-b2d99334422cc87f)
+=== MUT 0
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out; finished in 70.77s
+
+=== MUT 9
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+--
+STR-362 CR check: Done { status: Some(1), out: "t.cbl:6:27: problem: not understood: \"A\"\nt.cbl:6:8: uncertain: the length of N is not known: part of this entry was not understood\n", err:
+--
+test result: FAILED. 18 passed; 1 failed; 0 ignored; 0 measured; 49 filtered out; finished in 11.95s
+=== MUT 24
+test text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain ... FAILED
+--
+STR-367 variable check: Done { status: Some(1), out: "t.cbl:5:73: problem: not understood: 00000100 VALUE \"A\"\nt.cbl:5:8: uncertain: the length of N is not known: part of this entry was no
+--
+test result: FAILED. 18 passed; 1 failed; 0 ignored; 0 measured; 49 filtered out; finished in 12.17s
+=== MUT 25
+test a_refused_directive_leaves_it_uncertain_hrcdrhcdir56_hrcdrhcdir63 ... FAILED
+--
+STR-362 MF:VC-2.1 EBC-COL-SEQ check: Done { status: Some(0), out: "t.cbl:1:1: remark: the directive EBC-COL-SEQ of cobol.dir is passed over: the compiler of this level rejects it, which came
+--
+test result: FAILED. 18 passed; 1 failed; 0 ignored; 0 measured; 49 filtered out; finished in 12.34s
+pool-run: sccache: Compile requests 177 Cache hits 106 Cache misses 29 Non-cacheable calls 36 

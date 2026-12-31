@@ -1,5 +1,6 @@
 //! What INITIALIZE gives a value, item by item: "FILLER" items, those with REDEFINES and index data items keep theirs, and
 //! with REPLACING so do those of another category (HRLHLHPDF90B; INITIALIZE of the Enterprise COBOL 6.4 Language Reference).
+//! An item of a type with CONSTANT keeps its value too, as it is no valid receiving operand of a MOVE (HRLHLHPDF90B).
 
 use std::rc::Rc;
 
@@ -63,7 +64,7 @@ pub fn initialized(p: &Program, item: ItemId, statement: &Rc<Tree>) -> Vec<(Item
             todo.extend(of.children.iter().rev().copied().filter(|&c| !is_left(c)));
             continue;
         }
-        if i != item && (of.usage == Usage::Index || of.name.is_none() && !has_filler) {
+        if i != item && (of.usage == Usage::Index || of.keeps_constant || of.name.is_none() && !has_filler) {
             continue;
         }
         match gets(i) {

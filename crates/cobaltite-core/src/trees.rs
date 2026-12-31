@@ -20,9 +20,10 @@ pub struct Tree {
     children: Cell<Vec<Rc<Tree>>>,
     /// A `Cell`, not a `RefCell`: see [`Tree::parent`].
     parent: Cell<Weak<Tree>>,
-    /// Beside `is_applied` and `access`, in one word.
+    /// Beside `is_applied`, `is_reported` and `access`, in one word.
     child_index: Cell<i32>,
     is_applied: Cell<bool>,
+    is_reported: Cell<bool>,
     noted: OnceCell<Box<Noted>>,
     access: Cell<Option<Access>>,
 }
@@ -61,6 +62,7 @@ impl Tree {
             parent: Cell::new(Weak::new()),
             child_index: Cell::new(-1),
             is_applied: Cell::new(false),
+            is_reported: Cell::new(false),
             noted: OnceCell::new(),
             access: Cell::new(None),
         })
@@ -70,6 +72,15 @@ impl Tree {
     /// of which the text follows. It then has no meaning of its own any more.
     pub fn set_applied(&self) {
         self.is_applied.set(true);
+    }
+
+    /// Notes whether the reading of the source reported something at this token ([`crate::data::Report`]).
+    pub fn set_reported(&self, is: bool) {
+        self.is_reported.set(is);
+    }
+
+    pub fn is_reported(&self) -> bool {
+        self.is_reported.get()
     }
 
     /// Whether the preprocessor did what this statement says. Not if a copybook is
@@ -107,6 +118,7 @@ impl Tree {
     pub fn copied(&self) -> Rc<Tree> {
         let made = Tree::new(self.data.clone());
         made.is_applied.set(self.is_applied.get());
+        made.is_reported.set(self.is_reported.get());
         made.access.set(self.access.get());
         if let Some(file) = self.copybook() {
             made.set_copybook(file);
@@ -617,6 +629,27 @@ pub fn is_left(node: &Tree) -> bool {
         Some("replaceStatement") => !node.is_applied() && !node.has_child("off"),
         _ => false,
     }
+}
+
+/// Whether a node is an EXEC SQL INCLUDE of a member which was not applied. The items of SQLCA and SQLDA are known without it.
+pub fn is_include(node: &Tree) -> bool {
+    if !node.is_node_named("execSQLStatement") || node.is_applied() {
+        return false;
+    }
+    let text = node.program_text();
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let is = |i: usize, all: &[&str]| words.get(i).is_some_and(|w| all.iter().any(|a| w.eq_ignore_ascii_case(a)));
+    is(0, &["EXEC", "EXECUTE"]) && is(1, &["SQL"]) && is(2, &["INCLUDE"]) && !is(3, &["SQLCA", "SQLDA"])
+}
+
+/// [MF] The `-INC` or `++INCLUDE` statement of a directive (HRLHLHCOMP0G to 0I), applied or not.
+pub fn library_include(directive: &Rc<Tree>) -> Option<Rc<Tree>> {
+    directive.descendant(&["mf", "inc"]).or_else(|| directive.descendant(&["mf", "include"]))
+}
+
+/// Whether a node is a block from EXEC to END-EXEC.
+pub fn is_block(node: &Tree) -> bool {
+    node.name().is_some_and(|name| BLOCKS.contains(&name))
 }
 
 /// The nodes of the blocks from EXEC to END-EXEC.

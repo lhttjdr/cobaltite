@@ -12,6 +12,8 @@ worktree:
 branch:
 depends: T0011
 claims: crates/cobaltite-grammars/kg (ACU reserved words), parser dialect tests
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

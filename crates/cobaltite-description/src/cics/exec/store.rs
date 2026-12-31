@@ -3,6 +3,7 @@
 use std::collections::BTreeSet;
 use std::ops::Bound;
 
+use cobaltite_rules::unspecified::Decision;
 use cobaltite_runtime::cics::{CicsCommand, Command, Value};
 use cobaltite_runtime::Decimal;
 
@@ -55,14 +56,25 @@ struct Temporary {
     read: usize,
 }
 
+/// A browse (design/cics-files-queues.md, "Data and states").
 struct Browse {
     file: String,
     number: i128,
-    /// With GENERIC, how much of the key counts.
+    state: State,
+    failed: Option<Failed>,
+    /// RESETBR ended with ILLOGIC, and its page does not say whether that ends the browse.
+    is_lost: bool,
+}
+
+/// What CICS holds of a browse between two commands.
+#[derive(Clone, PartialEq)]
+struct State {
+    /// With GENERIC, the current key length. 0 is that after KEYLENGTH(0), which the pages of CICS give as 0 and as 1.
     generic: Option<usize>,
-    /// EQUAL, so not GTEQ.
+    /// EQUAL, so not GTEQ, or an entry-sequenced file.
     is_equal: bool,
-    /// What was in RIDFLD after the last command, as far as it counts.
+    /// The identifier: before the first record what was in RIDFLD, as far as it counts, or its first byte after
+    /// KEYLENGTH(0); then that of the record, whole.
     key: Vec<u8>,
     at: At,
 }
@@ -71,10 +83,184 @@ struct Browse {
 enum At {
     /// The key is where it starts.
     Start,
+    /// X'FF', and there is no such record.
     End,
     /// It is that of a record which was read, in one of the directions.
     Next,
     Previous,
+}
+
+/// The other thing which CICS can hold after NOTFND in a browse, as no page tells whether it is that of before.
+struct Failed {
+    /// The command which ended with NOTFND, or `None` once a later one has read a record.
+    command: Option<CicsCommand>,
+    /// What this command would have left, with what it looked for as the identifier.
+    state: State,
+}
+
+/// What READNEXT or READPREV does with a `State`.
+enum Turn {
+    /// The browse is at this record then.
+    Record(State),
+    /// A condition, RESP2, and for NOTFND what the command would have left.
+    Raised(&'static str, i32, Option<State>),
+    /// A point which no page settles, and what is not supported there.
+    Point(Decision<'static>, &'static str),
+    /// No page tells it: the command after NOTFND has the identifier which was not found.
+    Unknown,
+}
+
+impl Turn {
+    /// The same record, or the same condition.
+    fn is_as(&self, other: &Turn) -> bool {
+        match (self, other) {
+            (Turn::Record(a), Turn::Record(b)) => a.key == b.key,
+            (Turn::Raised(a, x, _), Turn::Raised(b, y, _)) => (a, x) == (b, y),
+            _ => false,
+        }
+    }
+}
+
+/// READNEXT or READPREV, to be tried with what CICS may hold: nothing is changed.
+struct Reading<'a> {
+    file: &'a DataSet,
+    command: CicsCommand,
+    length: Option<i128>,
+    /// So many bytes of RIDFLD, which have to be known.
+    ridfld: &'a dyn Fn(usize) -> Result<Vec<u8>, Problem>,
+    /// Its first byte as it is in storage.
+    first: &'a dyn Fn() -> Result<u8, Problem>,
+}
+
+impl Reading<'_> {
+    /// `after` is the command which ended with NOTFND and would have left this `State`.
+    fn turn(&self, s: &State, after: Option<CicsCommand>) -> Result<Turn, Problem> {
+        let full = key_size(self.file);
+        let Some(current) = s.generic else {
+            if self.length.is_some_and(|n| n != full as i128) {
+                return Ok(Turn::Raised("INVREQ", 26, None));
+            }
+            let key = (self.ridfld)(full)?;
+            return Ok(if key == s.key { self.goes_on(s, after) } else { self.starts_at(s, None, key) });
+        };
+        if self.command == CicsCommand::ReadPrevious {
+            return Ok(Turn::Raised("INVREQ", 24, None));
+        }
+        let new = match self.length {
+            Some(n) if n < 0 => return Ok(Turn::Raised("INVREQ", 42, None)),
+            Some(n) if n > full as i128 => return Ok(Turn::Raised("INVREQ", 25, None)),
+            Some(0) if s.is_equal => return Ok(Turn::Point(decide("UCI054"), ZERO_WITH_EQUAL)),
+            Some(0) => return Ok(self.starts_at(s, Some(0), vec![(self.first)()?])),
+            Some(n) if n == full as i128 => None,
+            n => n.map(|n| n as usize),
+        };
+        if current == 0 {
+            return self.after_zero(s, after, new);
+        }
+        let length = new.unwrap_or(current);
+        let key = (self.ridfld)(length)?;
+        Ok(if length == current && key[..] == s.key[..length] { self.goes_on(s, after) } else { self.starts_at(s, Some(length), key) })
+    }
+
+    /// After KEYLENGTH(0) the current key length "is zero" (CICS TS 5.3 Application Programming Reference SC34-7402-00,
+    /// pp. 459-460), and "CICS is using a generic key length of one" (Application Programming Guide SC34-7401-00, pp.
+    /// 595-597). What is the same by both is done.
+    fn after_zero(&self, s: &State, after: Option<CicsCommand>, new: Option<usize>) -> Result<Turn, Problem> {
+        let by_one = || Ok::<_, Problem>(self.starts_at(s, Some(1), (self.ridfld)(1)?));
+        let zero = match new {
+            None => self.goes_on(s, after),
+            Some(1) => by_one()?,
+            Some(n) => return Ok(self.starts_at(s, Some(n), (self.ridfld)(n)?)),
+        };
+        let one = if (self.first)()? == s.key[0] { self.goes_on(s, after) } else { by_one()? };
+        Ok(match (&zero, &one) {
+            (Turn::Unknown, _) | (_, Turn::Unknown) => Turn::Unknown,
+            _ if zero.is_as(&one) => zero,
+            _ => Turn::Point(
+                decide("UCI053"),
+                "READNEXT after KEYLENGTH(0), with another first byte in RIDFLD or with KEYLENGTH(1), as the pages of CICS give the current key length then as 0 and as 1, and the next record differs",
+            ),
+        })
+    }
+
+    /// The browse is repositioned: the first record from `key` on, or for READPREV that which has it.
+    fn starts_at(&self, s: &State, generic: Option<usize>, key: Vec<u8>) -> Turn {
+        let is_last = is_high(&key);
+        let is_next = self.command == CicsCommand::ReadNext;
+        let found = match generic {
+            _ if !is_next && is_last => return self.record(s, generic, self.file.records.keys().next_back()),
+            _ if !is_next => self.file.records.contains_key(&key).then(|| key.clone()),
+            Some(0) => search(self.file, &[], true, false),
+            _ => search(self.file, &key, generic.is_some(), s.is_equal),
+        };
+        if found.is_some() {
+            return self.record(s, generic, found.as_ref());
+        }
+        // "a complete key of X'FF's" right after STARTBR is NOTFND in every file (READNEXT, SC34-7402-00, p. 466), and after RESETBR it is
+        // treated in the same way (p. 457). Put into RIDFLD later no page has the condition for it, and it stays NOTFND.
+        let (condition, resp2) = if is_last { ("NOTFND", 80) } else { not_there(self.file) };
+        Turn::Raised(condition, resp2, Some(State { generic, is_equal: s.is_equal, key, at: At::Start }))
+    }
+
+    /// The browse goes on from what it holds.
+    fn goes_on(&self, s: &State, after: Option<CicsCommand>) -> Turn {
+        let is_next = self.command == CicsCommand::ReadNext;
+        if let Some(failed) = after {
+            // READNEXT after READPREV and READPREV after READNEXT are "treated as though the RIDFLD value had been
+            // modified" (SC34-7402-00, pp. 457, 468), but X'FF' "cannot be used for repositioning" (SC34-7401-00, p. 596).
+            let turns = if is_next { failed == CicsCommand::ReadPrevious } else { failed != CicsCommand::ReadPrevious && !is_high(&s.key) };
+            return if turns { self.starts_at(s, s.generic, s.key.clone()) } else { Turn::Unknown };
+        }
+        let records = &self.file.records;
+        let from = |bound: Bound<&[u8]>| records.range::<[u8], _>((bound, Bound::Unbounded)).map(|(k, _)| k).next();
+        let up_to = |bound: Bound<&[u8]>| records.range::<[u8], _>((Bound::Unbounded, bound)).map(|(k, _)| k).next_back();
+        let first;
+        let found = match (s.at, is_next) {
+            (At::Start, true) => {
+                first = search(self.file, &s.key[..s.generic.unwrap_or(s.key.len())], s.generic.is_some(), s.is_equal);
+                first.as_ref()
+            }
+            // After a 'last' key READNEXT "is treated as though the RIDFLD value has been modified" (SC34-7402-00, p. 457).
+            (At::Start, false) | (At::End, _) => return self.starts_at(s, s.generic, s.key.clone()),
+            (At::Next, true) => from(Bound::Excluded(&s.key)),
+            // After the other direction the same one is read once more.
+            (At::Previous, true) => from(Bound::Included(&s.key)),
+            (At::Next, false) => up_to(Bound::Included(&s.key)),
+            (At::Previous, false) => up_to(Bound::Excluded(&s.key)),
+        };
+        self.record(s, s.generic, found)
+    }
+
+    fn record(&self, s: &State, generic: Option<usize>, found: Option<&Vec<u8>>) -> Turn {
+        let Some(key) = found else { return Turn::Raised("ENDFILE", 90, None) };
+        let at = if self.command == CicsCommand::ReadNext { At::Next } else { At::Previous };
+        Turn::Record(State { generic, is_equal: s.is_equal, key: key.clone(), at })
+    }
+}
+
+/// "If EQUAL had been specified, the effect of READNEXT KEYLENGTH(0) would be unpredictable" (SC34-7402-00, p. 459; STARTBR, p. 694,
+/// and RESETBR, p. 533, say the same of theirs).
+const ZERO_WITH_EQUAL: &str = "KEYLENGTH(0) with EQUAL in a browse, whose results are unpredictable";
+
+/// A whole identifier of X'FF', the end of a file.
+fn is_high(key: &[u8]) -> bool {
+    key.iter().all(|b| *b == 0xff)
+}
+
+/// What a browse starts with. In an entry-sequenced file an address of zeros is its start (CICS TS 5.3 Application Programming Guide
+/// SC34-7401-00, pp. 595, 596).
+fn search(file: &DataSet, key: &[u8], generic: bool, is_equal: bool) -> Option<Vec<u8>> {
+    if file.address.is_some() && key.iter().all(|b| *b == 0) {
+        return file.records.keys().next().cloned();
+    }
+    first_from(file, key, generic, !is_equal)
+}
+
+/// The condition when there is no such record. In an entry-sequenced file: "If no record is found matching the RBA specified in the
+/// STARTBR command, the ILLOGIC condition is raised", and so for READ (CICS/MVS 2.1.2 Application Programmer's Reference
+/// SC33-0512-1, p. 80); 110 is the RESP2 of ILLOGIC (SC34-7402-00, pp. 451, 463, 534, 695).
+fn not_there(file: &DataSet) -> (&'static str, i32) {
+    if file.address.is_some() { ("ILLOGIC", 110) } else { ("NOTFND", 80) }
 }
 
 impl Stores {
@@ -368,8 +554,13 @@ pub trait Store: Executes {
                 if update && !has(c, "TOKEN") && held.is_some() {
                     return raised("INVREQ", 28);
                 }
-                let found = first_from(&self.state().stores.now.files[file], &wanted, has(c, "GENERIC"), has(c, "GTEQ"));
-                let Some(key) = found else { return raised("NOTFND", 80) };
+                let f = &self.state().stores.now.files[file];
+                // GTEQ is only for keys: "a direct-read GTEQ command specifying an RRN that does not exist will return NOTFND"
+                // (SC33-0512-1, p. 80), and "There is no equivalent to the GENERIC or GTEQ options" for an RBA (SC34-7401-00, p. 592).
+                let Some(key) = first_from(f, &wanted, has(c, "GENERIC"), has(c, "GTEQ") && numbered_by(f).is_none()) else {
+                    let (condition, resp2) = not_there(f);
+                    return raised(condition, resp2);
+                };
                 let mut given = None;
                 if update {
                     let stores = &mut self.state_mut().stores;
@@ -520,31 +711,52 @@ pub trait Store: Executes {
         if open.is_some() && c.command != CicsCommand::StartBrowse {
             self.state_mut().stores.held.retain(|h| !(h.browse == Some(number) && h.file.eq_ignore_ascii_case(&name)));
         }
+        if open.is_some_and(|i| self.state().stores.browses[i].is_lost) {
+            return unsettled(decide("UCI056"), format!(
+                "not supported: {} after ILLOGIC of RESETBR in the same browse, as no page says whether that ends the browse: {}",
+                c.command.name(),
+                c.text
+            ));
+        }
         match (c.command, open) {
             (CicsCommand::StartBrowse, Some(_)) => return raised("INVREQ", 33),
             (CicsCommand::StartBrowse, None) => {
-                let browse = start_of_browse(self, c, file, name, number)?;
-                self.state_mut().stores.browses.push(browse);
+                let (state, missing) = start_of_browse(self, c, file)?;
+                if let Some((condition, resp2)) = missing {
+                    return raised(condition, resp2);
+                }
+                self.state_mut().stores.browses.push(Browse { file: name, number, state, failed: None, is_lost: false });
             }
             (CicsCommand::ResetBrowse, None) => return raised("INVREQ", 36),
             (CicsCommand::ResetBrowse, Some(i)) => {
                 if number_option(c) != numbered_by(&self.state().stores.now.files[file]) {
                     return raised("INVREQ", 37);
                 }
-                let browse = start_of_browse(self, c, file, name, number)?;
-                self.state_mut().stores.browses[i] = browse;
+                let (state, missing) = start_of_browse(self, c, file)?;
+                let browse = &mut self.state_mut().stores.browses[i];
+                match missing {
+                    None => (browse.state, browse.failed) = (state, None),
+                    Some((condition, resp2)) => {
+                        browse.is_lost = condition == "ILLOGIC";
+                        browse.failed = Some(Failed { command: Some(c.command), state });
+                        return raised(condition, resp2);
+                    }
+                }
             }
             (CicsCommand::EndBrowse, None) => return raised("INVREQ", 35),
-            (CicsCommand::EndBrowse, Some(i)) => {
-                self.state_mut().stores.browses.remove(i);
-                // "The pointer is no longer valid after an ENDBR"
-                let slot = format!("BROWSE {} {number}", self.state().stores.slot_of(&name));
-                self.forgets_sets(|s| *s == slot);
-            }
+            (CicsCommand::EndBrowse, Some(i)) => self.ends_browse(i),
+            (CicsCommand::ReadPrevious, None) => return raised("INVREQ", 41),
             (_, None) => return raised("INVREQ", 34),
             (_, Some(i)) => return self.read_on(c, file, i),
         }
         Ok(())
+    }
+
+    fn ends_browse(&mut self, browse: usize) {
+        let b = self.state_mut().stores.browses.remove(browse);
+        // "The pointer is no longer valid after an ENDBR"
+        let slot = format!("BROWSE {} {}", self.state().stores.slot_of(&b.file), b.number);
+        self.forgets_sets(|s| *s == slot);
     }
 
     /// READNEXT and READPREV
@@ -560,54 +772,53 @@ pub trait Store: Executes {
         if number_option(c) != numbered_by(f) {
             return raised("INVREQ", 37);
         }
-        let is_next = c.command == CicsCommand::ReadNext;
         let full = key_size(f);
-        if let Some(n) = self.count(c, "KEYLENGTH")? {
-            match b.generic {
-                _ if n == full as i128 => {}
-                None => return raised("INVREQ", 26),
-                Some(g) if n == g as i128 => {}
-                Some(_) => return wrong(format!("not supported: KEYLENGTH which changes in a browse: {}", c.text)),
+        let ridfld = |n: usize| Ok(self.sent_bytes(c, "RIDFLD", self.part_of(c, "RIDFLD", full)?, n)?.to_vec());
+        let first = || Ok(self.bytes(self.part_of(c, "RIDFLD", full)?, 1)[0]);
+        let reading = Reading { file: f, command: c.command, length: self.count(c, "KEYLENGTH")?, ridfld: &ridfld, first: &first };
+        let turn = reading.turn(&b.state, None)?;
+        let other = b.failed.as_ref().map(|x| reading.turn(&x.state, x.command)).transpose()?;
+        let (turn, other) = match (turn, other) {
+            (Turn::Point(decision, what), _) | (_, Some(Turn::Point(decision, what))) => {
+                return unsettled(decision, format!("not supported: {what}: {}", c.text));
             }
-        }
-        if !is_next && b.generic.is_some() {
-            return raised("INVREQ", 24);
-        }
-        let ridfld = self.part_of(c, "RIDFLD", full)?;
-        let given = self.sent_bytes(c, "RIDFLD", ridfld, full)?.to_vec();
-        // Another key in RIDFLD starts it anew from there.
-        let counts = b.generic.unwrap_or(full);
-        let now = &given[..counts];
-        let is_changed = now != &b.key[..];
-        let at = if is_changed { At::Start } else { b.at };
-        let last = f.records.keys().next_back();
-        let from = |bound: Bound<&[u8]>| f.records.range::<[u8], _>((bound, Bound::Unbounded)).map(|(k, _)| k).next();
-        let up_to = |bound: Bound<&[u8]>| f.records.range::<[u8], _>((Bound::Unbounded, bound)).map(|(k, _)| k).next_back();
-        let found = match (at, is_next) {
-            (At::Start, true) => {
-                let found = first_from(f, now, b.generic.is_some(), !b.is_equal);
-                if found.is_none() && is_changed {
-                    return raised("NOTFND", 80);
-                }
-                found
-            }
-            (At::Start, false) if now.iter().all(|x| *x == 0xff) => last.cloned(),
-            (At::Start, false) if !f.records.contains_key(now) => return raised("NOTFND", 80),
-            (At::Start, false) => Some(now.to_vec()),
-            (At::End, true) => None,
-            (At::End, false) => last.cloned(),
-            (At::Next, true) => from(Bound::Excluded(&given)).cloned(),
-            // After the other direction the same one is read once more.
-            (At::Previous, true) => from(Bound::Included(&given)).cloned(),
-            (At::Next, false) => up_to(Bound::Included(&given)).cloned(),
-            (At::Previous, false) => up_to(Bound::Excluded(&given)).cloned(),
+            both => both,
         };
-        let Some(key) = found else { return raised("ENDFILE", 90) };
-        self.bytes_mut(ridfld, full).copy_from_slice(&key);
+        if other.as_ref().is_some_and(|o| !o.is_as(&turn)) {
+            return unsettled(decide("UCI056"), format!(
+                "not supported: {} after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says: {}",
+                c.command.name(),
+                c.text
+            ));
+        }
         let b = &mut self.state_mut().stores.browses[browse];
-        b.key = key[..counts].to_vec();
-        b.at = if is_next { At::Next } else { At::Previous };
+        let key = match (turn, other) {
+            (Turn::Record(state), other) => {
+                let key = state.key.clone();
+                b.failed = match other {
+                    Some(Turn::Record(other)) if other != state => Some(Failed { command: None, state: other }),
+                    _ => None,
+                };
+                b.state = state;
+                key
+            }
+            (Turn::Raised(condition, resp2, left), other) => {
+                let left = if let Some(Turn::Raised(_, _, other)) = other { other } else { left };
+                match condition {
+                    "NOTFND" => b.failed = left.map(|state| Failed { command: Some(c.command), state }),
+                    // "The browse that is currently in progress is terminated when this condition is raised"
+                    // (SC34-7402-00, pp. 463, 474).
+                    "ILLOGIC" => self.ends_browse(browse),
+                    _ => {}
+                }
+                return raised(condition, resp2);
+            }
+            (Turn::Point(..) | Turn::Unknown, _) => unreachable!("points are refused, and only what a failed command left is not known"),
+        };
+        let ridfld = self.part_of(c, "RIDFLD", full)?;
+        self.bytes_mut(ridfld, full).copy_from_slice(&key);
         if update {
+            let b = &self.state().stores.browses[browse];
             let (name, number) = (b.file.clone(), b.number);
             let stores = &mut self.state_mut().stores;
             if stores.held.iter().any(|h| h.file.eq_ignore_ascii_case(&name) && h.key == key) {
@@ -784,9 +995,6 @@ pub trait Store: Executes {
         if has(c, "KEYLENGTH") {
             return wrong(format!("KEYLENGTH is not valid with {option}: {}", c.text));
         }
-        if option != "RRN" && c.command == CicsCommand::Read && has(c, "GTEQ") {
-            return wrong(format!("not supported: GTEQ of READ with {option}, which the API reference has for key-sequenced files: {}", c.text));
-        }
         let key = self.key_in(c)?;
         if option != "RRN" {
             return Ok(key);
@@ -834,14 +1042,21 @@ fn kind_of(file: &DataSet) -> &'static str {
     }
 }
 
-fn start_of_browse<E: Executes + ?Sized>(e: &E, c: &Command<E::Parts>, file: usize, name: String, number: i128) -> Done<Browse> {
-    let key = e.wanted_key(c, file)?;
-    let (generic, is_equal) = (has(c, "GENERIC"), has(c, "EQUAL"));
-    let found = first_from(&e.state().stores.now.files[file], &key, generic, !is_equal);
-    let is_last = !generic && key.iter().all(|b| *b == 0xff);
-    if found.is_none() && !is_last {
-        return raised("NOTFND", 80);
+/// What STARTBR and RESETBR begin with, also the condition if there is no such record.
+fn start_of_browse<E: Executes + ?Sized>(e: &E, c: &Command<E::Parts>, file: usize) -> Done<(State, Option<(&'static str, i32)>)> {
+    let mut key = e.wanted_key(c, file)?;
+    let f = &e.state().stores.now.files[file];
+    let generic = has(c, "GENERIC").then_some(key.len());
+    let is_equal = has(c, "EQUAL") || f.address.is_some();
+    if generic == Some(0) && is_equal {
+        return unsettled(decide("UCI054"), format!("not supported: {ZERO_WITH_EQUAL}: {}", c.text));
     }
-    let at = if found.is_some() { At::Start } else { At::End };
-    Ok(Browse { file: name, number, generic: generic.then_some(key.len()), is_equal, key, at })
+    let is_there = search(f, &key, generic.is_some(), is_equal).is_some();
+    let is_last = generic.is_none() && is_high(&key);
+    if generic == Some(0) {
+        // Its value "is not used" (SC34-7401-00, p. 595), so it need not be known.
+        key = e.bytes(e.part_of(c, "RIDFLD", 1)?, 1).to_vec();
+    }
+    let at = if is_last && !is_there { At::End } else { At::Start };
+    Ok((State { generic, is_equal, key, at }, (!is_there && !is_last).then(|| not_there(f))))
 }

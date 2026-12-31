@@ -103,6 +103,31 @@
 - まず `r(2)` の 2 文字目の `E` を、次に `g` が渡す 4 バイトの 3 番目の `Y` を表示します。
 - `subtract 2 from i.` の行がないと、`E` の後で実行が終わります：`E goes up to byte 5, but the program was called with something of 4 bytes`。
 
+## SSRANGE より前の NOBOUND
+
+**どの版でも、`NOBOUND` の後に `SSRANGE` を書くと、添え字の検査がまた有効になります。** 検査しないままにするには、`NOBOUND` を `SSRANGE` の後に書いてください。
+
+```cobol
+      $SET NOBOUND NOBOUNDOPT SSRANGE"1"
+       identification division.
+       program-id. ordered.
+       data division.
+       working-storage section.
+       01 g.
+          03 e        pic x occurs 3.
+          03 behind   pic x(3) value "XYZ".
+       01 i           pic 9 value 5.
+       procedure division.
+           display e(i)
+           goback.
+```
+
+- 実行が終わります：`a subscript of E is 5, and has to be from 1 to 3`。
+- 先頭の行を `$SET SSRANGE"1" NOBOUND NOBOUNDOPT` にすると、`Y` を表示します。
+- `SSRANGE` のページには、直ちに `BOUND` を設定するとあります。6.0 でもほかの版でも同じです（HRCDRHCDIR6Q）。
+- 直ちに設定された値は、後の指令で設定し直せます（HRCDRHCDIR0X）。そのため Cobaltite は、どの版でも `SSRANGE` の後の `NOBOUND` を有効にします。7.0 のリリースノート（00491644）からは、7.0 より前の製品では必ずしもそうでなかったと読み取れます。
+- `SSRANGE` の前に `NOBOUND` を書いたプログラムが Visual COBOL 6.0 では続行し、7.0 ではエラー 153 で終わるという[利用者の報告](https://community.rocketsoftware.com/rocket-visual-cobol-28/nobound-and-ssrange-setting-in-cobol-version-7-0-21240)があります。Cobaltite はページに従うので、`MF:VC-6.0` でもこのようなプログラムは終わります。`NOBOUND` を `SSRANGE` の後に書いてください。[調べた資料](../../evidence/README.md#mf-nobound-before-ssrange)。
+
 ## 変換した Java
 
 **以前の版が作った Java は、どの方言でも、何も伝えずに誤った要素で先へ進むことがあります。今の Java は `cobaltite run` と同じく、そこで実行を終えます。** もう一度変換し、ランタイムのクラス（`Cobol.java` など）をプログラムのクラスと一緒に置き換えてください。
@@ -143,4 +168,4 @@ Micro Focus で `BOUND` のとき、2 番目の例の `b(1 i)` のように、�
 ## 対処
 
 - 添え字がそれぞれの範囲内でなければならないときは、プログラムで検査してください：`if i > 3 …`。別の表の中にある表について、これを検査する指令はありません。
-- 表の後にあるものに頼るプログラムでは、`NOBOUND` と `NOBOUNDOPT` の両方を設定してください。
+- 表の後にあるものに頼るプログラムでは、`NOBOUND` と `NOBOUNDOPT` の両方を設定してください。`SSRANGE` があれば、その後に書きます。

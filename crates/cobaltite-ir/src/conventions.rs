@@ -15,7 +15,7 @@ use cobaltite_rules::unspecified::{registry, Decision, Notice, Policy};
 use cobaltite_semantics as sem;
 
 use crate::lower::Lowerer;
-use crate::programs::{can_find, named_by, program_addresses, find_entry, find_program, findings, is_extension, is_shared_by_as, programs_named};
+use crate::programs::{called, can_find, named_by, program_addresses, find_entry, find_program, findings, is_extension, is_shared_by_as, programs_named};
 use crate::syntax::{below, error, unsupported, upper, Result};
 use crate::*;
 use cobaltite_runtime::letters::{Finding, Reading, Wanted};
@@ -71,7 +71,7 @@ pub fn returning_first(called: &Program, gives: bool, convention: Convention, ar
     let mut notice = None;
     match (item, gives) {
         (None, false) => return Ok(None),
-        (Some(place), true) => all.push(Argument { place: place.clone(), passing: Passing::Reference, end: convention.end, is_copy: false, null: false, below_01: false }),
+        (Some(place), true) => all.push(Argument { length: ArgumentLength::OfPlace, place: place.clone(), passing: Passing::Reference, end: convention.end, is_copy: false, null: false, below_01: false  }),
         (item, _) => {
             let what = match item {
                 Some(item) => format!("the CALL has {} after RETURNING, but the PROCEDURE DIVISION which it calls has no RETURNING", item.name),
@@ -84,7 +84,7 @@ pub fn returning_first(called: &Program, gives: bool, convention: Convention, ar
             }
             if gives {
                 let place = Place { size: 0, kind: Rc::new(Kind::Text), ..crate::lower::hidden("OMITTED", 0, 4) };
-                all.push(Argument { place, passing: Passing::Omitted, end: None, is_copy: false, null: false, below_01: false });
+                all.push(Argument { length: ArgumentLength::OfPlace, place, passing: Passing::Omitted, end: None, is_copy: false, null: false, below_01: false  });
             }
         }
     }
@@ -112,6 +112,13 @@ impl Program {
 /// Why a program cannot be called by the run-time system, with a CALL in no program: its header has RETURNING with the
 /// convention 1024. The point UCA021.
 pub fn check_called_by_system(called: &Program, what: &str, policy: &Policy) -> std::result::Result<(), String> {
+    if let Some(p) = called.any_lengths.first() {
+        let name = called.parameter_name(p.number);
+        return Err(format!(
+            "not supported: {what} calls {}, whose parameter {name} has ANY LENGTH, which is only for a CALL from COBOL (HRLHLHPDF403)",
+            called.name
+        ));
+    }
     if !(called.returning_is_first && called.has_giving) {
         return Ok(());
     }
@@ -138,7 +145,8 @@ pub struct SharedName {
 /// their own copy of one: only a statement which names it, and is executed, ends the run.
 ///
 /// `answers`: whether something else than a program can answer a CALL of the name in some run (`can_answer` of cobaltite-description).
-pub fn shared_names(programs: &[Program], answers: &dyn Fn(&Program, &str) -> bool) -> Vec<SharedName> {
+/// `is_routine`: whether it is the name of a routine of the run-time system (`services::is_routine` there), before which no file comes.
+pub fn shared_names(programs: &[Program], answers: &dyn Fn(&Program, &str) -> bool, is_routine: &dyn Fn(&str) -> bool) -> Vec<SharedName> {
     let answers = |p: &Program, name: &str| is_extension(programs, name) || answers(p, name);
     let mut out = Vec::new();
     for (i, p) in programs.iter().enumerate() {
@@ -150,6 +158,13 @@ pub fn shared_names(programs: &[Program], answers: &dyn Fn(&Program, &str) -> bo
             // Where the readings of a name without quotation marks do not agree, the statement is the point UCA082 or goes by the one settled
             // (`open_letters`); but a CALL which finds several programs or nothing ends the run by both.
             match &findings(programs, i, &Wanted { name, in_capitals: None, by, is_dynamic })[..] {
+                // [MF] Two files with the name, which nothing else has (`by_file` of cobaltite-runtime).
+                [Finding::Nothing] if by == By::Call => {
+                    if !answers(p, name) && called(programs, i, &Wanted { name, in_capitals: None, by, is_dynamic }, is_routine) == [Finding::SeveralPrograms] {
+                        out.push(SharedName { program: i, position: position.clone(), text: several_programs(name), is_by_as: false, is_of_entries: false, is_contained: false });
+                    }
+                    return;
+                }
                 [_] => {}
                 all if by == By::Call && !has_phrase && !answers(p, name) && all.iter().all(|f| matches!(f, Finding::Nothing | Finding::SeveralPrograms)) => {
                     let text = several_programs(name);
@@ -265,9 +280,9 @@ pub fn open_letters(programs: &[Program], answers: &dyn Fn(&Program, &str) -> bo
 /// Before the run: each CALL, CANCEL and SET ... TO ENTRY with a literal which is the name of several programs only by AS
 /// ([`SharedName::is_by_as`]); each CALL of a program by a literal which [`returning_first`] refuses, or which is known to give
 /// one parameter two storages ([`taken`]), or, with 1024, of a routine which `routine` refuses: the index of the program, the position and why. A name in an item and a pointer are checked
-/// when the statement is executed, and so is a name which several programs or entry points have without AS. `answers`: as for [`shared_names`].
-pub fn refused_calls(programs: &[Program], routine: &dyn Fn(&str, &Policy) -> Option<String>, answers: &dyn Fn(&Program, &str) -> bool) -> Vec<(usize, Position, String)> {
-    let mut out: Vec<_> = shared_names(programs, answers).into_iter().filter(|s| s.is_by_as).map(|s| (s.program, s.position, s.text)).collect();
+/// when the statement is executed, and so is a name which several programs or entry points have without AS. `answers`, `is_routine`: as for [`shared_names`].
+pub fn refused_calls(programs: &[Program], routine: &dyn Fn(&str, &Policy) -> Option<String>, answers: &dyn Fn(&Program, &str) -> bool, is_routine: &dyn Fn(&str) -> bool) -> Vec<(usize, Position, String)> {
+    let mut out: Vec<_> = shared_names(programs, answers, is_routine).into_iter().filter(|s| s.is_by_as).map(|s| (s.program, s.position, s.text)).collect();
     for (i, p) in programs.iter().enumerate() {
         // That of the source file of the CALL.
         let policy = &p.unspecified;
@@ -278,10 +293,19 @@ pub fn refused_calls(programs: &[Program], routine: &dyn Fn(&str, &Policy) -> Op
             let name = name.as_str();
             let is_dynamic = !p.calls_statically;
             let refused_for = |id: usize, entry: Option<usize>, gives: bool| match returning_first(&programs[id], gives, *convention, arguments, returning.as_ref(), policy) {
-                // [MF] Two storages for one parameter (UCA066, UCA067). An argument which does not fit its parameter is told by the CALL.
+                // [MF] Two storages for one parameter (UCA066, UCA067), or an argument whose length is not told for ANY LENGTH.
+                // An argument which does not fit its parameter is told by the CALL.
                 Ok(first) => {
-                    let arguments = first.as_ref().map_or(arguments.as_slice(), |f| f.arguments.as_slice());
-                    crate::taking::known_doubt(taken(p, &programs[id], entry, arguments).ok().flatten())
+                    let given = first.as_ref().map_or(arguments.as_slice(), |f| f.arguments.as_slice());
+                    let mapped = taken(p, &programs[id], entry, given);
+                    if let Some(text) = crate::taking::known_doubt(mapped.clone().ok().flatten()) {
+                        return Some(text);
+                    }
+                    let mapped: Vec<Argument> = match mapped {
+                        Ok(Some(t)) => t.arguments,
+                        _ => given.to_vec(),
+                    };
+                    (0..mapped.len()).find_map(|i| crate::not_told_for(&programs[id], i, &mapped[i]))
                 }
                 Err(text) => Some(text),
             };

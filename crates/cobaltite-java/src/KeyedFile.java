@@ -154,7 +154,7 @@ final class KeyedFile extends CobolFile {
     /**
      * The records of a file, as `Store` of cobaltite-runtime. GnuCOBOL writes each change to a relative file at once, so all
      * descriptions which have it open share them. Those of an indexed file are shared by programs of Micro Focus whose versions look at the files
-     * of one path (HRLHLHCPRO01U019); else each has it as it was when opened.
+     * of one path (HRLHLHCPRO01U019), and by those of IBM and ISO 1985; else each has it as it was when opened.
      */
     private static final class Content {
         final TreeMap<String, String> records = new TreeMap<>();
@@ -177,6 +177,8 @@ final class KeyedFile extends CobolFile {
     }
 
     private final boolean isRelative;
+    /** See {@link #forOneWriter}. */
+    private boolean isTogether;
     /** The keys of the program. */
     private final List<Key> described = new ArrayList<>();
     /** Those of the file, as far as it tells them, or the same. */
@@ -217,6 +219,10 @@ final class KeyedFile extends CobolFile {
     private long largestNumber = LARGEST_NUMBER;
 
     private Mode mode;
+    /** What the run knows of the length of the file while it has it open, as `FileLength` of cobaltite-runtime. */
+    private FileLength length;
+
+    private record FileLength(int largest, boolean isVarying, String by, boolean isMade) { }
     /** Where it was when it was opened. */
     private Path path;
     /** The same without symbolic links. */
@@ -592,6 +598,22 @@ final class KeyedFile extends CobolFile {
         return this;
     }
 
+    /**
+     * Of another dialect than Micro Focus: an OPEN which another run keeps out has this status, or ends the run if it is null. {@code together}: the files of the run on one
+     * indexed file have its records together, as `OneWriter::has_one_store` of cobaltite-runtime tells.
+     */
+    KeyedFile forOneWriter(String refused, boolean together) {
+        isForOneWriter = true;
+        refusedStatus = refused;
+        isTogether = together && !isRelative;
+        return this;
+    }
+
+    /** Whether it has its records together with others of the run. A relative file of another dialect than Micro Focus always has, see {@link #sharer}. */
+    private boolean hasOneStore() {
+        return looksAtOnePath() || isTogether;
+    }
+
     @Override
     KeyedFile sharesFile(Shares how) {
         super.sharesFile(how);
@@ -911,6 +933,47 @@ final class KeyedFile extends CobolFile {
             return null;
         }
         return new Start(Begins.WITH, new FileKeys((int) smallest, (int) largest, kind, keys), content.charAt(36) == 1, (int) length);
+    }
+
+    /** The indexed files which this run made for programs of other dialects than Micro Focus, as `MADE` of cobaltite-runtime. */
+    private static final Map<Path, Made> MADE = new HashMap<>();
+
+    /** The keys in the order of the one which made the file, and what the file was when this run wrote it last. */
+    private record Made(List<Key> keys, Stamp stamp) { }
+
+    /** The name by which {@link #MADE} has this file: its own, or another one of it, a hard link. */
+    private Path madeAt() {
+        if (MADE.containsKey(realPath)) {
+            return realPath;
+        }
+        return MADE.keySet().stream().filter(name -> {
+            try {
+                return Files.isSameFile(name, realPath);
+            } catch (IOException e) {
+                return false;
+            }
+        }).findFirst().orElse(realPath);
+    }
+
+    /** As `same_keys` there: the keys `ours` in the order of `theirs`, which are the same but for DUPLICATES; or null. */
+    private static List<Key> sameKeys(List<Key> ours, List<Key> theirs) {
+        List<Key> free = new ArrayList<>(ours);
+        List<Key> order = new ArrayList<>();
+        for (Key their : theirs) {
+            int at = 0;
+            while (at < free.size() && !isAtOnePlace(free.get(at), their)) {
+                at++;
+            }
+            if (at == free.size()) {
+                return null;
+            }
+            order.add(free.remove(at));
+        }
+        return free.isEmpty() && !order.isEmpty() && order.get(0) == ours.get(0) ? order : null;
+    }
+
+    private static boolean isAtOnePlace(Key a, Key b) {
+        return a.position() == b.position() && a.length() == b.length() && a.sparse() == b.sparse() && java.util.Arrays.equals(a.more(), b.more());
     }
 
     private static boolean isSameKey(Key a, Key b) {
@@ -1744,7 +1807,9 @@ final class KeyedFile extends CobolFile {
             }
             if (result.equals("00") || result.equals("05")) {
                 mode = newMode;
+                takeLength(newMode);
                 OPEN.add(this);
+                staysAlone();
                 // One who only reads undoes nothing of what others write.
                 if (!isMissing && newMode != Mode.INPUT) {
                     warnUnlocked();
@@ -1774,7 +1839,7 @@ final class KeyedFile extends CobolFile {
         isMissing = false;
         isUncreated = false;
         boolean wasMissing = false;
-        boolean hasOneStore = !isRelative && looksAtOnePath();
+        boolean hasOneStore = !isRelative && hasOneStore();
         KeyedFile other = null;
         boolean isByAnother = false;
         lockedRecord = null;
@@ -1789,7 +1854,7 @@ final class KeyedFile extends CobolFile {
                 return FILE_LOCKED;
             }
             if (!isTakenFromRuns(path)) {
-                return FILE_LOCKED;
+                return refusedByRuns();
             }
             InPlace.Left left = InPlace.left(RunLock.resolved(path));
             if (left != null) {
@@ -1821,9 +1886,17 @@ final class KeyedFile extends CobolFile {
             isMissing = wasMissing && newMode == Mode.INPUT;
             isInDirectory = isGnuCobol && isRelative && newMode == Mode.INPUT && Files.isDirectory(path);
             realPath = RunLock.resolved(path);
+            // Of another dialect than Micro Focus: a file which the run has open by another record length is not opened a second time.
+            FileLength theirs = isForOneWriter ? describedOtherwise(newMode) : null;
+            if (theirs != null) {
+                if (isGnuCobol) {
+                    throw new IllegalStateException(otherLengthText(newMode, theirs));
+                }
+                return "39";
+            }
             // Before the file is read, so that a change after that is seen.
             now = hasOneStore ? Stamp.of(realPath) : null;
-            if (looksAtOnePath() && !isMissing && !isInDirectory) {
+            if (hasOneStore() && !isMissing && !isInDirectory) {
                 Found found = found(now, newMode);
                 if (found.differs()) {
                     keysDiffer = !isRelative;
@@ -1839,7 +1912,7 @@ final class KeyedFile extends CobolFile {
             } else if (Files.isDirectory(path)) {
                 // GnuCOBOL cannot open it as an indexed file at all.
                 return isGnuCobol && !isRelative ? "30" : microFocus && newMode == Mode.OUTPUT ? IS_FOLDER : "37";
-            } else if (wasMissing || newMode == Mode.OUTPUT && unlocked != null) {
+            } else if (wasMissing || newMode == Mode.OUTPUT && microFocus && unlocked != null) {
                 // Made if it is not there, and never emptied: another run can have made it meanwhile, or have it open.
                 RunLock alone = wasMissing ? aloneToMake(path) : null;
                 try {
@@ -1865,6 +1938,8 @@ final class KeyedFile extends CobolFile {
             }
         } catch (NotAllocated e) {
             return "98";
+        } catch (MappingStatus e) {
+            return e.status;
         } catch (NoSuchFileException e) {
             if (isGnuCobol && isRelative && wasMissing && newMode == Mode.BOTH) {
                 isUncreated = true;
@@ -1897,6 +1972,13 @@ final class KeyedFile extends CobolFile {
                 return differs;
             }
             warnWithoutKeys();
+        }
+        if (isTogether && recorded == null) {
+            // The orders of the records are by the places of the keys of the one which has them, or made the file.
+            Made made = newMode == Mode.OUTPUT || now == null ? null : MADE.get(madeAt());
+            List<Key> theirs = other != null ? other.keys : made != null && now.equals(made.stamp()) ? made.keys() : null;
+            List<Key> order = theirs == null ? null : sameKeys(described, theirs);
+            keys = order == null ? described : order;
         }
         long[] dataState = {content.length(), RunRecords.sum(content.getBytes(StandardCharsets.ISO_8859_1))};
         if (isRelative && !isInDirectory && !isMissing) {
@@ -1933,6 +2015,10 @@ final class KeyedFile extends CobolFile {
                 other.kept.slots = 0;
             }
             share(other.kept);
+            if (newMode == Mode.OUTPUT && !isRelative) {
+                // It is another file now, which the next one has to find.
+                kept.stamp = Stamp.of(realPath);
+            }
             if (newMode != Mode.INPUT) {
                 kept.size = size;
             }
@@ -1949,8 +2035,11 @@ final class KeyedFile extends CobolFile {
             }
         }
         kept.wasWritable |= newMode != Mode.INPUT;
+        if (isTogether && (wasMissing || newMode == Mode.OUTPUT) && !isMissing) {
+            MADE.put(madeAt(), new Made(keys, kept.stamp));
+        }
         // What was left there is replaced by CLOSE.
-        isChanged = newMode == Mode.OUTPUT && unlocked != null;
+        isChanged = newMode == Mode.OUTPUT && microFocus && unlocked != null;
         readBy = 0;
         positions = new Entry[orders.size()];
         state = Reading.OPENED;
@@ -1984,6 +2073,64 @@ final class KeyedFile extends CobolFile {
     /** What an OPEN finds, as `Found` of cobaltite-runtime: the file whose records it joins, or null; or it is open with other keys or lengths, and one of the two can change it. */
     private record Found(KeyedFile file, boolean differs) { }
 
+    /** The open files of the run on the same file, relative with relative and indexed with indexed. */
+    private Stream<KeyedFile> sameFile() {
+        return OPEN.stream().filter(file -> file != this && file instanceof KeyedFile other && other.isRelative == isRelative && !other.isMissing
+                && isSame(other.path)).map(file -> (KeyedFile) file);
+    }
+
+    private FileLength ownLengthOfFile(Mode newMode) {
+        return new FileLength(isRelative && kept != null ? kept.size : size, !isRelative && kindOfRecords() != 1, name, newMode == Mode.OUTPUT);
+    }
+
+    /** Once it is open. A file which was made anew has this length from now on, also for those which still read it. */
+    private void takeLength(Mode newMode) {
+        length = ownLengthOfFile(newMode);
+        if (newMode == Mode.OUTPUT) {
+            sameFile().forEach(other -> other.length = length);
+        }
+    }
+
+    /** As `described_otherwise` of cobaltite-runtime: the length by which the run has the file open, if the description of this OPEN has another one, or null. */
+    private FileLength describedOtherwise(Mode newMode) {
+        List<KeyedFile> same = sameFile().toList();
+        if (newMode == Mode.OUTPUT && same.stream().allMatch(file -> file.mode == Mode.INPUT)) {
+            return null;
+        }
+        boolean isVaryingHere = !isRelative && kindOfRecords() != 1;
+        FileLength found = null;
+        for (KeyedFile file : same) {
+            FileLength theirs = file.length;
+            boolean isOtherType = !isRelative && theirs.isVarying != isVaryingHere;
+            boolean goesOn = isGnuCobol && !isRelative && theirs.isVarying && isVaryingHere;
+            if ((theirs.largest != size || isOtherType) && !goesOn) {
+                found = theirs;
+            }
+        }
+        return found;
+    }
+
+    private String withLength(int largest, boolean isVaryingThere) {
+        if (isRelative) {
+            return "with a longest record of " + largest + " characters";
+        }
+        return isVaryingThere ? "with records of several lengths, up to " + largest + " characters" : "with records of " + largest + " characters";
+    }
+
+    /** As `other_length_text` of cobaltite-runtime. */
+    private String otherLengthText(Mode newMode, FileLength theirs) {
+        String has = theirs.isMade ? ", made anew by the file " + theirs.by : " by the file " + theirs.by;
+        String what = isRelative ? "cobc 3.2 opens it too, and each of the two then reads and writes parts of the records of the other one"
+                : "cobc 3.2 opens it too, as its file has the length of each record, which the file here does not have for records of one length";
+        String records = isRelative ? "longest record" : "records";
+        String remedy = theirs.isMade ? "Open it by a description with the " + records + " of the file " + theirs.by
+                : "Give both files the " + records + " with which the data file was made. To use " + (isRelative ? "another one" : "others")
+                        + ", copy the records into a new file first";
+        return "not supported: OPEN " + CobolFile.shown(OpenMode.valueOf(newMode.name())) + " of the file " + name + " (" + path + ") "
+                + withLength(size, !isRelative && kindOfRecords() != 1) + ", while the run has it open" + has + " " + withLength(theirs.largest, theirs.isVarying) + ": " + what
+                + ". The file was not opened. " + remedy;
+    }
+
     /** [MF] As `store_at` of cobaltite-runtime, for the file at {@link #realPath}, whose stamp is `now`. */
     private Found found(Stamp now, Mode newMode) {
         if (isRelative) {
@@ -1991,11 +2138,16 @@ final class KeyedFile extends CobolFile {
             boolean differs = other != null && lengthsOf(other.kept).anyMatch(n -> n != size) && (newMode != Mode.INPUT || isWritten(other.kept));
             return new Found(differs ? null : other, differs);
         }
-        // Nobody else has a file which is opened OUTPUT (HRLHLHPDFA07).
-        if (now == null || newMode == Mode.OUTPUT) {
+        // Nobody else has a file of Micro Focus which is opened OUTPUT (HRLHLHPDFA07).
+        if (now == null || newMode == Mode.OUTPUT && !isTogether) {
             return new Found(null, false);
         }
         List<KeyedFile> all = withStore(now);
+        // Those who only read keep the records which they had at their OPEN. One which can write would put the old ones over the new file at its CLOSE, so OUTPUT
+        // empties its store too.
+        if (newMode == Mode.OUTPUT && all.stream().noneMatch(file -> isWritten(file.kept))) {
+            return new Found(null, false);
+        }
         if (all.stream().anyMatch(file -> !isDescribedAs(file) && (newMode != Mode.INPUT || isWritten(file.kept)))) {
             return new Found(null, true);
         }
@@ -2131,8 +2283,8 @@ final class KeyedFile extends CobolFile {
     private List<KeyedFile> withStore(Stamp now) {
         List<KeyedFile> all = new ArrayList<>();
         for (CobolFile file : OPEN) {
-            if (file != this && file instanceof KeyedFile other && !other.isRelative && other.looksAtOnePath() && !other.isMissing
-                    && realPath.equals(other.realPath) && now.equals(other.kept.stamp)) {
+            if (file != this && file instanceof KeyedFile other && !other.isRelative && other.hasOneStore() && !other.isMissing
+                    && (isTogether ? isSame(other.path) : realPath.equals(other.realPath)) && now.equals(other.kept.stamp)) {
                 all.add(0, other);
             }
         }
@@ -2156,6 +2308,9 @@ final class KeyedFile extends CobolFile {
     private boolean isDescribedAs(KeyedFile other) {
         boolean hasSameLengths = isRelative || isVarying == other.isVarying && ownLength == other.ownLength && isHeaded == other.isHeaded;
         boolean isSame = size == other.size && hasSameLengths && keys.size() == other.keys.size();
+        if (isTogether) {
+            return isSame && sameKeys(keys, other.keys) != null;
+        }
         for (int i = 0; isSame && i < keys.size(); i++) {
             isSame = isSameKey(keys.get(i), other.keys.get(i));
         }
@@ -2321,7 +2476,13 @@ final class KeyedFile extends CobolFile {
             warnUnsaved(unsaved, !isWritten(kept));
         }
         if (isChanged && result.equals("00") && kept.stamp != null) {
-            kept.stamp = Stamp.of(realPath);
+            Stamp now = Stamp.of(realPath);
+            Path at = madeAt();
+            Made made = MADE.get(at);
+            if (made != null && kept.stamp.equals(made.stamp())) {
+                MADE.put(at, new Made(made.keys(), now));
+            }
+            kept.stamp = now;
         }
         publishLocks(kept.ledger);
         if (kept.ledger != null && kept.ledger.isShared() && isLastOfKept()) {

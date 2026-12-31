@@ -1,0 +1,49 @@
+pool-run: took i-00c948de407cf26f3: it ran there last, and it is at most half full: load 31 of 96, 2 runs
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 7.73s
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+    Finished `test` profile [optimized] target(s) in 0.18s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+
+running 2 tests
+test every_row_has_its_program ... ok
+    Finished `dev` profile [optimized] target(s) in 0.17s
+3 of 1524 cases (COBALTITE_CASES)
+test file_cases ... FAILED
+
+failures:
+
+---- file_cases stdout ----
+
+thread 'file_cases' (3283312) panicked at apps/cobaltite-cli/tests/file_cases.rs:309:5:
+1 of 3 cases differ:
+FILES-1488c a space before the name leaves it empty (3021-3-602-50, pp. 124 and 129)
+run: Some(3)
+What the program does may depend on rules which are only assumed: run.data-without-value
+/home/ubuntu/t/tmp/file-cases-3283310/FILES-1488c/m.cbl:12:1: not supported: opening F, as its name is empty: it ends at the first space or X'00' (3021-3-602-50, p. 124)
+
+compiled: Some(3)
+/home/ubuntu/t/tmp/file-cases-3283310/FILES-1488c/m.cbl:12:1: not supported: opening F, as its name is empty: it ends at the first space or X'00' (3021-3-602-50, p. 124)
+
+java: Some(3)
+/home/ubuntu/t/tmp/file-cases-3283310/FILES-1488c/m.cbl:12:1: not supported: opening F, as its name is empty: it ends at the first space or X'00' (3021-3-602-50, p. 124)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    file_cases
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 39 filtered out; finished in 7.25s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.16s
+test spaces_at_the_end_of_a_file_name_as_the_guide_tells ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 24.11s
+
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

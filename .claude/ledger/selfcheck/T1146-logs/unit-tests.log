@@ -1,0 +1,32 @@
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-0093dd7053ef96046 (4 other runs there)
+    Finished `test` profile [optimized] target(s) in 0.17s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67a87cf462c25163/out/arithmetic_cases-67a87cf462c25163)
+
+running 5 tests
+    Finished `dev` profile [optimized] target(s) in 0.27s
+test check_and_graph_external_float_slice1a ... ok
+test external_float_refusals ... ok
+test floating_moves ... ok
+test the_guide_on_floating_moves_hrlhlhpdfa02 ... ok
+test the_guide_on_external_floating ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 22.92s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 22.94s
+  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+    Finished `test` profile [optimized] target(s) in 0.20s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.16s
+test data_cases has been running for over 60 seconds
+test data_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 132.31s
+
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 
+
+[exited with code 0]

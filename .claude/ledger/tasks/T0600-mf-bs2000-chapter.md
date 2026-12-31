@@ -12,6 +12,8 @@ worktree:
 branch:
 depends: T0592
 claims:
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

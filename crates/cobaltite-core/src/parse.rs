@@ -2109,15 +2109,17 @@ impl<'g> Parse<'g> {
                     false
                 }
             }
-            Node::Literal { grammar, text } => {
+            Node::Literal { grammar, text, glued } => {
                 if self.is_absent(*grammar, text) {
                     return false;
                 }
                 self.skip_other(*grammar, Some(text));
                 match self.forward() {
-                    Some(Data::Token(t)) => {
-                        gs.comparable_eq(*grammar, t.text(), text) || self.rest_of_literal(*grammar, t.text(), text)
+                    // C0 and PROGRAM_X are several tokens, of which the first is the word C or PROGRAM.
+                    Some(Data::Token(t)) if gs.comparable_eq(*grammar, t.text(), text) => {
+                        *glued || !text.ends_with(char::is_alphabetic) || !self.goes_on(false)
                     }
+                    Some(Data::Token(t)) => self.rest_of_literal(*grammar, t.text(), text),
                     _ => false,
                 }
             }
@@ -2578,9 +2580,31 @@ impl<'g> Parse<'g> {
             seen.push_str(&self.grammars.comparable_text(g, t.text()));
         }
         // Not if it is just the start of a longer word.
-        let goes_on = matches!(self.peek(), Some(Data::Token(t))
-            if t.has_tag(crate::data::Tag::WORD) || t.has_tag(crate::data::Tag::NUMBER) || matches!(t.text(), "-" | "_"));
-        seen == *text && !goes_on
+        seen == *text && !self.goes_on(true)
+    }
+
+    /// Whether the word which was just read goes on, so that it is only the start of a longer one,
+    /// on this line or over a continuation. `hyphen`: a hyphen counts too. Behind letters it does
+    /// not: one which belongs to the word is in the same token, and that of `PTR->F` does not.
+    fn goes_on(&mut self, hyphen: bool) -> bool {
+        use crate::data::Tag;
+        let is_part = |t: &TokenRef| t.has_any_tag(&[Tag::WORD, Tag::NUMBER]) || t.text() == "_" || (hyphen && t.text() == "-");
+        match self.peek() {
+            // A continuation: the tokens from the end of the text to that of the next line.
+            Some(Data::Token(t)) if t.has_tag(Tag::SKIPPED) => {}
+            Some(Data::Token(t)) => return is_part(&t),
+            _ => return false,
+        }
+        self.bookmark();
+        let goes_on = loop {
+            match self.forward() {
+                Some(Data::Token(t)) if t.has_tag(Tag::SKIPPED) => {}
+                Some(Data::Token(t)) => break is_part(&t),
+                _ => break false,
+            }
+        };
+        self.rewind();
+        goes_on
     }
 
     /// Whether no syntax with this word is there, see [`Names::with_absent`].

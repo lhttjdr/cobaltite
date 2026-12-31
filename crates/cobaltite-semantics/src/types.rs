@@ -124,7 +124,7 @@ pub(crate) fn check(model: &mut Model) {
 pub(crate) fn why_not_moved(model: &Model, id: ProgramId, targets: &HashMap<*const Tree, Target>, arg: &Rc<Tree>, to: (ProgramId, ItemId)) -> Option<String> {
     let (p, owner) = (&model.programs[id], &model.programs[to.0]);
     let item = &owner.items[to.1];
-    let kind = kind(item)?;
+    let kind = kind(item, owner.stays_characters(to.1))?;
     let to = Operand { text: item.name.clone().unwrap_or_default(), length: length(owner, to.1, &kind), justified: item.justified, kind };
     let comma = p.pictures.decimal_point_is_comma;
     let mut c = Checker { model, id, targets: targets.clone(), issues: Vec::new(), seen: HashSet::new(), comma, rules: &p.settings.rules, locals: HashMap::new() };
@@ -132,7 +132,7 @@ pub(crate) fn why_not_moved(model: &Model, id: ProgramId, targets: &HashMap<*con
         c.move_item(arg, &from, &to, None);
     } else if let Some(node) = arg.child_named("literal") {
         let l = literal(&node, comma)?;
-        c.move_literal(arg, &text_of(&node), &l, &to);
+        c.move_literal(arg, &text_of(&node), &l, &to, None);
     }
     c.issues.into_iter().find(|i| i.certainty == Certainty::Sure).map(|i| i.text)
 }
@@ -351,7 +351,7 @@ impl Checker<'_> {
         }
         let (program, item) = self.typedef_called(&name)?;
         let p = &self.model.programs[program];
-        let kind = kind(&p.items[item])?;
+        let kind = kind(&p.items[item], p.stays_characters(item))?;
         let length = length(p, item, &kind);
         Some(TypedKind { kind, length, typedef_of: Some((program, item)) })
     }
@@ -472,7 +472,7 @@ impl Checker<'_> {
                 let (Some(default), Some(ty)) = (&param.default, &param.ty) else { continue };
                 if let Sole::Literal(l) = self.sole(default) {
                     let to = Operand { text: param.name.clone(), kind: ty.kind.clone(), length: ty.length, justified: false };
-                    self.move_literal(default, &text_of(default), &l, &to);
+                    self.move_literal(default, &text_of(default), &l, &to, None);
                 }
             }
         }
@@ -504,7 +504,7 @@ impl Checker<'_> {
         }
         if first_below(node, "qualifier").is_some()
             || first_below(node, "subscript").is_some()
-            || first_below(node, "referenceModifier").is_some()
+            || has_part(node)
         {
             return None;
         }
@@ -532,8 +532,8 @@ impl Checker<'_> {
             }
             _ => return None,
         };
-        let kind = kind(&p.items[i])?;
-        if let Some(part) = first_below(node, "referenceModifier") {
+        let kind = kind(&p.items[i], p.stays_characters(i))?;
+        if let Some(part) = own_part(node) {
             let kind = if kind == Kind::National { kind } else { Kind::Alphanumeric };
             let length = part.children_named("arithmeticExpression").get(1).and_then(integer);
             return Some(Operand { text, kind, length, justified: false });
@@ -560,7 +560,7 @@ impl Checker<'_> {
 
     fn values(&mut self, p: &Program) {
         for (i, item) in p.items.iter().enumerate() {
-            let Some(kind) = kind(item) else { continue };
+            let Some(kind) = kind(item, p.stays_characters(i)) else { continue };
             let Some(clause) = first_below(&item.node, "valueClause") else { continue };
             let name = item.name.clone().unwrap_or_else(|| "FILLER".into());
             let to = Operand { text: name, length: length(p, i, &kind), justified: item.justified, kind };
@@ -593,7 +593,7 @@ impl Checker<'_> {
                     self.report(Certainty::Sure, ids::VALUE_NO_LITERAL, &node, text);
                 }
             }
-            let Some(kind) = kind(item) else { continue };
+            let Some(kind) = kind(item, p.stays_characters(c.item)) else { continue };
             let is_range = says(&clause, "THRU") || says(&clause, "THROUGH");
             let of = item.name.clone().unwrap_or_else(|| "FILLER".into());
             let length = length(p, c.item, &kind);
@@ -751,6 +751,7 @@ impl Checker<'_> {
                 }
                 "moveStatement" => self.move_statement(c),
                 "readStatement" | "returnStatement" => self.into(c),
+                "writeStatement" | "rewriteStatement" | "releaseStatement" => self.from(c),
                 "initializeStatement" => self.initialize(c),
                 "addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement" => self.arithmetic(c),
                 "computeStatement" => c.children_named("qualifiedDataName").iter().for_each(|to| self.result(to, true)),
@@ -779,9 +780,34 @@ impl Checker<'_> {
         }
         let receivers: Vec<(Rc<Tree>, Operand)> =
             s.children_named("identifier").into_iter().filter_map(|n| self.operand(&n).map(|o| (n, o))).collect();
-        if let Some(from) = s.child_named("sending").and_then(|n| self.operand(&n.child_named("identifier")?)) {
+        if let Some(sent) = s.child_named("literal").or_else(|| s.child_named("sending")?.child_named("identifier")) {
+            self.moved(&sent, receivers, None);
+        }
+    }
+
+    /// FROM of WRITE, REWRITE and RELEASE is the MOVE of its operand to the record (Enterprise COBOL 6.5 Language Reference, pp. 443, 445 and 487;
+    /// HRLHLHPDFC0E, HRLHLHPDFB05, HRLHLHPDFB03; X3.23-1985 VII-48, VII-53, XI-13), and what cannot be moved is told as of a MOVE. Of a dialect which has no
+    /// rule `files.into-with-varying` nothing is told, as of INTO.
+    fn from(&mut self, s: &Rc<Tree>) {
+        if self.rules.run.into_with_varying.is_none() {
+            return;
+        }
+        let record = s.child_named("recordName").and_then(|n| n.child_named("identifier"));
+        let (Some(sent), Some(record)) = (crate::into::from_phrase(s), record) else { return };
+        // A group move is one of an item. A constant of level 78 has the node of a name too, and goes through the MOVE, as `run` moves it.
+        if crate::into::is_group_from(&self.model.programs[self.id], s) && self.operand(&sent).is_some() {
+            return;
+        }
+        let Some(to) = self.operand(&record) else { return };
+        self.moved(&sent, vec![(record, to)], Some(s));
+    }
+
+    /// The MOVE of `sent`, an identifier or a literal, to the receivers. `from`: the statement of which it is FROM.
+    fn moved(&mut self, sent: &Rc<Tree>, receivers: Vec<(Rc<Tree>, Operand)>, from: Option<&Rc<Tree>>) {
+        if let Some(item) = Some(sent).filter(|n| n.is_node_named("identifier")).and_then(|n| self.operand(n)) {
             for (node, to) in receivers {
-                self.move_item(&node, &from, &to, None);
+                let how = from.map(|s| crate::into::as_from(s, remedy_of_from(&item.kind, &to.kind)));
+                self.move_item(&node, &item, &to, how.as_deref());
             }
             return;
         }
@@ -792,15 +818,18 @@ impl Checker<'_> {
                 self.report(Certainty::Sure, ids::MOVES_KINDS, at, text);
             }
         }
-        let sent = if self.settings().texts_are_integers() { self.nonnumeric_literal(s) } else { None };
-        let node = s.child_named("literal");
-        let l = node.as_ref().and_then(|n| literal(n, self.comma));
+        let characters = if self.settings().texts_are_integers() { self.nonnumeric(sent) } else { None };
+        let l = Some(sent).filter(|n| n.is_node_named("literal")).and_then(|n| literal(n, self.comma));
         for (at, to) in receivers {
-            if sent.as_ref().is_some_and(|sent| self.text_to_number(&at, sent, &to)) {
+            if characters.as_ref().is_some_and(|c| self.text_to_number(&at, c, &to)) {
                 continue;
             }
-            if let (Some(node), Some(l)) = (&node, &l) {
-                self.move_literal(&at, &text_of(node), l, &to);
+            if let Some(l) = &l {
+                // A literal with decimals has no remedy with PICTURE X (files.md, the table of the words of FROM).
+                let has_decimals = matches!(l, Literal::Number(c) if !c.fraction.is_empty());
+                let remedy = if to.kind == Kind::Alphabetic && !has_decimals { crate::into::Remedy::RecordOfCharacters } else { crate::into::Remedy::None };
+                let how = from.map(|s| crate::into::as_from(s, remedy));
+                self.move_literal(&at, &text_of(sent), l, &to, how.as_deref());
             }
         }
     }
@@ -823,7 +852,7 @@ impl Checker<'_> {
         let model = self.model;
         for t in s.children_named("identifier") {
             // A part is refused with REPLACING.
-            let Some((target, _)) = self.target(&t).filter(|_| first_below(&t, "referenceModifier").is_none()) else { continue };
+            let Some((target, _)) = self.target(&t).filter(|_| !has_part(&t)) else { continue };
             let Definition::Item(first) = target.definition else { continue };
             let program = &model.programs[target.program];
             let mut waiting = vec![first];
@@ -836,7 +865,11 @@ impl Checker<'_> {
                     }));
                     continue;
                 }
-                let Some(kind) = kind(item) else { continue };
+                // It keeps the value of its type, whatever the phrase (HRLHLHPDF90B).
+                if item.keeps_constant {
+                    continue;
+                }
+                let Some(kind) = kind(item, program.stays_characters(i)) else { continue };
                 let category = match kind {
                     Kind::Numeric(_) => "NUMERIC",
                     Kind::NumericEdited => "NUMERIC-EDITED",
@@ -864,11 +897,6 @@ impl Checker<'_> {
         let Definition::Constant(c) = target.definition else { return None };
         let constant = &self.model.programs[target.program].constants[c];
         constant.unknown.is_none().then_some((constant.value.as_str(), &constant.node))
-    }
-
-    /// The nonnumeric literal which a MOVE sends, or that of a level 78 constant.
-    fn nonnumeric_literal(&self, s: &Rc<Tree>) -> Option<Sent> {
-        self.nonnumeric(&s.child_named("literal").or_else(|| s.child_named("sending")?.child_named("identifier"))?)
     }
 
     /// The nonnumeric literal which a node is, or that of the level 78 constant which it names.
@@ -965,7 +993,7 @@ impl Checker<'_> {
             return;
         }
         let item = &owner.items[record];
-        let (Some(kind), Some(to)) = (kind(item), self.operand(&node)) else { return };
+        let (Some(kind), Some(to)) = (kind(item, owner.stays_characters(record)), self.operand(&node)) else { return };
         let from = Operand { text: item.name.clone().unwrap_or_else(|| "the record".to_string()), length: length(owner, record, &kind), justified: item.justified, kind };
         let verb = if s.is_node_named("readStatement") { "READ" } else { "RETURN" };
         let is_number = to.kind.is_calculable() || to.kind == Kind::NumericEdited;
@@ -995,18 +1023,20 @@ impl Checker<'_> {
         }
     }
 
-    fn move_literal(&mut self, node: &Rc<Tree>, what: &str, l: &Literal, to: &Operand) {
+    /// `how`: as in [`Self::move_item`].
+    fn move_literal(&mut self, node: &Rc<Tree>, what: &str, l: &Literal, to: &Operand, how: Option<&str>) {
+        let behind = how.unwrap_or_default();
         match (l, &to.kind) {
             (Literal::Number(_) | Literal::Zero, Kind::Alphabetic) => {
-                let text = format!("{what} is numeric, so it cannot be moved to {}, which is alphabetic", to.text);
+                let text = format!("{what} is numeric, so it cannot be moved to {}, which is alphabetic{behind}", to.text);
                 self.report(Certainty::Sure, ids::MOVES_LITERAL, node, text);
             }
             (Literal::Text(_) | Literal::Repeated(_) | Literal::Figurative, Kind::Pointer) => {
-                self.report(Certainty::Sure, ids::MOVES_LITERAL, node, format!("{what} cannot be moved to {}, which is a pointer", to.text));
+                self.report(Certainty::Sure, ids::MOVES_LITERAL, node, format!("{what} cannot be moved to {}, which is a pointer{behind}", to.text));
             }
             (Literal::Number(_) | Literal::Zero, Kind::Pointer) => match self.rules.moves.get(ItemKind::Integer, ItemKind::Pointer) {
                 Some(true) => {}
-                Some(false) => self.report(Certainty::Sure, ids::MOVES_LITERAL, node, format!("{what} cannot be moved to {}, which is a pointer", to.text)),
+                Some(false) => self.report(Certainty::Sure, ids::MOVES_LITERAL, node, format!("{what} cannot be moved to {}, which is a pointer{behind}", to.text)),
                 None => {
                     let text = format!("Not all compilers can move {what} to {}, which is a pointer", to.text);
                     self.report(Certainty::Remark, crate::remarks::NOT_ALL_COMPILERS, node, text);
@@ -1024,7 +1054,8 @@ impl Checker<'_> {
                         Some(false) => (Certainty::Sure, "so it cannot be moved"),
                         None => (Certainty::Remark, "which not all compilers can move"),
                     };
-                    let text = format!("{what} is a number with decimals, {how} to {}, which is {}", to.text, to.kind.name());
+                    let behind = if certainty == Certainty::Sure { behind } else { "" };
+                    let text = format!("{what} is a number with decimals, {how} to {}, which is {}{behind}", to.text, to.kind.name());
                     self.report(certainty, id_of(certainty, ids::MOVES_DECIMALS, crate::remarks::NOT_ALL_COMPILERS), node, text);
                 } else {
                     self.too_long(node, what, &"9".repeat(c.written), to);
@@ -1038,7 +1069,7 @@ impl Checker<'_> {
             (Literal::Figurative, Kind::NumericEdited) if what.to_uppercase().contains("SPACE") => {
                 let (certainty, text) = match self.rules.move_spaces_to_edited {
                     Some(true) => return,
-                    Some(false) => (Certainty::Sure, format!("{what} cannot be moved to {}, which is numeric-edited", to.text)),
+                    Some(false) => (Certainty::Sure, format!("{what} cannot be moved to {}, which is numeric-edited{behind}", to.text)),
                     None => (Certainty::Remark, format!("Not all compilers can move {what} to {}, which is numeric-edited", to.text)),
                 };
                 self.report(certainty, id_of(certainty, ids::MOVES_LITERAL, crate::remarks::NOT_ALL_COMPILERS), node, text);
@@ -1203,7 +1234,7 @@ impl Checker<'_> {
             match target.definition {
                 Definition::Item(i) => {
                     let p = &self.model.programs[target.program];
-                    match kind(&p.items[i]) {
+                    match kind(&p.items[i], p.stays_characters(i)) {
                         Some(k) => Some((p.items[i].type_of, k.clone(), length(p, i, &k))),
                         None => None,
                     }
@@ -1276,12 +1307,12 @@ impl Checker<'_> {
             }
             Sole::Literal(l) => {
                 let to = Operand { text: param.name.clone(), kind: ty.kind.clone(), length: ty.length, justified: false };
-                self.move_literal(&arg.value, &what, &l, &to);
+                self.move_literal(&arg.value, &what, &l, &to, None);
             }
             Sole::Other => {
                 if let Some(c) = Constant::parse(&what, if self.comma { ',' } else { '.' }) {
                     let to = Operand { text: param.name.clone(), kind: ty.kind.clone(), length: ty.length, justified: false };
-                    self.move_literal(&arg.value, &what, &Literal::Number(c), &to);
+                    self.move_literal(&arg.value, &what, &Literal::Number(c), &to, None);
                 }
             }
         }
@@ -1455,7 +1486,7 @@ impl Checker<'_> {
         let Some(of) = node.parent().filter(|p| p.is_node_named("identifier_format2")) else { return };
         let Some((Target { program, definition: Definition::Item(i) }, name)) = self.target(&of) else { return };
         let p = &self.model.programs[program];
-        let Some(size) = kind(&p.items[i]).and_then(|k| length(p, i, &k)) else { return };
+        let Some(size) = kind(&p.items[i], p.stays_characters(i)).and_then(|k| length(p, i, &k)) else { return };
         let bounds: Vec<Option<u64>> = node.children_named("arithmeticExpression").iter().map(integer).collect();
         let name = text_of(&name);
         if bounds.get(1) == Some(&Some(0)) {
@@ -1567,9 +1598,32 @@ impl Checker<'_> {
                     self.string_part(&n, "the target of STRING", ["X3.23-1985, VI-131, syntax rule 3", "RM/COBOL Language Reference 12, PDF p. 441", "ISO/IEC FCD 1989:2001, p. 542, syntax rule 3"]);
                     receiver = Some(n);
                 }
-                _ => self.characters_of(&n),
+                _ => {
+                    // [GC] A COMP-5 number without a sign may be the delimiter of STRING (GCX-082).
+                    let words: Vec<String> = keywords_before(s, &n).split_whitespace().map(String::from).collect();
+                    let is_delimiter = words.len() >= 2 && words[words.len() - 1] == "BY" && words[words.len() - 2] == "DELIMITED";
+                    if is_delimiter && self.is_native_characters(&n) {
+                        continue;
+                    }
+                    self.characters_of(&n);
+                }
             }
         }
+    }
+
+    /// [GC] Whether the item is a COMP-5 number without a sign and decimals which takes characters
+    /// (types.comp-5-characters = number-without-level-88).
+    fn is_native_characters(&self, node: &Rc<Tree>) -> bool {
+        if self.rules.comp_5_characters != Some(cobaltite_rules::Comp5Characters::NumberWithoutLevel88) {
+            return false;
+        }
+        let is_unsigned_comp_5 = matches!(self.operand(node), Some(o) if matches!(o.kind,
+            Kind::Numeric(Numeric { form: Form::Binary, native: true, signed: false, scale: 0, .. })))
+            && matches!(self.target(node), Some((t, _)) if match t.definition {
+                Definition::Item(i) => self.model.programs[t.program].items[i].usage == Usage::NativeBinary,
+                _ => false,
+            });
+        is_unsigned_comp_5
     }
 
     /// Which operands of STRING and UNSTRING and arguments of functions of characters are errors (`run.string-operands`).
@@ -1759,7 +1813,8 @@ impl Checker<'_> {
         if OPERATIONS.iter().any(|o| has_below(argument, o)) || has_below(argument, "lengthOf") {
             return true;
         }
-        let Some(f) = ["function", "functionWithoutKeyword"].iter().find_map(|n| first_below(argument, n)) else { return false };
+        // Not one in a subscript or in the own part of the argument, which is of an item then.
+        let Some(f) = own_below(argument, &["function", "functionWithoutKeyword"]) else { return false };
         match first_below(&f, "functionName").map(|n| name_of(&n)).as_deref() {
             Some("MAX" | "MIN") => all_below(&f, "argument").first().is_some_and(|a| self.is_number(a)),
             Some(name) => NUMBERS.contains(&name),
@@ -1780,7 +1835,7 @@ impl Checker<'_> {
                 let Some(o) = self.operand(&receiver) else { continue };
                 match &from {
                     Sole::Item(f) if f.kind == Kind::Pointer || o.kind == Kind::Pointer => self.set_pointer(&receiver, f, &o.text, &o.kind),
-                    Sole::Literal(l) if o.kind == Kind::Pointer => self.move_literal(&receiver, &what, l, &o),
+                    Sole::Literal(l) if o.kind == Kind::Pointer => self.move_literal(&receiver, &what, l, &o, None),
                     _ => {}
                 }
             } else if let (true, Sole::Item(f)) = (receiver.is_node_named("addressOf"), &from) {
@@ -1831,6 +1886,18 @@ fn can_be(l: &Literal, kind: &Kind, length: Option<u64>) -> bool {
 
 fn characters(n: u64) -> String {
     format!("{n} character{}", if n == 1 { "" } else { "s" })
+}
+
+/// What can be done where FROM sends an item of the kind `from` to a record of the kind `to`, which MOVE cannot do.
+fn remedy_of_from(from: &Kind, to: &Kind) -> crate::into::Remedy {
+    use crate::into::Remedy;
+    let has_decimals = matches!(from, Kind::Numeric(n) if n.scale > 0);
+    match (from, to) {
+        (Kind::Alphabetic | Kind::AlphanumericEdited, Kind::Numeric(_) | Kind::NumericEdited) => Remedy::ItemOfCharacters,
+        (Kind::Numeric(_) | Kind::NumericEdited, Kind::Alphabetic) if !has_decimals => Remedy::RecordOfCharacters,
+        (Kind::Numeric(_), Kind::Alphabetic | Kind::Alphanumeric | Kind::AlphanumericEdited) if has_decimals => Remedy::RecordWhichIsGroup,
+        _ => Remedy::None,
+    }
 }
 
 fn described(kind: &Kind) -> &'static str {
@@ -1918,7 +1985,7 @@ fn is_counted(register: &Rc<Tree>) -> bool {
 }
 
 /// `None` for what we do not know enough about.
-fn kind(item: &DataItem) -> Option<Kind> {
+fn kind(item: &DataItem, stays_characters: bool) -> Option<Kind> {
     if item.is_group() {
         // [MF] A bit group is as a boolean item (HRLHLHPDF40V).
         if item.bit_group {
@@ -1950,8 +2017,12 @@ fn kind(item: &DataItem) -> Option<Kind> {
         // With COMP-X and COMP-5, PIC X(n) is a number of n bytes.
         // Where the storage rules do not know it, it is wrong.
         Category::Alphanumeric if form == Form::Binary => {
-            let bytes = Some(item.layout?.size);
-            Kind::Numeric(Numeric { form, scale: 0, signed: false, digits: 0, bytes, native })
+            if stays_characters {
+                Kind::Alphanumeric
+            } else {
+                let bytes = Some(item.layout?.size);
+                Kind::Numeric(Numeric { form, scale: 0, signed: false, digits: 0, bytes, native })
+            }
         }
         Category::Alphanumeric => Kind::Alphanumeric,
         Category::AlphanumericEdited => Kind::AlphanumericEdited,
@@ -1986,7 +2057,7 @@ fn length(p: &Program, i: ItemId, kind: &Kind) -> Option<u64> {
 
 /// How many characters an item has of which reference modification takes a part, if that is always the same.
 pub(crate) fn characters_in(p: &Program, item: ItemId) -> Option<u64> {
-    kind(&p.items[item]).and_then(|k| length(p, item, &k))
+    kind(&p.items[item], p.stays_characters(item)).and_then(|k| length(p, item, &k))
 }
 
 /// The value of something which is only an integer.

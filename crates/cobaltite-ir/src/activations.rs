@@ -33,6 +33,29 @@ pub(crate) struct Activated {
     is_group: bool,
 }
 
+/// The key of a prepared and of a live activation: the node of the reference.
+pub(crate) type PreparedKey = *const Tree;
+
+/// Two functions whose order no page tells (design/mf-user-functions.md, MUF-277).
+pub(crate) fn two_functions(a: &str, b: &str) -> String {
+    format!("not supported yet: the functions {a} and {b} in one statement; MOVE the result of the first to an item in a statement before, and use the item")
+}
+
+/// The activations of a statement prepared at its start: places, checks and the hidden result, without an operation.
+pub(crate) struct Prepared {
+    pub(crate) a: Activation,
+    reached: Rc<Reached>,
+    arguments: Vec<Argument>,
+    /// Content arguments in order: the copy, and the argument node which fills it.
+    copies: Vec<(Place, Rc<Tree>)>,
+    result: Place,
+    is_group: bool,
+    /// The value which UCA081 accepted for a returning item without one.
+    fill: Option<Figurative>,
+    /// It stands in a block.
+    is_emitted: bool,
+}
+
 /// `cobaltite test`: each reference to a function of the user, which a unit test does not take yet.
 pub fn in_unit_test(programs: &[Program]) -> Vec<Error> {
     let ends = programs.iter().flat_map(|p| &p.blocks);
@@ -60,57 +83,143 @@ impl Lowerer<'_> {
         sem::user_functions::is_function(self.program)
     }
 
-    /// The activation of the function which `s` refers to, in front of the operations of `s`.
-    pub(crate) fn activate(&mut self, s: &Rc<Tree>) -> Result<()> {
+    /// Starts a statement: conditions and `EVALUATE` prepare their activations, others run both steps now.
+    pub(crate) fn start_activations(&mut self, s: &Rc<Tree>) -> Result<()> {
+        match s.name() {
+            Some("ifStatement" | "performStatement" | "searchStatement" | "evaluateStatement") => self.prepare_activations(s),
+            _ => self.activate(s),
+        }
+    }
+
+    /// Prepares the activations of `s`: their places, checks and hidden results, without adding an operation.
+    pub(crate) fn prepare_activations(&mut self, s: &Rc<Tree>) -> Result<()> {
         let program = self.program;
-        let Some(a) = program.activations.iter().find(|a| Rc::ptr_eq(&a.statement, s)) else { return Ok(()) };
-        // The function stands in front, or the source is refused (`check.functions.place`).
-        let Some(callee) = self.callees.get(&a.function).cloned() else {
-            return error(&a.node, format!("internal error: the function {} was not lowered before the unit which refers to it", a.name));
-        };
-        if self.coverage {
-            return error(&a.node, not_yet(&a.name, "with coverage", "run it without coverage"));
-        }
-        let mut by_reference = Vec::new();
-        for argument in a.arguments.iter().filter(|x| x.way == Way::Reference) {
-            by_reference.push(self.any_place(&alone(&argument.node), Length::Passed)?);
-        }
-        for (place, argument) in by_reference.iter().zip(a.arguments.iter().filter(|x| x.way == Way::Reference)) {
-            self.check_subscripts_beside(place, &argument.node, &a.name)?;
-        }
-        let reached = self.reached_by(a, &by_reference)?;
-        self.check_beside(s, a, &receivers(s), &reached)?;
-        // From left to right (vka1742953022502).
-        let mut places = by_reference.into_iter();
-        let mut arguments = Vec::new();
-        for argument in &a.arguments {
-            let (place, is_copy) = match argument.way {
-                Way::Reference => (places.next().expect("each has its place"), false),
-                Way::Content => {
-                    let parameter = callee.record(argument.parameter, &argument.node, Length::Sent)?;
-                    let name = format!("the argument for {} of {}", parameter.name, a.name);
-                    let copy = Place { item: None, kind: parameter.kind.clone(), ..self.temporary(&name, parameter.size) };
-                    self.fill_argument(copy.clone(), &argument.node, s)?;
-                    (copy, true)
-                }
+        let activations: Vec<Activation> = program.activations.iter().filter(|a| Rc::ptr_eq(&a.statement, s)).cloned().collect();
+        for a in activations {
+            // The function stands in front, or the source is refused (`check.functions.place`).
+            let Some(callee) = self.callees.get(&a.function).cloned() else {
+                return error(&a.node, format!("internal error: the function {} was not lowered before the unit which refers to it", a.name));
             };
-            arguments.push(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy, null: false, below_01: false });
+            if self.coverage {
+                return error(&a.node, not_yet(&a.name, "with coverage", "run it without coverage"));
+            }
+            let mut by_reference = Vec::new();
+            for argument in a.arguments.iter().filter(|x| x.way == Way::Reference) {
+                by_reference.push(self.any_place(&alone(&argument.node), Length::Passed)?);
+            }
+            for (place, argument) in by_reference.iter().zip(a.arguments.iter().filter(|x| x.way == Way::Reference)) {
+                self.check_subscripts_beside(place, &argument.node, &a.name)?;
+            }
+            let reached = Rc::new(self.reached_by(&a, &by_reference)?);
+            // From left to right (vka1742953022502).
+            let mut places = by_reference.into_iter();
+            let mut arguments = Vec::new();
+            let mut copies = Vec::new();
+            for argument in &a.arguments {
+                let (place, is_copy) = match argument.way {
+                    Way::Reference => (places.next().expect("each has its place"), false),
+                    Way::Content => {
+                        let parameter = callee.record(argument.parameter, &argument.node, Length::Sent)?;
+                        let name = format!("the argument for {} of {}", parameter.name, a.name);
+                        let copy = Place { item: None, kind: parameter.kind.clone(), ..self.temporary(&name, parameter.size) };
+                        copies.push((copy.clone(), argument.node.clone()));
+                        (copy, true)
+                    }
+                };
+                arguments.push(Argument { length: crate::ArgumentLength::OfPlace, end: self.end_of(&place), place, passing: Passing::Reference, is_copy, null: false, below_01: false });
+            }
+            let Some(returning) = callee.returning else { return unsupported(&a.node) };
+            let is_group = callee.program.items[returning].is_group();
+            let returning = callee.record(returning, &a.node, Length::Sent)?;
+            let result = Place { item: None, kind: returning.kind.clone(), ..self.temporary(&a.name, returning.size) };
+            // With a level which accepts the point the item has a value from the start; else each look at it before the function gave it
+            // one is refused where it is.
+            let place = format!("not supported: the returning item {} of the function {}, which can be without a value", returning.name, a.name);
+            let fill = match self.decide("UCA081", &place).is_ok() {
+                true => Some(if matches!(&*result.kind, Kind::Number(_)) { Figurative::Zero } else { Figurative::Space }),
+                false => None,
+            };
+            // The statement can lower its operands and conditions before the activation is reached.
+            self.activated.insert(Rc::as_ptr(&a.node), Activated { place: result.clone(), modifier: a.modifier.clone(), is_group });
+            self.prepared.insert(Rc::as_ptr(&a.node), Prepared { a, reached, arguments, copies, result, is_group, fill, is_emitted: false });
         }
-        let Some(returning) = callee.returning else { return unsupported(&a.node) };
-        let is_group = callee.program.items[returning].is_group();
-        let returning = callee.record(returning, &a.node, Length::Sent)?;
-        let result = Place { item: None, kind: returning.kind.clone(), ..self.temporary(&a.name, returning.size) };
-        // With a level which accepts the point the item has a value from the start; else each look at it before the function gave it one is
-        // refused where it is.
-        let place = format!("not supported: the returning item {} of the function {}, which can be without a value", returning.name, a.name);
-        if self.decide("UCA081", &place).is_ok() {
-            let value = if matches!(&*result.kind, Kind::Number(_)) { Figurative::Zero } else { Figurative::Space };
-            self.move_to(Operand::Figurative(value), vec![(result.clone(), a.node.clone())], s)?;
+        Ok(())
+    }
+
+    /// Emits a prepared activation in the block where it is reached. `own`: what is written beside it. `outside`: what the page
+    /// inserts or reads again there, which only matters for a function which does more than compute its result.
+    pub(crate) fn emit_activation(&mut self, key: PreparedKey, own: &[Rc<Tree>], outside: &[Rc<Tree>], node: &Rc<Tree>) -> Result<()> {
+        let Some(p) = self.prepared.get_mut(&key) else {
+            return error(node, "internal error: an activation which was not prepared for its statement");
+        };
+        p.is_emitted = true;
+        let a = p.a.clone();
+        let reached = p.reached.clone();
+        let arguments = p.arguments.clone();
+        let copies = p.copies.clone();
+        let result = p.result.clone();
+        let is_group = p.is_group;
+        let fill = p.fill.clone();
+        self.check_beside(own, &a, &receivers(&a.statement), &reached)?;
+        if !a.computes_only {
+            self.check_beside(outside, &a, &receivers(&a.statement), &reached)?;
+        }
+        // From left to right (vka1742953022502).
+        for (copy, argument) in &copies {
+            self.fill_argument(copy.clone(), argument, &a.statement)?;
+        }
+        if let Some(value) = fill {
+            self.move_to(Operand::Figurative(value), vec![(result.clone(), a.node.clone())], &a.statement)?;
         }
         let then = self.block();
-        self.end(End::Activate { function: a.name.clone(), arguments, result: result.clone(), then }, s, then);
+        self.end(End::Activate { function: a.name.clone(), arguments, result: result.clone(), then }, node, then);
         self.activated.insert(Rc::as_ptr(&a.node), Activated { place: result, modifier: a.modifier.clone(), is_group });
         Ok(())
+    }
+
+    /// The activation of the function which `s` refers to, in front of the operations of `s` (statements other than conditions and
+    /// `EVALUATE`).
+    pub(crate) fn activate(&mut self, s: &Rc<Tree>) -> Result<()> {
+        self.prepare_activations(s)?;
+        let keys: Vec<PreparedKey> = self
+            .program
+            .activations
+            .iter()
+            .filter(|a| Rc::ptr_eq(&a.statement, s) && self.prepared.contains_key(&(Rc::as_ptr(&a.node) as PreparedKey)))
+            .map(|a| Rc::as_ptr(&a.node) as PreparedKey)
+            .collect();
+        for key in keys {
+            self.emit_activation(key, std::slice::from_ref(s), &[], s)?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn computes_only(&self, key: PreparedKey) -> bool {
+        self.prepared.get(&key).is_some_and(|p| p.a.computes_only)
+    }
+
+    pub(crate) fn prepared_name(&self, key: PreparedKey) -> String {
+        self.prepared.get(&key).map_or_else(String::new, |p| p.a.name.clone())
+    }
+
+    /// Each prepared activation of a statement has to stand in a block, else its result would be read without one.
+    pub(crate) fn all_emitted(&self, s: &Rc<Tree>) -> Result<()> {
+        match self.prepared.values().find(|p| !p.is_emitted) {
+            Some(p) => error(s, format!("internal error: the function {} is not activated in its statement", p.a.name)),
+            None => Ok(()),
+        }
+    }
+
+    /// The prepared activations below these nodes, in source order.
+    pub(crate) fn prepared_under(&self, roots: &[Rc<Tree>]) -> std::vec::IntoIter<PreparedKey> {
+        let keys: Vec<PreparedKey> = self
+            .program
+            .activations
+            .iter()
+            .filter(|a| self.prepared.contains_key(&(Rc::as_ptr(&a.node) as PreparedKey)) && roots.iter().any(|r| is_below(&a.node, r)))
+            .map(|a| Rc::as_ptr(&a.node) as PreparedKey)
+            .collect();
+        keys.into_iter()
     }
 
     /// An argument by content: the copy gets it as by COMPUTE without ROUNDED, or as by MOVE (HRLHLHPDF620S005).
@@ -176,12 +285,33 @@ impl Lowerer<'_> {
     // -- what the function can reach -------------------------------------------
 
     /// Refuses what stands beside the reference and what the function can reach: it is not told whether the statement takes its value before
-    /// the function or after it. The arguments themselves are fixed when they are evaluated.
-    fn check_beside(&self, node: &Rc<Tree>, a: &Activation, receivers: &[(Rc<Tree>, bool)], reached: &Reached) -> Result<()> {
+    /// the function or after it. The arguments themselves are fixed when they are evaluated. `scope`: the nodes to look at, of one of the
+    /// two lists of [`Self::emit_activation`]: what is written beside the reference, or what the page inserts or reads again.
+    fn check_beside(&self, scope: &[Rc<Tree>], a: &Activation, receivers: &[(Rc<Tree>, bool)], reached: &Reached) -> Result<()> {
+        for root in scope {
+            self.check_beside_in(root, a, receivers, reached)?;
+        }
+        Ok(())
+    }
+
+    fn check_beside_in(&self, node: &Rc<Tree>, a: &Activation, receivers: &[(Rc<Tree>, bool)], reached: &Reached) -> Result<()> {
+        if Rc::ptr_eq(node, &a.node) {
+            for m in node.children_named("referenceModifier") {
+                self.check_beside_in(&m, a, receivers, reached)?;
+            }
+            return Ok(());
+        }
+        // What another function still has from a reference before is its operand here, though nothing names it (HRCDRHCDIR6S).
+        if let Some(other) = self.prepared.get(&Rc::as_ptr(node)) {
+            if let Some(kept) = other.reached.kept().iter().find(|k| self.is_reached(k, reached)) {
+                let what = format!("can change {}, which {} keeps from a reference before with STICKY-LINKAGE\"2\"", kept.name, other.a.name);
+                return error(node, not_yet(&a.name, &what, REMEDY));
+            }
+        }
         for c in node.children().iter().filter(|c| c.is_node()) {
             if Rc::ptr_eq(c, &a.node) {
                 for m in c.children_named("referenceModifier") {
-                    self.check_beside(&m, a, receivers, reached)?;
+                    self.check_beside_in(&m, a, receivers, reached)?;
                 }
                 continue;
             }
@@ -192,15 +322,22 @@ impl Lowerer<'_> {
                 self.check_receiver_beside(c, *is_operand, a, reached)?;
                 continue;
             }
-            let is_name = (c.is_node_named("identifier") || c.is_node_named("qualifiedDataName")) && !is_below(&a.node, c);
+            // The name of another reference is no operand; its arguments are.
+            let is_name = (c.is_node_named("identifier") || c.is_node_named("qualifiedDataName")) && !self.prepared.values().any(|p| is_below(&p.a.node, c)) && !is_below(&a.node, c);
+            // A condition-name stands for its item, and a switch is what a program which is called can set.
+            let condition = if is_name { self.condition_name(c) } else { None };
+            if is_name && a.can_call && self.switch_condition(c)?.is_some() {
+                return error(c, not_yet(&a.name, &format!("can change the operand {} beside it", shortened(c)), REMEDY));
+            }
             let place = match is_name {
+                true if condition.is_some() => Some(self.conditional_variable(c, condition.expect("asked"), Length::Sent)?),
                 true if self.is_item(c) => Some(self.any_place(c, Length::Sent)?),
                 // An index or a register, which only what is called can change. A name without a place has none.
                 true if a.can_call && self.section_value(c).is_none() => self.any_place(c, Length::Sent).ok(),
                 _ => None,
             };
             let Some(place) = place else {
-                self.check_beside(c, a, receivers, reached)?;
+                self.check_beside_in(c, a, receivers, reached)?;
                 continue;
             };
             self.check_subscripts_beside(&place, c, &a.name)?;

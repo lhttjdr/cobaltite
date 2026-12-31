@@ -1,0 +1,12 @@
+pool-run: took i-0cf5d474bea9efec0 (1 other runs there)
+fatal: Not a valid object name batch306
+precheck: no common commit with batch306
+##others
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 82.34s
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.67s
+##sql
+test result_sets_of_calls_in_dynamic_sql_through_odbc_ezh1742952515167_usq112 ... ok
+test result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l ... ok
+test result_sets_of_open_esql ... ok
+test result: ok. 515 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.58s
+pool-run: sccache: Compile requests 24 Cache hits 14 Cache misses 2 Non-cacheable calls 7 

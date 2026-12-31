@@ -1,0 +1,8 @@
+pool-run: took i-01708e42b0b4ba351 (1 other runs there)
+pool-run: base306 starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 13.39s
+== run
+What the program does may depend on rules which are only assumed: run.byte-order
+in
+m.cbl:23:1: not supported: UR is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a file compiled with HOSTFD holds after the record which READ gave, where that is shorter (run.files.rest-of-area) is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-rest-of-area: READ of Enterprise Developer 2.1 (HRLHLHPDFB02) calls the contents of the data items which lie beyond the range of the current data record undefined, and that of Visual COBOL 2.3 Update 2 (HRLHLHPDFB03) too; no page tells what is there); [unspecified] in cobaltite.toml or --unspecified UFI041=<level> accepts it with unguaranteed)
+pool-run: sccache: Compile requests 150 Cache hits 112 Cache misses 0 Non-cacheable calls 33 

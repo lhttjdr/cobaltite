@@ -7,6 +7,8 @@ owner: runtime-engineer
 size: S
 estimate_h: 0.3
 depends: [T0661]
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

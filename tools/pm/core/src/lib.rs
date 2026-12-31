@@ -1,0 +1,55 @@
+//! The data of the PM service and the one way to change it (DESIGN.md, section 3). No HTTP here.
+//!
+//! [`Store::change`] is the only function which changes anything. It writes the rows and one row of history in the same
+//! transaction, and refuses to commit when a row was written which the history does not have.
+
+mod agents;
+pub mod backup;
+mod checks;
+mod claims;
+mod delivery;
+mod history;
+mod ledger;
+pub mod machines;
+mod names;
+mod permissions;
+mod points;
+pub mod programs;
+mod read;
+mod requests;
+mod rows;
+mod schema;
+mod spool;
+mod sprint;
+mod store;
+mod templates;
+mod wake;
+mod words;
+mod work;
+
+pub use agents::{Agent, Agents, Sign, sign};
+pub use checks::{Checks, Places, Proof};
+pub use history::{Tables, dump, replay};
+pub use ledger::{Export, Pass, Snapshot};
+pub use permissions::{Permission, Roles, Scope};
+pub use read::{ItemFilter, Reader, STANDS};
+pub use schema::{TABLES, Table};
+pub use spool::{LastRun, Spool, is_script};
+pub use store::{Config, Store, send};
+pub use templates::{Finish, Template};
+
+use pm_api::{Code, Refusal};
+
+pub type Result<T> = std::result::Result<T, Refusal>;
+
+/// A failure of the database or a defect here: nothing was changed.
+pub(crate) fn internal(error: impl std::fmt::Display) -> Refusal {
+    Refusal::new(
+        Code::Internal,
+        format!("The service failed, nothing was changed: {error}"),
+    )
+}
+
+pub(crate) fn bad(message: impl Into<String>) -> Refusal {
+    Refusal::new(Code::BadRequest, message)
+}

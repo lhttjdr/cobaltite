@@ -10,6 +10,8 @@ progress: 0
 depends: [T0788, T0789]
 claims: [cobaltite-native]
 commits: []
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

@@ -46,11 +46,15 @@
 apps/cobaltite-cli/src/analyze	@graph cli:analyze_output cli:analyze_sources
 apps/cobaltite-cli/src/compile.rs	@compiled
 apps/cobaltite-cli/src/coverage	cli:coverage
+apps/cobaltite-cli/src/coverage_java.rs	cli:coverage cli:jacoco
+apps/cobaltite-cli/src/ids.rs	cli:coverage
+apps/cobaltite-cli/src/jacoco_lines.rs	cli:coverage cli:jacoco
 apps/cobaltite-cli/src/detect.rs	cli:detect
 apps/cobaltite-cli/src/flow_trace.rs	cli:flow_trace
 apps/cobaltite-cli/src/format.rs	cli:format cli:format_encoding cli:format_corpus
 apps/cobaltite-cli/src/index_cache.rs	cli:graph cli:copybooks
 apps/cobaltite-cli/src/java.rs	cli:library_routines_java cli:compile
+apps/cobaltite-cli/src/ids.rs	cli:json cli:lint
 apps/cobaltite-cli/src/json.rs	cli:json
 apps/cobaltite-cli/src/lib.rs	cli:help cli:input cli:settings
 apps/cobaltite-cli/src/lint.rs	cli:lint cli:lint_names cli:lint_scope cli:lint_file cli:lint_cics
@@ -137,7 +141,7 @@ crates/cobaltite-ir/src/entries.rs	interp:entries @calls
 crates/cobaltite-ir/src/environment.rs	interp:programs interp:described
 crates/cobaltite-ir/src/exhibit.rs	interp:mf_statements java:mf_statements cli:guide_exhibit
 crates/cobaltite-ir/src/externals.rs	@calls
-crates/cobaltite-ir/src/files.rs	@files interp:mf_assign_printer
+crates/cobaltite-ir/src/files.rs	@files interp:mf_assign_printer interp:mf_plain_write
 crates/cobaltite-ir/src/floating_stores.rs	@arithmetic cli:directive_cases
 crates/cobaltite-ir/src/functions.rs	@strings @prototypes
 crates/cobaltite-ir/src/initialize.rs	cli:evaluate_when interp:micro_focus_bits interp:micro_focus
@@ -167,30 +171,34 @@ crates/cobaltite-ir/src/sections.rs	@control
 crates/cobaltite-ir/src/show.rs	@directives interp:programs
 crates/cobaltite-ir/src/sorting.rs	@tables
 crates/cobaltite-ir/src/sql.rs	@sql @database
-crates/cobaltite-ir/src/statements.rs	@control @language
+crates/cobaltite-ir/src/statements.rs	@control @language cli:jacoco
 crates/cobaltite-ir/src/shared.rs	@arithmetic cli:file_cases cli:call_cases interp:micro_focus_bits
 crates/cobaltite-ir/src/strings.rs	@strings
 crates/cobaltite-ir/src/syntax.rs	@language
 crates/cobaltite-ir/src/checks.rs	@unknown cli:file_cases cli:flow_trace
 crates/cobaltite-ir/src/looked_at.rs	cli:hitachi_cases
+crates/cobaltite-ir/src/reach.rs	@calls
 crates/cobaltite-ir/src/undefined.rs	@unknown
 crates/cobaltite-ir/src/unknown.rs	@unknown
 crates/cobaltite-ir/src/unused_half.rs	@arithmetic
 crates/cobaltite-ir/src/when.rs	cli:evaluate_when cli:string_subscripts
+crates/cobaltite-ir/src/any_length.rs	@calls cli:data_cases interp:micro_focus java:micro_focus
+crates/cobaltite-ir/src/chains.rs	@calls cli:guide_chains cli:check_for
+crates/cobaltite-ir/src/external_float.rs	@arithmetic cli:data_cases cli:call_cases
 crates/cobaltite-ir/src/activations.rs	@calls
 crates/cobaltite-java/src/areas.rs	java:pointers java:files_and_calls java:starting_values
 crates/cobaltite-java/src/assigned.rs	@languagejava
 crates/cobaltite-java/src/calls.rs	@calls cli:library_routines_java
 crates/cobaltite-java/src/CobolByteFiles.java	cli:library_byte_files cli:library_routines_java cli:java_names
-crates/cobaltite-java/src/Cobol.java	@languagejava cli:arithmetic_cases cli:strings_cases cli:control_cases cli:java_names
+crates/cobaltite-java/src/Cobol.java	@languagejava cli:arithmetic_cases cli:strings_cases cli:control_cases cli:java_names java:record cli:jacoco
 crates/cobaltite-java/src/CobolDatabase.java	java:sql @database cli:java_names
-crates/cobaltite-java/src/CobolDescription.java	java:descriptions cli:java_names
+crates/cobaltite-java/src/CobolDescription.java	java:descriptions cli:java_names java:record cli:jacoco
 crates/cobaltite-java/src/CobolFile.java	@files cli:java_names
 crates/cobaltite-java/src/CobolLibrary.java	cli:library_routines_java cli:java_names
-crates/cobaltite-java/src/CobolMarkup.java	java:markup cli:java_names
+crates/cobaltite-java/src/CobolMarkup.java	java:markup cli:java_names java:record cli:jacoco
 crates/cobaltite-java/src/CobolSort.java	@tables cli:java_names
-crates/cobaltite-java/src/CobolSql.java	java:sql @database cli:java_names
-crates/cobaltite-java/src/CobolUnit.java	cli:unit_test cli:java_names
+crates/cobaltite-java/src/CobolSql.java	java:sql @database cli:java_names java:record cli:jacoco
+crates/cobaltite-java/src/CobolUnit.java	cli:unit_test cli:java_names java:record cli:jacoco
 crates/cobaltite-java/src/CobolWholeFiles.java	cli:library_files cli:library_routines_java cli:java_names
 crates/cobaltite-java/src/comments.rs	java:programs
 crates/cobaltite-java/src/data.rs	@languagejava java:starting_values
@@ -200,9 +208,9 @@ crates/cobaltite-java/src/files.rs	@files java:files_and_calls
 crates/cobaltite-java/src/filled.rs	java:filled_binaries
 crates/cobaltite-java/src/functions.rs	cli:strings_cases java:random
 crates/cobaltite-java/src/held.rs	cli:evaluate_when cli:string_subscripts
-crates/cobaltite-java/src/Functions.java	cli:strings_cases java:random cli:java_names
+crates/cobaltite-java/src/Functions.java	cli:strings_cases java:random cli:java_names java:record cli:jacoco
 crates/cobaltite-java/src/hexadecimal.rs	java:hexadecimal
-crates/cobaltite-java/src/HexFloat.java	java:hexadecimal cli:java_names
+crates/cobaltite-java/src/HexFloat.java	java:hexadecimal cli:java_names java:record cli:jacoco
 crates/cobaltite-java/src/keyed.rs	@files java:keyed_and_sorted
 crates/cobaltite-java/src/KeyedFile.java	@files java:keyed_and_sorted cli:java_names
 crates/cobaltite-java/src/lib.rs	@languagejava
@@ -228,7 +236,7 @@ crates/cobaltite-java/src/searching.rs	cli:table_cases
 crates/cobaltite-java/src/sections.rs	@control
 crates/cobaltite-java/src/sent.rs	cli:arithmetic_cases cli:strings_cases
 crates/cobaltite-java/src/sharing.rs	@calls java:pointers
-crates/cobaltite-java/src/smap.rs	cli:coverage
+crates/cobaltite-java/src/smap.rs	cli:coverage cli:jacoco
 crates/cobaltite-java/src/sorting.rs	@tables
 crates/cobaltite-java/src/sql.rs	java:sql @database
 crates/cobaltite-java/src/statements.rs	@languagejava @control
@@ -259,8 +267,11 @@ crates/cobaltite-parser/	parser cli:check_for
 crates/cobaltite-plsql	@plsql
 crates/cobaltite-project/	project cli:project cli:settings
 crates/cobaltite-rules/	@rules
-crates/cobaltite-rules/directive	@rules @directives
+crates/cobaltite-rules/directive	@rules @directives cli:help cli:json
 crates/cobaltite-rules/libraries.tsv	@rules @library
+crates/cobaltite-rules/rules/	@rules cli:help
+crates/cobaltite-rules/dialects/	@rules cli:help
+crates/cobaltite-rules/src/device_names.rs	@rules cli:plain_write cli:file_cases interp:mf_pipes interp:mf_plain_write
 crates/cobaltite-rules/src/libraries.rs	@rules @library
 crates/cobaltite-rules/src/oracle	@rules cli:procobol_statements
 crates/cobaltite-rules/src/unspecified.rs	@rules @policy
@@ -285,14 +296,14 @@ crates/cobaltite-runtime/src/functions.rs	runtime @strings
 crates/cobaltite-runtime/src/handler.rs	runtime @files
 crates/cobaltite-runtime/src/headed.rs	runtime @files
 crates/cobaltite-runtime/src/json.rs	runtime @markup
-crates/cobaltite-runtime/src/keyed.rs	runtime @files
+crates/cobaltite-runtime/src/keyed.rs	runtime @files cli:two_runs_sequences
 crates/cobaltite-runtime/src/library.rs	runtime @library
 crates/cobaltite-runtime/src/markup.rs	runtime @markup
 crates/cobaltite-runtime/src/moves.rs	runtime @arithmetic
 crates/cobaltite-runtime/src/national.rs	runtime @national
 crates/cobaltite-runtime/src/number.rs	runtime @arithmetic
 crates/cobaltite-runtime/src/objects	runtime @objects
-crates/cobaltite-runtime/src/one_path.rs	runtime @files interp:mf_one_path
+crates/cobaltite-runtime/src/one_path.rs	runtime @files interp:mf_one_path cli:two_runs_sequences
 crates/cobaltite-runtime/src/pattern.rs	runtime @strings
 crates/cobaltite-runtime/src/performs.rs	runtime @control
 crates/cobaltite-runtime/src/pipes.rs	runtime interp:mf_pipes
@@ -300,7 +311,7 @@ crates/cobaltite-runtime/src/pointer.rs	runtime @pointers
 crates/cobaltite-runtime/src/programs.rs	runtime @calls
 crates/cobaltite-runtime/src/record_locks.rs	runtime @files
 crates/cobaltite-runtime/src/rm_cobol.rs	runtime interp:rm_cobol java:rm_cobol
-crates/cobaltite-runtime/src/run_lock.rs	runtime @files
+crates/cobaltite-runtime/src/run_lock.rs	runtime @files cli:two_runs_sequences
 crates/cobaltite-runtime/src/run_records.rs	runtime @files
 crates/cobaltite-runtime/src/screen	runtime @screens
 crates/cobaltite-runtime/src/sorting.rs	runtime @tables
@@ -320,6 +331,7 @@ crates/cobaltite-semantics/src/inherited.rs	semantics @objects interp:pcw
 crates/cobaltite-semantics/src/prototypes	semantics @prototypes
 crates/cobaltite-semantics/src/with_data.rs	semantics cli:with_data
 crates/cobaltite-semantics/src/source_units.rs	semantics cli:source_units cli:guide_source_units cli:data_cases
+crates/cobaltite-semantics/src/plain_write.rs	semantics cli:plain_write interp:mf_plain_write lint
 crates/cobaltite-stage/	stage kg grammars
 crates/cobaltite-terminal/	terminal
 crates/cobaltite-xpath/	xpath

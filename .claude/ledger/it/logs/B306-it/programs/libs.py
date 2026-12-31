@@ -1,0 +1,1 @@
+print('-lgcc_s -lutil -lrt -lpthread -lm -ldl -lc')

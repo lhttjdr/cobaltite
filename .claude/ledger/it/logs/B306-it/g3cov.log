@@ -1,0 +1,22 @@
+COV 287-ung: EQUAL told 9 of 10 (0: 0, 1: 9), wrong []; run exit 0 java exit 0 same output True; said 'M: not known: 1 statement. They have no Java code.\n'
+COV 287-default: EQUAL told 8 of 10 (0: 0, 1: 8), wrong []; run exit 3 java exit 3 same output True; said 'M: not known: 1 statement. An exception left their paragraph.\nM: not known: 1 statement. They have no Java code.\n'
+COV 288-AVERAGE: EQUAL told 2 of 3 (0: 0, 1: 2), wrong []; run exit 0 java exit 0 same output True; said 'M: not known: 1 statement. They have no Java code.\n'
+COV 288-ROOT-ung: EQUAL told 2 of 3 (0: 0, 1: 2), wrong []; run exit 0 java exit 0 same output True; said 'M.cbl: warning: UAR012 unspecified.arithmetic.approximate-functions-mf, unknown: how many of the 39 digits of an approximate numeric function with ARITHMETIC"MF" are right (SQRT, LOG, VARIANCE, ANNUITY, ...), and which numbers RANDOM gives: 39-digits is used, which no manual guarantees (computed in '
+COV 288-ROOT: no class: M.cbl:8:13: not supported: SQRT, as no page tells how many of its 39 digits are right for Micro Focus (UAR012 unspecified.arithmetic.approximate-functions-mf, unknown: how many of the 39 digits of an approximate numeric function with ARITHMETIC"MF" are right (SQRT, LOG, VARIANCE, ANNUITY, ...), and 
+COV 288-SINE: no class: M.cbl:8:13: not supported: SIN, whose result for Micro Focus is COMP-2 (pzm1742953020927, HRLHLHCLANU038), which is not implemented yet
+
+COV 289: EQUAL told 30 of 35 (0: 0, 1: 30), wrong []; run exit 0 java exit 0 same output True; said 'MFNAMES: not known: 1 statement. They have no Java code.\nMFNAMES: not known: 4 edges. No line of Java tells whether these edges were taken.\n'
+COV 289-F-only: EQUAL told 2 of 5 (0: 0, 1: 2), wrong []; run exit 3 java exit 3 same output True; said 'M: not known: 2 statements. An exception left their paragraph.\nM: not known: 1 statement. They have no Java code.\n'
+COV 289-alone: EQUAL told 2 of 5 (0: 0, 1: 2), wrong []; run exit 3 java exit 3 same output True; said 'M: not known: 2 statements. An exception left their paragraph.\nM: not known: 1 statement. They have no Java code.\n'
+COV 289-cobdata: EQUAL told 2 of 5 (0: 0, 1: 2), wrong []; run exit 3 java exit 3 same output True; said 'M: not known: 2 statements. An exception left their paragraph.\nM: not known: 1 statement. They have no Java code.\n'
+COV 290: EQUAL told 16 of 18 (0: 4, 1: 12), wrong []; run exit 0 java exit 0 same output True; said 'M: not known: 1 statement. They have no Java code.\nS: not known: 1 statement. They have no Java code.\n'
+COV 290-NM: no class: M.cbl:12:29: not supported in Java: ADDRESS OF PROGRAM with a name in an item, in a condition
+
+ODBC 268: DIFF exit 2 out '' err 'in.toml: a description of the input must say which format it has: format = 1\n'
+ODBC 268-ung: DIFF exit 2 out '' err 'in.toml: a description of the input must say which format it has: format = 1\n'
+ODBC 270-select: DIFF exit 2 out '' err 'in.toml: a description of the input must say which format it has: format = 1\n'
+ODBC 270-execsp: DIFF exit 2 out '' err 'in.toml: a description of the input must say which format it has: format = 1\n'
+ODBC 270-table: DIFF exit 2 out '' err 'in.toml: a description of the input must say which format it has: format = 1\n'
+ODBC 271: DIFF exit 2 out '' err 'in.toml: a description of the input must say which format it has: format = 1\n'
+COV_EXIT=0
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

@@ -1,0 +1,13 @@
+pool-run: took i-04903a733a23e9725 (4 other runs there)
+pool-run: t1276-base starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 20.82s
+928382ae6 Ledger: 307 being joined; T1314 to T1316; returns of T1268, T1125, T1304
+run --dialect MF: zeros|abcd
+java --dialect MF: spaces|abcd
+run --dialect GC --rules GC,GC+MF: zeros|abcd
+java --dialect GC --rules GC,GC+MF: spaces|abcd
+run --dialect GC --rules GC,GC+ACU: zeros|abcd
+java --dialect GC --rules GC,GC+ACU: spaces|abcd
+run --dialect GC --rules GC,GC+RM: zeros|abcd
+java --dialect GC --rules GC,GC+RM: spaces|abcd
+pool-run: sccache: Compile requests 150 Cache hits 112 Cache misses 0 Non-cacheable calls 33 

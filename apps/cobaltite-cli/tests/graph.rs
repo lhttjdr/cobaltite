@@ -1398,6 +1398,68 @@ fn describe_cursor_in_check_lint_and_graph_elf1742952514882() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// The items which the statement of M with the text `begins` uses, with the access, and what `check` and `lint` say of the program.
+fn uses_and_remarks(name: &str, sql: &str, source: &str, begins: &str) -> (Vec<(String, String)>, String) {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"t\"\nsources = [\"src\"]\n[source]\nformat = \"free\"\ndialect = \"mf\"\n{sql}")).unwrap();
+    std::fs::write(root.join("src/m.cbl"), source).unwrap();
+    let out = root.join("out");
+    analyze(&root, &out);
+    let lines = json_lines(&out.join("graph.ndjson"));
+    let statement = lines.iter().find(|l| l["properties"]["text"].as_str().is_some_and(|t| t.starts_with(begins))).unwrap_or_else(|| panic!("no {begins}"));
+    let uses = lines.iter().filter(|l| l["label"] == "USES" && l["start"]["id"] == statement["id"] && l["properties"]["implicit"] != true);
+    let mut uses: Vec<(String, String)> = uses.map(|l| (l["end"]["id"].as_str().unwrap().to_string(), l["properties"]["access"].as_str().unwrap().to_string())).collect();
+    uses.sort();
+    let said: String = ["check", "lint"]
+        .iter()
+        .map(|command| {
+            let o = cobaltite().args([command, "--project"]).arg(&root).arg(root.join("src/m.cbl")).output().unwrap();
+            let text = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+            assert!(!text.contains("Usage:"), "{command}: {text}");
+            text
+        })
+        .collect();
+    let _ = std::fs::remove_dir_all(&root);
+    (uses, said)
+}
+
+/// INITIALIZE of a group gives an item of a type with CONSTANT no value (HRLHLHPDF90B, HRLHLHPDF40Q): the graph has a write of the other item
+/// alone, and neither `check` nor `lint` says that the constant gets a value which is never used. DAT-917.
+#[test]
+fn initialize_has_no_write_of_a_constant_hrlhlhpdf90b() {
+    let of = |constant: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 T TYPEDEF {constant} PIC X VALUE \"Q\".\n01 G.\n 05 V1 USAGE T.\n 05 V2 PIC X.\n\
+             PROCEDURE DIVISION.\nINITIALIZE G\nDISPLAY V2\nSTOP RUN.\n"
+        );
+        uses_and_remarks(&format!("constant-{}", constant.len()), "", &source, "INITIALIZE")
+    };
+    let write = |item: &str| (item.to_string(), "write".to_string());
+    let (uses, said) = of("CONSTANT");
+    assert_eq!(uses, [write("data:M/G.V2")]);
+    assert!(!said.contains("DAT001") && !said.contains("DAT003"), "{said}");
+    // Without CONSTANT the statement is one write of the group.
+    assert_eq!(of("").0, [write("data:M/G")]);
+}
+
+/// The parameters of EXECSP in parentheses and of CALL without them (dbesql.htm of Net Express 5.1): the one with OUT is written, and the other
+/// one read. OES-100.
+#[test]
+fn parameters_of_open_esql_with_and_without_parentheses_dbesql() {
+    let expected = [("data:M/A".to_string(), "read".to_string()), ("data:M/N".to_string(), "write".to_string())];
+    for (n, call) in ["EXECSP P (:N OUT, :A)", "EXECSP P :N OUT, :A", "CALL P :N OUT, :A", "CALL P (:N OUT, :A)"].iter().enumerate() {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nEXEC SQL INCLUDE SQLCA END-EXEC.\n01 N PIC S9(4) COMP-5.\n01 A PIC X(5) VALUE \"a\".\nPROCEDURE DIVISION.\n\
+             EXEC SQL {call} END-EXEC\nDISPLAY N SQLCODE\nSTOP RUN.\n"
+        );
+        let (uses, _) = uses_and_remarks(&format!("parentheses-{n}"), "sql = \"openesql\"\n", &source, "EXEC SQL");
+        let of_items: Vec<_> = uses.into_iter().filter(|(item, _)| !item.starts_with("data:M/SQLCA")).collect();
+        assert_eq!(of_items, expected, "{call}");
+    }
+}
+
 /// CICS: PUT and GET CONTAINER are WRITES and READS of a Container; LINK and XCTL with a
 /// COMMAREA are CALLS (via link, xctl) and PASSES commarea to DFHCOMMAREA; START and RETURN
 /// TRANSID are STARTS of a Transaction; RUNS from [cics.transactions]; a name that is a data
@@ -2219,7 +2281,8 @@ fn units_plain_and_gzip_graph() {
 /// 24, which did not tell `linkage-memory` (HRLHLHEXAM04, format 25); and format 25, whose summaries did not have the letters of each ENTRY, so that an
 /// incomplete source kept from it had ENTRY "e" as E (HRCDRHCDIR1R, format 26; GRF-124); and format 26, which did not tell `parameter`
 /// (format 27; CALLS-1501); and format 27, whose summaries did not have the item of RETURNING in each dialect (`result`, `results`), so that its
-/// programs would have no PASSES for it (SC27-8713-03, p. 323), nor the letters of a name in an item, so that it was joined in any (HRCDRHCDIR1R), and whose `entries` had the spaces at the end of a name (format 28; GRF-140; IDX-053).
+/// programs would have no PASSES for it (SC27-8713-03, p. 323), nor the letters of a name in an item, so that it was joined in any (HRCDRHCDIR1R), and whose `entries` had the spaces at the end of a name (format 28; GRF-140; IDX-053); and format 28, which did not tell `form`, so that a place without an answer
+/// looked complete (format 29; RDS-027).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
@@ -2227,14 +2290,14 @@ fn old_base_format_is_refused() {
     analyze(&root, &base);
     let path = base.join("manifest.json");
     let upper = outside(&root, "upper");
-    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27] {
+    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28] {
         let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         m["format"] = serde_json::json!(old);
         std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
         let run = cobaltite().arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
-        assert_ne!(run.status.code(), Some(0));
+        assert_eq!(run.status.code(), Some(3));
         let err = String::from_utf8_lossy(&run.stderr);
-        assert!(err.contains(&format!("format {old},")) && err.contains("format 28") && err.contains("write a new base layer"), "{err}");
+        assert!(err.contains(&format!("format {old},")) && err.contains("format 29") && err.contains("write a new base layer"), "{err}");
     }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);
@@ -3069,6 +3132,134 @@ fn passes_of_the_item_after_returning_hrlhlhdpf602_hrlhlhpdf804() {
         assert_eq!(passes, expected, "{sources:?}");
         let _ = std::fs::remove_dir_all(&root);
     }
+}
+
+/// CALLS-1501, 1502, 1503, 1505, 1514, 1516, 1545, 1548, 1549 and 1551: a CALL which passes an item to a parameter, or has one after RETURNING or
+/// GIVING for that of the header, which is no record of the program called: there is no `PASSES`, and the statement has `parameter` in `unknown`, once. Not for a
+/// literal, nor for a name which neither program describes, as DFHEIBLK.
+#[test]
+fn a_parameter_which_is_no_item_of_the_program_called() {
+    let program = |storage: &str, outer: &str, call: &str, own: &str, header: &str, body: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9(3) VALUE 1.\n01 B PIC 9(3) VALUE 1.\nLINKAGE SECTION.\n{outer}\n\
+             PROCEDURE DIVISION.\n{call}\nDISPLAY A B.\nSTOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{storage}\n\
+             LINKAGE SECTION.\n{own}\nPROCEDURE DIVISION{header}.\n{body}\nGOBACK.\nEND PROGRAM S.\nEND PROGRAM M.\n"
+        )
+    };
+    let outer = "01 R PIC 9(3) GLOBAL.";
+    let three = "01 V1 PIC X(9).\n01 V2 PIC X(9).\n01 V3 PIC X(9).";
+    let both = |item: &str, passing: &str, order: usize| vec![format!("{passing} {order} A>{item}"), format!("{passing} {order} {item}>A")];
+    let none = Vec::new;
+    // CALLS-1506: the CALL of S is in O.
+    let inner = "PROGRAM-ID. O.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9(3) VALUE 1.\nPROCEDURE DIVISION.\nCALL \"S\" USING A.\nGOBACK.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.";
+    let deep = program("", outer, "CALL \"O\".", "", " USING R", "MOVE 42 TO R.").replacen("PROGRAM-ID. S.", inner, 1).replacen("END PROGRAM S.\n", "END PROGRAM S.\nEND PROGRAM O.\n", 1);
+    for (dialect, source, passes, is_unknown) in [
+        ("mf", program("", outer, "CALL \"S\" USING A.", "", " USING R", "MOVE 42 TO R."), none(), true),
+        ("ibm", program("", outer, "CALL \"S\" USING A.", "", " USING R", "MOVE 42 TO R."), none(), true),
+        ("gc", program("", outer, "CALL \"S\" USING A.", "", " USING R", "MOVE 42 TO R."), none(), true),
+        ("rm", program("", outer, "CALL \"S\" USING A.", "", " USING R", "MOVE 42 TO R."), none(), true),
+        ("mf", program(three, outer, "CALL \"S\" USING A.", "", " USING R", "MOVE 42 TO R."), none(), true),
+        // CALLS-1503: the other parameter has its PASSES, and two of them give the reason once.
+        ("mf", program("", outer, "CALL \"S\" USING A A.", "01 Z PIC 9(5).", " USING Z R", "MOVE 1 TO Z. MOVE 42 TO R."), both("Z", "reference", 1), true),
+        ("mf", program("", outer, "CALL \"S\" USING A B.", "", " USING R NIX", "CONTINUE."), none(), true),
+        // CALLS-1505 and 1514
+        ("mf", program("", outer, "CALL \"S\" RETURNING A.", "", " RETURNING R", "MOVE 42 TO R."), none(), true),
+        ("mf", program("", outer, "CALL \"S\" GIVING A.", "", " GIVING R", "MOVE 42 TO R."), none(), true),
+        ("rm", program("", outer, "CALL \"S\" USING A GIVING B.", "01 Q PIC 9(3).", " USING Q GIVING R", "MOVE Q TO R."), both("Q", "reference", 1), true),
+        // CALLS-1516
+        ("mf", program("", "", "CALL \"S\" USING A.", "", " USING NIX", "CONTINUE."), none(), true),
+        // CALLS-1551: an item of S itself which is no record.
+        ("mf", program("", "", "CALL \"S\" USING A.", "01 G.\n05 R PIC 9(3).", " USING R", "CONTINUE."), none(), true),
+        ("ibm", program("", "", "CALL \"S\" USING A.", "01 G.\n05 R PIC 9(3).", " USING R", "CONTINUE."), none(), true),
+        ("mf", program("", "", "CALL \"S\" RETURNING A.", "01 G.\n05 R PIC 9(3).", " RETURNING R", "CONTINUE."), none(), true),
+        ("ibm", program("", "", "CALL \"S\" RETURNING A.", "01 G.\n05 R PIC 9(3).", " RETURNING R", "CONTINUE."), none(), true),
+        ("gc", program("", "", "CALL \"S\" RETURNING A.", "01 G.\n05 R PIC 9(3).", " RETURNING R", "CONTINUE."), none(), true),
+        ("rm", program("", "", "CALL \"S\" GIVING A.", "01 G.\n05 R PIC 9(3).", " GIVING R", "CONTINUE."), none(), true),
+        // CALLS-1500, 1502 and 1516 in each dialect which the rows name, CALLS-1505 with the items of CALLS-1502, CALLS-1514 without USING.
+        ("iso:1985", program("", outer, "CALL \"S\" USING A.", "", " USING R", "MOVE 42 TO R."), none(), true),
+        ("ibm", program(three, outer, "CALL \"S\" USING A.", "", " USING R", "MOVE 42 TO R."), none(), true),
+        ("iso:1985", program(three, outer, "CALL \"S\" USING A.", "", " USING R", "MOVE 42 TO R."), none(), true),
+        ("ibm", program("", "", "CALL \"S\" USING A.", "", " USING NIX", "CONTINUE."), none(), true),
+        ("gc", program("", "", "CALL \"S\" USING A.", "", " USING NIX", "CONTINUE."), none(), true),
+        ("rm", program("", "", "CALL \"S\" USING A.", "", " USING NIX", "CONTINUE."), none(), true),
+        ("mf", program(three, outer, "CALL \"S\" RETURNING A.", "", " RETURNING R", "MOVE 42 TO R."), none(), true),
+        ("rm", program("", outer, "CALL \"S\" GIVING A.", "", " GIVING R", "MOVE 42 TO R."), none(), true),
+        // CALLS-1506: S is in O, which is in M.
+        ("mf", deep, none(), true),
+        // CALLS-1549: a literal, a name which neither program describes, a CALL without the argument, a header without RETURNING.
+        ("mf", program("", outer, "CALL \"S\" USING \"abc\".", "", " USING R", "MOVE 42 TO R."), none(), false),
+        ("ibm", program("", "", "CALL \"S\" USING DFHEIBLK A.", "01 Q PIC 9(3).", " USING DFHEIBLK Q", "MOVE 42 TO Q."), both("Q", "reference", 2), false),
+        ("mf", program("", outer, "CALL \"S\".", "", " RETURNING R", "MOVE 42 TO R."), none(), false),
+        ("mf", program("", outer, "CALL \"S\" RETURNING A.", "", "", "MOVE 42 TO RETURN-CODE."), none(), false),
+        // CALLS-1545: an item of S itself.
+        ("mf", program("", "", "CALL \"S\" RETURNING A.", "01 R PIC 9(3).", " RETURNING R", "MOVE 42 TO R."), both("R", "returning", 0), false),
+    ] {
+        let root = std::env::temp_dir().join(format!("cobaltite-graph-outer-parameter-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let out = root.join("out");
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"t\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n")).unwrap();
+        std::fs::write(root.join("src/m.cbl"), &source).unwrap();
+        analyze(&root, &out);
+        let graph = json_lines(&out.join("graph.ndjson"));
+        let called = if source.contains("PROGRAM-ID. O.") { "program:M/O/S" } else { "program:M/S" };
+        for id in ["program:M", called] {
+            assert!(graph.iter().any(|v| v["id"] == id), "{dialect}: no {id}\n{source}");
+        }
+        let item = |v: &serde_json::Value| v["id"].as_str().unwrap().rsplit('/').next().unwrap().to_string();
+        let edges = graph.iter().filter(|v| v["label"] == "PASSES");
+        let mut found: Vec<String> = edges.map(|v| format!("{} {} {}>{}", v["properties"]["passing"].as_str().unwrap(), v["properties"]["order"], item(&v["start"]), item(&v["end"]))).collect();
+        found.sort();
+        assert_eq!(found, passes, "{dialect}\n{source}");
+        let call = graph.iter().find(|v| v["type"] == "node" && v["properties"]["text"].as_str().is_some_and(|t| t.starts_with("CALL \"S\""))).unwrap();
+        let count = call["properties"]["unknown"].as_array().map_or(0, |u| u.iter().filter(|r| *r == "parameter").count());
+        assert_eq!(count, usize::from(is_unknown), "{dialect}: {call}\n{source}");
+        let listed = manifest_in(&out)["units"]["src/m.cbl"]["unknown_parameters"].as_array().unwrap().len();
+        assert_eq!(listed, usize::from(is_unknown), "{dialect}\n{source}");
+        // The graph of one program, whose unit has the program called too.
+        let drill = root.join("drill");
+        analyze_with(&root, &drill, &["--program", "M"]);
+        let graph = json_lines(&drill.join("graph.ndjson"));
+        assert_eq!(graph.iter().find(|v| v["id"] == call["id"]).map(|v| &v["properties"]["unknown"]), Some(&call["properties"]["unknown"]), "{dialect}\n{source}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}
+
+/// CALLS-1550: a run with `--base` in which only the called program changes: the statement of the caller, which is not analysed again, gets
+/// `parameter` and loses it as in a run without `--base`; the manifest has the list for the next one.
+#[test]
+fn incremental_unknown_parameter() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-parameter-base-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"t\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    std::fs::write(root.join("src/m.cbl"), "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9(3) VALUE 1.\nPROCEDURE DIVISION.\nCALL \"S\" USING A.\nDISPLAY A.\nSTOP RUN.\n").unwrap();
+    let called = |own: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 {own} PIC 9(3).\nPROCEDURE DIVISION USING R.\nGOBACK.\n");
+    let list = |manifest: &serde_json::Value| manifest["units"]["src/m.cbl"]["unknown_parameters"].as_array().unwrap().len();
+    let statement = |lines: &[serde_json::Value]| lines.iter().find(|v| v["type"] == "node" && v["properties"]["text"].as_str().is_some_and(|t| t.starts_with("CALL"))).cloned();
+    let has = |v: &serde_json::Value| v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "parameter"));
+    for (before, after, is_unknown) in [("R", "X", true), ("X", "R", false)] {
+        std::fs::write(root.join("src/s.cbl"), called(before)).unwrap();
+        let (base, whole, upper) = (outside(&root, "base"), outside(&root, "whole"), outside(&root, "upper"));
+        analyze(&root, &base);
+        assert_eq!(list(&manifest_in(&base)), usize::from(!is_unknown));
+        std::fs::write(root.join("src/s.cbl"), called(after)).unwrap();
+        analyze_with(&root, &upper, &["--base", base.join("manifest.json").to_str().unwrap()]);
+        let manifest = manifest_in(&upper);
+        assert_eq!(manifest["analyzed"], serde_json::json!(["src/s.cbl"]));
+        assert_eq!(list(&manifest), usize::from(is_unknown));
+        analyze(&root, &whole);
+        let call = statement(&json_lines(&upper.join("upsert.jsonl"))).expect("the CALL is in the layer");
+        let anew = statement(&whole_graph(&whole)).unwrap();
+        assert!(call == anew && has(&call) == is_unknown, "{call}\n{anew}");
+        // The vertices and edges are those of a run without a base.
+        let again = outside(&root, "again");
+        layer_is_as_whole(&root, &base, &again, "layer");
+        for folder in [&base, &whole, &upper, &again] {
+            let _ = std::fs::remove_dir_all(folder);
+        }
+    }
+    let _ = std::fs::remove_dir_all(&root);
 }
 
 /// INTERVAL is the name of a column where it begins no literal: it is no reserved word of Oracle (appendix E of the SQL Language
@@ -5857,4 +6048,64 @@ fn rules_standing_iso_and_rm_gc_iso1985_rif_079_to_095_086_088_089_090() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// SELECT INTO host tables of OpenESQL is not read by check, lint or graph: a program which has it shows nothing in check
+/// and lint, and its graph has the statement writing the host table and the SQLCA (ahi1742952516498 of Visual COBOL 11.0).
+#[test]
+fn select_into_host_tables_in_check_lint_and_graph_ahi1742952516498() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-host-tables-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"h\"\nsources = [\"src\"]\n[source]\nformat = \"free\"\ndialect = \"mf\"\nsql = \"openesql\"\n").unwrap();
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. H.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nEXEC SQL INCLUDE SQLCA END-EXEC.\n\
+        01 NUMS.\n 05 NUM PIC S9(4) COMP OCCURS 3.\nPROCEDURE DIVISION.\nEXEC SQL SELECT K INTO :NUM FROM T END-EXEC\nDISPLAY SQLCODE ' ' NUM(1)\nIF SQLCODE NOT = 0 DISPLAY 'ERROR' END-IF\nGOBACK.\n";
+    std::fs::write(root.join("src/h.cbl"), program).unwrap();
+    for command in ["check", "lint"] {
+        let out = cobaltite().args([command, "--project", ".", "src/h.cbl"]).current_dir(&root).output().unwrap();
+        let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        assert_eq!(out.status.code(), Some(0), "{command}: {text}");
+        assert!(text.trim().is_empty(), "{command}: {text}");
+    }
+    let out = root.join("out");
+    let run = cobaltite().args(["analyze", "--units-plain", "--project"]).arg(&root).arg("-o").arg(&out).output().unwrap();
+    assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
+    let lines: Vec<serde_json::Value> = read_text(&out.join("graph.ndjson")).lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    let statement = lines.iter().find(|l| l["properties"]["text"].as_str().is_some_and(|t| t.starts_with("EXEC SQL SELECT"))).expect("no SELECT INTO");
+    let id = statement["id"].as_str().unwrap();
+    let mut uses: Vec<(String, String)> = lines
+        .iter()
+        .filter(|l| l["label"] == "USES" && l["start"]["id"] == id)
+        .map(|l| (l["end"]["id"].as_str().unwrap().to_string(), l["properties"]["access"].as_str().unwrap().to_string()))
+        .collect();
+    uses.sort();
+    assert!(uses.contains(&("data:H/NUMS.NUM".into(), "write".into())), "{uses:?}");
+    assert!(uses.iter().any(|(item, access)| item.starts_with("data:H/SQLCA") && access == "write"), "{uses:?}");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// ANL-132: the graph of ANL-036: the parameter with ANY LENGTH has `unknown: ["layout"]` and no length, and
+/// the statement with the part of it has `linkage-memory`.
+#[test]
+fn any_length_graph() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-any-length-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 REC.\n 05 A PIC X(3) VALUE \"ABC\".\n 05 B PIC X(7) VALUE \"1234567\".\n\
+                  PROCEDURE DIVISION.\nCALL \"S\" USING A\nDISPLAY REC\nSTOP RUN.\nEND PROGRAM M.\n\
+                  IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC 9(4).\nLINKAGE SECTION.\n01 P PIC X ANY LENGTH.\n\
+                  PROCEDURE DIVISION USING P.\nMOVE 3 TO K DISPLAY \"[\" P (K:3) \"]\"\nGOBACK.\nEND PROGRAM S.\n";
+    std::fs::write(root.join("src/m.cbl"), source).unwrap();
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let p = graph.iter().find(|v| v["type"] == "node" && v["id"] == "data:S/P").unwrap_or_else(|| panic!("no data:S/P: {graph:?}"));
+    assert_eq!(p["properties"]["unknown"], serde_json::json!(["layout"]), "{p}");
+    assert!(p["properties"]["length"].is_null(), "{p}");
+    let has_linkage_memory = |v: &serde_json::Value| v["type"] == "node" && v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "linkage-memory"));
+    let with_part: Vec<&serde_json::Value> = graph.iter().filter(|v| has_linkage_memory(v) && v["properties"]["unit"] == "src/m.cbl").collect();
+    assert!(!with_part.is_empty(), "no linkage-memory in S: {graph:?}");
+    assert!(with_part.iter().any(|v| v["properties"]["text"].as_str().is_some_and(|t| t.contains("P (K:3)") || t.contains("P(K:3)"))), "{with_part:?}");
+    let _ = std::fs::remove_dir_all(&root);
 }

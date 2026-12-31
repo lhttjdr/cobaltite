@@ -46,16 +46,42 @@ function card(t) {
     (!closed(t) && inWork(t) && t.progress != null ? `<div class="prog" data-p="${t.progress}" role="progressbar" aria-valuenow="${t.progress}"><i style="width:${t.progress}%"></i></div>` : '') +
     `<div class="meta"><span>${esc(t.id)}</span>${t.batch ? `<span>第 ${esc(t.batch)} 批</span>` : ''}<span>${PRIO[t.priority] || ''}</span>${t.points != null ? `<span>${t.points} 分</span>` : ''}${t.est ? `<span>${t.est} h</span>` : ''}</div></button>`;
 }
-function kanban(T, S, ui) {
-  const now = S.now, cols = [['plan', '待办', '--none'], ['doing', '进行中', '--s1'], ['blocked', '卡住', '--bad'], ['merge', '确认中', '--good'], ['done', '近 24 小时完成', '--none']];
+function kanbanCols(L, S, ui, key) {
+  const cols = [['plan', '待办', '--none'], ['doing', '进行中', '--s1'], ['blocked', '卡住', '--bad'], ['merge', '确认中', '--good'], ['done', '✓ 已完成', '--good']];
   return '<div class="columns">' + cols.map(([k, name, color]) => {
-    let L = T.filter(t => columnOf(t) === k);
-    if (k === 'done') L = L.filter(t => t.end && now - t.end < 86400).sort((a, b) => b.end - a.end); else L.sort(byPoints);
-    const max = ui.all?.[k] ? L.length : 15;
-    return `<section class="column"><h2><i class="dot" style="background:var(${color})"></i>${name} <small>${L.length}</small></h2>` +
-      L.slice(0, max).map(card).join('') + (L.length > 15 ? `<button class="more" data-more="${k}">${ui.all?.[k] ? '收起' : `显示其余 ${L.length - 15} 个`}</button>` : '') +
-      (L.length ? '' : '<p class="note">没有任务</p>') + (k === 'done' ? `<button class="more" data-view="done">全部已完成的 ${S.closed} 个</button>` : '') + '</section>';
+    let C = L.filter(t => columnOf(t) === k);
+    if (k === 'done') C.sort((a, b) => (b.end || 0) - (a.end || 0)); else C.sort(byPoints);
+    const mk = key + ':' + k, max = ui.all?.[mk] ? C.length : 15;
+    return `<section class="column"><h2><i class="dot" style="background:var(${color})"></i>${name} <small>${C.length}</small></h2>` +
+      C.slice(0, max).map(card).join('') + (C.length > 15 ? `<button class="more" data-more="${mk}">${ui.all?.[mk] ? '收起' : `显示其余 ${C.length - 15} 个`}</button>` : '') +
+      (C.length ? '' : '<p class="note">没有任务</p>') + '</section>';
   }).join('') + '</div>';
+}
+// The board is grouped by batch, each batch an accordion section; tasks with no batch stay at the bottom as Backlog.
+function kanban(T, S, ui) {
+  const T2 = T.filter(t => !closed(t));  // open tasks only: sprint groups add their closed ones, Backlog shows open alone
+  const cols = new Set(ui.collapsed || []), opened = new Set(ui.opened || []);
+  const batches = [...new Set([...T.map(t => t.sprint || t.batch || ''), ...T.map(t => t.from_sprint || '').filter(Boolean), ...Object.keys(S.batches || {})])].sort((a, b) => (a === '') - (b === '') || Number(b) - Number(a));
+  const newest = batches.find(b => b !== '') || '';
+  const group = b => {
+    const L = b ? T.filter(t => (t.sprint || t.batch || '') === b) : T2.filter(t => !(t.sprint || t.batch)), key = b ? 'batch:' + b : 'backlog';
+    const shut = cols.has(key) ? true : (opened.has(key) ? false : b !== newest);
+    const name = b ? `Sprint ${b}（第 ${b} 批）` : 'Backlog（未分配）';
+    const counts = ['doing', 'blocked', 'merge', 'done'].map(k => [k, L.filter(t => columnOf(t) === k).length]).filter(([, n]) => n > 0)
+      .map(([k, n]) => `${k === 'doing' ? '进行中' : k === 'blocked' ? '卡住' : k === 'merge' ? '确认中' : '已完成'} ${n}`).join(' · ');
+    const moved = b ? T.filter(t => t.from_sprint === b) : [];
+    const note = moved.length ? `<p class="note">结转至 Sprint 306（未完成，同一任务号继续）：${moved.map(t => esc(t.id)).join('、')}</p>` : '';
+    return `<section class="batch-group"><h4><button class="tw" data-toggle="${esc(key)}" title="${shut ? '展开' : '折叠'}">${shut ? '▸' : '▾'}</button>${esc(name)} <small>${L.length} 个${counts ? ' · ' + counts : ''}${moved.length ? ` · 结转 ${moved.length}` : ''}</small></h4>` +
+      (shut ? '' : note + kanbanCols(L, S, ui, key)) + '</section>';
+  };
+  const sprints = batches.filter(b => b !== ''), back = batches.includes('') ? T2.filter(t => !(t.sprint || t.batch)) : [];
+  const shutS = cols.has('sprints') ? true : !opened.has('sprints') && false;
+  const shutB = cols.has('backlog') ? true : !opened.has('backlog');
+  const recent = [...S.tasks, ...(S.archive || [])].filter(t => closed(t) && t.state !== 'dropped' && t.end && S.now - t.end < 86400).sort((a, b) => b.end - a.end);
+  return `<section class="layer"><h2><button class="tw" data-toggle="sprints">${shutS ? '▸' : '▾'}</button>Sprints（冲刺）<small>${sprints.length} 个批次，${sprints.reduce((a, b) => a + T2.filter(t => (t.sprint || t.batch) === b).length, 0)} 个任务</small></h2>` +
+    (shutS ? '' : (sprints.length ? sprints.map(group).join('') : '<p class="note">没有批次</p>')) + '</section>' +
+    `<section class="layer layer-backlog"><h2><button class="tw" data-toggle="backlog">${shutB ? '▸' : '▾'}</button>Backlog（待办池）<small>${back.length} 个</small></h2>` +
+    (shutB ? '' : (back.length ? kanbanCols(back, S, ui, 'backlog') : '<p class="note">没有待办任务</p>')) + '</section>';
 }
 
 // What a task did when: a part for each hand-in and each review; before the first record of a loop only "in work" is known.
@@ -175,13 +201,6 @@ function batches(T, S) {
   });
   return `<p>共 ${rows.length} 批。点一行看这一批的任务。</p><div class="chart" style="padding:0"><table><thead><tr><th>批次</th><th>状态</th><th class="n">任务</th><th class="n">合并</th><th class="n">不做</th><th class="n">未完成</th><th class="n">估计 h</th><th class="n">审查退回</th><th>合并时间</th></tr></thead><tbody>${rows.join('')}</tbody></table></div><p class="note">较早的任务文件没有写批次，这里按任务记录和合并时间推出；第 187 批以前没有账本记录，审查退回从第 291 批开始记。</p>`;
 }
-// WBS table: the deliverable decomposition tree (parent -> child tasks) with the development phases as COLUMNS per row
-// (WBS x phase matrix). Phases are not nodes: a slice cut during a phase is just a child deliverable.
-function phaseCell(t, k) {
-  const st = (t.gates || {})[k] || 'open', [m, c] = MARKS[st] || MARKS.open, back = (t.returns || {})[k] || 0;
-  const text = st === 'passed' ? '已完成' : st === 'submitted' ? '等审查' : st === 'returned' ? '退回修改' : (t.gates && t.gates[k] === undefined && !t.events.length ? '' : '待办');
-  return `<td class="${c}" title="${LOOPS[k][0]}">${t.events.length || st !== 'open' ? `${m} ${text}${back ? ` ×${back}` : ''}` : '○'}</td>`;
-}
 function wbs(T, S, ui) {
   const All = [...T, ...(S.archive || [])], byId = new Map(All.map(t => [t.id, t])), openIds = new Set(T.map(t => t.id));
   const kids = new Map();
@@ -190,24 +209,34 @@ function wbs(T, S, ui) {
     if (p) { if (!kids.has(p)) kids.set(p, []); kids.get(p).push(t); }
   }
   for (const L of kids.values()) L.sort(byPoints);
-  const roots = T.filter(t => !(t.parent && openIds.has(t.parent))).sort((a, b) => (kids.has(b.id) ? 1 : 0) - (kids.has(a.id) ? 1 : 0) || byPoints(a, b));
+  const roots = T.filter(t => !(t.parent && openIds.has(t.parent))).sort(byPoints);
   const collapsed = new Set(ui.collapsed || []);
+  // A task's children are its four process sub-tasks (调查/设计/实装/测试). A slice cut out of a task B is placed under
+  // the sub-task where it was cut (the task file's split_at:; default design), so no slice stands beside the four steps.
   const row = (t, depth) => {
     const [b, kind] = badge(t), n = kids.get(t.id) || [];
     const sum = n.reduce((a, c) => a + (c.est || 0), 0);
+    const g = t.gates || {}, r = t.returns || {};
     const shut = collapsed.has(t.id);
-    const mark = n.length ? `<button class="tw" data-toggle="${esc(t.id)}" title="${shut ? '展开' : '折叠'}">${shut ? '▸' : '▾'}</button>` : (depth ? '└ ' : '');
-    return `<tr data-id="${esc(t.id)}"><td style="padding-left:${10 + depth * 18}px">${mark}${esc(t.id)}</td>` +
-      `<td>${esc(t.short)}${n.length ? ` <small>（${n.length} 个下级）</small>` : ''}</td>` +
+    const mark = `<button class="tw" data-toggle="${esc(t.id)}" title="${shut ? '展开' : '折叠'}">${shut ? '▸' : '▾'}</button>`;
+    let out = `<tr data-id="${esc(t.id)}"><td style="padding-left:${10 + depth * 18}px">${mark}${esc(t.id)}</td>` +
+      `<td>${esc(t.short)}${n.length ? ` <small>（拆出 ${n.length} 个切片）</small>` : ''}</td>` +
       `<td>${b ? `<span class="${kind}">${b}</span>` : ''}</td>` +
       `<td class="n">${t.est ? t.est + ' h' : ''}</td>` +
       `<td class="n">${n.length ? sum.toFixed(1) + ' h' : ''}</td>` +
-      Object.keys(STEPS).map(k => phaseCell(t, k)).join('') +
-      `<td>${esc(t.deps.join(' '))}</td></tr>` +
-      (shut ? '' : n.map(c => row(c, depth + 1)).join(''));
+      `<td>${esc(t.deps.join(' '))}</td></tr>`;
+    if (shut) return out;
+    for (const [k, name] of Object.entries(STEPS)) {
+      const st = g[k] || 'open', [m, c] = MARKS[st] || MARKS.open, back = r[k] || 0;
+      const text = st === 'passed' ? '已完成' : st === 'submitted' ? '等审查' : st === 'returned' ? '退回修改' : '待办';
+      out += `<tr class="sub" data-id="${esc(t.id)}"><td style="padding-left:${10 + (depth + 1) * 18}px">└ ${name}</td>` +
+        `<td>工序子任务（${k}）</td><td class="${c}">${m} ${text}${back ? `，退回 ${back} 次` : ''}</td><td></td><td></td><td></td></tr>`;
+      for (const ch of n.filter(x => (x.split_at || 'design') === k)) out += row(ch, depth + 2);
+    }
+    return out;
   };
-  const head = '<thead><tr><th>编号</th><th>交付物（WBS 拆分）</th><th>流程</th><th class="n">估算</th><th class="n">下级合计</th><th>调查</th><th>设计</th><th>实装</th><th>测试</th><th>依赖</th></tr></thead>';
-  return `<p class="note">WBS = 交付物拆分树（父 → 子交付物，自上而下）；方针/阶段（调查、设计、实装、测试）是每个交付物自己的进度列，不是树节点。可逐级折叠。共 ${T.length} 个打开任务。</p>` +
+  const head = '<thead><tr><th>编号</th><th>内容</th><th>流程状态</th><th class="n">估算</th><th class="n">子项合计</th><th>依赖</th></tr></thead>';
+  return `<p class="note">任务拆分树：每个任务的子节点是它的四道工序子任务（调查/设计/实装/测试）；在某道工序里拆出来的切片（任务文件的 parent: 与 split_at:，默认 design）挂在那道工序下面，不与四道工序并列。可逐级折叠。共 ${T.length} 个打开任务。</p>` +
     `<div class="chart" style="padding:0"><table>${head}<tbody>${roots.map(t => row(t, 0)).join('')}</tbody></table></div>`;
 }
 const MAKE = {kanban, wbs, gantt, burn, table, batches, done, aoe: () => network('aoe'), aov: () => network('aov')};
@@ -243,7 +272,7 @@ function start() {
     for (const el of $('view').querySelectorAll('.card[data-id], g[data-id]')) before.set(el.dataset.id + el.tagName, el.getBoundingClientRect());
     for (const b of $('view').querySelectorAll('.prog')) widths.set(b.closest('[data-id]').dataset.id, b.dataset.p);
     const beforeFigs = [...$('figures').querySelectorAll('.fig b')].map(b => b.textContent), same = ui.view === lastView;
-    const old = ['done', 'batches'].includes(ui.view), All = old ? [...S.tasks, ...S.archive] : S.tasks, nums = [...new Set(All.filter(t => old || !closed(t)).map(t => t.batch).filter(Boolean))].sort((a, b) => b - a), opts = '<option value="">全部</option>' + nums.map(b => `<option value="${esc(b)}">第 ${esc(b)} 批</option>`).join('');
+    const old = ['done', 'batches', 'kanban'].includes(ui.view), All = old ? [...S.tasks, ...S.archive] : S.tasks, nums = [...new Set(All.filter(t => old || !closed(t)).map(t => t.batch).filter(Boolean))].sort((a, b) => b - a), opts = '<option value="">全部</option>' + nums.map(b => `<option value="${esc(b)}">第 ${esc(b)} 批</option>`).join('');
     if ($('batch').dataset.made !== opts) { $('batch').innerHTML = opts; $('batch').dataset.made = opts; }
     const batch = nums.includes(ui.batch) ? ui.batch : ''; $('batch').value = batch;
     document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === ui.view)));
@@ -275,7 +304,7 @@ function start() {
     }
     lastView = ui.view;
   };
-  const save = () => { try { localStorage.setItem('board', JSON.stringify({view: ui.view, batch: ui.batch, prio: ui.prio, find: ui.find, hours: ui.hours, sort: ui.sort, collapsed: ui.collapsed})); } catch {} draw(); };
+  const save = () => { try { localStorage.setItem('board', JSON.stringify({view: ui.view, batch: ui.batch, prio: ui.prio, find: ui.find, hours: ui.hours, sort: ui.sort, collapsed: ui.collapsed, opened: ui.opened})); } catch {} draw(); };
   const setLive = (cls, text) => { $('live').className = cls; $('live').textContent = text; };
   const accept = next => { if (!next || !next.tasks) return; S = next; ok = Date.now(); setLive('', `● 实时，${new Date().toLocaleTimeString('zh-CN')} 已更新`); draw(); };
   const load = async () => {
@@ -289,7 +318,7 @@ function start() {
   $('range').onchange = e => { ui.hours = +e.target.value; save(); }; $('find').oninput = e => { ui.find = e.target.value; save(); };
   $('view').onclick = e => {
     const o = e.target.closest('[data-sort]'); if (o) { ui.sort = o.dataset.sort; return save(); }
-    const tg = e.target.closest('[data-toggle]'); if (tg) { const id = tg.dataset.toggle; ui.collapsed = ui.collapsed || []; const i = ui.collapsed.indexOf(id); if (i < 0) ui.collapsed.push(id); else ui.collapsed.splice(i, 1); return save(); }
+    const tg = e.target.closest('[data-toggle]'); if (tg) { const id = tg.dataset.toggle; ui.collapsed = ui.collapsed || []; ui.opened = ui.opened || []; const i = ui.collapsed.indexOf(id), j = ui.opened.indexOf(id); if (id.startsWith('batch:') || id === 'backlog') { if (i >= 0) { ui.collapsed.splice(i, 1); if (j < 0) ui.opened.push(id); } else if (j >= 0) { ui.opened.splice(j, 1); if (i < 0) ui.collapsed.push(id); } else { if (i < 0) ui.collapsed.push(id); } return save(); } if (i < 0) ui.collapsed.push(id); else ui.collapsed.splice(i, 1); return save(); }
     const b = e.target.closest('[data-batch]'); if (b) { ui.batch = b.dataset.batch; ui.view = S.tasks.some(t => t.batch === ui.batch && !closed(t)) ? 'table' : 'done'; history.replaceState(null, '', '#' + ui.view); return save(); }
     const v = e.target.closest('[data-view]'); if (v) { ui.view = v.dataset.view; history.replaceState(null, '', '#' + ui.view); return save(); }
     const m = e.target.closest('[data-more]'); if (m) { ui.all[m.dataset.more] = !ui.all[m.dataset.more]; return draw(); }

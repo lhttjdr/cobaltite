@@ -162,7 +162,7 @@ fn cases_in(root: &Path) -> (Vec<Case>, Vec<Vec<String>>, corpus::Programs) {
                 continue;
             }
             seen.insert(hash, all.len());
-            all.push(Case { id, sources: with_start_first(found.sources.clone()), dialect, is_only_read: false, is_only_run: false, is_only_ids: false, rules: None });
+all.push(Case { id, sources: with_start_first(found.sources.clone()), dialect, is_only_read: false, is_only_run: false, is_only_ids: false, rules: None, is_only_covered: false });
             others.push(Vec::new());
         }
     }
@@ -422,19 +422,19 @@ fn has_known_messages(o: &Outcome, messages: &[Vec<&str>]) -> bool {
 fn generated(kit: &Kit, messages: &[Vec<&str>], is_taken: impl Fn(&str) -> bool, summary: &mut Vec<String>) -> (Vec<Case>, Vec<Outcome>) {
     let id = |s: &generated::Snippet| format!("generated::{}", s.name);
     let snippets: Vec<generated::Snippet> = generated::snippets().into_iter().filter(|s| is_taken(&id(s))).collect();
-    let case = |all: &[&generated::Snippet], id: String, is_only_read| Case { id, sources: vec![generated::together(all)], dialect: all[0].dialect.clone(), is_only_read, is_only_run: false, is_only_ids: false, rules: None };
+let case = |all: &[&generated::Snippet], id: String, is_only_read| Case { id, sources: vec![generated::together(all)], dialect: all[0].dialect.clone(), is_only_read, is_only_run: false, is_only_ids: false, rules: None, is_only_covered: false };
     let read: Vec<Case> = snippets.iter().map(|s| case(&[s], id(s), true)).collect();
     let mut outcomes = compared(kit, &read, messages, |_, _| false);
     let of_read = outcomes.clone();
-    let mut alike: BTreeMap<(String, Vec<&str>), Vec<usize>> = BTreeMap::new();
+    let mut alike: BTreeMap<(String, &str, Vec<&str>), Vec<usize>> = BTreeMap::new();
     for (i, o) in of_read.iter().enumerate().filter(|(_, o)| !o.not_run && o.left_out.is_none()) {
         let mut ways: Vec<&str> = o.refused.iter().map(|r| r.0.as_str()).collect();
         ways.dedup();
         if ways.len() < 2 {
-            alike.entry((snippets[i].dialect.clone(), ways)).or_default().push(i);
+            alike.entry((snippets[i].dialect.clone(), snippets[i].set, ways)).or_default().push(i);
         }
     }
-    let groups: Vec<(Vec<&str>, Vec<usize>)> = alike.into_iter().flat_map(|((_, ways), all)| all.chunks(20).map(|g| (ways.clone(), g.to_vec())).collect::<Vec<_>>()).collect();
+    let groups: Vec<(Vec<&str>, Vec<usize>)> = alike.into_iter().flat_map(|((_, _, ways), all)| all.chunks(20).map(|g| (ways.clone(), g.to_vec())).collect::<Vec<_>>()).collect();
     let of_group = |(n, (_, g)): (usize, &(Vec<&str>, Vec<usize>))| case(&g.iter().map(|i| &snippets[*i]).collect::<Vec<_>>(), format!("generated::group {n}"), false);
     let together: Vec<Case> = groups.iter().enumerate().map(of_group).collect();
     let made = each(&together.iter().enumerate().collect::<Vec<_>>(), || Worker::start(&kit.work, false), |worker, (n, case)| worker.ask(&kit.work, 1_000_000 + n, case));
@@ -599,7 +599,7 @@ fn three_ways() {
             } else if s.takes(&[&id], &[]) {
                 of_table.insert(id.clone(), c.known);
                 names.push(vec![id.clone()]);
-                cases.push(Case { id, sources, dialect: c.dialect, is_only_read: false, is_only_run: false, is_only_ids: false, rules: c.rules.map(String::from) });
+cases.push(Case { id, sources, dialect: c.dialect, is_only_read: false, is_only_run: false, is_only_ids: false, rules: c.rules.map(String::from), is_only_covered: false });
             }
         }
     }
@@ -679,7 +679,7 @@ fn results_of_run() {
     let mut take = |id: String, others: &[String], sources: Vec<String>, dialect: String| {
         let ids: Vec<&str> = [&id].into_iter().chain(others).map(String::as_str).collect();
         if selection.as_ref().is_none_or(|s| s.takes(&ids, &sources)) && seen.insert(named("", &dialect, &sources)) {
-            cases.push(Case { id, sources, dialect, is_only_read: false, is_only_run: true, is_only_ids: false, rules: None });
+cases.push(Case { id, sources, dialect, is_only_read: false, is_only_run: true, is_only_ids: false, rules: None, is_only_covered: false });
         }
     };
     let (all, others, _) = crate::cases();
@@ -737,6 +737,105 @@ fn results_of_run() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// What `run` displays of a snippet, and with what it ends if it fails, without the position. `None` if it is refused. `number` is one which
+/// no other snippet has: the file of the snippet has it in its name.
+fn ran(snippet: &generated::Snippet, folder: &Path, number: usize) -> Option<(String, Option<String>)> {
+    use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+    let file = format!("\"{}/{number}U\"", folder.display());
+    let source = generated::together(&[snippet]).replace("\"G0XU\"", &file);
+    let (syntax, rules) = ways::rules_of_dialect(&snippet.dialect).unwrap();
+    let config = ParserConfig { format: SourceFormat::FREE, executing: true, dialect: Some(syntax), ..Default::default() };
+    let results = CobolParser::new(config).unwrap().parse_string(&source);
+    let tree = results.tree.filter(|_| results.valid)?;
+    let options = cobaltite_semantics::Options { rules, ..Default::default() };
+    let lowered = cobaltite_ir::lower(&cobaltite_semantics::analyze(&tree, options), cobaltite_ir::Options { utf8: true, coverage: false }).ok()?;
+    let programs = cobaltite_ir::join(vec![lowered]);
+    let mut out = Vec::new();
+    let input = &mut &b"1\n2\n"[..];
+    let world = cobaltite_interp::World { input, out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
+    let why = match cobaltite_interp::run_in(&programs, world) {
+        Ok(_) => None,
+        Err(cobaltite_interp::Failure::Program { text, .. }) => Some(text),
+        Err(e) => Some(e.to_string()),
+    };
+    Some((out.into_iter().map(char::from).collect(), why))
+}
+
+/// The snippets which `is_wanted` takes, each with what it gives.
+fn of_snippets<R: Send>(is_wanted: impl Fn(&generated::Snippet) -> bool, work: impl Fn(&generated::Snippet, &Path, usize) -> R + Sync) -> Vec<R> {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("snippets-{}-{:?}", std::process::id(), std::thread::current().id()));
+    fs::create_dir_all(&folder).unwrap();
+    let snippets: Vec<generated::Snippet> = generated::snippets().into_iter().filter(|s| is_wanted(s)).collect();
+    let next = AtomicUsize::new(0);
+    let done: Mutex<Vec<(usize, R)>> = Mutex::new(Vec::new());
+    std::thread::scope(|scope| {
+        for _ in 0..processors().len().max(1) {
+            // Parsing goes deep.
+            let step = || while let Some((n, s)) = Some(next.fetch_add(1, Ordering::Relaxed)).and_then(|n| Some((n, snippets.get(n)?))) {
+                let of_it = work(s, &folder, n);
+                done.lock().unwrap().push((n, of_it));
+            };
+            std::thread::Builder::new().stack_size(64 << 20).spawn_scoped(scope, step).unwrap();
+        }
+    });
+    fs::remove_dir_all(&folder).unwrap();
+    let mut done = done.into_inner().unwrap();
+    done.sort_by_key(|(n, _)| *n);
+    done.into_iter().map(|(_, r)| r).collect()
+}
+
+/// TWC-047: a statement with an item which cannot be found does the same while some bytes elsewhere are not known as without them. No list
+/// of what a statement looks at is asked for that, so one which forgets the rule in all three ways is found too.
+#[test]
+fn marks_change_nothing() {
+    let compared = of_snippets(
+        |s| s.without_marks().is_some(),
+        |s, folder, n| {
+            let without = s.without_marks().unwrap();
+            let (with, without) = (ran(s, folder, 2 * n), ran(&without, folder, 2 * n + 1));
+            (with.is_some(), (with != without).then(|| format!("{}\n  with:    {with:?}\n  without: {without:?}", s.name)))
+        },
+    );
+    let ran = compared.iter().filter(|(is, _)| *is).count();
+    assert!(ran > 700, "only {ran} programs run");
+    let wrong: Vec<String> = compared.into_iter().filter_map(|(_, w)| w).collect();
+    assert!(wrong.is_empty(), "{} of {ran} programs do something else while some bytes are not known:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+/// TWC-048: a receiver which an earlier one moves is looked at where it is then (HRLHLHDPF60RU032, HRLHLHPDFA02, HRLHLHPDFC03; Language
+/// Reference of Enterprise COBOL 6.4, pp. 298 and 401).
+#[test]
+fn a_turn_asks_for_the_new_place_hrlhlhdpf60ru032_hrlhlhpdfa02_hrlhlhpdfc03() {
+    let wrong = of_snippets(
+        |s| s.goes_on.is_some(),
+        |s, folder, n| {
+            let did = ran(s, folder, n);
+            let is_right = match (&did, s.goes_on.unwrap()) {
+                (Some((out, None)), true) => out.contains(generated::END),
+                (Some((out, Some(why))), false) => out.ends_with("IN\n") && why.contains("TN is used, but"),
+                _ => false,
+            };
+            (!is_right).then(|| format!("{}: {did:?}", s.name))
+        },
+    );
+    assert_eq!(wrong.len(), 70);
+    let wrong: Vec<String> = wrong.into_iter().flatten().collect();
+    assert!(wrong.is_empty(), "{} programs are wrong:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+/// TWC-049: a known difference of the probe has the whole name of its program, and a program of [`generated`] whose receivers move has none.
+#[test]
+fn differences_of_the_probe_have_whole_names() {
+    let text = include_str!("three_ways/differences.tsv").replace("\r\n", "\n");
+    let differences = table(&text, 3..=3);
+    let probe: BTreeSet<String> = generated::snippets().into_iter().filter(|s| s.goes_on.is_some() || s.without_marks().is_some()).map(|s| format!("generated::{}", s.name)).collect();
+    for line in differences.iter().filter(|d| d[1].starts_with("generated::")) {
+        let is_wide = line[1].ends_with('*') && probe.iter().any(|name| name.starts_with(line[1].trim_end_matches('*')));
+        assert!(!is_wide, "a line for several programs of the probe hides the next defect: {line:?}");
+        assert!(!line[1].contains(" turn-"), "a receiver is not looked at when its turn comes: {line:?}");
+    }
+}
+
 /// COV-016: each statement of each program of the tests has in coverage the id which it has in the graph (docs/ai/graph-export/README.md, "Ids"),
 /// those with EXEC SQL, CICS and DL/I among them. A part of the programs; all of them with `COBALTITE_GOLDEN=full`.
 #[test]
@@ -748,18 +847,25 @@ fn ids_of_coverage_are_those_of_the_graph() {
     Kit::new(&work);
     let mut cases: Vec<Case> = crate::cases().0;
     let tables = selection::table_cases(&root(), &Path::new(env!("CARGO_MANIFEST_DIR")).canonicalize().unwrap().join("tests"));
-    cases.extend(tables.into_iter().filter(|c| !c.needs_more).map(|c| Case { id: named(&c.place, &c.dialect, std::slice::from_ref(&c.source)), sources: vec![c.source], dialect: c.dialect, is_only_read: false, is_only_run: false, is_only_ids: false, rules: c.rules.map(String::from) }));
+cases.extend(tables.into_iter().filter(|c| !c.needs_more).map(|c| Case { id: named(&c.place, &c.dialect, std::slice::from_ref(&c.source)), sources: vec![c.source], dialect: c.dialect, is_only_read: false, is_only_run: false, is_only_ids: false, rules: c.rules.map(String::from), is_only_covered: false }));
     cases.retain(|c| is_full || is_in_part(&c.id));
     cases.iter_mut().for_each(|c| c.is_only_ids = true);
     let numbered: Vec<(usize, &Case)> = cases.iter().enumerate().collect();
     let outcomes = each(&numbered, || Worker::start(&work, false), |worker, (n, case)| worker.ask(&work, *n, case));
     let (mut wrong, mut compared, mut statements) = (Vec::new(), 0, 0);
+    // What cannot be compared, by the dialect of the program alone: known before anything is read, so no defect of the analysis or of
+    // the lowering can put a program here.
+    const NEVER: [&str; 3] = ["a dialect which is not known", "a dialect without rules", "a version whose storage rules are not known"];
+    let mut never: BTreeMap<String, usize> = BTreeMap::new();
     // Of those compared: with EXEC SQL, CICS or DL/I; with WHENEVER; with INVOKE; with a declarative.
     let mut kinds = [0; 4];
     for (case, outcome) in cases.iter().zip(outcomes) {
         match outcome {
             None => wrong.push(format!("{} ({}): no answer", case.id, case.dialect)),
             Some(o) => {
+                if let Some(why) = o.left_out.as_ref().filter(|why| NEVER.contains(&why.as_str())) {
+                    *never.entry(why.clone()).or_default() += 1;
+                }
                 wrong.extend(o.differs.iter().map(|d| format!("{} ({}): {d}", case.id, case.dialect)));
                 let count: usize = o.result.and_then(|n| n.parse().ok()).unwrap_or(0);
                 compared += usize::from(count > 0);
@@ -773,16 +879,86 @@ fn ids_of_coverage_are_those_of_the_graph() {
         }
     }
     eprintln!("ids of coverage: {statements} statements of {compared} programs, of {}; with EXEC, WHENEVER, INVOKE, declaratives: {kinds:?}", cases.len());
+    for (why, n) in &never {
+        eprintln!("ids of coverage: not counted: {n} programs, {why}");
+    }
+    let comparable = cases.len() - never.values().sum::<usize>();
+    eprintln!("ids of coverage: {compared} of {comparable} programs which can be compared");
     let _ = fs::remove_dir_all(&work);
     assert!(!is_full || kinds.iter().all(|n| *n > 0), "{kinds:?}");
-    assert!(compared * 2 > cases.len(), "only {compared} of {} programs were compared", cases.len());
+    assert!(compared * 2 > comparable, "only {compared} of {comparable} programs were compared");
+    assert!(wrong.is_empty(), "{} are wrong:\n{}", wrong.len(), wrong.iter().take(60).cloned().collect::<Vec<_>>().join("\n"));
+}
+
+/// The program with a STOP RUN behind one of its sentences, which the hash of its name chooses: the programs of the tests execute nearly all
+/// they have, and of what is not executed is to be told too.
+fn cut_short(case: &Case) -> Option<Case> {
+    use sha2::Digest;
+    let source = case.sources.first()?;
+    let lines: Vec<&str> = source.lines().collect();
+    let start = lines.iter().position(|l| l.to_uppercase().contains("PROCEDURE DIVISION"))?;
+    let is_sentence = |l: &str| {
+        let upper = l.to_uppercase();
+        let indent = l.len() - l.trim_start().len();
+        indent >= 4 && l.trim_end().ends_with('.') && !["DECLARATIVES", "SECTION", "DIVISION", "USE ", "END PROGRAM", "EXEC", "COPY", "PIC", "PROGRAM-ID"].iter().any(|w| upper.contains(w))
+    };
+    let all: Vec<usize> = (start + 1..lines.len()).filter(|&i| is_sentence(lines[i])).collect();
+    let hash = sha2::Sha256::digest(&case.id).iter().take(4).fold(0usize, |n, b| n << 8 | usize::from(*b));
+    let at = *all.get(hash % all.len().max(1))?;
+    let mut lines: Vec<String> = lines.into_iter().map(String::from).collect();
+    lines.insert(at + 1, "           STOP RUN.".into());
+    let sources = std::iter::once(lines.join("\n") + "\n").chain(case.sources[1..].iter().cloned()).collect();
+    Some(Case { id: format!("{} cut short", case.id), sources, ..case.clone() })
+}
+
+/// COV-132: each 0 and 1 which `coverage jacoco` tells of a statement, an edge, a section or a paragraph is what `run --coverage` counts, for the
+/// programs of all tests which Java runs, each as it is and cut short. A part of the programs; all of them with `COBALTITE_GOLDEN=full`.
+#[test]
+fn coverage_of_java_is_that_of_run() {
+    if ways::jacoco().is_none() {
+        return eprintln!("Skipped: jacocoagent.jar and jacococli.jar are not in JACOCO_LIB or ~/jacoco/lib.");
+    }
+    let is_full = std::env::var("COBALTITE_GOLDEN").is_ok_and(|v| v == "full");
+    let _alone = ALONE.lock().unwrap_or_else(|e| e.into_inner());
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("coverage-java-{}", std::process::id()));
+    Kit::new(&work);
+    let mut cases: Vec<Case> = crate::cases().0;
+    let tables = selection::table_cases(&root(), &Path::new(env!("CARGO_MANIFEST_DIR")).canonicalize().unwrap().join("tests"));
+    cases.extend(tables.into_iter().filter(|c| !c.needs_more).map(|c| Case { id: named(&c.place, &c.dialect, std::slice::from_ref(&c.source)), sources: vec![c.source], dialect: c.dialect, is_only_read: false, is_only_run: false, is_only_ids: false, rules: c.rules.map(String::from), is_only_covered: false }));
+    cases.retain(|c| is_full || is_in_part(&c.id));
+    let short: Vec<Case> = cases.iter().filter_map(cut_short).collect();
+    cases.extend(short);
+    cases.iter_mut().for_each(|c| c.is_only_covered = true);
+    let numbered: Vec<(usize, &Case)> = cases.iter().enumerate().collect();
+    let outcomes = each(&numbered, || Worker::start(&work, false), |worker, (n, case)| worker.ask(&work, *n, case));
+    let (mut wrong, mut compared, mut told) = (Vec::new(), 0, [0u64; 2]);
+    let (mut not_known, mut left_out): (BTreeMap<String, u64>, BTreeMap<String, u64>) = Default::default();
+    for (case, outcome) in cases.iter().zip(outcomes) {
+        let Some(o) = outcome else {
+            wrong.push(format!("{} ({}): no answer", case.id, case.dialect));
+            continue;
+        };
+        wrong.extend(o.differs.iter().map(|d| format!("{} ({}): {d}", case.id, case.dialect)));
+        if let Some(result) = o.result.map(|r| serde_json::from_str::<serde_json::Value>(&r).unwrap()) {
+            compared += 1;
+            told[0] += result["zeros"].as_u64().unwrap();
+            told[1] += result["ones"].as_u64().unwrap();
+            result["not_known"].as_object().unwrap().iter().for_each(|(why, n)| *not_known.entry(why.clone()).or_default() += n.as_u64().unwrap());
+        } else if o.differs.is_empty() {
+            *left_out.entry(o.left_out.unwrap_or_else(|| "a program which run does not take".into())).or_default() += 1;
+        }
+    }
+    let list = |all: &BTreeMap<String, u64>| all.iter().map(|(why, n)| format!("\n  {n} {why}")).collect::<String>();
+    eprintln!("coverage of Java: {compared} of {} programs; told 0: {}, told 1: {}; not known:{}\nnot compared:{}", cases.len(), told[0], told[1], list(&not_known), list(&left_out));
+    let _ = fs::remove_dir_all(&work);
+    assert!(compared * 5 > cases.len() && told[0] > 0, "only {compared} of {} programs were compared", cases.len());
     assert!(wrong.is_empty(), "{} are wrong:\n{}", wrong.len(), wrong.iter().take(60).cloned().collect::<Vec<_>>().join("\n"));
 }
 
 /// The outcomes which are wrong, and those which a line of a table allows.
 #[test]
 fn differences_need_a_line() {
-    let case = |id: &str| Case { id: id.into(), sources: vec!["x".into()], dialect: "MF".into(), is_only_read: false, is_only_run: false, is_only_ids: false, rules: None };
+let case = |id: &str| Case { id: id.into(), sources: vec!["x".into()], dialect: "MF".into(), is_only_read: false, is_only_run: false, is_only_ids: false, rules: None, is_only_covered: false };
     let not_yet = vec![vec!["java", "USAGE BIT", "bits"]];
     let messages = vec![vec!["java", "(position)", "(position)", "none"], vec!["java", "(code)", "(code)", "none"], vec!["java", " is too small for ", "no room for ", "names"]];
     let judge = |differences: Vec<Vec<&'static str>>, id: &str, outcome: Outcome, is_full: bool| {
@@ -874,7 +1050,9 @@ fn no_other_program_of_the_tests_has_text_before_it() {
     let rows = (206..=216).map(|n| format!("STR-{n}"));
     // PGA-135: the address of such a text is NULL (HRLHLHPDF101).
     let address = "apps/cobaltite-cli/tests/program_address.rs::addresses_of_what_is_hardly_a_program_hrlhlhpdf601_hrlhlhpdfx01_hrlhlhpdf101";
-    assert_eq!(found, rows.chain([address.to_string()]).collect());
+    // A debugging line with REPLACE before the first statement, which the reader of the tests takes for the start of a program (HRLHLHCOMP03).
+    let debugging = "apps/cobaltite-cli/tests/debugging_lines.rs::replace_and_include_in_column_8_hrlhlhcomp03";
+    assert_eq!(found, rows.chain([address, debugging].map(String::from)).collect());
 }
 
 /// A program of a test whose text is one line of more than 256 bytes (HRLHLHINTR01U008) runs, with the name of that text; one of a test about
@@ -887,7 +1065,7 @@ fn long_lines_of_programs_are_parted_hrlhlhintr01u008() {
     let body = format!("PROGRAM-ID. T. PROCEDURE DIVISION. {} DISPLAY '{}'. STOP RUN.\n", "DISPLAY 'one' UPON CONSOLE. ".repeat(12), "a  b ".repeat(20));
     let case = |test: &str, dialect: &str| {
         let sources = vec![body.clone()];
-        Case { id: named(&format!("x.rs::{test}"), dialect, &sources), sources, dialect: dialect.into(), is_only_read: false, is_only_run: true, is_only_ids: false, rules: None }
+Case { id: named(&format!("x.rs::{test}"), dialect, &sources), sources, dialect: dialect.into(), is_only_read: false, is_only_run: true, is_only_ids: false, rules: None, is_only_covered: false }
     };
     let (long, about, gc) = (case("long", "MF"), case("of_hrlhlhintr01u008", "MF"), case("long", "GC"));
     assert!(long.written()[0].lines().count() > 2 && long.written()[0].lines().all(|l| l.len() <= 256));
@@ -1017,4 +1195,23 @@ fn ids_of_the_graphs_of_the_case_tables() {
     let _ = fs::remove_dir_all(&work);
     eprintln!("ids of the graphs of {} programs", cases.len());
     assert!(cases.len() > 600 && wrong.is_empty(), "{} of {} programs:\n{}", wrong.len(), cases.len(), wrong.join("\n"));
+}
+
+/// A program which only calls itself has a class without `main`: the note of `cobaltite java` is taken as a refusal of Java, for
+/// `not_yet.tsv`, and nothing is wrong besides.
+#[test]
+fn a_class_which_cannot_start_is_not_yet() {
+    if let Err(why) = native::options() {
+        return eprintln!("Skipped: {why}.");
+    }
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("no-main-{}", std::process::id()));
+    let kit = Kit::new(&work);
+    let mut server = compiler::Server::start(&work.join("runtime"), 0, false);
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. deep RECURSIVE.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC 9 VALUE 0.\nLOCAL-STORAGE SECTION.\n01 L PIC 9.\nPROCEDURE DIVISION.\n    ADD 1 TO K.\n    IF K < 3 CALL 'deep'.\n    DISPLAY K.\n    GOBACK.\n";
+    let case = Case { id: "a".into(), sources: vec![source.into()], dialect: "MF".into(), is_only_read: false, is_only_run: false, is_only_ids: false, rules: None, is_only_covered: false };
+    let outcome = kit.commands(&mut server, &case, 0);
+    assert_eq!((outcome.differs, outcome.silent), (Vec::new(), vec!["java".to_string()]), "{}", outcome.shown);
+    assert!(matches!(outcome.refused.as_slice(), [(way, why)] if way == "java" && why.contains("no class has a main and none can start a run")), "{:?}", outcome.refused);
+    drop(server);
+    let _ = fs::remove_dir_all(&work);
 }

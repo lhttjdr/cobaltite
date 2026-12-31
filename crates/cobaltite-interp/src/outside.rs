@@ -22,7 +22,7 @@ impl Machine<'_> {
                 // [MF] COMP without a value (HRCDRHCDIR1Z).
                 self.comp_fits(to, &range, source)?;
                 self.defines(&range);
-                move_to(&to.kind, &mut self.memory[range], source)?;
+                cobaltite_runtime::external_float::with_names("", &to.name, || move_to(&to.kind, &mut self.memory[range], source))?;
                 true
             }
             Outside::ChooseArgument(n) => {

@@ -236,6 +236,11 @@ pub const DATABASE: &str = include_str!("CobolDatabase.java");
 /// `tests/unspecified.rs`, which keeps them equal to those of Rust.
 pub const UNSPECIFIED: &str = include_str!("Unspecified.java");
 
+/// The name of the Java class which the translation gives a program called `name`, before a suffix for a name already taken.
+pub fn class_name(name: &str) -> String {
+    names::class_name(name)
+}
+
 /// The names and sources of the classes which these ones need.
 pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
     let uses = |f: fn(&Class) -> bool| classes.iter().any(f);
@@ -338,6 +343,43 @@ pub fn lowered(model: &sem::Model, utf8: bool, encoding: Option<&SourceEncoding>
 
 /// As [`translate_noting`], with what [`lowered`] gave for each model.
 pub fn translate_lowered(models: &[&sem::Model], lowered: Vec<Lowering>, options: Options) -> (Result<Vec<Class>, Vec<Error>>, Vec<Accepted>) {
+    // [MF] CHAIN is not executed in Java yet (D7): a program which was lowered with CHAIN gets only this message, before
+    // the other refusals of Java. Lowering errors of the other sources are still told, each in its file. One by the name of
+    // a file, which no way executes yet, is told in the words of the others.
+    let mut by_file: Vec<Vec<Error>> = Vec::new();
+    let mut has_chain = false;
+    for (k, (_, lowering)) in models.iter().zip(&lowered).enumerate() {
+        let mut errors = Vec::new();
+        match lowering {
+            Err(e) => {
+                errors.extend(e.clone());
+                in_file(&mut errors, options.files.get(k));
+            }
+            Ok(programs) => {
+                for l in programs {
+                    if let Some(b) = l.blocks.iter().find(|b| matches!(b.end, ir::End::Chain { .. })) {
+                        has_chain = true;
+                        let mut error = [Error { position: b.end_position.clone(), text: "not supported in Java: CHAIN is not executed yet".into() }];
+                        in_file(&mut error, options.files.get(k));
+                        errors.extend(error);
+                    }
+                }
+            }
+        }
+        by_file.push(errors);
+    }
+    if has_chain {
+        let of: Vec<usize> = lowered.iter().enumerate().flat_map(|(k, l)| l.iter().flatten().map(move |_| k)).collect();
+        let programs: Vec<ir::Program> = lowered.into_iter().flatten().flatten().collect();
+        for (program, position, text) in ir::chains::by_file(&programs) {
+            let mut error = [Error { position, text }];
+            in_file(&mut error, options.files.get(of[program]));
+            let errors = &mut by_file[of[program]];
+            errors.retain(|e| (e.position.line, e.position.column) != (error[0].position.line, error[0].position.column));
+            errors.extend(error);
+        }
+        return (Err(by_file.into_iter().flatten().collect()), Vec::new());
+    }
     let mut accepted = Vec::new();
     let made = translate_into(models, lowered, options, &mut accepted);
     (made, accepted)
@@ -384,6 +426,14 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
                     let has_table = program.items.iter().any(|i| i.occurs.is_some_and(|o| o.unbounded));
                     if has_table && (matches!(l.unit, ir::Unit::Method(_)) || l.blocks.iter().any(invokes)) {
                         errors.extend(syntax::error::<()>(&program.node, "not supported in Java: OCCURS UNBOUNDED in a method, or in a group which INVOKE passes; run and compile have it").err());
+                    }
+                }
+                // [MF] A parameter `ANY LENGTH` takes the length of its argument at each CALL, which Java does not have.
+                for (program, l) in m.programs.iter().filter(|p| !p.is_prototype()).zip(&programs) {
+                    for a in &l.any_lengths {
+                        let name = l.parameter_name(a.number);
+                        let text = format!("not supported in Java: {name}, whose length is that of the argument (ANY LENGTH); run and compile have it");
+                        errors.extend(syntax::error::<()>(&program.items[a.item].node, text).err());
                     }
                 }
                 lowered.push(programs);
@@ -602,7 +652,7 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
     }
     let routines = ir::library::refused_routines(&lowered).into_iter().map(|r| (r.program, r.position, r.text));
     // [MF] And a literal which names several programs only by AS, which `run` refuses before the run (`ir::refused_calls`).
-    let by_as = ir::shared_names(&lowered, &|p, name| cobaltite_description::given::can_answer(p.library, p.oracle.is_some(), name)).into_iter().filter(|s| s.is_by_as).map(|s| (s.program, s.position, s.text));
+    let by_as = ir::shared_names(&lowered, &|p, name| cobaltite_description::given::can_answer(p.library, p.oracle.is_some(), name), &cobaltite_description::services::is_routine).into_iter().filter(|s| s.is_by_as).map(|s| (s.program, s.position, s.text));
     let refused = ir::undefined::refused_calls(&lowered).into_iter().chain(ir::untold_arguments(&lowered)).chain(routines).chain(by_as).chain(ir::externals::refused_records(&lowered));
     let errors = placed(refused.map(|(n, position, text)| (n, Error { position, text: text.replacen("not supported: ", "not supported in Java: ", 1) })).collect());
     if !errors.is_empty() {
@@ -728,6 +778,12 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
         let mut classes = inner.remove(&t.id).unwrap_or_default();
         classes.reverse();
         let body = [declarations.0, procedures, declarations.1, classes.concat()].concat();
+        // The first program, which `run` starts, is called by a program of the run, and so is every other one. Not of a test
+        // suite, whose driver has the `main`.
+        if t.id == 0 && !options.unit_test && matches!(t.ir.unit, ir::Unit::Program) && (0..world.all.len()).all(|i| !world.starts(i)) {
+            let text = format!("{} is called by a program of the run, so no class has a main and none can start a run; start it by a program which calls it", t.ir.name.to_uppercase());
+            t.notes.extend(t.refused(&text));
+        }
         notes_inside.append(&mut t.notes);
         match t.program.parent {
             Some(outer) => {
@@ -784,7 +840,7 @@ fn switches_class(given: &[bool], highest: u8) -> Class {
 }
 
 /// Identifies a [`Position`].
-/// A place in the source: its file, line and column, and those of each COPY statement which brought it in,
+/// A place in the source: its file, line and column, and those of each statement which copied it in,
 /// so that each copy of a copybook is a place of its own.
 type At = (Option<Rc<str>>, i32, i32, Vec<(Option<Rc<str>>, i32, i32)>);
 
@@ -864,6 +920,8 @@ struct Translator<'a> {
     /// The local variables for the places without an item which a PERFORM of a parameterized
     /// section sets, by their addresses: see `sections.rs`.
     temporaries: HashMap<usize, String>,
+    /// Those of them which are numbers that a SET has held, with the range of the item from which they were taken (`held.rs`).
+    numbers_sent: HashMap<usize, numbers::Num>,
     /// What a CALL gives is read into local variables first, as the program which is called can be this one: see `calls.rs`.
     keeps_given: bool,
     /// The operations which compute the arguments of parameterized sections, by the addresses
@@ -880,6 +938,9 @@ struct Translator<'a> {
     is_wide: bool,
     /// What a [`ir::Expression::Value`] stands for.
     value: Option<numbers::Num>,
+    /// [GC] Whether the operand which `value` stands for is an item of 4 bytes without a sign: the rules of one integer count
+    /// it as a signed number of 32 bits.
+    value_unsigned4: bool,
     /// The decimals it is computed with, see [`numbers::decimals_of`].
     value_decimals: Option<i32>,
     /// Its `BigDecimal` has as many decimals as it is computed with, see
@@ -1025,6 +1086,7 @@ impl<'a> Translator<'a> {
             nests: false,
             markup_registers: BTreeSet::new(),
             temporaries: HashMap::new(),
+            numbers_sent: HashMap::new(),
             keeps_given: false,
             temporary_writes,
             counters: Vec::new(),
@@ -1032,6 +1094,7 @@ impl<'a> Translator<'a> {
             sql_indices: None,
             is_wide: false,
             value: None,
+            value_unsigned4: false,
             value_decimals: None,
             value_is_exact: false,
             hexadecimal_value: None,
@@ -1239,4 +1302,20 @@ fn without_gaps(body: Vec<String>) -> Vec<String> {
         out.remove(i);
     }
     out
+}
+
+/// The Java class names of these programs, in their order, with the suffix which a name already taken gets.
+pub fn class_names(programs: &[ir::Program]) -> Vec<String> {
+    let mut classes = names::program_scope();
+    programs
+        .iter()
+        .map(|p| match p.unit {
+            ir::Unit::Factory => "Factory".into(),
+            ir::Unit::Object => "Instance".into(),
+            _ => {
+                let outside = p.name_without_as.as_ref().map(|_| &p.name);
+                classes.add(&names::class_name(outside.unwrap_or(&p.written_name)))
+            }
+        })
+        .collect()
 }

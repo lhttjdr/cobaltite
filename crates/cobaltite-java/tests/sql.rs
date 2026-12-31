@@ -18,6 +18,7 @@ mod compiler;
 /// The tests whose programs Java does not run yet, with why. Each has to be taken out when Java
 /// does what it tests; a test which is not here and fails in Java fails.
 const NOT_YET: &[(&str, &str)] = &[
+    ("whenever_do_call_of_a_name_in_other_letters_ends_the_run_hrcdrhcdir1r", "the translation refuses a CALL without a phrase of a name which no given program has"),
     ("whenever_do_call_has_the_convention_of_defaultcalls_hrcdrhcdir2m_hhmxchmixl19", "the call convention 1024 is refused in Java: Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)"),
     ("numbers_in_comp_with_notrunc_by_their_bytes_4_5_4_31_hrcdrhcdir73", "NOTRUNC binary items are not translated (rules.rs, storage of COMP by its bytes)"),
     ("blocks_of_pl_sql_by_the_interpreter", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
@@ -156,6 +157,10 @@ const NOT_YET: &[(&str, &str)] = &[
     (
         "gen_sqlca_of_open_esql_guid_f3afccf2",
         "the SQLCA which GEN-SQLCA of OpenESQL adds (GUID-F3AFCCF2) is storage of the program without items, which the lowering gives as places of its own, while the translation declares fields only for items; it refuses the program (`gen_sqlca_is_refused_in_java_guid_f3afccf2`)",
+    ),
+    (
+        "examples_of_host_tables_of_the_guide_ahi1742952516498",
+        "the example of the guide uses GEN-SQLCA of OpenESQL, which the translation refuses (`gen_sqlca_is_refused_in_java_guid_f3afccf2`)",
     ),
     (
         "gen_sqlca_own_sqlcode_copied_after_each_statement_bkdbdbesqls015",

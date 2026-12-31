@@ -2,7 +2,8 @@
 
 use std::path::{Path, PathBuf};
 
-use cobaltite_rules::{built_in, AssignDevices, Boundaries, Dialect, Evidence, GivenBytes, GroupBytes, ImplicitItems, ItemKind, Platform, Rules, SignOfZero, Sizes, Shown, Word};
+use cobaltite_rules::options::Settings;
+use cobaltite_rules::{built_in, AssignDevices, Boundaries, Dialect, Evidence, GivenBytes, GroupBytes, ImplicitItems, ItemKind, Platform, ProgramNames, Rules, SignOfZero, Sizes, Shown, Word};
 
 struct Folder(PathBuf);
 
@@ -209,7 +210,7 @@ fn what_rm_has_of_its_own_sjz1742952238557_rdi1742952335634() {
     }
     // cobc 3.2 takes STOP RUN with a number, with each -std, and some of the device words, which is not executed here:
     // these two are not said to be measured. The other three are.
-    for with in ["GC+ACU", "GC+RM", "GC+COBOL85", "GC+MVS"] {
+    for with in ["GC+ACU", "GC+RM", "GC+COBOL85", "GC+MVS", "GC+BS2000"] {
         let r = Rules::load(&["GC".to_string(), with.to_string()], Path::new("")).unwrap();
         let how = |key: &str| r.known.get(key).unwrap_or_else(|| panic!("{with} {key}")).evidence;
         assert_eq!((how("types.stop-run-number"), how("names.assign-devices")), (None, None), "{with}");
@@ -380,7 +381,7 @@ fn rules_for_executing() {
     let sets = sets.map(|s| format!("{:#?}", f.load(s).unwrap().run.complete().unwrap()));
     let [first, others @ ..] = &sets;
     // These are for Micro Focus, the standard, Hitachi, or for options of IBM.
-    let others_have = ["has_big_endian_binaries", "shows_stop_text", "sign_of_zero", "remainder:", "all_suppressed_is_null", "external_records_have_case", "wraps_binaries", "cuts_comp_5_moves", "screens:", "surroundings", "quote_is_apostrophe", "has_lilian_dates", "lines_of_micro_focus", "missing_for_update", "size_errors", "fractional_position", "unstring_items", "numval_comma"];
+    let others_have = ["has_big_endian_binaries", "shows_stop_text", "sign_of_zero", "remainder:", "all_suppressed_is_null", "external_records_have_case", "wraps_binaries", "cuts_comp_5_moves", "screens:", "surroundings", "quote_is_apostrophe", "has_lilian_dates", "lines_of_micro_focus", "missing_for_update", "size_errors", "fractional_position", "unstring_items", "numval_comma", "literal_sums_apart"];
     let is_other = |a: &str| others_have.iter().any(|k| a.contains(k));
     let same = |(n, a): &(usize, &str)| a.contains(':') && !is_other(a) && others.iter().all(|o| o.lines().nth(*n) == Some(*a));
     let same: Vec<_> = first.lines().enumerate().filter(same).collect();
@@ -462,7 +463,7 @@ fn rules_which_a_file_of_a_user_leaves_out() {
 fn performs_which_were_left() {
     use cobaltite_rules::PerformsLeft;
     let f = Folder::new("performs-left");
-    for std in ["GC+ACU", "GC+COBOL85", "GC+GCOS", "GC+MF", "GC+RM"] {
+    for std in ["GC+ACU", "GC+COBOL85", "GC+GCOS", "GC+MF", "GC+RM", "GC+BS2000"] {
         assert_eq!(f.load(&["GC", std]).unwrap().run.performs_left, Some(PerformsLeft::StayWithOneCount), "{std}");
     }
     for std in ["GC+IBM", "GC+MVS"] {
@@ -493,7 +494,7 @@ fn whose_json_and_xml() {
         assert_eq!(Rules::of(dialect).run.markup_is_gnucobol, is_gnucobol, "{dialect:?}");
     }
     let f = Folder::new("markup");
-    for std in ["GC+ACU", "GC+COBOL85", "GC+GCOS", "GC+IBM", "GC+MF", "GC+MVS", "GC+RM"] {
+    for std in ["GC+ACU", "GC+COBOL85", "GC+GCOS", "GC+IBM", "GC+MF", "GC+MVS", "GC+RM", "GC+BS2000"] {
         assert_eq!(f.load(&["GC", std]).unwrap().run.markup_is_gnucobol, Some(true), "{std}");
     }
     f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\njson-and-xml = 'ibm'\n");
@@ -623,33 +624,73 @@ fn evidence_of_the_run_rules_of_micro_focus() {
 }
 
 /// The default of CASE by version and platform (HRCDRHCDIR1R; cyadir of Object COBOL 4.1 and Server Express 5.1; rhcdir1r of Reuze
-/// Developer 6.0d): where the page has NOCASE, the rule `run.program-names` is not called assumed. A value of a user's file is as it says.
+/// Developer 6.0d; docs/evidence/micro-focus.md#mf-case-default): on UNIX from level 16 and with MF alone it is CASE, set by
+/// `Settings::new`; on Windows, without a platform and up to level 15 it stays NOCASE. Where the page has NOCASE, the rule
+/// `run.program-names` is not called assumed. A value of a user's file is as it says. Rows MDR-629 to MDR-637 and MDR-641.
 #[test]
 fn case_by_platform_hrcdrhcdir1r() {
     let f = Folder::new("case-by-platform");
     f.write("plain.toml", "format = 1\nname = 'plain'\nextends = ['MF']\n");
     f.write("windows.toml", "format = 1\nname = 'windows'\nextends = ['MF']\nplatform = 'windows'\n");
     f.write("unix.toml", "format = 1\nname = 'unix'\nextends = ['MF']\nplatform = 'unix'\n");
-    f.write("own.toml", "format = 1\nname = 'own'\nextends = ['MF']\nplatform = 'windows'\n[run]\nprogram-names = 'any-case'\n[evidence]\n'run.program-names' = 'assumed'\n");
-    for (file, syntax, is_assumed) in [
-        ("plain", "MF", true),
-        ("windows", "MF", false),
-        ("unix", "MF", true),
-        ("own", "MF", true),
-        ("unix", "MF:OC-4.1", false),
-        ("plain", "MF:SX-5.0", false),
-        ("plain", "MF:LEVEL-15", false),
-        ("windows", "MF:VC-2.1", true),
-        ("windows", "MF:VC-2.2-U1", true),
-        ("windows", "MF:VC-2.2-U2", false),
-        ("unix", "MF:VC-2.2-U2", true),
-        ("unix", "MF:VC-11.0", true),
+    f.write("own.toml", "format = 1\nname = 'own'\nextends = ['MF']\nplatform = 'unix'\n[run]\nprogram-names = 'any-case'\n[evidence]\n'run.program-names' = 'assumed'\n");
+    f.write("iso.toml", "format = 1\nname = 'iso'\nextends = ['ISO1985']\nplatform = 'unix'\n");
+    // (rule file, syntax, value after Settings::new, assumed)
+    for (file, syntax, value, is_assumed) in [
+        // UNIX up to level 15, and its pages, stays NOCASE and is not assumed: MDR-629, MDR-630.
+        ("unix", "MF:OC-4.1", "any-case", false),
+        ("unix", "MF:LEVEL-12", "any-case", false),
+        ("unix", "MF:LEVEL-13", "any-case", false),
+        ("unix", "MF:LEVEL-14", "any-case", false),
+        ("unix", "MF:LEVEL-15", "any-case", false),
+        // UNIX from level 16 and MF alone: the default CASE, not assumed: MDR-631 to MDR-635.
+        ("unix", "MF:VC-2.1", "same-case-outside", false),
+        ("unix", "MF:VC-2.2", "same-case-outside", false),
+        ("unix", "MF:VC-2.2-U1", "same-case-outside", false),
+        ("unix", "MF:VC-2.2-U2", "same-case-outside", false),
+        ("unix", "MF:LEVEL-24", "same-case-outside", false),
+        ("unix", "MF", "same-case-outside", false),
+        // A rule file which names run.program-names keeps its value (MDR-641); one without it has the default.
+        ("own", "MF:LEVEL-16", "any-case", true),
+        // Windows: NOCASE at every level; assumed at 16 and 17 whose page names no platform: MDR-636.
+        ("windows", "MF:LEVEL-12", "any-case", false),
+        ("windows", "MF:LEVEL-15", "any-case", false),
+        ("windows", "MF:VC-2.1", "any-case", true),
+        ("windows", "MF:VC-2.2-U1", "any-case", true),
+        ("windows", "MF:VC-2.2-U2", "any-case", false),
+        ("windows", "MF:LEVEL-24", "any-case", false),
+        ("windows", "MF", "any-case", false),
+        // No platform: NOCASE at every level; not assumed where the pages give it (up to level 15), else assumed: MDR-637.
+        ("plain", "MF:OC-4.1", "any-case", false),
+        ("plain", "MF:SX-5.0", "any-case", false),
+        ("plain", "MF:LEVEL-15", "any-case", false),
+        ("plain", "MF:VC-2.1", "any-case", true),
+        ("plain", "MF:VC-2.2-U1", "any-case", true),
+        ("plain", "MF:VC-2.2-U2", "any-case", true),
+        ("plain", "MF:LEVEL-24", "any-case", true),
+        ("plain", "MF", "any-case", true),
+        // Other families with platform unix are not Micro Focus and keep their own value: MDR-638.
+        ("iso", "ISO:1985", "any-case", false),
     ] {
         let rules = std::sync::Arc::new(f.load(&[&format!("{file}.toml")]).unwrap()).with_syntax(syntax);
-        assert_eq!(rules.assumed().any(|k| k == "run.program-names"), is_assumed, "{file} {syntax}");
-        // The value is the same in each.
-        assert_eq!(rules.known["run.program-names"].value.trim_matches(['"', '\'']), "any-case", "{file} {syntax}");
+        let settings = Settings::new(rules);
+        let expected = if value == "same-case-outside" { ProgramNames::OuterCase } else { ProgramNames::AnyCase };
+        assert_eq!(settings.rules.run.program_names, Some(expected), "{file} {syntax}");
+        assert_eq!(settings.rules.known["run.program-names"].value.trim_matches(['"', '\'']), value, "{file} {syntax}");
+        assert_eq!(settings.rules.assumed().any(|k| k == "run.program-names"), is_assumed, "{file} {syntax}");
+        if value == "same-case-outside" {
+            // Set by the default, with the evidence of a written CASE: the run does not tell it as assumed.
+            let known = &settings.rules.known["run.program-names"];
+            assert_eq!((known.evidence, known.file.as_str()), (Some(Evidence::Manual), "CASE"), "{file} {syntax}");
+        }
     }
+    // The default is not applied to a rule whose value is not any-case even where the entry of the built-in file is there (MDR-641).
+    let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+    rules.platform = Some(Platform::Unix);
+    rules.run.program_names = Some(ProgramNames::SameCase);
+    let settings = Settings::new(std::sync::Arc::new(rules));
+    assert_eq!(settings.rules.run.program_names, Some(ProgramNames::SameCase));
+    assert_eq!(settings.rules.known["run.program-names"].file, "MF-run");
 }
 
 /// Of the rules which are only assumed or open for Micro Focus, none changes what the semantic
@@ -751,7 +792,7 @@ fn reserved_words() {
 fn other_standards_of_cobc() {
     // What the programs of the probe could not measure (tests/probe.rs). Those which every program needs refuse them all;
     // the rest are of `SELDOM_NEEDED` and are asked only where a program depends on them. With -std=mvs all are known.
-    let not_measured: [(&str, &[&str]); 5] = [
+    let not_measured: [(&str, &[&str]); 6] = [
         (
             "GC+COBOL85",
             &[
@@ -762,6 +803,7 @@ fn other_standards_of_cobc() {
             ],
         ),
         ("GC+MVS", &[]),
+        ("GC+BS2000", &[]),
         ("GC+ACU", &[]),
         ("GC+RM", &[]),
         ("GC+GCOS", &["run.byte-order"]),
@@ -783,7 +825,8 @@ fn other_standards_of_cobc() {
 /// whose meaning OpenTP1 defines (COBOL2002 言語 拡張仕様編 3021-3-605-60, chapter 8; OpenTP1 V7
 /// プログラム作成リファレンス COBOL 言語編 3000-3-D55-A0, chapter 3, p. 419), and the ten modules of
 /// NetCOBOL have none for communication (NetCOBOL V11.1 Language Reference B1WD-3304-05ENZ0,
-/// chapter 2). The other rules for executing their programs stay unknown.
+/// chapter 2). Hitachi COBOL2002 has the values of section 3 of design/hitachi-execution.md, each with
+/// the evidence kind that section names; what still has no value is refused where a program depends on it.
 #[test]
 fn hitachi_and_fujitsu_have_no_communication_module() {
     for d in [Dialect::Hitachi, Dialect::Hitachi64, Dialect::Fujitsu, Dialect::Fujitsu64] {
@@ -793,4 +836,33 @@ fn hitachi_and_fujitsu_have_no_communication_module() {
         let missing = rules.run.complete().unwrap_err();
         assert!(!missing.contains(&"run.communication") && missing.contains(&"run.arithmetic"), "{}: {missing:?}", d.name());
     }
+    // HIT-001 (3021-3-602-50, p. 317; 3021-3-605-60, p. 455): the 49 keys of the first slice, with the kind of evidence of
+    // section 3, the seven keys for files not shipped, and the only assumed rule named by `run`.
+    let rules = Rules::of(Dialect::Hitachi64);
+    let kind = |key: &str| rules.known.get(key).and_then(|k| k.evidence);
+    let mut expected = Vec::new();
+    for key in ["storage.embedded-sign", "storage.after-variable-table", "run.division-by-zero", "run.remainder", "run.max-digits", "run.return-code", "run.binary", "run.comp-5-moves", "run.size-error-decimal", "run.size-error-binary", "run.size-error-bytes", "run.not-on-size-error-alone", "run.independent-segments", "run.inspect", "run.occurs-count", "run.external-records", "run.byte-order", "run.quote", "run.screens", "run.sign-of-zero", "run.files.variable-contents", "run.files.missing-for-update", "run.files.too-large-length", "run.sort.missing-files", "run.sort.file-status", "run.sort.return-after-end", "run.abbreviated-not"] {
+        expected.push((key, Evidence::Manual));
+    }
+    for key in ["run.invalid-zoned", "run.whole-groups", "run.search-varying", "run.set-condition", "run.collating-sequence", "run.fractional-position", "run.unstring", "run.numval-comma", "run.string-operands", "run.string-subscripts", "run.ord-and-char", "run.initialize-depending", "run.integer-dates", "run.files.external-after-cancel", "run.sort.records", "run.sort.tables"] {
+        expected.push((key, Evidence::Standard));
+    }
+    for key in ["run.separate-signs-without-value", "run.zoned-moves", "run.length-digits", "run.performs-left", "run.configuration"] {
+        expected.push((key, Evidence::Open));
+    }
+    expected.push(("run.data-without-value", Evidence::Assumed));
+    assert_eq!(expected.len(), 49);
+    for (key, evidence) in expected {
+        assert!(rules.known.contains_key(key), "{key}");
+        assert_eq!(kind(key), Some(evidence), "{key}");
+    }
+    for key in ["declaratives-after-close", "first-declarative", "same-area", "assigned-name", "rest-of-area", "record-contains", "status"] {
+        let key = format!("run.files.{key}");
+        assert!(!rules.known.contains_key(&key), "{key}");
+    }
+    let decided = rules.for_programs().unwrap();
+    for key in ["run.files.declaratives-after-close", "run.files.first-declarative", "run.files.same-area", "run.files.assigned-name", "run.files.rest-of-area", "run.files.record-contains", "run.files.status", "run.files.length-of-record"] {
+        assert!(decided.unknown.contains(&key), "{key}: {:?}", decided.unknown);
+    }
+    assert_eq!(rules.assumed().collect::<Vec<_>>(), ["run.data-without-value"]);
 }

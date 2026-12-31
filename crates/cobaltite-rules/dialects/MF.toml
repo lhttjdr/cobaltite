@@ -11,6 +11,8 @@ call-conventions = true
 omitted-arguments = "micro-focus"
 # HRLHLHPDF40F: it "must have a fixed location".
 elements-as-numbers = "fixed-place"
+# HRLHLHPDF403 of 2.1 to 4.0, lrpdf4 of Net Express 4.0: only in a contained program; from Visual COBOL and Enterprise Developer 5.0 also in an outermost one.
+any-length = "contained"
 # lrpdf6 of Object COBOL 4.1, Net Express 3.1 and Server Express 2.2 SP1 does not have them; since level 12.
 omitted-and-instance-conditions = false
 # lrclan of Net Express 3.1 and Server Express 2.2 SP1 does not have it; since level 12.
@@ -64,6 +66,8 @@ repeated-parameters = "point"
 most-parameters = 62
 # HRLHLHDDGI01U914, HRCDRHCDIR2O.
 call-program = "data-general"
+# HRLHLHPDF806, HRLHLHDPF602.
+chain = "micro-focus"
 # HRLHLHPDFX08, HRLHLHPDF206.
 user-functions = true
 
@@ -102,6 +106,10 @@ ms-comp-0-digits = 5
 nchar-figurative-constants = false
 # HRCDRHCDIR6Q; before it is the point UDI073.
 ssrange-2-checks-parts = true
+
+# HRLHLHPDF403 of 5.0 and later: also in an outermost program (before, only in a contained one).
+[since."VC-5.0"]
+any-length = "programs"
 
 # Cumulative Changes 10.0, p. 22.
 [since."VC-9.0"]

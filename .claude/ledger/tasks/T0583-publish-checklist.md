@@ -12,6 +12,8 @@ worktree:
 branch:
 depends: 
 claims: docs only, decision
+kind: ops
+phases: [plan, do, verify]
 ---
 
 ## Brief

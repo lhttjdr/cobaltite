@@ -1,11 +1,11 @@
 T1140: remedies of the refusals which stay, tried exactly as the message says
 (each remedy is tried with the model of design/calls.md (rule-against-rows.log), and where it runs today by the existing binary (today.log))
 
-refusal: not supported: A, as it does not have storage of its own, nor is it a parameter  (CALLS-1180, CALLS-1185, CALLS-1884, CALLS-1883)
+refusal: not supported: A, as it does not have storage of its own, nor is it a parameter  (CALLS-1180, CALLS-1185, CALLS-1900)
   remedy "use B" or "write A as an operand of SET ADDRESS OF":
   - IBM/MF b_param (DISPLAY B only): today refused old "setting the address of B, as it has REDEFINES"; after the rule B 1234 (rule-against-rows.log CALLS-1145)
   - IBM/MF neither_set_a (SET ADDRESS OF A, DISPLAY A B): runs today and after, A WXYZ B WXYZ (today.log design/neither_set_a.cbl ibm/mf/gc; model CALLS-1189)
-  - GC neither_use_a: after A WXYZ B WXYZ (model CALLS-1873); GC b_param_use_a keeps header refusal + A (model CALLS-1884)
+  - GC neither_use_a: after A WXYZ B WXYZ (model CALLS-1873); GC b_param_use_a keeps only the header refusal, as A is used and B in sets shares (model CALLS-1884)
 
 refusal: B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)  (CALLS-1879, 1880, 1881, 1882, 1883, 1884, 1877, 1892)
   remedy "take B (or C) out of USING":
@@ -38,3 +38,13 @@ refusal (Java): not supported in Java: records of the LINKAGE SECTION which are 
 
 refusal (Java): not supported in Java: ADDRESS OF B, and not supported in Java: EXEC CICS  (CALLS-1192, 1194, 1195)
   remedy: run or compiled program (A WXYZ B WXYZ, E ne, B WXYZ twice; model CALLS-1192, 1194, 1195); Java refuses before translation as before
+
+GC BY REFERENCE with two parameters (CALLS-1900; header refusal and A or C without storage): unchanged refusal; take B and C out of USING so that only A is a parameter -> CALLS-1885 (GC byref_a_param) runs A abcd B abcd (today.log byref_a_param gc; model CALLS-1885)
+GC BY REFERENCE of D without REDEFINES (CALLS-1897): passes a copy, output A abcd D 1234; today.log design/byref_plain_d.cbl gc; cobc.log design/byref_plain_d A abcd D 1234
+$ cobaltite run --dialect ibm remedy.cbl (/home/demo/Workspaces/koopa-rs/target/debug/cobaltite)
+C WXYZ
+status 0
+$ cobaltite run --dialect mf remedy.cbl (/home/demo/Workspaces/koopa-rs/target/debug/cobaltite)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+C WXYZ
+status 0

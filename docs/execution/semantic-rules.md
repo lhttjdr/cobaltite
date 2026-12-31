@@ -201,7 +201,7 @@ With Micro Focus `run`, `compile` and `java` name a rule as "only assumed" where
 | Rule | Told for | Not told, as a page has it |
 | --- | --- | --- |
 | `run.byte-order` | a program with `COMP-5`, `BINARY-LONG` and the like, pointers or `USAGE INDEX`; with `RETURN-CODE` as `COMP-5` (`RTNCODE-TYPE"COMP5"`); with `ADDRESS OF` as an argument of `CALL`; with arguments or parameters `BY VALUE`; with `GIVING` or `RETURNING` of `CALL`, of the header, of `GOBACK`, `EXIT PROGRAM` or `STOP RUN`; with classes and objects (hash values, and numbers passed to methods of the class library); or with SQL that has length or binary fields of its own: `EXEC SQL VAR` with a `VARCHAR` type, SQLDA, `ALLOCATE DESCRIPTOR`, `SQL TYPE`, `GEN-SQLCA`. The machine is taken for x86 or x86-64 | the value on these machines, on Windows and Linux: `prenvi` of Object COBOL 4.1, wsr1742952511382. Others can differ (bhx1742953021833) |
-| `run.program-names` | a program with `CALL`, `CANCEL`, `SET ... TO ENTRY`, `ADDRESS OF PROGRAM`, `LINK`, `XCTL`, `WHENEVER ... DO CALL` or the class `entryCallback`: letters do not count, which is `NOCASE` | with `platform = "windows"`, with the directive `CASE` or `NOCASE`, and up to level 15 (HRCDRHCDIR1R, cyadir). Not for 2.1 to 2.2 Update 1, whose page has `CASE` and names no platform |
+| `run.program-names` | a program with `CALL`, `CHAIN`, `CANCEL`, `SET ... TO ENTRY`, `ADDRESS OF PROGRAM`, `LINK`, `XCTL`, `WHENEVER ... DO CALL` or the class `entryCallback`: letters do not count, which is `NOCASE` | with `platform = "windows"`, with `platform = "unix"` from level 16 and with `MF` alone (the default `CASE`, which matches the page), with the directive `CASE` or `NOCASE`, and up to level 15 (cyadir; the page gives `NOCASE` on every platform). Not for Windows levels 16 and 17, whose page names no platform, nor without a platform at levels 16 and more and with `MF` alone (HRCDRHCDIR1R, [evidence](../evidence/micro-focus.md#mf-case-default)) |
 | `run.display-comp-5` | `DISPLAY` or `EXHIBIT` of `COMP-5`, `BINARY-LONG` and the like without a sign, with decimals or with other than 4 or 9 digits; of `COMP-X` with more than one byte or with decimals | `S9(4)` and `S9(9)`: `prh2cp` of Object COBOL 4.1, kft1742952402734, vlkfnvUf_D5mIsajCK~khA. `PIC X COMP-X`: mzy1742953323607 |
 | `run.display-numbers` | `DISPLAY` or `EXHIBIT` of a number of another usage: `COMP`, `BINARY`, `COMP-3`, `COMP-6`, `COMP-1`, `COMP-2`, or a special register such as `RETURN-CODE`; before 11.0 also of `USAGE DISPLAY` with a sign which is not `SEPARATE`, but not at 3.0 with a dialect of the mainframe | the rest of `USAGE DISPLAY`: release notes of 11.0 (p. 9), gwe1742953112886_2, HRLHLHPDF80D; `LENGTH OF`, which is `9(9)` (HRLHLHCLANU020) |
 
@@ -217,7 +217,7 @@ platform = "windows"
 byte-order = "little-endian"
 ```
 
-For another machine, see [Micro Focus COBOL 3.2J on Solaris](#micro-focus-cobol-32j-on-solaris). With `platform = "unix"` the names are still those of `NOCASE`; from 2.2 Update 2 on the page has `CASE` there, so write the directive `CASE` if the programs are compiled with it.
+For another machine, see [Micro Focus COBOL 3.2J on Solaris](#micro-focus-cobol-32j-on-solaris). With `platform = "unix"` the names are those of `CASE` from level 16 and with `MF` alone, as the page has it; up to level 15, on Windows and without a platform they are those of `NOCASE` ([the default on UNIX](../using/program-names.md#the-default-on-unix)).
 
 ### When rules are missing
 
@@ -358,7 +358,7 @@ since."VC-3.0" = { has = true }
 | `since."<release>"` | the same from that release on, for all which come from it, up to the next `since` |
 | `since."level 12"` | the same for every release of that level or above, on every line of products |
 | `why` | the text of `[why]` which tells why it is refused where it is missing; without it that of `[missing]` for the release |
-| `[[<name>.form]]` | a form of a directive: `value` (one or a list), `other-than` (any value but these), `plain = true` (no argument), `no-value = true` (no argument, or more than one), `any = true` (any arguments); with `no = true` it is the form with NO (`no = true` alone is the form with NO without a value) |
+| `[[<name>.form]]` | a form of a directive: `value` (one or a list), `other-than` (any value but these), `plain = true` (no argument), `empty-parens = true` (no argument in parentheses, told from a plain form), `no-value = true` (no argument, or more than one), `any = true` (any arguments); with `no = true` it is the form with NO (`no = true` alone is the form with NO without a value) |
 | `nothing = true` | the form changes nothing |
 | `refused = "text"` | the form is refused, with this reason |
 | `outside-only = "text"` | the form is taken only from outside the source; the text is why not in `$SET` |
@@ -369,17 +369,17 @@ since."VC-3.0" = { has = true }
 | `point` | in a form, in place of `has`: no page tells whether the release has it, and this point of `unspecified/*.toml` decides; `why` tells what is not known |
 | `page` | the page of the directive |
 | `set` | where `$SET` can have it: `any`; `initial` or `first-line`, only before the first line of code, by the word of its page; `before-program`, before the first program where it changes something, which holds if nothing is said; `never` |
-| `set-why` | the text of `[why]` for a wrong place; needed with `never` |
+| `set-why` | the text of `[why]` for a wrong place, in place of the usual one, which names `page` |
 | `default` | the form which holds if none is given, as `"NOFASTINIT"`; false if the file does not tell it |
 
 - A directive of which none of this has to be said needs no entry.
-- `set`, `set-why` and `default` can be in a `since` too. What a `since` does not say stays as it was.
+- `set`, `set-why` and `default` can be in a `since` too. What a `since` does not say stays as it was. A form can have `set` and `set-why` of its own, without a `since`.
 - A form has at most one outcome, and an outcome can be in a `since` too, so that it changes by release. Where several forms match a directive, the first which says what it does counts.
 - Only what is given is checked, not what another directive sets.
 - These are errors, with their line (`tests/directive_files.rs`): an unknown key, release or text, a text which nothing uses, a
   `since` out of the order of the releases, one which names a level as a release (`LEVEL-12` is only Net Express 5.1), a
   directive or a form given twice, also with NO (`[NOA]` and `[A]`), a missing form without `why`, a value which is not in
-  capitals, a `set` without the page or text which it needs, a `default` which is no form of the directive, more than one outcome of a form, `unsettled` without `unsettled-why` or a point which is not one, an outcome value of another type, `open` or `unsettled-why` without its key, and `plain`, `no-value` or `any` with another value than true.
+  capitals, a `set` without the page or text which it needs, a `default` which is no form of the directive, more than one outcome of a form, `unsettled` without `unsettled-why` or a point which is not one, an outcome value of another type, `open` or `unsettled-why` without its key, and `plain`, `empty-parens`, `no-value` or `any` with another value than true.
 
 - `tests/directive_files.rs` reads outcomes and selectors of forms, and `src/options/dump.rs` checks that every setting and
   code which the file names is known.
@@ -727,7 +727,7 @@ from the manuals of Visual COBOL 8.0 and with its default directives.
   and `every_rule_of_micro_focus_is_tested` in `crates/cobaltite-interp/tests/micro_focus_probes.rs`
   fails for a rule without a probe or a test, with its page or what was checked.
 
-There are no such rules for Fujitsu and Hitachi.
+There are no such rules for Fujitsu. Hitachi COBOL2002 has the rules of [below](#hitachi-cobol2002).
 
 What is still not known for Micro Focus, after all the manuals here were searched:
 
@@ -735,11 +735,12 @@ What is still not known for Micro Focus, after all the manuals here were searche
   are told to be `GLOBAL` in the outermost program (HRLHLHCLANU020).
 - What `DISPLAY` shows of `COMP` with `COMP"UNPACKED"` and of `COMP-2` with `COMP2"DECIMAL"`, both with a sign: only that they
   get a separate sign (HRLHLHPDF80D).
-- How `COMP-1` and `COMP-2` take part in arithmetic of 40 digits, also with exponents which are not integers, and the
-  precision of functions such as `SQRT`. They are IEEE numbers of 6 to 7 and of 15 to 16 digits (the Programmer's Guide
+- How `COMP-1` and `COMP-2` take part in arithmetic of 40 digits, also with exponents which are not integers. They are IEEE numbers of 6 to 7 and of 15 to 16 digits (the Programmer's Guide
   of Object COBOL 4.1, 1.4, and the User Guide of HP MPE/iX), with 2 digits in the exponent only (1.3 of the Programmer's Guide of Server Express 2.0), and the result of an operation in floating point is
   always rounded (Net Express 4.0, lrpdf6), but not with which precision the operations are done. This is the registered point `UAR001`, asked for a receiver only where [it makes a difference](../unspecified-behaviour.md): `--unspecified UAR001=unguaranteed` takes the register of 40 digits with
   the exact value of the item, and rounds a floating-point receiver to the nearest number ([evidence](../evidence/micro-focus.md#mf-floating-items)).
+- The precision of the numeric functions is settled by their representation `PIC SV9(39)ES9(4)` for Micro Focus
+  (HRLHLHCLANU038, pzm1742953020927); the ten approximations are the point `UAR012` ([guide](../using/strings-functions.md)).
 
 Programs which depend on these are refused. That positive numbers of USAGE `DISPLAY` have a `+` at
 the end is concluded from the separate sign, and so done.
@@ -803,6 +804,11 @@ These rules have values which are only for Micro Focus:
   - `"any-end-comes-back"`: as that, and the end of the range of any active `PERFORM` comes back (GnuCOBOL with `-std=ibm` and `-std=mvs`, measured).
   - `"end-when-repeated"`: the same `PERFORM` executed again ends it and all since then (IBM and RM/COBOL, whose manuals do not tell it).
 - `moved-floats`: what a `COMP-1` or `COMP-2` item gets from a `MOVE` or a `VALUE` of a number which it cannot hold: `"nearest"` (Micro Focus, [guide](../using/floating-moves.md); assumed for IBM) or `"toward-zero"` (GnuCOBOL).
+- `types.any-length`: where a parameter of a program can have `ANY LENGTH`, so that its length is that of the argument of each `CALL` (HRLHLHPDF403 of 5.0 and later; lrpdf4 of Net Express 4.0; [guide](../using/any-length.md)).
+  - `"contained"`: only in a program which is in another one (Visual COBOL and Enterprise Developer 2.1 to 4.0).
+  - `"programs"`: also in an outermost program (Visual COBOL and Enterprise Developer 5.0 and later; Micro Focus without a version).
+  - `"not-taken"`: not at all (the other dialects).
+- `types.chain`: whose rules the statement `CHAIN` and the header `PROCEDURE DIVISION CHAINING` have: `"micro-focus"` (HRLHLHPDF806, [guide](../using/calls.md#chain)) or `"refused"` (the other dialects).
 - `types.unbounded-receiver`: how long a group with `OCCURS UNBOUNDED` is where it receives something and the number of its occurrences is in it.
   - `"actual-length"`: as that number says (Enterprise COBOL 6.5 Language Reference, p. 210).
   - `"not-told"`: a receiver has its maximum length then, and such a group has none (Micro Focus, HRLHLHPDF40F; the other dialects). It is refused as `URR069`, unless that point is accepted.
@@ -823,6 +829,10 @@ These rules have values which are only for Micro Focus:
 - `types.optional-procedure-division = true`: a program without a Procedure Division runs and does nothing (Micro Focus, HRLHLHPDF601). `false`: it is refused (the other dialects). Divisions before the header of another source unit are refused in the source which starts the run, and no program for a `CALL` in another one (HRLHLHPDF101). Where they take in its `PROGRAM-ID`, they are refused in each.
 - `types.programs-named-by-file = true`: the first program of a file has the name of the file if it has no `PROGRAM-ID` (Micro Focus, HRLHLHPDFX01). `false`: it has no name and is refused (the other dialects).
 - `types.table-values = true`: `VALUE` with `FROM` and `TO` gives the elements of a table their first values (Micro Focus from level 12 on, HRLHLHPDF40R). `false`: it is refused (the other dialects).
+- `types.comp-5-characters`: whether `PIC X(n)` with `COMP-5` is a number for GnuCOBOL and Micro Focus.
+  - `"text"`: it is characters (the other dialects, and GC+GCOS where COMP-5 is packed decimal; measured).
+  - `"number"`: it is a number of all that its bytes hold, with a level 88 too (Micro Focus, HRLHLHPDF40Q).
+  - `"number-without-level-88"`: it is a number, but for an item with a level 88 directly under it, which stays characters (GnuCOBOL, measured with cobc 3.2).
 - `types.texts-in-binary-groups = true`: an item in a group with `COMP` or `COMP-3` whose picture is no number is `DISPLAY`, and so is an edited one with `COMP-5` (Micro Focus, HRLHLHPDF40Q). `false`: it has the usage of the group, which its picture does not go with (the other dialects).
 - `types.renames-of-renames = true`: a level 66 can rename another one before it (Micro Focus: Server Express from 2.2 on, and all from level 12 on, HRLHLHPDF40L). `false`: it is refused (the other dialects and the versions before).
 - `files.into-with-varying`: how `INTO` of `READ` and `RETURN` moves the record if the `FD` or `SD` has `RECORD VARYING`.
@@ -854,6 +864,9 @@ These rules have values which are only for Micro Focus:
   - `"same-case"`: `"rec"` and `"REC"` are two records (Micro Focus, HRLHLHCLANU005).
   - `"any-case"`: they are one (the other dialects).
   - A rule file which does not have it is refused only for an `EXTERNAL` record with such a literal. Files have `files.external-names`.
+- `literals-of-add`: what several literals in one operand of an arithmetic statement are for GnuCOBOL. `"together"`: their sum,
+  one integer, and an item with the literal 0 behind it is the item; `"apart"` (GnuCOBOL with `-std=acu`): two operands, and
+  the result is the absolute value (measured; [guide](../using/other-results.md#a-single-integer-added-to-a-binary-item-of-gnucobol)).
 - `string-operands = "checked"`: a group as the target of `STRING`, a `POINTER` too small for the text, `DELIMITER IN` and
   `COUNT IN` without `DELIMITED BY`, and a number as the argument of `REVERSE`, `UPPER-CASE`, `LOWER-CASE` or `TRIM` are errors
   (HRLHLHPDFC07, HRLHLHPDFC0B, HRLHLHPDF71A). See [what to change](../using/strings-functions.md).
@@ -1012,33 +1025,25 @@ Up to level 12 (`syntax = "MF:LEVEL-12"`) the communication module is there with
 
 ### Hitachi COBOL2002
 
-**Programs of Hitachi COBOL2002 are not executed yet**: `HITACHI-run.toml` has values for few rules, so `run`, `compile` and `java` refuse
-them as a whole ([the guide](../using/hitachi.md)). These are the rules which it will have otherwise than the other dialects, or for
-which no value fits. What depends on one without a value will be refused with its name, the page and what to write instead.
+`HITACHI` and `HITACHI64` execute programs by the values in `HITACHI-run.toml` and `HITACHI.toml`. They come from 使用の手引 手引編 (3021-3-602-50), 言語 拡張仕様編 (3021-3-605-60), and the standard which the manual names (ISO/IEC FCD 1989:2001). The `[evidence]` entries give the kind of each value:
 
-- `binary-byte-order = "big-endian"`: `BINARY`, `COMP` and `COMP-4` have the highest byte first, for IBM, Micro Focus, RM/COBOL and
-  GnuCOBOL. `byte-order` is that of `COMP-5`. Hitachi COBOL2002 has the lowest byte first on Linux and Windows (3021-3-602-50,
-  p. 824), which no value has. `"big-endian"` in a rule file is for programs compiled with `-BigEndian,Bin`.
-- `stop-with-text = "shown"`: `STOP` with a literal shows it on the standard output, and waits for a line of the standard input. For
-  Hitachi COBOL2002 the literal goes to the standard error output with a message (3021-3-602-50, p. 225), which no value has.
-- `sign-of-zero`: whether a number below zero whose digits are cut to zero keeps its minus sign, in an item with a sign of
-  `USAGE DISPLAY` or `COMP-3`. As a number it is zero in any case.
-  - `"kept"`: by every statement, for Micro Focus (HRLHLHDPF60RS005).
-  - `"dropped"`: for IBM, RM/COBOL and GnuCOBOL. GnuCOBOL has it otherwise in a `MOVE` between items of `USAGE DISPLAY`, by
-    `zoned-moves = "by-characters"`; cobc 3.2 keeps the sign in more cases, where digits in front are cut (measured).
-  - `"kept-by-move"`: `MOVE` keeps it, an edited item takes the zero as positive, and for arithmetic it is the point
-    [URR071](../unspecified-behaviour.md#registered-points), for Hitachi COBOL2002 (3021-3-602-50, pp. 837 and 838). Its option
-    `-MinusZero` is `"dropped"`.
-  - In a run with programs of two dialects the rule is that of the program with the statement.
-- `string-operands = "no-parts-of-target"`: as `"no-parts"`, but `UNSTRING` can take a part of an item apart, as
-  `UNSTRING S(4:)`; the target of `STRING` still has no reference modification (ISO/IEC FCD 1989:2001, pp. 542 and 551).
-- `abbreviated-not` has no value: whether `NOT` before `>=` and `<=` belongs to the operator which a later operand takes over is told
-  in two ways, and for `<>` no page of Hitachi tells it. `A NOT >= C AND D` and `A NOT >= (B OR C)` are refused; `A NOT >= D` and
-  `NOT A >= C OR D` are the same by both.
-- `display-numbers` has no value: what `DISPLAY` shows of a number is the point
-  [URR070](../unspecified-behaviour.md#registered-points).
-- `files.write-without-advancing` and `files.lines-of-page`: only `ADVANCING`, `LINAGE` and `END-OF-PAGE` depend on them, so a
-  rule file without them runs all other programs.
+- `manual`: `storage.embedded-sign = "ascii"`, `storage.after-variable-table = "moves"`, `run.division-by-zero = "error"`, `run.remainder = "stored-quotient"`, `run.max-digits = 18`, `run.return-code = "s9(9)-comp-5"`, `run.binary = "bytes"`, `run.comp-5-moves = "as-others"`, `run.size-error-decimal = "cut"`, `run.size-error-binary = "cut"`, `run.size-error-bytes = "cut"`, `run.not-on-size-error-alone = "keep"`, `run.independent-segments = "as-left"`, `run.inspect = "by-position"`, `run.occurs-count = "in-range"`, `run.external-records = "same-length"`, `run.byte-order = "little-endian"`, `run.quote = "apostrophe"`, `run.screens = "not-supported"`, `run.sign-of-zero = "kept-by-move"`, `run.abbreviated-not = "before-any-but-unequal"`, `run.files.variable-contents = "not-used"`, `run.files.missing-for-update = "error"`, `run.files.too-large-length = "error"`, `run.sort.missing-files = "error"`, `run.sort.file-status = "set"`, `run.sort.return-after-end = "error"`, `run.communication = "none"`.
+- `standard`: `run.invalid-zoned = "error"`, `run.whole-groups = "if-changed"`, `run.search-varying = "by-one"`, `run.set-condition = "as-value"`, `run.collating-sequence = "inherited"`, `run.fractional-position = "not-supported"`, `run.unstring = "display-and-functions"`, `run.numval-comma = "exchanged"`, `run.string-operands = "no-parts-of-target"`, `run.string-subscripts = "once"`, `run.ord-and-char = "by-sequence"`, `run.initialize-depending = "as-receiver"`, `run.integer-dates = "ansi"`, `run.files.external-after-cancel = "open"`, `run.sort.records = "as-released"`, `run.sort.tables = "by-sequence"`.
+- `open`: `run.separate-signs-without-value = "as-others"`, `run.zoned-moves = "by-value"`, `run.length-digits = "as-needed"`, `run.performs-left = "end-when-repeated"`, `run.configuration = "none"`.
+- `assumed`: `run.data-without-value = "low-values"`. An item without a VALUE has X'00' in each byte, and `run` names this rule once before the output. A number whose bytes are all X'00' adds ` (X'00' is what an item without a VALUE has here: 3021-3-602-50, p. 358, does not tell its content)`.
+
+The rules which differ from the other dialects:
+
+- `binary-byte-order = "big-endian"` is for the files of IBM, Micro Focus, RM/COBOL and GnuCOBOL: `BINARY`, `COMP` and `COMP-4` have the highest byte first. Hitachi COBOL2002 has the lowest byte first on Linux and Windows (3021-3-602-50, p. 824), which no value has; a rule file gives `"big-endian"` for programs compiled with `-BigEndian,Bin`. `byte-order` is that of `COMP-5`.
+- `stop-with-text = "shown"` is for the other dialects: `STOP` with a literal shows it on the standard output, and waits for a line of the standard input. For Hitachi COBOL2002 the literal goes to the standard error output with a message (3021-3-602-50, p. 225), which no value has.
+- `sign-of-zero = "kept-by-move"` for Hitachi: `MOVE` keeps the minus sign of a number below zero whose digits are cut to zero, an edited item takes the zero as positive, and arithmetic is the point [URR071](../unspecified-behaviour.md#registered-points) (3021-3-602-50, pp. 837 and 838). `"kept"` is Micro Focus (HRLHLHDPF60RS005); `"dropped"` is IBM, RM/COBOL and GnuCOBOL (GnuCOBOL in a `MOVE` between `USAGE DISPLAY` items by `zoned-moves = "by-characters"`; cobc 3.2 keeps the sign in more cases, measured). In a run with programs of two dialects the rule is that of the program with the statement. `-MinusZero` of Hitachi is `"dropped"`.
+- `string-operands = "no-parts-of-target"`: as `"no-parts"`, but `UNSTRING` can take a part of an item apart, as `UNSTRING S(4:)`; the target of `STRING` still has no reference modification (ISO/IEC FCD 1989:2001, pp. 542 and 551).
+- `abbreviated-not` has three values. `"before-any-operator"` gives NOT to every operator (RM/COBOL, GnuCOBOL), `"before-simple-operators"` only to `GREATER`, `>`, `LESS`, `<`, `EQUAL` and `=` (IBM, Micro Focus), and `"before-any-but-unequal"` to all but `<>` and `UNEQUAL TO` (Hitachi COBOL2002; 3021-3-605-60, pp. 455, 456 and 564, item 4). For Hitachi, `A NOT >= C AND D` and `A NOT >= (B OR C)` belong to the operator, and `A > B AND NOT <> C OR D` has NOT before `<>` as logical.
+- `display-numbers` has no value: what `DISPLAY` shows of a number is the point [URR070](../unspecified-behaviour.md#registered-points).
+- `files.variable-contents = "not-used"`: the name of a file is taken as written and cut at the first space or X'00' (3021-3-602-50, pp. 124 and 129); no environment variable is read.
+- Files are not done yet: `run.files.assigned-name`, `run.files.length-of-record`, `run.files.rest-of-area`, `run.files.status` and `run.files.record-contains` have no value, so a program with a file is refused before it runs.
+
+The keys still without a value are refused by name where a program depends on them, with what the page says: `run.arithmetic`, `run.binary-byte-order`, `run.comp-5`, `run.program-names`, `run.finding-programs`, `run.by-value`, `run.accept`, `run.floating-point`, `run.recursion`, `run.stop-with-text`, `run.pointers`, `run.objects`, `run.debug-item`, `run.debug-subjects`, `run.sort.sort-return`, `run.reports`, `run.files.external-names`, `run.external-record-names`, `run.files.line-sequential`, `run.files.length-of-record`, `run.files.write-without-advancing`, `run.files.lines-of-page`. `run.display-numbers` is the point URR070 and `run.sign-of-zero` is the point URR071 for arithmetic. `files.write-without-advancing` and `files.lines-of-page` are needed only by `ADVANCING`, `LINAGE` and `END-OF-PAGE`.
 
 ### The double-byte environment of Micro Focus
 

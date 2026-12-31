@@ -6,6 +6,14 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 
 | Who is affected | An earlier Cobaltite | Now | What to do |
 | --- | --- | --- | --- |
+| GnuCOBOL: an item of `PIC X(n) COMP-5` without a level 88 | `MOVE 65` stored the characters `65` and `DISPLAY` showed them; `CORRESPONDING` left the pair out; a group moved to it moved the characters | A number, as with cobc 3.2: `MOVE 65` stores X"4100" and `DISPLAY` shows 00065; `CORRESPONDING` adds the pair; a group moved to it moves its bytes. [Details](#gnucobol-pic-xn-comp-5-is-a-number) | Convert a file which an earlier Cobaltite wrote: describe the old record `PIC X(n)` and move it to the new item, then write its records again |
+| GnuCOBOL: an unsigned counter counted below zero: `COMP-5`, `BINARY-SHORT UNSIGNED` and the like, `COMP` with `GC,GC+MF`, `GC,GC+IBM` or `GC,GC+MVS`, and `COMP` in `PERFORM VARYING` with any set | It held 1, and a loop which waited for a number above its start never ended | 65535, as with cobc 3.2; the loop ends. [Details](#a-single-integer-added-to-a-binary-item-of-gnucobol) | `COMPUTE N = N - 1` keeps the old result; or describe the item with `S` |
+| GnuCOBOL: `PERFORM VARYING N` which counts upward to the largest number of its picture: `UNTIL N > 99`, `N PIC 99 COMP`; the same for `COMP-4` and `BINARY` with `GC`, `GC,GC+ACU` or `GC,GC+RM` | 0 came after 99 and the loop never ended | N is 100 and the loop ends, as with cobc 3.2; `DISPLAY` shows 00 with `GC`, 00100 with `GC,GC+RM` and `GC,GC+BS2000`, and a `MOVE` to a larger item gives 100 | Nothing |
+| `-std=bs2000`, for which `GC,GC+MVS` was the advice | `COMP` past its picture kept its bytes, and `PERFORM` ended as on the mainframe | Use `GC,GC+BS2000`: it cuts `COMP` and has the `PERFORM` of `-std=default`, as cobc. With `GC,GC+MVS` a `COMP` item counted below zero holds 65535 now | Write `GC,GC+BS2000` |
+| GnuCOBOL with `GC` or `GC,GC+ACU`: [`DISPLAY` of a `COMP`, `COMP-4` or `BINARY` item whose bytes hold more than its picture](#a-single-integer-added-to-a-binary-item-of-gnucobol) | All digits of its bytes, not only those of its picture | The last digits of its picture, as with cobc 3.2: 65535 shows `5535` for `PIC 9(4) COMP` | Use a larger picture, or `MOVE` it to `9(6)` where all digits are wanted |
+| GnuCOBOL, IBM and ISO 1985: [`JSON GENERATE` and `XML GENERATE` of a `COMP-5` item whose bytes hold more than its picture](#a-single-integer-added-to-a-binary-item-of-gnucobol) | All digits of its bytes: 65535 | The digits of its picture, as with cobc 3.2: 5535; Java does too | Write a larger picture if all digits are wanted |
+| GnuCOBOL and ISO 1985: `DISPLAY` of a `COMP-1` or `COMP-2` with an exponent below 10 | `1.2345679E+08`, `9.9999997E-06` | `1.2345679E+8`, `9.9999997E-6`, as cobc 3.2 (measured) | Nothing, or change a record or comparison which expects the zero-padded exponent |
+| GnuCOBOL: an operand of four bytes without a sign above 2147483647, in `ADD` or `SUBTRACT` | The number itself | The number less 4294967296, as with cobc 3.2 | `COMPUTE`, or an operand of `PIC 9(10)` |
 | Dialects of the IBM mainframe: [a result on the way with more than 30 digits](#more-than-30-digits-on-the-way), or 31 with `ARITH(EXTEND)` | `ON SIZE ERROR`, or the run stopped; Java computed with all digits | Its first digits are lost, with a warning, and the run goes on | Change the order of the operations |
 | Java with a dialect of the IBM mainframe: [`DIVIDE … REMAINDER` whose quotient has more than 30 digits](#more-than-30-digits-on-the-way) | `ON SIZE ERROR`; without the phrase no warning, and in some cases another remainder | The first digits of the quotient are lost, with a warning, as with `run` | Ask before whether the quotient fits, and translate again |
 | GnuCOBOL: [`WRITE` or `REWRITE` of a record which is too short, or `REWRITE` of one which is too long](#a-record-which-is-too-short-or-too-long), while the file is not open for it | Status 44 | 48 for `WRITE`, 49 for `REWRITE`, 43 for a `REWRITE` without a `READ` | Test these statuses too |
@@ -15,17 +23,22 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | All dialects: [`MOVE` to several items](move-subscripts.md) which changes the subscript of what it sends, or the sender itself | A receiver of another kind behind it, such as a group, got the element of the changed subscript | All get what the sender was before the statement. With GnuCOBOL a sender without a subscript and without reference modification is read again for each receiver | Use two statements where the changed one is wanted |
 | IBM, ISO 1985, Micro Focus and RM/COBOL: [`MOVE`, `ADD` or `SUBTRACT` with `CORRESPONDING`](move-subscripts.md#corresponding) whose pair changes the subscript of a group | The next pair used another element | All pairs use the element of before | Use one statement for each pair |
 | IBM, ISO 1985, RM/COBOL and Micro Focus: [`INITIALIZE`](move-subscripts.md#initialize) which changes a subscript of its own operands | Later items had the changed subscript | All have the one of before the statement; the run stops if that is used and not valid | Write one `INITIALIZE` for each item where the changed one is wanted |
+| IBM (Enterprise COBOL 6.4, PDF p. 470), ISO 1985 (ANSI X3.23-1985, VI-128), Micro Focus (HRLHLHPDFC03), RM/COBOL (RM/COBOL 12, PDF pp. 195 and 423) and Hitachi (ISO/IEC FCD 1989:2001, PDF p. 549): [`SET` of several index-names or index data items](move-subscripts.md#set), or `UP BY` or `DOWN BY`, where an earlier receiver changes the sender or its subscript, as `SET JX IX TO TI(JX)` | The later ones got what the changed subscript gave | All get the value of before the statement | One `SET` for each, where the changed one is wanted |
+| IBM: [`SET` of several pointers](move-subscripts.md#set); IBM and Micro Focus: of several object references, where an earlier one is in the storage of a subscript of a later one | The later one was found with the changed subscript | With the subscript of before the statement | The same |
+| IBM and Micro Focus: [`SET` between two items which share storage](overlapping-operands.md#when-set-shares-storage), as a pointer to one which redefines it | It ran | The run stops with `URR061` | Give one of them storage of its own, or accept the point |
 | GnuCOBOL: `MOVE P(I) TO N G`, a number of `USAGE DISPLAY` with a subscript and a sign which is not valid, such as `12A`, to several items | The sign was made valid in `P(I)` too | `P(I)` stays as it is, as with cobc 3.2; `G` gets the valid number as before | `MOVE P(I) TO N`, then `MOVE P(I) TO G`, where `P(I)` is to be corrected |
 | IBM with `URR061=unguaranteed`: [`MOVE` to several items](overlapping-operands.md#go-on-with-the-steps-in-order), where one has changed the sender and a later one starts within it | The later one got what the statement had put there | It gets what the sender was before the statement | None, or move the sender to an item of its own |
 | GnuCOBOL: [a position such as `A(W + W:1)` which is computed from numbers with decimals, or with a division](strings-functions.md) | The sum was cut | Each operand and each quotient is cut, as cobc 3.2 does | Compute the position into an integer item first |
 | Java: `WRITE` or `REWRITE` in an open file with records of several lengths, where `OCCURS DEPENDING ON` makes the record shorter than the shortest one | The record was written, status 00 | Not written, status 44, as with `run`; [Micro Focus and IBM stop the run](occurs-count.md) | Translate again, and write the files again |
-| Java with Micro Focus, IBM or ISO 1985: [`WRITE` or `REWRITE` of a record which `OCCURS DEPENDING ON` makes shorter](#the-end-of-a-short-record-in-java), in a file whose records all have one length and which is not a printer file (`LINAGE`, `REPORT` or `WRITE … ADVANCING`) | Spaces behind the short record | What the record area has there, often the end of an earlier record, as with `run` | Translate again; where you want spaces, move them to the record before each one is filled |
+| Java with Micro Focus, IBM or ISO 1985: [`WRITE` or `REWRITE` of a record which `OCCURS DEPENDING ON` makes shorter](#the-end-of-a-short-record-in-java), in a file whose records all have one length and which is not a printer file (`LINAGE`, `REPORT` or `WRITE … ADVANCING`; but see [Micro Focus files with both kinds of `WRITE`](files.md#a-report-which-has-write-with-and-without-advancing)) | Spaces behind the short record | What the record area has there, often the end of an earlier record, as with `run` | Translate again; where you want spaces, move them to the record before each one is filled |
 | Java: [`ON EXCEPTION` and `NOT ON EXCEPTION`](#exceptions-of-environment-value) of `DISPLAY … UPON ENVIRONMENT-VALUE` or `ENVIRONMENT-NAME` | Micro Focus: neither was executed; GnuCOBOL: refused | Executed, as with `run` | Translate again |
 | Java: [`PIC N` items](#national-characters-in-java) compared with `ZERO` or `SPACE`, in class conditions, reference modification, `STRING`, `UNSTRING` and `INSPECT` | Bytes were taken for characters | Each national character is one position, as with `run` | Translate again |
 | Java with IBM, ISO 1985, Micro Focus and GnuCOBOL: [`STRING` or `UNSTRING` which does not come to an operand that is not there](string-subscripts.md#an-operand-which-is-not-there), as `E(K)` with 0 in `K` behind an overflow | The run stopped: `a subscript of E is 0, and has to be from 1 to 3` | Goes on, as with `run` | Translate again |
 | Java: [`DIVIDE … REMAINDER` with `P` in the `PICTURE` of the quotient](#a-remainder-after-a-quotient-with-p) | Another remainder | That of what the quotient has | Translate again |
 | Java: a group used as a whole, in which [a number is redefined by another item](#the-first-value-of-a-group-in-java) and the program names neither of the two | The group had zeros in their place | It has the characters of its `VALUE`, or without one the bytes of data without a `VALUE`, as with `run` | Translate again |
-| Java: [an item which redefines a shorter one](#the-first-value-of-a-group-in-java), where the program names both or the group, and the record area of a file whose first record is shorter than another one | What the longer one has behind the end of the first had spaces at the start | It has the end of the `VALUE` of the group, or without one the byte of `run.data-without-value` (spaces or the byte of `DEFAULTBYTE`; X"00" for IBM) | Translate again |
+| Java: [an item which redefines a shorter one](#the-first-value-of-a-group-in-java), where the program names both or the group, and the record area of a file whose first record is shorter than another one | What the longer one has behind the end of the first had spaces at the start | It has the end of the `VALUE` of the group, or without one the byte of `run.data-without-value` (spaces or the byte of `DEFAULTBYTE`; X"00" for IBM), and X"00" for GnuCOBOL | Translate again |
+| Micro Focus and RM/COBOL, in Java only where the program does not name the shorter record or has `NOBOUND` and `NOBOUNDOPT`: [a record of level 01 or 77 which a longer one redefines](#behind-a-record-of-data), where the program reads what is behind the end of the first one before it sets it | It had X"00" there | It has the byte of `run.data-without-value`: spaces, or the byte of `DEFAULTBYTE` | Compile and translate again. Where you want X"00", move `LOW-VALUES` to that part first |
+| Java with GnuCOBOL and the rules `GC+MF`, `GC+ACU` or `GC+RM`: [the same](#behind-a-record-of-data), where the program names both records | It had spaces there | It has X"00", as with `run` and with cobc 3.2 | Translate again. Where you want spaces, move them to that part first |
 | Java, where the rules keep the sign of zero (Micro Focus by default; `run.sign-of-zero`): [a zero with a minus sign which a number has from the `VALUE` of its group](#the-first-value-of-a-group-in-java), such as `VALUE "000p"` with a `PIC S9(4)` in it | The sign was lost, without a message | A `MOVE` to another number takes it along, and one to an edited item which shows signs stops the run (`UAR022`), as with `run` | Translate again. To have no sign, `ADD 0` to the item first |
 | `run`, compiled programs and Java, with IBM mainframe dialects, and with Micro Focus and `ARITHMETIC"OSVS"`, `"VSC2"`, `"ENTCOBOL"` or `"OS390"`: [the same statement](#a-remainder-after-a-quotient-with-p) | The remainder of the whole quotient | That of what the quotient has | Compile and translate again. For the whole quotient, divide into an item without `P` |
 | IBM mainframe dialects: [the same statement](#a-remainder-after-a-quotient-with-p) with `ROUNDED`, or with a numeric-edited quotient | Ran | Refused before the run (`UAR026`) | Divide into an item without `P`, or accept the remainder of what the quotient has |
@@ -51,7 +64,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Java: a dialect of the IBM mainframe, [a `MOVE` to a part of a record area](#the-rest-of-a-record-area) after a shorter record was read | The rest was taken as defined | The run stops where the rest is used, as with `run` | Read only what the record has, or fill all of it |
 | Dialects of the IBM mainframe: [an item which a shorter record left undefined](#items-which-a-shorter-record-leaves-undefined) in a comparison of pointers, `ADVANCING`, `LINAGE`, `JSON GENERATE`, `XML GENERATE`, as `RELATIVE KEY` or as the program name of `LINK` or `XCTL` | The run went on with what was in the bytes | The run stops there | Test the length of the record first |
 | Dialects of the IBM mainframe, `run` and compiled programs: [`CALL` with a part of a shorter record](#a-call-with-a-part-of-a-shorter-record) `BY REFERENCE` | The run stopped at each such `CALL`, as `F is used` | It goes on, and stops only if the parameter is longer than the argument and reaches undefined bytes | Nothing, or give the parameter the length of the argument |
-| Dialects of the IBM mainframe, `run` and compiled programs: an item after `RETURNING` which a shorter record left undefined, [used in `ON EXCEPTION`](#a-call-with-a-part-of-a-shorter-record) or `ON OVERFLOW` | The run went on with what was in the bytes | The run stops where the item is used | Put a value into the item in that phrase first |
+| Dialects of the IBM mainframe: an item after `RETURNING` which a shorter record left undefined, [used in `ON EXCEPTION`](#a-call-with-a-part-of-a-shorter-record) or `ON OVERFLOW` | The run went on with what was in the bytes | The run stops where the item is used | Put a value into the item in that phrase first |
 | Java with a [description of the input](input/README.md) which does not tell all of a parameter: [`GO TO … DEPENDING ON` a number, or `CALL` of a name](#numbers-and-names-which-the-description-does-not-tell) in that part | `GO TO` went on with the next statement; `CALL` stopped with a message without a readable name | The run stops there, as with `run` | Give the item a value in the description, and translate again |
 | `run` with a [description of the input](input/README.md) which does not tell all of a parameter: [`INITIALIZE` of a group with `FILLER`](#filler-which-initialize-leaves) in that part, and then a use of the whole group | The run went on with bytes which nobody gave | The run stops there, as in Java | Move something to the group before the `INITIALIZE`, or give the rest in the description |
 | `run` with such a description: `SET` of a pointer in that part, or `ACCEPT` of an item in it, and then its use | The run stopped, as the item is not known | The run goes on, as the item has a value | Nothing |
@@ -66,17 +79,31 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Micro Focus: [Tab, Backtab, the arrows, Home, End and Undo in an `ACCEPT` on the screen](screens.md#where-the-keys-go), Clear to end, Clear field, and Enter with `FULL`, at a terminal or in `keys` of a description of the input; `CURSOR` on a decimal point; Insert at a terminal of UNIX | Some went to another place: Backtab from the middle of a field to the field before, Down to the start of the next field, Home to the start of the field. Clear to end and Clear field cleared all lines of a field, and Clear to end nothing after the last place was typed. Enter refused by `FULL` put the cursor at the start. With `CURSOR` on the decimal point of a number, what was typed came before it | As the key functions of Adis: what is typed after them comes into another place. The clears take the line of the cursor, with the last character. After a refused Enter a text goes on where it was, and an edited number at its decimal point. With a digit before the decimal point, `CURSOR` on the point is the digit behind it. On UNIX Ctrl+T is the key of insert mode, and Insert does nothing. The run can warn where End, Left, Right, Tab, Up or Down stop behind a text with `PROMPT` (`USC053`), and after Undo (`USC054`) | Change the `keys` with these keys where the old result is wanted |
 | Micro Focus: [a clause at a group of the Screen Section](#clauses-of-a-group-on-the-screen), such as `01 S BLANK SCREEN JUSTIFIED` | Some counted only for the group itself, `JUSTIFIED` not at all | They count for the items in the group, as at each item; `BELL`, `ERASE`, `BLANK LINE` and `SIGN` are refused there (`USC051`, `USC052`) | Write the clause at the items which are to have it |
 | Micro Focus: [`EXTERNAL AS "rec"` in one program and `AS "REC"` in another](calls.md#capital-and-small-letters-in-external-as), or `01 REC EXTERNAL.` and `AS "rec"` | One record | Two records, each with its own content; nothing tells it | Write the literal with the same letters in all programs |
+| `EXEC CICS`: [browses, `READ` of entry-sequenced and relative files, `EIBRCODE`, and `EIBRSRCE` of `START`](../execution/cics.md#browses-which-changed) | A generic browse left out records or gave them again; an address or number without a record gave the next one; the run went on after `NOTFND` in a browse | As the pages of CICS have it; the run stops where they leave the record open (`UCI053`, `UCI054`, `UCI056`) | See the table there, with an example for each stop |
+| DL/I: [`REPL` and `DLET` after other calls, the place of a new segment, and parentage](../execution/dli.md#calls-which-changed) | `DJ` for a second `REPL`; the command codes of `ISRT` were not used; `GNP` went on after an `ISRT` elsewhere | As the pages of IMS have it; `F` and `L` together stop where no page decides (`UDL005`) | See the table there, with examples |
+| GnuCOBOL, IBM and ISO 1985: [two runs at once with one relative or indexed file](#a-relative-or-indexed-file-which-another-run-has-open), of which one writes it | Status 00 for both, and a change could be lost without a word | The second `OPEN` has the status 61 (GnuCOBOL) or 93 (IBM); with ISO 1985 the second run stops | Run them one after the other, or ask for the status and come again later |
+| Micro Focus: [`OPEN` of a relative or indexed file](#a-file-of-a-calling-program-of-another-dialect) which a calling program of GnuCOBOL, IBM or ISO 1985 has open, with `run` and compiled | Status 00 | 9/065, unless both are open `INPUT`, as in Java before | `CLOSE` the file before the `CALL` |
+| Micro Focus: a second [`CBL_OPEN_FILE`](library-routines.md) of one run, to write a file which the run reads with deny-mode 3, while another run reads it too | `run` and compiled programs: the run stopped in each case. Java: 14657 in each case | 14657 where the other run denies writing. Where both could have the file the run stops, in Java too, as that is not done here | Close the file in the other run first, or ask for `RETURN-CODE` 14657 and try again later |
+| Micro Focus: `CBL_OPEN_FILE` to read a file which another run reads, after a handle of that run to write it could not be opened or was closed | Denied, or the run stopped | The file is opened | Nothing |
+| IBM and ISO 1985: [two `SELECT`s of one run on one indexed file](#two-selects-on-one-indexed-file) which are open together, one of them to write | The change of the one closed first was lost without a word, and the other one read old records | Both changes are kept, and each reads what the other one wrote. 39 for the second where the two have other keys or another record length | The same keys and record length in both |
+| GnuCOBOL, IBM and ISO 1985: [two `SELECT`s of one run on one relative or indexed file, with other record lengths](#two-selects-with-other-record-lengths) | 00 for both where both only read, or 00 and a spoiled file, or 39, by the size of the file | 39 for the second; with GnuCOBOL the run stops, also where both only read | The record with which the file was made in both |
 | IBM and Micro Focus: [a statement between an own item and the parameter or address by which the program gets it back](overlapping-operands.md#an-own-item-which-comes-back-as-a-parameter), as `MOVE GIVEN(3:6) TO KEPT(1:6)` after `CALL "AGAIN" USING KEPT` | It ran without a message, and `KEPT` had `CDEFGHGH` | The run stops there (`URR061`) | Move the parameter to an item of its own first; `--unspecified URR061=unguaranteed` keeps the result, with a warning |
 | IBM and Micro Focus: [an operand without an address, or with a subscript out of range, to which the statement does not come](overlapping-operands.md#an-operand-which-is-not-there), as the `REMAINDER` of a `DIVIDE` by zero | The run stopped before the statement if another operand could share storage with it | It goes on, and if the statement has another error, the one it comes to first is told | Nothing |
+| Micro Focus, IBM and GnuCOBOL: [a statement with an element whose subscript has a reference modification](#a-reference-modification-within-a-subscript), such as `T(FUNCTION NUMVAL(P(1:1)))` | Arithmetic and other statements with a number were refused; a few which do not take such an item ran | As with `T(2)`: the first run, the others are refused before the run | Nothing for the first; for the others describe the item with `PIC X`, or move it over one |
+| Micro Focus: [a record sequential file on disk which has `WRITE` with and without `ADVANCING`](files.md#a-report-which-has-write-with-and-without-advancing), as a report with a heading `AFTER ADVANCING PAGE` | A record without the phrase was on a new line | It follows what is there, as long as the record area | Write `AFTER ADVANCING 1 LINE` in every `WRITE`, or assign the file to `LINE ADVANCING FILE`. `check` and `lint` name each place (`FIL003`) |
 | Micro Focus: a script which compares the error output of `run` or `compile`, or the info `run.rules.assumed` of `--json` | Each run had "What the program does may depend on rules which are only assumed" with the same seven rules | Only [the rules which the program uses](../execution/semantic-rules.md#assumed-rules-of-micro-focus) where no page tells, and no message where there is none | Compare without this line |
 | Micro Focus 3.0 (`MF:VC-3.0`) with a `DIALECT` of the IBM mainframe: [`DISPLAY` of a number of `USAGE DISPLAY` with `S`](numbers.md#release-30-with-a-dialect-of-the-mainframe) without `SEPARATE` | `012-` for -12 | `01K`, the characters which are stored; `01r` with `CHARSET"ASCII"` | Write `SIGN TRAILING SEPARATE`, or show an edited item |
 | `java`, with the dialects of IBM and Micro Focus: a program which depends on [a rule which is only assumed](rule-files.md#rules-which-are-only-assumed) | No message | A line on the error output when it is translated; the Java code and the exit status are the same | Look at the exit status, not at the error output |
-| Micro Focus with `TRUNC"ACU"`, also by `DIALECT"ACU"`: `MOVE` to a `COMP-5` item whose bytes are given, as `PIC 9(4) COMP-5 (4)`, or through a level 66 of a `COMP-5` item | The number was not cut to the picture: of 123456789 the 4 bytes of `COMP-5 (4)` kept all, and the 2 bytes of `PIC 9(4) COMP-5` through the level 66 kept 52501 | Cut to the digits of the picture, 6789, as for `COMP-5`; `java` refuses it | Describe the item with as many digits as the number has |
+| Micro Focus with `TRUNC"ACU"`, also by `DIALECT"ACU"`: `MOVE` to a `COMP-5` item whose bytes are given, as `PIC 9(4) COMP-5 (4)`, or through a level 66 of a `COMP-5` item | The number was not cut to the picture: of 123456789 the 4 bytes of `COMP-5 (4)` kept all, and the 2 bytes of `PIC 9(4) COMP-5` through the level 66 kept 52501 | Cut to the digits of the picture, 6789, as for `COMP-5` | Describe the item with as many digits as the number has |
+| Micro Focus with `TRUNC"ACU"`, in Java: any `MOVE` or `INTO` to a `COMP-5` item | Refused before the run | Runs, as with `run` | Nothing |
+| Micro Focus with `TRUNC"ACU"`: `MOVE`, also with `CORRESPONDING`, or `INTO` of a group to a `COMP-5` item | The run stopped with error 163 | The bytes of the group, as without the directive | Nothing |
+| Micro Focus with `TRUNC"ACU"`: `MOVE` or `INTO` of an item which shares storage with the `COMP-5` item, as one which `REDEFINES` it | Ran | Refused by default, the point [`URR061`](overlapping-operands.md), as without the directive | Move it to an item of its own first |
 | Micro Focus: `$IF OSVS SET` after `$SET DOSVS` (HRCDRHCDIR4Y) | Not true | True, as `DOSVS` sets `OSVS` | Ask `$IF DOSVS SET` first, where the two are to be told apart |
 | A run with programs of Micro Focus and of another dialect: [a number below zero whose digits are cut to zero](#the-minus-sign-of-a-zero-in-a-run-of-two-dialects), such as `MOVE` of -10000 to `PIC S9(3) COMP-3` | Whether the zero keeps its minus sign went by the first program of the run | By the program with the statement: one of Micro Focus keeps it, one of another dialect does not. So a program of Micro Focus which another one calls can show `-0`, and stops with `UAR022` at a `MOVE` of such a zero to an edited item which shows signs | Write `ADD 0 TO` the item before that `MOVE`, or accept it with `--unspecified UAR022=unguaranteed`; look at groups and files which both dialects use |
 | [A rule file of your own](rule-files.md#which-value-counts) which extends a dialect and gives another `environment`: a number below zero whose digits are cut to zero | The zero kept its minus sign if the `environment` was `"micro-focus"` | It goes by the dialect: with `extends = ["IBM"]` zero has no minus sign, with `extends = ["MF"]` it has it | Add `sign-of-zero = "kept"` or `"dropped"` under `[run]` for the result of before |
 | IBM, ISO 1985 and Micro Focus: `READ ... INTO` and `RETURN ... INTO` [an item with `JUSTIFIED`](read-into.md#an-item-or-a-record-with-justified) of a file with `RECORD VARYING`; Micro Focus with `NOIOCONV`: `READ ... INTO` one, and `WRITE ... FROM` to a record with `JUSTIFIED` | Filled from the left: `1234    ` | Filled from the right, as by `MOVE`: `    1234` | An item or a record without `JUSTIFIED` for the left side |
 | IBM, ISO 1985, Micro Focus and GnuCOBOL: [`READ ... INTO` and `RETURN ... INTO`](read-into.md#one-record-description-without-record-varying) of a file with one record description which is a number or a group, or shorter than `RECORD CONTAINS` tells | The characters of the record were moved: 12.3 became 123.00, or the run stopped | The record is moved as `MOVE` does; what `MOVE` cannot do is refused before the run, and a record which is too short for a number stops the run | Nothing where the number is wanted; for its characters make the record a group |
+| IBM, ISO 1985, Micro Focus and GnuCOBOL: [`WRITE ... FROM`, `REWRITE ... FROM` and `RELEASE ... FROM`](write-from.md) where a `MOVE` to the record is refused or a directive counts for it: letters and numbers, an index, an object reference, `HOST-NUMMOVE`, `TRUNC"ACU"` | Written without these rules | As `MOVE`: refused before the run, stopped before anything is written, or cut to the picture | [What the page says for each](write-from.md#who-is-affected) |
 | Micro Focus with `STICKY-LINKAGE"2"`: [an item beside a function of the user which leaves out the argument for a parameter](functions.md#sticky-linkage2-and-an-argument-which-is-left-out) that got this item in another reference, as `K + NEXT-ONE (X)` with `NEXT-ONE (X K)` elsewhere | Ran, and took the item as the function had left it | Refused before the run | `MOVE` the result to an item in a statement before, or give all arguments |
 | Micro Focus, compiled programs: [`CALL … GIVING RETURN-CODE`](library-routines.md) of a program whose `RETURN-CODE` has the status of a routine for byte-stream files which failed, as `CBL_CLOSE_FILE` | Went on with a number which no page tells | The run stops there with `UCA053`, as `run` and Java do | `CALL` it without `GIVING` and compare with 0, or give the called program `MOVE` of a number of its own to `RETURN-CODE` |
 | All dialects: [`ADD` or `SUBTRACT` with `CORRESPONDING`](numbers.md#corresponding-with-binary-long-and-pic-xn-comp-x) whose groups have `BINARY-CHAR`, `BINARY-SHORT`, `BINARY-LONG` or `BINARY-DOUBLE` items of one name, or, with Micro Focus, `PIC X(n)` with `COMP-X` or `COMP-5` | These pairs were left out, without a word | They are added and subtracted as the others. With Micro Focus a result which does not fit ends the run, or `ON SIZE ERROR` is executed | For the older result, give one of the two items another name; else write `ON SIZE ERROR`, or take a larger item |
@@ -100,6 +127,24 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | `check` and `lint` of programs with a number of bytes | Findings were left out | They are told, and `check` can end with 1 | Correct what is told |
 | The graph | `usage` was `other`; ids of methods had the USAGE as written | `binary`, `native-binary`; `BINARY(4)` | Write the base layer again |
 | GnuCOBOL: an item of `COMP-X` whose use is refused, as `01 A PIC 9(4) COMP-X` | The message named the usage `CompX` | It names `COMP-X`, as the program writes it | Nothing |
+| Micro Focus from level 23: [`SET … AS` with the name of a `TYPEDEF`](#as-with-a-typedef-in-set) | Refused with `the types must match`, unless the name began with a word such as `TYPE` | It runs | None |
+| All dialects: [a contained program whose header has an item of the program around it](#a-parameter-which-is-an-item-of-the-program-around-it) after `USING`, `RETURNING` or `GIVING` | Cobaltite ended with an internal error, or compared the argument with another item | `run`, `compile` and `java` refuse it; `check`, `lint` and the graph tell that it is not known what is done with the argument | Describe the item in the `LINKAGE SECTION` of the contained program |
+| Micro Focus: [`RETURNING` in the header of a contained program](#a-parameter-which-is-an-item-of-the-program-around-it) | Refused before the run | Runs, as in a separate program (HRLHLHDPF602) | Nothing |
+| All dialects but Hitachi: `check`, lint, the editor and `analyze` of [a program `WITH DEBUGGING MODE` which has debugging lines](#debugging-lines) | These lines were comments: `X is not defined` and `P1 is never executed` for what stands on them, and their statements were missing in the graph | They are program text, as for `run`. What is wrong on them is told, so the exit status can change either way; the statements behind them in a paragraph have higher numbers in the graph | Nothing. Take suppressions of the false findings out |
+| Micro Focus, IBM and ISO 1985: [a program after, beside or around one `WITH DEBUGGING MODE`](#debugging-lines), itself without the clause, with debugging lines | The file was refused | These lines are comments, and it runs | Write the clause in each program whose debugging lines are to be executed |
+| `COPY` or `REPLACE` in column 8 of [a debugging line](#debugging-lines), with the clause, not with RM/COBOL; GnuCOBOL: debugging lines before the clause, or with a clause which `REPLACE` makes | Refused | `COPY` and `REPLACE` are done; those lines are comments, as with cobc 3.2 | Nothing |
+| Micro Focus, IBM and ISO 1985: [`WITH DEBUGGING MODE` which `REPLACE` or `COPY REPLACING` makes](#debugging-lines), in a program without `END PROGRAM` whose only debugging lines are behind its last statement | It ran without these lines, and nothing told it | Refused before the run | Write the clause itself in the source or the copybook |
+| Micro Focus, IBM and ISO 1985: [a `WITH DEBUGGING MODE` which `REPLACE` or `COPY REPLACING` takes away](#debugging-lines), where the only debugging lines are `COPY`, `REPLACE` or `EXEC SQL INCLUDE` | These were carried out, and nothing told it | Refused before the run | Take the clause itself out of the source or the copybook |
+| GnuCOBOL: [`WITH DEBUGGING MODE` in a comment-entry](#debugging-lines-without-effect), as in area B behind `AUTHOR` or `REMARKS`, with debugging lines | The lines were executed | They are comments, as with cobc 3.2 | Begin `ENVIRONMENT DIVISION` in area A |
+| GnuCOBOL: [`WITH DEBUGGING MODE` only in the pseudo-text of a `REPLACE`](#debugging-lines-without-effect) behind `SOURCE-COMPUTER`, with debugging lines | The lines were executed | They are comments | Write the clause in `SOURCE-COMPUTER` |
+| `run` and compiled programs while [some bytes are not known](#receivers-and-subscripts-while-bytes-are-not-known): a subscript which is not valid, or an item without a value, to which the statement does not come, or which an earlier receiver replaces | The run stopped | It goes on, as in Java; not for the subscripts of pointers in a `SET` of IBM, which are those of before the statement | Nothing |
+| The same: [a binary receiver behind the item in its subscript](#receivers-and-subscripts-while-bytes-are-not-known), as `ADD 1 TO K TN(K)`; Micro Focus also `SET ADDRESS OF NM E(TN(1)) TO PT`, there in Java too | The run went on with what was in the bytes | It stops: `TN is used, but what is in it is not known`, or `READ left it undefined` | Give the item a value before the statement; for `SET ADDRESS OF` write three statements |
+| Dialects of the IBM mainframe after a shorter record, and Micro Focus with `HOSTFD` after one or after `ACCEPT ... FROM ENVIRONMENT` without the variable: [`SET` of pointers one of which moves another, or a `CALL` or `INVOKE` whose item of `RETURNING` gets nothing](#receivers-and-subscripts-while-bytes-are-not-known), and later a use of such bytes | In some of these cases went on with what was in the bytes | It stops at the later use; with IBM a `SET` of pointers stops at that statement, if the element of the subscript of before is not there, or that subscript has no value | Give the bytes a value before they are used |
+| Micro Focus: [a program with `SET` of a pointer `UP BY` or `DOWN BY`](#receivers-and-subscripts-while-bytes-are-not-known) | After `ACCEPT ... FROM ENVIRONMENT` without the variable, a use behind the `SET` went on. With `HOSTFD`, a `MOVE` of bytes which a shorter record left undefined stopped | The use stops. The `MOVE` goes on in most programs, and the run stops where what it filled is used | See the two examples of the section |
+| Java, in other dialects than Hitachi: [spaces or `X"00"` at the end of a literal in `ASSIGN`](#spaces-at-the-end-of-a-file-name-in-java) | A part of the file name, or status 30 | Not counted, as with `run` | Translate again, and rename the files |
+| Java: [a file with a statement which `EXEC SQL INCLUDE` copies in twice](#a-file-which-exec-sql-include-copies-in), or `COPY` and then `EXEC SQL INCLUDE` | Refused: `two statements at the same place of the source` | Translated, as `run` does it | Nothing |
+| Java: [the same with a `WHEN`, in two `EVALUATE`](#a-file-which-exec-sql-include-copies-in) | The second `EVALUATE` asked for the subject of the first and took the wrong branch, without a message | The branch of `run` | Translate again |
+| `run --json`, `run --coverage` and the graph: [text of `EXEC SQL INCLUDE`, `-INC` and `++INCLUDE`](#a-file-which-exec-sql-include-copies-in) | `copy` was empty, or named an earlier `COPY` of the same file | `copy` has the statement, with those around it | Start a new file of coverage, and compile again what is compiled with `--coverage`. For the graph nothing, but for [`kept` programs](#a-file-which-exec-sql-include-copies-in) |
 
 ## More than 30 digits on the way
 
@@ -275,7 +320,7 @@ With `--dialect MF` or `IBM` the run stops at the first `WRITE` with `UFI056`, w
 
 ## The end of a short record in Java
 
-**In a file whose records all have one length, and which is not a printer file (`LINAGE`, `REPORT` or `WRITE … ADVANCING`), `WRITE` and `REWRITE` in Java give the whole record area to the file, as `run` and compiled programs do.** "When the file contains fixed-length records, the entire record area is written to the file" (HRLHLHPDFC0E). Java wrote the short record and spaces.
+**In a file whose records all have one length, and which is not a printer file (`LINAGE`, `REPORT` or `WRITE … ADVANCING`; for Micro Focus see below), `WRITE` and `REWRITE` in Java give the whole record area to the file, as `run` and compiled programs do.** "When the file contains fixed-length records, the entire record area is written to the file" (HRLHLHPDFC0E). Java wrote the short record and spaces.
 
 Your file is affected if all of this is so:
 
@@ -283,7 +328,7 @@ Your file is affected if all of this is so:
 - A record of the file ends with a table with `OCCURS DEPENDING ON`, and is written with fewer occurrences than the most.
 - All records have one length: by `RECORD CONTAINS n`, by `RECORDING MODE F`, or with Micro Focus without any clause on the length or with a range `RECORD CONTAINS n TO m`, such as `1 TO 8`. With IBM and ISO 1985 a range makes records of several lengths, so such a file is not affected.
 
-Not affected are files of variable format, `LINE SEQUENTIAL` files, printer files (`LINAGE`, `REPORT` or `WRITE … ADVANCING`), and GnuCOBOL. A record which is shorter than the shortest one of a file with records of several lengths is another case: it is not written, with status 44.
+Not affected are files of variable format, `LINE SEQUENTIAL` files, printer files (`LINAGE`, `REPORT` or `WRITE … ADVANCING`), and GnuCOBOL. One case of `WRITE … ADVANCING` is affected: in a Micro Focus record sequential file on disk of fixed format, a `WRITE` without the phrase [writes the record area](files.md#a-report-which-has-write-with-and-without-advancing), in Java too. A record which is shorter than the shortest one of a file with records of several lengths is another case: it is not written, with status 44.
 
 **Behind a short record is often the end of an earlier one.** After `SECRET12` the record `AA` is `AACRET12` in the file. Who gives such a file to others gives them that too. Where you want spaces, move them to the record before each record is filled, not only once, and with the largest number of occurrences:
 
@@ -457,7 +502,7 @@ With `--dialect GC` it shows this; Java showed `00100 002`. With `--dialect MF` 
 
 ## The first value of a group in Java
 
-**In Java a group begins with the bytes which it has with `run`, whatever its items are.** A `VALUE` of a group fills it "without consideration for the individual elementary or group items" (HRLHLHPDF40R; Language Reference of Enterprise COBOL 6.4, p. 246). Only translated programs had other bytes: translate them again. Your program is affected if:
+**In Java a group begins with the bytes which it has with `run`, whatever its items are.** A `VALUE` of a group fills it "without consideration for the individual elementary or group items" (HRLHLHPDF40R; Language Reference of Enterprise COBOL 6.4, p. 246). But for [what is behind a record of data](#behind-a-record-of-data), only translated programs had other bytes: translate them again. Your program is affected if:
 
 - it uses a group as a whole in which a number is redefined by another item, and names neither of the two (the first example below);
 - it uses an item which redefines a shorter one, or the group around it, or the record area of a file whose first record is shorter than another one (the second example);
@@ -513,7 +558,7 @@ AB12XY99
 ```
 
 - Without a `VALUE` these bytes are those of data without one, such as X"00" for IBM. A file can get them: with a first record of 4 bytes and a second one of 8, of which the program sets only the first 4, a `WRITE` of the second one wrote spaces behind them and writes X"00" now, as with `run`. Move spaces to the longer record first where you want them.
-- Behind a record of data without a `VALUE`, apart from the bytes of an item with one, Java puts the byte of `run.data-without-value`: spaces for Micro Focus, RM/COBOL and GnuCOBOL with `GC+MF`, `GC+ACU` or `GC+RM`, the byte of `DEFAULTBYTE` where it is given (HRCDRHCDIR2L; `DEFAULTBYTE"64"` gives X"4040"), and X"00" for IBM and GnuCOBOL. `run` and compiled programs have X"00" there, not yet corrected; where the page asks for another byte, Java follows the page, unless the start is not known (a parameter of the first program or a record at an address) or a subscript can reach behind the first description: there spaces or the storage stay, as before.
+- Behind a record of data without a `VALUE`, apart from the bytes of an item with one, there is the byte of `run.data-without-value`: spaces for Micro Focus and RM/COBOL, the byte of `DEFAULTBYTE` where it is given (HRCDRHCDIR2L; `DEFAULTBYTE"64"` gives X"4040"), and X"00" for IBM. GnuCOBOL has X"00" there with each of its rules, also where data without a `VALUE` is spaces (cobc 3.2, `-std=mf`, `acu` and `rm`). `run`, compiled programs and Java have the same. It is not so where the start is not known (a parameter of the first program or a record at an address): there Java has spaces.
 - Where the program uses the group as a whole and does not name the longer item, Java refuses it, not yet done: `a part of it only by the item which REDEFINES it, or not at all`.
 
 Where the rules keep the sign of zero (Micro Focus by default; `run.sign-of-zero`), a zero with a minus sign keeps it ([numbers](numbers.md#zero-with-a-minus-sign)). `000p` is such a zero in a `PIC S9(4)`:
@@ -544,6 +589,38 @@ With `--dialect MF` it shows this; Java showed `000000+` in the first line:
 ```
 
 Without the `ADD 0` the `MOVE` to `SHOWN` stops the run at `UAR022`.
+
+<a id="behind-a-record-of-data"></a>
+
+A level 01 record whose top-level `REDEFINES` is longer than its first description has the byte of `run.data-without-value` behind it, but for GnuCOBOL:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BEHIND.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 PRODUCT PIC X(4) VALUE 'AB12'.
+       01 LONGER REDEFINES PRODUCT PIC X(6).
+       PROCEDURE DIVISION.
+           IF LONGER(5:2) = SPACES DISPLAY 'SPACES'
+           ELSE IF LONGER(5:2) = LOW-VALUES DISPLAY 'LOW-VALUES'
+           ELSE DISPLAY 'OTHER' END-IF END-IF
+           GOBACK.
+```
+
+With `--dialect MF` it shows this with `run`, compiled and in Java; each of them showed `LOW-VALUES`:
+
+```text
+SPACES
+```
+
+- With `--dialect IBM` and `GC` it shows `LOW-VALUES`, and with Micro Focus and `DEFAULTBYTE"0"` too.
+- A program is affected only if it reads these bytes before it sets them: compares them, moves or writes the longer record, or computes with a number there. Such a number stops the run with `error 163` as any number without a `VALUE`.
+- With `NOBOUND` and `NOBOUNDOPT` it is the same, also where a subscript leads behind its table into these bytes.
+- With `COMP-6"1"` the null byte before an item of 11 digits and more is X"00" there too. In a redefinition inside a group, in an `EXTERNAL` record and in the record area of a file, also after `FDCLEAR`, it had the byte of `DEFAULTBYTE`. The page tells of the null byte (compatibility-guide-32 of HP MPE/iX 5.0), but not of one in a redefinition: that is our reading. Nothing is to be done.
+- An object reference in a record which redefines an `EXTERNAL` one, and which nothing has set, is null (HRLHLHPDF40R), so `IF O = NULL` is true. Before, the run stopped there with `O does not refer to an object`. Nothing is to be done.
+- For an `EXTERNAL` record both hold only if the first program of the run which has the record describes it so. If only a later program has the redefinition with the object reference or the `COMP-6` item, it is not yet so: `run` and compiled programs still stop at the reference, in Java `IF O = NULL` is false there, and the null byte has the byte of `DEFAULTBYTE`. Describe the record alike in each program.
+- Where you want X"00", write `MOVE LOW-VALUES TO LONGER(5:2)` before the bytes are used.
 
 ## The first value of an index-name
 
@@ -793,11 +870,10 @@ what is after K in its record is used by SHOWALL, whose parameter B is longer, b
 - **`RETURNING` with a program which is not there:** the item "is not changed" (p. 323), so `N` is still undefined in `ON EXCEPTION`, and `DISPLAY N` stops the run there. Put a value into it first, as `MOVE SPACES TO N` in that phrase.
 - **`[[calls]]` of a description of the input or MQ** in the place of the program: the run stops if anything after the argument is undefined, with `which is no program of the run` in the message. Fill the rest after the `READ`.
 - **DL/I** (`CALL 'CBLTDLI'` or `CALL 'AIBTDLI'` with `ims` in the description) asks only for the bytes its page tells the program to fill: [an I/O area which is filled in part](input/README.md#an-io-area-which-is-filled-in-part).
-- **In Java** none of this holds yet:
+- **In Java** the arguments are not yet so:
   - The run stops at each `CALL` with a part of such a record, also where the lengths agree: `F is used, but READ left it undefined`. Fill the rest after the `READ`.
   - The parameter is longer, and a literal names the program: if the program called uses the parameter, the program is refused when it is translated, as `CALL with K, which is shorter than B`. If it does not use it, the `CALL` is as one with equal lengths.
   - The parameter is longer, and a name in an item or a pointer names the program: the run stops at the `CALL`, as `cannot be called here`, also when the rest is filled. Describe the parameter with the length of the argument.
-  - `DISPLAY N` in `ON EXCEPTION` shows what is in the undefined bytes and does not stop.
 
 ## A comma behind a PICTURE
 
@@ -1054,6 +1130,218 @@ not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only w
 - `--unspecified USC051=unguaranteed` carries the clause out once, when the group itself is displayed, with a warning. `--unspecified USC052=unguaranteed` leaves `SIGN` out.
 - With the rules of Micro Focus for a source of another dialect, as with `--dialect ACU --rules MF`, only the line on `NO` in `CONTROL` holds. For the rest such a program shows what it showed before.
 
+## A relative or indexed file which another run has open
+
+**A relative or indexed file which one run writes is opened by no other run, and one which a run reads is opened by others for `INPUT` only.** An earlier Cobaltite opened it for both with status 00, and the run which closed it last undid what the other one had written. This holds for GnuCOBOL, the dialects of the IBM mainframe and ISO 1985, for `run`, compiled programs and Java, also beside each other. Their sequential files are opened as before. Micro Focus has [rules of its own](input/README.md#files-which-another-run-has-open-micro-focus).
+
+| Dialect | The `OPEN` which fails | Why |
+| --- | --- | --- |
+| GnuCOBOL | 61 | cobc 3.2 gives it for relative files. An indexed file with Berkeley DB is opened by both there, and one change is lost; here it has 61 too |
+| IBM | 93 | "Resource unavailable" for all files but QSAM (Enterprise COBOL 6.5 Language Reference, p. 312). One run writes, or several read, as with `SHAREOPTIONS(1)` (SC23-6855-02, p. 199) |
+| ISO 1985 | None: the run stops with exit code 3 | The standard leaves the number to the implementor (VIII-5, IX-6), and there is none here |
+
+The `OPEN` which fails changes nothing, `OPEN OUTPUT` does not empty the file. A program can ask for the status:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BUSY.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT STOCK ASSIGN TO "stock.dat"
+               ORGANIZATION IS RELATIVE
+               ACCESS MODE IS DYNAMIC
+               RELATIVE KEY IS STOCK-NUMBER
+               FILE STATUS IS FILE-STATE.
+       DATA DIVISION.
+       FILE SECTION.
+       FD STOCK.
+       01 STOCK-RECORD PIC X(6).
+       WORKING-STORAGE SECTION.
+       01 FILE-STATE PIC XX.
+       01 STOCK-NUMBER PIC 9(4) VALUE 1.
+       PROCEDURE DIVISION.
+           OPEN I-O STOCK.
+           IF FILE-STATE = "61" OR "93"
+               DISPLAY "STOCK is in use, start this program again later"
+               STOP RUN
+           END-IF.
+           READ STOCK.
+           DISPLAY FILE-STATE " " STOCK-RECORD.
+           CLOSE STOCK.
+           STOP RUN.
+```
+
+With `--dialect GC` or `IBM` it shows this while another run has the file open, and the record otherwise:
+
+```text
+STOCK is in use, start this program again later
+```
+
+With `--dialect ISO:1985` the run stops with this message, whatever `FILE STATUS` or `USE` procedure the program has:
+
+`not supported: OPEN I-O of the file STOCK (stock.dat), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. Start this run again when the other one has closed it`
+
+- **Without `FILE STATUS` and `USE` procedure** the run stops with exit code 3 and `opening STOCK (stock.dat) failed with the status 61`, or `93`. Add a `FILE STATUS`, or start the runs one after the other.
+- **A program which only reads**, such as a list or a report, is kept out too while another run writes the file. Start it when the other run has closed the file, or give it a copy.
+- **`SORT` with `USING` or `GIVING`** of such a file: with GnuCOBOL `SORT-RETURN` is 16 and nothing is sorted; with ISO 1985 the run stops. With IBM it stops too, with `opening STOCK (stock.dat) failed with the status 93`; a `USE` procedure for the file is performed first, and the program goes on after it if that puts 16 into `SORT-RETURN`.
+- **A run which reads and writes the file** by two `SELECT`s keeps the others out until the one which writes is closed. While only the other one is open, other runs can read too.
+- **Clauses for sharing change nothing** in GnuCOBOL, as with cobc 3.2: `LOCK MODE`, `SHARING` and `WITH LOCK`. `SHAREOPTIONS` 2 to 4 and `DISP` of IBM are not in the program, and cannot be told.
+- **A folder in which the run can make no file**: the run goes on as before, and one which writes gives the warning `other runs are not kept from the file`. Give the run the right to make files in the folder: the lock is an empty file beside the data, `stock.dat.cobaltite-lock`.
+- **A run which was killed** keeps nobody out: the system frees its lock.
+- **On Windows this has not been tried.** The system can keep the lock of a run which has just ended for a moment; an `OPEN` which writes is tried again for 0.2 seconds before it fails.
+
+## A file of a calling program of another dialect
+
+**A program of Micro Focus gets 9/065 for a relative or indexed file which another program of its run has open, whatever dialect that one has, unless both are open `INPUT`.** The table of `OPEN` is for every file connector (HRLHLHPDFA07). With `run` and compiled programs the `OPEN` had 00 before, and one of the two changes to an indexed file was lost. `CLOSE` the file before the `CALL`.
+
+- `CBL_COPY_FILE`, `CBL_OPEN_FILE` and `DELETE FILE` of the Micro Focus program stop the run for such a file (`UCA060`, `UCA056`, `UFI069`), as for a file of Micro Focus. `CLOSE` it first.
+- COBOL 3.2, Object COBOL 4.1 and the levels up to 10 do not look at the files of their run unit. A program of these versions stops at the `OPEN` with `UFI024`, unless both are open `INPUT`; before, it had 00. `CLOSE` the file before the `CALL`, or accept that both have it open with `--unspecified UFI024=unguaranteed`: then the `CLOSE` which comes last decides what is in an indexed file.
+- The other way round, a program of GnuCOBOL, IBM or ISO 1985 which opens a file that a Micro Focus program left open in the run has 00, as before. If that program shares the file, with `LOCK MODE IS AUTOMATIC` for example, and has changed a record, the `OPEN` is refused with `has changes of Micro Focus programs which are not in the data file yet`, also as before: `CLOSE` the file in the Micro Focus program first.
+
+## Two SELECTs on one indexed file
+
+**With IBM and ISO 1985 two files of one run which are open on one indexed file have its records together.** Each finds at once what the other one wrote, and no change is lost, in whatever order they are closed. It does not matter whether the two are in one program or in programs which call each other. Relative files were so before.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TWICE.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO "twice.dat" ORGANIZATION IS INDEXED
+               ACCESS MODE IS DYNAMIC RECORD KEY IS F-KEY
+               FILE STATUS IS S.
+           SELECT G ASSIGN TO "twice.dat" ORGANIZATION IS INDEXED
+               ACCESS MODE IS DYNAMIC RECORD KEY IS G-KEY
+               FILE STATUS IS S.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 F-RECORD.
+          02 F-KEY PIC X.
+          02 F-TEXT PIC X(4).
+       FD G.
+       01 G-RECORD.
+          02 G-KEY PIC X.
+          02 G-TEXT PIC X(4).
+       WORKING-STORAGE SECTION.
+       01 S PIC XX.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT F.
+           MOVE "1 old" TO F-RECORD. WRITE F-RECORD.
+           MOVE "2 old" TO F-RECORD. WRITE F-RECORD.
+           CLOSE F.
+           OPEN I-O F.
+           OPEN I-O G.
+           MOVE "1 new" TO F-RECORD. REWRITE F-RECORD.
+           MOVE "2 new" TO G-RECORD. REWRITE G-RECORD.
+           CLOSE F.
+           CLOSE G.
+           OPEN INPUT F.
+           READ F NEXT RECORD. DISPLAY F-RECORD.
+           READ F NEXT RECORD. DISPLAY F-RECORD.
+           CLOSE F.
+           STOP RUN.
+```
+
+With `--dialect IBM` or `ISO:1985` it shows both changes. An earlier Cobaltite showed `1 old`:
+
+```text
+1 new
+2 new
+```
+
+One control block structure for one data set is the default of VSAM (SC23-6855-02, p. 194), and `REWRITE` replaces the record in the file (X3.23-1985, IX-33).
+
+| In the program | An earlier Cobaltite | Now |
+| --- | --- | --- |
+| Both write a record with one key | 00 for both | 22 for the second |
+| The two describe the file with other alternate keys, and one of them can write | 00 for both | 39 for the `OPEN` of the second (Enterprise COBOL 6.5 Programming Guide, p. 207; X3.23-1985, IX-11, XVII-76) |
+| The same, while both are open `INPUT`, or one is closed | 00 | 00: each reads the records by its own keys |
+| The two describe the file with other record lengths, whatever they are opened for | 00 for both, or 39, by the size of the file | 39 for the `OPEN` of the second, see [below](#two-selects-with-other-record-lengths) |
+| The same, or with another record length, one is open `INPUT` and the other one `OPEN OUTPUT`: a program which converts the file | 00 | 00: the reader keeps the records which it had |
+| `OPEN OUTPUT` of one while the other one is open `I-O`, `OUTPUT` or `EXTEND` | The `CLOSE` of the other one put its old records back | The file is emptied for both |
+| `OPEN OUTPUT` of one while the other one is open `INPUT` | The reader keeps the records which it had | The same: a program can read the file by one `SELECT` and write it anew by the other |
+| `REWRITE` or `DELETE` with sequential access of a record which the other one deleted after the `READ` | 00, and the change was lost | The run stops ([`UFI028`](input/README.md#a-record-which-another-file-of-the-run-deleted)) |
+
+- **The order of the alternate keys and `WITH DUPLICATES` may differ**: that is no other description. Each `WRITE` goes by the `SELECT` which it names.
+- **Two names of one file count as one**, a symbolic link and a hard link. Some drives of a network do not tell which file a name leads to: there two hard links have their records each for itself, and the `CLOSE` which comes last wins. So it is on Windows after the `CLOSE` of a changed file, which gives the name a new file: the other hard link keeps the old records. Use the same name in both.
+- **39 is for the second `OPEN`, also where the first one is wrong.** The data file does not tell its keys. A `SELECT` with other keys which is open alone gets 00, as before, and the right one has 39 then. Write the same keys and the same record length in both.
+- **GnuCOBOL stays as it is**, as cobc 3.2 with Berkeley DB does it: each of the two has the file as it was at its `OPEN`, and the `CLOSE` which comes last wins. `CLOSE` the first one before the second one writes. With other record lengths the run stops, see [below](#two-selects-with-other-record-lengths).
+
+## Two SELECTs with other record lengths
+
+**A relative or indexed file which the run has open is not opened a second time by a `SELECT` whose record has another length.** With IBM and ISO 1985 the second `OPEN` has 39 (Enterprise COBOL 6.5 Programming Guide, p. 207; X3.23-1985, XVII-75). With GnuCOBOL the run stops with exit code 3. The file stays as it is.
+
+```text
+not supported: OPEN I-O of the file G (stock.dat) with a longest record of 12 characters, while the run has it open by the file F with a longest record of 8 characters: cobc 3.2 opens it too, and each of the two then reads and writes parts of the records of the other one. The file was not opened. Give both files the longest record with which the data file was made. To use another one, copy the records into a new file first
+```
+
+| Programs of one run | An earlier Cobaltite | Now |
+| --- | --- | --- |
+| Relative file, both only read, or only the one writes whose record fits the file | They ran right (IBM: `READ` of the shorter records by the longer description has 04) | 39 for the second; GnuCOBOL: the run stops. Give both the record of the file |
+| Relative file, the other one writes, or both | 00, and after the `CLOSE` one of the two, or neither, could open the file again | The same |
+| Indexed file with records of one length, IBM and ISO 1985 | 39 or 00 for the second, by the size of the file; with 00 it read parts of two records | Always 39 |
+| Indexed file with records of several lengths (`RECORD VARYING`, or record descriptions of several lengths) in both, with another longest record, IBM and ISO 1985 | 00 for the second; where both only read, each read whole records (say up to 8 and up to 12 characters) | 39 for the second. Write in both `SELECT`s the longest record with which the data file was made |
+| Indexed file, GnuCOBOL | The same | The run stops, also where the program asked for 39 in its `FILE STATUS` |
+
+- **Give both files the record with which the data file was made**, not only the same one: with the wrong length in both, an indexed file can open with 00 and lose records. The program which makes the file with `OPEN OUTPUT` has the right one. A record which is shorter than that of the data file gets, for example, `02 FILLER PIC X(4)` at its end; one which is longer is cut to it.
+- **To make the records of a file longer, copy them into a new file**, as the program below does. Do not write a relative file anew while you read it: `OPEN OUTPUT` empties it for the reader too.
+- **`made anew by the file G` in the message**: this run opened the file `OUTPUT` by `G` while another file was reading it. The file has the records of `G` from then on, so open it by a description like that of `G`.
+- **Records of one length and records of several lengths** (`RECORD VARYING`, or record descriptions of several lengths) are two kinds for an indexed file, also with the same longest record. Two descriptions with several lengths open together in GnuCOBOL, as with cobc 3.2.
+- **`OPEN OUTPUT` beside a file which is only read is allowed**: it makes the file anew. The reader of an indexed file keeps the records which it had.
+- **It does not matter** whether the two name the file by two hard links, or are in two programs of the run.
+- **A `SELECT` which is open alone is not checked in this way.** A longer or a shorter record can get 00, and a `REWRITE` then spoils the file.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. LENGTHEN.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT SHORT-FILE ASSIGN TO "stock.dat"
+               ORGANIZATION IS RELATIVE ACCESS MODE IS SEQUENTIAL
+               RELATIVE KEY IS RECORD-NUMBER FILE STATUS IS OLD-STATE.
+           SELECT LONG-FILE ASSIGN TO "stock.new"
+               ORGANIZATION IS RELATIVE ACCESS MODE IS RANDOM
+               RELATIVE KEY IS RECORD-NUMBER FILE STATUS IS NEW-STATE.
+       DATA DIVISION.
+       FILE SECTION.
+       FD SHORT-FILE.
+       01 OLD-RECORD.
+          02 OLD-KEY PIC 9(4).
+          02 OLD-TEXT PIC X(4).
+       FD LONG-FILE.
+       01 NEW-RECORD.
+          02 NEW-KEY PIC 9(4).
+          02 NEW-TEXT PIC X(8).
+       WORKING-STORAGE SECTION.
+       01 RECORD-NUMBER PIC 9(4).
+       01 OLD-STATE PIC XX.
+       01 NEW-STATE PIC XX.
+       PROCEDURE DIVISION.
+           OPEN INPUT SHORT-FILE.
+           OPEN OUTPUT LONG-FILE.
+           IF OLD-STATE NOT = "00" OR NEW-STATE NOT = "00"
+               DISPLAY "NOT OPENED " OLD-STATE " " NEW-STATE
+               STOP RUN.
+           READ SHORT-FILE NEXT RECORD.
+           PERFORM UNTIL OLD-STATE NOT = "00"
+               MOVE OLD-KEY TO NEW-KEY
+               MOVE OLD-TEXT TO NEW-TEXT
+               WRITE NEW-RECORD
+               IF NEW-STATE NOT = "00"
+                   DISPLAY "NOT WRITTEN " NEW-KEY " " NEW-STATE
+               END-IF
+               READ SHORT-FILE NEXT RECORD
+           END-PERFORM.
+           DISPLAY "END " OLD-STATE.
+           CLOSE SHORT-FILE.
+           CLOSE LONG-FILE.
+           STOP RUN.
+```
+
 ## A tab in a literal of GnuCOBOL
 
 **With `--dialect GC` a tab in the source is spaces up to the next stop, in a literal too.** The stops are every 8 columns of the line, counted in bytes, as cobc 3.2 has them (measured), in copybooks, `REPLACE`, continued literals and free format too. So the literal can have other characters and another length, and the comparison with a file which has real tabs fails.
@@ -1183,6 +1471,95 @@ not supported: moving zero with the sign of a negative number to or from a numer
 
 What to do: write `ADD 0 TO A` before that `MOVE`, as its result is zero, which is not negative, or accept it with `--unspecified UAR022=unguaranteed`. Both show `[    0]` then ([zero with a minus sign](numbers.md#zero-with-a-minus-sign)).
 
+## Debugging lines
+
+A line with `D` in column 7 is program text if its program, or one around it, has `WITH DEBUGGING MODE`, and else a comment. The clause ends with the program which has it (HRLHLHPDF203); with GnuCOBOL it holds to the end of the file. For Hitachi the clause is only a note, and these lines are comments here (3021-3-602-50). `run`, compiled programs, Java, `check`, lint, the editor and `analyze` read such a line alike. `parse`, `query`, `batch` and `format` show it as it is written. RM/COBOL is not done yet: the clause holds to the end of the file too, lines before it are refused, and those between it and the `OBJECT-COMPUTER` paragraph are program text, though by its manual they are comments (RM/COBOL 12 Language Reference, pp. 31, 32, 61). For IBM and ISO 1985 a `COPY` or `REPLACE` on such a line is not done without the clause; by their manuals it is (not yet).
+
+In this file only the first program has the clause:
+
+```cobol
+       PROGRAM-ID. MAINPROG.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    DISPLAY "debug 1"
+           CALL "SUBPROG"
+           STOP RUN.
+       END PROGRAM MAINPROG.
+       PROGRAM-ID. SUBPROG.
+       PROCEDURE DIVISION.
+      D    DISPLAY "debug 2"
+           DISPLAY "sub"
+           GOBACK.
+       END PROGRAM SUBPROG.
+```
+
+It shows:
+
+```text
+debug 1
+sub
+```
+
+With `--dialect GC` it shows `debug 2` too. With Micro Focus, IBM and ISO 1985 write `SOURCE-COMPUTER. PC WITH DEBUGGING MODE.` in `SUBPROG` as well if its lines are to be executed.
+
+`COPY`, `REPLACE` and `EXEC SQL INCLUDE` can begin in column 8 of such a line, but not with RM/COBOL.
+
+Not with GnuCOBOL, Hitachi and RM/COBOL: these are refused before the run, and `check` tells them too.
+
+| Message | What to do |
+| --- | --- |
+| `the debugging line in line 12 stands before WITH DEBUGGING MODE of its program, and is read as a comment` | Put the line behind the clause |
+| `the debugging line in line 12 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program` | Write the clause itself in the source or the copybook |
+| `the debugging line in line 12 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program` | Take the clause itself out of the source or the copybook, or do not replace it |
+| `the debugging line in line 12 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one` | Write the name and the end marker of each program with the clause, such as `END PROGRAM MAINPROG.`, and the clause where it is to count, in the source or a copybook, and not by `REPLACE` |
+
+Only told, by `check`, lint, the editor and `analyze`:
+
+| Message | What to do |
+| --- | --- |
+| `the debugging lines from line 12 on are read as comments: WITH DEBUGGING MODE can be in what was not read before them` | Give `--preprocess`, or in a project remove `expand = false`; else find the missing copybook |
+| `the debugging lines from line 12 on are read as comments: whether they are program text depends on the source which copies this file` | Nothing: this is a copybook which is checked alone |
+| `the debugging lines from line 12 on are read as comments: Hitachi takes them for program text by the option -DebugLine and not by WITH DEBUGGING MODE (3021-3-602-50), and that option is not known here` | Nothing: that option is not read (3021-3-602-50) |
+
+### Debugging lines without effect
+
+With GnuCOBOL these programs run without their debugging lines, and nothing tells it. The words `WITH DEBUGGING MODE` are there, but not as the clause.
+
+In a comment-entry: what stands in area B behind `AUTHOR` is still its text, so this program has no ENVIRONMENT DIVISION.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAINPROG.
+       AUTHOR. J. SMITH.
+           ENVIRONMENT DIVISION.
+           CONFIGURATION SECTION.
+           SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    DISPLAY "debug"
+           DISPLAY "end"
+           STOP RUN.
+```
+
+It shows only `end`. Begin `ENVIRONMENT DIVISION`, `CONFIGURATION SECTION` and `SOURCE-COMPUTER` in column 8, and it shows `debug` and `end`.
+
+In the pseudo-text of a `REPLACE`: that is text for another place.
+
+```cobol
+       PROGRAM-ID. MAINPROG.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC.
+       REPLACE ==OLD-MODE== BY ==WITH DEBUGGING MODE==.
+       PROCEDURE DIVISION.
+      D    DISPLAY "debug"
+           DISPLAY "end"
+           STOP RUN.
+```
+
+Run it with `--preprocess`, as its `REPLACE` needs it: it shows only `end` too. Write `SOURCE-COMPUTER. PC WITH DEBUGGING MODE.`, and it shows `debug` and `end`.
+
 ## Names of classes of Java
 
 **A program whose class would hide one of Java which the translation uses gets a class with a number after the name.** The COBOL name stays: `CALL` and the messages have it.
@@ -1207,6 +1584,138 @@ It shows:
 ```text
 today
 ```
+
+## A reference modification within a subscript
+
+**An element such as `T(FUNCTION NUMVAL(P(1:1)))` is the whole element of T, with its class and length: the reference modification is one of P (HRLHLHCLANU045F005).** Each statement does with it what it does with `T(2)`. The same holds for `T(LENGTH OF P(1:2))` and for every other subscript with a part in it, if the dialect takes the subscript: with IBM an expression with a function, such as `T(J + FUNCTION NUMVAL(Q))`, stays refused.
+
+**These run, which an earlier Cobaltite refused:** arithmetic, `PERFORM … TIMES` and `VARYING`, `GO TO … DEPENDING ON`, `SET … UP BY`, `POINTER` and `COUNT IN` of `STRING` and `UNSTRING`, `INSPECT` and `SET` of pointers. With Micro Focus also:
+
+- a `CALL` with a call prototype or by the header of the program, whose argument has a function or a length in its subscript, or a function as the start of its own reference modification, such as `W(FUNCTION NUMVAL(Q):3)`. As the length of that part it stays refused: `W(1:FUNCTION NUMVAL(Q))`, whose length is not known before the run, and `W(1:LENGTH OF P)`, whose length Cobaltite does not work out yet: write a number, `W(1:3)`. Only a call prototype whose parameter has one byte takes it;
+- `UPPER-CASE`, `LOWER-CASE`, `REVERSE` and `TRIM` of characters written `G::Y(…)` or `G(…)::Y` with a function in the subscript.
+
+**These are refused before the run, which ran by accident:**
+
+| Dialects | Statement | An earlier Cobaltite | What to do |
+| --- | --- | --- | --- |
+| Micro Focus, IBM, GnuCOBOL | `MOVE` of such a number or edited item to an item `PIC A`, and back | Moved the characters | Describe the item with `PIC X`, or move over an item `PIC X` |
+| Micro Focus, IBM, GnuCOBOL | `MOVE` of a number, `ZERO` or an edited item to such an element `PIC A`, and of that to a number | Moved the characters, or stopped at the `MOVE` | Describe the element with `PIC X`; `FUNCTION NUMVAL(…)` of it for the number |
+| IBM; GnuCOBOL to and from `PIC A` only | `MOVE` with such an element of `USAGE INDEX` | Ran | `SET` to an index-name, and from that to the number |
+| Micro Focus, IBM | `UPPER-CASE`, `REVERSE` and `TRIM` of such a number of `USAGE DISPLAY` | Gave its digits | Move the number to an item `PIC X`, and take the function of that |
+| Micro Focus | `STRING … INTO` such a group | Ran | Name an item of the group, or a part, `GR(…)(1:4)` |
+
+With `--dialect MF` this program stops with these messages, and nothing is executed:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 N PIC 9(3) VALUE 7.
+01 AA PIC A(3).
+01 G1.
+   05 T PIC 9(3) OCCURS 3 VALUE 1.
+01 G2.
+   05 AL PIC A(3) OCCURS 3.
+01 G3.
+   05 GR OCCURS 3.
+      10 NAME PIC X(4).
+      10 CODE-1 PIC 9(2).
+PROCEDURE DIVISION.
+    MOVE T(FUNCTION NUMVAL(P(1:1))) TO AA
+    MOVE N TO AL(FUNCTION NUMVAL(P(1:1)))
+    DISPLAY FUNCTION REVERSE(T(FUNCTION NUMVAL(P(1:1))))
+    STRING "ab" DELIMITED BY SIZE INTO GR(FUNCTION NUMVAL(P(1:1)))
+    STOP RUN.
+END PROGRAM SHOW.
+```
+
+```text
+SHOW.cbl:17:40: T(FUNCTION NUMVAL(P(1:1))) is numeric, so it cannot be moved to AA, which is alphabetic
+SHOW.cbl:18:15: N is numeric, so it cannot be moved to AL(FUNCTION NUMVAL(P(1:1))), which is alphabetic
+SHOW.cbl:19:30: T(FUNCTION NUMVAL(P(1:1))) is a number, but the argument of REVERSE has to be of letters or other characters (HRLHLHPDF71A)
+SHOW.cbl:20:40: GR(FUNCTION NUMVAL(P(1:1))) is a group, but the target of STRING has to be an elementary alphanumeric item (HRLHLHPDFC07)
+```
+
+This one runs, also with IBM and GnuCOBOL, and shows what is below it:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 N PIC 9(3) VALUE 7.
+01 AA PIC X(3).
+01 TX PIC X(3).
+01 G1.
+   05 T PIC 9(3) OCCURS 3 VALUE 1.
+01 G2.
+   05 AL PIC X(3) OCCURS 3.
+01 G3.
+   05 GR OCCURS 3.
+      10 NAME PIC X(4) VALUE SPACES.
+      10 CODE-1 PIC 9(2) VALUE 0.
+PROCEDURE DIVISION.
+    MOVE T(FUNCTION NUMVAL(P(1:1))) TO AA
+    DISPLAY AA
+    MOVE N TO AL(FUNCTION NUMVAL(P(1:1)))
+    DISPLAY AL(2)
+    MOVE FUNCTION NUMVAL(AL(FUNCTION NUMVAL(P(1:1)))) TO N
+    DISPLAY N
+    MOVE T(FUNCTION NUMVAL(P(1:1))) TO TX
+    DISPLAY FUNCTION REVERSE(TX)
+    STRING "ab" DELIMITED BY SIZE INTO NAME(FUNCTION NUMVAL(P(1:1)))
+    STRING "cd" DELIMITED BY SIZE INTO GR(FUNCTION NUMVAL(P(3:1)))(1:4)
+    DISPLAY NAME(2) NAME(1) "|"
+    STOP RUN.
+END PROGRAM SHOW.
+```
+
+```text
+001
+007
+007
+100
+ab  cd  |
+```
+
+With `--dialect IBM` this one stops with the message below it:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 N PIC 9(3).
+01 G1.
+   05 T PIC X OCCURS 3 INDEXED BY J.
+01 G2.
+   05 IDX INDEX OCCURS 3.
+PROCEDURE DIVISION.
+    SET J TO 3
+    SET IDX(2) TO J
+    MOVE IDX(FUNCTION NUMVAL(P(1:1))) TO N
+    DISPLAY N
+    STOP RUN.
+END PROGRAM SHOW.
+```
+
+```text
+SHOW.cbl:14:42: IDX(FUNCTION NUMVAL(P(1:1))) is an index, so it cannot be moved to N, which is numeric
+```
+
+In place of the `MOVE`:
+
+```cobol
+    SET J TO IDX(FUNCTION NUMVAL(P(1:1)))
+    SET N TO J
+```
+
+What `check` tells of such elements is in [the linter](lint.md#a-reference-modification-within-a-subscript).
+
 ## The number of bytes of a group with RM/COBOL
 
 **The number in the `USAGE` of a group is for the items in it which have no `USAGE` clause of their own** (RM/COBOL Language Reference 12, p. 141; for `DIALECT"RM"` of Micro Focus HRLHLHDRMF01U909). In this group `A` has 4 bytes, `B` 2 and `C` 3, so `LENGTH OF G` is 9; it was 11.
@@ -1349,3 +1858,502 @@ In its place `01 N PIC S9(9) COMP-5 (4).` runs and shows `+0000000007`. With `--
 
 In its place `05 VL PIC S9(4) COMP-5 (2).` runs and shows `RAN`. With `--unspecified USQ145=unguaranteed` the warning `USQ145` is given and the program runs: SQLLIB gets the bytes as they are, and a length of 1 is 256 for it. An item without a number is `USQ053`.
 
+## AS with a TYPEDEF in SET
+
+**`AS` behind a pointer or `ADDRESS OF` gives it the type of the other pointer, whatever the name of the `TYPEDEF`** (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0). It can be behind a qualified pointer, one with a subscript and the receiver too:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COERCED.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 KIND1 TYPEDEF.
+          03 C-1 PIC X(10).
+       01 KIND2 TYPEDEF.
+          03 C-1 PIC X(10).
+       01 P1 POINTER KIND1.
+       01 P2 POINTER TO KIND2.
+       01 PG.
+          03 PQ POINTER KIND1 OCCURS 3.
+       01 G KIND1.
+       PROCEDURE DIVISION.
+           MOVE "0123456789" TO C-1 OF G
+           SET P1 TO ADDRESS OF G
+           SET P2 TO P1 AS KIND2
+           DISPLAY C-1 AT P2
+           SET P2 TO ADDRESS OF G AS KIND2
+           DISPLAY C-1 AT P2
+           SET PQ(2) TO P1
+           SET P2 TO PQ OF PG(2) AS KIND2
+           DISPLAY C-1 AT P2
+           STOP RUN.
+       END PROGRAM COERCED.
+```
+
+It shows:
+
+```text
+0123456789
+0123456789
+0123456789
+```
+
+Without `AS` the program is refused, as `P2` points to `KIND2` and `P1` to `KIND1`. A name which is no `TYPEDEF` is refused with `there is no TYPEDEF KIND3 in this program for AS`.
+
+## A parameter which is an item of the program around it
+
+**A parameter has to be described in the program whose header names it.** For Micro Focus it can be a level 01 or 77 of its `LINKAGE SECTION`, or a level 01 or 77 of its `WORKING-STORAGE` or `FILE SECTION`, which gets a copy (HRLHLHDPF602). A name which finds a `GLOBAL` item of a program around it is refused before the run. IBM wants the item in the `LINKAGE SECTION` (Enterprise COBOL 6.4 Language Reference, PDF p. 288), and the pages of Micro Focus do not tell what such a parameter is. GnuCOBOL takes one of the `LINKAGE SECTION` of the container, which Cobaltite does not execute yet.
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9(3) VALUE 1.
+LINKAGE SECTION.
+01 R PIC 9(3) GLOBAL.
+PROCEDURE DIVISION.
+    CALL "INNER" USING A
+    DISPLAY A
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+PROCEDURE DIVISION USING R.
+    MOVE 42 TO R
+    GOBACK.
+END PROGRAM INNER.
+END PROGRAM SHOW.
+```
+
+`run` ends with this message, and nothing is executed:
+
+```text
+SHOW.cbl:14:26: not supported: R, which belongs to another program: describe R in the LINKAGE SECTION of INNER
+```
+
+`check` ends with status 0 and tells
+
+```text
+SHOW.cbl:14:26: uncertain: R after USING is an item of SHOW, a program around INNER: what INNER does with its argument is not known
+```
+
+With the item in INNER the program runs in Micro Focus, IBM, GnuCOBOL and ISO 1985, and shows `042`. These lines go before the `PROCEDURE DIVISION` of INNER; the item of the container can stay:
+
+```cobol
+DATA DIVISION.
+LINKAGE SECTION.
+01 R PIC 9(3).
+```
+
+**With Micro Focus a contained program can have `RETURNING` in its header**, as a separate one (HRLHLHDPF602, HRLHLHPDF403). IBM forbids it there (Enterprise COBOL 6.4 Language Reference, p. 264), and the message says what to do: give the item back as a parameter after `USING`.
+
+## A single integer added to a binary item of GnuCOBOL
+
+**With `--dialect GC` an arithmetic statement which adds or subtracts one integer keeps the bits of a binary receiver, and an operand of four bytes without a sign counts as a signed number of 32 bits**, as cobc 3.2 does (measured). `ADD`, `SUBTRACT` (also with `CORRESPONDING`), `SET … UP BY`, `SET … DOWN BY` and the step of `PERFORM VARYING` are in it. `COMPUTE`, `GIVING`, `MULTIPLY`, `DIVIDE`, `MOVE`, a sum of two operands, `ROUNDED` and `ON SIZE ERROR` stay as before.
+
+This program shows it:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. BELOWZERO.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9(4) COMP-5.
+01 C PIC 99 VALUE 1.
+01 D PIC 9(9) COMP-5.
+01 DR REDEFINES D PIC X(4).
+01 Z PIC 9(9).
+PROCEDURE DIVISION.
+    MOVE 0 TO N
+    SUBTRACT 1 FROM N
+    DISPLAY N
+    MOVE 1 TO N
+    ADD -3 TO N
+    DISPLAY N
+    PERFORM VARYING N FROM 1 BY 1 UNTIL N > 5
+        ADD 1 TO C
+    END-PERFORM
+    DISPLAY C " " N
+    MOVE X"00286BEE" TO DR
+    MOVE 5 TO Z
+    SUBTRACT D FROM Z
+    DISPLAY Z
+    GOBACK.
+```
+
+It shows
+
+```text
+65535
+65534
+06 00006
+294967301
+```
+
+- `N` is without a sign: `SUBTRACT 1` gives 65535, `ADD -3` gives 65534. With a sign it gives -1 and -2 as before.
+- `PERFORM VARYING N FROM 1 BY 1 UNTIL N > 5` ends with 6, and `DISPLAY` shows `00006`. The same loop `UNTIL N > 99` with `PIC 99 COMP` ends with 100, which `DISPLAY` shows as `00` with `GC`, as `00100` with `GC,GC+RM` and `GC,GC+BS2000`.
+- `D` is 4000000000 in four bytes without a sign; it counts as -294967296, so `5 - D` gives 294967301.
+- With `--rules GC,GC+ACU` and `--rules GC,GC+RM` the result is the same, as with cobc 3.2 `-std=acu` and `-std=rm`. With `-std=bs2000` write `GC,GC+BS2000`: `COMP` is cut to its picture there and a `PERFORM` stays active with one count, as with `-std=default`.
+- Micro Focus does not change; its own rule for an item without a sign, which holds what its bytes hold (HRLHLHCLANU943), is for `COMP-5` and `COMP-X`; `COMP` is cut to its picture. IBM and ISO 1985 keep their arithmetic results; `JSON GENERATE` and `XML GENERATE` of both, and `DISPLAY` of `COMP-1` and `COMP-2` of ISO 1985, change as the table at the top of this page says.
+- `DISPLAY` of a `COMP`, `COMP-4` or `BINARY` item whose bytes hold more than its picture shows only the digits of its picture with `GC`, `GC,GC+ACU` and `GC,GC+MF`: `PIC 9(4) COMP` with 65535 shows `5535`. With `GC,GC+IBM`, `GC,GC+MVS`, `GC,GC+BS2000` and `GC,GC+RM` it shows `65535`, and a `COMP-5` item shows all its digits with each of them. `JSON GENERATE` and `XML GENERATE` write a `COMP-5` item with the digits of its picture, `5535`, in Java too.
+- Not yet: `NOT ON SIZE ERROR` alone with `COMP-5` and the like; such a statement stays as before, and gives 1 for 0 before `SUBTRACT 1`. `COMP-X` of GnuCOBOL is refused.
+
+## GnuCOBOL: PIC X(n) COMP-5 is a number
+
+**In GnuCOBOL an item of `PIC X(n) COMP-5` without a level 88 is a number of 2, 4, 7, 9, 12, 14, 16 or 18 digits for n = 1 to 8, as with cobc 3.2.** `MOVE 65` stores X"4100" and `DISPLAY` shows `00065`; a level 88 directly under it leaves it characters. An earlier Cobaltite stored the characters `65` and cut numbers on the right.
+
+A file written by an earlier Cobaltite must be converted. Describe the old record with the item as `PIC X(n)` without `COMP-5` and other names; move it to the item of the new record, `PIC X(n) COMP-5`, and the other items one by one; write the new records again, so that a key is made again. A number with more than n digits was cut when it was stored and cannot be had back.
+
+This program writes two old records, converts them and reads the new file:
+
+```cobol
+identification division.
+program-id. CONVERT.
+environment division.
+input-output section.
+file-control.
+    select old-file assign to "old.dat" organization sequential.
+    select new-file assign to "new.dat" organization sequential.
+data division.
+file section.
+fd old-file.
+01 old-rec.
+   05 old-a pic x(2).
+   05 old-b pic x.
+fd new-file.
+01 new-rec.
+   05 new-a pic x(2) comp-5.
+   05 new-b pic x.
+working-storage section.
+01 eof pic x value "n".
+procedure division.
+    open output old-file
+    move "65a" to old-rec
+    write old-rec
+    move "7 b" to old-rec
+    write old-rec
+    close old-file
+    open input old-file
+    open output new-file
+    perform until eof = "y"
+        read old-file at end move "y" to eof
+        end-read
+        if eof = "n"
+            move old-a to new-a
+            move old-b to new-b
+            write new-rec
+            display function hex-of (new-rec)
+        end-if
+    end-perform
+    close old-file new-file
+    open input new-file
+    perform 2 times
+        read new-file
+        display new-a new-b
+    end-perform
+    close new-file
+    display "done"
+    goback.
+```
+
+It shows
+
+```text
+410061
+070062
+00065a
+00007b
+done
+```
+
+Where cobc 3.2 refuses a COMP-5 number where characters are asked for, Cobaltite refuses it before anything runs. It runs where it takes the bytes or digits: `INSPECT N`, `STRING ... INTO N`, `UNSTRING N`, a part, comparisons and `EVALUATE`, `ORD`, `NUMVAL`, `HEX-OF`, `CONCATENATE` and `CALL N`. Redefine it as `PIC X(n)` or move it to a `PIC X` item; a `FILE STATUS` uses an item of USAGE DISPLAY.
+
+- `STRING N DELIMITED BY SIZE INTO X`, `UNSTRING X DELIMITED BY N INTO X`, `INSPECT X TALLYING C FOR ALL N` and `DISPLAY FUNCTION HEX-TO-CHAR (N)`: `N has to be an integer with USAGE DISPLAY here`. For a part `STRING N (1:1) DELIMITED BY SIZE INTO X`: `N (1:1) has to be of USAGE DISPLAY here: use an item PIC X(n) which redefines N (cobc 3.2, measured)`.
+- `MOVE SPACES TO N`: `N is a number, which cannot receive this constant`; `VALUE SPACES` at N: `a number needs a numeric VALUE`; `FILE STATUS IS N`: `FILE STATUS N must be USAGE DISPLAY (cobc 3.2, measured)`.
+- `DISPLAY FUNCTION TRIM (N)`: `not supported: DISPLAY of TRIM of N, a binary number, as the digits which it shows depend on the bytes which are left; MOVE it to an item first`.
+- Not yet: `MAX`, `MIN`, `ORD-MAX` and `ORD-MIN` with characters compare by the m digits of the number, but where the number wins the result is read as its digits (DISPLAY width and LENGTH differ from the item); `FUNCTION LENGTH (N (1:1))` is 1 and `FUNCTION MEAN (N)` has 9 digits.
+
+An item with a level 88 directly under it stays characters, and none of these refusals applies to it.
+
+## Receivers and subscripts while bytes are not known
+
+**A statement does what it does without such bytes, until it uses one of them.** Some bytes of the storage can be without a known value:
+
+- new memory of `CBL_ALLOC_MEM` (Micro Focus), until all of it has a value or is given back;
+- the rest of a record area after a shorter record (dialects of the IBM mainframe, and Micro Focus with `HOSTFD`);
+- the item of `ACCEPT ... FROM ENVIRONMENT` where the variable is not there (Micro Focus);
+- a parameter with `rest = "unknown"` in the [description of the input](input/README.md);
+- a copy of the SQLCA, the targets of a block of PL/SQL which ended with an exception, and a NULL with `UNSAFE_NULL=YES`.
+
+In such a run `run` and compiled programs looked at each item of a statement before it began, with the subscripts of before. Now a receiver whose place an earlier one changes is looked at when its turn comes, but for the subscripts of pointers in a `SET` of IBM, which are those of before the statement ([more](move-subscripts.md#set)), and an item which cannot be found is told only where the statement comes to it. Java did so already, but for `SET ADDRESS OF`. Where an item cannot be found, only these stopped before: any item with new memory, a description of the input or the SQL sources; after a shorter record and after `ACCEPT`, only an item which is itself in that storage (the record area, or the item of `ACCEPT` and what redefines it).
+
+`K` is 0 where nothing else is said, `E` is a table with values, and `TN` a table in such bytes:
+
+| Statement | An earlier Cobaltite | Now |
+| --- | --- | --- |
+| `ADD 1 TO K E(K)`, also `SUBTRACT`, `MULTIPLY` and `DIVIDE ... INTO` | `a subscript of E is 0, and has to be from 1 to 3` | Goes on with `E(1)` |
+| `COMPUTE C = 1 / K + E(K) ON SIZE ERROR ...` | `a subscript of E is 0, and has to be from 1 to 3` | The statements of `ON SIZE ERROR` |
+| The same without `ON SIZE ERROR` | `a subscript of E is 0, and has to be from 1 to 3` | `division by zero` |
+| `CALL "NOSUCH" USING E(K) ON EXCEPTION ...` | `a subscript of E is 0, and has to be from 1 to 3` | The statements of `ON EXCEPTION` |
+| `STRING "abcdef" E(K) DELIMITED BY SIZE INTO A`, `A` has 3 characters; not GnuCOBOL | `a subscript of E is 0, and has to be from 1 to 3` | Overflow, goes on |
+| `SUBTRACT 1 FROM K TN(K)`, `K` is 2, only `TN(1)` has a value | `TN is used, but what is in it is not known` | Goes on with `TN(1)` |
+| `MOVE 2 TO TN(1) E(TN(1))` | `TN is used, but what is in it is not known` | Goes on: `TN(1)` is 2 when `E` is found |
+| **`ADD 1 TO K TN(K)`, `K` is 1, `TN(2)` has no value, binary** | Went on with what was in the bytes | `TN is used, but what is in it is not known` |
+| **`SET` of pointers one of which moves another, as `SET Q1 TP(N + 1) TO NULL` with `N` in the storage of `Q1`, or `CALL` or `INVOKE ... RETURNING ... ON EXCEPTION` which gives its item nothing, and later a use of bytes without a value** | In some of these cases went on with what was in the bytes | `... is used, but READ left it undefined`, or `but ACCEPT ... FROM ENVIRONMENT left it undefined`, at the later use. `Q1` is changed first and `TP` is found with the new `N`; with IBM with the `N` of before ([more](move-subscripts.md#set)), and the run stops at the `SET` if that `TP` is not there or its subscript has no value |
+| **Micro Focus: `SET ADDRESS OF NM E(TN(1) + 1) TO PT`, `TN` is in `NM`, `PT` is at new memory** | Went on, if `NM` had an address before | `TN is used, but what is in it is not known` |
+| **Micro Focus: in a program with `SET` of a pointer `UP BY` or `DOWN BY`, a use behind that `SET` of bytes which `ACCEPT ... FROM ENVIRONMENT` left without a value** | Went on with what was in the bytes | `... is used, but ACCEPT ... FROM ENVIRONMENT left it undefined` |
+| Micro Focus with `HOSTFD`: the same program does a `MOVE` of bytes which a shorter record left undefined, from an item of characters or a group to items of characters or groups of its own storage | Stopped at the `MOVE` | Goes on and takes their state along: the run stops where what the `MOVE` filled from them is used. With `CALL`, `INSPECT`, `STRING`, `UNSTRING`, `ACCEPT ... FROM ENVIRONMENT`, `JSON GENERATE` or `XML GENERATE` in the program it stops at the `MOVE` as before |
+
+After a shorter record the message is `TN is used, but READ left it undefined`, after `ACCEPT` without the variable `TN is used, but ACCEPT ... FROM ENVIRONMENT left it undefined`.
+
+**Only the statements in bold stop programs which went on.** `ADD` and `SET ADDRESS OF` give the message at that statement, `CALL`, `SET Q1` and `SET ... UP BY` where the bytes are used later; with IBM `SET Q1` can stop at that statement too. This program, with `cobaltite run --dialect MF --format FREE TURN.cbl`, showed `2 00001` and now stops at the `ADD`:
+
+```cobol
+identification division.
+program-id. TURN.
+data division.
+working-storage section.
+01 p pointer.
+01 rc pic 9(9) comp-5.
+01 k pic 9 value 1.
+linkage section.
+01 t.
+   02 tn pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using p by value 6 0 returning rc
+set address of t to p
+move 5 to tn(1)
+add 1 to k tn(k)
+display k " " tn(2)
+goback.
+```
+
+- **What to do:** give the item a value before the statement: with `move 0 to tn(2)` in front of the `add` it shows `2 00001`.
+- **For `SET ADDRESS OF NM E(TN(1) + 1) TO PT` a value before the statement does not help**: it goes to the storage where `NM` was. This program stops at its last `SET`:
+
+```cobol
+identification division.
+program-id. MOVED.
+data division.
+working-storage section.
+01 pt pointer.
+01 rc pic 9(9) comp-5.
+01 old.
+   02 ot pic 9(4) comp-5 occurs 3 value 0.
+01 pg.
+   02 e pointer occurs 3.
+linkage section.
+01 nm.
+   02 tn pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 6 0 returning rc
+set address of nm to address of old
+set address of nm e(tn(1) + 1) to pt
+display "after"
+goback.
+```
+
+  Write three statements in its place:
+
+```cobol
+set address of nm to pt
+move 0 to tn(1)
+set e(tn(1) + 1) to pt
+```
+- For memory of `CBL_ALLOC_MEM`, `--unspecified UCA072=unguaranteed` takes the bytes as x"00", with a warning.
+
+**This program goes on now**, with `cobaltite run --dialect MF --format FREE --input input.toml LOOKS.cbl`. It shows `size error` and `after`, as its translation does:
+
+```cobol
+identification division.
+program-id. LOOKS.
+data division.
+working-storage section.
+01 k pic 9 value 0.
+01 c pic 9(3) value 0.
+01 e-table value "123".
+   02 e pic 9 occurs 3.
+linkage section.
+01 t.
+   02 tn pic 9 occurs 3.
+procedure division using t.
+compute c = 1 / k + e(k)
+  on size error display "size error"
+end-compute
+display "after"
+goback.
+```
+
+```toml
+format = 1
+[[parameters]]
+name = "T"
+rest = "unknown"
+[parameters.values]
+"TN(1)" = 1
+```
+
+**Two programs of Micro Focus with `SET ... UP BY`**, run with `cobaltite run --dialect MF --format FREE`. This one went on and showed the 4 bytes of `g`; now it stops at the `DISPLAY` with `G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined`. **What to do:** give the item a value first, with `move spaces to g` in front of the `display`.
+
+```cobol
+identification division.
+program-id. KEPT.
+data division.
+working-storage section.
+01 vn pic x(8) value "NOPE_X".
+01 g pic x(4).
+01 w pic x(8) value "abcd".
+01 pt pointer.
+procedure division.
+accept g from environment vn
+set pt to address of w
+set pt up by 1
+display g
+goback.
+```
+
+The next one stopped at the `MOVE` with `UR is used, but READ left it undefined`; now it shows `AB` and stops at `display h(3:2)` with `H is used, but READ left it undefined`. **What to do:** use only what was read, or move only that: with `move ur(1:ul) to h` it shows `AB` and two spaces.
+
+```cobol
+$set hostfd
+identification division.
+program-id. CARRIED.
+environment division.
+input-output section.
+file-control.
+select uf assign to "kept.dat".
+data division.
+file section.
+fd uf record varying from 2 to 8 depending on ul.
+01 us pic x(2).
+01 ur pic x(8).
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 h pic x(8).
+01 w pic x(8).
+01 pt pointer.
+procedure division.
+open output uf
+move "AB" to us
+write us
+close uf
+open input uf
+read uf
+set pt to address of w
+set pt up by 1
+move ur to h
+display h(1:2)
+display h(3:2)
+goback.
+```
+
+**Not yet so:** with `GC`, `run` and compiled programs still stop for an operand of `STRING` or `UNSTRING` with a subscript which is not valid, also if the statement does not come to it. Test the subscript with `IF` before the statement. And some statements still take all bytes of the program as given, without a message: `SORT` and `MERGE` of a file, `RETURN`, `SORT` of a table, `FREE`, `CANCEL`, `XML PARSE`, the statements of a report as `INITIATE` and `GENERATE`, `DISPLAY` on the screen, and a `PERFORM` of a section with parameters. `ACCEPT` and `CALL` for the screen and the statements for messages are treated in the same way. Do not use the rest of a shorter record after such a statement, or give it a value first. And after `READ` or `ACCEPT` left bytes undefined, `INITIALIZE` of a group takes the mark of its `FILLER` too, which it leaves as it was: do not use the `FILLER` after it without giving it a value.
+
+## Spaces at the end of a file name in Java
+
+**`ASSIGN TO "o.dat "` opens `o.dat` in Java, as with `run` and compiled programs: spaces and `X"00"` at the end of the name do not count.** An earlier Java translation took them as a part of the name, but for Hitachi.
+
+Affected are translated programs of every dialect but `HITACHI` and `HITACHI64` with such a literal in `ASSIGN` or `VALUE OF FILE-ID`. For Hitachi nothing changes: the name ends [at the first space or `X'00'`](hitachi.md), in Java too, and a name of only spaces stops with `its name is empty`. A name in a data item had no such difference.
+
+| Literal | An earlier Cobaltite | Now |
+| --- | --- | --- |
+| `"o.dat "` | The file `o.dat ` with a space | `o.dat` |
+| `"o.dat" & X"00"`; Micro Focus: `Z"o.dat"` | Status 30 at `OPEN` | `o.dat` |
+| Micro Focus: `"stdout "` | A file of that name | The standard output |
+| `"myf "` with the variable `DD_myf` | The file `myf ` | The file which the variable names |
+| Only spaces | A file whose name is spaces; status 35 at `OPEN INPUT` if there was none | Micro Focus, IBM and ISO 1985: the run stops with `its name is only spaces`; GnuCOBOL: status 31 |
+
+The files which the older translation wrote still have the space in their names. After you translate again, `OPEN INPUT` gives status 35, or opens another file `o.dat` which is there. Rename them once:
+
+```sh
+mv -n 'o.dat ' o.dat
+```
+
+`-n` keeps an `o.dat` which is there. If `o.dat ` is still in the folder afterwards, there are two files: look which one has the data your programs need, and move the other one away first.
+
+Two programs with one EXTERNAL file have to write its name alike: `"o.dat"` in one and `"o.dat "` in the other are refused.
+
+## A file which EXEC SQL INCLUDE copies in
+
+**The text of a file which `EXEC SQL INCLUDE`, `-INC` or `++INCLUDE` copies in has the place of its own statement, also when the same file is copied in twice** ("Each EXEC SQL INCLUDE statement is replaced by a copy of the file named in the statement", Pro\*COBOL Programmer's Guide 26, p. 54). This program takes in two files twice:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CHOICES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 W PIC X VALUE "A".
+       01 V PIC X VALUE "B".
+       PROCEDURE DIVISION.
+           EXEC SQL INCLUDE LINE1 END-EXEC.
+           EXEC SQL INCLUDE LINE1 END-EXEC.
+           EVALUATE W
+           EXEC SQL INCLUDE ISA END-EXEC
+               DISPLAY "W IS A"
+           END-EVALUATE
+           EVALUATE V
+           EXEC SQL INCLUDE ISA END-EXEC
+               DISPLAY "V IS A"
+           END-EVALUATE
+           EXEC SQL INCLUDE LAST1 END-EXEC.
+           STOP RUN.
+```
+
+`LINE1.cpy`:
+
+```cobol
+           DISPLAY "-----".
+```
+
+`ISA.cpy`:
+
+```cobol
+               WHEN "A"
+```
+
+`LAST1.cpy`:
+
+```cobol
+           CALL "NOWHERE".
+```
+
+`cobaltite.toml`:
+
+```toml
+[project]
+name = "twice"
+sources = ["."]
+[source]
+format = "fixed"
+dialect = "mf"
+sql = "oracle"
+[copybooks]
+paths = ["."]
+```
+
+Translate it to Java and start it:
+
+```sh
+cobaltite java --project . --classes -o out CHOICES.cbl
+java -cp out Choices
+```
+
+It shows this, as with `run`, and stops at the `CALL`, as there is no program `NOWHERE`:
+
+```text
+-----
+-----
+W IS A
+```
+
+- An earlier Java translation of `LINE1` was refused with `two statements at the same place of the source`. Without `LINE1` the program was translated and showed `V IS A` too, as the second `WHEN` asked for `W`. Translate such programs again.
+- `cobaltite run --json --project . CHOICES.cbl` tells of the `CALL` with this `copy`, which was empty before:
+
+```json
+[{"file": "CHOICES.cbl", "line": 18, "column": 12}]
+```
+
+- `run --coverage` has the same `copy`. A file which an earlier version wrote for such a program keeps its counts, and the new ones stand beside them ([the file of coverage](../execution/coverage.md#the-file)).
+- The graph: run `analyze` as before. An upper layer (`--base`) has every unit again after a change of version, so the new `copy` is in it. Only a program listed in `kept`, whose source cannot be read now, still has the `copy` of the base layer: correct its source and run `analyze` again ([units](../ai/graph-export/units.md#units-keys-and-the-manifest)).
+- A statement which `REPLACE` writes as a whole, and which stands twice in one text, is still refused in Java. Write the statement itself there, or `COPY` it.
+- **A `WHEN` which `REPLACE` writes as a whole in two `EVALUATE` still takes the wrong branch in Java**, without a message. Write the `WHEN` itself there.

@@ -1,0 +1,29 @@
+pool-run: took i-001216566d0cecb48 (1 other runs there)
+    Finished `dev` profile [optimized] target(s) in 0.12s
+bin /home/ubuntu/t/debug/cobaltite
+== c057 run
+se
+1123
+== c057 compiled
+m.cbl:10:12: division by zero
+== c057 java
+/tmp/tmp.2MzlUhq4BD/m.cbl:10:12: division by zero
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
+== c126 run
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+in
+m.cbl:22:1: a subscript of TN is 0, and has to be from 1 to 3
+== c126 compiled
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/debug/libcobaltite_native.a was not found. It is the runtime of compiled programs, which is built with cobaltite (cargo build -p cobaltite-native); tell where it is with --native-lib.
+.probe/try.sh: line 7: ./prog: No such file or directory
+== c126 java
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+in
+/tmp/tmp.Z9NtzjmhR1/m.cbl:22:1: a subscript of TN or E is 0, and has to be from 1 to 3
+##ways
+pool-run: took i-055ba96c4ac00b4df (0 other runs there)
+    Finished `dev` profile [optimized] target(s) in 0.12s
+== run
+m.cbl:25:14: TN does not have a valid number in it, but X"41"
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

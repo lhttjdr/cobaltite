@@ -274,6 +274,10 @@ impl<'a> Lowerer<'a> {
                 for (i, (offset, place)) in fields.into_iter().enumerate() {
                     match &*place.kind {
                         Kind::Floating(_) => return error(n, format!("not supported: {} on the screen, as it is in floating point", place.name)),
+                        // [MF] An external floating-point item on the screen: slice 2 (the page forbids USING and TO: COBCH1958).
+                        Kind::ExternalFloat(_) => {
+                            return error(n, format!("not yet: {} on the screen, as an external floating-point item is not yet handled (the page forbids USING and TO: COBCH1958, Visual COBOL 12.0 messages)", place.name));
+                        }
                         Kind::Number(x) if x.digits > 18 => return error(n, format!("{} has more than 18 digits, which cannot be on the screen", place.name)),
                         _ => {}
                     }
@@ -318,6 +322,9 @@ impl<'a> Lowerer<'a> {
     /// The items of a group, each with how many bytes it is from its start: those which
     /// have a name. What is between them is not changed.
     fn fields_of(&self, place: &Place, node: &Rc<Tree>, is_block: bool) -> Result<Vec<(usize, Place)>> {
+        if self.is_any_length(place) {
+            return error(node, format!("not supported: {}, ANY LENGTH, on the screen, which Cobaltite does not take yet: MOVE it to an item with a length and show that", place.name));
+        }
         if place.size > MAX_SIZE {
             return error(node, format!("{} has more than {MAX_SIZE} bytes, which cannot be on the screen", place.name));
         }
@@ -1031,6 +1038,10 @@ impl<'a> Lowerer<'a> {
                 // numbers and edited items (HRLHLHPDF40B).
                 let kind = self.kind_by_picture(&picture, Repr::Zoned(sign), blank_when_zero, own_justified || outer.is_justified);
                 let kind = Rc::new(kind.or_else(|what| error(&clause, format!("not supported: an item of the screen which {what}")))?);
+                if matches!(&*kind, Kind::ExternalFloat(_)) {
+                    let name = node.child_named("screenName").map_or("(screen)".into(), |n| upper(&n));
+                    return error(&clause, format!("not yet: {name} on the screen, as an external floating-point item is not yet handled (the page forbids USING and TO: COBCH1958, Visual COBOL 12.0 messages)"));
+                }
                 let size = picture.positions as usize + (picture.category == Category::Numeric && picture.signed && has_sign) as usize;
                 let name = node.child_named("screenName").map_or("(screen)".into(), |n| upper(&n));
                 let place = Place { kind, ..self.temporary(&name, size) };

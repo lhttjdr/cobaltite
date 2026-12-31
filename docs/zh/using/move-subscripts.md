@@ -1,8 +1,8 @@
-# `MOVE` 或 `INITIALIZE` 改变自己的下标时
+# `MOVE`、`INITIALIZE` 或 `SET` 改变自己的下标时
 
 本文是英文版 [`docs/using/move-subscripts.md`](../../using/move-subscripts.md) 的翻译，以英文版为准。
 
-程序在向多个数据项 `MOVE` 之后，或在带 `CORRESPONDING` 的 `MOVE`、`ADD`、`SUBTRACT` 之后，或在 `INITIALIZE` 之后，结果与旧版 Cobaltite 不同，或在该处停止时，应该知道什么。
+程序在向多个数据项 `MOVE` 之后，或在带 `CORRESPONDING` 的 `MOVE`、`ADD`、`SUBTRACT` 之后，或在 `INITIALIZE`、`SET` 之后，结果与旧版 Cobaltite 不同，或在该处停止时，应该知道什么。
 
 相关：[`STRING`、`UNSTRING` 和 `INSPECT`](string-subscripts.md) · [共用存储的操作数](overlapping-operands.md) · [其他不同的结果](other-results.md) · [文档目录](../README.md#文档目录)
 
@@ -16,6 +16,7 @@
 - Micro Focus 使用 `TRUNC"ACU"` 时，还有 `MOVE A TO B N(B)`，其中 `B` 是 `COMP-5`：`N(B)` 用新的 `B` 确定。
 - 带 `CORRESPONDING` 的 `MOVE`、`ADD` 或 `SUBTRACT`，其第一对改变了某个组的下标：见[下文](#corresponding)。
 - 改变自己操作数下标的 `INITIALIZE`：见[下文](#initialize)。
+- 有多个接收项的 `SET`，其中一个改变了发送的内容或后面接收项的下标：见[下文](#set)。
 
 | 方言 | 发送项 | 来源 |
 | --- | --- | --- |
@@ -138,6 +139,48 @@
 - 使用 `--debugging` 的 `MF` 和 `ISO:1985`：对于这样的项（包括 `INITIALIZE N(K) K`，以及 `I` 位于其中的 `G(I)`），`USE FOR DEBUGGING` 的节以前得到新下标所指元素的 `DEBUG-SUB-1` 和 `DEBUG-CONTENTS`，现在得到所设置的那个元素的。
 - 使用 Micro Focus 的 `FASTINIT` 时，现在只改变语句执行前所指的那个表元素。以前的结果改变了两个元素的各一部分，没有替代写法。
 - 有两处错误的语句现在可能报告另一处：没有有效数值的下标先于超出范围的出现次数报告。
+
+<a id="set"></a>
+## `SET`
+
+**`SET` 在改变第一个接收项之前，只取一次发送的内容（`MF`、`IBM`、`ISO:1985`、`RM`、`HITACHI`）。** 旧版 Cobaltite 对每个索引名和索引数据项都重新确定。`GC` 不变：实测 GnuCOBOL 3.2 对每个接收项重新确定。
+
+| 接收项 | 发送的内容 | 后面接收项的下标 | 来源 |
+| --- | --- | --- | --- |
+| 索引名和索引数据项，`TO`、`UP BY` 和 `DOWN BY` | 在第一个接收项之前取一次 | 使用前面的接收项改变后的值 | HRLHLHPDFC03；Enterprise COBOL 6.4 Language Reference 第 470 页；ANSI X3.23-1985 VI-128；RM/COBOL 12 Language Reference 第 195、423 页；`HITACHI` 和 `HITACHI64` 依据 ISO/IEC FCD 1989:2001 第 549 页，因为其手册指向标准 |
+| 指针 | 一次 | `MF`：使用改变后的值。`IBM`：语句执行前的值 | ISO/IEC FCD 1989:2001 第 550 页，因为 HRLHLHPDFC03 没有说明；Enterprise COBOL 6.4 第 95 页 |
+| 对象引用 | 一次 | 语句执行前的值 | Enterprise COBOL 6.4 第 95 页；`MF` 依据 ANSI X3.23-1985 IV-18，因为其页面没有说明 |
+
+受影响的是有多个接收项的 `SET`，其中前面的接收项改变了发送的数据项或它的下标；对 `IBM` 还有指针，对 `IBM` 和 `MF` 还有对象引用，当它位于后面接收项的下标的存储中时。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+       01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+       01 N PIC 9.
+       PROCEDURE DIVISION.
+           SET JX TO 3
+           SET TI(1) TO JX
+           SET JX TO 2
+           SET TI(3) TO JX
+           SET JX TO 1
+           SET JX IX TO TI(JX)
+           SET N TO IX
+           DISPLAY N
+           GOBACK.
+```
+
+对 `MF`、`IBM`、`ISO:1985`、`RM` 和 `HITACHI` 显示 `3`：两者都得到 `TI(1)`。旧版显示 `2`，与 `GC` 相同。`HITACHI` 在这里需要 `--unspecified URR070=unguaranteed`，因为程序用 `DISPLAY` 显示数字。
+
+需要以前的结果时，为每个接收项各写一条 `SET`。用下面的语句代替有两个接收项的 `SET`，所有方言都显示 `2`：
+
+```cobol
+           SET JX TO TI(JX)
+           SET IX TO TI(JX)
+```
 
 <a id="what-stops-now"></a>
 ## 现在会停止的程序

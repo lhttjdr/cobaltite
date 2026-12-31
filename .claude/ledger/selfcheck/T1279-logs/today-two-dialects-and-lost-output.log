@@ -1,0 +1,50 @@
+IBM calls MF run 3 sub/B.cbl:13:8: N does not have a valid number in it, but X"312032"
+IBM calls MF compiled 3 sub/B.cbl:13:8: N does not have a valid number in it, but X"312032"
+IBM calls MF java 3 '1 2' is not a number
+[project]
+name = "m"
+sources = ["."]
+[source]
+format = "fixed"
+dialect = "ibm"
+[[override]]
+files = "sub/*.cbl"
+dialect = "mf"
+rules = ["unix.toml"]
+       cbl dynam
+       identification division.
+       program-id. OFMF.
+       data division.
+       working-storage section.
+       01 r pic x(4).
+       procedure division.
+       display "A"
+       call "OFIBM" returning r
+       stop run.
+       identification division.
+       program-id. OFIBM.
+       data division.
+       working-storage section.
+       01 g.
+        03 n pic 9(3).
+       01 m pic 9(3).
+       linkage section.
+       01 r pic x(4).
+       procedure division returning r.
+       move "1 2" to g
+       move 0 to m move "abcd" to r
+       add n to m
+       goback.
+MF calls IBM run 3 sub/B.cbl:14:8: N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its pictu
+MF calls IBM compiled 3 sub/B.cbl:14:8: N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its pictu
+MF calls IBM java 3 '1 2' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+== DISPLAY to /dev/full
+MF full java 5 last
+MF small run 3 No space left on device (os error 28)
+IBM small run 3 No space left on device (os error 28)
+MF small compiled 3 small.cbl:6:8: No space left on device (os error 28)
+== xargs
+1
+xargs: sh: exited with status 255; aborting
+1
+2

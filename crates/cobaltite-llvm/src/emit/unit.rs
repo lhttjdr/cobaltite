@@ -72,7 +72,7 @@ impl Gen<'_> {
         if with_length && !matches!(args[1].passing, Passing::Value(_)) {
             return self.fail(&routine.not_by_value());
         }
-        let (ptr, len) = self.argument_range(args[0]);
+        let (ptr, len, _) = self.argument_range(args[0]);
         let what = self.bytes_global(args[0].place.name.as_bytes());
         let what_len = args[0].place.name.len();
         if with_length {

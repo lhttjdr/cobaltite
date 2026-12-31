@@ -114,3 +114,19 @@ What the program does may depend on rules which are only assumed: run.byte-order
 outer before OUT1
 recur.cbl:27:3: not supported: S is called again before it came back, and it uses pointers
 exit=3
+### based.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+before
+based.cbl:8:1: E is used, but it has no address
+exit=3
+### p64ret.cbl with --rules unix-mf
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+www
+exit=0
+### invokeaddr.cbl
+invokeaddr.cbl:12:1: not supported: invoke k "m" returning address of lg
+exit=1
+### memcall.cbl --rules unix-mf
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+Hello!
+exit=0

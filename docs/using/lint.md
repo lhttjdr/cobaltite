@@ -81,13 +81,14 @@ These exist; they get codes and settings. `check` prints each remark with its co
 | `SQL009` | `lint.sql.for-literal` | warning | Oracle | A literal in `FOR` of a statement with host tables (`FOR 25 INSERT`): one page calls it illegal, the syntax of the statements has it; it is executed. Not for release 8.0, where `run` refuses it, nor for `FOR` with a descriptor | Pro\*COBOL Programmer's Guide 10.2, 7-13, E-40 |
 | `SQL007` | `lint.sql.cobsql-type` | info | MF | A wrong value of the last `COBSQLTYPE` of `PREPROCESS(cobsql)`, for which COBSQL uses Oracle: the remark CSQL-I-003 | Visual COBOL 12.0, CSQL-I-003 (xqe1742952536056); COBSQLTYPE (pbg1742952534367) |
 | `PRT002` | `lint.portability.cobol-dir-rejected` | warning | MF | A directive of `cobol.dir` which the compiler of the chosen level does not have; at Enterprise Developer 2.1 to 2.3 before 2.3 Update 1 and Server Express 4.0 SP2 it goes on without it, and so does Cobaltite. At other levels such a directive is refused | HHBUCHCOMP09 of Enterprise Developer 2.1 to 2.3; 10.2.6.2.1 of cycobc, Server Express 4.0 SP2 |
-| `PRT003` | `lint.portability.not-in-set` | warning | MF | A directive in `$SET` whose page does not let it be there: `INTLEVEL` below 4 and `NOINTLEVEL` up to 2.2 Update 1, every `INTLEVEL` from 2.2 Update 2 to 2.3 Update 2, where the value is ignored, and an `ARITHMETIC` which changes nothing, such as `"MF"`, up to 2.2 Update 1. It is taken; up to 2.2 Update 1 `INTLEVEL` from 4 on and an `ARITHMETIC` which changes something are refused. After `P64`, or a higher `INTLEVEL` from outside, a lower one takes the binary items of more than 18 digits away: they are refused where they are | HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.3 Update 2, HRCDRHCDIR1A of 2.2, 2.2 Update 1 and Studio Enterprise Edition 6.0 SP1; rhcdir1a of REUZE Developer 6.0d; cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1 |
+| `PRT003` | `lint.portability.not-in-set` | warning | MF | A directive in `$SET` whose page does not let it be there: `INTLEVEL` below 4 and `NOINTLEVEL` up to 2.2 Update 1, every `INTLEVEL` from 2.2 Update 2 to 2.3 Update 2, where the value is ignored, an `ARITHMETIC` which changes nothing, such as `"MF"`, up to 2.2 Update 1, and any other directive which its page does not let be in `$SET` where it is used ([list](directives.md#directives-in-the-middle-of-a-program)), such as `INT`, `REFNO`, `NOWB`, `NODOTNET`, `NOILGEN`, `NOJVMGEN` and `NOILINCREMENTALBUILD`, `NOJVMCLASSPATH` before 11.0, and the forms `LIST"filename"`, `LIST()`, `PRINT"filename"` and `PRINT()`. It is taken; up to 2.2 Update 1 `INTLEVEL` from 4 on and an `ARITHMETIC` which changes something are refused. After `P64`, or a higher `INTLEVEL` from outside, a lower one takes the binary items of more than 18 digits away: they are refused where they are | HRCDRHCDIR0X (`不可`, `なし`), HRCDRHCDIRCR, HRCDRHCDIRBL, GUID-A042F670, GUID-1DEEB8CC, HRCDRHCDIR43, HRCDRHCDIR57, GUID-26225580, GUID-6508FD4C; HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.3 Update 2, HRCDRHCDIR1A of 2.2, 2.2 Update 1 and Studio Enterprise Edition 6.0 SP1; rhcdir1a of REUZE Developer 6.0d; cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1 |
 | `PRT004` | `lint.portability.assigned-word` | warning | MF | A word after `ASSIGN TO` which the program has nowhere else, taken as the name of the file in 2.3 Update 1, 2.3 Update 2 and 6.0; in other versions it is a data item. Write the name as a literal, or declare the item and set it, see [ASSIGN](input/README.md#assign) | HRCDRHCDIR1D of 2.3 Update 1, 2.3 Update 2 and 6.0; that of 2.3, 3.0 to 5.0 and 7.0 to 11.0; HRLHLHPDF209 |
 | `DAT011` | `lint.data.empty-group` | warning | MF | A group without subordinate items, which has length zero, with `DIALECT"RM"` | COBCH0217 and COBCH0256 with `DIALECT"RM"` (sjz1742952238557) |
 | `DAT012` | `lint.data.odd-hexadecimal` | warning | MF | A hexadecimal literal `X"…"` with an odd number of digits, before which one zero is taken: `X"0"` is `X"00"` | message 1080 (emsynt of Server Express 4.0 SP2); HRLHLHCLANU014F001 |
 | `DAT013` | `lint.data.empty-literal` | warning | MF | An alphanumeric literal without a character, `""` or `c""`, which is one space | message 1010 (emsynt of Server Express 4.0 SP2; COBCH1010, qbf1742953214218) and COBCH1178 (son1742953227627) |
 | `DAT014` | `lint.data.part-beyond-item` | warning | MF | A part with a literal start and length which goes beyond its item of the `LINKAGE SECTION`, such as `L(1:10)` of `PIC X`: it takes what stands behind the item. With `SSRANGE"2"` or `"3"` it is an error, see [SSRANGE](directives.md#ssrange) | COBCH1111 of Rocket Messages 12.0 (jvq1742953222662); HRLHLHCLANU045F005; HRCDRHCDIR6Q |
 | `FIL002` | `lint.file.close-no-rewind` | warning | MF | `CLOSE ... WITH NO REWIND` of a line sequential file, which the compiler takes only with `DIALECT"RM"`. The phrase does nothing: leave it out | HRLHLHPDF807 of Enterprise Developer 11.0 (record sequential files only); sjz1742952238557 (not for line sequential files without `DIALECT"RM"`) |
+| `FIL003` | `lint.file.plain-write` | warning | MF | A `WRITE` without `ADVANCING` in a record sequential file on disk which other `WRITE`s of the program write with it: the record area alone, without a new line. Not for a printer, `LINAGE`, variable format or EBCDIC data; see [files](files.md#which-write-it-is) | HRLHLHPDFC0E of Enterprise Developer 2.1; system-reference-2-54 of COBOL for UNIX 5.0 |
 | `NAM002` | `lint.names.implicit-data-name` | warning | MF | A data-name which is not defined in the Data Division, for which `DIALECT"RM"` assumes an item in the Working-Storage Section | sjz1742952238557; RM/COBOL Language Reference Manual, second edition, pp. 69, 70, 78, 79, 81, 83, 88, 105, 107, 120 |
 
 The suppression comments are findings of rules too:
@@ -435,6 +436,72 @@ The run is the same in each case. To have the programs known, give the item the 
 ```cobol
     MOVE "SUBB" TO OTHER.
 ```
+
+## A reference modification within a subscript
+
+**`check` and `lint` tell of `T(FUNCTION NUMVAL(P(1:1)))` what they tell of `T(2)`, as the reference modification is one of P (HRLHLHCLANU045F005).** `check` ends with status 1 for some programs for which it ended with 0. What a run does otherwise is in [other results](other-results.md#a-reference-modification-within-a-subscript).
+
+| Dialects | What is told as a problem | What to do |
+| --- | --- | --- |
+| Micro Focus | text which is moved to such a number, or put there by `INITIALIZE`: `"ab" does not represent an integer, so zero is moved to T (HRLHLHPDFA02)` | Move `ZERO`, or a number |
+| Micro Focus, IBM, GnuCOBOL | `MOVE` of such a pointer or index; `SET` of an index and a pointer to each other; comparison of one with text, for IBM and GnuCOBOL of a pointer with a number too | `SET`, and a comparison with another pointer or index |
+| IBM, GnuCOBOL; Micro Focus to and from `PIC A` | `MOVE` of such a number with decimals or in floating point to characters | An integer of `USAGE DISPLAY`, or an edited item |
+| IBM | comparison of such a number which is binary, packed decimal or has decimals with an item `PIC X` | The same |
+| IBM, GnuCOBOL; Micro Focus for pointers and indexes | `STRING` of such an item which is not of `USAGE DISPLAY` | Move it to an item of `USAGE DISPLAY` |
+| Micro Focus, IBM, GnuCOBOL | `INSPECT … REPLACING ALL "a" BY X(…)` with an element of another length | Texts of the same length |
+| Micro Focus, IBM | `UPPER-CASE`, `REVERSE` and `TRIM` of such a number of any usage | An item `PIC X` |
+| IBM, GnuCOBOL | `MOVE SPACES` to such a numeric-edited item | `MOVE ZERO`, or an item `PIC X` |
+| Micro Focus, IBM, GnuCOBOL | such an argument of a `CALL` which is binary, for a parameter which is not | Describe the parameter as the argument is |
+| Micro Focus, IBM, GnuCOBOL | such an argument of a `CALL` with another number of decimals than the parameter, or with fewer bytes, with what comes behind it, than the program uses | Describe the argument as the parameter is |
+| Micro Focus | such an argument of a routine of the library which is shorter than its page has it: `CALL "CBL_CHECK_FILE_EXIST" with an item for file-details which is shorter than its 16 bytes` | An item of that length; the run refuses the shorter one too |
+| Micro Focus, IBM, GnuCOBOL | a program which uses such an element of its parameter, where the argument ends before it; also a parameter which is itself a subscript, the start of a part or an argument of a function there | Make the argument as long as the parameter |
+
+With this program `cobaltite check` ends with status 1:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 A PIC X(5) VALUE "abcde".
+01 G.
+   05 LN PIC S9(9) COMP-5 OCCURS 3 VALUE 3.
+PROCEDURE DIVISION.
+    CALL "SHOWN" USING LN(FUNCTION NUMVAL(P(1:1)))
+    CALL "SHOWT" USING A
+    STOP RUN.
+END PROGRAM SHOW.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOWN.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC 9(4).
+PROCEDURE DIVISION USING L.
+    DISPLAY L
+    GOBACK.
+END PROGRAM SHOWN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOWT.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "131".
+LINKAGE SECTION.
+01 L.
+   05 F PIC X(4).
+   05 T PIC X(3) OCCURS 3.
+PROCEDURE DIVISION USING L.
+    DISPLAY T(FUNCTION NUMVAL(P(1:1)))
+    GOBACK.
+END PROGRAM SHOWT.
+```
+
+```text
+SHOW.cbl:10:24: problem: LN(FUNCTION NUMVAL(P(1:1))) is binary, but L of SHOWN is DISPLAY
+SHOW.cbl:11:24: problem: SHOWT uses 7 bytes of L, but A has only 5 bytes
+```
+
+With `L` of SHOWN as `PIC S9(9) COMP-5` and `A` as `PIC X(13)` it tells nothing and ends with status 0.
 
 ## Validation on MF, Pro*COBOL and CICS code
 

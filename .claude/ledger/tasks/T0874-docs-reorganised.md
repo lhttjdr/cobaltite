@@ -10,6 +10,8 @@ estimate_h: 5.0
 actual_min: 0
 progress: 0
 depends: [T0717, T0718, T0873]
+kind: docs
+phases: [research, write, review]
 ---
 
 ## Brief

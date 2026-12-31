@@ -1,0 +1,6 @@
+pool-run: took i-00c948de407cf26f3: emptiest of 1: load 54 of 96, 4 runs
+IBM in Java: 392 programs, 384 translated, 384 the same, 8 refused, 0 different, 0 not compiled by javac
+ISO1985 in Java: 403 programs, 386 translated, 386 the same, 17 refused, 0 different, 0 not compiled by javac
+GC in Java: 403 programs, 387 translated, 387 the same, 16 refused, 0 different, 0 not compiled by javac
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 146.45s
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

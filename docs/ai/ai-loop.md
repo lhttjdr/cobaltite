@@ -30,7 +30,7 @@ copybook, 2 when a program is deleted and 2 when one is added). The compiled pro
 exactly what the interpreter counts, decisions included. The DataItem vertices of the graph carry
 `offset` and `length` which agree with `cobaltite layout` for every item in every phase, and the
 JaCoCo report of the batch run in Java, mapped by `coverage jacoco`, agrees with `run --coverage`
-on every statement, procedure and branch it lists (268 statements, 11 procedures and 55 branches
+on every statement, procedure and branch it lists (242 statements, 11 procedures and 56 branches
 in the generated project, none different). For the graph, counted in format 9: in every phase `analyze
 --level control` is the full graph without the REACHES edges (3499 lines to 3013, the 486
 REACHES), `--level summary` is the full graph cut down to its interface and skeleton (234
@@ -43,9 +43,9 @@ every field docs/using/json.md gives them (IDs, severity, kind, text, position a
 run's end, return code, failure and SQL summary, the test cases and their summary); their sizes
 are recorded: 670 bytes for `check --json`, 669 for `lint --json`, 1327 for `run --json`,
 1002, 888 and 910 for the three suites of `test --json` in the generated project, and 4630,
-4629, 15521 and 8867 for the suite with the broken copybook. A phase of the loop takes 24 to 34
-seconds with the debug build; without the Java runs (12 to 20 seconds of a phase), 11 to 14. The
-rehearsal found these defects, all fixed:
+4629, 15521 and 8867 for the suite with the broken copybook. A phase of the loop takes 15.1 to 16.9
+seconds with the debug build (8.6 in the phase with the broken copybook); without the Java runs
+(10.5 to 12.2 seconds of a phase), 4 to 5. The rehearsal found these defects, all fixed:
 
 | What | Who | Status |
 |---|---|---|
@@ -102,15 +102,15 @@ change as an AI would, then runs, in order:
    `COBALTITE_INPUT=input/ORD001.toml` and `COBALTITE_COVERAGE`: its counts are compared with those
    of `run`
 7. `cobaltite test --java --json` of each suite with the agent of JaCoCo
-   (`JAVA_TOOL_OPTIONS=-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=...,classdumpdir=...`),
+   (`JAVA_TOOL_OPTIONS=-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=...,classdumpdir=... -Dcobaltite.record=...`),
    `java -jar org.jacoco.cli-0.8.16-nodeps.jar report` on the classes which ran, and
-   `cobaltite coverage jacoco <report.xml> <classes> -o <file> --project . <suite> <its callees>`,
+   `cobaltite coverage jacoco <report.xml> <classes> --record <file> -o <file> --project . <suite> <its callees>`,
    which maps JaCoCo's report back to the COBOL lines
 8. the batch in Java: `cobaltite java --project . --classes -o <dir>` of the 21 programs which are
    not test suites; the program runs in Java with the agent of JaCoCo, the description of the
-   input without its `[files]` (`COBALTITE_INPUT`) and the files by the environment variables
-   which Micro Focus reads, `dd_ORDERIN` and `dd_REPORTOUT`; then `org.jacoco.cli report` and
-   `cobaltite coverage jacoco <report.xml> <dir> -o <file> --project . <the 21 programs>`, and
+   input without its `[files]` and with `other-files = "environment"` (`COBALTITE_INPUT`) and the
+   files by the environment variables which Micro Focus reads, `dd_ORDERIN` and `dd_REPORTOUT`; then `org.jacoco.cli report` and
+   `cobaltite coverage jacoco <report.xml> <dir> --record <file> -o <file> --project . <the 21 programs>`, and
    the mapped counts are compared with those of `run --coverage` for the same program and input
 9. `cobaltite analyze --project . -o <dir>` (`graph.ndjson.gz`, the unit files
    `units/<unit>.cgu.gz`), and `analyze --base <previous>/manifest.json --apply-sql` when there
@@ -214,13 +214,13 @@ reads the binary from disk.
 | `test --json`, one suite | 0.50 to 0.55 |
 | `compile --coverage` (all 24 programs, with clang) | 1.83 to 1.92 (0.68 when it refuses) |
 | the compiled program, with `COBALTITE_COVERAGE` | 0.008 to 0.009 |
-| `test --java --json` with the agent of JaCoCo, one suite | 3.52 to 3.87 |
-| `org.jacoco.cli report`, one suite | 0.80 to 0.84 |
-| `coverage jacoco`, one suite | 0.57 to 0.63 |
-| `java --classes` (the 21 programs of the batch, javac) | 2.70 to 2.74 (0.64 when the copybook is broken) |
-| the batch run in Java with `COBALTITE_INPUT` | 0.42 to 0.43 |
-| `org.jacoco.cli report` of the batch | 0.41 to 0.43 |
-| `coverage jacoco` of the batch | 0.67 to 0.68 |
+| `test --java --json` with the agent of JaCoCo, one suite | 2.0 to 3.7 |
+| `org.jacoco.cli report`, one suite | 0.20 to 0.42 |
+| `coverage jacoco`, one suite | 0.17 to 0.27 |
+| `java --classes` (the 21 programs of the batch, javac) | 0.93 to 1.38 (0.28 when the copybook is broken) |
+| the batch run in Java with `COBALTITE_INPUT` | 0.58 to 0.60 |
+| `org.jacoco.cli report` of the batch | 0.49 to 0.54 |
+| `coverage jacoco` of the batch | 0.40 to 0.41 |
 | `analyze` (the whole project: 24 units, 3499 lines) | 0.54 to 0.56 |
 | `analyze --base` (measured from the previous phase's full analysis) | 0.54 to 0.55 |
 | `analyze --level control` | 0.55 |
@@ -231,8 +231,8 @@ reads the binary from disk.
 | `schema.sql` (165 statements) | 0.71 |
 | `apply.sql` of an upper layer | 0.15 to 2.33 |
 | one ArcadeDB query | 0.001 to 0.002 |
-| a phase | 24.1 to 34.3 |
-| all seven phases | 223.1 |
+| a phase | 15.1 to 16.9 (8.6 when the copybook is broken) |
+| all seven phases | 103 |
 
 ArcadeDB's start is 0.08 s when its container already runs with the setting. The `apply.sql`
 times follow the size of the upper layer: 90 statements for one program (0.15 s), 458 for a
@@ -284,14 +284,14 @@ position of a statement, and writes nothing.
 the SHA-1 of the repository checked (agent `4325ec32eef129534b61041814d25ec88e3023ce`, command line
 `00718402b9bf534b3c8dceb66408b3c568907e64`), under the Eclipse Public License 2.0:
 
-    JAVA_TOOL_OPTIONS="-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=out/TESTMATH.exec,append=true,classdumpdir=out/TESTMATH-classes" \
+    JAVA_TOOL_OPTIONS="-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=out/TESTMATH.exec,append=true,classdumpdir=out/TESTMATH-classes -Dcobaltite.record=out/TESTMATH.record" \
       cobaltite test --java --json --project . -report:noprintfile src/tests/TESTMATH.cbl src/common/UTIL001.cbl src/common/UTIL002.cbl
     java -jar org.jacoco.cli-0.8.16-nodeps.jar report out/TESTMATH.exec --classfiles out/TESTMATH-classes \
       --sourcefiles . --xml out/TESTMATH.xml
-    cobaltite coverage jacoco out/TESTMATH.xml out/TESTMATH-classes -o out/TESTMATH-mapped.json \
+    cobaltite coverage jacoco out/TESTMATH.xml out/TESTMATH-classes --record out/TESTMATH.record -o out/TESTMATH-mapped.json \
       --project . src/tests/TESTMATH.cbl src/common/UTIL001.cbl src/common/UTIL002.cbl
 
-- The three suites pass in Java as they do in the interpreter, 4, 3 and 3 test cases, in 3.5 to 4.0 s
+- The three suites pass in Java as they do in the interpreter, 4, 3 and 3 test cases, in 2.0 to 3.7 s
   a suite (javac and one JVM for each test case).
 - `classdumpdir` keeps the classes as they ran: `test --java` compiles them in a folder which it
   removes at its end, and JaCoCo and `coverage jacoco` need the same class files. Each suite has
@@ -302,30 +302,32 @@ the SHA-1 of the repository checked (agent `4325ec32eef129534b61041814d25ec88e30
   `java --classes` put into each class.
 - `cobaltite coverage jacoco` reads that XML report and the SMAPs of the classes in the folder,
   and writes the coverage file as `run --coverage` writes it, with the COBOL ids, positions and
-  hash. For the three suites it gives 3, 4 and 5 programs, 42, 39 and 106 statements (30, 27 and
-  92 executed), 0, 0 and 1 procedure and 12, 13 and 19 branches, in 0.57 to 0.63 s each; all 54,
-  52 and 126 positions have `file`, `line`, `column` and `copy`. A count is 1 or 0, as JaCoCo
-  tells whether, not how often, and the file has no decisions.
+  hash. For the three suites it gives 3, 4 and 5 programs, 28, 26 and 92 statements (all executed:
+  28, 26 and 92), 0, 0 and 1 procedure and 4, 3 and 8 branches, in 0.17 to 0.27 s each; all 32,
+  29 and 101 positions have `file`, `line`, `column` and `copy`. What is not covered in a suite is
+  not known (its classes keep no `.java` text, docs/execution/coverage.md), so the file lists only
+  what was executed. A count is 1 or 0, as JaCoCo tells whether, not how often, and the file has
+  no decisions.
 - The batch, run in Java with the same input as `run`, gives the same output (204 bytes, the same
   hash) and the same report file. `cobaltite java --project . --classes` translates its 21
-  programs in 2.70 to 2.74 s; the Java run takes 0.42 to 0.43 s, `org.jacoco.cli report` 0.41 to
-  0.43 s, and `coverage jacoco` 0.67 to 0.68 s. The mapped file has 21 programs, 268 statements
-  (231 executed), 11 procedures and 55 branches (the literal `EXECUTE IMMEDIATE` of SQL005 is one
-  of the statements); its 334 positions all have `file`, `line`, `column` and `copy`, and
-  the 6 in `copy/FOOTER.cpy` have the chain.
-  - The run needs the description of the input without `[files]`, which a program in Java
-    refuses: the SQL answers are read from `COBALTITE_INPUT`, and the files come from the
-    environment variables which Micro Focus reads for the names after ASSIGN, `dd_ORDERIN` and
-    `dd_REPORTOUT`.
+  programs in 0.93 to 1.38 s; the Java run takes 0.58 to 0.60 s, `org.jacoco.cli report` 0.49 to
+  0.54 s, and `coverage jacoco` 0.40 to 0.41 s. The mapped file has 21 programs, 242 statements
+  (213 executed), 11 procedures and 56 branches (the literal `EXECUTE IMMEDIATE` of SQL005 is one
+  of the statements); its 309 positions all have `file`, `line`, `column` and `copy`, and
+  the 5 in `copy/FOOTER.cpy` have the chain.
+  - The run uses the description of the input without `[files]` and with `other-files = "environment"`:
+    the SQL answers are read from `COBALTITE_INPUT`, and the files come from the environment
+    variables which Micro Focus reads for the names after ASSIGN, `dd_ORDERIN` and `dd_REPORTOUT`.
 - Against `run --coverage` of the same program and input (JaCoCo says whether, so a count of run
   is compared as 1 if it is more than 0), everything the mapped file lists is there with the same
-  count: 268 of 268 statements, 11 of 11 procedures, 55 of 55 branches, none different, in every
-  phase in which the batch runs (262 statements after the deletion of ORD009). What `run` has
-  and the mapped file has not:
-  - 10 statements without Java code of their own (4 `CONTINUE`, 6 `GOBACK`), left out as
+  count: 242 of 242 statements, 11 of 11 procedures, 56 of 56 branches, none different, in every
+  phase in which the batch runs (236 statements after the deletion of ORD009). What `run` has
+  and the mapped file has not is not known:
+  - 34 statements without Java code of their own (such as `CONTINUE` and `GOBACK`), left out as
     docs/execution/coverage.md says;
-  - 10 branches with Java code, all the `false` edge of an `IF` without `ELSE` after a test which
-    ran, and 9 edges without code (`loop-exit`, `WHEN` ...): left out, as docs/execution/coverage.md says.
+  - 3 edges without Java code, and 14 edges with Java code (`loop-exit`, `WHEN`, the `false` edge
+    of an `IF` without `ELSE` after a test which ran): no line of Java tells whether they were taken;
+  - 2 statements and 1 edge in a paragraph which an exception left;
   - The mapped file has no decisions: JaCoCo has no C2 or MC/DC.
 - The sample's packed items have `VALUE 0`, put in for the defect of Java in the table above. Since
   batch 141 the reproduction of the defect (a packed item without `VALUE` which a called program

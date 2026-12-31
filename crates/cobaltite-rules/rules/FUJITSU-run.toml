@@ -9,6 +9,9 @@ name = "FUJITSU-run"
 # chapter 2, "COBOL Modules", has none for communication (NetCOBOL V11.1 Language Reference,
 # B1WD-3304-05ENZ0).
 communication = "none"
+# Several literals in one operand are added together (the general rule; used only by GnuCOBOL).
+literals-of-add = "together"
 
 [evidence]
 "run.communication" = "manual"
+"run.literals-of-add" = "manual"

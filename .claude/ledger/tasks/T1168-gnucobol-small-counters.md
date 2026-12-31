@@ -13,6 +13,8 @@ depends: [T1133]
 claims: []
 progress: 0
 batch:
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

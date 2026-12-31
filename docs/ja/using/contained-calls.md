@@ -94,7 +94,7 @@ No calls which are known lead from MAIN to INNER.
 ## 一覧からわからないこと
 
 - **GnuCOBOL は、含まれているプログラムを書かれたとおりの大文字と小文字でだけ見つけます。** 同じプログラムの中の `INNER` に対する `CALL 'inner'` では、`run` は見つけませんが、`found` にはファイルがあります。まだ対応していません：名前は大文字にして比べています。
-- **Micro Focus の `CASE` では**、別のプログラムに含まれないプログラムの大文字と小文字も見ません。`CALL "sub"` の `found` には `"SUB"` のファイルがあります。同じ理由でまだ対応していません。`cobaltite check` と `analyze` は区別します。
+- **Micro Focus の `CASE` では**（[UNIX での既定](program-names.md#the-default-on-unix)のときも）、別のプログラムに含まれないプログラムの大文字と小文字も見ません。`CALL "sub"` の `found` には `"SUB"` のファイルがあります。同じ理由でまだ対応していません。`cobaltite check` と `analyze` は区別します。
 - **`INNER` を含む `OUTER` が二つのファイルにある場合**、どちらも `OUTER/INNER` です。`call-graph.csv` にはファイルの列がないので、両方の呼び出しを合わせた 1 行になります。`find callers OUTER/INNER` と `find callees OUTER/INNER` は両方の呼び出しを示し、`file` と `found` で区別できます。
 - **`ENTRY`** は `find path` の連鎖の終わりになれますが、そこを通る連鎖はありません。その呼び出しは、それを持つプログラムのものだからです。
 - **Micro Focus のクラス、関数、呼び出しプロトタイプ**はプログラムとして示されます。その名前の `CALL` の `found` にはそれらのファイルがあり、呼び出しは `external.csv` にありませんが、`run` はプログラムを見つけず、関数の `CALL` は拒否します（`UCA079`）。まだ対応していません：索引はそれらをプログラムと区別しません。

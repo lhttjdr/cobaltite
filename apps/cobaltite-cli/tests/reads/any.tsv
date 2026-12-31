@@ -1,5 +1,1 @@
 statement	part	shown by	cause
-callStatement	using	calls	BY REFERENCE: the program called says what it does with the item
-performStatement	sectionArguments	sections-mf	BY REFERENCE: the section says what it does with the item
-entryStatement	dataName	call-prototypes-mf	a name in a prototype, which has no storage
-useStatement	debugDeclarative	debugging	what USE FOR DEBUGGING watches: its procedure says what it does with it

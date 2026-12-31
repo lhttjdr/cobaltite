@@ -7,6 +7,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::options::Overlapping;
 use cobaltite_runtime::pointer::RecordNumber;
 use cobaltite_runtime::{is_little, Decimal, Kind, Pointer};
 use cobaltite_semantics as sem;
@@ -207,9 +208,8 @@ impl Lowerer<'_> {
         if owner.returning == Some(id) {
             return error(node, format!("not supported: setting the address of {}, which is after RETURNING", place.name));
         }
-        // For cobc it then is at another place than what it redefines.
-        if item.redefines.is_some() {
-            return error(node, format!("not supported: setting the address of {}, as it has REDEFINES", place.name));
+        if let Some(why) = owner.address_not_given(id, &place) {
+            return error(node, format!("not supported yet: setting the address of {}, {why}", place.name));
         }
         // The register has the name which the statement has: with a parameter which redefines the record that is not its own.
         let named = |pointer: Place| Place { name: format!("ADDRESS OF {}", item.name.as_deref().unwrap_or("FILLER")), ..pointer };
@@ -467,6 +467,11 @@ impl Lowerer<'_> {
                 None => return error(value, format!("{} is not an address", upper(value))),
             },
         };
+        // [IBM] "only once as the first step in executing that statement" (Enterprise COBOL 6.4 Language Reference, PDF p. 95). For Micro
+        // Focus each is found at its turn (ISO/IEC FCD 1989:2001, PDF p. 550), and so is one which a register moves, not yet by p. 95.
+        if self.program.settings.overlapping_operands() == Some(Overlapping::Ibm) {
+            self.hold_receivers(&mut to, s)?;
+        }
         self.point(to, at, value, s)?;
         Ok(others)
     }
@@ -490,8 +495,8 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// SET ... UP BY, or DOWN BY, if the target is a pointer. Gives whether it is.
-    pub fn move_pointer(&mut self, target: &Rc<Tree>, value: &Rc<Tree>, down: bool, s: &Rc<Tree>) -> Result<bool> {
+    /// SET ... UP BY, or DOWN BY, if the target is a pointer. Gives whether it is. `value`: where `by` is in the source.
+    pub fn move_pointer(&mut self, target: &Rc<Tree>, by: &Expression, value: &Rc<Tree>, down: bool, s: &Rc<Tree>) -> Result<bool> {
         let Some(pointer) = self.pointer_target(target)? else { return Ok(false) };
         if !self.rules.moves_pointers_up() {
             return error(s, format!("{} is a pointer, and they cannot go up or down", pointer.name));
@@ -502,11 +507,10 @@ impl Lowerer<'_> {
         if (0..self.program.files.len()).any(|f| self.program.has_record_words(f)) {
             return error(s, "not supported: a pointer which goes up or down with RDW, as it could lead to the 4 bytes before the record area of a file, where RDW puts the length of the record, which only a subscript reaches here (HRCDRHCDIR95)");
         }
-        let by = self.integer_of(self.number_value(value)?, value)?;
-        if by.is_float() || matches!(&by, Expression::Number(n) if n.scale > 0) {
+        if by.is_float() || matches!(by, Expression::Number(n) if n.scale > 0) {
             return error(value, "not supported: this number for a pointer to go up or down by, as it is not an integer");
         }
-        self.add(Operation::PointBy { pointer, by: if down { Expression::Negate(Box::new(by)) } else { by } }, s);
+        self.add(Operation::PointBy { pointer, by: if down { Expression::Negate(Box::new(by.clone())) } else { by.clone() } }, s);
         Ok(true)
     }
 

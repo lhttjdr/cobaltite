@@ -9,7 +9,7 @@ use cobaltite_runtime::letters::Wanted;
 use cobaltite_runtime::programs::By;
 use cobaltite_runtime::{move_to, Decimal, Kind};
 
-use crate::{constant, Machine, Problem, Result1};
+use crate::{constant, Machine, Problem, Result1, Turns};
 
 /// Instead of the range of a parameter: its storage is gone.
 pub(crate) const GONE: Range<usize> = usize::MAX..usize::MAX;
@@ -139,7 +139,7 @@ impl<'a> Machine<'a> {
                     // parameters which are not after USING of the entry point called. A link to a copy BY
                     // CONTENT is to what was made for that call: what is there after it the page does not tell.
                     None if is_kept && self.kept_copies.contains(&(id, number)) => {
-                        return Err(Problem::Text(kept_copy(&based.name, if based.kept { "2" } else { "1" })));
+                        return Err(Problem::Text(cobaltite_ir::programs::kept_copy(&based.name, if based.kept { "2" } else { "1" })));
                     }
                     None if is_kept => continue,
                     _ => 0,
@@ -214,7 +214,7 @@ impl<'a> Machine<'a> {
     /// The same where the pointer `to` was found before.
     pub(crate) fn put_address_at(&mut self, to: &Place, range: Range<usize>, address: u64) -> Result1<()> {
         let Kind::Pointer(p) = &*to.kind else { unreachable!("it is a pointer") };
-        self.unknown.knows(range.clone());
+        self.defines(&range);
         match p.put(&mut self.memory[range], address) {
             true => Ok(()),
             false => wrong(addresses::no_more_addresses(&to.name)),
@@ -223,13 +223,20 @@ impl<'a> Machine<'a> {
 
     // -- operations ----------------------------------------------------------
 
-    pub(crate) fn point(&mut self, to: &[Place], at: &Address) -> Result1<()> {
+    pub(crate) fn point(&mut self, turns: Turns, to: &[Place], at: &Address) -> Result1<()> {
+        let mut late = std::mem::take(&mut self.late_shares);
         let address = self.address(at)?;
-        to.iter().try_for_each(|p| self.put_address(p, address))?;
+        for (n, p) in to.iter().enumerate() {
+            self.look_at_turn(turns, n)?;
+            self.shares_late(&mut late, n, None)?;
+            self.put_address(p, address)?;
+        }
         self.note_numbers(None)
     }
 
     pub(crate) fn point_by(&mut self, pointer: &Place, by: &Expression) -> Result1<()> {
+        let mut late = std::mem::take(&mut self.late_shares);
+        self.shares_late(&mut late, 0, None)?;
         let by = self.evaluate(by)?;
         let address = address_in(pointer, &self.memory[self.range(pointer)?]);
         let moved = match self.rules().pointers {
@@ -381,16 +388,6 @@ impl<'a> Machine<'a> {
         let has_gnucobol_pointers = self.rules().has_gnucobol_pointers();
         self.addresses.get_mut().cancelled(id, has_gnucobol_pointers);
     }
-}
-
-/// [MF] Why a program with STICKY-LINKAGE"2" called without a parameter which a call before passed BY CONTENT is
-/// refused (HRCDRHCDIR6S).
-fn kept_copy(name: &str, value: &str) -> String {
-    format!(
-        "not supported: {name} is not passed, and with STICKY-LINKAGE\"{value}\" of Micro Focus it keeps the link of the call \
-         before, which passed it BY CONTENT: that copy was made for the call, and what is there after it its page does \
-         not tell (HRCDRHCDIR6S)"
-    )
 }
 
 fn address_in(pointer: &Place, bytes: &[u8]) -> u64 {

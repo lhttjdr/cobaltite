@@ -493,3 +493,56 @@ mod micro_focus {
         refused("01 G.\n 49 S PIC 9 TYPEDEF.", "49");
     }
 }
+
+/// [MF] `AS name` behind a pointer or ADDRESS OF in SET is the coercion of a typed pointer where the name is a typedef, whatever its
+/// name, wherever the operand has its last word (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0), and an object view where it is
+/// a class (format 5 of identifiers, HRLHLHCLANU045F010).
+#[test]
+fn as_and_a_typedef_is_a_coercion_orn0qz4xgkl2etab_kfgiw() {
+    fn count(node: &std::rc::Rc<cobaltite_core::trees::Tree>, name: &str) -> usize {
+        node.is_node_named(name) as usize + node.children().iter().map(|c| count(c, name)).sum::<usize>()
+    }
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    let analyzed = |source: &str| {
+        let results = parser.parse_string(source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let tree = results.tree.unwrap();
+        let before = tree.all_text();
+        let m = analyze(&tree, Options { initialized: true, ..Options::of(Dialect::MicroFocus) });
+        // The same words in the same order.
+        assert_eq!(tree.all_text(), before);
+        let found = (count(&tree, "pointerCoercion"), count(&tree, "objectView"));
+        // Doing it again changes nothing.
+        analyze(&tree, Options { initialized: true, ..Options::of(Dialect::MicroFocus) });
+        assert_eq!((count(&tree, "pointerCoercion"), count(&tree, "objectView")), found);
+        // Without the platform nothing tells how long a group with a pointer is.
+        let issues: Vec<String> = m.programs.iter().flat_map(|p| &p.issues).map(|i| i.text.clone()).filter(|t| !t.starts_with("the length of PG is not known")).collect();
+        (found.0, found.1, issues)
+    };
+    let source = |repository: &str, name: &str, types: &str, set: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\n{repository}DATA DIVISION.\nWORKING-STORAGE SECTION.\n{types}01 T1 TYPEDEF.\n 03 C1 PIC X(4).\n\
+             01 P1 POINTER T1.\n01 PG.\n 03 PQ POINTER T1 OCCURS 3.\n01 P2 POINTER TO {name}.\n01 G T1.\n01 PU POINTER.\nLINKAGE SECTION.\n01 L T1.\n\
+             PROCEDURE DIVISION.\nSET {set}\nSTOP RUN.\n"
+        )
+    };
+    for name in ["TYPE2", "KIND2"] {
+        let types = format!("01 {name} TYPEDEF.\n 03 C2 PIC X(4).\n");
+        for set in ["P2 TO P1 AS T", "P2 TO ADDRESS OF G AS T", "P2 TO PQ(2) AS T", "P2 TO PQ OF PG(2) AS T", "P2 AS T TO PU", "ADDRESS OF L AS T TO P2"] {
+            let set = set.replace(" AS T", &format!(" AS {name}"));
+            assert_eq!(analyzed(&source("", name, &types, &set)), (1, 0, vec![]), "{set}");
+        }
+        // A typedef of a program before this one.
+        let before = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. B.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{types}PROCEDURE DIVISION.\nGOBACK.\nEND PROGRAM B.\n");
+        let set = format!("P2 TO ADDRESS OF G AS {name}");
+        assert_eq!(analyzed(&(before.clone() + &source("", name, "", &set) + "END PROGRAM M.\n")), (1, 0, vec![]), "{set}");
+        // The class of that name which the program has in its REPOSITORY.
+        let repository = format!("ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n CLASS {name} AS \"k\".\n");
+        let view = source(&repository, "T1", "", &format!("PU TO PU AS {name}"));
+        let (coercions, views, _) = analyzed(&(before + &view + "END PROGRAM M.\n"));
+        assert_eq!((coercions, views), (0, 1), "{view}");
+    }
+    let (coercions, views, issues) = analyzed(&source("", "KIND2", "01 KIND2 TYPEDEF.\n 03 C2 PIC X(4).\n", "P2 TO ADDRESS OF G AS KIND3"));
+    assert_eq!((coercions, views), (0, 1));
+    assert!(issues.iter().any(|i| i.contains("there is no TYPEDEF KIND3 in this program for AS")) && !issues.iter().any(|i| i.contains("must match")), "{issues:?}");
+}

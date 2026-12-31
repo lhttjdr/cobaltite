@@ -8,9 +8,11 @@ CALLS-1811 keep.cbl default: `cobaltite run --dialect MF --format FREE keep.cbl`
 CALLS-1812 keep1/keep2 (STICKY-LINKAGE"1"/"2"): run -> "set abc", "1", "abc", "2", exit 0 (both directives).
 CALLS-1813 param.cbl (redefined parameter not passed; display before SET): default -> "1234", "1", exit 3 `B is used, but it has no address`; STICKY-LINKAGE"2" -> "1234", "1", "abcd", "2", exit 0.
 CALLS-1814 relink.cbl (two CALLs, different arguments): run -> "abcd", "1234", exit 0.
-CALLS-1815 cancel.cbl default: run -> "set abc", "1", exit 3 `L is used, but it has no address`.
-CALLS-1816 initial2.cbl (INITIAL + STICKY-LINKAGE"2"): run -> "set abc", "1", exit 3 `L is used, but it has no address`.
-CALLS-1817 callback.cbl (entryCallback twice, LINKAGE record set first invoke only): run -> "first abc", exit 3 `L is used, but it has no address`.
+LKP-206 based.cbl (`01 E PIC X BASED`, never set): run -> "before", exit 3 `E is used, but it has no address`.
+LKP-207 p64ret.cbl (`$set p64`, --rules unix-mf): run -> "www", exit 0.
+CALLS-1815 cancel.cbl (flag argument Y then N): default -> "set abc", "1", exit 3 `L is used, but it has no address`.
+CALLS-1816 initial2.cbl (INITIAL + STICKY-LINKAGE"2", flag argument Y then N): run -> "set abc", "1", exit 3 `L is used, but it has no address`.
+CALLS-1817 callback.cbl (entryCallback invokes the called program S twice; LINKAGE record L set on first invoke only): run -> "first abc", exit 3 `L is used, but it has no address`. First program called back while it has a based LINKAGE record: run refuses `called_again` (not RECURSIVE) or `called_again_with_pointers` (RECURSIVE; interp lib.rs:964-977); no row for a first program.
 CALLS-1818 retnull.cbl (CALL RETURNING ADDRESS OF with W giving NULL): run -> "null", exit 3 `A is used, but it has no address`.
 CALLS-1819 hdrret.cbl (header PROCEDURE DIVISION RETURNING P): run -> "WXYZ", exit 0.
 CALLS-1820 hdrretnull.cbl: run -> "null", exit 3 `A is used, but it has no address`.
@@ -29,10 +31,10 @@ CALLS-096, CALLS-1250, CALLS-1250-giving, LKP-001, MLM-003: today Java refuses `
 CALLS-1819/1820/1821/1822 run tried above (hdrret, hdrretnull, hdrret2, ptrret).
 CALLS-1824 CALL USING ADDRESS OF L (S3): today refused `ADDRESS OF L` at calls.rs:3005 (study, 8 cases); our change does not touch value_for/pass, so still refused.
 LKP-205 (lkp-001 with STICKY-LINKAGE"2"): study second pass with sticky2 hit `ADDRESS OF CALL-AREA` (S2); run with `$set`... not tried here beyond lkp-001 default; expected same output as LKP-001 by HRLHLHEXAM04.
-P64 mask: p64ret.cbl `$set p64` with run -> refused for missing platform rule (`it is not known how MF executes programs: there is no rule for run.return-code...`); so the 8-byte-address branch is checked by reading (size < 8 ? mask : area, calls.rs:2356-2357), not a new row.
+P64 mask: p64ret.cbl `$set p64` without --rules was refused for missing platform rule; with --rules /tmp/t1135-design/unix-mf.toml (platform unix, storage.address=4) run -> www exit 0; row LKP-207; branch size<8 ? mask : area read calls.rs:2356-2357.
 
 ## Affected non-T1135 cases found by searching the refusal words
-openesql_sqlda_cases.txt lines 4149,4183,4218,4254,4289,4324,4381,4416,4453 (9 cases osd-029-* and osd-031-*): `--- java which each call of Micro Focus unlinks without STICKY-LINKAGE`. Expanded osd-029-called-openesql with `$set sticky-linkage"2"` (bypassing the unlink refusal) translated with the binary without other refusal; compiled and ran with old Java: printed `sent 11`, while case has `sent 22`; old binary is older than batch 305 (code 707dea593 vs 36deb7891); the code loop must run the 9 cases in Java (openesql_sqlda.rs::order_of_bytes_behind_an_sqlda) after S1 and report any remaining SQLDA difference as a finding. In the design table they are rows OSD-029/031 (already java yes; case marks changed java refused -> java yes).
+openesql_sqlda_cases.txt lines 4149,4183,4218,4254,4289,4324,4381,4416,4453 (9 cases osd-029-* and osd-031-*): `--- java which each call of Micro Focus unlinks without STICKY-LINKAGE`. Expanded osd-029-called-openesql with `$set sticky-linkage"2"` (bypassing the unlink refusal) translated with the old binary (707dea593) without other refusal and old Java printed `sent 11` vs case `sent 22`; batch 305 since has 1669fc514 (SQLDA byte order/flags); parity on 36deb7891 with only lib.rs:626-627 off is 9 of 9 equal in run, compiled and Java: pool trial on 91d8735b5 with only lib.rs:626-627 off and the 9 cases marked java yes gave `test order_of_bytes_behind_an_sqlda ... ok` (9 of 400 cases; log selfcheck/T1135-logs/openesql-trial.log). Rows OSD-029/031 java yes; case marks java refused -> java yes..
 MLM-131/132: unit_test.rs:421,455 has `$set case sticky-linkage"2"` only for the suite; each entry body `memory` does `set address of g to p` after CBL_ALLOC_MEM (unit_test.rs:430-434); to be removed and run in run/compiled/java.
 MLM-180 run tried: mlm180.cbl -> "Hello!", exit 3 `CALL-AREA is used, but its address is not that of any storage, or of storage which is gone`.
 OSD-031 cancel/local: case `told` is substring `its address is not that of any storage, or of storage which is gone`; hasStorage combined message contains it (read).
@@ -44,3 +46,7 @@ MDR-089: run output "aa", "1", told "has no address" (directive_cases.txt:1530-1
 MDR-090/091: already java yes (directive_cases.txt:1564,1601).
 MDR-446/447 kept copies: keep_links_to_copies refusal in lib.rs unchanged; not unlinked records.
 Recursive with LINKAGE: recur.cbl with run -> `recur.cbl:27:3: not supported: S is called again before it came back, and it uses pointers`; no valid row uses it.
+
+## Round 2 points (design return 1)
+INVOKE RETURNING ADDRESS OF identifier-10 (cases.md item 27): page HRLHLHPDF90D/HRLHLHPDF922IMG allows `ADDRESS OF identifier-10` after RETURNING/GIVING; Cobaltite's MF INVOKE lowering accepts only `identifier` after RETURNING (crates/cobaltite-ir/src/objects.rs:1345). Trial invokeaddr.cbl (M invokes k "m" returning address of lg, method m returns pointer): `cobaltite run --dialect MF --format FREE invokeaddr.cbl` -> exit 1, `invokeaddr.cbl:12:1: not supported: invoke k "m" returning address of lg`. run, compiled and Java use the same lowering; does not apply to T1135, no Java path reached, no row.
+Guide tested example LKP-208: docs/using/library-routines.md Memory section gains MEMCALL/MEMSUB (called program puts its LINKAGE record on CBL_ALLOC_MEM memory and returns its address via RETURNING ADDRESS OF work-area): trial memcall.cbl with --rules unix-mf -> "Hello!", exit 0. Tests to run it: library_routines.rs::examples_of_the_guide_on_library_routines (run and compiled) and library_routines_java.rs::examples_of_the_guide_in_java (run/compiled/Java).

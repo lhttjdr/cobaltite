@@ -12,6 +12,8 @@ worktree:
 branch:
 depends: 
 claims: ILE and GnuCOBOL version marks in grammars/specs
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

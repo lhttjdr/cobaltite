@@ -83,8 +83,13 @@ cobaltite run --dialect MF --preprocess STATE.cbl
 | 没有定义的名字 | 不确定：它可能在副本里 |
 | 描述项的顺序错误，例如 05 层前面没有 01 层，位于 `COPY` 之前 | 问题，退出状态为 1 |
 | 同样的错误，位于 `COPY` 之后 | 不确定 |
+| 描述项中不认识的文本（[source-units.md](source-units.md#a-copybook-which-is-a-part-of-an-entry)），位于 `COPY` 之前 | 问题，退出状态为 1 |
+| 同样的文本，位于带 `COPY` 的描述项中或其后 | 不确定，用语相同 |
+| 同样的文本，位于没有执行的 `REPLACE` 之后，无论它单独写在描述项之前还是写在描述项中 | 不确定，用语相同 |
 | 组项带有 `PICTURE`，或者数据项没有长度，位于 DATA DIVISION 的 `COPY` 之前或之后 | 不确定 |
 | 从未使用的数据项（`DAT010`），以及其他需要整个程序才能判断的结果 | 不报告 |
+| 紧跟在 `COPY` 之后、没有 `IDENTIFICATION DIVISION` 的程序的 `PROGRAM-ID` | 不报告：它是程序的名字，`analyze` 和 `export` 也按此名称。写在另一个部（如它前面的 `ENVIRONMENT DIVISION`）之后，或属于原型（`IS EXTERNAL`、`IS PROTOTYPE`）时不是这样：保持原来的结果 |
+| `COPY` 紧接在没有 `PROGRAM-ID` 的程序的 `IDENTIFICATION DIVISION` 之前 | 不自成一个单元：是一个以文件名为名的程序，不报告，状态 0 |
 
 ## 按什么大小写查找
 
@@ -185,7 +190,7 @@ platform = "unix"
 
 用 `[source]` 下的 `rules = ["unix.toml"]` 或者 `--rules unix.toml` 指定它。程序用于 Windows 时，写 `platform = "windows"`。
 
-请填写程序编译所针对的系统，而不是为了让消息消失而填写：它还决定其他事情，例如文件的行尾（[全部内容](../execution/semantic-rules.md)）。
+请填写程序编译所针对的系统，而不是为了让消息消失而填写：它还决定其他事情，例如文件的行尾（[全部内容](../execution/semantic-rules.md)）。`platform = "unix"` 还会使程序名从级别 16 起和只写 `MF` 时默认采用 `CASE`（[UNIX 上的默认值](program-names.md#the-default-on-unix)）。
 
 ## 文件夹
 

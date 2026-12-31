@@ -229,6 +229,9 @@ impl Lowerer<'_> {
             match &other.0 {
                 Value::Expression(_) | Value::Operand(Operand::Number(..) | Operand::Figurative(Figurative::Zero)) => {}
                 Value::Operand(Operand::Item(p)) if matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)) => {}
+                Value::Operand(Operand::Item(p)) if matches!(&*p.kind, Kind::ExternalFloat(_)) => {
+                    return error(node, format!("not yet: comparison with the external floating-point item {}: {}", p.name, crate::external_float::COMPARISON));
+                }
                 Value::Operand(Operand::Item(p)) if matches!(&*p.kind, Kind::Bits(_)) => {
                     return error(node, format!("not supported: comparing {} with a b\"\" literal {BINARY_IS_A_NUMBER}", p.name));
                 }

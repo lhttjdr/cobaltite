@@ -10,6 +10,8 @@ claims: []
 size: S
 estimate_h: 1
 progress: 0
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

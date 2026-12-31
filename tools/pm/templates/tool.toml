@@ -1,0 +1,30 @@
+# Tools without behaviour of the product, such as this service.
+name = "tool"
+label = "工具"
+finish = "push"
+change_files = ["code"]
+
+[[step]]
+key = "design"
+label = "设计"
+author = ["internal-designer", "helper"]
+reviewer = ["design-reviewer"]
+progress = 40
+reopen = true
+
+[[step]]
+key = "code"
+label = "实装"
+author = ["runtime-engineer", "grammar-engineer", "java-engineer", "procobol-engineer", "web-engineer", "helper"]
+reviewer = ["rules-reviewer"]
+progress = 75
+written = true
+
+[[step]]
+key = "test"
+label = "测试"
+author = ["runtime-engineer", "grammar-engineer", "java-engineer", "procobol-engineer", "web-engineer", "helper"]
+reviewer = ["test-reviewer"]
+progress = 95
+fault = ["design", "code"]
+fault_required = true

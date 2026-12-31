@@ -139,7 +139,7 @@ impl Reader<'_> {
                 if !o.storage_known {
                     return Err(crate::storage_unknown(o));
                 }
-                let config = crate::config_for(o, false, true, target);
+                let config = crate::config_for(o, false, crate::Purpose::Execution, target);
                 CobolParser::with_grammars(config, grammars.clone()).map(|p| Reader::Options(o, p)).map_err(|e| e.to_string())
             }
             crate::reading::Shared::Project { project, grammars, settings } => {
@@ -446,8 +446,12 @@ pub fn each_lowered(files: &[PathBuf], before: usize, coverage: bool, has_suite:
             transactions: Arc::default(),
         };
         let model = model_of(&tree, options, before + k > 0);
-        let lower = if has_suite && k == 0 { cobaltite_ir::lower_suite } else { cobaltite_ir::lower_debugging };
-        let lowering = lower(&model, cobaltite_ir::Options { utf8, coverage }, true);
+        let ir_options = cobaltite_ir::Options { utf8, coverage };
+        let (lowering, lost) = if has_suite && k == 0 {
+            cobaltite_ir::lower_suite_noting(&model, ir_options, true)
+        } else {
+            cobaltite_ir::lower_debugging_noting(&model, ir_options, true)
+        };
         tell_reached(file, sink);
         match lowering {
             // [MF] `cobaltite test` does not take the functions of the user yet.
@@ -475,6 +479,7 @@ pub fn each_lowered(files: &[PathBuf], before: usize, coverage: bool, has_suite:
                 models.push((file.clone(), model));
             }
             Err(errors) => {
+                accepted_notices(lost.iter(), file, sink);
                 warn_of_text(&model, file, sink);
                 for e in errors {
                     not_executable(&e, file, &rules.unspecified, sink);

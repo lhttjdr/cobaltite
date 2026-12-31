@@ -12,6 +12,8 @@ worktree:
 branch:
 depends: T0363
 claims: crates/cobaltite-runtime/src/objects*, crates/cobaltite-rules/unspecified/objects.toml, docs/unspecified-inventory.tsv (UOO rows)
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

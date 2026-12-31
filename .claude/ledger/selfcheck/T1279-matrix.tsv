@@ -1,0 +1,350 @@
+how the run ends	where	first program	platform of the rules	way	status today	status by the rule	rows
+error 163	during the run	MF	unix	run	3	255	EXS-001, EXS-014
+error 163	during the run	MF	windows	run	3	32	EXS-002
+error 163	during the run	MF	none	run	3	255 or 32 by the host	EXS-003
+error 163	during the run	IBM, GC, RM, HI	any	run	3	3	EXS-004
+error 163	during the run	MF	unix	compiled	3	255	EXS-001, EXS-014
+error 163	during the run	MF	windows	compiled	3	32	EXS-002
+error 163	during the run	MF	none	compiled	3	255 or 32 by the host	EXS-003
+error 163	during the run	IBM, GC, RM, HI	any	compiled	3	3	EXS-004
+error 163	during the run	MF	unix	Java	3	255	EXS-001, EXS-014
+error 163	during the run	MF	windows	Java	3	32	EXS-002
+error 163	during the run	MF	none	Java	3	255 or 32 by the host	EXS-003
+error 163	during the run	IBM, GC, RM, HI	any	Java	3	3	EXS-004
+error 163	during the run	MF	unix	run --json	3	255	EXS-001, EXS-014, EXS-044
+error 163	during the run	MF	windows	run --json	3	32	EXS-002, EXS-044
+error 163	during the run	MF	none	run --json	3	255 or 32 by the host	EXS-003, EXS-044
+error 163	during the run	IBM, GC, RM, HI	any	run --json	3	3	EXS-004, EXS-044
+text holds a path or data with words of ours	during the run	MF	unix	run	3	255	EXS-007, EXS-054, EXS-055
+text holds a path or data with words of ours	during the run	MF	windows	run	3	32	EXS-002
+text holds a path or data with words of ours	during the run	MF	none	run	3	255 or 32 by the host	EXS-003
+text holds a path or data with words of ours	during the run	IBM, GC, RM, HI	any	run	3	3	EXS-004
+text holds a path or data with words of ours	during the run	MF	unix	compiled	3	255	EXS-007, EXS-054, EXS-055
+text holds a path or data with words of ours	during the run	MF	windows	compiled	3	32	EXS-002
+text holds a path or data with words of ours	during the run	MF	none	compiled	3	255 or 32 by the host	EXS-003
+text holds a path or data with words of ours	during the run	IBM, GC, RM, HI	any	compiled	3	3	EXS-004
+text holds a path or data with words of ours	during the run	MF	unix	Java	3	255	EXS-007, EXS-054, EXS-055
+text holds a path or data with words of ours	during the run	MF	windows	Java	3	32	EXS-002
+text holds a path or data with words of ours	during the run	MF	none	Java	3	255 or 32 by the host	EXS-003
+text holds a path or data with words of ours	during the run	IBM, GC, RM, HI	any	Java	3	3	EXS-004
+text holds a path or data with words of ours	during the run	MF	unix	run --json	3	255	EXS-007, EXS-054, EXS-055, EXS-044
+text holds a path or data with words of ours	during the run	MF	windows	run --json	3	32	EXS-002, EXS-044
+text holds a path or data with words of ours	during the run	MF	none	run --json	3	255 or 32 by the host	EXS-003, EXS-044
+text holds a path or data with words of ours	during the run	IBM, GC, RM, HI	any	run --json	3	3	EXS-004, EXS-044
+in EXEC SQL: missing parameter	during the run	MF	unix	run	3	255	EXS-062
+in EXEC SQL: missing parameter	during the run	MF	windows	run	3	32	EXS-002
+in EXEC SQL: missing parameter	during the run	MF	none	run	3	255 or 32 by the host	EXS-003
+in EXEC SQL: missing parameter	during the run	IBM, GC, RM, HI	any	run	3	3	EXS-004
+in EXEC SQL: missing parameter	during the run	MF	unix	compiled	3	255	EXS-062
+in EXEC SQL: missing parameter	during the run	MF	windows	compiled	3	32	EXS-002
+in EXEC SQL: missing parameter	during the run	MF	none	compiled	3	255 or 32 by the host	EXS-003
+in EXEC SQL: missing parameter	during the run	IBM, GC, RM, HI	any	compiled	3	3	EXS-004
+in EXEC SQL: missing parameter	during the run	MF	unix	Java	3	255	EXS-062
+in EXEC SQL: missing parameter	during the run	MF	windows	Java	3	32	EXS-002
+in EXEC SQL: missing parameter	during the run	MF	none	Java	3	255 or 32 by the host	EXS-003
+in EXEC SQL: missing parameter	during the run	IBM, GC, RM, HI	any	Java	3	3	EXS-004
+in EXEC SQL: missing parameter	during the run	MF	unix	run --json	3	255	EXS-062, EXS-044
+in EXEC SQL: missing parameter	during the run	MF	windows	run --json	3	32	EXS-002, EXS-044
+in EXEC SQL: missing parameter	during the run	MF	none	run --json	3	255 or 32 by the host	EXS-003, EXS-044
+in EXEC SQL: missing parameter	during the run	IBM, GC, RM, HI	any	run --json	3	3	EXS-004, EXS-044
+division by zero, CHECKDIV OSVS and the like	during the run	MF	unix	run	3	255	EXS-068
+division by zero, CHECKDIV OSVS and the like	during the run	MF	windows	run	3	32	EXS-002
+division by zero, CHECKDIV OSVS and the like	during the run	MF	none	run	3	255 or 32 by the host	EXS-003
+division by zero, CHECKDIV OSVS and the like	during the run	IBM, GC, RM, HI	any	run	3	3	EXS-004
+division by zero, CHECKDIV OSVS and the like	during the run	MF	unix	compiled	3	255	EXS-068
+division by zero, CHECKDIV OSVS and the like	during the run	MF	windows	compiled	3	32	EXS-002
+division by zero, CHECKDIV OSVS and the like	during the run	MF	none	compiled	3	255 or 32 by the host	EXS-003
+division by zero, CHECKDIV OSVS and the like	during the run	IBM, GC, RM, HI	any	compiled	3	3	EXS-004
+division by zero, CHECKDIV OSVS and the like	during the run	MF	unix	Java	3	255	EXS-068
+division by zero, CHECKDIV OSVS and the like	during the run	MF	windows	Java	3	32	EXS-002
+division by zero, CHECKDIV OSVS and the like	during the run	MF	none	Java	3	255 or 32 by the host	EXS-003
+division by zero, CHECKDIV OSVS and the like	during the run	IBM, GC, RM, HI	any	Java	3	3	EXS-004
+division by zero, CHECKDIV OSVS and the like	during the run	MF	unix	run --json	3	255	EXS-068, EXS-044
+division by zero, CHECKDIV OSVS and the like	during the run	MF	windows	run --json	3	32	EXS-002, EXS-044
+division by zero, CHECKDIV OSVS and the like	during the run	MF	none	run --json	3	255 or 32 by the host	EXS-003, EXS-044
+division by zero, CHECKDIV OSVS and the like	during the run	IBM, GC, RM, HI	any	run --json	3	3	EXS-004, EXS-044
+beyond the argument	during the run	MF	unix	run	3	255	EXS-070
+beyond the argument	during the run	MF	windows	run	3	32	EXS-002
+beyond the argument	during the run	MF	none	run	3	255 or 32 by the host	EXS-003
+beyond the argument	during the run	IBM, GC, RM, HI	any	run	3	3	EXS-004
+beyond the argument	during the run	MF	unix	compiled	3	255	EXS-070
+beyond the argument	during the run	MF	windows	compiled	3	32	EXS-002
+beyond the argument	during the run	MF	none	compiled	3	255 or 32 by the host	EXS-003
+beyond the argument	during the run	IBM, GC, RM, HI	any	compiled	3	3	EXS-004
+beyond the argument	during the run	MF	unix	Java	3	255	EXS-070
+beyond the argument	during the run	MF	windows	Java	3	32	EXS-002
+beyond the argument	during the run	MF	none	Java	3	255 or 32 by the host	EXS-003
+beyond the argument	during the run	IBM, GC, RM, HI	any	Java	3	3	EXS-004
+beyond the argument	during the run	MF	unix	run --json	3	255	EXS-070, EXS-044
+beyond the argument	during the run	MF	windows	run --json	3	32	EXS-002, EXS-044
+beyond the argument	during the run	MF	none	run --json	3	255 or 32 by the host	EXS-003, EXS-044
+beyond the argument	during the run	IBM, GC, RM, HI	any	run --json	3	3	EXS-004, EXS-044
+file error 43, 38, 9/007	during the run	MF	unix	run	3	255	EXS-071
+file error 43, 38, 9/007	during the run	MF	windows	run	3	32	EXS-002
+file error 43, 38, 9/007	during the run	MF	none	run	3	255 or 32 by the host	EXS-003
+file error 43, 38, 9/007	during the run	IBM, GC, RM, HI	any	run	3	3	EXS-004
+file error 43, 38, 9/007	during the run	MF	unix	compiled	3	255	EXS-071
+file error 43, 38, 9/007	during the run	MF	windows	compiled	3	32	EXS-002
+file error 43, 38, 9/007	during the run	MF	none	compiled	3	255 or 32 by the host	EXS-003
+file error 43, 38, 9/007	during the run	IBM, GC, RM, HI	any	compiled	3	3	EXS-004
+file error 43, 38, 9/007	during the run	MF	unix	Java	3	255	EXS-071
+file error 43, 38, 9/007	during the run	MF	windows	Java	3	32	EXS-002
+file error 43, 38, 9/007	during the run	MF	none	Java	3	255 or 32 by the host	EXS-003
+file error 43, 38, 9/007	during the run	IBM, GC, RM, HI	any	Java	3	3	EXS-004
+file error 43, 38, 9/007	during the run	MF	unix	run --json	3	255	EXS-071, EXS-044
+file error 43, 38, 9/007	during the run	MF	windows	run --json	3	32	EXS-002, EXS-044
+file error 43, 38, 9/007	during the run	MF	none	run --json	3	255 or 32 by the host	EXS-003, EXS-044
+file error 43, 38, 9/007	during the run	IBM, GC, RM, HI	any	run --json	3	3	EXS-004, EXS-044
+missing program	during the run	MF	unix	run	3	255	EXS-005
+missing program	during the run	MF	windows	run	3	32	EXS-002
+missing program	during the run	MF	none	run	3	255 or 32 by the host	EXS-003
+missing program	during the run	IBM, GC, RM, HI	any	run	3	3	EXS-004
+missing program	during the run	MF	unix	compiled	3	255	EXS-005
+missing program	during the run	MF	windows	compiled	3	32	EXS-002
+missing program	during the run	MF	none	compiled	3	255 or 32 by the host	EXS-003
+missing program	during the run	IBM, GC, RM, HI	any	compiled	3	3	EXS-004
+missing program	during the run	MF	unix	Java	3	255	EXS-005
+missing program	during the run	MF	windows	Java	3	32	EXS-002
+missing program	during the run	MF	none	Java	3	255 or 32 by the host	EXS-003
+missing program	during the run	IBM, GC, RM, HI	any	Java	3	3	EXS-004
+missing program	during the run	MF	unix	run --json	3	255	EXS-005, EXS-044
+missing program	during the run	MF	windows	run --json	3	32	EXS-002, EXS-044
+missing program	during the run	MF	none	run --json	3	255 or 32 by the host	EXS-003, EXS-044
+missing program	during the run	IBM, GC, RM, HI	any	run --json	3	3	EXS-004, EXS-044
+subscript	during the run	MF	unix	run	3	255	EXS-008
+subscript	during the run	MF	windows	run	3	32	EXS-002
+subscript	during the run	MF	none	run	3	255 or 32 by the host	EXS-003
+subscript	during the run	IBM, GC, RM, HI	any	run	3	3	EXS-004
+subscript	during the run	MF	unix	compiled	3	255	EXS-008
+subscript	during the run	MF	windows	compiled	3	32	EXS-002
+subscript	during the run	MF	none	compiled	3	255 or 32 by the host	EXS-003
+subscript	during the run	IBM, GC, RM, HI	any	compiled	3	3	EXS-004
+subscript	during the run	MF	unix	Java	3	255	EXS-008
+subscript	during the run	MF	windows	Java	3	32	EXS-002
+subscript	during the run	MF	none	Java	3	255 or 32 by the host	EXS-003
+subscript	during the run	IBM, GC, RM, HI	any	Java	3	3	EXS-004
+subscript	during the run	MF	unix	run --json	3	255	EXS-008, EXS-044
+subscript	during the run	MF	windows	run --json	3	32	EXS-002, EXS-044
+subscript	during the run	MF	none	run --json	3	255 or 32 by the host	EXS-003, EXS-044
+subscript	during the run	IBM, GC, RM, HI	any	run --json	3	3	EXS-004, EXS-044
+OPEN without FILE STATUS	during the run	MF	unix	run	3	255	EXS-009
+OPEN without FILE STATUS	during the run	MF	windows	run	3	32	EXS-002
+OPEN without FILE STATUS	during the run	MF	none	run	3	255 or 32 by the host	EXS-003
+OPEN without FILE STATUS	during the run	IBM, GC, RM, HI	any	run	3	3	EXS-004
+OPEN without FILE STATUS	during the run	MF	unix	compiled	3	255	EXS-009
+OPEN without FILE STATUS	during the run	MF	windows	compiled	3	32	EXS-002
+OPEN without FILE STATUS	during the run	MF	none	compiled	3	255 or 32 by the host	EXS-003
+OPEN without FILE STATUS	during the run	IBM, GC, RM, HI	any	compiled	3	3	EXS-004
+OPEN without FILE STATUS	during the run	MF	unix	Java	3	255	EXS-009
+OPEN without FILE STATUS	during the run	MF	windows	Java	3	32	EXS-002
+OPEN without FILE STATUS	during the run	MF	none	Java	3	255 or 32 by the host	EXS-003
+OPEN without FILE STATUS	during the run	IBM, GC, RM, HI	any	Java	3	3	EXS-004
+OPEN without FILE STATUS	during the run	MF	unix	run --json	3	255	EXS-009, EXS-044
+OPEN without FILE STATUS	during the run	MF	windows	run --json	3	32	EXS-002, EXS-044
+OPEN without FILE STATUS	during the run	MF	none	run --json	3	255 or 32 by the host	EXS-003, EXS-044
+OPEN without FILE STATUS	during the run	IBM, GC, RM, HI	any	run --json	3	3	EXS-004, EXS-044
+parameter not given	during the run	MF	unix	run	3	255	EXS-011
+parameter not given	during the run	MF	windows	run	3	32	EXS-002
+parameter not given	during the run	MF	none	run	3	255 or 32 by the host	EXS-003
+parameter not given	during the run	IBM, GC, RM, HI	any	run	3	3	EXS-004
+parameter not given	during the run	MF	unix	compiled	3	255	EXS-011
+parameter not given	during the run	MF	windows	compiled	3	32	EXS-002
+parameter not given	during the run	MF	none	compiled	3	255 or 32 by the host	EXS-003
+parameter not given	during the run	IBM, GC, RM, HI	any	compiled	3	3	EXS-004
+parameter not given	during the run	MF	unix	Java	3	255	EXS-011
+parameter not given	during the run	MF	windows	Java	3	32	EXS-002
+parameter not given	during the run	MF	none	Java	3	255 or 32 by the host	EXS-003
+parameter not given	during the run	IBM, GC, RM, HI	any	Java	3	3	EXS-004
+parameter not given	during the run	MF	unix	run --json	3	255	EXS-011, EXS-044
+parameter not given	during the run	MF	windows	run --json	3	32	EXS-002, EXS-044
+parameter not given	during the run	MF	none	run --json	3	255 or 32 by the host	EXS-003, EXS-044
+parameter not given	during the run	IBM, GC, RM, HI	any	run --json	3	3	EXS-004, EXS-044
+PERFORM not come back, 154	during the run	MF	unix	run	3	255	EXS-012
+PERFORM not come back, 154	during the run	MF	windows	run	3	32	EXS-002
+PERFORM not come back, 154	during the run	MF	none	run	3	255 or 32 by the host	EXS-003
+PERFORM not come back, 154	during the run	IBM, GC, RM, HI	any	run	3	3	EXS-004
+PERFORM not come back, 154	during the run	MF	unix	compiled	3	255	EXS-012
+PERFORM not come back, 154	during the run	MF	windows	compiled	3	32	EXS-002
+PERFORM not come back, 154	during the run	MF	none	compiled	3	255 or 32 by the host	EXS-003
+PERFORM not come back, 154	during the run	IBM, GC, RM, HI	any	compiled	3	3	EXS-004
+PERFORM not come back, 154	during the run	MF	unix	Java	3	255	EXS-012
+PERFORM not come back, 154	during the run	MF	windows	Java	3	32	EXS-002
+PERFORM not come back, 154	during the run	MF	none	Java	3	255 or 32 by the host	EXS-003
+PERFORM not come back, 154	during the run	IBM, GC, RM, HI	any	Java	3	3	EXS-004
+PERFORM not come back, 154	during the run	MF	unix	run --json	3	255	EXS-012, EXS-044
+PERFORM not come back, 154	during the run	MF	windows	run --json	3	32	EXS-002, EXS-044
+PERFORM not come back, 154	during the run	MF	none	run --json	3	255 or 32 by the host	EXS-003, EXS-044
+PERFORM not come back, 154	during the run	IBM, GC, RM, HI	any	run --json	3	3	EXS-004, EXS-044
+too many calls	during the run	MF	unix	run	3	255	EXS-013
+too many calls	during the run	MF	windows	run	3	32	EXS-002
+too many calls	during the run	MF	none	run	3	255 or 32 by the host	EXS-003
+too many calls	during the run	IBM, GC, RM, HI	any	run	3	3	EXS-004
+too many calls	during the run	MF	unix	compiled	3	255	EXS-013
+too many calls	during the run	MF	windows	compiled	3	32	EXS-002
+too many calls	during the run	MF	none	compiled	3	255 or 32 by the host	EXS-003
+too many calls	during the run	IBM, GC, RM, HI	any	compiled	3	3	EXS-004
+too many calls	during the run	MF	unix	Java	3	255	EXS-013
+too many calls	during the run	MF	windows	Java	3	32	EXS-002
+too many calls	during the run	MF	none	Java	3	255 or 32 by the host	EXS-003
+too many calls	during the run	IBM, GC, RM, HI	any	Java	3	3	EXS-004
+too many calls	during the run	MF	unix	run --json	3	255	EXS-013, EXS-044
+too many calls	during the run	MF	windows	run --json	3	32	EXS-002, EXS-044
+too many calls	during the run	MF	none	run --json	3	255 or 32 by the host	EXS-003, EXS-044
+too many calls	during the run	IBM, GC, RM, HI	any	run --json	3	3	EXS-004, EXS-044
+not supported	during the run	any	any	run	3	3	EXS-018, EXS-019
+not supported	during the run	any	any	compiled	3	3	EXS-018, EXS-019
+not supported	during the run	any	any	Java	3	3	EXS-018, EXS-019
+not supported	during the run	any	any	run --json	3	3	EXS-018, EXS-019, EXS-045
+not yet:	during the run	any	any	run	3	3	EXS-020
+not yet:	during the run	any	any	compiled	3	3	EXS-020
+not yet:	during the run	any	any	Java	3	3	EXS-020
+not yet:	during the run	any	any	run --json	3	3	EXS-020, EXS-045
+named point	during the run	any	any	run	3	3	EXS-021
+named point	during the run	any	any	compiled	3	3	EXS-021
+named point	during the run	any	any	Java	3	3	EXS-021
+named point	during the run	any	any	run --json	3	3	EXS-021, EXS-045
+undefined, not known	during the run	any	any	run	3	3	EXS-022, EXS-023, EXS-025
+undefined, not known	during the run	any	any	compiled	3	3	EXS-022, EXS-023, EXS-025
+undefined, not known	during the run	any	any	Java	3	3	EXS-022, EXS-023, EXS-025
+undefined, not known	during the run	any	any	run --json	3	3	EXS-022, EXS-023, EXS-025, EXS-045
+in Cobaltite	during the run	any	any	run	3	3	EXS-024
+in Cobaltite	during the run	any	any	compiled	3	3	EXS-024
+in Cobaltite	during the run	any	any	Java	3	3	EXS-024
+in Cobaltite	during the run	any	any	run --json	3	3	EXS-024, EXS-045
+description lacks it	during the run	any	any	run	3	3	EXS-026, EXS-027
+description lacks it	during the run	any	any	compiled	3	3	EXS-026, EXS-027
+description lacks it	during the run	any	any	Java	3	3	EXS-026, EXS-027
+description lacks it	during the run	any	any	run --json	3	3	EXS-026, EXS-027, EXS-045
+limit of ours (COBALTITE_PIPE_WAIT, digits)	during the run	any	any	run	3	3	EXS-048, EXS-056
+limit of ours (COBALTITE_PIPE_WAIT, digits)	during the run	any	any	compiled	3	3	EXS-048, EXS-056
+limit of ours (COBALTITE_PIPE_WAIT, digits)	during the run	any	any	Java	3	3	EXS-048, EXS-056
+limit of ours (COBALTITE_PIPE_WAIT, digits)	during the run	any	any	run --json	3	3	EXS-048, EXS-056, EXS-045
+point in a place without a head	during the run	any	any	run	3	3	EXS-064
+point in a place without a head	during the run	any	any	compiled	3	3	EXS-064
+point in a place without a head	during the run	any	any	Java	3	3	EXS-064
+point in a place without a head	during the run	any	any	run --json	3	3	EXS-064, EXS-045
+stops in EXEC SQL	during the run	any	any	run	3	3	EXS-063
+stops in EXEC SQL	during the run	any	any	compiled	3	3	EXS-063
+stops in EXEC SQL	during the run	any	any	Java	3	3	EXS-063
+stops in EXEC SQL	during the run	any	any	run --json	3	3	EXS-063, EXS-045
+class which is not executed	during the run	any	any	run	3	3	EXS-066
+class which is not executed	during the run	any	any	compiled	3	3	EXS-066
+class which is not executed	during the run	any	any	Java	3	3	EXS-066
+class which is not executed	during the run	any	any	run --json	3	3	EXS-066, EXS-045
+internal error	during the run	any	any	run	3	3	EXS-051
+internal error	during the run	any	any	compiled	3	3	EXS-051
+internal error	during the run	any	any	Java	3	3	EXS-051
+internal error	during the run	any	any	run --json	3	3	EXS-051, EXS-045
+EXEC SQL without a description	before the first program	any	any	run	3	3	EXS-028
+EXEC SQL without a description	before the first program	any	any	compiled	3	3	EXS-028
+EXEC SQL without a description	before the first program	any	any	Java	3	3	EXS-028
+EXEC SQL without a description	before the first program	any	any	run --json	3	3	EXS-028
+EXEC CICS, DLI without a description	before the first program	any	any	run	3	3	EXS-029
+EXEC CICS, DLI without a description	before the first program	any	any	compiled	3	3	EXS-029
+EXEC CICS, DLI without a description	before the first program	any	any	Java	refused when it is made	as today	none: cobaltite java refuses the program, status 1, so nothing runs (today.log, today3.log, trial of the study)
+EXEC CICS, DLI without a description	before the first program	any	any	run --json	3	3	EXS-029
+CD without a system	before the first program	any	any	run	3	3	EXS-030
+CD without a system	before the first program	any	any	compiled	3	3	EXS-030
+CD without a system	before the first program	any	any	Java	refused when it is made	as today	none: cobaltite java refuses the program, status 1, so nothing runs (today.log, today3.log, trial of the study)
+CD without a system	before the first program	any	any	run --json	3	3	EXS-030
+UCA041	before the first program	any	any	run	3	3	EXS-031
+UCA041	before the first program	any	any	compiled	refused when it is made	as today	none: compile refuses the program, status 1, so nothing runs (today.log, today3.log, trial of the study)
+UCA041	before the first program	any	any	Java	3	3	EXS-031
+UCA041	before the first program	any	any	run --json	3	3	EXS-031
+RETURNING or ANY LENGTH of the first program	before the first program	any	any	run	3	3	EXS-032
+RETURNING or ANY LENGTH of the first program	before the first program	any	any	compiled	refused when it is made	as today	none: compile refuses the program, status 1, so nothing runs (today.log, today3.log, trial of the study)
+RETURNING or ANY LENGTH of the first program	before the first program	any	any	Java	refused when it is made	as today	none: cobaltite java refuses the program, status 1, so nothing runs (today.log, today3.log, trial of the study)
+RETURNING or ANY LENGTH of the first program	before the first program	any	any	run --json	3	3	EXS-032
+configuration files	before the first program	any	any	run	3	3	EXS-033
+configuration files	before the first program	any	any	compiled	3	3	EXS-033
+configuration files	before the first program	any	any	Java	3	3	EXS-033
+configuration files	before the first program	any	any	run --json	3	3	EXS-033
+output lost in the middle	DISPLAY	MF	any	run	3	255 or 32	EXS-037
+output lost in the middle	DISPLAY	others	any	run	3	3	EXS-040
+output lost in the middle	DISPLAY	MF	any	compiled	3	255 or 32	EXS-037
+output lost in the middle	DISPLAY	others	any	compiled	3	3	EXS-040
+output lost in the middle	DISPLAY	MF	any	Java	0 or RETURN-CODE	255 or 32	EXS-039
+output lost in the middle	DISPLAY	others	any	Java	0 or RETURN-CODE	3	EXS-039
+output lost in the middle	DISPLAY	any	any	run --json	-	-	none: with --json what is shown goes into the document and not to a device
+output lost at the end	DISPLAY	MF	any	run	3	255 or 32	EXS-038
+output lost at the end	DISPLAY	others	any	run	3	3	EXS-040
+output lost at the end	DISPLAY	MF	any	compiled	3	255 or 32	EXS-038
+output lost at the end	DISPLAY	others	any	compiled	3	3	EXS-040
+output lost at the end	DISPLAY	MF	any	Java	0 or RETURN-CODE	255 or 32	EXS-039
+output lost at the end	DISPLAY	others	any	Java	0 or RETURN-CODE	3	EXS-039
+output lost at the end	DISPLAY	any	any	run --json	-	-	none: with --json what is shown goes into the document and not to a device
+file left open cannot be written	end of the run, CANCEL	MF	any	run	3	255 or 32	EXS-041
+pipe left open, UFI020	end of the run, CANCEL	MF	any	run	3	3	EXS-042
+pipe left open after an error	end of the run	MF	any	run	3	255 or 32	EXS-043
+error in a program of another dialect	called program	MF calls IBM	any	run	3	255 or 32	EXS-034
+error in a program of another dialect	called program	IBM calls MF	any	run	3	3	EXS-035
+error in a program which CHAIN starts	new main program	MF	any	run	3	255 or 32	EXS-036
+no error: handled by the program	ON EXCEPTION, SIZE ERROR, FILE STATUS	any	any	run	0	0	EXS-006, EXS-010, EXS-017
+no error: STOP RUN GIVING 3, RETURN-CODE -1	end	MF	any	run	3; 255	the same	EXS-015, EXS-016
+file left open cannot be written	end of the run, CANCEL	MF	any	compiled	3	255 or 32	EXS-041
+pipe left open, UFI020	end of the run, CANCEL	MF	any	compiled	3	3	EXS-042
+pipe left open after an error	end of the run	MF	any	compiled	3	255 or 32	EXS-043
+error in a program of another dialect	called program	MF calls IBM	any	compiled	3	255 or 32	EXS-034
+error in a program of another dialect	called program	IBM calls MF	any	compiled	3	3	EXS-035
+error in a program which CHAIN starts	new main program	MF	any	compiled	3	255 or 32	EXS-036
+no error: handled by the program	ON EXCEPTION, SIZE ERROR, FILE STATUS	any	any	compiled	0	0	EXS-006, EXS-010, EXS-017
+no error: STOP RUN GIVING 3, RETURN-CODE -1	end	MF	any	compiled	3; 255	the same	EXS-015, EXS-016
+file left open cannot be written	end of the run, CANCEL	MF	any	Java	3	255 or 32	EXS-041
+pipe left open, UFI020	end of the run, CANCEL	MF	any	Java	3	3	EXS-042
+pipe left open after an error	end of the run	MF	any	Java	3	255 or 32	EXS-043
+error in a program of another dialect	called program	MF calls IBM	any	Java	3	255 or 32	EXS-034
+error in a program of another dialect	called program	IBM calls MF	any	Java	3	3	EXS-035
+error in a program which CHAIN starts	new main program	MF	any	Java	3	255 or 32	none: Java refuses CHAIN, not yet (calls-1826)
+no error: handled by the program	ON EXCEPTION, SIZE ERROR, FILE STATUS	any	any	Java	0	0	EXS-006, EXS-010, EXS-017
+no error: STOP RUN GIVING 3, RETURN-CODE -1	end	MF	any	Java	3; 255	the same	EXS-015, EXS-016
+file left open cannot be written	end of the run, CANCEL	MF	any	run --json	3	255 or 32	EXS-041, EXS-046
+pipe left open, UFI020	end of the run, CANCEL	MF	any	run --json	3	3	EXS-042
+pipe left open after an error	end of the run	MF	any	run --json	3	255 or 32	EXS-043
+error in a program of another dialect	called program	MF calls IBM	any	run --json	3	255 or 32	EXS-034
+error in a program of another dialect	called program	IBM calls MF	any	run --json	3	3	EXS-035
+error in a program which CHAIN starts	new main program	MF	any	run --json	3	255 or 32	EXS-036
+no error: handled by the program	ON EXCEPTION, SIZE ERROR, FILE STATUS	any	any	run --json	0	0	EXS-006, EXS-010, EXS-017
+no error: STOP RUN GIVING 3, RETURN-CODE -1	end	MF	any	run --json	3; 255	the same	EXS-015, EXS-016
+test case with an error	cobaltite test	MF	any	interpreter	1, a document	the same	EXS-047
+test case with an error	cobaltite test	MF	any	--compiled	1, a document	the same	EXS-047
+test case with an error	cobaltite test	MF	any	--java	1, a document	the same	EXS-047
+error in a run which only analyses	cobaltite sql	MF	any	run	3	3	EXS-049
+error with --coverage	run	MF	any	run	3	255 or 32	EXS-050
+error with --coverage	agent of the program	MF	any	compiled	3	255 or 32	EXS-050
+any	-	any	any	check	-	-	none: they execute nothing; no ExitCode is set for a run in cobaltite-graph, -lint, -semantics (study, section 3)
+any	-	any	any	lint	-	-	none: they execute nothing; no ExitCode is set for a run in cobaltite-graph, -lint, -semantics (study, section 3)
+any	-	any	any	graph	-	-	none: they execute nothing; no ExitCode is set for a run in cobaltite-graph, -lint, -semantics (study, section 3)
+key or signal	the system ends the process	any	any	all	130, 143	the same	none: the system gives the status, not Cobaltite (design/exit-status.md, section 5)
+STOP RUN GIVING 5, a file cannot be closed	end of the run	MF	any	run	3	255 or 32	EXS-059
+STOP RUN GIVING 5, pipe left open	end of the run	MF	any	run	3	3	EXS-060
+CHAIN to a program of another dialect	new main program	MF, IBM	any	run	3	by the first: 255, 3	EXS-061
+RETURN-CODE -1 on Linux	end	MF	windows	run	255	255	EXS-058
+STOP RUN GIVING 5, a file cannot be closed	end of the run	MF	any	compiled	3	255 or 32	EXS-059
+STOP RUN GIVING 5, pipe left open	end of the run	MF	any	compiled	3	3	EXS-060
+CHAIN to a program of another dialect	new main program	MF, IBM	any	compiled	3	by the first: 255, 3	EXS-061
+RETURN-CODE -1 on Linux	end	MF	windows	compiled	255	255	EXS-058
+STOP RUN GIVING 5, a file cannot be closed	end of the run	MF	any	Java	3	255 or 32	EXS-059
+STOP RUN GIVING 5, pipe left open	end of the run	MF	any	Java	3	3	EXS-060
+CHAIN to a program of another dialect	new main program	MF, IBM	any	Java	3	by the first: 255, 3	none: Java refuses CHAIN, not yet (calls-1826)
+RETURN-CODE -1 on Linux	end	MF	windows	Java	255	255	EXS-058
+STOP RUN GIVING 5, a file cannot be closed	end of the run	MF	any	run --json	3	255 or 32	EXS-059
+STOP RUN GIVING 5, pipe left open	end of the run	MF	any	run --json	3	3	EXS-060
+CHAIN to a program of another dialect	new main program	MF, IBM	any	run --json	3	by the first: 255, 3	EXS-061
+RETURN-CODE -1 on Linux	end	MF	windows	run --json	255	255	EXS-058
+exception of the JVM	during the run	any	any	Java	3	3	EXS-057
+call of an active program	during the run	MF	any	run	3	255 or 32	EXS-069
+call of an active program	during the run	MF	any	compiled	3	255 or 32	EXS-069
+call of an active program	during the run	MF	any	Java	3	255 or 32	none: Java refuses the program when it is translated (today-fatal.log)
+call of an active program	during the run	MF	any	run --json	3	255 or 32	EXS-069
+output lost at CANCEL or ACCEPT	a flush before a statement	MF	any	run	3	255 or 32	EXS-072
+output lost at CANCEL or ACCEPT	a flush before a statement	MF	any	compiled	3	255 or 32	EXS-072
+a new error number without the constructor	the sources	-	-	Rust and Java	not told	a red test	EXS-065
+run-time error without the constructor	during the run	MF	any	run	3	3, not yet	EXS-067
+run-time error without the constructor	during the run	MF	any	compiled	3	3, not yet	EXS-067
+run-time error without the constructor	during the run	MF	any	Java	3	3, not yet	EXS-067
+run-time error without the constructor	during the run	MF	any	run --json	3	3, not yet	EXS-067
+part of an item out of it	during the run	MF	any	run	3	255 or 32	EXS-067
+part of an item out of it	during the run	MF	any	compiled	3	255 or 32	EXS-067
+part of an item out of it	during the run	MF	any	Java	3	255 or 32	EXS-067
+part of an item out of it	during the run	MF	any	run --json	3	255 or 32	EXS-067
+item not known in a test case	cobaltite test	MF	any	all	1, a document	the same	EXS-053

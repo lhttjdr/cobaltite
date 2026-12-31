@@ -13,7 +13,7 @@ use cobaltite_cobol::{is_built_in, library_folders, locate_in_library, next_to_t
 use cobaltite_core::data::DialectUse;
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::sources::{line_endings, AsReplacing, LineSplitter, ListSource, Source, StackOfSources, Unseen};
-use cobaltite_core::trees::Tree;
+use cobaltite_core::trees::{library_include, Tree};
 use cobaltite_core::{Data, Position, Replaced, Tag};
 
 use cobaltite_cobol::sources::ReplacingPhrase;
@@ -289,6 +289,7 @@ impl CopyInclude {
         // "A COPY statement shall be preceded by a space except when it is
         // the first statement in a compilation group."
         let mut can_start_copy_here = true;
+        let column_8 = super::debugging::column_8_counts(self.dialect);
         // Whether a token of program text came before on this line.
         let mut text_seen = false;
         while let Some(d) = line.front() {
@@ -303,7 +304,7 @@ impl CopyInclude {
                 {
                     return;
                 }
-                can_start_copy_here = statement::is_blank_text(t.text());
+                can_start_copy_here = statement::can_start_after(t, column_8);
                 if t.has_tag(Tag::PROGRAM_TEXT_AREA) && !can_start_copy_here {
                     let t = t.clone();
                     if !text_seen {
@@ -391,7 +392,7 @@ impl CopyInclude {
                     self.problems.push(Problem::of_tree(basis_not_taken(text.trim(), dialect), t));
                     return false;
                 }
-                let Some(statement) = directive.descendant(&["mf", "inc"]).or_else(|| directive.descendant(&["mf", "include"])) else { return false };
+                let Some(statement) = library_include(&directive) else { return false };
                 let Some(replaced) = replaced(&statement) else { return false };
                 (statement, replaced)
             }
@@ -489,6 +490,7 @@ impl CopyInclude {
             }
         };
         let columns = columns_for(&self.project, Some(&found), self.dialect);
+        statement::before_copybook(self.source.as_mut(), line);
         let Some(stack) = self.input_stack() else { return false };
         if !line.is_empty() {
             stack.push(Box::new(ListSource::new(line.drain(..))));
@@ -755,6 +757,7 @@ impl CopyInclude {
                 other_names: has_other_names || Self::copied_by_one_of(&self.with_other_names, copy).is_some(),
             }
         });
+        statement::before_copybook(self.source.as_mut(), line);
         let Some(stack) = self.input_stack() else { return false };
 
         // Sources are pushed in reverse order: the rest of the line, the end

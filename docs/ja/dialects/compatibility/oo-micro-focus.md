@@ -123,7 +123,7 @@ OOCTRL のオプション（Visual COBOL 8.0 と 11.0 の HRCDRHCDIR4U）：
 - クラス `C` のメソッドの中の `C::N`、`TYPE C::N`、`N OF C`（添字付きも可）：そのクラスの `STATIC` の項目 `N`、またはレベル 78 の定数（HRLHLHCLANU911、GUID-CF8F85BD、GUID-AD6B1202）。`SELF::N` と `SELF::"N"` はオブジェクトの項目（GUID-C5989ABA）。ページがないため拒否：`C::"N"`、および `C::` や `SELF::` の後の部分参照と条件名。別のクラスの項目 `D::N` は未対応：拒否。`CLASS-OBJECT` 段落や `OBJECT` 段落の項目をクラスの名前で指すことも拒否。
   - 正しいプログラムでは何も変えません。誰がメソッドを呼び出せるか、上書きできるかを示すもので、メソッドは `OVERRIDE` の有無にかかわらず、オブジェクトのクラスから順に名前で探されます。
   - プログラムがこれらを守っているかは検査しません。たとえば、別のクラスからの `PRIVATE` メソッドの `INVOKE` や、スーパークラスにそのメソッドがない `OVERRIDE` です。
-  - `SYNC`（"equivalent to wrapping the whole method in a SYNC statement"）はほかのスレッドを締め出すものですが、プログラムのスレッドは 1 つだけです。スレッドの `START`（HRLHLHPDFC05）と ThreadedCallback（clmclb02）は拒否し、`CBL_THREAD_…` ルーチンはありません（テスト `micro_focus_starts_no_threads_hrlhlhpdfc05`）。`SYNC` 文そのものは拒否します。
+  - `SYNC`（"equivalent to wrapping the whole method in a SYNC statement"）はほかのスレッドを締め出すものですが、プログラムのスレッドは 1 つだけです。スレッドの `START`（HRLHLHPDFC05）と ThreadedCallback（clmclb02）は拒否し（テスト `micro_focus_starts_no_threads_hrlhlhpdfc05`）、スレッドのほかの文とライブラリのルーチンも拒否します（[一覧](execution.md#ポインタ)）。`SYNC` 文そのものは拒否します。
   - テスト `micro_focus_method_modifiers_which_change_nothing_hrlhlhpdfx06`、およびコンパイルしたものと Java での `oo-method-modifiers-mf`。
 - `METHOD-ID` の `ABSTRACT`（HRLHLHPDFX06）。`PROCEDURE DIVISION` は空か、なくてもかまいません。
   - 何も実行する前に拒否するもの：`ABSTRACT` のないクラスが自分でこのメソッドを持つ場合、または間のどのクラスも上書きしていないこのメソッドを継承する場合（"must be overridden in every derived class that is not itself ABSTRACT"）、および `CLASS-OBJECT` 段落またはクラス拡張の中の `ABSTRACT`。クラス拡張は上書きとみなしません。`check` はこれを報告せず、ソースの中にないスーパークラスは検査しません。
@@ -1056,7 +1056,7 @@ Callback（`Callback is class "callback"`、clcalb00）と entryCallback（`entr
 - `getReceiver`（clcalb04）、`getParameter`（clentr07）。
 - `equal`（受け手と大文字小文字を区別しないメッセージ名、またはエントリポイントで比べます、clcalb02、clentr04）。
 - `active`（受け手のメソッドかそのプログラムが実行中か、clentr01）。
-- `CASE` があり `PROGRAM-ID` に引用符がない場合、entryCallback の `active` と `finalize` の結果が名前の大文字と小文字で変わるときは、`UCA082` として拒否します。[CASE を使うときの小文字](../../using/program-names.md#small-letters-with-case)を参照してください。
+- `CASE`（UNIX でレベル 16 以降と `MF` だけのときは既定でもあります）では、entryCallback の `active` と `finalize` は書いたとおりの名前で探します：`sub` の `active` は `"sub"` で真、`"SUB"` で偽です。[CASE を使うときの小文字](../../using/program-names.md#small-letters-with-case)を参照してください。
 - `finalize`（clcalb03、clentr05）。
 
 依存物のメソッドはコレクションと同じく Dependent のものです。

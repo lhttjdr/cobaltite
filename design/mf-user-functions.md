@@ -1,6 +1,6 @@
 # User functions of Micro Focus
 
-What a function defined by `FUNCTION-ID` does, and a reference to it, where both are in one source. Slices 1 and 1b to 1d are built; the gate refuses the forms of the others. Cases: [cases/mf-user-functions.tsv](cases/mf-user-functions.tsv). Sources: [search record](../docs/evidence/micro-focus.md#mf-user-functions).
+What a function defined by `FUNCTION-ID` does, and a reference to it, where both are in one source. Slices 1, 1b to 1d, the split conditions of `IF`, `PERFORM UNTIL`, `SEARCH WHEN` and `EVALUATE` without points are built; the gate refuses the forms of the others. Cases: [cases/mf-user-functions.tsv](cases/mf-user-functions.tsv). Sources: [search record](../docs/evidence/micro-focus.md#mf-user-functions).
 
 A reference that is executed is called an **activation**, as in the manual.
 
@@ -20,7 +20,7 @@ It is built in slices. Each can be coded and tested alone, in this order; the la
 | 1d Groups | A group as result: [slice 1d](#slice-1d-a-group-as-result) | 19 rows: MUF-068, 139, 237, 238, 385 to 399 |
 | 2 Order | A reference beside another one, inside another one, or beside an operand that the function can reach; `EXTERNAL`, files and `RETURN-CODE` in a function | 41 rows: MUF-075, 077, 079, 081, 082, 112, 114, 131 to 133, 143, 226 to 233, 236, 239, 240, 245 to 247, 252 to 260, 264, 275, 276, 289, 291, 292, 300 |
 | 3 Forms | `BY VALUE`, groups, more kinds of arguments and results, the other statements, lint, graph | 68 rows: MUF-009, 014, 016 to 019, 023, 039, 043 to 047, 050 to 052, 054 to 057, 060, 067, 086, 087, 091, 092, 097 to 100, 105 to 107, 115 to 118, 120 to 128, 135 to 138, 141, 142, 144 to 146, 242 to 244, 261 to 263, 265 to 268, 286, 288, 295 |
-| 4 Conditions | `AND`, `OR`, `NOT`, abbreviated conditions, `EVALUATE`, `PERFORM UNTIL`, `SEARCH WHEN`, coverage of conditions | 17 rows: MUF-071, 080, 083, 108 to 111, 119, 234, 235, 248 to 250, 269, 270, 287, 293 |
+| 4 Conditions | `AND`, `OR`, `NOT`, abbreviated conditions, `EVALUATE`, `PERFORM UNTIL`, `SEARCH WHEN`, coverage of conditions. Built without points: one branch per simple condition with the activation in its block; `EVALUATE` subject once, a left out subject each time, WHEN conditions and ALSO objects at their WHEN ([what is used again](#used-again-or-left-out)) | 38 rows: MUF-071, 080, 083, 108 to 111, 119, 234, 235, 248 to 250, 269, 270, 287, 293, 410 to 430; built: 071, 080, 108 to 111, 119 (`SEARCH`), 234, 235, 249, 250, 269, 270; refused as not yet: 083, 287, 293 and 420 at the point where the pages differ, 414 and 417 to 419 in part, before the run, 119 (`SEARCH ALL`), 248 (coverage), 251 (a subscript and a reference modification inside a condition) |
 | 5 Receivers | A function in the subscript, position or length of a receiver, and the sender beside it | 5 rows: MUF-223 to 225, 272, 273 |
 
 **One gate refuses what a slice leaves out,** in `user_functions.rs`. It is a list of what is **taken**; what is not on it is refused before the run as not yet, with the name of the function, of the form, and the remedy. Two forms do not come to it, as the grammar does not have them and the parser refuses them in its own words: a program contained in a function (MUF-021), and an empty bracket behind `FUNCTION name` (MUF-281). The guide names their causes. So a form that nobody thought of is refused too, and a slice never runs one whose rows are still to come. Each slice adds to the list and takes the forms from the gate rows.
@@ -39,9 +39,9 @@ It is built in slices. Each can be coded and tested alone, in this order; the la
 | Parameters | Elementary: a number without editing in `DISPLAY`, `COMP`, `COMP-3` or `COMP-5`, or `PIC X`; without `SIGN`, `BLANK WHEN ZERO`, `JUSTIFIED`. No two of them, nor one and the returning item, have the same storage by `REDEFINES` (MUF-294) |
 | Arguments | As many as parameters, or fewer: an item of `WORKING-STORAGE` of the same unit, also with a subscript; a literal, a figurative constant, a constant of level 78, an arithmetic expression, an intrinsic function |
 | Result | A number in `DISPLAY` without `SIGN` and editing, or `PIC X`; a reference modifier behind the arguments for `PIC X`. A number is an expression where it stands, as that of an intrinsic function: only a numeric or numeric-edited item gets it by `MOVE`, and it is neither compared with characters nor in a class condition (MUF-304 to 307) |
-| Statement with the reference | `ADD`, `COMPUTE`, `DISPLAY`, `DIVIDE`, `MOVE`, `MULTIPLY`, `SUBTRACT`, without `ON SIZE ERROR`; `IF` with one simple condition |
-| Place in it | A sent operand, or a part of an arithmetic expression; not in a subscript, a reference modifier or an argument |
-| Neighbours | One reference in the statement, and nothing beside it that the function can reach, as below |
+| Statement with the reference | `ADD`, `COMPUTE`, `DISPLAY`, `DIVIDE`, `MOVE`, `MULTIPLY`, `SUBTRACT`, without `ON SIZE ERROR`; any condition of `IF`; `PERFORM UNTIL` and `PERFORM VARYING ... UNTIL`; a `WHEN` of `SEARCH` (not `SEARCH ALL`); the subject, a `WHEN` condition and a selection object of `EVALUATE` ([Conditions (slice 4)](#conditions-slice-4)) |
+| Place in it | A sent operand, or a part of an arithmetic expression; in a condition, a simple condition of it; in `EVALUATE`, its subject, a condition object, or a selection object; not in a subscript, a reference modifier or an argument |
+| Neighbours | One reference in each simple condition or selection object, or one in a statement of another kind, and nothing beside it that the function can reach, as below |
 | Unit with the reference | Outside `DECLARATIVES`, in a program without `SORT` and `MERGE`; `run` and `compile` without coverage; not in `cobaltite test` |
 
 **What the function can reach** is asked of the storage: `can_share` of the operand with each argument by reference, not whether the operand is an argument. So an item that redefines the argument, a group around it and `T (J)` beside `T (I)` are reached. An operand in `LINKAGE` always counts as reached. The function has no `CALL` (its reach: [slice 1b](#what-a-function-which-can-call-reaches)), no `EXTERNAL` item and no address in slice 1, and nothing which can go beyond a parameter, so nothing else is.
@@ -87,7 +87,7 @@ A program which is called can change more of the unit with the reference than th
 - The set of 3 is made once for a family, when a unit of it has a reference to a function which can call.
 - It is asked of the source with the reference alone. So it is known while that is lowered, and holds for programs of other sources too: these can keep only an address which this source gave them.
 - An operand in `LINKAGE` counts as reached, as in slice 1. A function which cannot call has the reach of slice 1, for registers and indexes too (MUF-344, 359), but for the next point.
-- **`STICKY-LINKAGE"2"` in the function, and fewer arguments than parameters:** a parameter which is left out is still the argument of a reference before (HRCDRHCDIR6S), whether the function can call or not. So each item which a unit of the family gives this function by reference **for that parameter** counts as an argument by reference of this reference too: it goes into `by_reference` for `is_reached` and for rule 2. `Program::activations` of the family has these arguments, each with its parameter; the place is that of the item as this unit sees it, with all its occurrences. `K + F (X)` behind `F (X K)` would show the K which F has changed, though no page tells which counts; it is refused, with the words and the remedy of MUF-278, also where the item was given in the outer unit and is named by another name in a contained one (MUF-358). An item which was given for a parameter that this reference gives, and a neighbour of K, are not reached and run on (MUF-344).
+- **`STICKY-LINKAGE"2"` in the function, and fewer arguments than parameters:** a parameter which is left out is still the argument of a reference before (HRCDRHCDIR6S), whether the function can call or not. So each item which a unit of the family gives this function by reference **for that parameter** counts as an argument by reference of this reference too: it goes into `by_reference` for `is_reached` and for rule 2. `Program::activations` of the family has these arguments, each with its parameter; the place is that of the item as this unit sees it, with all its occurrences. `K + F (X)` behind `F (X K)` would show the K which F has changed, though no page tells which counts; it is refused, with the words and the remedy of MUF-278, also where the item was given in the outer unit and is named by another name in a contained one (MUF-358). An item which was given for a parameter that this reference gives, and a neighbour of K, are not reached and run on (MUF-344). **Beside another function** the item which that one keeps is an operand, though nothing names it: `check_beside_in` asks `Reached::kept` at the node of each other prepared reference. So after `PUREF (X K)` both `IF PUREF (X) = 1 OR CHANGE (K)` and `EVALUATE PUREF (X) WHEN CHANGE (K)` are refused, with words which name K, `PUREF` and the directive (MUF-431, 432).
 - It refuses more than what changes in the end, always before the run and with the words of MUF-278 and 279: `can change the operand E beside it`, `can change the receiver E, which is an operand too`, `can change E, which tells where the receiver T (E) is`, each with the remedy `MOVE its result to an item in a statement before, and use the item`. The comparison of slice 2 opens it. A receiver which is only stored into runs (MUF-345).
 
 An argument by reference of a function is given away from now on: the program which has it can be called again and get it as a parameter. A statement there which overlaps the two is the point URR061, as with a `CALL` in the place of the function (MUF-357). Whatever leaves out the arguments of functions because "a function cannot call" loses that reason.
@@ -169,7 +169,7 @@ The cases of `CORRESPONDING` go into `apps/cobaltite-cli/tests/arithmetic_cases.
 | NUM-726, 727 | Micro Focus: the `ADD` with A `BINARY-CHAR` of 100 in both; the same with `ON SIZE ERROR` | the run ends as at the `ADD` of the two items; the phrase is executed, A stays, B is 6 (NUM-727 is refused in Java: `not supported in Java: …`) | HRLHLHPDF60U, HRLHLHPDF60TU903 (ED 2.1 en) |
 
 - **IBM and RM/COBOL** refuse `PIC X(n)` with `COMP-5` or `COMP-X` at the description, so it is in no pair.
-- **Fujitsu, Hitachi and ISO** are not executed, as their rules are not known. `uses` and the graph have the pairs of `BINARY-LONG` and the like there too, and leave out `PIC X(n)` with `COMP-5`. No page of these was looked up for it.
+- **Fujitsu, Hitachi and ISO**: programs of Fujitsu and of the ISO standards after 1985 are not executed, as their rules are not known; those of Hitachi are, by the rules which have values. `uses` and the graph have the pairs of `BINARY-LONG` and the like there too, and leave out `PIC X(n)` with `COMP-5`. No page of these was looked up for it.
 - **`INITIALIZE ... REPLACING` and `TO VALUE`** (`initialize.rs`) ask the same question for the category `NUMERIC`: `PIC X(2) COMP-X` and `BINARY-LONG` are numbers there too, as `run` has them. `INITIALIZE` without a phrase surely sets `BINARY-LONG` and the like in every dialect, so `uses`, the graph and lint know it as a write (MUF-401).
 - **Not asked:** what is only about the picture as it is written (`build.rs`, `number_clauses.rs`), and the form of a number (`types.rs`, `calls.rs`, `data.rs` of Java, which has `PIC X(n)` by the same rule).
 
@@ -243,7 +243,8 @@ Each row of a later slice is refused in slice 1 by one row of the gate, or is ab
 | Row | It refuses | Rows of later slices |
 | --- | --- | --- |
 | MUF-084 | a function which refers to itself | 091 |
-| MUF-251 | conditions, up to slice 4 | 071, 080, 083, 110, 111, 119, 234, 235, 248 to 250, 269, 270, 287, 293 |
+| MUF-251 | a reference in a subscript or a reference modification inside a condition, and any reference in a condition outside the forms of the built slice | 283 (in a condition); 119 (`SEARCH ALL`, its own words); 248 (coverage) |
+| MUF-119 | a reference in the `WHEN` condition of `SEARCH ALL`, as the number of its tests is not told | 119 (`SEARCH ALL`) |
 | MUF-271 | a function where a receiver is, up to slice 5 | 223 to 225, 272, 273 |
 | MUF-274 | statements and data of the function | 075, 077, 079, 112, 114, 143, 233, 236, 258, 276 |
 | MUF-277 | a second reference | 082, 226 to 231, 239, 247, 252 to 257, 261, 275, 289 |
@@ -259,19 +260,22 @@ Each row of a later slice is refused in slice 1 by one row of the gate, or is ab
 | MUF-299 | a longer item, and a table without a check, on a parameter | 300 |
 | MUF-285 | nothing: until slice 3 the graph says `user-function` in `unknown` | 097 to 099, 144 to 146, 286 |
 
-MUF-108 and 109 have no function; they run already and need only their test.
+MUF-108 and 109 have no function; they run already and need only their test. Rows 083, 287 and 293 are not refused by the gate: the lowering stops them at the run, where the pages differ ([Conditions (slice 4)](#conditions-slice-4)).
 
 ## Parts
 
 | File | Now | With this design |
 | --- | --- | --- |
 | `crates/cobaltite-grammars/kg/Cobol.kg` | parses the definition, `REPOSITORY` and the forms of a reference, but for a program contained in a function and `FUNCTION name ()` | unchanged |
-| `user_functions.rs` in `cobaltite-semantics` | for the forms of slice 1, and the gate | the one place which says what is a reference to a function of the user, and how each argument is passed |
+| `user_functions.rs` in `cobaltite-semantics` | for the forms of slice 1, and the gate | the one place which says what is a reference to a function of the user, and how each argument is passed; the gate takes conditions (`IF`, `UNTIL`, `SEARCH` not `ALL`, `EVALUATE`), refuses `SEARCH ALL` in its `WHEN`, `one_in_each_unit`, and `computes_only` ([Conditions (slice 4)](#conditions-slice-4)) |
 | `crates/cobaltite-semantics/src/build.rs` | makes a name of `REPOSITORY` an "intrinsic function" if there is one of that name, also without `INTRINSIC` | keeps which of the two the entry says |
 | `crates/cobaltite-semantics/src/uses.rs`, `types.rs`, `calls.rs` | `is_argument` and `is_own_function` ask `user_functions.rs` whether the unit knows the name | ask `user_functions.rs`; an activation is a call in the summaries |
 | `crates/cobaltite-semantics/src/prototypes.rs`, `prototypes/called_as.rs` | compare the descriptions of arguments and parameters for prototypes | the same comparison for functions |
-| `crates/cobaltite-ir/src/lower.rs`, `functions.rs` | lower the unit and the reference of slice 1 | lower the unit; a reference reads the hidden item of its result |
-| `activations.rs` in `cobaltite-ir` | for one activation in a statement | puts the activations of a statement in front of it |
+| `crates/cobaltite-ir/src/lower.rs`, `functions.rs` | lower the unit and the reference of slice 1 | lower the unit; a reference reads the hidden item of its result; `Lowerer` holds the `prepared` activations of the statement being lowered |
+| `activations.rs` in `cobaltite-ir` | for one activation in a statement | prepares the activations of a statement at its start and emits each one in its block (`prepare_activations`, `emit_activation`); `check_beside` takes its scope; `activate(s)` is both for the statements whose references stand at the start |
+| `crates/cobaltite-ir/src/conditions.rs` | lowers a condition to one `Condition` | `condition_plan(node, subject, opened)` returns `One(Condition)` without a reference, or `Split(Shape)` with one `Leaf` per simple condition; `Reader` builds the `Shape` beside the `Condition`; the subject context is that of `condition_about_in` for `EVALUATE` condition subjects and value-subject partial expressions |
+| `crates/cobaltite-ir/src/statements.rs` | `IF`, `UNTIL`, `EVALUATE` lower one branch per `IF`/`WHEN` | `if_statement` branches on the plan through `branch_plan` (same `undefined_on_failure` handling as `branch`); `test` (`PERFORM` `until` and `varying`) takes a `Plan` and keeps the `tested`/`debug_loop` path for `Split`; `evaluate` has the path without points (no copy of a value subject, a condition subject in a flag, a branch per `WHEN` and per object classified by its subject, refusals at the run) |
+| `crates/cobaltite-ir/src/searching.rs` | `SEARCH WHEN` lowers one branch per `WHEN` | `WHEN` conditions through `condition_plan`; `AT END` statements unchanged; `SEARCH ALL` is refused by the gate |
 | `reach.rs` in `cobaltite-ir`, `given.rs` in `cobaltite-semantics` | for slices 1 and 1b: what the function reaches beside the reference, from what the family of the unit gives away | the same; an operand which is reached is compared |
 | `beside.rs` in `cobaltite-runtime` | not there yet | for run and compiled programs: what the activations of one statement did, and whether their order can be seen |
 | `crates/cobaltite-interp/src/lib.rs`, `crates/cobaltite-llvm/src/emit.rs` | enter and leave a called program and a function, by the end `Activate` of a block | the same |
@@ -297,6 +301,10 @@ MUF-108 and 109 have no function; they run already and need only their test.
 | Marks of bytes without a value | exists: `Marks::mark_point`, `crates/cobaltite-runtime/src/undefined.rs`, line 72; `watched`, `crates/cobaltite-ir/src/undefined.rs`, line 864. New: the returning item and the hidden item of its result are watched | |
 | Entering a unit, placing its returning item, seeing a second activation | exists: `enter_program_at`, `place_returning` and `is_called_again`, `crates/cobaltite-interp/src/lib.rs`, lines 1333, 1308 and 938; `call_found_to`, `crates/cobaltite-llvm/src/emit.rs`, line 4183 | |
 | Performing a section used as a function before its statement | exists: `section_functions`, `crates/cobaltite-ir/src/sections.rs`, line 281, the model for `activations.rs` | |
+| **Whether a condition has a reference below it**, and the `Shape` of its `AND`, `OR`, `NOT` | new: `condition_plan` in `conditions.rs`, from the `prepared` activations of the statement; `Reader` builds `Shape` beside `Condition` | no |
+| **Whether a function only computes its result** | new: `computes_only` in `user_functions.rs`, walked over the statements, targets, names and references of the function | a function not proved to be so counts as doing something (`Operation::Fail` where the pages differ) |
+| **The unit of a reference** | new: `unit_of` in `user_functions.rs`, from the statement kind and the condition combinators | the whole statement |
+| The block of a second `WHEN`, and the matched block of a `WHEN` | new in `evaluate`: `Operation::Fail` at the start of the block (existing operation) | `run` and compiled stop with its text |
 
 ## Data and states
 
@@ -315,22 +323,27 @@ MUF-108 and 109 have no function; they run already and need only their test.
 ```rust
 /// One reference to a function of the user, in the order in which the source has them.
 pub struct Activation {
-    /// The whole reference, without its reference modifier.
+    /// The reference: `qualifiedDataName`, `functionWithoutKeyword` or `function`.
     pub node: Rc<Tree>,
+    /// The innermost statement it stands in.
+    pub statement: Rc<Tree>,
     pub function: ProgramId,
+    /// Upper case.
+    pub name: String,
     pub arguments: Vec<Argument>,
-    /// The reference stands in an argument or a subscript of this one.
-    pub inside: Option<usize>,
-    pub place: Where,
+    /// `(2:3)` behind the arguments.
+    pub modifier: Option<Rc<Tree>>,
+    /// The function has a CALL, or refers to a function which has one.
+    pub can_call: bool,
+    /// The function only computes its result and does nothing else ([Conditions (slice 4)](#conditions-slice-4)).
+    pub computes_only: bool,
 }
-pub struct Argument { pub node: Rc<Tree>, pub way: Way, pub parameter: Option<ItemId> }
-/// `Surplus`: there is no parameter for it. It is evaluated and not passed.
-pub enum Way { Reference, Content, Value, Surplus }
-/// Where the reference stands in its statement.
-pub enum Where { Sent, Received { receiver: usize }, Condition { is_whole: bool }, Never(&'static str), NotYet }
+pub struct Argument { pub node: Rc<Tree>, pub way: Way, pub parameter: ItemId }
+/// `Reference`: one storage; `Content`: a copy described as the parameter.
+pub enum Way { Reference, Content }
 ```
 
-- `Program::activations` has them; nobody else looks for the name of a function in a tree. `Never` has the page which excludes the place.
+- `Program::activations` has them; nobody else looks for the name of a function in a tree. `computes_only` is set for each activation from the function it names, like `can_call`; a function is computed before the units that refer to it (it stands in front in the source).
 - The parser gives one reference in four shapes, as it does not know the name: `ADDUP (X Y)` is a data name with subscripts, `ADDUP ("AB" X)` and `ADDUP (X * 2 Y)` a function without the word, `FUNCTION ADDUP (X Y)` a function, and `ADDUP` alone a data name. One function, `written`, gives name, arguments and reference modifier for all four. `ADDUP (2:3)` is the modifier (MUF-023).
 
 ### In the IR
@@ -340,11 +353,20 @@ pub enum Where { Sent, Received { receiver: usize }, Condition { is_whole: bool 
 Unit::Function
 /// Goes to `then` when the function comes back, with its result in `result`.
 End::Activate { function: String, arguments: Vec<Argument>, result: Place, then: BlockId }
+/// A condition to branch on: one Condition as today, or one Leaf per simple condition.
+pub(crate) enum Plan { One(Condition), Split(Shape) }
+pub(crate) enum Shape {
+    Leaf { condition: Condition, nodes: Vec<Rc<Tree>>, subject: Option<Rc<Tree>>, at: Rc<Tree> },
+    Not(Box<Shape>),
+    And(Box<Shape>, Box<Shape>),
+    Or(Box<Shape>, Box<Shape>),
+}
 ```
 
 - `function` is the name outside. It is made an index when the programs of a run are joined, so that a function of another source needs no other end.
 - **An end of its own, not `End::Call`:** the code that looks at a `CALL` asks for libraries, MQ, CICS, call conventions, `ON EXCEPTION` and a name in an item. None of that is for a function, and an end which nobody expected would be taken by them without a word. With a new one each `match` without `_` needs an answer.
 - `result` is a hidden item, one for each reference, described as the returning item. It has the kind of that item, so a sign, a scale or an edited picture is read from it by the rules of the returning item. The kind of a group is that of `PIC X`; whether it is one the lowering keeps beside it ([slice 1d](#slice-1d-a-group-as-result)).
+- A `Shape` leaf carries its lowered simple `Condition`, `nodes` (the items of that simple condition, to find its activation and the position of the branch), and `subject`: the source node of the subject which an abbreviated relation leaves out, `None` for every other leaf. Its activations are those prepared under `subject` and `nodes`. No `Condition` variant is added: the IR matches of `cobaltite-interp`, `cobaltite-llvm` and `cobaltite-java` are unchanged.
 
 ## Steps
 
@@ -352,25 +374,26 @@ End::Activate { function: String, arguments: Vec<Argument>, result: Place, then:
 
 1. **The name.** `REPOSITORY` of the unit or of one around it, or the function itself. With `INTRINSIC` there, or without an entry, it is the intrinsic function. `DIALECT"ENTCOBOL"` takes the word `FUNCTION` in place of the entry.
 2. **The header:** `RETURNING` is there, at most 62 parameters, `BY VALUE` within its size.
-3. **The place** of each reference, as `Where`.
+3. **The place** of each reference, as the gate takes it or refuses it, and the unit it belongs to (`one_in_each_unit`).
 4. **The arguments:** their number, their way, their descriptions against the parameters.
 5. **The result:** its class where it stands, a reference modifier, an integer where one is wanted.
-6. **A function which names itself.** A ring through a `CALL` is seen in the run only.
+6. **`computes_only`** for each function, in source order, and on each activation from its function.
+7. **A function which names itself.** A ring through a `CALL` is seen in the run only.
 
 ### Lowering a statement
 
-`activations.rs` puts the activations of a statement in front of its operations, as `sections.rs` does for a section used as a function:
+`activations.rs` puts the activations of a statement in front of its operations, as `sections.rs` does for a section used as a function. Since `IF`, `UNTIL`, `SEARCH WHEN` and `EVALUATE` emit an activation at the simple condition, object or subject where it is reached, a statement's activations are **prepared** at its start and **emitted** in their blocks ([Preparing and emitting an activation](#preparing-and-emitting-an-activation)):
 
-1. Innermost first, and those of one level in the order of the source. Between two of one level that are not arguments of one function stands a mark for `beside.rs`. What stands in a nested statement belongs to that one: a function behind `ON SIZE ERROR` is activated only there (MUF-240).
+1. Innermost first, and those of one level in the order of the source. What stands in a nested statement belongs to that one: a function behind `ON SIZE ERROR` is activated only there (MUF-240).
 2. For one activation, each argument from left to right:
    - by reference: its place. A subscript, position or length that a later argument can change is held in a hidden item (MUF-226);
    - by content: a hidden item described as the parameter, filled by the operation of a `COMPUTE` or `MOVE`. A size error is that of the `COMPUTE`;
    - by value: a copy, as for `CALL`;
    - surplus: evaluated, not passed.
-3. The block ends with `End::Activate`; the statement goes on in the next block.
+3. The block ends with `End::Activate`; the statement goes on in the next block. For `IF`, `UNTIL`, `SEARCH WHEN` and `EVALUATE` this block is the one of the simple condition, object or subject reached ([Conditions (slice 4)](#conditions-slice-4)).
 4. The statement is lowered as if the hidden item stood in the place of the reference.
 
-A program without a reference to a function keeps its blocks and operations as they are.
+A program without a reference to a function keeps its blocks and operations as they are. A statement of another kind than those four emits its activations at its start, as before.
 
 ### At an activation, in run and in compiled programs
 
@@ -392,7 +415,12 @@ A program without a reference to a function keeps its blocks and operations as t
 | A function in the subscript of a receiver of `MOVE`, `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE` | at the turn of that receiver, after those before it are stored (`ipv1742952255825`, `uuc1742953047803`) | 223, 224 |
 | A receiver which is an operand too, `ADD F (X) TO X` | its value at its turn, after the function: "the current value of identifier-2" (`aik1742952402134`) | 130, 131 |
 | The subscript of a receiver of arithmetic, `COMPUTE T (I) = F (I)`, also behind `GIVING` and `REMAINDER` | at the turn of that receiver, after the function | 260 |
-| The simple conditions of a condition | from left to right, as far as needed | slice 4 |
+| The simple conditions of a condition | from left to right, as far as needed; one `End::Branch` per simple condition with a reference | 071, 080, 108, 109, 110, 111, 234, 235 |
+| The subject which an abbreviated condition leaves out | again in each simple condition, in front of its object | 410, 411, 413, 414, 424 |
+| `EVALUATE`: the subjects | the function once, before the first `WHEN`; the items beside it are read at each `WHEN`, and nothing can have changed them. A subject whose objects are all partial expressions: in each of their simple conditions | 083, 250, 270, 416, 421 |
+| `EVALUATE`: a `WHEN` condition | when its `WHEN` is reached | 249 |
+| `EVALUATE`: a value object of a `WHEN` | when the `WHEN` is reached and its earlier objects matched, left to right | 250, 269 |
+| `EVALUATE`: a value object behind a matching `WHEN`, or a value object or subject behind an object which does not match | the pages differ; the run stops as not yet if the function does more than compute | 287, 293, 420 |
 | The reference modifier behind the arguments, `F (I) (I:1)` | "immediately after evaluation of the function": with what the function left in I (HRLHLHCLANU045F005, `zov1742953022595`) | 246 |
 | Any other operand beside a function which changes it | not told: a point | 081, 229, 231, 245, 255, 258, 259, 268, 288, 291, 300 |
 
@@ -442,7 +470,7 @@ Nothing is compared or noted. An operand left of the function uses the held byte
 
 ### What is needed from `evaluate-when.md`
 
-Slices 1 to 4 need nothing from it: their activations stand in front of the whole statement, and the gate refuses a function in a receiver. Slice 5 needs:
+Slices 1 to 4 need nothing from it: an activation stands in front of the operations of its statement, or, for `IF`, `UNTIL`, `SEARCH WHEN` and `EVALUATE`, in the block of its simple condition, object or subject, before that block's `End::Branch`; the statements which `when.rs` asks (`MOVE`, `INITIALIZE` and the others with `Once`/`Late`) are not the ones whose condition carries an activation, and the gate refuses a function in a receiver. Slice 5 needs:
 
 - **`operands` answers for the end of a block too.** It takes an `Operation`; `End::Activate` uses its arguments, and changes those by reference, `EXTERNAL` items and `result`.
 - **A role for arguments, `Role::Given`.** An argument by reference is no `Sent` operand: in `MOVE addup (X change (X)) TO Z` the activation of `addup` gets X, which `change` has changed, and that is right (MUF-228). As `Sent` it would be `Once`, and the check of the finished list would report a gap.
@@ -452,27 +480,136 @@ Slices 1 to 4 need nothing from it: their activations stand in front of the whol
 
 ## Conditions (slice 4)
 
+Built: the split conditions of `IF`, `PERFORM UNTIL`, `PERFORM VARYING ... UNTIL`, `SEARCH WHEN`, and `EVALUATE` without points. Not built: `SEARCH ALL` (119), coverage of conditions (248), a reference in a subscript or reference modification of a condition (251, 283), the points of `EVALUATE` (083, 287, 293: refused as not yet where they happen), receivers (slice 5, 271).
+
 **A condition stops where its value is known.** The operands of `AND` and `OR` are evaluated from left to right, and the rest is not evaluated once the left side decides. One rule holds for functions, subscripts and reference modifiers.
 
 - The pages: "in the order in which they occur. Therefore, put the conditions that are most likely to produce a false result before others" (`vir1742952952903`), and "until the final truth value is determined" (`pbj1742953047391`).
 - The feature table of the vendor's Compatibility Guide has both rules: "evaluated left-to-right" and "evaluation ends when value found" (compatibility-guide-97, HP MPE/iX 5.0).
 - `pbj1742953047391` also lists relation, class, condition-name, switch-status and sign, in this order. It is read as how the terms bind, not as when they are evaluated, as the two other pages name the order for conditions of any kind (MUF-235).
+- An operand of an earlier simple condition is evaluated before the function: no point (MUF-234). Within one simple condition the point above holds: an operand which the function can reach is refused as in MUF-278 (`IF change (X) + X = 1`); an item of another simple condition is not (`IF change (X) = 7 AND X = 1` runs, and `IF X = 1 AND change (X) = 7` is true).
 
-How:
+### Used again, or left out
 
-1. A condition with a reference is split at its `AND`, `OR` and `NOT` into one `End::Branch` for each simple condition, by one helper that `IF`, `UNTIL` and `WHEN` use. The activation stands in the block of its simple condition.
-2. A condition without a reference stays one branch: no cost.
-3. An operand of an earlier simple condition is evaluated before the function: no point (MUF-234). Within one simple condition the point above holds.
-4. A test of a loop is a new evaluation, with one activation (MUF-071).
-5. Coverage of conditions keeps one decision for the whole condition. What a branch of it has seen is told at its last branch, so that the decisions inside the function do not end it (MUF-248).
+**A value is used again only where the page evaluates it once, or where nobody can tell the difference; else the function is activated again.** Nothing is copied to be compared later but the result of a function, which is a hidden item described as its returning item, and the truth value of a condition: both are exact. An item or an expression is read again where it is compared, by the comparison which the statement has without a function, so no decimals, digits or lengths are lost.
 
-**`EVALUATE`:**
+| Place | What the page says | What is done | Rows |
+| --- | --- | --- | --- |
+| The subject which an abbreviated condition leaves out | each time: "as if the last preceding stated subject were inserted" (`fti1742953047321`), relations are taken "following the expansion", and functions get values "if and when the conditions containing them are evaluated" (`pbj1742953047391`) | each simple condition activates the function of its subject, written or left out | 410 to 414, 424 |
+| The same behind a complete simple condition (class, sign, condition-name) | the insertion "terminates once a complete simple condition is encountered" (`fti1742953047321`) | that condition has no left out subject: nothing stands beside its function but its own operands | 415 |
+| A subject of `EVALUATE`, compared with a value or a range | the pages differ: once (`HRLHLHPDF903`, general rule 1), or "derived separately for each WHEN clause" (`vir1742952952903`) | activated once at the start; the run stops where a second one would be needed, unless the function only computes | 083, 250, 270, 416 |
+| The same where every object of it is a partial expression | each time: the object is the condition of the subject and the partial expression (`HRLHLHPDF903`, general rule 4) | as a left out subject: activated in each simple condition | 421 |
+| A subject of `EVALUATE` which is a condition | as a value | its truth value is held in a flag; the stop is the same | 083, 249 |
+| An item which a subject reads and an object's function can change | the pages differ, and in one relation no page tells the order | refused before the run, as `IF X = CHANGE (X)` (MUF-278) | 417, 418 |
+| A value object, or a subject, which is left out as an object before it does not match, or as an earlier `WHEN` matches | the pages differ: each is evaluated (`HRLHLHPDF903`, general rule 1), or the `IF` ends before it | left out; the run stops there, unless the function only computes | 287, 293, 420 |
+| A condition or a partial expression which is left out | left out: "if and when" (`pbj1742953047391`; general rule 4 makes the partial expression a condition) | left out, no stop | 080, 249, 269, 422 |
+| Parentheses around these | they change the order of evaluation, not the insertion: `x (= a OR > b)` is `x = a OR x > b` (`fti1742953047321`) | as without them | 413, 422 |
+| A pass of a loop, an element of `SEARCH` | the condition is evaluated for each test | nothing is kept from one test to the next | 071, 119, 411, 424 |
 
-- **A condition in a `WHEN` is evaluated when its `WHEN` is reached.** "Values are established for arithmetic expressions and functions if and when the conditions containing them are evaluated" (`pbj1742953047391`), and the statement is compiled as "a series of IF ... ELSE IF" (`vir1742952952903`) (MUF-249, 269).
-- **An object which is no condition, `WHEN f (X)`, is a point,** if an earlier `WHEN` matches: "as if each selection subject and selection object were evaluated" (HRLHLHPDF903) activates it, the series of `IF` does not. The run cannot look at a function that it does not activate, so here what the function has decides: input or output, something it keeps, or something it can change for the caller: an argument by reference, an `EXTERNAL` item, `RETURN-CODE` (MUF-293). One that only computes its result runs (MUF-287).
-- **How often a subject is evaluated is a point.** "Evaluated and assigned" a value is once (HRLHLHPDF903); "the value of the expression is derived separately for each WHEN clause" is not (`vir1742952952903`). It is looked at in the run: the subject is activated once, and when the second `WHEN` is reached the notes of `beside.rs` tell whether that activation did something which a second one would repeat or see: input or output, a unit that writes and uses what it keeps, an argument with other bytes. If so, the point is refused there (MUF-083). If the first `WHEN` matches, or the function only computes, it runs (MUF-250, 270).
+- **A function which only computes** (`computes_only`, below) gives the same result each time and does nothing else, so how often it is activated cannot be seen. It is used once or again, whichever is simpler, and never stops the run.
+- **How this was tested before the code:** a model of both readings, with both orders within one relation, and of this rule: a million random conditions and `EVALUATE` statements, and none runs with a result which one reading does not give.
 
-`SEARCH ALL` stays "not yet", as the number of its tests is not told.
+### The split condition
+
+- **A condition without a reference stays one `Condition` and one `End::Branch`, exactly as today.** No cost and no change: MUF-108 and 109 hold, and a condition with a single simple condition and a reference is also one branch.
+- **A condition with at least one reference is split at its `AND`, `OR` and `NOT` into one `End::Branch` for each simple condition**, with the activation in the block of its simple condition. One helper serves `IF`, `UNTIL` (plain and `VARYING`), `SEARCH WHEN`, an `EVALUATE` condition object and a condition subject.
+- The `Condition` is still lowered by `Reader` as today, and `Reader` also builds a `Shape`: `And`, `Or`, `Not` as `Reader` builds them, and `Leaf` for a simple condition with its lowered `Condition`, its own source `nodes` and, in `subject`, the source node of the subject it leaves out.
+  - **`subject` is set for a relation only** (an object read with `Item::Object`) whose subject is not written in it, also for the first one in parentheses (`SHOW (X) (= 1 OR > 4)`, `SHOW (X) = (1 OR 5)`): it does not depend on whether a relation came before. A class, sign or other complete condition and a condition-name have none, and their `nodes` are only their own (MUF-415).
+  - The subject of an `EVALUATE` is given to `Reader` with its node where every object of it is a partial expression, else without: then its function has been activated already.
+- Compiling a `Shape` to blocks with two targets (`yes`, `no`):
+  - `Leaf` without activation: `End::Branch { condition, yes, no }` in the current block, at the leaf's first source node.
+  - `Leaf` with activation: first the activation under `subject`, if there is one, then the one under `nodes`, both in the current block, then `End::Branch { condition, yes, no }` in the block after the last `End::Activate`. A left out subject is so activated again in each leaf, with its arguments evaluated again, and its result goes to the same hidden item: the leaf before has used it.
+  - A leaf with both, where neither function only computes, is refused with the words of MUF-277, the function of the subject first (`SHOW (X) = 1 OR SHOW (Y)` is `SHOW (X) = 1 OR SHOW (X) = SHOW (Y)`): no page tells their order. This is asked before what stands beside. Where one only computes, the order cannot be seen and both are emitted.
+  - `And(a, b)`: a new block `mid`; compile `a` with `(mid, no)`; continue in `mid`; compile `b` with `(yes, no)`. `Or(a, b)`: a new block `mid`; compile `a` with `(yes, mid)`; continue in `mid`; compile `b` with `(yes, no)`. `Not(a)`: compile `a` with `(no, yes)`.
+  - The caller sets `self.current` after the last branch (body, next WHEN, loop continuation). `if_statement`, `test` and `evaluate` still set `self.cases` before the branch as today; `branch_plan`/`condition_plan` set `self.cases = None` when the plan is `Split` (coverage refuses a function in `prepare_activations` before any branch, and `self.end` only consumes `cases` under coverage).
+  - `branch_plan` (the split form of `branch`, used by `IF`) has the same body handling as `branch`: `let on_failure = self.undefined_on_failure.take()` is taken once before the two bodies and replaces `self.undefined` for the `yes` body only (the first body), and both bodies go through `self.body(start, body, after, s, context)`. `One` calls today's `branch` unchanged.
+  - `test` (`PERFORM UNTIL` and each `UNTIL` of `VARYING`/`AFTER`, plain and `TEST AFTER`): `One` runs today's code byte for byte. `Split` with `tested.is_empty()` compiles the plan to `(yes, no)`; with `tested` non-empty (USE FOR DEBUGGING) it creates `is_done` and `is_not`, compiles the plan to `(is_done, is_not)`, then does what today does: `current = is_done`, `debug_loop(tested, node)`, `End::Jump(yes)`; `current = is_not`, `debug_loop(tested, node)`, `End::Jump(no, node, next)`. `current` ends at `next`.
+  - `if_statement`: a condition error still lowers both bodies with `Condition::Always(true)` to find the other errors, as today; `Split` uses `branch_plan`.
+  - **Order in `statement_in`:** `point_dereferences` → `section_functions` → prepare (or `activate` for a statement of another kind) → `lower_statement` → `debug_statement`, as today; a section used as a function is lowered before the activations of the statement are prepared, so an argument which is a section call has its hidden item.
+- **No path has to be checked:** `A = 1 AND SHOW (X) = 1 OR 5` runs. With A 0 the last part activates `SHOW` by itself (MUF-411). `check_inherited` goes away with its message.
+- **Every prepared activation stands in a block** of its statement, else lowering stops with an internal error.
+- **Order checked against the tree:** `Reader` already puts `AND` before `OR`, and `NOT` on its operand (`conditions.rs` `flatten`, `Reader`); the `Shape` is built by the same `Reader`, so the split order is the flatten order (rows 110, 111 and 235 test it; `PERFORM UNTIL`, `VARYING ... UNTIL` with `TEST AFTER` and `SEARCH WHEN` also test `AND`/`OR`/`NOT`).
+
+### Preparing and emitting an activation
+
+`activations.rs` splits today's `activate` into two steps so that an activation of a condition can stand in its own block without evaluating anything for a branch not taken:
+
+1. **Prepare the activations of a statement at its start** (`prepare_activations(s)`), before lowering its condition or operands, and with `self.activated` and `self.prepared` saved and restored around a nested statement as `statement_in` does today for `activated`:
+   - The coverage refusal comes here, as today at the reference (`not supported yet: the function F with coverage; run it without coverage`; rows 248, 284).
+   - For each activation of `s`: its by-reference arguments' places (and `check_subscripts_beside`), `reached_by`, the returning item's description and the hidden result `Place`, the UCA081 decision and its zero/spaces fill flag, the content-argument copy places and nodes, and the `Activated` entry which lets operand lowering substitute the hidden result.
+   - No operation is added and nothing is evaluated at the run.
+2. **Emit an activation in the block where it is reached** (`emit_activation(activation, own, outside, node)`):
+   - `check_beside` walks two lists of nodes, with `receivers(s)` and `reached` from prepare, and refuses with the words of MUF-278 and 279:
+     - **`own`**, for every function: what is written in the same simple condition, subject or object. A leaf: its `nodes`, and for the function of its left out subject the subject node. An `EVALUATE` subject or value object: its node. A statement of another kind: the whole statement, as today.
+     - **`outside`**, only for a function which does not only compute: what the page inserts or reads again. A leaf: its left out subject for the function in its `nodes`, its `nodes` for the function of the subject, and what the `EVALUATE` gives (below). So `X = 1 OR CHANGE (X)` is refused, `X = 1 OR ADDUP (X Y)` and `X = 1 AND CHANGE (X) = 7` run.
+     - A condition-name in either list stands for the item it belongs to, with its subscripts: `is_item` says no to it today, and `EVALUATE F-ON WHEN CHANGE (FL) = 7 ... WHEN TRUE` would run with the F-ON of before. For a function which can call, a switch-status condition counts as reached.
+   - The content arguments are filled left to right (`fill_argument`), the UCA081 fill added if its point was accepted, and `End::Activate` ends the current block; lowering continues in its `then` block.
+   - The same activation may be emitted at several code sites through the same prepared result: in each leaf which leaves its subject out, and in a condition object under a condition subject. Each emission fills the content copies, and the fill of UCA081, again.
+- For a statement of another kind the two steps run together at its start (`activate(s)`), exactly as today. For `IF`, `PERFORM`, `SEARCH` and `EVALUATE`, `statement_in` only prepares; lowering emits each activation at its leaf, object or subject.
+- **One reference per unit.** `one_in_each_statement` becomes `one_in_each_unit`. The unit of a reference, from the inside out, is the first of these around it:
+  1. the innermost `relationObject` (`WHEN = SHOW (X)` alone has no combinator around it, and two of them in one `EVALUATE` are two units, MUF-422);
+  2. the simple condition under the nearest combinator (`condition`, `disjunction`, `conjunction`, `negation`, `parenthesizedCondition`, `abbreviatedDisjunction`, `abbreviatedConjunction`, `abbreviatedNegation`), for `IF`, `UNTIL`, `SEARCH WHEN`, and a condition subject or condition object of `EVALUATE`;
+  3. the value subject or value object of `EVALUATE`; for every other statement the whole statement.
+  - The written subject of a relation and its first object are one unit, though the second is in a `relationObject`: `SHOW (X) = SHOW (Y)` stays refused. The left out subject and a later object are asked in the leaf, as above.
+  - Two references in one unit are refused with the words of MUF-277 (`not supported yet: the functions F and G in one statement; MOVE the result of the first to an item in a statement before, and use the item`), also where they only compute; in separate units they run (MUF-269). A reference inside another's argument or subscript keeps its place refusal (`in an argument of F`, `in a subscript`).
+
+### The gate for conditions and `EVALUATE`
+
+`user_functions.rs`, the single list of what is taken:
+
+- `TAKEN_WITH_REFERENCE` gains `evaluateStatement`, `performStatement` and `searchStatement` (11 statements); its comment becomes "the statements which can have a reference, conditions and `EVALUATE` included; the gate and `receivers` use it". The `ifStatement` condition arm of `statement()` is deleted, and with it `is_simple`, which has no other caller.
+- `ifStatement`: every condition form is taken; a reference in a subscript or a reference modification inside it is still refused by `around` (`in a subscript`, `in a reference modification`).
+- `performStatement`: the `until` child (of a plain `PERFORM UNTIL` and of each `UNTIL` inside `varying`/`after`) is taken: in `statement()` the `varying` child keeps `never = Some("in PERFORM VARYING FROM")`, which covers its target identifier, its `from`/`by` and the `from`/`by` of `after`; in `inside()` the `until` child with `at.never == "in PERFORM VARYING FROM"` clears `never` to `None` for itself and its condition. `times` keeps `in PERFORM TIMES`; a reference in `FROM`/`BY`/the target keeps `in PERFORM VARYING FROM`. Tests on both sides: `PERFORM VARYING I FROM 1 BY f (X) UNTIL I > 2` refused, `PERFORM VARYING I FROM 1 BY 1 UNTIL f (X) = 2` runs, `PERFORM f (X) TIMES` refused.
+- `searchStatement`: a local check in `user_functions.rs` whether a direct token child of the `searchStatement` is `ALL` (`statement.children().iter().filter_map(|c| c.token()).any(|t| t.text().eq_ignore_ascii_case(word))`, the same test `has_keyword` of `uses.rs` makes; `has_keyword` is private there and `uses.rs` is not a file of this slice) and child name `when` give `what = Some("in SEARCH ALL, as the number of its tests is not told")`; a non-`ALL` `when` is `None`; `atEnd` is `None` and its nested statements are walked with a fresh `At` as today. Words: `not supported yet: the function NAME in SEARCH ALL, as the number of its tests is not told; MOVE its result to an item in a statement before, and use the item`. Tests: `SEARCH WHEN` runs, `SEARCH ALL WHEN` refused, `SEARCH ALL AT END` with a function runs.
+- `evaluateStatement`: its `subject`, `when` and `whenOther` are taken (no `never`); a reference in a subscript or a reference modification inside them is refused by `around`; the `EVALUATE` points are stopped at the run by `Operation::Fail` ([`EVALUATE` without points](#evaluate-without-points)).
+
+### `EVALUATE` without points
+
+The lowering takes the path below only when the statement has an activation of its own (`self.prepared` not empty when `evaluate` runs); with none it stays as today. A reference in a nested statement of a `WHEN` body belongs to that statement. Everything named "refused" here is refused before the run; "the run stops" is `Operation::Fail`, an existing operation, with `not supported yet: the function NAME in EVALUATE; MOVE its result to an item in a statement before, and use the item`.
+
+**The words used below.**
+
+- A **partial expression** is an object which begins with a relational operator, or is a sign or class condition without its operand, a class-name alone included (`HRLHLHPDF903`, syntax rule 7): `relationObject`, the `abbreviated...` nodes, and a name for which `class_name_of_when` answers. Parentheses around it are taken off first, however many: the grammar gives `(` object `)`, so an `object` in an `object` (`partial_object_node` looks for the node itself and never finds it). One function answers this, for the unit of a reference in semantics and for the lowering; the class-name is asked in the lowering only.
+- A **value object** is any other object of a value subject but `ANY`: a value, `NOT` a value, a range. A range is one object: no page makes two conditions of it.
+- A **condition object** is an object of `TRUE`, `FALSE` or a condition subject.
+- A subject is **expanded** when it is a value and every object it is compared with is a partial expression. `ANY` is none. Every other value subject, and a condition subject, is **taken at the start**.
+
+1. **Subjects, before the first `WHEN`,** in source order:
+   - A value subject taken at the start: its activation is emitted now. Nothing is copied. Each `WHEN` compares the subject as `evaluate_plain` does, reading its items and computing its expression again, and reads the hidden item for the function. This is exact for a quotient (`X / 2` with X 5 matches `WHEN 2.5` and not `WHEN 2`), a power, more than 18 digits, an intrinsic function, a part, an item of variable length and a pointer (MUF-416); a comparison which is refused without a function, as with `COMP-2` (UAR001), is refused with the same words. It gives the value of before the first `WHEN`, as step 2 refuses each function which could change what is read. `hold_subject`, `held_subject` and `subject_not_held` go away for values, with their messages.
+   - An expanded subject emits nothing now.
+   - A condition subject is evaluated now into a hidden flag (1 or 0), by `condition_plan` with two targets which set it, as today. `TRUE` and `FALSE` evaluate nothing.
+2. **Refused before the run,** where the pages differ or no page tells the order. "Its function" is one which does not only compute; in this order, for the whole statement, before anything is emitted:
+   - **Two functions** which both do more than compute, with the words of MUF-277, the subject's first: a subject taken at the start and an object of the first `WHEN` at the same position or before it (`EVALUATE COUNT WHEN COUNT - 1`; `EVALUATE A ALSO SHOW (X) WHEN COUNT ALSO 5`: one page has the subject first, the other the object). An expanded subject counts as an object of its position here. An object at a later position than the subject runs: both pages have the subject first (MUF-419). The other `WHEN`s need no question: the run stops before them.
+   - **A subject compared both ways:** its function, and the object of the first `WHEN` is a partial expression while another of its objects is not: the pages give different numbers from the first `WHEN` on. The words are those of the stop (MUF-421). Where the first object is a value it runs, and stops at the second `WHEN`.
+   - **What a function can change,** with the words of MUF-278, as the `outside` of the activation:
+
+     | Function in | `outside` |
+     | --- | --- |
+     | a subject taken at the start | the subjects at earlier positions, and the objects of the first `WHEN` at its own and earlier positions: one page compares them before the function, and they are read after it |
+     | an object, or an expanded subject in its object, of a `WHEN` which is not the last | all subjects |
+     | the same in the last `WHEN`, or the only one | the subjects at later positions; for a value object and a partial expression their own subject too, as they are one relation |
+
+     So `EVALUATE X WHEN CHANGE (X)`, `EVALUATE ADDUP (X Y) WHEN CHANGE (X)`, `EVALUATE X / 2 WHEN CHANGE (X)` and `EVALUATE X = 5 WHEN CHANGE (X) = 7 ... WHEN TRUE` are refused, and `EVALUATE X ALSO TRUE WHEN 5 ALSO CHANGE (X) = 7` and `EVALUATE CHANGE (X) ALSO X WHEN 7 ALSO 3` run (MUF-417, 418). An object which reads what the function of an earlier object changed runs: both pages have them in the order of the source.
+3. **Each `WHEN` is a branch of its own**, reached only when the earlier ones did not match. The blocks (`matched`, shared bodies of a `WHEN` without statements, `WHEN OTHER`, the error `the last WHEN has no statements` before any block) are as built. In a `WHEN` the objects are compared left to right, one branch or `Shape` for each; one which does not match goes to the next `WHEN` without evaluating later ones.
+   - **Condition object:** subject `TRUE`: the plan of the object with `yes` = next object (or matched), `no` = next `WHEN`; `FALSE`: the two swapped; a condition subject: a branch on the flag, then the plan with the targets as they are when it is 1 and swapped when it is 0. **`WHEN ANY` is not swapped:** `selection_in` gives `Always(true)` for it before it looks at the subject. A partial expression under these subjects keeps the error `a value cannot be compared with a condition`.
+   - **Partial expression:** with a relation, `condition_plan` with the subject, split at `AND`, `OR` and `NOT`; an expanded subject is given with its node, so each leaf activates it. A sign or class condition is one simple condition: the activation of an expanded subject is emitted in front of it, then one branch by `selection`.
+   - **Value object:** its activation is emitted (`own` = the object node), then one branch by `selection`.
+4. **The run stops,** each time naming the first function in source order which does not only compute, of those which the point is about:
+   - **at the start of the second `WHEN`**, if a subject taken at the start has one (MUF-083). A condition subject counts also where its function was left out in this run (`A = 1 AND SHOW (X) = 5` with A 0): a known limit;
+   - **where an object does not match**, before going to the next `WHEN`, if a value object at a later position of this `WHEN` has one, or, in the first `WHEN`, a subject taken at the start at a later position (MUF-420): one page has evaluated it, the other has not. The `no` target is then a block of its own with the stop. For a `Shape` it is the `no` of the whole object;
+   - **at the matched block of a `WHEN`**, before its statements, if a value object of a later `WHEN` has one (MUF-287, 293). A condition or a partial expression there is none (MUF-249, 422).
+   `run` and compiled programs print the text and end with a non-zero status; `check --for run,compile` does not refuse the source for it. What was shown before it stays: `EVALUATE A ALSO SHOW (X) WHEN 1 ALSO 5` with A 0 shows the line of `SHOW` and stops.
+5. **`computes_only: bool`** of `Activation` is set in `semantics::user_functions::check` for each function like `can_call`, in source order. It is true when:
+   - its procedure division has only `MOVE`, `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE`, `INITIALIZE`, `IF`, `EVALUATE`, `CONTINUE`, `GOBACK`, `EXIT FUNCTION`, and `PERFORM` without `VARYING` (inline, or of a paragraph or section of the same function, including `TIMES`/`UNTIL`; all statements of the function are walked by `own`);
+   - every target of `MOVE`, the arithmetic statements and `INITIALIZE` (the receiving identifiers before `REPLACING`) resolves to the `RETURNING` item or to an item below it (a function which fills a group `R` through its parts, MUF-423), and no other item is written (not a parameter, a `WORKING-STORAGE` item, `EXTERNAL`, a register, nor a `PERFORM VARYING` control item);
+   - it uses no volatile intrinsic or date/time register (`CURRENT-DATE`, `FORMATTED-CURRENT-DATE`, `FORMATTED-DATETIME`, `FORMATTED-TIME`, `LOCALE-DATE`, `LOCALE-TIME`, `RANDOM`, `SECONDS-FROM-FORMATTED-TIME`, `SECONDS-PAST-MIDNIGHT`, `WHEN-COMPILED`, `UUID4`, `TIME`, `DATE`, `DAY`, `DAY-OF-WEEK`, `TIMER`);
+   - every function it refers to is `computes_only`.
+   `DISPLAY`, a file, `CALL`, `ACCEPT`, `SET`, `PERFORM VARYING`, `STRING`/`UNSTRING`/`INSPECT`, `STOP RUN`, writing a parameter or state, or setting `RETURN-CODE` make it false. **The proof is deliberate and narrow:** a function which stores into any item other than `RETURNING` (a `WORKING-STORAGE` temporary set before it is read in each activation, a parameter which is restored, a `PERFORM VARYING` control item) counts as doing something, so where the pages differ the run stops as not yet even if nothing could be observed; the way out is to `MOVE` the result to an item in the statement before. This is in [Known limits](#known-limits) and the guide. A function using `PERFORM` of a pure paragraph, or `INITIALIZE R` followed by `COMPUTE R = ...`, is accepted (tests of the valid look-alikes).
+6. `SEARCH`: a `SEARCH` (not `ALL`) `WHEN` is lowered by `condition_plan` in each loop test, so a function in it is activated once for each `WHEN` tested (MUF-119). `SEARCH ALL` stays refused by the gate, in its `WHEN` condition only, with its own words (119). A reference in an `AT END` statement of either is a statement of its own and runs today and after; `SEARCH ALL` `AT END` with a function is a valid look-alike in the tests.
+
+**What check, lint and the graph say.** `check --for run,compile` reports the gate refusals at their line and nothing for a form that runs; `check --for java` reports the refusal of Java at the line of `FUNCTION-ID` (`not supported yet: the user function NAME in Java`); `lint` adds no rule; the graph keeps `user-function` in `unknown` for each statement with a reference (MUF-285). Nothing that runs today stops or changes: every form of rows 071, 080, 110, 111, 119 (`SEARCH`), 234, 235, 249, 250, 269 and 270 was refused by the gate before the run, a condition without a reference is lowered as before, and a function in `SEARCH ALL` `AT END` already ran today and keeps running.
+
+Coverage of conditions keeps one decision for the whole condition. What a branch of it has seen is told at its last branch, so that the decisions inside the function do not end it (MUF-248), not yet: `prepare_activations` refuses `with coverage` before a split.
 
 ## Decisions
 
@@ -489,6 +626,12 @@ How:
 - **An integer operand takes a function whose result is described without decimals.** One with decimals is refused, whatever its value: "even though a particular reference ... might yield an integer value" (HRLHLHCLANU045F004).
 - **A phrase whose page excludes a function is an error in the source; one whose page is silent is "not yet".** `CALL` excludes identifier-7 to identifier-10, and wants data items for identifier-4 and identifier-6 (HRLHLHPDF804).
 - **A function given as an argument to itself is no recursion:** `addup (addup (1 2) 3)` has one activation after the other (MUF-247).
+- **The condition is split only when it has a reference.** A condition without one stays one `Condition` and one `End::Branch`, so MUF-108 and 109 keep the existing evaluation and nothing that runs today changes.
+- **An activation of a condition stands in the block of its simple condition, or of its object or subject.** Preparing at the start of the statement yields the places, checks and the hidden result without adding an operation; emitting at the leaf, object or subject adds the content copies and `End::Activate` there, so nothing of a branch not taken runs.
+- **`EVALUATE` without points takes the reading of the series of `IF` for a `WHEN` condition and a value object, and activates the function of a subject once.** Where the other reading (`HRLHLHPDF903`) could give another result which can be seen, a function which does more than compute stops the run at the point where they part (`Operation::Fail` with the words of "not yet"), or the statement is refused before it, until the policy points of that behaviour exist (rows 083, 287, 293, 417 to 420). No registry point or policy setting is added here.
+- **A subject is not copied.** Ruled out: a hidden item for each value subject. Its decimals had to be those of every object, which a quotient does not tell (`X / 2` was held as 2 for 2.5), and items of variable length, functions of characters and long numbers had to be refused. As a function which can change what a subject reads is refused beside it, reading again gives the same value.
+- **A left out subject is activated again,** also where its function only computes: one rule, and no path to check.
+- **`computes_only` is the static test for that.** It asks only what the source proves: statements and write targets, volatile names, and the functions it refers to. A function which writes only its `RETURNING` item (through `MOVE`, the arithmetic statements, `INITIALIZE`, or `PERFORM` of pure code) and uses nothing volatile cannot give another result or do anything seen, so both readings agree and it runs. The test is narrower than "does nothing seen": a function which writes any other item (a `WORKING-STORAGE` temporary set before read on each activation, a restored parameter, a `PERFORM VARYING` control item) counts as doing something and stops at the run where the pages differ ([Known limits](#known-limits)).
 
 ## check, lint and the graph
 
@@ -499,13 +642,13 @@ How:
 | What only the run can see: an item changed, the order of two functions, `EVALUATE`, `RETURN-CODE`, a result without a value, a function reached again through a `CALL` | none | the run |
 | Another number of arguments than of parameters; a function never referenced | a lint rule each, with the next free codes of `CAL` | `check`, `lint` |
 
-- **`check --for run,compile`** has nothing to say of a source which both execute. **`--for java`** has the refusal of Java, at the line of `FUNCTION-ID` (MUF-147).
+- **`check --for run,compile`** has nothing to say of a source which both execute; it reports the gate refusals (`in a subscript`, `in a reference modification`, `in SEARCH ALL, as the number of its tests is not told`, the unit refusal) on their line, and does not report an `EVALUATE` refusal which the run raises (`Operation::Fail`). **`--for java`** has the refusal of Java, at the line of `FUNCTION-ID` (MUF-147), for every source with a function, also where the gate now takes the form.
 - **Data flow:** an argument by reference is read and written as the function does it, by the summaries of `CALL`. The result flows from the returning item to the statement.
-- **The graph:** an edge `CALLS` with `via` = `function` from the statement to the function, and `PASSES` for the arguments and the returning item. `find callers` lists it with the calls. An operand whose time is a point has the reason `evaluation-order` in `unknown` (MUF-146).
+- **The graph:** an edge `CALLS` with `via` = `function` from the statement to the function, and `PASSES` for the arguments and the returning item. `find callers` lists it with the calls. An operand whose time is a point has the reason `evaluation-order` in `unknown` (MUF-146). Each statement with a reference in `IF`, `PERFORM UNTIL`, `SEARCH WHEN` or `EVALUATE` has `user-function` in `unknown`, as the other statements do (`areas.rs`, unchanged); `lint` adds no rule.
 
 ## Refusals
 
-**Nothing runs before a refusal which the source decides.** Semantics and lowering look at all units of the source before the first statement, and one refusal ends the command. Java writes no file before all units are accepted.
+**Nothing runs before a refusal which the source decides.** Semantics and lowering look at all units of the source before the first statement, and one refusal ends the command. Java writes no file before all units are accepted. A refusal which depends on the data (`UCA` points, a subscript, an item changed, and the `EVALUATE` `Operation::Fail` of rows 083, 287, 293 and 420) happens where the run reaches it; for the `EVALUATE` rows the subject and earlier `WHEN`s were evaluated, and the refusal is placed at the second `WHEN`, where an object does not match, or at the matched block, before the statements of the matching `WHEN`.
 
 | Point | Rows | Where | With `unguaranteed` |
 | --- | --- | --- | --- |
@@ -517,9 +660,13 @@ How:
 | `RETURN-CODE` after a reference | MUF-079, 112 | at the look | stays |
 | An operand beside a function that changes it; the order of two functions | MUF-081, 229, 231, 245, 255, 258, 259, 268, 288, 291, 300 | after the activation; for two functions when the second unit is entered, or before its input or output | from left to right |
 | Two parameters with one storage, and two arguments | MUF-295 | `UCA067`, as for `CALL`: before the run where the source shows it, else at the activation | each its own argument; `compile` refuses the level, as for `CALL` |
-| `EVALUATE`: how often a function in its subject or object is activated | MUF-083, 287, 293 | when the second `WHEN` is reached; when an earlier one matches | the subject once, the object when its `WHEN` is reached |
+| A reference in the `WHEN` condition of `SEARCH ALL`, as the number of its tests is not told | MUF-119 | before the run, at the reference: `not supported yet: the function NAME in SEARCH ALL, as the number of its tests is not told; MOVE its result to an item in a statement before, and use the item` | the same |
+| `EVALUATE`: how often a function in its subject or object is activated | MUF-083, 287, 293, 420, 421 | at the run, as not yet (no policy setting yet): `Operation::Fail` at the second `WHEN`, at the matched block of an earlier `WHEN`, or where an object does not match and something behind it is left out; before the run where a subject is compared with a partial expression first and with a value too. `not supported yet: the function NAME in EVALUATE; MOVE its result to an item in a statement before, and use the item`; only when `computes_only` is false | the same (refused at every level) |
+| A subject of `EVALUATE`, or a left out subject, and a function beside it which can change it | MUF-278, 414, 417, 418 | before the run: `not supported yet: the function NAME can change the operand X beside it; MOVE its result to an item in a statement before, and use the item` | the same |
+| A function which can change what another one beside it keeps with `STICKY-LINKAGE"2"` | MUF-431, 432 | before the run: `not supported yet: the function NAME can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a statement before, and use the item` | the same |
+| Two functions, both doing more than compute, in the subject and an object, or in a left out subject and its object | MUF-414, 419 | before the run: `not supported yet: the functions F and G in one statement; MOVE the result of the first to an item in a statement before, and use the item` | the same |
 
-- These are points of the policy, as no page decides them. The rows "refused before the run" with a page are errors in the source by that page. All others say "as not yet".
+- The rows "refused before the run" with a page are errors in the source by that page. All others say "as not yet", `SEARCH ALL` before the run and the `EVALUATE` rows (083, 287, 293, 420) at the run by `Operation::Fail` where the reading of the pages matters, until a policy point of the registry covers them; no policy point or setting is added here.
 - **The words of a refusal** are in the rows, so that a syntax error cannot pass for it. Only MUF-021 and `FUNCTION seven ()` of MUF-281 are syntax errors, with the words of the parser.
 - A compiled program follows the levels too: each accepted point has its warning when the program is compiled, and what it does then is in its operations (MUF-239).
 - **Java** refuses the source as not yet, with the name of the function, also if nothing refers to it (MUF-089, 148).
@@ -531,6 +678,11 @@ How:
 - **`LOCAL-STORAGE`, a program contained in a function, `EXIT PROGRAM` in a function,** a function in a source of its own, prototypes, `AS` in `REPOSITORY`, `OPTIONAL` and `OMITTED`: each refused with its name, but the contained program: the grammar does not have it, so the message is "Incomplete parse" (MUF-021).
 - **Statements whose page neither allows nor excludes a function:** `SET`, `RETURNING` of `GOBACK` and `STOP RUN`, `SEARCH ALL`. The remedy is a `MOVE` to an item.
 - **A unit with kept items, twice in one statement:** refused by the simple rule above, also if the path which uses them is not taken.
+- **Conditions:** `SEARCH ALL` with a reference in its `WHEN` is refused as not yet, as the number of its tests is not told; a reference in a subscript or a reference modification inside a condition is refused with the place refusal (`in a subscript`, `in a reference modification`); coverage of a condition with a reference is refused (`with coverage`); two references in one simple condition or object are refused by the unit rule. `EVALUATE` points (083, 287, 293, 420) are refused at the run as not yet where the pages differ; a function which `computes_only` proves writes only its result does not stop the run.
+- **`computes_only` is a narrow proof,** not a proof that nothing can be observed. A function is accepted if its procedure division has only `MOVE`, `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE`, `INITIALIZE`, `IF`, `EVALUATE`, `CONTINUE`, `GOBACK`, `EXIT FUNCTION` and `PERFORM` without `VARYING`, every target of `MOVE`/arithmetic/`INITIALIZE` is only the `RETURNING` item or an item below it, no volatile name is used and every function it refers to is `computes_only`. Refused as doing something, though both page readings may agree: a function which stores into a `WORKING-STORAGE` temporary (also one set before every read), into a parameter and restores it, a `PERFORM VARYING` control item, a `SET` target, `STRING`/`UNSTRING`/`INSPECT` (even when the target is the returning item), a `DISPLAY`, or a `CALL`. Where such a function is in a subject with two or more `WHEN`s (when the second is reached) or in a value object behind a matching `WHEN`, the run stops with `not supported yet: the function NAME in EVALUATE; MOVE its result to an item in a statement before, and use the item`. The guide says the same and gives the `MOVE` way out.
+- **Refused in `EVALUATE` though both pages give one result:** a function which shows a line but does not change its argument, beside a subject with that argument (`EVALUATE X WHEN SHOW (X)`), as in `IF X = SHOW (X)`; and a condition subject whose function was left out in this run, when the second `WHEN` is reached. A `MOVE` of the result settles both.
+- **An error inside a function which only computes** is not looked for: where it is left out or used once, its error is not met either.
+- **An intrinsic function with a new value each time (`RANDOM`, `CURRENT-DATE`) as the subject of `EVALUATE`** is read as in a statement without a function of the user.
 - **Not planned:** reading and writing the external repository, `ANY LENGTH`, object references and pointers, parameters in `WORKING-STORAGE`, `CONTENT-OF`, EXEC SQL and EXEC CICS in a function.
 
 ### What later parts build on
@@ -544,6 +696,26 @@ How:
 - A refused program has no output and writes no file. A refusal that check tells is on the same line there.
 - A row with "the same at VC 2.3 U2" runs at both releases.
 - The rows of the gate (MUF-251, 271, 274, 277 to 284, 290, 294, 299, 302) have a program for each form, with the words of its refusal, and lose the form when its slice is built. One more test goes through all statements of the grammar and compares them with the list.
+- **The rows of this slice** (MUF-071, 080, 083, 108 to 111, 119, 234, 235, 249, 250, 269, 270, 287, 293, 410 to 430) are in `apps/cobaltite-cli/tests/user_function_cases.rs`, in the new tests `conditions_and_order` (`all_hold` cases for run and compiled, Java refused for every source, `check --for run,compile` refusing nothing for a program which runs) and `evaluate_without_points`:
+  - **What each program does is in its row.** The rows name the statement, the values and the lines shown; the test has one program for each statement of the row, and no row says more. The functions: `SHOW` shows `ACTIVATED` and its argument and returns it; `CHANGE` sets its argument to 3 and returns 7; `COUNT` counts its activations in `WORKING-STORAGE` and returns the number; `G` shows `G-ACTIVATED` and returns 1; `ADDUP`, `SAME`, `PLUS1`, `PURE2` (`INITIALIZE` first), `PURE3` (`PERFORM` of a paragraph), `TXTF` and `GRP` only compute; `NARROW` stores into a temporary. New: `PAIR`, which fills its group `R` through `RA` and `RB`. The number of activations is seen by the lines of `SHOW`.
+  - `conditions_and_order`: MUF-071, 080, 108 to 111, 119, 234, 235, 251, 277, 283, 410 to 415, 424, 426 to 430. `evaluate_without_points`: MUF-083, 249, 250, 269, 270, 287, 293, 416 to 423. `graph_and_lint`: MUF-285, 425. `unit_test_and_coverage`: MUF-248.
+  - **Each refusal has its way out as a program beside it,** with the words of the message followed: rows 083, 111, 119, 277, 414, 417 to 421.
+  - Programs of the tests which change with this page: the left out subject with one activation and with its refusal become MUF-410 and 411; `EVALUATE X WHEN CHANGE (X)` and `EVALUATE X + 1 WHEN CHANGE (X)` become refusals of MUF-417; the subjects "which cannot be held" run (MUF-416); MUF-293 has `A` as its subject, not `X`.
+  - Table marks of the code: rows 410 to 430 get their test, `run yes`, `compiled yes`, `java no` (425: `graph yes`, the others `n/a`) and the state `ok`, or `refused` for 417, 418 and 420, in the same commit as the tests. `rows_and_tests` compares the rows with the names in the test file.
+- **The guide with this slice** (en, zh, ja, `docs/using/functions.md`, `docs/zh/using/functions.md`, `docs/ja/using/functions.md`), with identical code and text blocks, which `guide_on_functions` runs (its program count becomes 17):
+  - "What is not there yet" says that the refusals of the source are before the run, and that the `EVALUATE` cases of rows 083, 287 and 293 stop at the run where the pages differ, and that two are refused before the run: a subject compared both ways, a partial expression in the first `WHEN` and a value or `ANY` in another (MUF-421), and a subject and an object of the first `WHEN` which both do more than compute (MUF-419); its "Where the reference stands" bullet takes `IF` with any condition, `PERFORM UNTIL` and `PERFORM VARYING ... UNTIL`, `SEARCH WHEN`, and the subject, `WHEN` condition and selection object of `EVALUATE`, one reference per simple condition or selection object, and still refuses the other statements, a subscript, an argument of a function, `SEARCH ALL`, and a statement with `ON SIZE ERROR`, with the `MOVE` remedy. Add bullets: a reference in `SEARCH ALL`; two references in one simple condition or object; coverage; the receivers (`MOVE 1 TO T (next (I))`).
+  - A new subsection "Conditions and `EVALUATE`" has two examples. First, a function `SHOW` which displays `ACTIVATED` and returns its argument and a program:
+    `01 A PIC 9 VALUE 1. 01 X PIC 9(4) VALUE 5.` with
+    `IF A = 0 AND SHOW (X) = 5 DISPLAY "NO" END-IF`,
+    `IF A = 1 OR SHOW (X) = 5 DISPLAY "YES" END-IF`,
+    `IF A = 1 AND SHOW (X) = 5 DISPLAY "YES" END-IF`,
+    `EVALUATE TRUE WHEN A = 1 DISPLAY "ONE" WHEN SHOW (X) = 5 DISPLAY "NO" END-EVALUATE`,
+    expected output `YES`, `ACTIVATED 0005`, `YES`, `ONE`; it shows that the first and second tests do not activate `SHOW`, the third does, and the second `WHEN` is not activated behind the matching first. Second, a function `ADDUP` of two numbers and a program with
+    `EVALUATE ADDUP (X Y) WHEN 41 DISPLAY "NO" WHEN 42 DISPLAY "YES" END-EVALUATE`,
+    `EVALUATE 42 WHEN 41 DISPLAY "NO" WHEN ADDUP (X Y) DISPLAY "YES" END-EVALUATE`,
+    `COMPUTE Z = ADDUP (X Y). DISPLAY Z.`,
+    expected output `YES`, `YES`, `00042`; it shows the subject once and an object at its `WHEN`. The prose says: `SEARCH ALL` with a function in its key is refused as not yet; a function behind a matching `WHEN`, or behind an object which does not match, which shows a line or changes something stops the run as not yet; an abbreviated condition activates the function of its left out subject again (`SHOW (X) = 1 OR 5` twice, with an example); a function which can change the subject of `EVALUATE` is refused before the run (`EVALUATE X WHEN CHANGE (X)`), with the `MOVE` as an example which shows its output; no word is left of subjects which cannot be held, nor of a left out subject behind a part which can be left out; a function which writes only its `RETURNING` item and uses no volatile names runs, while one which stores into another item (even a temporary of `WORKING-STORAGE` set before it reads it, or a `PERFORM VARYING` control item) is treated as doing something and stops as not yet, with `MOVE` of the result to an item in the statement before as the way out; the receivers are refused; the text names the messages and the `MOVE` remedy.
+  - The sentence of the compatibility README in three languages (the functions of the user) says "What is not taken yet is refused before the run, or at the point where the pages of `EVALUATE` differ"; the link to `functions.md` stays.
 - The user's side is the page [functions.md](../docs/using/functions.md), in three languages: the `REPOSITORY` paragraph, the points with their settings, and what is not there yet, each with a tested example. For a part it says: "A function with a part such as `P (1:N)`, which can go beyond its parameter, is not taken yet. From 3.0 on, give `$SET SSRANGE"2"` in front of the function: the run then ends at a part which goes beyond its item. Before 3.0, describe a table on the parameter, `01 V REDEFINES P. 05 C PIC X OCCURS n.`, and use `C (I)`." Its examples are MUF-297 and 303.
 - **The guide with slices 1c and 1d** (en, zh, ja): "Parameters and results" of "What is not there yet" loses these forms: a parameter is a number but `COMP-1` and `COMP-2`, or `PIC X`; a result these or a group. A section "A group as result" has an example with `OCCURS DEPENDING ON` and `FILLER` (MUF-396), the two ways out above, and the comparison with a DBCS or NCHAR item. The sentence on an item which is described in another way than its parameter says "an expression, as `(X + 0)`, if both are numbers; else `MOVE` it to an item described as the parameter". `other-results.md` gets two rows: that comparison, and `ADD` and `SUBTRACT CORRESPONDING` with `BINARY-LONG` items or `PIC X(n) COMP-X` and `COMP-5`, whose pairs were left out (all dialects; the way out for the older result: other names for these items), with the program of NUM-720 in `numbers.md`.
 - **The guide with slice 1b** (en, zh, ja): `CALL` leaves the list of "What is not there yet". A section "A function which calls a program" has the program of MUF-355 with its output; the programs which stop, each with its message and what to write: the item or register beside the reference (MUF-340 to 343, 356, 360), the look at `RETURN-CODE` behind the reference, the end of the run included (MUF-346, 347, with `GIVING`, whose item has the size of `RETURN-CODE`: `PIC S9(9) COMP-5`, and `PIC S9(18) COMP-5` where it has 8 bytes), the function reached again (MUF-103), and the returning item passed before it has a value (MUF-332: `MOVE` a value to it first). The quoted text of UCA081 is that of `no_value_text`. `guide_on_functions` counts the examples. The row of functions in the compatibility README stays, as it says "some of their forms" by a link.

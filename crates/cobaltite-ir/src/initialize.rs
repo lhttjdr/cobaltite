@@ -49,7 +49,7 @@ impl Step {
             Step::Point { to, at, node: _ } => {
                 let from = match at {
                     Address::In(p) | Address::Of(p) => Some(p),
-                    // ADDRESS OF PROGRAM behind BY is valid (HRLHLHPDF90B), but the grammar does not take it yet.
+                    // ADDRESS OF PROGRAM behind BY is a valid Outermost value (HRLHLHPDF90B); it has no source item.
                     Address::Null | Address::Program(_) | Address::Outermost(_) => None,
                 };
                 (from, to.iter_mut().collect())

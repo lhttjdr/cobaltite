@@ -168,9 +168,8 @@ fn cases() -> Vec<Case> {
     const REPLACE: &str = "REPLACE ==XX== BY ==YY==.";
     const NO_PROGRAM: &str = "not supported: what starts here is not a program, as it has no PROGRAM-ID";
     all.extend(both("CPL-016", "before the program", &(text("COPY NOTHERE.") + &program("", RAN))));
-    for c in both("CPL-016", "between two programs", &other("COPY NOTHERE.")) {
-        all.push(Case { does: Does::Refused(vec![missing("COPY NOTHERE."), NO_PROGRAM.to_string()]), ..c });
-    }
+    // Before an IDENTIFICATION DIVISION the COPY is a part of the program which follows it.
+    all.extend(both("CPL-016", "between two programs", &other("COPY NOTHERE.")));
     all.push(case("CPL-016", "REPLACE between two programs", other(REPLACE), Does::Refused(vec![missing(REPLACE), NO_PROGRAM.to_string()]), Told::NotRead));
     all.push(case("CPL-017", "WORKING-STORAGE", working(&format!("{REPLACE}\n<01 X PIC X.")), Does::Refused(vec![missing(REPLACE)]), Told::NotRead));
     all.push(case("CPL-017", "before the program", text(REPLACE) + &program("", RAN), Does::Refused(vec![missing(REPLACE)]), Told::NotRead));

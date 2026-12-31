@@ -15,9 +15,10 @@ Micro Focus 程序因为 `CONSTANT`、`REDEFINES`、`VALUE`、`EXTERNAL` 或级�
 | 程序中有 | 旧版 | 现在的拒绝消息 | 应该怎么做 |
 | --- | --- | --- | --- |
 | 改变带 `CONSTANT` 的项的语句。也包括：`CALL … RETURNING` 该项、`FILE STATUS`、`CRT STATUS`、屏幕中的 `USING` 或 `TO`，以及 `PROCEDURE DIVISION USING` 或 `ENTRY … USING` 一个 `WORKING-STORAGE SECTION` 或 `FILE SECTION` 中的常量 | 该项被改变 | `K cannot be given a value, as it is described with CONSTANT` | 去掉 `CONSTANT`，或[改变副本](#被改变的常量)。形参应在 `LINKAGE SECTION` 中描述 |
-| 改变基本 `TYPEDEF` 带有 `CONSTANT` 的项、含有它的组项或它的重定义 | 该项被改变 | `U cannot be given a value, as its type T is described with CONSTANT` | 从类型中去掉 `CONSTANT`，或逐个改变组中的其他项 |
+| 改变基本 `TYPEDEF` 带有 `CONSTANT` 的项、含有它的组项（没有其他项与常量共用存储时 `INITIALIZE` 除外）或它的重定义 | 该项被改变 | `U cannot be given a value, as its type T is described with CONSTANT` | 从类型中去掉 `CONSTANT`，或逐个改变组中的其他项 |
+| `INITIALIZE` 一个组，其中有基本类型带 `CONSTANT` 的项和与它共用存储的另一项，如 `V0 PIC X`、`V1 REDEFINES V0 USAGE T`、`V2 PIC X` | 通过另一项改变了常量的字节 | `V0 cannot be given a value, as V1, which shares its storage and whose type T is described with CONSTANT, would change` | 从类型中去掉 `CONSTANT`，或逐个初始化 `V1` 旁边的项（`V2`） |
 | `SET ADDRESS OF L TO ADDRESS OF K`，`K` 带有 `CONSTANT` | `L` 使用该常量的存储 | `the address of K cannot be given to L, as K is described with CONSTANT` | 把 `K` 传送到另一个项，取那个项的地址 |
-| `CONSTANT` 不在级别 01、位于其他节、没有 `VALUE`，或与 `COMP-1`、`COMP-2`、`PIC 1`、指针、`REDEFINES`、`EXTERNAL-FORM`、索引名、`THREAD-LOCAL` 或表中的表同用 | 与没有该词的项相同 | `K cannot have CONSTANT, as it has no VALUE`，或其他原因 | 按消息所说：大多是去掉 `CONSTANT` 或加上 `VALUE` |
+| `CONSTANT` 不在级别 01 且有名字时（级别 21 起的 `05 CONSTANT` 没有名字，不是常量，见下文）、位于其他节、没有 `VALUE`，或与 `COMP-1`、`COMP-2`、`PIC 1`、指针、`REDEFINES`、`EXTERNAL-FORM`、索引名、`THREAD-LOCAL` 或表中的表同用 | 与没有该词的项相同 | `K cannot have CONSTANT, as it has no VALUE`，或其他原因 | 按消息所说：大多是去掉 `CONSTANT` 或加上 `VALUE` |
 | 对带 `CONSTANT` 的项使用 `REDEFINES` | 它位于该常量之上 | `B cannot redefine K, which is described with CONSTANT` | 去掉两个子句之一：去掉 `CONSTANT` 一词，或去掉 `REDEFINES` 并把常量传送到另一个项 |
 | `REDEFINES` 与其对象之间有另一个项 | 它位于其对象之上 | `C cannot redefine A, as B, which is between the two, has storage of its own` | [紧接在对象之后](#位于另一个项之后的-redefines) |
 | 带 `REDEFINES` 的项或其中的项带有 `VALUE`。条件名（级别 88）的 `VALUE` 除外 | 它覆盖了被重定义项的初值。在 `LINKAGE SECTION` 中，只有对该项的 `INITIALIZE … TO VALUE` 才使用它 | `C cannot have VALUE, as B, which it is in, redefines A` | [按消息所说](#重定义中的-value)：用 `MOVE`，或把 `VALUE` 写在字节相同的项上 |
@@ -27,18 +28,39 @@ Micro Focus 程序因为 `CONSTANT`、`REDEFINES`、`VALUE`、`EXTERNAL` 或级�
 | `78 L VALUE LENGTH OF G`，而组项 `G` 之后还没有任何项 | 整个组项的长度，也包括常量之后的项 | `L has LENGTH OF G, a group which is not complete there` | [把级别 78 放在下一个项之后](#组项的长度) |
 | 对后面才描述的项使用 `LENGTH OF`、`SIZE OF` 或 `START OF` | 该项的值 | `L has LENGTH OF G, which is described only after it` | 把级别 78 放在该项之后 |
 | 在描述之前使用级别 78：在 `VALUE`、条件名、文件描述、`SELECT`、屏幕或另一个级别 78 中 | 它的值 | `K is used before it has been described` | 把它的描述项放在前面，或直接写值。对于文件描述，可以放在 `FILE SECTION` 之前的 `WORKING-STORAGE SECTION` 中；在 `ENVIRONMENT DIVISION` 中只能写值 |
+| `ACCEPT A FROM B`，B 带 `CONSTANT` | B 因被写入而被拒绝 | 没有提示：B 只被读取 | — |
+| `ENTER "f" OF B USING A`，B 带 `CONSTANT` | B 被拒绝 | 没有提示：B 是文件助忆名，不使用 | — |
+| `JSON PARSE D INTO G SUPPRESS X OF G`，X 的类型带 `CONSTANT` | X 和 G 被拒绝 | 没有提示：X 不参与赋值，G 的写入不计 X | — |
+| 线程的 `START ... ON EXCEPTION N` 或 `INVOKE ... ON EXCEPTION N`，N 带 `CONSTANT`，且在 `RETURNING` 或 `GIVING`（`INVOKE`），或 `RETURNING`、`IDENTIFIED`、`STATUS`（`START`）之后 | N 因被写入而被拒绝 | 没有提示：N 是开放的（`any`） | — |
 
-对于类型带 `CONSTANT` 的项，以下写法仍与以前一样运行：
+对于基本类型带 `CONSTANT` 的项，以下写法可以运行（组类型带 `CONSTANT` 见下表中的 `UDT075`）：
 
 - `READ` 记录中有这种项的文件，以及向该文件的另一条记录 `MOVE`。这时该项可能改变；
-- 没有向常量写入任何内容的组 `INITIALIZE`：常量是 `FILLER`，或类别与 `REPLACING` 之后的不同，或在 `ALL TO VALUE` 时只有组带 `VALUE`（HRLHLHPDF90B）；
-- 组的一部分，`MOVE … TO V(1:3)`，以及通过指针的改变。该项会改变。
+- 组的 `INITIALIZE`，带任何短语都可以：常量保持其值，其他项被初始化，因为不能作为 `MOVE` 接收项的项会被跳过（HRLHLHPDF90B）。只有当组中另一个项与常量共用存储时才被拒绝，消息见上表；组类型带 `CONSTANT` 时按 `UDT075` 拒绝；
+- 组的一部分，`MOVE … TO V(1:3)`，以及通过指针的改变。该项会改变；
+- 级别 21 起的 `05 CONSTANT PIC X VALUE "Q"`：该描述项没有名字，`CONSTANT` 的规则把级别号后面的词当作名字，因此不适用 `CONSTANT` 规则，`INITIALIZE G WITH FILLER` 把它作为 FILLER 初始化。
 
-## Cobaltite 尚未实现的写法
+## 名为 CONSTANT 的项
 
-对含有类型带 `CONSTANT` 的项的组使用 `INITIALIZE` 是有效的：常量保持其值，其他项被初始化（HRLHLHPDF90B）。旧版会改变该常量。Cobaltite 尚未实现这一点，因此以 `not yet: INITIALIZE of V, in which V1 would have to keep its value` 拒绝程序。
+**从 Micro Focus 的级别 21 起，`01 CONSTANT` 是一个没有名字的项**：`CONSTANT` 是保留字（Visual COBOL 10.0 到 12.0 的表，fac1742952204520），所以这个词是子句。使用该项名字的语句被拒绝：
 
-- 用名字初始化组中的其他项：`INITIALIZE V2`。
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STATES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CONSTANT PIC X(4) VALUE "OPEN".
+       PROCEDURE DIVISION.
+           DISPLAY CONSTANT
+           STOP RUN.
+```
+
+`CONSTANT is not defined: the word is reserved from level 21 on (fac1742952204520), so 01 CONSTANT is an item without a name: give the item another name, or write $SET REMOVE"CONSTANT" before the program`
+
+- 给该项换一个名字。
+- 或在程序之前写 `$SET REMOVE"CONSTANT"`：这个词就又是名字。
+- 在级别 21 以下，例如 `--dialect MF:VC-2.3`，程序原样运行。
+- 使用 `--dialect MF` 和旧版的 `--rules`（带 `syntax = "MF:VC-2.3"` 的规则文件）时，源方言仍是最新级别的 Micro Focus：该词仍是保留字，并给出这条消息。要使用旧版词表，请写 `--dialect MF:VC-2.3`：程序原样运行。
 
 ## 没有手册能决定的写法
 

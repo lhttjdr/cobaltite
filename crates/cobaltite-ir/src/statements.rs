@@ -8,7 +8,7 @@ use cobaltite_runtime::{nchar_converted, Class, DbcsForm, Decimal, Figurative, K
 use cobaltite_semantics as sem;
 use sem::Definition;
 
-use crate::conditions::{and, or, Subject};
+use crate::conditions::{and, or, Plan, Subject};
 use crate::debugging::Mention;
 use crate::environment::all_below;
 use crate::length::Length;
@@ -21,6 +21,32 @@ use crate::syntax::{error, nodes, only, only_of, parts, position, text_of, unsup
 use crate::*;
 
 type Part = crate::syntax::Part;
+
+/// A subject of `EVALUATE` as the WHENs use it (design/mf-user-functions.md, "`EVALUATE` without points").
+enum HeldSubject {
+    Truth(bool),
+    /// The truth value of a condition, held in a flag.
+    Condition { flag: Place },
+    /// Nothing is copied: it is read again where it is compared. `expanded`: every object it is compared with is a partial expression,
+    /// so that each simple condition evaluates it again.
+    Value { value: Value, dbcs: DbcsLiteral, expanded: bool },
+}
+
+/// An `EVALUATE` with a function: the nodes of its subjects, and the objects of each WHEN.
+struct Evaluate {
+    subject_nodes: Vec<Rc<Tree>>,
+    subjects: Vec<HeldSubject>,
+    objects: Vec<Vec<Rc<Tree>>>,
+}
+
+fn evaluate_fail(name: &str) -> String {
+    format!("not supported yet: the function {name} in EVALUATE; MOVE its result to an item in a statement before, and use the item")
+}
+
+/// `WHEN ANY`.
+fn is_any(object: &Rc<Tree>) -> bool {
+    matches!(parts(object).as_slice(), [Part::Word(w)] if w == "ANY")
+}
 
 /// [MF] The digits of the temporary for what goes to RETURN-CODE where its size is not told, see `check_untold_return_code`: as
 /// many as a binary item can have at most (HRCDRHCDIR3T).
@@ -169,11 +195,21 @@ struct Varying {
     item: Place,
     from: Expression,
     by: Expression,
-    until: Condition,
+    until: Plan,
     /// For USE FOR DEBUGGING: the item, and those of the condition.
     set: Vec<Mention>,
     tested: Vec<Mention>,
     node: Rc<Tree>,
+}
+
+impl Evaluate {
+    /// The value objects of a WHEN from a position on: those of a value which are no partial expression and not ANY.
+    fn value_objects(&self, when: usize, from: usize) -> Vec<Rc<Tree>> {
+        let is_value = |j: usize, o: &Rc<Tree>| {
+            matches!(self.subjects[j], HeldSubject::Value { .. }) && !is_any(o) && sem::user_functions::partial_expression(&sem::user_functions::without_parentheses(o).0).is_none()
+        };
+        self.objects[when].iter().enumerate().skip(from).filter(|(j, o)| is_value(*j, o)).map(|(_, o)| o.clone()).collect()
+    }
 }
 
 impl Lowerer<'_> {
@@ -219,9 +255,9 @@ impl Lowerer<'_> {
         self.blocks[self.current].operations.push((operation, at));
     }
 
-    /// Where a node is in the source, with the COPY statements which brought it in.
+    /// Where a node is in the source, with the statements which copied it in.
     pub fn source_place(&self, node: &Tree) -> Position {
-        crate::syntax::source_place(node, &self.copies)
+        crate::syntax::source_place(node)
     }
 
     /// Ends the current block, and goes on with another one.
@@ -288,6 +324,10 @@ impl Lowerer<'_> {
                 let otherwise = Some(edge(self, y, otherwise));
                 let then = edge(self, n, then);
                 End::Call { program, arguments, returning, convention, then, otherwise, letters }
+            }
+            (End::Chain { program, arguments, otherwise: Some(otherwise) }, Cases::Two(y, _)) => {
+                let otherwise = Some(edge(self, y, otherwise));
+                End::Chain { program, arguments, otherwise }
             }
             (end, _) => end,
         }
@@ -461,10 +501,11 @@ impl Lowerer<'_> {
             Some(&i) => i,
             None => {
                 let number = self.numbers.get(&Rc::as_ptr(node)).copied();
+                let behind = if self.coverage { self.within.last().copied().zip(edge_to(node)) } else { None };
                 if self.coverage && number.is_none() {
                     return crate::syntax::internal(&s, "a statement without its number in the flow of control");
                 }
-                self.statements.push(crate::Statement { kind: s.name().unwrap_or_default().to_string(), position, end, procedure: context.procedure, number });
+                self.statements.push(crate::Statement { kind: s.name().unwrap_or_default().to_string(), position, end, procedure: context.procedure, number, tests_after: is_loop_tested_after(&s), behind, enters: Vec::new() });
                 self.statement_at.insert(key, self.statements.len() - 1);
                 self.statements.len() - 1
             }
@@ -492,6 +533,7 @@ impl Lowerer<'_> {
         // [MF] Sections as functions are performed first.
         let values = std::mem::take(&mut self.sections.values);
         let activated = std::mem::take(&mut self.activated);
+        let prepared = std::mem::take(&mut self.prepared);
         // [MF] EXIT PROGRAM GIVING in a program which was not called goes on, and evaluates nothing (HRLHLHPDF907), the
         // pointers which its operand dereferences included. With EXITPROGRAM"GOBACK" it is GOBACK (GUID-4C982429).
         let gives = s.is_node_named("exitStatement") && s.has_child("returningPhrase") && self.rules.by_value == ByValue::SystemArea;
@@ -500,12 +542,18 @@ impl Lowerer<'_> {
             self.end(End::Branch { condition: Condition::Called, yes: called, no: next }, &s, called);
             next
         });
-        let done = self.point_dereferences(node).and_then(|_| self.section_functions(&s, context.procedure)).and_then(|_| self.activate(&s)).and_then(|_| self.lower_statement(&s, context)).and_then(|_| self.debug_statement(&s));
+        let done = self.point_dereferences(node).and_then(|_| self.section_functions(&s, context.procedure)).and_then(|_| self.start_activations(&s)).and_then(|_| {
+            let errors = self.errors.len();
+            self.lower_statement(&s, context)?;
+            // A part which was refused has not come to its activations.
+            if self.errors.len() == errors { self.all_emitted(&s) } else { Ok(()) }
+        }).and_then(|_| self.debug_statement(&s));
         if let Some(next) = goes_on {
             self.end(End::Jump(next), &s, next);
         }
         self.sections.values = values;
         self.activated = activated;
+        self.prepared = prepared;
         self.mentions = outer;
         done
     }
@@ -604,6 +652,7 @@ impl Lowerer<'_> {
             "releaseStatement" => self.release(&s),
             "returnStatement" => self.return_statement(&s, context),
             "callStatement" => self.call(&s, context),
+            "chainStatement" => self.chain(&s, context),
             "invokeStatement" => self.invoke(&s, context),
             "cancelStatement" => self.cancel(&s),
             "receiveStatement" => self.receive(&s, context),
@@ -743,8 +792,8 @@ impl Lowerer<'_> {
                         self.point(vec![b], Address::In(a), to, s)?;
                         continue;
                     }
-                    let (b, after) = self.cut_comp_5(vec![(b, to.clone())], s)?;
                     let a = Operand::Item(a);
+                    let (b, after) = self.cut_comp_5(Some(&a), vec![(b, to.clone())], s)?;
                     self.check_moved(&a, s);
                     self.move_to(a, b, s)?;
                     for (cut, place, node) in after {
@@ -754,12 +803,18 @@ impl Lowerer<'_> {
             }
             return Ok(());
         }
-        let all = all.collect::<Vec<_>>();
-        if self.moves_bits(&from, &all, s)? {
+        self.move_one(&from, all.collect(), s)
+    }
+
+    /// The MOVE of the operand `sent` to the items `all`, but for CONVERSION and CORRESPONDING. Also that of FROM in WRITE, REWRITE and RELEASE, which is
+    /// "equivalent to ... MOVE identifier-1 TO record-name" (HRLHLHPDFC0E, HRLHLHPDFB05, HRLHLHPDFB03; Enterprise COBOL 6.5 Language Reference, pp. 443, 445
+    /// and 487): what cannot be done is told with what FROM is.
+    pub(crate) fn move_one(&mut self, sent: &Rc<Tree>, all: Vec<Rc<Tree>>, s: &Rc<Tree>) -> Result<()> {
+        if self.moves_bits(sent, &all, s)? {
             return Ok(());
         }
-        let sent = from.clone();
-        let (from, is_dbcs_literal) = self.sent_value(&sent, s)?;
+        let is_from = sem::into::from_phrase(s).is_some();
+        let (from, is_dbcs_literal) = self.sent_value(sent, s)?;
         if let Value::Operand(Operand::Item(p)) = &from {
             if matches!(&*p.kind, Kind::Object) {
                 return error(s, format!("{} is an object reference, which is set with SET, not moved", p.name));
@@ -769,10 +824,10 @@ impl Lowerer<'_> {
             return Ok(());
         }
         if self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus {
-            for n in nodes(s) {
-                if self.is_index(&n) {
-                    let text = format!("{} is an index, which cannot be an operand of MOVE, only of SET (HRLHLHPDFA02)", upper(&n));
-                    return error(&n, text);
+            for n in std::iter::once(sent).chain(&all) {
+                if self.is_index(n) {
+                    let text = format!("{} is an index, which cannot be an operand of MOVE, only of SET (HRLHLHPDFA02)", upper(n));
+                    return error(n, text);
                 }
             }
         }
@@ -780,6 +835,10 @@ impl Lowerer<'_> {
         let from = match from {
             Value::Address(_) => unreachable!("was moved"),
             Value::Operand(o) => o,
+            // Only GnuCOBOL takes it after FROM (measured with cobc 3.2).
+            Value::Expression(_) if is_from && self.rules.surroundings != cobaltite_rules::Surroundings::GnuCobol => {
+                return error(sent, sem::into::numeric_function(&text_of(sent), s, self.manual_of_from()));
+            }
             // A function, which is like an assignment for numbers.
             Value::Expression(mut value) => {
                 let mut stores = Vec::new();
@@ -787,7 +846,7 @@ impl Lowerer<'_> {
                 if self.needs_turns(&targets) {
                     return self.function_in_turns(value, targets, s);
                 }
-                let (targets, mut after) = self.cut_comp_5(targets, s)?;
+                let (targets, mut after) = self.cut_comp_5(None, targets, s)?;
                 for (mut to, n) in targets {
                     if !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) && to.kind.numeric_editing().is_none() {
                         let why = if self.activated.is_empty() { "" } else { ", which is neither numeric nor numeric-edited (HRLHLHPDFA02)" };
@@ -813,14 +872,36 @@ impl Lowerer<'_> {
         if is_dbcs_literal == DbcsLiteral::Binary {
             let is_number = |p: &Place| matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)) || p.kind.numeric_editing().is_some();
             if let Some((place, _)) = to.iter().find(|(p, _)| !is_number(p)) {
-                return self.binary_size_untold(&sent, &format!("it is moved to {}, which has characters, and no page tells how many digits the number has", place.name));
+                return self.binary_size_untold(sent, &format!("it is moved to {}, which has characters, and no page tells how many digits the number has", place.name));
             }
         }
-        self.check_moved(&from, s);
+        let refused = match &to[..] {
+            [(place, node)] if is_from => check_move(&from, &place.name, &place.kind, node).err().map(|e| (e.text, remedy_of_from(&from, &place.kind))),
+            _ => None,
+        };
         self.moved_dbcs_literal.set(is_dbcs_literal.is());
-        let moved = self.move_to_all(from, to, s);
+        let moved = self.move_checked(from, to, s);
         self.moved_dbcs_literal.set(false);
-        moved
+        moved.map_err(|e| match refused {
+            Some((text, remedy)) if text == e.text => Error { text: text + &sem::into::as_from(s, remedy), ..e },
+            _ => e,
+        })
+    }
+
+    /// Whose page tells what can stand after FROM.
+    fn manual_of_from(&self) -> sem::into::Manual {
+        match self.rules.surroundings {
+            cobaltite_rules::Surroundings::MicroFocus => sem::into::Manual::MicroFocus,
+            _ if self.rules.pointers == crate::Pointers::Ibm => sem::into::Manual::Ibm,
+            _ => sem::into::Manual::Other,
+        }
+    }
+
+    /// A MOVE which another statement makes, or a written one: the guard of HOST-NUMMOVE, the cut of TRUNC"ACU" and the pairs of URR061. It does not
+    /// ask the table of kinds, which `check` has (`can_move`).
+    pub(crate) fn move_checked(&mut self, from: Operand, to: Vec<(Place, Rc<Tree>)>, s: &Tree) -> Result<()> {
+        self.check_moved(&from, s);
+        self.move_to_all(from, to, s)
     }
 
     /// Adds a MOVE to several receivers, each of which is found "immediately before the data is moved" to it (HRLHLHPDFA02). Those which go
@@ -828,7 +909,7 @@ impl Lowerer<'_> {
     /// another is: then there is one operation for each, in the order of the statement.
     pub(crate) fn move_to_all(&mut self, from: Operand, to: Vec<(Place, Rc<Tree>)>, s: &Tree) -> Result<()> {
         if !self.needs_turns(&to) {
-            let (to, after) = self.cut_comp_5(to, s)?;
+            let (to, after) = self.cut_comp_5(Some(&from), to, s)?;
             self.move_to(from, to, s)?;
             for (cut, place, node) in after {
                 self.move_to(Operand::Item(cut), vec![(place, node)], s)?;
@@ -851,7 +932,7 @@ impl Lowerer<'_> {
         // The first one takes it where it is.
         let mut sender = self.sender.take();
         for receiver in to {
-            let (one, after) = self.cut_numbers(vec![receiver]);
+            let (one, after) = self.cut_numbers(Some(&from), vec![receiver]);
             self.move_to(from.clone(), one, s)?;
             for (cut, place, node) in after {
                 self.move_to(Operand::Item(cut), vec![(place, node)], s)?;
@@ -913,7 +994,7 @@ impl Lowerer<'_> {
         if self.program.settings.return_code_untold && self.is_return_code(&to) {
             return (self.untold_return_code(), to, n);
         }
-        let (mut one, mut after) = self.cut_numbers(vec![(to, n)]);
+        let (mut one, mut after) = self.cut_numbers(None, vec![(to, n)]);
         match (after.pop(), one.pop()) {
             (Some(cut), _) => cut,
             (None, Some((to, n))) => (self.result_for(&to), to, n),
@@ -995,6 +1076,9 @@ impl Lowerer<'_> {
 
     /// The source text of the literal in a node or statement, or of the value of the constant which it names.
     pub(crate) fn written(&self, node: &Tree) -> Option<String> {
+        if let Some(from) = sem::into::from_phrase(node) {
+            return self.written(&from);
+        }
         if node.is_node_named("literal") {
             return Some(text_of(node));
         }
@@ -1218,9 +1302,12 @@ impl Lowerer<'_> {
     /// item cuts the number to the digits of its picture, in decimal. It goes there through
     /// a packed number with these digits: such targets get one in their place, and what is
     /// to be moved from it after the MOVE comes back. A number which wraps keeps its sign on
-    /// the way, as it would get it even with an unsigned picture.
+    /// the way, as it would get it even with an unsigned picture. A group in `from`, what is sent, makes it a move of bytes, which cuts nothing.
     #[allow(clippy::type_complexity)]
-    pub(crate) fn cut_comp_5(&mut self, to: Vec<(Place, Rc<Tree>)>, s: &Tree) -> Result<(Vec<(Place, Rc<Tree>)>, Vec<(Place, Place, Rc<Tree>)>)> {
+    pub(crate) fn cut_comp_5(&mut self, from: Option<&Operand>, to: Vec<(Place, Rc<Tree>)>, s: &Tree) -> Result<(Vec<(Place, Rc<Tree>)>, Vec<(Place, Place, Rc<Tree>)>)> {
+        if self.sends_group(from) {
+            return Ok((to, Vec::new()));
+        }
         // The others get their numbers first, so they cannot share a record with these.
         let record = |l: &Self, p: &Place| p.item.map(|i| (p.area, l.owner(p).program.record_of(i)));
         for (i, (a, _)) in to.iter().enumerate().filter(|(_, (a, _))| self.is_cut_comp_5(a)) {
@@ -1229,13 +1316,14 @@ impl Lowerer<'_> {
                 return error(s, format!("not supported: moving to {} and to what is in the same record, {text}", a.name));
             }
         }
-        Ok(self.cut_numbers(to))
+        Ok(self.cut_numbers(from, to))
     }
 
     /// The same for receivers which get their values one after the other, whatever they share.
     #[allow(clippy::type_complexity)]
-    fn cut_numbers(&mut self, to: Vec<(Place, Rc<Tree>)>) -> (Vec<(Place, Rc<Tree>)>, Vec<(Place, Place, Rc<Tree>)>) {
-        let cut: Vec<bool> = to.iter().map(|(p, _)| self.is_cut_comp_5(p)).collect();
+    fn cut_numbers(&mut self, from: Option<&Operand>, to: Vec<(Place, Rc<Tree>)>) -> (Vec<(Place, Rc<Tree>)>, Vec<(Place, Place, Rc<Tree>)>) {
+        let is_group = self.sends_group(from);
+        let cut: Vec<bool> = to.iter().map(|(p, _)| !is_group && self.is_cut_comp_5(p)).collect();
         if !cut.contains(&true) {
             return (to, Vec::new());
         }
@@ -1252,10 +1340,16 @@ impl Lowerer<'_> {
             let packed = Number { repr: Repr::Packed, signed, signs: Signs::Ascii, ..n };
             // With the name of the item, which messages have.
             let temporary = Place { kind: Rc::new(Kind::Number(packed)), name: place.name.clone(), ..self.temporary("CUT", n.digits as usize / 2 + 1) };
+            // URR061 is asked for the item itself (`check_shared`).
+            self.cut_receivers.insert(temporary.address, place.clone());
             before.push((temporary.clone(), node.clone()));
             after.push((temporary, place, node));
         }
         (before, after)
+    }
+
+    fn sends_group(&self, from: Option<&Operand>) -> bool {
+        matches!(from, Some(Operand::Item(p)) if self.is_group_of(p))
     }
 
     /// Whether a MOVE to it goes through a packed number: [`Self::cut_comp_5`].
@@ -1374,7 +1468,63 @@ impl Lowerer<'_> {
                     }
                     Place { kind: Rc::new(Kind::RightText), ..place }
                 }
+                // [GC] A group moved to a COMP-5 number without a sign and decimals moves its bytes (GCX-005).
+                Kind::Number(_) if from_group && self.is_native_number(&place) => self.bytes_of_native(&place),
                 _ => place,
+            };
+            // [GC] Figurative constants moved to a COMP-5 number without a sign and decimals (GCX-064, 065).
+            let (from, place) = if self.is_native_number(&place) {
+                let is_mf = self.program.settings.rules.name == "GC+MF";
+                let is_rm = self.program.settings.rules.name == "GC+RM";
+                match &from {
+                    Operand::Figurative(Figurative::Zero | Figurative::LowValue) => (Operand::Number(Decimal::new(0, 0), 1), place),
+                    Operand::Figurative(Figurative::All(t)) if !t.is_empty() && t.iter().all(|b| *b == b'0') => {
+                        (Operand::Number(Decimal::new(0, 0), 1), place)
+                    }
+                    Operand::Figurative(Figurative::All(t)) if !t.is_empty() => {
+                        let has_non_digit = t.iter().any(|b| !b.is_ascii_digit());
+                        if is_mf && has_non_digit {
+                            (Operand::Number(Decimal::new(0, 0), 1), place)
+                        } else {
+                            let digits: String = t
+                                .iter()
+                                .map(|&b| {
+                                    let c = if b.is_ascii_digit() { b - b'0' } else { b & 0x0F };
+                                    b'0' + (c % 10)
+                                })
+                                .map(char::from)
+                                .collect();
+                            let text: String = digits.chars().cycle().take(38).collect();
+                            match text.parse::<i128>() {
+                                Ok(value) => (Operand::Number(Decimal::new(value, 0), 1), place),
+                                Err(_) => (from.clone(), place),
+                            }
+                        }
+                    }
+                    Operand::Figurative(Figurative::HighValue | Figurative::Quote) if is_mf => (Operand::Number(Decimal::new(0, 0), 1), place),
+                    Operand::Figurative(Figurative::HighValue | Figurative::Quote) => (from.clone(), self.bytes_of_native(&place)),
+                    Operand::Figurative(Figurative::Space) if is_mf => (Operand::Number(Decimal::new(0, 0), 1), place),
+                    Operand::Figurative(Figurative::Space) if is_rm => (from.clone(), self.bytes_of_native(&place)),
+                    _ => (from.clone(), place),
+                }
+            } else {
+                (from.clone(), place)
+            };
+            // [GC] A function of a COMP-5 number without a sign and decimals: its digits when moved to a number or to characters.
+            let from = if let Operand::Function(call) = &from {
+                if let Some((digits, _, _)) = self.native_function_item(call) {
+                    let wants = !is_group(self, &place)
+                        && matches!(&*place.kind, Kind::Text | Kind::RightText | Kind::Number(_) | Kind::Floating(_) | Kind::Edited(_) | Kind::NationalEdited(_));
+                    if wants {
+                        self.wrapped_native_function(call, digits, true).unwrap_or_else(|| from.clone())
+                    } else {
+                        from.clone()
+                    }
+                } else {
+                    from.clone()
+                }
+            } else {
+                from.clone()
             };
             let number = if is_dbcs_move { None } else { self.number_of_literal(&from, &place.name, &place.kind, place.size, s, &node)? };
             let from = number.unwrap_or(from);
@@ -1565,22 +1715,28 @@ impl Lowerer<'_> {
                         self.value(&value)?;
                     }
                     let targets = self.set_objects(std::mem::take(&mut targets), &value, s)?;
-                    for t in self.set_pointers(targets, &value, s)? {
-                        self.set_to(&t, &value, s)?;
+                    let targets = self.set_pointers(targets, &value, s)?;
+                    let mut sent = None;
+                    for t in &targets {
+                        self.set_to(t, &value, &targets, &mut sent, s)?;
                     }
                 }
                 "up" | "down" => {
                     let value = only(&n)?;
-                    let by = self.integer_of(self.number_value(&value)?, &value)?;
+                    let mut by = self.integer_operand(&value)?;
                     let operator = if n.is_node_named("up") { Operator::Add } else { Operator::Subtract };
-                    for t in std::mem::take(&mut targets) {
-                        if self.move_pointer(&t, &value, n.is_node_named("down"), s)? {
+                    let targets = std::mem::take(&mut targets);
+                    self.hold_set_value(&mut by, &targets, s)?;
+                    for t in targets {
+                        if self.move_pointer(&t, &by, &value, n.is_node_named("down"), s)? {
                             continue;
                         }
                         let item = Target { place: self.place(&t, Length::Sent)?, rounded: false, node: None };
                         self.integer_receiver(&item.place, &t)?;
                         let sum = binary(operator, item.as_expression(&t)?, by.clone());
-                        self.assign(item.place, sum, s);
+                        let packed = matches!(&*item.place.kind, Kind::Number(n) if matches!(n.repr, Repr::Packed | Repr::UnsignedPacked));
+                        let adds = Unchecked::new(self.adds_single_integer(&by, operator == Operator::Subtract, packed, false));
+                        self.assign_as(item.place, sum, adds, false, s);
                     }
                 }
                 "lastException" if self.rules.has_gnucobol_statuses => {
@@ -1593,17 +1749,48 @@ impl Lowerer<'_> {
         if targets.is_empty() { Ok(()) } else { unsupported(s) }
     }
 
-    fn set_to(&mut self, target: &Rc<Tree>, value: &Rc<Tree>, s: &Rc<Tree>) -> Result<()> {
+    /// The number which SET gives to index-names, index data items and pointers is taken once, before the first of `targets` is changed:
+    /// "as it was at the beginning of the execution of the statement" (HRLHLHPDFC03; ANSI X3.23-1985, VI-128; Enterprise COBOL 6.4
+    /// Language Reference, PDF p. 470). cobc 3.2 finds it again for each (design/shared-storage.md, 8).
+    fn hold_set_value(&mut self, value: &mut Expression, targets: &[Rc<Tree>], s: &Rc<Tree>) -> Result<()> {
+        if !self.finds_set_once() {
+            return Ok(());
+        }
+        // The last one changes nothing which is used later. One which cannot be found is told at its turn.
+        let but_last = &targets[..targets.len().saturating_sub(1)];
+        let mut changed = Vec::new();
+        for t in but_last {
+            changed.extend(self.pointer_target(t).ok().flatten().or_else(|| self.place(t, Length::Sent).ok()));
+        }
+        self.hold_number_sent(value, &changed, s)
+    }
+
+    /// `targets`: all which get the value. `sent`: the number, from the first one on which gets it.
+    fn set_to(&mut self, target: &Rc<Tree>, value: &Rc<Tree>, targets: &[Rc<Tree>], sent: &mut Option<Expression>, s: &Rc<Tree>) -> Result<()> {
         if let Some(number) = self.switch(target)? {
             let on = match value.name().unwrap_or_default() {
                 "on" => true,
                 "off" => false,
                 _ => return unsupported(s),
             };
+            self.switch_kind(target)?;
             self.add(Operation::Switch { number, on }, s);
             return Ok(());
         }
         if let Some(i) = self.condition_name(target) {
+            // [MF] SET of a condition-name of an external floating-point item: FALSE no page tells; TRUE moves its value
+            // by the MOVE rules (HRLHLHPDF40R, HRLHLHPDF60I).
+            if value.name() == Some("false") {
+                let condition_item = self.around(i.0).map(|(_, l)| l.program.conditions[i.1].item);
+                if condition_item.and_then(|id| self.around(i.0).and_then(|(_, l)| l.kind_of(id).ok())).is_some_and(|k| crate::external_float::is_external_float(&k)) {
+                    let place = self.conditional_variable(target, i, Length::Received)?;
+                    let which = upper(target);
+                    let item = place.item.and_then(|id| self.owner(&place).program.items[id].name.clone()).unwrap_or_else(|| place.name.clone());
+                    return error(target, format!(
+                        "not yet: SET {which} TO FALSE, where {which} is defined on the external floating-point item {item}: no page tells which bytes make it false"
+                    ));
+                }
+            }
             // The literal of the FALSE phrase is placed as that of the VALUE clause by TRUE ([MF] HRLHLHPDFC03; Enterprise COBOL 6.4
             // Language Reference, format 4 of SET; RM/COBOL 12 Language Reference, pp. 406 and 408; cobc 3.2 moves it). It has to be there. It is no syntax of
             // the standard of 1985, which only `strict` tells.
@@ -1640,7 +1827,11 @@ impl Lowerer<'_> {
                     place.kind = Rc::new(kind);
                 }
             }
-            check_move(&first.low, &place.name, &place.kind, target)?;
+            let target_name = match crate::external_float::place_external_float(&place) {
+                true => place.item.and_then(|id| self.owner(&place).program.items[id].name.clone()).unwrap_or_else(|| place.name.clone()),
+                false => place.name.clone(),
+            };
+            check_move(&first.low, &target_name, &place.kind, target)?;
             if place.kind.is_national() {
                 self.check_characters(&first.low, target)?;
             }
@@ -1651,8 +1842,15 @@ impl Lowerer<'_> {
         if !matches!(&*place.kind, Kind::Number(_)) {
             return unsupported(s);
         }
-        let value = self.number_of(self.number_value(value)?, value)?;
-        self.assign(place, value, s);
+        let number = match sent {
+            Some(number) => number.clone(),
+            None => {
+                let mut number = self.number_of(self.number_value(value)?, value)?;
+                self.hold_set_value(&mut number, targets, s)?;
+                sent.insert(number).clone()
+            }
+        };
+        self.assign(place, number, s);
         Ok(())
     }
 
@@ -1680,10 +1878,24 @@ impl Lowerer<'_> {
             return Ok(boolean);
         }
         match self.value(node)? {
-            Value::Operand(o) => {
+            Value::Operand(mut o) => {
                 // The length of something.
                 if let Operand::Number(..) = &o {
                     self.can_show_number(&text_of(node), node)?;
+                }
+                if let Operand::Function(call) = &o {
+                    if matches!(call.function, crate::TextFunction::Trim { .. }) {
+                        if let Some(Given::One(Operand::Item(p))) = call.arguments.first().filter(|a| {
+                            matches!(a, Given::One(Operand::Item(p)) if p.part.is_none() && self.item_is_native_number(p))
+                        }) {
+                            return error(node, format!("not supported: DISPLAY of TRIM of {}, a binary number, as the digits which it shows depend on the bytes which are left; MOVE it to an item first", p.name));
+                        }
+                    }
+                    if let Some((_, display, _)) = self.native_function_item(call) {
+                        if let Some(wrapped) = self.wrapped_native_function(call, display, false) {
+                            o = wrapped;
+                        }
+                    }
                 }
                 self.can_show(&o, node)?;
                 Ok(self.shown(o))
@@ -1877,6 +2089,8 @@ impl Lowerer<'_> {
             }
             // RETURN-CODE too, which is shown as COMP is.
             Kind::Number(_) | Kind::Floating(_) => self.uses_unsettled("run.display-numbers"),
+            // [MF] An external floating-point item shows its stored bytes (HRLHLHPDF40G).
+            Kind::ExternalFloat(_) => {}
             _ => {}
         }
         match &*place.kind {
@@ -2009,7 +2223,8 @@ impl Lowerer<'_> {
             match p {
                 Part::Node(n) if matches!(n.name(), Some("identifier" | "qualifiedDataName" | "managedExpression")) => {
                     let place = self.place(&n, Length::Sent)?;
-                    if !matches!(&*place.kind, Kind::Number(_) | Kind::Floating(_)) && place.kind.numeric_editing().is_none() {
+                    // An external floating-point item is refused by `compute_for`, with the statement's words.
+                    if !matches!(&*place.kind, Kind::Number(_) | Kind::Floating(_) | Kind::ExternalFloat(_)) && place.kind.numeric_editing().is_none() {
                         return error(&n, format!("{} is not a number", place.name));
                     }
                     // [MF] Whether a COMP-1 or COMP-2 item can get the value is asked where that is known: `floating_receivers`.
@@ -2057,7 +2272,10 @@ impl Lowerer<'_> {
     /// The operands right in `node`: those before TO, FROM and so on.
     fn addends(&self, node: &Rc<Tree>) -> Result<Vec<Expression>> {
         let is_operand = |n: &Rc<Tree>| matches!(n.name(), Some("identifier" | "literal"));
-        nodes(node).iter().filter(|n| is_operand(n)).map(|n| self.computed_of(self.number_value(n)?, n)).collect()
+        nodes(node).iter().filter(|n| is_operand(n)).map(|n| {
+            let value = self.number_value(n)?;
+            if matches!(value, Value::Operand(Operand::Figurative(Figurative::Zero))) { Ok(figurative_zero()) } else { self.computed_of(value, n) }
+        }).collect()
     }
 
     /// The items of two groups which have the same names, as the program sees them. All have the subscripts of their group, which
@@ -2261,6 +2479,16 @@ impl Lowerer<'_> {
         for t in [&t, &remainder] {
             crate::operands::can_compute_with(&self.rules, self, &t.place, t.node.as_ref().unwrap_or(s))?;
         }
+        // [MF] DIVIDE with REMAINDER (formats 4 and 5) forbids floating-point items (HRLHLHPDF80E), external ones too.
+        if let Some(p) = crate::external_float::expression_external_float(&dividend)
+            .or_else(|| crate::external_float::expression_external_float(&divisor))
+            .or_else(|| crate::external_float::first_external_float([&t.place, &remainder.place]))
+        {
+            return error(s, format!(
+                "{} cannot be used in DIVIDE with REMAINDER, as no floating-point data items or literals may be specified when Format 4 or 5 is used (HRLHLHPDF80E)",
+                p.name
+            ));
+        }
         if [&dividend, &divisor].into_iter().any(has_floating) || is_floating(&t.place) || is_floating(&remainder.place) {
             return error(s, "not supported: REMAINDER in floating point");
         }
@@ -2268,10 +2496,13 @@ impl Lowerer<'_> {
             let place = "not supported: REMAINDER with FP-ROUNDING and a floating-point literal, as the manual does not tell whether the remainder is rounded";
             return error(s, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UAR006", &self.program.settings.rules.unspecified), place));
         }
+        // [MF] REMAINDER counts for the statements behind its $SET (HRCDRHCDIR96, HHBUCHCOMP08).
+        let remainder_rule = self.program.settings_at(s).rules.run.remainder.unwrap_or(self.rules.remainder);
+        let of_stored = remainder_rule == cobaltite_rules::Remainder::StoredQuotient;
         // The remainder is computed with the quotient as its item has it, which can have more
         // digits than its picture in these.
         let holds_more = |n: &Number| matches!(n.repr, Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. } | Repr::Integer { .. });
-        if self.rules.remainder_of_stored_quotient() && !t.rounded && matches!(&*t.place.kind, Kind::Number(n) if holds_more(n)) {
+        if of_stored && !t.rounded && matches!(&*t.place.kind, Kind::Number(n) if holds_more(n)) {
             let why = "as the remainder is computed with the quotient as its item has it, which can have more digits than its picture";
             return error(s, format!("not supported: REMAINDER with the quotient {}, {why}", t.place.name));
         }
@@ -2282,7 +2513,7 @@ impl Lowerer<'_> {
             use cobaltite_rules::Remainder;
             let is_edited = matches!(&*t.place.kind, Kind::Edited(_) | Kind::NationalEdited(_));
             let of = format!("not supported: DIVIDE with REMAINDER into {}, whose PICTURE has P,", t.place.name);
-            let decided = match self.rules.remainder {
+            let decided = match remainder_rule {
                 Remainder::SignedQuotient => {
                     let place = format!("{of} with REMAINDER\"2\", as no page tells whether the quotient of the remainder has the digits which the item has not (HRCDRHCDIR96)");
                     self.decide("UAR025", &place).map(|_| ())
@@ -2315,7 +2546,7 @@ impl Lowerer<'_> {
         let checked = self.is_checked(s);
         let quotient = Store { to: t.place, rounded: t.rounded, with: None, asks_sign_of_zero: false };
         let unchecked = self.unchecked(s, &[&dividend, &divisor]);
-        self.add(Operation::Divide { dividend, divisor, quotient, remainder: remainder.place, checked, unchecked }, s);
+        self.add(Operation::Divide { dividend, divisor, quotient, remainder: remainder.place, of_stored, checked, unchecked }, s);
         self.on_size_error(s, context)
     }
 
@@ -2389,6 +2620,29 @@ impl Lowerer<'_> {
 
     /// `continues`: see [`Operation::Compute`].
     fn compute_for(&mut self, s: &Rc<Tree>, mut value: Expression, mut targets: Vec<Target>, update: Update, continues: bool) -> Result<()> {
+        // [MF] External floating-point items as operands of arithmetic: the pages allow floating-point items as numeric
+        // operands and tell no precision (slice 2); DIVIDE with REMAINDER (formats 4 and 5) forbids them (HRLHLHPDF80E).
+        if let Some(p) = crate::external_float::expression_external_float(&value)
+            .cloned()
+            .or_else(|| crate::external_float::first_external_float(targets.iter().map(|t| &t.place)).cloned())
+        {
+            if s.name() == Some("divideStatement") && s.has_child("remainder") {
+                return error(s, format!(
+                    "{} cannot be used in DIVIDE with REMAINDER, as no floating-point data items or literals may be specified when Format 4 or 5 is used (HRLHLHPDF80E)",
+                    p.name
+                ));
+            }
+            let verb = match s.name().unwrap_or_default() {
+                "addStatement" => "ADD",
+                "subtractStatement" => "SUBTRACT",
+                "multiplyStatement" => "MULTIPLY",
+                "divideStatement" => "DIVIDE",
+                "computeStatement" => "COMPUTE",
+                "performStatement" => "PERFORM",
+                _ => "arithmetic",
+            };
+            crate::external_float::refuse_external_float(s, verb, std::iter::once(&p), crate::external_float::ARITHMETIC)?;
+        }
         self.floating_receivers(s, &value, &targets, update)?;
         // [MF] FP-ROUNDING but "ISO2002" rounds the receivers if a sending item is in floating point, and but "ISO2002" and
         // "OSVS" also if a receiver is (HRCDRHCDIR8R; ADD and SUBTRACT CORRESPONDING decide in `each_corresponding`).
@@ -2428,7 +2682,25 @@ impl Lowerer<'_> {
             return error(s, "not supported: an arithmetic expression for a floating-point receiver with ARITHMETIC\"OSVS\", as Appendix D \
                              of IBM VS COBOL for OS/VS (GC26-3857-3, p. 419) counts the decimals of the receivers in dmax, and those have none");
         }
-        let adds = if matches!(update, Update::With(Operator::Add | Operator::Subtract)) { self.adds_to_half(&value) } else { 0 };
+        let is_packed_place = |p: &Place| matches!(&*p.kind, Kind::Number(n) if matches!(n.repr, Repr::Packed | Repr::UnsignedPacked));
+        let adds = match update {
+            Update::With(operator @ (Operator::Add | Operator::Subtract)) => {
+                let subtracts = operator == Operator::Subtract;
+                let any_packed = targets.iter().any(|t| is_packed_place(&t.place));
+                if any_packed && targets.iter().any(|t| !is_packed_place(&t.place)) && !self.is_checked(s) {
+                    let packed_bits = self.adds_single_integer(&value, subtracts, true, false);
+                    let other_bits = self.adds_single_integer(&value, subtracts, false, false);
+                    if packed_bits != other_bits {
+                        (other_bits & !Unchecked::ADDS_SMALL) | Unchecked::ADDS_SMALL_PACKED
+                    } else {
+                        packed_bits
+                    }
+                } else {
+                    self.adds_single_integer(&value, subtracts, any_packed, false)
+                }
+            }
+            _ => 0,
+        };
         let form = self.shaped_for(&mut value, &receivers, 0, direct, s)?;
         self.host_arithmetic(&value, s)?;
         let mut stores = Vec::new();
@@ -2445,45 +2717,90 @@ impl Lowerer<'_> {
             stores.push(Store { asks_sign_of_zero: self.may_ask_sign_of_zero(&t.place), to: t.place, rounded: t.rounded, with });
         }
         let values: Vec<_> = std::iter::once(&value).chain(stores.iter().filter_map(|s| s.with.as_ref())).collect();
-        let unchecked = Unchecked::new(self.unchecked(s, &values).bits() | adds);
+        let bits = self.unchecked(s, &values).bits();
+        let checked = self.is_checked(s);
         self.reports_with_acos(s)?;
-        self.add(Operation::Compute { value, stores, checked: self.is_checked(s), continues, unchecked }, s);
+        let unchecked = Unchecked::new(bits | adds);
+        self.add(Operation::Compute { value, stores, checked, continues, unchecked }, s);
         Ok(())
     }
 
-    /// [GC] What of `value`, which is added or subtracted, decides about the unused half byte of a packed receiver: the bits
-    /// [`Unchecked::ADDS_SINGLE`] and [`Unchecked::ADDS_SMALL`]. Literals count as their sum.
-    fn adds_to_half(&self, value: &Expression) -> u16 {
-        fn sum_of(e: &Expression) -> Option<Decimal> {
+    /// [MF] A numeric operand, with the figurative constant ZERO kept apart from the literal 0: it is not one fixed-point number.
+    fn integer_operand(&self, node: &Rc<Tree>) -> Result<Expression> {
+        let value = self.number_value(node)?;
+        if matches!(value, Value::Operand(Operand::Figurative(Figurative::Zero))) { Ok(figurative_zero()) } else { self.integer_of(value, node) }
+    }
+
+    /// [GC] What of `value`, which is added or subtracted, decides about the unused half byte of a packed receiver and about
+    /// the rules of one integer: the bits [`Unchecked::ADDS_SINGLE`], [`Unchecked::ADDS_SMALL`] and [`Unchecked::STEPS`].
+    /// A literal without a decimal point from -2147483648 to 2147483647 (for SUBTRACT from -2147483647), a constant of level
+    /// 78, `LENGTH OF`, `FUNCTION LENGTH` and `BYTE-LENGTH`; an item without decimals and P of up to 9 digits, or binary of
+    /// up to 4 bytes, `INDEX` too. Several literals count as their sum, and an item with the literal 0 behind it as the item;
+    /// not with `literal_sums_apart`. Not one integer: 10 digits, 8 bytes, decimals, `P` (but for a packed receiver), `COMP-1`,
+    /// `COMP-2`, 0 before an item, any other function. The figurative constant `ZERO` alone counts as the literal 0 (NUM-772).
+    fn adds_single_integer(&self, value: &Expression, subtracts: bool, packed_receiver: bool, steps: bool) -> u16 {
+        if self.dialect().unused_half != cobaltite_runtime::UnusedHalf::LeftOut {
+            return 0;
+        }
+        let apart = self.rules.literal_sums_apart;
+        let is_zero_literal = |e: &Expression| matches!(e, Expression::Number(d) if d.scale == 0 && d.value == 0);
+        // An item with the literal 0 behind it counts as the item, where several literals are added together.
+        let mut folded = value;
+        if !apart {
+            while let Expression::Binary { operator: Operator::Add, left, right, .. } = folded {
+                if is_zero_literal(right) { folded = left; } else { break; }
+            }
+        }
+        fn literal_sum(e: &Expression) -> Option<Decimal> {
             match e {
                 Expression::Number(d) => Some(*d),
                 Expression::Binary { operator: Operator::Add, left, right, .. } => {
-                    let (left, right) = (sum_of(left)?, sum_of(right)?);
+                    let (left, right) = (literal_sum(left)?, literal_sum(right)?);
                     // Room for all digits: the exact sum.
                     left.plus(right, Form { integer: 38, decimals: left.scale.max(right.scale).max(0) as u32 }).ok()
                 }
                 _ => None,
             }
         }
-        if self.dialect().unused_half != cobaltite_runtime::UnusedHalf::LeftOut {
+        let is_binary = |p: &Place| matches!(&*p.kind, Kind::Number(n) if matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. }));
+        let item_fits = |n: &Number, p: &Place| n.digits <= 9 || is_binary(p) && p.size <= 4;
+        let min: i128 = if subtracts { i32::MIN as i128 + 1 } else { i32::MIN as i128 };
+        let one = match folded {
+            Expression::Number(_) => literal_sum(folded).is_some_and(|d| d.scale == 0 && (min..=i32::MAX as i128).contains(&d.value)),
+            Expression::Binary { operator: Operator::Add, .. } if !apart => {
+                literal_sum(folded).is_some_and(|d| d.scale == 0 && (min..=i32::MAX as i128).contains(&d.value))
+            }
+            Expression::Item(p) => match &*p.kind {
+                Kind::Number(n) if n.scale == 0 => item_fits(n, p),
+                // An item with P counts only for a packed receiver, whose rule stays.
+                Kind::Number(n) if n.scale < 0 => packed_receiver && item_fits(n, p),
+                _ => false,
+            },
+            Expression::Function(f) if !f.is_float() => matches!(f.function, NumberFunction::Length),
+            // The figurative constant ZERO, which `figurative_zero` makes, counts as the literal 0 (PM ruling of T1270 review 2).
+            Expression::Negate(inner) => matches!(&**inner, Expression::Number(d) if d.scale == 0 && d.value == 0),
+            _ => false,
+        };
+        let single = match folded {
+            Expression::Number(_) => true,
+            Expression::Binary { operator: Operator::Add, .. } => !apart && literal_sum(folded).is_some(),
+            Expression::Item(p) => matches!(&*p.kind, Kind::Number(_)),
+            Expression::Function(f) => !f.is_float() && matches!(f.function, NumberFunction::Length),
+            // The figurative constant ZERO, which `figurative_zero` makes.
+            Expression::Negate(inner) => matches!(&**inner, Expression::Number(d) if d.scale == 0 && d.value == 0),
+            _ => false,
+        };
+        if !single && !one {
             return 0;
         }
-        let is_small = match value {
-            Expression::Item(p) => match &*p.kind {
-                Kind::Number(n) => {
-                    let is_binary = matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. });
-                    n.scale <= 0 && (n.digits <= 9 || is_binary && p.size <= 4)
-                }
-                _ => return 0,
-            },
-            Expression::Function(f) if f.is_float() => return 0,
-            Expression::Function(f) => matches!(f.function, NumberFunction::Length),
-            e => match sum_of(e) {
-                Some(d) => d.scale == 0 && d.value.abs() <= i32::MAX as i128,
-                None => return 0,
-            },
-        };
-        Unchecked::ADDS_SINGLE | if is_small { Unchecked::ADDS_SMALL } else { 0 }
+        let mut bits = Unchecked::ADDS_SINGLE;
+        if one {
+            bits |= Unchecked::ADDS_SMALL;
+            if steps {
+                bits |= Unchecked::STEPS;
+            }
+        }
+        bits
     }
 
     /// [HI] Whether an arithmetic statement which stores into the item can leave zero with a minus sign there. Once all programs of the
@@ -2575,18 +2892,51 @@ impl Lowerer<'_> {
         // What is in the branches is looked at even if the condition is not
         // supported, to find everything which is not.
         // [MF] Its comparisons are of those which DBSPACE"MIXED" defines (HRCDRHCDIR2J).
-        let condition = self.with_mixed(true, || self.condition(&part(s, "condition")?));
+        let condition = self.with_mixed(true, || self.condition_shape(&part(s, "condition")?));
         let body = |n: &str| s.child_named(n).and_then(|p| p.child_named("nestedStatements"));
-        let (result, condition) = match condition {
-            Ok(c) => (Ok(()), c),
-            Err(e) => (Err(e), Condition::Always(true)),
+        let (result, plan) = match condition {
+            Ok(shape) => (Ok(()), self.plan_of(shape)),
+            Err(e) => (Err(e), Plan::One(Condition::Always(true))),
         };
         self.cases = Some(Cases::both("true", "false"));
-        self.branch(condition, body("thenBranch"), body("elseBranch"), s, context);
+        self.branch_plan(plan, body("thenBranch"), body("elseBranch"), s, context)?;
         result
     }
 
+    /// `branch` with a condition which may be lowered simple condition by simple condition; `One` is `branch` as today.
+    fn branch_plan(&mut self, plan: Plan, yes: Option<Rc<Tree>>, no: Option<Rc<Tree>>, s: &Rc<Tree>, context: Context) -> Result<()> {
+        let shape = match plan {
+            Plan::One(condition) => {
+                self.branch(condition, yes, no, s, context);
+                return Ok(());
+            }
+            Plan::Split(shape) => shape,
+        };
+        self.cases = None;
+        let after = self.block();
+        let start_of = |l: &mut Self, body: &Option<Rc<Tree>>| if body.is_some() { l.block() } else { after };
+        let (yes_start, no_start) = (start_of(self, &yes), start_of(self, &no));
+        self.compile_shape(shape, yes_start, no_start, after, &[])?;
+        self.current = after;
+        let on_failure = self.undefined_on_failure.take();
+        for (n, (start, body)) in [(yes_start, yes), (no_start, no)].into_iter().enumerate() {
+            let outer = (n == 0 && on_failure.is_some()).then(|| std::mem::replace(&mut self.undefined, on_failure.clone().map(|p| (p, None))));
+            self.body(start, body, after, s, context);
+            if let Some(outer) = outer {
+                self.undefined_read = std::mem::replace(&mut self.undefined, outer).and_then(|(_, read)| read);
+            }
+        }
+        Ok(())
+    }
+
     fn evaluate(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        if self.prepared.is_empty() {
+            return self.evaluate_plain(s, context);
+        }
+        self.evaluate_with_activations(s, context)
+    }
+
+    fn evaluate_plain(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         let subjects = s.children_named("subject").iter().map(|n| self.with_mixed(true, || self.subject(n))).collect::<Result<Vec<_>>>()?;
         let after = self.block();
         // Those of a WHEN without statements, which shares the next ones.
@@ -2648,6 +2998,271 @@ impl Lowerer<'_> {
         Ok(())
     }
 
+    /// `EVALUATE` with an activation of its own: a branch of its own for each WHEN and object, and a subject activated once or in
+    /// each simple condition (design/mf-user-functions.md, "`EVALUATE` without points").
+    fn evaluate_with_activations(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        let subject_nodes = s.children_named("subject");
+        let count = subject_nodes.len();
+        let mut whens: Vec<(Rc<Tree>, Vec<Rc<Tree>>, Option<Rc<Tree>>)> = Vec::new();
+        let mut when_other: Option<Rc<Tree>> = None;
+        for w in nodes(s) {
+            match w.name().unwrap_or_default() {
+                "subject" | "end" => {}
+                "when" => {
+                    let objects = w.children_named("object");
+                    if objects.len() != count {
+                        return error(&w, format!("this needs {} values, not {}", count, objects.len()));
+                    }
+                    whens.push((w.clone(), objects, w.child_named("nestedStatements")));
+                }
+                "whenOther" => when_other = Some(w.clone()),
+                _ => return unsupported(&w),
+            }
+        }
+        let n = whens.len();
+        if whens.last().is_some_and(|(_, _, body)| body.is_none()) && when_other.is_none() {
+            return error(s, "the last WHEN has no statements");
+        }
+        // What each position is: of a value, whether each of its objects is a partial expression.
+        let mut forms = Vec::new();
+        let mut expanded = Vec::new();
+        for (i, node) in subject_nodes.iter().enumerate() {
+            let form = self.with_mixed(true, || self.subject_form(node))?;
+            let is_value = matches!(form, crate::conditions::SubjectForm::Value(..));
+            expanded.push(is_value && n > 0 && whens.iter().all(|(_, objects, _)| self.partial_object(&objects[i]).is_some()));
+            forms.push(form);
+        }
+        let objects: Vec<Vec<Rc<Tree>>> = whens.iter().map(|(_, objects, _)| objects.clone()).collect();
+        // Refused before anything is emitted, where the pages differ or no page tells the order: two functions which both do more
+        // than compute, a subject taken at the start and an object of the first WHEN at its position or before it ...
+        for (i, node) in subject_nodes.iter().enumerate().filter(|(i, _)| !expanded[*i]) {
+            let Some(subject) = self.impure_under(std::slice::from_ref(node)) else { continue };
+            for j in 0..=i {
+                let Some(first) = objects.first() else { break };
+                let mut beside = vec![first[j].clone()];
+                if expanded[j] {
+                    beside.insert(0, subject_nodes[j].clone());
+                }
+                if let Some(other) = self.impure_under(&beside) {
+                    return error(s, crate::activations::two_functions(&self.prepared_name(subject), &self.prepared_name(other)));
+                }
+            }
+        }
+        // ... and a subject compared both ways.
+        for (i, node) in subject_nodes.iter().enumerate() {
+            let is_mixed = matches!(forms[i], crate::conditions::SubjectForm::Value(..)) && !expanded[i] && objects.first().is_some_and(|w| self.partial_object(&w[i]).is_some());
+            if let Some(key) = self.impure_under(std::slice::from_ref(node)).filter(|_| is_mixed) {
+                return error(node, evaluate_fail(&self.prepared_name(key)));
+            }
+        }
+        let mut subjects = Vec::new();
+        for (i, (node, form)) in subject_nodes.iter().zip(forms).enumerate() {
+            // What one page compares before the function of this subject, and reads after it.
+            let mut outside = subject_nodes[..i].to_vec();
+            outside.extend(objects.first().into_iter().flat_map(|w| w[..=i].iter().cloned()));
+            subjects.push(self.hold_subject(node, form, expanded[i], &outside)?);
+        }
+        let evaluate = Evaluate { subject_nodes, subjects, objects };
+        // The first function which does more than compute, of the subjects taken at the start: the pages differ on how often each is
+        // evaluated, from the second WHEN on.
+        let at_start: Vec<Rc<Tree>> = evaluate.subject_nodes.iter().zip(&expanded).filter(|(_, e)| !**e).map(|(n, _)| n.clone()).collect();
+        let subject_fail: Option<String> = (n >= 2).then(|| self.impure_under(&at_start)).flatten().map(|key| evaluate_fail(&self.prepared_name(key)));
+        // Behind a matching WHEN: the first such function in a value object of a later one.
+        let object_fail: Vec<Option<String>> = (0..n)
+            .map(|k| {
+                let later: Vec<Rc<Tree>> = (k + 1..n).flat_map(|j| evaluate.value_objects(j, 0)).collect();
+                self.impure_under(&later).map(|key| evaluate_fail(&self.prepared_name(key)))
+            })
+            .collect();
+        let after = self.block();
+        let other_block = when_other.as_ref().map(|_| self.block());
+        let matched: Vec<BlockId> = (0..n).map(|_| self.block()).collect();
+        let mut matched_target = vec![after; n];
+        for k in (0..n).rev() {
+            matched_target[k] = match (&whens[k].2, k + 1 < n, other_block) {
+                (Some(_), _, _) => matched[k],
+                (None, true, _) => matched_target[k + 1],
+                (None, false, Some(other)) => other,
+                (None, false, None) => after,
+            };
+        }
+        // Each WHEN is a branch of its own; the `no` of one is where the next starts.
+        let mut start = self.current;
+        for k in 0..n {
+            self.current = start;
+            if k == 1 {
+                if let Some(text) = &subject_fail {
+                    self.add(Operation::Fail(text.clone()), &whens[k].0);
+                }
+            }
+            let fail_target = if k + 1 < n {
+                self.block()
+            } else if let Some(other) = other_block {
+                other
+            } else {
+                after
+            };
+            let count = evaluate.objects[k].len();
+            let mut obj_start = start;
+            for j in 0..count {
+                self.current = obj_start;
+                let yes = if j + 1 < count { self.block() } else { matched[k] };
+                // Where this object does not match, one page has evaluated what stands behind it, and the other has not.
+                let mut behind = evaluate.value_objects(k, j + 1);
+                if k == 0 {
+                    behind.extend(evaluate.subject_nodes.iter().zip(&expanded).skip(j + 1).filter(|(_, e)| !**e).map(|(n, _)| n.clone()));
+                }
+                let stop = self.impure_under(&behind).map(|key| (self.block(), evaluate_fail(&self.prepared_name(key))));
+                let no = stop.as_ref().map_or(fail_target, |(block, _)| *block);
+                self.emit_object_branch(&evaluate, k, j, yes, no)?;
+                if let Some((block, text)) = stop {
+                    self.current = block;
+                    self.add(Operation::Fail(text), &whens[k].0);
+                    self.end(End::Jump(fail_target), &whens[k].0, fail_target);
+                }
+                obj_start = yes;
+            }
+            start = fail_target;
+        }
+        // The matched blocks, then the block of WHEN OTHER.
+        for k in 0..n {
+            let (w, _, body) = &whens[k];
+            self.current = matched[k];
+            if let Some(text) = &object_fail[k] {
+                self.add(Operation::Fail(text.clone()), w);
+            }
+            match body {
+                Some(body) => {
+                    self.statements(body, context);
+                    self.end(End::Jump(after), w, after);
+                }
+                None => {
+                    let target = matched_target[k];
+                    self.end(End::Jump(target), w, target);
+                }
+            }
+        }
+        if let (Some(other), Some(block)) = (&when_other, other_block) {
+            self.current = block;
+            if let Some(body) = other.child_named("nestedStatements") {
+                self.statements(&body, context);
+            }
+            self.end(End::Jump(after), other, after);
+        }
+        self.current = after;
+        Ok(())
+    }
+
+    /// A subject before the first WHEN: a function is activated unless each simple condition of the objects does it, and a condition
+    /// is evaluated into a flag.
+    fn hold_subject(&mut self, node: &Rc<Tree>, form: crate::conditions::SubjectForm, expanded: bool, outside: &[Rc<Tree>]) -> Result<HeldSubject> {
+        match form {
+            crate::conditions::SubjectForm::Truth(is_true) => Ok(HeldSubject::Truth(is_true)),
+            crate::conditions::SubjectForm::Condition(inner) => {
+                let shape = self.with_mixed(true, || self.condition_shape(&inner))?;
+                let flag = self.counter("(condition)", 1);
+                let (set_one, set_zero, after) = (self.block(), self.block(), self.block());
+                self.compile_shape(shape, set_one, set_zero, after, outside)?;
+                self.current = set_one;
+                self.assign(flag.clone(), Expression::Number(Decimal::new(1, 0)), &inner);
+                self.end(End::Jump(after), node, after);
+                self.current = set_zero;
+                self.assign(flag.clone(), Expression::Number(Decimal::new(0, 0)), &inner);
+                self.end(End::Jump(after), node, after);
+                self.current = after;
+                Ok(HeldSubject::Condition { flag })
+            }
+            crate::conditions::SubjectForm::Value(value, dbcs) => {
+                if !expanded {
+                    self.activate_at(node, outside)?;
+                }
+                Ok(HeldSubject::Value { value, dbcs, expanded })
+            }
+        }
+    }
+
+    /// The activations of a subject or a value object, in front of what compares it.
+    fn activate_at(&mut self, node: &Rc<Tree>, outside: &[Rc<Tree>]) -> Result<()> {
+        for key in self.prepared_under(std::slice::from_ref(node)) {
+            self.emit_activation(key, std::slice::from_ref(node), outside, node)?;
+        }
+        Ok(())
+    }
+
+    /// The first activation below these nodes, in source order, whose function does more than compute its result.
+    fn impure_under(&self, nodes: &[Rc<Tree>]) -> Option<crate::activations::PreparedKey> {
+        self.prepared_under(nodes).find(|&key| !self.computes_only(key))
+    }
+
+    /// Whether an object is a partial expression, and then what it is without parentheses, and whether it had them. A class-name
+    /// alone is one (HRLHLHPDF903, syntax rule 7).
+    fn partial_object(&self, object: &Rc<Tree>) -> Option<(Rc<Tree>, bool)> {
+        let (inner, opened) = sem::user_functions::without_parentheses(object);
+        if let Some(partial) = sem::user_functions::partial_expression(&inner) {
+            return Some((partial, opened));
+        }
+        let [condition] = &nodes(&inner)[..] else { return None };
+        self.is_class_name_object(condition).then(|| (condition.clone(), opened))
+    }
+
+    /// One object of a WHEN: a match goes to `yes`, else to `no`.
+    fn emit_object_branch(&mut self, e: &Evaluate, k: usize, j: usize, yes: BlockId, no: BlockId) -> Result<()> {
+        let object = e.objects[k][j].clone();
+        // The subjects which are read after a function of this object: all of them, or in the last WHEN the later ones.
+        let is_last = k + 1 == e.objects.len();
+        let behind = if is_last { e.subject_nodes[j + 1..].to_vec() } else { e.subject_nodes.clone() };
+        // With them its own subject, as they are one relation.
+        let mut with_own = behind.clone();
+        with_own.push(e.subject_nodes[j].clone());
+        let has_function = self.prepared_under(std::slice::from_ref(&object)).next().is_some();
+        match &e.subjects[j] {
+            HeldSubject::Truth(is_true) => {
+                if has_function {
+                    if let Some(condition) = object.children_named("condition").into_iter().next() {
+                        let shape = self.with_mixed(true, || self.condition_shape(&condition))?;
+                        let (y, n) = if *is_true { (yes, no) } else { (no, yes) };
+                        return self.compile_shape(shape, y, n, yes, &behind);
+                    }
+                }
+                let c = self.with_mixed(true, || self.selection(&Subject::Truth(*is_true), &object))?;
+                self.end(End::Branch { condition: c, yes, no }, &object, yes);
+                Ok(())
+            }
+            HeldSubject::Condition { flag } => {
+                let one = Condition::Numbers(Expression::Item(flag.clone()), Relation::Equal, Expression::Number(Decimal::new(1, 0)));
+                if has_function {
+                    if let Some(condition) = object.children_named("condition").into_iter().next() {
+                        let shape = self.with_mixed(true, || self.condition_shape(&condition))?;
+                        let (t, f) = (self.block(), self.block());
+                        self.end(End::Branch { condition: one, yes: t, no: f }, &object, t);
+                        self.current = t;
+                        self.compile_shape(shape.clone(), yes, no, yes, &behind)?;
+                        self.current = f;
+                        return self.compile_shape(shape, no, yes, yes, &behind);
+                    }
+                }
+                let c = self.with_mixed(true, || self.selection(&Subject::Condition(one), &object))?;
+                self.end(End::Branch { condition: c, yes, no }, &object, yes);
+                Ok(())
+            }
+            HeldSubject::Value { value, dbcs, expanded } => {
+                match self.partial_object(&object) {
+                    Some((inner, opened)) if matches!(inner.name(), Some("relationObject" | "abbreviatedDisjunction" | "abbreviatedConjunction" | "abbreviatedNegation")) => {
+                        let again = expanded.then(|| e.subject_nodes[j].clone());
+                        let shape = self.with_mixed(true, || self.condition_shape_about(&inner, (value.clone(), *dbcs), again, opened))?;
+                        return self.compile_shape(shape, yes, no, yes, &with_own);
+                    }
+                    // A sign or class condition is one simple condition.
+                    Some(_) if *expanded => self.activate_at(&e.subject_nodes[j], &with_own)?,
+                    _ => self.activate_at(&object, &with_own)?,
+                }
+                let c = self.with_mixed(true, || self.selection(&Subject::Value(value.clone(), *dbcs), &object))?;
+                self.end(End::Branch { condition: c, yes, no }, &object, yes);
+                Ok(())
+            }
+        }
+    }
+
     // -- PERFORM and jumps ---------------------------------------------------
 
     /// Whether a PERFORM is active until the end of its range is reached, also when it was left by a GO TO and is
@@ -2694,6 +3309,11 @@ impl Lowerer<'_> {
         if let Some(arguments) = arguments {
             return self.perform_with_arguments(&names, &arguments, s, context.procedure);
         }
+        if phrase.is_none() {
+            if let Some(&first) = names.first() {
+                self.enters(first);
+            }
+        }
         let mut frame = None;
         if let (Some(&first), Some(&last)) = (names.first(), names.last()) {
             let program = self.program;
@@ -2710,8 +3330,7 @@ impl Lowerer<'_> {
                 frame = Some(self.frame(first, last));
             }
         }
-        let test_after =
-            phrase.as_ref().and_then(|p| p.child_named("testPosition")).is_some_and(|t| upper(&t).ends_with("AFTER"));
+        let test_after = phrase.as_ref().is_some_and(is_tested_after);
         let after = self.block();
         let again = self.block();
         let context = Context { inline: Some((after, again)), ..context };
@@ -2795,15 +3414,34 @@ impl Lowerer<'_> {
 
     /// The end of a loop, or not. What is in the condition was looked at then, so a
     /// section for debugging can be told.
-    fn test(&mut self, until: Condition, tested: &[Mention], yes: BlockId, no: BlockId, node: &Tree, next: BlockId) -> Result<()> {
+    fn test(&mut self, until: Plan, tested: &[Mention], yes: BlockId, no: BlockId, node: &Tree, next: BlockId) -> Result<()> {
+        let shape = match until {
+            Plan::One(condition) => {
+                if tested.is_empty() {
+                    self.cases = Some(Cases::both("loop-exit", "loop"));
+                    self.end(End::Branch { condition, yes, no }, node, next);
+                    return Ok(());
+                }
+                let (is_done, is_not) = (self.block(), self.block());
+                self.cases = Some(Cases::both("loop-exit", "loop"));
+                self.end(End::Branch { condition, yes: is_done, no: is_not }, node, is_done);
+                self.debug_loop(tested, node)?;
+                self.end(End::Jump(yes), node, is_not);
+                self.debug_loop(tested, node)?;
+                self.end(End::Jump(no), node, next);
+                return Ok(());
+            }
+            Plan::Split(shape) => shape,
+        };
+        self.cases = None;
         if tested.is_empty() {
-            self.cases = Some(Cases::both("loop-exit", "loop"));
-            self.end(End::Branch { condition: until, yes, no }, node, next);
+            self.compile_shape(shape, yes, no, next, &[])?;
+            self.current = next;
             return Ok(());
         }
         let (is_done, is_not) = (self.block(), self.block());
-        self.cases = Some(Cases::both("loop-exit", "loop"));
-        self.end(End::Branch { condition: until, yes: is_done, no: is_not }, node, is_done);
+        self.compile_shape(shape, is_done, is_not, is_done, &[])?;
+        self.current = is_done;
         self.debug_loop(tested, node)?;
         self.end(End::Jump(yes), node, is_not);
         self.debug_loop(tested, node)?;
@@ -2812,11 +3450,14 @@ impl Lowerer<'_> {
     }
 
     /// `node`: an `until`, or what has one.
-    fn until(&self, node: &Rc<Tree>) -> Result<Condition> {
+    fn until(&self, node: &Rc<Tree>) -> Result<Plan> {
         match node.child_named("condition") {
             // [MF] Its comparisons are of those which DBSPACE"MIXED" defines (HRCDRHCDIR2J).
-            Some(c) => self.with_mixed(true, || self.condition(&c)),
-            None if upper(node).ends_with("UNTIL EXIT") || upper(node).ends_with("NO LIMIT") => Ok(Condition::Always(false)),
+            Some(c) => {
+                let shape = self.with_mixed(true, || self.condition_shape(&c))?;
+                Ok(self.plan_of(shape))
+            }
+            None if upper(node).ends_with("UNTIL EXIT") || upper(node).ends_with("NO LIMIT") => Ok(Plan::One(Condition::Always(false))),
             None => unsupported(node),
         }
     }
@@ -2826,15 +3467,21 @@ impl Lowerer<'_> {
         for node in std::iter::once(phrase.clone()).chain(phrase.children_named("after")) {
             let target = part(&node, "identifier")?;
             let item = self.place(&target, Length::Sent)?;
+            crate::external_float::refuse_external_float(&target, "PERFORM", std::iter::once(&item), crate::external_float::ARITHMETIC)?;
             if !matches!(&*item.kind, Kind::Number(_) | Kind::Floating(_)) {
                 return error(&target, format!("{} is not a number", item.name));
             }
             self.changed_number(&item, &target)?;
             let value = |n: &str| -> Result<Expression> {
                 let inner = only(&*part(&node, n)?)?;
-                self.number_of(self.number_value(&inner)?, &inner)
+                let value = self.number_value(&inner)?;
+                if matches!(value, Value::Operand(Operand::Figurative(Figurative::Zero))) { Ok(figurative_zero()) } else { self.number_of(value, &inner) }
             };
             let by = if node.has_child("by") { value("by")? } else { Expression::Number(Decimal::new(1, 0)) };
+            let from = value("from")?;
+            if let Some(p) = crate::external_float::expression_external_float(&from).or_else(|| crate::external_float::expression_external_float(&by)) {
+                crate::external_float::refuse_external_float(&node, "PERFORM", std::iter::once(p), crate::external_float::ARITHMETIC)?;
+            }
             let phrase = part(&node, "until")?;
             let until = self.until(&phrase)?;
             for n in node.child_named("from").iter().chain(&node.child_named("by")) {
@@ -2842,7 +3489,7 @@ impl Lowerer<'_> {
             }
             let mut set = self.mentions(&target)?;
             set.retain(|m| m.counts());
-            out.push(Varying { item, from: value("from")?, by, until, set, tested: self.tested(&phrase)?, node });
+            out.push(Varying { item, from, by, until, set, tested: self.tested(&phrase)?, node });
         }
         Ok(out)
     }
@@ -2861,7 +3508,8 @@ impl Lowerer<'_> {
         };
         let step = |l: &mut Self, v: &Varying| {
             let sum = binary(Operator::Add, Expression::Item(v.item.clone()), v.by.clone());
-            let adds = Unchecked::new(l.adds_to_half(&v.by));
+            let packed = matches!(&*v.item.kind, Kind::Number(n) if matches!(n.repr, Repr::Packed | Repr::UnsignedPacked));
+            let adds = Unchecked::new(l.adds_single_integer(&v.by, false, packed, true));
             l.assign_as(v.item.clone(), sum, adds, true, &v.node);
             l.debug_loop(&v.set, &v.node)
         };
@@ -2908,6 +3556,16 @@ impl Lowerer<'_> {
         Ok(())
     }
 
+    /// See [`crate::Statement::enters`].
+    pub(crate) fn enters(&mut self, procedure: ProcedureId) {
+        if let Some(&s) = self.within.last() {
+            let list = &mut self.statements[s].enters;
+            if !list.contains(&procedure) {
+                list.push(procedure);
+            }
+        }
+    }
+
     fn go_to(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         let names = s.children_named("procedureName");
         for n in names.iter() {
@@ -2940,8 +3598,9 @@ impl Lowerer<'_> {
                 self.end(End::Switch { on, targets, otherwise }, s, otherwise);
             }
             (None, &[target]) => {
-                if let Some(paragraph) = altered {
-                    self.may_be_altered(paragraph, s);
+                match altered {
+                    Some(paragraph) => self.may_be_altered(paragraph, s),
+                    None => self.enters(self.procedure(&names[0])?),
                 }
                 self.because("", s);
                 self.leave(End::Jump(target), s);
@@ -3515,6 +4174,11 @@ fn sum(all: Vec<Expression>, node: &Tree) -> Result<Expression> {
     all.into_iter().reduce(|a, b| binary(Operator::Add, a, b)).map_or_else(|| unsupported(node), Ok)
 }
 
+/// [GC] The figurative constant ZERO in arithmetic: it has the value 0, and is no literal 0 for the rules of one integer.
+fn figurative_zero() -> Expression {
+    Expression::Negate(Box::new(Expression::Number(Decimal::ZERO)))
+}
+
 /// Whether a MOVE of an edited number to an item of this kind takes its value, which DE-EDIT decides.
 pub fn is_number_for_de_edit(kind: &Kind) -> bool {
     matches!(kind, Kind::Number(_) | Kind::Floating(_)) || kind.numeric_editing().is_some()
@@ -3608,6 +4272,17 @@ fn given_size(p: &Place, wanted: usize) -> Option<GivenSize> {
     }
 }
 
+/// What can be done where [`check_move`] refuses what FROM sends to a record of this kind.
+fn remedy_of_from(from: &Operand, to: &Kind) -> sem::into::Remedy {
+    use sem::into::Remedy;
+    let is_number = matches!(to, Kind::Number(_) | Kind::Floating(_)) || to.numeric_editing().is_some();
+    match from {
+        Operand::Item(p) if is_number && matches!(&*p.kind, Kind::Edited(e) if !e.is_numeric) => Remedy::ItemOfCharacters,
+        Operand::Item(p) if matches!(&*p.kind, Kind::Number(n) if n.scale > 0) && matches!(to, Kind::Text | Kind::RightText | Kind::Edited(_)) && !is_number => Remedy::RecordWhichIsGroup,
+        _ => Remedy::None,
+    }
+}
+
 /// Whether the sending item or literal can be moved to the receiving item.
 pub(crate) fn check_move(from: &Operand, name: &str, kind: &Kind, node: &Tree) -> Result<()> {
     let target_is_number = matches!(kind, Kind::Number(_)) || kind.numeric_editing().is_some();
@@ -3623,6 +4298,31 @@ pub(crate) fn check_move(from: &Operand, name: &str, kind: &Kind, node: &Tree) -
     let is_number = matches!(from, Operand::Item(p) if matches!(&*p.kind, Kind::Number(_)));
     if from.is_national() && !is_number && matches!(kind, Kind::Text | Kind::RightText | Kind::Edited(_)) && !target_is_number {
         return error(node, format!("{name} cannot receive national characters, only what FUNCTION DISPLAY-OF makes of them"));
+    }
+    // [MF] An external floating-point item (HRLHLHPDFA02): moved to and from numbers, numeric-edited items, COMP-1
+    // and COMP-2 and other external floating-point items; elementary alphanumeric or alphanumeric-edited data on either
+    // side is not yet done (the MOVE table has one column for internal and external floating point).
+    if crate::external_float::is_external_float(kind) {
+        let allowed = match from {
+            Operand::Number(..) | Operand::Figurative(Figurative::Zero) => true,
+            Operand::Item(p) => {
+                matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_) | Kind::ExternalFloat(_)) || p.kind.numeric_editing().is_some()
+            }
+            _ => false,
+        };
+        return match allowed {
+            true => Ok(()),
+            false => error(node, format!("not yet: this MOVE to {name}, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)")),
+        };
+    }
+    if let Operand::Item(p) = from {
+        if crate::external_float::place_external_float(p) {
+            let allowed = matches!(kind, Kind::Number(_) | Kind::Floating(_) | Kind::ExternalFloat(_)) || kind.numeric_editing().is_some();
+            return match allowed {
+                true => Ok(()),
+                false => error(node, format!("not yet: this MOVE from {}, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)", p.name)),
+            };
+        }
     }
     let is_floating = |k: &Kind| matches!(k, Kind::Floating(_));
     if is_floating(kind) || matches!(from, Operand::Item(p) if is_floating(&p.kind)) {
@@ -3668,6 +4368,33 @@ pub(crate) fn check_move(from: &Operand, name: &str, kind: &Kind, node: &Tree) -
 /// not in the statements of ON SIZE ERROR.
 fn has_floating_literal(n: &Rc<Tree>) -> bool {
     !n.is_node_named("nestedStatements") && (n.is_node_named("floatingPoint") || n.children().iter().any(has_floating_literal))
+}
+
+/// The case of the edge which a statement in another one is behind, as coverage names it.
+fn edge_to(node: &Rc<Tree>) -> Option<String> {
+    let phrase = node.parent().filter(|p| p.is_node_named("nestedStatements"))?.parent()?;
+    Some(match phrase.name()? {
+        "performStatement" => "loop".into(),
+        "thenBranch" => "true".into(),
+        "elseBranch" => "false".into(),
+        "whenOther" => "when:other".into(),
+        "when" => {
+            let around = phrase.parent().filter(|p| p.is_node_named("evaluateStatement"))?;
+            let whens = around.children_named("when");
+            format!("when:{}", 1 + whens.iter().position(|w| Rc::ptr_eq(w, &phrase))?)
+        }
+        "continuationOfStatement" => return None,
+        name => case_of(name),
+    })
+}
+
+/// Whether this phrase of a PERFORM has WITH TEST AFTER.
+fn is_tested_after(phrase: &Rc<Tree>) -> bool {
+    phrase.child_named("testPosition").is_some_and(|t| upper(&t).ends_with("AFTER"))
+}
+
+fn is_loop_tested_after(s: &Rc<Tree>) -> bool {
+    s.is_node_named("performStatement") && ["until", "varying"].iter().filter_map(|n| s.child_named(n)).any(|p| is_tested_after(&p))
 }
 
 /// Whether two places can have bytes in common, with all occurrences of their tables. [MF] A part which can go beyond its item can be all

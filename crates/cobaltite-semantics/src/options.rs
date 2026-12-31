@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cobaltite_core::data::TokenRef;
-use cobaltite_core::trees::Tree;
+use cobaltite_core::trees::{library_include, Tree};
 use cobaltite_rules::directives::Directives;
 use cobaltite_rules::options::{Line, Place, Settings};
 use cobaltite_rules::Rules;
@@ -128,15 +128,13 @@ impl OptionsSoFar {
         let before = directives.iter().take_while(|(_, is_inside)| !is_inside).count();
         directives[..before].iter().for_each(|(d, _)| self.saw(d));
         self.refuse_flags_by_both();
-        let mut settings = Arc::new(self.current.clone());
+        let settings = Arc::new(self.current.clone());
         let mut assigned = Vec::new();
         let mut spaces_zero = Vec::new();
         let mut dbcs_space = Vec::new();
         let mut binary_literals = Vec::new();
         let mut order = Vec::new();
         let mut turned: Vec<(Rc<Tree>, Arc<Settings>)> = Vec::new();
-        let early = before_statements(unit);
-        let whole = |s: &Settings| ((s.own_switches, s.iso_switches), s.rules.run.remainder);
         let mut names = names.into_iter().peekable();
         for (i, (d, _)) in directives.iter().enumerate().skip(before) {
             while let Some((name, _)) = names.next_if(|(_, after)| *after <= i) {
@@ -145,22 +143,7 @@ impl OptionsSoFar {
             let (was, was_dbcs_space, was_in_order) = (self.current.spaces_zero, self.current.dbcs_space, self.current.constants_in_normal_order);
             // Also one which gives the same again counts: an item of PICTURE 1 can have set the other since.
             let had = self.current.binary_literals_are_boolean.take();
-            let was_whole = whole(&self.current);
             self.take(d, Place::InProgram);
-            // [MF] SWITCH-TYPE (HRCDRHCDIR6V) and REMAINDER (HRCDRHCDIR96) are one for a whole program here. "$SET: 任意": before the first
-            // statement nothing is compiled that they would count for.
-            let now = whole(&self.current);
-            if now != was_whole {
-                if now == whole(&settings) || early.contains(&(Rc::as_ptr(d) as usize)) {
-                    let settings = Arc::make_mut(&mut settings);
-                    (settings.own_switches, settings.iso_switches) = now.0;
-                    Arc::make_mut(&mut settings.rules).run.remainder = now.1;
-                } else {
-                    let (name, page) = if now.0 != was_whole.0 { ("SWITCH-TYPE", "HRCDRHCDIR6V") } else { ("REMAINDER", "HRCDRHCDIR96") };
-                    let why = "but only one before the first statement is done here, for the whole program";
-                    self.refused.push((d.clone(), format!("not supported: the option {name} behind the first statement of a program: its page lets it be in any $SET ({page}), {why}")));
-                }
-            }
             match self.current.binary_literals_are_boolean {
                 Some(are_boolean) => binary_literals.push((d.clone(), are_boolean)),
                 None => self.current.binary_literals_are_boolean = had,
@@ -225,7 +208,7 @@ impl OptionsSoFar {
         // which the preprocessing did not apply leaves the program without that text, as a COPY statement
         // without its copybook; without LIBRARIAN or PANVALET Micro Focus does not recognise it and gives an
         // error (HRCDRHCDIR8W, 93). Why it was not applied is in the problems of the preprocessing.
-        if let Some(include) = directive.descendant(&["mf", "inc"]).or_else(|| directive.descendant(&["mf", "include"])) {
+        if let Some(include) = library_include(directive) {
             if !include.is_applied() {
                 let text = include.all_text();
                 let text = text.trim();
@@ -352,28 +335,6 @@ pub(crate) fn turned_dbcs_space(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>,
 /// directives in it after which it is on or off.
 pub(crate) fn constants_in_normal_order(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)]) -> HashSet<usize> {
     statements_where(unit, on, changes, &|n| n == "constantEntry")
-}
-
-/// The directives in a program which are before the first statement of its PROCEDURE DIVISION, by the address of their node.
-fn before_statements(unit: &Rc<Tree>) -> HashSet<usize> {
-    /// Whether the text of a statement was met. A directive can be in the node of the statement after it.
-    fn walk(node: &Rc<Tree>, is_in_division: bool, is_in_statement: bool, out: &mut HashSet<usize>) -> bool {
-        node.children().iter().any(|c| {
-            if c.is_node_named("directive") {
-                out.insert(Rc::as_ptr(c) as usize);
-                return false;
-            }
-            if !c.is_node() {
-                return is_in_statement && c.is_token() && !c.is_water() && !c.text().trim().is_empty();
-            }
-            let name = c.name().unwrap_or_default();
-            let is_in_division = is_in_division || name.starts_with("procedureDivision");
-            walk(c, is_in_division, is_in_statement || is_in_division && name.ends_with("Statement"), out)
-        })
-    }
-    let mut out = HashSet::new();
-    walk(unit, false, false, &mut out);
-    out
 }
 
 /// [MF] The settings with which the statements and descriptions of data in a program, and in those in it, are compiled, by the

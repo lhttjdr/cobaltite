@@ -1,0 +1,3 @@
+# Delivery 309: notes for the docs check
+
+- T1156: design/shared-storage.md:339 cites 3021-3-605-60 pp. 412 and 424; the reference to the standard is on p. 413 only. docs/evidence/README.md#subscripts-of-set: add the Hitachi books searched with the chain 3021-3-602-50 p. 117, 3021-3-605-60 p. 455, X3.23-1985 VI-128 (design-reviewer's text in gates.tsv).

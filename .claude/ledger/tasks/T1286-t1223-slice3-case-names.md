@@ -10,13 +10,15 @@ owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1286
 branch: t1286
 parent: T1223
+sprint: 306
 depends: [T1223]
 claims: []
-progress: 65
-updated: 2026-12-31 13:25
-batch: 306
+progress: 92
+updated: 2026-12-31 21:05
 actual_min: 35
-commits: [1cafaca6b, b396df470, f9eb9279c]
+commits: [1cafaca6b, b396df470, f9eb9279c, 391cfe293, 1bb6a5627]
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief
@@ -37,6 +39,16 @@ Third slice of T1223 (CASE-aware names): with CASE a program named in another ca
 
 - 2026-12-31 13:55 runtime-engineer: 65%: core code (open_capitals None, prototype defined/referenced names, Java refused item condition, UCA082 registry/inventory/Unspecified.java), docs en/zh/ja (guides with examples, json, compatibility, oo-micro-focus, graph-export, evidence), design rows (CALLS-1403 per PM ruling, 1412/1413/1432/1640, GRF-117/120, DLI-213, PGA-071..175), tests updated (name_letters.rs, program_address.rs/cases, call_cases.txt 22, name_letters_cases.txt + 1792, graph_cases, dli-213, policy PRT-052, sql 1358, guide test); docs+rules+cobaltite-cli check green locally; pool test queued (no free place).
 
+- 2026-12-31 14:01 runtime-engineer: pool run on i-0093 failed to send: only 7 GB free (<8 needed; other tasks t-t1253-unit 12G etc.); retried on i-0b8cc9d134862b408 with name_letters, name_letters_cases, call_cases selected (22 rows).
+
+- 2026-12-31 14:16 runtime-engineer: 80%: pool round: name_letters 21/21 green; graph_cases letters/routine, policy PRT-052, dli 211-213, sql whenever_do_call green; fixes applied for name_letters_cases 13 diffs, PGA-076/073/075 source+items, PGA-107 unguaranteed case; guide example selectors; program_address pga_107 format FREE; rerun queued/next.
+
+- 2026-12-31 14:21 runtime-engineer: measured deviations applied: CALLS-1403 Java is `no` (Java refuses the program sub: item after USING beside one with the same storage, HRLHLHPDF602; row java no, case not_yet) and PGA-107 row marks check/graph back to n/a with default case (stopped case cannot have graph yes in data_cases harness); levels guarded in program_address.rs::pga_107_has_the_levels (default/unguaranteed/measured). Pool round: name_letters 21/21, graph letters+routine, policy PRT-052, sql whenever_do_call, java unspecified green; rerun queued on pool.
+
+- 2026-12-31 14:25 runtime-engineer: PM started new c7i machines; final targeted test batch running on i-083659d7d5245499d (name_letters_cases, call_cases selected, program_address_cases+rows, pga_107 levels, guide, source_cases PHC-091, dli rows).
+
+- 2026-12-31 14:43 runtime-engineer: 92%: commit 1bb6a5627 (merge origin/main 391cfe293); targeted tests all green (name_letters 21/21, name_letters_cases 102/102, call_cases selected 22/22, program_address_cases 154/154, rows_and_programs, pga_107 levels, guide 10/10, source_cases PHC-091, dli rows 211-213, sql whenever, java unspecified); docs/rules green locally; proof whole (T1286-code.tsv); precheck running (spot machine lost once at tests after commit/text/check/clippy/rules/results ok).
+
 ## Time
 - 2026-12-31 13:06 → 2026-12-31 13:21 runtime-engineer (15 min)
 - 2026-12-31 13:21 → (open) runtime-engineer
@@ -55,3 +67,5 @@ Code loop stopped on a design error (CALLS-1403 / mf-names-of-programs.md line 1
 
 ## Notes for others
 - 2026-12-31 13:25 pm: ruling: confirm the correction — CALLS-1403 (CALL "SUB" with quoted PROGRAM-ID "SUB" having two separate storages) runs status 0, shown SUB xxxxyyyy, no UCA067, java yes; design/mf-names-of-programs.md:141 drops the UCA067 clause for CALLS-1403; CALL "sub" (1404) keeps UCA067. Apply in the code commit and continue.
+- 2026-12-31 15:47 pm: blocked: waits for T1223 in main (same places; slice 3 of it).
+- 2026-12-31 16:59 pm: T1223 is through all loops; this goes on when it is in main.

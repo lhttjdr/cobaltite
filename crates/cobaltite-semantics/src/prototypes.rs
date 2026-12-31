@@ -29,7 +29,7 @@ use cobaltite_rules::options::{call_convention_of_micro_focus, PrototypeCheck, P
 use cobaltite_rules::unspecified::{registry, Decision, Policy};
 
 use crate::calls::{self, Passing};
-use crate::syntax::{all_below, first_below, is_copied, is_unit, name_of, text_of};
+use crate::syntax::{all_below, first_below, is_copied, is_unit, name_of, own_below, own_part, text_of};
 use crate::{Access, Category, DataItem, Definition, ItemId, Model, Picture, Program, ProgramId, Sign, Target, Usage};
 
 mod called_as;
@@ -38,7 +38,7 @@ mod classes;
 /// What a CALL takes from the prototype of the name it calls.
 #[derive(Clone, Debug)]
 pub struct Prototyped {
-    /// The name, in upper case where the letters do not count ([`by_rule`]).
+    /// The name for the system, by [`system_name`].
     pub name: String,
     /// Of a CALL of a program prototype with nothing before AS: the name of the program which is called (HRLHLHPDF804).
     pub program: Option<String>,
@@ -276,11 +276,16 @@ pub fn conventions_of(model: &Model, id: ProgramId) -> Vec<(String, String)> {
     out
 }
 
-/// A name for the system as it is compared with others by the rules of the names of programs of `p`: with CASE as it is written
-/// (HRCDRHCDIR1R), else in capitals.
-fn by_rule(p: &Program, letters: String) -> String {
-    let has_case = p.settings.prototypes_are_no_programs && p.settings.rules.run.program_names.is_some_and(|n| n.has_case());
-    if has_case { letters } else { letters.to_uppercase() }
+/// The name of a program, a prototype or an `ENTRY` for the system, by [`cobaltite_rules::ProgramNames::defined`] of the rules of `p`;
+/// capitals where the dialect has no rule for the names of programs. With CASE it is as it is written (HRCDRHCDIR1R).
+fn system_name(p: &Program, letters: String) -> String {
+    p.settings.rules.run.program_names.map_or_else(|| letters.to_uppercase(), |names| names.defined(&letters, true))
+}
+
+/// The name which a CALL in `p` gives, by [`cobaltite_rules::ProgramNames::referenced`] of the rules of `p`; capitals where the dialect
+/// has no rule for the names of programs.
+fn call_name(p: &Program, letters: String) -> String {
+    p.settings.rules.run.program_names.map_or_else(|| letters.to_uppercase(), |names| names.referenced(&letters, true, !p.settings.calls_statically()))
 }
 
 /// The word by which the source has a program or a prototype (`REPOSITORY`, `CALL pp`, `CALL ... AS pp`), or the name of a contained
@@ -314,7 +319,7 @@ fn signature_of_header(model: &Model, id: ProgramId) -> Signature {
 
 /// The name of a program or a prototype for the system: its literal after AS, or its own (HRLHLHPDFX02).
 fn outside(p: &Program) -> String {
-    by_rule(p, calls::outside_letters(p))
+    system_name(p, calls::outside_letters(p))
 }
 
 /// What the header and the ENTRY statements in `definition` tell, that of the header first.
@@ -348,7 +353,7 @@ fn signatures_in(model: &Model, id: ProgramId, definition: &Rc<Tree>) -> Vec<Sig
     }
     for entry in all_below(definition, "entryStatement") {
         let Some(name) = entry.child_named("literal").and_then(|l| calls::letters_in(p, &text_of(&l))) else { continue };
-        let name = by_rule(p, name);
+        let name = system_name(p, name);
         let own = entry.child_named("mnemonicName").map_or_else(|| convention.clone(), |n| named(&n));
         out.push(of_entry(name, &entry, own, &described));
     }
@@ -582,7 +587,7 @@ fn places(model: &mut Model) {
 
 /// The names which only program prototypes (IS PROTOTYPE) of the source have, also by AS literal.
 fn program_prototypes(model: &Model) -> Vec<String> {
-    let names = |p: &Program| [Some(by_rule(p, calls::letters_of_name(p))), Some(outside(p)), calls::open_capitals(p)].into_iter().flatten().collect::<Vec<_>>();
+    let names = |p: &Program| [Some(system_name(p, calls::letters_of_name(p))), Some(outside(p)), calls::open_capitals(p)].into_iter().flatten().collect::<Vec<_>>();
     let prototypes = model.programs.iter().filter(|p| p.is_prototype() && !p.is_call_prototype());
     let mut out: Vec<String> = prototypes.flat_map(names).collect();
     // The letters of a contained program never count (HRLHLHPDFX02).
@@ -621,7 +626,7 @@ struct Written {
 }
 
 impl Checker<'_> {
-    /// The name which a CALL gives by a literal, or by a constant of level 78, which stands for one, as [`by_rule`] has it. `None`
+    /// The name which a CALL gives by a literal, or by a constant of level 78, which stands for one, as [`call_name`] has it. `None`
     /// for `CALL ... AS`, which names its prototype itself.
     fn called(&self, call: &Rc<Tree>) -> Option<String> {
         if call.has_child("programPrototypeName") {
@@ -630,12 +635,12 @@ impl Checker<'_> {
         let own = &self.model.programs[self.id];
         let name = call.child_named("programName").filter(|n| !n.has_child("concatenatedLiteral"))?;
         if let Some(literal) = name.child_named("alphanumericLiteral") {
-            return calls::letters_in(own, &text_of(&literal)).map(|name| by_rule(own, name));
+            return calls::letters_in(own, &text_of(&literal)).map(|name| call_name(own, name));
         }
         match calls::named(&self.targets, &name.child_named("identifier")?)?.1 {
             Target { program, definition: Definition::Constant(i) } => {
                 let owner = &self.model.programs[program];
-                calls::letters_in(owner, &owner.constants[i].value).map(|name| by_rule(own, name))
+                calls::letters_in(owner, &owner.constants[i].value).map(|name| call_name(own, name))
             }
             _ => None,
         }
@@ -946,23 +951,22 @@ impl Checker<'_> {
             item.picture.as_ref().is_some_and(|p| matches!(p.category, Category::Dbcs | Category::National | Category::NationalEdited))
         };
         let width = if is_wide { 2 } else { 1 };
-        let text = text_of(part);
-        let inside = text.trim().strip_prefix('(').and_then(|t| t.strip_suffix(')')).and_then(|t| t.split_once(':'));
-        let (start, length) = inside.map_or(("", None), |(start, length)| (start.trim(), Some(length.trim()).filter(|l| !l.is_empty())));
-        let start = self.known_number(part, start);
-        let length = length.map(|l| self.known_number(part, l));
+        let bounds = part.children_named("arithmeticExpression");
+        let start = bounds.first().and_then(|e| self.known_number(e));
+        let length = bounds.get(1).map(|e| self.known_number(e));
         let (characters, is_exact) = length_of_part(start, length, (whole.map(|w| w / width), is_exact));
         (characters.map(|n| n * width), is_exact)
     }
 
     /// The value of an integer or of a constant of level 78, which stands for one, in a reference modification.
-    fn known_number(&self, part: &Rc<Tree>, text: &str) -> Option<u64> {
+    fn known_number(&self, expression: &Rc<Tree>) -> Option<u64> {
+        let text = text_of(expression);
+        let text = text.trim();
         if let Ok(n) = text.parse() {
             return Some(n);
         }
         // Only where the name is the whole of the expression.
-        let expression = all_below(part, "arithmeticExpression").into_iter().find(|e| text_of(e).trim() == text)?;
-        match calls::named(&self.targets, &expression)? {
+        match calls::named(&self.targets, expression)? {
             (_, Target { program, definition: Definition::Constant(i) }) => {
                 let constant = &self.model.programs[program].constants[i];
                 constant.value.trim().parse().ok().filter(|_| constant.name.eq_ignore_ascii_case(text))
@@ -994,14 +998,14 @@ impl Checker<'_> {
         }
         let Some(identifier) = node.child_named("identifier") else { return Given::Unknown };
         const COMPUTED: [&str; 6] = ["function", "functionWithoutKeyword", "pointerDereference", "pointedAt", "addressOf", "lengthOf"];
-        if COMPUTED.iter().any(|n| first_below(&identifier, n).is_some()) {
+        if own_below(&identifier, &COMPUTED).is_some() {
             return Given::Unknown;
         }
         match calls::named(&self.targets, &identifier) {
             Some((_, Target { program, definition: Definition::Item(i) })) => {
                 let p = &self.model.programs[program];
                 let whole = (least_length(p, i, first_below(&identifier, "subscript").is_some()), !calls::varies(p, i));
-                let part = first_below(&identifier, "referenceModifier").map(|part| self.length_of_part(&part, &p.items[i], whole));
+                let part = own_part(&identifier).map(|part| self.length_of_part(&part, &p.items[i], whole));
                 let (least, is_exact) = part.unwrap_or(whole);
                 Given::Item { program, item: i, least, is_exact, is_part: part.is_some() }
             }
@@ -1307,7 +1311,7 @@ fn has_name_of(p: &Program, header: &calls::Header, s: &Signature) -> bool {
     match p.parent {
         Some(_) => s.name.eq_ignore_ascii_case(&header.name),
         None => {
-            let own = by_rule(p, header.letters.clone());
+            let own = system_name(p, header.letters.clone());
             let in_capitals = calls::open_capitals(p).filter(|_| own == outside(p));
             s.is_of(&own, in_capitals.as_deref()).contains(&true)
         }
@@ -1337,7 +1341,7 @@ fn differs(model: &Model, id: ProgramId, header: &calls::Header, s: &Signature) 
         }
     }
     let division = p.node.child_named("programDefinition").and_then(|d| d.child_named("procedureDivision"));
-    let own = division.and_then(|d| d.child_named("header")).filter(|_| by_rule(p, header.letters.clone()) == outside(p))?;
+    let own = division.and_then(|d| d.child_named("header")).filter(|_| system_name(p, header.letters.clone()) == outside(p))?;
     if own.has_child("returning") != s.returning.is_some() {
         return Some(format!("only {} has RETURNING", if s.returning.is_some() { "the prototype" } else { "the program" }));
     }

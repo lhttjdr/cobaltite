@@ -20,6 +20,7 @@ The ledger is `/home/demo/Workspaces/koopa-rs/.claude/ledger/`, always at this a
 - Change only paths in your `claims`. A path another running task claims: do not edit it; write the need under "Notes for others" and set `state: blocked`.
 - Never edit another task file or `board.md`, and never commit `.claude/` in a task branch.
 - An open point you find goes into your report; the PM makes it a task.
+- Never search from the root of the disk (`find /`, `grep -r /`, `du /`), nor from `C:\`: name the folder you mean. A private folder of the user lies there, which nobody may list or read; and it takes minutes.
 - Scratch files and scripts go into a subfolder of the scratchpad named after the task. The scratchpad is shared by all agents. It lies in memory (/tmp, 7.7 GB for everybody): what is larger than about 50 MB (browsers, unpacked manuals, page images, Java classes of many runs) goes to `~/.cobaltite/scratch-moved/<task>`, and old runs are deleted by their author. No script lies directly in the scratchpad, and none is imported by a common name (`ed`, `util`): `import ed` once ran the script of another task and changed 12 files.
 - Delete only by a literal absolute path inside your own scratch folder or worktree, never `../x`, never by a name another agent chose. A command that writes or deletes after a `cd` joins them with `&&` (`cd <folder> && …`): with `;` a failed `cd` lets the rest run in the wrong folder. A mistake is reported at once, as with every deletion you are not sure of.
 
@@ -48,7 +49,7 @@ The points of the review are known before the work begins (user, 2026-12-30): `l
 
 ## Self-check with proof
 
-Logs of the commit: `selfcheck/T####-logs/tests.log`, `suites.log`, `unit.log`, `precheck.log` are of the last commit of code and green (`gate.py` refuses a red or older one); a log of controls has another name.
+Logs of the commit: `selfcheck/T####-logs/tests.log`, `suites.log`, `unit.log`, `precheck.log` are of the last commit of code and green (`gate.py` refuses a red or older one); a log of controls has another name. A log is the raw output of the command, never edited, shortened or written by you: a red line stays in it, followed by the rerun; a summary goes into the Result.
 
 The aim is a pass at the first review (user, 2026-12-30). The bar of the review does not move: the work before it does. Most returns had one of four causes which the author can find alone: another place answers the same question and was forgotten; a refusal stops valid programs; a refusal without a remedy, or with one that was never tried; a sentence about the code or a result which nobody checked.
 
@@ -61,7 +62,7 @@ Before a design or code is handed over, write `ledger/selfcheck/T####-design.tsv
 | `refusal` | each refusal: place, words, page | the log where the remedy was tried exactly as the message says it |
 | `claim` | each sentence of design, guide and comments about what code or a program does, "as today" too | `file:line` or the log |
 | `when` | the conditions of each rule: dialect, version, directive, Pro*COBOL, platform | what happens without them, and its row |
-| `told` | every other guide page, compatibility row and case row that still tells the state before the change (search the statement, "not yet", "once" in `docs/` and `design/cases`), in en, zh and ja; also the dialects a row claims beside those its test has | the search; corrected or still true |
+| `told` | every other guide page, compatibility row and case row that still tells the state before the change (search the statement, "not yet", "once" in `docs/` and `design/cases`), in en, zh and ja. **What the program itself says counts the same**: the help of each command, messages which name dialects, versions or ways, the ids of check and lint (`docs/using/json.md`), the registry of points and its Java copy, `differences.tsv`, and every test which holds a list or a number of such things (dialects which run, retired names, ids). Also the dialects a row claims beside those its test has | the search; corrected or still true |
 | `control` | each condition of a new or changed rule (an `if`, an exemption, a match by name or position): drop it alone and name the test that turns red. Write the condition no wider than the sentence of the page or the table it rests on | the test, and the program just outside of the condition |
 | `question` | each question of `cases.md` that applies | the row that answers it |
 | `cause` | from the second return on, one for each: the common cause of the points returned, not the points | the search that shows no other place has it |
@@ -113,3 +114,9 @@ A single response that runs past the model's output limit ends the session at on
 ## Sub-tasks (WBS) of a development task (user, 2026-12-31)
 
 This skill defines the inner process of a software-development task: its WBS sub-tasks are 调查 (study), 设计 (design), 实装 (code), 测试 (unit), and the review of each. They run in this order; each ends only by a pass of its reviewer and is recorded in `gates.tsv` (`gate.py submit|pass|return <T####> <sub-task> ...`), rendered by `wbs.py` into `wbs-tasks.md` and shown in the board's WBS and gantt views. The PM's card state (todo/doing/blocked/merge-queue/done) is generic flow only and is the PM's to set; a specialist never writes `state:`.
+
+## A blocked action
+
+- A tool call which was denied, by the user or by the automatic check, is not done another way: not in smaller steps, not with another command, a script, another agent or another machine. Also not later in the same session.
+- Leave it, go on with what does not need it, and tell it in the report under Needs: the action, its target, why it is needed. The PM asks the user.
+- Files you did not make (the ledger, other worktrees, the shared stash list) are not cleaned up at all; name them in the report.

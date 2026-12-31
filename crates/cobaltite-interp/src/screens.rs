@@ -107,7 +107,7 @@ impl<'m> Executes for Machine<'m> {
 
     fn move_item(&mut self, from: &Place, to: &[Place]) -> Result1<()> {
         let store = Operation::Move { from: Operand::Item(from.clone()), to: to.to_vec() };
-        self.operation(&store, &Default::default())
+        self.operation(&store, None, &Default::default())
     }
 
     fn set_failed(&mut self, failed: bool) {

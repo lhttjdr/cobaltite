@@ -98,7 +98,7 @@ file again. `sessionid` puts the counts under a session: counts of sessions are 
 ## Merging and reporting
 
 - `cobaltite coverage merge -o <out> <files>` adds up files of coverage: of the same program, id,
-  file, hash and session; others are kept.
+  file, hash and session, with text copied in by the same statements ([the file](#the-file)); others are kept.
 - `cobaltite coverage report [--format text|lcov|jacoco|cobertura|html] [-o <path>] [--session <name>]
   <files>` writes a report (the file `cobaltite-coverage.json` if none is given):
   - `text`, the default: lines, branches and functions of each file;
@@ -137,35 +137,119 @@ the same file as `run --coverage` writes.
   for debuggers, and in the vendor section `cobaltite` the place `file:line:column` of the statement of
   each line of Java. `cobaltite test --java` adds it to the classes of the suite too.
 - JaCoCo (0.8.16) does not read the SMAP: its reports name the Java files and lines.
-- `cobaltite coverage jacoco <report.xml> <classes> [-o <file>] [options] <sources>` reads the XML
+- `cobaltite coverage jacoco <report.xml> <classes> [--record <file>] [-o <file>] [options] <sources>` reads the XML
   report of JaCoCo (`java -jar jacococli.jar report <exec> --classfiles <classes> --xml <report.xml>`)
   and the SMAPs of the classes, and adds to the file (`cobaltite-coverage.json` if no `-o`) the
   procedures, statements and branches of the programs, with the ids, positions and hash of `run`. The
   sources and options are those given to `cobaltite java`.
-- A place is executed if JaCoCo covered an instruction on one of its lines of Java, and not if its
-  lines have instructions and none was covered.
-- A statement whose own place has Java code is executed as that place is.
-- `UNTIL`, `VARYING`, `AFTER`, `WHEN` and a file of `SORT` have a place of their own in the SMAP, that
-  which the messages of errors name. The statement was executed if one of its phrases or a statement in it
-  was, and was not if none of them was and the phrase comes first. It is left out where only the test of
-  `TEST AFTER` tells of it and was not executed, and where a copybook has the lines and other loops or
-  programs copy it too: a place does not name the copy.
-- Probes in one block of the IR are executed together, and so are those of a block which goes on to one
-  which only it goes to. Such a group is executed if one of its places, which is in no other group, is,
-  or if a statement counted only in it was executed; it is not if control only comes to it from groups
-  which were not executed, or if a statement counted in it was not.
-- A procedure whose group is still not known, as one which begins with `PERFORM VARYING`, whose first
-  block only sets its variable, was entered if a statement of it was executed.
-- JaCoCo tells whether, not how often: each count is 1 or 0. What none of these tells is left out: a
-  statement without Java code, as a `CONTINUE` or the `STOP RUN` at the end of a method, and an edge
-  such as the `false` of an `IF` without `ELSE`, after a test which was executed. Conditions (C2) and
-  MC/DC are not in the report of JaCoCo; the file has no decisions.
+- JaCoCo tells whether, not how often: each count is 1 or 0. Conditions (C2) and MC/DC are not in its report; the file has no decisions.
+
+### Run it with a record
+
+**A line which JaCoCo does not cover may have been executed.** `STOP RUN`, `GOBACK` in a called program and a run-time error leave the
+translated program by an exception, and JaCoCo does not cover the lines which an exception leaves: the `PERFORM` or `CALL` in which the run
+ended, and what comes directly before it. The Java runtime writes these lines down, if you ask it to:
+
+1. Give the run the property `-Dcobaltite.record=<file>` beside the agent of JaCoCo. Each run is added to the file, as JaCoCo adds to its own.
+2. Give the file to the command: `coverage jacoco … --record <file>`.
+3. Leave the `.java` files beside the classes, as `cobaltite java --classes` writes them.
+
+Without the record only what is covered is told; **all else is not known**, and is not in the file.
+
+Who is affected:
+
+- Scripts which call `coverage jacoco` without `--record`: the file has no counts of 0 any more. Add the property and the option.
+- Who reads percentages of such a file: they are of what is known. `run --coverage` counts everything exactly.
+- Programs are not affected: without the property the runtime does nothing.
+
+This program ends in the second `PERFORM`:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ends.
+PROCEDURE DIVISION.
+MAIN.
+    PERFORM SAVES.
+    PERFORM LEAVES.
+    DISPLAY "never".
+SAVES.
+    DISPLAY "saved".
+LEAVES.
+    DISPLAY "bye".
+    STOP RUN.
+UNUSED.
+    DISPLAY "unused".
+```
+
+```sh
+cobaltite java --free-format --classes -o classes ends.cbl
+java -Dcobaltite.record=ends.record -javaagent:jacocoagent.jar=destfile=ends.exec -cp classes Ends
+java -jar jacococli.jar report ends.exec --classfiles classes --xml ends.xml
+cobaltite coverage jacoco ends.xml classes --record ends.record -o ends.json --free-format ends.cbl
+```
+
+The last command tells what it does not know, on the standard error:
+
+```text
+ENDS: not known: 1 statement. An exception left their paragraph.
+```
+
+| | `run --coverage` | With `--record` | Without it |
+| --- | --- | --- | --- |
+| `PERFORM SAVES` | 1 | 1 | 1 |
+| `PERFORM LEAVES` | 1 | 1 | not known |
+| `DISPLAY "never"` | 0 | not known | not known |
+| `UNUSED` and its `DISPLAY` | 0 | 0 | not known |
+
+Without `--record ends.record` it says:
+
+```text
+ENDS: not known: 3 statements, 1 section or paragraph. The report does not tell what an exception left. Run it with -Dcobaltite.record=<file> beside the agent of JaCoCo, and give --record <file>.
+```
+
+### What is told
+
+| | 1 | 0 |
+| --- | --- | --- |
+| statement | a line of it is covered or in the record, or one of a phrase of it (`UNTIL`, `VARYING`, `WHEN`, a file of `SORT`), or a statement in it was executed | none is, and no exception left its paragraph |
+| edge of `IF` and `EVALUATE` | a statement behind it was executed, or no other edge can have been taken | the first statement behind it was not executed, or the `IF` or `EVALUATE` was not |
+| edge of another statement | a statement behind it was executed; not with `TEST AFTER` | the statement was not executed |
+| paragraph | a statement in it was executed | its first statement was not |
+| section | a statement before its first paragraph was executed, or a `PERFORM` or `GO TO` of the section | nothing in it was |
+
+All else is not known:
+
+- the other lines of a paragraph which an exception left, as `DISPLAY "never"` above;
+- a statement without Java code, as `CONTINUE`, or a `STOP RUN` at the end of the program;
+- the `false` of an `IF` without `ELSE` when the `true` was taken too, and the edges of a `READ` or a loop which show no line of their own;
+- a copybook which several programs copy, or one program several times: a line does not name the copy;
+- a paragraph with an `ENTRY` statement, and a section of which only a paragraph was performed;
+- in a suite of `cobaltite test --java`, all which is not covered: the command keeps no `.java` files, and `classdumpdir` of the agent only classes.
+
+### When a record does not count
+
+All which is not covered is then not known. The message names the run and says what to do:
+
+| The run | What to do |
+| --- | --- |
+| has no record | run it with the property. A runtime of an older cobaltite does not know it: translate the program again. Then make `jacoco.exec` and the record anew |
+| was started by a `main` of your own, or by a test framework | start the program by its own class |
+| was ended from outside while the program ran | let it end |
+| failed more than 1024 calls deep | `-XX:MaxJavaStackTraceDepth=1000000` |
+| failed with an error to which Java gave no trace | `-XX:-OmitStackTraceInFastThrow`, and leave out `-XX:-StackTraceInThrowable` |
+| filled the stack or the memory of the JVM | count it with `cobaltite run --coverage` |
+| was not written by JaCoCo once at its end | run it with `-javaagent` and `output=file`, without `jmx=true`, and not with classes which were instrumented before |
+| has the `sessionid` of another run | give each its own, or none |
+| did not measure a class, or ran another text of it | measure it, and make `jacoco.exec` and the record anew after each translation; the other classes are told |
+
+Make the report with `--classfiles` of the same folder which you give to `coverage jacoco`: of another build JaCoCo tells everything as not
+covered, and the command cannot see it.
 
 Tests: `java_classes_carry_the_cobol_lines` and `jacoco_report_maps_to_the_cobol` (the same program in
 the interpreter and in Java with the agent of JaCoCo, statement by statement), and
 `jacoco_report_maps_phrases_to_their_statements` and
 `jacoco_report_tells_nothing_false_of_loops_in_copybooks`, in
-apps/cobaltite-cli/tests/coverage.rs. The last three need JaCoCo's `jacocoagent.jar` and `jacococli.jar`
+apps/cobaltite-cli/tests/coverage.rs, and those of apps/cobaltite-cli/tests/jacoco.rs, with this example and the programs of all tests. All but the first need JaCoCo's `jacocoagent.jar` and `jacococli.jar`
 in `JACOCO_LIB` or `~/jacoco/lib`.
 
 ## Unit tests
@@ -227,15 +311,16 @@ and "Positions"):
   vector.
 
 A position is `{file, line, column, copy}`: the file relative to the current folder with `/`, the line and
-column from 1, and `copy` the `COPY` statements which brought the text in, the outermost first. A
+column from 1, and `copy` the statements which copied the text in (`COPY`, `EXEC SQL INCLUDE`, `-INC` and `++INCLUDE`), the outermost first. A
 statement of a copybook has the copybook as its file.
 
-The counts of a run are added to those of the same program in the file: the same id, file and hash. A
-program whose source changed has another hash, and is kept beside the old one. Each count is added to that of the same id and place, also
+The counts of a run are added to those of the same program in the file: the same id, file and hash, and text which was copied in by
+the same statements. A program whose source changed has another hash, and is kept beside the old one. Each count is added to that of the same id and place, also
 where one of the files lacks some, as one of `coverage jacoco` does.
 
-A file does not tell the format of its ids: counts of an older version with other ids stay beside the new ones, so start a new
-file. Other ids have:
+A file does not tell the format of its ids and places: counts of an older version with others stay beside the new ones, so start a new
+file, and compile again what is compiled with `--coverage`. A program which an older version compiled adds its counts by the rule of that version, and on
+a file of now it can tell a place twice. Other ids have:
 
 - methods ([names of programs](../ai/graph-export/README.md#names-of-programs), format 19);
 - the statements in and after a `SEARCH` with `AT END`: `WHEN` had the numbers before `AT END`;
@@ -246,7 +331,10 @@ file. Other ids have:
 - the statements of a section before its first paragraph: `statement:SHOP/MAIN#1` without the `/` before `#`;
 - the statements of a paragraph after the second copy of one copybook in it.
 
+Another `copy` has the text of `EXEC SQL INCLUDE`, of `-INC` and of `++INCLUDE`, also of a `++INCLUDE` in a comment line: an older version gave it none, or
+that of a `COPY` of the same file.
+
 The ids of the graph are the same in both versions.
 
-Tests: `ids_are_those_of_the_graph` and `counts_are_added_by_their_statements` in apps/cobaltite-cli/tests/coverage.rs, and
+Tests: `ids_are_those_of_the_graph`, `counts_are_added_by_their_statements` and `counts_of_an_older_file` in apps/cobaltite-cli/tests/coverage.rs, and
 `ids_of_coverage_are_those_of_the_graph` in apps/cobaltite-cli/tests/three_ways.rs, with the programs of all tests.

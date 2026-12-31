@@ -1,5 +1,5 @@
       * An EXTERNAL file which one program writes with ADVANCING and
-      * another one without, in Micro Focus: UFI052.
+      * another one without, in Micro Focus, V: UFI052.
        IDENTIFICATION DIVISION.
        PROGRAM-ID. T.
        ENVIRONMENT DIVISION.
@@ -8,7 +8,7 @@
            SELECT F ASSIGN TO "OUTF".
        DATA DIVISION.
        FILE SECTION.
-       FD F EXTERNAL.
+       FD F EXTERNAL RECORDING MODE V.
        01 R PIC X(4).
        PROCEDURE DIVISION.
            OPEN OUTPUT F
@@ -28,7 +28,7 @@
            SELECT F ASSIGN TO "OUTF".
        DATA DIVISION.
        FILE SECTION.
-       FD F EXTERNAL.
+       FD F EXTERNAL RECORDING MODE V.
        01 R PIC X(4).
        PROCEDURE DIVISION.
            WRITE R FROM "bbbb" AFTER 1

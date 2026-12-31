@@ -13,7 +13,13 @@ use crate::{charset, display_as, functions, move_to, Arithmetic, Decimal, Exact,
 pub fn not_a_number(name: &str, bytes: &[u8]) -> String {
     let hex: String = bytes.iter().take(40).map(|b| format!("{b:02X}")).collect();
     let error = if crate::number::stops_with_163() { " (error 163, COBRT163: the characters of a numeric item do not agree with its picture)" } else { "" };
-    format!("{name} does not have a valid number in it, but X\"{hex}\"{error}")
+    // 3021-3-602-50, p. 358: an item without a VALUE has X'00', and the page does not tell its content.
+    let untold = if crate::running::first_value_untold() && bytes.iter().all(|&b| b == 0) {
+        " (X'00' is what an item without a VALUE has here: 3021-3-602-50, p. 358, does not tell its content)"
+    } else {
+        ""
+    };
+    format!("{name} does not have a valid number in it, but X\"{hex}\"{error}{untold}")
 }
 
 /// Why the number in an item is not read: [`not_a_number`] for bytes which are none, and what the fault itself says for
@@ -36,6 +42,12 @@ pub fn put_number(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounde
             Err(fault) if !checked => return Err(fault),
             result => result.is_ok(),
         },
+        Kind::ExternalFloat(_) => {
+            return Err(Fault::ExternalFloat(
+                "not yet: arithmetic with an external floating-point item: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float"
+                    .to_string(),
+            ))
+        }
         Kind::Edited(e) => e.put(bytes, number, rounded, checked),
         Kind::NationalEdited(e) => e.put_national(bytes, number, rounded, checked),
         _ => unreachable!("the target is a number"),
@@ -57,6 +69,14 @@ pub fn put_result(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounde
 /// whether there was a size error is still given, as ON SIZE ERROR would find it, though the target
 /// gets what it gets without the phrase.
 pub fn store_result(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounded: bool, checked: bool, unchecked: Unchecked) -> Result<bool, Fault> {
+    let added = match kind {
+        Kind::Number(n) => n.add_in_bits(bytes, &number, rounded, checked, unchecked)?,
+        Kind::Floating(f) => crate::number::add_in_bits_floating(*f, bytes, &number, rounded, checked, unchecked)?,
+        _ => None,
+    };
+    if let Some(fits) = added {
+        return Ok(fits);
+    }
     if let (Kind::Number(n), true) = (kind, unchecked.adds_single()) {
         if let Some(fits) = n.add_with_half(bytes, &number, rounded, checked || unchecked.reports(), unchecked.adds_small())? {
             return Ok(fits);
@@ -198,6 +218,11 @@ impl Unchecked {
     /// [HI] The program looks at the bytes of the target, so whether zero has a minus sign is asked: see [`check_sign_of_zero`]. It is
     /// a bit of one target, and not of the statement.
     pub const SIGN_OF_ZERO: u16 = 2048;
+    /// [GC] The step of PERFORM VARYING: rule 1a, the sum is made in the bits of the receiver also for a binary item which is cut.
+    pub const STEPS: u16 = 4096;
+    /// [GC] A small number which counts as small only for a packed receiver: an operand with P in the targets of ADD or
+    /// SUBTRACT if they have both packed and other receivers (design/move-arithmetic.md).
+    pub const ADDS_SMALL_PACKED: u16 = 8192;
 
     pub const fn new(bits: u16) -> Unchecked {
         Unchecked(bits)
@@ -217,6 +242,11 @@ impl Unchecked {
         self.0 & Unchecked::ADDS_SINGLE != 0
     }
 
+    /// See [`Unchecked::STEPS`].
+    pub const fn steps(self) -> bool {
+        self.0 & Unchecked::STEPS != 0
+    }
+
     /// See [`Unchecked::SIGN_OF_ZERO`].
     pub const fn asks_sign_of_zero(self) -> bool {
         self.0 & Unchecked::SIGN_OF_ZERO != 0
@@ -224,7 +254,7 @@ impl Unchecked {
 
     /// See [`Unchecked::ADDS_SMALL`].
     pub const fn adds_small(self) -> bool {
-        self.0 & Unchecked::ADDS_SMALL != 0
+        self.0 & (Unchecked::ADDS_SMALL | Unchecked::ADDS_SMALL_PACKED) != 0
     }
 
     /// Whether a size error is still found for NOT ON SIZE ERROR: see [`Unchecked::REPORTS`].
@@ -333,7 +363,7 @@ pub fn power<N: Arithmetic>(base: &N, exponent: &N, form: Form, is_exact: bool, 
 
 /// Whether a fault of arithmetic is a size error, which leaves the targets as they are, instead
 /// of the end of the program.
-pub fn is_size_error(fault: Fault, checked: bool, ignores_division_by_zero: bool) -> bool {
+pub fn is_size_error(fault: &Fault, checked: bool, ignores_division_by_zero: bool) -> bool {
     matches!(fault, Fault::DivisionByZero | Fault::TooLarge | Fault::OutOfRange | Fault::NoPower) && (checked || ignores_division_by_zero)
 }
 
@@ -580,6 +610,91 @@ pub fn called_again_with_pointers(name: &str) -> String {
 /// Why a CALL with a literal cannot be executed.
 pub fn no_program(name: &str) -> String {
     format!("there is no program {}", cobaltite_rules::libraries::shown(name))
+}
+
+/// Why a CHAIN with a literal cannot find its program.
+pub fn chain_no_program(name: &str) -> String {
+    format!("CHAIN: there is no program {name}")
+}
+
+/// [MF] Why a CHAIN by the name of the file of a program is refused, not yet.
+pub fn chain_file(name: &str, program: &str) -> String {
+    format!("not supported: CHAIN of {name}, the file name of the program {program}, is not yet executed, though the name can be that of its file (HRLHLHPDF806); write the name of its PROGRAM-ID paragraph")
+}
+
+/// Why a CHAIN passes control to itself.
+pub fn chain_self(name: &str) -> String {
+    format!("CHAIN of {name}: the program which CHAIN passes control to can be any program except itself (HRLHLHPDF806)")
+}
+
+/// Why a CHAIN passes control to a program in another one.
+pub fn chain_contained(name: &str) -> String {
+    format!("CHAIN of {name}: the program which CHAIN passes control to must not be a program in another (HRLHLHPDF806)")
+}
+
+/// Why a CHAIN names an entry point of a program.
+pub fn chain_entry(name: &str, program: &str) -> String {
+    format!("CHAIN of {name}: {name} is an entry point of {program}, and the name of a chained program is that of its PROGRAM-ID paragraph (HRLHLHPDF806)")
+}
+
+/// Why a CHAIN cannot give a value to a parameter of the target.
+pub fn chain_unknown_parameter(name: &str, program: &str) -> String {
+    format!("not supported: CHAIN cannot give a value to parameter {name} of {program}, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)")
+}
+
+/// Why a CHAIN cannot pass control to a program which gives back a value with RETURNING in its header.
+pub fn chain_returning(name: &str, given: &str) -> String {
+    format!("{name} gives back {given} with RETURNING, so it has to be called by another program")
+}
+
+/// Why a CHAIN has a different number of operands than the header of the target has parameters.
+pub fn chain_count(name: &str, operands: usize, parameters: usize) -> String {
+    format!("not supported: CHAIN to {name} has {operands} operands after USING, but its header has {parameters} parameters: a different number is not yet executed")
+}
+
+/// Why a CHAIN USING form is not executed in this slice.
+pub fn chain_using(form: &str) -> String {
+    format!("not supported: CHAIN USING {form} is not yet executed: CHAIN USING takes identifiers BY REFERENCE here")
+}
+
+/// Why a pointer item in CHAIN USING is not executed.
+pub fn chain_using_pointer(name: &str) -> String {
+    format!("not supported: CHAIN USING {name}, a pointer item, is not yet executed: HRLHLHPDF806 forbids a pointer operand which represents an address derived from a COBOL item")
+}
+
+/// Why a name in an item with USING is not executed in this slice.
+pub fn chain_item_using() -> String {
+    "not supported: CHAIN of a name in an item with USING is not yet executed".to_string()
+}
+
+/// Why a CHAIN in a run with a program for CICS is not executed in this slice.
+pub fn chain_cics() -> String {
+    "not supported: CHAIN in a program for CICS is not yet executed: no page tells what CHAIN does under CICS".to_string()
+}
+
+/// Why a CHAIN in a run with EXTERNAL data or files is not executed in this slice.
+pub fn chain_external() -> String {
+    "not supported: CHAIN in a run with EXTERNAL data or files is not yet executed: HRLHLHPDF805 and HRLHLHPDF806 do not tell whether EXTERNAL data is kept and EXTERNAL files stay open".to_string()
+}
+
+/// Why a CHAIN in a run with EXEC SQL is not executed in this slice.
+pub fn chain_sql() -> String {
+    "not supported: CHAIN in a run with EXEC SQL is not yet executed: no page tells what CHAIN does with an open connection or transaction".to_string()
+}
+
+/// Why a CHAIN in a run with `[opentp1]` in the description of the input is not executed.
+pub fn chain_opentp1() -> String {
+    "not supported: CHAIN in a run with [opentp1] is not yet executed: no page tells what CHAIN does with the open RPC, transaction and files of the OpenTP1 process".to_string()
+}
+
+/// Why a CHAIN in a test run of `cobaltite test` is not executed in this slice.
+pub fn chain_unit_test() -> String {
+    "not supported: CHAIN in a test run of cobaltite test is not yet executed: no page tells what the MFUnit runner does with CHAIN".to_string()
+}
+
+/// Why a CHAIN in a program inside another is not executed in this slice.
+pub fn chain_nested() -> String {
+    "not supported: CHAIN in a program inside another is not yet executed: no page tells what a contained program does by CHAIN".to_string()
 }
 
 /// Adds records of `record` characters to the first one, which ACCEPT got, until there are so

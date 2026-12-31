@@ -532,7 +532,7 @@ impl Lowerer<'_> {
     pub(crate) fn copy_sender(&mut self, p: &Place, changed: &[Place], s: &Tree) -> Result<()> {
         let mut held = p.clone();
         self.hold(&mut held, changed, s)?;
-        let held = self.bytes_held(held, SENDER_HELD, s);
+        let held = self.bytes_held(held, SENDER_HELD, s)?;
         self.sender = Some(Sender { item: p.clone(), held });
         self.check_after_held();
         Ok(())
@@ -576,13 +576,16 @@ impl Lowerer<'_> {
         let is_changed = changed.iter().any(|c| can_share(p, c));
         self.hold(p, changed, s)?;
         if is_changed {
-            *p = self.bytes_held(p.clone(), name, s);
+            *p = self.bytes_held(p.clone(), name, s)?;
         }
         Ok(())
     }
 
     /// Copies the bytes which `held` finds, and gives the place which has them, with its name, its kind, its length and its part.
-    fn bytes_held(&mut self, held: Place, name: &str, s: &Tree) -> Place {
+    fn bytes_held(&mut self, held: Place, name: &str, s: &Tree) -> Result<Place> {
+        if self.is_any_length(&held) && !held.part.as_ref().is_some_and(|p| matches!(p.length, Some(Expression::Number(_)))) {
+            return error(s, format!("not supported: this statement needs a copy of {}, ANY LENGTH, which Cobaltite does not take yet: compute what uses it in a statement before", held.name));
+        }
         let bytes = Rc::new(Kind::Text);
         // A part with a length is copied alone, as the whole item of a parameter can be longer than what was passed.
         let (from, part) = match &held.part {
@@ -606,7 +609,7 @@ impl Lowerer<'_> {
         }
         self.add(Operation::Move { from: Operand::Item(from), to: vec![to.clone()] }, s);
         let slides = held.slides.map(|of| Box::new(Slides { before: Vec::new(), strides: Vec::new(), ..*of }));
-        Place { name: held.name, kind: held.kind, cut: held.cut, slides, part, ..to }
+        Ok(Place { name: held.name, kind: held.kind, cut: held.cut, slides, part, ..to })
     }
 
     /// A hidden item for what a function gives to this receiver, with its kind and its longest size.
@@ -718,6 +721,67 @@ impl Lowerer<'_> {
             }
         }
         Ok(())
+    }
+
+    /// Holds what tells where a place is which a SET is sent. The operands are looked at where they are then.
+    pub(crate) fn hold_place(&mut self, p: &mut Place, changed: &[Place], s: &Tree) -> Result<()> {
+        let before = self.operations_so_far();
+        self.hold(p, changed, s)?;
+        self.check_after_new(before);
+        Ok(())
+    }
+
+    /// Holds what tells where the receivers of a SET are, by what those before each of them can change. One which `ADDRESS OF` its record
+    /// moves in the same statement stays that of its turn, not yet ([`Self::is_moved`]).
+    pub(crate) fn hold_receivers(&mut self, to: &mut [Place], s: &Tree) -> Result<()> {
+        let before = self.operations_so_far();
+        for n in 1..to.len() {
+            let (earlier, later) = to.split_at_mut(n);
+            if !self.is_moved(&later[0], earlier.iter()) {
+                self.hold(&mut later[0], earlier, s)?;
+            }
+        }
+        self.check_after_new(before);
+        Ok(())
+    }
+
+    /// Holds the number which a SET is sent, for an item of it whose place or contents `changed` can change: its subscripts, and then the
+    /// number at that place. [`Self::item_of_sender`] has the place for the check of shared storage.
+    pub(crate) fn hold_number_sent(&mut self, e: &mut Expression, changed: &[Place], s: &Tree) -> Result<()> {
+        let before = self.operations_so_far();
+        match e {
+            Expression::Item(p) => {
+                if !of_place(p).iter().any(|u| changed.iter().any(|c| can_share(u, c))) {
+                    return Ok(());
+                }
+                self.hold(p, changed, s)?;
+                let now = self.item_held(p);
+                self.for_the_call(&now);
+                self.sender_items.push((now.address, p.clone()));
+                let then = std::mem::replace(e, Expression::Item(now.clone()));
+                self.assign(now, then, s);
+            }
+            Expression::Negate(e) => self.hold_number_sent(e, changed, s)?,
+            Expression::Binary { left, right, .. } => {
+                self.hold_number_sent(left, changed, s)?;
+                self.hold_number_sent(right, changed, s)?;
+            }
+            Expression::Function(_) => self.hold_value(e, changed, s)?,
+            Expression::Number(_) | Expression::Float(_) | Expression::Value(_) => {}
+        }
+        self.check_after_new(before);
+        Ok(())
+    }
+
+    fn operations_so_far(&self) -> (crate::BlockId, usize) {
+        (self.current, self.blocks[self.current].operations.len())
+    }
+
+    /// [`Self::check_after_held`], if something was held since `before`.
+    fn check_after_new(&mut self, before: (crate::BlockId, usize)) {
+        if before != self.operations_so_far() {
+            self.check_after_held();
+        }
     }
 
     /// Before the pairs of a group which CORRESPONDING gives its items, the number `n` of `groups`: the subscripts of the groups which an

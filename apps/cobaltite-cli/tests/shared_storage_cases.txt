@@ -5956,7 +5956,7 @@ goback.
 abcdefzz    
 abcd        
 === shs-150-mf level 01, without REDEFINES longer in the storage of a VALUE (HRLHLHPDF40R (ED 2.1 en))
---- status 0 dialect MF run wrong compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -6000,3 +6000,6436 @@ goback.
 --- out
 zeros
 abcd        
+=== shs-150-param-called a parameter which a longer item redefines has the bytes of the caller (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 arg pic x(6) value 'abcdef'.
+procedure division.
+call 'sub' using arg
+goback.
+end program M.
+identification division.
+program-id. sub.
+data division.
+linkage section.
+01 l pic x(4).
+01 r redefines l pic x(6).
+procedure division using l.
+display r
+goback.
+end program sub.
+--- out
+abcdef
+=== shs-171-mf behind the first description with DEFAULTBYTE"0" (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$SET DEFAULTBYTE"0"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = x"0000" display 'zeros'
+else if r(5:2) = x"4040" display '4040'
+else if r(5:2) = x"4141" display '4141'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if end-if end-if
+goback.
+--- out
+zeros
+=== shs-171-ebcdic behind the first description with CHARSET"EBCDIC", which sets DEFAULTBYTE"0" (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java no
+$SET CHARSET"EBCDIC"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- not yet (java) not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+--- out
+zeros
+=== shs-172-mf behind the first description with DEFAULTBYTE"64" (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$SET DEFAULTBYTE"64"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = x"0000" display 'zeros'
+else if r(5:2) = x"4040" display '4040'
+else if r(5:2) = x"4141" display '4141'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if end-if end-if
+goback.
+--- out
+4040
+=== shs-173-mf behind the first description with DEFAULTBYTE"65" (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$SET DEFAULTBYTE"65"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = x"0000" display 'zeros'
+else if r(5:2) = x"4040" display '4040'
+else if r(5:2) = x"4141" display '4141'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if end-if end-if
+goback.
+--- out
+4141
+=== shs-173-bytype INIT-BY-TYPE leaves redefinitions to DEFAULTBYTE (HRCDRHCDIR2L (VC 11.0 ja); GUID-FC6FFD2F)
+--- status 0 dialect MF compiled yes java yes
+$SET INIT-BY-TYPE DEFAULTBYTE"65"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = 'AA' display 'AA' else display 'other' end-if
+goback.
+--- out
+AA
+=== shs-174-mf behind the first description at level 77 (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+77 a pic x(4) value 'abcd'.
+77 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+spaces
+=== shs-175-mf behind a group which is the first description (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+   05 a1 pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+spaces
+=== shs-175-local the LOCAL-STORAGE SECTION, each call anew (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+call 'sub' call 'sub' goback.
+end program M.
+identification division.
+program-id. sub.
+data division.
+local-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+move low-values to r
+goback.
+end program sub.
+--- out
+spaces
+spaces
+=== shs-176-mf behind the first description in a group (HRCDRHCDIR2L (VC 11.0 ja); HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+   05 a pic x(4) value 'abcd'.
+   05 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+spaces
+=== shs-177-rm behind the first description (ours: run.data-without-value of RM/COBOL)
+--- status 0 dialect RM compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- not yet (java) not supported in Java: signs in digits other than those of SIGN"ASCII"
+--- out
+spaces
+=== shs-178-gcmf behind the first description (cobc 3.2 -std=mf)
+--- status 0 dialect GC rules GC,GC+MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+zeros
+=== shs-179-gcacu behind the first description (cobc 3.2 -std=acu)
+--- status 0 dialect GC rules GC,GC+ACU compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros' upon sysout
+else if r(5:2) = spaces display 'spaces' upon sysout
+else display 'other' upon sysout end-if end-if
+goback.
+--- out
+zeros
+=== shs-180-gcrm behind the first description (cobc 3.2 -std=rm)
+--- status 0 dialect GC rules GC,GC+RM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+zeros
+=== shs-181-mf a subscript of an item can lead behind the first description: the byte is the same (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+   05 e pic x occurs 2.
+01 r redefines g pic x(6).
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display e(i) end-if
+if r(3:2) = low-values display 'zeros'
+else if r(3:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+spaces
+=== shs-181-three the same with three descriptions (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+   05 e pic x occurs 2.
+01 r redefines g pic x(4).
+01 s redefines g pic x(6).
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display e(i) end-if
+if r(3:2) = low-values display 'zeros'
+else if r(3:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+if s(5:2) = low-values display 'zeros'
+else if s(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+spaces
+spaces
+=== shs-181-screen the same with the subscript in DISPLAY and ACCEPT at a place of the screen alone (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1I (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java no
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+   05 e pic x occurs 2.
+01 r redefines g pic x(6).
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display e(i) at 0101 accept e(i) at 0101 end-if
+if r(3:2) = low-values display 'zeros'
+else if r(3:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- not yet (java) not supported in Java: DISPLAY on the screen
+--- out
+spaces
+=== shs-182-lit the same with a literal (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1I (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+   05 e pic x occurs 2.
+01 r redefines g pic x(6).
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display e(1) end-if
+if r(3:2) = low-values display 'zeros'
+else if r(3:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+spaces
+=== shs-182-const the same with a constant of level 78 (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1I (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+78 k value 1.
+01 g.
+   05 e pic x occurs 2.
+01 r redefines g pic x(6).
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display e(k) end-if
+if r(3:2) = low-values display 'zeros'
+else if r(3:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+spaces
+=== shs-182-add the same with a sum of literals (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1I (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+   05 e pic x occurs 2.
+01 r redefines g pic x(6).
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display e(1 + 1) end-if
+if r(3:2) = low-values display 'zeros'
+else if r(3:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+spaces
+=== shs-183-mf a table with OCCURS DEPENDING ON (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 cnt pic 9 value 2.
+01 g.
+   05 e pic x occurs 1 to 2 depending on cnt.
+   05 z pic x.
+01 r redefines g pic x(6).
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display e(i) end-if
+if r(4:3) = low-values display 'zeros'
+else if r(4:3) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+spaces
+=== shs-183-slides a table which slides behind one with OCCURS DEPENDING ON (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java no
+$SET NOBOUND NOBOUNDOPT ODOSLIDE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 cnt pic 9 value 2.
+01 g.
+   05 c pic x occurs 1 to 2 depending on cnt.
+   05 e pic x occurs 2.
+01 r redefines g pic x(8).
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display e(i) end-if
+if r(5:4) = low-values display 'zeros'
+else if r(5:4) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- not yet (java) not supported in Java: E, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+--- out
+spaces
+=== shs-184-gcmf NOBOUND of Micro Focus is not for GnuCOBOL (cobc 3.2 -std=mf)
+--- status 0 dialect GC rules GC,GC+MF compiled yes java yes
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+   05 e pic x occurs 2.
+01 r redefines g pic x(6).
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display e(i) end-if
+if r(3:2) = low-values display 'zeros'
+else if r(3:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+zeros
+=== shs-185-num a number behind the first description (HRCDRHCDIR2L (VC 11.0 ja))
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a.
+   05 r1 pic x(4).
+   05 n pic 9(2).
+procedure division.
+if n = 0 display 'zero' else display 'other' end-if
+goback.
+--- out
+--- told
+(error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+=== shs-185-txt characters behind the first description (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a.
+   05 r1 pic x(4).
+   05 t pic x(2).
+01 n pic x(2).
+procedure division.
+if t = low-values display 'zeros'
+else if t = spaces display 'spaces'
+else display 'other' end-if end-if
+if t = n display 'same' end-if
+goback.
+--- out
+spaces
+same
+=== shs-185-ptr a pointer behind the first description is as one without REDEFINES (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a.
+   05 r1 pic x(4).
+   05 p usage pointer.
+01 n usage pointer.
+procedure division.
+if p = null display 'null' else display 'not null' end-if
+if n = null display 'null' else display 'not null' end-if
+goback.
+--- out
+not null
+not null
+=== shs-185-comp6 COMP-6"1": the null byte before an item behind the first description (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+--- status 0 dialect MF compiled yes java yes
+$SET COMP-6"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a.
+   05 r1 pic x(4).
+   05 r2 pic x.
+   05 c pic 9(14) comp-6.
+01 s redefines a pic x(12).
+procedure division.
+if s(5:1) = space display 'space' else display 'other' end-if
+if s(6:1) = low-value display 'null' else display 'other' end-if
+if s(7:6) = spaces display 'spaces' else display 'other' end-if
+move 7 to c display c
+goback.
+--- out
+space
+null
+spaces
+00000000000007
+=== shs-185-comp6in COMP-6"1": the same in a group, and none in the bytes of the first description (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+--- status 0 dialect MF compiled yes java yes
+$SET COMP-6"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+   05 a pic x(4).
+   05 r redefines a.
+      10 r1 pic x(4).
+      10 c pic 9(14) comp-6.
+   05 q redefines a.
+      10 q1 pic x(2).
+      10 d pic 9(14) comp-6.
+   05 s redefines a pic x(11).
+procedure division.
+if a = spaces display 'spaces' else display 'other' end-if
+if s(5:1) = low-value display 'null' else display 'other' end-if
+if s(6:6) = spaces display 'spaces' else display 'other' end-if
+goback.
+--- out
+spaces
+null
+spaces
+=== shs-185-comp6tab COMP-6"1": of two occurrences the null byte of the second one lies behind the first description (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+--- status 0 dialect MF compiled yes java yes
+$SET COMP-6"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4).
+01 r redefines a.
+   05 t occurs 2.
+      10 c pic 9(14) comp-6.
+01 s redefines a pic x(14).
+procedure division.
+if s(1:7) = spaces display 'spaces' else display 'other' end-if
+if s(8:1) = low-value display 'null' else display 'other' end-if
+if s(9:6) = spaces display 'spaces' else display 'other' end-if
+goback.
+--- out
+spaces
+null
+spaces
+=== shs-185-comp6tabin COMP-6"1": the same in a table of groups (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+--- status 0 dialect MF compiled yes java yes
+$SET COMP-6"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+   05 u occurs 2.
+      10 a pic x(4).
+      10 r redefines a.
+         15 t occurs 2.
+            20 c pic 9(14) comp-6.
+      10 s redefines a pic x(14).
+procedure division.
+if s(1)(1:7) = spaces display 'spaces' else display 'other' end-if
+if s(1)(8:1) = low-value display 'null' else display 'other' end-if
+if s(1)(9:6) = spaces display 'spaces' else display 'other' end-if
+if s(2)(1:7) = spaces display 'spaces' else display 'other' end-if
+if s(2)(8:1) = low-value display 'null' else display 'other' end-if
+if s(2)(9:6) = spaces display 'spaces' else display 'other' end-if
+goback.
+--- out
+spaces
+null
+spaces
+spaces
+null
+spaces
+=== shs-185-comp6ext COMP-6"1": an EXTERNAL record (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+--- status 0 dialect MF compiled yes java yes
+$SET COMP-6"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a external pic x(4).
+01 r redefines a.
+   05 r1 pic x(4).
+   05 c pic 9(14) comp-6.
+01 s redefines a pic x(11).
+procedure division.
+if s(1:4) = spaces display 'spaces' else display 'other' end-if
+if s(5:1) = low-value display 'null' else display 'other' end-if
+if s(6:6) = spaces display 'spaces' else display 'other' end-if
+goback.
+--- out
+spaces
+null
+spaces
+=== shs-185-comp6extf COMP-6"1": the record of an EXTERNAL file and of another one (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+--- status 0 dialect MF compiled yes java no
+$SET COMP-6"1"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to 'f.dat' organization sequential.
+    select e assign to 'e.dat' organization sequential.
+data division.
+file section.
+fd f.
+01 r.
+   05 a pic x(4).
+   05 b redefines a.
+      10 b1 pic x(4).
+      10 c pic 9(14) comp-6.
+fd e external.
+01 q.
+   05 a pic x(4).
+   05 b redefines a.
+      10 b1 pic x(4).
+      10 c pic 9(14) comp-6.
+procedure division.
+if r(1:4) = spaces display 'spaces' else display 'other' end-if
+if r(5:1) = low-value display 'null' else display 'other' end-if
+if r(6:6) = spaces display 'spaces' else display 'other' end-if
+if q(1:4) = spaces display 'spaces' else display 'other' end-if
+if q(5:1) = low-value display 'null' else display 'other' end-if
+if q(6:6) = spaces display 'spaces' else display 'other' end-if
+goback.
+--- not yet (java) not supported in Java: R is used as a whole, and a part of it only by the item which REDEFINES it, or not at all
+--- out
+spaces
+null
+spaces
+spaces
+null
+spaces
+=== shs-185-comp6fdc COMP-6"1": FDCLEAR gives the record area what it has at the start (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+--- status 0 dialect MF compiled yes java no
+$SET COMP-6"1" FDCLEAR
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to 'f.dat' organization sequential.
+data division.
+file section.
+fd f.
+01 r.
+   05 a pic x(4).
+   05 b redefines a.
+      10 b1 pic x(4).
+      10 c pic 9(14) comp-6.
+procedure division.
+open output f
+move all 'x' to r write r
+if r(1:4) = spaces display 'spaces' else display 'other' end-if
+if r(5:1) = low-value display 'null' else display 'other' end-if
+if r(6:6) = spaces display 'spaces' else display 'other' end-if
+close f goback.
+--- not yet (java) not supported in Java: write r
+--- out
+spaces
+null
+spaces
+=== shs-186-rm the bytes of a VALUE behind the first description stay (ours: run.data-without-value of RM/COBOL)
+--- status 0 dialect RM compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a.
+   05 r1 pic x(4).
+   05 r2 pic x(2) value 'zz'.
+   05 r3 pic x(2).
+procedure division.
+display r2
+if r3 = low-values display 'zeros'
+else if r3 = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- not yet (java) not supported in Java: signs in digits other than those of SIGN"ASCII"
+--- out
+zz
+spaces
+=== shs-186-bit a VALUE there, of bits, is refused (HRLHLHPDF40K, HRLHLHPDF40R)
+--- status 1 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a.
+   05 r1 pic x(4).
+   05 b pic 1(8) usage bit value b'10101010'.
+   05 r3 pic x(2).
+procedure division.
+if r(5:1) = x"AA" display 'AA' else display 'other' end-if
+if r3 = low-values display 'zeros'
+else if r3 = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+--- told
+B cannot have VALUE, as R, which it is in, redefines A (HRLHLHPDF40K, HRLHLHPDF40R)
+=== shs-186-acu ACU takes a VALUE there: the bits stay, and the others of the byte are those of DEFAULTBYTE (HRCDRHCDIR2L (VC 11.0 ja); HRLHLHPDF40Q (ED 2.1 en))
+--- status 0 dialect MF compiled no java no
+$SET ACU DEFAULTBYTE"65"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a.
+   05 r1 pic x(4).
+   05 b pic 1(4) usage bit value b'1010'.
+   05 r3 pic x(2).
+procedure division.
+if r(5:1) = x"A1" display 'A1' upon sysout else display 'other' upon sysout end-if
+if r3 = x"4141" display '4141' upon sysout else display 'other' upon sysout end-if
+goback.
+--- not yet (compiled) not supported when compiling: R, as B has USAGE BIT (HRLHLHPDF40Q)
+--- not yet (java) not supported in Java yet: R, as B has USAGE BIT (HRLHLHPDF40Q)
+--- out
+A1
+4141
+=== shs-186-class the same in the data of a class (HRCDRHCDIR2L (VC 11.0 ja); HRLHLHPDF40Q (ED 2.1 en))
+--- status 0 dialect MF compiled no java no
+$set ooctrl(-w) defaultbyte"65"
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+    C is class "C" Base is class "base".
+data division.
+working-storage section.
+01 o object reference.
+procedure division.
+invoke C "show"
+stop run.
+end program M.
+class-id. C inherits from Base.
+object section.
+class-control.
+    C is class "C" Base is class "base".
+class-object.
+object-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a.
+   05 r1 pic x(4).
+   05 b pic 1(4) usage bit value b'1010'.
+   05 r3 pic x(2).
+method-id. "show".
+procedure division.
+if r(5:1) = x"A1" display 'A1' else display 'other' end-if
+if r3 = x"4141" display '4141' else display 'other' end-if
+exit method.
+end method "show".
+end class-object.
+end class C.
+--- not yet (compiled) not supported when compiling: R, as B has USAGE BIT (HRLHLHPDF40Q)
+--- not yet (java) not supported in Java yet: R, as B has USAGE BIT (HRLHLHPDF40Q)
+--- out
+A1
+4141
+=== shs-187-mf a table whose subscripts are checked (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+   05 e pic x occurs 2.
+01 r redefines g pic x(6).
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display e(i) end-if
+if r(3:2) = low-values display 'zeros'
+else if r(3:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+spaces
+=== shs-188-mf a GLOBAL record, also in the program inside (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. outer.
+data division.
+working-storage section.
+01 g global.
+   05 a pic x(4) value 'abcd'.
+01 r global redefines g pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+call 'inner'
+goback.
+identification division.
+program-id. inner.
+data division.
+working-storage section.
+01 x pic x.
+procedure division.
+if r(5:2) = low-values display 'inner zeros'
+else if r(5:2) = spaces display 'inner spaces'
+else display 'inner other' end-if end-if
+goback.
+end program inner.
+end program outer.
+--- out
+spaces
+inner spaces
+=== shs-188-called a record of a program which is called (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x.
+procedure division.
+call 'sub'
+call 'sub'
+goback.
+end program M.
+identification division.
+program-id. sub.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+end program sub.
+--- out
+spaces
+spaces
+=== shs-188-initial a record of a program with INITIAL (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x.
+procedure division.
+call 'sub'
+call 'sub'
+goback.
+end program M.
+identification division.
+program-id. sub is initial.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+move low-values to r
+goback.
+end program sub.
+--- out
+spaces
+spaces
+=== shs-188-cancel a record of a program after CANCEL (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x.
+procedure division.
+call 'sub'
+cancel 'sub'
+call 'sub'
+goback.
+end program M.
+identification division.
+program-id. sub.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+move low-values to r
+goback.
+end program sub.
+--- out
+spaces
+spaces
+=== shs-188-object the data of an object (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$set ooctrl(-w)
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+    C is class "C" Base is class "base".
+data division.
+working-storage section.
+01 o object reference.
+procedure division.
+invoke C "new" returning o
+invoke o "show"
+stop run.
+end program M.
+class-id. C inherits from Base.
+object section.
+class-control.
+    C is class "C" Base is class "base".
+object.
+object-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+method-id. "show".
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+exit method.
+end method "show".
+end object.
+end class C.
+--- out
+spaces
+=== shs-188-method the WORKING-STORAGE and the LOCAL-STORAGE of a method (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$set ooctrl(-w)
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+    C is class "C" Base is class "base".
+data division.
+working-storage section.
+01 o object reference.
+procedure division.
+invoke C "show"
+invoke C "show"
+stop run.
+end program M.
+class-id. C inherits from Base.
+object section.
+class-control.
+    C is class "C" Base is class "base".
+class-object.
+method-id. "show".
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+local-storage section.
+01 la pic x(4) value 'abcd'.
+01 lr redefines la pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+if lr(5:2) = low-values display 'local zeros'
+else if lr(5:2) = spaces display 'local spaces'
+else display 'local other' end-if end-if
+exit method.
+end method "show".
+end class-object.
+end class C.
+--- out
+spaces
+local spaces
+spaces
+local spaces
+=== shs-188-function the WORKING-STORAGE of a function of the user (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java no
+identification division.
+function-id. F.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+linkage section.
+01 y pic x(2).
+procedure division returning y.
+move r(5:2) to y goback.
+end function F.
+identification division.
+program-id. M.
+environment division.
+configuration section.
+repository.
+    function F.
+data division.
+working-storage section.
+01 w pic x(2) value 'ww'.
+procedure division.
+move function F to w
+if w = low-values display 'zeros'
+else if w = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+end program M.
+--- not yet (java) not supported yet: the user function F in Java
+--- out
+spaces
+=== shs-188-external an EXTERNAL record which a longer one redefines (HRCDRHCDIR2L (VC 11.0 ja); HRLHLHPDF409 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a external pic x(4).
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+spaces
+=== shs-188-extobject an object reference in the longer redefinition of an EXTERNAL record is null (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a external pic x(4).
+01 r redefines a.
+   05 r1 pic x(4).
+   05 o object reference.
+   05 r2 pic x(2).
+procedure division.
+if o = null display 'null' else display 'other' end-if
+if r2 = spaces display 'spaces' else display 'other' end-if
+goback.
+--- out
+null
+spaces
+=== shs-188-extfirst an object reference in an EXTERNAL record which the first program describes without it, not yet null (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF run wrong compiled stops java wrong
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a external pic x(4).
+01 s redefines a pic x(16).
+procedure division.
+call 'sub'
+goback.
+end program M.
+identification division.
+program-id. sub.
+data division.
+working-storage section.
+01 a external pic x(4).
+01 r redefines a.
+   05 r1 pic x(4).
+   05 o object reference.
+   05 r2 pic x(8).
+procedure division.
+if o = null display 'null' else display 'other' end-if
+goback.
+end program sub.
+--- not yet (compiled) O does not refer to an object
+--- out
+null
+=== shs-188-extcomp6 COMP-6"1": the null byte in an EXTERNAL record which the first program describes without it, not yet (ours; compatibility-guide-32 (HP MPE/iX 5.0))
+--- status 0 dialect MF run wrong compiled wrong java wrong
+$SET COMP-6"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a external pic x(4).
+01 s redefines a pic x(16).
+procedure division.
+call 'sub'
+goback.
+end program M.
+identification division.
+program-id. sub.
+data division.
+working-storage section.
+01 a external pic x(4).
+01 r redefines a.
+   05 r1 pic x(4).
+   05 c pic 9(14) comp-6.
+   05 r2 pic x(5).
+01 q redefines a pic x(16).
+procedure division.
+if q(5:1) = low-value display 'null' else display 'other' end-if
+goback.
+end program sub.
+--- out
+null
+=== shs-189-mf the subscript is in the program inside (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. outer.
+data division.
+working-storage section.
+01 g global.
+   05 e pic x occurs 2.
+01 r global redefines g pic x(6).
+procedure division.
+if r(3:2) = low-values display 'zeros'
+else if r(3:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+call 'inner'
+goback.
+identification division.
+program-id. inner.
+data division.
+working-storage section.
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display e(i) end-if
+if r(3:2) = low-values display 'inner zeros'
+else if r(3:2) = spaces display 'inner spaces'
+else display 'inner other' end-if end-if
+goback.
+end program inner.
+end program outer.
+--- out
+spaces
+inner spaces
+=== shs-189-own the program inside has a record of its own (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. outer.
+data division.
+working-storage section.
+01 g.
+   05 e pic x occurs 2.
+01 r redefines g pic x(6).
+procedure division.
+if r(3:2) = low-values display 'zeros'
+else if r(3:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+call 'inner'
+goback.
+identification division.
+program-id. inner.
+data division.
+working-storage section.
+01 h.
+   05 f pic x occurs 2.
+01 q redefines h pic x(6).
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display f(i) end-if
+if q(3:2) = low-values display 'inner zeros'
+else if q(3:2) = spaces display 'inner spaces'
+else display 'inner other' end-if end-if
+goback.
+end program inner.
+end program outer.
+--- out
+spaces
+inner spaces
+=== shs-190-mf the record area of a file (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to 'f.dat'.
+data division.
+file section.
+fd f.
+01 fr pic x(4).
+01 frl redefines fr pic x(6).
+working-storage section.
+01 x pic x.
+procedure division.
+open output f
+if frl(5:2) = low-values display 'zeros'
+else if frl(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+close f
+goback.
+--- out
+spaces
+=== shs-190-gcmf the record area of a file (ours: the storage of a file has no first value for GC+MF)
+--- status 0 dialect GC rules GC,GC+MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to 'f.dat'.
+data division.
+file section.
+fd f.
+01 fr pic x(4).
+01 frl redefines fr pic x(6).
+working-storage section.
+01 x pic x.
+procedure division.
+open output f
+if frl(5:2) = low-values display 'zeros'
+else if frl(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+close f
+goback.
+--- out
+zeros
+=== shs-190-param the record area of a file beside a parameter which is shorter, by a rule file with spaces for data without a VALUE (ours: the rule is not for the record area of a file)
+--- status 0 dialect IBM rules ../spaces.toml compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value 'x'.
+procedure division.
+call 'sub' using x
+goback.
+end program M.
+identification division.
+program-id. sub.
+environment division.
+input-output section.
+file-control.
+    select f assign to f.
+data division.
+file section.
+fd f.
+01 fr pic x(4).
+01 frl redefines fr pic x(6).
+linkage section.
+01 l pic x.
+procedure division using l.
+open output f
+if frl(5:2) = low-values display 'zeros'
+else if frl(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+display l
+close f
+goback.
+end program sub.
+*>file spaces.toml
+format = 1
+name = 'spaces'
+extends = ['IBM']
+[run]
+data-without-value = 'spaces'
+--- out
+zeros
+x
+=== shs-015-mf a pattern of another phrase shares storage with the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+CALL "INS" USING SS CC DD CC
+DISPLAY CC DD
+GOBACK.
+END PROGRAM IN1.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INS.
+DATA DIVISION.
+LINKAGE SECTION.
+01 SS PIC X(8).
+01 CC PIC 9.
+01 DD PIC 9.
+01 PP PIC X.
+PROCEDURE DIVISION USING SS CC DD PP.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP
+GOBACK.
+END PROGRAM INS.
+--- out
+40
+--- told
+URR061
+=== shs-016-mf the pattern of the second phrase redefines the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INS3.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-016-mf-accepted the pattern of the second phrase redefines the first counter: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INS3.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-079-mf the BEFORE text of the second phrase shares storage with the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. GA1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+01 TT PIC X(9) VALUE "123456789".
+01 TR REDEFINES TT.
+05 E PIC X OCCURS 9.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS BEFORE INITIAL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-079-mf-accepted the BEFORE text of the second phrase shares storage with the first counter: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. GA1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+01 TT PIC X(9) VALUE "123456789".
+01 TR REDEFINES TT.
+05 E PIC X OCCURS 9.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS BEFORE INITIAL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+44
+--- told
+URR061
+=== shs-088-in1-mf in1.cbl with URR061=unguaranteed: a warning and all phrases compared at each position (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+CALL "INS" USING SS CC DD CC
+DISPLAY CC DD
+GOBACK.
+END PROGRAM IN1.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INS.
+DATA DIVISION.
+LINKAGE SECTION.
+01 SS PIC X(8).
+01 CC PIC 9.
+01 DD PIC 9.
+01 PP PIC X.
+PROCEDURE DIVISION USING SS CC DD PP.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP
+GOBACK.
+END PROGRAM INS.
+--- out
+40
+--- told
+URR061
+=== shs-088-ins3-mf ins3.cbl with URR061=unguaranteed: a warning and all phrases compared at each position (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INS3.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-088-in4-mf in4.cbl with URR061=unguaranteed: a warning and all phrases compared at each position (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN4.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL CC
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-089-mf the pattern is the first counter itself and the text is 12121212: URR061=unguaranteed (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN5.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12121212".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL CC
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-151-mf a pair which two phrases have is asked once (docs/using/overlapping-operands.md)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TWICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL PP DD FOR ALL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-151-mf-accepted a pair which two phrases have is asked once: the point accepted (docs/using/overlapping-operands.md)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TWICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL PP DD FOR ALL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+00
+--- told
+(reached 1 times)
+=== shs-152-mf two counters which share storage are no pair (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. COUNTERS.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12121341".
+01 CC PIC 9 VALUE 0.
+01 DD REDEFINES CC PIC 9.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+66
+=== shs-153-mf the pattern of the first phrase shares storage with the second counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SYMPAT.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+01 PP REDEFINES DD PIC X.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL PP DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and DD
+=== shs-153-mf-accepted the pattern of the first phrase shares storage with the second counter: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SYMPAT.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+01 PP REDEFINES DD PIC X.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL PP DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+01
+--- told
+URR061
+=== shs-154-mf the BEFORE text of the first phrase shares storage with the second counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SYMREG.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+01 PP REDEFINES DD PIC X.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" BEFORE PP
+DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and DD
+=== shs-154-mf-accepted the BEFORE text of the first phrase shares storage with the second counter: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SYMREG.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+01 PP REDEFINES DD PIC X.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" BEFORE PP
+DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+41
+--- told
+URR061
+=== shs-155-mf the AFTER text of the second phrase shares storage with the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. AFTER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR ALL "2" AFTER PP
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-155-mf-accepted the AFTER text of the second phrase shares storage with the first counter: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. AFTER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR ALL "2" AFTER PP
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-156-mf the item shares storage with a counter of another phrase (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ITEM2.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 DD REDEFINES SS PIC 9.
+01 CC PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with SS and DD
+=== shs-157-mf a pattern which is the first counter itself at the default level (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN4.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL CC
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with CC and CC
+=== shs-157-mf-accepted a pattern which is the first counter itself: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN4.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL CC
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-158-mf a reference-modified pattern of the second phrase shares a byte with the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. REFMOD.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP(1:1)
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-159-mf a subscripted pattern of the second phrase shares a byte with the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SUBPAT.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 PP-AREA.
+05 PP PIC X OCCURS 2.
+01 CC REDEFINES PP-AREA PIC 9.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP(1)
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-161-mf the second counter is subscripted by the first and the second pattern shares storage with it (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ORDER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 2.
+01 PP REDEFINES CC PIC X.
+01 DD-TABLE PIC 9 OCCURS 3 VALUE ZERO.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD-TABLE(CC) FOR ALL PP
+DISPLAY CC DD-TABLE(1) DD-TABLE(2) DD-TABLE(3)
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-165-mf the second counter is a subscripted element and the second pattern redefines it (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SUBCOUNTER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 AREA.
+05 C PIC 9 OCCURS 2 VALUE ZERO.
+05 D PIC 9 VALUE 0.
+01 PP REDEFINES AREA.
+05 P PIC 9 OCCURS 2.
+05 FILLER PIC 9.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING C(2) FOR ALL "1" D FOR ALL P(2)
+DISPLAY C(1) C(2) D
+GOBACK.
+--- out
+--- told
+INSPECT with P and C
+=== shs-166-mf the BEFORE text of the second phrase is a reference modification overlapping the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. REFREG.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS BEFORE PP(1:1)
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-167-mf a phrase with both BEFORE and AFTER, only AFTER overlapping the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. BOTH.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 QQ PIC X VALUE "9".
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR ALL "2" BEFORE QQ AFTER PP
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-168-mf a cross-phrase pair and an IBM item-region pair: the cross-phrase pair comes first (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MULTI.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 PP REDEFINES SS PIC X.
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+01 QQ REDEFINES DD PIC X.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL QQ BEFORE PP
+DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with QQ and DD
+=== shs-169-mf the pattern redefines the inspected item, and the counter is distinct (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. PATTERNITEM.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 PP REDEFINES SS PIC X(2).
+01 CC PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL PP
+DISPLAY CC
+GOBACK.
+--- out
+1
+=== shs-170-mf the item of TALLYING is a function, and the BEFORE text redefines what it reverses (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. FUNCITEM.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 PP REDEFINES SS PIC X.
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT FUNCTION REVERSE(SS) TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS BEFORE PP
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+=== shs-015-ibm a pattern of another phrase shares storage with the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+CALL "INS" USING SS CC DD CC
+DISPLAY CC DD
+GOBACK.
+END PROGRAM IN1.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INS.
+DATA DIVISION.
+LINKAGE SECTION.
+01 SS PIC X(8).
+01 CC PIC 9.
+01 DD PIC 9.
+01 PP PIC X.
+PROCEDURE DIVISION USING SS CC DD PP.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP
+GOBACK.
+END PROGRAM INS.
+--- out
+40
+--- told
+URR061
+=== shs-016-ibm the pattern of the second phrase redefines the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INS3.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-016-ibm-accepted the pattern of the second phrase redefines the first counter: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INS3.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-079-ibm the BEFORE text of the second phrase shares storage with the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. GA1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+01 TT PIC X(9) VALUE "123456789".
+01 TR REDEFINES TT.
+05 E PIC X OCCURS 9.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS BEFORE INITIAL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-079-ibm-accepted the BEFORE text of the second phrase shares storage with the first counter: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. GA1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+01 TT PIC X(9) VALUE "123456789".
+01 TR REDEFINES TT.
+05 E PIC X OCCURS 9.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS BEFORE INITIAL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+44
+--- told
+URR061
+=== shs-088-in1-ibm in1.cbl with URR061=unguaranteed: a warning and all phrases compared at each position (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+CALL "INS" USING SS CC DD CC
+DISPLAY CC DD
+GOBACK.
+END PROGRAM IN1.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INS.
+DATA DIVISION.
+LINKAGE SECTION.
+01 SS PIC X(8).
+01 CC PIC 9.
+01 DD PIC 9.
+01 PP PIC X.
+PROCEDURE DIVISION USING SS CC DD PP.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP
+GOBACK.
+END PROGRAM INS.
+--- out
+40
+--- told
+URR061
+=== shs-088-ins3-ibm ins3.cbl with URR061=unguaranteed: a warning and all phrases compared at each position (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INS3.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-088-in4-ibm in4.cbl with URR061=unguaranteed: a warning and all phrases compared at each position (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN4.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL CC
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-089-ibm the pattern is the first counter itself and the text is 12121212: URR061=unguaranteed (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN5.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12121212".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL CC
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-151-ibm a pair which two phrases have is asked once (docs/using/overlapping-operands.md)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TWICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL PP DD FOR ALL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-151-ibm-accepted a pair which two phrases have is asked once: the point accepted (docs/using/overlapping-operands.md)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TWICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL PP DD FOR ALL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+00
+--- told
+(reached 1 times)
+=== shs-152-ibm two counters which share storage are no pair (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. COUNTERS.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12121341".
+01 CC PIC 9 VALUE 0.
+01 DD REDEFINES CC PIC 9.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+66
+=== shs-153-ibm the pattern of the first phrase shares storage with the second counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SYMPAT.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+01 PP REDEFINES DD PIC X.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL PP DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and DD
+=== shs-153-ibm-accepted the pattern of the first phrase shares storage with the second counter: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SYMPAT.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+01 PP REDEFINES DD PIC X.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL PP DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+01
+--- told
+URR061
+=== shs-154-ibm the BEFORE text of the first phrase shares storage with the second counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SYMREG.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+01 PP REDEFINES DD PIC X.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" BEFORE PP
+DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and DD
+=== shs-154-ibm-accepted the BEFORE text of the first phrase shares storage with the second counter: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SYMREG.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+01 PP REDEFINES DD PIC X.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" BEFORE PP
+DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+41
+--- told
+URR061
+=== shs-155-ibm the AFTER text of the second phrase shares storage with the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. AFTER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR ALL "2" AFTER PP
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-155-ibm-accepted the AFTER text of the second phrase shares storage with the first counter: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. AFTER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR ALL "2" AFTER PP
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-156-ibm the item shares storage with a counter of another phrase (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ITEM2.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 DD REDEFINES SS PIC 9.
+01 CC PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with SS and DD
+=== shs-157-ibm a pattern which is the first counter itself at the default level (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN4.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL CC
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with CC and CC
+=== shs-157-ibm-accepted a pattern which is the first counter itself: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN4.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL CC
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-158-ibm a reference-modified pattern of the second phrase shares a byte with the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. REFMOD.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP(1:1)
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-159-ibm a subscripted pattern of the second phrase shares a byte with the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SUBPAT.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 PP-AREA.
+05 PP PIC X OCCURS 2.
+01 CC REDEFINES PP-AREA PIC 9.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP(1)
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-161-ibm the second counter is subscripted by the first and the second pattern shares storage with it (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ORDER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 2.
+01 PP REDEFINES CC PIC X.
+01 DD-TABLE PIC 9 OCCURS 3 VALUE ZERO.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD-TABLE(CC) FOR ALL PP
+DISPLAY CC DD-TABLE(1) DD-TABLE(2) DD-TABLE(3)
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-165-ibm the second counter is a subscripted element and the second pattern redefines it (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SUBCOUNTER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 AREA.
+05 C PIC 9 OCCURS 2 VALUE ZERO.
+05 D PIC 9 VALUE 0.
+01 PP REDEFINES AREA.
+05 P PIC 9 OCCURS 2.
+05 FILLER PIC 9.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING C(2) FOR ALL "1" D FOR ALL P(2)
+DISPLAY C(1) C(2) D
+GOBACK.
+--- out
+--- told
+INSPECT with P and C
+=== shs-166-ibm the BEFORE text of the second phrase is a reference modification overlapping the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. REFREG.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS BEFORE PP(1:1)
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-167-ibm a phrase with both BEFORE and AFTER, only AFTER overlapping the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. BOTH.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 QQ PIC X VALUE "9".
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR ALL "2" BEFORE QQ AFTER PP
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-168-ibm a cross-phrase pair and an IBM item-region pair: the cross-phrase pair comes first (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MULTI.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 PP REDEFINES SS PIC X.
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+01 QQ REDEFINES DD PIC X.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL QQ BEFORE PP
+DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with QQ and DD
+=== shs-169-ibm the pattern redefines the inspected item, and the counter is distinct (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. PATTERNITEM.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 PP REDEFINES SS PIC X(2).
+01 CC PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL PP
+DISPLAY CC
+GOBACK.
+--- out
+1
+=== shs-170-ibm the item of TALLYING is a function, and the BEFORE text redefines what it reverses (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. FUNCITEM.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 PP REDEFINES SS PIC X.
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT FUNCTION REVERSE(SS) TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS BEFORE PP
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+=== shs-160-mf four parameters for two patterns and two counters as four distinct items (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN1D.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+01 P4 PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+CALL "INS2" USING SS CC DD P4
+DISPLAY CC DD
+GOBACK.
+END PROGRAM IN1D.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INS2.
+DATA DIVISION.
+LINKAGE SECTION.
+01 SS PIC X(8).
+01 CC PIC 9.
+01 DD PIC 9.
+01 PP PIC X.
+PROCEDURE DIVISION USING SS CC DD PP.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP
+GOBACK.
+END PROGRAM INS2.
+--- out
+40
+=== shs-162-ibm the BEFORE text of the second phrase shares storage with the inspected item (Enterprise COBOL 6.4 Language Reference, PDF p. 387)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IBMBEFORE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 PP REDEFINES SS PIC X.
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS BEFORE PP
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and SS
+=== shs-162-ibm-accepted the BEFORE text of the second phrase shares storage with the inspected item: the point accepted (Enterprise COBOL 6.4 Language Reference, PDF p. 387)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IBMBEFORE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 PP REDEFINES SS PIC X.
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS BEFORE PP
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-162-mf the BEFORE text of the second phrase shares storage with the inspected item: Micro Focus has no such rule (HRLHLHPDF90C (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IBMBEFORE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 PP REDEFINES SS PIC X.
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS BEFORE PP
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+=== shs-163-ibm the AFTER text shares storage with the inspected item and is the item itself (Enterprise COBOL 6.4 Language Reference, PDF p. 387)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IBMSAME.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS AFTER INITIAL SS
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with SS and SS
+=== shs-163-ibm-accepted the AFTER text is the inspected item itself: the point accepted (Enterprise COBOL 6.4 Language Reference, PDF p. 387)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IBMSAME.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS AFTER INITIAL SS
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-163-mf the AFTER text is the inspected item itself: Micro Focus has no such rule (HRLHLHPDF90C (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IBMSAME.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS AFTER INITIAL SS
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+=== shs-019-set1-mf two pointers share a part of their bytes (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SET1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+05 A1 PIC S9(4) COMP-5 VALUE 1.
+05 B1 PIC S9(4) COMP-5 VALUE 2.
+01 H REDEFINES G PIC S9(9) COMP-5.
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 Q1 USAGE INDEX.
+01 Q2 REDEFINES Q1 USAGE INDEX.
+01 PG.
+05 P1 USAGE POINTER.
+05 FILLER PIC X(8).
+01 PH REDEFINES PG.
+05 FILLER PIC X(2).
+05 P2 USAGE POINTER.
+05 FILLER PIC X(6).
+PROCEDURE DIVISION.
+SET P1 TO ADDRESS OF G
+SET P2 TO P1
+IF P2 = ADDRESS OF G DISPLAY "same" ELSE DISPLAY "no" END-IF
+GOBACK.
+--- out
+--- told
+SET with P1 and P2
+=== shs-019-set1-ibm two pointers share a part of their bytes (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SET1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+05 A1 PIC S9(4) COMP-5 VALUE 1.
+05 B1 PIC S9(4) COMP-5 VALUE 2.
+01 H REDEFINES G PIC S9(9) COMP-5.
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 Q1 USAGE INDEX.
+01 Q2 REDEFINES Q1 USAGE INDEX.
+01 PG.
+05 P1 USAGE POINTER.
+05 FILLER PIC X(8).
+01 PH REDEFINES PG.
+05 FILLER PIC X(2).
+05 P2 USAGE POINTER.
+05 FILLER PIC X(6).
+PROCEDURE DIVISION.
+SET P1 TO ADDRESS OF G
+SET P2 TO P1
+IF P2 = ADDRESS OF G DISPLAY "same" ELSE DISPLAY "no" END-IF
+GOBACK.
+--- out
+--- told
+SET with P1 and P2
+=== shs-080-sei-mf an index data item to its redefinition (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SEI.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 REDEFINES I1 USAGE INDEX.
+01 I3 USAGE INDEX.
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 QN REDEFINES Q1 PIC S9(9) COMP-5.
+01 Q3 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+SET Q1 TO ADDRESS OF G
+SET I2 TO I1
+SET IX TO I1
+IF IX = 3 DISPLAY "same" END-IF
+GOBACK.
+--- out
+--- told
+SET with I1 and I2
+=== shs-080-sei-ibm an index data item to its redefinition (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SEI.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 REDEFINES I1 USAGE INDEX.
+01 I3 USAGE INDEX.
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 QN REDEFINES Q1 PIC S9(9) COMP-5.
+01 Q3 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+SET Q1 TO ADDRESS OF G
+SET I2 TO I1
+SET IX TO I1
+IF IX = 3 DISPLAY "same" END-IF
+GOBACK.
+--- out
+--- told
+SET with I1 and I2
+=== shs-080-seq-mf a pointer to its redefinition (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SEQ.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 REDEFINES I1 USAGE INDEX.
+01 I3 USAGE INDEX.
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 QN REDEFINES Q1 PIC S9(9) COMP-5.
+01 Q3 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+SET Q1 TO ADDRESS OF G
+SET Q2 TO Q1
+IF Q1 = ADDRESS OF G DISPLAY "same" END-IF
+GOBACK.
+--- out
+--- told
+SET with Q1 and Q2
+=== shs-080-seq-ibm a pointer to its redefinition (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SEQ.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 REDEFINES I1 USAGE INDEX.
+01 I3 USAGE INDEX.
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 QN REDEFINES Q1 PIC S9(9) COMP-5.
+01 Q3 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+SET Q1 TO ADDRESS OF G
+SET Q2 TO Q1
+IF Q1 = ADDRESS OF G DISPLAY "same" END-IF
+GOBACK.
+--- out
+--- told
+SET with Q1 and Q2
+=== shs-081-sem-mf the third receiver redefines the sender (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SEM.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 REDEFINES I1 USAGE INDEX.
+01 I3 USAGE INDEX.
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 QN REDEFINES Q1 PIC S9(9) COMP-5.
+01 Q3 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+SET Q1 TO ADDRESS OF G
+SET Q3 QE(2) Q2 TO Q1
+IF Q3 = ADDRESS OF G DISPLAY "same" END-IF
+GOBACK.
+--- out
+--- told
+SET with Q1 and Q2
+=== shs-081-sem-ibm the third receiver redefines the sender (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SEM.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 REDEFINES I1 USAGE INDEX.
+01 I3 USAGE INDEX.
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 QN REDEFINES Q1 PIC S9(9) COMP-5.
+01 Q3 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+SET Q1 TO ADDRESS OF G
+SET Q3 QE(2) Q2 TO Q1
+IF Q3 = ADDRESS OF G DISPLAY "same" END-IF
+GOBACK.
+--- out
+--- told
+SET with Q1 and Q2
+=== shs-082-seu-mf a pointer UP BY what redefines it (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+$SET NOP64
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SEU.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 REDEFINES I1 USAGE INDEX.
+01 I3 USAGE INDEX.
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 QN REDEFINES Q1 PIC S9(9) COMP-5.
+01 Q3 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+SET Q1 TO ADDRESS OF G
+SET Q1 UP BY QN
+DISPLAY "ran"
+GOBACK.
+--- out
+--- told
+SET with QN and Q1
+=== shs-083-ses-mf an item to itself is no pair (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SES.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 REDEFINES I1 USAGE INDEX.
+01 I3 USAGE INDEX.
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 QN REDEFINES Q1 PIC S9(9) COMP-5.
+01 Q3 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+SET Q1 TO ADDRESS OF G
+SET Q1 TO Q1
+SET I1 TO I1
+SET IX TO I1
+IF Q1 = ADDRESS OF G AND IX = 3 DISPLAY "same" END-IF
+GOBACK.
+--- out
+same
+=== shs-083-ses-ibm an item to itself is no pair (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SES.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 REDEFINES I1 USAGE INDEX.
+01 I3 USAGE INDEX.
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 QN REDEFINES Q1 PIC S9(9) COMP-5.
+01 Q3 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+SET Q1 TO ADDRESS OF G
+SET Q1 TO Q1
+SET I1 TO I1
+SET IX TO I1
+IF Q1 = ADDRESS OF G AND IX = 3 DISPLAY "same" END-IF
+GOBACK.
+--- out
+same
+=== shs-083-sea-mf ADDRESS OF a record and a pointer share nothing (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SEA.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 REDEFINES I1 USAGE INDEX.
+01 I3 USAGE INDEX.
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 QN REDEFINES Q1 PIC S9(9) COMP-5.
+01 Q3 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+SET Q1 TO ADDRESS OF G
+SET ADDRESS OF L TO ADDRESS OF G
+SET Q1 TO ADDRESS OF L
+SET ADDRESS OF L TO Q1
+DISPLAY "[" L "]"
+GOBACK.
+--- out
+[ABCDEFGH]
+=== shs-083-sea-ibm ADDRESS OF a record and a pointer share nothing (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SEA.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 REDEFINES I1 USAGE INDEX.
+01 I3 USAGE INDEX.
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 QN REDEFINES Q1 PIC S9(9) COMP-5.
+01 Q3 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+SET Q1 TO ADDRESS OF G
+SET ADDRESS OF L TO ADDRESS OF G
+SET Q1 TO ADDRESS OF L
+SET ADDRESS OF L TO Q1
+DISPLAY "[" L "]"
+GOBACK.
+--- out
+[ABCDEFGH]
+=== shs-083-sek-mf a pointer UP BY an item of its own (HRLHLHDPF60RU031, HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SEK.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 REDEFINES I1 USAGE INDEX.
+01 I3 USAGE INDEX.
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 QN REDEFINES Q1 PIC S9(9) COMP-5.
+01 Q3 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+SET Q1 TO ADDRESS OF G
+SET Q1 UP BY K
+SET ADDRESS OF L TO Q1
+DISPLAY "[" L(1:2) "]"
+GOBACK.
+--- out
+[BC]
+=== shs-090-set1-mf-accepted two pointers share a part of their bytes: the point accepted (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SET1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+05 A1 PIC S9(4) COMP-5 VALUE 1.
+05 B1 PIC S9(4) COMP-5 VALUE 2.
+01 H REDEFINES G PIC S9(9) COMP-5.
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 Q1 USAGE INDEX.
+01 Q2 REDEFINES Q1 USAGE INDEX.
+01 PG.
+05 P1 USAGE POINTER.
+05 FILLER PIC X(8).
+01 PH REDEFINES PG.
+05 FILLER PIC X(2).
+05 P2 USAGE POINTER.
+05 FILLER PIC X(6).
+PROCEDURE DIVISION.
+SET P1 TO ADDRESS OF G
+SET P2 TO P1
+IF P2 = ADDRESS OF G DISPLAY "same" ELSE DISPLAY "no" END-IF
+GOBACK.
+--- out
+same
+--- told
+URR061
+=== shs-090-set1-ibm-accepted two pointers share a part of their bytes: the point accepted (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SET1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+05 A1 PIC S9(4) COMP-5 VALUE 1.
+05 B1 PIC S9(4) COMP-5 VALUE 2.
+01 H REDEFINES G PIC S9(9) COMP-5.
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 Q1 USAGE INDEX.
+01 Q2 REDEFINES Q1 USAGE INDEX.
+01 PG.
+05 P1 USAGE POINTER.
+05 FILLER PIC X(8).
+01 PH REDEFINES PG.
+05 FILLER PIC X(2).
+05 P2 USAGE POINTER.
+05 FILLER PIC X(6).
+PROCEDURE DIVISION.
+SET P1 TO ADDRESS OF G
+SET P2 TO P1
+IF P2 = ADDRESS OF G DISPLAY "same" ELSE DISPLAY "no" END-IF
+GOBACK.
+--- out
+same
+--- told
+URR061
+=== shs-090-sei-mf-accepted an index data item to its redefinition: the point accepted (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SEI.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 REDEFINES I1 USAGE INDEX.
+01 I3 USAGE INDEX.
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 QN REDEFINES Q1 PIC S9(9) COMP-5.
+01 Q3 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+SET Q1 TO ADDRESS OF G
+SET I2 TO I1
+SET IX TO I1
+IF IX = 3 DISPLAY "same" END-IF
+GOBACK.
+--- out
+same
+--- told
+URR061
+=== shs-090-sei-ibm-accepted an index data item to its redefinition: the point accepted (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SEI.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 REDEFINES I1 USAGE INDEX.
+01 I3 USAGE INDEX.
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 QN REDEFINES Q1 PIC S9(9) COMP-5.
+01 Q3 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+SET Q1 TO ADDRESS OF G
+SET I2 TO I1
+SET IX TO I1
+IF IX = 3 DISPLAY "same" END-IF
+GOBACK.
+--- out
+same
+--- told
+URR061
+=== shs-090-seq-mf-accepted a pointer to its redefinition: the point accepted (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SEQ.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 REDEFINES I1 USAGE INDEX.
+01 I3 USAGE INDEX.
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 QN REDEFINES Q1 PIC S9(9) COMP-5.
+01 Q3 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+SET Q1 TO ADDRESS OF G
+SET Q2 TO Q1
+IF Q1 = ADDRESS OF G DISPLAY "same" END-IF
+GOBACK.
+--- out
+same
+--- told
+URR061
+=== shs-090-seq-ibm-accepted a pointer to its redefinition: the point accepted (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SEQ.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 REDEFINES I1 USAGE INDEX.
+01 I3 USAGE INDEX.
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 QN REDEFINES Q1 PIC S9(9) COMP-5.
+01 Q3 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+SET Q1 TO ADDRESS OF G
+SET Q2 TO Q1
+IF Q1 = ADDRESS OF G DISPLAY "same" END-IF
+GOBACK.
+--- out
+same
+--- told
+URR061
+=== shs-090-sem-mf-accepted the third receiver redefines the sender: the point accepted (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SEM.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 REDEFINES I1 USAGE INDEX.
+01 I3 USAGE INDEX.
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 QN REDEFINES Q1 PIC S9(9) COMP-5.
+01 Q3 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+SET Q1 TO ADDRESS OF G
+SET Q3 QE(2) Q2 TO Q1
+IF Q3 = ADDRESS OF G DISPLAY "same" END-IF
+GOBACK.
+--- out
+same
+--- told
+URR061
+=== shs-090-sem-ibm-accepted the third receiver redefines the sender: the point accepted (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SEM.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 REDEFINES I1 USAGE INDEX.
+01 I3 USAGE INDEX.
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 QN REDEFINES Q1 PIC S9(9) COMP-5.
+01 Q3 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+SET Q1 TO ADDRESS OF G
+SET Q3 QE(2) Q2 TO Q1
+IF Q3 = ADDRESS OF G DISPLAY "same" END-IF
+GOBACK.
+--- out
+same
+--- told
+URR061
+=== shs-191-stl-mf at its turn the receiver is the sender (HRLHLHDPF60RU031, HRLHLHPDFC03)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STL.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+01 TR REDEFINES TT.
+05 FILLER USAGE INDEX.
+05 Q USAGE INDEX.
+05 FILLER USAGE INDEX.
+PROCEDURE DIVISION.
+SET JX TO 2
+SET Q TO JX
+SET JX TO 1
+DISPLAY "before"
+SET JX TI(JX) TO Q
+SET IX TO JX
+DISPLAY "ran"
+GOBACK.
+--- out
+before
+--- told
+SET with Q and TI
+=== shs-191-stl-ibm at its turn the receiver is the sender (Enterprise COBOL 6.4 Language Reference, PDF p. 470)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STL.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+01 TR REDEFINES TT.
+05 FILLER USAGE INDEX.
+05 Q USAGE INDEX.
+05 FILLER USAGE INDEX.
+PROCEDURE DIVISION.
+SET JX TO 2
+SET Q TO JX
+SET JX TO 1
+DISPLAY "before"
+SET JX TI(JX) TO Q
+SET IX TO JX
+DISPLAY "ran"
+GOBACK.
+--- out
+before
+--- told
+SET with Q and TI
+=== shs-192-stm-mf at its turn the receiver is no longer the sender (HRLHLHDPF60RU031, HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STM.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+01 TR REDEFINES TT.
+05 FILLER USAGE INDEX.
+05 Q USAGE INDEX.
+05 FILLER USAGE INDEX.
+01 N PIC 9.
+PROCEDURE DIVISION.
+SET JX TO 1
+SET Q TO JX
+SET JX TO 2
+SET JX TI(JX) TO Q
+SET IX TO TI(1)
+SET N TO IX
+DISPLAY N
+GOBACK.
+--- out
+1
+=== shs-192-stm-ibm at its turn the receiver is no longer the sender (Enterprise COBOL 6.4 Language Reference, PDF p. 470)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STM.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+01 TR REDEFINES TT.
+05 FILLER USAGE INDEX.
+05 Q USAGE INDEX.
+05 FILLER USAGE INDEX.
+01 N PIC 9.
+PROCEDURE DIVISION.
+SET JX TO 1
+SET Q TO JX
+SET JX TO 2
+SET JX TI(JX) TO Q
+SET IX TO TI(1)
+SET N TO IX
+DISPLAY N
+GOBACK.
+--- out
+1
+=== shs-193-stx-mf two index data items overlap by one byte (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STX.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 G.
+05 IA USAGE INDEX.
+05 FILLER PIC X(8).
+01 H REDEFINES G.
+05 FILLER PIC X(3).
+05 IB USAGE INDEX.
+05 FILLER PIC X(5).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET IA TO IX
+SET IB TO IA
+SET IX TO IB
+IF IX = 3 DISPLAY "same" ELSE DISPLAY "no" END-IF
+GOBACK.
+--- out
+--- told
+SET with IA and IB
+=== shs-193-stx-ibm two index data items overlap by one byte (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STX.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 G.
+05 IA USAGE INDEX.
+05 FILLER PIC X(8).
+01 H REDEFINES G.
+05 FILLER PIC X(3).
+05 IB USAGE INDEX.
+05 FILLER PIC X(5).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET IA TO IX
+SET IB TO IA
+SET IX TO IB
+IF IX = 3 DISPLAY "same" ELSE DISPLAY "no" END-IF
+GOBACK.
+--- out
+--- told
+SET with IA and IB
+=== shs-194-stp-mf two parameters, pointers, and then one item given twice (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STP.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 Q1 USAGE POINTER.
+01 Q2 USAGE POINTER.
+PROCEDURE DIVISION.
+SET Q1 TO ADDRESS OF G
+CALL "STQ" USING Q1 Q2
+IF Q2 = ADDRESS OF G DISPLAY "same" END-IF
+CALL "STQ" USING Q1 Q1
+DISPLAY "ran"
+GOBACK.
+END PROGRAM STP.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STQ.
+DATA DIVISION.
+LINKAGE SECTION.
+01 PA USAGE POINTER.
+01 PB USAGE POINTER.
+PROCEDURE DIVISION USING PA PB.
+SET PB TO PA
+DISPLAY "set"
+GOBACK.
+END PROGRAM STQ.
+--- out
+set
+same
+--- told
+SET with PA and PB
+=== shs-194-stp-ibm two parameters, pointers, and then one item given twice (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STP.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 Q1 USAGE POINTER.
+01 Q2 USAGE POINTER.
+PROCEDURE DIVISION.
+SET Q1 TO ADDRESS OF G
+CALL "STQ" USING Q1 Q2
+IF Q2 = ADDRESS OF G DISPLAY "same" END-IF
+CALL "STQ" USING Q1 Q1
+DISPLAY "ran"
+GOBACK.
+END PROGRAM STP.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STQ.
+DATA DIVISION.
+LINKAGE SECTION.
+01 PA USAGE POINTER.
+01 PB USAGE POINTER.
+PROCEDURE DIVISION USING PA PB.
+SET PB TO PA
+DISPLAY "set"
+GOBACK.
+END PROGRAM STQ.
+--- out
+set
+same
+--- told
+SET with PA and PB
+=== shs-194-stj-mf two parameters, index data items, and then one item given twice (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STJ.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 USAGE INDEX.
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+CALL "STQ" USING I1 I2
+SET IX TO I2
+IF IX = 3 DISPLAY "same" END-IF
+CALL "STQ" USING I1 I1
+DISPLAY "ran"
+GOBACK.
+END PROGRAM STJ.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STQ.
+DATA DIVISION.
+LINKAGE SECTION.
+01 PA USAGE INDEX.
+01 PB USAGE INDEX.
+PROCEDURE DIVISION USING PA PB.
+SET PB TO PA
+DISPLAY "set"
+GOBACK.
+END PROGRAM STQ.
+--- out
+set
+same
+--- told
+SET with PA and PB
+=== shs-194-stj-ibm two parameters, index data items, and then one item given twice (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STJ.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 USAGE INDEX.
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+CALL "STQ" USING I1 I2
+SET IX TO I2
+IF IX = 3 DISPLAY "same" END-IF
+CALL "STQ" USING I1 I1
+DISPLAY "ran"
+GOBACK.
+END PROGRAM STJ.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STQ.
+DATA DIVISION.
+LINKAGE SECTION.
+01 PA USAGE INDEX.
+01 PB USAGE INDEX.
+PROCEDURE DIVISION USING PA PB.
+SET PB TO PA
+DISPLAY "set"
+GOBACK.
+END PROGRAM STQ.
+--- out
+set
+same
+--- told
+SET with PA and PB
+=== shs-195-sty-mf an own item which comes back as the parameter (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STY.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 FIRST-ONE USAGE INDEX.
+PROCEDURE DIVISION.
+SET IX TO 3
+SET FIRST-ONE TO IX
+CALL "STZ" USING FIRST-ONE
+GOBACK.
+END PROGRAM STY.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STZ RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 KEPT USAGE INDEX.
+01 DEPTH PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 LS PIC X.
+LINKAGE SECTION.
+01 GIVEN USAGE INDEX.
+PROCEDURE DIVISION USING GIVEN.
+ADD 1 TO DEPTH
+SET KEPT TO GIVEN
+DISPLAY DEPTH
+IF DEPTH = 1 CALL "STZ" USING KEPT END-IF
+GOBACK.
+END PROGRAM STZ.
+--- out
+1
+--- told
+SET with GIVEN and KEPT
+=== shs-195-sty-ibm an own item which comes back as the parameter (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STY.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 FIRST-ONE USAGE INDEX.
+PROCEDURE DIVISION.
+SET IX TO 3
+SET FIRST-ONE TO IX
+CALL "STZ" USING FIRST-ONE
+GOBACK.
+END PROGRAM STY.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STZ RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 KEPT USAGE INDEX.
+01 DEPTH PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 LS PIC X.
+LINKAGE SECTION.
+01 GIVEN USAGE INDEX.
+PROCEDURE DIVISION USING GIVEN.
+ADD 1 TO DEPTH
+SET KEPT TO GIVEN
+DISPLAY DEPTH
+IF DEPTH = 1 CALL "STZ" USING KEPT END-IF
+GOBACK.
+END PROGRAM STZ.
+--- out
+1
+--- told
+SET with GIVEN and KEPT
+=== shs-196-stw-mf the step through a list asks nothing (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N1.
+05 V1 PIC 9 VALUE 1.
+05 X1 USAGE POINTER.
+01 N2.
+05 V2 PIC 9 VALUE 2.
+05 X2 USAGE POINTER.
+LINKAGE SECTION.
+01 NODE.
+05 V PIC 9.
+05 NEXT-P USAGE POINTER.
+PROCEDURE DIVISION.
+SET X2 TO NULL
+SET X1 TO ADDRESS OF N2
+SET ADDRESS OF NODE TO ADDRESS OF N1
+DISPLAY V
+SET ADDRESS OF NODE TO NEXT-P OF NODE
+DISPLAY V
+SET ADDRESS OF NODE TO NEXT-P OF NODE
+IF ADDRESS OF NODE = NULL DISPLAY "end" END-IF
+GOBACK.
+--- out
+1
+2
+end
+=== shs-196-stw-ibm the step through a list asks nothing (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N1.
+05 V1 PIC 9 VALUE 1.
+05 X1 USAGE POINTER.
+01 N2.
+05 V2 PIC 9 VALUE 2.
+05 X2 USAGE POINTER.
+LINKAGE SECTION.
+01 NODE.
+05 V PIC 9.
+05 NEXT-P USAGE POINTER.
+PROCEDURE DIVISION.
+SET X2 TO NULL
+SET X1 TO ADDRESS OF N2
+SET ADDRESS OF NODE TO ADDRESS OF N1
+DISPLAY V
+SET ADDRESS OF NODE TO NEXT-P OF NODE
+DISPLAY V
+SET ADDRESS OF NODE TO NEXT-P OF NODE
+IF ADDRESS OF NODE = NULL DISPLAY "end" END-IF
+GOBACK.
+--- out
+1
+2
+end
+=== shs-197-stg-mf the address of a GLOBAL record of LINKAGE by a parameter (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: SET of ADDRESS OF L
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STG.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 Q1 USAGE POINTER.
+LINKAGE SECTION.
+01 L GLOBAL PIC X(8).
+PROCEDURE DIVISION.
+SET Q1 TO ADDRESS OF G
+CALL "STH" USING Q1
+DISPLAY L
+GOBACK.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STH.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P USAGE POINTER.
+PROCEDURE DIVISION USING P.
+SET ADDRESS OF L TO P
+GOBACK.
+END PROGRAM STH.
+END PROGRAM STG.
+--- out
+ABCDEFGH
+=== shs-197-stg-ibm the address of a GLOBAL record of LINKAGE by a parameter (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status 0 dialect IBM compiled yes java no
+--- not yet not supported in Java: SET of ADDRESS OF L
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STG.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 Q1 USAGE POINTER.
+LINKAGE SECTION.
+01 L GLOBAL PIC X(8).
+PROCEDURE DIVISION.
+SET Q1 TO ADDRESS OF G
+CALL "STH" USING Q1
+DISPLAY L
+GOBACK.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STH.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P USAGE POINTER.
+PROCEDURE DIVISION USING P.
+SET ADDRESS OF L TO P
+GOBACK.
+END PROGRAM STH.
+END PROGRAM STG.
+--- out
+ABCDEFGH
+=== shs-198-ste-mf a procedure-pointer to its redefinition (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P1 USAGE PROCEDURE-POINTER.
+01 P2 REDEFINES P1 USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P1 TO ENTRY "STF"
+SET P2 TO P1
+CALL P2
+GOBACK.
+END PROGRAM STE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STF.
+PROCEDURE DIVISION.
+DISPLAY "called"
+GOBACK.
+END PROGRAM STF.
+--- out
+--- told
+SET with P1 and P2
+=== shs-198-ste-ibm a procedure-pointer to its redefinition (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P1 USAGE PROCEDURE-POINTER.
+01 P2 REDEFINES P1 USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P1 TO ENTRY "STF"
+SET P2 TO P1
+CALL P2
+GOBACK.
+END PROGRAM STE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STF.
+PROCEDURE DIVISION.
+DISPLAY "called"
+GOBACK.
+END PROGRAM STF.
+--- out
+--- told
+SET with P1 and P2
+=== shs-199-stn-mf the name after ENTRY redefines the pointer (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P1 USAGE PROCEDURE-POINTER.
+01 NM REDEFINES P1 PIC X(3).
+PROCEDURE DIVISION.
+MOVE "STF" TO NM
+SET P1 TO ENTRY NM
+CALL P1
+GOBACK.
+END PROGRAM STN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STF.
+PROCEDURE DIVISION.
+DISPLAY "called"
+GOBACK.
+END PROGRAM STF.
+--- out
+--- told
+SET with NM and P1
+=== shs-199-stn-ibm the name after ENTRY redefines the pointer (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P1 USAGE PROCEDURE-POINTER.
+01 NM REDEFINES P1 PIC X(3).
+PROCEDURE DIVISION.
+MOVE "STF" TO NM
+SET P1 TO ENTRY NM
+CALL P1
+GOBACK.
+END PROGRAM STN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STF.
+PROCEDURE DIVISION.
+DISPLAY "called"
+GOBACK.
+END PROGRAM STF.
+--- out
+--- told
+SET with NM and P1
+=== shs-200-stq-mf the name of ADDRESS OF PROGRAM is not what is sent (HRLHLHCLANU045F012)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STQ.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P1 USAGE PROCEDURE-POINTER.
+01 NM REDEFINES P1 PIC X(3).
+PROCEDURE DIVISION.
+MOVE "STQ" TO NM
+SET P1 TO ADDRESS OF PROGRAM NM
+IF P1 = NULL DISPLAY "none" ELSE DISPLAY "found" END-IF
+GOBACK.
+--- out
+found
+=== shs-201-sto-mf object references: NULL, itself, another one and its redefinition (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STO.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 O1 USAGE OBJECT REFERENCE.
+01 O2 REDEFINES O1 USAGE OBJECT REFERENCE.
+01 O3 USAGE OBJECT REFERENCE.
+PROCEDURE DIVISION.
+SET O1 TO NULL
+SET O1 TO O1
+SET O3 TO O1
+DISPLAY "own"
+SET O2 TO O1
+DISPLAY "ran"
+GOBACK.
+--- out
+own
+--- told
+SET with O1 and O2
+=== shs-201-sto-ibm object references: NULL, itself, another one and its redefinition (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status stops dialect IBM compiled yes java no
+--- not yet not supported in Java: INVOKE and object references
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STO.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 O1 USAGE OBJECT REFERENCE.
+01 O2 REDEFINES O1 USAGE OBJECT REFERENCE.
+01 O3 USAGE OBJECT REFERENCE.
+PROCEDURE DIVISION.
+SET O1 TO NULL
+SET O1 TO O1
+SET O3 TO O1
+DISPLAY "own"
+SET O2 TO O1
+DISPLAY "ran"
+GOBACK.
+--- out
+own
+--- told
+SET with O1 and O2
+=== shs-202-stv-mf the common statements ask nothing (HRLHLHDPF60RU031, HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STV.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 S PIC X VALUE "N".
+88 S-YES VALUE "Y".
+01 I1 USAGE INDEX.
+01 N PIC 9 VALUE 2.
+01 M PIC 9.
+PROCEDURE DIVISION.
+SET IX TO 1
+SET IX UP BY 1
+SET IX UP BY N
+SET IX DOWN BY 1
+SET IX TO IX
+SET I1 TO IX
+SET I1 TO I1
+SET IX TO I1
+SET S-YES TO TRUE
+SET M TO IX
+DISPLAY S M
+GOBACK.
+--- out
+Y3
+=== shs-202-stv-ibm the common statements ask nothing (Enterprise COBOL 6.4 Language Reference, PDF p. 470)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STV.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 S PIC X VALUE "N".
+88 S-YES VALUE "Y".
+01 I1 USAGE INDEX.
+01 N PIC 9 VALUE 2.
+01 M PIC 9.
+PROCEDURE DIVISION.
+SET IX TO 1
+SET IX UP BY 1
+SET IX UP BY N
+SET IX DOWN BY 1
+SET IX TO IX
+SET I1 TO IX
+SET I1 TO I1
+SET IX TO I1
+SET S-YES TO TRUE
+SET M TO IX
+DISPLAY S M
+GOBACK.
+--- out
+Y3
+=== shs-203-st2-mf two receivers are no pair, nor is one occurrence with itself (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ST2.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 Q1 USAGE POINTER.
+01 Q2 USAGE POINTER.
+01 Q3 REDEFINES Q2 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 I PIC 9 VALUE 1.
+01 J PIC 9 VALUE 2.
+PROCEDURE DIVISION.
+SET Q1 TO ADDRESS OF G
+SET Q2 Q3 TO Q1
+SET QE(1) TO Q2
+SET QE(2) TO QE(1)
+SET QE(I) TO QE(J)
+SET QE(J) TO QE(J)
+IF QE(2) = ADDRESS OF G AND Q3 = Q1 DISPLAY "same" END-IF
+MOVE 2 TO I
+SET QE(I) TO QE(J)
+SET Q3 TO ADDRESS OF Q2
+IF Q3 = ADDRESS OF Q2 DISPLAY "itself" END-IF
+GOBACK.
+--- out
+same
+itself
+=== shs-203-st2-ibm two receivers are no pair, nor is one occurrence with itself (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ST2.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 Q1 USAGE POINTER.
+01 Q2 USAGE POINTER.
+01 Q3 REDEFINES Q2 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 I PIC 9 VALUE 1.
+01 J PIC 9 VALUE 2.
+PROCEDURE DIVISION.
+SET Q1 TO ADDRESS OF G
+SET Q2 Q3 TO Q1
+SET QE(1) TO Q2
+SET QE(2) TO QE(1)
+SET QE(I) TO QE(J)
+SET QE(J) TO QE(J)
+IF QE(2) = ADDRESS OF G AND Q3 = Q1 DISPLAY "same" END-IF
+MOVE 2 TO I
+SET QE(I) TO QE(J)
+SET Q3 TO ADDRESS OF Q2
+IF Q3 = ADDRESS OF Q2 DISPLAY "itself" END-IF
+GOBACK.
+--- out
+same
+itself
+=== shs-204-sub-mf the number after UP BY is the pointer at its turn (HRLHLHDPF60RU031, HRLHLHPDFC03)
+--- status stops dialect MF compiled yes java yes
+$SET NOP64
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SUB.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 Q1 USAGE POINTER.
+01 KR REDEFINES Q1.
+05 FILLER PIC X(3).
+05 K PIC X COMP-X.
+01 QT.
+05 QE USAGE POINTER OCCURS 2.
+01 QR REDEFINES QT.
+05 N PIC S9(9) COMP-5.
+05 FILLER PIC X(4).
+PROCEDURE DIVISION.
+SET Q1 TO ADDRESS OF G
+MOVE 1 TO N
+DISPLAY "before " K
+SET Q1 QE(K + 1) UP BY N
+DISPLAY "ran"
+GOBACK.
+--- out
+before 000
+--- told
+SET with N and QE
+=== shs-205-stc-mf a pointer is found at its turn, and is the sender then (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STC.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q1 USAGE POINTER.
+01 KR REDEFINES Q1.
+05 K PIC S9(4) COMP-5.
+01 QT.
+05 QE USAGE POINTER OCCURS 2.
+01 QR REDEFINES QT.
+05 Q2 USAGE POINTER.
+05 FILLER USAGE POINTER.
+PROCEDURE DIVISION.
+SET Q2 TO NULL
+MOVE 1 TO K
+DISPLAY "before"
+SET Q1 QE(K + 1) TO Q2
+DISPLAY "ran"
+GOBACK.
+--- out
+before
+--- told
+SET with Q2 and QE
+=== shs-205-stc-ibm a pointer is found as the first step, and is apart (Enterprise COBOL 6.4 Language Reference, PDF p. 95)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STC.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q1 USAGE POINTER.
+01 KR REDEFINES Q1.
+05 K PIC S9(4) COMP-5.
+01 QT.
+05 QE USAGE POINTER OCCURS 2.
+01 QR REDEFINES QT.
+05 Q2 USAGE POINTER.
+05 FILLER USAGE POINTER.
+PROCEDURE DIVISION.
+SET Q2 TO NULL
+MOVE 1 TO K
+DISPLAY "before"
+SET Q1 QE(K + 1) TO Q2
+DISPLAY "ran"
+GOBACK.
+--- out
+before
+ran
+=== shs-206-sta-mf a pointer is found at its turn, and is apart then (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STA.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q1 USAGE POINTER.
+01 KR REDEFINES Q1.
+05 K PIC S9(4) COMP-5.
+01 QT.
+05 QE USAGE POINTER OCCURS 2.
+01 QR REDEFINES QT.
+05 FILLER USAGE POINTER.
+05 Q2 USAGE POINTER.
+PROCEDURE DIVISION.
+SET Q2 TO NULL
+MOVE 1 TO K
+DISPLAY "before"
+SET Q1 QE(K + 1) TO Q2
+DISPLAY "ran"
+GOBACK.
+--- out
+before
+ran
+=== shs-206-sta-ibm a pointer is found as the first step, and is the sender (Enterprise COBOL 6.4 Language Reference, PDF p. 95)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STA.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q1 USAGE POINTER.
+01 KR REDEFINES Q1.
+05 K PIC S9(4) COMP-5.
+01 QT.
+05 QE USAGE POINTER OCCURS 2.
+01 QR REDEFINES QT.
+05 FILLER USAGE POINTER.
+05 Q2 USAGE POINTER.
+PROCEDURE DIVISION.
+SET Q2 TO NULL
+MOVE 1 TO K
+DISPLAY "before"
+SET Q1 QE(K + 1) TO Q2
+DISPLAY "ran"
+GOBACK.
+--- out
+before
+--- told
+SET with Q2 and QE
+=== shs-207-sod-mf an object reference is found as the first step, and is apart (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SOD.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q1 USAGE OBJECT REFERENCE.
+01 KR REDEFINES Q1.
+05 K PIC S9(4) COMP-5.
+01 QT.
+05 QE USAGE OBJECT REFERENCE OCCURS 2.
+01 QR REDEFINES QT.
+05 Q2 USAGE OBJECT REFERENCE.
+05 FILLER USAGE OBJECT REFERENCE.
+PROCEDURE DIVISION.
+SET Q2 TO NULL
+MOVE 1 TO K
+DISPLAY "before"
+SET Q1 QE(K + 1) TO Q2
+DISPLAY "ran"
+GOBACK.
+--- out
+before
+ran
+=== shs-207-sod-ibm an object reference is found as the first step, and is apart (Enterprise COBOL 6.4 Language Reference, PDF p. 95)
+--- status 0 dialect IBM compiled yes java no
+--- not yet not supported in Java: INVOKE and object references
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SOD.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q1 USAGE OBJECT REFERENCE.
+01 KR REDEFINES Q1.
+05 K PIC S9(4) COMP-5.
+01 QT.
+05 QE USAGE OBJECT REFERENCE OCCURS 2.
+01 QR REDEFINES QT.
+05 Q2 USAGE OBJECT REFERENCE.
+05 FILLER USAGE OBJECT REFERENCE.
+PROCEDURE DIVISION.
+SET Q2 TO NULL
+MOVE 1 TO K
+DISPLAY "before"
+SET Q1 QE(K + 1) TO Q2
+DISPLAY "ran"
+GOBACK.
+--- out
+before
+ran
+=== shs-208-svn-mf at its turn the receiver is in the record which holds the sender (HRLHLHDPF60RU031, HRLHLHPDFC03)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SVN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R.
+05 V PIC X.
+05 Q2 USAGE POINTER.
+01 R0.
+05 V0 PIC X.
+05 X0 USAGE POINTER.
+LINKAGE SECTION.
+01 NODE.
+05 W PIC X.
+05 NEXT-P USAGE POINTER.
+PROCEDURE DIVISION.
+SET Q2 TO ADDRESS OF R
+SET X0 TO NULL
+SET ADDRESS OF NODE TO ADDRESS OF R0
+DISPLAY "before"
+SET ADDRESS OF NODE NEXT-P OF NODE TO Q2
+IF X0 = NULL DISPLAY "null" ELSE DISPLAY "set" END-IF
+GOBACK.
+--- out
+before
+--- told
+SET with Q2 and NEXT-P
+=== shs-209-svo-mf at its turn the receiver is in another record (HRLHLHDPF60RU031, HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SVO.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R.
+05 V PIC X.
+05 Q2 USAGE POINTER.
+01 R0.
+05 V0 PIC X.
+05 X0 USAGE POINTER.
+LINKAGE SECTION.
+01 NODE.
+05 W PIC X.
+05 NEXT-P USAGE POINTER.
+PROCEDURE DIVISION.
+SET Q2 TO ADDRESS OF R0
+SET X0 TO NULL
+SET ADDRESS OF NODE TO ADDRESS OF R
+DISPLAY "before"
+SET ADDRESS OF NODE NEXT-P OF NODE TO Q2
+IF X0 = NULL DISPLAY "null" ELSE DISPLAY "set" END-IF
+GOBACK.
+--- out
+before
+set
+=== shs-210-str-mf a record without an address shares nothing, and is told (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STR.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 Q1 USAGE POINTER.
+LINKAGE SECTION.
+01 NODE.
+05 A USAGE POINTER.
+05 B REDEFINES A USAGE POINTER.
+PROCEDURE DIVISION.
+SET Q1 TO ADDRESS OF G
+SET ADDRESS OF NODE TO ADDRESS OF G
+DISPLAY "before"
+SET ADDRESS OF NODE TO NULL
+SET B OF NODE TO A OF NODE
+DISPLAY "ran"
+GOBACK.
+--- out
+before
+--- told
+NODE is used, but it has no address
+=== shs-210-str-ibm a record without an address shares nothing, and is told (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STR.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 Q1 USAGE POINTER.
+LINKAGE SECTION.
+01 NODE.
+05 A USAGE POINTER.
+05 B REDEFINES A USAGE POINTER.
+PROCEDURE DIVISION.
+SET Q1 TO ADDRESS OF G
+SET ADDRESS OF NODE TO ADDRESS OF G
+DISPLAY "before"
+SET ADDRESS OF NODE TO NULL
+SET B OF NODE TO A OF NODE
+DISPLAY "ran"
+GOBACK.
+--- out
+before
+--- told
+NODE is used, but it has no address
+=== shs-211-stu-mf the second of three index data items overlaps the sender (HRLHLHDPF60RU031, HRLHLHPDFC03)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STU.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 G.
+05 IA USAGE INDEX.
+05 FILLER PIC X(8).
+01 H REDEFINES G.
+05 FILLER PIC X(2).
+05 IB USAGE INDEX.
+05 FILLER PIC X(6).
+01 IC USAGE INDEX.
+PROCEDURE DIVISION.
+SET IX TO 3
+SET IA TO IX
+SET IB IC TO IA
+SET IX TO IC
+IF IX = 3 DISPLAY "same" ELSE DISPLAY "no" END-IF
+GOBACK.
+--- out
+--- told
+SET with IA and IB
+=== shs-211-stu-ibm the second of three index data items overlaps the sender (Enterprise COBOL 6.4 Language Reference, PDF p. 470)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STU.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 G.
+05 IA USAGE INDEX.
+05 FILLER PIC X(8).
+01 H REDEFINES G.
+05 FILLER PIC X(2).
+05 IB USAGE INDEX.
+05 FILLER PIC X(6).
+01 IC USAGE INDEX.
+PROCEDURE DIVISION.
+SET IX TO 3
+SET IA TO IX
+SET IB IC TO IA
+SET IX TO IC
+IF IX = 3 DISPLAY "same" ELSE DISPLAY "no" END-IF
+GOBACK.
+--- out
+--- told
+SET with IA and IB
+=== shs-211-stu-mf-accepted the later receiver gets the value of the beginning: the point accepted (HRLHLHDPF60RU031, HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STU.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 G.
+05 IA USAGE INDEX.
+05 FILLER PIC X(8).
+01 H REDEFINES G.
+05 FILLER PIC X(2).
+05 IB USAGE INDEX.
+05 FILLER PIC X(6).
+01 IC USAGE INDEX.
+PROCEDURE DIVISION.
+SET IX TO 3
+SET IA TO IX
+SET IB IC TO IA
+SET IX TO IC
+IF IX = 3 DISPLAY "same" ELSE DISPLAY "no" END-IF
+GOBACK.
+--- out
+same
+--- told
+URR061
+=== shs-211-stu-ibm-accepted the later receiver gets the value of the beginning: the point accepted (Enterprise COBOL 6.4 Language Reference, PDF p. 470)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STU.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 G.
+05 IA USAGE INDEX.
+05 FILLER PIC X(8).
+01 H REDEFINES G.
+05 FILLER PIC X(2).
+05 IB USAGE INDEX.
+05 FILLER PIC X(6).
+01 IC USAGE INDEX.
+PROCEDURE DIVISION.
+SET IX TO 3
+SET IA TO IX
+SET IB IC TO IA
+SET IX TO IC
+IF IX = 3 DISPLAY "same" ELSE DISPLAY "no" END-IF
+GOBACK.
+--- out
+same
+--- told
+URR061
+=== shs-212-stz-mf two receivers of UP BY are no pair (HRLHLHDPF60RU031, HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STZ.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(6).
+PROCEDURE DIVISION.
+SET Q1 TO ADDRESS OF G
+SET Q1 Q2 UP BY K
+SET ADDRESS OF L TO Q1
+DISPLAY "[" L "]"
+GOBACK.
+--- out
+[CDEFGH]
+=== shs-213-set1-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SET1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+05 A1 PIC S9(4) COMP-5 VALUE 1.
+05 B1 PIC S9(4) COMP-5 VALUE 2.
+01 H REDEFINES G PIC S9(9) COMP-5.
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 Q1 USAGE INDEX.
+01 Q2 REDEFINES Q1 USAGE INDEX.
+01 PG.
+05 P1 USAGE POINTER.
+05 FILLER PIC X(8).
+01 PH REDEFINES PG.
+05 FILLER PIC X(2).
+05 P2 USAGE POINTER.
+05 FILLER PIC X(6).
+PROCEDURE DIVISION.
+SET P1 TO ADDRESS OF G
+SET P2 TO P1
+IF P2 = ADDRESS OF G DISPLAY "same" ELSE DISPLAY "no" END-IF
+GOBACK.
+--- out
+same
+=== shs-213-sei-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SEI.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 REDEFINES I1 USAGE INDEX.
+01 I3 USAGE INDEX.
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 QN REDEFINES Q1 PIC S9(9) COMP-5.
+01 Q3 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+SET Q1 TO ADDRESS OF G
+SET I2 TO I1
+SET IX TO I1
+IF IX = 3 DISPLAY "same" END-IF
+GOBACK.
+--- out
+same
+=== shs-213-seq-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SEQ.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 REDEFINES I1 USAGE INDEX.
+01 I3 USAGE INDEX.
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 QN REDEFINES Q1 PIC S9(9) COMP-5.
+01 Q3 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+SET Q1 TO ADDRESS OF G
+SET Q2 TO Q1
+IF Q1 = ADDRESS OF G DISPLAY "same" END-IF
+GOBACK.
+--- out
+same
+=== shs-213-sem-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SEM.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 REDEFINES I1 USAGE INDEX.
+01 I3 USAGE INDEX.
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 QN REDEFINES Q1 PIC S9(9) COMP-5.
+01 Q3 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+SET Q1 TO ADDRESS OF G
+SET Q3 QE(2) Q2 TO Q1
+IF Q3 = ADDRESS OF G DISPLAY "same" END-IF
+GOBACK.
+--- out
+same
+=== shs-213-stl-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STL.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+01 TR REDEFINES TT.
+05 FILLER USAGE INDEX.
+05 Q USAGE INDEX.
+05 FILLER USAGE INDEX.
+PROCEDURE DIVISION.
+SET JX TO 2
+SET Q TO JX
+SET JX TO 1
+DISPLAY "before"
+SET JX TI(JX) TO Q
+SET IX TO JX
+DISPLAY "ran"
+GOBACK.
+--- out
+before
+ran
+=== shs-213-stm-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STM.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+01 TR REDEFINES TT.
+05 FILLER USAGE INDEX.
+05 Q USAGE INDEX.
+05 FILLER USAGE INDEX.
+01 N PIC 9.
+PROCEDURE DIVISION.
+SET JX TO 1
+SET Q TO JX
+SET JX TO 2
+SET JX TI(JX) TO Q
+SET IX TO TI(1)
+SET N TO IX
+DISPLAY N
+GOBACK.
+--- out
+1
+=== shs-213-stx-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STX.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 G.
+05 IA USAGE INDEX.
+05 FILLER PIC X(8).
+01 H REDEFINES G.
+05 FILLER PIC X(3).
+05 IB USAGE INDEX.
+05 FILLER PIC X(5).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET IA TO IX
+SET IB TO IA
+SET IX TO IB
+IF IX = 3 DISPLAY "same" ELSE DISPLAY "no" END-IF
+GOBACK.
+--- out
+same
+=== shs-213-stp-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STP.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 Q1 USAGE POINTER.
+01 Q2 USAGE POINTER.
+PROCEDURE DIVISION.
+SET Q1 TO ADDRESS OF G
+CALL "STQ" USING Q1 Q2
+IF Q2 = ADDRESS OF G DISPLAY "same" END-IF
+CALL "STQ" USING Q1 Q1
+DISPLAY "ran"
+GOBACK.
+END PROGRAM STP.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STQ.
+DATA DIVISION.
+LINKAGE SECTION.
+01 PA USAGE POINTER.
+01 PB USAGE POINTER.
+PROCEDURE DIVISION USING PA PB.
+SET PB TO PA
+DISPLAY "set"
+GOBACK.
+END PROGRAM STQ.
+--- out
+set
+same
+set
+ran
+=== shs-213-stj-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STJ.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 USAGE INDEX.
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+CALL "STQ" USING I1 I2
+SET IX TO I2
+IF IX = 3 DISPLAY "same" END-IF
+CALL "STQ" USING I1 I1
+DISPLAY "ran"
+GOBACK.
+END PROGRAM STJ.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STQ.
+DATA DIVISION.
+LINKAGE SECTION.
+01 PA USAGE INDEX.
+01 PB USAGE INDEX.
+PROCEDURE DIVISION USING PA PB.
+SET PB TO PA
+DISPLAY "set"
+GOBACK.
+END PROGRAM STQ.
+--- out
+set
+same
+set
+ran
+=== shs-213-stc-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STC.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q1 USAGE POINTER.
+01 KR REDEFINES Q1.
+05 K PIC S9(4) COMP-5.
+01 QT.
+05 QE USAGE POINTER OCCURS 2.
+01 QR REDEFINES QT.
+05 Q2 USAGE POINTER.
+05 FILLER USAGE POINTER.
+PROCEDURE DIVISION.
+SET Q2 TO NULL
+MOVE 1 TO K
+DISPLAY "before"
+SET Q1 QE(K + 1) TO Q2
+DISPLAY "ran"
+GOBACK.
+--- out
+before
+ran
+=== shs-213-sta-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STA.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q1 USAGE POINTER.
+01 KR REDEFINES Q1.
+05 K PIC S9(4) COMP-5.
+01 QT.
+05 QE USAGE POINTER OCCURS 2.
+01 QR REDEFINES QT.
+05 FILLER USAGE POINTER.
+05 Q2 USAGE POINTER.
+PROCEDURE DIVISION.
+SET Q2 TO NULL
+MOVE 1 TO K
+DISPLAY "before"
+SET Q1 QE(K + 1) TO Q2
+DISPLAY "ran"
+GOBACK.
+--- out
+before
+ran
+=== shs-213-svn-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SVN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R.
+05 V PIC X.
+05 Q2 USAGE POINTER.
+01 R0.
+05 V0 PIC X.
+05 X0 USAGE POINTER.
+LINKAGE SECTION.
+01 NODE.
+05 W PIC X.
+05 NEXT-P USAGE POINTER.
+PROCEDURE DIVISION.
+SET Q2 TO ADDRESS OF R
+SET X0 TO NULL
+SET ADDRESS OF NODE TO ADDRESS OF R0
+DISPLAY "before"
+SET ADDRESS OF NODE NEXT-P OF NODE TO Q2
+IF X0 = NULL DISPLAY "null" ELSE DISPLAY "set" END-IF
+GOBACK.
+--- out
+before
+null
+=== shs-213-svo-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SVO.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R.
+05 V PIC X.
+05 Q2 USAGE POINTER.
+01 R0.
+05 V0 PIC X.
+05 X0 USAGE POINTER.
+LINKAGE SECTION.
+01 NODE.
+05 W PIC X.
+05 NEXT-P USAGE POINTER.
+PROCEDURE DIVISION.
+SET Q2 TO ADDRESS OF R0
+SET X0 TO NULL
+SET ADDRESS OF NODE TO ADDRESS OF R
+DISPLAY "before"
+SET ADDRESS OF NODE NEXT-P OF NODE TO Q2
+IF X0 = NULL DISPLAY "null" ELSE DISPLAY "set" END-IF
+GOBACK.
+--- out
+before
+set
+=== shs-213-stu-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STU.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 G.
+05 IA USAGE INDEX.
+05 FILLER PIC X(8).
+01 H REDEFINES G.
+05 FILLER PIC X(2).
+05 IB USAGE INDEX.
+05 FILLER PIC X(6).
+01 IC USAGE INDEX.
+PROCEDURE DIVISION.
+SET IX TO 3
+SET IA TO IX
+SET IB IC TO IA
+SET IX TO IC
+IF IX = 3 DISPLAY "same" ELSE DISPLAY "no" END-IF
+GOBACK.
+--- out
+no
+=== shs-213-stz-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STZ.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(6).
+PROCEDURE DIVISION.
+SET Q1 TO ADDRESS OF G
+SET Q1 Q2 UP BY K
+SET ADDRESS OF L TO Q1
+DISPLAY "[" L "]"
+GOBACK.
+--- out
+[CDEFGH]
+=== shs-213-stt-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STT.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+01 TR REDEFINES TT.
+05 FILLER USAGE INDEX.
+05 Q USAGE INDEX.
+05 FILLER USAGE INDEX.
+01 N PIC 9.
+PROCEDURE DIVISION.
+SET JX TO 3
+SET TI(1) TO JX
+SET JX TO 2
+SET TI(3) TO JX
+SET JX TO 1
+SET JX IX TO TI(JX)
+SET N TO IX
+DISPLAY N
+GOBACK.
+--- out
+2
+=== shs-213-sqa-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SQA.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+01 TR REDEFINES TT.
+05 FILLER USAGE INDEX.
+05 Q USAGE INDEX.
+05 FILLER USAGE INDEX.
+01 N PIC 9.
+PROCEDURE DIVISION.
+SET JX TO 2
+SET TI(1) TO JX
+SET JX TO 3
+SET Q TO JX
+SET JX TO 1
+DISPLAY "before"
+SET JX Q TO TI(JX)
+SET IX TO Q
+SET N TO IX
+DISPLAY N
+GOBACK.
+--- out
+before
+3
+=== shs-213-sqb-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SQB.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+01 TR REDEFINES TT.
+05 FILLER USAGE INDEX.
+05 Q USAGE INDEX.
+05 FILLER USAGE INDEX.
+01 N PIC 9.
+PROCEDURE DIVISION.
+SET JX TO 2
+SET TI(1) TO JX
+SET JX TO 3
+SET Q TO JX
+SET JX TO 2
+DISPLAY "before"
+SET JX Q TO TI(JX)
+SET IX TO Q
+SET N TO IX
+DISPLAY N
+GOBACK.
+--- out
+before
+0
+=== shs-213-sdk-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SDK.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 Q1 USAGE POINTER.
+01 KR REDEFINES Q1.
+05 K PIC S9(4) COMP-5.
+01 QT.
+05 QE USAGE POINTER OCCURS 2.
+01 Q2 USAGE POINTER.
+PROCEDURE DIVISION.
+SET QE(1) QE(2) TO ADDRESS OF G
+SET Q2 TO NULL
+MOVE 1 TO K
+SET Q1 QE(K + 1) TO Q2
+IF QE(1) = NULL DISPLAY "first" END-IF
+IF QE(2) = NULL DISPLAY "second" END-IF
+GOBACK.
+--- out
+first
+=== shs-213-svk-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SVK.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R1.
+05 K1 PIC 9 VALUE 1.
+01 R2.
+05 K2 PIC 9 VALUE 2.
+01 Q USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 2.
+LINKAGE SECTION.
+01 NODE.
+05 K PIC 9.
+PROCEDURE DIVISION.
+SET QE(1) QE(2) TO NULL
+SET Q TO ADDRESS OF R2
+SET ADDRESS OF NODE TO ADDRESS OF R1
+SET ADDRESS OF NODE QE(K OF NODE) TO Q
+IF QE(1) = Q DISPLAY "first" END-IF
+IF QE(2) = Q DISPLAY "second" END-IF
+GOBACK.
+--- out
+second
+=== shs-213-svq-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SVQ.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R1.
+05 K1 PIC 9 VALUE 1.
+01 R2.
+05 K2 PIC 9 VALUE 2.
+01 Q USAGE POINTER.
+01 Q9 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 2.
+LINKAGE SECTION.
+01 NODE.
+05 K PIC 9.
+PROCEDURE DIVISION.
+SET QE(1) QE(2) TO NULL
+SET Q TO ADDRESS OF R2
+SET ADDRESS OF NODE TO ADDRESS OF R1
+SET ADDRESS OF NODE Q9 QE(K OF NODE) TO Q
+IF QE(1) = Q DISPLAY "first" END-IF
+IF QE(2) = Q DISPLAY "second" END-IF
+GOBACK.
+--- out
+second
+=== shs-213-svr-gc GnuCOBOL finds sender and receivers again, and asks nothing (design/probes/shared-storage/cobc-3.2.txt)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SVR.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R1.
+05 K1 PIC 9 VALUE 1.
+01 R2.
+05 K2 PIC 9 VALUE 2.
+01 Q USAGE POINTER.
+01 Q9 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 2.
+LINKAGE SECTION.
+01 NODE.
+05 K PIC 9.
+PROCEDURE DIVISION.
+SET QE(1) QE(2) TO NULL
+SET Q TO ADDRESS OF R2
+SET ADDRESS OF NODE TO ADDRESS OF R1
+SET Q9 ADDRESS OF NODE QE(K OF NODE) TO Q
+IF QE(1) = Q DISPLAY "first" END-IF
+IF QE(2) = Q DISPLAY "second" END-IF
+GOBACK.
+--- out
+second
+=== shs-214-stl-mf-accepted at its turn the receiver is the sender: the point accepted (HRLHLHDPF60RU031, HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes unspecified URR061 behind 1
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STL.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+01 TR REDEFINES TT.
+05 FILLER USAGE INDEX.
+05 Q USAGE INDEX.
+05 FILLER USAGE INDEX.
+PROCEDURE DIVISION.
+SET JX TO 2
+SET Q TO JX
+SET JX TO 1
+DISPLAY "before"
+SET JX TI(JX) TO Q
+SET IX TO JX
+DISPLAY "ran"
+GOBACK.
+--- out
+before
+ran
+--- told
+URR061
+=== shs-214-stl-ibm-accepted at its turn the receiver is the sender: the point accepted (Enterprise COBOL 6.4 Language Reference, PDF p. 470)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061 behind 1
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STL.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+01 TR REDEFINES TT.
+05 FILLER USAGE INDEX.
+05 Q USAGE INDEX.
+05 FILLER USAGE INDEX.
+PROCEDURE DIVISION.
+SET JX TO 2
+SET Q TO JX
+SET JX TO 1
+DISPLAY "before"
+SET JX TI(JX) TO Q
+SET IX TO JX
+DISPLAY "ran"
+GOBACK.
+--- out
+before
+ran
+--- told
+URR061
+=== shs-214-stx-mf-accepted two index data items overlap by one byte: the point accepted (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STX.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 G.
+05 IA USAGE INDEX.
+05 FILLER PIC X(8).
+01 H REDEFINES G.
+05 FILLER PIC X(3).
+05 IB USAGE INDEX.
+05 FILLER PIC X(5).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET IA TO IX
+SET IB TO IA
+SET IX TO IB
+IF IX = 3 DISPLAY "same" ELSE DISPLAY "no" END-IF
+GOBACK.
+--- out
+same
+--- told
+URR061
+=== shs-214-stx-ibm-accepted two index data items overlap by one byte: the point accepted (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STX.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 G.
+05 IA USAGE INDEX.
+05 FILLER PIC X(8).
+01 H REDEFINES G.
+05 FILLER PIC X(3).
+05 IB USAGE INDEX.
+05 FILLER PIC X(5).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET IA TO IX
+SET IB TO IA
+SET IX TO IB
+IF IX = 3 DISPLAY "same" ELSE DISPLAY "no" END-IF
+GOBACK.
+--- out
+same
+--- told
+URR061
+=== shs-214-stp-mf-accepted one pointer given twice: the point accepted (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061 behind 2
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STP.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 Q1 USAGE POINTER.
+01 Q2 USAGE POINTER.
+PROCEDURE DIVISION.
+SET Q1 TO ADDRESS OF G
+CALL "STQ" USING Q1 Q2
+IF Q2 = ADDRESS OF G DISPLAY "same" END-IF
+CALL "STQ" USING Q1 Q1
+DISPLAY "ran"
+GOBACK.
+END PROGRAM STP.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STQ.
+DATA DIVISION.
+LINKAGE SECTION.
+01 PA USAGE POINTER.
+01 PB USAGE POINTER.
+PROCEDURE DIVISION USING PA PB.
+SET PB TO PA
+DISPLAY "set"
+GOBACK.
+END PROGRAM STQ.
+--- out
+set
+same
+set
+ran
+--- told
+URR061
+=== shs-214-stp-ibm-accepted one pointer given twice: the point accepted (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061 behind 2
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STP.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 Q1 USAGE POINTER.
+01 Q2 USAGE POINTER.
+PROCEDURE DIVISION.
+SET Q1 TO ADDRESS OF G
+CALL "STQ" USING Q1 Q2
+IF Q2 = ADDRESS OF G DISPLAY "same" END-IF
+CALL "STQ" USING Q1 Q1
+DISPLAY "ran"
+GOBACK.
+END PROGRAM STP.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STQ.
+DATA DIVISION.
+LINKAGE SECTION.
+01 PA USAGE POINTER.
+01 PB USAGE POINTER.
+PROCEDURE DIVISION USING PA PB.
+SET PB TO PA
+DISPLAY "set"
+GOBACK.
+END PROGRAM STQ.
+--- out
+set
+same
+set
+ran
+--- told
+URR061
+=== shs-214-stj-mf-accepted one index data item given twice: the point accepted (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061 behind 2
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STJ.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 USAGE INDEX.
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+CALL "STQ" USING I1 I2
+SET IX TO I2
+IF IX = 3 DISPLAY "same" END-IF
+CALL "STQ" USING I1 I1
+DISPLAY "ran"
+GOBACK.
+END PROGRAM STJ.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STQ.
+DATA DIVISION.
+LINKAGE SECTION.
+01 PA USAGE INDEX.
+01 PB USAGE INDEX.
+PROCEDURE DIVISION USING PA PB.
+SET PB TO PA
+DISPLAY "set"
+GOBACK.
+END PROGRAM STQ.
+--- out
+set
+same
+set
+ran
+--- told
+URR061
+=== shs-214-stj-ibm-accepted one index data item given twice: the point accepted (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061 behind 2
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STJ.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 USAGE INDEX.
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+CALL "STQ" USING I1 I2
+SET IX TO I2
+IF IX = 3 DISPLAY "same" END-IF
+CALL "STQ" USING I1 I1
+DISPLAY "ran"
+GOBACK.
+END PROGRAM STJ.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STQ.
+DATA DIVISION.
+LINKAGE SECTION.
+01 PA USAGE INDEX.
+01 PB USAGE INDEX.
+PROCEDURE DIVISION USING PA PB.
+SET PB TO PA
+DISPLAY "set"
+GOBACK.
+END PROGRAM STQ.
+--- out
+set
+same
+set
+ran
+--- told
+URR061
+=== shs-214-sty-mf-accepted an own item which comes back as the parameter: the point accepted (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061 behind 1
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STY.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 FIRST-ONE USAGE INDEX.
+PROCEDURE DIVISION.
+SET IX TO 3
+SET FIRST-ONE TO IX
+CALL "STZ" USING FIRST-ONE
+GOBACK.
+END PROGRAM STY.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STZ RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 KEPT USAGE INDEX.
+01 DEPTH PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 LS PIC X.
+LINKAGE SECTION.
+01 GIVEN USAGE INDEX.
+PROCEDURE DIVISION USING GIVEN.
+ADD 1 TO DEPTH
+SET KEPT TO GIVEN
+DISPLAY DEPTH
+IF DEPTH = 1 CALL "STZ" USING KEPT END-IF
+GOBACK.
+END PROGRAM STZ.
+--- out
+1
+2
+--- told
+URR061
+=== shs-214-sty-ibm-accepted an own item which comes back as the parameter: the point accepted (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061 behind 1
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STY.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 FIRST-ONE USAGE INDEX.
+PROCEDURE DIVISION.
+SET IX TO 3
+SET FIRST-ONE TO IX
+CALL "STZ" USING FIRST-ONE
+GOBACK.
+END PROGRAM STY.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STZ RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 KEPT USAGE INDEX.
+01 DEPTH PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 LS PIC X.
+LINKAGE SECTION.
+01 GIVEN USAGE INDEX.
+PROCEDURE DIVISION USING GIVEN.
+ADD 1 TO DEPTH
+SET KEPT TO GIVEN
+DISPLAY DEPTH
+IF DEPTH = 1 CALL "STZ" USING KEPT END-IF
+GOBACK.
+END PROGRAM STZ.
+--- out
+1
+2
+--- told
+URR061
+=== shs-214-ste-mf-accepted a procedure-pointer to its redefinition: the point accepted (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P1 USAGE PROCEDURE-POINTER.
+01 P2 REDEFINES P1 USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P1 TO ENTRY "STF"
+SET P2 TO P1
+CALL P2
+GOBACK.
+END PROGRAM STE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STF.
+PROCEDURE DIVISION.
+DISPLAY "called"
+GOBACK.
+END PROGRAM STF.
+--- out
+called
+--- told
+URR061
+=== shs-214-ste-ibm-accepted a procedure-pointer to its redefinition: the point accepted (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P1 USAGE PROCEDURE-POINTER.
+01 P2 REDEFINES P1 USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P1 TO ENTRY "STF"
+SET P2 TO P1
+CALL P2
+GOBACK.
+END PROGRAM STE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STF.
+PROCEDURE DIVISION.
+DISPLAY "called"
+GOBACK.
+END PROGRAM STF.
+--- out
+called
+--- told
+URR061
+=== shs-214-stn-mf-accepted the name after ENTRY redefines the pointer: the point accepted (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P1 USAGE PROCEDURE-POINTER.
+01 NM REDEFINES P1 PIC X(3).
+PROCEDURE DIVISION.
+MOVE "STF" TO NM
+SET P1 TO ENTRY NM
+CALL P1
+GOBACK.
+END PROGRAM STN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STF.
+PROCEDURE DIVISION.
+DISPLAY "called"
+GOBACK.
+END PROGRAM STF.
+--- out
+called
+--- told
+URR061
+=== shs-214-stn-ibm-accepted the name after ENTRY redefines the pointer: the point accepted (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P1 USAGE PROCEDURE-POINTER.
+01 NM REDEFINES P1 PIC X(3).
+PROCEDURE DIVISION.
+MOVE "STF" TO NM
+SET P1 TO ENTRY NM
+CALL P1
+GOBACK.
+END PROGRAM STN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STF.
+PROCEDURE DIVISION.
+DISPLAY "called"
+GOBACK.
+END PROGRAM STF.
+--- out
+called
+--- told
+URR061
+=== shs-214-sto-mf-accepted an object reference to its redefinition: the point accepted (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061 behind 1
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STO.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 O1 USAGE OBJECT REFERENCE.
+01 O2 REDEFINES O1 USAGE OBJECT REFERENCE.
+01 O3 USAGE OBJECT REFERENCE.
+PROCEDURE DIVISION.
+SET O1 TO NULL
+SET O1 TO O1
+SET O3 TO O1
+DISPLAY "own"
+SET O2 TO O1
+DISPLAY "ran"
+GOBACK.
+--- out
+own
+ran
+--- told
+URR061
+=== shs-214-sto-ibm-accepted an object reference to its redefinition: the point accepted (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status 0 dialect IBM compiled yes java no unspecified URR061 behind 1
+--- not yet not supported in Java: INVOKE and object references
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STO.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 O1 USAGE OBJECT REFERENCE.
+01 O2 REDEFINES O1 USAGE OBJECT REFERENCE.
+01 O3 USAGE OBJECT REFERENCE.
+PROCEDURE DIVISION.
+SET O1 TO NULL
+SET O1 TO O1
+SET O3 TO O1
+DISPLAY "own"
+SET O2 TO O1
+DISPLAY "ran"
+GOBACK.
+--- out
+own
+ran
+--- told
+URR061
+=== shs-214-sqb-mf-accepted the sender is a receiver by its other entry: the point accepted (HRLHLHDPF60RU031, HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes unspecified URR061 behind 1
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SQB.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+01 TR REDEFINES TT.
+05 FILLER USAGE INDEX.
+05 Q USAGE INDEX.
+05 FILLER USAGE INDEX.
+01 N PIC 9.
+PROCEDURE DIVISION.
+SET JX TO 2
+SET TI(1) TO JX
+SET JX TO 3
+SET Q TO JX
+SET JX TO 2
+DISPLAY "before"
+SET JX Q TO TI(JX)
+SET IX TO Q
+SET N TO IX
+DISPLAY N
+GOBACK.
+--- out
+before
+3
+--- told
+URR061
+=== shs-214-sqb-ibm-accepted the sender is a receiver by its other entry: the point accepted (Enterprise COBOL 6.4 Language Reference, PDF p. 470)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061 behind 1
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SQB.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+01 TR REDEFINES TT.
+05 FILLER USAGE INDEX.
+05 Q USAGE INDEX.
+05 FILLER USAGE INDEX.
+01 N PIC 9.
+PROCEDURE DIVISION.
+SET JX TO 2
+SET TI(1) TO JX
+SET JX TO 3
+SET Q TO JX
+SET JX TO 2
+DISPLAY "before"
+SET JX Q TO TI(JX)
+SET IX TO Q
+SET N TO IX
+DISPLAY N
+GOBACK.
+--- out
+before
+3
+--- told
+URR061
+=== shs-214-soe-mf-accepted an object reference is the sender: the point accepted (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061 behind 1
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SOE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q1 USAGE OBJECT REFERENCE.
+01 KR REDEFINES Q1.
+05 K PIC S9(4) COMP-5.
+01 QT.
+05 QE USAGE OBJECT REFERENCE OCCURS 2.
+01 QR REDEFINES QT.
+05 FILLER USAGE OBJECT REFERENCE.
+05 Q2 USAGE OBJECT REFERENCE.
+PROCEDURE DIVISION.
+SET Q2 TO NULL
+MOVE 1 TO K
+DISPLAY "before"
+SET Q1 QE(K + 1) TO Q2
+DISPLAY "ran"
+GOBACK.
+--- out
+before
+ran
+--- told
+URR061
+=== shs-214-soe-ibm-accepted an object reference is the sender: the point accepted (Enterprise COBOL 6.4 Language Reference, PDF p. 95)
+--- status 0 dialect IBM compiled yes java no unspecified URR061 behind 1
+--- not yet not supported in Java: INVOKE and object references
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SOE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q1 USAGE OBJECT REFERENCE.
+01 KR REDEFINES Q1.
+05 K PIC S9(4) COMP-5.
+01 QT.
+05 QE USAGE OBJECT REFERENCE OCCURS 2.
+01 QR REDEFINES QT.
+05 FILLER USAGE OBJECT REFERENCE.
+05 Q2 USAGE OBJECT REFERENCE.
+PROCEDURE DIVISION.
+SET Q2 TO NULL
+MOVE 1 TO K
+DISPLAY "before"
+SET Q1 QE(K + 1) TO Q2
+DISPLAY "ran"
+GOBACK.
+--- out
+before
+ran
+--- told
+URR061
+=== shs-214-stc-mf-accepted a pointer is the sender at its turn: the point accepted (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061 behind 1
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STC.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q1 USAGE POINTER.
+01 KR REDEFINES Q1.
+05 K PIC S9(4) COMP-5.
+01 QT.
+05 QE USAGE POINTER OCCURS 2.
+01 QR REDEFINES QT.
+05 Q2 USAGE POINTER.
+05 FILLER USAGE POINTER.
+PROCEDURE DIVISION.
+SET Q2 TO NULL
+MOVE 1 TO K
+DISPLAY "before"
+SET Q1 QE(K + 1) TO Q2
+DISPLAY "ran"
+GOBACK.
+--- out
+before
+ran
+--- told
+URR061
+=== shs-214-svn-mf-accepted the receiver is in the record which holds the sender: the point accepted (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061 behind 1
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SVN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R.
+05 V PIC X.
+05 Q2 USAGE POINTER.
+01 R0.
+05 V0 PIC X.
+05 X0 USAGE POINTER.
+LINKAGE SECTION.
+01 NODE.
+05 W PIC X.
+05 NEXT-P USAGE POINTER.
+PROCEDURE DIVISION.
+SET Q2 TO ADDRESS OF R
+SET X0 TO NULL
+SET ADDRESS OF NODE TO ADDRESS OF R0
+DISPLAY "before"
+SET ADDRESS OF NODE NEXT-P OF NODE TO Q2
+IF X0 = NULL DISPLAY "null" ELSE DISPLAY "set" END-IF
+GOBACK.
+--- out
+before
+null
+--- told
+URR061
+=== shs-214-seu-mf-accepted a pointer UP BY what redefines it: the point accepted (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes unspecified URR061
+$SET NOP64
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SEU.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+01 I1 USAGE INDEX.
+01 I2 REDEFINES I1 USAGE INDEX.
+01 I3 USAGE INDEX.
+01 Q1 USAGE POINTER.
+01 Q2 REDEFINES Q1 USAGE POINTER.
+01 QN REDEFINES Q1 PIC S9(9) COMP-5.
+01 Q3 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 3.
+01 K PIC S9(9) COMP-5 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(8).
+PROCEDURE DIVISION.
+SET IX TO 3
+SET I1 TO IX
+SET Q1 TO ADDRESS OF G
+SET Q1 UP BY QN
+DISPLAY "ran"
+GOBACK.
+--- out
+--- told
+outside
+=== shs-214-sub-mf-accepted the number after UP BY is the pointer at its turn: the point accepted (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes unspecified URR061 behind 1
+$SET NOP64
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SUB.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 Q1 USAGE POINTER.
+01 KR REDEFINES Q1.
+05 FILLER PIC X(3).
+05 K PIC X COMP-X.
+01 QT.
+05 QE USAGE POINTER OCCURS 2.
+01 QR REDEFINES QT.
+05 N PIC S9(9) COMP-5.
+05 FILLER PIC X(4).
+PROCEDURE DIVISION.
+SET Q1 TO ADDRESS OF G
+MOVE 1 TO N
+DISPLAY "before " K
+SET Q1 QE(K + 1) UP BY N
+DISPLAY "ran"
+GOBACK.
+--- out
+before 000
+--- told
+outside
+=== shs-214-sta-ibm-accepted a pointer is the sender by the first step: the point accepted (Enterprise COBOL 6.4 Language Reference, PDF p. 468)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061 behind 1
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STA.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q1 USAGE POINTER.
+01 KR REDEFINES Q1.
+05 K PIC S9(4) COMP-5.
+01 QT.
+05 QE USAGE POINTER OCCURS 2.
+01 QR REDEFINES QT.
+05 FILLER USAGE POINTER.
+05 Q2 USAGE POINTER.
+PROCEDURE DIVISION.
+SET Q2 TO NULL
+MOVE 1 TO K
+DISPLAY "before"
+SET Q1 QE(K + 1) TO Q2
+DISPLAY "ran"
+GOBACK.
+--- out
+before
+ran
+--- told
+URR061
+=== shs-215-stt-mf all get the value of the beginning (HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STT.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+01 TR REDEFINES TT.
+05 FILLER USAGE INDEX.
+05 Q USAGE INDEX.
+05 FILLER USAGE INDEX.
+01 N PIC 9.
+PROCEDURE DIVISION.
+SET JX TO 3
+SET TI(1) TO JX
+SET JX TO 2
+SET TI(3) TO JX
+SET JX TO 1
+SET JX IX TO TI(JX)
+SET N TO IX
+DISPLAY N
+GOBACK.
+--- out
+3
+=== shs-215-stt-ibm all get the value of the beginning (Enterprise COBOL 6.4 Language Reference, PDF p. 470)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STT.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+01 TR REDEFINES TT.
+05 FILLER USAGE INDEX.
+05 Q USAGE INDEX.
+05 FILLER USAGE INDEX.
+01 N PIC 9.
+PROCEDURE DIVISION.
+SET JX TO 3
+SET TI(1) TO JX
+SET JX TO 2
+SET TI(3) TO JX
+SET JX TO 1
+SET JX IX TO TI(JX)
+SET N TO IX
+DISPLAY N
+GOBACK.
+--- out
+3
+=== shs-215-groups-mf a condition-name before it in the statement is set first (HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. GROUPS.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 NT VALUE "13542".
+05 N PIC 9 OCCURS 5 INDEXED BY IA IB.
+01 N1 REDEFINES NT PIC 9.
+88 FIVE VALUE 5.
+01 J PIC 9.
+01 K PIC 9.
+PROCEDURE DIVISION.
+SET IA TO 1
+SET FIVE TO TRUE IA IB TO N(IA)
+SET J TO IA SET K TO IB
+DISPLAY J K
+GOBACK.
+--- out
+55
+=== shs-215-digits-mf a number of 20 digits (HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. XA1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IA IB IC.
+01 J PIC 99.
+01 K PIC 99.
+01 L PIC 99.
+01 NT.
+05 N PIC 9(20) OCCURS 5.
+PROCEDURE DIVISION.
+MOVE 3 TO N(1) MOVE 5 TO N(3) MOVE 7 TO N(5)
+SET IC TO 1 SET IA TO 1
+SET IA IB TO N(IA)
+SET J TO IA SET K TO IB SET L TO IC DISPLAY J K L
+GOBACK.
+--- out
+030301
+=== shs-215-function-mf a function of the item with the subscript (HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. XA5.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IA IB IC.
+01 J PIC 99.
+01 K PIC 99.
+01 L PIC 99.
+01 NT VALUE "13542".
+05 N PIC 9 OCCURS 5.
+PROCEDURE DIVISION.
+SET IC TO 1 SET IA TO 2
+SET IA IB TO FUNCTION MAX(N(IA) 1)
+SET J TO IA SET K TO IB SET L TO IC DISPLAY J K L
+GOBACK.
+--- out
+030301
+=== shs-215-function-ibm a function of the item with the subscript (Enterprise COBOL 6.4 Language Reference, PDF p. 470)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. XA5.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IA IB IC.
+01 J PIC 99.
+01 K PIC 99.
+01 L PIC 99.
+01 NT VALUE "13542".
+05 N PIC 9 OCCURS 5.
+PROCEDURE DIVISION.
+SET IC TO 1 SET IA TO 2
+SET IA IB TO FUNCTION MAX(N(IA) 1)
+SET J TO IA SET K TO IB SET L TO IC DISPLAY J K L
+GOBACK.
+--- out
+030301
+=== shs-215-by-mf UP BY and DOWN BY (HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. XA3.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IA IB IC.
+01 J PIC 99.
+01 K PIC 99.
+01 L PIC 99.
+01 NT.
+05 N PIC S9(4) COMP OCCURS 5.
+PROCEDURE DIVISION.
+MOVE 3 TO N(1) MOVE 5 TO N(3) MOVE 2 TO N(4)
+SET IC TO 2 SET IB TO 1 SET IA TO 1
+SET IA IB IC UP BY N(IA)
+SET J TO IA SET K TO IB SET L TO IC DISPLAY J K L
+MOVE 1 TO N(5)
+SET IA IC DOWN BY N(IA)
+SET J TO IA SET K TO IB SET L TO IC DISPLAY J K L
+GOBACK.
+--- out
+040405
+020403
+=== shs-215-by-ibm UP BY and DOWN BY (Enterprise COBOL 6.4 Language Reference, PDF p. 470)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. XA3.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IA IB IC.
+01 J PIC 99.
+01 K PIC 99.
+01 L PIC 99.
+01 NT.
+05 N PIC S9(4) COMP OCCURS 5.
+PROCEDURE DIVISION.
+MOVE 3 TO N(1) MOVE 5 TO N(3) MOVE 2 TO N(4)
+SET IC TO 2 SET IB TO 1 SET IA TO 1
+SET IA IB IC UP BY N(IA)
+SET J TO IA SET K TO IB SET L TO IC DISPLAY J K L
+MOVE 1 TO N(5)
+SET IA IC DOWN BY N(IA)
+SET J TO IA SET K TO IB SET L TO IC DISPLAY J K L
+GOBACK.
+--- out
+040405
+020403
+=== shs-216-sqa-mf the sender is that of the beginning, and apart from the receiver (HRLHLHDPF60RU031, HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SQA.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+01 TR REDEFINES TT.
+05 FILLER USAGE INDEX.
+05 Q USAGE INDEX.
+05 FILLER USAGE INDEX.
+01 N PIC 9.
+PROCEDURE DIVISION.
+SET JX TO 2
+SET TI(1) TO JX
+SET JX TO 3
+SET Q TO JX
+SET JX TO 1
+DISPLAY "before"
+SET JX Q TO TI(JX)
+SET IX TO Q
+SET N TO IX
+DISPLAY N
+GOBACK.
+--- out
+before
+2
+=== shs-216-sqa-ibm the sender is that of the beginning, and apart from the receiver (Enterprise COBOL 6.4 Language Reference, PDF p. 470)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SQA.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+01 TR REDEFINES TT.
+05 FILLER USAGE INDEX.
+05 Q USAGE INDEX.
+05 FILLER USAGE INDEX.
+01 N PIC 9.
+PROCEDURE DIVISION.
+SET JX TO 2
+SET TI(1) TO JX
+SET JX TO 3
+SET Q TO JX
+SET JX TO 1
+DISPLAY "before"
+SET JX Q TO TI(JX)
+SET IX TO Q
+SET N TO IX
+DISPLAY N
+GOBACK.
+--- out
+before
+2
+=== shs-217-sqb-mf the sender is a receiver by its other entry (HRLHLHDPF60RU031, HRLHLHPDFC03)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SQB.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+01 TR REDEFINES TT.
+05 FILLER USAGE INDEX.
+05 Q USAGE INDEX.
+05 FILLER USAGE INDEX.
+01 N PIC 9.
+PROCEDURE DIVISION.
+SET JX TO 2
+SET TI(1) TO JX
+SET JX TO 3
+SET Q TO JX
+SET JX TO 2
+DISPLAY "before"
+SET JX Q TO TI(JX)
+SET IX TO Q
+SET N TO IX
+DISPLAY N
+GOBACK.
+--- out
+before
+--- told
+SET with TI and Q
+=== shs-217-sqb-ibm the sender is a receiver by its other entry (Enterprise COBOL 6.4 Language Reference, PDF p. 470)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SQB.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+01 TR REDEFINES TT.
+05 FILLER USAGE INDEX.
+05 Q USAGE INDEX.
+05 FILLER USAGE INDEX.
+01 N PIC 9.
+PROCEDURE DIVISION.
+SET JX TO 2
+SET TI(1) TO JX
+SET JX TO 3
+SET Q TO JX
+SET JX TO 2
+DISPLAY "before"
+SET JX Q TO TI(JX)
+SET IX TO Q
+SET N TO IX
+DISPLAY N
+GOBACK.
+--- out
+before
+--- told
+SET with TI and Q
+=== shs-218-sdk-mf a pointer is found at its turn (ISO/IEC FCD 1989:2001, PDF p. 550)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SDK.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 Q1 USAGE POINTER.
+01 KR REDEFINES Q1.
+05 K PIC S9(4) COMP-5.
+01 QT.
+05 QE USAGE POINTER OCCURS 2.
+01 Q2 USAGE POINTER.
+PROCEDURE DIVISION.
+SET QE(1) QE(2) TO ADDRESS OF G
+SET Q2 TO NULL
+MOVE 1 TO K
+SET Q1 QE(K + 1) TO Q2
+IF QE(1) = NULL DISPLAY "first" END-IF
+IF QE(2) = NULL DISPLAY "second" END-IF
+GOBACK.
+--- out
+first
+=== shs-218-sdk-ibm a pointer is found with the subscript of the first step (Enterprise COBOL 6.4 Language Reference, PDF p. 95)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SDK.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G PIC X(8) VALUE "ABCDEFGH".
+01 Q1 USAGE POINTER.
+01 KR REDEFINES Q1.
+05 K PIC S9(4) COMP-5.
+01 QT.
+05 QE USAGE POINTER OCCURS 2.
+01 Q2 USAGE POINTER.
+PROCEDURE DIVISION.
+SET QE(1) QE(2) TO ADDRESS OF G
+SET Q2 TO NULL
+MOVE 1 TO K
+SET Q1 QE(K + 1) TO Q2
+IF QE(1) = NULL DISPLAY "first" END-IF
+IF QE(2) = NULL DISPLAY "second" END-IF
+GOBACK.
+--- out
+second
+=== shs-219-soe-mf an object reference is found as the first step, and is the sender (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SOE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q1 USAGE OBJECT REFERENCE.
+01 KR REDEFINES Q1.
+05 K PIC S9(4) COMP-5.
+01 QT.
+05 QE USAGE OBJECT REFERENCE OCCURS 2.
+01 QR REDEFINES QT.
+05 FILLER USAGE OBJECT REFERENCE.
+05 Q2 USAGE OBJECT REFERENCE.
+PROCEDURE DIVISION.
+SET Q2 TO NULL
+MOVE 1 TO K
+DISPLAY "before"
+SET Q1 QE(K + 1) TO Q2
+DISPLAY "ran"
+GOBACK.
+--- out
+before
+--- told
+SET with Q2 and QE
+=== shs-219-soe-ibm an object reference is found as the first step, and is the sender (Enterprise COBOL 6.4 Language Reference, PDF p. 95)
+--- status stops dialect IBM compiled yes java no
+--- not yet not supported in Java: INVOKE and object references
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SOE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q1 USAGE OBJECT REFERENCE.
+01 KR REDEFINES Q1.
+05 K PIC S9(4) COMP-5.
+01 QT.
+05 QE USAGE OBJECT REFERENCE OCCURS 2.
+01 QR REDEFINES QT.
+05 FILLER USAGE OBJECT REFERENCE.
+05 Q2 USAGE OBJECT REFERENCE.
+PROCEDURE DIVISION.
+SET Q2 TO NULL
+MOVE 1 TO K
+DISPLAY "before"
+SET Q1 QE(K + 1) TO Q2
+DISPLAY "ran"
+GOBACK.
+--- out
+before
+--- told
+SET with Q2 and QE
+=== shs-220-stt-iso all get the value of the beginning (ANSI X3.23-1985, VI-128)
+--- status 0 dialect ISO:1985 compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STT.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+01 TR REDEFINES TT.
+05 FILLER USAGE INDEX.
+05 Q USAGE INDEX.
+05 FILLER USAGE INDEX.
+01 N PIC 9.
+PROCEDURE DIVISION.
+SET JX TO 3
+SET TI(1) TO JX
+SET JX TO 2
+SET TI(3) TO JX
+SET JX TO 1
+SET JX IX TO TI(JX)
+SET N TO IX
+DISPLAY N
+GOBACK.
+--- out
+3
+=== shs-220-sqa-iso the subscript of the sender is that of the beginning (ANSI X3.23-1985, VI-128)
+--- status 0 dialect ISO:1985 compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SQA.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+01 TR REDEFINES TT.
+05 FILLER USAGE INDEX.
+05 Q USAGE INDEX.
+05 FILLER USAGE INDEX.
+01 N PIC 9.
+PROCEDURE DIVISION.
+SET JX TO 2
+SET TI(1) TO JX
+SET JX TO 3
+SET Q TO JX
+SET JX TO 1
+DISPLAY "before"
+SET JX Q TO TI(JX)
+SET IX TO Q
+SET N TO IX
+DISPLAY N
+GOBACK.
+--- out
+before
+2
+=== shs-220-stt-rm the subscript of the sender is found once, first (RM/COBOL 12 Language Reference, PDF p. 195)
+--- status 0 dialect RM compiled yes java no
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. STT.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+01 TR REDEFINES TT.
+05 FILLER USAGE INDEX.
+05 Q USAGE INDEX.
+05 FILLER USAGE INDEX.
+01 N PIC 9.
+PROCEDURE DIVISION.
+SET JX TO 3
+SET TI(1) TO JX
+SET JX TO 2
+SET TI(3) TO JX
+SET JX TO 1
+SET JX IX TO TI(JX)
+SET N TO IX
+DISPLAY N
+GOBACK.
+--- out
+3
+=== shs-220-sqa-rm the bytes of an index data item are not told (Language Reference Manual, second edition, p. 145)
+--- status stops dialect RM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SQA.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+01 TR REDEFINES TT.
+05 FILLER USAGE INDEX.
+05 Q USAGE INDEX.
+05 FILLER USAGE INDEX.
+01 N PIC 9.
+PROCEDURE DIVISION.
+SET JX TO 2
+SET TI(1) TO JX
+SET JX TO 3
+SET Q TO JX
+SET JX TO 1
+DISPLAY "before"
+SET JX Q TO TI(JX)
+SET IX TO Q
+SET N TO IX
+DISPLAY N
+GOBACK.
+--- out
+--- told
+whose bytes it does not tell
+=== shs-221-sox-mf the subscript of an object reference which is sent is that of the first step (ANSI X3.23-1985, IV-18)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SOX.
+ENVIRONMENT DIVISION.
+OBJECT SECTION.
+CLASS-CONTROL.
+ENTRYCALLBACK IS CLASS "entrycll".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 O1 USAGE OBJECT REFERENCE.
+01 KR REDEFINES O1.
+05 K PIC S9(4) COMP-5.
+01 OT.
+05 OX USAGE OBJECT REFERENCE OCCURS 2.
+01 O3 USAGE OBJECT REFERENCE.
+01 NM PIC X(80) VALUE "SOX".
+PROCEDURE DIVISION.
+SET OX(1) O3 TO NULL
+INVOKE ENTRYCALLBACK "new" USING NM RETURNING OX(2)
+MOVE 1 TO K
+SET O1 O3 TO OX(K + 1)
+DISPLAY "K " K
+IF O3 = NULL DISPLAY "first" ELSE DISPLAY "second" END-IF
+GOBACK.
+--- out
+K +00000
+second
+=== shs-222-svk-mf a subscript in the record which the statement moves is that of the turn (HRLHLHDPF60RU031, HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SVK.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R1.
+05 K1 PIC 9 VALUE 1.
+01 R2.
+05 K2 PIC 9 VALUE 2.
+01 Q USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 2.
+LINKAGE SECTION.
+01 NODE.
+05 K PIC 9.
+PROCEDURE DIVISION.
+SET QE(1) QE(2) TO NULL
+SET Q TO ADDRESS OF R2
+SET ADDRESS OF NODE TO ADDRESS OF R1
+SET ADDRESS OF NODE QE(K OF NODE) TO Q
+IF QE(1) = Q DISPLAY "first" END-IF
+IF QE(2) = Q DISPLAY "second" END-IF
+GOBACK.
+--- out
+second
+=== shs-223-svk-ibm a subscript in the record which the statement moves is that of the first step (Enterprise COBOL 6.4 Language Reference, PDF p. 95)
+--- status 0 dialect IBM run wrong compiled wrong java wrong today second
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SVK.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R1.
+05 K1 PIC 9 VALUE 1.
+01 R2.
+05 K2 PIC 9 VALUE 2.
+01 Q USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 2.
+LINKAGE SECTION.
+01 NODE.
+05 K PIC 9.
+PROCEDURE DIVISION.
+SET QE(1) QE(2) TO NULL
+SET Q TO ADDRESS OF R2
+SET ADDRESS OF NODE TO ADDRESS OF R1
+SET ADDRESS OF NODE QE(K OF NODE) TO Q
+IF QE(1) = Q DISPLAY "first" END-IF
+IF QE(2) = Q DISPLAY "second" END-IF
+GOBACK.
+--- out
+first
+=== shs-224-svn-ibm no page tells which record NEXT-P is in (Enterprise COBOL 6.4 Language Reference, PDF p. 95)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SVN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R.
+05 V PIC X.
+05 Q2 USAGE POINTER.
+01 R0.
+05 V0 PIC X.
+05 X0 USAGE POINTER.
+LINKAGE SECTION.
+01 NODE.
+05 W PIC X.
+05 NEXT-P USAGE POINTER.
+PROCEDURE DIVISION.
+SET Q2 TO ADDRESS OF R
+SET X0 TO NULL
+SET ADDRESS OF NODE TO ADDRESS OF R0
+DISPLAY "before"
+SET ADDRESS OF NODE NEXT-P OF NODE TO Q2
+IF X0 = NULL DISPLAY "null" ELSE DISPLAY "set" END-IF
+GOBACK.
+--- out
+before
+null
+=== shs-225-svo-ibm no page tells which record NEXT-P is in (Enterprise COBOL 6.4 Language Reference, PDF p. 95)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SVO.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R.
+05 V PIC X.
+05 Q2 USAGE POINTER.
+01 R0.
+05 V0 PIC X.
+05 X0 USAGE POINTER.
+LINKAGE SECTION.
+01 NODE.
+05 W PIC X.
+05 NEXT-P USAGE POINTER.
+PROCEDURE DIVISION.
+SET Q2 TO ADDRESS OF R0
+SET X0 TO NULL
+SET ADDRESS OF NODE TO ADDRESS OF R
+DISPLAY "before"
+SET ADDRESS OF NODE NEXT-P OF NODE TO Q2
+IF X0 = NULL DISPLAY "null" ELSE DISPLAY "set" END-IF
+GOBACK.
+--- out
+before
+set
+=== shs-226-svq-ibm the same subscript with a pointer of its own among the receivers (Enterprise COBOL 6.4 Language Reference, PDF p. 95)
+--- status 0 dialect IBM run wrong compiled wrong java wrong today second
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SVQ.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R1.
+05 K1 PIC 9 VALUE 1.
+01 R2.
+05 K2 PIC 9 VALUE 2.
+01 Q USAGE POINTER.
+01 Q9 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 2.
+LINKAGE SECTION.
+01 NODE.
+05 K PIC 9.
+PROCEDURE DIVISION.
+SET QE(1) QE(2) TO NULL
+SET Q TO ADDRESS OF R2
+SET ADDRESS OF NODE TO ADDRESS OF R1
+SET ADDRESS OF NODE Q9 QE(K OF NODE) TO Q
+IF QE(1) = Q DISPLAY "first" END-IF
+IF QE(2) = Q DISPLAY "second" END-IF
+GOBACK.
+--- out
+first
+=== shs-227-svq-mf the same subscript with a pointer of its own among the receivers (HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SVQ.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R1.
+05 K1 PIC 9 VALUE 1.
+01 R2.
+05 K2 PIC 9 VALUE 2.
+01 Q USAGE POINTER.
+01 Q9 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 2.
+LINKAGE SECTION.
+01 NODE.
+05 K PIC 9.
+PROCEDURE DIVISION.
+SET QE(1) QE(2) TO NULL
+SET Q TO ADDRESS OF R2
+SET ADDRESS OF NODE TO ADDRESS OF R1
+SET ADDRESS OF NODE Q9 QE(K OF NODE) TO Q
+IF QE(1) = Q DISPLAY "first" END-IF
+IF QE(2) = Q DISPLAY "second" END-IF
+GOBACK.
+--- out
+second
+=== shs-226-svr-ibm the same subscript with a pointer of its own among the receivers (Enterprise COBOL 6.4 Language Reference, PDF p. 95)
+--- status 0 dialect IBM run wrong compiled wrong java wrong today second
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SVR.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R1.
+05 K1 PIC 9 VALUE 1.
+01 R2.
+05 K2 PIC 9 VALUE 2.
+01 Q USAGE POINTER.
+01 Q9 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 2.
+LINKAGE SECTION.
+01 NODE.
+05 K PIC 9.
+PROCEDURE DIVISION.
+SET QE(1) QE(2) TO NULL
+SET Q TO ADDRESS OF R2
+SET ADDRESS OF NODE TO ADDRESS OF R1
+SET Q9 ADDRESS OF NODE QE(K OF NODE) TO Q
+IF QE(1) = Q DISPLAY "first" END-IF
+IF QE(2) = Q DISPLAY "second" END-IF
+GOBACK.
+--- out
+first
+=== shs-227-svr-mf the same subscript with a pointer of its own among the receivers (HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SVR.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R1.
+05 K1 PIC 9 VALUE 1.
+01 R2.
+05 K2 PIC 9 VALUE 2.
+01 Q USAGE POINTER.
+01 Q9 USAGE POINTER.
+01 QT.
+05 QE USAGE POINTER OCCURS 2.
+LINKAGE SECTION.
+01 NODE.
+05 K PIC 9.
+PROCEDURE DIVISION.
+SET QE(1) QE(2) TO NULL
+SET Q TO ADDRESS OF R2
+SET ADDRESS OF NODE TO ADDRESS OF R1
+SET Q9 ADDRESS OF NODE QE(K OF NODE) TO Q
+IF QE(1) = Q DISPLAY "first" END-IF
+IF QE(2) = Q DISPLAY "second" END-IF
+GOBACK.
+--- out
+second
+=== shs-228-to-mf TO in a program whose memory can have no value yet: the sender is taken once, and looked at where it is taken (HRLHLHPDFC03)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 PT POINTER.
+01 RC PIC 9(9) COMP-5.
+01 N PIC 9.
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+LINKAGE SECTION.
+01 TT.
+05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+PROCEDURE DIVISION.
+CALL "CBL_ALLOC_MEM" USING PT BY VALUE 40 0
+RETURNING RC
+SET ADDRESS OF TT TO PT
+SET JX TO 2
+SET TI(1) TO JX
+SET JX TO 1
+SET JX IX TO TI(JX)
+SET N TO IX
+DISPLAY N
+SET JX IX TO TI(JX)
+DISPLAY "after"
+GOBACK.
+END PROGRAM M.
+--- out
+2
+--- told
+TI is used, but what is in it is not known
+=== shs-228-by-mf UP BY in a program whose memory can have no value yet: the sender is taken once, and looked at where it is taken (HRLHLHPDFC03)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 PT POINTER.
+01 RC PIC 9(9) COMP-5.
+01 N PIC 9.
+01 T.
+05 E PIC X OCCURS 9 INDEXED BY IX.
+LINKAGE SECTION.
+01 TT.
+05 TI PIC S9(4) COMP-5 OCCURS 3 INDEXED BY JX.
+PROCEDURE DIVISION.
+CALL "CBL_ALLOC_MEM" USING PT BY VALUE 40 0
+RETURNING RC
+SET ADDRESS OF TT TO PT
+MOVE 1 TO TI(1)
+SET JX TO 1
+SET IX TO 1
+SET JX IX UP BY TI(JX)
+SET N TO IX
+DISPLAY N
+SET JX IX UP BY TI(JX)
+DISPLAY "after"
+GOBACK.
+END PROGRAM M.
+--- out
+2
+--- told
+TI is used, but what is in it is not known
