@@ -1228,7 +1228,7 @@ not supported: OPEN I-O of the file G (stock.dat) with a longest record of 12 ch
 
 ```cobol
        IDENTIFICATION DIVISION.
-       PROGRAM-ID. LONGER.
+       PROGRAM-ID. LENGTHEN.
        ENVIRONMENT DIVISION.
        INPUT-OUTPUT SECTION.
        FILE-CONTROL.

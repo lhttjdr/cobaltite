@@ -922,7 +922,7 @@ fn the_program_of_the_guide_for_other_record_lengths() {
     let parts = parts_of_the_guide(["Two SELECTs with other record lengths", "记录长度不同的两个 SELECT", "レコード長の違う 2 つの SELECT"]);
     let (source, message) = (block(&parts, "cobol"), block(&parts, "text"));
     let message = message.trim_end();
-    let source = source.lines().map(str::trim_start).collect::<Vec<_>>().join("\n").replace("PROGRAM-ID. LONGER.", "PROGRAM-ID. T.");
+    let source = source.lines().map(str::trim_start).collect::<Vec<_>>().join("\n").replace("PROGRAM-ID. LENGTHEN.", "PROGRAM-ID. T.");
     let indexed = source
         .replace("ORGANIZATION IS RELATIVE ACCESS MODE IS SEQUENTIAL\nRELATIVE KEY IS RECORD-NUMBER", "ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL\nRECORD KEY IS OLD-KEY")
         .replace("ORGANIZATION IS RELATIVE ACCESS MODE IS RANDOM\nRELATIVE KEY IS RECORD-NUMBER", "ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM\nRECORD KEY IS NEW-KEY");
