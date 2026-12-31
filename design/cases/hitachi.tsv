@@ -203,3 +203,4 @@ HIT-380	With `URR070=unguaranteed`: S9(3) SIGN LEADING 12, SIGN LEADING SEPARATE
 HIT-381	With `URR070=unguaranteed`: S9(3)V99 with -1.25, of USAGE DISPLAY and COMP-3; S9(3)PP with -1200, SPP9(3) with .00012; 9(3), 9(3) COMP-3, 9(3)V99	-00125 -00125 -012 +012 012 012 00125	3021-3-605-60, p. 541: as LEADING SEPARATE; ours for the rest	read	read	read		no-test
 HIT-382	With `URR070=unguaranteed`: a zero with a minus from the bytes of a group (00p), of USAGE DISPLAY	-000	3021-3-602-50, p. 837: DISPLAY can differ	read	read	read		no-test
 HIT-383	With `URR070=unguaranteed`: S9(3) which redefines X(3) with AB1	AB1, without a sign	ours: characters which are no number are shown as they are	read	read	read		no-test
+HIT-384	With `URR070=unguaranteed`: S9(3) SIGN LEADING SEPARATE which redefines X(4) with a space and 012; TRAILING SEPARATE with 012 and a space	the run ends at the DISPLAY: N has no valid number	ours: a separate sign has to be + or -	read	read	read		no-test

@@ -251,7 +251,7 @@ No page tells what `DISPLAY` shows of a number: S 442 leaves the conversion to t
 
 It is the same `UPON` any device, and for an item inside a group named by itself. `DISPLAY` of the group shows its bytes. `STOP` with an item is refused as today. `DISPLAY` of a zero with a sign shows the sign with `unguaranteed`: H 837 says only that the result can differ.
 
-**Java** shows the same as `run`, by the methods of `Cobol.java` for `sign-in-front` ([how](mf-display-numbers.md#decisions)): zoned items with each `SIGN` clause and `COMP-3`, a zero with a minus as `-0000` (HIT-057, 181, 380 to 383). `COMP` and `COMP-5` are refused in the three ways before that.
+**Java** shows the same as `run`, by the methods of `Cobol.java` for `sign-in-front` ([how](mf-display-numbers.md#decisions)): zoned items with each `SIGN` clause and `COMP-3`, a zero with a minus as `-0000` (HIT-057, 181, 380 to 384). `COMP` and `COMP-5` are refused in the three ways before that.
 
 ### 4.6 NOT before `>=`, `<=` and `<>`
 
@@ -426,7 +426,7 @@ Both have `class = "unknown"`, `scope = "HI"`, and `searched` with the pages abo
 
 - Java refuses the characters of a number by reference modification (HIT-174).
 - Java refuses `SORT` of a table (`SORT E ASCENDING KEY E`) as not yet done (HIT-361), and `STRING` or `UNSTRING` into a group with `OCCURS DEPENDING ON`, as a part whose length is not known (HIT-075).
-- `Style::SignInFront` is also what IBM `CBL DISPSIGN(SEP)` sets (`crates/cobaltite-rules/src/options/ibm.rs`), so a change of it is one for both (NUM-778 to 781).
+- `Style::SignInFront` is also what IBM `CBL DISPSIGN(SEP)` sets (`crates/cobaltite-rules/src/options/ibm.rs`), so a change of it is one for both (NUM-778 to 782).
 - Java's message for a number in USAGE DISPLAY whose bytes are no number is `'field' is not a number` where `run` and compiled programs name the item and its bytes (`three_ways/messages.tsv`); HIT-079 checks that the run stops after `NUMERIC` is false, and the words of `run` are in its row.
 - For GnuCOBOL Java drops the sign of a zero in a `MOVE` between items of `USAGE DISPLAY`, where `run` and compiled programs keep it (HIT-176), and all three drop it where cobc 3.2 keeps it (HIT-177).
 
