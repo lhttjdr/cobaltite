@@ -1,0 +1,358 @@
+// Written by `cargo test -p pm-api` from api/src/board.rs: change that file, not this one.
+
+/**
+ * What a state counts as. Figures and rules ask only for this, never for the id of a state.
+ */
+export type Category = "todo" | "doing" | "review" | "done" | "out";
+
+/**
+ * Between two issues.
+ */
+export type LinkKind = "contains" | "waits_for" | "after" | "part_of";
+
+/**
+ * On which side of the link the issue is that is shown: `contains` with `out` is 包含, with `in` 包含于.
+ */
+export type Direction = "out" | "in";
+
+/**
+ * Where the state of a task comes from.
+ */
+export type Source = "gates" | "agent" | "time" | "service" | "none";
+
+/**
+ * What does not fit in the files, or cannot be told from them. It is told, not repaired and not guessed.
+ */
+export type NoticeCode = "file_ahead" | "file_behind" | "no_task_begun" | "out_of_order" | "unknown_kind" | "no_pass" | "not_recorded";
+
+/**
+ * What a transition needs.
+ */
+export type Need = "reason" | "summary" | "checks" | "own" | "other_user" | "free" | "before_done" | "parts_done" | "mirror";
+
+/**
+ * The same at the top of each answer.
+ */
+export type Head = { 
+/**
+ * Number of the last change.
+ */
+change: number, 
+/**
+ * `mirror`: the files of the ledger rule, and everything is only shown. Else `service`.
+ */
+mode: string, read_at: number, 
+/**
+ * Version of `workflow.toml` in force; 0: the one of the program.
+ */
+workflow: number, 
+/**
+ * What is wrong with a newer one, which is not in force.
+ */
+workflow_fault: string | null, notices: Array<Notice>, };
+
+export type Notice = { item: string, code: NoticeCode, text: string, };
+
+/**
+ * An id and what is shown for it.
+ */
+export type Named = { id: string, label: string, };
+
+export type Board = { head: Head, scope: Scope, columns: Array<Column>, 
+/**
+ * Column after column, each in its order.
+ */
+cards: Array<Card>, };
+
+export type Scope = { 
+/**
+ * The day; null: all open issues.
+ */
+sprint: string | null, 
+/**
+ * Why it is not what was asked for.
+ */
+why: string | null, goal: string | null, from: number | null, to: number | null, 
+/**
+ * With `show=issues`: open issues of which nothing was begun. They are not in the answer; `?all_tasks=1` gives them.
+ */
+waiting: number, };
+
+export type Column = { 
+/**
+ * From 1 on.
+ */
+column: number, label: string, states: Array<string>, count: number, 
+/**
+ * So many of them are not in the answer: `?column=1&after=<id of the last card>` gives the next.
+ */
+more: number, 
+/**
+ * Tasks which cannot be begun, since one before them is open. Not in `count`; `?all_tasks=1` gives them.
+ */
+waiting_behind: number, };
+
+/**
+ * A task, or with `show=issues` an issue with its tasks: a lane of the board.
+ */
+export type Card = { 
+/**
+ * `T1268-3`, or `T1268`.
+ */
+id: string, issue: string, 
+/**
+ * Of the issue: the Chinese one when it has one.
+ */
+title: string, 
+/**
+ * Of the issue: software, tool, docs, ops, audit, delivery.
+ */
+type: string, 
+/**
+ * Null for an issue.
+ */
+kind: Named | null, state: string, category: Category, column: number, 
+/**
+ * In this state since.
+ */
+since: number | null, 
+/**
+ * So often it was returned; of an issue all of its tasks together.
+ */
+returned: number, flag: Flag | null, 
+/**
+ * high, medium, low
+ */
+priority: string | null, points: number | null, 
+/**
+ * Of the issue: the files do not share it out.
+ */
+estimate_h: number | null, 
+/**
+ * The issue which carries it to the push.
+ */
+delivery: string | null, holder: Holder | null, 
+/**
+ * `not_recorded`: nobody can know.
+ */
+why_no_holder: string | null, source: Source, 
+/**
+ * Everything of the issue is done, and it is not pushed: 未推送.
+ */
+not_pushed: boolean, 
+/**
+ * Only of an issue: its tasks in their order.
+ */
+tasks: Array<TaskRow>, notices: Array<Notice>, };
+
+/**
+ * 受阻
+ */
+export type Flag = { since: number | null, reason: string | null, 
+/**
+ * For what it waits; empty: not recorded.
+ */
+for: Array<WaitsFor>, 
+/**
+ * It stands at the issue, not at this task.
+ */
+of_issue: boolean, };
+
+export type WaitsFor = { item: string, };
+
+/**
+ * Who is at it now.
+ */
+export type Holder = { 
+/**
+ * Of the team. Null while the files rule: they name none.
+ */
+user: string | null, role: string, role_label: string, 
+/**
+ * Of Claude Code.
+ */
+agent: string | null, 
+/**
+ * It wrote something within the last 30 minutes.
+ */
+alive: boolean, seen: number | null, };
+
+/**
+ * A task within its issue.
+ */
+export type TaskRow = { id: string, kind: Named, state: string, category: Category, since: number | null, returned: number, 
+/**
+ * Its own, else that of the issue.
+ */
+flag: Flag | null, holder: Holder | null, 
+/**
+ * `not_recorded`: nobody can know.
+ */
+why_no_holder: string | null, 
+/**
+ * The role which handed it over last.
+ */
+handed_over_by: Named | null, source: Source, 
+/**
+ * Null while the files rule: they have only that of the issue.
+ */
+estimate_h: number | null, };
+
+export type Backlog = { head: Head, 
+/**
+ * The running day and the next one, also when they are empty; then the planned ones; with `closed=10` those of before.
+ */
+sprints: Array<Sprint>, backlog: BacklogList, };
+
+export type Sprint = { 
+/**
+ * `2027-01-01`
+ */
+id: string, 
+/**
+ * running, next, planned, closed, cancelled
+ */
+state: string, 
+/**
+ * False: nothing is stored of it yet.
+ */
+exists: boolean, from: number, to: number, goal: string | null, issues: Array<IssueRow>, 
+/**
+ * Estimated, of those which have an estimate.
+ */
+hours: number, done: number, };
+
+export type BacklogList = { count: number, issues: Array<IssueRow>, 
+/**
+ * `?after=` for the next ones; null: these were the last.
+ */
+after: string | null, };
+
+export type IssueRow = { id: string, type: string, title: string, state: string, category: Category, not_pushed: boolean, priority: string | null, points: number | null, estimate_h: number | null, flag: Flag | null, delivery: string | null, 
+/**
+ * The last sprint which it left without being done.
+ */
+came_from: string | null, tasks: Array<TaskRow>, notices: Array<Notice>, };
+
+export type Issue = { head: Head, id: string, type: string, title: string, 
+/**
+ * As the file has it, when `title` is the Chinese one.
+ */
+long_title: string | null, state: string, category: Category, not_pushed: boolean, priority: string | null, points: number | null, estimate_h: number | null, worked_h: number | null, sprint: string | null, delivery: string | null, flag: Flag | null, branch: string | null, worktree: string | null, links: Array<IssueLink>, 
+/**
+ * Files, commits, pages, addresses.
+ */
+references: Array<Reference>, claims: Array<string>, 
+/**
+ * Brief, Result and the others, in their order.
+ */
+sections: Array<Text>, tasks: Array<Task>, comments: Array<Entry>, log: Array<Entry>, 
+/**
+ * A closed issue from before there were gates: 没有作业记录.
+ */
+without_record: boolean, notices: Array<Notice>, };
+
+export type IssueLink = { kind: LinkKind, direction: Direction, 
+/**
+ * 包含, 包含于, 等待, 被等待 …
+ */
+label: string, issue: string, title: string, state: string, category: Category, };
+
+export type Reference = { kind: string, target: string, label: string | null, };
+
+/**
+ * Markdown.
+ */
+export type Text = { name: string, version: number, text: string, };
+
+export type Task = { worked_h: number | null, 
+/**
+ * Why it was left out.
+ */
+left_out: string | null, 
+/**
+ * Hand-overs and verdicts, the oldest first.
+ */
+events: Array<Event>, 
+/**
+ * Those from the state in which it is. A screen draws its buttons from them.
+ */
+transitions: Array<Transition>, id: string, kind: Named, state: string, category: Category, since: number | null, returned: number, 
+/**
+ * Its own, else that of the issue.
+ */
+flag: Flag | null, holder: Holder | null, 
+/**
+ * `not_recorded`: nobody can know.
+ */
+why_no_holder: string | null, 
+/**
+ * The role which handed it over last.
+ */
+handed_over_by: Named | null, source: Source, 
+/**
+ * Null while the files rule: they have only that of the issue.
+ */
+estimate_h: number | null, };
+
+export type Event = { at: number | null, 
+/**
+ * submit, pass, return
+ */
+verb: string, 
+/**
+ * A user, or the name which the files have.
+ */
+by: string | null, role: Named | null, round: number | null, text: string, cause: string | null, 
+/**
+ * The task at which the fault was, when it is another one.
+ */
+fault: string | null, };
+
+export type Transition = { id: string, label: string, to: string, 
+/**
+ * Roles of `roles.toml`, or `human`.
+ */
+roles: Array<string>, needs: Array<Need>, 
+/**
+ * `mirror`: nothing is changed here yet. Null: it can be done.
+ */
+refused: Need | null, };
+
+/**
+ * A line of the log, or a comment.
+ */
+export type Entry = { number: number, at: number | null, by: string | null, 
+/**
+ * The words of the user.
+ */
+of_user: boolean, 
+/**
+ * The issue or the task at which it stands.
+ */
+item: string, text: string, };
+
+/**
+ * `GET /api/workflow`: what is in force, and all labels.
+ */
+export type WorkflowAnswer = { head: Head, states: Array<StateRow>, columns: Array<ColumnRow>, 
+/**
+ * software 软件开发 …
+ */
+types: Array<Named>, 
+/**
+ * study 调查, design 设计 …
+ */
+kinds: Array<Named>, roles: Array<Named>, flags: Array<Named>, workflows: Array<WorkflowRow>, 
+/**
+ * The file as it is in force.
+ */
+text: string, };
+
+export type StateRow = { id: string, label: string, category: Category, column: number | null, };
+
+export type ColumnRow = { column: number, label: string, states: Array<string>, };
+
+export type WorkflowRow = { name: string, label: string, kinds: Array<string>, start: string, states: Array<string>, transitions: Array<TransitionRow>, };
+
+export type TransitionRow = { id: string, label: string, from: Array<string>, to: string, roles: Array<string>, needs: Array<Need>, };
