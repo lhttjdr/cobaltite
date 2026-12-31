@@ -64,17 +64,20 @@ pub(crate) fn told_of_programs(retained: &Retained, model: &Model, file: &str, i
     if without_program(model) {
         return vec![cobaltite_graph::Warning { file: file.to_string(), id: ids::PROGRAM_NONE.to_string(), kind: kind(Certainty::Unsure), text: cobaltite_semantics::source_units::NO_PROGRAM_CHECKED.into(), ..Default::default() }];
     }
-    let issues = model.programs.iter().flat_map(|p| &p.issues).filter(|i| cobaltite_semantics::source_units::TOLD.contains(&i.id));
+    // A condition whose branches are all in the graph, as it is not known which count.
+    let is_condition = |i: &cobaltite_semantics::Issue| i.id == ids::UNSUPPORTED && cobaltite_semantics::is_unclear_condition(&i.node);
+    let issues = model.programs.iter().flat_map(|p| &p.issues).filter(|i| cobaltite_semantics::source_units::TOLD.contains(&i.id) || is_condition(i));
     issues
         .map(|i| {
-            // It is told at one word.
+            // The others are told at one word.
             let (at, first) = (place(retained, &i.node), i.node.start_token());
+            let last = if is_condition(i) { i.node.tokens().last().cloned() } else { first.clone() };
             cobaltite_graph::Warning {
                 is_error: i.certainty == Certainty::Sure,
                 file: at.resource.unwrap_or_else(|| file.to_string()),
                 line: at.line,
                 column: at.column,
-                end: first.as_ref().map(|word| crate::point(word.end())),
+                end: last.as_ref().map(|word| crate::point(word.end())),
                 copy: first.as_ref().map(|t| crate::copied_through(t, &retained.file)).unwrap_or_default(),
                 id: i.id.to_string(),
                 kind: kind(i.certainty),

@@ -229,7 +229,7 @@
 | `check.sort.repeated` | MERGE 两次指定的文件 |
 | `check.objects.invoked` | INVOKED 的 verb-signature 没有 `<OBJECT>`、`<SELF>`、`<THIS>` 之一，或有不止一个（HRLHLHOOXT08） |
 | `check.objects.invoked-place` | INVOKED 出现在既不是外部类的方法、也不是调用原型的单元的 PROCEDURE DIVISION 首部（HRLHLHOOXT08） |
-| `check.objects.inherited-data` | 类以 WITH DATA 得到的数据：因另一个类的源程序找不到、有好几个、无法读取、就是同一个源程序或又反过来取得数据而未知，或不能继承（15.2.1、HRLHLHOOXT02） |
+| `check.objects.inherited-data` | 类以 WITH DATA 得到的数据：因另一个类的源程序找不到、有好几个、无法读取、就是同一个源程序或又反过来取得数据而未知，或不能继承（15.2.1、HRLHLHOOXT02）；还有源程序只读取了一种平台分支的类（[条件](directives.md#if-和-if-的条件)） |
 | `check.cics.commarea-size` | COMMAREA 与 DFHCOMMAREA 长度不同 |
 | `check.sql.sqlca-not-filled` | 整体移动或传递的 SQLCA，其中有的字段不填写或值可能未知（[SQL](input/sql.md#整个-sqlca)） |
 | `check.unsupported.feature` | Cobaltite 不支持的，或规则没有说明的 |

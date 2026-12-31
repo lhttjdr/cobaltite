@@ -1204,6 +1204,54 @@ What counts now, and what is refused:
 | A boolean value alone, as `>>IF V` after `>>DEFINE V AS B'1'`, or `>>WHEN V` after `>>EVALUATE TRUE`; also a `V` of `>>DEFINE V AS PARAMETER` to which `DEFINE V(TRUE)` gives the value | Refused without `BINLIT"BOOLEAN"`, at releases 11.0 and 12.0 and without a release. Write `$SET BINLIT"BOOLEAN"` before it | YG_KLQcp4_rj44fxtt1Gug, kof1742953057980, GUID-9B910ADC |
 | A symbol of `EXEC ORACLE DEFINE`, or of the option `DEFINE`, which begins with a digit or has a hyphen | Refused. Give it another name | GUID-1252DB09 |
 | `$DISPLAY` with a text | The text is told among the messages, not in the output of the program | HRLHLHCOMP0K |
+| `__unix` or `__windows`, where nothing tells the platform and the result differs by it | Refused. Give `platform` in a rule file, or `--define` | HRLHLHCOMP0N, F_OHIvRdNqw_07PRG8U6Yw |
+| The same, where the result is the same on both, as `__unix DEFINED OR __windows DEFINED` | It is taken | HRLHLHCOMP0N, GUID-55BBB7F9 |
+| `__unix` or `__windows` which the source defines itself, by `>>DEFINE` for `>>IF`, by `CONSTANT` or level 78 for `$IF` | Defined | GUID-1A4F8633, HRLHLHCOMP0N |
+
+**A program of Micro Focus is affected, too, if `$IF`, `$ELIF`, `>>IF`, `>>WHEN` or `>>DEFINE` asks for `__unix` or `__windows`, and nothing tells the platform.** From release 9.0 on, and without a release, the compiler defines one of the two by the platform which compiles. Cobaltite works the condition out for both. Where the results are the same, that branch is taken; where they differ, the program is refused before it runs:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PLACE.
+       PROCEDURE DIVISION.
+       >>IF __unix DEFINED
+           DISPLAY "unix"
+       >>ELSE
+           DISPLAY "windows"
+       >>END-IF
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF PLACE.cbl
+```
+
+```
+not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles
+```
+
+- **Remedy:** give the platform once for the project, in a rule file:
+
+```toml
+# on-unix.toml
+format = 1
+name = "on-unix"
+extends = ["MF"]
+platform = "unix"
+```
+
+```
+cobaltite run --dialect MF --rules on-unix.toml PLACE.cbl
+```
+
+- Or give it for one command, `--define __unix` or `--define __windows`:
+
+```
+cobaltite run --dialect MF --define __unix PLACE.cbl
+```
+
+- `check` and `lint` tell the refusal as `uncertain` and read the source as on UNIX. The end of the message says so, and that the branch for Windows was not checked. If only the text for Windows can be parsed, it is the other way round. A class whose data the source gets by `WITH DATA` is read the same way; if it is not among the sources given, the message is at the class which gets the data.
+- The [graph](../ai/graph-export/units.md) has both branches and the refusal as a warning.
 
 
 ## The size of pointers and RETURN-CODE

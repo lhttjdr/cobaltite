@@ -351,3 +351,148 @@ fn a_block_behind_a_replace_on_its_line_rpl_074() {
     assert_eq!(told, "");
     assert!(graph.contains("\"unit\":\"a.cbl\"") && !graph.contains("Could not parse") && !graph.contains("not supported"), "{graph}");
 }
+
+/// MIF-074: what `check` and `lint` tell of a condition on the platform, which is not known (HRLHLHCOMP0N, F_OHIvRdNqw_07PRG8U6Yw): one message at the
+/// directive, uncertain, status 0; `check --for` tells beside it that each way refuses the program, status 1. With the platform nothing is told.
+#[test]
+fn a_condition_on_the_platform_in_check_and_lint_hrlhlhcomp0n() {
+    let source = program("       >>IF __unix DEFINED\n           DISPLAY \"1\".\n       >>ELSE\n           DISPLAY \"2\".\n       >>END-IF\n");
+    let words = "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked";
+    let mf = ["--dialect", "MF"];
+    for command in ["check", "lint"] {
+        let (ended_well, out, err) = told(&format!("platform-{command}"), command, &mf, &[("a.cbl", &source)]);
+        assert!(ended_well && out.lines().filter(|l| l.contains(": uncertain: ") || l.contains(": problem: ")).map(|l| l.rsplit_once("a.cbl:").unwrap().1).eq([format!("5:8: uncertain: {words}")]), "{command}: {out}{err}");
+        for name in ["__unix", "__windows"] {
+            let (ended_well, out, err) = told(&format!("platform-{command}-{name}"), command, &["--dialect", "MF", "--define", name], &[("a.cbl", &source)]);
+            assert!(ended_well && !format!("{out}{err}").contains("uncertain"), "{command} {name}: {out}{err}");
+        }
+    }
+    for (more, ids) in [(&[][..], &["check.unsupported.feature"][..]), (&["--for", "run,compile,java"], &["check.unsupported.feature", "run.program.not-executable"])] {
+        let (ended_well, out, err) = told("platform-json", "check", &[&mf[..], &["--json"], more].concat(), &[("a.cbl", &source)]);
+        assert_eq!(ended_well, more.is_empty(), "{out}{err}");
+        let document: serde_json::Value = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{e}: {out}{err}"));
+        let told = document["diagnostics"].as_array().unwrap();
+        assert!(told.iter().map(|d| d["id"].as_str().unwrap()).eq(ids.iter().copied()), "{out}");
+        for d in told {
+            assert!(d["text"].as_str().unwrap().contains(words) && d["position"]["line"] == 5 && d["position"]["column"] == 8, "{d}");
+        }
+        assert_eq!((&told[0]["severity"], &told[0]["position"]["end_line"], &told[0]["position"]["end_column"]), (&"warning".into(), &5.into(), &26.into()), "{out}");
+    }
+}
+
+/// MIF-086: what shows a source has both branches of a condition on the platform (HRLHLHCOMP0N), which is not known: `unknown` lists what is not
+/// understood in each, and `format` writes both.
+#[test]
+fn what_shows_a_source_has_both_branches_hrlhlhcomp0n() {
+    let entry = |name: &str| format!("       01 {name} PIC X(4) VALU \"{name}\".\n");
+    let source = format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       >>IF __unix DEFINED\n{}       >>ELSE\n{}       >>END-IF\n       PROCEDURE DIVISION.\n           GOBACK.\n", entry("U"), entry("W"));
+    let mf = ["--dialect", "MF"];
+    let (ended_well, out, err) = told("both-unknown", "unknown", &mf, &[("a.cbl", &source)]);
+    assert!(ended_well && out.contains("a.cbl:6:") && out.contains("a.cbl:8:"), "{out}{err}");
+    // `check` reads one, and says so.
+    let (_, out, err) = told("both-check", "check", &mf, &[("a.cbl", &source)]);
+    assert!(out.contains("a.cbl:6:") && !out.contains("a.cbl:8:") && out.contains("; read as on UNIX: the branch for Windows was not checked"), "{out}{err}");
+    let right = source.replace("VALU ", "VALUE ");
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("conditions-both-format-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("a.cbl"), &right).unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["format", "a.cbl"]).args(mf).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+    let laid_out = std::fs::read_to_string(folder.join("a.cbl")).unwrap();
+    let _ = std::fs::remove_dir_all(&folder);
+    let words = |text: &str| text.split_whitespace().map(String::from).collect::<Vec<_>>();
+    assert!(o.status.success() && words(&laid_out) == words(&right), "{o:?}\n{laid_out}");
+}
+
+const NOT_CHECKED: &str = "; read as on UNIX: the branch for Windows was not checked";
+
+/// A folder with these files, and what a command does there: its status, its output and its messages.
+fn in_folder(name: &str, files: &[(&str, &str)], commands: &[&[&str]]) -> Vec<(Option<i32>, String, String)> {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("conditions-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    for (file, text) in files {
+        std::fs::write(folder.join(file), text).unwrap();
+    }
+    let run = |command: &&[&str]| {
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(*command).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+        (o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned())
+    };
+    let done = commands.iter().map(run).collect();
+    let _ = std::fs::remove_dir_all(&folder);
+    done
+}
+
+/// MIF-087: a program whose branches parse on UNIX alone, with a mistake in the branch for Windows (HRLHLHCOMP0N). What tells no refusal of a program
+/// does not take the text of one platform: it says that the source does not parse.
+#[test]
+fn no_reader_gets_one_platform_without_a_word_hrlhlhcomp0n() {
+    let source = program("           IF 1 = 1\n       >>IF __unix DEFINED\n           DISPLAY \"u\"\n       >>ELSE\n           DISPLAY \"w\"\n           ELSE\n           DISPLAY \"n\" FROB\n       >>END-IF\n           ELSE\n           DISPLAY \"z\"\n           END-IF.\n");
+    let mf = ["a.cbl", "--dialect", "MF"];
+    let commands = [&["parse"][..], &["query", "//displayStatement"], &["unknown"], &["format"], &["layout"], &["flow"], &["uses"], &["batch"], &["dialects"], &["rules", "--sql", "oracle"]].map(|c| [c, &mf].concat());
+    let commands: Vec<&[&str]> = commands.iter().map(Vec::as_slice).collect();
+    for (command, (status, out, err)) in commands.iter().zip(in_folder("one-platform", &[("a.cbl", &source)], &commands)) {
+        // `rules` reads the source only for its options, and has words of its own.
+        let words = if command[0] == "rules" { "a.cbl: not parsed, so EXEC ORACLE OPTION may be missing here; see check" } else { "Incomplete parse" };
+        assert!(status == Some(1) && format!("{out}{err}").contains(words) && !out.contains("DISPLAY"), "{command:?}: {status:?}\n{out}{err}");
+    }
+    // With the platform it parses.
+    let (status, out, err) = in_folder("one-platform-given", &[("a.cbl", &source)], &[&["unknown", "a.cbl", "--dialect", "MF", "--define", "__unix"]]).remove(0);
+    assert_eq!(status, Some(0), "{out}{err}");
+}
+
+/// MIF-088: `layout` and `uses` tell no refusal, so they show the items of both branches (HRLHLHCOMP0N), as does `flow`, and the index of a project has both.
+#[test]
+fn readers_which_tell_no_refusal_have_both_branches_hrlhlhcomp0n() {
+    let source = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       >>IF __unix DEFINED\n       01 ON-UNIX PIC X.\n       >>ELSE\n       01 ON-WINDOWS PIC X.\n       >>END-IF\n       PROCEDURE DIVISION.\n           MOVE \"1\" TO ON-UNIX ON-WINDOWS.\n           GOBACK.\n";
+    let project = "[project]\nname = \"p\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n";
+    let commands: [&[&str]; 2] = [&["layout", "a.cbl", "--dialect", "MF"], &["uses", "a.cbl", "--dialect", "MF"]];
+    for (command, (status, out, err)) in commands.iter().zip(in_folder("both-shown", &[("a.cbl", source)], &commands)) {
+        assert!(status == Some(0) && out.contains("ON-UNIX") && out.contains("ON-WINDOWS"), "{command:?}: {status:?}\n{out}{err}");
+    }
+    let performs = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       PROCEDURE DIVISION.\n       MAIN-P.\n       >>IF __unix DEFINED\n           PERFORM ON-UNIX.\n       >>ELSE\n           PERFORM ON-WINDOWS.\n       >>END-IF\n           GOBACK.\n       ON-UNIX.\n           DISPLAY \"1\".\n       ON-WINDOWS.\n           DISPLAY \"2\".\n";
+    let flow: &[&str] = &["flow", "a.cbl", "--dialect", "MF"];
+    let (status, out, err) = in_folder("both-flow", &[("a.cbl", performs)], &[flow]).remove(0);
+    assert!(status == Some(0) && out.contains("performs ON-UNIX") && out.contains("performs ON-WINDOWS"), "{status:?}\n{out}{err}");
+    let calls = program("       >>IF __unix DEFINED\n           CALL \"ON-UNIX\".\n       >>ELSE\n           CALL \"ON-WINDOWS\".\n       >>END-IF\n");
+    let find: &[&str] = &["find", "callees", "A", "--project", ".", "--no-cache"];
+    let (status, out, err) = in_folder("both-indexed", &[("a.cbl", &calls), ("cobaltite.toml", project)], &[find]).remove(0);
+    assert!(status == Some(0) && out.contains("ON-UNIX") && out.contains("ON-WINDOWS"), "{status:?}\n{out}{err}");
+}
+
+/// MIF-089: where the text parses on neither platform there is no refusal of the program, so the error says what was read (HRLHLHCOMP0N). A copybook by
+/// itself is read with all its branches.
+#[test]
+fn what_parses_on_no_platform_says_what_was_read_hrlhlhcomp0n() {
+    let source = program("       >>IF __unix DEFINED\n           THIS IS NOT COBOL.\n       >>ELSE\n           NEITHER IS THIS.\n       >>END-IF\n");
+    let project = "[project]\nname = \"p\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n";
+    let mf = ["a.cbl", "--dialect", "MF"];
+    let commands = [["check"], ["lint"], ["run"]].map(|c| [&c[..], &mf].concat());
+    let mut commands: Vec<&[&str]> = commands.iter().map(Vec::as_slice).collect();
+    commands.push(&["analyze", "--project", ".", "-o", "graph"]);
+    for (command, (status, out, err)) in commands.iter().zip(in_folder("neither", &[("a.cbl", &source), ("cobaltite.toml", project)], &commands)) {
+        let all = format!("{out}{err}");
+        let told = all.lines().filter(|l| l.contains("Incomplete parse") && l.contains(&format!("compilationGroup{NOT_CHECKED}."))).count();
+        assert!(told == 1 && all.matches(NOT_CHECKED).count() == 1 && (status == Some(1) || command[0] == "analyze"), "{command:?}: {status:?}\n{all}");
+    }
+    let copybook = "       >>IF __unix DEFINED\n       01 R PIC X.\n       >>ELSE\n       THIS IS NOT COBOL.\n       >>END-IF\n";
+    let check: &[&str] = &["check", "--json", "r.cpy", "--dialect", "MF"];
+    let (_, out, err) = in_folder("copybook-alone", &[("r.cpy", copybook)], &[check]).remove(0);
+    let all = format!("{out}{err}");
+    assert!(all.contains("check.syntax.copybook-part") && all.contains("Incomplete parse") && !all.contains("the branch for"), "{all}");
+}
+
+/// MIF-090: `$DISPLAY` in both branches of a condition on the platform (HRLHLHCOMP0K): each command tells that of the branch which it read, and the graph, which has
+/// both, each.
+#[test]
+fn the_display_of_a_branch_which_was_not_read_hrlhlhcomp0k() {
+    let source = program("      $IF __unix DEFINED\n      $DISPLAY of unix\n      $ELSE\n      $DISPLAY of windows\n      $END\n");
+    let project = "[project]\nname = \"p\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n";
+    let mf = ["a.cbl", "--dialect", "MF"];
+    let commands = [&["run"][..], &["compile", "--emit-llvm", "-o", "out"], &["java", "-o", "out"], &["check"], &["lint"]].map(|c| [c, &mf].concat());
+    let mut commands: Vec<&[&str]> = commands.iter().map(Vec::as_slice).collect();
+    commands.push(&["analyze", "--project", ".", "-o", "graph"]);
+    for (command, (status, out, err)) in commands.iter().zip(in_folder("display", &[("a.cbl", &source), ("cobaltite.toml", project)], &commands)) {
+        let all = format!("{out}{err}");
+        assert!(all.contains("$DISPLAY: of unix") && all.contains("$DISPLAY: of windows") == (command[0] == "analyze") && all.contains("$IF __unix DEFINED"), "{command:?}: {status:?}\n{all}");
+    }
+}

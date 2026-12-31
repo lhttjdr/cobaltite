@@ -427,6 +427,13 @@ fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool)
 }
 
 fn lower_as_noting(model: &sem::Model, options: Options, debugs: bool, has_suite: bool, lost: &mut Vec<cobaltite_rules::unspecified::Notice>) -> std::result::Result<Vec<Program>, Vec<Error>> {
+    // [MF] A condition which differs by the platform, which is not known: the text of one platform was read, or of both side by side, so
+    // nothing else which would be told is about the program as it is meant.
+    let by_platform = model.programs.iter().flat_map(|p| &p.refused).filter(|(node, _)| sem::differs_by_platform(node));
+    let by_platform: Vec<Error> = by_platform.map(|(node, why)| Error { position: position(node), text: why.clone() }).collect();
+    if !by_platform.is_empty() {
+        return Err(by_platform);
+    }
     let whole = |text: &str| vec![Error { position: Position::default(), text: text.into() }];
     let addresses = Rc::new(crate::one_storage::Addresses::of(model));
     let known = |settings: &cobaltite_rules::options::Settings| {

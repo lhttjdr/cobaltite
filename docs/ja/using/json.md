@@ -229,7 +229,7 @@
 | `check.sort.repeated` | MERGE が 2 回指定するファイル |
 | `check.objects.invoked` | INVOKED の verb-signature に `<OBJECT>`、`<SELF>`、`<THIS>` のどれもない、または複数ある（HRLHLHOOXT08） |
 | `check.objects.invoked-place` | 外部クラスのメソッドでも呼び出しプロトタイプでもない単位の PROCEDURE DIVISION 見出しにある INVOKED（HRLHLHOOXT08） |
-| `check.objects.inherited-data` | クラスが WITH DATA で得るデータで、もう一方のクラスのソースが見つからない、複数ある、読めない、同じソースである、または逆にデータを受け取るため不明なもの、または継承できないもの（15.2.1、HRLHLHOOXT02） |
+| `check.objects.inherited-data` | クラスが WITH DATA で得るデータで、もう一方のクラスのソースが見つからない、複数ある、読めない、同じソースである、または逆にデータを受け取るため不明なもの、または継承できないもの（15.2.1、HRLHLHOOXT02）。一方のプラットフォームの分岐だけを読んだソースのクラスも含む（[条件](directives.md#if-と-if-の条件)） |
 | `check.cics.commarea-size` | DFHCOMMAREA と長さの違う COMMAREA |
 | `check.sql.sqlca-not-filled` | 全体を転記するか渡す SQLCA。設定しないフィールドや値が不明になりうるフィールドがある（[SQL](input/sql.md#sqlca-全体)） |
 | `check.unsupported.feature` | Cobaltite が対応していない、または規則が示さないもの |

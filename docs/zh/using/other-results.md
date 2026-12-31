@@ -108,6 +108,7 @@
 | 使用 `TRUNC"ACU"` 的 Micro Focus：把组项用 `MOVE`（包括 `CORRESPONDING`）或 `INTO` 传送到 `COMP-5` 项 | 程序因错误 163 停止 | 得到组项的字节，与不带该指令时相同 | 不用做什么 |
 | 使用 `TRUNC"ACU"` 的 Micro Focus：`MOVE` 或 `INTO` 的发送项与 `COMP-5` 项共用存储，例如 `REDEFINES` 它的项 | 可以运行 | 默认拒绝，即 [`URR061`](overlapping-operands.md)，与不带该指令时相同 | 先传送到单独的项 |
 | Micro Focus：`$SET DOSVS` 之后的 `$IF OSVS SET`（HRCDRHCDIR4Y） | 不成立 | 成立，因为 `DOSVS` 设定 `OSVS` | 需要区分两者时，先用 `$IF DOSVS SET` 判断 |
+| Micro Focus 9.0 及以后或未指定版本，且没有给出平台：[含有 `__unix` 或 `__windows` 的 `>>IF`、`>>EVALUATE` 或 `>>DEFINE`](directives.md#if-和-if-的条件) | 执行两个分支的语句，没有消息 | 执行在两种平台上都有效的分支；如果两者不同，在运行之前拒绝程序 | 在规则文件中给出 `platform`，或使用 `--define __unix` 或 `--define __windows` |
 | 同一次运行中既有 Micro Focus 又有其他方言的程序：[负数的数字被截成零](#两种方言同时运行时零的负号)，如把 -10000 `MOVE` 到 `PIC S9(3) COMP-3` | 零是否保留负号取决于运行的第一个程序 | 取决于语句所在的程序：Micro Focus 的程序保留，其他方言的程序不保留。所以被其他方言调用的 Micro Focus 程序可能显示 `-0`，并在把这样的零 `MOVE` 到显示符号的编辑项时以 `UAR022` 停止 | 在该 `MOVE` 之前对数据项写 `ADD 0 TO`，或用 `--unspecified UAR022=unguaranteed` 接受；并检查两种方言共用的组项和文件 |
 | [自己的规则文件](rule-files.md#哪个值有效)继承某方言，但给出另一个 `environment`：负数的数字被截成零 | `environment` 为 `"micro-focus"` 时零保留负号 | 取决于方言：写有 `extends = ["IBM"]` 时零没有负号，写有 `extends = ["MF"]` 时有 | 若要得到以前的结果，在 `[run]` 下加上 `sign-of-zero = "kept"` 或 `"dropped"` |
 | IBM、ISO 1985 和 Micro Focus：文件有 `RECORD VARYING`，`READ ... INTO` 和 `RETURN ... INTO` 的是[带 `JUSTIFIED` 的项](read-into.md#带-justified-的项或记录)；使用 `NOIOCONV` 的 Micro Focus：`READ ... INTO` 这种项，以及 `WRITE ... FROM` 的记录带 `JUSTIFIED` | 从左边填充：`1234    ` | 与 `MOVE` 一样从右边填充：`    1234` | 要从左边填充，使用不带 `JUSTIFIED` 的项或记录 |

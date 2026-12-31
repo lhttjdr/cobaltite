@@ -12,8 +12,8 @@ mod native;
 fn folder(name: &str, files: &[(&str, String)]) -> PathBuf {
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("with-data-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
     for (file, text) in files {
+        std::fs::create_dir_all(dir.join(file).parent().unwrap()).unwrap();
         std::fs::write(dir.join(file), text).unwrap();
     }
     dir
@@ -1138,5 +1138,83 @@ fn file_of_the_superclass_by_name_opclap() {
         assert!(code == Some(1) && told.lines().any(|l| l.contains("k.cbl:") && l.contains("G is not defined")), "{command:?}: {told}");
     }
     assert!(!dir.join("G.dat").exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A class whose item has another description on each platform (HRLHLHCOMP0N), and what a message ends with where it was read as on one.
+fn account_by_platform() -> String {
+    let branches = ">>IF __unix DEFINED\n       01 Item PIC X.\n       >>ELSE\n       01 Item PIC X(5).\n       >>END-IF";
+    account().replace("Item\n", "\"a\"\n").replace("01 Item PIC X(5) VALUE \"start\".", branches)
+}
+
+const READ: &str = "; read as on UNIX: the branch for Windows was not checked";
+const PROJECT: &str = "[project]\nname = \"p\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n";
+
+/// MIF-091: `check` and `lint` read the class as they read the source which gets its data, as on one platform (HRLHLHCOMP0N), so no item has two descriptions. The
+/// condition is told where it is, if the class is among the sources given, else at the class which gets the data, with what was not read.
+#[test]
+fn the_class_is_read_as_on_one_platform_hrlhlhcomp0n() {
+    let root = class("Root", "DATA IS PROTECTED INHERITS FROM Base", "Deep PIC X", "Deep");
+    let dir = folder("platform", &[("Account.cbl", account_by_platform()), ("Savings.cbl", savings("Item")), ("Wrong.cbl", savings("Itme")), ("cobaltite.toml", PROJECT.into())]);
+    let in_account = "not supported: >>IF __unix DEFINED, as Micro Focus defines";
+    for files in [["Account.cbl", "Savings.cbl"], ["Savings.cbl", "Account.cbl"]] {
+        let (told, code) = check(&dir, &[&MF[..], &files].concat());
+        assert!(code == Some(0) && told.len() == 1 && told[0]["position"]["file"] == "Account.cbl" && told[0]["id"] == "check.unsupported.feature" && told[0]["text"].as_str().unwrap().ends_with(READ), "{files:?}: {told:?}");
+        let (code, out, errors) = cobaltite(&dir, &[&["lint"], &MF[..], &files].concat());
+        assert!(code == Some(0) && out.matches(in_account).count() == 1 && !out.contains("ambiguous") && !out.contains("WITH DATA"), "{files:?}: {out}{errors}");
+    }
+    // Not among them, but in the project.
+    let (told, code) = check(&dir, &["--project", ".", "Savings.cbl"]);
+    let text = told[0]["text"].as_str().unwrap();
+    assert!(code == Some(0) && told.len() == 1 && told[0]["id"] == "check.objects.inherited-data" && told[0]["severity"] == "warning" && told[0]["position"]["line"] == 1, "{told:?}");
+    assert!(text.starts_with("SAVINGS inherits from ACCOUNT WITH DATA, for which ") && text.contains("Account.cbl was read, line 10 of ") && text.contains(in_account) && text.ends_with(READ), "{text}");
+    let (code, out, errors) = cobaltite(&dir, &["lint", "--project", ".", "Savings.cbl"]);
+    assert!(code == Some(0) && out.matches(READ).count() == 1 && out.contains("SAVINGS inherits from ACCOUNT WITH DATA, for which "), "{out}{errors}");
+    // The names of its data are checked all the same.
+    let (told, code) = check(&dir, &["--project", ".", "Wrong.cbl"]);
+    assert!(code == Some(1) && told.iter().any(|d| d["text"] == "ITME is not defined") && told.len() == 2, "{told:?}");
+    // With the platform nothing is told.
+    assert_eq!(check(&dir, &["--dialect", "mf", "--define", "__windows", "Savings.cbl", "Account.cbl"]), (vec![], Some(0)));
+    let _ = std::fs::remove_dir_all(&dir);
+    // Through a class between them, whose own source has no such condition.
+    let plain = class("Savings", "INHERITS FROM Account WITH DATA", "Own PIC X(5)", "Own");
+    let between = class("Account", "DATA IS PROTECTED INHERITS FROM Root WITH DATA", "Item PIC X", "Item");
+    let root_by_platform = root.replace("01 Deep PIC X.", ">>IF __unix DEFINED\n       01 Deep PIC X.\n       >>ELSE\n       01 Deep PIC X(5).\n       >>END-IF").replace("DISPLAY Deep", "DISPLAY \"d\"");
+    let dir = folder("platform-between", &[("Root.cbl", root_by_platform), ("Account.cbl", between), ("Savings.cbl", plain), ("cobaltite.toml", PROJECT.into())]);
+    let (told, code) = check(&dir, &["--project", ".", "Savings.cbl"]);
+    assert!(code == Some(0) && told.len() == 1 && told[0]["text"].as_str().unwrap().contains("Root.cbl was read, line 10 of "), "{told:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// MIF-092: what tells no refusal has both descriptions of the item, and calls it no error: `layout`, `uses` and the graph, whose statement uses both.
+#[test]
+fn the_class_has_both_branches_in_layout_uses_and_the_graph_hrlhlhcomp0n() {
+    let dir = folder("platform-both", &[("src/Account.cbl", account_by_platform()), ("src/Savings.cbl", savings("Item")), ("src/cobaltite.toml", PROJECT.into())]);
+    let src = dir.join("src");
+    let (code, out, errors) = cobaltite(&src, &[&["layout"], &MF[..], &["Savings.cbl"], &["Account.cbl"]].concat());
+    assert!(code == Some(0) && out.split("OWN").next().unwrap().matches("01 ITEM").count() == 2 && errors.is_empty(), "{out}{errors}");
+    let (code, out, errors) = cobaltite(&src, &[&["uses"], &MF[..], &["Savings.cbl"], &["Account.cbl"]].concat());
+    assert!(code == Some(0) && out.lines().filter(|l| l.contains("01 ITEM") && l.contains("set or used: 13")).count() == 2 && errors.is_empty(), "{out}{errors}");
+    let (code, _, errors) = cobaltite(&src, &["analyze", "--project", ".", "--compress", "none", "-o", "../graph"]);
+    assert_eq!(code, Some(0), "{errors}");
+    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(dir.join("graph/manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest["units"]["Savings.cbl"]["warnings"], json!([]));
+    assert_eq!(manifest["units"]["Account.cbl"]["warnings"].as_array().unwrap().len(), 1);
+    let graph: Vec<Value> = std::fs::read_to_string(dir.join("graph/graph.ndjson")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    let used: Vec<&str> = graph.iter().filter(|e| e["label"] == "USES" && e["properties"]["unit"] == "Savings.cbl").filter_map(|e| e["end"]["id"].as_str()).collect();
+    assert_eq!(used, ["data:SAVINGS/OBJECT/ITEM", "data:SAVINGS/OBJECT/ITEM~2"]);
+    let _ = std::fs::remove_dir_all(&dir);
+    // The branches of the class parse on UNIX alone, so the graph has the text of one platform, and both units tell it: that of the class at the condition, and that
+    // which gets its data at the class.
+    let shown = "    IF 1 = 1\n       >>IF __unix DEFINED\n           DISPLAY \"u\"\n       >>ELSE\n           DISPLAY \"w\"\n           ELSE\n           DISPLAY \"n\"\n       >>END-IF\n           ELSE\n           DISPLAY \"z\"\n           END-IF";
+    let one = account().replace("    DISPLAY Item", shown);
+    let dir = folder("platform-one", &[("src/Account.cbl", one), ("src/Savings.cbl", savings("Item")), ("src/cobaltite.toml", PROJECT.into())]);
+    let (code, _, errors) = cobaltite(&dir.join("src"), &["analyze", "--project", ".", "--compress", "none", "-o", "../graph"]);
+    assert_eq!(code, Some(0), "{errors}");
+    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(dir.join("graph/manifest.json")).unwrap()).unwrap();
+    for (unit, id, line) in [("Account.cbl", "check.unsupported.feature", 14), ("Savings.cbl", "check.objects.inherited-data", 1)] {
+        let warnings = manifest["units"][unit]["warnings"].as_array().unwrap();
+        assert!(warnings.len() == 1 && warnings[0]["id"] == id && warnings[0]["position"]["line"] == line && warnings[0]["text"].as_str().unwrap().ends_with(READ), "{unit}: {warnings:?}");
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }

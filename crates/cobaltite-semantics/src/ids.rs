@@ -180,7 +180,7 @@ ids! {
     // Objects.
     OBJECTS_INVOKED = "check.objects.invoked", "a verb-signature of INVOKED without one of <OBJECT>, <SELF> and <THIS>, or with more than one";
     OBJECTS_INVOKED_PLACE = "check.objects.invoked-place", "INVOKED in the PROCEDURE DIVISION header of a unit which is neither a method of an external class nor a call prototype";
-    OBJECTS_INHERITED_DATA = "check.objects.inherited-data", "data which a class gets by WITH DATA and which is not known, as the source of the other class was not found, or cannot be inherited";
+    OBJECTS_INHERITED_DATA = "check.objects.inherited-data", "data which a class gets by WITH DATA and which is not known, as the source of the other class was not found, or cannot be inherited, or of whose source only the branches for one platform were read";
 
     // CICS.
     CICS_COMMAREA_SIZE = "check.cics.commarea-size", "a COMMAREA of another length than DFHCOMMAREA";

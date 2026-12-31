@@ -29,6 +29,7 @@ mod terminal;
 mod unit_test;
 mod with_data;
 
+use cobaltite_parser::Platforms;
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -1134,6 +1135,8 @@ fn config_for(o: &Options, keep_tokens: bool, purpose: Purpose, target: CodeTarg
     let mut config = o.config.clone();
     config.executing = purpose == Purpose::Execution;
     config.debugging_mode = purpose != Purpose::Text;
+    // `check` and `lint`, which tell the refusals of a program too, ask for it themselves.
+    config.platforms = if purpose == Purpose::Execution { Platforms::One } else { Platforms::All };
     config.target = target;
     config.keep_tokens = keep_tokens;
     config.strict = o.strict.then_some(o.syntax);
@@ -1663,7 +1666,9 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
             return ExitCode::from(code);
         }
     };
-    let config = config_for(o, false, Purpose::Analysis, CodeTarget::Native);
+    // Only these tell the refusal for the platform.
+    let platforms = if matches!(show, Show::Problems | Show::Lint) { Platforms::One } else { Platforms::All };
+    let config = ParserConfig { platforms, ..config_for(o, false, Purpose::Analysis, CodeTarget::Native) };
     // For --json.
     let paths = json::Paths::new(o.project.as_deref());
     let jobs = o.jobs.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).min(files.len()).max(1);

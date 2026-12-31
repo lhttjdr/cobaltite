@@ -16,7 +16,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_core::data::{tokens, DialectUse, Report, SourceLine};
 use cobaltite_core::{Data, Replaced, Tag, TokenRef};
 
-use super::conditional_compilation::{ConditionalCompilation, MicroFocus};
+use super::conditional_compilation::{Branches, ConditionalCompilation, MicroFocus};
 use super::source_characters::Characters;
 use super::{get_line, SourceFormat};
 
@@ -686,6 +686,22 @@ impl CompilerDirectives {
         self
     }
 
+    /// Which lines go on where the platform is not known and the source asks for it.
+    pub fn with_branches(mut self, branches: Branches) -> CompilerDirectives {
+        self.conditions.with_branches(branches);
+        self
+    }
+
+    /// See [`ConditionalCompilation::readings_differ`].
+    pub fn readings_differ(&self) -> bool {
+        self.conditions.readings_differ()
+    }
+
+    /// See [`ConditionalCompilation::number_of_readings`].
+    pub fn number_of_readings(&self) -> usize {
+        self.conditions.number_of_readings()
+    }
+
     /// What of conditional compilation is refused: see [`ConditionalCompilation::problems`].
     pub fn condition_problems(&self) -> &[Report] {
         self.conditions.problems()
@@ -764,6 +780,9 @@ impl CompilerDirectives {
             if was_active && !self.blocks.inside {
                 self.check_indented(&line);
                 self.check_comment_set(&line);
+            }
+            // Also where the line counts for the other platform alone.
+            if !self.blocks.inside {
                 let in_copybook = line.iter().find_map(|d| d.as_token()).is_some_and(|t| t.replaced().is_some());
                 if let Some(text) = program_text(&line, self.format) {
                     self.conditions.line(&text, in_copybook);

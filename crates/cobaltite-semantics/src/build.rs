@@ -3116,23 +3116,55 @@ fn currency_string(value: &str, whose: CurrencySign, encoding: &FileEncoding) ->
     Ok(())
 }
 
-/// `$IF`, `$ELIF` or `$WHEN` of Micro Focus with `__windows` or `__unix`, which it defines by the platform which
-/// compiles (HRLHLHCOMP0N, HRLHLHCOMP0K of 9.0), while the platform is not known (`notKnown`, see
-/// `Dialect::not_known` in cobaltite-grammars): refused, telling how to give it.
+/// The mark below a directive which conditional compilation gave it (`ConditionalCompilation` in cobaltite-cobol).
+fn mark_below(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
+    node.child_named(name).or_else(|| node.children().iter().filter(|c| c.is_node()).find_map(|c| mark_below(c, name)))
+}
+
+/// Whether it is a directive which gives different results on Windows and on UNIX, while the platform is not known.
+pub fn differs_by_platform(node: &Rc<Tree>) -> bool {
+    node.is_node_named("directive") && mark_below(node, "notKnown").is_some()
+}
+
+/// Whether it is a directive of which it is not known which of its branches count: it asks for the platform, or for a symbol which
+/// Pro*COBOL may define itself.
+pub fn is_unclear_condition(node: &Rc<Tree>) -> bool {
+    differs_by_platform(node) || node.is_node_named("directive") && mark_below(node, "unclear").is_some()
+}
+
+/// A directive of Micro Focus with `__windows` or `__unix`, which it defines by the platform which compiles (HRLHLHCOMP0N,
+/// HRLHLHCOMP0K of 9.0), while the platform is not known and the result differs by it (`notKnown`, see
+/// `ConditionalCompilation` in cobaltite-cobol): refused, telling how to give it, and which platform was read if it was one alone.
 fn platform_condition(directive: &Rc<Tree>, id: ProgramId, model: &mut Model) {
-    let Some(mf) = directive.child_named("mf") else { return };
-    if !mf.children().iter().any(|kind| kind.is_node() && kind.has_child("notKnown")) {
-        return;
+    if let Some((_, why)) = refused_for_platform(directive) {
+        model.programs[id].refused.push((directive.clone(), why));
     }
-    // The $ before it is not in the tree.
+}
+
+/// The first directive of a source whose text is that of one platform, with its refusal, which says what was not read: for who reads the
+/// source for another one, and shows nothing of it.
+pub(crate) fn read_as_on_one_platform(tree: &Rc<Tree>) -> Option<(Rc<Tree>, String)> {
+    let refused = |directive: Rc<Tree>| refused_for_platform(&directive).map(|(branches, why)| (branches, directive, why));
+    let first = all_below(tree, "directive").into_iter().find_map(refused);
+    first.filter(|(branches, ..)| *branches != cobaltite_parser::Branches::Every).map(|(_, directive, why)| (directive, why))
+}
+
+/// Why a directive is refused which differs by the platform, with the branches which were read.
+fn refused_for_platform(directive: &Rc<Tree>) -> Option<(cobaltite_parser::Branches, String)> {
+    let mark = mark_below(directive, "notKnown")?;
     let text = directive.all_text().split_whitespace().collect::<Vec<_>>().join(" ");
-    let text = if text.starts_with('$') { text } else { format!("${text}") };
+    let is_dollar = directive.has_child("mf");
+    // The $ before it is not in the tree.
+    let text = if is_dollar && !text.starts_with('$') { format!("${text}") } else { text };
+    let of_iso = if is_dollar { "" } else { ", which tell it of $IF, and no page tells whether >>IF knows them" };
+    let branches = cobaltite_parser::Branches::of_mark(&mark);
+    let read = branches.not_checked();
     let why = format!(
         "not supported: {text}, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, \
-         HRLHLHCOMP0K), and it is not known: {}, or give --define __windows or --define __unix",
+         HRLHLHCOMP0K{of_iso}), and it is not known: {}, or give --define __windows or --define __unix{read}",
         cobaltite_rules::Platform::HOW_TO_SET
     );
-    model.programs[id].refused.push((directive.clone(), why));
+    Some((branches, why))
 }
 
 /// The program which holds `directive`, if it is in one.

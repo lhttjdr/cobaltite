@@ -3120,6 +3120,18 @@ A `$ELSE` or `$END` which has no `$IF` is ignored with a message. No Micro Focus
 - **Messages** (gsc1742953194279 of the messages of Visual COBOL 12.0): COBCH0767 "$END-IF expected" is for a missing end. None is for a second `$ELSE`.
 - **Searched without more:** every html page of `reference/micro-focus/` with `$ELSE`, in English and Japanese: no example has two of one `$IF`.
 
+<a id="mf-platform-constants-in-iso-conditions"></a>
+## Micro Focus: `__unix` and `__windows` in `>>IF`
+
+Question: do the constants which the compiler defines for the platform and the code (`__unix`, `__windows`, `__dotnet`, `__jvm`, `__native`) count in `>>IF` and `>>EVALUATE`, as in `$IF`?
+
+Result: no page tells. The sentence "use these with the conditional compilation commands" is on the pages of `$IF` and `$DISPLAY` alone.
+
+- With it: HRLHLHCOMP0N and HRLHLHCOMP0K of 9.0 (Japanese); F_OHIvRdNqw_07PRG8U6Yw and G482EpNih60N0xqATLjf2A of 11.0, 92iUBR5~NysOsdQ2WkhOnw and tmXaU1eHOZWrdCyfMJSLBQ of 12.0 (English). Not in 2.1 to 8.0, nor in the Japanese pages of 10.0 and 11.0. What's New of 9.0 names `$if` alone.
+- `>>IF`, `>>DEFINE` and `>>EVALUATE` (GUID-55BBB7F9, GUID-1A4F8633, GUID-6AF0F900 of 5.0 to 11.0) ask for compilation variables which `>>DEFINE` defines, and name no constant. "Two mechanisms": 6T~Oednrzpg0uh87XSO7Zw of 12.0.
+- Examples read: those of `>>IF` (74xpl9BMzKCu_5DltGpMdQ) use variables of `>>DEFINE` and DEFINE alone. No program in `reference/micro-focus` has one of the names behind `>>`, `community/` and `web/` included.
+- The web, with a browser: Yahoo! JAPAN in English, Japanese and Chinese (`">>IF __unix" OR ">>IF __windows" COBOL`: no hit; `"__unix" "__windows" ">>IF"` with and without `site:docs.rocketsoftware.com`: What's New of 9.0 and the `$IF` page of 11.0), Bing (nothing of the subject). Google and DuckDuckGo asked for a captcha.
+
 <a id="mf-if-and-end-in-two-texts"></a>
 ## Micro Focus: $IF in one text and its $END in another
 
