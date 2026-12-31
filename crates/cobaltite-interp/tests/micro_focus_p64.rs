@@ -86,6 +86,46 @@ fn sizes_by_platform_hrcdrhcdir92() {
     let others = program("", "01 I INDEX.\n01 O OBJECT REFERENCE.", "DISPLAY LENGTH OF I ' ' LENGTH OF O");
     let others = shown("MF", UNIX, &others);
     assert_eq!(others.split_whitespace().map(|n| n.trim_start_matches(['+', '0'])).collect::<Vec<_>>(), ["4", "4"]);
+    // THR-032, THR-033 (HRLHLHPDF40Q; HRCLRHCALL4N of ED 7.0 en): a THREAD-POINTER is as long as an address, 4 bytes at
+    // four-byte addresses and 8 with P64; a group with it has 5 or 9. Without a platform the address
+    // size is untold. `LENGTH OF` the item itself is refused today (THR-033), so its length is read from the layout.
+    let thread = "01 T USAGE THREAD-POINTER.\n01 G.\n    05 T2 USAGE THREAD-POINTER.\n    05 A PIC X.";
+    for (syntax, platform, set, expected) in [("MF", UNIX, "", "9"), ("MF", WINDOWS, "", "5"), ("MF", UNIX, "NOP64", "5"), ("MF", None, "NOP64", "5")] {
+        let all = shown(syntax, platform, &program(set, thread, "DISPLAY LENGTH OF G"));
+        assert_eq!(all.split_whitespace().map(|n| n.trim_start_matches(['+', '0'])).collect::<Vec<_>>().join(" "), expected, "{syntax} {platform:?} {set}");
+    }
+    let refused = shown("MF", None, &program("", thread, "DISPLAY LENGTH OF G"));
+    assert!(refused.starts_with("refused: ") && refused.contains("not supported: G, whose length") && refused.contains(WHY), "{refused}");
+    let layout = |platform: Option<Platform>, set: &str| {
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+        let results = parser.parse_string(&program(set, thread, ""));
+        assert!(results.valid, "{:?}", results.errors);
+        let mut rules = (*Rules::of(Dialect::MicroFocus).with_syntax("MF")).clone();
+        rules.platform = platform;
+        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.into(), ..Options::of(Dialect::MicroFocus) });
+        let p = &model.programs[0];
+        p.items
+            .iter()
+            .enumerate()
+            .map(|(id, i)| {
+                let name = i.name.clone().unwrap_or_default();
+                let untold = p.untold_layout(id);
+                if untold.0 || untold.1 {
+                    format!("{name} ?")
+                } else {
+                    match i.layout {
+                        None => format!("{name} ?"),
+                        Some(l) => format!("{name} {}+{}", l.offset, l.size),
+                    }
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    assert_eq!(layout(UNIX, ""), "T 0+8 G 0+9 T2 0+8 A 8+1");
+    assert_eq!(layout(WINDOWS, ""), "T 0+4 G 0+5 T2 0+4 A 4+1");
+    assert_eq!(layout(UNIX, "NOP64"), "T 0+4 G 0+5 T2 0+4 A 4+1");
+    assert_eq!(layout(None, ""), "T ? G ? T2 ? A ?");
 }
 
 /// Without a platform what depends on the size is refused before anything runs, and the message says how to tell it. "The pointer

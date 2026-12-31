@@ -1873,8 +1873,7 @@ END PROGRAM M.
 --- told
 X is a pointer, so it cannot be moved to A, which
 === DAT-067 an item with USAGE EVENT-POINTER (HRLHLHPDF40Q (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
---- not yet the length of X is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -1885,12 +1884,10 @@ DISPLAY "RAN"
 STOP RUN.
 END PROGRAM M.
 --- out
-RAN
---- items
-X
+--- told
+the length of X is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
 === DAT-068 an item with USAGE MONITOR-POINTER (HRLHLHPDF40Q (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
---- not yet the length of X is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTER
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -1901,12 +1898,10 @@ DISPLAY "RAN"
 STOP RUN.
 END PROGRAM M.
 --- out
-RAN
---- items
-X
+--- told
+the length of X is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTER
 === DAT-069 an item with USAGE MUTEX-POINTER (HRLHLHPDF40Q (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
---- not yet the length of X is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -1917,12 +1912,10 @@ DISPLAY "RAN"
 STOP RUN.
 END PROGRAM M.
 --- out
-RAN
---- items
-X
+--- told
+the length of X is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
 === DAT-070 an item with USAGE SEMAPHORE-POINTER (HRLHLHPDF40Q (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
---- not yet the length of X is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POINTER
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -1933,9 +1926,8 @@ DISPLAY "RAN"
 STOP RUN.
 END PROGRAM M.
 --- out
-RAN
---- items
-X
+--- told
+the length of X is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POINTER
 === DAT-071 an item with USAGE THREAD-POINTER which nothing uses (HRLHLHPDF40Q (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.

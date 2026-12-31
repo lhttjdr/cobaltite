@@ -2961,3 +2961,168 @@ end
 nothing
 --- java
 not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+=== thr-034 CALL of each routine of the CBL_EVENT_ family (HRCLRHCALL1W; HRCLRHCALL1X; HRCLRHCALL1Y; HRCLRHCALL1Z; HRCLRHCALL20)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 h usage pointer.
+procedure division.
+call "CBL_EVENT_CLEAR" using h
+call "CBL_EVENT_CLOSE" using h
+call "CBL_EVENT_OPEN_INTRA" using h
+call "CBL_EVENT_POST" using h
+call "CBL_EVENT_WAIT" using h
+stop run.
+--- out
+--- warned
+warning: CALL "CBL_EVENT_CLEAR": a routine of the Micro Focus library (HRCLRHCALL1W, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_EVENT_CLOSE": a routine of the Micro Focus library (HRCLRHCALL1X, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_EVENT_OPEN_INTRA": a routine of the Micro Focus library (HRCLRHCALL1Y, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_EVENT_POST": a routine of the Micro Focus library (HRCLRHCALL1Z, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_EVENT_WAIT": a routine of the Micro Focus library (HRCLRHCALL20, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "CBL_EVENT_CLEAR", a routine of the Micro Focus library (HRCLRHCALL1W, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place, or [[calls]] with program = 'CBL_EVENT_CLEAR' in the description of the input (--input) answers it, with missing = true so that ON EXCEPTION is taken
+--- java
+not supported: CALL "CBL_EVENT_CLEAR", a routine of the Micro Focus library (HRCLRHCALL1W, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place; the answers of [[calls]] are not for Java
+=== thr-035 CALL of each routine of the CBL_MUTEX_ family (HRCLRHCALL36; HRCLRHCALL37; HRCLRHCALL38; HRCLRHCALL39)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 h usage pointer.
+procedure division.
+call "CBL_MUTEX_ACQUIRE" using h
+call "CBL_MUTEX_CLOSE" using h
+call "CBL_MUTEX_OPEN_INTRA" using h
+call "CBL_MUTEX_RELEASE" using h
+stop run.
+--- out
+--- warned
+warning: CALL "CBL_MUTEX_ACQUIRE": a routine of the Micro Focus library (HRCLRHCALL36, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_MUTEX_CLOSE": a routine of the Micro Focus library (HRCLRHCALL37, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_MUTEX_OPEN_INTRA": a routine of the Micro Focus library (HRCLRHCALL38, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_MUTEX_RELEASE": a routine of the Micro Focus library (HRCLRHCALL39, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "CBL_MUTEX_ACQUIRE", a routine of the Micro Focus library (HRCLRHCALL36, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place, or [[calls]] with program = 'CBL_MUTEX_ACQUIRE' in the description of the input (--input) answers it, with missing = true so that ON EXCEPTION is taken
+--- java
+not supported: CALL "CBL_MUTEX_ACQUIRE", a routine of the Micro Focus library (HRCLRHCALL36, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place; the answers of [[calls]] are not for Java
+=== thr-036 CALL of each routine of the CBL_SEMAPHORE_ family (HRCLRHCALL46; HRCLRHCALL47; HRCLRHCALL48; HRCLRHCALL49)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 h usage pointer.
+procedure division.
+call "CBL_SEMAPHORE_ACQUIRE" using h
+call "CBL_SEMAPHORE_CLOSE" using h
+call "CBL_SEMAPHORE_OPEN_INTRA" using h
+call "CBL_SEMAPHORE_RELEASE" using h
+stop run.
+--- out
+--- warned
+warning: CALL "CBL_SEMAPHORE_ACQUIRE": a routine of the Micro Focus library (HRCLRHCALL46, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_SEMAPHORE_CLOSE": a routine of the Micro Focus library (HRCLRHCALL47, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_SEMAPHORE_OPEN_INTRA": a routine of the Micro Focus library (HRCLRHCALL48, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_SEMAPHORE_RELEASE": a routine of the Micro Focus library (HRCLRHCALL49, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "CBL_SEMAPHORE_ACQUIRE", a routine of the Micro Focus library (HRCLRHCALL46, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place, or [[calls]] with program = 'CBL_SEMAPHORE_ACQUIRE' in the description of the input (--input) answers it, with missing = true so that ON EXCEPTION is taken
+--- java
+not supported: CALL "CBL_SEMAPHORE_ACQUIRE", a routine of the Micro Focus library (HRCLRHCALL46, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place; the answers of [[calls]] are not for Java
+=== thr-037 CALL of each routine of the CBL_MONITOR_ family (HRCLRHCALL2U; HRCLRHCALL2V; HRCLRHCALL2W; HRCLRHCALL2X; HRCLRHCALL2Y; HRCLRHCALL2Z; HRCLRHCALL30; HRCLRHCALL31; HRCLRHCALL32; HRCLRHCALL33; HRCLRHCALL34; HRCLRHCALL35)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 h usage pointer.
+procedure division.
+call "CBL_MONITOR_BROWSE" using h
+call "CBL_MONITOR_BROWSE_TO_READ" using h
+call "CBL_MONITOR_BROWSE_TO_WRITE" using h
+call "CBL_MONITOR_CLOSE" using h
+call "CBL_MONITOR_OPEN_INTRA" using h
+call "CBL_MONITOR_READ" using h
+call "CBL_MONITOR_RELEASE" using h
+call "CBL_MONITOR_UNBROWSE" using h
+call "CBL_MONITOR_UNREAD" using h
+call "CBL_MONITOR_UNWRITE" using h
+call "CBL_MONITOR_WRITE" using h
+call "CBL_MONITOR_WRITE_TO_BROWSE" using h
+stop run.
+--- out
+--- warned
+warning: CALL "CBL_MONITOR_BROWSE": a routine of the Micro Focus library (HRCLRHCALL2U, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_MONITOR_BROWSE_TO_READ": a routine of the Micro Focus library (HRCLRHCALL2V, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_MONITOR_BROWSE_TO_WRITE": a routine of the Micro Focus library (HRCLRHCALL2W, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_MONITOR_CLOSE": a routine of the Micro Focus library (HRCLRHCALL2X, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_MONITOR_OPEN_INTRA": a routine of the Micro Focus library (HRCLRHCALL2Y, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_MONITOR_READ": a routine of the Micro Focus library (HRCLRHCALL2Z, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_MONITOR_RELEASE": a routine of the Micro Focus library (HRCLRHCALL30, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_MONITOR_UNBROWSE": a routine of the Micro Focus library (HRCLRHCALL31, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_MONITOR_UNREAD": a routine of the Micro Focus library (HRCLRHCALL32, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_MONITOR_UNWRITE": a routine of the Micro Focus library (HRCLRHCALL33, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_MONITOR_WRITE": a routine of the Micro Focus library (HRCLRHCALL34, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_MONITOR_WRITE_TO_BROWSE": a routine of the Micro Focus library (HRCLRHCALL35, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "CBL_MONITOR_BROWSE", a routine of the Micro Focus library (HRCLRHCALL2U, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place, or [[calls]] with program = 'CBL_MONITOR_BROWSE' in the description of the input (--input) answers it, with missing = true so that ON EXCEPTION is taken
+--- java
+not supported: CALL "CBL_MONITOR_BROWSE", a routine of the Micro Focus library (HRCLRHCALL2U, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place; the answers of [[calls]] are not for Java
+=== thr-038 CALL of each routine of the CBL_THREAD_ family (HRCLRHCALL4I; HRCLRHCALL4J; HRCLRHCALL4K; HRCLRHCALL4L; HRCLRHCALL4M; HRCLRHCALL4N; HRCLRHCALL4O; HRCLRHCALL4P; HRCLRHCALL4Q; HRCLRHCALL4R; HRCLRHCALL4S; HRCLRHCALL4T; HRCLRHCALL4U; HRCLRHCALL4V; HRCLRHCALL4W; HRCLRHCALL4X; HRCLRHCALL4Y; HRCLRHCALL4Z; HRCLRHCALL50; HRCLRHCALL51)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 h usage pointer.
+procedure division.
+call "CBL_THREAD_CREATE" using h
+call "CBL_THREAD_CREATE_P" using h
+call "CBL_THREAD_DETACH" using h
+call "CBL_THREAD_EXIT" using h
+call "CBL_THREAD_IDDATA_ALLOC" using h
+call "CBL_THREAD_IDDATA_GET" using h
+call "CBL_THREAD_KILL" using h
+call "CBL_THREAD_LIST_END" using h
+call "CBL_THREAD_LIST_NEXT" using h
+call "CBL_THREAD_LIST_START" using h
+call "CBL_THREAD_LOCK" using h
+call "CBL_THREAD_PROG_LOCK" using h
+call "CBL_THREAD_PROG_UNLOCK" using h
+call "CBL_THREAD_RESUME" using h
+call "CBL_THREAD_SELF" using h
+call "CBL_THREAD_SLEEP" using h
+call "CBL_THREAD_SUSPEND" using h
+call "CBL_THREAD_UNLOCK" using h
+call "CBL_THREAD_WAIT" using h
+call "CBL_THREAD_YIELD" using h
+stop run.
+--- out
+--- warned
+warning: CALL "CBL_THREAD_CREATE": a routine of the Micro Focus library (HRCLRHCALL4I, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_THREAD_CREATE_P": a routine of the Micro Focus library (HRCLRHCALL4J, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_THREAD_DETACH": a routine of the Micro Focus library (HRCLRHCALL4K, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_THREAD_EXIT": a routine of the Micro Focus library (HRCLRHCALL4L, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_THREAD_IDDATA_ALLOC": a routine of the Micro Focus library (HRCLRHCALL4M, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_THREAD_IDDATA_GET": a routine of the Micro Focus library (HRCLRHCALL4N, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_THREAD_KILL": a routine of the Micro Focus library (HRCLRHCALL4O, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_THREAD_LIST_END": a routine of the Micro Focus library (HRCLRHCALL4P, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_THREAD_LIST_NEXT": a routine of the Micro Focus library (HRCLRHCALL4Q, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_THREAD_LIST_START": a routine of the Micro Focus library (HRCLRHCALL4R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_THREAD_LOCK": a routine of the Micro Focus library (HRCLRHCALL4S, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_THREAD_PROG_LOCK": a routine of the Micro Focus library (HRCLRHCALL4T, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_THREAD_PROG_UNLOCK": a routine of the Micro Focus library (HRCLRHCALL4U, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_THREAD_RESUME": a routine of the Micro Focus library (HRCLRHCALL4V, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_THREAD_SELF": a routine of the Micro Focus library (HRCLRHCALL4W, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_THREAD_SLEEP": a routine of the Micro Focus library (HRCLRHCALL4X, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_THREAD_SUSPEND": a routine of the Micro Focus library (HRCLRHCALL4Y, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_THREAD_UNLOCK": a routine of the Micro Focus library (HRCLRHCALL4Z, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_THREAD_WAIT": a routine of the Micro Focus library (HRCLRHCALL50, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+warning: CALL "CBL_THREAD_YIELD": a routine of the Micro Focus library (HRCLRHCALL51, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "CBL_THREAD_CREATE", a routine of the Micro Focus library (HRCLRHCALL4I, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place, or [[calls]] with program = 'CBL_THREAD_CREATE' in the description of the input (--input) answers it, with missing = true so that ON EXCEPTION is taken
+--- java
+not supported: CALL "CBL_THREAD_CREATE", a routine of the Micro Focus library (HRCLRHCALL4I, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place; the answers of [[calls]] are not for Java
