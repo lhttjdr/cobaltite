@@ -33,6 +33,11 @@ pub struct Activation {
     pub modifier: Option<Rc<Tree>>,
     /// The function has a CALL, or refers to a function which has one: a program can run before it comes back.
     pub can_call: bool,
+    /// The function writes only its `RETURNING` item, uses no volatile name, and every function it refers to does the same
+    /// (design/mf-user-functions.md, "`EVALUATE` without points").
+    pub computes_only: bool,
+    /// The simple-condition atom, subject or object which two references in it refuse.
+    pub(crate) unit: usize,
 }
 
 #[derive(Clone, Debug)]
@@ -98,9 +103,20 @@ pub const TAKEN_IN_FUNCTION: [&str; 23] = [
     "unstringStatement",
 ];
 
-/// The statements which can have a reference; `ifStatement` only in one simple condition.
-pub const TAKEN_WITH_REFERENCE: [&str; 8] =
-    ["addStatement", "computeStatement", "displayStatement", "divideStatement", "ifStatement", "moveStatement", "multiplyStatement", "subtractStatement"];
+/// The statements which can have a reference, conditions and `EVALUATE` included; the gate and `receivers` use it.
+pub const TAKEN_WITH_REFERENCE: [&str; 11] = [
+    "addStatement",
+    "computeStatement",
+    "displayStatement",
+    "divideStatement",
+    "evaluateStatement",
+    "ifStatement",
+    "moveStatement",
+    "multiplyStatement",
+    "performStatement",
+    "searchStatement",
+    "subtractStatement",
+];
 
 /// The nodes between a statement and a reference which is a sent operand, or a part of an arithmetic expression or of a simple condition.
 const TAKEN_AROUND: &[&str] = &[
@@ -129,12 +145,27 @@ const TAKEN_AROUND: &[&str] = &[
     "into",
     "giving",
     "condition",
+    "disjunction",
+    "conjunction",
+    "negation",
     "parenthesizedCondition",
     "relationCondition",
     "relationSubject",
     "relationObject",
+    "abbreviatedDisjunction",
+    "abbreviatedConjunction",
+    "abbreviatedNegation",
     "classCondition",
+    "abbreviatedClassCondition",
     "signCondition",
+    "abbreviatedSignCondition",
+    "conditionNameCondition",
+    "rangeExpression",
+    "subject",
+    "when",
+    "whenOther",
+    "object",
+    "until",
     "argument",
     "subscript",
     "directSubscript",
@@ -355,9 +386,124 @@ pub(crate) fn check(model: &mut Model, options: &Options) {
         let refers = found.activations.iter().any(|(id, a)| *id == f && can_call.get(&a.function) == Some(&true));
         can_call.insert(f, has_call || refers);
     }
+    let mut computes_only: HashMap<ProgramId, bool> = HashMap::new();
+    for &f in &functions {
+        let own_ok = computes_only_function(&model, f);
+        let refers_ok = found.activations.iter().all(|(id, a)| *id != f || computes_only.get(&a.function) == Some(&true));
+        computes_only.insert(f, own_ok && refers_ok);
+    }
     for (id, activation) in found.activations {
         let can_call = can_call.get(&activation.function) == Some(&true);
-        model.programs[id].activations.push(Activation { can_call, ..activation });
+        let computes_only = computes_only.get(&activation.function) == Some(&true);
+        model.programs[id].activations.push(Activation { can_call, computes_only, ..activation });
+    }
+}
+
+/// Whether a function writes only its `RETURNING` item and uses no volatile name (design/mf-user-functions.md, "`EVALUATE` without points").
+fn computes_only_function(model: &Model, f: ProgramId) -> bool {
+    let p = &model.programs[f];
+    let Some((_, Some(returning))) = header(p).returning else { return false };
+    let outcomes: HashMap<*const Tree, usize> = p.references.iter().enumerate().map(|(n, r)| (Rc::as_ptr(&r.node), n)).collect();
+    // `dataName` | `functionName` references which are registers or intrinsic names with a changing value.
+    const VOLATILE: [&str; 16] = [
+        "CURRENT-DATE",
+        "FORMATTED-CURRENT-DATE",
+        "FORMATTED-DATETIME",
+        "FORMATTED-TIME",
+        "LOCALE-DATE",
+        "LOCALE-TIME",
+        "RANDOM",
+        "SECONDS-FROM-FORMATTED-TIME",
+        "SECONDS-PAST-MIDNIGHT",
+        "WHEN-COMPILED",
+        "UUID4",
+        "TIME",
+        "DATE",
+        "DAY",
+        "DAY-OF-WEEK",
+        "TIMER",
+    ];
+    let mut volatile = false;
+    own(&p.node, &mut |n| {
+        if !matches!(n.name(), Some("dataName" | "functionName")) {
+            return;
+        }
+        // The name behind FUNCTION is no reference to data; a data name is the register only if it resolves to it.
+        let is_built_in = n.is_node_named("functionName") || outcomes.get(&Rc::as_ptr(n)).is_some_and(|&r| p.references[r].outcome == Outcome::BuiltIn);
+        let name = name_of(n);
+        if is_built_in && VOLATILE.iter().any(|v| name.eq_ignore_ascii_case(v)) {
+            volatile = true;
+        }
+    });
+    if volatile {
+        return false;
+    }
+    let resolves_returning = |receiver: &Rc<Tree>| -> bool {
+        let mut names = Vec::new();
+        base_names(receiver, &mut names);
+        !names.is_empty()
+            && names.iter().all(|name| {
+                outcomes.get(&Rc::as_ptr(name)).is_some_and(|&r| {
+                    matches!(&p.references[r].outcome, Outcome::Resolved(Target { program, definition: Definition::Item(i) }) if *program == f && std::iter::successors(Some(*i), |&i| p.items[i].parent).any(|i| i == returning))
+                })
+            })
+    };
+    let mut ok = true;
+    own(&p.node, &mut |n| {
+        if !ok || n.ancestor("procedureDivision").is_none() || !is_statement(n) || n.is_node_named("copyStatement") {
+            return;
+        }
+        match n.name().unwrap_or_default() {
+            "moveStatement" | "addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement" | "computeStatement" => {
+                let stored = receivers(n);
+                // A form whose receiver is not found proves nothing.
+                ok &= !stored.is_empty();
+                for (receiver, _) in stored {
+                    if !resolves_returning(&receiver) {
+                        ok = false;
+                        return;
+                    }
+                }
+            }
+            "initializeStatement" => {
+                ok &= n.children().iter().any(|c| c.is_node_named("identifier"));
+                for c in n.children() {
+                    if c.is_node_named("replacing") {
+                        break;
+                    }
+                    if c.is_node_named("identifier") && !resolves_returning(&c) {
+                        ok = false;
+                        return;
+                    }
+                }
+            }
+            "ifStatement" | "evaluateStatement" | "continueStatement" | "gobackStatement" | "exitStatement" => {}
+            "performStatement" => {
+                if n.children().iter().any(|c| c.is_node_named("varying") || c.is_node_named("varyingThrough")) {
+                    ok = false;
+                }
+            }
+            _ => ok = false,
+        }
+    });
+    ok
+}
+
+/// The `dataName` nodes of a receiver, without those of its subscripts and reference modification.
+fn base_names(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
+    match node.name().unwrap_or_default() {
+        "qualifiedDataName" => {
+            if let Some(d) = node.child_named("dataName") {
+                out.push(d);
+            }
+        }
+        "dataName" => out.push(node.clone()),
+        "subscript" | "referenceModifier" | "function" | "functionWithoutKeyword" => {}
+        _ => {
+            for c in node.children().iter().filter(|c| c.is_node()) {
+                base_names(c, out);
+            }
+        }
     }
 }
 
@@ -995,20 +1141,179 @@ impl Unit<'_> {
                 self.walk(c, &At { never, ..At::default() }, &known);
             }
         }
-        self.one_in_each_statement();
+        self.one_in_each_unit();
     }
 
-    /// Two references of one statement, neither in the other, which has a refusal of its own.
-    fn one_in_each_statement(&mut self) {
+    /// Two references of one unit, neither in the other, which has a refusal of its own. A unit is, from the inside out: an object of a
+    /// relation (the first one with the written subject), the simple condition under the nearest combinator, the subject or object of a
+    /// value of `EVALUATE`, or the whole statement.
+    fn one_in_each_unit(&mut self) {
         let own: Vec<Activation> = self.found.activations.iter().filter(|(id, _)| *id == self.id).map(|(_, a)| a.clone()).collect();
         for (n, b) in own.iter().enumerate() {
-            let Some(a) = own[..n].iter().find(|a| Rc::ptr_eq(&a.statement, &b.statement)) else { continue };
+            let Some(a) = own[..n].iter().find(|a| a.unit == b.unit) else { continue };
             let is_told = |node: &Rc<Tree>| self.found.refused.iter().any(|(id, at, _)| *id == self.id && Rc::ptr_eq(at, node));
             if is_told(&b.node) || is_told(&a.node) || is_told(&a.statement) {
                 continue;
             }
             let text = format!("not supported yet: the functions {} and {} in one statement; MOVE the result of the first to an item in a statement before, and use the item", a.name, b.name);
             self.found.refused.push((self.id, a.statement.clone(), text));
+        }
+    }
+
+    /// The unit of a reference: what two references in it refuse.
+    fn unit_of(&self, statement: &Rc<Tree>, node: &Rc<Tree>) -> usize {
+        let kind = statement.name().unwrap_or_default();
+        let has_conditions = matches!(kind, "ifStatement" | "performStatement" | "searchStatement" | "evaluateStatement");
+        if let Some(unit) = self.object_unit(node, statement).filter(|_| has_conditions) {
+            return unit;
+        }
+        let direct = |target: &Rc<Tree>, st: &Rc<Tree>| -> Option<Rc<Tree>> {
+            let mut at = target.clone();
+            loop {
+                let p = at.parent()?;
+                if Rc::ptr_eq(&p, st) {
+                    return Some(at);
+                }
+                at = p;
+            }
+        };
+        let under_until = {
+            let mut under = false;
+            let mut at = Some(node.clone());
+            while let Some(n) = at {
+                if Rc::ptr_eq(&n, statement) {
+                    break;
+                }
+                if n.is_node_named("until") {
+                    under = true;
+                }
+                at = n.parent();
+            }
+            under
+        };
+        match kind {
+            "ifStatement" => self.atom_unit(node, statement),
+            "performStatement" => match under_until {
+                true => self.atom_unit(node, statement),
+                false => Rc::as_ptr(statement) as usize,
+            },
+            "searchStatement" => match direct(node, statement).as_ref().is_some_and(|c| c.is_node_named("when")) {
+                true => self.atom_unit(node, statement),
+                false => Rc::as_ptr(statement) as usize,
+            },
+            "evaluateStatement" => {
+                let Some(top) = direct(node, statement) else { return Rc::as_ptr(statement) as usize };
+                if top.is_node_named("subject") {
+                    return match self.subject_kind(&top) {
+                        SubjectKind::Condition => self.atom_unit(node, statement),
+                        _ => Rc::as_ptr(&top) as usize,
+                    };
+                }
+                let object = if top.is_node_named("when") {
+                    match direct(node, &top) {
+                        Some(o) if o.is_node_named("object") => o,
+                        _ => return Rc::as_ptr(statement) as usize,
+                    }
+                } else {
+                    return Rc::as_ptr(statement) as usize;
+                };
+                let index = top.children_named("object").iter().position(|o| Rc::ptr_eq(o, &object));
+                let Some(subject) = index.and_then(|i| statement.children_named("subject").get(i).cloned()) else {
+                    return Rc::as_ptr(&object) as usize;
+                };
+                match self.subject_kind(&subject) {
+                    SubjectKind::Condition | SubjectKind::Truth => self.atom_unit(node, statement),
+                    SubjectKind::Value => Rc::as_ptr(&object) as usize,
+                }
+            }
+            _ => Rc::as_ptr(statement) as usize,
+        }
+    }
+
+    /// The unit which a `relationObject` around a reference makes: its own, or for the first object of a relation that of the
+    /// written subject. `None` for a reference in no object of a relation.
+    fn object_unit(&self, node: &Rc<Tree>, statement: &Rc<Tree>) -> Option<usize> {
+        let mut at = Some(node.clone());
+        let mut object = None;
+        while let Some(n) = at {
+            if Rc::ptr_eq(&n, statement) {
+                return object.map(|o: Rc<Tree>| Rc::as_ptr(&o) as usize);
+            }
+            if n.is_node_named("relationCondition") {
+                let object = object?;
+                let is_first = all_below(&n, "relationObject").first().is_some_and(|f| Rc::ptr_eq(f, &object));
+                return Some(if is_first { Rc::as_ptr(&n) as usize } else { Rc::as_ptr(&object) as usize });
+            }
+            if object.is_none() && n.is_node_named("relationObject") {
+                object = Some(n.clone());
+            }
+            at = n.parent();
+        }
+        None
+    }
+
+    /// The simple-condition atom under the nearest condition combinator.
+    fn atom_unit(&self, node: &Rc<Tree>, statement: &Rc<Tree>) -> usize {
+        let mut child = node.clone();
+        let mut at = Some(node.clone());
+        while let Some(n) = at {
+            if Rc::ptr_eq(&n, statement) {
+                break;
+            }
+            if is_combinator(&n) {
+                return Rc::as_ptr(&child) as usize;
+            }
+            child = n.clone();
+            at = n.parent();
+        }
+        Rc::as_ptr(statement) as usize
+    }
+
+    /// Whether the subject of an `EVALUATE` is `TRUE`/`FALSE`, a condition or a value.
+    fn subject_kind(&self, subject: &Rc<Tree>) -> SubjectKind {
+        let kids = nodes_of(subject);
+        let [inner] = kids.as_slice() else { return SubjectKind::Value };
+        if !inner.is_node_named("condition") {
+            return SubjectKind::Value;
+        }
+        if self.parenthesized_value(inner) {
+            return SubjectKind::Value;
+        }
+        match nodes_of(inner).as_slice() {
+            [n] if n.is_node_named("true") || n.is_node_named("false") => SubjectKind::Truth,
+            [n] if self.is_value_node(n) => SubjectKind::Value,
+            _ => SubjectKind::Condition,
+        }
+    }
+
+    fn parenthesized_value(&self, inner: &Rc<Tree>) -> bool {
+        let mut written = match nodes_of(inner).as_slice() {
+            [n] if inner.is_node_named("condition") => n.clone(),
+            _ => inner.clone(),
+        };
+        if !written.is_node_named("parenthesizedCondition") {
+            return false;
+        }
+        while written.is_node_named("parenthesizedCondition") {
+            let kids = nodes_of(&written);
+            let [one] = kids.as_slice() else { return false };
+            written = one.clone();
+        }
+        self.is_value_node(&written)
+    }
+
+    fn is_value_node(&self, node: &Rc<Tree>) -> bool {
+        if !node.is_node_named("conditionNameCondition") {
+            return false;
+        }
+        let kids = nodes_of(node);
+        let [_one] = kids.as_slice() else { return false };
+        let Some(name) = first_below(node, "dataName") else { return true };
+        let Some(&r) = self.outcomes.get(&Rc::as_ptr(&name)) else { return true };
+        !match &self.p().references[r].outcome {
+            Outcome::Resolved(Target { definition: Definition::Condition(_), .. }) => true,
+            Outcome::Resolved(Target { definition: Definition::Other(i), .. }) => self.p().others[*i].kind == "switch condition",
+            _ => false,
         }
     }
 
@@ -1029,14 +1334,20 @@ impl Unit<'_> {
         let receivers = receivers(statement);
         let has_size_error = statement.has_child("onSizeError") || statement.has_child("notOnSizeError");
         let verb = verb_of(statement);
+        let is_all_search = statement.children().iter().filter_map(|c| c.token()).any(|t| t.text().eq_ignore_ascii_case("ALL"));
         for c in statement.children().iter().filter(|c| c.is_node()) {
             let mut own = at.clone();
             let name = c.name().unwrap_or_default();
             let what = match kind {
-                "ifStatement" if name == "condition" => (!is_simple(c)).then(|| "in a condition of more than one part".to_string()),
+                "evaluateStatement" if matches!(name, "subject" | "when" | "whenOther") => None,
                 "evaluateStatement" => Some("in EVALUATE".into()),
+                "searchStatement" if name == "when" => match is_all_search {
+                    true => Some("in SEARCH ALL, as the number of its tests is not told".into()),
+                    false => None,
+                },
+                "searchStatement" if name == "atEnd" => None,
                 "searchStatement" => Some("in SEARCH".into()),
-                "performStatement" if name == "until" => Some("in UNTIL".into()),
+                "performStatement" if name == "until" => None,
                 "performStatement" if name == "times" => Some("in PERFORM TIMES".into()),
                 "performStatement" if name == "varying" => Some("in PERFORM VARYING FROM".into()),
                 "stringStatement" => None,
@@ -1073,14 +1384,16 @@ impl Unit<'_> {
     fn inside(&mut self, node: &Rc<Tree>, at: &At, known: &HashSet<String>) {
         let name = node.name().unwrap_or_default();
         let until = name == "until" && at.never.as_deref() == Some("in PERFORM VARYING FROM");
-        let at = &if until { At { never: Some("in UNTIL".into()), ..at.clone() } } else { at.clone() };
+        let at = &if until { At { never: None, ..at.clone() } } else { at.clone() };
         let children = || node.children().into_iter().filter(|c| c.is_node()).collect::<Vec<_>>();
         let Some(w) = written(node) else {
             let around = match name {
                 "referenceModifier" => Some("in a reference modification".to_string()),
                 "lengthOf" | "byteLengthOf" => Some("in LENGTH OF".into()),
                 "numericLiteral" => Some("in LENGTH OF".into()),
-                "conditionName" => Some("as the name of a condition".into()),
+                // A name alone as the subject or an object of `EVALUATE` parses as that of a condition, and is a value.
+                "conditionName" if !is_evaluate_value(node) => Some("as the name of a condition".into()),
+                "conditionName" => None,
                 _ if at.around.is_none() && at.statement.is_some() && !TAKEN_AROUND.contains(&name) && !name.is_empty() && at.never.is_none() && !is_statement(node) && !holds_statements(node) => {
                     at.statement.as_ref().map(|s| format!("in {} of {}", text_of(node).split_whitespace().next().unwrap_or_default(), verb_of(s)))
                 }
@@ -1209,7 +1522,8 @@ impl Unit<'_> {
         }
         let arguments = self.arguments(node, w, function);
         self.result(node, w, function, &statement, refused_before);
-        self.found.activations.push((self.id, Activation { node: node.clone(), statement, function, name: name.clone(), arguments, modifier: w.modifier.clone(), can_call: false }));
+        let unit = self.unit_of(&statement, node);
+        self.found.activations.push((self.id, Activation { node: node.clone(), statement, function, name: name.clone(), arguments, modifier: w.modifier.clone(), can_call: false, computes_only: false, unit }));
     }
 
     /// The class of the result where it stands.
@@ -1417,21 +1731,66 @@ fn holds_statements(node: &Rc<Tree>) -> bool {
     matches!(node.name(), Some("nestedStatements" | "statement" | "thenBranch" | "elseBranch" | "sentence" | "paragraph" | "section")) || node.children().iter().any(|c| c.is_node_named("nestedStatements"))
 }
 
-/// Whether a condition of IF is one relation, class or sign condition, also in parentheses.
-fn is_simple(condition: &Rc<Tree>) -> bool {
-    let mut n = condition.clone();
-    loop {
-        let inner: Vec<Rc<Tree>> = n.children().into_iter().filter(|c| c.is_node() && has_text(c)).collect();
-        match n.name().unwrap_or_default() {
-            "condition" | "parenthesizedCondition" => match inner.as_slice() {
-                [one] => n = one.clone(),
-                _ => return false,
-            },
-            "relationCondition" => return inner.iter().all(|c| matches!(c.name(), Some("relationSubject" | "relationObject"))) && inner.iter().filter(|c| c.is_node_named("relationObject")).count() == 1,
-            "classCondition" | "signCondition" => return true,
-            // The name of a condition is one simple condition; that it takes no function is told where the name is.
-            "conditionNameCondition" => return true,
+/// The child nodes, without empty ones.
+fn nodes_of(node: &Rc<Tree>) -> Vec<Rc<Tree>> {
+    node.children().into_iter().filter(|c| c.is_node() && has_text(c)).collect()
+}
+
+/// The condition combinators under which a simple condition is a unit of its own.
+fn is_combinator(node: &Rc<Tree>) -> bool {
+    matches!(
+        node.name(),
+        Some(
+            "condition"
+                | "disjunction"
+                | "conjunction"
+                | "negation"
+                | "parenthesizedCondition"
+                | "abbreviatedDisjunction"
+                | "abbreviatedConjunction"
+                | "abbreviatedNegation"
+        )
+    )
+}
+
+/// Whether a `conditionName` is all of a subject or of an object of `EVALUATE`, also behind NOT or in parentheses.
+fn is_evaluate_value(node: &Rc<Tree>) -> bool {
+    let mut at = node.parent().filter(|p| p.is_node_named("conditionNameCondition")).and_then(|p| p.parent());
+    while let Some(n) = at {
+        match n.name() {
+            Some("subject" | "object") => return true,
+            Some("condition" | "negation" | "parenthesizedCondition") if nodes_of(&n).len() == 1 => at = n.parent(),
             _ => return false,
         }
+    }
+    false
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SubjectKind {
+    Truth,
+    Condition,
+    Value,
+}
+
+/// An object of `EVALUATE` without the parentheses around it, and whether it had them: the grammar has `(` object `)`.
+pub fn without_parentheses(object: &Rc<Tree>) -> (Rc<Tree>, bool) {
+    let mut inner = object.clone();
+    let mut opened = false;
+    loop {
+        let kids = nodes_of(&inner);
+        match kids.as_slice() {
+            [one] if one.is_node_named("object") => (inner, opened) = (one.clone(), true),
+            _ => return (inner, opened),
+        }
+    }
+}
+
+/// The node of an object which is a partial expression: one which begins with a relational operator, or a sign or class condition
+/// without its operand (HRLHLHPDF903, syntax rule 7). A class-name alone is one too, which only the lowering can tell.
+pub fn partial_expression(object: &Rc<Tree>) -> Option<Rc<Tree>> {
+    match nodes_of(object).as_slice() {
+        [n] if matches!(n.name(), Some("relationObject" | "abbreviatedDisjunction" | "abbreviatedConjunction" | "abbreviatedNegation" | "abbreviatedSignCondition" | "abbreviatedClassCondition")) => Some(n.clone()),
+        _ => None,
     }
 }

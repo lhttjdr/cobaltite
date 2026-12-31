@@ -61,6 +61,7 @@ mod overlaps;
 mod parts;
 pub mod picture;
 mod pointer_coercion;
+mod plain_write;
 pub mod pro_cobol;
 pub mod prototypes;
 mod resolve;
@@ -103,6 +104,7 @@ pub use report_groups::{facts as report_facts, Facts as ReportFacts};
 pub use storage::{given_binary_size, Sign, SqlPseudo, Usage};
 pub use uses::{correspond, first_there, is_of_old_contents, leaves_its_table, measures, share_storage, undecided, Access, Use};
 pub use cobaltite_core::trees::is_left;
+pub use cobaltite_parser::preprocessing::debugging::Misread;
 pub use syntax::{is_program_address, at_pointer, operator_symbol, control_literal, control_literal_refused, EMPTY_LITERAL, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, own_name, qualifier_names, sql_calls_without_parentheses, NotUnderstood, OddDigits, text_of, text_with_places, word_count, whole_word_of, without_passwords};
 
 #[derive(Clone, Debug)]
@@ -321,6 +323,8 @@ pub struct Program {
     /// [MF] It is only text before the program of a source which does not start the run, so no CALL finds it: see
     /// [`source_units::is_not_the_start`].
     pub is_text: bool,
+    /// [MF] The name of its file, by which a CALL finds it where nothing else has that name: see [`build::name_files`].
+    pub file_name: Option<String>,
     /// Its data is as new in every call (INITIAL).
     pub is_initial: bool,
     /// Whether the names of intrinsic functions do not need the word FUNCTION.
@@ -381,8 +385,15 @@ pub struct Program {
     /// The same: statements which use something that is not known, each with the reason that `unknown` gets.
     pub untold: Vec<(Rc<Tree>, &'static str)>,
     pub issues: Vec<Issue>,
+    /// A debugging line of its source unit which was read as a comment or as text, and is the other one.
+    pub debugging: Option<Misread>,
+    /// RM/COBOL, whose rule for debugging lines is not done yet: a run refuses what it always refused of them.
+    pub debugging_as_run: bool,
+    /// The COPY or REPLACE statement which was not done, and in which WITH DEBUGGING MODE can be for its debugging lines.
+    pub(crate) unread_clause: Option<Rc<Tree>>,
     /// Places where definitions may be missing: COPY and REPLACE statements which were left in the text
-    /// ([`is_left`]), REPLACE also in a program around it, and source text the grammar did not understand. In the order
+    /// ([`is_left`]), REPLACE also in a program around it, and source text the grammar did not understand. Also WITH DEBUGGING MODE,
+    /// or the unit without it, where a debugging line was read wrongly, and the statement in which that clause can be. In the order
     /// in which the program is read: what is found wrong before the first one is certain.
     pub gaps: Vec<Rc<Tree>>,
     pub(crate) names: HashMap<String, Vec<Definition>>,
@@ -536,6 +547,8 @@ pub struct DataItem {
     /// [MF] Its elementary type is described with CONSTANT, so INITIALIZE of a group around it leaves it out: the item is no valid
     /// receiving operand of a MOVE (HRLHLHPDF90B, HRLHLHPDF40Q). Not for an item of a group type, which is the point UDT075.
     pub keeps_constant: bool,
+    /// [GC] A level 88 directly below it, so that `PIC X(n)` with COMP-5 stays characters where the rule says so.
+    pub has_conditions: bool,
     /// Something may be missing inside of it (see [`Program::gaps`]).
     pub incomplete: bool,
     /// Clauses may be missing in its own entry, or in that of its type: a COPY in it was not done.
@@ -842,6 +855,8 @@ pub mod remarks {
 
     /// CLOSE WITH NO REWIND of a line sequential file, which Micro Focus has for record sequential files only (HRLHLHPDF807).
     pub const CLOSE_NO_REWIND: &str = "lint.file.close-no-rewind";
+    /// WRITE without ADVANCING in a record sequential file of Micro Focus which other WRITEs write with it (HRLHLHPDFC0E).
+    pub const PLAIN_WRITE: &str = "lint.file.plain-write";
     /// Reference modification with numbers which go beyond the end of an item of LINKAGE, which Micro Focus lets a program do.
     pub const PART_BEYOND_ITEM: &str = "lint.data.part-beyond-item";
 
@@ -873,6 +888,7 @@ pub mod remarks {
         ODD_HEXADECIMAL,
         EMPTY_LITERAL,
         CLOSE_NO_REWIND,
+        PLAIN_WRITE,
         PART_BEYOND_ITEM,
     ];
 }
@@ -933,7 +949,7 @@ impl Program {
 
     /// [MF] The settings with which the statement or the description of data around this node is compiled, for the directives with
     /// "$SET: 任意" which change them within a program: APOST and QUOTE (HRCDRHCDIR19, HRCDRHCDIR5E), FP-ROUNDING (HRCDRHCDIR8R),
-    /// ZEROLENGTHFALSE (HRCDRHCDIR7G), FILETYPE and IDXFORMAT (HRCDRHCDIR37, HRCDRHCDIR3N), and the others which `counts_by_place` of
+    /// ZEROLENGTHFALSE (HRCDRHCDIR7G), FILETYPE and IDXFORMAT (HRCDRHCDIR37, HRCDRHCDIR3N), REMAINDER and SWITCH-TYPE (HRCDRHCDIR96, HRCDRHCDIR6V), and the others which `counts_by_place` of
     /// cobaltite-rules names. A directive in a later $SET counts for
     /// what is compiled after that $SET (HHBUCHCOMP08 of Enterprise Developer 2.3).
     pub fn settings_at(&self, node: &Tree) -> &Settings {
@@ -996,10 +1012,32 @@ impl Program {
         is_unbounded_group(&self.items, item)
     }
 
-    /// Whether an item is an elementary number. The analysis and the lowering ask this alone. `PIC X(n)` with COMP-5 or COMP-X is a number of
-    /// n bytes for Micro Focus (HRLHLHPDF40Q). cobc 3.2 has it so too, but for GnuCOBOL it is still characters here: not yet.
+    /// Whether an item is an elementary number. The analysis and the lowering ask this alone. `PIC X(n)` with COMP-5 is a number
+    /// by `types.comp-5-characters` (Micro Focus and GnuCOBOL; the latter not with a level 88), and COMP-X by `run.comp-5`
+    /// (Micro Focus; not GnuCOBOL, whose COMP-X is refused).
     pub fn is_number(&self, item: ItemId) -> bool {
-        self.items[item].is_number(self.settings.rules.run.wraps_binaries == Some(true))
+        let d = &self.items[item];
+        if d.picture.as_ref().is_some_and(|p| p.category == crate::Category::Alphanumeric) {
+            return match d.usage {
+                Usage::NativeBinary => match self.settings.rules.comp_5_characters {
+                    Some(cobaltite_rules::Comp5Characters::Number) => true,
+                    Some(cobaltite_rules::Comp5Characters::NumberWithoutLevel88) => !d.has_conditions,
+                    _ => false,
+                },
+                Usage::CompX => self.settings.rules.run.wraps_binaries == Some(true),
+                _ => false,
+            };
+        }
+        d.is_number(self.settings.rules.run.wraps_binaries == Some(true))
+    }
+
+    /// [GC] A `PIC X(n)` with COMP-5 which has a level 88 directly below it stays characters.
+    pub fn stays_characters(&self, item: ItemId) -> bool {
+        let d = &self.items[item];
+        self.settings.rules.comp_5_characters == Some(cobaltite_rules::Comp5Characters::NumberWithoutLevel88)
+            && d.has_conditions
+            && d.usage == Usage::NativeBinary
+            && d.picture.as_ref().is_some_and(|p| p.category == crate::Category::Alphanumeric)
     }
 
     /// The USAGE of an item for a message, as it is written at the item or at the nearest group which has one. Where the number of bytes of
@@ -1304,6 +1342,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     }
     types::check(&mut model);
     no_rewind::remark(&mut model);
+    plain_write::remark(&mut model);
     for p in &mut model.programs {
         p.remark_assigned_words();
         calls::check_literals(p, &p.settings.clone().rules);

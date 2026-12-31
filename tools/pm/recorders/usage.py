@@ -123,7 +123,7 @@ def save(agent, paths, folder):
             **{name: total(a[name] for a in answers) for name in (*COUNTS, "tool_uses")},
             "unreadable_lines": bad, "complete": bool(answers) and not bad and all(a[name] != UNKNOWN for a in answers for name in COUNTS),
             "sources": now}
-    part = target.with_suffix(".part")
+    part = target.with_suffix(f".{os.getpid()}.part")  # the service and somebody else may run at once
     with open(part, "w") as out:
         for line in (head, *answers):
             out.write(json.dumps(line, ensure_ascii=False) + "\n")

@@ -18,10 +18,19 @@ use crate::{Area, Place};
 pub(crate) struct Reached {
     /// The arguments BY REFERENCE, with those which parameters that are left out keep from another reference.
     by_reference: Vec<Place>,
+    /// How many of them this reference gives itself; those behind them are kept.
+    given: usize,
     /// The function can call a program.
     can_call: bool,
     /// The outermost unit around this one can be called again before it came back.
     is_entered_again: bool,
+}
+
+impl Reached {
+    /// What the function still has from another reference, as this one leaves the parameters out.
+    pub(crate) fn kept(&self) -> &[Place] {
+        &self.by_reference[self.given..]
+    }
 }
 
 impl Lowerer<'_> {
@@ -30,7 +39,7 @@ impl Lowerer<'_> {
         let mut all = by_reference.to_vec();
         all.extend(self.kept_links(a)?);
         let is_entered_again = self.outwards().last().is_some_and(|l| l.is_recursive);
-        Ok(Reached { by_reference: all, can_call: a.can_call, is_entered_again })
+        Ok(Reached { by_reference: all, given: by_reference.len(), can_call: a.can_call, is_entered_again })
     }
 
     /// With STICKY-LINKAGE"2" in the function a parameter which this reference leaves out is still the argument of one before (HRCDRHCDIR6S):

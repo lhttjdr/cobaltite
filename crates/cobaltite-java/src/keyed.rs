@@ -164,8 +164,9 @@ impl<'a> Translator<'a> {
     pub fn points_of_keys(&self, file: FileId) -> Vec<&'static str> {
         let (f, is_gnucobol) = (&self.ir.files[file], self.ir.rules.has_gnucobol_statuses);
         let Some(k) = &f.keyed else { return Vec::new() };
-        // Others can have the records of this one too: those of a relative file always, of an indexed one in Micro Focus.
-        let is_others = k.keys.is_empty() || matches!(f.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. });
+        // Others can have the records of this one too: those of a relative file always, of an indexed one in Micro Focus, IBM and ISO 1985.
+        let is_together = cobaltite_ir::shape(f, self.ir).one_writer.is_some_and(|w| w.has_one_store);
+        let is_others = k.keys.is_empty() || is_together || matches!(f.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. });
         let mut codes = Vec::new();
         if !self.is_direct(file) && is_others {
             codes.push(if is_gnucobol { "UFI030" } else { "UFI028" });

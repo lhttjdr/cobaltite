@@ -4,6 +4,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::fmt::Write as _;
 
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
+use cobaltite_ir::checks::Moment;
 use cobaltite_ir::{
     Advance, Area, BlockId, CicsCommand, Closing, Condition, Convention, End, Expression, FileId, Found, Given, Half, Input, NumberCall, NumberFunction, Operand, Operation, Operator,
     Invoked, Part, Passing, Place, Position, Program, Reading, Relation, Returning, Start, Store, TextCall, TextFunction, Unchecked, Unit,
@@ -54,9 +55,9 @@ declare void @cbl_compute_end(ptr, i1 zeroext)
 declare i32 @cbl_outcome(ptr)
 declare zeroext i1 @cbl_area_kept(ptr)
 declare void @cbl_succeed(ptr)
-declare i32 @cbl_limited_division(ptr, i32, i32, i32, i32, i1 zeroext, i1 zeroext, ptr, ptr)
+declare i32 @cbl_limited_division(ptr, i32, i32, i32, i32, i1 zeroext, i1 zeroext, ptr, ptr, i1 zeroext)
 declare i32 @cbl_whole_quotient(ptr, i32, i32)
-declare i32 @cbl_remainder(ptr, i32, i32, i32, i32, i32)
+declare i32 @cbl_remainder(ptr, i32, i32, i32, i32, i1 zeroext)
 declare zeroext i1 @cbl_puts_remainder(ptr, i32)
 declare i64 @cbl_occurrence(ptr, i32, i64, i32)
 declare i64 @cbl_occurrence_or_outside(ptr, i32, i64, i32, ptr)
@@ -213,7 +214,14 @@ declare zeroext i1 @cbl_extension(ptr, ptr, i64, i1 zeroext, i1 zeroext)
 @cbl_gone = external global i8
 declare void @cbl_caller(ptr, i32)
 declare void @cbl_caller_back(ptr)
+declare void @cbl_call_copies(ptr, ptr, i64)
+declare i1 @cbl_parameter_copy(ptr, i32)
+declare void @cbl_note_kept_copy(ptr, i32, i32, i1)
+declare i1 @cbl_kept_copy(ptr, i32, i32)
 declare void @cbl_cancel(ptr, i32, i32)
+declare void @cbl_cancel_by_file(ptr, i32, ptr, i64, i32)
+declare i32 @cbl_find_by_file(ptr, i32, ptr, i64, i1)
+declare void @cbl_loaded_as(ptr, i32, i32, i1)
 declare void @cbl_close_files(ptr, i32)
 declare i64 @cbl_program_address(ptr, i32, ptr, i64, i1, i32, i1)
 declare i64 @cbl_outermost_address(ptr, i32, ptr, i64, i1, i32, i1)
@@ -638,7 +646,7 @@ impl<'a> Gen<'a> {
             (self.program, self.position) = (before, at);
         }
         // [MF] The call conventions of a CALL and of what it calls (HRLHLHPDF804, HHMXCHMIXL19).
-        for (program, position, text) in cobaltite_ir::refused_calls(programs, &cobaltite_native::refused_with_1024, &|p, name| cobaltite_native::can_answer(p.library, p.oracle.is_some(), name)) {
+        for (program, position, text) in cobaltite_ir::refused_calls(programs, &cobaltite_native::refused_with_1024, &|p, name| cobaltite_native::can_answer(p.library, p.oracle.is_some(), name), &cobaltite_native::is_routine) {
             let (before, at) = (self.program, self.position.clone());
             (self.program, self.position) = (program, position);
             self.refuse(text);
@@ -740,6 +748,7 @@ impl<'a> Gen<'a> {
                 external_shares: Vec::new(),
                 name: p.name.clone(),
                 name_in_capitals: p.name_in_capitals.clone(),
+                file_name: p.file_name.clone(),
                 rules: p.rules,
                 library: p.library,
                 is_oracle: p.oracle.is_some(),
@@ -797,6 +806,7 @@ impl<'a> Gen<'a> {
                     if group.is_some_and(|g| files[g].iter().any(|&(q, f)| programs[q].files[f].organization == cobaltite_runtime::files::Organization::Print)) {
                         shape.organization = cobaltite_runtime::files::Organization::Print;
                     }
+                    shape.plain_write = cobaltite_ir::externals::agreed(programs, p, f);
                     // Each program which has it adds its own when it is called for the first time.
                     if let Some(one_path) = shape.one_path.as_mut().filter(|_| group.is_some()) {
                         one_path.shares.clear();
@@ -1689,7 +1699,8 @@ impl<'a> Gen<'a> {
     /// as the interpreter's `tell_addresses`.
     fn tell_addresses(&mut self) {
         let programs = self.programs;
-        for based in &programs[self.program].based {
+        let current = self.program;
+        for (item, based) in programs[current].based.iter().enumerate() {
             let Some(n) = based.parameter else {
                 if based.unlinked {
                     self.put_address(&based.pointer, "0");
@@ -1699,13 +1710,25 @@ impl<'a> Gen<'a> {
             let name = self.text(&based.name);
             let (ptr, _, present) = self.parameter_if_present(n);
             // [MF] STICKY-LINKAGE"2": a parameter which the call does not pass keeps its address, as the interpreter's
-            // `tell_addresses` (HRCDRHCDIR6S).
+            // `tell_addresses` (HRCDRHCDIR6S). A link to a copy BY CONTENT of the call before ends the run when the
+            // parameter is not passed, as in the interpreter.
             if based.kept {
-                let (have, join) = (self.label(), self.label());
-                self.line(format!("br i1 {present}, label %{have}, label %{join}"));
+                let (have, absent, join) = (self.label(), self.label(), self.label());
+                self.line(format!("br i1 {present}, label %{have}, label %{absent}"));
                 self.start(&have);
                 let address = self.call("i64", "cbl_address_of", &format!("ptr %ctx, ptr {ptr}, i32 {name}"));
                 self.put_address(&based.pointer, &address);
+                let copied = self.call("i1", "cbl_parameter_copy", &format!("ptr %ctx, i32 {n}"));
+                self.line(format!("call void @cbl_note_kept_copy(ptr %ctx, i32 {current}, i32 {item}, i1 {copied})"));
+                self.line(format!("br label %{join}"));
+                self.start(&absent);
+                let check = self.call("i1", "cbl_kept_copy", &format!("ptr %ctx, i32 {current}, i32 {item}"));
+                let (bad, keep) = (self.label(), self.label());
+                self.line(format!("br i1 {check}, label %{bad}, label %{keep}"));
+                self.start(&bad);
+                let text = cobaltite_ir::programs::kept_copy(&based.name, "2");
+                self.fail(&text);
+                self.start(&keep);
                 self.line(format!("br label %{join}"));
                 self.start(&join);
                 continue;
@@ -1713,7 +1736,7 @@ impl<'a> Gen<'a> {
             // [MF] STICKY-LINKAGE"1": a call of the program, or of an ENTRY, whose USING does not have it keeps it (HRCDRHCDIR6S).
             let entered = based.kept_at_entry.then(|| {
                 let (called, on) = (self.label(), self.label());
-                let p = &programs[self.program];
+                let p = &programs[current];
                 let in_header = p.is_taken_at(None, n);
                 let (first, other) = if in_header { (&called, &on) } else { (&on, &called) };
                 let others = (0..p.entries.len()).filter(|&k| p.is_taken_at(Some(k), n) != in_header);
@@ -1726,19 +1749,36 @@ impl<'a> Gen<'a> {
             self.line(format!("br i1 {present}, label %{have}, label %{none}"));
             self.start(&have);
             let address = self.call("i64", "cbl_address_of", &format!("ptr %ctx, ptr {ptr}, i32 {name}"));
+            if based.kept_at_entry {
+                let copied = self.call("i1", "cbl_parameter_copy", &format!("ptr %ctx, i32 {n}"));
+                self.line(format!("call void @cbl_note_kept_copy(ptr %ctx, i32 {current}, i32 {item}, i1 {copied})"));
+            }
             let from = self.label();
             self.line(format!("br label %{from}"));
             self.start(&from);
             self.line(format!("br label %{join}"));
             self.start(&none);
+            if based.kept_at_entry {
+                self.line(format!("call void @cbl_note_kept_copy(ptr %ctx, i32 {current}, i32 {item}, i1 false)"));
+            }
             self.line(format!("br label %{join}"));
             self.start(&join);
             let v = self.value();
             self.line(format!("{v} = phi i64 [ {address}, %{from} ], [ 0, %{none} ]"));
             self.put_address(&based.pointer, &v);
             if let Some(on) = entered {
-                self.line(format!("br label %{on}"));
+                let after = self.label();
+                self.line(format!("br label %{after}"));
                 self.start(&on);
+                let check = self.call("i1", "cbl_kept_copy", &format!("ptr %ctx, i32 {current}, i32 {item}"));
+                let (bad, keep) = (self.label(), self.label());
+                self.line(format!("br i1 {check}, label %{bad}, label %{keep}"));
+                self.start(&bad);
+                let text = cobaltite_ir::programs::kept_copy(&based.name, "1");
+                self.fail(&text);
+                self.start(&keep);
+                self.line(format!("br label %{after}"));
+                self.start(&after);
             }
         }
     }
@@ -2309,9 +2349,14 @@ impl<'a> Gen<'a> {
         }
     }
 
+    /// Whether a look stands between the receivers of this operation: then the runtime computes.
+    fn has_turns(&self, operation: &Operation) -> bool {
+        self.follows_not_known && cobaltite_ir::when::first_at_turn(operation) != usize::MAX
+    }
+
     fn operation_as_is(&mut self, operation: &Operation) {
         let program = self.program;
-        self.check_known_in(operation);
+        self.check_known_in(operation, Moment::Before);
         // MOVE of an item, or of a function which moves the characters of its argument.
         let moves_not_known = self.follows_not_known && !cobaltite_ir::unknown::moved_on(operation, &self.programs[program]).is_empty();
         match operation {
@@ -2336,6 +2381,7 @@ impl<'a> Gen<'a> {
                 let mut late = std::mem::take(&mut self.late_shares);
                 let again = from.is_read_again(self.rules(), to);
                 for (i, t) in to.iter().enumerate() {
+                    self.look_at_turn(operation, i);
                     self.shares_late(&mut late, i);
                     if again && i > 0 {
                         // Where it is, and how long, are found again too.
@@ -2368,7 +2414,7 @@ impl<'a> Gen<'a> {
                     }
                 }
             }
-            Operation::Compute { value, stores, checked, continues, unchecked } if self.late_shares.is_empty() && self.inline_compute(value, stores, *checked, *continues, *unchecked) => {}
+            Operation::Compute { value, stores, checked, continues, unchecked } if self.late_shares.is_empty() && !self.has_turns(operation) && self.inline_compute(value, stores, *checked, *continues, *unchecked) => {}
             Operation::Compute { value, stores, checked, continues, unchecked } => {
                 let failed = self.call("i1", "cbl_compute_start", &format!("ptr %ctx, i1 {continues}"));
                 let ty = numbers(arithmetic::computed_with(self.rules(), value, stores));
@@ -2377,6 +2423,7 @@ impl<'a> Gen<'a> {
                 let end = self.computed(*checked);
                 let mut late = std::mem::take(&mut self.late_shares);
                 for (n, s) in stores.iter().enumerate() {
+                    self.look_at_turn(operation, n);
                     self.shares_late(&mut late, n);
                     match &s.with {
                         None => self.store(&v, &s.to, s.rounded, *checked, s.unchecked(*unchecked)),
@@ -2394,7 +2441,7 @@ impl<'a> Gen<'a> {
                 self.start(&end);
                 self.line(format!("call void @cbl_compute_end(ptr %ctx, i1 {failed})"));
             }
-            Operation::Divide { dividend, divisor, quotient, remainder, checked, unchecked } => {
+            Operation::Divide { dividend, divisor, quotient, remainder, of_stored, checked, unchecked } => {
                 self.line("call void @cbl_succeed(ptr %ctx)");
                 let mut late = std::mem::take(&mut self.late_shares);
                 let kind = self.t.kind(&quotient.to.kind);
@@ -2406,13 +2453,15 @@ impl<'a> Gen<'a> {
                         let b = self.expression(divisor, ty, None);
                         let q = self.call("i32", "cbl_whole_quotient", &format!("ptr %ctx, i32 {a}, i32 {b}"));
                         let end = self.computed(*checked);
-                        let r = self.call("i32", "cbl_remainder", &format!("ptr %ctx, i32 {program}, i32 {a}, i32 {b}, i32 {q}, i32 {kind}"));
+                        let r = self.call("i32", "cbl_remainder", &format!("ptr %ctx, i32 {a}, i32 {b}, i32 {q}, i32 {kind}, i1 {of_stored}"));
+                        self.look_at_turn(operation, 0);
                         self.shares_late(&mut late, 0);
                         self.store(&q, &quotient.to, quotient.rounded, *checked, quotient.unchecked(*unchecked));
                         let puts = self.call("i1", "cbl_puts_remainder", &format!("ptr %ctx, i32 {program}"));
                         let put = self.label();
                         self.line(format!("br i1 {puts}, label %{put}, label %{end}"));
                         self.start(&put);
+                        self.look_at_turn(operation, 1);
                         self.shares_late(&mut late, 1);
                         self.store(&r, remainder, false, *checked, *unchecked);
                         self.line(format!("br label %{end}"));
@@ -2427,7 +2476,7 @@ impl<'a> Gen<'a> {
                         let ok = self.call(
                             "i32",
                             "cbl_limited_division",
-                            &format!("ptr %ctx, i32 {program}, i32 {a}, i32 {b}, i32 {kind}, i1 {}, i1 {checked}, ptr {qs}, ptr {rs}", quotient.rounded),
+                            &format!("ptr %ctx, i32 {program}, i32 {a}, i32 {b}, i32 {kind}, i1 {}, i1 {checked}, ptr {qs}, ptr {rs}, i1 {of_stored}", quotient.rounded),
                         );
                         let (go, b2) = (self.label(), self.value());
                         self.line(format!("{b2} = icmp ne i32 {ok}, 0"));
@@ -2436,6 +2485,7 @@ impl<'a> Gen<'a> {
                         let (q, r) = (self.value(), self.value());
                         self.line(format!("{q} = load i32, ptr {qs}"));
                         self.line(format!("{r} = load i32, ptr {rs}"));
+                        self.look_at_turn(operation, 0);
                         self.shares_late(&mut late, 0);
                         self.store(&q, &quotient.to, quotient.rounded, *checked, quotient.unchecked(*unchecked));
                         let outcome = self.call("i32", "cbl_outcome", "ptr %ctx");
@@ -2443,6 +2493,7 @@ impl<'a> Gen<'a> {
                         self.line(format!("{is_ok} = icmp eq i32 {outcome}, 0"));
                         self.line(format!("br i1 {is_ok}, label %{put}, label %{end}"));
                         self.start(&put);
+                        self.look_at_turn(operation, 1);
                         self.shares_late(&mut late, 1);
                         self.store(&r, remainder, false, *checked, *unchecked);
                         self.line(format!("br label %{end}"));
@@ -2491,6 +2542,7 @@ impl<'a> Gen<'a> {
             }
             Operation::Fill { to, pieces } => {
                 let a = self.place(to);
+                self.fills(&a, pieces);
                 let Some(size) = a.fixed else {
                     for (offset, bytes) in pieces {
                         let from = self.bytes_global(bytes);
@@ -2814,7 +2866,8 @@ impl<'a> Gen<'a> {
             Operation::Outside(what) => self.outside(what),
             Operation::Point { to, at } => {
                 let address = self.address(at);
-                for p in to {
+                for (n, p) in to.iter().enumerate() {
+                    self.look_at_turn(operation, n);
                     self.put_address(p, &address);
                 }
                 self.note_numbers(None);
@@ -3837,6 +3890,7 @@ impl<'a> Gen<'a> {
                 self.line(format!("switch i32 {id}, label %{none} [{all} ]"));
                 for (i, label) in cases {
                     self.start(&label);
+                    self.loaded_as(i, true);
                     self.call_found(i, true, true, false, arguments, returning, convention, then);
                 }
                 self.start(&none);
@@ -3852,10 +3906,11 @@ impl<'a> Gen<'a> {
                 } else {
                     (name.ptr.clone(), name.len.clone())
                 };
+                self.extension(&at, &length, true, arguments, returning, then);
+                self.called_by_file(&at, &length, None, arguments, returning, convention, then);
                 if convention.returning_is_first {
                     self.line(format!("call void @cbl_with_1024(ptr %ctx, ptr {at}, i64 {length})"));
                 }
-                self.extension(&at, &length, true, arguments, returning, then);
                 self.described(&at, &length, None, arguments, returning, then);
                 match otherwise {
                     Some(o) => {
@@ -3884,6 +3939,7 @@ impl<'a> Gen<'a> {
                 self.line(format!("switch i32 {id}, label %{none} [{all} ]"));
                 for (i, label) in cases {
                     self.start(&label);
+                    self.loaded_as(i, false);
                     self.call_found(i, true, false, false, arguments, returning, convention, then);
                 }
                 for ((i, k), label) in points {
@@ -4083,7 +4139,10 @@ impl<'a> Gen<'a> {
             self.line(format!("call void @cbl_counts_prototype(ptr %ctx, i32 {program}, ptr {g}, i64 {length}, i32 {which}, i1 {is_found})"));
         }
         match *finding {
-            Finding::Program(id) => self.call_found(id, is_dynamic, true, true, arguments, returning, convention, then),
+            Finding::Program(id) => {
+                self.loaded_as(id, true);
+                self.call_found(id, is_dynamic, true, true, arguments, returning, convention, then)
+            }
             // [MF] As the interpreter: an entry point, before what else a name which no program has can be.
             Finding::Entry(id, k) => self.call_entry(id, k, true, arguments, returning, convention, &format!("b{then}")),
             Finding::SeveralPrograms => self.fail(&several_programs(name)),
@@ -4094,6 +4153,7 @@ impl<'a> Gen<'a> {
                 let literal = self.bytes_global(name.as_bytes());
                 self.extension(&literal, &name.len().to_string(), false, arguments, returning, then);
                 let (g, length) = self.name_global(source);
+                self.called_by_file(&g, &length, Some(name), arguments, returning, convention, then);
                 self.described(&g, &length, Some(name), arguments, returning, then);
                 match otherwise {
                     Some(o) => {
@@ -4120,6 +4180,43 @@ impl<'a> Gen<'a> {
         self.start(&other);
     }
 
+    /// [MF] Notes that a program is there by its own name, or by the one which it has already if a pointer calls it (`cbl_loaded_as`).
+    fn loaded_as(&mut self, id: usize, by_name: bool) {
+        if self.programs[id].file_name.is_some() {
+            self.line(format!("call void @cbl_loaded_as(ptr %ctx, i32 {}, i32 {id}, i1 {by_name})", self.program));
+        }
+    }
+
+    /// [MF] A CALL of a name which nothing else has: the program whose file has it, before anything looks at the arguments. The code after this is for
+    /// the name which no file has. `literal`: the name, if it is not in an item.
+    #[allow(clippy::too_many_arguments, reason = "they are the parts of the statement")]
+    fn called_by_file(&mut self, name: &str, length: &str, literal: Option<&str>, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, convention: Convention, then: BlockId) {
+        let programs = self.programs;
+        let can_be = |file: &str| literal.is_none_or(|l| l.to_uppercase() == file.to_uppercase());
+        let cases: Vec<usize> = (0..programs.len()).filter(|&i| programs[i].file_name.as_deref().is_some_and(can_be)).collect();
+        if cases.is_empty() {
+            return;
+        }
+        let is_dynamic = literal.is_none() || !programs[self.program].calls_statically;
+        let id = self.call("i32", "cbl_find_by_file", &format!("ptr %ctx, i32 {}, ptr {name}, i64 {length}, i1 {is_dynamic}", self.program));
+        let none = self.label();
+        let cases: Vec<(usize, String)> = cases.into_iter().map(|i| (i, self.label())).collect();
+        let all: String = cases.iter().map(|(i, l)| format!(" i32 {i}, label %{l}")).collect();
+        self.line(format!("switch i32 {id}, label %{none} [{all} ]"));
+        for (i, label) in cases {
+            self.start(&label);
+            self.call_found(i, is_dynamic, true, literal.is_some(), arguments, returning, convention, then);
+        }
+        self.start(&none);
+    }
+
+    /// [MF] After a CANCEL which found the program `id`, negative for none: that whose file has the name.
+    fn cancelled_by_file(&mut self, name: &str, length: &str, id: &str) {
+        if self.programs.iter().any(|p| p.file_name.is_some()) {
+            self.line(format!("call void @cbl_cancel_by_file(ptr %ctx, i32 {}, ptr {name}, i64 {length}, i32 {id})", self.program));
+        }
+    }
+
     /// CANCEL of the program which a name stands for, if there is one.
     fn cancel(&mut self, name: &Operand) {
         let program = self.program;
@@ -4131,7 +4228,10 @@ impl<'a> Gen<'a> {
                 });
                 match found.as_ref().map(|(found, name, source)| (&found[..], name, source)) {
                     Ok(([Finding::Program(id)], ..)) => self.line(format!("call void @cbl_cancel(ptr %ctx, i32 {program}, i32 {id})")),
-                    Ok(([Finding::Nothing], ..)) => {}
+                    Ok(([Finding::Nothing], _, source)) => {
+                        let (g, length) = self.name_global(source);
+                        self.cancelled_by_file(&g, &length, "-1");
+                    }
                     Ok(([Finding::SeveralPrograms | Finding::SeveralEntries | Finding::Entry(..)], name, _)) => {
                         // The run ends there; what comes after it in the block is never reached.
                         let i = self.text(&several_programs(name));
@@ -4143,6 +4243,7 @@ impl<'a> Gen<'a> {
                         let what = self.text("the name of the program");
                         let id = self.call("i32", "cbl_find_program", &format!("ptr %ctx, i32 {program}, ptr {g}, i64 {length}, i1 true, i1 true, i32 {what}, i1 false"));
                         self.line(format!("call void @cbl_cancel(ptr %ctx, i32 {program}, i32 {id})"));
+                        self.cancelled_by_file(&g, &length, &id);
                     }
                     Err(text) => {
                         let i = self.text(text);
@@ -4156,6 +4257,7 @@ impl<'a> Gen<'a> {
                 let what = self.text(&format!("the name of the program in {}", p.name));
                 self.line(format!("{id} = call i32 @cbl_find_program(ptr %ctx, i32 {program}, ptr {}, i64 {}, i1 true, i1 true, i32 {what}, i1 false)", name.ptr, name.len));
                 self.line(format!("call void @cbl_cancel(ptr %ctx, i32 {program}, i32 {id})"));
+                self.cancelled_by_file(&name.ptr, &name.len, &id);
             }
             _ => self.refuse("CANCEL of a program whose name is in an item which is not alphanumeric"),
         }
@@ -4567,6 +4669,7 @@ impl<'a> Gen<'a> {
         // The runtime did it all.
         self.start(&done);
         if let Returning::Item(to) = &invoke.returning {
+            self.gets_value(&given, &given_len);
             self.returned_to(to, &given);
         }
         self.line(format!("br label %b{}", invoke.then));
@@ -4839,6 +4942,17 @@ impl<'a> Gen<'a> {
             self.line(format!("call void @cbl_any_length(ptr %ctx, i32 {id}, ptr @m{id}, i64 {count}, i1 {little}, i64 {own})"));
         }
         self.line(format!("call void @cbl_caller(ptr %ctx, i32 {program})"));
+        // [MF] Only a program which keeps links asks which arguments are copies.
+        if callee.keeps_links().is_some() && arguments.iter().any(|a| a.is_copy) {
+            let n = arguments.len().max(1);
+            let mask = self.alloca(&format!("[{n} x i8]"));
+            for (i, a) in arguments.iter().enumerate() {
+                let at = self.value();
+                self.line(format!("{at} = getelementptr i8, ptr {mask}, i64 {i}"));
+                self.line(format!("store i8 {}, ptr {at}", if a.is_copy { 1 } else { 0 }));
+            }
+            self.line(format!("call void @cbl_call_copies(ptr %ctx, ptr {mask}, i64 {})", arguments.len()));
+        }
         let declarative = entry.map_or(-1, entries::entering_value);
         self.line(format!("call void @p{id}(ptr %ctx, ptr {ptrs}, ptr {lens}, i64 {count}, i1 false, i32 {declarative})"));
         self.line("call void @cbl_caller_back(ptr %ctx)");

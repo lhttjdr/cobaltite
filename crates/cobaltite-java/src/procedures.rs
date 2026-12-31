@@ -163,7 +163,7 @@ impl Translator<'_> {
         self.find_ranges();
     }
 
-    /// What a statement means is found by its position, with the COPY statements which brought it in.
+    /// What a statement means is found by its position, with the statements which copied it in.
     fn check_positions(&mut self, division: &Rc<Tree>) {
         let mut seen = HashSet::new();
         for s in all_named(division, &["statement"]) {
@@ -1178,7 +1178,13 @@ impl Translator<'_> {
         }
         let mut parameters = Vec::new();
         for (n, name) in self.ir.parameters.iter().enumerate() {
-            let item = crate::sharing::parameter_of(self.program, self.ir, n)?;
+            let Some(item) = crate::sharing::parameter_of(self.program, self.ir, n) else {
+                // An item in a record has no storage as a parameter, and the program does not use it: the others keep their numbers, and
+                // a value for it is refused by its name (CALLS-1909).
+                let size = crate::sharing::item_of_no_record(self.program, self.ir, n).map_or(0, |i| crate::data::size_of(&self.program.items[i]));
+                parameters.push(format!("new CobolSql.Parameter({}, new Cobol.Area({size}), false)", crate::encoded::quoted_text(name)));
+                continue;
+            };
             // [MF] The WORKING-STORAGE of an INITIAL program keeps its first values (HRLHLHDPF602).
             let copied = self.ir.copied_parameters.iter().find(|c| c.number == n);
             let is_overwritten = copied.is_some_and(|c| c.is_overwritten);

@@ -21,6 +21,7 @@ pub(crate) enum Exception {
     PermanentError,
     LogicError,
     RecordContent,
+    FileSharing,
     /// After something which is not known in cobc.
     Unknown(&'static str),
 }
@@ -48,6 +49,7 @@ fn name(e: Exception) -> Result1<&'static str> {
         Exception::PermanentError => "EC-I-O-PERMANENT-ERROR",
         Exception::LogicError => "EC-I-O-LOGIC-ERROR",
         Exception::RecordContent => "EC-I-O-RECORD-CONTENT",
+        Exception::FileSharing => "EC-I-O-FILE-SHARING",
         Exception::Unknown(after) => return Err(Problem::Text(format!("not supported: the last exception after {after}"))),
     })
 }
@@ -70,6 +72,7 @@ impl Machine<'_> {
         self.exceptions.file = Some((status, file.written.clone()));
         match &status {
             b"71" => self.raise(Exception::RecordContent),
+            b"61" => self.raise(Exception::FileSharing),
             [b'0', _] => {}
             [b'1', _] => self.raise(Exception::AtEnd),
             [b'2', _] => self.raise(Exception::InvalidKey),
@@ -88,10 +91,10 @@ impl Machine<'_> {
     /// The status, and the name of the file. That is the last file and not the one with
     /// the exception.
     pub(crate) fn exception_file(&self) -> Result1<Vec<u8>> {
-        use Exception::{AtEnd, InvalidKey, LogicError, PermanentError, RecordContent};
+        use Exception::{AtEnd, FileSharing, InvalidKey, LogicError, PermanentError, RecordContent};
         let last = self.exceptions.last;
         last.map(name).transpose()?;
-        let is_of_file = matches!(last, Some(AtEnd | InvalidKey | PermanentError | LogicError | RecordContent));
+        let is_of_file = matches!(last, Some(AtEnd | InvalidKey | PermanentError | LogicError | RecordContent | FileSharing));
         Ok(match self.exceptions.file.as_ref().filter(|_| is_of_file) {
             Some((status, name)) => [&status[..], name.as_bytes()].concat(),
             None => b"00".to_vec(),

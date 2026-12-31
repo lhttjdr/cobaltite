@@ -6,16 +6,16 @@ state: doing
 priority: high
 size: S
 estimate_h: 4
-actual_min: 85
+actual_min: 281
 owner: java-engineer
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1135
+branch: t1135-2
 sprint: 306
 depends: [T1009, T1017]
 claims: []
-commits: [8bb984189, 91d8735b5, 84adcde73, e237f7d19]
-progress: 45
-updated: 2026-12-31 18:11
+commits: [a2a67ebdd3, b3d01b43e]
+progress: 95
+updated: 2026-12-31 21:31
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -25,6 +25,7 @@ phases: [study, design, code, unit]
 Java refuses every called program of Micro Focus with a LINKAGE record that gets an address (crates/cobaltite-java/src/lib.rs, 'each call of Micro Focus unlinks'), so the example HRLHLHEXAM04 does not run there. Run and compiled carry it out. Case table first; the rows on Java of design/cases/mf-library-memory.tsv (T1009) name the programs. Done: these programs run in Java as with run, or are refused with a reason; guide in three languages.
 
 Study note (second feasibility pass, 2026-12-31): S1 alone runs 12 of the 13 refused cases (`CALLS-077, 079, 195, 196, 240, 279, 293, 294, 295, 296`, `CALLS-1160-as-1122/-as-1124`); `calls-1160-as-1151` stays refused in Java by the unrelated omitted-parameter refusal (`calls.rs:3722`, `HRLHLHPDF60L`, general rule 1c; rows `CALLS-1047..1049`), keep `java no` with those words. `MDR-089` stops after S1; `LKP-001`/`MLM-003` need S2; `mlm-055` runs after S1. Details studies/T1135.md §3/§5/§6/§8.5.
+- 2026-12-31 21:40 → (open) java-engineer (design return round)
 
 ## Log
 
@@ -55,11 +56,25 @@ Study note (second feasibility pass, 2026-12-31): S1 alone runs 12 of the 13 ref
 - 2026-12-31 13:26 → 13:55 internal-designer (29 min) loop 1 design
 - 2026-12-31 14:14 → 14:35 internal-designer (21 min) loop 1 design corrections after return
 - 2026-12-31 14:36 → 14:44 internal-designer (9 min) loop 1 design corrections after return round 2
-- 2026-12-31 14:46 → (open) java-engineer (code)
+- 2026-12-31 14:46 → 14:55 java-engineer (code, 9 min)
+- 2026-12-31 18:05 → 20:05 java-engineer (code, 120 min)
+- 2026-12-31 20:24 → 21:31 java-engineer (return round 1, 67 min)
 - 2026-12-31 14:52 java-engineer: code loop started; merged origin/next 7644d00be into t1135 (conflicts in calls.tsv, mf-directives.tsv, docs/evidence/README.md resolved as union; merge commit 0060b14b2). Base 7644d00be.
 - 2026-12-31 18:11 java-engineer: resumed after delivery 306; design on main as ONE commit d0fbb9312d in branch t1135-2 (worktree switched to it, old branch t1135 kept; merge base 36deb7891, conflicts calls.tsv/mf-directives.tsv resolved as union; local-run rules 431/431). next not used any more. Code started (gate: design pass 14:45).
+- 2026-12-31 18:33 java-engineer: S1+S2 written and committed in t1135-2; targeted pool runs green (call/address/linkage/directive/memory/openesql 9/guide/unit cases, Java included); local docs and rules tests pass; precheck running (first run: names::AREA lacked checkAddress, fixed and amended).
+- 2026-12-31 20:05 java-engineer: code done; one commit a0b8ef2b5 on main (cfbcded96) in t1135-2, only T1135 files; precheck ok (rules 46, cli 60, java lib 10); directive/openesql/Java crate tables green (selfcheck/T1135-logs/suites.log); three_ways over the changed case files 2134 programs, 0 differ; submitted to the code gate.
+- 2026-12-31 20:24 java-engineer: code returned (gates 20:18, P14-P17); design words for 2-4 first, then code; join with t1140-2 in t1135-2.
+- 2026-12-31 20:36 java-engineer: round-1 points and T1140 join coded (t1135-2 4799298a21: a2a67ebdd3 T1135 reworded trailer + merge of t1140-2 402d5aaa53); return cases green in pool except where listed; T1325 taken in (filter in pointers.rs forgetting); method with a redefining parameter refused; precheck running.
+- 2026-12-31 21:31 java-engineer: round 1 done at b3d01b43e; raw suites (selfcheck/T1135-logs/suites.log) 1424/0, three_ways 2287 programs 0 differ, precheck ok; design submitted 21:31. The code gate refuses until the design has passed: then `gate.py submit T1135 code java-engineer`. Main moved to delivery 307 (bea9978514): merge-tree shows conflicts in directive_cases.txt, names.rs, calls.tsv, mf-directives.tsv, zh compatibility README.
+- 2026-12-31 21:40 java-engineer: design returned 21:38; PM: T1135 is for called programs and entries, methods as main (T1328). Round 2 starts: merge main bea9978514 first.
 
 ## Result
+- Round 1 (b3d01b43e, t1135-2 = a2a67ebdd3 T1135 on main cfbcded96 + merge of t1140-2 402d5aaa53): points 1-6 and P14-P17 done; T1325 taken in (pointers.rs forgetting names only contained programs; CALLS-1923 first/both run). New refusal, not yet: a method with a parameter which redefines a record whose address is set (CALLS-1927-a, 1932). CALLS-1910-global-mf stays java no ("the address of V", as its IBM twin).
+- Affected (round 1): Java only. CALLS-1184, 1195, 1898 and the other T1140 MF forms run; a method with a redefining parameter and an address is refused before anything is written (on main javac refused the class). Messages of a record without an address name it in MOVE of two records and ACCEPT too.
+- Code (Loop 2): commit a0b8ef2b5 (branch t1135-2, one commit on main). S1 unlink in run()/enterAt; MF checked Cobol.Area subclass naming the record (names::AREA has checkAddress); S2 address_given for system area and take_back, give_returning branch for header RETURNING; refusal removed. Cases CALLS-1811..1824, LKP-205..207, MDR-643/644, MLM-180/181 written; further programs of CALLS-1812/1813/1823/1824 are in address_cases.txt. MLM-003 case renamed its program to M (Java harness starts M).
+- Deviations from the design: none in behaviour; rows CALLS-1812/1813/1823/1824 now also name address_cases.
+- Affected: Java only. Called programs of Micro Focus with a LINKAGE record that gets an address, and RETURNING/GIVING ADDRESS OF, were refused and now run; a use of a record without an address now says `X is used, but it has no address` instead of `a record is used, but it has no address`. docs/using/calls.md (en, zh, ja), table of earlier Java behaviour.
+- Open: three_ways and golden full not run whole (batch).
 - Loop 0 study: `studies/T1135.md` corrected after the second feasibility pass: A2 — 12 of the 13 refused cases run after S1 alone (10 `call_cases` + `CALLS-1160-as-1122/-as-1124`); `calls-1160-as-1151` stays `java no` with the omitted-parameter refusal (`calls.rs:3722`, `HRLHLHPDF60L` general rule 1c; rows `CALLS-1047..1049`); CALLS-1160 expected text; notes on `Cobol.hasStorage`, condition data uses, header-RETURNING read side (`pointer_value(&Address::In(a))`) and `check_returned_is_there`. Cut unchanged: S1+S2 5-6 h M, no root task, S3 independent 1-2 h. Resubmitted to the gate; waiting for feasibility-checker pass.
 - Loop 1 design: design/calls.md "A record of LINKAGE which gets an address, in Java" (S1 unlink in callee run()/enterAt(k) for Based{unlinked}; MF-only checked Cobol.Area subclass with checkAddress hook + hasStorage named message, lazy at byte access and never for ADDRESS OF/SET ADDRESS OF; S2 based_at register target in system-area arm and header-RETURNING give_returning/take_back with area.address()/area.pointTo, value_for unchanged for S3). Rows added CALLS-1811..1824, LKP-205, MLM-180/181, MDR-643/644; MLM-079 retired; 12 call/address cases + MDR-089 + MLM-003/055 + LKP-001 + 9 openesql SQLDA cases (OSD-029/031) to run; calls-1160-as-1151 stays java no with omitted-parameter words. Matrix selfcheck/T1135-matrix.tsv (297 combinations), logs selfcheck/T1135-logs/run-trials.log, rule-against-rows.log, proof selfcheck/T1135-design.tsv (gate.py proof: whole); `tools/dev/local-run.sh /home/demo/Workspaces/koopa-rs-t1135 rules` passes all cobaltite-rules tests including design_cases (second commit 91d8735b5 fixed path:line in design/calls.md). Note for design review: P5 study assumption "all 13 run" was resolved by study trial (12 run; calls-1151 refused); openesql 9 cases need the code loop to run openesql_sqlda.rs in Java and report any remaining SQLDA difference.
 - Loop 1 design corrections (round 1): commit 84adcde73 (after 8bb984189, 91d8735b5); design/calls.md corrected scope/unlink, P8 callback, codable constructor/view/caller details, openesql trial equal on 36deb7891 (9 of 400 cases ok), MDR-089 no differences; rows CALLS-1815/1816/1817/1820/1824, MDR-643/644, LKP-205/206/207, MLM-180/181; matrix 63 lines; proof selfcheck/T1135-design.tsv whole; `tools/dev/local-run.sh t1135 docs` passes 5+3+3 (`selfcheck/T1135-logs/design-docs.log`).
@@ -67,5 +82,8 @@ Study note (second feasibility pass, 2026-12-31): S1 alone runs 12 of the 13 ref
 
 ## Notes for others
 
+- 2026-12-31 20:05 java-engineer: I set `state: running` when resuming (was blocked); the state is the PM's to set, now ready for review.
+
 - Resubmitted design after return round 1; openesql 9 cases measured equal in pool trial on 36deb7891 with only the refusal off, so no finding needed. Code loop: implement S1+S2 per design/calls.md; docs en/zh/ja per Files/Guide bullets; rows and case files per list.
 - 2026-12-31 15:47 pm: blocked: code paused on purpose: carry-over of 303/304 has the machines first (user). Goes on when delivery 306 is pushed, on main, not on next; the changes so far are in its worktree.
+- 2026-12-31 21:42 pm: third design return. Cause: the scope took in methods, whose storage lives by other rules (STICKY-LINKAGE, a new object for each INVOKE), and each round met another combination. Decision: T1135 is for called programs and entries only; for methods Java does exactly what main does (same refusals, same words, same programs run). Methods and the stop of `run` go to T1328. Delivery 309, not 308.

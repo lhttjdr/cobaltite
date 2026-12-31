@@ -2009,6 +2009,35 @@ The manuals settle it for every version: without `SHARING`, `LOCK MODE` and the 
 - What a second run gets with `AUTOLOCK`, `FILESHARE` or `MS` is settled too (record locks, status 9/068), but not done between two runs.
 - Not told by any page, as it is of Cobaltite: the names of the files with the locks, and what happens where no lock can be made.
 
+<a id="other-dialects-two-runs"></a>
+
+## Other dialects: a relative or indexed file which another run, or another SELECT, has open (2026-12-30)
+
+**GnuCOBOL**, measured with cobc 3.2.0 on Linux, indexed file handler BDB. No other handler was measured.
+
+- Two runs, relative file, the 16 pairs of INPUT, I-O, OUTPUT and EXTEND: 00 for INPUT beside INPUT, 61 for the other 15. `LOCK MODE IS MANUAL`, `AUTOMATIC`, `EXCLUSIVE`, `WITH LOCK ON MULTIPLE RECORDS` and `SHARING WITH ALL OTHER`, in the `SELECT` and the `OPEN`, change nothing; `OPEN INPUT WITH LOCK` beside INPUT is 00. By a hard link the file is found too. Sequential and line sequential files: the same 16.
+- Two runs, indexed file: 00 for all 16. Of two runs which each replace another record one change is lost.
+- After the 61: without `FILE STATUS` the run ends with `file sharing conflict (status = 61)` and exit code 1; `EXCEPTION-STATUS` is `EC-I-O-FILE-SHARING`, `EXCEPTION-FILE` `61F`. `SORT` with `USING` or `GIVING` of such a file sets `SORT-RETURN` to 16, writes nothing into the file of `GIVING`, and leaves the file status as it was.
+- A file which may only be read and which another run has open: 61 for INPUT, 37 for I-O.
+- One run with two `SELECT`s of one file: both 00. A relative file has the changes of both. Of an indexed one the change of the file closed first is lost, and the other `SELECT` reads the old record until that `CLOSE`. The first `CLOSE` gives back the lock of the run.
+- One run which reads a file by one `SELECT` and writes it anew by the other, `OPEN OUTPUT`: an indexed file has all records afterwards, a relative one is empty for the reader.
+- Two `SELECT`s of an indexed file with the same alternate keys in another order: `READ` by an alternate key of the second gives 23.
+- One run with two `SELECT`s whose records have other lengths, 8 and 12 characters: both have 00, in every order.
+  - Relative: each reads and writes at the places of its own length. In a file with 3 records of 8, the longer one gets record 1, parts of records 2 and 3 for record 2, and 30 for record 3; its `REWRITE` of record 2 writes over the end of record 2 and the length of record 3 of the other one. `OPEN OUTPUT` of the longer one beside `INPUT` of the shorter one: 00, and all of its records are in the file.
+  - Indexed: each reads whole records, whether they have one length or several. The `CLOSE` which comes last wins. A file which got a longer record gives the shorter `SELECT` 39 at `OPEN`, or 43 at `READ`.
+
+**IBM.**
+
+- z/OS 2.1 DFSMS Using Data Sets, SC23-6855-02: pp. 199-200, cross-region SHAREOPTIONS 1 to 4 and DISP; p. 194, one control block structure for several ACBs on one DD statement ("the default") or with `MACRF=DSN`; else a task is treated like another address space. The same page: "During load mode processing, you cannot share data sets"; for create and reset the program has the data set alone.
+- Enterprise COBOL Programming Guide 6.5, p. 207: mismatches of the organization, the prime record key, the alternate record keys, the maximum record size and the record type give 39; Language Reference 6.5, pp. 154 and 310. DUPLICATES and the order of the keys are not named.
+- Enterprise COBOL Language Reference 4.2, 5.2 and 6.1 to 6.5, table of the file status: 93, "For all files, except QSAM: Resource unavailable" (6.5: p. 312).
+- Enterprise COBOL Programming Guide 4.2, 6.2, 6.4 and 6.5 (p. 9), and COBOL for OS/390 & VM 2.2: two files should not use the same ddname; "otherwise, results could be unpredictable".
+- Not found in these books: which `MACRF` the COBOL run time uses, and what two ddnames for one data set give in one run.
+
+**X3.23-1985.** 9x is for a condition of the implementor (VII-5, VIII-5, IX-6). There is no word on another run unit or on two file connectors for one file (searched: file connector, shared, run unit, same file). `REWRITE` replaces a record in the mass storage file (IX-33). The fixed file attributes, set when the file is created, are listed on XVII-75 and XVII-76: for an indexed file also the prime record key, the alternate record keys and the collating sequence; IX-11 has the number of the alternate keys. Status 39 is on VIII-4 and IX-5. The fixed file attributes include the minimum and maximum record size and the record type, for every organization (XVII-75).
+
+Examples: the JCL of the two methods on p. 194 of SC23-6855-02. The Programming Guides have none with two files for one data set.
+
 <a id="mf-record-locks"></a>
 
 ## Micro Focus: shared files and record locks (2026-12-26)
@@ -2931,3 +2960,95 @@ Searched 2026-12-31 for: the digits and exponent of zero (and negative zero); wh
 - **Web, Yahoo! JAPAN** (English, Japanese and Chinese): "external floating-point" Micro Focus COBOL rounding; "external floating-point" COBOL overflow exponent; "external floating-point" COBOL initial value zero; "external floating-point" COBOL compare arithmetic; "external floating-point" COBOL MOVE alphanumeric; Micro Focus COBOL "external floating-point" VALUE; site:docs.rocketsoftware.com "external floating-point"; site:community.rocketsoftware.com "external floating-point"; Micro Focus COBOL 外部浮動小数点 丸め; Micro Focus COBOL 外部浮動小数点 オーバーフロー 指数; COBOL 外部浮動小数点 初期値 ゼロ; COBOL 外部浮動小数点 VALUE 指定; Micro Focus COBOL 外部浮点数 舍入 溢出; COBOL 外部浮点数 初始值 零. Hits were the known Micro Focus page `lhclan.htm` of REUZE 6.0d, the pages of IBM, Fujitsu, Hitachi and TIBCO, the COBOL Consortium pages, and the two messages COBCH0635 and COBCH1958; none tells a case above.
 - **Engines and sites without result**: Google answered an HTTP 429/JavaScript page; DuckDuckGo a captcha or empty page (not bypassed); Bing returned unrelated dictionary pages; docs.rocketsoftware.com reader pages returned only the viewer shell (JavaScript); its search API answered one GET for "external floating-point" (NATIVE-FLOATING-POINT page) and empty afterwards; POST with `q` returned unrelated documents; community.rocketsoftware.com no hit.
 - **Result**: the list above (zero; last digit/internal type; exponent beyond ±99, overflow, underflow; invalid bytes; how arithmetic, comparison, 88 test, SEARCH and ACCEPT take an external float; elementary MOVE to/from alphanumeric or edited; INITIALIZE; comma point; VALUE literal form) is settled by no page. Arithmetic pages allow floating-point items as numeric operands, but tell no precision or conversion. Under the policy these cases are refused (default `refuse`). No Micro Focus compiler was run or compared.
+
+<a id="place-of-debugging-lines"></a>
+
+## Where a debugging line can stand, for each dialect
+
+Only RM/COBOL tells what a line with `D` before the clause `WITH DEBUGGING MODE` is: a comment. The others allow such lines only behind it, or tell no place.
+
+| Dialect | Read | What it says |
+| --- | --- | --- |
+| RM/COBOL | Language Reference 12, pp. 31, 32, 61; User's Guide 12 and 12.20, D Compile Command Option | "allows debugging lines anywhere; debugging lines before the OBJECT-COMPUTER paragraph will be compiled only if the D Compile Command Option or its configuration equivalent is specified" |
+| RM/COBOL, earlier | Language Reference 7.5 (PDF page 42), 8.0 (PDF page 43), 9 (PDF page 36) | only after OBJECT-COMPUTER, or after where it would be; the sentence of 12 is not there |
+| Micro Focus | every page of `reference/micro-focus` with "debugging line" or its Japanese words, 1996 to 12.0; HRLHLHDEBU01S004 (ED 2.1 en) | only after OBJECT-COMPUTER; no other sentence on the place |
+| IBM | Language References of Enterprise COBOL 3.1 to 6.5, OS/390 & VM 2.2, VSE/ESA 1.1, OS/VS 2.4, Linux on x86 1.2, COBOL/400 V3R0M5, ILE COBOL 6.1, 7.3 and 7.5 | after OBJECT-COMPUTER |
+| ISO | X3.23-1985, VI-141; FCD 1989:2001, 6.2.7 and 6.3.4 | after OBJECT-COMPUTER; after SOURCE-COMPUTER |
+| Fujitsu | B1WD-3442-06 (PDF pages 60 to 62), B1WD-1361-06 (PDF pages 61, 62) | from OBJECT-COMPUTER on |
+| ACUCOBOL-GT | Reference Manual 8.1.3 (PDF pages 24, 26, 34, 41, 57), 9.2.5, extend 10.0 to 10.2 | nothing on the place |
+| HP NonStop | HPE COBOL for TNS/E and TNS/X, PDF pages 39, 40, 102 | nothing on the place |
+| GnuCOBOL | GnuCOBOL manual, PDF pages 14, 43, 47; OpenCOBOL Programmer's Guide, PDF pages 31, 164 | nothing on the place; measured with cobc 3.2: a comment before the clause, text from it on, before OBJECT-COMPUTER too |
+| Hitachi | 3021-3-602-50, PDF pages 751, 768, 784, 885; 3020-3-d45-q0, PDF page 428 | nothing on the place; the option decides |
+
+The web was not searched, as the page of RM/COBOL answers the question and the other dialects either have a rule or are not executed.
+
+<a id="mf-argument-depending-length"></a>
+
+## Micro Focus: the length of an argument BY REFERENCE with OCCURS DEPENDING ON
+
+Question: a group with `OCCURS DEPENDING ON` is an argument `BY REFERENCE`; is its current or its greatest length compared with the length of the parameter?
+
+Result: the greatest. No Micro Focus page says it of this very comparison; it is a reading of the pages below, and the standard, whose text the Micro Focus pages follow, says it in words.
+
+- **The comparison**: Group Items, HRLHLHPDF620S002 (ED 2.1 en, 7.0 en), `lhpdf620` (Server Express 4.0 SP2, Net Express 5.0): the parameter has "the same number or a smaller number of character positions as the corresponding argument". Nothing on a variable length.
+- **The length of such a group**: The OCCURS Clause, HRLHLHPDF40F (ED 2.1 en): "If the NOODOSLIDE Compiler directive is set, all group items containing the table are considered as always having the maximum number of occurrences, irrespective of the value of data-name-1". NOODOSLIDE is the default (`urw1742952254369_2`, VC 12.0 en).
+- **The neighbours of the rule use the greatest length**: an argument by content of a program without a program-specifier, "the maximum length is used if the argument is described as a variable-occurrence data item" (`rxe1765796229471`, VC 12.0 en; `lhpdf602`, Server Express 4.0 SP2); the returning item (HRLHLHPDF620S007, ED 7.0 en).
+- **The standard**: ISO/IEC FCD 1989:2001, 14.9.1.1 (PDF page 433): "For an argument or formal parameter that is described as a variable-occurrence data item passed by reference, the maximum length is used." The same in CD 1.2 of 2009 (PDF page 458) and FCD 1989:2010, 14.8.1.1 (PDF page 462). HRLHLHPDF620S002 lacks the sentence.
+- **Against it**: another rule of HRLHLHPDF40F takes, when the group is referenced, only the current part of the table if the item with the number is outside the group. It is about "the operation" at run time; the conformance of a user function is checked at compile time (HRLHLHPDF620), when no current length is known.
+- **Not told**: the comparison with ODOSLIDE. Only the standard speaks for the greatest length there.
+
+<a id="mf-perform-varying-from-store"></a>
+
+## Micro Focus: whether FROM of PERFORM VARYING follows the rules of MOVE
+
+Question: "is set to" in `PERFORM VARYING identifier-2 FROM identifier-3`: is it a MOVE, so that TRUNC"ACU" and HOST-NUMMOVE reach it?
+
+Result: no page or standard calls it a MOVE. By their words TRUNC"ACU" and HOST-NUMMOVE do not reach it; TRUNC"ANSI", TRUNC and NOTRUNC do.
+
+- **The statement**: HRLHLHPDFB01 (ED 2.1 en), `lhpdfb01` (Server Express 4.0 SP2): "the content of the data item referenced by identifier-2 is set to literal-1 or the current value of the data item referenced by identifier-3". The rules of format 4 add only that BY is not zero and that FROM for an index is positive.
+- **TRUNC"ACU"**: `qeb1742953133537_3` (VC 12.0 en): "Truncate in decimal when the target of a MOVE operation is a COMP-5 field."
+- **HOST-NUMMOVE**: `yqp1742953134061_2` (VC 12.0 en): "when certain MOVE statements are executed"; "a subset of MOVE statements".
+- **TRUNC"ANSI", the default**: the same page as TRUNC"ACU": "Truncate in decimal to the number of digits given by the PICTURE clause, on nonarithmetic stores into COMP, BINARY and COMP-4 items"; NOTRUNC cuts "in binary" on nonarithmetic stores. The arithmetic statements are ADD, COMPUTE, DIVIDE, MULTIPLY and SUBTRACT (`bqg1742953047636`, VC 12.0 en); PERFORM is not one. `daf1742953021487` (VC 12.0 en) says it for "a non-arithmetic statement": "the decimal value is truncated on the left, to the number of digits specified in the PICTURE clause". So FROM into a COMP, BINARY or COMP-4 item is cut to its digits.
+- **The standards**: ANSI X3.23-1985 (PDF page 344), "is set to literal-1 or the current value"; ISO/IEC FCD 1989:2001 (PDF page 519) and 2010 (PDF page 554), "All induction variables are set to their associated initialization values". No MOVE.
+- **Not told**: a FROM value with more digits than a DISPLAY, COMP-3 or COMP-5 item has; bad digits in the FROM item.
+- **Examples read**: `PERFORM VARYING ... FROM` with an item in the class library of Personal COBOL 1.1 (`chararry`, `collectn`, `desktop`, `dynarray`, `frame`, `ordrdcll`, `picx`, `sequence`) and `ujx1742953322030_1` (VC 12.0 en). None tells of a value too large for its target.
+
+<a id="mf-finalize-open-file"></a>
+
+## Micro Focus: a file of an object which is open at "finalize"
+
+Question: is a file described in the OBJECT paragraph closed when its object gets `finalize`, and by whom?
+
+Result: no Micro Focus page tells. The standard says that the run-time system closes it, and the class library source of 1996 points the same way.
+
+- **The object ends**: Life Cycle of Objects, HRLHLHCPRO01U939 (ED 2.1 en), `mih1742953028579` (VC 12.0 en): "An object is also destroyed as the result of the FINALIZE method being invoked on an object". `clbase0u` (Server Express 4.0 SP2): "Destroys the object to which this message is sent." Neither names files.
+- **The connector belongs to the object**: "Files in OO Programs", `opclap` (Server Express 4.0 SP2; the same in Reuze 6.0d): each object "has its own file connector unless the EXTERNAL clause is specified".
+- **The standard**: ISO/IEC FCD 1989:2001, 9.1.4 (PDF page 171): "the COBOL runtime system executes an implicit CLOSE statement without any optional phrases for a file connector that is in the open mode: [...] For file connectors in an object when the object is deleted." The same in CD 1.2 of 2009 and FCD 1989:2010 (PDF page 189).
+- **The source of 1996**: `base.cbl` of Personal COBOL 1.1, method "finalize", ends the object with `call "oopscancel" using self` and says "must not access after cancel". That a cancel of an object closes files as CANCEL of a program does ("an implicit CLOSE statement without any optional phrases is executed for each file in the open mode that is associated with an internal file connector", HRLHLHPDF805, ED 2.1 en) is an inference from the name.
+- **A hint the other way**: `opcclw` and `opparw` (Server Express 4.0 SP2) tell the programmer to write "finalize" methods, which "destroy objects and release the resources they were using". They name no files and do not say what happens without one.
+- **Another vendor**: isCOBOL 2021 R1, "Normal run unit termination" (support.veryant.com): open files in an object are closed before the object is deleted. No evidence for Micro Focus.
+- **Examples read**: the "finalize" methods of Personal COBOL 1.1. The only class with a file, `persist.cbl`, has it in the class object and no "finalize". No vendor example with a file in the OBJECT paragraph was found.
+- **Not told**: whether a USE procedure runs, and what a file with EXTERNAL does.
+
+### Searched for these three points (2026-12-31)
+
+- WebSearch, English, Japanese and Chinese: conformance and "variable-occurrence data item"; PERFORM VARYING FROM with truncation, TRUNC and HOST-NUMMOVE; "finalize" with open files, `site:community.rocketsoftware.com` too. Chinese for the first point only. Only the pages above, or pages without an answer.
+- Yahoo! JAPAN by curl, the three points in English, FROM and "finalize" in Japanese, all three in Chinese: no page which answers. Its hits were read as a list, not each opened.
+- community.rocketsoftware.com, thread 24728 (old KB 14053): objects not finalized leak memory; nothing on files.
+- Not reached: amc.rocketsoftware.co.jp (`opclap` of Server Express 4.0 SP2 and 5.1, `opclap_6` of Net Express 5.1, `OO_Programming.pdf` of Net Express), whose certificate could not be verified; supportline.microfocus.com and 10252761.microfocus.com, no answer; `opclap` of Object COBOL 4.1 on microfocus.com and of Net Express 5.1 in the Wayback Machine, 404.
+- Engines: DuckDuckGo answered with a challenge, Google with a page without readable results, Bing with unrelated pages. No browser was used: the Playwright server does not start. Google and DuckDuckGo would need one.
+
+<a id="mf-nobound-before-ssrange"></a>
+
+## Micro Focus: NOBOUND before SSRANGE
+
+Question: with `NOBOUND` and `SSRANGE` after it, is a subscript outside its table checked, and is 6.0 different from 7.0?
+
+Result: it is checked in every version, as the page of `SSRANGE` says. A published result for 6.0 says otherwise; it is weaker than the page.
+
+- **HRCDRHCDIR6Q (`SSRANGE`)**: "Sets BOUND immediately" (Enterprise Developer 7.0, English); 直ちに BOUND が設定されます (Visual COBOL and Enterprise Developer 6.0 to 11.0, Japanese). The Japanese pages of 2.1 to 5.0 say the same in other words: BOUNDに設定される, or すぐに BOUND が設定されます.
+- **HRCDRHCDIR0X (how to read the directives)** of 6.0 and 11.0 (Japanese), under 直ちに: a value set immediately by the first directive can be reset by the second. So Cobaltite takes `NOBOUND` after `SSRANGE` at every version.
+- **HRCDRHCDIR1H (`BOUND`)** of 6.0, 7.0 and 10.0 (Japanese): names `CHECK`, and neither `SSRANGE` nor an order.
+- **Release notes of Enterprise Developer 7.0 for Eclipse**, 00491644 (69551): "The NOBOUND directive specified after the SSRANGE option is now correctly respected. Also, when both NOBOUND and SSRANGE are specified, the behaviors of the intermediate and generated code are now consistent." That is the other order; it implies that the product before 7.0 did not always respect `NOBOUND` there. It does not say in which cases or versions.
+- **Rocket community, thread 21240** (https://community.rocketsoftware.com/rocket-visual-cobol-28/nobound-and-ssrange-setting-in-cobol-version-7-0-21240), 2022-11-22: with both directives a program goes on in Visual COBOL Development Hub 6.0 and ends with "153 Subscript out of range" in 7.0. The answer: in 6.0 `NOBOUND` stayed in effect "even if SSRANGE was specified after NOBOUND", which "was changed in 7.0"; change the order or remove `SSRANGE`. The program is not shown.
+- **Not found**: a page or a published result on this order for 2.1 to 5.0.

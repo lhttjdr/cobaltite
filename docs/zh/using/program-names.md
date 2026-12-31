@@ -4,7 +4,7 @@
 
 相关：[CALL 因原型被拒绝时](calls.md) · [自己的规则文件](rule-files.md) · [规则](../execution/semantic-rules.md) · [文档目录](../README.md#文档目录)
 
-**只有下列源程序受影响：`PROGRAM-ID` 中有 `AS`；嵌套程序调用自己的名字；对不存在的程序或运行时系统的例程（例如 `MQCONN`）执行 `SET … TO ENTRY`；在 Java 中，对尚未返回的程序执行 `CANCEL`，由 `entryCallback` 调用 `INITIAL` 程序，或有两个同名的程序；对 Micro Focus，使用指令 `CASE` 或 `FOLD-CALL-NAME"LOWER"`。** 较早的 Cobaltite 忽略 `AS`。`AS` 的其他影响，例如指令 `MAPNAME` 会改变的名字，见 [AS 后带有名称的程序](calls.md#a-program-with-a-name-after-as)。
+**只有下列源程序受影响：`PROGRAM-ID` 中有 `AS`；嵌套程序调用自己的名字；对不存在的程序或运行时系统的例程（例如 `MQCONN`）执行 `SET … TO ENTRY`；在 Java 中，对尚未返回的程序执行 `CANCEL`，由 `entryCallback` 调用 `INITIAL` 程序，或有两个同名的程序；对 Micro Focus，使用指令 `CASE` 或 `FOLD-CALL-NAME"LOWER"`，或者用源文件名 `CALL`、`CANCEL`。** 较早的 Cobaltite 忽略 `AS`。`AS` 的其他影响，例如指令 `MAPNAME` 会改变的名字，见 [AS 后带有名称的程序](calls.md#a-program-with-a-name-after-as)。
 
 | 源程序中有 | 方言 | 原来的结果 | 现在的结果 | 办法 |
 | --- | --- | --- | --- | --- |
@@ -36,6 +36,14 @@
 | 有 `CASE`，一个数据项有 `"sub"` 和 `"SUB"`；或者重定义其值的表中有小写的名字 | `check`、`lint` 和图；表的情况适用于所有方言 | 不对参数作任何提示 | 与每个程序的参数比较，可能报错 | [改正参数](#arguments-with-case)。GnuCOBOL 中表里的名字与 `PROGRAM-ID` 大小写不同时无需处理：运行时不会调用任何程序，而 `check` 还不知道这一点 |
 | 有 `CASE`，而 `CALL` 的名字与程序或 `ENTRY` 的大小写不同 | Micro Focus，`analyze` 的图 | 有指向它的 `CALLS` 边；同时有 `"sub"` 和 `"SUB"` 时指向两者，标为 `ambiguous` | 只有指向运行时所调用程序的边；没有这样的程序时为 `not-found` | [重新建立图的索引](#arguments-with-case) |
 | `CASE` 与 `FOLD-CALL-NAME` 同时使用 | Micro Focus | 以 `UDI005` 拒绝 | 按指令转换名字的大小写（HRCDRHCDIR3F） | 无需修改 |
+| `CALL "FOO"` 带 `ON EXCEPTION`，`FOO.cbl` 的第一个程序有另一个 `PROGRAM-ID` | Micro Focus | 执行 `ON EXCEPTION` | 调用该程序 | [无需处理，或给文件换个名字](#a-program-called-by-the-name-of-its-file) |
+| 同上，不带 `ON EXCEPTION` | Micro Focus | 运行停止：`there is no program "FOO"` | 调用该程序 | 无需处理 |
+| 一次运行中既用 `PROGRAM-ID`、指针或作为主程序进入一个程序，又用它的文件名 | Micro Focus | 文件名找不到任何程序 | 运行停止：`UCA083` | [只用一个名字](#a-program-called-by-the-name-of-its-file) |
+| 用文件名 `CANCEL` 一个以 `PROGRAM-ID` 或指针进入的程序 | Micro Focus | 不起作用 | 运行停止：`UCA083` | [写 `PROGRAM-ID`，或去掉 `CANCEL`](#a-program-called-by-the-name-of-its-file) |
+| 不同文件夹中有两个 `FOO.cbl`，并有 `CALL "FOO"` | Micro Focus | 执行 `ON EXCEPTION` | 运行停止：`there are several programs FOO` | [只把一个交给命令](#a-program-called-by-the-name-of-its-file) |
+| UNIX、`CASE`，`bar.cbl` 中有 `PROGRAM-ID. BAR.`，并有 `CALL "BAR"` 和 `CALL "bar"` | Micro Focus | `"bar"` 执行 `ON EXCEPTION` | 运行在第二个语句停止：`UCA083` | [写相同的大小写](#a-program-called-by-the-name-of-its-file) |
+| 在 Java 中，`CALL "FOO"` 调用的 `FOO.cbl` 第一个程序含有 `LINKAGE SECTION` 中不是参数、却被设置地址的记录 | Micro Focus，在 Java 中 | 执行 `ON EXCEPTION`，或者运行停止：`there is no program "FOO"` | 翻译被拒绝：`not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE` | 使用 `cobaltite run` 或编译后的程序 |
+| 按文件名调用时的参数 | Micro Focus，`check` 和 `lint` | 没有提示 | 进行比较，可能报错 | 改正参数 |
 | 规则文件既没有 `extends`，也没有 `finding-programs` | 全部 | 程序会执行 | 带有嵌套程序的源程序被拒绝 | [补上这条规则](#a-rule-file-without-the-rule) |
 
 <a id="as-in-a-contained-program"></a>
@@ -398,6 +406,50 @@ SUB uses 5 bytes of L, but A has only 2 bytes
 ```
 
 - 得到 `"sub"` 和 `"SUB"` 的数据项指两个程序，参数与每一个比较。`CAL001` 按原来的大小写写出名字：`it can name sub`。
+
+<a id="a-program-called-by-the-name-of-its-file"></a>
+## 按文件名调用的程序
+
+**对于 Micro Focus，如果没有别的东西使用该名字，`CALL` 和 `CANCEL` 也接受源文件的名字（不含扩展名）：** 没有这个名字的程序、`ENTRY`、例程，输入描述中也没有相应的回答。被调用的是文件中的第一个程序，不论它的 `PROGRAM-ID` 是什么。`MAIN.cbl`：
+
+```cobol
+       PROGRAM-ID. MAIN.
+       PROCEDURE DIVISION.
+           CALL "ORDERS" ON EXCEPTION DISPLAY "none" END-CALL
+           STOP RUN.
+```
+
+以及 `ORDERS.cbl`：
+
+```cobol
+       PROGRAM-ID. TAKE-ORDER.
+       PROCEDURE DIVISION.
+           DISPLAY "order"
+           GOBACK.
+```
+
+```sh
+cobaltite run --dialect MF MAIN.cbl ORDERS.cbl
+```
+
+运行显示：
+
+```
+order
+```
+
+- 一次运行只用一个名字：在 `CALL "ORDERS"` 之后，`CALL "TAKE-ORDER"` 会使运行停止，因为手册没有规定同一个文件的两个名字会有什么结果：
+
+```
+not supported: CALL of TAKE-ORDER, the name of a program which this run has under its file name ORDERS: what two names for one file give depends on the operating system (HRLHLHPDF804); use one of the two names in every CALL and CANCEL
+```
+
+- **解决办法：** 在每个 `CALL` 和 `CANCEL` 中写同一个名字。`CANCEL` 之后可以用任何一个名字调用该程序。
+- 用另一个名字 `CANCEL` 也同样使运行停止：`CALL "ORDERS"` 之后 `CANCEL "TAKE-ORDER"`，以及 `CALL "TAKE-ORDER"` 之后 `CANCEL "ORDERS"`，包括通过指针的 `CALL` 或主程序。用文件名 `CANCEL` 一个没有装载的程序什么也不做。
+- 如果这不是想要的程序，请给文件换个名字，或者不要把它交给命令。
+- 在 UNIX 上文件名区分大小写，而且没有 `CASE` 时 `CALL` 中的名字是大写的：`CALL "orders"` 找到 `ORDERS.cbl`，找不到 `orders.cbl`。在 Windows 上只有使用 `CASE` 时才区分大小写。规则没有给出平台时与 UNIX 相同。
+- `SET … TO ENTRY` 和 `ADDRESS OF PROGRAM` 不接受文件名。在命令中或 `IDENTIFICATION DIVISION` 之前使用 `PROGID-INT-NAME`，或用 `INT`、`GNT`、`OBJ` 给出其他名字时，文件没有自己的名字（[指令](directives.md#程序中间的指令)）。
+- 尚未支持：用文件名的 [`CHAIN`](calls.md#chain-语句)，会被拒绝；名字中的文件夹或扩展名，如 `CALL "FOO.int"`；项目的索引（`find`、`export`）和语言服务器不知道文件名；没有被调用的程序的 `ENTRY` 使运行结束；`entryCallback` 的 `"active"` 和 `"finalize"` 只按程序自己的名字查找；有 `CASE` 时，`SUB.cbl` 中 `PROGRAM-ID. sub.` 和带短语的 `CALL "SUB"` 是 UCA082；所有给出的源程序都算作已装载；`CALL` 短语中的内容在运行前检查，即使该短语永远不执行，也可能因此被拒绝。
 
 <a id="a-rule-file-without-the-rule"></a>
 ## 规则文件中没有这条规则

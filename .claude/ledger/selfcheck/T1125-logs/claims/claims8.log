@@ -1,0 +1,31 @@
+pool-run: took i-04903a733a23e9725 (4 other runs there)
+    Finished `dev` profile [optimized] target(s) in 0.18s
+bin /home/ubuntu/t/debug/cobaltite /home/ubuntu/t/debug/libcobaltite_native.a
+7b384b8d4 T1125: one list of the checks of an operation for run, compiled programs and Java
+=== accept-screen.mf
+-- run
+in
+--- screen for ACCEPT 1, cursor at 1,1 ---
+---
+m.cbl:11:1: value 1 of `keys` in the description of the input does not end this ACCEPT
+in.toml: not used: 1 of the 2 values of keys
+-- compiled
+in
+m.cbl:11:1: this needs a screen: a terminal, or `keys` in a description of the input
+-- java
+/tmp/tmp.ss2ILxX3wt/m.cbl:9:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+/tmp/tmp.ss2ILxX3wt/m.cbl:11:1: not supported in Java: ACCEPT on the screen
+=== display-screen.mf
+-- run
+in
+--- screen at the end, cursor at 2,1 ---
+q[----]
+---
+in.toml: not used: 2 of the 2 values of keys
+-- compiled
+in
+m.cbl:10:1: this needs a screen: a terminal, or `keys` in a description of the input
+-- java
+/tmp/tmp.cDXvTa0Ozm/m.cbl:8:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+/tmp/tmp.cDXvTa0Ozm/m.cbl:10:1: not supported in Java: DISPLAY on the screen
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

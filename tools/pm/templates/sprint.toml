@@ -1,0 +1,16 @@
+# Both after the end of the sprint, without a reviewer.
+name = "sprint"
+label = "Sprint"
+finish = "direct"
+
+[[step]]
+key = "report"
+label = "报告"
+author = ["pm"]
+progress = 50
+
+[[step]]
+key = "retro"
+label = "回顾"
+author = ["process-coach"]
+progress = 100

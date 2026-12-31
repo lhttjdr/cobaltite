@@ -1,0 +1,318 @@
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `dev` profile [optimized] target(s) in 1m 09s
+EQUAL 303-debug r exit=0 out='M 3 -13\nin C\nC -01\n'
+EQUAL 303-debug c exit=0 out='M 3 -13\nin C\nC -01\n'
+EQUAL 303-debug J exit=0 out='M 3 -13\nin C\nC -01\n'
+EQUAL 303-debug K exit=0
+EQUAL 303-debug L exit=1
+EQUAL 303-debug G exit=0
+EQUAL 303-debug F exit=0
+EQUAL 303-plain r exit=0 out='C -01\n'
+EQUAL 303-plain c exit=0 out='C -01\n'
+EQUAL 303-plain J exit=0 out='C -01\n'
+EQUAL 303-plain K exit=0
+EQUAL 303-plain L exit=1
+EQUAL 303-plain G exit=0
+EQUAL 303-late r exit=0 out='M 3 -13\nin C\nC -13\n'
+EQUAL 303-late c exit=0 out='M 3 -13\nin C\nC -13\n'
+EQUAL 303-late J exit=0 out='M 3 -13\nin C\nC -13\n'
+EQUAL 304-plain r exit=0 out='A\nOFF\n'
+EQUAL 304-plain c exit=0 out='A\nOFF\n'
+EQUAL 304-plain J exit=0 out='A\nOFF\n'
+EQUAL 304-plain K exit=0
+EQUAL 304-debug r exit=1 out=''
+EQUAL 304-debug c exit=1 out=''
+EQUAL 304-debug J exit=1 out=''
+EQUAL 304-debug K exit=1
+EQUAL 305 r exit=0 out='M 3 -01\nO1 -13\nO2 -13\nO1 -13\nM 3 -01\n'
+EQUAL 305 c exit=0 out='M 3 -01\nO1 -13\nO2 -13\nO1 -13\nM 3 -01\n'
+EQUAL 305 J exit=0 out='M 3 -01\nO1 -13\nO2 -13\nO1 -13\nM 3 -01\n'
+EQUAL 305 K exit=0
+EQUAL 305 L exit=1
+EQUAL 305 G exit=0
+EQUAL 306 r exit=0 out='3 -13\n030 -01+00-13\n'
+EQUAL 306 c exit=0 out='3 -13\n030 -01+00-13\n'
+EQUAL 306 J exit=0 out='3 -13\n030 -01+00-13\n'
+EQUAL 306 K exit=0
+EQUAL 307-stop r exit=3 out=''
+EQUAL 307-stop c exit=3 out=''
+EQUAL 307-stop J exit=3 out=''
+EQUAL 307-ioconv r exit=0 out='END\n'
+EQUAL 307-ioconv c exit=0 out='END\n'
+EQUAL 307-ioconv J exit=0 out='END\n'
+EQUAL 307-off r exit=0 out='END\n'
+EQUAL 307-off c exit=0 out='END\n'
+EQUAL 307-off J exit=0 out='END\n'
+EQUAL 308-fixed r exit=0 out='000000042\n'
+EQUAL 308-fixed c exit=0 out='000000042\n'
+EQUAL 308-fixed J exit=0 out='000000042\n'
+EQUAL 308-fixed K exit=0
+EQUAL 308-fixed L exit=0
+EQUAL 308-fixed G exit=0
+EQUAL 308-any r exit=0 out='003000005\n'
+EQUAL 308-any c exit=0 out='003000005\n'
+EQUAL 308-any J exit=1 out=''
+EQUAL 308-any K exit=1
+EQUAL 309-debug r exit=0 out='[101:apple   ]\n[trace       ]\n[102:pear    ]\n[trace       ]\n'
+EQUAL 309-debug c exit=0 out='[101:apple   ]\n[trace       ]\n[102:pear    ]\n[trace       ]\n'
+EQUAL 309-debug J exit=0 out='[101:apple   ]\n[trace       ]\n[102:pear    ]\n[trace       ]\n'
+EQUAL 309-debug K exit=0
+EQUAL 309-debug L exit=0
+EQUAL 309-debug G exit=0
+EQUAL 309-debug F exit=0
+EQUAL 309-plain r exit=0 out='[101:apple   ]\n[102:pear    ]\n'
+EQUAL 309-plain c exit=0 out='[101:apple   ]\n[102:pear    ]\n'
+EQUAL 309-plain J exit=0 out='[101:apple   ]\n[102:pear    ]\n'
+EQUAL 309-plain K exit=0
+EQUAL 309-plain L exit=0
+EQUAL 309-plain G exit=0
+EQUAL 310-clause I exit=0
+EQUAL 310-file I exit=0
+EQUAL 311-after r exit=0 out='O1\nO2\nO1\n'
+EQUAL 311-after c exit=0 out='O1\nO2\nO1\n'
+EQUAL 311-after J exit=1 out=''
+EQUAL 311-own r exit=0 out='O1\nO1\n'
+EQUAL 311-own c exit=0 out='O1\nO1\n'
+EQUAL 311-own J exit=1 out=''
+EQUAL 311-chain r exit=3 out=''
+EQUAL 311-chain c exit=1 out=''
+EQUAL 311-chain J exit=1 out=''
+EQUAL 311-chain K exit=1
+EQUAL 311-item r exit=3 out='M\n'
+EQUAL 311-item c exit=3 out='M\n'
+EQUAL 311-item J exit=1 out=''
+EQUAL 311-item K exit=1
+EQUAL 311-chain-phrase r exit=3 out=''
+EQUAL 311-chain-phrase c exit=1 out=''
+EQUAL 311-chain-phrase J exit=1 out=''
+EQUAL 311-chain-phrase K exit=1
+EQUAL 311-item-phrase r exit=3 out='M\n'
+EQUAL 311-item-phrase c exit=3 out='M\n'
+EQUAL 311-item-phrase J exit=1 out=''
+EQUAL 311-item-phrase K exit=1
+EQUAL 312-plain r exit=0 out='M\nREST\n'
+EQUAL 312-plain c exit=0 out='M\nREST\n'
+EQUAL 312-plain J exit=0 out='M\nREST\n'
+EQUAL 312-plain K exit=0
+EQUAL 312-debug r exit=0 out='M\nS 042\n'
+EQUAL 312-debug c exit=0 out='M\nS 042\n'
+EQUAL 312-debug J exit=1 out=''
+EQUAL 312-debug K exit=1
+EQUAL 312-inside r exit=1 out=''
+EQUAL 312-inside c exit=1 out=''
+EQUAL 312-inside J exit=1 out=''
+EQUAL 312-inside K exit=1
+EQUAL 313 r exit=3 out='O1\nO1\n'
+EQUAL 313 c exit=3 out='O1\nO1\n'
+EQUAL 313 J exit=3 out='O1\nO1\n'
+EQUAL 313 K exit=0
+EQUAL 314-plain r exit=0 out='M\n'
+EQUAL 314-plain c exit=0 out='M\n'
+EQUAL 314-plain J exit=0 out='M\n'
+EQUAL 314-plain K exit=0
+EQUAL 314-plain k exit=0
+EQUAL 314-plain G exit=0
+EQUAL 314-debug r exit=0 out='M\nab   \n'
+EQUAL 314-debug c exit=0 out='M\nab   \n'
+EQUAL 314-debug J exit=0 out='M\nab   \n'
+EQUAL 314-debug K exit=0
+EQUAL 314-debug k exit=0
+EQUAL 314-debug G exit=0
+EQUAL 314-short k exit=1
+EQUAL 314-short-plain r exit=0 out='M\n'
+EQUAL 314-short-plain c exit=0 out='M\n'
+EQUAL 314-short-plain J exit=0 out='M\n'
+EQUAL 314-short-plain k exit=0
+EQUAL 315 r exit=0 out='inner 042\nO1\n'
+EQUAL 315 c exit=0 out='inner 042\nO1\n'
+EQUAL 315 J exit=0 out='inner 042\nO1\n'
+EQUAL 315 K exit=0
+EQUAL 315 L exit=0
+EQUAL 315 G exit=0
+EQUAL 316-case r exit=0 out='042\n'
+EQUAL 316-case c exit=0 out='042\n'
+EQUAL 316-case J exit=0 out='042\n'
+EQUAL 316-case K exit=0
+EQUAL 316-nocase r exit=0 out='none\n'
+EQUAL 316-nocase c exit=0 out='none\n'
+EQUAL 316-nocase J exit=0 out='none\n'
+EQUAL 316-nocase K exit=0
+EQUAL 317 r exit=0 out='00012\n00007\n'
+EQUAL 317 c exit=0 out='00012\n00007\n'
+EQUAL 317 J exit=0 out='00012\n00007\n'
+EQUAL 318 r exit=0 out='[  ] 001AAA\n[  ]\n[  ]\n[  ] 001YYY\n[  ]\n[GE]\n'
+EQUAL 318 c exit=0 out='[  ] 001AAA\n[  ]\n[  ]\n[  ] 001YYY\n[  ]\n[GE]\n'
+EQUAL 318 J exit=1 out=''
+EQUAL 319-debug r exit=0 out="EXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY1') FROM('one  ')\nEXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY2') FROM('two  ')\n[ORDERS-O]\nEXEC CICS WRITEQ TS QUEUE('TR"
+EQUAL 319-debug c exit=0 out="EXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY1') FROM('one  ')\nEXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY2') FROM('two  ')\n[ORDERS-O]\nEXEC CICS WRITEQ TS QUEUE('TR"
+EQUAL 319-debug J exit=1 out=''
+EQUAL 319-debug K exit=1
+EQUAL 319-debug L exit=1
+EQUAL 319-debug G exit=0
+EQUAL 319-plain r exit=0 out="EXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY1') FROM('one  ')\nEXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY2') FROM('two  ')\n[ORDERS-O]\none  \n"
+EQUAL 319-plain c exit=0 out="EXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY1') FROM('one  ')\nEXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY2') FROM('two  ')\n[ORDERS-O]\none  \n"
+EQUAL 319-plain J exit=1 out=''
+EQUAL 319-plain K exit=1
+EQUAL 319-plain L exit=1
+EQUAL 319-plain G exit=0
+EQUAL 320 r exit=0 out='A1aaa\nA2bbb\nC1eee\n'
+EQUAL 320 c exit=0 out='A1aaa\nA2bbb\nC1eee\n'
+EQUAL 320 J exit=1 out=''
+EQUAL 321-plain r exit=0 out='M\n'
+EQUAL 321-plain c exit=0 out='M\n'
+EQUAL 321-plain J exit=0 out='M\n'
+EQUAL 321-plain k exit=0
+EQUAL 321-plain L exit=0
+EQUAL 321-debug r exit=1 out=''
+EQUAL 321-debug c exit=1 out=''
+EQUAL 321-debug J exit=1 out=''
+EQUAL 321-debug k exit=1
+EQUAL 321-debug L exit=1
+EQUAL 321-x r exit=0 out='M\n007\n'
+EQUAL 321-x c exit=0 out='M\n007\n'
+EQUAL 321-x J exit=0 out='M\n007\n'
+EQUAL 321-x k exit=0
+EQUAL 321-x L exit=1
+EQUAL 322 r exit=0 out='65535\nI04 65535\n65534 65533\nN2 0001\n'
+EQUAL 322 c exit=0 out='65535\nI04 65535\n65534 65533\nN2 0001\n'
+EQUAL 322 J exit=0 out='65535\nI04 65535\n65534 65533\nN2 0001\n'
+EQUAL 322 K exit=0
+EQUAL 322 L exit=0
+EQUAL 322 G exit=0
+EQUAL 322 B exit=0 out='65535\nI04 65535\n65534 65533\nN2 0001\n'
+EQUAL 323-MF r exit=0 out='0007\n0012\n'
+EQUAL 323-MF c exit=0 out='0007\n0012\n'
+EQUAL 323-MF J exit=0 out='0007\n0012\n'
+EQUAL 323-MF K exit=0
+EQUAL 323-MF-alpha r exit=1 out=''
+EQUAL 323-MF-alpha c exit=1 out=''
+EQUAL 323-MF-alpha J exit=1 out=''
+EQUAL 323-MF-alpha k exit=1
+EQUAL 323-IBM r exit=0 out='0007\n0012\n'
+EQUAL 323-IBM c exit=0 out='0007\n0012\n'
+EQUAL 323-IBM J exit=0 out='0007\n0012\n'
+EQUAL 323-IBM K exit=0
+EQUAL 323-IBM-alpha r exit=1 out=''
+EQUAL 323-IBM-alpha c exit=1 out=''
+EQUAL 323-IBM-alpha J exit=1 out=''
+EQUAL 323-IBM-alpha k exit=1
+EQUAL 323-GC r exit=0 out='0007\n0012\n'
+EQUAL 323-GC c exit=0 out='0007\n0012\n'
+EQUAL 323-GC J exit=0 out='0007\n0012\n'
+EQUAL 323-GC K exit=0
+EQUAL 323-GC B exit=0 out='0007\n0012\n'
+EQUAL 323-GC-alpha r exit=1 out=''
+EQUAL 323-GC-alpha c exit=1 out=''
+EQUAL 323-GC-alpha J exit=1 out=''
+EQUAL 323-GC-alpha k exit=1
+EQUAL 323-GC-alpha B exit=1 out=''
+EQUAL 324 r exit=0 out='     34567\n    -54321\n'
+EQUAL 324 c exit=0 out='     34567\n    -54321\n'
+EQUAL 324 J exit=0 out='     34567\n    -54321\n'
+EQUAL 324 K exit=0
+EQUAL 325 r exit=0 out='00000 65535\n00066\nB\n65532\n03\n'
+EQUAL 325 c exit=0 out='00000 65535\n00066\nB\n65532\n03\n'
+EQUAL 325 J exit=0 out='00000 65535\n00066\nB\n65532\n03\n'
+EQUAL 325 K exit=0
+EQUAL 325 B exit=0 out='00000 65535\n00066\nB\n65532\n03\n'
+EQUAL 326-to r exit=0 out='00066\n00300\n00012\n00000\n'
+EQUAL 326-to c exit=0 out='00066\n00300\n00012\n00000\n'
+EQUAL 326-to J exit=0 out='00066\n00300\n00012\n00000\n'
+EQUAL 326-to K exit=0
+EQUAL 326-to B exit=0 out='00066\n00300\n00012\n00000\n'
+EQUAL 327-GC r exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-GC c exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-GC J exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-GC B exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-mf r exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-mf c exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-mf J exit=1 out=''
+EQUAL 327-mf B exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-ibm r exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-ibm c exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-ibm J exit=1 out=''
+EQUAL 327-ibm B exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-bs2000 r exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-bs2000 c exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-bs2000 J exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-bs2000 B exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 328-release r exit=0 out='00300\n08247\n65535\n'
+EQUAL 328-release c exit=0 out='00300\n08247\n65535\n'
+EQUAL 328-release J exit=0 out='00300\n08247\n65535\n'
+EQUAL 328-release B exit=0 out='00300\n08247\n65535\n'
+EQUAL 329-float r exit=0 out='+1.250E+01 00012500\n+2.500E+02 00250000\n'
+EQUAL 329-float c exit=0 out='+1.250E+01 00012500\n+2.500E+02 00250000\n'
+EQUAL 329-float J exit=0 out='+1.250E+01 00012500\n+2.500E+02 00250000\n'
+EQUAL 329-float K exit=0
+EQUAL 329-any r exit=0 out='[abc     ]\n[123]\n'
+EQUAL 329-any c exit=0 out='[abc     ]\n[123]\n'
+EQUAL 329-any J exit=1 out=''
+EQUAL 329-any K exit=1
+EQUAL 330-MF-plain r exit=0 out='1\n'
+EQUAL 330-MF-plain c exit=0 out='1\n'
+EQUAL 330-MF-plain J exit=0 out='1\n'
+EQUAL 330-MF-plain k exit=0
+EQUAL 330-MF-debug r exit=1 out=''
+EQUAL 330-MF-debug c exit=1 out=''
+EQUAL 330-MF-debug J exit=1 out=''
+EQUAL 330-MF-debug k exit=1
+EQUAL 330-MF-x r exit=0 out='2\n'
+EQUAL 330-MF-x c exit=0 out='2\n'
+EQUAL 330-MF-x J exit=0 out='2\n'
+EQUAL 330-MF-x k exit=0
+EQUAL 330-IBM-plain r exit=0 out='1\n'
+EQUAL 330-IBM-plain c exit=0 out='1\n'
+EQUAL 330-IBM-plain J exit=0 out='1\n'
+EQUAL 330-IBM-plain k exit=0
+EQUAL 330-IBM-debug r exit=1 out=''
+EQUAL 330-IBM-debug c exit=1 out=''
+EQUAL 330-IBM-debug J exit=1 out=''
+EQUAL 330-IBM-debug k exit=1
+EQUAL 330-IBM-x r exit=0 out='2\n'
+EQUAL 330-IBM-x c exit=0 out='2\n'
+EQUAL 330-IBM-x J exit=0 out='2\n'
+EQUAL 330-IBM-x k exit=0
+EQUAL 331 r exit=0 out='[101:���  ]\n[trace       ]\n[102:��      ]\n[trace       ]\n'
+EQUAL 331 c exit=0 out='[101:���  ]\n[trace       ]\n[102:��      ]\n[trace       ]\n'
+EQUAL 331 J exit=0 out='[101:���  ]\n[trace       ]\n[102:��      ]\n[trace       ]\n'
+EQUAL 331 K exit=0
+EQUAL 331 L exit=0
+EQUAL 331-acu r exit=0 out='M 3 -01\nO1 -13\nO2 -13\nO1 -13\nM 3 -01\n'
+EQUAL 331-acu c exit=0 out='M 3 -01\nO1 -13\nO2 -13\nO1 -13\nM 3 -01\n'
+EQUAL 331-acu J exit=0 out='M 3 -01\nO1 -13\nO2 -13\nO1 -13\nM 3 -01\n'
+EQUAL 340 r exit=0 out='0007[1234567]\n0003[abc]\n'
+EQUAL 340 c exit=0 out='0007[1234567]\n0003[abc]\n'
+EQUAL 340 J exit=1 out=''
+EQUAL 340 K exit=1
+EQUAL 340 k exit=0
+EQUAL 340 G exit=0
+EQUAL 341 r exit=0 out='[apple  ] 00042\n'
+EQUAL 341 c exit=0 out='[apple  ] 00042\n'
+EQUAL 341 J exit=1 out=''
+EQUAL 341 K exit=1
+EQUAL 342 r exit=0 out='+1.250E+01 00012500\n+1.\n'
+EQUAL 342 c exit=0 out='+1.250E+01 00012500\n+1.\n'
+EQUAL 342 J exit=0 out='+1.250E+01 00012500\n+1.\n'
+EQUAL 342 K exit=0
+EQUAL 342-add r exit=1 out=''
+EQUAL 342-add c exit=1 out=''
+EQUAL 342-add J exit=1 out=''
+EQUAL 342-add K exit=1
+EQUAL 342-plain r exit=1 out=''
+EQUAL 342-plain c exit=1 out=''
+EQUAL 342-plain J exit=1 out=''
+EQUAL 342-plain K exit=1
+TOTAL 302 runs, judged 302, equal 302, different 0
+COV 303-debug: debugging lines as expected; EQUAL told 6 of 8, executed 6, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nM/C: not known: 1 statement. They have no Java code.\n'
+COV 303-plain: debugging lines as expected; EQUAL told 3 of 5, executed 3, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nM/C: not known: 1 statement. They have no Java code.\n'
+COV 305: debugging lines as expected; EQUAL told 11 of 13, executed 11, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nTAKE-ORDER: not known: 1 statement. They have no Java code.\n'
+COV 306: debugging lines as expected; EQUAL told 4 of 5, executed 4, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\n'
+COV 309-debug: debugging lines as expected; EQUAL told 29 of 35, executed 29, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nM: not known: 1 edge. No line of Java tells whether these edges were taken.\nTAKE-ORDER: not known: 1 statement. They have no Java code.\nTAKE-ORDER: n'
+COV 309-plain: debugging lines as expected; EQUAL told 28 of 34, executed 28, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nM: not known: 1 edge. No line of Java tells whether these edges were taken.\nTAKE-ORDER: not known: 1 statement. They have no Java code.\nTAKE-ORDER: n'
+COV 314-debug: debugging lines as expected; EQUAL told 3 of 5, executed 3, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nTAKE-ORDER: not known: 1 statement. They have no Java code.\n'
+COV 314-plain: debugging lines as expected; EQUAL told 2 of 4, executed 1, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nTAKE-ORDER: not known: 1 statement. They have no Java code.\n'
+COV 315: debugging lines as expected; EQUAL told 7 of 11, executed 7, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nM/ORDERS: not known: 1 statement. They have no Java code.\nM2: not known: 1 statement. They have no Java code.\nTAKE-ORDER: not known: 1 statement. The'
+COV 323-MF: debugging lines as expected; EQUAL told 18 of 19, executed 18, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\n'
+LSP 333: EQUAL with the clause [('TAKE-ORDER uses 5 bytes of L, but A has only 2 bytes', 11)]; without []; again [('TAKE-ORDER uses 5 bytes of L, but A has only 2 bytes', 11)]
+pool-run: sccache: Compile requests 189 Cache hits 140 Cache misses 2 Non-cacheable calls 42 

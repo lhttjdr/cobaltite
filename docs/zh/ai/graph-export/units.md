@@ -71,7 +71,8 @@
       "read": {"folders": ["/project/copy"], "files": ["/project/src/payroll.cbl", "/project/copy/emprec.cpy"], "variables": []},
       "summary": [{"program": "program:PAYROLL", "entries": [{"name": "PAYROLL", "using": [], "cics": false}], "calls": [], "files": [], "tables": [], "containers": [], "transactions": []}],
       "linkage_memory": [],
-      "not_found": []
+      "not_found": [],
+      "unknown_parameters": []
     }
   },
   "links": {"file": "links.jsonl"},
@@ -83,7 +84,7 @@
 }
 ```
 
-单元条目里，`read` 是键除源文件外依赖的内容（读过的目录、文件和变量，路径为绝对路径）；`summary` 是计算 links 用的接口摘要（其哈希是 `interface`）；`linkage_memory` 列出因项目中有内容可能越出连接节数据项而带有 `linkage-memory` 的顶点；`not_found` 列出这样的语句：所调用的程序项目中没有，或虽有但该处不能引用其名字（[程序之间](README.md#程序之间)）。`analyzed` 列出本次解析的单元；用 `--base` 时为不是从底层复用的单元。`graph` 是图文件名。`level` 是 `full` 或 `summary`（[摘要级别](#摘要级别)）。`format` 与本 cobaltite 的格式不同、或 `level` 不同的底层清单会被拒绝，并提示用 `analyze -o` 重新生成底层。
+单元条目里，`read` 是键除源文件外依赖的内容（读过的目录、文件和变量，路径为绝对路径）；`summary` 是计算 links 用的接口摘要（其哈希是 `interface`）；`linkage_memory` 列出因项目中有内容可能越出连接节数据项而带有 `linkage-memory` 的顶点；`unknown_parameters` 列出带有 `parameter` 的语句；`not_found` 列出这样的语句：所调用的程序项目中没有，或虽有但该处不能引用其名字（[程序之间](README.md#程序之间)）。`analyzed` 列出本次解析的单元；用 `--base` 时为不是从底层复用的单元。`graph` 是图文件名。`level` 是 `full` 或 `summary`（[摘要级别](#摘要级别)）。`format` 与本 cobaltite 的格式不同、或 `level` 不同的底层清单会被拒绝，并提示用 `analyze -o` 重新生成底层。
 
 单元条目的 `bad_bytes` 列出源文件及其包含的文件中不是该编码字符的字节，每一处为 `{"file", "line", "column", "text", "in"}`（`in` 为 `comment` 或 `program`），位置是其 U+FFFD 所在处；图中那里是 U+FFFD（[input.md](../../using/input/README.md#源程序的编码)）。
 
@@ -96,7 +97,7 @@
 - 使用 `strict` 时，方言没有的词：`{"severity": "error", "kind": "dialect", "id": "check.dialect.strict", "text", "position"}`。程序的图照常输出；
 - 分析程序时被接受的、没有手册规定的行为的其他点：`kind` 为 `unspecified`，形式与换行符的相同，只有 `file`。
 - 没有程序的源程序、程序之前什么都不做的文本，以及不会执行的单元：`{"severity", "kind": "problem" 或 "uncertain", "id", "text", "position"}`，ID 为 `check.program.*`（[什么都不执行的源程序](../../using/source-units.md)）。图中照样有所有单元。报告某个单元时，`position` 也有它的终点。项目中没有任何源程序时，`analyze` 只在标准错误上警告；
-- `position` 为 `{"file", "line", "column", "copy"}`，文件相对于项目。解析器关于某个词的消息还有 `end_line` 和 `end_column`，`copy` 列出该词经过的 COPY 语句，最外层在前；其他的 `copy` 为空，与 check 相同，因为位置在所读的文件中，不论是不是 copybook。只知道文件时不含 `line` 和 `column`，例如源程序外指令的问题（`check --json` 对预处理问题不给行号）。
+- `position` 为 `{"file", "line", "column", "copy"}`，文件相对于项目。解析器关于某个词的消息还有 `end_line` 和 `end_column`，`copy` 列出把该词复制进来的语句（`COPY`、`EXEC SQL INCLUDE`、`-INC` 和 `++INCLUDE`），最外层在前；其他的 `copy` 为空，与 check 相同，因为位置在所读的文件中，不论是不是 copybook。只知道文件时不含 `line` 和 `column`，例如源程序外指令的问题（`check --json` 对预处理问题不给行号）。
 - 无法解析的源程序在 `errors` 中有 "could not be parsed"，在 `warnings` 中有解析器的错误及其位置；其单元[不完整](#不完整的单元)。
 - 作为单元的 copybook（如 `cobcpy` 文件夹中的源程序）无法单独读取时没有错误，但单元[不完整](#不完整的单元)：`warnings` 中有一项，`severity` 为 `info`，ID 为 `check.syntax.copybook-part`（[只是描述项一部分的 copybook](../../using/source-units.md#a-copybook-which-is-a-part-of-an-entry)），标准错误上不报告。能够读取而没有程序的 copybook 没有 `check.program.none`。
 - 不是该编码字符的字节在 `bad_bytes` 中，不在这里。被拒绝的选项和关于程序的其他发现（如未定义的名称）也不在这里：见 `check`。
@@ -132,12 +133,12 @@
 - 每个单元文件由分析该单元的线程写出。`graph.ndjson` 和 `upsert.jsonl` 最多用 8 个线程读单元文件，按单元顺序写出。
 - 单元的键和摘要在清单里：上层不打开单元文件就能决定解析哪些单元。
 - 每个单元文件由写它或读它的线程压缩、解压。清单记下本次运行的单元文件怎样写：`"unit_files": {"form": "cgu", "compression": "gzip"}`，用 `--units-plain` 时为 `{"form": "jsonl", "compression": "none"}`；每个单元的 `file` 指出它自己的文件。
-- 单元文件保存单元分析后、连接之前的行。CALL 在各单元中找不到程序的语句，在写 `graph.ndjson` 和 `upsert.jsonl` 时按清单里该单元的 `not_found` 加上 `not-found`；不为此重写任何单元文件。
+- 单元文件保存单元分析后、连接之前的行。CALL 在各单元中找不到程序的语句，在写 `graph.ndjson` 和 `upsert.jsonl` 时按清单里该单元的 `not_found` 加上 `not-found`，`parameter` 同样按 `unknown_parameters` 加上；不为此重写任何单元文件。
 - 代码：`apps/cobaltite-cli/src/unit_file.rs`。
 
 ## 上层
 
-`analyze --base <base>/manifest.json -o <upper>` 只解析键与底层不同的单元（以及 `not_found` 语句有变的单元），并用所有单元的摘要计算 links。输出：
+`analyze --base <base>/manifest.json -o <upper>` 只解析键与底层不同的单元（以及 `not_found` 或 `unknown_parameters` 语句有变的单元），并用所有单元的摘要计算 links。输出：
 
 - `changes.json`：`{"added":[...], "changed":[...], "removed":[...]}`，相对底层的单元列表，每项为 `{"unit":"src/payroll.cbl","programs":["program:PAYROLL"]}`；
 - `delete.jsonl`：要删的东西，一行一条：
@@ -151,7 +152,7 @@
 - `apply.sql`，只在 `--apply-sql` 时写出：执行这两个文件的 ArcadeDB 脚本，每条语句一行，由 `upsert.jsonl.gz` 在多线程上生成、按顺序写出；
 - `units/<unit>.cgu.gz`（或 `--units-plain` 时的 `.jsonl`）：在 `upsert.jsonl.gz` 里整单元写出的那些单元，与底层同样格式。
 
-键与底层相同的单元不解析、不输出。CALL 的程序被删除的语句会带上 `not-found`，即使它自己的源文件没变；被调程序加回来时则去掉它。该单元算变了，但不重新解析：它的单元文件从底层复制，新的 `not_found` 写进清单。`manifest.json` 的 `analyzed` 列出本次解析的单元。输出目录要放在项目之外：项目里面的目录会改变键所包含的目录列表（copybook 目录和项目目录）。
+键与底层相同的单元不解析、不输出。CALL 的程序被删除的语句会带上 `not-found`，即使它自己的源文件没变；被调程序加回来时则去掉它。该单元算变了，但不重新解析：它的单元文件从底层复制，新的 `not_found` 和 `unknown_parameters` 写进清单。`manifest.json` 的 `analyzed` 列出本次解析的单元。输出目录要放在项目之外：项目里面的目录会改变键所包含的目录列表（copybook 目录和项目目录）。
 
 应用上层：先 `delete.jsonl`，再 `upsert.jsonl`。变了的 links 保持原 ID，所以会替换底层里的那些边。
 
@@ -191,7 +192,7 @@ schema 仍保留 `Definitions`、`DEFINES_INTO` 和 `REACHES` 类型及其索引
 
 - `units/` 只有该程序的单元（源文件）：它的全部程序（包括嵌套的和后面的）在 `full` 级别下，含语句、基本块、数据项和 `REACHES`；
 - `graph.ndjson.gz`（`--compress none` 时为 `graph.ndjson`）包含该单元的行、它用到的共享顶点（copybook、文件、表、列、容器、事务），以及在本单元内连起来的 links：到同一单元的程序或运行时系统 `Routine` 的 `CALLS`（带 `Routine` 顶点）、它的数据项之间的 `PASSES`、`RUNS`；
-- 不包含到其他单元程序的 links：调用其他单元程序的 `CALL` 在图中保留它的语句，但它的 `CALLS` 边、`PASSES` 边和对方程序的顶点不在这里（它们在 `summary` 或 `control` 图里）；不为它们生成 `found: false` 的 `Program`，这里的语句也没有 `not_found`；
+- 不包含到其他单元程序的 links：调用其他单元程序的 `CALL` 在图中保留它的语句，但它的 `CALLS` 边、`PASSES` 边和对方程序的顶点不在这里（它们在 `summary` 或 `control` 图里）；不为它们生成 `found: false` 的 `Program`，这里的语句也没有 `not_found`；对同一单元的程序则有 `parameter`；
 - `manifest.json` 是一个只有该单元的底层清单，带 `"program": "<NAME>"`（大写的 PROGRAM-ID）；`links.jsonl`、`shared.jsonl`、`schema.sql` 与底层相同，只是针对该单元。
 
 只分析含有 `PROGRAM-ID` 和该名字的文件，所以一次下钻只生成一个单元的图；没有单元有这个程序、或不止一个单元有，都会报错；`--program` 不能与 `--base` 或 `--level control|summary` 同用。名字在不止一个单元里时，报错信息列出这些单元；`--program NAME@<unit>` 选那个单元的程序，id 按 [程序的名字](README.md#程序的名字)。

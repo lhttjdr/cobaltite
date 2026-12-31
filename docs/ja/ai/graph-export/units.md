@@ -71,7 +71,8 @@
       "read": {"folders": ["/project/copy"], "files": ["/project/src/payroll.cbl", "/project/copy/emprec.cpy"], "variables": []},
       "summary": [{"program": "program:PAYROLL", "entries": [{"name": "PAYROLL", "using": [], "cics": false}], "calls": [], "files": [], "tables": [], "containers": [], "transactions": []}],
       "linkage_memory": [],
-      "not_found": []
+      "not_found": [],
+      "unknown_parameters": []
     }
   },
   "links": {"file": "links.jsonl"},
@@ -83,7 +84,7 @@
 }
 ```
 
-単位の項目では、`read` はキーがソースのほかに依存するもの（読んだフォルダ、ファイル、変数。パスは絶対パス）、`summary` は links を計算するインタフェース要約（そのハッシュが `interface`）、`linkage_memory` は、連絡節の項目を越えることのあるものがプロジェクトにあるために `linkage-memory` が付く頂点のリスト、`not_found` は、呼ぶプログラムがプロジェクトにないか、あってもその名前をそこから参照できない文のリストである（[プログラム間](README.md#プログラム間)）。`analyzed` は今回構文解析した単位のリストで、`--base` のときは下層から再利用しなかった単位である。`graph` はグラフのファイル名である。`level` は `full` か `summary`（[要約レベル](#要約レベル)）。`format` がこの cobaltite の形式と違う、または `level` が違う下層のマニフェストは拒否し、`analyze -o` で下層を作り直すよう伝える。
+単位の項目では、`read` はキーがソースのほかに依存するもの（読んだフォルダ、ファイル、変数。パスは絶対パス）、`summary` は links を計算するインタフェース要約（そのハッシュが `interface`）、`linkage_memory` は、連絡節の項目を越えることのあるものがプロジェクトにあるために `linkage-memory` が付く頂点のリスト、`unknown_parameters` は、`parameter` を持つ文のリスト、`not_found` は、呼ぶプログラムがプロジェクトにないか、あってもその名前をそこから参照できない文のリストである（[プログラム間](README.md#プログラム間)）。`analyzed` は今回構文解析した単位のリストで、`--base` のときは下層から再利用しなかった単位である。`graph` はグラフのファイル名である。`level` は `full` か `summary`（[要約レベル](#要約レベル)）。`format` がこの cobaltite の形式と違う、または `level` が違う下層のマニフェストは拒否し、`analyze -o` で下層を作り直すよう伝える。
 
 単位の項目の `bad_bytes` は、ソースとそれが取り込むものの中で、エンコーディングの文字でないバイトを挙げる。それぞれ `{"file", "line", "column", "text", "in"}`（`in` は `comment` か `program`）で、位置はその U+FFFD のところである。グラフではそこが U+FFFD になる（[input.md](../../using/input/README.md#ソースのエンコーディング)）。
 
@@ -96,7 +97,7 @@
 - `strict` のとき、方言にない語：`{"severity": "error", "kind": "dialect", "id": "check.dialect.strict", "text", "position"}`。プログラムのグラフはそれでも出力する。
 - プログラムの解析中に受け入れた、マニュアルが定めない振る舞いのほかの点：`kind` は `unspecified` で、行の終わりのものと同じ形。`file` だけを持つ。
 - プログラムのないソース、プログラムの前にあって何もしないテキスト、実行されない単位：`{"severity", "kind": "problem" または "uncertain", "id", "text", "position"}`。ID は `check.program.*`（[何も実行しないソース](../../using/source-units.md)）。グラフにはすべての単位がそのままある。単位についてのものでは `position` に終わりもある。ソースが一つもないプロジェクトでは、`analyze` は標準エラーに警告するだけである。
-- `position` は `{"file", "line", "column", "copy"}` で、ファイルはプロジェクトからの相対パス。語についてのパーサーのメッセージは `end_line` と `end_column` も持ち、`copy` はその語が通ってきた COPY 文を外側から順に挙げる。ほかのものの `copy` は check と同じく空である。位置は、copybook であってもなくても、読んだファイルの中にあるからである。ファイルだけが分かるときは `line` と `column` を省く（ソース外の指令による問題など。`check --json` は前処理の問題に行情報を与えない）。
+- `position` は `{"file", "line", "column", "copy"}` で、ファイルはプロジェクトからの相対パス。語についてのパーサーのメッセージは `end_line` と `end_column` も持ち、`copy` はその語を取り込んだ文（`COPY`、`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE`）を外側から順に挙げる。ほかのものの `copy` は check と同じく空である。位置は、copybook であってもなくても、読んだファイルの中にあるからである。ファイルだけが分かるときは `line` と `column` を省く（ソース外の指令による問題など。`check --json` は前処理の問題に行情報を与えない）。
 - 構文解析できなかったソースは、`errors` に "could not be parsed"、`warnings` にパーサーのエラーとその位置を持つ。その単位は[不完全](#不完全な単位)である。
 - 単位である copybook（`cobcpy` のフォルダーにあるソースなど）が単独で読めないときは、エラーはないが、[不完全](#不完全な単位)である。`warnings` に、`severity` が `info` で ID が `check.syntax.copybook-part` の項目が一つあり（[記述項の一部だけの copybook](../../using/source-units.md#a-copybook-which-is-a-part-of-an-entry)）、標準エラーには出ない。読めるがプログラムのない copybook には `check.program.none` がない。
 - 文字でないバイトは `bad_bytes` にあり、ここにはない。拒否されたオプションと、定義されていない名前などプログラムについてのほかの指摘もここにはない：`check` を見る。
@@ -132,12 +133,12 @@
 - 各単位ファイルは、その単位を解析したスレッドが書く。`graph.ndjson` と `upsert.jsonl` は最大 8 スレッドで単位ファイルを読み、単位の順に書く。
 - 単位のキーと要約はマニフェストにある：上層は単位ファイルを開かずに、どれを構文解析するか決める。
 - 各単位ファイルは、それを書くスレッドまたは読むスレッドが圧縮・展開する。マニフェストはその実行の単位ファイルの書き方を記す：`"unit_files": {"form": "cgu", "compression": "gzip"}`、`--units-plain` では `{"form": "jsonl", "compression": "none"}`。各単位の `file` はその単位自身のファイルを指す。
-- 単位ファイルは、解析した後、つなぐ前の単位の行を持つ。CALL するプログラムがどの単位にも見つからない文は、`graph.ndjson` と `upsert.jsonl` を書くときに、マニフェストにあるその単位の `not_found` から `not-found` を持つ。そのために単位ファイルを書き直すことはない。
+- 単位ファイルは、解析した後、つなぐ前の単位の行を持つ。CALL するプログラムがどの単位にも見つからない文は、`graph.ndjson` と `upsert.jsonl` を書くときに、マニフェストにあるその単位の `not_found` から `not-found` を持つ。`parameter` も同じく `unknown_parameters` から持つ。そのために単位ファイルを書き直すことはない。
 - コード：`apps/cobaltite-cli/src/unit_file.rs`。
 
 ## 上層
 
-`analyze --base <base>/manifest.json -o <upper>` は、キーが下層と違う単位（と `not_found` の文が変わった単位）だけを構文解析し、すべての単位の要約から links を計算して、次を出力する：
+`analyze --base <base>/manifest.json -o <upper>` は、キーが下層と違う単位（と `not_found` または `unknown_parameters` の文が変わった単位）だけを構文解析し、すべての単位の要約から links を計算して、次を出力する：
 
 - `changes.json`：`{"added":[...], "changed":[...], "removed":[...]}`。下層と比べた単位のリストで、各要素は `{"unit":"src/payroll.cbl","programs":["program:PAYROLL"]}`。
 - `delete.jsonl`：削除するもの。1 行に 1 つ：
@@ -151,7 +152,7 @@
 - `apply.sql`（`--apply-sql` のときだけ）：この 2 つのファイルを適用する ArcadeDB のスクリプト。1 行に 1 文で、`upsert.jsonl.gz` からスレッドで作り、順に書く。
 - `units/<unit>.cgu.gz`（`--units-plain` のときは `.jsonl`）：`upsert.jsonl.gz` で単位ごと書いた単位。下層と同じ形。
 
-キーが下層と同じ単位は構文解析も出力もしない。CALL するプログラムが削除された文は、自分のソースが変わっていなくても `not-found` を持ち、呼び先が追加されればそれを失う。その単位は変わったことになるが、構文解析し直さない。単位ファイルは下層からコピーし、新しい `not_found` をマニフェストに書く。`manifest.json` の `analyzed` は、この実行で構文解析した単位を挙げる。出力フォルダはプロジェクトの外に置く。中に置くと、キーに含まれるフォルダの一覧（copybook のフォルダとプロジェクトのフォルダ）が変わる。
+キーが下層と同じ単位は構文解析も出力もしない。CALL するプログラムが削除された文は、自分のソースが変わっていなくても `not-found` を持ち、呼び先が追加されればそれを失う。その単位は変わったことになるが、構文解析し直さない。単位ファイルは下層からコピーし、新しい `not_found` と `unknown_parameters` をマニフェストに書く。`manifest.json` の `analyzed` は、この実行で構文解析した単位を挙げる。出力フォルダはプロジェクトの外に置く。中に置くと、キーに含まれるフォルダの一覧（copybook のフォルダとプロジェクトのフォルダ）が変わる。
 
 上層は `delete.jsonl`、次に `upsert.jsonl` の順に適用する。変わった links は同じ ID を保つので、下層のものを置き換える。
 
@@ -191,7 +192,7 @@ schema には `Definitions`、`DEFINES_INTO`、`REACHES` の型とその索引�
 
 - `units/` はそのプログラムの単位（ソースファイル）だけを持つ：入れ子のものと後ろのものも含めたすべてのプログラムを `full` レベルで、文、基本ブロック、データ項目、`REACHES` を含む。
 - `graph.ndjson.gz`（`--compress none` では `graph.ndjson`）は、その単位の行、それを使う共有の頂点（copybook、ファイル、表、列、コンテナ、トランザクション）、および単位の中でつながる links を持つ：同じ単位のプログラムや実行時の `Routine` への `CALLS`（`Routine` 頂点も含む）、そのデータ項目の間の `PASSES`、`RUNS`。
-- ほかの単位のプログラムへの links はない：ほかの単位のプログラムを呼ぶ `CALL` は文としてだけ残り、`CALLS` の辺、`PASSES` の辺、呼び先プログラムの頂点はここにはない（それらは `summary` や `control` のグラフにある）。そのための `found: false` の `Program` は作らず、ここでは文に `not_found` もない。
+- ほかの単位のプログラムへの links はない：ほかの単位のプログラムを呼ぶ `CALL` は文としてだけ残り、`CALLS` の辺、`PASSES` の辺、呼び先プログラムの頂点はここにはない（それらは `summary` や `control` のグラフにある）。そのための `found: false` の `Program` は作らず、ここでは文に `not_found` もない。同じ単位のプログラムについては `parameter` がある。
 - `manifest.json` はその 1 単位だけの下層のマニフェストで、`"program": "<NAME>"`（大文字の PROGRAM-ID）を持つ。`links.jsonl`、`shared.jsonl`、`schema.sql` は下層と同じで、その単位に対するものである。
 
 `PROGRAM-ID` とその名前を含むファイルだけを解析するので、ドリルダウンは 1 単位だけのグラフを作る。どの単位にもない名前、複数の単位にある名前はエラーであり、`--program` を `--base` や `--level control|summary` と一緒に使うのもエラーである。複数の単位にある名前のエラーは、その単位を挙げる。`--program NAME@<unit>` はその単位のプログラムを選び、id は [プログラムの名前](README.md#プログラムの名前) のとおりである。

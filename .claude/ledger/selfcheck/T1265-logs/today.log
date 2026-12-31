@@ -1,0 +1,340 @@
+# today, binary of 12-31 21:52, native library of 22:22; run and the reverse order of the files, check, check --for, graph, compiled, Java
+1940-lit	check	0	
+1940-lit	compiled	3	m.cbl:6:1: there are several programs OLD
+1940-lit	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1940-lit	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl missing:
+1940-lit	java	3	m.cbl:6:1: there are several programs OLD
+1940-lit-phrase	check	0	
+1940-lit-phrase	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1940-lit-phrase	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl missing:
+1940-lit-phrase	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1940-lit-phrase	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1940-lit	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1940-lit	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1941-item	check	0	
+1941-item	compiled	3	m.cbl:7:1: there are several programs OLD
+1941-item	for	0	
+1941-item	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl missing:
+1941-item	java	3	m.cbl:7:1: there are several programs OLD
+1941-item-phrase	check	0	
+1941-item-phrase	for	0	
+1941-item-phrase	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl missing:
+1941-item-phrase	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1941-item-phrase	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1941-item	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1941-item	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1942-three	check	0	
+1942-three	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1942-three	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl program:OLD@OLDER.cbl missing:
+1942-three	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1942-three	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1943-new-old	check	0	
+1943-new-old	compiled	3	new1 /  | m.cbl:7:1: there are several programs OLD
+1943-new-old	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1943-new-old	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl missing:
+1943-new-old-item	check	0	
+1943-new-old-item	for	0	
+1943-new-old-item	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl missing:
+1943-new-old-item	rev	3	new1 /  | What the program does may depend on rules which are only assumed: run.program-names / m.cbl:9:1: there are several programs OLD
+1943-new-old-item	run	3	new1 /  | What the program does may depend on rules which are only assumed: run.program-names / m.cbl:9:1: there are several programs OLD
+1943-new-old	java	3	new1 /  | m.cbl:7:1: there are several programs OLD
+1943-new-old	rev	3	new1 /  | What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1943-new-old	run	3	new1 /  | What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1944-old-new	check	0	
+1944-old-new	compiled	3	m.cbl:6:1: there are several programs OLD
+1944-old-new	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1944-old-new	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl missing:
+1944-old-new-item	check	0	
+1944-old-new-item	for	0	
+1944-old-new-item	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl missing:
+1944-old-new-item	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1944-old-new-item	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1944-old-new	java	3	m.cbl:6:1: there are several programs OLD
+1944-old-new-old	java	3	m.cbl:6:1: there are several programs OLD
+1944-old-new-old	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1944-old-new	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1944-old-new	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1945-main	check	0	
+1945-main	compiled	3	sub /  | SUB.cbl:5:1: there are several programs MAIN
+1945-main	for	0	run.program.shared-name: there are several programs MAIN, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1945-main	graph	0	program:MAIN@MAIN.cbl program:MAIN@X.cbl program:SUB missing:
+1945-main-item	check	0	
+1945-main-item	for	0	
+1945-main-item	graph	0	program:MAIN@MAIN.cbl program:MAIN@X.cbl program:SUB missing:
+1945-main-item	rev	3	sub /  | What the program does may depend on rules which are only assumed: run.program-names / SUB.cbl:8:1: there are several programs MAIN
+1945-main-item	run	3	sub /  | What the program does may depend on rules which are only assumed: run.program-names / SUB.cbl:8:1: there are several programs MAIN
+1945-main	java	3	sub /  | SUB.cbl:5:1: there are several programs MAIN
+1945-main	rev	3	sub /  | What the program does may depend on rules which are only assumed: run.program-names / SUB.cbl:5:1: there are several programs MAIN
+1945-main	run	3	sub /  | What the program does may depend on rules which are only assumed: run.program-names / SUB.cbl:5:1: there are several programs MAIN
+1946-new-cancel-old	check	0	
+1946-new-cancel-old	compiled	3	new1 /  | m.cbl:7:1: there are several programs OLD
+1946-new-cancel-old	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1946-new-cancel-old	graph	0	program:OLD@NEW.cbl missing:
+1946-new-cancel-old-item	check	0	
+1946-new-cancel-old-item	for	0	
+1946-new-cancel-old-item	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl missing:
+1946-new-cancel-old-item	rev	3	new1 /  | What the program does may depend on rules which are only assumed: run.program-names / m.cbl:9:1: there are several programs OLD
+1946-new-cancel-old-item	run	3	new1 /  | What the program does may depend on rules which are only assumed: run.program-names / m.cbl:9:1: there are several programs OLD
+1946-new-cancel-old	java	3	new1 /  | m.cbl:7:1: there are several programs OLD
+1946-new-cancel-old	rev	3	new1 /  | What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1946-new-cancel-old	run	3	new1 /  | What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1947-cancel-first	check	0	
+1947-cancel-first	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008) ; run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name
+1947-cancel-first	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl missing:
+1947-cancel-first-item	check	0	
+1947-cancel-first-item	compiled	3	m.cbl:7:1: there are several programs OLD
+1947-cancel-first-item	for	0	
+1947-cancel-first-item	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl missing:
+1947-cancel-first-item	java	3	m.cbl:7:1: there are several programs OLD
+1947-cancel-first-item	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1947-cancel-first-item	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1947-cancel-first	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1947-cancel-first	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1948-new-cancel-new-old	check	0	
+1948-new-cancel-new-old	compiled	3	new1 /  | m.cbl:8:1: there are several programs OLD
+1948-new-cancel-new-old	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1948-new-cancel-new-old	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl missing:
+1948-new-cancel-new-old	java	3	new1 /  | m.cbl:8:1: there are several programs OLD
+1948-new-cancel-new-old	rev	3	new1 /  | What the program does may depend on rules which are only assumed: run.program-names / m.cbl:8:1: there are several programs OLD
+1948-new-cancel-new-old	run	3	new1 /  | What the program does may depend on rules which are only assumed: run.program-names / m.cbl:8:1: there are several programs OLD
+1949-old-cancel-new-old	check	0	
+1949-old-cancel-new-old	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008) ; run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the sam
+1949-old-cancel-new-old	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl missing:
+1949-old-cancel-new-old	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1949-old-cancel-new-old	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1950-count	check	0	
+1950-count	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008) ; run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHL
+1950-count	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl missing:
+1950-count-item	check	0	
+1950-count-item	for	0	
+1950-count-item	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl missing:
+1950-count-item	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1950-count-item	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1950-count	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1950-count	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1951-address	check	0	
+1951-address	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1951-address	graph	0	 missing:
+1951-address	rev	3	What the program does may depend on rules which are only assumed: run.byte-order, run.program-names / m.cbl:7:1: there are several programs OLD
+1951-address	run	3	What the program does may depend on rules which are only assumed: run.byte-order, run.program-names / m.cbl:7:1: there are several programs OLD
+1951-address	run	3	What the program does may depend on rules which are only assumed: run.byte-order, run.program-names / m.cbl:7:1: there are several programs OLD
+1951-call-set-item	check	0	home/demo/.cobaltite/scratch-moved/T1265-2/cp/1951-call-set-item/m.cbl:10:6: remark: the programs which p names are not known: P is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY [CAL001]
+1951-call-set-item	for	0	CAL001: the programs which p names are not known: P is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY
+1951-call-set-item	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl missing:
+1951-call-set-item	rev	3	What the program does may depend on rules which are only assumed: run.byte-order, run.program-names / m.cbl:8:1: there are several programs OLD
+1951-call-set-item	run	3	What the program does may depend on rules which are only assumed: run.byte-order, run.program-names / m.cbl:8:1: there are several programs OLD
+1951-set	check	0	home/demo/.cobaltite/scratch-moved/T1265-2/cp/1951-set/m.cbl:8:6: remark: the programs which p names are not known: P is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY [CAL001]
+1951-set	for	0	CAL001: the programs which p names are not known: P is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY ; run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1951-set	graph	0	 missing:
+1951-set-item	check	0	home/demo/.cobaltite/scratch-moved/T1265-2/cp/1951-set-item/m.cbl:9:6: remark: the programs which p names are not known: P is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY [CAL001]
+1951-set-item	compiled	3	m.cbl:8:1: there are several programs OLD
+1951-set-item	for	0	CAL001: the programs which p names are not known: P is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY
+1951-set-item	graph	0	 missing:
+1951-set-item	java	3	m.cbl:8:1: there are several programs OLD
+1951-set-item	rev	3	What the program does may depend on rules which are only assumed: run.byte-order, run.program-names / m.cbl:8:1: there are several programs OLD
+1951-set-item	run	3	What the program does may depend on rules which are only assumed: run.byte-order, run.program-names / m.cbl:8:1: there are several programs OLD
+1951-set	rev	3	What the program does may depend on rules which are only assumed: run.byte-order, run.program-names / m.cbl:7:1: there are several programs OLD
+1951-set	run	3	What the program does may depend on rules which are only assumed: run.byte-order, run.program-names / m.cbl:7:1: there are several programs OLD
+1952-unix-case	check	0	
+1952-unix-case	for	0	run.program.shared-name: there are several programs foo, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1952-unix-case	for	0	run.program.shared-name: there are several programs foo, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1952-unix-case	for	0	run.program.shared-name: there are several programs foo, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1952-unix-case	graph	0	program:FOO@foo.cbl program:FOO@foo_old.cbl missing:
+1952-unix-case	graph	2	--directives is not for analyze, which reads the sources as the cobaltite.toml of the project tells: give it there, and the folder with --project (the current one by default).
+1952-unix-case	rev	3	m.cbl:6:1: there are several programs foo
+1952-unix-case	run	3	m.cbl:6:1: there are several programs foo
+1952-unix-nocase	check	0	
+1952-unix-nocase	for	0	run.program.shared-name: there are several programs foo, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1952-unix-nocase	for	0	run.program.shared-name: there are several programs foo, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1952-unix-nocase	graph	2	--directives is not for analyze, which reads the sources as the cobaltite.toml of the project tells: give it there, and the folder with --project (the current one by default).
+1952-unix-nocase	rev	3	m.cbl:6:1: there are several programs foo
+1952-unix-nocase	run	3	m.cbl:6:1: there are several programs foo
+1952-win-nocase	check	0	
+1952-win-nocase	for	0	run.program.shared-name: there are several programs foo, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1952-win-nocase	for	0	run.program.shared-name: there are several programs foo, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1952-win-nocase	for	0	run.program.shared-name: there are several programs foo, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1952-win-nocase	graph	0	program:FOO@foo.cbl program:FOO@foo_old.cbl missing:
+1952-win-nocase	graph	2	--directives is not for analyze, which reads the sources as the cobaltite.toml of the project tells: give it there, and the folder with --project (the current one by default).
+1952-win-nocase	rev	3	m.cbl:6:1: there are several programs foo
+1952-win-nocase	run	3	m.cbl:6:1: there are several programs foo
+1952-win-two	check	0	
+1952-win-two	for	0	run.program.shared-name: there are several programs foo, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1952-win-two	for	0	run.program.shared-name: there are several programs foo, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1952-win-two	graph	2	--directives is not for analyze, which reads the sources as the cobaltite.toml of the project tells: give it there, and the folder with --project (the current one by default).
+1952-win-two	rev	3	m.cbl:6:1: there are several programs foo
+1952-win-two	run	3	m.cbl:6:1: there are several programs foo
+1953-folders	check	0	
+1953-folders	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1953-folders	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1953-folders	graph	0	program:OLD@a/OLD.cbl program:OLD@b/OLD.cbl missing:
+1953-folders	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1953-folders	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1953-nofile	check	0	
+1953-nofile	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1953-nofile	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1953-nofile	graph	0	program:OLD@NEW.cbl program:OLD@Y.cbl missing:
+1953-nofile	graph	3	g: /home/demo/.cobaltite/scratch-moved/T1265-2/cp/1953-nofile/g/analyze.unfinished: No such file or directory (os error 2) program:OLD@NEW.cbl program:OLD@Y.cbl missing:
+1953-nofile	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1953-nofile	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1954-dot	check	0	
+1954-dot	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1954-dot	graph	0	program:OLD@OLD.bak.cbl program:OLD@OLD.cbl missing:
+1954-dot	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1954-dot	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1954-progid	check	0	
+1954-progid	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1954-progid	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl missing:
+1954-progid	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1954-progid	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1955-later	check	0	
+1955-later	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1955-later	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1955-later	graph	0	program:OLD@LIB.cbl program:OLD@OLD.cbl missing:
+1955-later	graph	0	program:OLD@LIB.cbl program:OLD@OLD.cbl missing:
+1955-later	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1955-later	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1955-own-source	check	0	
+1955-own-source	compiled	3	m.cbl:6:1: there are several programs OLD
+1955-own-source	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1955-own-source	graph	0	program:OLD@OLD.cbl program:OLD@m.cbl missing:
+1955-own-source	java	3	m.cbl:6:1: there are several programs OLD
+1955-own-source	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1956-as	check	0	
+1956-as-copies	check	0	
+1956-as-copies	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1956-as-copies	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1956-as-copies	graph	0	program:N1@NEW.cbl program:N1@OLD.cbl missing:
+1956-as-copies	graph	0	program:N1@NEW.cbl program:N1@OLD.cbl missing:
+1956-as-copies	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1956-as-copies	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1956-as	for	1	run.program.not-executable: there are several programs OLD
+1956-as	for	1	run.program.not-executable: there are several programs OLD
+1956-as	graph	0	program:N1 program:OLD missing:
+1956-as	graph	0	program:N1 program:OLD missing:
+1956-as-item	check	0	
+1956-as-item	compiled	3	m.cbl:7:1: there are several programs OLD
+1956-as-item	for	0	
+1956-as-item	graph	0	program:N1 program:OLD missing:
+1956-as-item	java	3	m.cbl:7:1: there are several programs OLD
+1956-as-item	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1956-as-item	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1956-as	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1956-as	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1957-contained	check	0	
+1957-contained	compiled	0	inside
+1957-contained	for	0	
+1957-contained	for	0	
+1957-contained	graph	0	program:M/OLD missing:
+1957-contained	graph	0	program:M/OLD missing:
+1957-contained	java	0	inside
+1957-contained	rev	0	inside /  | What the program does may depend on rules which are only assumed: run.program-names
+1957-contained	run	0	inside /  | What the program does may depend on rules which are only assumed: run.program-names
+1958-check	check	0	
+1958-check	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1958-check	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1958-check	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl data:M/A>data:OLD@NEW.cbl/L data:M/A>data:OLD@OLD.cbl/L data:OLD@NEW.cbl/L>data:M/A data:OLD@OLD.cbl/L>data:M/A missing:
+1958-check	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl data:M/A>data:OLD@NEW.cbl/L data:M/A>data:OLD@OLD.cbl/L data:OLD@NEW.cbl/L>data:M/A data:OLD@OLD.cbl/L>data:M/A missing:
+1958-check	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1958-check	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1958-fits	check	0	
+1958-fits	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1958-fits	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl data:M/A>data:OLD@NEW.cbl/L data:M/A>data:OLD@OLD.cbl/L data:OLD@NEW.cbl/L>data:M/A data:OLD@OLD.cbl/L>data:M/A missing:
+1958-fits	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1958-fits	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1959-active	compiled	3	m.cbl:14:1: there are several programs OLD
+1959-active	java	3	m.cbl:14:1: there are several programs OLD
+1959-active-new	run	3	new1 /  | What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.program-names / m.cbl:15:1: there are several programs OLD
+1959-active	run	3	What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.program-names / m.cbl:14:1: there are several programs OLD
+1959-callback	check	0	
+1959-callback	compiled	3	m.cbl:13:1: there are several programs OLD
+1959-callback	for	0	
+1959-callback	graph	0	 missing:
+1959-callback	java	3	m.cbl:13:1: there are several programs OLD
+1959-callback-new	check	0	
+1959-callback-new	for	0	
+1959-callback-new	graph	0	program:OLD@NEW.cbl missing:
+1959-callback-new	rev	3	new1 /  | What the program does may depend on rules which are only assumed: run.byte-order, run.program-names / m.cbl:14:1: there are several programs OLD
+1959-callback-new	run	3	new1 /  | What the program does may depend on rules which are only assumed: run.byte-order, run.program-names / m.cbl:14:1: there are several programs OLD
+1959-callback	rev	3	What the program does may depend on rules which are only assumed: run.byte-order, run.program-names / m.cbl:13:1: there are several programs OLD
+1959-callback	run	3	What the program does may depend on rules which are only assumed: run.byte-order, run.program-names / m.cbl:13:1: there are several programs OLD
+1960-chain	check	0	
+1960-chain	compiled	3	m.cbl:6:1: there are several programs OLD
+1960-chain	for	1	run.program.not-executable: not supported in Java: CHAIN is not executed yet
+1960-chain	graph	0	 missing:
+1960-chain-item	check	0	
+1960-chain-item	for	1	run.program.not-executable: not supported in Java: CHAIN is not executed yet
+1960-chain-item	graph	0	 missing:
+1960-chain-item	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1960-chain-item	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1960-chain	java	java 1	m.cbl:6:1: not supported in Java: CHAIN is not executed yet
+1960-chain	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1960-chain	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1960-new-chain	check	0	
+1960-new-chain	for	1	run.program.not-executable: not supported in Java: CHAIN is not executed yet
+1960-new-chain	graph	0	program:OLD@NEW.cbl missing:
+1960-new-chain	rev	3	new1 /  | What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1960-new-chain	run	3	new1 /  | What the program does may depend on rules which are only assumed: run.program-names / m.cbl:7:1: there are several programs OLD
+1961-entry-copies	check	0	
+1961-entry-copies	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008) ; run.program.shared-name: there are several entry points E, so a run which gets to this statement ends there: the page on ENTRY does not tell which one is meant (HRLHLHPDF902)
+1961-entry-copies	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl missing:
+1961-entry-copies	rev	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1961-entry-copies	run	3	What the program does may depend on rules which are only assumed: run.program-names / m.cbl:6:1: there are several programs OLD
+1962-fold	check	0	
+1962-fold	for	0	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1962-fold	graph	2	--directives is not for analyze, which reads the sources as the cobaltite.toml of the project tells: give it there, and the folder with --project (the current one by default).
+1962-fold	rev	3	m.cbl:6:1: there are several programs OLD
+1962-fold	run	3	m.cbl:6:1: there are several programs OLD
+1963-cics	check	0	
+1963-cics	for	1	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008) ; run.program.not-executable: not supported in Java: EXEC CICS ; run.program.not-executable: not supported in Java: EXEC CICS
+1963-cics	for	1	run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008) ; run.program.not-executable: not supported in Java: EXEC CICS ; run.program.not-executable: not supported in Java: EXEC CICS
+1963-cics	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl program:SECOND missing:
+1963-cics	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl program:SECOND missing:
+1963-cics	rev	3	new1 /  | What the program does may depend on rules which are only assumed: run.program-names / SECOND.cbl:3:1: there are several programs OLD
+1963-cics	run	3	new1 /  | What the program does may depend on rules which are only assumed: run.program-names / SECOND.cbl:3:1: there are several programs OLD
+1964-remedy	check	0	
+1964-remedy	for	0	
+1964-remedy	graph	0	program:NEW program:OLD missing:
+1964-remedy-item	check	0	
+1964-remedy-item	compiled	0	new1 / old1
+1964-remedy-item	for	0	
+1964-remedy-item	graph	0	program:NEW program:OLD missing:
+1964-remedy-item	java	0	new1 / old1
+1964-remedy-item	rev	0	new1 / old1 /  | What the program does may depend on rules which are only assumed: run.program-names
+1964-remedy-item	run	0	new1 / old1 /  | What the program does may depend on rules which are only assumed: run.program-names
+1964-remedy-main	check	0	
+1964-remedy-main	for	0	
+1964-remedy-main	graph	0	program:MAIN program:SUB missing:
+1964-remedy-main	rev	0	sub / copy1 /  | What the program does may depend on rules which are only assumed: run.program-names
+1964-remedy-main	run	0	sub / copy1 /  | What the program does may depend on rules which are only assumed: run.program-names
+1964-remedy	rev	0	new1 / old1 /  | What the program does may depend on rules which are only assumed: run.program-names
+1964-remedy	run	0	new1 / old1 /  | What the program does may depend on rules which are only assumed: run.program-names
+1965-tp	check	0	
+1965-tp	for	0	
+1965-tp	graph	0	 missing:
+1965-tp	rev	3	m.cbl:0:0: there are several programs OLD
+1965-tp	run	3	m.cbl:0:0: there are several programs OLD
+1966-pointer-copy	check	0	home/demo/.cobaltite/scratch-moved/T1265-2/cp/1966-pointer-copy/m.cbl:9:6: remark: the programs which p names are not known: P is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY [CAL001]
+1966-pointer-copy	for	0	CAL001: the programs which p names are not known: P is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY ; run.program.shared-name: there are several programs OLD, so a run which gets to this statement ends there: two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)
+1966-pointer-copy	graph	0	program:OLD@NEW.cbl program:OLD@OLD.cbl missing:
+1966-pointer-copy	rev	3	What the program does may depend on rules which are only assumed: run.byte-order, run.program-names / m.cbl:7:1: there are several programs OLD
+1966-pointer-copy	run	3	What the program does may depend on rules which are only assumed: run.byte-order, run.program-names / m.cbl:7:1: there are several programs OLD
+1967-tp-one	check	0	
+1967-tp-one	for	0	
+1967-tp-one	run	3	OLD.cbl:0:0: the service program OLD has 0 parameters, not the four data areas of its page: the input, its length, the answer and its length (PCBL0030); nothing was executed (UTP008 unspecified.opentp1.service-program-form, unknown: a service program of an SPP with other parameters than the four data areas of its page, the input, its length, the answer and its length (PCBL0030), 
+1970-by-file	compiled	0	a1 / b1 / a2
+1970-by-file	for	0	
+1970-by-file	graph	0	program:TPL@A.cbl program:TPL@B.cbl missing:
+1970-by-file-item	java	3	m.cbl:7:1: A cannot be called here
+1970-by-file-item	run	0	a1 / b1 / a2 /  | What the program does may depend on rules which are only assumed: run.program-names
+1970-by-file	java	0	a1 / b1 / a2
+1970-by-file	java	0	a1 / b1 / a2
+1970-by-file	run	0	a1 / b1 / a2 /  | What the program does may depend on rules which are only assumed: run.program-names
+1971-main-calls-copy	for	0	
+1971-main-calls-copy	graph	0	program:OLD@NEW.cbl missing:
+1971-main-calls-copy	java	0	new1
+1971-main-calls-copy	run	0	new1 /  | What the program does may depend on rules which are only assumed: run.program-names
+1971-main-copy-sub	java	3	SUB.cbl:4:1: there are several programs OLD
+1971-main-copy-sub	run	3	What the program does may depend on rules which are only assumed: run.program-names / SUB.cbl:4:1: there are several programs OLD
+# GnuCOBOL and IBM, 1940-lit
+GC m.cbl:6:1: there are several programs OLD
+IBM m.cbl:6:1: there are several programs OLD

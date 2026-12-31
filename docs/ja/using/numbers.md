@@ -560,8 +560,6 @@ a size error without ON SIZE ERROR, where the result does not fit the bytes of t
 
 `ON SIZE ERROR` を書けば、その項目は値を保ち、ほかの組は加算されます。または `BINARY-SHORT` のような大きい項目を使ってください。`cobaltite java` は、対象がバイナリー項目である `ON SIZE ERROR` 付きの文をまだ翻訳しません。この例では `not supported in Java: …` で拒否します。`run` とコンパイルしたプログラムは実行します。
 
-GnuCOBOL では、cobc 3.2 が加算する `PIC X(n) COMP-5` の組をまだ飛ばします。未対応です。バイトに入る桁数だけ 9 を書いてください。レコードはそのままです（[配置](../dialects/gnucobol-layout.md)）。`PIC X(1)` から `PIC X(8)` は、順に `9(2)`、`9(4)`、`9(7)`、`9(9)`、`9(12)`、`9(14)`、`9(16)`、`9(18)` です。たとえば `PIC X(2) COMP-5` は `PIC 9(4) COMP-5` と書きます。`9(2)` では 1 バイトになります。
-
 <a id="display-signs"></a>
 ## DISPLAY が数をどう表示するか（Micro Focus）
 

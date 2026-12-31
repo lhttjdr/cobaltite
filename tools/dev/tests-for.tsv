@@ -141,7 +141,7 @@ crates/cobaltite-ir/src/entries.rs	interp:entries @calls
 crates/cobaltite-ir/src/environment.rs	interp:programs interp:described
 crates/cobaltite-ir/src/exhibit.rs	interp:mf_statements java:mf_statements cli:guide_exhibit
 crates/cobaltite-ir/src/externals.rs	@calls
-crates/cobaltite-ir/src/files.rs	@files interp:mf_assign_printer
+crates/cobaltite-ir/src/files.rs	@files interp:mf_assign_printer interp:mf_plain_write
 crates/cobaltite-ir/src/floating_stores.rs	@arithmetic cli:directive_cases
 crates/cobaltite-ir/src/functions.rs	@strings @prototypes
 crates/cobaltite-ir/src/initialize.rs	cli:evaluate_when interp:micro_focus_bits interp:micro_focus
@@ -271,6 +271,7 @@ crates/cobaltite-rules/directive	@rules @directives cli:help cli:json
 crates/cobaltite-rules/libraries.tsv	@rules @library
 crates/cobaltite-rules/rules/	@rules cli:help
 crates/cobaltite-rules/dialects/	@rules cli:help
+crates/cobaltite-rules/src/device_names.rs	@rules cli:plain_write cli:file_cases interp:mf_pipes interp:mf_plain_write
 crates/cobaltite-rules/src/libraries.rs	@rules @library
 crates/cobaltite-rules/src/oracle	@rules cli:procobol_statements
 crates/cobaltite-rules/src/unspecified.rs	@rules @policy
@@ -295,14 +296,14 @@ crates/cobaltite-runtime/src/functions.rs	runtime @strings
 crates/cobaltite-runtime/src/handler.rs	runtime @files
 crates/cobaltite-runtime/src/headed.rs	runtime @files
 crates/cobaltite-runtime/src/json.rs	runtime @markup
-crates/cobaltite-runtime/src/keyed.rs	runtime @files
+crates/cobaltite-runtime/src/keyed.rs	runtime @files cli:two_runs_sequences
 crates/cobaltite-runtime/src/library.rs	runtime @library
 crates/cobaltite-runtime/src/markup.rs	runtime @markup
 crates/cobaltite-runtime/src/moves.rs	runtime @arithmetic
 crates/cobaltite-runtime/src/national.rs	runtime @national
 crates/cobaltite-runtime/src/number.rs	runtime @arithmetic
 crates/cobaltite-runtime/src/objects	runtime @objects
-crates/cobaltite-runtime/src/one_path.rs	runtime @files interp:mf_one_path
+crates/cobaltite-runtime/src/one_path.rs	runtime @files interp:mf_one_path cli:two_runs_sequences
 crates/cobaltite-runtime/src/pattern.rs	runtime @strings
 crates/cobaltite-runtime/src/performs.rs	runtime @control
 crates/cobaltite-runtime/src/pipes.rs	runtime interp:mf_pipes
@@ -310,7 +311,7 @@ crates/cobaltite-runtime/src/pointer.rs	runtime @pointers
 crates/cobaltite-runtime/src/programs.rs	runtime @calls
 crates/cobaltite-runtime/src/record_locks.rs	runtime @files
 crates/cobaltite-runtime/src/rm_cobol.rs	runtime interp:rm_cobol java:rm_cobol
-crates/cobaltite-runtime/src/run_lock.rs	runtime @files
+crates/cobaltite-runtime/src/run_lock.rs	runtime @files cli:two_runs_sequences
 crates/cobaltite-runtime/src/run_records.rs	runtime @files
 crates/cobaltite-runtime/src/screen	runtime @screens
 crates/cobaltite-runtime/src/sorting.rs	runtime @tables
@@ -330,6 +331,7 @@ crates/cobaltite-semantics/src/inherited.rs	semantics @objects interp:pcw
 crates/cobaltite-semantics/src/prototypes	semantics @prototypes
 crates/cobaltite-semantics/src/with_data.rs	semantics cli:with_data
 crates/cobaltite-semantics/src/source_units.rs	semantics cli:source_units cli:guide_source_units cli:data_cases
+crates/cobaltite-semantics/src/plain_write.rs	semantics cli:plain_write interp:mf_plain_write lint
 crates/cobaltite-stage/	stage kg grammars
 crates/cobaltite-terminal/	terminal
 crates/cobaltite-xpath/	xpath

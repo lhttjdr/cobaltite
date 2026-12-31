@@ -1,0 +1,46 @@
+  75 Their class is not in <classes>, or they have no Java code.
+  435 They have no Java code.
+not compared:
+  105 EXEC SQL, CICS or DL/I, which needs a description of the input
+  7 a dialect without rules
+  271 a program which Java does not take
+  2 a program which does not do the same twice, or not the same in Java
+  89 a program which run does not take
+  2 a program which run refuses before it starts
+  17 a program whose run and Java end with different messages
+  95 a version whose storage rules are not known
+test coverage_of_java_is_that_of_run ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 53.74s
+
+test run_lock::tests::a_lock_on_a_removed_file_is_lost ... ok
+test run_lock::tests::left_by_a_killed_run ... ok
+test run_lock::tests::free_while_a_process_which_starts_has_the_file ... ok
+test run_lock::tests::read_only_is_not_waited_for ... ok
+test run_lock::tests::replaced_or_as_it_was ... ok
+test run_lock::tests::one_place_for_one_file ... ok
+test run_lock::tests::removed_while_others_take_it ... ok
+test run_lock::tests::free_after_a_moment ... ok
+test run_lock::tests::alone_or_with_readers ... ok
+test run_lock::tests::no_lock_can_be_made ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 288 filtered out; finished in 0.38s
+test quotients ... ok
+test lengths ... ok
+test varying ... ok
+test control ... ok
+test records ... ok
+test keyed ... ok
+test nested ... ok
+test views ... ok
+test data ... ok
+test strings ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.00s
+    Finished `dev` profile [optimized] target(s) in 0.10s
+HEAD is now at c377f0b92 Ledger: delivery 306 pushed and closed; study of T1306; precheck of logs
+error: the target dir /tmp/t306 is not the task's own; use one below $HOME/t, such as $HOME/t/oracle. Nothing was built.
+big /tmp/t306/debug/cobaltite: 0.000 0.000 0.000
+big /tmp/new307: 18.354 16.639 16.626
+bigclass /tmp/t306/debug/cobaltite: 0.000 0.000 0.000
+bigclass /tmp/new307: 5.672 5.673 5.717
+ 11:19:13 up 21 min,  1 user,  load average: 11.50, 27.65, 18.65
+pool-run: sccache: Compile requests 83 Cache hits 69 Cache misses 0 Non-cacheable calls 12 

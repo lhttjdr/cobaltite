@@ -1,0 +1,164 @@
+Where the item is: what cobc 3.2.0 shows, and what `run` of main showed beside it. X: PIC X(2) COMP-5, 9: PIC 9(4) COMP-5.
+The programs, as the Python script which made them, are below; `convert`: with 9(4) for the item of the new file.
+
+# relkey
+  cobc X default 'abc\n'
+  cobc X mf 'abc\n'
+  cobc X ibm 'abc\n'
+  ours X '' 1 6:77: N is not an integer
+  cobc 9 default 'abc\n'
+  cobc 9 mf 'abc\n'
+  cobc 9 ibm 'abc\n'
+  ours 9 'abc\n' 0 
+# status
+  cobc X default REF a.cbl:6: error: FILE STATUS 'N' must be USAGE DISPLAY     4 | input-output section.     5 | file-control.     6 > select F assign to 'nofile.dat' file
+  cobc X mf REF a.cbl:6: error: FILE STATUS 'N' must be USAGE DISPLAY     4 | input-output section.     5 | file-control.     6 > select F assign to 'nofile.dat' file
+  cobc X ibm REF a.cbl:6: error: FILE STATUS 'N' must be USAGE DISPLAY     4 | input-output section.     5 | file-control.     6 > select F assign to 'nofile.dat' file
+  ours X '35\n' 0 
+  cobc 9 default REF a.cbl:6: error: FILE STATUS 'N' must be USAGE DISPLAY     4 | input-output section.     5 | file-control.     6 > select F assign to 'nofile.dat' file
+  cobc 9 mf REF a.cbl:6: error: FILE STATUS 'N' must be USAGE DISPLAY     4 | input-output section.     5 | file-control.     6 > select F assign to 'nofile.dat' file
+  cobc 9 ibm REF a.cbl:6: error: FILE STATUS 'N' must be USAGE DISPLAY     4 | input-output section.     5 | file-control.     6 > select F assign to 'nofile.dat' file
+  ours 9 '13619\n' 0 
+# text5
+  cobc X default '00005\n00005\n00000\n00065\n'
+  cobc X mf '00005\n00005\n00000\n00065\n'
+  cobc X ibm '00005\n00005\n00000\n00065\n'
+  ours X '5 \n 5\n  \n65\n' 0 
+  cobc 9 default '00005\n00005\n00000\n00065\n'
+  cobc 9 mf '00005\n00005\n00000\n00065\n'
+  cobc 9 ibm '00005\n00005\n00000\n00065\n'
+  ours 9 '00005\n00005\n00000\n00065\n' 0 
+# odorec
+  cobc X default '00003abc\n'
+  cobc X mf '00003abc\n'
+  cobc X ibm '00003abc\n'
+  ours X '' 1 9:46: N is not an integer
+  cobc 9 default '00003abc\n'
+  cobc 9 mf '00003abc\n'
+  cobc 9 ibm '00003abc\n'
+  ours 9 '00003abc\n' 0 
+screen x(2) comp-5 pic x(6) from N ['||||||||||||||||||0065  \n|end of program, please press a key to exit ||\n|||||||\n||'] '||||||||||||||||||0065  \n|end of program, please press a key to exit ||\n|||||||\n||'
+screen x(2) comp-5 pic zzz9 from N ['||||||||||||||||||65\n|end of program, please press a key to exit ||\n|||||||\n||'] '||||||||||||||||||65\n|end of program, please press a key to exit ||\n|||||||\n||'
+screen 9(4) comp-5 pic x(6) from N ['||||||||||||||||||0065  \n|end of program, please press a key to exit ||\n|||||||\n||'] '||||||||||||||||||0065  \n|end of program, please press a key to exit ||\n|||||||\n||'
+screen 9(4) comp-5 pic zzz9 from N ['||||||||||||||||||65\n|end of program, please press a key to exit ||\n|||||||\n||'] '||||||||||||||||||65\n|end of program, please press a key to exit ||\n|||||||\n||'
+convert old '' 0 
+convert conv '' 0 
+convert read '00065a\n00007b\n' 0 
+convert read-old-as-new '13622a\n08247b\n' 0 
+old.dat 36 35 61 37 20 62
+new.dat 41 00 61 07 00 62
+cobc reads new.dat: ('00065a\n00007b\n', '')
+
+From a second set:
+# file
+   default '00065/abc\n' 0
+   mf same
+   ibm same
+# idx
+   default '00003/abc\n00256/def\n' 0
+   mf same
+   ibm same
+# sd
+   default '00003\n00256\n' 0
+   mf same
+   ibm same
+# occ88
+   default '5 \nc\n' 0
+   mf same
+   ibm same
+# td88
+   default '5 \n' 0
+   mf same
+   ibm same
+# td88b
+   default REF 6: error: PICTURE clause required for 'N'
+   mf same
+   ibm same
+# same
+   default '5 \n' 0
+   mf same
+   ibm same
+# red88
+   default '00005/\x05\x00/\n' 0
+   mf same
+   ibm same
+# g88
+   default '00005\n' 0
+   mf same
+   ibm same
+# search
+   default 'found\n' 0
+   mf same
+   ibm same
+# json
+   default '{"G":{"N":65}}                          \n' 0
+   mf same
+   ibm same
+# xml
+   default '<G><N>65</N></G>                                            \n' 0
+   mf same
+   ibm same
+# gmove
+   default '4100\n' 0
+   mf same
+   ibm same
+# sum
+   default '12345\n65535\n00000\n65535\n' 0
+   mf same
+   ibm same
+# ret
+   default '' -11
+attempt to reference invalid memory address (signal)
+ Last statement of "S" unknown
+ Last statement of "M" unknown
+ Started by ./t.exe
+   mf same
+   ibm same
+# numval
+   default '000000000 00065 2\n' 0
+   mf same
+   ibm '0000000000 00065 2\n' 0
+# alls
+   default '29127\n00000\n' 0
+   mf same
+   ibm same
+# cmpx
+   default 'y\n' 0
+   mf same
+   ibm same
+# evtx
+   default 'o\n' 0
+   mf same
+   ibm same
+# cpx
+   default '0006\ng\n' 0
+   mf same
+   ibm '00006\ng\n' 0
+# wr
+   default '' 0
+   mf same
+   ibm same
+
+H="identification division.\nprogram-id. M.\n"
+S=lambda sel:"environment division.\ninput-output section.\nfile-control.\n"+sel+"\n"
+both('relkey',H+S("select F assign to 'r.dat' organization relative access random relative key N.")+"data division.\nfile section.\nfd F.\n01 R pic x(3).\nworking-storage section.\n01 N pic x(2) comp-5.\nprocedure division.\nopen output F move 2 to N move 'abc' to R write R close F\nopen input F move 2 to N read F invalid key display 'i' not invalid key display R end-read close F\nstop run.\n")
+both('status',H+S("select F assign to 'nofile.dat' file status N.")+"data division.\nfile section.\nfd F.\n01 R pic x(3).\nworking-storage section.\n01 N pic x(2) comp-5.\nprocedure division.\nopen input F display N\nstop run.\n")
+both('text5',H+"data division.\nworking-storage section.\n01 N pic x(2) comp-5.\n01 X pic x(2).\nprocedure division.\nmove '5 ' to X move X to N display N move ' 5' to X move X to N display N move spaces to X move X to N display N move '65' to X move X to N display N\nstop run.\n")
+both('odorec',H+S("select F assign to 'v.dat' organization sequential.")+"data division.\nfile section.\nfd F record varying from 1 to 5 depending on N.\n01 R pic x(5).\nworking-storage section.\n01 N pic x(2) comp-5.\nprocedure division.\nopen output F move 3 to N move 'abcde' to R write R close F move 0 to N open input F read F end-read display N R (1:3) close F\nstop run.\n")
+# screen: what the field shows
+for u in ('x(2) comp-5','9(4) comp-5'):
+  for f in ('pic x(6) from N','pic zzz9 from N'):
+    z=H+f"data division.\nworking-storage section.\n01 N pic {u}.\nscreen section.\n01 S1.\n 05 line 3 col 5 {f}.\nprocedure division.\nmove 65 to N display S1 stop run.\n"
+    open('s.cbl','w').write(z); c,o,e=run([COBC,'-x','-free','-o','s.exe','s.cbl']); os.environ['TERM']='dumb'
+    t=run(['./s.exe'],input='\n'); os.environ['TERM']='xterm'; t2=run(['./s.exe'],input='\n')
+    print('screen',u,f,'REF '+e[:100] if c else re.findall(r'[ 0-9A-Za-z]*6?5?[^\x1b]*',re.sub(r'\x1b\[[0-9;?]*[a-zA-Z]|\x1b[()][A-Z0-9]|\x1b[=>]','|',t2[1]))[:1], repr(re.sub(r'\x1b\[[0-9;?]*[a-zA-Z]|\x1b[()][A-Z0-9]|\x1b[=>]','|',t2[1]))[-160:])
+# conversion of a file which an earlier Cobaltite wrote
+OLD=H+S("select F assign to 'old.dat' organization sequential.")+"data division.\nfile section.\nfd F.\n01 R.\n 05 N pic x(2) comp-5.\n 05 T pic x.\nworking-storage section.\nprocedure division.\nopen output F move 65 to N move 'a' to T write R move 7 to N move 'b' to T write R close F\nstop run.\n"
+CONV=H+S("select O assign to 'old.dat' organization sequential.\nselect F assign to 'new.dat' organization sequential.")+"data division.\nfile section.\nfd O.\n01 OR.\n 05 ON-1 pic x(2).\n 05 OT pic x.\nfd F.\n01 R.\n 05 N pic x(2) comp-5.\n 05 T pic x.\nworking-storage section.\n01 E pic x value 'n'.\nprocedure division.\nopen input O output F\nperform until E = 'y'\n read O at end move 'y' to E\n not at end move ON-1 to N move OT to T write R\n end-read\nend-perform\nclose O F\nstop run.\n"
+READ=H+S("select F assign to 'new.dat' organization sequential.")+"data division.\nfile section.\nfd F.\n01 R.\n 05 N pic x(2) comp-5.\n 05 T pic x.\nworking-storage section.\n01 E pic x value 'n'.\nprocedure division.\nopen input F\nperform until E = 'y'\n read F at end move 'y' to E\n not at end display N T\n end-read\nend-perform\nclose F\nstop run.\n"
+CONV=CONV.replace('OR.','O-R.').replace('ON-1','O-N').replace(' OT ',' O-T ')
+clean(); new=lambda s:s.replace('x(2) comp-5','9(4) comp-5')
+for n,s in (('old',OLD),('conv',new(CONV)),('read',new(READ)),('read-old-as-new',new(READ).replace('new.dat','old.dat'))):
+    open(n+'.cbl','w').write(s); x=run([OURS,'run','--dialect','GC','--format','FREE',n+'.cbl']); print('convert',n,repr(x[1]),x[0],x[2][:200].replace('\n',' '))
+for f in ('old.dat','new.dat'): print(f,open(f,'rb').read().hex(' ') if os.path.exists(f) else 'none')
+open('rc.cbl','w').write(READ); c,o,e=run([COBC,'-x','-free','-o','rc.exe','rc.cbl']); print('cobc reads new.dat:',run(['./rc.exe'])[1:] if not c else e[:200])

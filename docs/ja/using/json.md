@@ -214,6 +214,7 @@
 | `check.calls.missing` | 使われるのに渡されない、または OMITTED のパラメーター |
 | `check.calls.passing` | BY REFERENCE が要るところの BY VALUE、またはその逆 |
 | `check.calls.size` | パラメーターより短い引数 |
+| `check.calls.parameter` | パラメーターが別のプログラムの項目であるため、引数に何をするか分からない |
 | `check.calls.numbers` | 形式、小数部、バイト順がパラメーターと違う数の引数 |
 | `check.calls.routine` | コンパイラのライブラリのルーチンの、そのページが認めない呼び出し |
 | `check.calls.literal` | コンパイラーが受け付けないか、そのようには渡さない定数の引数 |
@@ -360,7 +361,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 | `file` | テキストのあるファイル。プロジェクト（`--project`）からの、なければ現在のフォルダーからの相対パスで、区切りは `/`。テキストが copybook にあるときはその copybook。そのフォルダーの外のファイルは完全なパスのまま |
 | `line`、`column` | テキストの始まり。どちらも 1 から数えます。column は物理行の中の文字の位置で、文字単位（UTF-8 のバイト単位ではない）で数えます。固定形式では A 領域は 8 桁目から始まります |
 | `end_line`、`end_column` | 最後の文字（含む）。分からないとき、またはテキストが別の copybook で終わるときは省略 |
-| `copy` | テキストが経由した COPY 文（と EXEC SQL INCLUDE 文）。プログラムにあるものが先です。各要素はその文の `{"file", "line", "column"}`。テキストが copybook から来ていなければ `[]` |
+| `copy` | テキストを取り込んだ文。プログラムにあるものが先です。`COPY`、`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE` のどれも含みます。各要素はその文の `{"file", "line", "column"}`。テキストが copybook から来ていなければ `[]` |
 
 COPY の連鎖には `--preprocess` が必要です。これがないと copybook は読まれず、その中のテキストは検査されません。
 

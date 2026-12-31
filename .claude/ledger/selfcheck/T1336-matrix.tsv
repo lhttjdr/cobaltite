@@ -1,0 +1,91 @@
+program (rule-against-rows.log)	dialect	where Java has the record	cobc 3.2	run today	Java with the rule	same as run	rows
+p1	GC	f over the area	00ijkDEFGH|~	00ijkDEFGH|~	00ijkDEFGH|~	yes	FILES-1520
+p1	ISO:1985	f over the area	-	04ijkDEFGH|~	04ijkDEFGH|~	yes	FILES-1520
+p2	GC	f keeps; g keeps	0012345678|~00ijk45678|~	0012345678|~00ijk45678|~	0012345678|~00ijk45678|~	yes	FILES-1518
+p2	ISO:1985	-	-	0012345678|~04ijk45678|~	0012345678|~04ijk45678|~	yes	FILES-1518
+p3	GC	f over the area	00ijkD|~ijkDEFGH~	00ijkD|~ijkDEFGH~	00ijkD|~ijkDEFGH~	yes	FILES-1525
+p3	ISO:1985	f over the area	-	04ijkD|~ijkDEFGH~	04ijkD|~ijkDEFGH~	yes	FILES-1525
+p4	GC	f over r	00ijkD|~	00ijkD|~	00ijkD|~	yes	FILES-1525
+p6	GC	f keeps	00ijkDEFGH|~	00ijkDEFGH|~	00ijkDEFGH|~	yes	FILES-1525
+p7	GC	f keeps	00ijkDEFGH|~	00ijkDEFGH|~	00ijkDEFGH|~	yes	FILES-1516
+p7	ISO:1985	f keeps	-	04ijkDEFGH|~	04ijkDEFGH|~	yes	FILES-1516
+p8	GC	f over r	00j|~	00j|~	00j|~	yes	FILES-1525
+p9	GC	f over r	00EFGH|~	00EFGH|~	00EFGH|~	yes	FILES-1525
+pa	GC	f over r	00iFGH|~	00iFGH|~	00iFGH|~	yes	FILES-1513
+pb	GC	f keeps	00ijkDEFGH|~	00ijkDEFGH|~	00ijkDEFGH|~	yes	FILES-1525
+pb	ISO:1985	f over an elementary item	-	04ijkDEFGH|~	04ijkDEFGH|~	yes	FILES-1525
+pc	GC	f keeps	00ijkDEFGH|~	00ijkDEFGH|~	00ijkDEFGH|~	yes	FILES-1525
+pe	GC	f over r	00yes~	00yes~	00yes~	yes	FILES-1510
+pf	GC	f over an elementary item; o keeps				yes	FILES-1525
+pg	GC	f keeps	00ABCDEFGH|~00ijkQRSTU|~00VWXQRSTU|~	00ABCDEFGH|~00ijkQRSTU|~00VWXQRSTU|~	00ABCDEFGH|~00ijkQRSTU|~00VWXQRSTU|~	yes	FILES-1516
+pg	ISO:1985	f keeps	-	00ABCDEFGH|~00ijkQRSTU|~04VWXQRSTU|~	00ABCDEFGH|~00ijkQRSTU|~04VWXQRSTU|~	yes	FILES-1516
+ph	GC	f keeps	48~00ijkDEFGH|~	48~00ijkDEFGH|~	48~00ijkDEFGH|~	yes	FILES-1517
+pi	GC	f keeps	00ijkDEFGH|~END 10ijkDEFGH~ABCDEFGH~	00ijkDEFGH|~END 10ijkDEFGH~ABCDEFGH~	00ijkDEFGH|~END 10ijkDEFGH~ABCDEFGH~	yes	FILES-1516
+pk	GC	f over an elementary item	00ijkpqrst|~	00ijkpqrst|~	00ijkpqrst|~	yes	FILES-1511
+pk	ISO:1985	f over an elementary item	-	04ijkpqrst|~	04ijkpqrst|~	yes	FILES-1511
+pl	GC	f over an elementary item	00ijkpqrst|ijkpqrst~	00ijkpqrst|ijkpqrst~	00ijkpqrst|ijkpqrst~	yes	FILES-1511
+pl	ISO:1985	f over an elementary item	-	04ijkpqrst|ijkpqrst~	04ijkpqrst|ijkpqrst~	yes	FILES-1511
+q1	GC	f keeps	48~00abcTUVWX|~	48~00abcTUVWX|~	48~00abcTUVWX|~	yes	FILES-1517
+q1	ISO:1985	f keeps	-	48~04abcTUVWX|~	48~04abcTUVWX|~	yes	FILES-1517
+q2	GC	f keeps	00~00abc     |~	00~00abc     |~	00~00abc     |~	yes	FILES-1524
+q2	ISO:1985	f keeps	-	00~00abc     |~	00~00abc     |~	yes	FILES-1524
+q3	GC	f over r	00ijkDEFGH|~DECL 10~10~	00ijkDEFGH|~DECL 10~10~	00ijkDEFGH|~DECL 10~10~	yes	FILES-1523
+q3	ISO:1985	f over r	-	04ijkDEFGH|~DECL 10~10~	04ijkDEFGH|~DECL 10~10~	yes	FILES-1523
+q4	GC	f keeps	ijkDEFGH|~	ijkDEFGH|~	ijkDEFGH|~	yes	FILES-1522
+q4	ISO:1985	f keeps	-	ijkDEFGH|~	ijkDEFGH|~	yes	FILES-1522
+q5	GC	-	00ABCDEFGH|~	q5.cob:18:1: not supported: OPEN INPUT F REVERSED~	refused	refused in both	none: OPEN INPUT REVERSED is refused before the run in both dialects
+q5	ISO:1985	-	-	q5.cob:18:1: not supported: OPEN INPUT F REVERSED~	refused	refused in both	none: OPEN INPUT REVERSED is refused before the run in both dialects
+q6	GC	f keeps	ijkDEFGH|~	ijkDEFGH|~	ijkDEFGH|~	yes	FILES-1519
+q6	ISO:1985	f keeps	-	ijkDEFGH|~	ijkDEFGH|~	yes	FILES-1519
+q7	GC	-	47....|~	47....|~	47....|~	yes	none: with GC the clause makes another form of file (47), as before
+q7	ISO:1985	f over the area	-	04ijkD|~	04ijkD|~	yes	FILES-1526
+q8	GC	-	47wxyzwxyz|~	47wxyzwxyz|~	47wxyzwxyz|~	yes	none: with GC the clause makes another form of file (47), as before
+q8	ISO:1985	f over the area	-	04ijkDEFGH|~	04ijkDEFGH|~	yes	FILES-1526
+q9	GC	f keeps; f keeps	ABCDEFGH|~abcDEFGH|~abcDEFGH|~	ABCDEFGH|~abcDEFGH|~abc.....|~	ABCDEFGH|~abcDEFGH|~abc.....|~	yes	none: two calls keep the area as the fields of a record do; CANCEL starts it with x"00" in run too, cobc keeps it (told as a finding)
+q9	ISO:1985	f keeps; f keeps	-	ABCDEFGH|~abcDEFGH|~abc.....|~	ABCDEFGH|~abcDEFGH|~abc.....|~	yes	none: two calls keep the area as the fields of a record do; CANCEL starts it with x"00" in run too, cobc keeps it (told as a finding)
+qa	GC	f keeps; f keeps	ABCDEFGH|~abcDEFGH|~abcDEFGH|~	ABCDEFGH|~abc.....|~abc.....|~	ABCDEFGH|~abc.....|~abc.....|~	yes	none: INITIAL as CANCEL
+qa	ISO:1985	f keeps; f keeps	-	ABCDEFGH|~abc.....|~abc.....|~	ABCDEFGH|~abc.....|~abc.....|~	yes	none: INITIAL as CANCEL
+qb	GC	f keeps	00ijkQRSTU|~00VWXQRSTU|~	00ijkQRSTU|~00VWXQRSTU|~	00ijkQRSTU|~00VWXQRSTU|~	yes	FILES-1516
+qb	ISO:1985	f keeps	-	00ijkQRSTU|~04VWXQRSTU|~	00ijkQRSTU|~04VWXQRSTU|~	yes	FILES-1516
+qc	GC	f over r	00ijDE|GH|~	00ijDE|GH|~	00ijDE|GH|~	yes	FILES-1513
+qd	GC	f keeps	00~00ijkTUVWX|~44~QRStuvwx~TUVtuvwx~	00~00ijkTUVWX|~44~QRSTUVWX~ijkTUVWX~	00~00ijkTUVWX|~44~QRSTUVWX~ijkTUVWX~	yes	FILES-1517
+qd	ISO:1985	f keeps	-	00~04ijkTUVWX|~44~QRSTUVWX~ijkTUVWX~	00~04ijkTUVWX|~44~QRSTUVWX~ijkTUVWX~	yes	FILES-1517
+qe	GC	f over the area	00imnop|~no num~	00imnop|~no num~	00imnop|~no num~	yes	FILES-1514
+qe	ISO:1985	f over the area	-	04imnop|~no num~	04imnop|~no num~	yes	FILES-1514
+qf	GC	f keeps	END 10~END 10wxyzwxyz~	END 10~END 10wxyzwxyz~	END 10~END 10wxyzwxyz~	yes	none: an empty file gives 10, no record is read
+ql	GC	f over r	00ijkDEFGH|~	00ijkDEFGH|~	00ijkDEFGH|~	yes	FILES-1522
+qm	GC	f over the area; g over the area	00ijk4mnop|ijk4~	00ijk4mnop|ijk4~	00ijk4mnop|ijk4~	yes	FILES-1518
+w1	GC	f over r	00AB|CDE|FGH|~00ij|kDE|FGH|~END 10ij|kDE|FGH|~	00AB|CDE|FGH|~00ij|kDE|FGH|~END 10ij|kDE|FGH|~	00AB|CDE|FGH|~00ij|kDE|FGH|~END 10ij|kDE|FGH|~	yes	FILES-1510
+w1	IBM	-	-	00AB|CDE|FGH|~04ij|k  |   |~END 10ij|k  |   |~	00AB|CDE|FGH|~04ij|k  |   |~END 10ij|k  |   |~	yes	FILES-1527
+w1	ISO:1985	f over r	-	00AB|CDE|FGH|~04ij|kDE|FGH|~END 10ij|kDE|FGH|~	00AB|CDE|FGH|~04ij|kDE|FGH|~END 10ij|kDE|FGH|~	yes	FILES-1510
+w1	MF	-	-	00AB|CDE|FGH|~9AB|CDE|FGH|~	00AB|CDE|FGH|~9AB|CDE|FGH|~	yes	FILES-1527
+w2	GC	f over r	00ij|kDE| zz|zz|~ijkDE zz|~	00ij|kDE| zz|zz|~ijkDE zz|~	00ij|kDE| zz|zz|~ijkDE zz|~	yes	FILES-1511
+w2	ISO:1985	f over r	-	04ij|kDE| zz|zz|~ijkDE zz|~	04ij|kDE| zz|zz|~ijkDE zz|~	yes	FILES-1511
+w3	GC	f over r	00FGH|~	00FGH|~	00FGH|~	yes	FILES-1512
+w4	GC	f keeps	00ABCDEFGH|~00ijkDEFGH|~	00ABCDEFGH|~00ijkDEFGH|~	00ABCDEFGH|~00ijkDEFGH|~	yes	FILES-1516
+w4	IBM	-	-	00ABCDEFGH|~04ijk     |~	00ABCDEFGH|~04ijk     |~	yes	FILES-1527
+w4	ISO:1985	f keeps	-	00ABCDEFGH|~04ijkDEFGH|~	00ABCDEFGH|~04ijkDEFGH|~	yes	FILES-1516
+w4	MF	-	-	00ABCDEFGH|~9wxyzwxyz|~	00ABCDEFGH|~9wxyzwxyz|~	yes	FILES-1527
+w5	GC	f over r	00AB|EF|GH|ABCDEFGH~00ij|EF|GH|ijkDEFGH~10GH~	00AB|EF|GH|ABCDEFGH~00ij|EF|GH|ijkDEFGH~10GH~	00AB|EF|GH|ABCDEFGH~00ij|EF|GH|ijkDEFGH~10GH~	yes	FILES-1513
+w5	ISO:1985	f over r	-	00AB|EF|GH|ABCDEFGH~04ij|EF|GH|ijkDEFGH~10GH~	00AB|EF|GH|ABCDEFGH~04ij|EF|GH|ijkDEFGH~10GH~	yes	FILES-1513
+w6	GC	f keeps	00abc|~low~	00abc|~low~	00abc|~low~	yes	FILES-1515
+w6	ISO:1985	f keeps	-	04abc|~low~	04abc|~low~	yes	FILES-1515
+w7	GC	f over r	00ab|~low~	00ab|~low~	00ab|~low~	yes	FILES-1515
+w7	ISO:1985	f over r	-	04ab|~low~	04ab|~low~	yes	FILES-1515
+w8	GC	f over the area	00A+012 +123 +0007~00B+345 +993 +0007~+994~	00A+012 +123 +0007~00B+345 +993 +0007~+994~	00A+012 +123 +0007~00B+345 +993 +0007~+994~	yes	FILES-1514
+w8	ISO:1985	f over the area	-	00A+012 +123 +0007~04B+345 +993 +0007~+994~	00A+012 +123 +0007~04B+345 +993 +0007~+994~	yes	FILES-1514
+w9	GC	f over r	00ijkTUVWX|~	00ijkTUVWX|~	00ijkTUVWX|~	yes	FILES-1511
+wa	GC	f over r	00ijkDEFGH|~44~00DEFDEFGH|~	00ijkDEFGH|~44~00ijkDEFGH|~	00ijkDEFGH|~44~00ijkDEFGH|~	yes	FILES-1521
+wa	ISO:1985	f over r	-	04ijkDEFGH|~44~04ijkDEFGH|~	04ijkDEFGH|~44~04ijkDEFGH|~	yes	FILES-1521
+wb	GC	f keeps	2~	2~	2~	yes	FILES-1512
+y1	GC	f keeps	00~00ijkTUVWX|~	00~00ijkTUVWX|~	00~00ijkTUVWX|~	yes	FILES-1517
+y1	ISO:1985	f keeps	-	00~04ijkTUVWX|~	00~04ijkTUVWX|~	yes	FILES-1517
+y2	GC	f over r	00ij|kDE|###|~	00ij|kDE|###|~	00ij|kDE|###|~	yes	FILES-1519
+y2	ISO:1985	f over r	-	04ij|kDE|###|~	04ij|kDE|###|~	yes	FILES-1519
+y3	GC	f over the area	00ij|kDE|FGH|~	00ij|kDE|FGH|~	00ij|kDE|FGH|~	yes	FILES-1520
+y3	ISO:1985	f over the area	-	04ij|kDE|FGH|~	04ij|kDE|FGH|~	yes	FILES-1520
+any	GC, ISO	compiled	-	-	-	yes	none: the runtime of run; the study ran w1 to wb compiled
+any	every	check, lint, graph	-	-	-	-	none: nothing reads the status or the rest there (search rest-of-area, keeps_rest_of_area)
+a record of which Java has no text()	GC, ISO	refused today	-	runs	refused as today	-	none: parts_of refuses it for set() already (p5: a part only by REDEFINES)
+lines, printer, relative, several lengths	GC, ISO	as today	-	-	-	-	none: not Organization::Fixed; keeps_rest as before (sr/SF, xr of the study)
+RETURN INTO	GC, ISO	SD	-	-	-	-	none: can_leave_rest is false for a file of SORT

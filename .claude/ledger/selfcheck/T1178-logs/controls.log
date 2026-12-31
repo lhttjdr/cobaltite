@@ -1,0 +1,144 @@
+pool-run: took i-04903a733a23e9725 (1 other runs there)
+Warning: Permanently added 'i-04903a733a23e9725' (ED25519) to the list of known hosts.
+pool-run: t1178 starts from the build of none
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2m 04s
+  Executable tests/source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b2d99334422cc87f/out/source_units-b2d99334422cc87f)
+bin /home/ubuntu/t/debug/build/cobaltite-cli/b2d99334422cc87f/out/source_units-b2d99334422cc87f
+=== MUT 0
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 55 filtered out; finished in 100.81s
+=== MUT 1
+test what_is_no_skipped_text_of_an_entry_hrlhlhclanu002 ... FAILED
+test what_was_not_done_leaves_it_uncertain_hrlhlhcomp03 ... FAILED
+assertion `left == right` failed: STR-346 statement: [Object {"id": String("check.syntax.not-understood"), "kind": String("problem"), "posit
+STR-343 block: [
+test result: FAILED. 8 passed; 2 failed; 0 ignored; 0 measured; 55 filtered out; finished in 19.30s
+=== MUT 2
+test a_mistake_in_a_copybook_copied_twice_is_told_once ... FAILED
+STR-336 one: [
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 55 filtered out; finished in 24.29s
+=== MUT 3
+test what_was_not_done_leaves_it_uncertain_hrlhlhcomp03 ... FAILED
+test check_for_with_a_mistake_in_a_data_entry ... FAILED
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+assertion `left == right` failed: STR-341 88 check: [
+assertion `left == right` failed: STR-353 not read false: Done { status: Some(1), out: "t.cbl:7:27: problem: not understood: \"A\"\nt.cbl:7:
+test result: FAILED. 7 passed; 3 failed; 0 ignored; 0 measured; 55 filtered out; finished in 16.13s
+=== MUT 4
+test a_mistake_in_a_copybook_copied_twice_is_told_once ... FAILED
+test check_for_with_a_mistake_in_a_data_entry ... FAILED
+test a_mistake_in_an_entry_of_what_is_no_program_hrlhlhpdfx01 ... FAILED
+test a_mistake_in_a_part_of_an_entry_is_an_error_hrlhlhcomp02 ... FAILED
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+test a_mistake_in_a_data_entry_of_the_program_hrcdrhcdircj ... FAILED
+test what_was_not_done_leaves_it_uncertain_hrlhlhcomp03 ... FAILED
+assertion `left == right` failed: STR-336 one check: [
+STR-339 used: {"command":"check","diagnostics":[{"id":"check.syntax.not-understood","kind":"uncertain","position":{"column":16,"copy":[{"col
+assertion `left == right` failed: STR-334 check: [
+assertion `left == right` failed: STR-331 MF "A" check: [
+assertion `left == right` failed: STR-351 remarks false: Done { status: Some(0), out: "t.cbl:7:27: uncertain: not understood: \"A\"\nt.cbl:7
+assertion `left == right` failed: STR-332 two check: [
+assertion `left == right` failed: STR-343 copy behind check: [
+test result: FAILED. 3 passed; 7 failed; 0 ignored; 0 measured; 55 filtered out; finished in 7.12s
+=== MUT 5
+test a_mistake_in_a_part_of_an_entry_is_an_error_hrlhlhcomp02 ... FAILED
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+test check_for_with_a_mistake_in_a_data_entry ... FAILED
+test what_was_not_done_leaves_it_uncertain_hrlhlhcomp03 ... FAILED
+test a_mistake_in_a_data_entry_of_the_program_hrcdrhcdircj ... FAILED
+test a_mistake_in_an_entry_of_what_is_no_program_hrlhlhpdfx01 ... FAILED
+test a_mistake_in_a_copybook_copied_twice_is_told_once ... FAILED
+test the_other_commands_with_a_mistake_in_a_data_entry ... FAILED
+STR-331 MF "A": [
+assertion `left == right` failed: STR-351 remarks false: Done { status: Some(1), out: "t.cbl:7:8: problem: not understood: \"A\"\nt.cbl:7:8:
+assertion `left == right` failed: STR-339 used: {"command":"check","diagnostics":[{"id":"check.syntax.not-understood","kind":"problem","posi
+STR-341 88: [
+STR-332 two: [
+STR-334: [
+STR-336 one: [
+test result: FAILED. 2 passed; 8 failed; 0 ignored; 0 measured; 55 filtered out; finished in 6.64s
+=== MUT 6
+test a_mistake_in_a_data_entry_of_the_program_hrcdrhcdircj ... FAILED
+STR-335 placeholder: [
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 55 filtered out; finished in 22.52s
+=== MUT 7
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+assertion `left == right` failed: STR-353 not read false: Done { status: Some(1), out: "t.cbl:7:27: problem: not understood: \"A\"\nt.cbl:7:
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 55 filtered out; finished in 23.22s
+=== MUT 8
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+assertion `left == right` failed: STR-355 -INC true: Done { status: Some(0), out: "t.cbl:7:27: uncertain: not understood: \"A\"\nt.cbl:7:8: 
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 55 filtered out; finished in 22.32s
+=== MUT 9
+test what_was_not_done_leaves_it_uncertain_hrlhlhcomp03 ... FAILED
+assertion `left == right` failed: STR-343 block check: [
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 55 filtered out; finished in 15.44s
+=== MUT 10
+test what_was_not_done_leaves_it_uncertain_hrlhlhcomp03 ... FAILED
+assertion `left == right` failed: STR-343 include before check: [
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 55 filtered out; finished in 16.56s
+=== MUT 11
+test a_mistake_in_a_copybook_copied_twice_is_told_once ... FAILED
+test a_mistake_in_a_part_of_an_entry_is_an_error_hrlhlhcomp02 ... FAILED
+test check_for_with_a_mistake_in_a_data_entry ... FAILED
+test what_was_not_done_leaves_it_uncertain_hrlhlhcomp03 ... FAILED
+assertion `left == right` failed: STR-336 one check: [
+assertion `left == right` failed: STR-331 MF "A" check: [
+STR-339 used: {"command":"check","diagnostics":[{"id":"check.syntax.not-understood","kind":"uncertain","position":{"column":16,"copy":[{"col
+assertion `left == right` failed: STR-333 check: [
+test result: FAILED. 6 passed; 4 failed; 0 ignored; 0 measured; 55 filtered out; finished in 20.48s
+=== MUT 12
+test what_was_not_done_leaves_it_uncertain_hrlhlhcomp03 ... FAILED
+assertion `left == right` failed: STR-343 cursor check: [
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 55 filtered out; finished in 14.66s
+=== MUT 13
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+assertion `left == right` failed: STR-351 remarks false: Done { status: Some(0), out: "t.cbl:7:27: uncertain: not understood: \"A\"\nt.cbl:7
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 55 filtered out; finished in 20.16s
+=== MUT 14
+test a_mistake_in_a_data_entry_of_the_program_hrcdrhcdircj ... FAILED
+assertion `left == right` failed: STR-335 names check: [
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 55 filtered out; finished in 20.06s
+=== MUT 15
+test a_mistake_in_a_data_entry_of_the_program_hrcdrhcdircj ... FAILED
+assertion `left == right` failed: STR-335 names check: [
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 55 filtered out; finished in 22.16s
+=== MUT 16
+pool-run: no place for a run on i-04903a733a23e9725; waiting
+pool-run: running now
+=== MUT 16
+test what_was_not_done_leaves_it_uncertain_hrlhlhcomp03 ... FAILED
+assertion `left == right` failed: STR-343 replace off check: [
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 55 filtered out; finished in 11.74s
+=== MUT 17
+test a_mistake_in_a_data_entry_of_the_program_hrcdrhcdircj ... FAILED
+assertion `left == right` failed: STR-335 copy check: [
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 55 filtered out; finished in 21.10s
+=== MUT 18
+test what_was_not_done_leaves_it_uncertain_hrlhlhcomp03 ... FAILED
+assertion `left == right` failed: STR-343 COPY RESOURCE check: [
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 55 filtered out; finished in 18.68s
+=== MUT 19
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 55 filtered out; finished in 22.32s
+=== MUT 20
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 55 filtered out; finished in 23.22s
+=== MUT 21
+test what_was_not_done_leaves_it_uncertain_hrlhlhcomp03 ... FAILED
+assertion `left == right` failed: STR-343 sqlca inside check: [
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 55 filtered out; finished in 16.05s
+=== MUT 22
+test what_is_no_skipped_text_of_an_entry_hrlhlhclanu002 ... FAILED
+STR-349 01 Y# PIC X.: [
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 55 filtered out; finished in 14.90s
+=== MUT 23
+test what_is_no_skipped_text_of_an_entry_hrlhlhclanu002 ... FAILED
+STR-349 01 A?B# PIC X.: [
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 55 filtered out; finished in 13.30s
+=== MUT 24
+test what_was_not_done_leaves_it_uncertain_hrlhlhcomp03 ... FAILED
+test check_for_with_a_mistake_in_a_data_entry ... FAILED
+test what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93 ... FAILED
+assertion `left == right` failed: STR-341 88 check: [
+assertion `left == right` failed: STR-353 not read false: Done { status: Some(1), out: "t.cbl:7:27: problem: not understood: \"A\"\nt.cbl:7:
+test result: FAILED. 7 passed; 3 failed; 0 ignored; 0 measured; 55 filtered out; finished in 10.32s
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

@@ -560,8 +560,6 @@ a size error without ON SIZE ERROR, where the result does not fit the bytes of t
 
 请写 `ON SIZE ERROR`，这时该项保持原值，其他各对照常相加；或使用更大的项，如 `BINARY-SHORT`。`cobaltite java` 尚未翻译目标项为二进制数据项的带 `ON SIZE ERROR` 的语句，如此例：它以 `not supported in Java: …` 拒绝；`run` 和编译后的程序会执行。
 
-使用 GnuCOBOL 时，`PIC X(n) COMP-5` 的对仍被漏掉，而 cobc 3.2 会把它相加：尚未支持。请按字节能容纳的位数写 9，记录就保持不变（[布局](../dialects/gnucobol-layout.md)）：`PIC X(1)` 到 `PIC X(8)` 依次写成 `9(2)`、`9(4)`、`9(7)`、`9(9)`、`9(12)`、`9(14)`、`9(16)` 和 `9(18)`。例如 `PIC X(2) COMP-5` 写成 `PIC 9(4) COMP-5`；`9(2)` 只有一个字节。
-
 <a id="display-signs"></a>
 ## DISPLAY 如何显示数字（Micro Focus）
 

@@ -1,0 +1,34 @@
+== p1.cbl
+    IF X (= 1 OR > 4) DISPLAY "A" END-IF. IF X = (1 OR 5) DISPLAY "B" END-IF. IF X (= 1 OR 5) AND A = 1 DISPLAY "C" END-IF.
+A
+B
+C
+== p2.cbl
+    EVALUATE X / 2 WHEN 2 DISPLAY "TWO" WHEN 2.5 DISPLAY "HALF" END-EVALUATE.
+HALF
+== p3.cbl
+    EVALUATE X WHEN (= 1 OR 5) DISPLAY "A" END-EVALUATE. EVALUATE X WHEN ((= 1 OR = 5)) DISPLAY "B" END-EVALUATE. EVALUATE X WHEN NOT = 1 DISPLAY "C" END-EVALUATE. EVALUATE X WHEN POSITIVE DISPLAY "D" END-EVALUATE.
+A
+B
+C
+D
+== p4.cbl
+    EVALUATE F WHEN 0.5 DISPLAY "F" END-EVALUATE. EVALUATE F * 3 WHEN 1.5 DISPLAY "G" END-EVALUATE. EVALUATE X ** 0.5 WHEN 2 DISPLAY "NO" WHEN OTHER DISPLAY "H" END-EVALUATE.
+p4.cbl:13:21: not supported: computing with F, as it is not known how Micro Focus converts COMP-1 and COMP-2 (UAR001 unspecified.arithmetic.floating-items-mf, unknown: how COMP-1 and COMP-2 items take
+p4.cbl:13:60: not supported: computing with F, as it is not known how Micro Focus converts COMP-1 and COMP-2 (UAR001 unspecified.arithmetic.floating-items-mf, unknown: how COMP-1 and COMP-2 items take
+p4.cbl:13:112: not supported: an exponent which may not be an integer, as it is not known which digits the power has for Micro Focus (UAR004 unspecified.arithmetic.non-integer-exponent-mf, unknown: wh
+== p5.cbl
+    EVALUATE N * N * N WHEN 8 DISPLAY "A" END-EVALUATE. EVALUATE FUNCTION UPPER-CASE (C) WHEN "ABCD" DISPLAY "B" END-EVALUATE.
+A
+B
+== p6.cbl
+    COMPUTE W = X / 2. DISPLAY W. MOVE X / 2 TO W.
+p6.cbl:13:40: not understood: X / 2 TO W
+p6.cbl:13:35: not supported: MOVE
+== p7.cbl
+    EVALUATE X WHEN NOT 1 THRU 4 DISPLAY "A" END-EVALUATE. EVALUATE X WHEN = 1 OR > 4 AND < 6 DISPLAY "B" END-EVALUATE.
+A
+B
+GROUP
+YES
+PTR

@@ -220,6 +220,7 @@ not by the text.
 | `check.calls.missing` | a parameter which is used, but not given or OMITTED |
 | `check.calls.passing` | BY VALUE where BY REFERENCE is expected, or the other way |
 | `check.calls.size` | an argument which is shorter than the parameter |
+| `check.calls.parameter` | a parameter which is an item of another program, so that what is done with its argument is not known |
 | `check.calls.numbers` | an argument whose number differs in form, decimals or byte order from the parameter |
 | `check.calls.routine` | a call of a routine of the library of the compiler which its page does not allow |
 | `check.calls.literal` | a constant as an argument which the compiler does not take or pass so |
@@ -366,7 +367,7 @@ The sources are read once for all commands which are named, on as many threads a
 | `file` | the file of the text: relative to the project (`--project`), else to the current folder, with `/`. When the text is in a copybook, it is the copybook. A file outside that folder keeps its full path |
 | `line`, `column` | where the text starts. Both count from 1. The column is that of the character in the physical line, counted in characters (not UTF-8 bytes): in fixed form, area A starts at column 8 |
 | `end_line`, `end_column` | the last character, included. Left out when it is not known, or when the text ends in another copybook |
-| `copy` | the COPY statements (and EXEC SQL INCLUDE statements) which the text came through, the one in the program first. Each is `{"file", "line", "column"}` of the statement. `[]` when the text is not from a copybook |
+| `copy` | the statements which copied the text in, the one in the program first: `COPY`, `EXEC SQL INCLUDE`, `-INC` and `++INCLUDE`. Each is `{"file", "line", "column"}` of the statement. `[]` when the text is not from a copybook |
 
 The COPY chain needs `--preprocess`. Without it, copybooks are not read, and their text is not
 checked.

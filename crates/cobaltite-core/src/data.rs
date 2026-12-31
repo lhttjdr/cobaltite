@@ -213,13 +213,15 @@ pub enum Tag {
     // The rest of a COBOL word after what counts of it with IDENTIFIERLEN of Micro Focus (GUID-E0DE015B): it is
     // SKIPPED too, and no program text.
     CUT_OFF,
-    // A word which REPLACE or REPLACING wrote over text of a copybook of COPY. Its place is that of the operand, and it has no
-    // `Replaced`; Pro*COBOL does not read it, as it reads no copybook (Programmer's Guide 26, 2.2.8, GUID-0499C071).
+    // A word which REPLACE or REPLACING wrote over text of a copybook of COPY. Its place and `Replaced` can be those of the operand; Pro*COBOL does not read it, as it reads no copybook (Programmer's Guide 26, 2.2.8, GUID-0499C071).
     OVER_COPYBOOK,
+    // On the indicator of a debugging line: an EXEC SQL INCLUDE of that line was carried out, which leaves nothing else there, so it is
+    // known that the line was program text.
+    INCLUDED_HERE,
 }
 
 impl Tag {
-    pub const ALL: [Tag; 26] = [
+    pub const ALL: [Tag; 27] = [
         Tag::PROGRAM_TEXT_AREA,
         Tag::COMMENT,
         Tag::SKIPPED,
@@ -246,6 +248,7 @@ impl Tag {
         Tag::KEPT_DOUBLE_BYTE_SPACES,
         Tag::CUT_OFF,
         Tag::OVER_COPYBOOK,
+        Tag::INCLUDED_HERE,
     ];
 
     pub fn name(self) -> &'static str {
@@ -276,6 +279,7 @@ impl Tag {
             Tag::KEPT_DOUBLE_BYTE_SPACES => "KEPT_DOUBLE_BYTE_SPACES",
             Tag::CUT_OFF => "CUT_OFF",
             Tag::OVER_COPYBOOK => "OVER_COPYBOOK",
+            Tag::INCLUDED_HERE => "INCLUDED_HERE",
         }
     }
 
@@ -392,6 +396,9 @@ impl Replaced {
 pub(crate) enum Ranges {
     One(Range),
     Many(Rc<[Range]>),
+    /// Text which was joined of parts that were not copied in alike, as a word whose start REPLACING LEADING writes: for each range
+    /// what [`Token::replaced`] is for the first.
+    Joined(Rc<[Range]>, Rc<[Option<Rc<Replaced>>]>),
 }
 
 impl Ranges {
@@ -410,10 +417,21 @@ impl Ranges {
     fn slice(&self) -> &[Range] {
         match self {
             Ranges::One(range) => std::slice::from_ref(range),
-            Ranges::Many(ranges) => ranges,
+            Ranges::Many(ranges) | Ranges::Joined(ranges, _) => ranges,
+        }
+    }
+
+    /// The same places, for text which was copied in as a whole.
+    fn alike(&self) -> Ranges {
+        match self {
+            Ranges::Joined(ranges, _) => Ranges::Many(ranges.clone()),
+            ranges => ranges.clone(),
         }
     }
 }
+
+/// A part of the text of a token: where it is, and by which statement it was copied in.
+type Piece = (Range, Option<Rc<Replaced>>);
 
 static NEXT_RANGE_ID: AtomicU32 = AtomicU32::new(1);
 
@@ -468,6 +486,32 @@ impl Token {
         replaced: Option<Rc<Replaced>>,
     ) -> TokenRef {
         Token::with_ranges(text, ranges, next_range_id(), tags, replaced)
+    }
+
+    /// A token of these pieces, of which there is at least one. **Everything that joins or cuts tokens makes them here**, so that no
+    /// part of a text loses by which statement it was copied in: `replaced` and the place are those of the first piece.
+    fn from_pieces(text: impl Into<Rc<str>>, pieces: Vec<Piece>, tags: Tags) -> TokenRef {
+        let (ranges, replaced): (Vec<Range>, Vec<Option<Rc<Replaced>>>) = pieces.into_iter().unzip();
+        let first = replaced[0].clone();
+        let is_first = |r: &Option<Rc<Replaced>>| r.as_ref().map(Rc::as_ptr) == first.as_ref().map(Rc::as_ptr);
+        let ranges = match replaced.iter().all(is_first) {
+            true => Ranges::from_vec(ranges),
+            false => Ranges::Joined(Rc::from(ranges), Rc::from(replaced)),
+        };
+        Token::from_parts(text, ranges, tags, first)
+    }
+
+    /// The range `i`, or a part of it, as a piece.
+    fn piece(&self, i: usize, range: Range) -> Piece {
+        let replaced = match &self.ranges {
+            Ranges::Joined(_, replaced) => replaced[i].clone(),
+            Ranges::One(_) | Ranges::Many(_) => self.replaced.clone(),
+        };
+        (range, replaced)
+    }
+
+    fn pieces(&self) -> impl Iterator<Item = Piece> + '_ {
+        self.ranges().iter().enumerate().map(|(i, range)| self.piece(i, range.clone()))
     }
 
     fn with_ranges(
@@ -561,6 +605,12 @@ impl Token {
 
     pub fn replaced(&self) -> Option<&Rc<Replaced>> {
         self.replaced.as_ref()
+    }
+
+    /// The statements by which this text was copied in, the innermost first: COPY, EXEC SQL INCLUDE, `-INC` and `++INCLUDE` alike. Everything
+    /// which tells where copied text came from asks this (design/copied-text.md).
+    pub fn inclusions(&self) -> impl Iterator<Item = &Rc<Replaced>> {
+        std::iter::successors(self.replaced(), |r| r.context.as_ref())
     }
 
     pub fn is_replacement(&self) -> bool {
@@ -673,10 +723,11 @@ impl Token {
         self.with_tag_set(self.tags().minus(Tags::of(&[old])).union(Tags::of(&[new])))
     }
 
+    /// The token as text which this statement copied in, as a whole.
     pub fn as_replacing(self: &Rc<Self>, replacing: Option<&Rc<Replaced>>) -> TokenRef {
         match replacing {
             None => self.clone(),
-            Some(r) => Token::with_ranges(self.text.clone(), self.ranges.clone(), self.range_id, self.tags(), Some(r.clone())),
+            Some(r) => Token::with_ranges(self.text.clone(), self.ranges.alike(), self.range_id, self.tags(), Some(r.clone())),
         }
     }
 }
@@ -747,12 +798,7 @@ pub mod tokens {
         }
         if begin == len {
             let end = token.end().clone();
-            return Token::from_parts(
-                "",
-                Ranges::from_vec(vec![Range::new(end.clone(), end)]),
-                token.tags(),
-                token.replaced().cloned(),
-            );
+            return Token::from_pieces("", vec![token.piece(token.ranges().len() - 1, Range::new(end.clone(), end))], token.tags());
         }
         let text = slice(token, begin, len);
         let mut index = begin as i32;
@@ -762,21 +808,21 @@ pub mod tokens {
                 return Token::from_parts(text, Ranges::one(range), token.tags(), token.replaced().cloned());
             }
         }
-        let mut ranges = Vec::new();
-        for range in token.ranges() {
+        let mut pieces = Vec::new();
+        for (i, range) in token.ranges().iter().enumerate() {
             if index == 0 {
-                ranges.push(range.clone());
+                pieces.push(token.piece(i, range.clone()));
                 continue;
             }
             let length = range.len();
             if index < length {
-                ranges.push(Range::new(range.start.offset_by(index), range.end.clone()));
+                pieces.push(token.piece(i, Range::new(range.start.offset_by(index), range.end.clone())));
                 index = 0;
                 continue;
             }
             index -= length;
         }
-        Token::from_parts(text, Ranges::from_vec(ranges), token.tags(), token.replaced().cloned())
+        Token::from_pieces(text, pieces, token.tags())
     }
 
     /// Characters `[begin, end)`.
@@ -795,13 +841,13 @@ pub mod tokens {
                 return Token::from_parts(text, Ranges::one(Range::new(start, stop)), token.tags(), token.replaced().cloned());
             }
         }
-        let mut ranges = Vec::new();
-        for range in token.ranges() {
+        let mut pieces: Vec<Piece> = Vec::new();
+        for (i, range) in token.ranges().iter().enumerate() {
             if e < 0 {
                 break;
             }
             // The next character may have the same place, as those of `put_around`: it is no part of the cut.
-            if e == 0 && ranges.last().is_some_and(|l: &Range| l.end == range.start) {
+            if e == 0 && pieces.last().is_some_and(|(l, _)| l.end == range.start) {
                 break;
             }
             let length = range.len();
@@ -815,7 +861,7 @@ pub mod tokens {
                 continue;
             }
             if b <= 0 && e >= length {
-                ranges.push(range.clone());
+                pieces.push(token.piece(i, range.clone()));
                 b -= length;
                 e -= length;
                 continue;
@@ -828,11 +874,11 @@ pub mod tokens {
             if e < length {
                 stop = range.start.offset_by(e - 1);
             }
-            ranges.push(Range::new(start, stop));
+            pieces.push(token.piece(i, Range::new(start, stop)));
             b -= length;
             e -= length;
         }
-        Token::from_parts(text, Ranges::from_vec(ranges), token.tags(), token.replaced().cloned())
+        Token::from_pieces(text, pieces, token.tags())
     }
 
     /// The token without the characters at `left_out`, in their order: the ranges of the rest tell where they
@@ -850,8 +896,7 @@ pub mod tokens {
             return None;
         }
         let text: String = parts.iter().map(|p| p.text()).collect();
-        let ranges: Vec<Range> = parts.iter().flat_map(|p| p.ranges().iter().cloned()).collect();
-        Some(Token::from_parts(text, Ranges::from_vec(ranges), token.tags(), token.replaced().cloned()))
+        Some(Token::from_pieces(text, parts.iter().flat_map(|p| p.pieces()).collect(), token.tags()))
     }
 
     /// The line with each tab padded with spaces to the next stop, every `every` columns from the
@@ -951,9 +996,9 @@ pub mod tokens {
     /// (HRLHLHCOMP02): each of their characters has the place of the first or last character of the token, so that every
     /// part of the text has a place wherever it is cut.
     pub fn put_around(token: &TokenRef, before: &str, after: &str) -> TokenRef {
-        let at = |place: &Position, text: &str| vec![Range::new(place.clone(), place.clone()); text.chars().count()];
-        let ranges = [at(token.start(), before), token.ranges().to_vec(), at(token.end(), after)].concat();
-        Token::from_parts(format!("{before}{}{after}", token.text()), Ranges::from_vec(ranges), token.tags(), token.replaced().cloned())
+        let at = |range: usize, place: &Position, text: &str| vec![token.piece(range, Range::new(place.clone(), place.clone())); text.chars().count()];
+        let pieces = [at(0, token.start(), before), token.pieces().collect(), at(token.ranges().len() - 1, token.end(), after)].concat();
+        Token::from_pieces(format!("{before}{}{after}", token.text()), pieces, token.tags())
     }
 
     pub fn split(token: &TokenRef, cut: usize) -> (Option<TokenRef>, Option<TokenRef>) {
@@ -966,17 +1011,14 @@ pub mod tokens {
         (Some(subtoken(token, 0, cut)), Some(subtoken_from(token, cut)))
     }
 
+    /// One token of these, at least one, with these tags. Each part keeps its place and the statement which copied it in; the whole has
+    /// those of the first.
     pub fn join(tokens: &[TokenRef], tags: &[Tag]) -> TokenRef {
         if tokens.len() == 1 {
             return tokens[0].with_tags(tags);
         }
-        let mut text = String::new();
-        let mut ranges = Vec::new();
-        for t in tokens {
-            text.push_str(t.text());
-            ranges.extend(t.ranges().iter().cloned());
-        }
-        Token::from_parts(text, Ranges::from_vec(ranges), Tags::of(tags), None)
+        let text: String = tokens.iter().map(|t| t.text()).collect();
+        Token::from_pieces(text, tokens.iter().flat_map(|t| t.pieces()).collect(), Tags::of(tags))
     }
 }
 
@@ -1258,6 +1300,50 @@ mod tests {
 
     #[derive(Debug, PartialEq)]
     struct Note(u32);
+
+    /// design/copied-text.md, Steps: each statement around a token, the innermost first, and none for text of the program itself.
+    #[test]
+    fn inclusions_of_a_token() {
+        let at = |line: i32| Position::new(None, line * 80, line, 12);
+        let outer = Replaced::of_precompiler(at(7), at(8), None);
+        let inner = Replaced::new(at(1), at(2), Some(outer.clone()));
+        let lines = |replaced: Option<Rc<Replaced>>| -> Vec<i32> {
+            let token = Token::from_parts("X", Ranges::one(Range::new(at(3), at(3))), Tags::default(), replaced);
+            token.inclusions().map(|r| r.start.linenumber).collect()
+        };
+        assert_eq!((lines(None), lines(Some(outer)), lines(Some(inner))), (vec![], vec![7], vec![1, 7]));
+    }
+
+    /// design/copied-text.md, Data: joined tokens keep by which statement they were copied in, each part its own where they differ, and
+    /// place and statement are always of the same part, wherever the text is cut again.
+    #[test]
+    fn joined_tokens_keep_their_inclusions() {
+        let at = |line: i32, column: i32| Position::new(None, line * 80 + column, line, column);
+        let by = |line: i32| Some(Replaced::new(at(line, 12), at(line, 20), None));
+        let part = |text: &str, line: i32, replaced: Option<&Rc<Replaced>>| Token::new(text, at(line, 1), at(line, text.len() as i32), &[]).as_replacing(replaced);
+        let place = |t: &TokenRef| (t.text().to_string(), t.start().linenumber, t.replaced().map(|r| r.start.linenumber));
+        let of = |text: &str, line: i32, by: Option<i32>| (text.to_string(), line, by);
+        let copy = by(7);
+        // Of one text which was copied in.
+        let alike = tokens::join(&[part("'B'", 1, copy.as_ref()), part(". X", 2, copy.as_ref())], &[]);
+        assert_eq!(place(&alike), of("'B'. X", 1, Some(7)));
+        assert_eq!(place(&tokens::subtoken_from(&alike, 5)), of("X", 2, Some(7)));
+        // A word whose start was written by a phrase of the program, and one whose end was.
+        let leading = tokens::join(&[part("NEW-", 7, None), part("PARA", 1, copy.as_ref())], &[]);
+        let trailing = tokens::join(&[part("PARA", 1, copy.as_ref()), part("-NEW", 7, None)], &[]);
+        assert_eq!((place(&leading), place(&trailing)), (of("NEW-PARA", 7, None), of("PARA-NEW", 1, Some(7))));
+        assert_eq!(place(&tokens::subtoken_from(&leading, 4)), of("PARA", 1, Some(7)));
+        assert_eq!(place(&tokens::subtoken_from(&leading, 8)), of("", 1, Some(7)));
+        assert_eq!((place(&tokens::subtoken(&trailing, 2, 8)), place(&tokens::subtoken(&trailing, 5, 8))), (of("RA-NEW", 1, Some(7)), of("NEW", 7, None)));
+        assert_eq!(place(&tokens::without(&leading, &[0, 1, 2, 3]).unwrap()), of("PARA", 1, Some(7)));
+        let around = tokens::put_around(&leading, "A", "Z");
+        assert_eq!((place(&around), place(&tokens::subtoken(&around, 9, 10))), (of("ANEW-PARAZ", 7, None), of("Z", 1, Some(7))));
+        let again = tokens::join(&[part("X", 9, by(8).as_ref()), leading.clone()], &[]);
+        assert_eq!((place(&again), place(&tokens::subtoken(&again, 1, 5)), place(&tokens::subtoken(&again, 5, 9))), (of("XNEW-PARA", 9, Some(8)), of("NEW-", 7, None), of("PARA", 1, Some(7))));
+        // With a tag, or as the text of another statement as a whole.
+        assert_eq!(place(&tokens::subtoken_from(&leading.with_tags(&[Tag::WORD]), 4)), of("PARA", 1, Some(7)));
+        assert_eq!(place(&tokens::subtoken_from(&leading.as_replacing(by(5).as_ref()), 4)), of("PARA", 1, Some(5)));
+    }
 
     #[test]
     fn custom_data() {

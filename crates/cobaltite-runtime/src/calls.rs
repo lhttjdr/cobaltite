@@ -67,6 +67,8 @@ pub enum TextFunction {
     /// Of ACUCOBOL-GT, with a second argument: takes away the first character of it at the start and
     /// at the end (the TRIM Function, Appendix F of extend 11.0). It can leave nothing.
     TrimCharacter,
+    /// [GC] The bytes of a COMP-5 number without a sign as its digits: `digits` of them, cut when `truncate`.
+    NativeDigits { digits: u32, truncate: bool, is_little: bool },
     /// The first one of the largest, or of the smallest.
     Maximum,
     Minimum,
@@ -585,6 +587,18 @@ fn text_function_of(s: &dyn Surroundings, function: TextFunction, is_national: b
         // It is the only one which is left.
         TextFunction::Maximum | TextFunction::Minimum => {}
         ShownNumber | ShownArgument | ShownAbsolute | TextFunction::AsStored => unreachable!("is done by the caller"),
+        TextFunction::NativeDigits { digits, truncate, is_little } => {
+            let mut value = num_bigint::BigInt::from(0u8);
+            if is_little {
+                for (i, &b) in text.iter().enumerate() { value += num_bigint::BigInt::from(b) << (8 * i); }
+            } else {
+                for &b in &text { value = (value << 8) + num_bigint::BigInt::from(b); }
+            }
+            if truncate {
+                value %= num_bigint::BigInt::from(10u8).pow(digits);
+            }
+            text = format!("{value:0>width$}", width = digits as usize).into_bytes();
+        }
         TextFunction::UpperCase => text.make_ascii_uppercase(),
         TextFunction::LowerCase => text.make_ascii_lowercase(),
         TextFunction::Reverse => text.reverse(),
@@ -716,8 +730,11 @@ fn computed_function<N: Arithmetic>(s: &dyn Surroundings, function: NumberFuncti
         NumberFunction::NationalLength => of(text().len() as i128 / 2),
         NumberFunction::Ord => {
             let text = text();
-            let [one] = text[..] else {
-                return Err(Wrong::Text(format!("ORD needs one character, not {}", text.len())));
+            // [GC] ORD of a longer text is its first byte (design/gc-comp5-characters.md, GCX-071).
+            let one = match text.as_slice() {
+                [one] => *one,
+                [one, ..] if crate::number::unused_half_rule() == crate::UnusedHalf::LeftOut => *one,
+                _ => return Err(Wrong::Text(format!("ORD needs one character, not {}", text.len()))),
             };
             let order = s.collation().filter(|_| rules.numbers_by_collation);
             // [MF] NATIVE"EBCDIC": no page gives it one place.

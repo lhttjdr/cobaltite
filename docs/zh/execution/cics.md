@@ -282,6 +282,266 @@ CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里属
   - `ADDRESS TCTUA` 给出描述中的 `tctua`，因为 CICS 没有哪一页说明 TCTUA 开始时的内容；由 `START` 启动且没有 `TERMID` 的任务没有 TCTUA，有 `TERMID` 时会被拒绝，因为描述只有第一个任务的 TCTUA。
   - 长度为 0 时给出 API 参考中的“the null value, X'FF000000'”。
 
+#### 浏览
+
+页码取自 API 参考 5.3（SC34-7402-00），“指南”是 Application Programming Guide 5.3（SC34-7401-00）。
+
+- `READNEXT` 从上一条记录之后继续。`RIDFLD` 改变时，浏览从新的位置重新开始；在通用键浏览中，只有当前键长度之内的字节改变才算（第 460 页）。
+- 通用键浏览中 `READNEXT` 的 `KEYLENGTH`：别的长度从此成为当前长度，并使浏览重新开始；0 每次都从第一条记录开始；完整长度不改变任何东西（第 459-460 页）。大于完整长度是 `INVREQ` 25，小于 0 是 `INVREQ` 42（第 464 页）。通用键浏览的 `READPREV` 是 `INVREQ` 24（第 474 页）。
+- `STARTBR` 或 `RESETBR` 用 X'FF' 之后，`READPREV` 给出最后一条记录，`READNEXT` 是 `NOTFND` 80（第 457、466 页）。之后才放进 `RIDFLD` 的 X'FF'，对 `READNEXT` 也是 `NOTFND` 80，但没有页面说明这一点。到了浏览的末尾，`READNEXT` 是 `ENDFILE` 90。
+- 浏览中出现 `NOTFND` 之后，`RIDFLD` 换成别的键就从那里继续（第 457、468 页）。如果结果取决于 `NOTFND` 之后 CICS 保存的是什么（没有任何页面说明），运行就停止。
+- `READNEXT` 或 `READPREV` 的 `ILLOGIC` 结束浏览（第 463、474 页）：下一次是 `INVREQ` 34 或 41，`ENDBR` 是 `INVREQ` 35。`RESETBR` 的 `ILLOGIC` 之后，没有页面说明浏览是否继续，所以对它的每个后续命令都使运行停止，通常要写的 `ENDBR` 也一样；`SYNCPOINT` 和任务结束会结束该浏览。
+
+<a id="browses-which-changed"></a>
+
+#### 会停止或结果与以前的 Cobaltite 不同的浏览和 READ
+
+| 受影响的程序 | 以前的 Cobaltite | 现在 | 怎么办 |
+| --- | --- | --- | --- |
+| 通用键浏览：在两次 `READNEXT` 之间改变 `RIDFLD` 中通用部分之后的字节，例如对键的其余部分 `MOVE SPACES` | 从改变后的键继续：漏掉记录或重复给出 | 从上一条记录之后继续 | 要从别处开始，就改变通用部分，或用 `RESETBR` |
+| 循环中每次都用带 `KEYLENGTH(0)` 的 `READNEXT` | 继续；如果浏览是别的长度则停止 | 每次都从第一条记录开始：这样的循环不会结束 | 第一次 `READNEXT` 之后不再写它 |
+| `KEYLENGTH(0)` 之后：`RIDFLD` 的第一个字节改变，或用 `KEYLENGTH(1)` | 从那个键之后继续；`KEYLENGTH(1)` 停止 | 两种页面给出不同记录时停止（`UCI053`） | 用该键做 `RESETBR` |
+| `KEYLENGTH(0)` 与 `EQUAL` | 第一条记录 | 停止（`UCI054`） | `GTEQ` |
+| `READNEXT` 用别的 `KEYLENGTH` | 停止 | 可以执行，或 `INVREQ` 25、42 | - |
+| 按输入顺序的文件：`STARTBR`、`RESETBR` 或改变后的 `RIDFLD` 的地址处没有记录开始，不论有无 `GTEQ` | 下一条记录；在最后一条之后是 `NOTFND` 80 | `ILLOGIC`，`RESP2` 110，异常终止 `AEIU`；`READNEXT` 和 `READPREV` 之后浏览已结束，`RESETBR` 之后对它的每个后续命令都停止（`UCI056`），`ENDBR` 也一样 | 给出某条记录的地址，文件有记录时也可以给 0；测试或处理 `ILLOGIC` |
+| 按输入顺序的文件：用这样的地址 `READ` | `NOTFND` 80，异常终止 `AEIM`；带 `GTEQ` 时停止 | `ILLOGIC`，`RESP2` 110；有无 `GTEQ` 相同 | 测试或处理 `ILLOGIC` |
+| 没有记录的按输入顺序的文件：在 0 处 `STARTBR` 或 `RESETBR` | `NOTFND` 80，异常终止 `AEIM` | `ILLOGIC`，`RESP2` 110，异常终止 `AEIU` | 测试或处理 `ILLOGIC`：那里没有正确的地址，0 也不是 |
+| 浏览中 `NOTFND` 之后，用同样的 `RIDFLD` 或之前的 `RIDFLD` 继续；还有 X'FF' 和 `READNEXT` 之后的 `READPREV`。依次给出一串键中下一个键的程序不受影响 | 像 `NOTFND` 之前那样继续 | 页面没有定下是哪条记录时停止（`UCI056`） | 用该键做 `RESETBR`；X'FF' 之后先用 `READPREV` |
+| X'FF' 之后 `READNEXT`：测试或处理 `ENDFILE` | `ENDFILE` 90 | `NOTFND` 80 | 也处理 `NOTFND`，或先用 `READPREV` |
+| 带 `RRN` 和 `GTEQ` 的 `READ`，该号码没有记录 | 下一条记录 | `NOTFND` 80 | `STARTBR` 和 `READNEXT` |
+| 没有浏览时的 `READPREV`：测试 `RESP2` | 34 | 41 | 测试 41 |
+| 通用键浏览中带 `KEYLENGTH` 的 `READPREV` | 停止，或 `INVREQ` 24 | `INVREQ` 24 | - |
+| 9 到 16 个字符的临时存储队列名 | 停止 | 可以执行；`EIBRSRCE` 是前 8 个 | - |
+| 带 `QUEUE` 的 `START` 之后的 `EIBRSRCE` | 队列 | 事务 | 测试事务 |
+| `EIBRCODE`：`RECEIVE` 的 `EOC` 之后，以及 `RECEIVE` 的 ENDINPT、SYSBUSY、SESSBUSY、NOTALLOC、WRBRK、RDATT、NOPASSBKRD、NOPASSBKWR、IGREQCD、CBIDERR、PARTNERIDERR、NETNAMEIDERR、INBFMH、NOSTART、NONVAL，BMS 的 PARTNFAIL、INVPARTN、INVPARTNSET、UNEXPIN、IGREQCD 之后 | `EOC` 是第 0 字节 X'C2'，其他是第 3 字节中的 `EIBRESP` | 与 `EIBRCODE` 的表相同（第 895-897 页） | 测试新的值，或 `EIBRESP` |
+| 使用 `EIBRCODE` 的程序，在文件命令的 `ILLOGIC` 或 `cics.conditions` 的 `SESSIONERR` 之后 | X'02' 和零；第 3 字节中的 `EIBRESP` | 在该命令处停止 | 测试 `RESP` 或 `EIBRESP` |
+
+下面是每种停止的例子，以及应改成的写法；末尾的注释是它给出的记录。它们使用这个输入描述：
+
+```toml
+format = 1
+
+[cics]
+transaction = "BR01"
+terminal = "T001"
+
+[[cics.files]]
+name = "CUST"
+key = { start = 1, length = 2 }
+record-length = 5
+records = ["A1aaa", "A2bbb", "C1eee"]
+
+[[cics.files]]
+name = "LOG"
+entry-sequenced = true
+record-length = 5
+records = [{ rba = 0, record = "one  " }, { rba = 100, record = "two  " }]
+
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "SESSIONERR"
+resp2 = 0
+```
+
+程序这样开始，并以 `GOBACK` 结束：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BROWSES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 REC PIC X(5).
+       01 K PIC X(2) VALUE 'A1'.
+       01 PLACE PIC S9(8) COMP VALUE 0.
+       01 R PIC S9(8) COMP.
+       PROCEDURE DIVISION.
+```
+
+**`UCI053`**：`KEYLENGTH(0)` 之后第一个字节改变。按第 459 页当前键长度是零，按指南（第 595-597 页）是一，所以下一条记录会是 `A2bbb` 或 `C1eee`：
+
+```cobol
+           EXEC CICS STARTBR FILE('CUST') RIDFLD(K)
+                GENERIC KEYLENGTH(0) GTEQ END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+           MOVE 'C1' TO K
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+```
+
+```
+not supported: READNEXT after KEYLENGTH(0), with another first byte in RIDFLD or with KEYLENGTH(1), as the pages of CICS give the current key length then as 0 and as 1, and the next record differs
+```
+
+改成：
+
+```cobol
+           EXEC CICS STARTBR FILE('CUST') RIDFLD(K)
+                GENERIC KEYLENGTH(0) GTEQ END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+           MOVE 'C1' TO K
+           EXEC CICS RESETBR FILE('CUST') RIDFLD(K)
+                GENERIC KEYLENGTH(1) GTEQ END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+      *> C1eee
+```
+
+**`UCI054`**：`KEYLENGTH(0)` 与 `EQUAL`，结果“unpredictable”（第 459、694 页）：
+
+```cobol
+           EXEC CICS STARTBR FILE('CUST') RIDFLD(K)
+                GENERIC KEYLENGTH(0) EQUAL END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+```
+
+```
+not supported: KEYLENGTH(0) with EQUAL in a browse, whose results are unpredictable
+```
+
+改成：
+
+```cobol
+           EXEC CICS STARTBR FILE('CUST') RIDFLD(K)
+                GENERIC KEYLENGTH(0) GTEQ END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+      *> A1aaa
+```
+
+**`UCI056`**：`NOTFND` 之后回到之前的键。下一条记录会是 `A1aaa` 或 `A2bbb`：
+
+```cobol
+           EXEC CICS STARTBR FILE('CUST') RIDFLD(K) END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+           MOVE 'D1' TO K
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                RESP(R) END-EXEC
+           MOVE 'A1' TO K
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+```
+
+```
+not supported: READNEXT after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says
+```
+
+改成：
+
+```cobol
+           EXEC CICS STARTBR FILE('CUST') RIDFLD(K) END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+           MOVE 'D1' TO K
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                RESP(R) END-EXEC
+           MOVE 'A1' TO K
+           EXEC CICS RESETBR FILE('CUST') RIDFLD(K) END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+      *> A1aaa
+```
+
+**`UCI056`**：`RESETBR` 的 `ILLOGIC` 之后对该浏览的任何命令：
+
+```cobol
+           EXEC CICS STARTBR FILE('LOG') RIDFLD(PLACE) RBA
+                END-EXEC
+           MOVE 50 TO PLACE
+           EXEC CICS RESETBR FILE('LOG') RIDFLD(PLACE) RBA RESP(R)
+                END-EXEC
+           EXEC CICS ENDBR FILE('LOG') END-EXEC
+```
+
+```
+not supported: ENDBR after ILLOGIC of RESETBR in the same browse, as no page says whether that ends the browse
+```
+
+改用别的 `REQID`，并且不对第一个浏览写 `ENDBR`：
+
+```cobol
+           EXEC CICS STARTBR FILE('LOG') RIDFLD(PLACE) RBA
+                END-EXEC
+           MOVE 50 TO PLACE
+           EXEC CICS RESETBR FILE('LOG') RIDFLD(PLACE) RBA RESP(R)
+                END-EXEC
+           MOVE 100 TO PLACE
+           EXEC CICS STARTBR FILE('LOG') RIDFLD(PLACE) RBA REQID(1)
+                END-EXEC
+           EXEC CICS READNEXT FILE('LOG') INTO(REC)
+                RIDFLD(PLACE) RBA REQID(1) END-EXEC
+           EXEC CICS ENDBR FILE('LOG') REQID(1) END-EXEC
+      *> two
+```
+
+**`AEIU`**：没有记录的地址（CICS/MVS 2.1.2 Application Programmer's Reference，SC33-0512-1，第 80 页）：
+
+```cobol
+           MOVE 50 TO PLACE
+           EXEC CICS STARTBR FILE('LOG') RIDFLD(PLACE) RBA
+                END-EXEC
+```
+
+```
+the task ends with the abend AEIU: ILLOGIC after STARTBR FILE('LOG') RIDFLD(PLACE) RBA
+```
+
+改成从文件开头开始：
+
+```cobol
+           MOVE 0 TO PLACE
+           EXEC CICS STARTBR FILE('LOG') RIDFLD(PLACE) RBA
+                END-EXEC
+           EXEC CICS READNEXT FILE('LOG') INTO(REC)
+                RIDFLD(PLACE) RBA END-EXEC
+      *> one
+```
+
+**`ILLOGIC` 之后的 `EIBRCODE`**：
+
+```cobol
+           MOVE 50 TO PLACE
+           EXEC CICS READ FILE('LOG') INTO(REC) RIDFLD(PLACE) RBA
+                RESP(R) END-EXEC
+           IF EIBRCODE(1:1) = X'02' MOVE 'NONE' TO REC END-IF
+```
+
+```
+not supported: ILLOGIC in a program which uses EIBRCODE, as its bytes 1 to 4 have the codes of VSAM (figure 10 of EIBRCODE in the API reference), which are not known here
+```
+
+改成：
+
+```cobol
+           MOVE 50 TO PLACE
+           EXEC CICS READ FILE('LOG') INTO(REC) RIDFLD(PLACE) RBA
+                RESP(R) END-EXEC
+           IF R = DFHRESP(ILLOGIC) MOVE 'NONE' TO REC END-IF
+      *> NONE
+```
+
+**`SESSIONERR` 之后的 `EIBRCODE`**：
+
+```cobol
+           EXEC CICS RECEIVE INTO(REC) RESP(R) END-EXEC
+           IF EIBRCODE(1:1) = X'D2' MOVE 'NONE' TO REC END-IF
+```
+
+```
+not supported: SESSIONERR of the description of the input in a program which uses EIBRCODE, as its bytes 1 and 2 tell the cause (figure 6 of EIBRCODE in the API reference), which the description does not give
+```
+
+改成：
+
+```cobol
+           EXEC CICS RECEIVE INTO(REC) RESP(R) END-EXEC
+           IF R = DFHRESP(SESSIONERR) MOVE 'NONE' TO REC END-IF
+      *> NONE
+```
+
 #### 值与字符
 
 - `RESP2` 是 API 参考中为该条件给出的值。
@@ -295,7 +555,7 @@ CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里属
   - `cics` 的文本（`commarea`、`input`、`retrieve`、`files`、`ts` 和 `td` 的记录、`tctua`、`load`、`templates`）是其字符在该编码中的字节，因此 `records = ['日本ABCD']` 在 Shift_JIS 和 EUC-JP 中是 8 字节，记录的长度和键的位置都按这些字节计算。`{ hex = "..." }` 保持原样。
   - 非 ASCII 的文本在程序确定后、任务开始前重新读取；只有 ASCII 的描述在任何编码中都相同。此时不合长度的记录会被报告，UTF-8 也一样。
   - `cics.assign` 的值和输入的 `values` 也以同样的字节放入其数据项。
-  - `ASSIGN PROGRAM`、`INVOKINGPROG`、`RETURNPROG` 和 `CHANNEL` 以这些字节给出名称（dfhp4_assign，与 CALL 相同，HRLHLHPDF902），`RETRIEVE` 给出 `RTRANSID`、`RTERMID` 和 `QUEUE` 的名称（dfhp4_retrieve），`EIBTRNID`、`EIBTRMID` 给出事务和终端。`EIBRSRCE`、`EIBDS` 和 `EIBREQID` 得到命令所给名称的字节。
+  - `ASSIGN PROGRAM`、`INVOKINGPROG`、`RETURNPROG` 和 `CHANNEL` 以这些字节给出名称（dfhp4_assign，与 CALL 相同，HRLHLHPDF902），`RETRIEVE` 给出 `RTRANSID`、`RTERMID` 和 `QUEUE` 的名称（dfhp4_retrieve），`EIBTRNID`、`EIBTRMID` 给出事务和终端。`EIBRSRCE`、`EIBDS` 和 `EIBREQID` 得到命令所给名称的字节；临时存储队列名在 `EIBRSRCE` 中只有前 8 个字节（API 参考 5.3，第 904 页），最后可能是半个字符。
   - 编码中没有代码（Shift_JIS 中的 한）或有多个代码（∪ 在 Shift_JIS 中是 X'81BE' 和 X'879B'）的字符，在任务开始前或命令执行任何操作前被拒绝并指出该字符：`not supported: text has '한', for which Shift_JIS, the encoding in which the source of the program is read, has no code, or more than one`。
   - 按这些字节比 CICS 给出的长度更长的名称（`ASSIGN PROGRAM` 为 8）被拒绝：`日本語` 在 Shift_JIS 中是 6 字节，在 UTF-8 中是 9 字节。
   - 描述中的名称也按这些字节计算：`transaction`、`terminal`、`rtransid` 和 `rtermid` 最多 4 字节，因此 `'端末'` 在 Shift_JIS 和 EUC-JP 中放得下，在 UTF-8 中放不下（`terminal has 4 bytes at most in the encoding of the source`）。`transactions`（4）、`load`（8）和 `templates`（48）的名称也一样。放不进 EIB 字段的文本被拒绝，而不是截断。
@@ -576,7 +836,7 @@ API 参考读的是 CICS TS 5.3 的 PDF（SC34-7402-00），引文注明 6.x 的
   - 对没有任何系统使用的名字，它们是 X'0C00'，“name not that of TCTSE”；X'0C04' 是“name not that of remote TCTSE”。
   - 该表中 `LINK` 没有 `SYSIDERR` 一行，所以它的第 3 字节是 `EIBRESP`，即 X'35'，与所有没有行的条件一样：“byte 3 of EIBRCODE has the same value as EIBRESP”（EIBRCODE 的注）。
   - 链路停用的描述中系统是 X'0800'，见[下文](#function-shipping)。
-  - `cics.conditions` 因别的原因（例如链路繁忙）给出的 `SYSIDERR` 会有别的第 1、2 字节，描述没有给出：这时使用 `EIBRCODE` 的程序被拒绝。
+  - `cics.conditions` 因别的原因（例如链路繁忙）给出的 `SYSIDERR` 会有别的第 1、2 字节，描述没有给出：这时使用 `EIBRCODE` 的程序被拒绝。`cics.conditions` 的 `SESSIONERR` 之后也一样，其第 1、2 字节同样说明原因（注 2 和图 6）；文件命令的 `ILLOGIC` 之后也一样，其第 1 至 4 字节是 VSAM 的代码（注 6 和图 10，第 901 页）。
 - 带 `SYSID` 时，“If you specify SYSID and omit RBA, XRBA, and RRN, you must also specify LENGTH and KEYLENGTH; they cannot be found in the resource definition”（dfhp4_write）。缺少它们时“an INVREQ with RESP2=23 might occur”：“might”不是规则，所以这样的命令被拒绝。
   - `READ`、`READNEXT`、`READPREV`、`WRITE` 和 `REWRITE` 总是需要 `LENGTH`，“This option must be specified if SYSID is specified”（dfhp4_read、dfhp4_readnext、dfhp4_readprev、dfhp4_write、dfhp4_rewrite）；前四个在没有 `RBA` 和 `RRN`（`WRITE` 还有 `XRBA`）时还需要 `KEYLENGTH`。
   - `DELETE`、`STARTBR` 和 `RESETBR` 没有 `RBA` 和 `RRN` 时需要 `KEYLENGTH`（dfhp4_delete、dfhp4_startbr、dfhp4_resetbr）。
@@ -713,13 +973,12 @@ out-of-service = true
 
 - 所以对它的 `WRITE` 取描述中 `new-rbas` 的下一个地址（[上文](#five-options-of-enterprise-developer)）；Enterprise Developer 完全支持它（HRRHCAPIAW0X）。
 - RIDFLD 需要 `RBA`，扩展寻址的文件需要 `XRBA`（dfhp3a8）；对其他文件用 `XRBA` 是 `INVREQ` 59，`DELETE` 是 `INVREQ` 21（READ dfhp4_read、DELETE dfhp4_delete）。
-- 没有 `EQUAL` 时，浏览从 RIDFLD 起的第一个地址开始，与相对记录相同。
+- 没有记录开始的地址是 `ILLOGIC`，`RESP2` 110，对 `READ` 和浏览都是如此，带 `GTEQ` 也一样：“If no record is found matching the RBA specified in the STARTBR command, the ILLOGIC condition is raised”（CICS/MVS 2.1.2 Application Programmer's Reference，SC33-0512-1，第 80 页）。对于浏览，0 是文件的开头，不论第一条记录的地址是多少，但在没有记录的文件中是 `ILLOGIC`；X'FF' 是末尾（Application Programming Guide 5.3，SC34-7401-00，第 595-596 页）。
 
 被拒绝的有：
 
 - 按键排序的文件的 `RBA`，其地址“can change during the transaction”（dfhp3a8），且不在描述中；
 - 扩展寻址的文件的 `RBA`，“CICS treats ... as being the top half of 8-byte XRBAs”（dfhp3_esds_upgrade）；
-- 带 `RBA` 的 `READ` 的 `GTEQ`，API 参考只对按键排序的文件给出它；
 - 改变长度的 `REWRITE`，因为“You cannot ... alter their lengths”（dfhp3mk）没有说明是哪个条件。
 
 #### 假脱机报告

@@ -29,6 +29,12 @@ These ask something else of `Replaced` and stay: whether a file is being copied 
 The preprocessor gives each token of a copied file an `Rc<Replaced>`: where the statement starts and ends, and in `context` the `Replaced` of the text which that statement stands in. One statement which is done makes one `Rc`.
 
 - A word which `REPLACING` or `REPLACE` writes has the place and the chain of its operand, not of the word it replaces.
+- **Tokens which are joined or cut keep the chain**, through one function, `Token::from_pieces`: `join`, `subtoken`, `subtoken_from`, `split`, `without` and `put_around` all make their tokens there. Each range of a token knows by which statement it was copied in (`Ranges::Joined`, only where they differ).
+  - **Place and chain are always of the same part, the first one**, and stay so when the token is cut again.
+  - Joined are: the rest of a line behind a literal which is closed in column 72 and continued with two quotation marks (`ContinuationOfLines`), the text behind a comment with a quotation mark in EXEC SQL (`SqlComments`), text of one line which `dialects.rs`, `reserved.rs` and `notes.rs` put together to separate it again, and the words of the next three.
+  - `REPLACING TRAILING`: the word begins with text of the copied file, so it has its place there and its chain.
+  - `REPLACING LEADING`: the word begins with the operand, so it has the place and the chain of the operand: none, where the operand stands in the program. With an empty operand it begins with what is left of the word in the copied file.
+  - `RenameNames` (`PREFIXING`, `SUFFIXING` and `JOINING` of Micro Focus): what is put before the word has the place and the chain of its first character, what is put behind it those of its last.
 - A line of the subject program of BASIS has the file and the line it came from and no `Replaced`: BASIS edits the source, it copies no text in. A COPY or INCLUDE in such a line is the first step of the chain of its text.
 
 **No node is added to the syntax tree for an INCLUDE which was done.** A statement `copyStatement` in the tree is asked for by the user functions, AREACHECK and other rules, and one for an INCLUDE stops valid programs there. The chain needs none, as it is on the tokens.
@@ -38,17 +44,15 @@ The preprocessor gives each token of a copied file an `Rc<Replaced>`: where the 
 1. `Token::inclusions(&self) -> impl Iterator<Item = &Rc<Replaced>>` gives `replaced()` and then each `context`. It stands beside `Token::replaced`.
 2. `cobaltite_ir::syntax`:
    - `copied_at(token) -> Option<Rc<Position>>` makes a `Position` of the start of each `Replaced`, from the outermost inwards, so that each has the one around it in `copied_at`.
-   - `source_place(node) -> Position` is `position(node)` with `copied_at` of its first token. It has no second parameter any more. `Lowerer::source_place` calls it.
-   - `Copies` becomes `CopiedLines` with `at(&Position)` alone, made by `copied_lines(root)`: for each file and line of copied text the chain of the first token which stands there. `with_copies` (`lower.rs`) and `errors` (`prototypes.rs`) use it for an error whose position was made without a token. Both names are `pub(crate)`; the crate exports `source_place` and `end_of_statements`, and no longer `copies` and `Copies`.
-3. `cobaltite_java::syntax::position(node)` is `cobaltite_ir::source_place(node)`. The `thread_local` `COPIES` and `copied_at` go.
-4. `Places::of` in the graph takes the chain from the first token of the node, each step as `file:line:column` with `file_of`. `Places::copies` and `Places::chain` go; `Places::order` stays, as the order of statements needs it.
-5. **Coverage records are of the same program only if their text was copied in by the same statements.** `is_same` asks so far for the id, file, hash and session, and for the ids of the statements by their position. It gets one more condition, over **all four lists** `procedures`, `statements`, `branches` and `decisions`, and over the `conditions` of a decision:
+   - `source_place(node) -> Position` is `position(node)` with `copied_at` of its first token. `Lowerer::source_place` calls it.
+   - `CopiedLines` with `at(&Position)`, made by `copied_lines(root)`: for each file and line of copied text the chain of the first token which stands there. `with_copies` (`lower.rs`) and `errors` (`prototypes.rs`) use it for an error whose position was made without a token. Both names are `pub(crate)`.
+3. `cobaltite_java::syntax::position(node)` is `cobaltite_ir::source_place(node)`.
+4. `Places::of` in the graph takes the chain from the first token of the node, each step as `file:line:column` with `file_of`.
+5. **Coverage records are of the same program only if their text was copied in by the same statements.** `is_same` asks for the id, file, hash and session, for the ids of the statements by their position, and, in `is_copied_alike`, over **all four lists** `procedures`, `statements`, `branches` and `decisions`, and over the `conditions` of a decision:
    - An entry has a place: its list, `id`, `statement`, `case`, and `file`, `line` and `column` of its position. A condition has that of its decision with its number and its own `file`, `line` and `column`.
    - For each place which both records have, the values of `copy` of its entries are compared, each as often as it is there: those of one record have to be among those of the other. So a record which `coverage jacoco` wrote, and which lacks entries, is still joined.
    - A place which only one of them has says nothing.
-6. **One function does it for every writer.** `is_same`, `joined`, `added` and `derived` stand twice today, in `apps/cobaltite-cli/src/coverage.rs` and in `crates/cobaltite-native/src/coverage.rs`, which a compiled program uses. They move into a module `coverage_records` of `cobaltite-runtime`, which both crates have; it needs `serde_json` there, with `Cargo.lock` in the same commit. The one difference of today, `derived(new)` in place of `new` where the old file has no `programs`, becomes `derived(new)` for both.
-
-The order of these steps does not matter for a user; they are one commit, as 2 changes what 3 and `flow_trace.rs` call, and 5 and 6 are needed as soon as a position changes.
+6. **One function does it for every writer.** `is_same`, `joined`, `added` and `derived` are in the module `coverage_records` of `cobaltite-runtime`, which `apps/cobaltite-cli/src/coverage.rs` and `crates/cobaltite-native/src/coverage.rs`, for compiled programs, both use.
 
 ## What is read back
 
@@ -74,7 +78,7 @@ A place is also compared with one that was written before. Who reads such a file
 
 None is new. **`not supported in Java: two statements at the same place of the source, brought in by the same COPY statements`** (`check_positions` in `crates/cobaltite-java/src/procedures.rs`) stays, with fewer programs: Java finds what a statement means by its position. A member which is included twice has two places now and is translated. What is left is a statement which `REPLACE` or `REPLACING` writes as a whole and which stands twice in one text: both have the place of the operand (CPT-020). There `run` and compiled programs do it; in Java write the statement itself, or COPY it.
 
-`check_positions` looks at statements alone. **A `WHEN` which had the place of another one was translated with the subject of that one, without a word**: `EVALUATE V` tested `W`. With the chain of the token this is right for each text which is copied in (CPT-041, CPT-042); for a `WHEN` which `REPLACE` writes twice it is still wrong (CPT-043).
+`check_positions` looks at statements alone. **A `WHEN` which had the place of another one was translated with the subject of that one, without a word**: `EVALUATE V` tested `W`. With the chain of the token this is right for each text which is copied in (CPT-041, CPT-042); for a `WHEN` which `REPLACE` writes twice it is still wrong (CPT-044).
 
 ## Programs whose result changes
 
@@ -86,13 +90,14 @@ None is new. **`not supported in Java: two statements at the same place of the s
 | The graph: the same text, also of `-INC` and `++INCLUDE` | no `copy`, that of an earlier `COPY`, or without the outer step | all steps |
 | `run --coverage` and the flow trace: the same text | as `run --json` | the same. A coverage file of an older version keeps its record of such a program, and the new one stands beside it |
 
-No program which runs or is translated today stops, and what a program prints is the same: of 25 programs in up to six settings (150 in all), run, compiled and translated before and after, nine gave another result, all in Java, where they were refused before; two more, with a `WHEN`, took the wrong branch in Java. `COPY` alone gives the same graph byte for byte.
+No program which runs or is translated today stops, and what a program prints is the same: of 25 programs in up to six settings (150 in all), run, compiled and translated before and after, nine gave another result, all in Java, where they were refused before; two more, with a `WHEN`, took the wrong branch in Java. `COPY` alone tells the same as by the nodes: in 3,355 programs of the tests with text of `COPY` each of 7.3 million tokens has the same statements, but those of one copybook which was deleted before its program was analysed, and had none. The graphs of the folders of programs in the tests, in three dialects and two formats, and of programs with `REPLACING LEADING` and `TRAILING` and with a closed literal which is continued, are the same byte for byte, and so are the records of coverage, which are added to one of before.
 
 Pages which the code changes, all in English, Chinese and Japanese:
 
 | Page | What |
 | --- | --- |
 | `docs/using/other-results.md` | a row for Java, refused and wrong branch, and one for `run --json`, coverage and the graph, each with a program to copy |
+| `docs/translation/java.md` | statements are found by the place with the statements of all four forms |
 | `docs/using/json.md` | row `copy`: `-INC` and `++INCLUDE` too |
 | `docs/ai/graph-export/README.md` | row `copy`: all four forms; a row in the table of results which changed without a new format |
 | `docs/ai/graph-export/units.md` | `position` of `warnings`: `copy` lists the statements of all four forms, not "the COPY statements" |
@@ -111,16 +116,18 @@ One new test file of cobaltite-cli, `copied_text`, which writes each program wit
 | `a_statement_which_replace_writes_twice` | CPT-020 | run and compiled give the output, Java refuses with its words. This is the only place which reaches the refusal, so it holds its words |
 | `no_node_for_an_include` | CPT-023 | run |
 | `places_of_the_graph` | CPT-024 to 027, 029, 033 | `analyze`: `copy` of the vertices and edges named |
-| `a_when_which_replace_writes_twice` | CPT-043 | run and compiled; Java is a defect, no test |
+| `a_when_which_replace_writes_twice` | CPT-043 | run and compiled. In Java it is a defect (CPT-044), with a line in `three_ways/differences.tsv`, which has to go when Java is right |
 | `counts_of_an_older_file` in `coverage` | CPT-030, 036 to 040 | The old file is made from the new one: `copy` of the text in question is emptied. Then run, a compiled program and `coverage merge` in both orders add to it. Expected: two records, no place twice, the counts of each |
 | `coverage_of_included_text` in `coverage` | CPT-031, 035 | run and a compiled program with `--coverage`; `coverage jacoco` |
-| a case of `flow_trace` | CPT-032 | `the_graph_has_what_the_runs_show` with the member included twice |
+| `a_member_included_twice_has_its_own_sites` in `flow_trace` | CPT-032 | the `copy` of the sites and of the graph; `the_graph_has_what_the_runs_show` runs the same program, `included-twice` |
 | `places_of_check_and_lint` | CPT-034 | `check --json`, `lint --json` |
+| `the_guide_on_included_files` | CPT-001, 015, 041 | the program of the guide, in the three languages |
 
-A test of the crate `cobaltite-core` holds `inclusions` for a token of no copied text, of one and of two statements.
+`records_of_the_same_statements_are_joined` in `coverage_records` holds the comparison itself, for each list and in both orders. A test of the crate `cobaltite-core` holds `inclusions` for a token of no copied text, of one and of two statements.
 
 ## Known limits
 
 - A program which an older version compiled with `--coverage` adds its counts by the rule of that version (What is read back).
 - An error of `run` before the program starts, in a member which is copied twice, names the first copy alone, by whichever statement (CPT-013, CPT-014).
-- CPT-020 and CPT-043, above: a statement or a `WHEN` which `REPLACE` writes twice, in Java.
+- CPT-020 and CPT-044, above: a statement or a `WHEN` which `REPLACE` writes twice, in Java.
+- The desktop application shows a word which `REPLACING LEADING` writes, as `NEW-PARA`, as its operand in the `COPY` statement, `NEW-`, as it does with a whole word which `REPLACING` writes: `Builder::tokens` in `crates/cobaltite-backend/src/convert.rs` finds a word written over a copybook by its place, and that is the operand's.

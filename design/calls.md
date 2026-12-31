@@ -218,6 +218,75 @@ What "used" is: each reference in the program or one contained in it, by name, b
 - B is used, and A is named only where it is set: after a second CALL it is at its argument, and with `"1"` the run ends if there is none. Without these rules it stayed at the address of the SET (CALLS-1270).
 - A is given an address and B is not used: as before, A keeps its address, also with a test of ADDRESS OF A for NULL (CALLS-1269, CALLS-1274).
 
+### Setting the address of the item which redefines another
+
+`SET ADDRESS OF B` where B is a whole level-01 or level-77 item of the LINKAGE SECTION with `REDEFINES` is valid in IBM and Micro Focus (Enterprise COBOL 6.4 Language Reference, p. 443; HRLHLHPDFC03, ED 2.1 en, formats 3 and 4). `register_for` (`crates/cobaltite-ir/src/pointers.rs`) does not refuse an item with `redefines`, so SET (`set_pointers`), ALLOCATE, BY REFERENCE ADDRESS OF (`passed_register`), CALL with RETURNING or GIVING ADDRESS OF (`returning_phrase`) and EXEC CICS `SET(ADDRESS OF …)` (`cics_pointer`) work as for any other LINKAGE record.
+
+**The storage has the address, not the item.** A *storage* is a level-01 or level-77 record of the LINKAGE SECTION and all which redefine it, directly or through another (p. 225; HRLHLHPDF40K, ED 2.1 en). It has one address, whichever of its items is set, allocated or asked, and whether the first item is a parameter, used as data or neither. A layout which cannot give that is refused; it is never split.
+
+Two questions are separate:
+
+| Question | IBM and Micro Focus | GnuCOBOL (measured with cobc 3.2) |
+| --- | --- | --- |
+| Which items share the pointer | All of the storage which the program sets, asks or uses as data | All of the storage |
+| Which items can be used as data | A parameter; an item which a statement gives an address; an item whose REDEFINES chain leads to one of these (p. 264; HRLHLHPDF307, ED 2.1 en) | All of the storage |
+
+A statement gives an address (`Addresses::given`) with: SET ADDRESS OF, ALLOCATE, BY REFERENCE ADDRESS OF, `SET(ADDRESS OF …)` of EXEC CICS (CICS TS 5.3 Application Programming Guide, p. 30), and for Micro Focus CALL with RETURNING or GIVING ADDRESS OF, which is a SET (HRLHLHPDF804, VC 11.0 ja).
+
+So with B and D redefining A, and `SET ADDRESS OF B` only: D shares B's pointer (`SET Q TO ADDRESS OF D` gives it) but cannot be used as data, nor can A. `SET ADDRESS OF B TO ADDRESS OF W`, `SET ADDRESS OF D TO ADDRESS OF V` makes B and D show V. With several parameters on one storage the rules of UCA078 below apply.
+
+**`lower.rs::storage`.** The first record of a storage gets its place first, as it is first in the source.
+
+1. A record which is after USING keeps its rules (`taking.rs`, `redefining_parameter`, `is_moved_with_others`).
+2. A redefining record takes the place of the record which it redefines, where that one has a place.
+3. Else, a redefining record whose address is set or asked (`is_addressed`) gets a `Based` record. **It is new for the first such record of the storage and the same for each further one** (`without_first`, a map from the first record of the storage to the place; also in a method without a parameter on the storage, CALLS-1928). The first record gets no place by this, so IBM and Micro Focus still refuse it as data.
+4. IBM and Micro Focus: 3 holds for a storage of which a statement gives some record an address (`Addresses::given`). A storage where addresses are only read is as it was: every pointer is NULL.
+5. GnuCOBOL: the first record gets a `Based` record also where only another record of the storage is addressed (`shares_address_gc`: GnuCOBOL, a LINKAGE record which redefines none, not after RETURNING, and `is_addressed` of some record of `of_storage(record)`). With the parameter number where the first record is a parameter. Rule 2 then gives all the others the same pointer. No use of the data and no kind of address use is left out: cobc 3.2 has one address also where the address is only asked (`SET Q TO ADDRESS OF B`, `IF Q NOT = NULL DISPLAY A`: Q is NULL, status 0).
+
+`Based::records` has what has the place, so A is not in it where A has none. Java and compiled programs read `records`.
+
+**Use as data.** `is_only_asked_for` (`one_storage.rs`), which refuses data use of a record whose address is only read where a parameter has the storage, holds also for a storage without a parameter of which a statement gives some record an address. A record which has a place by rule 3 but is not of the second row of the table is refused with `not supported: D, as it does not have storage of its own, nor is it a parameter`. It does not hold for GnuCOBOL, nor for a method where a parameter has the storage, which are as they were.
+
+**Several parameters on one storage.** UCA078 is counted as it is: nothing is added. `Addresses::used` has the operand of ADDRESS OF too, so with `USING B C`, B and C redefining A, a SET of A or of a further D and a read of `ADDRESS OF B` is already refused with UCA078 (CALLS-1917, CALLS-1919), and accepted gives one address. Where the point is not counted (only B used, as in `USING A B C`), each parameter has its own argument and A stays `Area::Parameter` (CALLS-1186); the records which belong to no parameter share one `Based` record by rule 3. Where UCA078 is accepted, each parameter has its own `Based` record, and a statement which gives an address sets all of them (`moved_with`).
+
+**The storage has a place but no pointer of its own.** Here there is no one address to set for B, and the reason (`address_not_given`) is told before the whole-record message of `register_for`. The programs of the first three lines are valid (Enterprise COBOL 6.4 Language Reference, pp. 225, 261, 443; HRLHLHDPF602, HRLHLHPDFC03): that they are refused is a limit of Cobaltite, not a rule of a page:
+
+| Case | Result |
+| --- | --- |
+| A after RETURNING of a program's header (IBM, Micro Focus), B redefines A | `not supported yet: setting the address of B, as it redefines A, which is after RETURNING` (CALLS-1922). SET ADDRESS OF A keeps its own message |
+| A a parameter of a method (IBM BY VALUE, Micro Focus), only B set | `not supported yet: setting the address of B, as it redefines A, which is a parameter of a method` (CALLS-1923). Micro Focus: `SET ADDRESS OF A` runs, and B follows it. IBM: use a LINKAGE record which is no parameter |
+| B a parameter of a method, B and D redefine A; SET ADDRESS OF B or of D | `not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage` (CALLS-1927): D and B would have two addresses. In a method no rule of `redefining_parameter` gives the first record the place of the parameter |
+| FUNCTION-ID with RETURNING A, B redefines A | unchanged: Micro Focus refuses it at the header (`the function F gives back A, which B redefines`); user functions of IBM and GnuCOBOL are not executed |
+| PROGRAM-ID with RETURNING, GnuCOBOL | unchanged: refused at the header |
+
+An IBM method which has `SET ADDRESS OF A`, A a BY VALUE parameter, is not changed by this: A has no value from the ENTRY on, also where the statement is never reached. That is a defect of its own.
+
+**A second CALL.** The layout changes nothing of it. A parameter is at its argument again. For an item which is none, the address is one for the whole storage, and it lasts as it does for any LINKAGE record:
+
+| Program | Page | Cobaltite |
+| --- | --- | --- |
+| IBM, no INITIAL, RECURSIVE or THREAD, not cancelled | unchanged from the CALL before (Enterprise COBOL 6.4 Language Reference, p. 18) | keeps it |
+| IBM, INITIAL | only for the invocation (p. 18) | NULL |
+| IBM, RECURSIVE, THREAD, a method | only for the invocation (p. 18; Programming Guide 6.4, p. 16) | keeps it: a defect of its own (CALLS-1925) |
+| IBM, after CANCEL of a program called dynamically (`DYNAM`, or the name in an item) | the special registers start anew (p. 18) | NULL |
+| IBM, after CANCEL of a program called statically | CANCEL takes no action (p. 327), so unchanged | keeps it |
+| Micro Focus without STICKY-LINKAGE | HRCDRHCDIR6S (VC 11.0 ja) | NULL |
+| GnuCOBOL | cobc 3.2 keeps it, also with INITIAL and after CANCEL | keeps it; NULL with INITIAL and after CANCEL (CALLS-1926) |
+
+**The name in a run-time message.** The pointer is named after its `Based` record. GnuCOBOL gives it to the first item of the storage, so a program which only asks for `ADDRESS OF B` and then uses B says `A is used, but it has no address`, where it said B (CALLS-1924). cobc 3.2 ends there by a signal.
+
+**Refused.**
+
+- IBM and Micro Focus, data use of A or D where only B is given: `not supported: D, as it does not have storage of its own, nor is it a parameter` (Enterprise COBOL 6.4 Language Reference, p. 264; HRLHLHPDF307; CALLS-1180, 1185, 1912). The remedy is `SET ADDRESS OF` that item too, or to use B.
+- A subordinate item, a renamed item and a record outside the LINKAGE SECTION: `the address of X cannot be set: it has to be a whole record, one of the LINKAGE SECTION` (GnuCOBOL: `a BASED one or one of the LINKAGE SECTION`), also where the item has `REDEFINES` (CALLS-1196, 1197, 1891, 1899).
+- UCA078, UCA067, the texts of `BY REFERENCE ADDRESS OF` and the header refusals of Java (`repeated.rs`) (CALLS-1186 to 1188, 1193).
+- Java: `BY REFERENCE ADDRESS OF B`, `CALL ... RETURNING/GIVING ADDRESS OF B` and `EXEC CICS` (CALLS-1192, 1194, 1195); for Micro Focus a program with a LINKAGE record which is no parameter and gets an address (`lib.rs`; CALLS-1184, 1189, 1898). The separate Java LINKAGE-address change removes the last one; then these rows are `yes` for Java.
+- Compiled programs: a Micro Focus CALL with UCA067 accepted (CALLS-1186 to 1188).
+
+**ALLOCATE and BY REFERENCE ADDRESS OF B.** `ALLOCATE B` gives B new storage, at which all of the storage is (p. 313); for GnuCOBOL it needs BASED. For IBM and Micro Focus `BY REFERENCE ADDRESS OF B` passes the pointer of the storage, so the called program moves all of it (CALLS-1192); GnuCOBOL passes a copy of the address (CALLS-1885, 1897).
+
+**CICS and RETURNING/GIVING ADDRESS OF B** go through `cics_pointer` (CICS TS 5.3 Application Programming Guide, pp. 30, 799; CALLS-1194) and `returning_phrase` (HRLHLHPDF804, VC 11.0 ja; CALLS-1195).
+
 ### One mapping from an item to its record
 
 `Based` has `records`: all records which are at its pointer, the first one being that which the others redefine. It takes the place of the single `record`. `storage` of `lower.rs` fills it when all records have their place, for each based record: a BASED or LOCAL-STORAGE item, a parameter, and an item without a parameter alike. The rest asks only these two:
@@ -251,11 +320,11 @@ This also covers records without a parameter: `ADDRESS OF B` where only the addr
 
 - `check` without `--for`, and `lint`, do not lower a program, and tell nothing of what only the lowering refuses. That does not depend on the kind of the items or the use; CALLS-1148 is the tested statement for CALLS-1114 to CALLS-1179 and CALLS-1250 to CALLS-1275.
 - `check --for run,compile,java` tells these refusals, each with the commands which refuse (CALLS-1149).
-- The graph has one holder of an address for all records which redefine each other (`storage_root` in `address.rs`), whatever their kind: a write through B after SET ADDRESS OF A reaches a read of the item which is there. DFL-820 of [dataflow.tsv](cases/dataflow.tsv) is the tested statement for the same rows.
+- The graph has one holder of an address for all records which redefine each other (`storage_root` in `address.rs`), whatever their kind: a write through B after SET ADDRESS OF A reaches a read of the item which is there. DFL-820 of [dataflow.tsv](cases/dataflow.tsv) is the tested statement for the same rows; CALLS-1199 is the same for SET ADDRESS OF B, where `storage_root` already maps B to A (`address.rs`).
 
 ### Not yet
 
-`SET ADDRESS OF B`, where B has REDEFINES, is refused in every dialect: CALLS-1145.
+`LENGTH OF ADDRESS OF x` is refused for each item (`not supported: address of a`); it is a point of its own.
 
 ## Parameters of a program for CICS
 
@@ -265,6 +334,50 @@ The CALL gives DFHEIBLK, DFHCOMMAREA and then the names written after USING, wha
 - The EIB is no parameter, and with it every number would be one too high. `run` drops it before `taken` puts the arguments in order; compiled programs drop it after that, which is the same, as `taken` leaves arguments alone that are in the order of the parameters.
 - The names of the header are numbered in the order of `parameters`, so that the order of the CALL is kept.
 - An ENTRY without USING takes no arguments, also not the EIB; the program uses that of its last CALL (CALLS-1038, CALLS-1039). An ENTRY with USING is refused in such a program.
+
+## Programs within another one
+
+What the header of a contained program names, and that it can have `RETURNING`.
+
+Cases: CALLS-1500 to 1516 and 1548 to 1551 (an item of the container), CALLS-1517 and 1520 to 1547 (RETURNING). The programs are in `contained_cases.txt`; what `check`, `lint` and the graph tell is in `lint.rs` and `graph.rs` of cobaltite-cli.
+
+### An item of the container in the header
+
+**An item after `USING` or `RETURNING` of a header, or in `ENTRY`, is a parameter only if it is an item of that program itself.** A name can also find a GLOBAL item of a program around it, whose number counts in that program. For all dialects.
+
+- `headers` (`crates/cobaltite-semantics/src/calls.rs`) gets the number of the program beside the program, `headers (p, id)`, and takes a reference into its map only if `Target::program` is `id`. An item of another program is then a `Declared` with `item: None`, as a name which is not defined: `entry` gives it an unknown effect, no size and no number, so nothing is told of it.
+- Who calls `headers`: `uses.rs` (the entries, and a test), `calls::within` (which program of the file a CALL reaches; by the names and steps alone), `prototypes.rs` (the headers beside their prototype), `calls::parameters`, which gets the number too and is called by `graph/src/again.rs`. `differs` of `prototypes.rs`, `commarea_parameter` and `parameters` take `None` already.
+- The other parameters of the header are compared as before (CALLS-1503).
+- **No dialect panics** in check, lint, `analyze`, run, compile or java: the scope of names is that of all dialects (CALLS-1512 to 1515), also with `GIVING` in the header of RM/COBOL and with `CHAINING`.
+- **The lowering refuses it before the run**, in one place for `USING`, `RETURNING` and `GIVING` of a header (`header_definition`, which `linkage_item` and `copied_parameter` ask instead of `definition`): `not supported: R, which belongs to another program: describe R in the LINKAGE SECTION of S`. `CHAINING` of Micro Focus is `USING` here; for the other dialects a header with it is refused as a whole before that.
+  - IBM wants the item "in the LINKAGE SECTION of the called subprogram" (6.4, PDF p. 288), ANSI X3.23-1985 "in the Linkage Section of that program's Data Division" (FIPS 21-2, PDF p. 107).
+  - Micro Focus: HRLHLHDPF602 says "in the Linkage Section", and does not tell whose. The refusal is ours, and [what was searched](../docs/evidence/micro-focus.md#mf-parameter-of-the-container) is recorded.
+  - GnuCOBOL: cobc 3.2 executes it: R of the container is the parameter, with the storage of the argument (CALLS-1510). **Not executed yet**: a parameter is an item of the program itself in the lowering (`Program::parameters`), and here every program around and beside, which uses R too, would see the argument of the last `CALL`. The rows keep the measured results as `defect`.
+- **`check` and `lint` tell that something is not known**, once for each such name in a header, and end with status 0: `uncertain: R after USING is an item of M, a program around S: what S does with its argument is not known`. It is an `Issue` with `Certainty::Unsure` and the id `check.calls.parameter`, pushed in `uses.rs` (`parameters_of_others`), which goes through the references of the program and not through its headers: so a name is told once, also where CICS gives a program two headers for one step. The word is that of the phrase, `USING`, `CHAINING`, `GIVING` or `RETURNING`; for the ENTRY statement `USING of ENTRY` (CALLS-1507). `docs/using/json.md` (en, zh, ja) lists the id. `check --json --for run` tells the refusal too.
+- **The graph tells it at the CALL**: the statement has the reason `parameter` in `unknown`, once, where the argument is an item and the parameter is `null` in `using` of the entry, so that its `PASSES` is missing (`links`, `crates/cobaltite-graph/src/calls.rs`). A name which is not described anywhere gets it too (CALLS-1516), and one which the program called describes but not at level 01 or 77, as R of `01 G. 05 R` (CALLS-1551): a parameter is a record, and the entry has `null` for it. Such a program runs in each way while it does not use R nor G (CALLS-1906, CALLS-1907), and is refused before the run where it does (CALLS-1908); Java has such a parameter as one without a field. In the program which is started the others keep their numbers, and a value for R in the description of the input is refused (CALLS-1909). The graph of one program (`--program`) has the reason as well (CALLS-1501).
+  - For `RETURNING` and `GIVING` the entry says `returns_elsewhere` when the item of the header is none of the program, or no record of it: without it `links` cannot tell such a header from one without the phrase. The `CALL` has its item in `returning`, or in `result` for the dialects in which no `PASSES` goes by the phrase (CALLS-1505, 1514).
+  - Not for a literal, nor for a name which neither program describes, as `DFHEIBLK`: there no item is passed, and no `PASSES` is missing (CALLS-1549).
+  - The graph is format 28, and `parameter` is in the table of older graphs from format 27 on (`docs/ai/graph-export/README.md`). The statements are listed in the manifest as `unknown_parameters`, beside `not_found`, and the reason is put in when the unit files are read. So a run with `--base` gives the graph of a whole one when only the called program changes (CALLS-1550).
+  - `docs/ai/graph-export/README.md` (en, zh, ja) has the value in the section "Unknown" and in the table of older graphs, `units.md` the list of the manifest.
+- `ENTRY` in a contained program is refused by itself (HRLHLHPDF902), so its message stays (CALLS-1507).
+
+### RETURNING in the header of a contained program
+
+**For Micro Focus a contained program has `RETURNING` as a separate one.** "The RETURNING phrase may be specified in a method definition, a program definition or a program prototype" (HRLHLHDPF602), and the item with ANY LENGTH "of a contained program" can be "the returning item" (HRLHLHPDF403).
+
+- `returned_by_header` (`crates/cobaltite-ir/src/calls.rs`) refuses it only with the rule `ByValue::AsDescribed`, which is IBM: its page has "Nested programs" in the list of where the phrase must not be (6.4, pp. 263-264, PDF p. 292). It asks whether the program has a parent and is no method. With the call convention 1024, which only Micro Focus has, nothing else holds.
+- The dialects which do not come there: GnuCOBOL is refused before it, for each program (`passes_integers`); RM/COBOL has `GIVING` as one more parameter (`giving_in_header`), which asks for no parent. Others have no rules to run.
+- Message for IBM: `a program in another one cannot have RETURNING in its header (Enterprise COBOL 6.4 Language Reference, pp. 263-264, "Nested programs"): give R back as a parameter after USING`, with the name of the item.
+- Nothing else changes. The item is one more `Area::Parameter` with the storage of the item of the `CALL`, whichever program has it. Who may call is asked by the lookup of the name, before the arguments. What a separate program is refused for is asked behind the condition, with the same words (CALLS-1538, 1539).
+- A call prototype of the contained program changes nothing: the `CALL` and the header are compared with it as for a separate program, and `RETURNING` of the prototype is the same phrase (CALLS-1546). A contained program with `RETURNING` and the call convention 1024 (`RMCALL`) is one of `micro_focus_conventions.rs` of cobaltite-interp, with no prototype (`mnemonic_names_of_call_convention_hrlhlhpdf205_hrlhlhdpf602`).
+- RECURSIVE counts as without `RETURNING` (CALLS-1547): HRLHLHPDFX02 forbids the word in a contained program, and Cobaltite takes it with a LOCAL-STORAGE SECTION, which makes the program recursive by itself.
+- A GLOBAL item given as `RETURNING` is one storage under two names in the contained program. `shared.rs` keeps the pairs of a GLOBAL item and a parameter, and the item of `RETURNING` is a parameter there: each name sees what the other stores (CALLS-1526), and a `MOVE` between parts which overlap is as with a parameter after `USING` (CALLS-1517).
+- Java: `nest.rs` moves the number of the item to those of the source unit (`for_each_place`), `interface` describes it for each program, and `give_returning` takes the object of the program called. Java checks the item of the `CALL` before the program runs (`check_returned_is_there` of `crates/cobaltite-java/src/pointers.rs`, called at `calls.rs:2192`), so a `CALL` whose item has no address stops before S runs (CALLS-1537), as for a separate program.
+- The program RHOUT of `micro_focus.rs` of cobaltite-java is that of CALLS-1527 with another number.
+
+What changes for users: programs with an item of the container in a header, which crashed, are refused with a message; none which runs is touched. Programs of Micro Focus with `RETURNING` in a contained one, which were refused, run. The row `BY VALUE`, `RETURNING` of the [compatibility tables](../docs/dialects/compatibility/README.md) and the bullet on `RETURNING` of Micro Focus say so (en, zh, ja).
+
+Not here: `check` does not tell the refusal of IBM, and a header which is refused brings a second message for each statement with its items.
 
 ## Entry points with USING
 
@@ -406,7 +519,7 @@ A receiver whose place an earlier receiver of the same operation changes, and ea
   - A turn belongs to an operation and the number of a receiver in it. Whoever writes an operation notes which one it is (`moving`) and writes its looks first: `operation`, and also `arithmetic` and `divide_of_acos`, for `Compute` and `Divide`, with ON SIZE ERROR and without. `look_late(n)` takes only a turn of that operation.
   - `all_shares_asked` proves it: an operation or a turn whose looks were not written is an internal error, and no Java is written. No statement is left out.
 - Where GnuCOBOL reads the sender again for each receiver (`Operand::is_read_again`), the sender is asked about with `Receiver(n)`. If the answer is a turn, its looks stand at that turn, before those of the receiver (WHN-175).
-- `ADD 1 TO K TN(K)` looks at the TN(K) of the new K (CALLS-1230, 1231). `run` does not yet: it asks in the first phase, with the old K, and not again.
+- `ADD 1 TO K TN(K)` looks at the TN(K) of the new K, as `run` and compiled programs (CALLS-1230, 1231; [checks-of-operations.md](checks-of-operations.md), "When an operand is asked").
 - What a statement changes is no longer undefined: `defines` is written by the same module, behind the looks at bytes, and for a receiver with a turn at that turn (CALLS-1234).
 - Where control does not come to a receiver, as after a division by zero, its looks at a turn are not done either: they stand in the same branch as the storing.
 
@@ -432,7 +545,7 @@ A lambda reads only variables which are never set again. Hence:
 ### Not yet
 
 - The items of `INTO` in EXEC SQL are looked at before the statement, also where no row is found (CALLS-1229).
-- `run` looks for a place in the first phase, while bytes are not known: CALLS-1220, 1223, 1225, 1227, 1230, 1231, 1236, 1364 and 1365. It asks within one operation, with the old subscript; from one operation to the next it is right. Java is right there. The guide tells both messages (CALLS-1249). Compiled programs refuse `rest = "unknown"` at their start (CALLS-1369); new memory in them is not looked at.
+- Compiled programs refuse `rest = "unknown"` at their start (CALLS-1369).
 
 ### Ruled out
 
@@ -473,7 +586,7 @@ The pages contradict each other on USING, and D1 (2026-12-31) decides: HRLHLHPDF
 | The statement in run | `crates/cobaltite-interp/src/lib.rs` (`Machine::chain`, `next`), `crates/cobaltite-interp/src/letters.rs` (settling with `By::Chain`/`"CHAIN"`) | run |
 | Statement and runtime in compiled | `crates/cobaltite-llvm/src/emit.rs` (`chain_program`, `@main` dispatch loop, per-program stops, `@chainarg` globals), `crates/cobaltite-llvm/src/lib.rs` (`Gen::all` includes `chains::refused`, so `compile` and `refused` for check --for compile both see it), `emit/library.rs`, `emit/unit.rs` (unchanged, see Steps); `crates/cobaltite-native/src/programs.rs`, `lib.rs`, `cics.rs` | compiled programs |
 | Native meta | `crates/cobaltite-native/src/meta.rs`: `ProgramMeta::returning: Option<String>` (name of the header item after RETURNING, published as `Program::returned_by_header`), `ProgramMeta::parameter_sizes: Vec<Option<u64>>` (from `Program::chain_parameter_size`, `None` for OCCURS UNBOUNDED/no layout), `LettersMeta::by: By` (Call or Chain); `VERSION` from 55 to 56 for these three additions | compiled programs |
-| Refusal of Java | `crates/cobaltite-java/src/lib.rs`: `chains_unsupported` at the start of `translate_lowered`, before `rules::unsupported` and before `routines`, so any lowered CHAIN program gets only `not supported in Java: CHAIN is not executed yet`; the lowering errors of the other sources are still told with it, each in its file; compiling arms in the matches below | Java |
+| Refusal of Java | `crates/cobaltite-java/src/lib.rs`: `chains_unsupported` at the start of `translate_lowered`, before `rules::unsupported` and before `routines`, so any lowered CHAIN program gets only `not supported in Java: CHAIN is not executed yet`, or for a literal which is the name of a file the words of run ([mf-file-names-of-programs.md](mf-file-names-of-programs.md), Known limits); the lowering errors of the other sources are still told with it, each in its file; compiling arms in the matches below | Java |
 
 The semantics passes, lint (TERMINATORS; D6) and the graph do not read CHAIN in this slice: S3. `analyze`, the CFG/DFD JSON of the indexer and its incremental key are unchanged: CHAIN has no CALLS/PASSES edge and no new item.
 

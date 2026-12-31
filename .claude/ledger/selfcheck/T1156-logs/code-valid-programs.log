@@ -1,0 +1,121 @@
+pool-run: took i-04903a733a23e9725 (3 other runs there)
+    Finished `dev` profile [optimized] target(s) in 0.16s
+    Finished `dev` profile [optimized] target(s) in 0.16s
+MF xa1 run: 030301|rc=0|
+MF xa1 compiled: 030301|rc=0|
+MF xa1 java: 030301|rc=0|
+IBM xa1 run: xa1.cbl:10:2: not supported: N has more than 18 digits|rc=1|
+IBM xa1 compiled: xa1.cbl:10:2: not supported: N has more than 18 digits|refused|
+IBM xa1 java: xa1.cbl:10:2: not supported: N has more than 18 digits|refused|
+GC xa1 run: 030501|rc=0|
+GC xa1 compiled: 030501|rc=0|
+GC xa1 java: 030501|rc=0|
+MF xa2 run: 030301|rc=0|
+MF xa2 compiled: 030301|rc=0|
+MF xa2 java: 030301|rc=0|
+IBM xa2 run: 030301|rc=0|
+IBM xa2 compiled: 030301|rc=0|
+IBM xa2 java: 030301|rc=0|
+GC xa2 run: 030501|rc=0|
+GC xa2 compiled: 030501|rc=0|
+GC xa2 java: 030501|rc=0|
+MF xa3 run: 040405|020403|rc=0|
+MF xa3 compiled: 040405|020403|rc=0|
+MF xa3 java: 040405|020403|rc=0|
+IBM xa3 run: 040405|020403|rc=0|
+IBM xa3 compiled: 040405|020403|rc=0|
+IBM xa3 java: 040405|020403|rc=0|
+GC xa3 run: 040304|020304|rc=0|
+GC xa3 compiled: 040304|020304|rc=0|
+GC xa3 java: 040304|020304|rc=0|
+MF xa4 run: xa4.cbl:13:16: not understood: (IA) + 1|xa4.cbl:13:15: N needs 1 subscripts, not 0|rc=1|
+MF xa4 compiled: xa4.cbl:13:16: not understood: (IA) + 1|xa4.cbl:13:15: N needs 1 subscripts, not 0|refused|
+MF xa4 java: xa4.cbl:13:16: not understood: (IA) + 1|xa4.cbl:13:15: N needs 1 subscripts, not 0|refused|
+IBM xa4 run: xa4.cbl:13:16: not understood: (IA) + 1|xa4.cbl:13:15: N needs 1 subscripts, not 0|rc=1|
+IBM xa4 compiled: xa4.cbl:13:16: not understood: (IA) + 1|xa4.cbl:13:15: N needs 1 subscripts, not 0|refused|
+IBM xa4 java: xa4.cbl:13:16: not understood: (IA) + 1|xa4.cbl:13:15: N needs 1 subscripts, not 0|refused|
+GC xa4 run: xa4.cbl:13:16: not understood: (IA) + 1|xa4.cbl:13:15: N needs 1 subscripts, not 0|rc=1|
+GC xa4 compiled: xa4.cbl:13:16: not understood: (IA) + 1|xa4.cbl:13:15: N needs 1 subscripts, not 0|refused|
+GC xa4 java: xa4.cbl:13:16: not understood: (IA) + 1|xa4.cbl:13:15: N needs 1 subscripts, not 0|refused|
+MF xa5 run: 030301|rc=0|
+MF xa5 compiled: 030301|rc=0|
+MF xa5 java: 030301|rc=0|
+IBM xa5 run: 030301|rc=0|
+IBM xa5 compiled: 030301|rc=0|
+IBM xa5 java: 030301|rc=0|
+GC xa5 run: 030501|rc=0|
+GC xa5 compiled: 030501|rc=0|
+GC xa5 java: 030501|rc=0|
+MF xa6 run: 010101|030302|050503|rc=0|
+MF xa6 compiled: 010101|030302|050503|rc=0|
+MF xa6 java: 010101|030302|050503|rc=0|
+IBM xa6 run: 010101|030302|050503|rc=0|
+IBM xa6 compiled: 010101|030302|050503|rc=0|
+IBM xa6 java: 010101|030302|050503|rc=0|
+GC xa6 run: 010101|030502|050203|rc=0|
+GC xa6 compiled: 010101|030502|050203|rc=0|
+GC xa6 java: 010101|030502|050203|rc=0|
+MF xa7 run: xa7.cbl:13:2: a subscript of N is 9, and has to be from 1 to 5|rc=3|
+MF xa7 compiled: xa7.cbl:13:2: a subscript of N is 9, and has to be from 1 to 5|rc=3|
+MF xa7 java: xa7.cbl:13:2: a subscript of N is 9, and has to be from 1 to 5|rc=3|
+IBM xa7 run: xa7.cbl:13:2: a subscript of N is 9, and has to be from 1 to 5|rc=3|
+IBM xa7 compiled: xa7.cbl:13:2: a subscript of N is 9, and has to be from 1 to 5|rc=3|
+IBM xa7 java: xa7.cbl:13:2: a subscript of N is 9, and has to be from 1 to 5|rc=3|
+GC xa7 run: xa7.cbl:13:2: a subscript of N is 9, and has to be from 1 to 5|rc=3|
+GC xa7 compiled: xa7.cbl:13:2: a subscript of N is 9, and has to be from 1 to 5|rc=3|
+GC xa7 java: xa7.cbl:13:2: a subscript of N is 9, and has to be from 1 to 5|rc=3|
+MF xa8 run: 030301|020201|rc=0|
+MF xa8 compiled: 030301|020201|rc=0|
+MF xa8 java: 030301|020201|rc=0|
+IBM xa8 run: 030301|020201|rc=0|
+IBM xa8 compiled: 030301|020201|rc=0|
+IBM xa8 java: 030301|020201|rc=0|
+GC xa8 run: 030301|020201|rc=0|
+GC xa8 compiled: 030301|020201|rc=0|
+GC xa8 java: 030301|020201|rc=0|
+MF xa9 run: xa9.cbl:14:15: not supported: N here, as it is not known how Micro Focus converts COMP-1 and COMP-2 (UAR001 unspecified.arithmetic.floating-items-mf, unknown: how COMP-1 and COMP-2 items take part in operations with other operands and in comparisons with ARITH
+MF xa9 compiled: xa9.cbl:14:15: not supported: N here, as it is not known how Micro Focus converts COMP-1 and COMP-2 (UAR001 unspecified.arithmetic.floating-items-mf, unknown: how COMP-1 and COMP-2 items take part in operations with other operands and in comparisons with ARITH
+MF xa9 java: xa9.cbl:14:15: not supported: N here, as it is not known how Micro Focus converts COMP-1 and COMP-2 (UAR001 unspecified.arithmetic.floating-items-mf, unknown: how COMP-1 and COMP-2 items take part in operations with other operands and in comparisons with ARITH
+IBM xa9 run: 030301|rc=0|
+IBM xa9 compiled: 030301|rc=0|
+IBM xa9 java: 030301|rc=0|
+GC xa9 run: 030501|rc=0|
+GC xa9 compiled: 030501|rc=0|
+GC xa9 java: 030501|rc=0|
+MF xb1 run: 5|7|rc=0|
+MF xb1 compiled: 5|7|rc=0|
+MF xb1 java: 5|7|rc=0|
+IBM xb1 run: 5|7|rc=0|
+IBM xb1 compiled: 5|7|rc=0|
+IBM xb1 java: 5|7|rc=0|
+GC xb1 run: 5|7|rc=0|
+GC xb1 compiled: 5|7|rc=0|
+GC xb1 java: 5|7|rc=0|
+MF xb2 run: all|ok|rc=0|
+MF xb2 compiled: all|ok|rc=0|
+MF xb2 java: all|ok|rc=0|
+IBM xb2 run: all|ok|rc=0|
+IBM xb2 compiled: all|ok|rc=0|
+IBM xb2 java: all|ok|rc=0|
+GC xb2 run: all|ok|rc=0|
+GC xb2 compiled: all|ok|rc=0|
+GC xb2 java: all|ok|rc=0|
+MF xb3 run: xb3.cbl:15:2: not supported: SET with N and P1, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on I
+MF xb3 compiled: xb3.cbl:15:2: not supported: SET with N and P1, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on I
+MF xb3 java: xb3.cbl:15:2: not supported: SET with N and P1, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on I
+IBM xb3 run: xb3.cbl:15:2: not supported: SET with N and P1, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on I
+IBM xb3 compiled: xb3.cbl:15:2: not supported: SET with N and P1, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on I
+IBM xb3 java: xb3.cbl:15:2: not supported: SET with N and P1, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on I
+GC xb3 run: 030501|rc=0|
+GC xb3 compiled: 030501|rc=0|
+GC xb3 java: 030501|rc=0|
+MF xb4 run: in it   |two|in it   |end|rc=0|
+MF xb4 compiled: in it   |two|in it   |end|rc=0|
+MF xb4 java: xb4.cbl:17:2: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE|refused|
+IBM xb4 run: in it   |two|in it   |end|rc=0|
+IBM xb4 compiled: in it   |two|in it   |end|rc=0|
+IBM xb4 java: in it   |two|in it   |end|rc=0|
+GC xb4 run: in it   |two|in it   |end|rc=0|
+GC xb4 compiled: in it   |two|in it   |end|rc=0|
+GC xb4 java: in it   |two|in it   |end|rc=0|
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

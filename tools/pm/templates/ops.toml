@@ -1,0 +1,24 @@
+name = "ops"
+label = "运维"
+finish = "direct" # done when all steps have passed
+
+[[step]]
+key = "plan"
+label = "计划"
+author = ["ec2-runner", "runtime-engineer", "grammar-engineer", "java-engineer", "procobol-engineer", "web-engineer", "helper"]
+progress = 20
+
+[[step]]
+key = "do"
+label = "执行"
+author = ["ec2-runner", "runtime-engineer", "grammar-engineer", "java-engineer", "procobol-engineer", "web-engineer", "helper"]
+progress = 80
+written = true
+
+[[step]]
+key = "verify"
+label = "验证"
+reviewer = ["test-reviewer"]
+progress = 95
+fault = ["plan", "do"]
+fault_required = true

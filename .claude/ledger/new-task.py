@@ -2,6 +2,8 @@
 """new-task.py ID slug title short hours owner depends priority batch brief - makes a task file (run anywhere).
 depends: "T0001 T0002" or "-". Adds the id to the batch's line of pool-queue.md."""
 import sys,os,glob,re
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from switched import refuse
+refuse('pm new')
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 i,slug,title,short,h,owner,dep,pri,batch,brief=sys.argv[1:]
 # Convergence (README): above 40 tasks in work only NEW_TASK_WHY=wrong-result|refused|user makes one; the rest is a line in found.md.
