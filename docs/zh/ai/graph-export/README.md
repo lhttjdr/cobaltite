@@ -4,7 +4,7 @@
 
 相关：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文档目录](../../README.md#文档目录)
 
-状态：格式 29。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
+状态：格式 29。旧格式的基础层会被拒绝（退出状态 3），请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 

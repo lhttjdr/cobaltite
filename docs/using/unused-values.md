@@ -23,6 +23,7 @@ Related: [lint](lint.md) · [the graph](../ai/graph-export/README.md#a-graph-wri
 | Micro Focus: `C::N` in the class C ([its STATIC item](methods.md#an-item-named-by-its-class)) | `lint` said `DAT010` for N if nothing else named it | nothing: N is referenced |
 | Micro Focus: `WAIT T`, T a thread or event pointer which nothing else names | `lint` said `DAT010` (never referenced) for T | nothing: WAIT reads T |
 | `SET N TO LENGTH OF A`, A named by nothing else | `lint` said `DAT010` (never referenced) for A | nothing: A is named; an A which is not described is told as `A is not defined` |
+| `SET N TO LENGTH OF A` or `SET IX TO LENGTH OF A` | `run` refused the program: `A is not defined` | it runs: N gets the length of A |
 | Micro Focus: `WAIT FOR TH RETURNING A STATUS N`, A and N not read after it | nothing from `check`; `lint` said `DAT010` for TH if nothing else names it | `DAT001` for A and for N; no `DAT010` for TH |
 | `SET LENGTH OF L TO N`; `ACCEPT ... CURSOR N` | `DAT003` for N if N gets no value | the same. What is newly told as written by these, by `WAIT`, `CREATE`, `CATCH` or by `SORT` and `MERGE` refuses no program, also for an item with `CONSTANT` |
 | `INITIALIZE G REPLACING NUMERIC DATA BY 5` | all items in G were taken as given a value | only those of the category (HRLHLHPDF90B): `DAT003` for another one which never gets a value |

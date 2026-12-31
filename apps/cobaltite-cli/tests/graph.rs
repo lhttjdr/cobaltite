@@ -2295,7 +2295,7 @@ fn old_base_format_is_refused() {
         m["format"] = serde_json::json!(old);
         std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
         let run = cobaltite().arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
-        assert_ne!(run.status.code(), Some(0));
+        assert_eq!(run.status.code(), Some(3));
         let err = String::from_utf8_lossy(&run.stderr);
         assert!(err.contains(&format!("format {old},")) && err.contains("format 29") && err.contains("write a new base layer"), "{err}");
     }

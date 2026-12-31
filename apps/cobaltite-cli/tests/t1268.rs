@@ -1081,6 +1081,9 @@ fn dfl_1115_length_of_a_name_in_set_to_is_used() {
         let out = check(spec, &src, "lint");
         assert!(!out.contains("DAT010"), "{spec}: {out}");
     }
+    // The name was not looked up before, so `run` refused the program as with an item which is not defined.
+    let out = check_status("MF", &src, "run");
+    assert!(out.0 == Some(0) && out.1.contains("0004"), "{out:?}");
 }
 
 #[test]

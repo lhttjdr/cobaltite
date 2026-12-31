@@ -23,6 +23,7 @@
 | Micro Focus：类 C 中的 `C::N`（[其 STATIC 项](methods.md#用类名指明的数据项)） | 别处都不提到 N 时，`lint` 给出 `DAT010` | 没有提示：N 已被引用 |
 | Micro Focus：`WAIT T`，T 是没有别处提到的线程指针或事件指针 | `lint` 对 T 报告 `DAT010`（从未被引用） | 不再报告：WAIT 读取 T |
 | `SET N TO LENGTH OF A`，A 没有别处提到 | `lint` 对 A 报告 `DAT010`（从未被引用） | 不再报告：A 被提到；没有定义的 A 报告为 `A is not defined` |
+| `SET N TO LENGTH OF A` 或 `SET IX TO LENGTH OF A` | `run` 拒绝该程序：`A is not defined` | 可以运行：N 得到 A 的长度 |
 | Micro Focus：`WAIT FOR TH RETURNING A STATUS N`，之后不读 A 和 N | `check` 不报告；没有别处提到 TH 时，`lint` 对 TH 报告 `DAT010` | 对 A 和 N 报告 `DAT001`；对 TH 不再报告 `DAT010` |
 | `SET LENGTH OF L TO N`；`ACCEPT ... CURSOR N` | N 没有得到值时，对 N 报告 `DAT003` | 相同。这些语句、`WAIT`、`CREATE`、`CATCH` 以及 `SORT`、`MERGE` 新告知的写入不会使任何程序被拒绝，`CONSTANT` 数据项也一样 |
 | `INITIALIZE G REPLACING NUMERIC DATA BY 5` | G 中的所有项都算已赋值 | 只有该类别的项算（HRLHLHPDF90B）：从未赋值的其他项有 `DAT003` |

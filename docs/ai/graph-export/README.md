@@ -4,7 +4,7 @@ The JSON lines that `cobaltite analyze` writes: control flow and data flow of ea
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 29. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
+Status: format 29. A base layer of an older format is refused, with exit status 3: write a new one with `analyze -o`. Size and speed:
 [Compression and speed](speed.md#compression-and-speed). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 

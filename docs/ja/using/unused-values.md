@@ -23,6 +23,7 @@
 | Micro Focus：クラス C の中の `C::N`（[その STATIC の項目](methods.md#クラスの名前で指す項目)） | ほかで N を名指さなければ `lint` が `DAT010` | 指摘なし：N は参照されている |
 | Micro Focus：`WAIT T`（T はほかで名前が出ないスレッドポインターかイベントポインター） | `lint` は T に `DAT010`（参照されない）を知らせた | 何も知らせない：WAIT は T を読み取る |
 | `SET N TO LENGTH OF A`（A はほかで名前が出ない） | `lint` は A に `DAT010`（参照されない）を知らせた | 何も知らせない：A は名前が出ている。定義のない A は `A is not defined` と知らせる |
+| `SET N TO LENGTH OF A` か `SET IX TO LENGTH OF A` | `run` はプログラムを拒否した：`A is not defined` | 実行できる：N は A の長さを受け取る |
 | Micro Focus：`WAIT FOR TH RETURNING A STATUS N`（後で A と N を読まない） | `check` は何も知らせない。TH がほかで名前が出なければ `lint` は TH に `DAT010` | A と N に `DAT001`。TH に `DAT010` は出ない |
 | `SET LENGTH OF L TO N`、`ACCEPT ... CURSOR N` | N が値を得ないとき N に `DAT003` | 同じ。これらの文、`WAIT`、`CREATE`、`CATCH`、`SORT`、`MERGE` について新しく知らせる書き込みは、`CONSTANT` の項目でもプログラムを拒否しない |
 | `INITIALIZE G REPLACING NUMERIC DATA BY 5` | G の中のすべての項目が値を受け取るとみなした | その項類の項目だけ（HRLHLHPDF90B）：値を受け取らない他の項目には `DAT003` |
