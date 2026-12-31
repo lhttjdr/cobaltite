@@ -42,7 +42,7 @@ Tree 3fca084778, 07:26 to 08:06, 3 machines. `pm_green=no`, for `three_ways` and
 | List only | 17 (and the 17 lines "does not differ any more"): 13 of `names_in_items.rs`, 3 of `name_letters.rs`, 1 of `refused_when_run.rs` | Known differences of `differences.tsv`: Java stops at the CALL with what it does not do yet, 3; `run` goes on to an item beyond its argument, now 255. Both numbers are right by the design; the line needs `status` in its kind | the join |
 | List only | 1 of `first_without_parameters.rs`, #ad3d649e | Known cause of its neighbours (`differences.tsv`, 143 to 148): compiled reads each item before it computes, so it ends with 255 for the missing parameter, `run` with 3 at the division | the join |
 
-- **UNSTRING:** 255 is right (PM, 08:12), `run` and compiled follow Java: ef1febf3bd.
+- **UNSTRING:** 255 is right (PM, 08:12), `run` and compiled follow Java: ef1febf3bd, passed its review (128 programs in the three ways).
 - **The 18 of the list:** 07ad625399.
 
 **`into_moves`**, killed in the full test, is red for a cause of its own when it has the time (`into-moves-6445da55d4.log`):

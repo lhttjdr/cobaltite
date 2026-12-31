@@ -16,3 +16,4 @@ drwxrwxrwt 105 root   root       24576 Dec 31 23:29 ..
 -rwxr-xr-x   1 ubuntu ubuntu  73282176 Dec 31 23:29 cobaltite
 -rw-r-----   1 ubuntu ubuntu 104374134 Dec 31 23:29 libcobaltite_native.a
 f5ddf0bfe Trial tree: a bracket of file_cases.rs
+check big.cbl: 310 23,218,586,680, 311 23,216,697,627, -0.01 % equal  ANOTHER OUTPUT (0, '/check-big-310/big.cbl:1997:33: remark: N498 is used before it is given a value [DAT002]\n/tmp/count311-uhb82bcj/check-big-310/big.cbl:2000:33: remark: N499 is used before it is given a value [DAT002]\n') (0, '/check-big-311/big.cbl:1997:33: remark: N498 is used before it is given a value [DAT002]\n/tmp/count311-uhb82bcj/check-big-311/big.cbl:2000:33: remark: N499 is used before it is given a value [DAT002]\n')
