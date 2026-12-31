@@ -712,16 +712,30 @@ final class Cobol {
     }
 
     /**
-     * Whether Java found, in a statement of the program, an index outside of a table: also one whose item COBOL_SUBSCRIPTS does not have, as that
-     * behind RETURNING. What else RDW lets one reach is not supported.
+     * Whether a subscript is outside of its table. Java can have found it, in a statement of the program: also one whose item COBOL_SUBSCRIPTS
+     * does not have, as that behind RETURNING. What else RDW lets one reach is not supported. With NOBOUND no subscript is checked, so that one
+     * ends the run is a limit of ours (`Reach::Assumed` and `Reach::Record` of cobaltite-runtime), but for one which is no integer.
      */
     private static boolean isOutsideTable(RuntimeException e) {
+        if (e instanceof OutsideTable outside) {
+            return !outside.isInteger || !hasNoBound(e);
+        }
         java.util.regex.Matcher index = INDEX.matcher(String.valueOf(e.getMessage()));
         if (!(e instanceof IndexOutOfBoundsException) || !index.matches() || !isOfProgram(e) || lineOf(e).isEmpty()) {
             return false;
         }
         String name = subscripted(e, index.group(2));
-        return name == null || !name.contains(" RDW");
+        return (name == null || !name.contains(" RDW")) && !hasNoBound(e);
+    }
+
+    /** Whether the program in which the error happened has the directive NOBOUND. */
+    private static boolean hasNoBound(RuntimeException e) {
+        for (StackTraceElement frame : e.getStackTrace()) {
+            if (tableOf(frame.getClassName(), "COBOL_LINES") != null) {
+                return tableOf(frame.getClassName(), "NOBOUND") != null;
+            }
+        }
+        return false;
     }
 
     /** What the JVM tells of an index. */
@@ -4010,7 +4024,7 @@ final class Cobol {
                 c = System.in.read();
             }
         } catch (IOException e) {
-            throw new UncheckedIOException(e);
+            throw error(new UncheckedIOException(e));
         }
         while (line.length() > 0 && line.charAt(line.length() - 1) == '\r') {
             line.setLength(line.length() - 1);
@@ -4225,8 +4239,20 @@ final class Cobol {
         return (int) (Math.max(-Integer.MAX_VALUE, Math.min(n, Integer.MAX_VALUE)) - 1);
     }
 
+    /** A subscript outside its table, which the code of the program or the runtime found. */
+    private static final class OutsideTable extends IndexOutOfBoundsException {
+        private static final long serialVersionUID = 1L;
+
+        final boolean isInteger;
+
+        OutsideTable(String text, boolean isInteger) {
+            super(text);
+            this.isInteger = isInteger;
+        }
+    }
+
     private static IndexOutOfBoundsException outsideTable(String n, int max, String name) {
-        return error(new IndexOutOfBoundsException("a subscript of " + name + " is " + n + ", and has to be from 1 to " + max));
+        return new OutsideTable("a subscript of " + name + " is " + n + ", and has to be from 1 to " + max, !n.startsWith("not"));
     }
 
     /** A position, a length or a number of lines. A number which is no {@code int} ends the run: its last bits could be one. */

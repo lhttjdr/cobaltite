@@ -420,6 +420,47 @@ stop run.
 A
 --- told
 with NOBOUND it reaches what is in the same record
+=== exs-074 NOBOUND with BOUNDOPT: what is behind the table is not read, a limit of ours (HRCDRHCDIR1I)
+--- status 3 dialect MF compiled yes java yes
+$set nobound
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic x occurs 3.
+01 i pic 9 value 7.
+procedure division.
+display "A"
+display e(i)
+stop run.
+--- out
+A
+--- told
+a subscript of E is 7, and has to be from 1 to 3
+=== exs-074-returning The same behind RETURNING, whose name Java does not know (HRCDRHCDIR1I)
+--- status 3 dialect MF compiled yes java yes
+$set nobound
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9(3) occurs 3.
+01 j pic 9 value 4.
+procedure division.
+display "A"
+call "S" returning e(j)
+stop run.
+end program M.
+program-id. S.
+data division.
+linkage section.
+01 l pic 9(3).
+procedure division returning l.
+display "no"
+goback.
+end program S.
+--- out
+A
 === exs-034 A program of IBM which one of Micro Focus called has the error: the first program decides (emrunt 4.2.6)
 --- status 255 windows 32 dialect MF called IBM compiled yes java yes
 identification division.

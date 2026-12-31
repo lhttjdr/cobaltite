@@ -181,8 +181,8 @@ Object references in these records are null, as before. Pointers have the byte o
 
 | How the run ends | Earlier | Now |
 | --- | --- | --- |
-| A run-time error: error 163, a missing program, a parameter which nobody gives, a program called again before it came back, a division by zero (`CHECKDIV"OSVS"` and the like), a subscript or part out of its item, a file error without `FILE STATUS`, PERFORMs or calls without end, output which cannot be written (Java: not yet, it is lost there without a word) | 3 | 255; 32 on Windows, or with `platform = "windows"` in the rules |
-| Everything else which ends the run: `not supported`, `not yet:`, what is not known, what the description of the input lacks, and, not yet, a CALL of a pointer which is NULL, a wrong argument of a function, the errors of the class library and of `INVOKE` | 3 | 3 |
+| A run-time error: error 163, a missing program, a parameter which nobody gives, a program called again before it came back, a division by zero (`CHECKDIV"OSVS"` and the like), a subscript or part out of its item, a file error without `FILE STATUS`, PERFORMs or calls without end, output which cannot be written (Java: not yet, it is lost there without a word), input which cannot be read | 3 | 255; 32 on Windows, or with `platform = "windows"` in the rules |
+| Everything else which ends the run: `not supported`, `not yet:`, what is not known, a subscript with `NOBOUND`, what the description of the input lacks, and, not yet, a CALL of a pointer which is NULL, a wrong argument of a function, the errors of the class library and of `INVOKE` | 3 | 3 |
 | Nothing was executed: a description, a message control system or a setting is missing or wrong | 3 | 3 |
 | A program of another dialect was started | 3 | 3 |
 

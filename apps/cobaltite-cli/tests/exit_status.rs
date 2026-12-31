@@ -313,6 +313,59 @@ fn output_which_cannot_be_written_is_a_run_time_error_emrunt() {
     }
 }
 
+/// EXS-075: input which cannot be read, here a folder as the standard input: for ACCEPT, for the line which the system exception handler of the
+/// class library waits for (base.cbl of Personal COBOL for Windows 1.1), and for a file assigned to `stdin` (emrunt 4.2.6). What that handler displays goes
+/// to /dev/full too: Java loses it, not yet (EXS-039).
+#[cfg(unix)]
+#[test]
+fn input_which_cannot_be_read_is_a_run_time_error_emrunt() {
+    let options = native::options();
+    let accepts = program("01 v pic x(5).", "display \"A\"\naccept v\ndisplay \"B\"\nstop run.");
+    let reads = "identification division.\nprogram-id. M.\nenvironment division.\ninput-output section.\nfile-control.\n    select f assign to \"stdin\" organization line sequential.\n\
+                 data division.\nfile section.\nfd f.\n01 r pic x(10).\nprocedure division.\ndisplay \"A\"\nopen input f\nread f\ndisplay \"B\"\nstop run.\n";
+    let invokes = "program-id. M.\nclass-control.\n    greeter is class \"greeter\".\ndata division.\nworking-storage section.\n01 g object reference.\nprocedure division.\n\
+                   display \"A\"\ninvoke greeter \"new\" returning g\ninvoke g \"fail\" returning g\ndisplay \"B\"\nstop run.\nend program M.\n";
+    let class = "class-id. greeter inherits from base.\nobject section.\nclass-control.\n    base is class \"base\"\n    greeter is class \"greeter\".\nclass-object.\nend class-object.\nobject.\n\
+                 method-id. \"fail\".\nlocal-storage section.\n01 num pic x(4) comp-5.\nlinkage section.\n01 r object reference.\nprocedure division returning r.\n\
+                 move 7 to num\ninvoke self \"raiseException\" using num returning r\nexit method.\nend method \"fail\".\nend object.\nend class greeter.\n";
+    for (name, source, told) in [("accept", accepts.as_str(), "Is a directory"), ("handler", invokes, "Is a directory"), ("file", reads, "")] {
+        let f = Folder::new(&format!("exs-075-{name}"), &[("m.cbl", source), ("greeter.cbl", class)]);
+        let sources: &[&str] = if name == "handler" { &["m.cbl", "greeter.cbl"] } else { &["m.cbl"] };
+        let ended = |way: &str, c: &mut Command, is_full: bool| {
+            let out = if is_full { Stdio::from(std::fs::OpenOptions::new().write(true).open("/dev/full").unwrap()) } else { Stdio::piped() };
+            let folder = std::fs::File::open("/").unwrap();
+            let o = c.current_dir(&f.0).stdin(folder).stdout(out).stderr(Stdio::piped()).spawn().unwrap().wait_with_output().unwrap();
+            let (shown_first, errors) = (String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned());
+            let is_told = errors.contains(if is_full { "No space left on device" } else { told });
+            assert!(o.status.code() == Some(255) && is_told && (is_full || shown_first.starts_with("A\n")) && !shown_first.contains("B\n"), "{name} {way}, full {is_full}: {}", shown(&o));
+        };
+        let run = || {
+            let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+            c.arg("run").args(MF).args(sources);
+            c
+        };
+        ended(RUN, &mut run(), false);
+        // READ comes to the folder before anything has to be written.
+        let fills = name != "file";
+        if fills {
+            ended(RUN, &mut run(), true);
+        }
+        if let Ok(options) = options {
+            let made = f.cobaltite(&[&["compile"], MF, sources, &["-o", "program"], &options.iter().map(String::as_str).collect::<Vec<_>>()].concat());
+            assert!(made.status.success(), "{name}: {}", shown(&made));
+            ended(COMPILED, &mut Command::new(f.0.join("program")), false);
+            if fills {
+                ended(COMPILED, &mut Command::new(f.0.join("program")), true);
+            }
+        }
+        let made = f.cobaltite(&[&["java"], MF, sources, &["-o", "j"]].concat());
+        assert!(made.status.success(), "{name}: {}", shown(&made));
+        let made = f.done(Command::new("sh").args(["-c", "javac -J-XX:-UsePerfData -encoding UTF-8 -nowarn -d j j/*.java"]));
+        assert!(made.status.success(), "{name}: {}", shown(&made));
+        ended(JAVA, Command::new("java").args(["-XX:-UsePerfData", "-cp", "j", "M"]), false);
+    }
+}
+
 /// EXS-041, 059 and 060: a file and a pipe which the program leaves open, at the end of the run and at CANCEL: the file cannot be written, 255
 /// (emrunt 4.2.6), and a command which failed is the point UFI020, 3, whatever STOP RUN GIVING says (HRLHLHPDFC06).
 #[cfg(unix)]

@@ -417,12 +417,12 @@ impl Ctx {
         };
         self.write_out(program, &bytes);
         if let Err(e) = self.out.flush() {
-            return wrong(e.to_string());
+            return wrong(cobaltite_runtime::end_of_run::io_text(&e));
         }
         match self.input.read_until(b'\n', &mut Vec::new()) {
             Ok(0) => return wrong("there is nothing more to ACCEPT, which the system exception handler of the class library does after \"Hit enter to terminate program.\"".into()),
             Ok(_) => {}
-            Err(e) => return wrong(e.to_string()),
+            Err(e) => return wrong(cobaltite_runtime::end_of_run::io_text(&e)),
         }
         // SAFETY: the RETURN-CODE, in the memory of a program.
         unsafe { crate::cbl_stop(self, kind, self.memories[of as usize].add(at as usize), size) }

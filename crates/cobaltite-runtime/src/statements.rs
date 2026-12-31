@@ -434,8 +434,8 @@ pub fn reached(at: i128, size: usize, within: Within, n: i128, max: u64, name: &
     let text = occurrence(Some(n), max, name).expect_err("is not from 1 to the number of occurrences");
     Err(match within.reach {
         Reach::Table => text,
-        Reach::Assumed => error(format!("{text}: with NOBOUND, what is behind a table is read only with NOBOUNDOPT too (HRCDRHCDIR1I)")),
-        // Not a run-time error: what is there is not known here.
+        // Not run-time errors: NOBOUND checks nothing, so that what is there is not read is a limit of ours.
+        Reach::Assumed => format!("{text}: with NOBOUND, what is behind a table is read only with NOBOUNDOPT too (HRCDRHCDIR1I)"),
         Reach::Record => format!("{text}: with NOBOUND it reaches what is in the same record, and what is outside of that is not known (HRCDRHCDIR1I)"),
     })
 }

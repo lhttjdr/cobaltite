@@ -93,13 +93,12 @@ mod tests {
 
     /// The text of each function which makes a run-time error.
     fn errors() -> Vec<String> {
-        let within = |reach| Within { from: 0, to: 3, reach };
+        let within = Within { from: 0, to: 3, reach: Reach::Table };
         let mut all = vec![
             statements::not_a_number("N", b"1 2"),
             statements::occurrence(Some(5), 3, "E").unwrap_err(),
             statements::occurrence(None, 3, "E").unwrap_err(),
-            statements::reached(4, 1, within(Reach::Table), 5, 3, "E").unwrap_err(),
-            statements::reached(4, 1, within(Reach::Assumed), 5, 3, "E").unwrap_err(),
+            statements::reached(4, 1, within, 5, 3, "E").unwrap_err(),
             statements::reference_part(9, Some(1), 5, 1, false, false, "A").unwrap_err(),
             statements::no_program("NOSUCH"),
             statements::chain_no_program("NOSUCH"),
@@ -124,9 +123,10 @@ mod tests {
 
     /// Texts which are none, though some have the words of one.
     fn others() -> Vec<String> {
-        let within = Within { from: 0, to: 3, reach: Reach::Record };
+        let within = |reach| Within { from: 0, to: 3, reach };
         vec![
-            statements::reached(4, 1, within, 5, 3, "E").unwrap_err(),
+            statements::reached(4, 1, within(Reach::Record), 5, 3, "E").unwrap_err(),
+            statements::reached(4, 1, within(Reach::Assumed), 5, 3, "E").unwrap_err(),
             format!("{} (UDT060)", statements::missing_parameter("L")),
             format!("not supported: closing the file F\n{}", files::not_closed_text("F")),
             "there is no program \"NOSUCH\", and nothing about it in the description of the input".into(),

@@ -11999,7 +11999,7 @@ a subscript of O is 4, and has to be from 1 to 3
 program:M data:M/T=4 data:M/T.O=1 data:M/T.Z=1 data:M/I=2
 === table-449 sub-boundopt-nested: NOBOUND with BOUNDOPT in a table of tables: within the outermost table it goes on, behind it the run stops (HRCDRHCDIR1I, HRCDRHCDIR1H)
 --- status stops dialect MF run yes compiled yes java stops check yes graph yes
---- not yet (java 255) a subscript of C is 4, and has to be from 1 to 3
+--- not yet (java) a subscript of C is 4, and has to be from 1 to 3
 $SET NOBOUND
 identification division.
 program-id. M.
@@ -14290,7 +14290,7 @@ E
 E goes up to byte 7, but there are only 6 bytes from the address of its record on
 === table-555 sub-nobound-all: NOBOUND and NOBOUNDOPT: a subscript behind its table beside ALL in a function (HRCDRHCDIR1I)
 --- status 0 dialect MF run yes compiled yes java stops check yes graph unknown
---- not yet (java 255) a subscript of B is 3, and has to be from 1 to 2
+--- not yet (java) a subscript of B is 3, and has to be from 1 to 2
 $SET NOBOUND NOBOUNDOPT
 identification division.
 program-id. M.
