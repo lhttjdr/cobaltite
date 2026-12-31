@@ -916,7 +916,7 @@ impl CobolParser {
         // Debugging lines of which it is not known, or not told by the clause in the tree, what they are. The lowering tells its own.
         if accepts && self.debugging_mode && !self.executing && !self.as_written {
             let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
-            preprocessing.extend(tree.iter().flat_map(|t| debugging::not_read(t, debugging::reach_of(self.dialect))));
+            preprocessing.extend(tree.iter().flat_map(|t| debugging::not_read(t, self.dialect)));
         }
         let preprocessing_problems: Vec<String> = preprocessing.iter().map(|p| p.text.clone()).collect();
 

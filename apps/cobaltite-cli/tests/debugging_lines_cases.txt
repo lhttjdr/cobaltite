@@ -123,7 +123,7 @@ D
 --- statements 9 10 11 13
 
 === DBL-006 COPY in column 8 of a debugging line, with the clause (HRLHLHCOMP02 (VC 7.0 en); X3.23-1985, VI-10; Enterprise COBOL 6.5 Language Reference, PDF page 150; RM/COBOL 12 Language Reference, p. 61)
---- dialects MF IBM GC ISO:1985 RM
+--- dialects MF IBM GC ISO:1985
 --- options --preprocess
 --- status 0
        PROGRAM-ID. M.
@@ -958,7 +958,7 @@ a.cbl:the debugging line in line 9 is read as a comment, though REPLACE or COPY 
 11~X is not defined
 
 === DBL-051 REPLACE makes the clause: valid, and not done yet (Enterprise COBOL 6.5 Language Reference, PDF page 150; X3.23-1985, VI-141)
---- dialects IBM ISO:1985 RM
+--- dialects IBM ISO:1985
 --- options --preprocess
 --- status 0
        REPLACE ==XMODE== BY ==WITH DEBUGGING MODE==.
@@ -981,7 +981,7 @@ a.cbl:the debugging line in line 9 is read as a comment, though REPLACE or COPY 
 11~X is not defined
 
 === DBL-052 a debugging line before the clause (HRLHLHDEBU01S004 (ED 2.1 en); Enterprise COBOL 6.5 Language Reference, PDF page 150: only after OBJECT-COMPUTER)
---- dialects MF IBM ISO:1985 RM
+--- dialects MF IBM ISO:1985
 --- stops
        PROGRAM-ID. M.
        ENVIRONMENT DIVISION.
@@ -1025,7 +1025,7 @@ a.cbl:the debugging line in line 4 stands before WITH DEBUGGING MODE of its prog
 === DBL-054 REPLACE makes END PROGRAM of the program with the clause; the next one has a debugging line (ours: END PROGRAM is looked for before REPLACE; HRLHLHPDF203 (ED 2.1 en))
 --- dialects MF IBM ISO:1985
 --- options --preprocess
---- stops
+--- status 0
        REPLACE ==EPROG== BY ==END PROGRAM==.
        PROGRAM-ID. M.
        ENVIRONMENT DIVISION.
@@ -1045,6 +1045,9 @@ a.cbl:the debugging line in line 4 stands before WITH DEBUGGING MODE of its prog
            DISPLAY "2"
            GOBACK.
        END PROGRAM S.
+--- out
+D1
+2
 --- told
 not supported: the debugging line in line 16 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one
 --- check
@@ -1053,7 +1056,7 @@ a.cbl:the debugging line in line 16 is read as program text, though its program 
 === DBL-044 FUNCTION-ID with the clause, whose END FUNCTION REPLACE makes (ours: as DBL-054)
 --- dialects MF
 --- options --preprocess
---- stops
+--- status 0
        REPLACE ==EFUN== BY ==END FUNCTION==.
        FUNCTION-ID. FU.
        ENVIRONMENT DIVISION.
@@ -1080,6 +1083,8 @@ a.cbl:the debugging line in line 16 is read as program text, though its program 
            DISPLAY N
            STOP RUN.
        END PROGRAM M.
+--- out
+8
 --- told
 not supported: the debugging line in line 23 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one
 --- check
@@ -1088,7 +1093,7 @@ a.cbl:the debugging line in line 23 is read as program text, though its program 
 === DBL-045 CLASS-ID with the clause, whose END CLASS REPLACE makes (ours: as DBL-054)
 --- dialects MF
 --- options --preprocess
---- stops
+--- status 0
        REPLACE ==ECLS== BY ==END CLASS==.
        CLASS-ID. K INHERITS FROM BASE.
        ENVIRONMENT DIVISION.
@@ -1112,15 +1117,17 @@ a.cbl:the debugging line in line 23 is read as program text, though its program 
            DISPLAY "2"
            GOBACK.
        END PROGRAM S.
+--- out
+2
 --- told
 not supported: the debugging line in line 20 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one
 --- check
 a.cbl:the debugging line in line 20 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one
 
 === DBL-062 REPLACE makes PROGRAM-ID of the program with the clause, so its name is not known; the next one has a debugging line (ours: as DBL-054)
---- dialects MF IBM ISO:1985 RM
+--- dialects MF IBM ISO:1985
 --- options --preprocess
---- stops
+--- status 0
        REPLACE ==PID== BY ==PROGRAM-ID==.
        PID. M.
        ENVIRONMENT DIVISION.
@@ -1136,6 +1143,9 @@ a.cbl:the debugging line in line 20 is read as program text, though its program 
       D    DISPLAY "D2"
            STOP RUN.
        END PROGRAM S.
+--- out
+D1
+1
 --- told
 not supported: the debugging line in line 13 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one
 --- check
@@ -1160,7 +1170,7 @@ not supported: the debugging line in line 7 is read as program text, though REPL
 a.cbl:the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program
 
 === DBL-064 REPLACE takes the clause away: valid, and not done yet (Enterprise COBOL 6.5 Language Reference, PDF page 150; X3.23-1985, VI-141)
---- dialects IBM ISO:1985 RM
+--- dialects IBM ISO:1985
 --- options --preprocess
 --- status 0
        REPLACE ==WITH DEBUGGING MODE== BY == ==.
@@ -1216,7 +1226,7 @@ not supported: the debugging line in line 6 is read as program text, though REPL
 a.cbl:the debugging line in line 6 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program
 
 === DBL-067 COPY REPLACING takes the clause away: valid, and not done yet (Enterprise COBOL 6.5 Language Reference, PDF page 150; X3.23-1985, VI-141)
---- dialects IBM ISO:1985 RM
+--- dialects IBM ISO:1985
 --- options --preprocess
 --- status 0
        PROGRAM-ID. M.
@@ -1274,7 +1284,7 @@ not supported: the debugging line in line 6 is read as a comment, though REPLACE
 a.cbl:the debugging line in line 6 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program
 
 === DBL-085 COPY REPLACING makes the clause: valid, and not done yet (Enterprise COBOL 6.5 Language Reference, PDF page 150; X3.23-1985, VI-141)
---- dialects IBM ISO:1985 RM
+--- dialects IBM ISO:1985
 --- options --preprocess
 --- status 0
        PROGRAM-ID. M.
@@ -1330,7 +1340,7 @@ M
 --- statements 8 9
 
 === DBL-027 two programs without CALL, only the first has the clause; a wrong statement on a debugging line of the second (HRLHLHPDF203, HRLHLHDEBU01S002, HRLHLHDEBU01S004 (ED 2.1 en); X3.23-1985, VI-10; Enterprise COBOL 6.5 Language Reference, PDF page 150; RM/COBOL 12 Language Reference, p. 61)
---- dialects MF IBM ISO:1985 RM
+--- dialects MF IBM ISO:1985
 --- status 0
        PROGRAM-ID. M.
        ENVIRONMENT DIVISION.
@@ -1376,7 +1386,7 @@ D1
 --- told
 URR042
 --- check
---- statements 6 7 8 16 17
+--- statements 6 7 8 15 16 17
 
 === DBL-029 contained programs under the clause (DBL-018), in check, lint and the graph; run and compiled refuse the CALL (URR042) (RM/COBOL 12 Language Reference, p. 61)
 --- dialects RM
@@ -1531,7 +1541,7 @@ DI
 --- statements 4 5 9 10 11 13 19 20
 
 === DBL-036 WITH DEBUGGING MODE in pseudo-text of a REPLACE behind SOURCE-COMPUTER: no clause (ours: as DBL-030; HRLHLHPDF203, HRLHLHDEBU01S002, HRLHLHDEBU01S004 (ED 2.1 en))
---- dialects MF IBM GC ISO:1985 RM
+--- dialects MF IBM GC ISO:1985
 --- options --preprocess
 --- status 0
        PROGRAM-ID. M.
@@ -1835,7 +1845,7 @@ a.cbl:the debugging lines from line 8 on are read as comments: Hitachi takes the
 --- statements 10 13 14 16
 
 === DBL-048 MF, IBM, ISO 1985, RM: REPLACE makes the clause, and the only debugging line is behind the last statement of a program without END PROGRAM
---- dialects MF IBM ISO:1985 RM
+--- dialects MF IBM ISO:1985
 --- options --preprocess
 --- stops
        REPLACE ==XM== BY ==WITH DEBUGGING MODE==.
@@ -2086,7 +2096,7 @@ D
 --- statements 6 7 10 16
 
 === DBL-102 the divisions with the clause in area B behind AUTHOR, so in its comment-entry: no clause (ours: a comment-entry is no text of the program; measured: design/debugging-lines.md, cobc 3.2)
---- dialects MF IBM GC ISO:1985 RM
+--- dialects MF IBM GC ISO:1985
 --- status 0
        IDENTIFICATION DIVISION.
        PROGRAM-ID. M.
@@ -2104,7 +2114,7 @@ M
 --- statements 9 10
 
 === DBL-103 the clause in area B behind REMARKS, so in its comment-entry: no clause (ours: a comment-entry is no text of the program; measured: design/debugging-lines.md, cobc 3.2)
---- dialects MF IBM GC ISO:1985 RM
+--- dialects MF IBM GC ISO:1985
 --- status 0
        IDENTIFICATION DIVISION.
        PROGRAM-ID. M.
@@ -2258,3 +2268,355 @@ M
 M
 --- check
 --- statements 17 18
+
+=== DBL-112 DBL-110: with the clause the line is text there too (ours: the page allows such lines only behind OBJECT-COMPUTER, and tells of none which is a comment with the clause; HRLHLHPDF203, HRLHLHDEBU01S004 (ED 2.1 en); X3.23-1985, VI-141; Enterprise COBOL 6.5 Language Reference, PDF page 150; GnuCOBOL measured: design/debugging-lines.md, cobc 3.2)
+--- dialects MF IBM ISO:1985 GC
+--- options --preprocess
+--- status 0
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+      D    REPLACE =="1"== BY =="2"==.
+       OBJECT-COMPUTER. PC.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D"
+           DISPLAY "1"
+           STOP RUN.
+--- out
+D
+2
+--- check
+--- statements 8 9 10
+
+=== DBL-122 REPLACE takes the clause away, and the only debugging line is a COPY (ours: as DBL-063)
+--- dialects MF
+--- options --preprocess
+--- stops
+       REPLACE ==WITH DEBUGGING MODE== BY == ==.
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    COPY SHOW.
+           DISPLAY "M"
+           STOP RUN.
+--- file SHOW.cpy
+           DISPLAY "C"
+--- told
+not supported: the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program
+--- check
+a.cbl:the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program
+
+=== DBL-123 DBL-122: valid, and not done yet (Enterprise COBOL 6.5 Language Reference, PDF page 150; X3.23-1985, VI-141)
+--- dialects IBM ISO:1985
+--- options --preprocess
+--- status 0
+       REPLACE ==WITH DEBUGGING MODE== BY == ==.
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    COPY SHOW.
+           DISPLAY "M"
+           STOP RUN.
+--- file SHOW.cpy
+           DISPLAY "C"
+--- out
+M
+--- told
+not supported: the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program
+--- check
+a.cbl:the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program
+
+=== DBL-124 DBL-052 in dialects which are not executed: such lines are only allowed behind the clause (ILE COBOL 7.5 Language Reference, PDF page 102 (after OBJECT-COMPUTER); B1WD-3442-06, PDF page 60 (from OBJECT-COMPUTER on); ISO/IEC FCD 1989:2001, 6.2.7 (after SOURCE-COMPUTER))
+--- dialects ILE FUJITSU ISO:2002
+--- not
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+      DSOURCE-COMPUTER. PC.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9 VALUE 1.
+      D01 X PIC 9 VALUE 2.
+       PROCEDURE DIVISION.
+           MOVE X TO N
+           DISPLAY N
+           STOP RUN.
+--- check
+a.cbl:the debugging line in line 4 stands before WITH DEBUGGING MODE of its program, and is read as a comment: put it behind the clause, as such lines are only allowed behind it
+
+=== DBL-125 DBL-052 where the manual tells no place for such lines: told with that reason (ACUCOBOL-GT Reference Manual 8.1.3, pp. 2-3, 2-5, 4-3; HPE COBOL for TNS/E and TNS/X, PDF pages 40, 102)
+--- dialects ACU TANDEM
+--- not
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+      DSOURCE-COMPUTER. PC.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9 VALUE 1.
+      D01 X PIC 9 VALUE 2.
+       PROCEDURE DIVISION.
+           MOVE X TO N
+           DISPLAY N
+           STOP RUN.
+--- check
+a.cbl:the debugging line in line 4 stands before WITH DEBUGGING MODE of its program, and is read as a comment: put it behind the clause, as the manual does not tell what such a line before it is
+
+=== DBL-126 a debugging line with COPY of a comment, an ordinary REPLACE, and OBJECT-COMPUTER behind it (RM/COBOL 12 Language Reference, pp. 31, 48, 61: the same by each reading of the line)
+--- dialects RM
+--- options --preprocess
+--- status 0
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+      D    COPY NOTES.
+       REPLACE =="2"== BY =="3"==.
+       OBJECT-COMPUTER. PC.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D"
+           DISPLAY "2"
+           STOP RUN.
+--- file NOTES.cpy
+      * A NOTE.
+--- out
+D
+3
+--- check
+--- statements 9 10 11
+
+=== DBL-127 the same with an ordinary COPY between (RM/COBOL 12 Language Reference, pp. 31, 48, 61: the same by each reading of the line)
+--- dialects RM
+--- options --preprocess
+--- status 0
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+      D    COPY NOTES.
+       COPY NOTES.
+       OBJECT-COMPUTER. PC.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D"
+           DISPLAY "2"
+           STOP RUN.
+--- file NOTES.cpy
+      * A NOTE.
+--- out
+D
+2
+--- check
+--- statements 9 10 11
+
+=== DBL-128 SPECIAL-NAMES between the line and OBJECT-COMPUTER (RM/COBOL 12 Language Reference, pp. 31, 48, 61: the same by each reading of the line)
+--- dialects RM
+--- options --preprocess
+--- status 0
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+      D    COPY NOTES.
+       SPECIAL-NAMES.
+           DECIMAL-POINT IS COMMA.
+       OBJECT-COMPUTER. PC.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D"
+           DISPLAY "1"
+           STOP RUN.
+--- file NOTES.cpy
+      * A NOTE.
+--- out
+D
+1
+--- check
+--- statements 10 11 12
+
+=== DBL-129 OBJECT-COMPUTER in a copybook which the copybook of the debugging line copies (RM/COBOL 12 Language Reference, pp. 31, 48, 61: the same by each reading of the line)
+--- dialects RM
+--- options --preprocess
+--- status 0
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+      D    COPY OUTER.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D"
+           DISPLAY "1"
+           STOP RUN.
+--- file OBJC.cpy
+       OBJECT-COMPUTER. PC.
+--- file OUTER.cpy
+       COPY OBJC.
+--- out
+D
+1
+--- check
+--- statements 7 8 9
+
+=== DBL-130 REPLACE takes OBJECT-COMPUTER away behind the line (RM/COBOL 12 Language Reference, pp. 31, 48, 61: the same by each reading of the line)
+--- dialects RM
+--- options --preprocess
+--- status 0
+       REPLACE ==OBJECT-COMPUTER. PC.== BY == ==.
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+      D    COPY NOTES.
+       OBJECT-COMPUTER. PC.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D"
+           DISPLAY "1"
+           STOP RUN.
+--- file NOTES.cpy
+      * A NOTE.
+--- out
+D
+1
+--- check
+--- statements 9 10 11
+
+=== DBL-131 OBJECT-COMPUTER, a debugging line, and then SOURCE-COMPUTER with the clause (ours: refused as before, as the lines before the clause are not done yet; RM/COBOL 12 Language Reference, pp. 31, 32)
+--- dialects RM
+--- options --preprocess
+--- stops
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       OBJECT-COMPUTER. PC.
+      D    REPLACE =="1"== BY =="2"==.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D"
+           DISPLAY "1"
+           STOP RUN.
+--- told
+not supported: debugging lines in a program WITH DEBUGGING MODE
+--- check
+
+=== DBL-132 DBL-062, REPLACE makes PROGRAM-ID of the program with the clause (RM/COBOL 12 Language Reference, p. 61)
+--- dialects RM
+--- options --preprocess
+--- status 0
+       REPLACE ==PID== BY ==PROGRAM-ID==.
+       PID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D1"
+           DISPLAY "1"
+           STOP RUN.
+       END PROGRAM M.
+       PROGRAM-ID. S.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D2"
+           STOP RUN.
+       END PROGRAM S.
+--- out
+D1
+1
+--- check
+--- statements 7 8 9 13 14
+
+=== DBL-134 DBL-102, the clause in the comment-entry behind AUTHOR: it counts, as before (ours: a comment-entry is no text of the program)
+--- dialects RM
+--- options --preprocess
+--- status 0
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       AUTHOR. ME.
+           ENVIRONMENT DIVISION.
+           CONFIGURATION SECTION.
+           SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D"
+           DISPLAY "M"
+           STOP RUN.
+--- out
+D
+M
+--- check
+
+=== DBL-135 DBL-048, REPLACE makes the clause, the only debugging line is behind the last statement of a program without END PROGRAM: a comment, as before (ours: RM/COBOL as before; no page of it tells whether such a clause counts)
+--- dialects RM
+--- options --preprocess
+--- status 0
+       REPLACE ==XM== BY ==WITH DEBUGGING MODE==.
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC XM.
+       PROCEDURE DIVISION.
+           DISPLAY "M".
+      D    DISPLAY "D".
+--- out
+M
+--- check
+
+=== DBL-136 DBL-064, REPLACE takes the clause away: the line is text, as before (ours: RM/COBOL as before; no page of it tells whether such a clause counts)
+--- dialects RM
+--- options --preprocess
+--- status 0
+       REPLACE ==WITH DEBUGGING MODE== BY == ==.
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D".
+           DISPLAY "M".
+           STOP RUN.
+--- out
+D
+M
+--- check
+
+=== DBL-137 DBL-027, a wrong statement on a debugging line of a program behind one with the clause (RM/COBOL 12 Language Reference, p. 61)
+--- dialects RM
+--- options --preprocess
+--- stops
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D1"
+           DISPLAY "1"
+           STOP RUN.
+       END PROGRAM M.
+       PROGRAM-ID. S.
+       PROCEDURE DIVISION.
+      D    MOVE MOVE ( TO
+           STOP RUN.
+       END PROGRAM S.
+--- told
+not understood: (
+--- check
+
+=== DBL-138 DBL-036, the clause in pseudo-text behind SOURCE-COMPUTER: it counts, as before (ours: as DBL-030)
+--- dialects RM
+--- options --preprocess
+--- status 0
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC.
+       REPLACE ==XM== BY ==WITH DEBUGGING MODE==.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D".
+           DISPLAY "1".
+           STOP RUN.
+--- out
+D
+1
+--- check

@@ -17,8 +17,20 @@ pub enum DebuggingReach {
     Program,
     /// From the clause to the end of the file.
     File,
+    /// RM/COBOL, whose rule is not done yet: the clause is found word by word and holds to the end of the file. What is in front of
+    /// it and behind it is read as `run` has always read it.
+    Unsettled,
     /// Nothing: the clause is only a note.
     Nothing,
+}
+
+/// Where the pages of a dialect have such a line. Only the reason which is told of a line before the clause rests on it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DebuggingPlace {
+    /// Only behind the clause.
+    BehindClause,
+    /// No page tells a place.
+    NotTold,
 }
 
 /// The units which can have the clause.
@@ -146,6 +158,21 @@ impl Clause {
                 }
             }
         }
+    }
+
+    /// The reading of RM/COBOL: MODE behind DEBUGGING in the SOURCE-COMPUTER paragraph, in comment-entries and pseudo-text too.
+    fn look_for_clause(&mut self, t: &TokenRef) {
+        if !t.has_tag(Tag::WORD) || t.has_tag(Tag::COMMENT) {
+            return;
+        }
+        let word = t.text().to_ascii_uppercase();
+        match word.as_str() {
+            "SOURCE-COMPUTER" => self.in_paragraph = true,
+            "OBJECT-COMPUTER" | "SPECIAL-NAMES" | "REPOSITORY" | "SECTION" | "DIVISION" => self.in_paragraph = false,
+            "MODE" if self.in_paragraph && self.after_debugging => self.is_on = true,
+            _ => {}
+        }
+        self.after_debugging = word == "DEBUGGING";
     }
 
     fn begun(&mut self, kind: Kind, name: &str) {
@@ -307,18 +334,41 @@ impl DebuggingMode {
         }
     }
 
+    /// A comment at the end of such a line is not program text.
+    fn as_text(&mut self, t: TokenRef) {
+        let is_text = |t: &TokenRef| t.has_tags(&[Tag::COMMENT, Tag::PROGRAM_TEXT_AREA]);
+        let all = self.text.split(t).into_iter();
+        self.pending.extend(all.map(|t| if is_text(&t) { t.without_tags(&[Tag::COMMENT]) } else { t }));
+    }
+
+    /// Token by token, without lines, names or ends: see [`DebuggingReach::Unsettled`].
+    fn nxt_unsettled(&mut self) -> Option<Data> {
+        if let Some(t) = self.pending.pop_front() {
+            return Some(Data::Token(t));
+        }
+        match self.source.next()? {
+            Data::Token(t) if self.clause.is_on => {
+                self.as_text(t);
+                self.pending.pop_front().map(Data::Token)
+            }
+            Data::Token(t) => {
+                self.clause.look_for_clause(&t);
+                Some(Data::Token(t))
+            }
+            other => Some(other),
+        }
+    }
+
     fn nxt1(&mut self) -> Option<Data> {
+        if self.clause.reach == DebuggingReach::Unsettled {
+            return self.nxt_unsettled();
+        }
         if self.pending.is_empty() && self.line.last().is_some_and(|t| t.has_tag(Tag::END_OF_LINE)) {
             self.judge();
         }
         while self.pending.is_empty() {
             match self.source.next()? {
-                Data::Token(t) if self.clause.is_on => {
-                    // A comment at the end of such a line is not program text.
-                    let is_text = |t: &TokenRef| t.has_tags(&[Tag::COMMENT, Tag::PROGRAM_TEXT_AREA]);
-                    let all = self.text.split(t).into_iter();
-                    self.pending.extend(all.map(|t| if is_text(&t) { t.without_tags(&[Tag::COMMENT]) } else { t }));
-                }
+                Data::Token(t) if self.clause.is_on => self.as_text(t),
                 Data::Token(t) => self.pending.push_back(t),
                 other => return Some(other),
             }

@@ -128,6 +128,11 @@ fn cobaltite(folder: &Path, arguments: &[&str]) -> Ended {
 
 /// What a program does compiled; `None` where programs cannot be compiled here. Whether one was made is checked where it is refused.
 fn compiled(folder: &Path, options: &[&str]) -> Option<Ended> {
+    compiled_with(folder, options, None)
+}
+
+/// `input`: a description of the input, for a program which has EXEC SQL.
+fn compiled_with(folder: &Path, options: &[&str], input: Option<&str>) -> Option<Ended> {
     let native = native::options().map_err(|why| eprintln!("Skipped: compiled programs which run: {why}.")).ok()?;
     let clang: Vec<&str> = native.iter().map(String::as_str).collect();
     let _ = fs::remove_file(folder.join("made"));
@@ -136,10 +141,14 @@ fn compiled(folder: &Path, options: &[&str]) -> Option<Ended> {
         assert!(!folder.join("made").exists(), "a program was made: {made:?}");
         return Some(made);
     }
-    Some(ended(Command::new(folder.join("made")).current_dir(folder).stdin(Stdio::null()).output().unwrap()))
+    Some(ended(Command::new(folder.join("made")).envs(input.map(|i| ("COBALTITE_INPUT", folder.join(i)))).current_dir(folder).stdin(Stdio::null()).output().unwrap()))
 }
 
 fn in_java(folder: &Path, options: &[&str]) -> Ended {
+    in_java_with(folder, options, None)
+}
+
+fn in_java_with(folder: &Path, options: &[&str], input: Option<&str>) -> Ended {
     let java = folder.join("java");
     // Without the classes of another program.
     let _ = fs::remove_dir_all(&java);
@@ -156,7 +165,7 @@ fn in_java(folder: &Path, options: &[&str]) -> Ended {
     if javac.0 != Some(0) {
         return javac;
     }
-    ended(Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:-UsePerfData", "-cp", ".", main]).current_dir(&java).stdin(Stdio::null()).output().unwrap())
+    ended(Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:-UsePerfData", "-cp", ".", main]).envs(input.map(|i| ("COBALTITE_INPUT", folder.join(i)))).current_dir(&java).stdin(Stdio::null()).output().unwrap())
 }
 
 /// The messages of `check` and lint which are about something wrong, without what is told of a COPY which was not read.
@@ -209,7 +218,12 @@ fn graph_of(project: &Path, graph: &str) -> Result<(BTreeSet<String>, Vec<String
 fn project_file(dialect: &str, options: &[&str], more: &str) -> String {
     let format = if options.contains(&"FREE") { "free" } else { "fixed" };
     let expand = options.contains(&"--preprocess");
-    format!("[project]\nname = \"p\"\nsources = [\".\"]\n\n[source]\nformat = \"{format}\"\ndialect = \"{}\"\n{more}\n[copybooks]\nexpand = {expand}\n", dialect.to_lowercase())
+    // A dialect which is not executed has no storage rules of its own: it is the syntax, read with those of Micro Focus.
+    let named = match dialect {
+        "ILE" | "ACU" | "TANDEM" | "ISO:2002" => format!("dialect = \"mf\"\nsyntax = \"{dialect}\""),
+        _ => format!("dialect = \"{}\"", dialect.to_lowercase()),
+    };
+    format!("[project]\nname = \"p\"\nsources = [\".\"]\n\n[source]\nformat = \"{format}\"\n{named}\n{more}\n[copybooks]\nexpand = {expand}\n")
 }
 
 /// What is wrong with a case in a dialect, in each way.
@@ -301,6 +315,7 @@ fn rows_and_programs() {
         for d in &c.dialects {
             let name = match d.as_str() {
                 "ISO:1985" => "ISO 1985",
+                "ISO:2002" => "ISO 2002",
                 other => other,
             };
             assert!(row[1].split(':').next().unwrap().contains(name), "{}: {name} is not in {:?}", c.id, row[1]);
@@ -557,6 +572,23 @@ fn replace_and_include_in_column_8_hrlhlhcomp03() {
     fs::write(f.0.join("cobaltite.toml"), project_file("MF", &["--preprocess"], "")).unwrap();
     let (statements, told) = graph_of(&f.0, "graph").unwrap();
     assert_eq!((statements, told), (["10", "11"].map(String::from).into(), Vec::new()));
+
+    // DBL-133, not yet for RM/COBOL: the program of DBL-006, whose COPY in column 8 is not done.
+    let case = cases().into_iter().find(|c| c.id == "DBL-006").unwrap();
+    let f = Folder::new("column-8-rm");
+    case.files.iter().for_each(|(name, text)| fs::write(f.0.join(name), text).unwrap());
+    let options = ["a.cbl", "--dialect", "RM", "--preprocess"];
+    let mut ways = vec![("run", cobaltite(&f.0, &[&["run"], &options[..]].concat()))];
+    ways.extend(compiled(&f.0, &options).map(|ended| ("compiled", ended)));
+    ways.push(("Java", in_java(&f.0, &options)));
+    for (way, (code, out, told)) in ways {
+        assert!(code.is_some_and(|c| c != 0) && out.is_empty() && told.contains("COPY ITEM1., at a.cbl:8:8, is not done"), "{way}: {code:?}\n{out}{told}");
+    }
+}
+
+/// The answer of a description of the input to a SELECT of one number.
+fn sql_answer(statement: &str, value: u32) -> String {
+    format!("[[sql]]\nstatement = \"{statement}\"\nsqlcode = 0\nrows = [[{value}]]\n")
 }
 
 /// DBL-082: EXEC SQL is as all other text: a line of a statement, and a whole statement, on debugging lines are in what `run` executes, in the graph
@@ -585,6 +617,19 @@ fn exec_sql_on_debugging_lines() {
         for (what, text) in [("ir", &ir), ("graph", &graph)] {
             assert_eq!((text.contains("WHERE B = :K"), text.contains("COMMIT")), (is_on, is_on), "{what}: {text}");
         }
+        // The description answers only the text of this reading, so another one ends the run.
+        let (input, shown) = if is_on {
+            (sql_answer("SELECT A INTO :N FROM T WHERE B = :K", 7) + "[[sql]]\nstatement = \"COMMIT\"\nsqlcode = 0\n", "0007\n")
+        } else {
+            (sql_answer("SELECT A INTO :N FROM T", 5), "0005\n")
+        };
+        fs::write(f.0.join("input.toml"), format!("format = 1\n{input}")).unwrap();
+        let mut ways = vec![("run", cobaltite(&f.0, &[&["run", "--input", "input.toml"], &options[..]].concat()))];
+        ways.extend(compiled_with(&f.0, &options, Some("input.toml")).map(|ended| ("compiled", ended)));
+        ways.push(("Java", in_java_with(&f.0, &options, Some("input.toml"))));
+        for (way, (code, out, told)) in ways {
+            assert_eq!((code, out.as_str()), (Some(0), shown), "{way}{mode}: {told}");
+        }
     }
 }
 
@@ -595,10 +640,10 @@ fn sql_comments_in_column_8() {
         let source = format!(
             "       PROGRAM-ID. M.\n       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.\n       DATA DIVISION.\n\
              \x20      WORKING-STORAGE SECTION.\n       EXEC SQL INCLUDE SQLCA END-EXEC.\n       01 N PIC 9(4) VALUE 1.\n       PROCEDURE DIVISION.\n           EXEC SQL SELECT A\n\
-             \x20     D{line}\n                INTO :N FROM T END-EXEC\n           STOP RUN.\n"
+             \x20     D{line}\n                INTO :N FROM T END-EXEC\n           DISPLAY N\n           STOP RUN.\n"
         );
         let f = Folder::with(&format!("sql-comment-{i}"), &[("a.cbl", &source)]);
-        for dialect in ["MF", "IBM", "GC", "RM"] {
+        for dialect in ["MF", "IBM", "GC"] {
             let options = ["a.cbl", "--dialect", dialect, "--sql", "oracle", "--preprocess"];
             let (code, out, told) = cobaltite(&f.0, &[&["ir"], &options[..]].concat());
             assert!(code == Some(0) && out.contains("SELECT A"), "{line} {dialect}: {out}{told}");
@@ -606,6 +651,9 @@ fn sql_comments_in_column_8() {
             let all = out + &told;
             assert!(!all.contains("debugging line"), "{line} {dialect}: {all}");
         }
+        fs::write(f.0.join("input.toml"), format!("format = 1\n{}", sql_answer("SELECT A INTO :N FROM T", 5))).unwrap();
+        let (code, out, told) = cobaltite(&f.0, &["run", "a.cbl", "--input", "input.toml", "--dialect", "MF", "--sql", "oracle", "--preprocess"]);
+        assert_eq!((code, out.as_str()), (Some(0), "0005\n"), "{line}: {told}");
     }
 }
 
@@ -645,11 +693,26 @@ fn guide_on_debugging_lines_hrlhlhpdf203() {
         fs::write(f.0.join("b.cbl"), both).unwrap();
         let (code, out, told) = cobaltite(&f.0, &["run", "b.cbl", "--dialect", "MF"]);
         assert_eq!((code, out.as_str()), (Some(0), "debug 1\ndebug 2\nsub\n"), "{language}: {told}");
-        // The cases of the table have what is told, each with the number of its line.
+        // With GnuCOBOL, the words which are no clause, and then the clause.
+        let programs: Vec<&str> = section.split("```cobol\n").skip(2).map(|b| b.split("```").next().unwrap()).collect();
+        assert_eq!(programs.len(), 2, "{language}");
+        let column_8 = ["ENVIRONMENT", "CONFIGURATION", "SOURCE-COMPUTER"].iter().fold(programs[0].to_string(), |p, word| p.replace(&format!("           {word}"), &format!("       {word}")));
+        let corrected = [column_8, programs[1].replace("SOURCE-COMPUTER. PC.", "SOURCE-COMPUTER. PC WITH DEBUGGING MODE.")];
+        for (program, corrected) in programs.iter().zip(&corrected) {
+            for (source, wanted) in [(*program, "end\n"), (corrected.as_str(), "debug\nend\n")] {
+                fs::write(f.0.join("c.cbl"), source).unwrap();
+                let (code, out, told) = cobaltite(&f.0, &["run", "c.cbl", "--dialect", "GC", "--preprocess"]);
+                assert_eq!((code, out.as_str()), (Some(0), wanted), "{language}: {source}{told}");
+            }
+        }
+        // The cases of the table have what is told, each with the number of its line. Behind W1 the reason differs by the dialect.
+        let until_comment = |t: &str| t.find("is read as a comment: ").map_or(t.to_string(), |at| t[..at + "is read as a comment".len()].to_string());
         let quoted: BTreeSet<&str> = section.split('`').filter(|q| q.starts_with("the debugging line")).map(|q| q.split_once("line 12 ").unwrap().1).collect();
         let of_cases = cases.iter().flat_map(|c| &c.check).filter(|l| l.contains(":the debugging line"));
         let told: BTreeSet<&str> = of_cases.map(|l| l.split_once(" in line ").or_else(|| l.split_once(" from line ")).unwrap().1.split_once(' ').unwrap().1).map(|t| t.trim_start_matches("on ")).collect();
         let quoted: BTreeSet<&str> = quoted.iter().map(|q| q.trim_start_matches("on ")).collect();
+        let quoted: BTreeSet<String> = quoted.into_iter().map(until_comment).collect();
+        let told: BTreeSet<String> = told.into_iter().map(until_comment).collect();
         assert_eq!(quoted, told, "{language}");
     }
 }

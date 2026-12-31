@@ -102,12 +102,11 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | GnuCOBOL: an item of `COMP-X` whose use is refused, as `01 A PIC 9(4) COMP-X` | The message named the usage `CompX` | It names `COMP-X`, as the program writes it | Nothing |
 | All dialects but Hitachi: `check`, lint, the editor and `analyze` of [a program `WITH DEBUGGING MODE` which has debugging lines](#debugging-lines) | These lines were comments: `X is not defined` and `P1 is never executed` for what stands on them, and their statements were missing in the graph | They are program text, as for `run`. What is wrong on them is told, so the exit status can change either way; the statements behind them in a paragraph have higher numbers in the graph | Nothing. Take suppressions of the false findings out |
 | Micro Focus, IBM and ISO 1985: [a program after, beside or around one `WITH DEBUGGING MODE`](#debugging-lines), itself without the clause, with debugging lines | The file was refused | These lines are comments, and it runs | Write the clause in each program whose debugging lines are to be executed |
-| RM/COBOL: the same | The lines were executed | They are comments | The same |
-| RM/COBOL: [a `WITH DEBUGGING MODE` which `REPLACE` or `COPY REPLACING` takes away](#debugging-lines), or a program with it whose `PROGRAM-ID` or `END PROGRAM` `REPLACE` makes, with debugging lines behind | The lines were executed | Refused before the run | Write the clause, and the name of the program and its end, in the source or in the copybook |
-| `COPY` or `REPLACE` in column 8 of [a debugging line](#debugging-lines), with the clause; GnuCOBOL: debugging lines before the clause, or with a clause which `REPLACE` makes | Refused | `COPY` and `REPLACE` are done; those lines are comments, as with cobc 3.2 | Nothing |
-| Micro Focus, IBM, ISO 1985 and RM/COBOL: [`WITH DEBUGGING MODE` which `REPLACE` or `COPY REPLACING` makes](#debugging-lines), in a program without `END PROGRAM` whose only debugging lines are behind its last statement | It ran without these lines, and nothing told it | Refused before the run | Write the clause itself in the source or the copybook |
-| GnuCOBOL and RM/COBOL: `WITH DEBUGGING MODE` in a comment-entry, as in area B behind `AUTHOR` or `REMARKS`, with [debugging lines](#debugging-lines) | The lines were executed | They are comments, as with cobc 3.2 | Begin `ENVIRONMENT DIVISION` in area A |
-| GnuCOBOL and RM/COBOL: `WITH DEBUGGING MODE` in the pseudo-text of a `REPLACE` behind `SOURCE-COMPUTER`, with debugging lines | The lines were executed | They are comments | Write the clause in `SOURCE-COMPUTER` |
+| `COPY` or `REPLACE` in column 8 of [a debugging line](#debugging-lines), with the clause, not with RM/COBOL; GnuCOBOL: debugging lines before the clause, or with a clause which `REPLACE` makes | Refused | `COPY` and `REPLACE` are done; those lines are comments, as with cobc 3.2 | Nothing |
+| Micro Focus, IBM and ISO 1985: [`WITH DEBUGGING MODE` which `REPLACE` or `COPY REPLACING` makes](#debugging-lines), in a program without `END PROGRAM` whose only debugging lines are behind its last statement | It ran without these lines, and nothing told it | Refused before the run | Write the clause itself in the source or the copybook |
+| Micro Focus, IBM and ISO 1985: [a `WITH DEBUGGING MODE` which `REPLACE` or `COPY REPLACING` takes away](#debugging-lines), where the only debugging lines are `COPY`, `REPLACE` or `EXEC SQL INCLUDE` | These were carried out, and nothing told it | Refused before the run | Take the clause itself out of the source or the copybook |
+| GnuCOBOL: [`WITH DEBUGGING MODE` in a comment-entry](#debugging-lines-without-effect), as in area B behind `AUTHOR` or `REMARKS`, with debugging lines | The lines were executed | They are comments, as with cobc 3.2 | Begin `ENVIRONMENT DIVISION` in area A |
+| GnuCOBOL: [`WITH DEBUGGING MODE` in the pseudo-text of a `REPLACE`](#debugging-lines-without-effect) behind `SOURCE-COMPUTER`, with debugging lines | The lines were executed | They are comments | Write the clause in `SOURCE-COMPUTER` |
 
 ## More than 30 digits on the way
 
@@ -1190,9 +1189,10 @@ not supported: moving zero with the sign of a negative number to or from a numer
 ```
 
 What to do: write `ADD 0 TO A` before that `MOVE`, as its result is zero, which is not negative, or accept it with `--unspecified UAR022=unguaranteed`. Both show `[    0]` then ([zero with a minus sign](numbers.md#zero-with-a-minus-sign)).
+
 ## Debugging lines
 
-A line with `D` in column 7 is program text if its program, or one around it, has `WITH DEBUGGING MODE`, and else a comment. The clause ends with the program which has it (HRLHLHPDF203); with GnuCOBOL it holds to the end of the file. For Hitachi the clause is only a note, and these lines are comments here (3021-3-602-50). `run`, compiled programs, Java, `check`, lint, the editor and `analyze` read such a line alike. `parse`, `query`, `batch` and `format` show it as it is written.
+A line with `D` in column 7 is program text if its program, or one around it, has `WITH DEBUGGING MODE`, and else a comment. The clause ends with the program which has it (HRLHLHPDF203); with GnuCOBOL it holds to the end of the file. For Hitachi the clause is only a note, and these lines are comments here (3021-3-602-50). `run`, compiled programs, Java, `check`, lint, the editor and `analyze` read such a line alike. `parse`, `query`, `batch` and `format` show it as it is written. RM/COBOL is not done yet: the clause holds to the end of the file too, lines before it are refused, and those between it and the `OBJECT-COMPUTER` paragraph are program text, though by its manual they are comments (RM/COBOL 12 Language Reference, pp. 31, 32, 61). For IBM and ISO 1985 a `COPY` or `REPLACE` on such a line is not done without the clause; by their manuals it is (not yet).
 
 In this file only the first program has the clause:
 
@@ -1221,11 +1221,11 @@ debug 1
 sub
 ```
 
-With `--dialect GC` it shows `debug 2` too. With the other dialects but Hitachi write `SOURCE-COMPUTER. PC WITH DEBUGGING MODE.` in `SUBPROG` as well if its lines are to be executed.
+With `--dialect GC` it shows `debug 2` too. With Micro Focus, IBM and ISO 1985 write `SOURCE-COMPUTER. PC WITH DEBUGGING MODE.` in `SUBPROG` as well if its lines are to be executed.
 
-`COPY`, `REPLACE` and `EXEC SQL INCLUDE` can begin in column 8 of such a line.
+`COPY`, `REPLACE` and `EXEC SQL INCLUDE` can begin in column 8 of such a line, but not with RM/COBOL.
 
-Not with GnuCOBOL and Hitachi: these are refused before the run, and `check` tells them too.
+Not with GnuCOBOL, Hitachi and RM/COBOL: these are refused before the run, and `check` tells them too.
 
 | Message | What to do |
 | --- | --- |
@@ -1241,6 +1241,43 @@ Only told, by `check`, lint, the editor and `analyze`:
 | `the debugging lines from line 12 on are read as comments: WITH DEBUGGING MODE can be in what was not read before them` | Give `--preprocess`, or in a project remove `expand = false`; else find the missing copybook |
 | `the debugging lines from line 12 on are read as comments: whether they are program text depends on the source which copies this file` | Nothing: this is a copybook which is checked alone |
 | `the debugging lines from line 12 on are read as comments: Hitachi takes them for program text by the option -DebugLine and not by WITH DEBUGGING MODE (3021-3-602-50), and that option is not known here` | Nothing: that option is not read (3021-3-602-50) |
+
+### Debugging lines without effect
+
+With GnuCOBOL these programs run without their debugging lines, and nothing tells it. The words `WITH DEBUGGING MODE` are there, but not as the clause.
+
+In a comment-entry: what stands in area B behind `AUTHOR` is still its text, so this program has no ENVIRONMENT DIVISION.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAINPROG.
+       AUTHOR. J. SMITH.
+           ENVIRONMENT DIVISION.
+           CONFIGURATION SECTION.
+           SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    DISPLAY "debug"
+           DISPLAY "end"
+           STOP RUN.
+```
+
+It shows only `end`. Begin `ENVIRONMENT DIVISION`, `CONFIGURATION SECTION` and `SOURCE-COMPUTER` in column 8, and it shows `debug` and `end`.
+
+In the pseudo-text of a `REPLACE`: that is text for another place.
+
+```cobol
+       PROGRAM-ID. MAINPROG.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC.
+       REPLACE ==OLD-MODE== BY ==WITH DEBUGGING MODE==.
+       PROCEDURE DIVISION.
+      D    DISPLAY "debug"
+           DISPLAY "end"
+           STOP RUN.
+```
+
+Run it with `--preprocess`, as its `REPLACE` needs it: it shows only `end` too. Write `SOURCE-COMPUTER. PC WITH DEBUGGING MODE.`, and it shows `debug` and `end`.
 
 ## Names of classes of Java
 

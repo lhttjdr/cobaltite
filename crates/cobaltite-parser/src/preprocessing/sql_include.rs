@@ -157,7 +157,7 @@ impl SqlInclude {
         while let Some(d) = line.front() {
             if let Data::Token(t) = d {
                 let is_exec = t.has_tag(Tag::PROGRAM_TEXT_AREA) && (eq_ignore_case(t.text(), "exec") || eq_ignore_case(t.text(), "execute"));
-                let is_start = statement::can_start_after(t);
+                let is_start = statement::can_start_after(t, super::debugging::column_8_counts(self.dialect));
                 if can_start_exec_here && is_exec && self.is_sql_include(line) {
                     return;
                 }

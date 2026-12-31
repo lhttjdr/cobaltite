@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-pub use cobaltite_cobol::sources::DebuggingReach;
+pub use cobaltite_cobol::sources::{DebuggingPlace, DebuggingReach};
 use cobaltite_core::trees::{is_left, Tree};
 use cobaltite_core::{Tag, TokenRef};
 use cobaltite_grammars::dialects::Dialect;
@@ -19,6 +19,11 @@ fn is_unit(node: &Tree) -> bool {
 /// How far the clause reaches in the dialect of a source; without one, as with cobc.
 pub fn reach_of(dialect: Option<Dialect>) -> DebuggingReach {
     dialect.map_or(DebuggingReach::File, |d| d.debugging_reach())
+}
+
+/// Whether COPY, REPLACE and EXEC SQL INCLUDE can begin in column 8 of a debugging line.
+pub fn column_8_counts(dialect: Option<Dialect>) -> bool {
+    dialect.is_none_or(|d| d.debugging_reach() != DebuggingReach::Unsettled)
 }
 
 /// A unit with its first debugging lines, without empty ones: the first text of each.
@@ -108,6 +113,18 @@ impl Finder {
         }
     }
 
+    /// A COPY, REPLACE or EXEC SQL INCLUDE which was carried out: its words are passed over in all else, but behind the indicator of
+    /// a debugging line its first token is the first text of that line, as only text is carried out.
+    fn statement_done(&mut self, statement: &Rc<Tree>) {
+        if !matches!(self.at, At::Indicator | At::Space) {
+            return;
+        }
+        self.at = At::Elsewhere;
+        if let Some((u, first)) = self.unit_of_line.zip(first_token(statement)) {
+            self.units[u].text.get_or_insert(first);
+        }
+    }
+
     fn comment_line(&mut self, first: &TokenRef) {
         self.comment.get_or_insert_with(|| first.clone());
         if let Some(u) = self.unit_of_line {
@@ -116,8 +133,10 @@ impl Finder {
     }
 
     fn walk(&mut self, node: &Rc<Tree>, in_sql: bool, unit: Option<usize>) {
-        for c in node.children().iter().filter(|c| !c.is_applied()) {
-            if let Some(t) = c.token() {
+        for c in node.children().iter() {
+            if c.is_applied() {
+                self.statement_done(c);
+            } else if let Some(t) = c.token() {
                 self.see(t, in_sql, unit);
             } else if is_unit(c) {
                 self.units.push(Unit { node: c.clone(), comment: None, text: None });
@@ -130,6 +149,14 @@ impl Finder {
                 self.walk(c, in_sql || c.is_node_named("execSQLStatement"), unit);
             }
         }
+    }
+}
+
+/// The first token of a node which is program text.
+fn first_token(tree: &Rc<Tree>) -> Option<TokenRef> {
+    match tree.token() {
+        Some(t) => (t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.text().trim().is_empty()).then(|| t.clone()),
+        None => tree.children().iter().find_map(first_token),
     }
 }
 
@@ -173,7 +200,7 @@ fn clause_of(unit: &Rc<Tree>) -> Option<Rc<Tree>> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Cause {
     /// It is before the clause.
-    Before,
+    Before(DebuggingPlace),
     /// REPLACE or COPY REPLACING makes the clause.
     ClauseMade,
     /// REPLACE or COPY REPLACING takes the clause away.
@@ -197,10 +224,13 @@ impl Misread {
     pub fn text(&self) -> String {
         let line = format!("the debugging line in line {}", self.line.start().linenumber);
         match self.cause {
-            Cause::Before => format!(
-                "{line} stands before WITH DEBUGGING MODE of its program, and is read as a comment: put it behind the clause, as such lines are only \
-                 allowed after the OBJECT-COMPUTER paragraph"
-            ),
+            Cause::Before(place) => {
+                let why = match place {
+                    DebuggingPlace::BehindClause => "as such lines are only allowed behind it",
+                    DebuggingPlace::NotTold => "as the manual does not tell what such a line before it is",
+                };
+                format!("{line} stands before WITH DEBUGGING MODE of its program, and is read as a comment: put it behind the clause, {why}")
+            }
             Cause::ClauseMade => format!(
                 "{line} is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program: write the clause itself in \
                  the source or the copybook"
@@ -235,20 +265,23 @@ fn is_behind(unit: &Rc<Tree>, node: &Rc<Tree>, token: &TokenRef) -> bool {
 /// What is known of the debugging lines of a file. Made once for it: each question about a unit would need all its tokens.
 pub struct DebuggingLines {
     reach: DebuggingReach,
+    place: DebuggingPlace,
     units: Vec<Unit>,
     comment: Option<TokenRef>,
 }
 
 impl DebuggingLines {
     /// `tree`: that of the whole file.
-    pub fn of(tree: &Rc<Tree>, reach: DebuggingReach) -> DebuggingLines {
+    pub fn of(tree: &Rc<Tree>, dialect: Option<Dialect>) -> DebuggingLines {
+        let reach = reach_of(dialect);
+        let place = dialect.map_or(DebuggingPlace::NotTold, |d| d.debugging_place());
         let mut finder =
             Finder { units: Vec::new(), comment: None, last_unit: None, unit_of_line: None, at: At::Elsewhere, in_sql_comment: false, last: ' ' };
         // Most files have none.
         if !tree.tokens_filtered(&|t| t.has_tag(Tag::INDICATOR_AREA) && t.text().ends_with(['D', 'd'])).is_empty() {
             finder.walk(tree, false, None);
         }
-        DebuggingLines { reach, units: finder.units, comment: finder.comment }
+        DebuggingLines { reach, place, units: finder.units, comment: finder.comment }
     }
 
     fn unit(&self, node: &Rc<Tree>) -> Option<&Unit> {
@@ -272,7 +305,7 @@ impl DebuggingLines {
         if let Some(clause) = clause_of(unit) {
             let line = comment.clone()?;
             let is_before = own_clause(unit).is_some_and(|own| is_behind(unit, &own, &line));
-            return Some(Misread { line, node: clause, cause: if is_before { Cause::Before } else { Cause::ClauseMade } });
+            return Some(Misread { line, node: clause, cause: if is_before { Cause::Before(self.place) } else { Cause::ClauseMade } });
         }
         let line = text.clone()?;
         let has_one_before = self.units_before(unit).any(|u| own_clause(u).is_some());
@@ -293,15 +326,16 @@ impl DebuggingLines {
         };
         let own = left_in(unit).filter(|left| !is_behind(unit, left, line));
         own.or_else(|| with_those_around(unit).skip(1).find_map(|u| left_in(&u)))
-            .or_else(|| (self.reach == DebuggingReach::File).then(|| self.units_before(unit).find_map(left_in)).flatten())
+            .or_else(|| matches!(self.reach, DebuggingReach::File | DebuggingReach::Unsettled).then(|| self.units_before(unit).find_map(left_in)).flatten())
     }
 }
 
 /// What `check`, lint, the graph and the editor tell of the debugging lines of a file: one message for each unit at most.
-pub fn not_read(tree: &Rc<Tree>, reach: DebuggingReach) -> Vec<Problem> {
+pub fn not_read(tree: &Rc<Tree>, dialect: Option<Dialect>) -> Vec<Problem> {
+    let reach = reach_of(dialect);
     const BY_OPTION: &str =
         "Hitachi takes them for program text by the option -DebugLine and not by WITH DEBUGGING MODE (3021-3-602-50), and that option is not known here";
-    let lines = DebuggingLines::of(tree, reach);
+    let lines = DebuggingLines::of(tree, dialect);
     let from = |line: &TokenRef, why: &str| {
         Problem::of_token(format!("the debugging lines from line {} on are read as comments: {why}", line.start().linenumber), line)
     };

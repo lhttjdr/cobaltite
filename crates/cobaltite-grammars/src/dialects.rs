@@ -43,7 +43,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 
 use cobaltite_cobol::{Extensions, FirstFolder, Later, NameCase, PathsOrder};
 use std::path::PathBuf;
-use cobaltite_cobol::sources::{Characters, CompilerDirectives, DebuggingReach, ProgramArea, SourceFormat, Tabs};
+use cobaltite_cobol::sources::{Characters, CompilerDirectives, DebuggingPlace, DebuggingReach, ProgramArea, SourceFormat, Tabs};
 use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::names::Names;
@@ -899,7 +899,18 @@ impl Dialect {
         match self.name {
             "GC" => DebuggingReach::File,
             "HITACHI" => DebuggingReach::Nothing,
+            // By the page it is Program; not done yet (RM/COBOL 12 Language Reference, pp. 31, 32, 61).
+            "RM" => DebuggingReach::Unsettled,
             _ => DebuggingReach::Program,
+        }
+    }
+
+    /// Where a debugging line can stand: "only after the OBJECT-COMPUTER paragraph" (HRLHLHDEBU01S004 of Enterprise Developer 2.1;
+    /// Enterprise COBOL 6.5 Language Reference, PDF page 150; X3.23-1985, VI-141; B1WD-3442-06, PDF page 60), or no page tells.
+    pub fn debugging_place(&self) -> DebuggingPlace {
+        match self.name {
+            "MF" | "IBM" | "ILE" | "ISO" | "FUJITSU" => DebuggingPlace::BehindClause,
+            _ => DebuggingPlace::NotTold,
         }
     }
 

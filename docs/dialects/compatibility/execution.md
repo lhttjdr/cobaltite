@@ -258,7 +258,7 @@ have them because an editor has removed them. In the format VARIABLE it is colum
 IBM, and for all other dialects but GnuCOBOL: for cobc 3.2 these lines are comments. `run`, compiled programs
 and Java execute them if the program, or one around it, is `WITH DEBUGGING MODE`, and `check`, lint, the editor and `analyze` read
 them so too. The clause ends with the program which has it (HRLHLHPDF203); with cobc it is also for all
-programs which come after it in the file, and for Hitachi it is only a note
+programs which come after it in the file (and with RM/COBOL, not yet by its manual), and for Hitachi it is only a note
 ([debugging lines](../../using/other-results.md#debugging-lines)).
 In the text which `REPLACING` and `REPLACE` compare, a hyphen is no separator, by the standard (4.2.1, Separators) and the
 Language Reference of Micro Focus: `==AB1234==` does not match in `AB1234-NAME`. Parentheses and colons are separators,

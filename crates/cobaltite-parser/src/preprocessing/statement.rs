@@ -43,10 +43,9 @@ pub(crate) fn before_copybook(source: &mut dyn Source, line: &Line) {
 }
 
 /// Whether a COPY, REPLACE or EXEC SQL INCLUDE statement can start behind this token: it "shall be preceded by a space". The indicator
-/// of a debugging line is one, as such a line is compiled "as if there were a blank in the indicator area" (RM/COBOL 12 Language
-/// Reference, p. 61).
-pub(crate) fn can_start_after(t: &TokenRef) -> bool {
-    is_blank_text(t.text()) || t.has_tag(Tag::INDICATOR_AREA) && t.text().ends_with(['D', 'd'])
+/// of a debugging line which is text is one. `column_8`: not for RM/COBOL, where that is not done yet.
+pub(crate) fn can_start_after(t: &TokenRef, column_8: bool) -> bool {
+    is_blank_text(t.text()) || column_8 && t.has_tag(Tag::INDICATOR_AREA) && t.text().ends_with(['D', 'd'])
 }
 
 /// Is the first token from `index` on whitespace or the end of the line (or is

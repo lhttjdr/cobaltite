@@ -10,6 +10,7 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use cobaltite_core::Tag;
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{Figurative, Kind, Number, Signs, Repr, SignPlace};
 use cobaltite_semantics::{Definition, ItemId};
@@ -69,6 +70,34 @@ impl Mention {
     }
 }
 
+/// What has been found on debugging lines.
+#[derive(Default)]
+struct Lines {
+    /// They were taken for comments.
+    are_comments: bool,
+    are_text: bool,
+}
+
+/// Those of a program, without empty ones.
+fn debugging_lines(unit: &Rc<Tree>) -> Lines {
+    let mut found = Lines::default();
+    let mut is_one = false;
+    for t in unit.tokens_after_preprocessing() {
+        if t.has_tag(Tag::INDICATOR_AREA) {
+            is_one = t.text().ends_with(['D', 'd']);
+        } else if t.has_tag(Tag::END_OF_LINE) {
+            is_one = false;
+        } else if is_one && !t.text().trim().is_empty() && !t.has_any_tag(&[Tag::IDENTIFICATION_AREA, Tag::SEQUENCE_NUMBER_AREA]) {
+            // A comment after some text is no line of its own.
+            match t.has_tag(Tag::COMMENT) {
+                true => found.are_comments |= !found.are_text,
+                false => found.are_text = true,
+            }
+        }
+    }
+    found
+}
+
 /// Where items are looked for.
 #[derive(Clone, Copy, PartialEq)]
 enum Within {
@@ -89,6 +118,17 @@ impl Lowerer<'_> {
     /// The clause of this program, or of one around it.
     fn debugging_mode(&self) -> Option<Rc<Tree>> {
         self.outwards().find_map(|l| below(&l.program.node, "withDebuggingMode"))
+    }
+
+    /// For RM/COBOL, whose rule is not done yet (design/debugging-lines.md): refused where the clause is and a line before it was read
+    /// as a comment. The other dialects refuse by [`crate::syntax::misread_line`].
+    pub fn check_debugging_lines(&self) -> Result<()> {
+        match self.debugging_mode() {
+            Some(clause) if self.program.debugging_as_run && debugging_lines(&self.program.node).are_comments => {
+                error(&clause, "not supported: debugging lines in a program WITH DEBUGGING MODE")
+            }
+            _ => Ok(()),
+        }
     }
 
     /// Finds the sections, and makes DEBUG-ITEM. Gives what that has at first.

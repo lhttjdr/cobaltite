@@ -168,7 +168,8 @@ pub fn cobol_tokens_with_codes(
         Some(d) => Box::new(OldCopy::new(replaced, d)),
         None => replaced,
     };
-    let replace = Replace::new(replaced, grammars.clone(), grammar, debugging_lines).with_codes(codes).of_micro_focus(words_of_micro_focus).with_operand_rules(dialect.and_then(|d| d.operand_rules()));
+    let replace = Replace::new(replaced, grammars.clone(), grammar, debugging_lines).with_codes(codes).of_micro_focus(words_of_micro_focus).with_operand_rules(dialect.and_then(|d| d.operand_rules()))
+        .with_column_8(crate::preprocessing::debugging::column_8_counts(dialect));
     words(Box::new(replacing(Box::new(replace))))
 }
 

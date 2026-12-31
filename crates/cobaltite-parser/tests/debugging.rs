@@ -2,7 +2,7 @@
 //! which are executed are in cobaltite-cli, `tests/debugging_lines.rs`; here are the words by which the end of a program is found.
 
 use cobaltite_core::Tag;
-use cobaltite_parser::preprocessing::debugging::{reach_of, DebuggingReach};
+use cobaltite_parser::preprocessing::debugging::{reach_of, DebuggingPlace, DebuggingReach};
 use cobaltite_parser::{CobolParser, Dialect, ParseResults, ParserConfig, SourceFormat, DIALECTS};
 
 fn parse(source: &str, dialect: &str) -> ParseResults {
@@ -34,15 +34,26 @@ fn reach_of_each_dialect_hrlhlhpdf203() {
         let wanted = match d.name {
             "GC" => DebuggingReach::File,
             "HITACHI" => DebuggingReach::Nothing,
+            "RM" => DebuggingReach::Unsettled,
             _ => DebuggingReach::Program,
         };
         assert_eq!(reach_of(Some(*d)), wanted, "{}", d.name);
+        // Where a page has such a line: HRLHLHDEBU01S004, Enterprise COBOL 6.5 PDF page 150, X3.23-1985, VI-141, B1WD-3442-06 PDF page 60.
+        let place = match d.name {
+            "MF" | "IBM" | "ILE" | "ISO" | "FUJITSU" => DebuggingPlace::BehindClause,
+            _ => DebuggingPlace::NotTold,
+        };
+        // RM/COBOL is read as run reads it, so nothing asks for its place.
+        if d.name != "RM" {
+            assert_eq!(d.debugging_place(), place, "{}", d.name);
+        }
     }
     assert_eq!(reach_of(None), DebuggingReach::File);
     let source = two("PROGRAM-ID. M.", "END PROGRAM M.");
     assert_eq!(text_lines(&source, "MF"), [6]);
     assert_eq!(text_lines(&source, "ACU"), [6]);
     assert_eq!(text_lines(&source, "GC"), [6, 11]);
+    assert_eq!(text_lines(&source, "RM"), [6, 11]);
     assert_eq!(text_lines(&source, "HITACHI"), [0; 0]);
 }
 

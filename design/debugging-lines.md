@@ -169,7 +169,7 @@ These ran and stop: those refused with W3 above, and those which lost their last
 
 ## Known limits
 
-- Speed: `check` of 45,505 lines without the clause takes 27.4 s CPU, and of a class with 1,000 methods 8.0 to 12.1 s; the stage reads the words of every source once.
+- Speed: the stage reads the words of every source once, which is not measurable: `check` without the clause of 45,505 lines takes 13.3 to 13.6 s CPU (13.1 to 13.5 s without the stage), and of a class with 1,000 methods 4.8 to 5.0 s (4.8 to 5.1 s), both binaries on one machine.
 - IBM and ISO 1985: a clause which is made or taken away by REPLACE is valid, and refused (`DBL-051`, `DBL-064`, `DBL-067`, `DBL-085`, `DBL-123`).
 - A program with the clause whose name or end marker REPLACE makes is valid, and so is the one behind it: by the pages the clause ends with its program (`DBL-044`, `DBL-045`, `DBL-054`, `DBL-062`). It is refused, as the stage comes before REPLACE. To end the clause at the first end marker of an unknown name would be wrong for contained programs whose PROGRAM-ID the same REPLACE makes, which run.
 - RM/COBOL is read as `run` reads it, and not yet by pp. 31, 32 and 61 of its manual: lines before the clause are refused, lines between it and OBJECT-COMPUTER and those of later programs are text (`DBL-028`, `DBL-132` to `DBL-134`, `DBL-137`, `DBL-138`).

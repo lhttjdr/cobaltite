@@ -20,8 +20,10 @@ pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, d
     let bytes = model.source_bytes.clone();
     let encodings = FileEncodings { read: &bytes, text: encoding };
     let dialect = rules.read_as.as_deref().or(rules.syntax.as_deref()).and_then(cobaltite_parser::Dialect::from_name);
-    let lines = DebuggingLines::of(tree, debugging::reach_of(dialect));
+    let lines = DebuggingLines::of(tree, dialect);
+    let debugging_as_run = debugging::reach_of(dialect) == debugging::DebuggingReach::Unsettled;
     units(tree, None, &mut Vec::new(), model, &mut options, &encodings, &lines);
+    model.programs.iter_mut().for_each(|p| p.debugging_as_run = debugging_as_run);
     if let Some(last) = model.programs.iter_mut().rfind(|p| p.parent.is_none()) {
         last.refused.extend(options.refused());
     }
@@ -245,6 +247,7 @@ fn program(
         untold: Vec::new(),
         issues: Vec::new(),
         debugging: None,
+        debugging_as_run: false,
         unread_clause: None,
         gaps: Vec::new(),
         utf32_alphabets: Vec::new(),

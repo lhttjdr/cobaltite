@@ -26,7 +26,7 @@ mod source_format;
 pub use compiler_directives::{CompilerDirectives, Directive, DirectiveParser, LineProblem, PrecompilerLine, PrecompilerMembers, RefusedLine};
 pub use continuation_of_lines::ContinuationOfLines;
 pub use debugging_lines::{is_debugging_text, DebuggingIndicators, DebuggingLines, DebuggingText};
-pub use debugging_mode::{DebuggingMode, DebuggingReach};
+pub use debugging_mode::{DebuggingMode, DebuggingPlace, DebuggingReach};
 pub use inline_comments::InlineComments;
 pub use is_sql_include_named::{locate_sql_include_file, locate_sql_include_in_order, IsSqlIncludeNamed};
 pub use loc_count::LOCCount;

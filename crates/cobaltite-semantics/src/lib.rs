@@ -383,6 +383,8 @@ pub struct Program {
     pub issues: Vec<Issue>,
     /// A debugging line of its source unit which was read as a comment or as text, and is the other one.
     pub debugging: Option<Misread>,
+    /// RM/COBOL, whose rule for debugging lines is not done yet: a run refuses what it always refused of them.
+    pub debugging_as_run: bool,
     /// The COPY or REPLACE statement which was not done, and in which WITH DEBUGGING MODE can be for its debugging lines.
     pub(crate) unread_clause: Option<Rc<Tree>>,
     /// Places where definitions may be missing: COPY and REPLACE statements which were left in the text
