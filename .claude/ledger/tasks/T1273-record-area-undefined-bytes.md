@@ -8,7 +8,7 @@ size: M
 estimate_h: 4
 depends: [T1217, T1125]
 claims: []
-progress: 0
+progress: 15
 updated: 2026-12-31 21:46
 kind: code
 phases: [study, design, code, unit]
@@ -18,3 +18,12 @@ phases: [study, design, code, unit]
 
 it/B303-review-1.md point 1, case 143. Places: record_bytes in interp/src/files.rs; llvm/src/emit/undefined.rs:200 with check_written in native/src/undefined.rs; writing() in java/src/undefined.rs. MF plain WRITE and REWRITE; HOSTFD after OPEN; IBM RECORD VARYING with REWRITE after a shorter READ. Decision of the PM: NO stop, as files with header, detail and trailer records of different length are common and run today: the bytes as today, and a warning once per file which says where they come from. To design: which bytes each manual names for the area after OPEN; level by [unspecified]. Batch 304 or 305.
 - 2026-12-31 21:46 pm: study given out now; does not hold delivery 308 (more reach by T1217, told in the guide as not yet).
+
+## Log
+
+- 2026-12-31 22:06 task-investigator: study written, studies/T1273.md; trials on main in ~/.cobaltite/scratch-moved/T1273, 308 read only. No code. Progress 15 %: study of four loops.
+
+## Time
+
+- 2026-12-31 21:41 → 22:08 task-investigator (study)
+- 2026-12-31 22:08 pm: decisions on studies/T1273.md: D1 only the bytes marked undefined today; D2 `unspecified::tell`, once per file, no point with a level (the page settles it: "meaningless data"); D3, D4 as recommended. Code on a tree with T1125.

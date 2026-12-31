@@ -9,7 +9,7 @@ estimate_h: 2
 sprint: 306
 depends: [T1171]
 claims: []
-commits: [f8d7ae099, 0011a5e10, 62a4f9c89, 1189e12ea, def944a0d, dd252245e, 81c7597b2]
+commits: [f8d7ae099, 0011a5e10, 62a4f9c89, 1189e12ea, def944a0d, dd252245e, 81c7597b2, 24aa9f8f5, 7ac1a16e8]
 progress: 90
 actual_min: 248
 updated: 2026-12-31 21:10
@@ -61,6 +61,7 @@ Evidence: studies/T1171-points-1.md, point 3.
 - 2026-12-31 20:47 runtime-engineer: round 3: rule turned round, no list of kinds: certain only where the reading reported nothing up to the end of the entry (Reported::note in the parser, settle_skipped_entries in semantics). Debugging lines leave only their entry open. Controls in controls-code-3.log.
 - 2026-12-31 21:10 runtime-engineer: round 3 at 81c7597b2 handed to the PM: gate.py takes no code while the design is returned, and with runtime-engineer as the one who submits the design it would refuse the code of the same.
 - 2026-12-31 21:12 design-reviewer-d: design RETURN, round 4, 81c7597b2: the rule turned round is right, one report is not in it: what the reading finds but check does not tell. parser.rs:831 tells the lines which Pro*COBOL reads otherwise (FORMAT, IRECLEN) only when executing. Tried with main's binary, MF, --format variable --sql oracle, 01 N PIC X(4) with 00000100 in columns 73 to 80 and VALUE "A". on the next line: check tells only the length of N, run refuses the format, and with --format fixed the program runs and prints A. By reading, the branch makes it a certain error, status 1. Note these lines too (precompiler_refused_lines), whether told or not, with a row, also for --format free. The page has to say: found by the reading, not told. The other stages which report only in one mode were looked for (every `executing` of parser.rs, tokens.rs, program_area.rs): no other. T1306 fits: library_include and is_include stay in trees.rs, the search of words in first_not_done is the same.
+- 2026-12-31 21:53 runtime-engineer: 24aa9f8f5 (directives of cobol.dir which the compiler passes over: no doubt) and 7ac1a16e8 (P23: lines which Pro*COBOL reads otherwise; P24: reports with their file and line, no String per token). Rows STR-359, 362, 367. Controls 9, 24, 25 red alone (controls-code-4.log). Precheck, tests, suites, golden full running on 7ac1a16e8.
 
 ## Result
 

@@ -1,0 +1,11 @@
+analyze --project of PHV-447 with pro-cobol 11.2 and 12.1, precompiler-options VARCHAR=YES (binary of 12-30)
+graph.ndjson: the same
+links.jsonl: the same
+shared.jsonl: the same
+{"type":"relationship","id":"e28","label":"USES","start":{"id":"statement:J//#1","labels":["Statement"]},"end":{"id":"data:J/A","labels":["DataItem"]},"properties":{"access":"write","id":"statement:J//#1 USES data:J/A","unit":"a.cbl"}}
+{"type":"relationship","id":"e29","label":"USES","start":{"id":"statement:J//#1","labels":["Statement"]},"end":{"id":"data:J/SQLCA","labels":["DataItem"]},"properties":{"access":"write","id":"statement:J//#1 USES data:J/SQLCA","implicit":true,"unit":"a.cbl"}}
+{"type":"relationship","id":"e30","label":"USES","start":{"id":"statement:J//#1","labels":["Statement"]},"end":{"id":"data:J/SQLCA.SQLCODE","labels":["DataItem"]},"properties":{"access":"write","id":"statement:J//#1 USES data:J/SQLCA.SQLCODE","implicit":true,"unit":"a.cbl"}}
+{"type":"relationship","id":"e31","label":"USES","start":{"id":"statement:J//#2","labels":["Statement"]},"end":{"id":"data:J/A.A-T","labels":["DataItem"]},"properties":{"access":"read","id":"statement:J//#2 USES data:J/A.A-T","unit":"a.cbl"}}
+{"type":"relationship","id":"e32","label":"USES","start":{"id":"statement:J//#3","labels":["Statement"]},"end":{"id":"data:J/A.A-L","labels":["DataItem"]},"properties":{"access":"read","id":"statement:J//#3 USES data:J/A.A-L","unit":"a.cbl"}}
+{"type":"relationship","id":"e33","label":"DEFINES_INTO","start":{"id":"statement:J//#1","labels":["Statement"]},"end":{"id":"definitions:J/A.A-L#56eae16ce48e2026","labels":["Definitions"]},"properties":{"id":"statement:J//#1 DEFINES_INTO definitions:J/A.A-L#56eae16ce48e2026","unit":"a.cbl"}}
+{"type":"relationship","id":"e35","label":"DEFINES_INTO","start":{"id":"statement:J//#1","labels":["Statement"]},"end":{"id":"definitions:J/A.A-T#56eae16ce48e2026","labels":["Definitions"]},"properties":{"id":"statement:J//#1 DEFINES_INTO definitions:J/A.A-T#56eae16ce48e2026","unit":"a.cbl"}}

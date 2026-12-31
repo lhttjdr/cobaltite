@@ -1,1 +1,11 @@
 local-run: all places are taken; 3 in the line
+    Finished `test` profile [optimized + debuginfo] target(s) in 1m 16s
+     Running tests/design_cases.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1277/debug/build/cobaltite-rules/628a659b3371cf31/out/design_cases-628a659b3371cf31)
+
+running 5 tests
+test faults_of_a_case_table_are_found ... ok
+test faults_of_a_design_page_are_found ... ok
+test defects_of_host_variables_have_their_programs ... FAILED
+test case_tables_name_tests_which_are_there has been running for over 60 seconds
+test design_pages_name_what_is_there_and_no_tasks has been running for over 60 seconds
+test design_pages_name_what_is_there_and_no_tasks ... ok

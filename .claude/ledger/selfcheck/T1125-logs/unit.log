@@ -2350,3 +2350,64 @@ test result: ok. 559 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fi
 running 2 tests
 test three_ways_worker ... ignored, a process of three_ways
     Finished `dev` profile [optimized] target(s) in 0.10s
+three_ways: 216 of 61324 programs of the tests, in 16 s
+three_ways: 40 generated: 8 sources of 20 of them, 40 run alone
+three_ways: 256 programs: 93 refused by run too, 154 compiled, 150 in Java, 46 differ, in 24 s
+three_ways: 4 not compared: EXEC SQL, CICS or DL/I, which needs a description of the input
+three_ways: 5 not compared: a version whose storage rules are not known
+three_ways: 41 tests followed only in part, as they have too many steps
+three_ways: 1256 tests in which no program is found
+three_ways: apps/cobaltite-cli/tests/three_ways.rs::three_ways_worker: nothing to compare in apps/cobaltite-cli/tests/three_ways.rs::three_ways_worker
+three_ways: apps/cobaltite-cli/tests/three_ways.rs::results_of_run: nothing to compare in apps/cobaltite-cli/tests/three_ways.rs::results_of_run
+three_ways: apps/cobaltite-cli/tests/three_ways.rs::marks_change_nothing: nothing to compare in apps/cobaltite-cli/tests/three_ways.rs::marks_change_nothing
+three_ways: apps/cobaltite-cli/tests/three_ways.rs::a_turn_asks_for_the_new_place_hrlhlhdpf60ru032_hrlhlhpdfa02_hrlhlhpdfc03: nothing to compare in apps/cobaltite-cli/tests/three_ways.rs::a_turn_asks_for_the_new_place_hrlhlhdpf60ru032_hrlhlhpdfa02_hrlhlhpdfc03
+three_ways: apps/cobaltite-cli/tests/three_ways.rs::ids_of_coverage_are_those_of_the_graph: nothing to compare in apps/cobaltite-cli/tests/three_ways.rs::ids_of_coverage_are_those_of_the_graph
+three_ways: apps/cobaltite-cli/tests/three_ways.rs::differences_need_a_line: nothing to compare in apps/cobaltite-cli/tests/three_ways.rs::differences_need_a_line
+three_ways: apps/cobaltite-cli/tests/three_ways.rs::a_worker_has_one_processor: nothing to compare in apps/cobaltite-cli/tests/three_ways.rs::a_worker_has_one_processor
+three_ways: apps/cobaltite-cli/tests/three_ways.rs::ids_of_the_graphs_of_the_case_tables: nothing to compare in apps/cobaltite-cli/tests/three_ways.rs::ids_of_the_graphs_of_the_case_tables
+three_ways: 256 of 72951 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+
+thread 'three_ways' (1008900) panicked at apps/cobaltite-cli/tests/three_ways.rs:657:5:
+1 are wrong, see /home/ubuntu/t/tmp/three-ways-1008899/found.txt:
+differences.tsv: this does not differ any more: compiled status+out+errors	crates/cobaltite-java/tests/looks.rs::unknown_bytes_change_nothing_else_hrlhlhdpf60ru032_hrlhlhpdfa02#4a5a5f19	a division by zero in the subscript of a receiver under ON SIZE ERROR ends the program, run does ON SIZE ERROR (CHK-057)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test three_ways ... FAILED
+
+failures:
+
+failures:
+    three_ways
+
+test result: FAILED. 0 passed; 1 failed; 1 ignored; 0 measured; 34 filtered out; finished in 24.20s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test three_ways`
+error: 1 target failed:
+    `-p cobaltite-cli --test three_ways`
+##exit 101
+##mq
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 45.75s
+  Executable tests/mq_mode.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e24be0a7a6dbecd9/out/mq_mode-e24be0a7a6dbecd9)
+  Executable tests/mq_queue_manager.rs (/home/ubuntu/t/debug/build/cobaltite-cli/43cd7ceb36e2b223/out/mq_queue_manager-43cd7ceb36e2b223)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/mq_mode.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e24be0a7a6dbecd9/out/mq_mode-e24be0a7a6dbecd9)
+
+running 1 test
+test arguments_are_looked_for_only_while_some_bytes_are_not_known_q101830_ ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.16s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+
+     Running tests/mq_queue_manager.rs (/home/ubuntu/t/debug/build/cobaltite-cli/43cd7ceb36e2b223/out/mq_queue_manager-43cd7ceb36e2b223)
+##end
+pool-run: sccache: Compile requests 52 Cache hits 0 Cache misses 10 Non-cacheable calls 41 

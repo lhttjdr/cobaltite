@@ -5,11 +5,11 @@ short: MF：check 应提前说明 CHAIN USING 无法传参
 state: doing
 priority: high
 size: S
-estimate_h: 2
+estimate_h: 3
 owner: -
 worktree: /home/demo/Workspaces/koopa-rs-t1333
 branch: t1333
-depends: [T1134]
+depends: [T1369]
 claims: []
 progress: 0
 ---
@@ -20,8 +20,13 @@ Found by the integration cases of delivery 306 (264, 266 b and d; it/B306-result
 
 ## Log
 
+- 2026-12-31 22:08 task-investigator: study written, studies/T1305.md: root first, CHAIN USING bypasses the rules of MOVE: COMP-2 to X or a group panics (101), COMP-5 to a group gives wrong data. check is silent on every refusal at the CHAIN.
+
 ## Time
+
+- 2026-12-31 21:16 → 2026-12-31 22:08 task-investigator (both studies, T1333 and T1305, together 52 min, much of it waiting for the build)
 
 ## Result
 
 ## Notes for others
+- 2026-12-31 22:08 pm: slice 2 of its study: check gives an error for each refusal at CHAIN which is certain from the sources; those by value are told as unknown. The moves are T1369.

@@ -177,3 +177,5 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 - 2026-12-31 (B) design review of T1306: with IGNOREEXEC and expand = false, run refuses a program with a COPY or INCLUDE in an ignored EXEC block; without expand = false it runs.
 - 2026-12-31 (B) T1144: RANDOM or CURRENT-DATE as subject of EVALUATE: the two pages contradict each other on how often it is evaluated, without any user function; not looked into. And MUF-278 refuses functions which only compute in other statements (X + ADDUP (X Y)).
 - 2026-12-31 (B) T1140: tools/dev/tests-for.py takes a row id in a comment of a compile program (cics-call-address-*.cbl) for a case id; the ids of that table are file names.
+- 2026-12-31 T1150: tools/dev/precheck.sh, test step: with many changed case ids one COBALTITE_CASES list goes to every table of call_cases, so the other tables report 'there is no case'. PM tool, to correct after 308.
+- 2026-12-31 T1272: MF UNSTRING COUNT IN 9(2) COMP-5 with 130 stops, though its page makes it an elementary move.

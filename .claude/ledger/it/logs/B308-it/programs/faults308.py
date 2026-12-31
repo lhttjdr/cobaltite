@@ -2,6 +2,7 @@
 Each fault is a program in place of cobaltite, cobaltite-lsp or cargo which calls the real one and changes one thing; the sound run has to end with 0."""
 import os, re, shutil, stat, subprocess, sys, tempfile
 T = os.path.abspath(os.environ.get('CARGO_TARGET_DIR', 'target')); REAL, LSP = T + '/debug/cobaltite', T + '/debug/cobaltite-lsp'
+sys.stdout.reconfigure(line_buffering=True)
 W = tempfile.mkdtemp(prefix='faults308-')
 def tool(name, text):
     p = f'{W}/{name}'; os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'w').write(text); os.chmod(p, 0o755); return p
@@ -45,10 +46,19 @@ fault('2, 370', 'another run gets 62 for 61', '370', 'RUNS 370: DIFF', env=B(too
 if [ "$1" = run ] && [[ "${{!#}}" == */T[12].cbl ]]; then o=$({REAL} "$@"); c=$?; [ "$o" = 61 ] && o=62; echo "$o"; exit $c; fi
 exec {REAL} "$@"
 ''')))
-fault('2, 372', 'the editor tells the remark with other words', '372', 'LSP 372: DIFF', env=dict(IT_LSP=tool('lsp', f'#!/bin/sh\n{LSP} | sed -u "s/without ADVANCING, while/without ADVANCINX, while/g"\n')))
+fault('2, 372', 'the editor tells the remark with other words', '372', 'LSP 372: DIFF', env=dict(IT_LSP=tool('lsp', f'''#!/usr/bin/env python3
+import os, subprocess, sys
+p = subprocess.Popen(['{LSP}'], stdin=sys.stdin, stdout=subprocess.PIPE)
+while True:
+    n = 0
+    while (l := p.stdout.readline().strip()): n = int(l.split(b':')[1]) if l.lower().startswith(b'content-length:') else n
+    if not n: break
+    b = p.stdout.read(n).replace(b'without ADVANCING, while', b'without ADVANCINX, while')
+    sys.stdout.buffer.write(b'Content-Length: %d\\r\\n\\r\\n' % len(b) + b); sys.stdout.flush()
+''')))
 fault(3, 'the formatter ruins the file', '343', 'OTHER TEXT', env=B(wrap('ruin', "if a[0] == 'format' and '--check' not in a: open(a[-1], 'w').write('RUINED\\n')")))
 fault(3, 'the formatter does nothing', '361', 'OTHER TEXT', env=B(tool('idle', f'#!/bin/sh\n[ "$1" = format ] && exit 0\nexec {REAL} "$@"\n')))
-fault(3, 'the formatter takes the D of a debugging line', '343', 'RUNS OTHERWISE', env=B(wrap('dless', "if a[0] == 'format' and '--check' not in a: t = open(a[-1]).read(); open(a[-1], 'w').write(t.replace('      D    WRITE', '           WRITE').replace('      D        MOVE   \"BB\"', '      *        MOVE   \"BB\"'))")))
+fault(3, 'the formatter changes what the program does: a debugging line becomes a comment', '343', 'file f.dat', env=B(wrap('dless', "if a[0] == 'format' and '--check' not in a: t = open(a[-1]).read(); open(a[-1], 'w').write(t.replace('      D    WRITE', '           WRITE').replace('      D        MOVE   \"BB\"', '      *        MOVE   \"BB\"'))")))
 fault(4, 'run writes no run.json', '371', 'DIFF no run.json', env=B(wrap('nojson', "if a[0] == 'run' and os.path.exists('run.json'): os.remove('run.json')")))
 fault(4, 'java writes no class', '371', 'no class', env=B(wrap('noclass', "if a[0] == 'java': code = 1")))
 fault(4, 'coverage of Java tells 0 places', '371', 'told 0 of', env=B(wrap('empty', "if a[0] == 'coverage':\n    j = json.load(open('java.json')); [p.update(procedures=[], statements=[], branches=[]) for p in j['programs']]; json.dump(j, open('java.json', 'w'))")))

@@ -1,0 +1,59 @@
+443-text               oracle:12.1   semantics: -                                                ir: A: VARCHAR
+443-text               oracle:26     semantics: -                                                ir: A: VARCHAR
+443-text               oracle        semantics: -                                                ir: A: VARCHAR
+443-text               oracle:1.8    semantics: -                                                ir: A: VARCHAR
+443-null               oracle:12.1   semantics: -                                                ir: A: VARCHAR
+443-null               oracle:26     semantics: -                                                ir: A: VARCHAR
+443-null               oracle        semantics: -                                                ir: A: VARCHAR
+443-null               oracle:1.8    semantics: -                                                ir: A: VARCHAR
+443-cut                oracle:12.1   semantics: -                                                ir: A: VARCHAR
+443-fetch              oracle:12.1   semantics: -                                                ir: A: VARCHAR
+444-where              oracle:12.1   semantics: -                                                ir: A: VARCHAR
+444-values             oracle:12.1   semantics: -                                                ir: A: VARCHAR
+444-block              oracle:12.1   semantics: -                                                ir: A: VARCHAR
+445-table              oracle:12.1   semantics: -                                                ir: A: VARCHAR
+446-group              oracle:12.1   semantics: -                                                ir: A: VARCHAR
+452-charf-in-group     oracle:11.2   semantics: -                                                ir: A: not supported
+452-charf-in-group     oracle:12.1   semantics: -                                                ir: A: not supported
+452-charf              oracle:11.2   semantics: -                                                ir: A: not supported
+452-charf              oracle:12.1   semantics: -                                                ir: A: not supported
+452-varchar            oracle:11.2   semantics: -                                                ir: A: not supported
+452-varchar            oracle:12.1   semantics: -                                                ir: A: not supported
+451-type               oracle:11.2   semantics: -                                                ir: A: VARCHAR
+451-type               oracle:12.1   semantics: -                                                ir: A: VARCHAR
+451-same-as            oracle:11.2   semantics: -                                                ir: A: VARCHAR
+451-same-as            oracle:12.1   semantics: -                                                ir: A: VARCHAR
+452-whole              oracle:11.2   semantics: -                                                ir: no VARCHAR
+452-whole              oracle:12.1   semantics: -                                                ir: no VARCHAR
+453-other              db2           semantics: -                                                ir: A: not supported
+453-other              openesql      semantics: -                                                ir: A: not supported
+453-other              hirdb         semantics: -                                                ir: A: not supported
+454-n                  oracle:11.2   semantics: -                                                ir: A: not supported: PIC N or G
+454-n                  oracle:12.1   semantics: -                                                ir: A: not supported: PIC N or G
+454-g                  oracle:11.2   semantics: -                                                ir: A: not supported: PIC N or G
+454-g                  oracle:12.1   semantics: -                                                ir: A: not supported: PIC N or G
+454-a                  oracle:12.1   semantics: -                                                ir: A: VARCHAR
+455-no                 oracle:11.2   semantics: A-T OF A [group]                                 ir: not reached
+455-no                 oracle:12.1   semantics: -                                                ir: no VARCHAR
+450-item               oracle:11.2   semantics: A-T OF A [item]                                  ir: not reached
+450-item               oracle:12.1   semantics: -                                                ir: no VARCHAR
+447-into               oracle:8.0.5  semantics: A-T OF A [varchar, MOVE A]                       ir: not reached
+447-into               oracle:11.2   semantics: A-T OF A [varchar, MOVE A]                       ir: not reached
+448-where              oracle:11.2   semantics: A-T OF A [varchar, MOVE A]                       ir: not reached
+448-table              oracle:11.2   semantics: A-T OF A [varchar, MOVE T]                       ir: not reached
+449-group              oracle:11.2   semantics: A-T OF A [varchar, MOVE G]                       ir: not reached
+457-copy               oracle:11.2   semantics: A-T OF A [varchar, MOVE A]                       ir: not reached
+456-into               oracle:8.0.5  semantics: -                                                ir: A-SQL: VARCHAR
+456-into               oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
+456-into               oracle:26     semantics: -                                                ir: A-SQL: VARCHAR
+456-first              oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
+456-read               oracle:8.0.5  semantics: -                                                ir: A-SQL: VARCHAR
+456-read               oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
+456-read               oracle:26     semantics: -                                                ir: A-SQL: VARCHAR
+456-group              oracle:8.1.7  semantics: -                                                ir: A: VARCHAR; B-SQL: VARCHAR
+456-group              oracle:11.2   semantics: -                                                ir: A: VARCHAR; B-SQL: VARCHAR
+456-group              oracle:26     semantics: -                                                ir: A: VARCHAR; B-SQL: VARCHAR
+456-literal            oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
+448-block              oracle:11.2   semantics: A-T OF A [varchar, MOVE A]                       ir: not reached
+457-replace            oracle:11.2   semantics: -                                                ir: A: VARCHAR
+456-guide              oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR

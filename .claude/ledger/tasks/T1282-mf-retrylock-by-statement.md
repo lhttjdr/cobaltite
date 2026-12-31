@@ -5,7 +5,7 @@ short: "Micro Focus：RETRYLOCK 按语句生效"
 state: doing
 priority: high
 size: S
-estimate_h: 2
+estimate_h: 3
 depends: [T1195]
 claims: []
 progress: 0
@@ -18,3 +18,10 @@ phases: [study, design, code, unit]
 ## Brief
 
 The design of T1195 put lets_retry into RecordLocks of every file; that record is compared between programs with one EXTERNAL file, so programs which run today would stop (selfcheck/T1195-logs/code-external-locks.log). Direction decided by the PM: (A) only the READ carries the flag, RecordLocks loses the field, as the page speaks of READ. Matrix needs: two programs with one EXTERNAL file, with and without RETRYLOCK, FILE STATUS and USE; a second open of the path. Until then RETRYLOCK is refused late as today. Batch 305.
+
+## Time
+- see T1272: both studies in one session
+
+## Log
+- 2026-12-31 22:06 task-investigator: study written together with T1272 (time booked there): flag to the READ, one slice of 3 h; new: silent wrong wait with a GLOBAL file. studies/T1282.md
+- 2026-12-31 22:08 pm: EXTERNAL condition by the program that has the READ; GLOBAL files belong to this task.

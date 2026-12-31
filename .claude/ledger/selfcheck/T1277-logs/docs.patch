@@ -1,0 +1,228 @@
+diff --git a/docs/dialects/compatibility/README.md b/docs/dialects/compatibility/README.md
+index c3e1093e7b..80a5a69a6d 100644
+--- a/docs/dialects/compatibility/README.md
++++ b/docs/dialects/compatibility/README.md
+@@ -495,7 +495,7 @@ What came with which version: [compatibility-notes.md](../compatibility-notes/pr
+ - COMP5=YES, `COMP-5= yes` of the `pcbcfg.cfg` of Oracle on Windows, makes the COMP, COMP-4 and BINARY items which can be host variables COMP-5; COMP5=NO, COMP5 in `EXEC ORACLE OPTION` and scaled binary items with COMP5=YES are refused (Getting Started for Windows 10.2, A96113-04, 2-2; wsr1742952511382; [COMP5](../../using/input/procobol-options.md#procobol-comp5)). The bytes of the SQLCA, ORACA, SQLDA and SQLCODE are refused with COMP5=YES (`UDT053`; cpe1742952510998), and `--unspecified UDT053=unguaranteed` takes COMP-5; with COBSQL they stay COMP. Tests: `comp5_areas_of_sqllib_udt053_cpe1742952510998`, `cobsql_comp5_leaves_the_sqlca_cpe1742952510998`, `comp5_converts_comp_items_a96113_04_2_2`, `comp5_outside_the_declare_section_guid_5ebbe48c`, `comp5_refused_items_wsr1742952511382`, `pro_cobol_configuration_file_of_windows_a96113_04_2_2`.
+ - The options of the system configuration file (`pcbcfg.cfg`, for 1.8 `pcccob.cfg`, below ORACLE_HOME) and of the file of CONFIG= are read, below those of the project and the command line, in all versions (26, 14.3.1, 14.4.3, 14.8.8; [Configuration files](../../using/input/procobol-options.md#procobol-configuration-files)). Test `pro_cobol_configuration_files_14_3_1_14_4_3_14_8_8`.
+ - A block of `EXEC SQL` in a copybook of COPY, also of a member, is refused, also one of which [only a part is there or in REPLACING](../../using/input/procobol-options.md#procobol-exec-sql-in-replacing); one which `REPLACE` changes in the program, and a host variable whose entry it changes, are the point `USR013` ([guide](../../using/replace.md#replace-in-exec-sql)). Also refused is a host variable declared there which an SQL statement uses, also one [whose entry is only partly there](../../using/input/procobol-options.md#procobol-host-partly-in-copy), such as `01 name COPY member` with `OLDCOPY` and without it, or in REPLACING, as Pro\*COBOL does not read copybooks; where only VALUE, the period or nothing of the entry is there, that is the point `USQ140`, and a parameter of `WHENEVER ... DO CALL` is no host variable; an item there makes no host name ambiguous where the generated `item IN group` names the entry uniquely for the compiler (README bug 634854; HRLHLHCLANU045F001), and is refused otherwise (GUID-0499C071; 8.1.6, 2-14; 8.0.5, 2-12; [input.md](../../using/input/procobol-options.md#procobol-exec-sql-in-copy), tests `pro_cobol_exec_sql_in_a_copybook_of_copy`, `pro_cobol_host_variables_in_a_copybook_of_copy`).
+-- An item with `JUSTIFIED` is a host variable from release 12.1 on (release notes of 12.1, bug 9266470), with its text at the left. From 8.0.5 to 11.2 it is refused before the run, with PCB-00214, also in a group which the SQL uses; 1.8 takes it, as its messages do not have the number ([what to do](../../using/input/sqlca.md#justified-host-variables), test `host_variable_cases`).
++- An item with `JUSTIFIED` is a host variable from release 12.1 on (release notes of 12.1, bug 9266470), with its text at the left. From 8.0.5 to 11.2 it is refused before the run, with PCB-00214, also in a group which the SQL uses, and as the text of a `VARCHAR` of two items of level 49; 1.8 takes it, as its messages do not have the number ([what to do](../../using/input/sqlca.md#justified-host-variables), test `host_variable_cases`).
+ - A `COPY` statement in a block of `EXEC SQL` is refused with Db2 too (SC27-8845-02, p. 289), and carried out with OpenESQL (HRLHLHCOMP02; [evidence](../../evidence/sql.md#copy-in-exec-sql)); `COPY` as a word of SQL, as in `LOB COPY`, is no such statement ([guide](../../using/input/procobol-options.md#procobol-exec-sql-in-replacing), test `source_cases`).
+ - The length field of `EXEC SQL VAR ... IS VARCHAR`, `VARRAW`, `LONG VARCHAR` and `LONG VARRAW` is read and written in the byte order of the machine, as in Method 4 and in the DATA of a `PIC X(n)` of TYPE 9, 15, 94 or 95 in ANSI dynamic SQL (19c, F.1.2, GUID-5EBBE48C); with little-endian rules one in a COMP, BINARY or COMP-4 item is refused (`USQ053`), as is a buffer of `CALL "SQLADR"` beginning with one, and so is a group of another shape than a binary length item followed by the text (`USQ054`, with the rules of IBM and of Micro Focus) ([input](../../using/input/sql.md#exec-sql-var-and-arraylen-of-procobol)).
+ - With a database a host variable of `EXEC SQL VAR ... IS RAW`, `VARRAW`, `LONG RAW` or `LONG VARRAW` goes as a RAW of its bytes and gets a RAW or LONG RAW column as its bytes, by SELECT INTO, FETCH of a cursor and of a cursor variable, and RETURNING ... INTO, and the bytes which a block of PL/SQL or CALL gives it, also a group of a length item and the data, and so does an item of an ANSI descriptor of TYPE 15, 23, 24 or 95, with DATA or without it, read by GET DESCRIPTOR, and a buffer of an SQLDA of Method 4 of such a SELDVTYP (10.2, Table 4-9 on 4-31; 23, 4.1.2.15, 4.1.2.22), in the interpreter, compiled programs and Java; refused: a FETCH which puts a column into another kind of host variable than another FETCH of the same cursor or cursor variable, one into an ANSI descriptor or an SQLDA from a cursor which another FETCH puts into such a host variable, a host table of `LONG RAW` in a block of PL/SQL, where those of `RAW`, `VARRAW` and `LONG VARRAW` run (Table 6-1 on 6-11; in Java by their elements, not whole), and GET DESCRIPTOR DATA between an item of such a TYPE without DATA and another kind of host variable (`USQ071`) ([input](../../using/input/sql.md#exec-sql-var-and-arraylen-of-procobol)).
+diff --git a/docs/evidence/README.md b/docs/evidence/README.md
+index 4fde335d3a..28da2bd74c 100644
+--- a/docs/evidence/README.md
++++ b/docs/evidence/README.md
+@@ -1607,6 +1607,13 @@ No Micro Focus page tells how a file name of ISO-2022-JP is given to UNIX, nor h
+   - amc.rocketsoftware.co.jp `support/manuals.asp` and its `mf-toc.html` sets: all 37 are already in `reference/micro-focus/` and covered by the local search above.
+ - Windows is not affected: there the file system gets the UTF-8 of the characters of a name (`os_name` of cobaltite-runtime), whose bytes beyond ASCII are no separator and contain no ESC.
+ 
++## Pro\*COBOL: JUSTIFIED at the text of a VARCHAR of level 49
++
++No page shows the clause in the format of the implicit VARCHAR. The conclusion is in [sql.md](sql.md#procobol-groups-and-for).
++
++- `reference/oracle/`: Programmer's Guides 8.0.5 to 26 (chapter 4, "Declaring VARCHAR Variables", and the option VARCHAR in chapter 14), release notes 12.1 to 23, Database Error Messages 8.0.5 to 21, searched for `JUST`, `JUSTIFIED` and `JUSTFIED`; the messages of UTL_PG (ORA-08444) are about something else.
++- Examples: the 15 programs of `procobol-samples` have no JUSTIFIED.
++
+ ## Pro\*COBOL: another number of host variables
+ 
+ Question: what `EXECUTE ... USING` gives when it has fewer or more host variables than the statement has place-holders. No page searched settles it, so both are refused where the statement runs (`USQ123`).
+diff --git a/docs/evidence/sql.md b/docs/evidence/sql.md
+index 36897541fa..34de05688b 100644
+--- a/docs/evidence/sql.md
++++ b/docs/evidence/sql.md
+@@ -1378,6 +1378,7 @@ A group is for INTO and VALUES clauses only, and FOR above the smallest table pr
+ - **Neighbours in the same chapter**: PCB-00201 and PCB-00202 (indicators of groups), PCB-00203 (a group in a group), PCB-00208, PCB-00209, PCB-00234 (the variable of FOR), PCB-00238 to PCB-00240 (tables of groups), PCB-00553 (FOR before SELECT, LOB and DEALLOCATE DESCRIPTOR).
+ - **JUSTIFIED**: PCB-00214, "JUSTIFIED clause not allowed for host variable", is in Database Error Messages 8.0.5, 8.1.5, 8.1.6, 8.1.7, 9.0, 9.2, 10.2 and 11.2. The release notes of 12.1 to 23 say that it is not returned any more (bug 9266470).
+   - Without the number: the books of 10.1 and 11.1 in `reference/oracle`, between two which have it, and [Oracle7 Server Messages 7.3, chapter 4](https://docs.oracle.com/cd/A57673_01/DOC/server/doc/MSG73/ch4a.htm), "Precompiler Messages", for 1.8.
++  - At the text of an implicit VARCHAR, two items of level 49: no page shows the clause there. Read: the format and its examples in chapter 4 (8.0.5 to 26; 10.2, 4-21; 12.1, 4-22), the option VARCHAR in chapter 14, the release notes of 12.1 to 23, and the 15 sample programs of Oracle, of which none has JUSTIFIED. Taken as a host variable like any other: PCB-00214 up to 11.2, allowed from 12.1 on.
+   - Where the text goes in such an item: chapter 4 of the Programmer's Guides 8.0 to 26 does not name the clause; on the web, in English and Japanese, no run was found.
+ - **The messages are not always those of the guide**: PCB-00217 refuses OCCURS INDEXED, while the guide has an example with INDEXED BY (chapter 7, all editions). The guide holds where both speak.
+ - **FOR above the table**: "determined by the smaller of" the smallest array and FOR (10.2, E-24, E-35, E-42, E-65). 7-13 only asks to make sure. EXECUTE (E-30) and OPEN (E-52) do not have the sentence. For INSERT, E-42 speaks of arrays in the WHERE clause, and E-41 of a limit, so it is inferred. PCB-00233 ("too small for the number of rows processed") may speak against it for a literal; its words do not say of which statement.
+diff --git a/docs/ja/dialects/compatibility/README.md b/docs/ja/dialects/compatibility/README.md
+index c6aa20c879..c7fb7bae01 100644
+--- a/docs/ja/dialects/compatibility/README.md
++++ b/docs/ja/dialects/compatibility/README.md
+@@ -390,7 +390,7 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
+ - COMP5=YES（Windows の Oracle の `pcbcfg.cfg` にある `COMP-5= yes`）は、ホスト変数になりうる COMP、COMP-4、BINARY の項目を COMP-5 にします。COMP5=NO、`EXEC ORACLE OPTION` の COMP5、COMP5=YES のときの小数桁を持つバイナリ項目は拒否します（Getting Started for Windows 10.2、A96113-04、2-2；wsr1742952511382；[COMP5](../../using/input/procobol-options.md#procobol-comp5)）。COMP5=YES のとき、SQLCA、ORACA、SQLDA、SQLCODE のバイトは拒否し（`UDT053`；cpe1742952510998）、`--unspecified UDT053=unguaranteed` なら COMP-5 とします。COBSQL では COMP のままです。テスト：`comp5_areas_of_sqllib_udt053_cpe1742952510998`、`cobsql_comp5_leaves_the_sqlca_cpe1742952510998`、`comp5_converts_comp_items_a96113_04_2_2`、`comp5_outside_the_declare_section_guid_5ebbe48c`、`comp5_refused_items_wsr1742952511382`、`pro_cobol_configuration_file_of_windows_a96113_04_2_2`。
+ - システム構成ファイル（ORACLE_HOME の下の `pcbcfg.cfg`、1.8 では `pcccob.cfg`）と CONFIG= のファイルのオプションを、すべてのバージョンで読みます。レベルはプロジェクトとコマンド行のオプションより下です（26、14.3.1、14.4.3、14.8.8；[構成ファイル](../../using/input/procobol-options.md#procobol-configuration-files)）。テスト `pro_cobol_configuration_files_14_3_1_14_4_3_14_8_8`。
+ - COPY の登録集にある `EXEC SQL` のブロックは、メンバーの中の登録集でも拒否します。[一部だけがそこか REPLACING にある](../../using/input/procobol-options.md#procobol-exec-sql-in-replacing)ブロックも同じです。プログラムの中で `REPLACE` が変えるブロックと、`REPLACE` が記述項を変えるホスト変数は `USR013` の点です（[ガイド](../../using/replace.md#exec-sql-の中の-replace)）。そこで宣言され SQL 文が使うホスト変数も、[記述項の一部だけがそこにある](../../using/input/procobol-options.md#procobol-host-partly-in-copy)もの（`OLDCOPY` の有無によらない `01 name COPY member` や、REPLACING の中の記述項）を含めて拒否します。Pro\*COBOL は登録集を読まないからです。記述項のうち VALUE か終止符だけがそこにあるか、何もない場合は `USQ140` の点です。`WHENEVER ... DO CALL` のパラメーターはホスト変数ではありません。生成される `item IN group` がコンパイラにとってその記述項を一意に指す場合、そこにある項目はホスト変数名をあいまいにせず、そうでなければ拒否します（README のバグ 634854；HRLHLHCLANU045F001）（GUID-0499C071；8.1.6、2-14；8.0.5、2-12；[input.md](../../using/input/procobol-options.md#procobol-exec-sql-in-copy)、テスト `pro_cobol_exec_sql_in_a_copybook_of_copy`、`pro_cobol_host_variables_in_a_copybook_of_copy`）。
+-- `JUSTIFIED` の付いた項目は、リリース 12.1 からホスト変数にできます（12.1 のリリースノート、バグ 9266470）。テキストは左に置かれます。8.0.5 ～ 11.2 では PCB-00214 で拒否し、SQL が使う集団項目の中の項目も同じです。1.8 のメッセージにはこの番号がないので、1.8 では使えます（[対処](../../using/input/sqlca.md#justified-host-variables)、テスト `host_variable_cases`）。
++- `JUSTIFIED` の付いた項目は、リリース 12.1 からホスト変数にできます（12.1 のリリースノート、バグ 9266470）。テキストは左に置かれます。8.0.5 ～ 11.2 では PCB-00214 で拒否し、SQL が使う集団項目の中の項目も、レベル 49 の二つの項目からなる `VARCHAR` のテキストも同じです。1.8 のメッセージにはこの番号がないので、1.8 では使えます（[対処](../../using/input/sqlca.md#justified-host-variables)、テスト `host_variable_cases`）。
+ - `EXEC SQL` のブロックの中の `COPY` 文は、Db2 でも拒否し（SC27-8845-02、p. 289）、OpenESQL では実行します（HRLHLHCOMP02、[証拠](../../../evidence/sql.md#copy-in-exec-sql)）。`LOB COPY` のように SQL の語である `COPY` は、このような文ではありません（[ガイド](../../using/input/procobol-options.md#procobol-exec-sql-in-replacing)、テスト `source_cases`）。
+ - `EXEC SQL VAR ... IS VARCHAR`、`VARRAW`、`LONG VARCHAR`、`LONG VARRAW` の長さフィールドは、Method 4 と同じくマシンのバイト順で読み書きします。ANSI 動的 SQL で TYPE が 9、15、94、95 の `PIC X(n)` の DATA も同じです（19c、F.1.2、GUID-5EBBE48C）。リトルエンディアンの規則で COMP、BINARY、COMP-4 の項目にある長さフィールドは拒否し（`USQ053`）、そうした項目で始まる `CALL "SQLADR"` のバッファも拒否します。二進の長さ項目とその後のテキストという形でないグループも拒否します（`USQ054`、IBM と Micro Focus の規則で同じ）（[input](../../using/input/sql.md#procobol-の-exec-sql-var-と-arraylen)）。
+ - データベースを使うとき、`EXEC SQL VAR ... IS RAW`、`VARRAW`、`LONG RAW`、`LONG VARRAW` のホスト変数はそのバイトを RAW として送り、SELECT INTO、カーソルとカーソル変数の FETCH、RETURNING ... INTO で RAW または LONG RAW の列をバイトとして受け取り、PL/SQL ブロックや CALL が与える値もバイトとして受け取ります（長さ項目とデータの集団項目でも同じ。TYPE が 15、23、24、95 の ANSI 記述子の項目でも同じ、DATA があるものも、DATA がなく GET DESCRIPTOR で読むものも含む。そのような SELDVTYP の Method 4 の SQLDA のバッファでも同じ）（10.2、4-31 ページの表 4-9。23、4.1.2.15、4.1.2.22）。インタプリタ、コンパイルしたプログラム、Java で同じです。拒否：同じカーソルまたはカーソル変数の別の FETCH と違う種類のホスト変数に列を入れる FETCH、および別の FETCH がそのようなホスト変数に入れるカーソルから ANSI 記述子または SQLDA への FETCH、PL/SQL ブロックの中の `LONG RAW` のホスト表（`RAW`、`VARRAW`、`LONG VARRAW` のホスト表は実行します。6-11 ページの表 6-1。Java では要素ごとの使用だけで、全体の使用は拒否します）、DATA のないそのような TYPE の項目と別の種類のホスト変数の間の GET DESCRIPTOR DATA（`USQ071`）（[入力](../../using/input/sql.md#procobol-の-exec-sql-var-と-arraylen)）。
+diff --git a/docs/ja/using/input/sql.md b/docs/ja/using/input/sql.md
+index a37e52ee54..a63f8edd1f 100644
+--- a/docs/ja/using/input/sql.md
++++ b/docs/ja/using/input/sql.md
+@@ -434,7 +434,7 @@ NULL を返す PL/SQL ブロックや `CALL` は、`sets` に `{ null = true }`
+ - 標識変数があれば、ホスト変数はそのままで、標識変数は -1 になります。値を返したときは 0 になります（G 6-2、6-9）。
+ - 標識変数がなければ ORA-01405、SQLSTATE 22002 で、UNSAFE_NULL には関係しません。このオプションは「has no effect on host variables in an embedded PL/SQL block」だからです（14-30）。そのホスト変数はそのままです。そのときブロックのほかのホスト変数が何を得るかはマニュアルにないので、どれも設定しません。値を与える前にそのどれかを使うと、プログラムはそこで終わります。
+ 
+-Pro*COBOL は `VARCHAR=YES` のときだけ、レベル 49 の二つの項目からなるグループを VARCHAR として扱います。既定の `VARCHAR=NO` では二つのホスト変数のグループです。`PIC N` または `PIC G` の VARCHAR は拒否されます（G 4-21、14-31）。
++Pro*COBOL は `VARCHAR=YES` のときだけ、レベル 49 の二つの項目からなるグループを VARCHAR として扱います。既定の `VARCHAR=NO` では二つのホスト変数のグループです。そのテキストには 12.1 から `JUSTIFIED` を付けられます（[それより前の版](sqlca.md#justified-host-variables)）。`PIC N` または `PIC G` の VARCHAR は拒否されます（G 4-21、14-31）。
+ 
+ `EXPLAIN PLAN`、`AUDIT`、`NOAUDIT`、`ANALYZE`、`COMMENT ON` は解析されます。AUDIT、NOAUDIT、ANALYZE、COMMENT はデータ定義文で、ほかのデータ定義文と同じく前後でトランザクションをコミットします（SQL Language Reference 23、第 10 章）。
+ 
+diff --git a/docs/ja/using/input/sqlca.md b/docs/ja/using/input/sqlca.md
+index 7ce7da1ee6..6e2bb98861 100644
+--- a/docs/ja/using/input/sqlca.md
++++ b/docs/ja/using/input/sqlca.md
+@@ -204,7 +204,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
+ 
+ ### JUSTIFIED の付いたホスト変数
+ 
+-**`--sql oracle:8.0.5` ～ `oracle:11.2`、またはプロジェクトの `pro-cobol` でその版を指定した場合、SQL が `JUSTIFIED` の付いた項目を使うプログラムは実行前に止まります。** 以前は動いていました。版を指定しない場合、1.8 の場合、12.1 以降の場合は変わりません。実際に 12.1 以降でプリコンパイルしているなら、その版を指定してください：`--sql oracle:12.1`。SQL が集団項目を使うときは、その中の項目も対象です。ただし、集団項目が一つの値（`VARCHAR`、または `EXEC SQL VAR` で型を付けた集団項目）のとき、項目自身の記述項に `JUSTIFIED` がないとき（型の項目または集団項目、`SAME AS` の項目）、または項目が別の項目を再定義するときは対象外です。
++**`--sql oracle:8.0.5` ～ `oracle:11.2`、またはプロジェクトの `pro-cobol` でその版を指定した場合、SQL が `JUSTIFIED` の付いた項目を使うプログラムは実行前に止まります。** 以前は動いていました。版を指定しない場合、1.8 の場合、12.1 以降の場合は変わりません。実際に 12.1 以降でプリコンパイルしているなら、その版を指定してください：`--sql oracle:12.1`。SQL が集団項目を使うときは、その中の項目も対象です。ただし、集団項目が一つの値（`PIC X(n) VARYING`、または `EXEC SQL VAR` で型を付けた集団項目）のとき、項目自身の記述項に `JUSTIFIED` がないとき（型の項目または集団項目、`SAME AS` の項目）、または項目が別の項目を再定義するときは対象外です。
+ 
+ ```cobol
+        01 A PIC X(5) JUSTIFIED RIGHT.
+@@ -292,6 +292,26 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
+ - `SELECT` の後の行数は `SQLERRD(3)` そのものです。
+ - SQL が読む表には `VARYING` を付けず、文の前に `MOVE A (I) TO A-SQL (I)` で要素ごとに転記します。
+ 
++**レベル 49 の二つの項目からなる `VARCHAR`**（`VARCHAR=YES`）で、テキストに `JUSTIFIED` がある場合：この句のない同じ集団項目をもう一つ記述して SQL で使い、文の前に集団項目全体を転記し、文の後で元に戻します。
++
++```cobol
++       01 A.
++         49 A-LEN     PIC S9(4) COMP.
++         49 A-TXT     PIC X(5) JUSTIFIED RIGHT.
++       01 A-SQL.
++         49 A-SQL-LEN PIC S9(4) COMP.
++         49 A-SQL-TXT PIC X(5).
++...
++           MOVE A TO A-SQL.
++           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
++           MOVE A-SQL TO A.
++```
++
++- `A` は 12.1 と同じ内容になります。`A-TXT` のテキストは左に置かれ、`A-LEN` はその長さです。NULL のとき、行がないとき、エラーのときは、どちらも元の値のままなので、判定は要りません。
++- SQL が読むだけなら、最初の `MOVE` だけで足ります。カーソルでは `OPEN` の前に置きます。
++- SQL が `A` を含む集団項目を使うなら、その集団項目をもう一つ記述します。表では、その外側の集団項目を転記します。
++- `EXEC SQL VAR` で `A` に型を付けた場合、このような集団項目はどの版でもまだサポートしていません。
++
+ ## 数値とテキストの結果が変わるプログラム
+ 
+ 以前のバージョンでは、`run`、コンパイル、Java のどれでも、これらのプログラムは別の結果になっていました。表に「止まった」と書いてある場合を除き、何も知らせませんでした。
+diff --git a/docs/using/input/sql.md b/docs/using/input/sql.md
+index 1dac9791a9..2b797dedcf 100644
+--- a/docs/using/input/sql.md
++++ b/docs/using/input/sql.md
+@@ -468,7 +468,7 @@ A block of PL/SQL, or `CALL`, which gives back NULL has `{ null = true }` in `se
+ - With an indicator the host variable is left as it is and the indicator gets -1, as a value sets it to 0 (G 6-2, 6-9).
+ - Without one it is ORA-01405 with SQLSTATE 22002, whatever UNSAFE_NULL is, as the option "has no effect on host variables in an embedded PL/SQL block" (14-30). The host variable is left. As the manual does not tell what the other host variables of the block get then, none is set, and a program which uses one of them before it is given a value ends there.
+ 
+-Pro*COBOL treats a group of two items at level 49 as a VARCHAR only with `VARCHAR=YES`; with the default `VARCHAR=NO` it is a group of two host variables. A VARCHAR of `PIC N` or `PIC G` is refused (G 4-21, 14-31).
++Pro*COBOL treats a group of two items at level 49 as a VARCHAR only with `VARCHAR=YES`; with the default `VARCHAR=NO` it is a group of two host variables. Its text can have `JUSTIFIED` from 12.1 on ([before that](sqlca.md#justified-host-variables)). A VARCHAR of `PIC N` or `PIC G` is refused (G 4-21, 14-31).
+ 
+ `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE` and `COMMENT ON` are parsed. AUDIT, NOAUDIT, ANALYZE and COMMENT are data definition statements, which commit before and after themselves as the other data definition statements do (SQL Language Reference 23, chapter 10).
+ 
+diff --git a/docs/using/input/sqlca.md b/docs/using/input/sqlca.md
+index ae309d9a43..dbfa042d7f 100644
+--- a/docs/using/input/sqlca.md
++++ b/docs/using/input/sqlca.md
+@@ -202,7 +202,7 @@ What a host variable of characters gets depends on its datatype (Table 4-6 on 4-
+ 
+ ### Host variables with JUSTIFIED
+ 
+-**With `--sql oracle:8.0.5` to `oracle:11.2`, or that version of `pro-cobol` in the project, a program whose SQL uses an item with `JUSTIFIED` stops before it runs.** It ran before. Without a version, with 1.8, and from 12.1 on, nothing changes. If the program is precompiled with 12.1 or later, give that version: `--sql oracle:12.1`. An item in a group counts too, if the SQL names the group, unless the group is one value (a `VARCHAR`, or a group with a type of `EXEC SQL VAR`), the item is not described with `JUSTIFIED` in its own entry (an item or group of a type, or one with `SAME AS`), or it redefines another.
++**With `--sql oracle:8.0.5` to `oracle:11.2`, or that version of `pro-cobol` in the project, a program whose SQL uses an item with `JUSTIFIED` stops before it runs.** It ran before. Without a version, with 1.8, and from 12.1 on, nothing changes. If the program is precompiled with 12.1 or later, give that version: `--sql oracle:12.1`. An item in a group counts too, if the SQL names the group, unless the group is one value (`PIC X(n) VARYING`, or a group with a type of `EXEC SQL VAR`), the item is not described with `JUSTIFIED` in its own entry (an item or group of a type, or one with `SAME AS`), or it redefines another.
+ 
+ ```cobol
+        01 A PIC X(5) JUSTIFIED RIGHT.
+@@ -290,6 +290,26 @@ Keep the indicators as they are: use yours with the new item, and add none where
+ - After a `SELECT` it is `SQLERRD(3)` itself.
+ - A table which the SQL reads gets each element with `MOVE A (I) TO A-SQL (I)` before the statement, without `VARYING`.
+ 
++**A `VARCHAR` of two items of level 49** (`VARCHAR=YES`), whose text has `JUSTIFIED`: describe a second group, the same without the clause, use it in the SQL, and move the whole group before the statement and back after it.
++
++```cobol
++       01 A.
++         49 A-LEN     PIC S9(4) COMP.
++         49 A-TXT     PIC X(5) JUSTIFIED RIGHT.
++       01 A-SQL.
++         49 A-SQL-LEN PIC S9(4) COMP.
++         49 A-SQL-TXT PIC X(5).
++...
++           MOVE A TO A-SQL.
++           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
++           MOVE A-SQL TO A.
++```
++
++- `A` has then what 12.1 gives it: `A-TXT` has the text at the left, and `A-LEN` its length. After NULL, without a row and after an error both are as before, so no test is needed.
++- For what the SQL only reads, the first `MOVE` is enough; for a cursor it stands before the `OPEN`.
++- If the SQL names a group which holds `A`, make the second group of that one. For a table, move the group around it.
++- With a type of `EXEC SQL VAR` for `A`, such a group is not supported yet, in any version.
++
+ ## Programs whose numbers and texts change
+ 
+ In earlier versions these programs had another result, by `run`, compiled and in Java. It came without a word, except where the table says that the program stopped.
+diff --git a/docs/zh/dialects/compatibility/README.md b/docs/zh/dialects/compatibility/README.md
+index 2e3794a4f2..c6f13ce74a 100644
+--- a/docs/zh/dialects/compatibility/README.md
++++ b/docs/zh/dialects/compatibility/README.md
+@@ -390,7 +390,7 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
+ - COMP5=YES，即 Windows 版 Oracle 的 `pcbcfg.cfg` 中的 `COMP-5= yes`，把可以作宿主变量的 COMP、COMP-4 和 BINARY 项变成 COMP-5；COMP5=NO、`EXEC ORACLE OPTION` 中的 COMP5，以及 COMP5=YES 时带小数位的二进制项被拒绝（Getting Started for Windows 10.2，A96113-04，2-2；wsr1742952511382；[COMP5](../../using/input/procobol-options.md#procobol-comp5)）。COMP5=YES 时，SQLCA、ORACA、SQLDA 和 SQLCODE 的字节被拒绝（`UDT053`；cpe1742952510998），`--unspecified UDT053=unguaranteed` 按 COMP-5 处理；使用 COBSQL 时它们保持 COMP。测试：`comp5_areas_of_sqllib_udt053_cpe1742952510998`、`cobsql_comp5_leaves_the_sqlca_cpe1742952510998`、`comp5_converts_comp_items_a96113_04_2_2`、`comp5_outside_the_declare_section_guid_5ebbe48c`、`comp5_refused_items_wsr1742952511382`、`pro_cobol_configuration_file_of_windows_a96113_04_2_2`。
+ - 系统配置文件（ORACLE_HOME 下的 `pcbcfg.cfg`，1.8 为 `pcccob.cfg`）和 CONFIG= 的文件中的选项在所有版本中都会被读取，级别低于项目和命令行的选项（26，14.3.1、14.4.3、14.8.8；[配置文件](../../using/input/procobol-options.md#procobol-configuration-files)）。测试 `pro_cobol_configuration_files_14_3_1_14_4_3_14_8_8`。
+ - COPY 副本文件中的 `EXEC SQL` 块被拒绝，成员中的副本文件也一样，[只有一部分在那里或在 REPLACING 中](../../using/input/procobol-options.md#procobol-exec-sql-in-replacing)的块也一样；程序中被 `REPLACE` 改动的块，以及条目被它改动的宿主变量，是 `USR013` 点（[指南](../../using/replace.md#exec-sql-中的-replace)）；SQL 语句使用的、在那里声明的宿主变量也被拒绝，[条目只有一部分在那里](../../using/input/procobol-options.md#procobol-host-partly-in-copy)的也一样，例如使用或不使用 `OLDCOPY` 的 `01 name COPY member`，或条目在 REPLACING 中，因为 Pro\*COBOL 不读取副本文件；如果条目只有 VALUE、句点或没有任何内容在那里，则是 `USQ140` 点，而 `WHENEVER ... DO CALL` 的参数不是宿主变量；当生成的 `item IN group` 对编译器唯一地指称该条目时，那里的数据项不会使宿主变量名产生歧义，否则拒绝（README bug 634854；HRLHLHCLANU045F001）（GUID-0499C071；8.1.6，2-14；8.0.5，2-12；[input.md](../../using/input/procobol-options.md#procobol-exec-sql-in-copy)，测试 `pro_cobol_exec_sql_in_a_copybook_of_copy`、`pro_cobol_host_variables_in_a_copybook_of_copy`）。
+-- 带 `JUSTIFIED` 的数据项从 12.1 版起可以作宿主变量（12.1 发行说明，bug 9266470），文本靠左。8.0.5 至 11.2 版在运行前以 PCB-00214 拒绝它，SQL 使用的组里的数据项也一样；1.8 版接受它，因为该版的消息里没有这个编号（[处理办法](../../using/input/sqlca.md#justified-host-variables)，测试 `host_variable_cases`）。
++- 带 `JUSTIFIED` 的数据项从 12.1 版起可以作宿主变量（12.1 发行说明，bug 9266470），文本靠左。8.0.5 至 11.2 版在运行前以 PCB-00214 拒绝它，SQL 使用的组里的数据项，以及由两个 49 层数据项组成的 `VARCHAR` 的文本，也一样；1.8 版接受它，因为该版的消息里没有这个编号（[处理办法](../../using/input/sqlca.md#justified-host-variables)，测试 `host_variable_cases`）。
+ - 使用 Db2 时，`EXEC SQL` 块中的 `COPY` 语句也被拒绝（SC27-8845-02，p. 289）；使用 OpenESQL 时会执行它（HRLHLHCOMP02；[证据](../../../evidence/sql.md#copy-in-exec-sql)）；作为 SQL 词的 `COPY`（如 `LOB COPY`）不是这种语句（[指南](../../using/input/procobol-options.md#procobol-exec-sql-in-replacing)，测试 `source_cases`）。
+ - `EXEC SQL VAR ... IS VARCHAR`、`VARRAW`、`LONG VARCHAR` 和 `LONG VARRAW` 的长度字段按机器的字节序读写，与 Method 4 相同，ANSI 动态 SQL 中 TYPE 为 9、15、94 或 95 的 `PIC X(n)` 的 DATA 也一样（19c，F.1.2，GUID-5EBBE48C）；在小端规则下，位于 COMP、BINARY 或 COMP-4 项中的长度字段被拒绝（`USQ053`），以这样的项开头的 `CALL "SQLADR"` 缓冲区也被拒绝，不是“二进制长度项后跟文本”的组也被拒绝（`USQ054`，IBM 和 Micro Focus 规则下相同）（[input](../../using/input/sql.md#procobol-的-exec-sql-var-与-arraylen)）。
+ - 使用数据库时，`EXEC SQL VAR ... IS RAW`、`VARRAW`、`LONG RAW` 或 `LONG VARRAW` 的宿主变量以其字节作为 RAW 发送，并通过 SELECT INTO、游标和游标变量的 FETCH 以及 RETURNING ... INTO 以字节取得，也取得 PL/SQL 块或 CALL 所赋值的字节（长度项加数据的组也一样；TYPE 为 15、23、24 或 95 的 ANSI 描述符项也一样，无论有 DATA，还是没有 DATA、由 GET DESCRIPTOR 读取；这种 SELDVTYP 的 Method 4 SQLDA 缓冲区也一样）RAW 或 LONG RAW 列（10.2，第 4-31 页表 4-9；23，4.1.2.15、4.1.2.22），解释器、编译后的程序和 Java 相同；拒绝：把某列放入与同一游标或游标变量的另一个 FETCH 不同种类宿主变量的 FETCH，从另一个 FETCH 把列放入这种宿主变量的游标 FETCH 到 ANSI 描述符或 SQLDA，以及 PL/SQL 块中 `LONG RAW` 的宿主表（`RAW`、`VARRAW` 和 `LONG VARRAW` 的宿主表可以运行，第 6-11 页表 6-1；Java 中只能按元素使用，不能整体使用），还有 GET DESCRIPTOR DATA 在没有 DATA 的这种 TYPE 的项与其他种类宿主变量之间（`USQ071`）（[输入](../../using/input/sql.md#procobol-的-exec-sql-var-与-arraylen)）。
+diff --git a/docs/zh/using/input/sql.md b/docs/zh/using/input/sql.md
+index 4b52362083..e4b4555df1 100644
+--- a/docs/zh/using/input/sql.md
++++ b/docs/zh/using/input/sql.md
+@@ -434,7 +434,7 @@ PROCEDURE DIVISION.
+ - 有指示变量时，宿主变量保持原样，指示变量得到 -1；交回值时则设为 0（G 6-2、6-9）。
+ - 没有指示变量时是 ORA-01405，SQLSTATE 22002，与 UNSAFE_NULL 无关，因为该选项“has no effect on host variables in an embedded PL/SQL block”（14-30）。该宿主变量保持原样。手册没有说明此时块的其他宿主变量得到什么，所以一个也不设置；程序在给它们赋值之前使用其中之一，就在使用处结束。
+ 
+-Pro*COBOL 只在 `VARCHAR=YES` 时把两个第 49 层数据项组成的组当作 VARCHAR；默认 `VARCHAR=NO` 时它是两个宿主变量组成的组。`PIC N` 或 `PIC G` 的 VARCHAR 会被拒绝（G 4-21、14-31）。
++Pro*COBOL 只在 `VARCHAR=YES` 时把两个第 49 层数据项组成的组当作 VARCHAR；默认 `VARCHAR=NO` 时它是两个宿主变量组成的组。从 12.1 起，它的文本可以带 `JUSTIFIED`（[更早的版本](sqlca.md#justified-host-variables)）。`PIC N` 或 `PIC G` 的 VARCHAR 会被拒绝（G 4-21、14-31）。
+ 
+ `EXPLAIN PLAN`、`AUDIT`、`NOAUDIT`、`ANALYZE` 和 `COMMENT ON` 都会被解析；其中 AUDIT、NOAUDIT、ANALYZE 和 COMMENT 是数据定义语句，像其他数据定义语句一样在前后提交事务（SQL Language Reference 23，第 10 章）。
+ 
+diff --git a/docs/zh/using/input/sqlca.md b/docs/zh/using/input/sqlca.md
+index f90d659782..d8a58ee3ba 100644
+--- a/docs/zh/using/input/sqlca.md
++++ b/docs/zh/using/input/sqlca.md
+@@ -204,7 +204,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
+ 
+ ### 带 JUSTIFIED 的宿主变量
+ 
+-**使用 `--sql oracle:8.0.5` 至 `oracle:11.2`，或在项目里把 `pro-cobol` 设为这些版本时，如果 SQL 用到带 `JUSTIFIED` 的数据项，程序在运行前停止。** 以前可以运行。不写版本、版本为 1.8，或版本为 12.1 及以后时，没有变化。如果程序实际用 12.1 或更新的版本预编译，请写明该版本：`--sql oracle:12.1`。SQL 使用整个组时，组里的数据项同样算在内，除非该组是一个值（`VARCHAR`，或带 `EXEC SQL VAR` 类型的组），该数据项自己的条目没有 `JUSTIFIED`（类型的项或组，或带 `SAME AS` 的项），或该数据项重定义其他数据项。
++**使用 `--sql oracle:8.0.5` 至 `oracle:11.2`，或在项目里把 `pro-cobol` 设为这些版本时，如果 SQL 用到带 `JUSTIFIED` 的数据项，程序在运行前停止。** 以前可以运行。不写版本、版本为 1.8，或版本为 12.1 及以后时，没有变化。如果程序实际用 12.1 或更新的版本预编译，请写明该版本：`--sql oracle:12.1`。SQL 使用整个组时，组里的数据项同样算在内，除非该组是一个值（`PIC X(n) VARYING`，或带 `EXEC SQL VAR` 类型的组），该数据项自己的条目没有 `JUSTIFIED`（类型的项或组，或带 `SAME AS` 的项），或该数据项重定义其他数据项。
+ 
+ ```cobol
+        01 A PIC X(5) JUSTIFIED RIGHT.
+@@ -292,6 +292,26 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
+ - `SELECT` 之后，行数就是 `SQLERRD(3)`。
+ - SQL 读取的表不带 `VARYING`，在语句之前用 `MOVE A (I) TO A-SQL (I)` 逐个移动元素。
+ 
++**由两个 49 层数据项组成的 `VARCHAR`**（`VARCHAR=YES`），文本带 `JUSTIFIED` 时：再描述一个相同但不带该子句的组，在 SQL 中使用它；语句之前移动整个组，语句之后再移回来。
++
++```cobol
++       01 A.
++         49 A-LEN     PIC S9(4) COMP.
++         49 A-TXT     PIC X(5) JUSTIFIED RIGHT.
++       01 A-SQL.
++         49 A-SQL-LEN PIC S9(4) COMP.
++         49 A-SQL-TXT PIC X(5).
++...
++           MOVE A TO A-SQL.
++           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
++           MOVE A-SQL TO A.
++```
++
++- 这样 `A` 得到的内容与 12.1 相同：`A-TXT` 的文本靠左，`A-LEN` 是它的长度。遇到 NULL、没有行或出错时，两者保持原值，所以不需要判断。
++- SQL 只读取它时，有第一个 `MOVE` 就够了；对游标，它写在 `OPEN` 之前。
++- 如果 SQL 写的是包含 `A` 的组，就为那个组再描述一个。对于表，移动它外面的组。
++- 如果用 `EXEC SQL VAR` 给 `A` 指定了类型，这样的组在任何版本下都尚不支持。
++
+ ## 数字和文本结果有变化的程序
+ 
+ 在以前的版本中，无论用 `run`、编译后运行还是用 Java，这些程序都得到另一个结果。除了表中写明程序停止的情况，都没有任何提示。

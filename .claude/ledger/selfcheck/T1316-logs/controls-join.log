@@ -1,0 +1,65 @@
+pool-run: took i-0642e5c8a49b7d09c (2 other runs there)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.03s
+  Executable tests/copied_text.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ca723c08d6ee8551/out/copied_text-ca723c08d6ee8551)
+    Finished `test` profile [optimized] target(s) in 0.18s
+     Running tests/copied_text.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ca723c08d6ee8551/out/copied_text-ca723c08d6ee8551)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.13s
+test texts_which_are_put_together_anew ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 6.51s
+
+== join without the chain, as in d3dbe89d18
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 25s
+  Executable tests/copied_text.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ca723c08d6ee8551/out/copied_text-ca723c08d6ee8551)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/copied_text.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ca723c08d6ee8551/out/copied_text-ca723c08d6ee8551)
+
+running 1 test
+test texts_which_are_put_together_anew ... FAILED
+
+failures:
+
+failures:
+    texts_which_are_put_together_anew
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.13s
+
+
+thread 'texts_which_are_put_together_anew' (3535196) panicked at apps/cobaltite-cli/tests/copied_text.rs:108:9:
+Some(1)
+copy/CLOSED.cpy:2:18: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+copy/CLOSED.cpy:2:18: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+copy/COMMENT.cpy:2:47: not supported in Java: two statements at the same place of the source, brought in by the same COPY statements
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+error: test failed, to rerun pass `-p cobaltite-cli --test copied_text`
+error: 1 target failed:
+    `-p cobaltite-cli --test copied_text`
+/home/ubuntu/t/debug/cobaltite
+pool-run: sccache: Compile requests 27 Cache hits 0 Cache misses 23 Non-cacheable calls 4 
