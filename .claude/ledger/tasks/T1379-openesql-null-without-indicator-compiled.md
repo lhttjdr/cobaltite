@@ -5,8 +5,8 @@ short: OpenESQL：取到 NULL 且无指示变量时，编译程序中止
 state: running
 priority: high
 size: S
-estimate_h: 4
-actual_min: 47
+estimate_h: 5
+actual_min: 79
 owner: internal-designer
 worktree: koopa-rs-t1379
 branch: t1379
@@ -28,12 +28,14 @@ Found by T1314 (2026-12-31). First what the page says of a NULL without an indic
 - 2027-01-01 06:14 pm: decisions on studies/T1379.md: D1 yes, the checks are on for programs with a FETCH without an indicator, if the release timing allows it (bound: a program without such a FETCH pays nothing; one with it at most 5 % while no NULL came); if not, a cheaper mark is looked for before the design. D2 yes: T1398. D3 yes: the text of Server Express for SQLERRMC; guide, evidence and message are corrected. The line of T1314 in sql_compiled.rs:39 goes with it.
 - 2027-01-01 06:37 feasibility-checker: study checked and passed (studies/T1379.md, Checked; points): release build, compiled with a FETCH without indicator +0 to +3 % while no NULL comes (load 21 to 75, not quiet), IR unchanged without one; arm and can_arise both needed; SQLDA not tried.
 - 2027-01-01 07:14 internal-designer: design handed in, d7a1edab1c on t1379: design/openesql-null.md, cases ONI-001 to 037 (106 programs), selfcheck/T1379-guide.md (words for guide, evidence, places), T1379-logs. A throwaway tree with the two changes and the text ran all 106 in run, compiled and Java as the rows say; removed. Found: Java is not as run everywhere, it stops earlier at MOVE, STRING, CALL, return and a known part (ONI-006, 010, 035 to 037, java no); today too, not changed here.
+- 2027-01-01 07:50 internal-designer: return answered, 331ca9cf7a: section "Where the runtime reads an item by itself", ONI-038 to 062, 112 programs more. Silent today: exit status by GOBACK RETURNING and by RETURN-CODE (run), RETURN-CODE given back (run, compiled), numbers and subscripts on the screen (compiled); a false stop at RETURN-CODE after a CALL (run). Throwaway tree with all of it: 218 of 218 in run and compiled, 217 in Java (ONI-060: only the expectation was wrong, corrected, not run again); interp, llvm and seven test files of cli green but the two tests which are meant to change. Tree removed.
 
 ## Time
 
 - 2027-01-01 05:01 → 05:03 task-investigator (study), stopped by the usage limit
 - 2027-01-01 05:57 → 2027-01-01 06:11 task-investigator (study), 16 min with the two before
 - 2027-01-01 06:43 → 07:14 internal-designer (design), 31 min
+- 2027-01-01 07:18 → 07:50 internal-designer (design, return 1), 32 min
 
 ## Result
 
