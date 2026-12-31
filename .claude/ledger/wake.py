@@ -104,6 +104,13 @@ starters.sort()
 for est, t, sh, wt in starters[:8]:
     out.append(f"DISPATCH       {t} est {est:g} h {sh} {'[' + wt + ']' if wt else ''}")
 
+# Keeps the token counts of the agents, before their transcripts go (tools/pm/recorders).
+try:
+    import subprocess
+    subprocess.run(['python3', '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../tools/pm/recorders/usage.py')], timeout=60, capture_output=True)
+except Exception as e:
+    print('usage.py:', e)
+
 print(f"wake {time.strftime('%Y-%m-%d %H:%M')}: {len(out)} lines (stale after {STALE_MIN} min)")
 for line in out:
     print(line)
