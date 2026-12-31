@@ -20,12 +20,18 @@ case $1 in
   start|restart) echo on > "$FAKE/run.$2"
     suffix=${2#pm}; suffix=${suffix%-server}; pm=$HOME/.cobaltite$suffix/pm
     case $2 in pm*-server) if grep -q new "$pm/bin/pm-server"; then mv "$pm/pm.db" "$pm/pm-steps.db"; "$FAKE/bin/fill" "$pm/pm.db" new $(cat "$FAKE/filled" 2>/dev/null || echo 3); fi ;; esac
-    if [ -e "$FAKE/kill" ] && [ "$1" = start ]; then rm "$FAKE/kill"; kill $PPID; fi ;;
+    if [ -e "$FAKE/kill" ] && [ "$1" = start ]; then how=$(cat "$FAKE/kill"); rm "$FAKE/kill"; kill $how $PPID; fi
+    if [ -e "$FAKE/fills" ]; then mv "$FAKE/fills" "$FAKE/full"; fi ;;
   stop) echo off > "$FAKE/run.$2" ;;
   enable) shift 2; for u; do echo on > "$FAKE/run.$u"; done ;;
   disable) [ -e "$FAKE/stays" ] || echo off > "$FAKE/run.$3" ;;
   show) if grep -qs on "$FAKE/run.$5"; then echo active; else echo inactive; fi ;;
 esac
+"""
+# A disk which is full as soon as `full` is there: only what is renamed or taken away goes on.
+FULL = """#!/bin/sh
+[ ! -e "$FAKE/full" ] || { echo "$(basename "$0"): No space left on device" >&2; exit 1; }
+exec /bin/$(basename "$0") "$@"
 """
 MISE = r"""#!/bin/sh
 mkdir -p "$CARGO_TARGET_DIR/release"
@@ -52,7 +58,7 @@ class Ways(unittest.TestCase):
         self.pool = self.top / ".cobaltite"
         (self.top / "bin").mkdir()
         (self.pool / "pm").mkdir(parents=True)
-        for name, text in (("systemctl", SYSTEMCTL), ("mise", MISE), ("fill", FILL)):
+        for name, text in (("systemctl", SYSTEMCTL), ("mise", MISE), ("fill", FILL), ("cp", FULL), ("mkdir", FULL), ("touch", FULL), ("install", FULL.replace("/bin/", "/usr/bin/"))):
             (self.top / "bin" / name).write_text(text)
             (self.top / "bin" / name).chmod(0o755)
         self.watch, self.before = self.pool / "pool-watch.sh", self.pool / "pool-watch.sh.before-pm"
@@ -147,7 +153,7 @@ class Ways(unittest.TestCase):
     def test_a_new_version_the_server_first(self):
         code, said, asked = self.goes_over("# new\n")
         self.assertEqual(code, 0, said)
-        self.assertEqual(asked, ["daemon-reload", "stop pm-server", "start pm-server", "restart pm-pool-report"])
+        self.assertEqual(asked, ["stop pm-server", "daemon-reload", "start pm-server", "restart pm-pool-report"])
         self.assertEqual((self.whose(self.database), self.whose(self.pool / "pm/pm-steps.db")), ("new", "old"))
         self.assertIn("pm hello pm", said)
         self.assertEqual(self.whose(self.pool / "pm/before-install/databases/pm.db"), "old")
@@ -155,7 +161,7 @@ class Ways(unittest.TestCase):
 
     def is_put_back(self, code, said, asked):
         self.assertEqual(code, 1, said)
-        self.assertEqual(asked, ["daemon-reload", "stop pm-server", "start pm-server", "stop pm-server", "daemon-reload", "start pm-server"], "the reporter is not touched")
+        self.assertEqual(asked, ["stop pm-server", "daemon-reload", "start pm-server", "stop pm-server", "daemon-reload", "start pm-server"], "the reporter is not touched")
         self.assertEqual(self.whose(self.database), "old")
         self.assertEqual(list((self.pool / "pm").glob("pm-steps.db*")), [])
         self.assertEqual(self.whose(self.pool / "pm/failed-install/pm-steps.db"), "old")
@@ -183,6 +189,106 @@ class Ways(unittest.TestCase):
         code, said, asked = self.goes_over("# new\n", kill="")
         self.assertIn("was not put in place whole", said)
         self.is_put_back(code, said, asked)
+
+    def test_a_disk_which_is_full_on_the_way_back(self):
+        code, said, asked = self.goes_over("# new\nexit 3\n", fills="")
+        self.assertTrue((self.top / "full").exists())
+        self.assertEqual(code, 1, said)
+        self.assertIn("the one of before answers again", said)
+        self.assertEqual(self.whose(self.database), "old")
+        for path in (*(self.pool / "pm/bin").iterdir(), *(self.top / ".config/systemd/user").iterdir()):
+            self.assertGreater(path.stat().st_size, 0, path)
+            self.assertNotIn("new", path.read_text().replace("pm-server.new", ""))
+
+    def test_too_little_space_is_told_before(self):
+        self.in_use()
+        self.fill(self.pool / "pm/pm.db", "old")
+        df = self.top / "bin/df"
+        df.write_text("#!/bin/sh\necho Avail\necho 102400\n")
+        df.chmod(0o755)
+        (self.top / "asked").unlink()
+        code, said = self.script("install.sh")
+        self.assertEqual(code, 1)
+        self.assertIn("100 MB are free", said)
+        self.assertEqual({line.split()[0] for line in (self.top / "asked").read_text().splitlines()}, {"show"})
+
+    def test_two_at_once(self):
+        self.in_use()
+        self.fill(self.pool / "pm/pm.db", "old")
+        (self.top / "more").write_text("# new\nexit 3\n")
+        self.env["PM_INSTALL_WAIT"] = "4"
+        first = subprocess.Popen([HERE / "install.sh"], env=self.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        for line in first.stdout:
+            if "installed in" in line:
+                break
+        code, said = self.script("install.sh")
+        self.assertEqual((code, said), (1, "install: another install.sh is at work. Nothing was done.\n"))
+        self.assertIn("the one of before answers again", first.communicate(timeout=60)[0])
+        self.assertEqual(self.whose(self.pool / "pm/pm.db"), "old")
+        self.assertEqual(self.running(), ["pm-compare.timer", "pm-pool-report", "pm-server"])
+
+    def test_nobody_reads_it_any_more(self):
+        self.in_use()
+        self.fill(self.pool / "pm/pm.db", "old")
+        self.env["PM_INSTALL_WAIT"] = "1"
+        for more, whose in (("# new\nexit 3\n", "old"), ("# new\n", "new")):
+            with self.subTest(whose):
+                (self.top / "more").write_text(more)
+                words = f"set -o pipefail; '{HERE / 'install.sh'}' 2>&1 | grep -m1 'installed in'; echo ${{PIPESTATUS[0]}}"
+                done = subprocess.run(["bash", "-c", words], env=self.env, capture_output=True, text=True, timeout=60)
+                self.assertEqual(done.stdout.splitlines()[-1], "1" if whose == "old" else "0")
+                self.assertEqual(self.whose(self.pool / "pm/pm.db"), whose)
+                self.assertFalse((self.pool / "pm/before-install/going").exists())
+                self.assertIn("pm-server", self.running())
+
+    def test_killed_outright_the_next_one_repairs_it(self):
+        self.in_use()
+        self.database = self.pool / "pm/pm.db"
+        self.fill(self.database, "old")
+        (self.top / "more").write_text("# new\n")
+        (self.top / "kill").write_text("-9")
+        self.env["PM_INSTALL_WAIT"] = "1"
+        self.assertEqual(self.script("install.sh")[0], -9)
+        self.assertEqual(self.whose(self.database), "new")
+        # The next one is no better: what is there in the end is the one of before all this.
+        (self.top / "more").write_text("# new\nexit 3\n")
+        code, said = self.script("install.sh")
+        self.assertEqual(code, 1, said)
+        self.assertIn("the last install.sh was killed on its way", said)
+        self.assertEqual((self.whose(self.database), self.running()), ("old", ["pm-compare.timer", "pm-pool-report", "pm-server"]))
+        self.assertNotIn("new", (self.pool / "pm/bin/pm").read_text())
+        # Killed after the stop, before the new one is there.
+        subprocess.run([self.top / "bin/systemctl", "--user", "stop", "pm-server"], env=self.env, check=True)
+        before = self.pool / "pm/before-install"
+        shutil.rmtree(before)
+        before.mkdir()
+        (before / "going").touch()
+        (self.top / "more").write_text("# new\n")
+        code, said = self.script("install.sh")
+        self.assertEqual(code, 0, said)
+        self.assertEqual((self.whose(self.database), self.running()), ("new", ["pm-compare.timer", "pm-pool-report", "pm-server"]))
+
+    def test_without_an_answer_of_systemd_nothing_is_replaced(self):
+        self.in_use()
+        (self.top / "more").write_text("# new\n")
+        (self.top / "no-bus").touch()
+        code, said = self.script("install.sh")
+        self.assertEqual(code, 1)
+        self.assertIn("does not answer (systemctl --user; is XDG_RUNTIME_DIR set?). Nothing was done.", said)
+        self.assertNotIn("new", (self.pool / "pm/bin/pm-server").read_text())
+
+    def test_what_was_added_to_the_unit_stays(self):
+        self.in_use()
+        self.fill(self.pool / "pm/pm.db", "old")
+        unit = self.top / ".config/systemd/user/pm-server.service"
+        plain = unit.read_text()
+        for more in (" --write-ledger yes", ' --copy-command "/x/copy to.sh"', " --write-ledger yes --copy-command %h/copy.sh"):
+            with self.subTest(more):
+                text = plain.replace("bin/pm-server\nEnv", f"bin/pm-server{more}\nEnv")
+                self.assertNotEqual(text, plain)
+                unit.write_text(text)
+                self.assertEqual(self.script("install.sh")[0], 0)
+                self.assertEqual(unit.read_text(), text)
 
     def test_nothing_is_done_before_the_merge(self):
         """The server reads its types from `main`: with those of another version it does not start."""
@@ -259,10 +365,12 @@ class Ways(unittest.TestCase):
             self.assertEqual((done, self.whose(own / "pm/pm.db")), (code, whose), said)
             asked = [line.split() for line in (self.top / "asked").read_text().splitlines()]
             self.assertEqual({line[-1] for line in asked if len(line) > 1}, {"pm-try-server", "pm-try-pool-report"} if not code else {"pm-try-server"})
+        self.assertEqual(self.script("uninstall.sh"), (0, "the service and the reporter of the rehearsal are ended\n"))
+        self.assertEqual(self.running(), ["pm-compare.timer", "pm-pool-report", "pm-server"])
         self.assertEqual(rest(), before)
 
     def test_a_rehearsal_has_a_port_and_a_name_of_its_own(self):
-        for names in ({"PM_SUFFIX": "-try"}, {"PM_PORT": "8798"}, {"PM_SUFFIX": "/x", "PM_PORT": "8798"}):
+        for names in ({"PM_SUFFIX": "-try"}, {"PM_PORT": "8798"}, {"PM_SUFFIX": "/x", "PM_PORT": "8798"}, {"PM_SUFFIX": "-try", "PM_PORT": "x"}):
             with self.subTest(names):
                 for name in ("PM_SUFFIX", "PM_PORT"):
                     self.env.pop(name, None)
