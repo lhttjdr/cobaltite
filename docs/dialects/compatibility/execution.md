@@ -164,7 +164,7 @@ What the `CALL` takes from the prototype (HRLHLHDPF602):
 - A formal parameter which is omitted is passed on to a `DELIMITED` parameter as omitted (HRLHLHPDF60L, general rule 1c); no copy is made.
 - The data flow and the checks of `CALL` use the phrases of the prototype too.
 
-What is checked before anything runs: the convention, the phrase, the number of the arguments, their description, `DELIMITED`, and `RETURNING` on both sides or on neither.
+What is checked before anything runs, with a call prototype and with a program prototype: the convention, the phrase, the number of the arguments, their description, `DELIMITED`, and `RETURNING` on both sides or on neither.
 
 - A `CALL` which does not fit is the point `UCA030`, refused by default, with the number of the message of the compiler where it has one (`COBCH1056` to `COBCH1061`, `COBCH1964`). The compiler gives an error of level E and makes code all the same (HHCLCHCALL12), which no page describes.
 - `RETURNING` of a group fits a group with the same items in the same order, whatever their names.
@@ -181,13 +181,23 @@ The directive `PROTOTYPE` (HRCDRHCDIR7K) sets how strict the check is:
 | --- | --- |
 | `RELAXED`, the default | as above |
 | `NORMAL` | a binary item `BY VALUE` or after `RETURNING` of another size or usage than in the prototype does not fit |
-| `STRICT` | as `NORMAL`, and the `CALL` takes nothing from the prototype: the phrases and the size of a literal follow the rules without one, and a `CALL` which names no call convention does not fit. An argument for a `DELIMITED` parameter is refused, as the page does not tell whether the copy is made |
-| `REQUIRED` | a `CALL` with a literal without a call prototype in the source is an error too (COBCH1956), the point `UCA030`; with `INFO` or `WARNING` it is none. `OPTIONAL` is the default |
-| `SEVERE` | what does not fit is refused at every level of `--unspecified`, as no program is made. With `INFO`, `WARNING` and `ERROR`, the default, it is `UCA030`. `UCA034` and `UCA035` follow their level with every severity, as no page tells whether they are errors |
+| `STRICT` | as `NORMAL`, and the `CALL` takes nothing from the prototype: the phrases and the size of a literal follow the rules without one, and a `CALL` which names no call convention does not fit a call prototype. An argument for a `DELIMITED` parameter is refused, as the page does not tell whether the copy is made |
+| `REQUIRED` | a `CALL` with a literal without a call prototype or a program prototype in the source is an error too (COBCH1956), the point `UCA030`; with `INFO` or `WARNING` it is none. `OPTIONAL` is the default |
+| `SEVERE` | what does not fit is refused at every level of `--unspecified`, as no program is made. With `INFO`, `WARNING` and `ERROR`, the default, it is `UCA030`; with `INFO` and `WARNING` what does not fit a program prototype runs, and `check` tells it (CAL002). `UCA034` and `UCA035` follow their level with every severity, as no page tells whether they are errors |
 
 `REQUIRED`, `OPTIONAL` and the severity are taken from Visual COBOL and Enterprise Developer 6.0 (level 21) on, as the pages before have the level alone.
 
-Program prototypes (`PROGRAM-ID. X IS PROTOTYPE.`, HRLHLHPDFX02) are used by `CALL name AS X`, `CALL X` and, for a contained or common program, `CALL "name" AS NESTED` (HRLHLHPDF804), from level 12 on:
+**A `CALL` with a literal is checked against the program prototype (`PROGRAM-ID. X IS PROTOTYPE.`, HRLHLHPDFX02) of that name too.** The compiler does so (article 27962 of the Rocket community, Visual COBOL, with its sources and messages). What to do about each message is in [the guide on calls](../../using/calls.md#a-call-beside-a-program-prototype).
+
+- The name is the literal after `AS` in the `PROGRAM-ID`, else its own name (HRLHLHPDFX02). A `CALL` of an item is not checked (HRLHLHPDF804), nor one which reaches a contained program.
+- A `CALL` which is never reached is checked too, before anything runs.
+- What counts is the `LINKAGE SECTION` and the header, not an `ENTRY` (HRLHLHPDF101). Without a `PROCEDURE DIVISION` nothing is compared.
+- A call prototype of the same name decides (HRLHLHPDFX02, format 3); what does not fit the program prototype is then told by `check` and `lint`.
+- The `CALL` takes nothing from a program prototype: a page tells that only of a call prototype (HRLHLHDPF602). One which would be another `CALL` with it is `UCA037`, and so is a header with `DELIMITED`, `ANY` or `REPEATED`.
+- What cannot be compared before the run, such as `X10(1:N)`, a numeric literal `BY REFERENCE` or `OPTIONAL` in the header, runs, and `check` and `lint` tell it (CAL002).
+- At a level below 12, whose books do not have `IS PROTOTYPE`, it is read and checked in the same way; only `--strict` refuses it.
+
+Program prototypes are also used by `CALL name AS X`, `CALL X` and, for a contained or common program, `CALL "name" AS NESTED` (HRLHLHPDF804), from level 12 on:
 
 - `X` is in a program-specifier (`PROGRAM X`) of the `REPOSITORY` paragraph. It stands for the program itself or one around it, a program prototype of the source, or a program before this one in the source (HRLHLHPDF206). `CALL X` calls the program of the literal after `AS` in the `PROGRAM-ID` of the prototype, or else `X`.
 - The call convention is that of the header.
@@ -216,6 +226,8 @@ With `RETURNING`, `RETURN-CODE` is not changed by the `CALL`. For IBM what the o
 that sets it, as the manual leaves it undefined; for Micro Focus it is what the item of the `CALL` has ([above](#by-value-and-returning)). Using a parameter which is `OMITTED` is an error, and
 `SIZE` and `UNSIGNED` in a `CALL` are not supported. The condition `IF X IS OMITTED` is refused by the rules of IBM
 ([below](#the-omitted-argument-condition)).
+
+A run-time error ends a Micro Focus program with the status 255 on UNIX and 32 on Windows, whatever `RETURN-CODE` has (emrunt, 4.2.6 "Return-code Values", Server Express 2.0 and 4.0 SP2; old KB 14751 of the Rocket community names only 255). What Cobaltite does not do, and errors of the other dialects, of which no page gives a number, end with 3 ([what changed](../../using/status.md#a-run-time-error-ends-with-255)).
 
 For Micro Focus each contained program has a `RETURN-CODE` of its own (HRLHLHCLANU020), for IBM and GnuCOBOL the program around it and those in it share one ([who is affected](../../using/directive-results.md#return-code-of-a-contained-program)).
 
@@ -1883,7 +1895,7 @@ code) pin it.
 
 | | State |
 | --- | --- |
-| `MOVE`, `INITIALIZE`, `SET` | ✔ `INITIALIZE` of a group with `OCCURS DEPENDING ON`: Micro Focus from 7.0 on sets all occurrences there can be, and refuses it with `ODOSLIDE` (HRLHLHPDF90B); from Net Express 4.0 to 6.0 it sets those up to the count, and with `ODOSLIDE` it is `URR059`; before that, and for IBM and X3.23-1985, it is refused ([who is affected](../../using/initialize-depending.md)). `INITIALIZE REPLACING` with an item after `BY` for such a group is only for Micro Focus from 7.0 on. For Micro Focus also with `FILLER`, `VALUE` and `DEFAULT` (HRLHLHPDF90B), not yet for a group with pointers, object references or bit data items. Java refuses these three phrases, as its translation of `INITIALIZE` only sets zero and spaces yet. For the other dialects not yet. `INITIALIZE` finds the subscripts and the reference modification of all its operands once, before the first item is set, for Micro Focus, IBM, X3.23-1985 and RM/COBOL ([guide](../../using/move-subscripts.md#initialize)). GnuCOBOL finds them again for each item: with an item after `BY` as cobc 3.2, not yet so with a literal. |
+| `MOVE`, `INITIALIZE`, `SET` | ✔ `INITIALIZE` of a group with `OCCURS DEPENDING ON`: Micro Focus from 7.0 on sets all occurrences there can be, and refuses it with `ODOSLIDE` (HRLHLHPDF90B); from Net Express 4.0 to 6.0 it sets those up to the count, and with `ODOSLIDE` it is `URR059`; before that, and for IBM and X3.23-1985, it is refused ([who is affected](../../using/initialize-depending.md)). `INITIALIZE REPLACING` with an item after `BY` for such a group is only for Micro Focus from 7.0 on. For Micro Focus also with `FILLER`, `VALUE` and `DEFAULT` (HRLHLHPDF90B), not yet for a group with pointers, object references or bit data items. Java refuses these three phrases, as its translation of `INITIALIZE` only sets zero and spaces yet. For the other dialects not yet. `INITIALIZE` finds the subscripts and the reference modification of all its operands once, before the first item is set, for Micro Focus, IBM, X3.23-1985 and RM/COBOL ([guide](../../using/move-subscripts.md#initialize)). GnuCOBOL finds them again for each item: with an item after `BY` as cobc 3.2, not yet so with a literal. `SET` takes what it sends once, before the first receiver, but for GnuCOBOL, and finds the receivers by the page of each form ([guide](../../using/move-subscripts.md#set)). For Micro Focus and IBM it stops where what is sent shares storage with a receiver ([`URR061`](../../using/overlapping-operands.md#when-set-shares-storage)). Not yet for IBM: the subscript of before the statement for a receiver behind `ADDRESS OF` the record which that subscript is in. |
 | `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE` with `ROUNDED`, `ON SIZE ERROR` | ✔ for Micro Focus (and RM/COBOL), a size error without `ON SIZE ERROR` whose value the manual leaves undefined ends the program; `HOSTARITHMETIC`, `TRUNC` and items which hold their bytes are executed as their pages say ([semantic-rules.md](../../execution/semantic-rules.md#micro-focus)) |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `CONTINUE`, `STOP RUN`, `STOP` with a literal, `GOBACK` | ✔ |
 | `CORRESPONDING` for `MOVE`, `ADD` and `SUBTRACT` | ✔ not if one of the items has a name which is there more than once, nor if one of the moves is not permitted |

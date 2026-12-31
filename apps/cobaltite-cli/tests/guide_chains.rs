@@ -13,11 +13,11 @@ const PAGES: [(&str, &str); 3] = [
     ("japanese", include_str!("../../../docs/ja/using/calls.md")),
 ];
 
-/// The ```cobol block of the page which has `CHAIN "S" USING X` in it.
-fn example(page: &str) -> String {
+/// The ```cobol block of the page which has `CHAIN "S" USING X` in it, or another operand.
+fn example(page: &str, operand: &str) -> String {
     for block in page.replace('\r', "").split("```").skip(1).step_by(2) {
         let (language, text) = block.split_once('\n').unwrap();
-        if language.trim() == "cobol" && text.contains("CHAIN \"S\" USING X") {
+        if language.trim() == "cobol" && text.contains(&format!("CHAIN \"S\" USING {operand}")) {
             return text.to_string();
         }
     }
@@ -77,7 +77,7 @@ const QUOTED: [Quoted; 6] = [
 
 #[test]
 fn the_example_of_the_page() {
-    let examples: Vec<String> = PAGES.iter().map(|(_, page)| example(page)).collect();
+    let examples: Vec<String> = PAGES.iter().map(|(_, page)| example(page, "X")).collect();
     assert_eq!(examples[0], examples[1]);
     assert_eq!(examples[0], examples[2]);
     for (language, page) in PAGES {
@@ -106,6 +106,22 @@ fn the_example_of_the_page() {
         assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
         let compiled = Command::new(dir.join("program")).current_dir(&dir).output().unwrap();
         assert_eq!((compiled.status.code(), String::from_utf8_lossy(&compiled.stdout).replace("\r\n", "\n")), (Some(0), "M ABC after\n".into()), "{}", String::from_utf8_lossy(&compiled.stderr));
+    }
+    // A value which MOVE cannot give the parameter (HRLHLHPDFA02), and its remedy.
+    let message = "A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)";
+    let [stops, remedy] = ["A", "E"].map(|operand| PAGES.map(|(_, page)| example(page, operand)));
+    assert!(stops.iter().all(|e| *e == stops[0]) && remedy.iter().all(|e| *e == remedy[0]), "the examples of the three languages differ");
+    assert!(PAGES.iter().all(|(_, page)| page.contains(&format!("`{message}`")) && page.contains("`[0000000012  ]`")));
+    for (source, is_right) in [(&stops[0], false), (&remedy[0], true)] {
+        std::fs::write(dir.join("v.cbl"), source).unwrap();
+        let holds = |o: &Output| if is_right { o.status.success() && String::from_utf8_lossy(&o.stdout).trim() == "[0000000012  ]" } else { failed_with(o, message) };
+        let run = cobaltite(&["run", "--dialect", "MF", "--format", "FREE", "v.cbl"], &dir);
+        assert!(holds(&run), "run: {} {}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
+        if let Some(made) = compile("v.cbl", "vprog") {
+            assert!(made.status.success(), "compile: {}", String::from_utf8_lossy(&made.stderr));
+            let compiled = Command::new(dir.join("vprog")).current_dir(&dir).output().unwrap();
+            assert!(holds(&compiled), "compiled: {} {}", String::from_utf8_lossy(&compiled.stdout), String::from_utf8_lossy(&compiled.stderr));
+        }
     }
     for q in &QUOTED {
         std::fs::write(dir.join("q.cbl"), q.source).unwrap();

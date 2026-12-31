@@ -15,7 +15,7 @@ The characters which `DISPLAY` puts out for a number of Micro Focus: how many di
 | --- | --- | --- |
 | `crates/cobaltite-ir/src/statements.rs`: `can_show` | The one place which says whether an item can be shown | run, compiled, Java, `check --for` |
 | `crates/cobaltite-runtime/src/moves.rs`: `display_as` | The characters, by `Style` | run and compiled programs; `EXHIBIT`; the list of fields of a map in `crates/cobaltite-interp/src/cics/terminal.rs` and `crates/cobaltite-native/src/cics.rs` |
-| `crates/cobaltite-java/src/texts.rs`: `shown_by_micro_focus` | The picture for `Cobol.displayDigits`, which puts the sign in front for a `+` at the start or ` LEADING`, else behind | Java |
+| `crates/cobaltite-java/src/texts.rs`: `shown_by_micro_focus` | The picture, and the method: `Cobol.displaySignFirst` for a number with a sign and `micro-focus-sep`; else `Cobol.displayDigits`, which puts the sign in front for a `+` at the start or ` LEADING`, else behind | Java |
 | `crates/cobaltite-rules/src/options/settings.rs`: `show_signs` | `run.display-numbers` from the dialect, the directives of the mainframe, the release and `DISPSIGN` | all commands |
 | `apps/cobaltite-cli/src/run.rs`: `report_assumed` | The note on assumed rules, from the models of the programs | run, compiled programs, Java, `test` |
 
@@ -86,6 +86,21 @@ The sign is `-` below zero and for a zero with a minus, else `+`. With `micro-fo
 - **`java` tells the assumed rules as `compile` does.** A program shows the same characters in the three ways, so it rests on the same assumptions. `test --java` has told them before it translates and does not do so again.
 - Ruled out: the sign behind for `COMP-3`, from its half byte at the end (fsf1742953021737), which tells the storage; a table of values of a third party, which prints nothing.
 
+- **Java puts the sign in front with one method for each form which it has beside it.** The digits and the place of the sign are two questions, as in `display_as` of `moves.rs`, which makes the digits before it looks at the sign. `shown_as_stored` of `java/src/texts.rs` chooses the digits by the family of the style and the place by the style (MDN-080 to 088, HIT-380 to 384, NUM-778 to 782):
+
+  | Style | Digits, as | A number with a sign is written with |
+  | --- | --- | --- |
+  | `micro-focus-sep` | `micro-focus` (`shown_by_micro_focus`: binary items not cut to their picture have one digit more) | `Cobol.displaySignFirst(value, picture)`, or `displaySignFirstField(field, picture)` for a field which can have other characters |
+  | `sign-in-front` (IBM `DISPSIGN(SEP)`, Hitachi `URR070`), `USAGE DISPLAY` | `as-stored`: those of the picture | the same two |
+  | `sign-in-front`, packed and binary | `as-stored` (`displayBinary`: all digits of the value if they are more than the picture has) | `Cobol.displayBinarySignFirst(value, picture)` |
+
+  - `displaySignFirst` is `displayDigits` with the sign before the digits, but behind them where the picture ends with `+`, which is `SIGN TRAILING SEPARATE`. `displaySignFirstField` gives the field as it is if it has no digits, without a sign, as `displayDigitsField`. `displayBinarySignFirst` is the sign and `displayBinary` of the value without it. Each has the two forms for `long` and `BigDecimal` which its neighbours have, and `hasMinus(value)` tells the sign, so a zero with a minus shows `-` where the dialect keeps it (Micro Focus, Hitachi) and `+` for IBM.
+  - **A separate sign which is neither `+` nor `-` ends the run, as with `run`:** the item has no number, and no sign is made up. So `displaySignFirstField` and `displayDigitsField` read the field with `fromZoned(field, picture)`, by the rule of the program, and not with `true` for its last argument, which asks nothing of a separate sign. This is for each style with a separate sign: `micro-focus` (no dialect, and `ROCKET`), `micro-focus-sep` and `sign-in-front` (MDN-087, 088, HIT-384, NUM-782). `COMPAT` and `as-stored` show the item as it is stored. Characters which are no digits are looked at first and shown as they are (MDN-084).
+  - The place is not told by another picture: `picture()` and `form()` are read by many others, and ` LEADING` in one would say where the sign is stored.
+  - Unsigned numbers go the way of today: the two arms which refuse ask `n.signed`. So the output of the other styles, and of their methods, is untouched.
+  - A number of `USAGE NATIONAL` stays refused: for Micro Focus by the arm for national numbers, which stands before, for IBM as `N, a number with USAGE NATIONAL`, where its field would be made. No arm for it is added.
+  - `EXHIBIT NAMED`, `READY TRACE` and `DISPLAY UPON` ask `displayed` too, so they have the same. `RETURN-CODE` is a number of `S9(4)` there (MDN-082, NUM-780).
+
 ## Refusals
 
 All in `can_show`, before the run, the same for run, compiled programs and Java:
@@ -102,12 +117,13 @@ Java refuses more, not yet done and older than this page:
 
 - a dialect of the mainframe with its own directives: `MAPNAME`, EBCDIC data and the limits of `ARITHMETIC`. With `CHARSET"ASCII" NOMAPNAME TRUNC ARITHMETIC"VSC2"` after `DIALECT` it translates;
 - `SIGN"EBCDIC"`, in every program;
-- `micro-focus-sep` with a sign.
+- a number of `USAGE NATIONAL`.
 
 So the form of `COMPAT` for `COMP-3` never comes out of Java: with `SIGN"ASCII"` `UDI076` stops the program, with `SIGN"EBCDIC"` the translation does. `texts.rs` has no code for it, and a comment there says why. `micro-focus-as-stored` does come out, for ASCII data.
 
 ## Known limits
 
+- Java: a number in a group whose characters are no number, put there through a `REDEFINES` of the group, ends the run at `DISPLAY`, where `run` shows them (MDN-086). It is so with every style. An item which itself has the `REDEFINES` is shown (MDN-084).
 - `DISPSIGN` without a dialect of the mainframe does nothing. The page up to 11.0 says so (GUID-D16C5A95); that of 12.0 leaves the sentence out and has a default for the dialect `ROCKET`. With `SIGN LEADING` both readings of `"SEP"` show the same.
 - Bytes which are no number: no page tells what `DISPLAY` shows. The run of Server Express 4.x above stopped with error 163 at an `S9(05)` of `USAGE DISPLAY` with spaces, and built with `cob -u` it showed `[00000+]`; here the characters are shown.
 - With `VSC2` and its like alone at 3.0 and later, `USAGE DISPLAY` has the separate sign: the release notes of 3.0 speak of a dialect.

@@ -40,6 +40,7 @@ use std::path::PathBuf;
 
 use cobaltite_rules::PerformsLeft;
 use cobaltite_runtime::connection::{self, Closing, Connection, Opened, Reading};
+use cobaltite_runtime::end_of_run;
 use cobaltite_runtime::files::{self, Advance, Ending, OpenMode, Organization, Page, Status};
 use cobaltite_runtime::keyed::Start;
 use cobaltite_runtime::performs::{end_of_stack, too_deep, Ends, KeptFrames, MOST_PERFORMS};
@@ -104,6 +105,9 @@ pub(crate) struct ChainNext {
 
 pub struct Ctx {
     meta: Meta,
+    /// How many files the compiled program describes. Behind them, in `meta.files` and `files`, are those of the objects which have
+    /// connectors of their own, see `files_of_object`.
+    described_files: usize,
     /// The name which `cbl_called` gives, of a program which is only described, in the encoding of
     /// the source, as the names in items are.
     called_name: Vec<u8>,
@@ -320,7 +324,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     let out: Box<dyn Write> = if stdout.is_terminal() { Box::new(Characters::new(stdout)) } else { Box::new(BufWriter::new(stdout)) };
     let stderr = io::stderr();
     let errors: Box<dyn Write> = if stderr.is_terminal() { Box::new(Characters::new(stderr)) } else { Box::new(stderr) };
-    let files = meta.files.iter().map(|f| Connection::new(&f.shape, f.is_for_sort.then_some(None))).collect();
+    let files: Vec<_> = meta.files.iter().map(levels::fresh).collect();
     let count = meta.programs.len();
     let external_files = meta.external_files.len();
     let records = meta.programs.iter().flat_map(|p| &p.externals).map(|e| e.0 as usize + 1).max().unwrap_or(0);
@@ -344,6 +348,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     storage.addresses.set_pointer_size(meta.pointer_size as usize);
     let has_open_names = cobaltite_runtime::letters::has_open_names(&meta.programs);
     let ctx = Ctx {
+        described_files: meta.files.len(),
         meta,
         called_name: Vec::new(),
         input: Box::new(io::stdin().lock()),
@@ -540,11 +545,16 @@ impl Ctx {
         if !self.failed_for_runner(&told, text.starts_with("not supported")) {
             eprintln!("{told}");
         }
-        self.exit(3)
+        self.exit_failed(text)
+    }
+
+    /// Ends the run with the number of an error which has this text, after it was told (design/exit-status.md).
+    pub(crate) fn exit_failed(&mut self, text: &str) -> ! {
+        self.exit(end_of_run::status(text))
     }
 
     fn fault(&mut self, fault: Fault) -> ! {
-        self.fail(&fault.to_string())
+        self.fail(&end_of_run::fault_text(&fault))
     }
 
     fn text(&self, i: u32) -> &str {
@@ -684,6 +694,14 @@ pub unsafe extern "C" fn cbl_fail(ctx: *mut Ctx, text: u32) -> ! {
     ctx.fail(&text)
 }
 
+/// The same for a run-time error whose text the compiler makes (design/exit-status.md).
+#[no_mangle]
+pub unsafe extern "C" fn cbl_run_time_error(ctx: *mut Ctx, text: u32) -> ! {
+    let ctx = &mut *ctx;
+    let text = end_of_run::error(ctx.text(text).to_string());
+    ctx.fail(&text)
+}
+
 /// What stands in a text for a number which is only known when the program is executed, see [`cbl_fail_number`].
 pub const NUMBER_MARK: &str = "\u{1}";
 
@@ -720,7 +738,7 @@ pub unsafe extern "C" fn cbl_stop(ctx: *mut Ctx, kind: u32, ptr: *const u8, len:
     ctx.leave_screen();
     ctx.console = None;
     if let Err(e) = ctx.out.flush().and_then(|_| ctx.errors.flush()) {
-        ctx.fail(&e.to_string());
+        ctx.fail(&end_of_run::io_text(&e));
     }
     let bytes = bytes(ptr, len);
     let code = match ctx.kind(kind) {
@@ -736,11 +754,11 @@ pub unsafe extern "C" fn cbl_stop(ctx: *mut Ctx, kind: u32, ptr: *const u8, len:
     if let Err(e) = ctx.close_all(false) {
         // As `cobaltite run` reports it, without a place.
         let _ = ctx.out.flush();
-        let e = e.to_string();
+        let e = end_of_run::io_text(&e);
         if !ctx.failed_for_runner(&e, e.starts_with("not supported")) {
             eprintln!("{e}");
         }
-        ctx.exit(3);
+        ctx.exit_failed(&e);
     }
     ctx.done_for_runner();
     // All of the number: Windows takes it, UNIX keeps the low 8 bits.
@@ -828,7 +846,7 @@ pub unsafe extern "C" fn cbl_n_item(ctx: *mut Ctx, ty: u32, kind: u32, ptr: *con
                 Err(Fault::NotNumeric) => return not_a_number(ctx),
                 // Such as UDI016 of COMP"UNPACKED": what the fault itself says, as `cobaltite run`.
                 Err(fault) => {
-                    ctx.not_there(&fault.to_string());
+                    ctx.not_there(&end_of_run::fault_text(&fault));
                     return 0;
                 }
             };
@@ -1153,14 +1171,14 @@ fn integer(ctx: &Ctx, h: u32) -> Option<i128> {
     }
 }
 
-/// The occurrence which a subscript stands for, from 0.
+/// The occurrence which a subscript stands for, from 0. `is_asked`: see `statements::occurrence_of`.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_occurrence(ctx: *mut Ctx, h: u32, max: u64, name: u32) -> u64 {
+pub unsafe extern "C" fn cbl_occurrence(ctx: *mut Ctx, h: u32, max: u64, name: u32, is_asked: bool) -> u64 {
     let ctx = &mut *ctx;
     if ctx.skips() {
         return 0;
     }
-    match statements::occurrence(integer(ctx, h), max, ctx.text(name)) {
+    match statements::occurrence_of(integer(ctx, h), max, ctx.text(name), is_asked) {
         Ok(n) => n as u64,
         Err(text) => {
             ctx.not_there(&text);
@@ -1172,10 +1190,10 @@ pub unsafe extern "C" fn cbl_occurrence(ctx: *mut Ctx, h: u32, max: u64, name: u
 /// A subscript which the code computed, of 128 bits in two halves, is not within its table:
 /// ends the run as `cbl_occurrence` does.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_bad_occurrence(ctx: *mut Ctx, lo: u64, hi: u64, max: u64, name: u32) -> ! {
+pub unsafe extern "C" fn cbl_bad_occurrence(ctx: *mut Ctx, lo: u64, hi: u64, max: u64, name: u32, is_asked: bool) -> ! {
     let ctx = &mut *ctx;
     let n = ((hi as u128) << 64 | lo as u128) as i128;
-    let text = statements::occurrence(Some(n), max, ctx.text(name)).expect_err("is not within the table");
+    let text = statements::occurrence_of(Some(n), max, ctx.text(name), is_asked).expect_err("is not within the table");
     ctx.fail(&text)
 }
 
@@ -1467,7 +1485,7 @@ pub unsafe extern "C" fn cbl_class(ctx: *mut Ctx, kind: u32, ptr: *const u8, len
     let class = [Class::Numeric, Class::Alphabetic, Class::AlphabeticLower, Class::AlphabeticUpper][class as usize];
     if let (Kind::Number(n), Class::Numeric) = (ctx.kind(kind), class) {
         if let Err(fault) = n.refuses_unused_half(bytes(ptr, len)) {
-            ctx.fail(&fault.to_string());
+            ctx.fail(&end_of_run::fault_text(&fault));
         }
     }
     class_test(ctx.kind(kind), bytes(ptr, len), class)
@@ -1479,7 +1497,7 @@ pub unsafe extern "C" fn cbl_half_compared(ctx: *mut Ctx, kind: u32, ptr: *const
     let ctx = &mut *ctx;
     let Kind::Number(n) = ctx.kind(kind) else { return };
     if let Err(fault) = n.refuses_compared(bytes(ptr, len)) {
-        ctx.fail(&fault.to_string());
+        ctx.fail(&end_of_run::fault_text(&fault));
     }
 }
 
@@ -1697,7 +1715,7 @@ pub unsafe extern "C" fn cbl_display_end(ctx: *mut Ctx, program: u32, newline: b
     if let Err(e) = out.write_all(&text) {
         ctx.close_after_failure();
         eprintln!("{e}");
-        ctx.exit(3);
+        ctx.exit_failed(&end_of_run::io_text(&e));
     }
 }
 
@@ -1742,7 +1760,7 @@ pub unsafe extern "C" fn cbl_pause(ctx: *mut Ctx, program: u32) {
     if let Err(e) = waited {
         ctx.close_after_failure();
         eprintln!("{e}");
-        ctx.exit(3);
+        ctx.exit_failed(&end_of_run::io_text(&e));
     }
 }
 
@@ -1772,7 +1790,7 @@ pub unsafe extern "C" fn cbl_accept(ctx: *mut Ctx, program: u32, kind: u32, ptr:
     }
     // What was displayed before can be a question.
     if let Err(e) = ctx.out.flush() {
-        ctx.fail(&e.to_string());
+        ctx.fail(&end_of_run::io_text(&e));
     }
     let converts = ctx.rules(program).accepts_numbers;
     let line = match ctx.described_line() {
@@ -1783,11 +1801,11 @@ pub unsafe extern "C" fn cbl_accept(ctx: *mut Ctx, program: u32, kind: u32, ptr:
             match ctx.input.read_until(b'\n', &mut line) {
                 Ok(0) if !converts => ctx.fail("there is nothing more to ACCEPT"),
                 Ok(_) => {}
-                Err(e) => ctx.fail(&e.to_string()),
+                Err(e) => ctx.fail(&end_of_run::io_text(&e)),
             }
             if record > 0 {
                 if let Err(e) = statements::more_records(&mut *ctx.input, &mut line, len as usize, record as usize) {
-                    ctx.fail(&e.to_string());
+                    ctx.fail(&end_of_run::io_text(&e));
                 }
             }
             line
@@ -1983,7 +2001,7 @@ impl Ctx {
         if let Some((device, bytes)) = self.files[file as usize].opened.take_output() {
             let to = if device == files::Device::Error { &mut self.errors } else { &mut self.out };
             if let Err(e) = to.write_all(&bytes) {
-                self.fail(&e.to_string());
+                self.fail(&end_of_run::io_text(&e));
             }
         }
         // What no page tells about a pipe of Micro Focus, where it happened (UFI020 to UFI022), and a READ which waited too long.
@@ -2002,7 +2020,7 @@ impl Ctx {
 
     fn flush_displayed(&mut self) {
         if let Err(e) = self.out.flush().and(self.errors.flush()) {
-            self.fail(&e.to_string());
+            self.fail(&end_of_run::io_text(&e));
         }
     }
 
@@ -3377,8 +3395,8 @@ mod tests {
     /// OTP-124: the version of a compiled program, and why a program compiled for the one before does not start.
     #[test]
     fn old_meta_version_is_refused() {
-        assert_eq!(VERSION, 59);
-        assert_eq!(check_meta_version(58), Err("the program was compiled for version 58 of the runtime, which is 59".to_string()));
-        assert_eq!(check_meta_version(59), Ok(()));
+        assert_eq!(VERSION, 60);
+        assert_eq!(check_meta_version(59), Err("the program was compiled for version 59 of the runtime, which is 60".to_string()));
+        assert_eq!(check_meta_version(60), Ok(()));
     }
 }

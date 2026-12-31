@@ -8,7 +8,7 @@
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use cobaltite_core::data::{Data, NodeName, Replaced};
+use cobaltite_core::data::{Data, NodeName, Replaced, Report, SourceLine};
 use cobaltite_core::trees::{constant_of_directive, Tree};
 
 use super::conditional_values::{self as values, Quotients, Value as Typed};
@@ -46,6 +46,98 @@ enum Branch {
     Unclear,
 }
 
+/// The constants which Micro Focus defines by the platform which compiles, and how a mark names the platform; where it is not known, the
+/// source has a [`Reading`] for each, in this order.
+const PLATFORMS: [(&str, &str); 2] = [("__UNIX", "unix"), ("__WINDOWS", "windows")];
+
+/// Which lines go on to the parser, where the platform is not known and the source asks for it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Branches {
+    /// Those which count on any platform, so both branches of a condition on it.
+    #[default]
+    Every,
+    /// Those which count on UNIX.
+    OfUnix,
+    /// Those which count on Windows.
+    OfWindows,
+}
+
+impl Branches {
+    /// The [`Reading`] whose lines go on; `None` for those of each.
+    fn reading(self) -> Option<usize> {
+        match self {
+            Branches::Every => None,
+            Branches::OfUnix => Some(0),
+            Branches::OfWindows => Some(1),
+        }
+    }
+}
+
+/// Which text a reader of a source takes, where the platform is not known and the source asks for it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Platforms {
+    /// That of all platforms side by side, as the source has it. If it does not parse so, it is not parsed: a reader which tells no
+    /// refusal of the program must not get the text of one platform alone.
+    #[default]
+    All,
+    /// That of one, so that nothing comes of two branches side by side. For a reader which tells the refusals of the program
+    /// (`cobaltite_semantics::Program::refused`): the one for the platform has [`Branches::not_checked`].
+    One,
+    /// That of all, or of one where it does not parse. For such a reader, too.
+    AllOrOne,
+}
+
+/// The result of [`first_which_parses`]. Who gets it has to tell which text it is of.
+#[must_use]
+pub enum Read<R> {
+    /// Of the source as it is.
+    Whole(R),
+    /// Of the text of one platform. The branches of the other were not read: [`Branches::not_checked`] of `branches` tells it.
+    OfOne { result: R, branches: Branches },
+}
+
+impl Branches {
+    /// What a message ends with where only these branches were read; nothing for all. It is the only place which has these words.
+    pub fn not_checked(self) -> &'static str {
+        match self {
+            Branches::Every => "",
+            Branches::OfUnix => "; read as on UNIX: the branch for Windows was not checked",
+            Branches::OfWindows => "; read as on Windows: the branch for UNIX was not checked",
+        }
+    }
+
+    /// Puts it at the end of the sentence of an error, for a text which does not parse.
+    pub fn tell_in(self, error: &mut String) {
+        error.truncate(error.trim_end_matches('.').len());
+        error.push_str(self.not_checked());
+        error.push('.');
+    }
+
+    /// Those whose text a mark `notKnown` is of, by the names of its children.
+    pub fn of_mark(mark: &Rc<Tree>) -> Branches {
+        [Branches::OfUnix, Branches::OfWindows].into_iter().find(|b| b.reading().is_some_and(|i| mark.has_child(PLATFORMS[i].1))).unwrap_or_default()
+    }
+}
+
+/// Parses a source, and once more for each platform where `platforms` lets it, its text does not parse and is not the same on both: `parse`
+/// gets the branches to read and whether it is the first parse, and gives its result with whether the text differs
+/// ([`ConditionalCompilation::readings_differ`]). The first which `is_parsed` is taken. If none is, it is that as on UNIX.
+pub fn first_which_parses<R>(platforms: Platforms, is_parsed: impl Fn(&R) -> bool, mut parse: impl FnMut(Branches, bool) -> (R, bool)) -> Read<R> {
+    let first = if platforms == Platforms::One { Branches::OfUnix } else { Branches::Every };
+    let (result, differs) = parse(first, true);
+    if !differs || first == Branches::Every && (platforms == Platforms::All || is_parsed(&result)) {
+        return Read::Whole(result);
+    }
+    let on_unix = if first == Branches::OfUnix { result } else { parse(Branches::OfUnix, false).0 };
+    if !is_parsed(&on_unix) {
+        let on_windows = parse(Branches::OfWindows, false).0;
+        if is_parsed(&on_windows) {
+            return Read::OfOne { result: on_windows, branches: Branches::OfWindows };
+        }
+    }
+    Read::OfOne { result: on_unix, branches: Branches::OfUnix }
+}
+
 /// The directives of a block, which go together.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
@@ -57,10 +149,12 @@ enum Kind {
     Oracle,
 }
 
+#[derive(Clone)]
 struct Block {
     branch: Branch,
     /// The directive which starts it, with its place.
     opened: String,
+    place: Option<SourceLine>,
     kind: Kind,
     /// The copybook which it is in.
     copybook: Option<Rc<Replaced>>,
@@ -77,14 +171,15 @@ struct Block {
 
 /// Whether a directive holds which `$IF ... SET` names, after those given, the texts after `$SET`: `Err` with the reason if that
 /// is not known.
-pub type IsSet = Box<dyn Fn(&[String], &str) -> Result<bool, String>>;
+pub type IsSet = Rc<dyn Fn(&[String], &str) -> Result<bool, String>>;
 
 /// What conditional compilation of Micro Focus asks of its directives.
+#[derive(Clone)]
 pub struct MicroFocus {
     /// The directives from outside the source, then each `$SET`, as text after `$SET`.
     pub given: Vec<String>,
     /// The text after `$SET` of a directive, with the files which it names in their place.
-    pub text_of: Box<dyn Fn(&Rc<Tree>) -> Option<String>>,
+    pub text_of: Rc<dyn Fn(&Rc<Tree>) -> Option<String>>,
     pub is_set: IsSet,
     /// The names and values of CONSTANT and of DEFINE in such a text.
     pub constants_of: fn(&str) -> Vec<(String, Typed)>,
@@ -96,11 +191,12 @@ pub struct MicroFocus {
     /// Whether a boolean value is a condition alone only with BINLIT"BOOLEAN".
     pub booleans_need_binlit: bool,
     /// Why a point of unspecified behaviour is refused, by its code, with where it is met.
-    pub refusal: Box<dyn Fn(&str, &str) -> String>,
+    pub refusal: Rc<dyn Fn(&str, &str) -> String>,
 }
 
 /// Its state: `$IF` asks for constants of level 78 and of CONSTANT (HRLHLHCOMP0N), and `>>IF` for compilation variables
 /// (GUID-55BBB7F9).
+#[derive(Clone)]
 struct OfMicroFocus {
     by: MicroFocus,
     /// Why a quotient which is no integer is refused.
@@ -121,13 +217,27 @@ struct OfMicroFocus {
     after_picture: bool,
 }
 
-#[derive(Default)]
-pub struct ConditionalCompilation {
+/// What a directive asked for came to.
+#[derive(Clone, Debug, PartialEq)]
+enum Asked {
+    /// Whether the condition holds.
+    Holds(bool),
+    /// What `>>DEFINE` gives its variable; `None` where it is not defined then.
+    Defines(Option<Typed>),
+    /// It has no value.
+    Error,
+}
+
+/// One reading of the source, as on one platform: its variables, and which of its lines count.
+#[derive(Clone, Default)]
+struct Reading {
     micro_focus: Option<OfMicroFocus>,
     /// What is refused, each with its place.
-    problems: Vec<String>,
+    problems: Vec<Report>,
+    /// See [`ConditionalCompilation::lines_not_done`].
+    not_done: Vec<SourceLine>,
     /// See [`ConditionalCompilation::told`].
-    told: Vec<String>,
+    told: Vec<Report>,
     variables: HashMap<String, Value>,
     /// The symbols of Pro*COBOL, of EXEC ORACLE DEFINE, of its option DEFINE= and of `--define`: only IFDEF and IFNDEF ask for them. No
     /// page of Micro Focus has them among what `$IF` and `>>IF` know (HRLHLHCOMP0N, GUID-1A4F8633).
@@ -140,61 +250,259 @@ pub struct ConditionalCompilation {
     /// the whole line ("ignoring unknown directive", measured with -std=default, ibm and mf).
     ignores_process_defines: bool,
     blocks: Vec<Block>,
-    /// Those which the compiler defines itself, or not, by what is not known here: a condition with one of
-    /// them is marked `notKnown`, so that the semantics refuses the program.
-    not_known: HashSet<String>,
+    /// The constant of the platform which this reading is for, where the platform is not known.
+    platform_name: Option<&'static str>,
+    /// `>>DEFINE` took it away for `>>IF`: "it is not defined" (GUID-1A4F8633). `$IF` does not ask for variables.
+    platform_name_off: bool,
+    /// What the directive which was seen last asked for; `None` where it asks nothing, or stands in text which is left out.
+    asked: Option<Asked>,
 }
 
+/// The lines which count. Where the platform is not known and the source asks for it, there are two readings, as on each
+/// platform, and what both give holds. A directive which asks for the platform and gives different results is marked `notKnown`, so
+/// that the semantics refuses the program (design/copy-replace.md, "Conditions on the platform").
+pub struct ConditionalCompilation {
+    /// One, until a directive has a name of `not_known`.
+    readings: Vec<Reading>,
+    branches: Branches,
+    /// Those of [`PLATFORMS`] which the compiler defines, or not, by what is not known here.
+    not_known: HashSet<String>,
+    /// Those defined from outside the source.
+    given: HashSet<String>,
+    /// Lines count in one reading and not in the other.
+    differ: bool,
+    problems: Vec<Report>,
+    not_done: Vec<SourceLine>,
+    told: Vec<Report>,
+}
+
+impl Default for ConditionalCompilation {
+    fn default() -> ConditionalCompilation {
+        ConditionalCompilation {
+            readings: vec![Reading::default()],
+            branches: Branches::default(),
+            not_known: HashSet::new(),
+            given: HashSet::new(),
+            differ: false,
+            problems: Vec::new(),
+            not_done: Vec::new(),
+            told: Vec::new(),
+        }
+    }
+}
+
+/// How it is set up is told before the source is read, so while there is one reading.
 impl ConditionalCompilation {
     /// Defines a variable, as the command line of a compiler would.
     pub fn define(&mut self, name: &str, value: Value) {
-        self.variables.insert(name.to_uppercase(), value);
+        self.given.insert(name.to_uppercase());
+        self.readings.iter_mut().for_each(|r| r.define(name, value.clone()));
     }
 
     /// Defines a symbol of Pro*COBOL.
     pub fn define_symbol(&mut self, name: &str) {
-        self.symbols.insert(name.to_uppercase());
+        self.readings.iter_mut().for_each(|r| r.define_symbol(name));
     }
 
-    /// A variable which the compiler may define itself, by what is not known here; when one of them is defined,
-    /// they are all known.
+    /// `__unix` or `__windows`, which the compiler defines by the platform, which is not known here; when one of them is defined from
+    /// outside the source, the platform is known.
     pub fn not_known(&mut self, name: &str) {
         self.not_known.insert(name.to_uppercase());
     }
 
-    /// Whether the condition of `node` has a variable which is not known, which it is then marked with.
-    fn has_not_known(&self, node: &Rc<Tree>, text: &str) -> bool {
-        // They are one choice, as `__windows` and `__unix`: when one is defined, the others are known not to be.
-        let given = self.not_known.iter().any(|n| self.variables.contains_key(n));
-        let has = !given && words(text).iter().any(|w| self.not_known.contains(&w.to_uppercase()));
-        if has {
-            node.add_child(Tree::new(Data::Start(NodeName::new(node.namespace().unwrap_or_default(), "notKnown"))));
+    /// See [`Reading::with_parameters`].
+    pub fn with_parameters(&mut self, by_set: bool, given: &[(String, String)]) {
+        self.readings.iter_mut().for_each(|r| r.with_parameters(by_set, given));
+    }
+
+    /// Whether DEFINE in a CBL or PROCESS line is ignored, as cobc 3.2 does (see `ignores_process_defines`).
+    pub fn ignoring_process_defines(&mut self, ignores: bool) {
+        self.readings.iter_mut().for_each(|r| r.ignores_process_defines = ignores);
+    }
+
+    /// Conditional compilation as Micro Focus has it.
+    pub fn with_micro_focus(&mut self, by: MicroFocus) {
+        self.readings.iter_mut().for_each(|r| r.with_micro_focus(by.clone()));
+    }
+
+    /// Which lines go on where the platform is not known.
+    pub fn with_branches(&mut self, branches: Branches) {
+        self.branches = branches;
+    }
+
+    /// Do lines count at this point, for the text which goes on?
+    pub fn is_active(&self) -> bool {
+        match self.branches.reading() {
+            Some(i) => self.readings.get(i).unwrap_or(&self.readings[0]).is_active(),
+            None => self.readings.iter().any(Reading::is_active),
         }
-        has
+    }
+
+    /// Whether the text is not the same on both platforms, as far as it was read.
+    pub fn readings_differ(&self) -> bool {
+        self.differ
+    }
+
+    /// How many times the source is read at once: twice from the first directive on which asks for the platform, where it is not known.
+    pub fn number_of_readings(&self) -> usize {
+        self.readings.len()
+    }
+
+    /// The reading whose constant comes first in a text, if the platform is not known and the text has one.
+    fn first_named(&self, text: &str) -> Option<usize> {
+        words(text).iter().find_map(|w| PLATFORMS.iter().position(|(name, _)| w == name).filter(|_| self.not_known.contains(w)))
+    }
+
+    /// Takes note of a directive. Tells whether it is one which splits the text into branches; these always count.
+    pub fn saw(&mut self, directive: &Rc<Tree>) -> bool {
+        let is_known = self.not_known.is_empty() || self.not_known.iter().any(|n| self.given.contains(n));
+        let kind = kind_of(directive);
+        let named = if is_known {
+            None
+        } else {
+            // `>>WHEN` asks for what its `>>EVALUATE` compares with, too.
+            let subject = kind.as_ref().filter(|k| k.is_node_named("when")).and_then(|_| self.readings[0].blocks.last()?.subject.clone());
+            self.first_named(&format!("{} {}", subject.unwrap_or_default(), directive.all_text()))
+        };
+        if named.is_some() && self.readings.len() == 1 {
+            self.readings.push(self.readings[0].clone());
+            for (reading, (name, _)) in self.readings.iter_mut().zip(PLATFORMS) {
+                reading.platform_name = Some(name);
+            }
+        }
+        let mut splits = false;
+        for reading in &mut self.readings {
+            reading.asked = None;
+            // It is the same for each: which directives split does not depend on what counts.
+            splits = reading.saw(directive);
+        }
+        let mut asked = self.readings.iter().filter_map(|r| r.asked.as_ref());
+        let first = asked.next();
+        if let Some(kind) = kind.filter(|_| named.is_some() && asked.any(|other| Some(other) != first)) {
+            self.mark(&kind);
+        }
+        self.settle(named);
+        let is_active = self.readings[0].is_active();
+        if self.readings.iter().any(|r| r.is_active() != is_active) {
+            self.differ = true;
+            self.add_not_done(place_of(directive));
+        }
+        splits
+    }
+
+    /// Marks what differs by the platform, with the one whose text goes on, if only one does.
+    fn mark(&self, kind: &Rc<Tree>) {
+        let node = |name: &str| Tree::new(Data::Start(NodeName::new(kind.namespace().unwrap_or_default(), name)));
+        let mark = node("notKnown");
+        if let Some(i) = self.branches.reading() {
+            mark.add_child(node(PLATFORMS[i].1));
+        }
+        kind.add_child(mark);
+    }
+
+    /// Takes over what the readings noted of a directive, each thing once. A problem is told if every reading has it. `named`: that whose
+    /// constant comes first in the directive, whose problem is told where each has another one. What only one has follows from the
+    /// platform, for which the program is refused.
+    fn settle(&mut self, named: Option<usize>) {
+        let mut problems: Vec<Vec<Report>> = self.readings.iter_mut().map(|r| std::mem::take(&mut r.problems)).collect();
+        if let [one, other] = &mut problems[..] {
+            let is_shared = |p: &Report, all: &[Report]| all.iter().any(|o| o.text == p.text);
+            let shared: Vec<Report> = one.iter().filter(|p| is_shared(p, other)).cloned().collect();
+            one.retain(|p| !is_shared(p, &shared));
+            other.retain(|p| !is_shared(p, &shared));
+            let own = match named {
+                Some(i) if !one.is_empty() && !other.is_empty() => std::mem::take(if i == 0 { one } else { other }),
+                _ => Vec::new(),
+            };
+            problems = vec![shared, own];
+        }
+        self.problems.extend(problems.into_iter().flatten());
+        // Of the text which goes on: a `$DISPLAY` in a branch which was not read is not told.
+        let mut told: Vec<Report> = Vec::new();
+        let mut all: Vec<Vec<Report>> = self.readings.iter_mut().map(|r| std::mem::take(&mut r.told)).collect();
+        if let Some(i) = self.branches.reading().filter(|i| *i < all.len()) {
+            all = vec![all.swap_remove(i)];
+        }
+        for report in all.into_iter().flatten() {
+            if !told.iter().any(|t| t.text == report.text) {
+                told.push(report);
+            }
+        }
+        self.told.extend(told);
+        let not_done: Vec<SourceLine> = self.readings.iter_mut().flat_map(|r| std::mem::take(&mut r.not_done)).collect();
+        not_done.into_iter().for_each(|line| self.add_not_done(Some(line)));
+    }
+
+    fn add_not_done(&mut self, line: Option<SourceLine>) {
+        if let Some(line) = line.filter(|l| self.not_done.last() != Some(l)) {
+            self.not_done.push(line);
+        }
+    }
+
+    /// Reads the program text of a line, for each reading in which it counts.
+    pub fn line(&mut self, text: &[char], in_copybook: bool) {
+        self.readings.iter_mut().filter(|r| r.is_active()).for_each(|r| r.line(text, in_copybook));
+    }
+
+    /// What is refused: a condition or value which is not understood, and a block without its end, each with its place. The
+    /// branches of such a condition are all left in, so that they can be read, but a program with one must not run.
+    pub fn problems(&self) -> &[Report] {
+        &self.problems
+    }
+
+    /// The lines of the conditions without a value, whose branches are all left in, and of those which differ by the platform.
+    pub fn lines_not_done(&self) -> &[SourceLine] {
+        &self.not_done
+    }
+
+    /// What is told and stops no program: the `$ELSE` and `$END` of Micro Focus which have no `$IF`, which are ignored, and the text
+    /// of `$DISPLAY`.
+    pub fn told(&self) -> &[Report] {
+        &self.told
+    }
+
+    /// The source has ended: the text after a directive whose end is missing was left out, or taken for its last branch. A block has no end
+    /// on either platform, so each is told once.
+    pub fn end(&mut self) {
+        // They differ only in what is told of the text behind it.
+        let mut open: Vec<Vec<Report>> = self.readings.iter_mut().map(Reading::end).collect();
+        let told = self.branches.reading().unwrap_or(0).min(open.len() - 1);
+        self.problems.append(&mut open[told]);
+    }
+}
+
+/// The part of a directive for conditional compilation which tells what it does: `if`, `when`, `define`.
+fn kind_of(directive: &Rc<Tree>) -> Option<Rc<Tree>> {
+    let instruction = directive.descendant(&["iso", "instruction"]).or_else(|| directive.child_named("mf"))?;
+    // A sequence number may come before the $ of Micro Focus, in columns 1 to 6.
+    instruction.children().into_iter().find(|c| c.is_node() && !c.is_node_named("sequenceNumber"))
+}
+
+impl Reading {
+    fn define(&mut self, name: &str, value: Value) {
+        self.variables.insert(name.to_uppercase(), value);
+    }
+
+    fn define_symbol(&mut self, name: &str) {
+        self.symbols.insert(name.to_uppercase());
     }
 
     /// A parameter, which counts when `>>DEFINE name AS PARAMETER` asks for it; `parameters_by_set`:
     /// whether `$SET DEFINE name value` gives one, as with Micro Focus.
-    pub fn with_parameters(&mut self, by_set: bool, given: &[(String, String)]) {
+    fn with_parameters(&mut self, by_set: bool, given: &[(String, String)]) {
         self.parameters_by_set = by_set;
         for (name, value) in given {
             self.parameters.insert(name.to_uppercase(), Some(value.clone()));
         }
     }
 
-    /// Whether DEFINE in a CBL or PROCESS line is ignored, as cobc 3.2 does (see `ignores_process_defines`).
-    pub fn ignoring_process_defines(&mut self, ignores: bool) {
-        self.ignores_process_defines = ignores;
-    }
-
     /// Do lines count at this point?
-    pub fn is_active(&self) -> bool {
+    fn is_active(&self) -> bool {
         self.blocks.iter().all(|b| matches!(b.branch, Branch::Taken | Branch::Unclear))
     }
 
-    /// Takes note of a directive. Tells whether it is one which splits the
-    /// text into branches; these always count.
-    pub fn saw(&mut self, directive: &Rc<Tree>) -> bool {
+    /// See [`ConditionalCompilation::saw`].
+    fn saw(&mut self, directive: &Rc<Tree>) -> bool {
         if let Some(oracle) = directive.child_named("oracle") {
             return self.saw_oracle(&oracle);
         }
@@ -210,12 +518,7 @@ impl ConditionalCompilation {
             }
             return false;
         }
-        let Some(instruction) = directive.descendant(&["iso", "instruction"]).or_else(|| directive.child_named("mf"))
-        else {
-            return false;
-        };
-        // A sequence number may come before the $ of Micro Focus, in columns 1 to 6.
-        let Some(kind) = instruction.children().into_iter().find(|c| c.is_node() && !c.is_node_named("sequenceNumber")) else { return false };
+        let Some(kind) = kind_of(directive) else { return false };
         if self.micro_focus.is_some() {
             self.check_block(directive, &kind);
         }
@@ -226,9 +529,9 @@ impl ConditionalCompilation {
             }
             "elseIf" => {
                 let holds = if self.asks() { self.condition_of(directive, &kind) } else { Some(false) };
-                self.next_branch(holds);
+                self.next_branch(directive, holds);
             }
-            "else" => self.next_branch(Some(true)),
+            "else" => self.next_branch(directive, Some(true)),
             "endIf" | "end" | "endEvaluate" => {
                 self.blocks.pop();
             }
@@ -247,7 +550,7 @@ impl ConditionalCompilation {
             }
             "when" => {
                 let holds = if self.asks() { self.when(directive, &kind) } else { Some(false) };
-                self.next_branch(holds);
+                self.next_branch(directive, holds);
             }
             "display" if self.is_active() && self.micro_focus.is_some() => self.display(directive, &kind),
             "define" if self.is_active() => self.define_from(directive, &kind),
@@ -274,7 +577,7 @@ impl ConditionalCompilation {
         if !is_version {
             let place = shown(directive);
             let place = place.split(": $").next().unwrap_or(&place);
-            self.told.push(format!("{place}: $DISPLAY: {text}"));
+            self.told.push(Report { text: format!("{place}: $DISPLAY: {text}"), line: place_of(directive) });
         }
     }
 
@@ -323,7 +626,7 @@ impl ConditionalCompilation {
             Some(block) => Some(format!("the innermost block there is \"{}\", which it does not go with", block.opened)),
             None if kind == Kind::Dollar => {
                 // "The line was ignored" (ngz1742953186086 of the messages of Visual COBOL 12.0).
-                self.told.push(format!("{}: COBCH0650 No matching $IF - ignored", shown(directive)));
+                self.told.push(Report { text: format!("{}: COBCH0650 No matching $IF - ignored", shown(directive)), line: place_of(directive) });
                 None
             }
             None => Some("it has no >>IF or >>EVALUATE to go with (GUID-FA468BC8, GUID-6AF0F900)".to_string()),
@@ -336,34 +639,25 @@ impl ConditionalCompilation {
         }
     }
 
-    /// What is refused: a condition or value which is not understood, and a block without its end, each with its place. The
-    /// branches of such a condition are all left in, so that they can be read, but a program with one must not run.
-    pub fn problems(&self) -> &[String] {
-        &self.problems
-    }
-
-    /// What is told and stops no program: the `$ELSE` and `$END` of Micro Focus which have no `$IF`, which are ignored, and the text
-    /// of `$DISPLAY`.
-    pub fn told(&self) -> &[String] {
-        &self.told
-    }
-
-    /// The source has ended: the text after a directive whose end is missing was left out, or taken for its last branch.
-    pub fn end(&mut self) {
-        for block in std::mem::take(&mut self.blocks) {
+    /// The blocks which have no end.
+    fn end(&mut self) -> Vec<Report> {
+        let without_end = |block: Block| {
             // "COBOL source lines are ignored" (HRLHLHCOMP0N): a COPY among them, too, so that its copybook ends no block.
             let left_out = matches!(block.branch, Branch::Waiting | Branch::Done);
             let copy = if left_out { "; a COPY in the text which is left out is not read, and so no such line in its copybook" } else { "" };
-            self.problems.push(format!("{}: not supported: it has no {}, so all which follows would be a part of its last branch{copy}{}", block.opened, block.kind.end(), block.kind.page()));
-        }
+            let text = format!("{}: not supported: it has no {}, so all which follows would be a part of its last branch{copy}{}", block.opened, block.kind.end(), block.kind.page());
+            Report { text, line: block.place }
+        };
+        std::mem::take(&mut self.blocks).into_iter().map(without_end).collect()
     }
 
     fn not_understood(&mut self, directive: &Rc<Tree>, why: &str) {
-        self.problems.push(format!("{}: not supported: {why}", shown(directive)));
+        self.problems.push(Report { text: format!("{}: not supported: {why}", shown(directive)), line: place_of(directive) });
     }
 
     /// Takes the value of a condition, or tells why it has none.
     fn settled(&mut self, directive: &Rc<Tree>, holds: Result<bool, String>) -> Option<bool> {
+        self.asked = Some(holds.as_ref().map_or(Asked::Error, |holds| Asked::Holds(*holds)));
         holds.map_err(|why| self.not_understood(directive, &why)).ok()
     }
 
@@ -390,7 +684,7 @@ impl ConditionalCompilation {
                 true
             }
             "otherwise" => {
-                self.next_branch(Some(true));
+                self.next_branch(oracle, Some(true));
                 true
             }
             "endif" => {
@@ -414,7 +708,10 @@ impl ConditionalCompilation {
         }
         let unclear = PREDEFINED.contains(&symbol.as_str());
         let mark = NodeName::new(condition.namespace().unwrap_or_default(), if unclear { "unclear" } else { "undefined" });
-        condition.add_child(Tree::new(Data::Start(mark)));
+        // Two readings may pass here.
+        if !["unclear", "undefined"].iter().any(|m| condition.has_child(m)) {
+            condition.add_child(Tree::new(Data::Start(mark)));
+        }
         (!unclear).then_some(false)
     }
 
@@ -428,12 +725,18 @@ impl ConditionalCompilation {
         let branch = match holds {
             Some(true) => Branch::Taken,
             Some(false) => Branch::Waiting,
-            None => Branch::Unclear,
+            None => {
+                self.not_done.extend(place_of(directive));
+                Branch::Unclear
+            }
         };
-        self.blocks.push(Block { branch, opened: shown(directive), kind, copybook: copybook_of(directive), has_else: false, subject: None, operand: None, negated: false });
+        self.blocks.push(Block { branch, opened: shown(directive), place: place_of(directive), kind, copybook: copybook_of(directive), has_else: false, subject: None, operand: None, negated: false });
     }
 
-    fn next_branch(&mut self, holds: Option<bool>) {
+    fn next_branch(&mut self, directive: &Rc<Tree>, holds: Option<bool>) {
+        if holds.is_none() {
+            self.not_done.extend(place_of(directive));
+        }
         let Some(block) = self.blocks.last_mut() else { return };
         block.branch = match (block.branch, holds) {
             (Branch::Unclear, _) | (Branch::Waiting, None) => Branch::Unclear,
@@ -457,7 +760,7 @@ impl ConditionalCompilation {
     }
 
     /// Conditional compilation as Micro Focus has it.
-    pub fn with_micro_focus(&mut self, by: MicroFocus) {
+    fn with_micro_focus(&mut self, by: MicroFocus) {
         let constants = by.given.iter().flat_map(|t| (by.constants_of)(t)).collect();
         let parameters = by.given.iter().flat_map(|t| (by.parameters_of)(t)).collect();
         let binlit_is_boolean = by.given.iter().filter_map(|t| (by.binlit_of)(t)).next_back().unwrap_or(false);
@@ -468,7 +771,7 @@ impl ConditionalCompilation {
     }
 
     /// Reads the program text of a line which counts, for the constants of level 78 which it defines.
-    pub fn line(&mut self, text: &[char], in_copybook: bool) {
+    fn line(&mut self, text: &[char], in_copybook: bool) {
         let Some(mf) = &mut self.micro_focus else { return };
         // The constants of a program are not told to hold in the next one, nor not to.
         let upper = text.iter().collect::<String>().to_uppercase();
@@ -500,7 +803,7 @@ impl ConditionalCompilation {
 
     /// What a name in `$IF` stands for.
     fn constant(&self, name: &str) -> Result<Option<Typed>, String> {
-        let given = self.variables.get(name).map(of_define);
+        let given = self.variables.get(name).map(of_define).or_else(|| self.of_platform(name));
         let Some(mf) = &self.micro_focus else { return Ok(given) };
         if let Some(why) = mf.perhaps.get(name) {
             return Err(why.clone());
@@ -509,6 +812,11 @@ impl ConditionalCompilation {
             None => mf.any.as_ref().map_or(Ok(None), |why| Err(format!("{name} may be defined: {why}"))),
             found => Ok(found),
         }
+    }
+
+    /// The constant of the platform, which has no value.
+    fn of_platform(&self, name: &str) -> Option<Typed> {
+        (self.platform_name == Some(name)).then_some(Typed::Plain)
     }
 
     fn quotients(&self) -> Quotients<'_> {
@@ -528,7 +836,8 @@ impl ConditionalCompilation {
     /// What a name in `>>IF` stands for.
     fn variable(&self, name: &str) -> Result<Option<Typed>, String> {
         let own = self.micro_focus.as_ref().and_then(|mf| mf.variables.get(name).cloned());
-        Ok(own.or_else(|| self.variables.get(name).map(of_define)))
+        let given = || self.variables.get(name).map(of_define).or_else(|| self.of_platform(name).filter(|_| !self.platform_name_off));
+        Ok(own.or_else(given))
     }
 
     /// `>>DEFINE` of Micro Focus (GUID-1A4F8633).
@@ -544,12 +853,15 @@ impl ConditionalCompilation {
         // One whose value is not known is told already.
         let is_known = !matches!(value, Some(Err(_)));
         let earlier = self.micro_focus.as_ref().and_then(|mf| mf.variables.get(&name));
+        self.asked = Some(if is_known { Asked::Defines(new.clone().or((!is_off && parameter.is_none()).then_some(Typed::Plain))) } else { Asked::Error });
         if let (false, false, true, Some(earlier)) = (is_off, node.has_child("override"), is_known, earlier) {
             // A parameter which no option gives is not defined, so it has not the same value either.
             if new.as_ref() != Some(earlier) && !matches!(earlier, Typed::Unknown(_)) {
+                self.asked = Some(Asked::Error);
                 self.not_understood(directive, &format!("{name} is defined already, with another value, which needs OVERRIDE, or OFF before it (GUID-1A4F8633)"));
             }
         }
+        self.platform_name_off |= self.platform_name == Some(name.as_str()) && (is_off || parameter == Some(None));
         let Some(mf) = &mut self.micro_focus else { return };
         if is_off {
             mf.variables.remove(&name);
@@ -649,9 +961,6 @@ impl ConditionalCompilation {
 
     fn condition_of(&mut self, directive: &Rc<Tree>, node: &Rc<Tree>) -> Option<bool> {
         let text = condition_text(node);
-        if self.has_not_known(node, &text) {
-            return None;
-        }
         let holds = match &self.micro_focus {
             Some(_) if directive.has_child("iso") => values::condition(&text, &|name| self.variable(name), self.quotients(), self.lone_booleans()),
             Some(mf) => match setting_of(&text) {
@@ -665,14 +974,12 @@ impl ConditionalCompilation {
 
     fn when(&mut self, directive: &Rc<Tree>, node: &Rc<Tree>) -> Option<bool> {
         if node.has_child("other") {
+            self.asked = Some(Asked::Holds(true));
             return Some(true);
         }
         let text = condition_text(node);
         let block = self.blocks.last()?;
         let subject = block.subject.clone();
-        if self.has_not_known(node, &format!("{} {text}", subject.as_deref().unwrap_or_default())) {
-            return None;
-        }
         let negated = block.negated;
         let holds = match (&self.micro_focus, &block.operand, &subject) {
             (Some(_), Some(operand), _) => {
@@ -777,6 +1084,11 @@ fn copybook_of(directive: &Rc<Tree>) -> Option<Rc<Replaced>> {
     directive.tokens().first().and_then(|t| t.replaced().cloned())
 }
 
+/// The file and the line of a directive.
+fn place_of(directive: &Rc<Tree>) -> Option<SourceLine> {
+    directive.tokens().first().map(|t| t.start().line_of_file())
+}
+
 /// Why Pro*COBOL does not take the name of a symbol: "A DEFINE SYMBOL name beginning with a number, or that includes a dash, causes
 /// an unrecoverable error during precompilation" (Programmer's Guide 12.1 to 26, 2.5.2, GUID-1252DB09).
 pub fn refused_symbol(name: &str) -> Option<String> {
@@ -853,13 +1165,13 @@ pub(super) fn words(text: &str) -> Vec<String> {
 /// Works out a condition. All of its methods give nothing if it is not clear
 /// what the outcome is.
 struct Condition<'a> {
-    of: &'a ConditionalCompilation,
+    of: &'a Reading,
     words: Vec<String>,
     at: usize,
 }
 
 impl<'a> Condition<'a> {
-    fn new(of: &'a ConditionalCompilation, text: &str) -> Condition<'a> {
+    fn new(of: &'a Reading, text: &str) -> Condition<'a> {
         Condition { of, words: words(text), at: 0 }
     }
 
@@ -984,7 +1296,7 @@ mod tests {
     use super::*;
 
     fn holds(text: &str) -> Option<bool> {
-        let mut c = ConditionalCompilation::default();
+        let mut c = Reading::default();
         c.define("OS", Some("UNIX".into()));
         c.define("LEVEL", Some("5".into()));
         c.define("DEBUG", None);

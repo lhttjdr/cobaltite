@@ -14,7 +14,7 @@ pub struct Constant {
     pub may_change: bool,
 }
 
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Level78 {
     /// Within a description of level 78.
     in_constant: bool,

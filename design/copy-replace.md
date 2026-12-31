@@ -32,8 +32,9 @@ What the parser gets to see of the lines of a source, for Micro Focus and Pro\*C
 
 - **The operands are tried in their order at each text-word**, and the first which matches is taken; its result is not compared again (HRLHLHCOMP02).
 - **REPLACE sees the text after COPY**, so it also changes what a copybook brought (HRLHLHCOMP03).
-- **REPLACE ends with the separately compiled program** (HRLHLHCOMP03): its `END PROGRAM`, not that of one nested in it.
-- **In a comment-entry COPY and REPLACE are words of the comment** (HRLHLHCOMP02, HRLHLHCOMP03); with OSVS, COPY is processed.
+- **REPLACE ends with the separately compiled program** (HRLHLHCOMP03): its `END PROGRAM`, not that of one nested in it. Which dialects: [below](#where-replace-counts-and-how-far).
+- **In a comment-entry COPY and REPLACE are words of the comment** (HRLHLHCOMP02, HRLHLHCOMP03); with OSVS, COPY is processed. For REPLACE this holds in every dialect.
+- **What stands behind a statement on its line is read as if it stood on a line of its own**: [below](#what-stands-behind-a-statement-on-its-line).
 - **Text-words are what separators part** (HRLHLHGLOS01). A colon is one, so `:TAG:` is three (HRLHLHCLANU904; IBM: Enterprise COBOL 6.5 Language Reference, p. 709; cobc 3.2), and `>=`, `<=`, `<>` and `**` are one each. `_` is a letter of a word (HRLHLHCLANU005), and `#` before a data name belongs to it for Micro Focus (tzq1742952433174 of VC 12.0 en): both come as tokens of their own from the splitting of the text, as a hyphen after a digit does, and `is_sign_of_name` puts them back into the word wherever words are counted, split or matched. So `W` does not match in `W_A`, nor `pid` in `#pid`.
 - **Operands which a page forbids stop the program**: pseudo-text-1 without a text-word, in REPLACE also a comma or semicolon alone, and a part of a word after LEADING or TRAILING which is not one text-word or is a literal (HRLHLHCOMP02, HRLHLHCOMP03). A hyphen at the end of such a part belongs to it. For IBM and GnuCOBOL only the number of text-words after LEADING and TRAILING is looked at (Enterprise COBOL 6.5 Language Reference, pp. 707 and 717; a syntax error of cobc 3.2). The other dialects, as RM/COBOL, have no such rule here: a part with colons, as `:TAG:`, matches there over its text-words, after TRAILING where no hyphen and word follow. No page forbids `==,==` in COPY REPLACING, where it is a space and matches nothing.
 - **REPLACING is in one COPY of those which are in each other** (HRLHLHCOMP02). Two in one copybook are not in each other.
@@ -47,6 +48,7 @@ What the parser gets to see of the lines of a source, for Micro Focus and Pro\*C
 - **REPLACE of text in EXEC SQL is the point `USR013`**: refused, or with `unguaranteed` done before Pro\*COBOL, with a warning. So are entries of host variables; over a copybook it is refused at every level ([EXEC SQL, host variables and copybooks](procobol-copybooks.md)).
 - **EXEC SQL in a copybook of COPY is refused**: Pro\*COBOL reads the source before COPY is done. It has to come with EXEC SQL INCLUDE.
 
+- **A condition which asks for `__unix` or `__windows` while the platform is not known is worked out for each of the two**, in `$IF` and in the directives with `>>` alike; where they differ, the program stops: [below](#conditions-on-the-platform).
 - **A condition of Micro Focus which is not understood stops the program.** The same holds for a block without its end, a part of `>>IF` or `>>EVALUATE` in another text (GUID-FA468BC8, GUID-6AF0F900), and a second `>>DEFINE` with another value (GUID-1A4F8633). The other dialects have their own evaluator without calculations, and stop, too, where it does not understand a condition.
 - **`$IF` and its `$END` can be in two texts, a copybook and the source.** This is our reading of these pages, not a sentence about it: the text copied replaces the COPY (HRLHLHCOMP02), and `$END` ends the innermost `$IF` (HRLHLHCOMP0M). A COPY in the text which is left out is a line which is ignored (HRLHLHCOMP0N), so an `$END` in its copybook ends nothing, and the message of the missing `$END` says so. The rule that all parts are in one text is on the pages of `>>IF` and `>>EVALUATE` only. Searched: [the record](../docs/evidence/micro-focus.md#mf-if-and-end-in-two-texts).
 - **A `$ELSE` or `$END` without its `$IF` is ignored, with a warning** (COBCH0650 of the messages of Visual COBOL 12.0).
@@ -55,6 +57,178 @@ What the parser gets to see of the lines of a source, for Micro Focus and Pro\*C
 - **`$IF … SET` asks what is in effect**, whoever gave it: the dialect, `cobol.dir`, `--directives`, then each `$SET` up to that line. A directive which none of these settles, as its default depends on the platform, is refused.
 - **`>>IF` fills the shorter text with spaces and `>>EVALUATE` does not**: `>>IF` follows the relation conditions (GUID-EA3F430A, HRLHLHPDF60C), and only the page of `>>EVALUATE` has a rule for lengths (GUID-6AF0F900). For `$IF` no page tells, so texts which differ only in spaces at the end are refused there.
 - **Constants of level 78 are found in the lines, before COPY and REPLACE.** One whose value or name these may change, or which a program before this one has, is refused in `$IF`. So is a value whose operators give another result with LEVEL78-PREC (chq1747658133654).
+
+## What stands behind a statement on its line
+
+**COPY, EXEC SQL INCLUDE and REPLACE are each looked for by a stage of its own, which reads line by line. Once a stage has found its statement, done or not, the rest of the line goes back to its source and is read again, as a line of its own.** So all that holds for a line holds for the rest: another statement, `END PROGRAM`, `EXEC SQL`, a comment-entry. No list says what may follow.
+
+- REPLACE stands "anywhere … a character-string or a separator" can stand, behind a space, and ends with a period (HRLHLHCOMP03); for IBM behind a separator period (Enterprise COBOL 6.4 Language Reference, p. 700). The period of a REPLACE is one. EXEC SQL INCLUDE can be mixed freely with other statements (Oracle Pro\*COBOL Programmer's Guide 26, 2.1.3). Neither page has a rule on lines.
+- cobc 3.2 does all of them (measured).
+
+### Steps
+
+1. **`statement::unshift_all(source, line)`** (`crates/cobaltite-parser/src/preprocessing/statement.rs`) puts a line back, its last token first. It is `CopyInclude::unshift_all`, moved; the three stages call it. The rest is shorter each time, so there is no loop. It comes back from `Unseen` of the stage before, behind the counting of that stage, so `Block`, `Places` and `DebuggingMode` see each token once.
+   - For the `Places` of `Replace` and of its `Block` the rest begins a line: `Places::begins_line()`, a new function, sets `on_line` to false, and `nxt1` calls it on both when it puts the rest back. So a header behind a REPLACE is one also where a word stands before the REPLACE: in `PROGRAM-ID. T. REPLACE …. AUTHOR. ME. REPLACE OFF.` the last three words are the comment, as if `AUTHOR` began a line, and the program runs as before. Without it the program would stop.
+   - `begins_line()` also ends a comment-entry which was open, as a REPLACE is only found outside of one. `Places` does not see its words, so without this the entry before a REPLACE in area A would go on behind it, and `REPLACE OFF.` there would be a word of the comment, without a message (RPL-094, RPL-095).
+   - The end of the line is in the rest, so `Places` sees it now. Until now it did not, and `AUTHOR` on the line behind such a REPLACE was no header: a REPLACE in its comment was done.
+2. **`Replace::nxt1`** (`replace.rs`):
+   - done: `handle_replace_statement` does not take the line any more. It puts the tree and its `ReplacementData` into `pending`, then `nxt1` puts the rest back. `pending` is emptied before the next line is read, so the order of the text stays. The next REPLACE is a tree when `Replacing` sees it, so the first one does not change its operands.
+   - not done (it does not parse, or an operand is refused): its words go on as text, as today, and the rest goes back. `block` and `places` do not see the words of the statement: `EXEC SQL` in its pseudo-text begins no block.
+   - no period up to the end of the source: nothing is left to go back, as today.
+3. **`SqlInclude::nxt1`** (`sql_include.rs`): where the INCLUDE is not done, its words go on and the rest goes back. The rest is never more than the end of one line, as `get_sql_include_statement` takes another line only when the one before is used up; so a member which is put on the stack comes before all that is behind its INCLUDE. An INCLUDE which does not parse, as `EXEC SQL INCLUDE A B END-EXEC`, gets the `Problem` `Could not parse EXEC SQL INCLUDE A B END-EXEC` with its place, as COPY and REPLACE have it (the graph shows the place, `check` the file): `check` told nothing of it but by the names which were missing behind it.
+4. **`CopyInclude`** has the rule already, in the stack where the COPY is done and with `unshift_all` where it is not.
+
+The reason "the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement" in `parser.rs` stays. It is told only where it is true: a statement behind a REPLACE is no longer left in the text.
+
+### A line begins with a statement
+
+**The start of the rest counts as the start of a line, so a statement may begin right behind the period, without a space**: `REPLACE ==A== BY ==B==.REPLACE OFF.` is done in every dialect, as `COPY A.COPY B.` and two INCLUDE are today. cobc 3.2 takes it (measured). The pages of Micro Focus and IBM want a space there. They do not tell what happens without it; there is no second reading of the text, so it is not refused.
+
+## Where REPLACE counts, and how far
+
+| Question | Default | Otherwise |
+| --- | --- | --- |
+| In which columns | The word `REPLACE` and the period which ends the statement count in the area of program text alone (`Tag::PROGRAM_TEXT_AREA`), as the word `COPY` does. Columns 73 to 80 of fixed format are left out (HRLHLHCPRO01U070; cobc 3.2) | - |
+| In a comment-entry | It is a word of the comment, in every dialect: HRLHLHCOMP03; Enterprise COBOL 6.4 Language Reference, p. 700; X3.23-1985, XII-6; RM/COBOL 8.0 Language Reference, p. 1-42; cobc 3.2 (measured). NonStop, p. 533; Hitachi, COBOL2002 3021-3-602-50, PDF page 807. For a source without a dialect the rule of the standard holds | - |
+| Up to where | The next REPLACE or the end of the source, as before: GnuCOBOL (cobc 3.2, measured); the standard from 2002 on (FCD of 2001, 7.1.3, rule 5; N4561 of 2010, 7.2.3, rule 5: "the end of the compilation group"); Hitachi and ILE COBOL (Known limits); a parse without a dialect, which only a call of the library makes: the commands and the graph take IBM where none is given | The end of the separately compiled program, for the dialects whose page says so: Micro Focus (HRLHLHCOMP03), IBM (Enterprise COBOL 6.4, p. 700), the standard of 1985 (X3.23-1985, XII-6), Fujitsu (B1WD-3477-04, 7.2), RM/COBOL (8.0 Language Reference, p. 1-41), ACUCOBOL-GT (8.1.3 Reference Manual, p. 2-24), NonStop (COBOL Manual for TNS/E and TNS/X, p. 533) |
+
+1. `Replace::places` is there for every source, not for Micro Focus alone. What `places.is_some()` told besides, that `>=` is one text-word, becomes the field `words_of_micro_focus` with the value which `of_micro_focus` gives.
+2. `Dialect::replace_ends_with_unit()` (`crates/cobaltite-grammars/src/dialects.rs`, beside `debugging_reach`) is the last column of that row: true for `MF`, `IBM`, `FUJITSU`, `RM`, `ACU`, `TANDEM` and `ISO<2002`, false for every other name, so that a new dialect gets it only with its page. `Replace` gets it by `ending_with_unit(bool)`; `tokens.rs` gives false without a dialect. Only the line `if ended && …` asks for it.
+3. `anything_up_to_replace_becomes_pending` asks for `Tag::PROGRAM_TEXT_AREA` beside the other conditions.
+4. `get_dotted_statement` takes one more argument, whether the period has to be in the area of program text: true for REPLACE, false for COPY. For COPY it stays as it is: a COPY without its period takes the entry behind it without a word, so with the condition a period in column 73 would become such a loss. `CPR-091` is that defect.
+
+The words of a REPLACE in columns 73 to 80 of its own lines are text in between, as today: such a token is one word, whatever is in it, and never two signs `=`.
+
+### Tests
+
+- `source_cases` runs the programs of `RPL-059` to `RPL-097`, `CPR-091` and `PCS-020` to `PCS-024`, but those of `RPL-072`, `RPL-074`, `RPL-090` and `RPL-091`, which are about `check`. A row with several programs has a letter behind its number for each, for which `has_letters` takes these prefixes from these numbers on.
+- `RPL-059`, `RPL-060`, `RPL-069` and `RPL-070` also compiled and in Java, as the rows of `OLC-`: `old_copy_compiled_and_in_java_hrcdrhcdir90` takes them by id (`ALSO_IN_EACH_WAY`). The other programs need no way of their own: the parser has done all of it before the three ways part.
+- `check` and the graph, in `conditions.rs`: `check_and_graph_of_what_stands_behind_a_statement_hrlhlhcomp03` for `RPL-059`, `RPL-069` and `PCS-020` to `PCS-023`, `where_replace_ends_by_dialect_hrlhlhcomp03` for `RPL-072`, `RPL-090` and `RPL-091`, and `a_block_behind_a_replace_on_its_line_rpl_074`.
+- Golden at full size once, as the preprocessor changes. No file of `testdata/koopa` has text behind a REPLACE on its line, a REPLACE in a comment-entry, or one before an `END PROGRAM`, so its counts stay.
+
+### Programs which give something else
+
+| Program | Gave | Gives |
+| --- | --- | --- |
+| Two REPLACE, or REPLACE and REPLACE OFF, on one line | refused | runs |
+| `REPLACE … . END PROGRAM A.` on one line, then a program with words which it names; Micro Focus, IBM, RM, Fujitsu, ACUCOBOL, NonStop, ISO before 2002 | the words of the next program were replaced | they stay. A program which relied on it gives another result, or stops where a name is not defined now |
+| The same with `END PROGRAM` on its own line, in these dialects but Micro Focus, where it was right | replaced | the same |
+| REPLACE in a comment-entry, as `AUTHOR. ME. REPLACE ==A== BY ==B==.`; every dialect, but Micro Focus only in the two forms below, as the others were right | the text was replaced | it stays. A program which relied on it gives another result, or stops |
+| `REPLACE OFF. AUTHOR. ME.` on one line and `REPLACE … .` in area B of the next one; every dialect (RPL-097). What began behind a REPLACE on its line, a paragraph or a program, was not seen | the second REPLACE was done | it is a word of the comment |
+| `PROGRAM-ID. T. REPLACE … .` with `AUTHOR. ME. REPLACE OFF.` on the next line; every dialect | the REPLACE in the comment was done | it is a word of the comment |
+| `AUTHOR. ME.`, a REPLACE in area A, and `REPLACE OFF.` behind it on the line; every dialect. With `REPLACE OFF.` in area B of the next line Micro Focus alone, as it was right in the others | REPLACE OFF was a word of the comment, and the REPLACE held | it is done |
+| `REPLACE` in columns 73 to 80 behind an entry | a false message, and it ran | runs without the message |
+| A period alone in column 73 of the first line of a REPLACE | refused | runs |
+| EXEC SQL INCLUDE behind one which is not done | refused | refused still, with the messages of the first one alone; `check` and the graph know the items and the member of the second |
+
+**Way out** for those who relied on it: write the REPLACE again in the next program, or before the comment-entry. Told in [the guide](../docs/using/replace.md) (the rows for `END PROGRAM` and comment-entries, and "Other dialects", which names the dialects) and in `docs/using/other-results.md`, each in en, zh and ja, with an example which `guide_replace.rs` runs.
+
+## Conditions on the platform
+
+Micro Focus defines `__unix` or `__windows` by the platform which compiles, from Visual COBOL and Enterprise Developer 9.0 on. Which one is known if a rule file gives `platform`, or `--define` one of the names. Otherwise:
+
+**The source is read twice at once, as on UNIX and as on Windows: each reading has its own constants, variables and branches. What both give holds. Where a directive which asks for one of the names gives different results, the program is refused, with how to tell the platform. All else in which the readings differ follows from that, and is told by nobody.** This is one rule for every directive which reads a name: `$IF`, `$ELIF`, `>>IF`, `>>WHEN` with the operand of its `>>EVALUATE`, and the value of `>>DEFINE`. All other cases follow from it:
+
+| Source, without a platform | On Windows / on UNIX | Result |
+| --- | --- | --- |
+| `>>IF __unix DEFINED`, `IS NOT DEFINED`, `… AND 1 = 1`, `1 = 2 OR …`; the same after `>>EVALUATE TRUE` and `FALSE`; `$IF`, `$ELIF` | false / true, or the other way round | refused |
+| `>>IF __unix DEFINED OR __windows DEFINED`, `1 = 1 OR __unix DEFINED` | true / true | taken |
+| `>>IF __unix DEFINED AND 1 = 2` | false / false | not taken |
+| `>>DEFINE __unix AS 1` before `>>IF __unix DEFINED`; `$SET CONSTANT __unix(1)` or `78 __unix VALUE 2` before `$IF __unix DEFINED` | true / true | taken: the source defines it itself |
+| the same `>>DEFINE` before `$IF`, the same constant before `>>IF` | false / true | refused: `>>DEFINE` counts for `>>IF` (GUID-1A4F8633), constants for `$IF` (HRLHLHCOMP0N) |
+| `>>DEFINE __unix AS 1` before `>>IF __windows DEFINED` | true / false | refused |
+| `>>DEFINE __unix OFF`, or `AS PARAMETER` for which no directive `DEFINE` gives a value, before `>>IF __unix DEFINED` | false / false: "it is not defined" (GUID-1A4F8633) | not taken |
+| `>>IF __unix = 1`, `>>EVALUATE __unix` with `>>WHEN 1`, `$IF __unix = 1`, `$IF NOT __unix DEFINED` | no value / no value | refused for that reason, as with a platform: the names have no value, and `$IF` has no `NOT`. To tell the platform would not help |
+| `>>DEFINE X AS __unix` | an error / `X` is defined | refused |
+| `>>DEFINE X AS 1` and `>>DEFINE X AS 2` in the two branches of `>>IF __unix DEFINED`; the same with `$SET CONSTANT K(…)`, `78 K`, and a `>>DEFINE X` in one branch alone | each reading has its own `X` | refused for the `>>IF` alone. No `X is defined already`; a later `>>IF X = 1`, `$IF K = 1` or `>>IF X DEFINED` is not told either |
+| `>>DEFINE X AS 1` in both branches, then `>>IF X = 1` | true / true | refused for the first `>>IF` alone; the second one is taken |
+| `>>DEFINE X AS __unix`, then `>>IF X = 1` | an error / `X` without a value | refused for the `>>DEFINE` alone |
+| an error of its own in one branch, as `>>IF NOVAR = 1`; an error outside of the branches | in one reading / in both | the first is not told until the platform is; the second is told |
+| in a branch which is left out, and in a `>>WHEN` behind the branch taken | not read | runs |
+
+`__native`, `__jvm` and `__dotnet` are always known, so nothing changes for them; nor for a source with a platform, for Micro Focus before 9.0, and for other dialects, where the names are ordinary ones which nothing defines.
+
+**Whether `>>IF` knows these constants is told on no page.** The sentence stands on the pages of `$IF` and `$DISPLAY` (HRLHLHCOMP0N, HRLHLHCOMP0K): "use these with the conditional compilation commands". With a platform they count in `>>IF` too, as before; without one the program is refused, which is right by either reading. The message says so. Searched: [the record](../docs/evidence/micro-focus.md#mf-platform-constants-in-iso-conditions).
+
+### Steps
+
+1. **Two readings** (`crates/cobaltite-cobol/src/sources/conditional_compilation.rs`). What `ConditionalCompilation` is today becomes `Reading`, with the same functions; `ConditionalCompilation` holds `readings: Vec<Reading>` and has the functions which `CompilerDirectives` calls today. There is one `Reading` until a directive comes whose words have a name of `not_known` and none of these names is given by `--define`. Then the one is cloned, before it sees the directive: `readings[0]` is as on UNIX, `readings[1]` as on Windows. So the second reading is there only where a source asks for one of the names while the platform is not known, and from that directive on; every other source is read once, as before, and parsed once. For the clone the closures of `MicroFocus` are `Rc<dyn Fn>` in place of `Box`, and `Level78` and `OfMicroFocus` derive `Clone`.
+2. **The name of the platform in a `Reading`** is `platform_name: Option<String>`, not an entry of `variables`: `constant(name)` and `variable(name)` ask for it where they ask for `variables` today, and give a constant without a value. `define_of_micro_focus` with `OFF`, or with `PARAMETER` without a value, sets `platform_name_off`, which `variable` alone regards. So the name is gone for `>>IF` and stays for `$IF`.
+3. **`saw(directive)`** gives the directive to each reading and compares what each noted of it: `asked`, a new field, is `None` where the reading is in a branch left out, else the value of the condition or of `>>DEFINE`, or that there is an error; and the problems which it added.
+   - The words of the directive, for `>>WHEN` with those of `subject`, have a name of `not_known`, and the values of those readings which asked differ, an error and a value included: the node of the condition, or `define`, gets the mark `notKnown`, as today from `has_not_known`, which goes.
+   - A problem which every reading added with the same text is told, once. Where the directive has a name of `not_known`, the texts may differ: that of the reading whose name comes first in the directive is told (`it is defined without a value` for `>>IF __unix = 1`). All others are dropped, as `>>IF X = 1` behind `>>DEFINE X AS __unix`, which has another error in each reading: the program is refused for the platform, and with the platform the problem is told. A block without its end has none on either platform, so `end()` tells each once, with the words of the reading whose text goes on, as on UNIX where both do: they differ only in the remark on what is left out.
+   - `told` (`$DISPLAY`, a lone `$END`) is that of the reading whose text goes on; for `Every` it is joined, each text once. So nothing is shown of a branch which the refusal says was not read. `lines_not_done` gets each directive after which the readings do not agree on being active.
+   - `is_defined` and the marks of a CBL line set their mark only if the node has none, as two readings pass there.
+   Two readings can differ only behind a directive with the mark, so what is dropped or not told always stands beside a refusal.
+4. **Which text goes on.** `ConditionalCompilation::branches` says it: `Every`, a line which is active in any reading, as today; or `OfUnix`, `OfWindows`, a line which is active in that reading. `line()` goes to the readings in which the line is active.
+   - **A reader gets the text of one platform only if it asks for it, and only one which tells the refusals of the program may ask.** `ParserConfig` and `ParseOptions` have the field `platforms`: `All`, the default, both branches side by side, which is not parsed at all if they do not parse so; `One`, never two branches side by side, so no item with two descriptions, no second header, no sentence cut in two; `AllOrOne`, both, or one platform where both do not parse.
+   - `first_which_parses`, which `CobolParser` and `GrammarParser` call around what they do today, tries `Every` for `All`; `OfUnix`, `OfWindows` for `One`; the three in this order for `AllOrOne`. The first which parses is taken, and if none does, `OfUnix` with its errors, or `Every` for `All`. It asks `CompilerDirectives::readings_differ()` after the first parse, so no other source is parsed twice. A `KeptParse` is given to the first parse alone.
+   - It returns `Read`, which is `#[must_use]`: `Whole(result)`, or `OfOne { result, branches }`. Both callers have to say what they do with `OfOne`: if it does not parse, the sentence of its first error ends with the note on what was not checked, as there is no semantics which could tell it; if it parses, the mark has the platform, and the refusal gets the note (Words). `Branches::not_checked` alone has the words of the note.
+   - A copybook which is read by itself has `All`, whatever is asked: it has no program whose refusal could tell more.
+
+   Every reader of a source, and where it tells what it did not read:
+
+   | Reader | `platforms` | Tells it |
+   | --- | --- | --- |
+   | `run`, `compile`, `java`, `test`: `config_for` for execution, `Session::outcome` | `One` | the refusal, which comes alone (step 6); the error of a source which does not parse |
+   | `check` and `check --for`, `lint`: `cmd_semantic`, `Session::checking` | `One` | the refusal, uncertain; the error |
+   | the editor and the open file of the desktop application: `Session::parse_text`, `parse_again`, `parse_read` | `One` | as `check` |
+   | the graph: `Session::parse_file_as_check` | `AllOrOne` | the warning of the unit (step 7), with the note only where one platform was read; the error in the warnings of a unit which does not parse |
+   | `layout`, `flow`, `uses`, `rules`: `cmd_semantic`, `rules.rs`, `Session::checking` | `All` | nothing to tell: both branches, or `Could not parse`, status 1; `rules`: `not parsed, so EXEC ORACLE OPTION may be missing here; see check`, status 1 |
+   | `parse`, `query`, `unknown`, `dialects`, `format`, `Session::formatting` | `All` | the same: both branches, or `Could not parse`, status 1; `batch`: the row of the file has `false` and the error, status 1 |
+   | the index of the editor and the desktop application: `with_index_of(One)`, `Session::parse_file_for` | `One` | the findings of the file, which they show, the refusal among them |
+   | the index of `find` and `export`: `CobaltiteBackend::new` | `All` | nothing to tell: the calls and copies of both branches; a file which does not parse has its error there |
+   | the overview: `Session::parse_file` | `All` | both branches; a file which does not parse has its error there |
+   | `detect` | `All` | it has no dialect, so the names are ordinary ones |
+   **A source which is read for another one is read as that one**: the purpose is handed on, and nobody sets it anew. These are all places which do so:
+
+   | Further source | Read by | How |
+   | --- | --- | --- |
+   | a class whose data another gets by `WITH DATA`: `check`, `lint`, `layout`, `flow`, `uses` | `with_data.rs` of the command line | with the configuration of the command |
+   | the same for the editor, the desktop application, its index, `find`, `export` and the graph | `class_sources.rs` of the backend | with `Parsed::platforms` of the file which needs it. What a worker keeps of classes is of one choice |
+   | the same for `run`, `compile` and `java` | `run.rs`: they are among the sources given | as each source of the command, which refuses it itself |
+   | a called program or a prototype in another file: `check` and `run` | the sources given | as each of them |
+   | the same in the editor and the desktop application | their index (`link`, `Settled`) | `One`, as above |
+   | copybooks, members of `EXEC SQL INCLUDE`, the program which `BASIS` edits | the stages of preprocessing | they are lines of the source which copies them, with its readings |
+
+   A class read as on one platform which is not among the sources given has a note, as nobody else tells it: `check.objects.inherited-data`, uncertain, at the class which gets the data, `SAVINGS inherits from ACCOUNT WITH DATA, for which <file> was read, line <n> of <file>: ` and the refusal of its first condition, with what was not read. So for a class behind that one, too. For the graph (`AllOrOne`) this is so where the branches of the class parse on one platform alone: the unit of the class has the warning at its condition, and the unit which gets the data has this note (`Retained::lacks`, which `graph_shared` takes beside `told_of_programs`), as each unit is read by itself. Where both branches parse, neither the note nor a remark on what was read is there. With `All` an item with two descriptions stays two items; `layout`, `uses` and the graph show both, and a use of the name is one of each.
+5. **`platform_condition`** (`crates/cobaltite-semantics/src/build.rs`) asks for the mark wherever it is below the directive, not for the child `mf`. So a form cannot be forgotten: who marks is refused. The `$` is put before the text for a directive with the child `mf` alone, as in `shown`; `>>` is in the tree. It is the only place which tells it, so there is one message for a directive, at the directive, with its line, its columns and the ids `check.unsupported.feature` and `run.program.not-executable`. `problems()` would give neither columns nor these ids, and `layout_checks` would switch it off.
+6. **It comes alone.** `lower_as_noting` (`crates/cobaltite-ir/src/lower.rs`), through which every lowering goes, begins with it: if a program of the model has a refusal whose node is `cobaltite_semantics::differs_by_platform(node)`, a `directive` with the mark `notKnown`, it gives these refusals of all programs and nothing else. So run, compiled programs, Java and `check --for` stop before anything runs, also where the directive is in the second program, and tell no error of the one branch which was read.
+7. **The graph** has both branches, and has to say so. `told_of_programs` (`crates/cobaltite-backend/src/semantics.rs`) takes, beside the ids of `source_units::TOLD`, each issue `UNSUPPORTED` whose node is a condition without a value: `differs_by_platform`, or a directive with `unclear`, which `EXEC ORACLE IFDEF UNIX` has (`is_defined`). `end` is that of the last token of the directive, as in `check --json`. A later directive in which the readings differ has both branches too; the warning of the first one stands for it. If the graph had to take the text of one platform (`AllOrOne`), the same warning tells of it, with the note on what was read.
+
+A copybook which is read by itself has no program, so nothing is told of a condition in it, as today for `$IF`: the program which copies it tells it. All its branches are read (step 4), so a mistake in any is found.
+
+### Tests
+
+- `source_cases` runs the programs of `MIF-049` to `MIF-084`, and `old_copy_compiled_and_in_java_hrcdrhcdir90`, which takes them by id, does so compiled and in Java. A row with several programs has a letter behind its number for each.
+- `conditions_on_the_platform_in_check_lint_and_the_graph_hrlhlhcomp0n` asks of each of them that the refusal is told once and alone, by each command, and has the columns `check` and `graph`; the graph where the program needs no options. `MIF-074` and `MIF-091` and `MIF-092` (classes): `with_data.rs`; `MIF-093`: `backend.rs`. `MIF-086` to `MIF-090`: `conditions.rs`, the editor in `server.rs`. `MIF-075`: `graph_warnings.rs`; the manifest has the one warning.
+- `a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633` (`STR-358`) expects for `__unix` the entry `not understood`, which goes, as `check` reads the text of one platform. `platform_constants_not_known` and `MIF-029` stay.
+- In `crates/cobaltite-parser/src/parser.rs`: `MIF-085`, which counts the `readings` and the parses which `first_which_parses` makes; and readings which differ have a mark before.
+
+### Words
+
+| Directive | Text |
+| --- | --- |
+| with `$` | as before: `not supported: $IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K), and it is not known: ` and the remedy |
+| with `>>` | `not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: ` and the remedy |
+| the remedy | `Platform::HOW_TO_SET`, then `, or give --define __windows or --define __unix` |
+| the note behind the remedy, where the text of one platform was read: always for run, compile, java, check, lint and the editor; for the graph where the text of both branches does not parse. The same behind the first error where no text parses | `; read as on UNIX: the branch for Windows was not checked`, or `; read as on Windows: the branch for UNIX was not checked` where only that text parses |
+
+### Programs which give something else
+
+| Micro Focus from 9.0 on or without a release, and no platform | Gave | Gives |
+| --- | --- | --- |
+| `>>IF`, `>>EVALUATE` with a condition which differs by the platform | ran the statements of both branches, and no command told it; two descriptions of an item: `X is ambiguous` | refused before the run; `check` tells it alone, uncertain, status 0; `check --for` refuses it, status 1; the graph has a warning |
+| `>>DEFINE`, `$SET CONSTANT` or level 78 of one name in both branches, with another value in each | `X is defined already … needs OVERRIDE` and `Could not parse`; with a constant the value of the last branch, without a word | refused for the platform alone |
+| `$IF __unix DEFINED`: what `check` and `lint` tell of its branches | of both, side by side | of the one as on UNIX, beside the refusal |
+| the same where the branches have only comments, or stand before or behind the program | ran, and rightly | refused, as with `$IF` |
+| `>>IF` whose condition is the same on both, or whose name `>>DEFINE` defines or takes away | ran both branches | runs the right one |
+| `$IF __unix DEFINED` after `$SET CONSTANT __unix(1)` or a level 78 of this name | refused | runs |
+| `>>IF __unix = 1`, `>>EVALUATE __unix` | ran both branches | refused, as with a platform |
+| `$IF __unix = 1`, `$IF NOT …`, `… OR …` | refused for the platform | refused for what is wrong in it |
+| the graph of `$IF __unix DEFINED` and of `EXEC ORACLE IFDEF UNIX` | both branches without a word | with a warning in the manifest |
+
+**Way out:** `platform = 'windows'` or `'unix'` in a rule file, or `--define __windows` or `--define __unix`. [The guide](../docs/using/directives.md#conditions-of-if-and-if) gets the first three rows in its table of conditions, with an example, its message and both ways out, which `guide_directives.rs` runs; `docs/using/other-results.md` one row; `docs/ai/graph-export/units.md` the new warning; each in en, zh and ja. `docs/dialects/compatibility-notes/strict-mode.md` (the three languages) and the comment of `Dialect::predefined` say that the pages of 10.0 and 11.0 no longer tell of the constants. The English pages of 11.0 and 12.0 do (F_OHIvRdNqw_07PRG8U6Yw, 92iUBR5~NysOsdQ2WkhOnw); only the Japanese ones of 10.0 and 11.0 do not. This is corrected.
 
 ## A COPY or REPLACE left in the text
 
@@ -126,6 +300,13 @@ The guide [tells users who is affected](../docs/using/copybooks.md#a-copy-which-
 
 ## Known limits
 
+- **ILE COBOL: where a REPLACE ends** stays as it was, at the end of the source. Two pages of one manual contradict each other (ILE COBOL 7.5 Language Reference, SC09-2539-11): "End of the program" (p. 562) and "the entire file or until another REPLACE statement" (p. 18).
+- **Hitachi: where a REPLACE ends** stays as it was. The page of REPLACE is in a book which is not here: [the record](../docs/evidence/README.md#hitachi-end-of-replace).
+- **NonStop: a REPLACE on the line of an SQL/MP or SQL/MX statement** is done. The page forbids it (p. 533); it is not looked for.
+- A period alone in column 73 ends a COPY statement which goes on on the next line, so a valid program is refused (`CPR-091`). Not yet: a COPY without a period has to be refused first, as it takes the entry behind it.
+- A second period behind a REPLACE (`REPLACE OFF. .`) does not parse in the data division. cobc 3.2 warns and goes on.
+- A block on the platform whose branches have only comments stops the program too, though both give the same. It is not looked at what is in the branches, as for `$IF`; one setting for the project lets it run.
+- With a platform, `>>DEFINE __unix AS PARAMETER` without a value leaves the name defined on UNIX. By the page it is not defined (GUID-1A4F8633). Not yet: the names of the platform and those of `--define`, which do give a parameter its value, are not told apart (`MIF-073`).
 - With OSVS a COPY in a comment-entry is processed (HRLHLHCOMP02). One which cannot be done there is told, and the program still runs, as the statement is then a word of the comment in the tree. Without preprocessing nothing is told of it.
 
 - `::` of a qualification is two text-words, so `==:==` matches in `A::B`, as with cobc 3.2. The page of Micro Focus takes the colons of the invocation operator out of the separators (HRLHLHCLANU904), and does not tell what they are for REPLACE.

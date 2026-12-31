@@ -83,6 +83,9 @@ cobaltite run --dialect MF --preprocess STATE.cbl
 | 定義されていない名前 | 不確か：コピーブックにあるかもしれない |
 | レベル 01 のないレベル 05 など、記述項の順序の誤りが `COPY` の前にある | 問題、終了状態は 1 |
 | 同じ誤りが `COPY` の後にある | 不確か |
+| 理解できない記述項のテキスト（[source-units.md](source-units.md#a-copybook-which-is-a-part-of-an-entry)）が `COPY` の前にある | 問題、終了状態は 1 |
+| 同じものが `COPY` のある記述項の中か後にある | 不確か、文言は同じ |
+| 同じものが、実行されなかった `REPLACE` の後にある。`REPLACE` が記述項の前に単独であっても、記述項の中にあっても同じ | 不確か、文言は同じ |
 | 集団項目の `PICTURE` や長さのない項目が、DATA DIVISION の `COPY` の前または後にある | 不確か |
 | 一度も使われない項目（`DAT010`）など、プログラム全体が必要なもの | 報告しない |
 | `COPY` の直後にあり、`IDENTIFICATION DIVISION` のないプログラムの `PROGRAM-ID` | 報告しない：`analyze` や `export` でもそのままプログラム名になる。ほかの部（手前の `ENVIRONMENT DIVISION` など）の後にある場合や、原型（`IS EXTERNAL`、`IS PROTOTYPE`）の場合は異なり、従来の結果のままになる |
@@ -187,7 +190,7 @@ platform = "unix"
 
 `[source]` の `rules = ["unix.toml"]` か、`--rules unix.toml` で指定します。Windows 用のプログラムでは `platform = "windows"` と書きます。
 
-メッセージを消すための値ではなく、プログラムをコンパイルする対象のシステムを書いてください。ファイルの行末など、ほかのこともこれで決まります（[そのすべて](../execution/semantic-rules.md)）。
+メッセージを消すための値ではなく、プログラムをコンパイルする対象のシステムを書いてください。ファイルの行末など、ほかのこともこれで決まります（[そのすべて](../execution/semantic-rules.md)）。`platform = "unix"` はまた、レベル 16 以降と `MF` だけのときにプログラム名の既定を `CASE` にします（[UNIX での既定](program-names.md#the-default-on-unix)）。
 
 ## フォルダー
 

@@ -38,9 +38,12 @@ pub struct Replace {
     problems: Vec<Problem>,
     /// Where a block is, in which REPLACE is a word of its own: CREATE OR REPLACE, the function, or REPLACE of DL/I.
     block: Block,
-    /// For Micro Focus: where comment-entries are, in which REPLACE is a word of the comment, and where programs end, up to which it
-    /// holds (HRLHLHCOMP03).
-    places: Option<Places>,
+    /// Where comment-entries are, in which REPLACE is a word of the comment, and where programs end.
+    places: Places,
+    /// Whether REPLACE ends with the separately compiled program (HRLHLHCOMP03), see [`Replace::ending_with_unit`].
+    ends_with_unit: bool,
+    /// See [`cobaltite_cobol::sources::Replacing::with_words_of_micro_focus`].
+    words_of_micro_focus: bool,
     /// Whose rules about the operands count.
     operand_rules: Option<OperandRules>,
 }
@@ -62,7 +65,9 @@ impl Replace {
             dialect_uses: Vec::new(),
             problems: Vec::new(),
             block: Block::default(),
-            places: None,
+            places: Places::default(),
+            ends_with_unit: false,
+            words_of_micro_focus: false,
             operand_rules: None,
             column_8: true,
         }
@@ -73,9 +78,15 @@ impl Replace {
         Replace { column_8, ..self }
     }
 
-    /// With the rules of Micro Focus: for text-words, for comment-entries, and for the end of REPLACE.
-    pub fn of_micro_focus(self, is: bool) -> Replace {
-        Replace { places: is.then(Places::default), ..self }
+    /// With the rules of Micro Focus for text-words.
+    pub fn of_micro_focus(self, words_of_micro_focus: bool) -> Replace {
+        Replace { words_of_micro_focus, ..self }
+    }
+
+    /// Whether REPLACE holds until the end of the separately compiled program, and not of the source
+    /// ([`cobaltite_grammars::dialects::Dialect::replace_ends_with_unit`]).
+    pub fn ending_with_unit(self, ends_with_unit: bool) -> Replace {
+        Replace { ends_with_unit, ..self }
     }
 
     /// Whose rules about the operands count.
@@ -116,7 +127,7 @@ impl Replace {
                 return self.pending.pop_front();
             }
 
-            let Some(replace_statement) = statement::get_dotted_statement(self.source.as_mut(), &mut line) else {
+            let Some(replace_statement) = statement::get_dotted_statement(self.source.as_mut(), &mut line, true) else {
                 self.pending.extend(line);
                 return self.pending.pop_front();
             };
@@ -125,15 +136,17 @@ impl Replace {
                 statement::parse_statement(&self.grammars, self.grammar, "replaceStatement", &replace_statement, false, &mut self.dialect_uses);
             // An operand which the dialect does not allow.
             let refused = replace.as_ref().zip(self.operand_rules).and_then(|(r, rules)| refused_operand(&statement::replacement_instructions(r), PhrasesOf::Replace, rules));
-            let handled = refused.is_none() && replace.is_some_and(|r| self.handle_replace_statement(r, &mut line));
+            let handled = refused.is_none() && replace.is_some_and(|r| self.handle_replace_statement(r));
             if !handled {
                 // (Java dropped the statement.)
                 let why = refused.map_or_else(|| format!("Could not parse {}", statement::text(&replace_statement)), |why| format!("not supported: REPLACE {why}"));
                 self.problems.push(Problem::of_data(why, &replace_statement));
                 self.pending.extend(replace_statement);
-                self.pending.extend(line);
-                return self.pending.pop_front();
             }
+            // What stands behind it is read as a line of its own, whether it is done or not.
+            self.places.begins_line();
+            self.block.begins_line();
+            statement::unshift_all(self.source.as_mut(), line);
         }
     }
 
@@ -143,8 +156,8 @@ impl Replace {
         let mut can_start_replace_here = true;
         while let Some(d) = line.front() {
             if let Data::Token(t) = d {
-                let in_comment_entry = self.places.as_ref().is_some_and(|p| p.in_comment_entry(t));
-                if can_start_replace_here && !in_comment_entry && !self.block.inside && !t.has_tag(Tag::COMMENT) && eq_ignore_case(t.text(), "replace") && statement::is_space(line, 1) {
+                let in_comment_entry = self.places.in_comment_entry(t);
+                if can_start_replace_here && !in_comment_entry && !self.block.inside && t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT) && eq_ignore_case(t.text(), "replace") && statement::is_space(line, 1) {
                     return;
                 }
                 can_start_replace_here = statement::can_start_after(t, self.column_8);
@@ -152,26 +165,26 @@ impl Replace {
             }
             let d = line.pop_front().unwrap();
             let mut ended = false;
-            if let (Some(places), Data::Token(t)) = (&mut self.places, &d) {
-                places.see(t);
-                ended = places.unit_ended();
+            if let Data::Token(t) = &d {
+                self.places.see(t);
+                ended = self.places.unit_ended();
             }
             self.pending.push_back(d);
-            // REPLACE holds until the next one, or the end of the compilation unit (HRLHLHCOMP03).
-            if ended && !self.handled.is_empty() {
+            // REPLACE holds until the next one, or the end of the compilation unit (HRLHLHCOMP03), where the dialect has it so.
+            if ended && self.ends_with_unit && !self.handled.is_empty() {
                 self.pending.push_back(Data::from(ReplacementData::new(false, true, Rc::new(Vec::new()))));
             }
         }
     }
 
-    fn handle_replace_statement(&mut self, replace: Rc<Tree>, line: &mut Line) -> bool {
+    fn handle_replace_statement(&mut self, replace: Rc<Tree>) -> bool {
         let data = if replace.has_child("off") {
             let last = replace.descendant(&["off", "last"]).is_some();
             ReplacementData::new(false, !last, Rc::new(Vec::new()))
         } else if replace.has_child("replacing") {
             let also = replace.descendant(&["replacing", "also"]).is_some();
             let instructions = statement::replacement_instructions(&replace);
-            ReplacementData::new(true, !also, all_phrases_from(&instructions, self.debugging_lines, &self.codes, self.places.is_some())).of_statement(replace.clone())
+            ReplacementData::new(true, !also, all_phrases_from(&instructions, self.debugging_lines, &self.codes, self.words_of_micro_focus)).of_statement(replace.clone())
         } else {
             // Something strange is afoot, like someone messing with the
             // grammar.
@@ -180,7 +193,6 @@ impl Replace {
         replace.set_applied();
         self.pending.push_back(Data::Tree(replace.clone()));
         self.pending.push_back(Data::from(data));
-        self.pending.extend(line.drain(..));
         self.handled.push(replace);
         true
     }

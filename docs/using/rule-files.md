@@ -77,7 +77,7 @@ With it `QUOTE` is an apostrophe, `$SET OUR-TRACE` is passed over, and `$SET OUR
 - **Leave `extends = ["MF"]` out of a second file.** With it the file brings the built-in values once more, and they count over those of the file before. Without it the file says only what is in it.
 - **A value without `since` holds at every release**, also where it is the one which Cobaltite has for the last release. For a rule that differs by release, put it under `since` if it is not meant for the older ones.
 - **`syntax = "MF:NE-3.0"` in a file gives the rules that the file does not name their values at that release.** Check this in a file which names a release there and relied on the values of the last one.
-- **If no file extends a dialect, only the rules which the files name are there.** A program which needs another one is refused before the run, with the name of the rule: `there is no rule for run.json-all-suppressed` for [`JSON GENERATE` with `SUPPRESS`](json-null.md#a-rule-file-without-json-all-suppressed), `run.external-record-names` for [an `EXTERNAL` record with `AS`](calls.md#a-rule-file-without-external-record-names).
+- **If no file extends a dialect, only the rules which the files name are there.** A program which needs another one is refused before the run, with the name of the rule: `there is no rule for run.json-all-suppressed` for [`JSON GENERATE` with `SUPPRESS`](json-null.md#a-rule-file-without-json-all-suppressed), `run.external-record-names` for [an `EXTERNAL` record with `AS`](calls.md#a-rule-file-without-external-record-names), `run.renames-moves` for [a `MOVE` of a level 66 of several items](move.md#a-rule-file-without-renames-moves).
   - Three rules under `[run]` can be left out. This is what holds then:
 
     | The rule | Without it |
@@ -107,6 +107,7 @@ cobaltite rules --rules our.toml --dialect MF:VC-2.3-U2-OURS --why run.quote
 - The kind of evidence goes with the value: `[evidence]` of your file tells how its own values are known, and that of a rule which it only inherits. A value of a built-in file keeps its own.
 - The key is a rule (`run.quote`), a section (`storage`) or a directive of Micro Focus (`CHECKDIV`).
 - `--json` gives the same as [JSON](json.md#the-document-of-rules---why). `--project` is refused with it, as the files of a project can have different rules.
+- `cobaltite rules` shows the rule files only, not the defaults which a run adds by the platform and the level. So it keeps `any-case` for `run.program-names` on UNIX from level 16 and with `MF` alone, where a run uses `CASE` ([the default on UNIX](program-names.md#the-default-on-unix)).
 
 ## Rules which are only assumed
 

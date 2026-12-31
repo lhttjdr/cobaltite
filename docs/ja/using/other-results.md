@@ -25,18 +25,27 @@
 | すべての方言：送出し側の添字または送出し側そのものを変える、[複数の項目への `MOVE`](move-subscripts.md) | その後の、集団項目など別の種類の受取り側には、変わった後の添字の要素が入った | すべてに文の実行前の送出し側が入る。GnuCOBOL では、添字も部分参照もない送出し側は受取り側ごとに読み直す | 変わった後のものが必要なら、文を 2 つに分ける |
 | IBM、ISO 1985、Micro Focus、RM/COBOL：[`CORRESPONDING` を指定した `MOVE`、`ADD`、`SUBTRACT`](move-subscripts.md#corresponding) で、ある組が集団項目の添字を変えるもの | 次の組は別の要素を使った | すべての組が文の実行前の要素を使う | 組ごとに文を書く |
 | IBM、ISO 1985、RM/COBOL、Micro Focus：自分の作用対象の添字を変える [`INITIALIZE`](move-subscripts.md#initialize) | 後の項目は変わった後の添字を使った | すべて文の実行前の添字を使う。それを使い、有効でなければ実行が止まる | 変わった後の添字が必要なら、項目ごとに `INITIALIZE` を書く |
+| IBM（Enterprise COBOL 6.4 の 470 ページ）、ISO 1985（ANSI X3.23-1985 VI-128）、Micro Focus（HRLHLHPDFC03）、RM/COBOL（RM/COBOL 12 の 195、423 ページ）、Hitachi（ISO/IEC FCD 1989:2001 の 549 ページ）：[複数の指標名または指標データ項目の `SET`](move-subscripts.md#set)、または `UP BY`、`DOWN BY` で、前の受取り側が送出し側またはその添字を変えるもの。例：`SET JX IX TO TI(JX)` | 後の受取り側には、変わった後の添字の値が入った | すべてに文の実行前の値が入る | 変わった後の値が必要なら、受取り側ごとに `SET` を書く |
+| IBM：[複数のポインタの `SET`](move-subscripts.md#set)。IBM と Micro Focus：複数のオブジェクト参照の `SET`。前の受取り側が、後の受取り側の添字の記憶域にあるもの | 後の受取り側は変わった後の添字で決まった | 文の実行前の添字で決まる | 同上 |
+| IBM と Micro Focus：[記憶域を共有する 2 つの項目の間の `SET`](overlapping-operands.md#set-が記憶域を共有するとき)。例：ポインタを、それを再定義するポインタに設定する | 動いた | `URR061` で実行が止まる | 一方に別の記憶域を与えるか、この点を受け入れる |
 | GnuCOBOL：添字を持ち、符号が正しくない（`12A` など）`USAGE DISPLAY` の数字を複数の項目に移す `MOVE P(I) TO N G` | `P(I)` の符号も直した | cobc 3.2 と同じく `P(I)` は変わらない。`G` には以前と同じく正しい数字が入る | `P(I)` を直したいときは、`MOVE P(I) TO N` の後に `MOVE P(I) TO G` と書く |
 | `URR061=unguaranteed` の IBM：[複数の項目への `MOVE`](overlapping-operands.md#手順の順に続ける) で、受取り側の 1 つが送出し側を変え、後の 1 つがその中から始まるもの | 後の受取り側には、文がそこに入れたものが入った | 文の実行前の送出し側が入る | 不要。または、送出し側を別の項目に移しておく |
 | GnuCOBOL：[小数のある数や除算で求める位置](strings-functions.md)、たとえば `A(W + W:1)` | 合計の小数を切り捨て | cobc 3.2 と同じく、各作用対象と各商の小数を切り捨て | 先に位置を整数の項目に計算する |
+| GnuCOBOL：索引ファイルの `REWRITE` でキーが重複することになり、プログラムが `FILE STATUS` を調べる場合：`ACCESS SEQUENTIAL` では `READ` の後に主キーを変え、その主キーか `DUPLICATES` のない副キーを別のレコードが持つとき。Java では `ACCESS RANDOM` と `DYNAMIC` で、その主キーのレコードがなく、副キーを別のレコードが持つときも | 21 | cobc 3.2 と同じ 22。`INVALID KEY` は以前と同じく実行され、レコードは変わりません。cobc と異なる場合が一つあります：変えた主キーを別のレコードが持ち、ファイルに副キーがないか `DUPLICATES` 付きのものだけのとき、cobc は 22 を返し、読み込んだレコードを失います。ここではそのレコードは残ります | 21 を調べる箇所で 22 も調べるか、`INVALID KEY` を書きます |
+| Java、GnuCOBOL と ISO 1985：[最後のレコードが途中で切れている固定長の順ファイル](../translation/java.md)の `READ` | `reading a whole record of F (…) failed with the status 04`（GnuCOBOL では `00`）で終了しました | `run` と同じく実行が続きます。状態コードは 04、GnuCOBOL では 00 で、次の `READ` はファイルの終わりです。読み込んだ内容の後ろには、レコード領域に前からあった内容が残ります | プログラムを変換し直します。`FILE STATUS` が 04 かどうかを調べ（ISO 1985）、レコードの残りは使わないでください。規格では未定義です |
 | Java：長さの異なるレコードを持つ、開いているファイルへの `WRITE` や `REWRITE` で、`OCCURS DEPENDING ON` がレコードを最も短いものより短くする場合 | レコードを書き、状態 00 | 書かず、状態 44。`run` と同じ。[Micro Focus と IBM では実行が止まる](occurs-count.md) | 変換し直し、ファイルも作り直す |
 | Java で Micro Focus、IBM、ISO 1985：すべてのレコードが同じ長さでプリンター ファイル（`LINAGE`、`REPORT`、`WRITE … ADVANCING`。Micro Focus の[両方の `WRITE` があるファイル](files.md#advancing-のある-write-とない-write-が混在する帳票)はそちらを参照）でないファイルへの、[`OCCURS DEPENDING ON` で短くなったレコードの `WRITE` や `REWRITE`](#java-での短いレコードの終わり) | 短いレコードの後ろは空白 | レコード領域のその位置の内容。多くは前のレコードの終わりの部分。`run` と同じ | 変換し直す。空白が必要なら、各レコードを埋める前に空白を転記する |
 | Java：`DISPLAY … UPON ENVIRONMENT-VALUE` や `ENVIRONMENT-NAME` の [`ON EXCEPTION` と `NOT ON EXCEPTION`](#environment-value-の例外) | Micro Focus：どちらも実行しない。GnuCOBOL：拒否 | `run` と同じく実行 | 変換し直す |
 | Java：[`PIC N` の項目](#java-での各国文字)と `ZERO` や `SPACE` の比較、字類条件、部分参照、`STRING`、`UNSTRING`、`INSPECT` | バイトを文字として扱う | 各国文字 1 つが 1 つの位置。`run` と同じ | 変換し直す |
+| Java：`AFTER` の `FROM` が演算子のある式である [`PERFORM … VARYING … AFTER`](#java-での-from-が式の-after)。例：`AFTER J FROM M + 1` | `J` の増分が誤っていた：ループが終わらないか、繰り返しが誤っていた | `J` は自分の `BY` だけ増える。`run` と同じ | 変換し直す |
 | Java、IBM、ISO 1985、Micro Focus、GnuCOBOL：[`STRING` や `UNSTRING` が、存在しない作用対象に達しない場合](string-subscripts.md#存在しない作用対象)。`K` が 0 のときの、あふれの後の `E(K)` など | 実行が止まった：`a subscript of E is 0, and has to be from 1 to 3` | `run` と同じく続く | 変換し直す |
 | Java：商の `PICTURE` に `P` がある [`DIVIDE … REMAINDER`](#商に-p-があるときの剰余) | 違う剰余 | 商が実際に持つ値による剰余 | 変換し直す |
 | Java：全体として使う集団の中で、[数字項目を別の項目が再定義し](#java-での集団の最初の値)、プログラムがどちらの名前も使わない場合 | 集団のその位置がゼロだった | 集団の `VALUE` の文字。`VALUE` がなければ `VALUE` のないデータのバイト。`run` と同じ | 変換し直す |
-| Java：プログラムが両方の名前か集団を使う場合の、[短い項目を再定義する項目](#java-での集団の最初の値)。また、最初のレコードが別のレコードより短いファイルのレコード領域 | 長い方の項目のうち、最初の項目の終わりより後ろが、開始時に空白だった | 集団の `VALUE` の終わりの部分。`VALUE` がなければ `run.data-without-value` のバイト（空白または `DEFAULTBYTE` のバイト。IBM では X"00"） | 変換し直す |
+| Java：プログラムが両方の名前か集団を使う場合の、[短い項目を再定義する項目](#java-での集団の最初の値)。また、最初のレコードが別のレコードより短いファイルのレコード領域 | 長い方の項目のうち、最初の項目の終わりより後ろが、開始時に空白だった | 集団の `VALUE` の終わりの部分。`VALUE` がなければ `run.data-without-value` のバイト（空白または `DEFAULTBYTE` のバイト。IBM では X"00"）。GnuCOBOL では X"00" | 変換し直す |
+| Micro Focus と RM/COBOL（Java では、プログラムが短い方のレコードの名前を使わないか、`NOBOUND` と `NOBOUNDOPT` がある場合だけ）：[レベル 01 または 77 のレコードを、より長いレコードが再定義する](#behind-a-record-of-data)もので、最初のレコードの終わりより後ろを、設定する前に読むプログラム | そこは X"00" だった | `run.data-without-value` のバイト。空白または `DEFAULTBYTE` のバイト | コンパイルし直し、変換し直す。X"00" が必要なら、先にその部分へ `LOW-VALUES` を転記する |
+| Java で、規則 `GC+MF`・`GC+ACU`・`GC+RM` の GnuCOBOL：[同じレコード](#behind-a-record-of-data)で、プログラムが両方の名前を使うもの | そこは空白だった | `run` や cobc 3.2 と同じく X"00" | 変換し直す。空白が必要なら、先にその部分へ空白を転記する |
 | Java、規則がゼロの符号を保つとき（既定は Micro Focus。`run.sign-of-zero`）：[数字項目が集団の `VALUE` から得る、負の符号の付いたゼロ](#java-での集団の最初の値)。たとえば `PIC S9(4)` を含む集団の `VALUE "000p"` | 符号が、メッセージなしに失われた | 別の数への `MOVE` では符号も移り、符号を表示する編集項目への `MOVE` では実行が止まる（`UAR022`）。`run` と同じ | 変換し直す。符号が要らなければ、先に項目へ `ADD 0` を行う |
+| Java、Micro Focus：`SIGN … SEPARATE` の数で、符号が `+` でも `-` でもないもの（`REDEFINES` や集団項目を通して入った空白など）の `DISPLAY` | `+` を付けて表示しました：`+012` | `run` と同じく、エラー 163 で終了します | 符号を入れるか、`DISPLAY` の前に `IF … NUMERIC` で調べます |
 | `run`、コンパイルしたプログラム、Java で、IBM メインフレームの方言か、Micro Focus の `ARITHMETIC"OSVS"`、`"VSC2"`、`"ENTCOBOL"`、`"OS390"` を使うもの：[同じ文](#商に-p-があるときの剰余) | 商全体による剰余 | 商が実際に持つ値による剰余 | コンパイルと変換をし直す。商全体による剰余が必要なら、`P` のない項目に入れる |
 | IBM メインフレームの方言：`ROUNDED` を付けた、または商が数字編集項目である[同じ文](#商に-p-があるときの剰余) | 実行された | 実行の前に拒否（`UAR026`） | `P` のない項目に入れるか、商が実際に持つ値による剰余を受け入れる |
 | `REMAINDER"2"` の Micro Focus：[同じ文](#商に-p-があるときの剰余) | 実行された | 実行の前に拒否（`UAR025`） | `P` のない項目に入れるか、商が実際に持つ値による剰余を受け入れる |
@@ -46,6 +55,9 @@
 | Db2 の `EXEC SQL`：[ブロックの中の `COPY` 文](input/procobol-options.md#procobol-exec-sql-in-replacing) | 登録集の文字列で動いた | 実行前に拒否 | 登録集の文字列をブロックに直接書く |
 | どのプリコンパイラの `EXEC SQL` でも：登録集のない `COPY` 文が[ブロックの中](input/procobol-options.md#procobol-exec-sql-in-replacing)にあるもの、または `--preprocess` がないもの。Pro\*COBOL ではそこにある `-INC` と `++INCLUDE` も同じ | 動き、データベースは文字列 `COPY NOPE.` を受け取った | 実行前に拒否 | OpenESQL：`--preprocess` を付けて `-I` で登録集のフォルダーを指定する。Pro\*COBOL と Db2：ブロックに文字列を直接書く |
 | Pro\*COBOL：[`REPLACE` が記述項か集団項目を変えるホスト変数](replace.md#exec-sql-の中の-replace)。COMP5=YES ではほかの 2 進項目も含む。`REPLACE` が変える `EXEC ORACLE` も同じ | 動いた | 実行前に拒否（`USR013`） | 最終的な内容で文字列を書く。`--unspecified USR013=unguaranteed` で以前の結果になる |
+| Micro Focus、IBM、ISO 1985、Fujitsu、RM/COBOL、ACUCOBOL-GT、NonStop：[`END PROGRAM` と同じ行にある `REPLACE`](replace.md#end-of-replace) の後に二つ目のプログラムがあるもの。Micro Focus 以外では `END PROGRAM` だけの行でも同じ | 二つ目のプログラムも置き換えた | `REPLACE` はそのプログラムで終わる。そこで作られていた名前は未定義になる | 二つ目のプログラムの前に `REPLACE` をもう一度書く |
+| すべての方言：`AUTHOR. SMITH. REPLACE …` のような[注記項の中の `REPLACE`](replace.md#end-of-replace)。Micro Focus では、同じ行の `AUTHOR.` の前か、前の行の別の語の後に、別の `REPLACE` があるときだけ | 実行していた | 注記の一部 | `REPLACE` を注記項の前に書く |
+| メンバーがないために実行されない `EXEC SQL INCLUDE` と同じ行で、その後にある `EXEC SQL INCLUDE` | そのメンバーも失われ、`check` はその項目を未定義と報告した | メンバーを読む。プログラムは前の文のために引き続き拒否される | 前の文を直す |
 | Pro\*COBOL：[記述項の一部が `COPY` の登録集にあるホスト変数](input/procobol-options.md#procobol-host-partly-in-copy)。`01 P COPY M.` など。または記述項がその `REPLACING` にあるもの | 動いた | 実行前に拒否 | 記述項の全体をプログラムか `EXEC SQL INCLUDE` のメンバーに書く。登録集に `VALUE`、終止符、注記しかない場合は、`--unspecified USQ140=unguaranteed` で以前の結果になる |
 | Pro\*COBOL：[登録集の記述項が記述するホスト変数](input/procobol-options.md#procobol-host-partly-in-copy)。`PICTURE` や `OCCURS` のレベル 78、`SAME AS`、型、レベル 66、記述項全体への `REPLACE` | 動いた | 実行前に拒否 | それを記述するものをプログラムか `EXEC SQL INCLUDE` のメンバーに書く |
 | COMP5=YES の Pro\*COBOL：[`USAGE COMP` が `COPY` の `REPLACING` に書かれた 2 進項目](input/procobol-options.md#procobol-comp5) | `COMP-5` | 登録集の項目と同じく `COMP` | `COMP-5` が必要なら、そう宣言する |
@@ -96,10 +108,14 @@
 | `TRUNC"ACU"` の Micro Focus：集団項目を `MOVE`（`CORRESPONDING` も）か `INTO` で `COMP-5` の項目へ | エラー 163 で止まった | 指令がないときと同じく、集団項目のバイト | 何もしない |
 | `TRUNC"ACU"` の Micro Focus：`COMP-5` の項目と記憶域を共有する項目、たとえばそれを `REDEFINES` する項目の `MOVE` や `INTO` | 動いた | 既定で拒否、[`URR061`](overlapping-operands.md)。指令がないときと同じ | 先に別の項目へ移す |
 | Micro Focus：`$SET DOSVS` の後の `$IF OSVS SET`（HRCDRHCDIR4Y） | 成り立たない | 成り立つ。`DOSVS` は `OSVS` を設定するため | 二つを区別するときは、先に `$IF DOSVS SET` で調べる |
+| 9.0 以降またはリリース指定なしの Micro Focus で、プラットフォームの指定がない場合：[`__unix` または `__windows` のある `>>IF`、`>>EVALUATE`、`>>DEFINE`](directives.md#if-と-if-の条件) | 両方の分岐の文を実行し、メッセージはなかった | どちらのプラットフォームでも有効な分岐を実行する。違うときは実行の前に拒否する | 規則ファイルで `platform` を与えるか、`--define __unix` か `--define __windows` を使う |
 | 1 回の実行に Micro Focus と別の方言のプログラムがある場合：[負の数の桁が切り捨てられてゼロになる](#二つの方言の実行でのゼロの負号)とき、たとえば -10000 を `PIC S9(3) COMP-3` へ `MOVE` | ゼロが負号を保つかどうかは実行の最初のプログラムで決まった | 文のあるプログラムで決まる：Micro Focus のプログラムは保ち、別の方言のプログラムは保たない。そのため、別の方言から呼ばれた Micro Focus のプログラムは `-0` を表示することがあり、このようなゼロを符号を表示する編集項目へ `MOVE` すると `UAR022` で止まる | その `MOVE` の前に項目に対して `ADD 0 TO` と書くか、`--unspecified UAR022=unguaranteed` で受け入れる。両方の方言が使う集団項目とファイルも調べる |
 | 方言を継承し、別の `environment` を書いた[自分の規則ファイル](rule-files.md#どの値が使われるか)：負の数の桁が切り捨てられてゼロになるとき | `environment` が `"micro-focus"` ならゼロは負号を保った | 方言で決まる：`extends = ["IBM"]` ではゼロに負号がなく、`extends = ["MF"]` では負号がある | 以前の結果にするには、`[run]` の下に `sign-of-zero = "kept"` または `"dropped"` を加える |
 | IBM、ISO 1985、Micro Focus：`RECORD VARYING` のあるファイルの `READ ... INTO` と `RETURN ... INTO` で、[`JUSTIFIED` の付いた項目](read-into.md#justified-の付いた項目やレコード)に入れるもの。`NOIOCONV` の Micro Focus：そのような項目への `READ ... INTO` と、`JUSTIFIED` の付いたレコードへの `WRITE ... FROM` | 左から埋めた：`1234    ` | `MOVE` と同じように右から埋める：`    1234` | 左から埋めるには `JUSTIFIED` のない項目やレコードを使う |
 | IBM、ISO 1985、Micro Focus、GnuCOBOL：[`READ ... INTO` と `RETURN ... INTO`](read-into.md#レコード記述が一つで-record-varying-がないとき)。ファイルのレコード記述が一つで、数字項目か集団項目、または `RECORD CONTAINS` より短いもの | レコードの文字を転記した：12.3 が 123.00 になるか、止まった | `MOVE` と同じようにレコードを転記する。`MOVE` にできないものは実行前に拒否し、数にするには短すぎるレコードでは実行が止まる | 数がほしいときは何もしない。文字がほしいときはレコードを集団項目にする |
+| Micro Focus：[`CHAIN ... USING`](calls.md#chain-using-が止まるまたは別の値になるプログラム) で、作用対象か仮引数が集団項目のもの、または `MOVE` がその項目を仮引数へ移せないもの。`RM`、`TRUNC"ACU"`、`HOST-NUMMOVE`、`DE-EDIT"1"`、`SIGNDISCARD` を使うもの | この規則なしに値を変換した | `MOVE` と同じ：集団のバイト、PICTURE に合わせた切り捨て、または `CHAIN` での停止 | [それぞれについてのページの説明](calls.md#chain-using-が止まるまたは別の値になるプログラム) |
+| GnuCOBOL 以外のすべての方言：[複数の項目または集団を改名するレベル 66](move.md#複数の項目または集団のレベル-66) の数や編集項目への `MOVE`、または数からの `MOVE`。`READ` と `RETURN` の `INTO`、`WRITE`、`REWRITE`、`RELEASE` の `FROM` も | 文字を数とした、またはエラー 163 で止まった。数はその数字を入れた | 集団項目と同じくバイトを移す | 同じ記憶域を再定義する `PIC X` の項目を移す |
+| IBM と Micro Focus：[集団 1 つを改名するレベル 66](move.md#集団を改名するレベル-66-がほかに集団として扱われる場所)を各国語項目と比較するもの、ビットデータ項目との間で `MOVE` するもの、`STOP RUN`、`EXIT PROGRAM`、`GOBACK` の `GIVING` の後に書くもの | 基本項目として扱った | その集団と同じ：バイトを比較し、移す。呼ばれたプログラムの `GIVING` の後の 4 バイトより短いものは拒否する | その集団を再定義する `PIC X` の項目を使う。`GIVING` の後には `COMP-5` の項目を使う |
 | IBM、ISO 1985、Micro Focus、GnuCOBOL：[`WRITE ... FROM`、`REWRITE ... FROM`、`RELEASE ... FROM`](write-from.md) で、レコードへの `MOVE` が拒否されるか、指令が効くもの：英字と数、指標、オブジェクト参照、`HOST-NUMMOVE`、`TRUNC"ACU"` | この規則なしに書いた | `MOVE` と同じ：実行前に拒否、書く前に停止、または PICTURE に切り捨て | [それぞれの場合の対処](write-from.md#影響を受けるプログラム) |
 | `STICKY-LINKAGE"2"` を指定した Micro Focus：[利用者関数の隣にある項目で、その参照がパラメーターの引数を省略しているもの](functions.md#sticky-linkage2-と省略した引数)。別の参照がこの項目を同じパラメーターに渡している場合で、`NEXT-ONE (X K)` が別の所にあるときの `K + NEXT-ONE (X)` など | 動き、関数が残した値を使った | 実行の前に拒否する | 前の文で結果を項目に `MOVE` するか、引数をすべて書く |
 | Micro Focus、コンパイルしたプログラム：[`CALL … GIVING RETURN-CODE`](library-routines.md) で呼び出したプログラムの `RETURN-CODE` に、失敗したバイトストリームファイルのルーチン（`CBL_CLOSE_FILE` など）の状態があるもの | どのページにもない数で続いた | `run` や Java と同じく、そこで `UCA053` により実行が止まる | `GIVING` なしで呼び出して 0 と比較するか、呼び出されるプログラムで自分の数を `RETURN-CODE` に `MOVE` する |
@@ -124,7 +140,7 @@
 | バイト数のあるプログラムの `check` と `lint` | 見つけるべき指摘が出なかった | 指摘が出て、`check` が 1 で終わることがある | 指摘に従って直す |
 | グラフ | `usage` は `other` で、メソッドの id は USAGE を書いたとおりだった | `binary`、`native-binary`、`BINARY(4)` | ベース層を書き直す |
 | GnuCOBOL：使うと拒否される `COMP-X` の項目、例：`01 A PIC 9(4) COMP-X` | メッセージの使い方は `CompX` だった | プログラムに書いたとおり `COMP-X` になる | 何もしなくてよい |
-| Micro Focus、レベル 23 から：[`TYPEDEF` の名前を書いた `SET … AS`](#set-の-as-と-typedef) | `the types must match` で拒否。名前が `TYPE` のような語で始まるときは動いた | 動く | なし |
+| Micro Focus、レベル 23 から：[`TYPEDEF` の名前を書いた `SET … AS`](#set-と-move-の-as-と-typedef) | `the types must match` で拒否。名前が `TYPE` のような語で始まるときは動いた | 動く | なし |
 | すべての方言：[内側のプログラムの見出し](#外側のプログラムの項目であるパラメーター)が `USING`、`RETURNING` または `GIVING` の後に外側のプログラムの項目を書いている | Cobaltite が内部エラーで終わるか、引数を別の項目と比べた | `run`、`compile`、`java` は拒否する。`check`、`lint`、グラフは、引数に何をするか分からないことを示す | 内側のプログラムの `LINKAGE SECTION` で項目を記述する |
 | Micro Focus：[内側のプログラムの見出しの `RETURNING`](#外側のプログラムの項目であるパラメーター) | 実行前に拒否した | 独立したプログラムと同じように実行する（HRLHLHDPF602） | 何もしなくてよい |
 | Hitachi を除くすべての方言：[デバッグ行のある `WITH DEBUGGING MODE` のプログラム](#デバッグ行)の `check`、lint、エディタ、`analyze` | これらの行は注記だった。そこにあるものに `X is not defined` や `P1 is never executed` が出て、その文はグラフになかった | `run` と同じくプログラムテキスト。そこにある誤りを報告するので、終了状態はどちらにも変わり得る。グラフでは、同じ段落でその後にある文の番号が大きくなる | 何もしない。誤った指摘のための抑制の注記は取り除く |
@@ -134,12 +150,25 @@
 | Micro Focus、IBM、ISO 1985：[`REPLACE` か `COPY REPLACING` が取り除く `WITH DEBUGGING MODE`](#デバッグ行)があり、デバッグ行が `COPY`、`REPLACE`、`EXEC SQL INCLUDE` だけのもの | これらの文を実行し、何も報告しなかった | 実行前に拒否 | 句そのものをソースか登録集から取り除く |
 | GnuCOBOL：`AUTHOR` や `REMARKS` の後の B 領域のように、[注記項の中に `WITH DEBUGGING MODE`](#効かないデバッグ行) があり、デバッグ行がある | これらの行を実行した | cobc 3.2 と同じく注記 | `ENVIRONMENT DIVISION` を A 領域から始める |
 | GnuCOBOL：`SOURCE-COMPUTER` の後の [`REPLACE` の仮原文の中だけに `WITH DEBUGGING MODE`](#効かないデバッグ行) があり、デバッグ行がある | これらの行を実行した | 注記 | 句を `SOURCE-COMPUTER` に書く |
-| `run` とコンパイルしたプログラムで、[内容の分からないバイトがある](#receivers-and-subscripts-while-bytes-are-not-known)とき：文が達しない、または前の受け取り側が変える、正しくない添字や値のない項目 | 実行が止まった | Java と同じく続く | 何もしなくてよい |
+| Micro Focus、コンパイルしたプログラム：[`OBJECT` か `CLASS-OBJECT` の段落に記述したファイル](#files-of-objects)を 2 つのオブジェクトが使う場合 | すべてのオブジェクトが 1 つのファイルを共有し、2 番目の `OPEN` は 41 になり、そのレコードは最初のファイルに書かれた | マニュアルのとおり、オブジェクトごとにファイルがある。1 つのオブジェクトで開いて別のオブジェクトで使うプログラムは 48、47 か 42 になる | ファイルを `EXTERNAL` にするか、`CLASS-OBJECT` に記述してクラスメソッドで使う |
+| Micro Focus：ファイルが開いているオブジェクトの `"finalize"`、コンパイルしたプログラムと Java | 実行の終わりまで開いていた | 閉じられる。`EXTERNAL` のファイルは開いたまま | 後で別のオブジェクトから閉じるのは `EXTERNAL` のときだけにする |
+| Micro Focus：ファイルが開いているオブジェクトの `"copy"`、`"basicCopy"`、`"deepCopy"`、コンパイルしたプログラムと Java | コピーは開いているファイルを使った（コンパイル）、またはコピーでは閉じていた（Java） | 実行が止まる：`not supported: a copy of an object whose file G is open…` | コピーの前に閉じる。または `--unspecified UOO134=unguaranteed`。このときコピーではファイルは閉じている |
+| Micro Focus：継承するクラスか継承されるクラスが同じ段落にファイルを記述している `WITH DATA` | 継承した項目の値が誤っていたか、実行が止まった。2 つのクラスの一方だけが自分のデータを使うときと、両方にファイルがありレコード領域の長さが同じときは正しかった | `run` と `compile` が拒否する | ファイルを `EXTERNAL` にするか、ファイルを持つクラスの本体に記述する |
+| Micro Focus：クラス拡張の段落にあるファイル、Java | 動いた | 拒否する。クラス拡張に `FILE SECTION` はない | 拡張されるクラスにファイルを記述する |
+| IBM：`FACTORY` か `OBJECT` の段落の `FILE SECTION` | `FACTORY` では、または何も使わなければ動いた | 拒否する。`FILE SECTION` はプログラムとメソッドだけにある | メソッドにファイルを記述する |
+| Micro Focus：[ポインター](#set-と-move-の-as-と-typedef)、項目の `ADDRESS OF`、`NULL` をポインターか `ADDRESS OF` へ `MOVE` する場合 | 拒否：`a pointer cannot be in a MOVE, only in SET` | `SET` と同じに動く | 不要。Visual COBOL 2.1 より前の版では `SET` を書く。`MOVE` の `AS` には 10.0（level 23）が必要 |
+| Micro Focus、level 23 以降：[`SET P AS NAME TO Q`](#set-と-move-の-as-と-typedef) で `NAME` が `TYPEDEF` でない、または `Q` の型でない場合。同じ `SET` で `P` より前の受け取り側の型が違う場合も | 何も言わずに動いた | 拒否：`there is no TYPEDEF NAME in this program for AS`、または `the types must match` | `TYPEDEF` を記述する、名前を直す、または `AS` を除く。型が違うときは、受け取り側ごとに `AS` で `Q` の型を書く。10.0 より前の版、IBM、GnuCOBOL では変わらない |
+| Micro Focus：型の違うポインターの間、またはポインターと別の種類の項目の間の `MOVE` を `check` で調べる場合 | 注意 `PRT001`、または何もなし | 理由を付けて問題として知らせる | 受け取り側の型を `AS` で書く。アドレスはポインターだけへ移す |
+| `run` とコンパイルしたプログラムで、[内容の分からないバイトがある](#receivers-and-subscripts-while-bytes-are-not-known)とき：文が達しない、または前の受け取り側が変える、正しくない添字や値のない項目 | 実行が止まった | Java と同じく続く。ただし IBM の `SET` のポインターの添字は、文の実行前のものなので除く | 何もしなくてよい |
 | 同じ場合の、[添字の項目の後にある 2 進の受け取り側](#receivers-and-subscripts-while-bytes-are-not-known)。`ADD 1 TO K TN(K)` など。Micro Focus では `SET ADDRESS OF NM E(TN(1)) TO PT` も（これは Java でも） | バイトにあった内容で続いた | 止まる：`TN is used, but what is in it is not known`、または `READ left it undefined` | 文の前に項目に値を入れる。`SET ADDRESS OF` は 3 つの文に分ける |
-| IBM メインフレームの方言で短いレコードの後、および `HOSTFD` 付きの Micro Focus で短いレコードの後か変数がない `ACCEPT ... FROM ENVIRONMENT` の後：[一方がもう一方を動かすポインターの `SET`、または `RETURNING` の項目が何も受け取らない `CALL` や `INVOKE`](#receivers-and-subscripts-while-bytes-are-not-known) の後で、そのようなバイトを使う | 一部の場合はバイトの中身のまま続いた | 後で使うところで止まる | 使う前にそのバイトに値を入れる |
+| IBM メインフレームの方言で短いレコードの後、および `HOSTFD` 付きの Micro Focus で短いレコードの後か変数がない `ACCEPT ... FROM ENVIRONMENT` の後：[一方がもう一方を動かすポインターの `SET`、または `RETURNING` の項目が何も受け取らない `CALL` や `INVOKE`](#receivers-and-subscripts-while-bytes-are-not-known) の後で、そのようなバイトを使う | 一部の場合はバイトの中身のまま続いた | 後で使うところで止まる。IBM では、文の実行前の添字の要素がないか、添字に値がなければ、ポインターの `SET` はその文で止まる | 使う前にそのバイトに値を入れる |
 | Micro Focus：[ポインターの `SET ... UP BY` か `DOWN BY` があるプログラム](#receivers-and-subscripts-while-bytes-are-not-known) | 変数がない `ACCEPT ... FROM ENVIRONMENT` の後、`SET` より後の使用は続いた。`HOSTFD` では、短いレコードが未定義のまま残したバイトの `MOVE` で止まった | 使うところで止まる。多くのプログラムでは `MOVE` は続き、そこから埋められた内容を使うところで止まる | この節の二つの例を参照 |
 | Micro Focus：[内側のプログラムの前に `RETRYLOCK` がある](directives.md#プログラムの途中の指令)が外側の前にはなく、`GLOBAL` ファイルのロックされたレコードを読むもの | `READ` は 9/068 になった | 待つ。同じ実行のファイルがロックしているときは、実行が止まる | 内側のプログラムの前に `$SET NORETRYLOCK` を書く |
 | Micro Focus：その逆で、外側のプログラムの前に `RETRYLOCK`、[内側の前に `NORETRYLOCK`](directives.md#プログラムの途中の指令) があるもの | `READ` は待つか、実行が止まった | 9/068 | 内側のプログラムの前に `$SET RETRYLOCK` を書く |
+| Java、Hitachi 以外の方言：[`ASSIGN` の定数の末尾の空白や `X"00"`](#java-でのファイル名の末尾の空白) | 名前の一部、または状態 30 | 数えない。`run` と同じ | 変換し直し、ファイルの名前を変える |
+| Java：[文を含むファイルを `EXEC SQL INCLUDE` で 2 回取り込む](#exec-sql-include-が取り込むファイル)、または `COPY` の後に `EXEC SQL INCLUDE` で取り込む | 拒否：`two statements at the same place of the source` | `run` と同じく変換する | なし |
+| Java：[同じ場合で、ファイルに `WHEN` があり、二つの `EVALUATE` で使う](#exec-sql-include-が取り込むファイル) | 2 番目の `EVALUATE` が最初のものの対象を調べ、メッセージなしに誤った分岐へ進んだ | `run` と同じ分岐 | 変換し直す |
+| `run --json`、`run --coverage`、グラフ：[`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE` が取り込んだテキスト](#exec-sql-include-が取り込むファイル) | `copy` は空か、前にある同じファイルの `COPY` だった | `copy` に、その文と外側の文が入る | カバレッジのファイルを新しく始め、`--coverage` でコンパイルしたものはコンパイルし直す。グラフについては、[`kept` のプログラム](#exec-sql-include-が取り込むファイル)のほかは何もしなくてよい |
 
 ## 30 桁を超える途中の結果
 
@@ -497,7 +526,7 @@ bc
 
 ## Java での集団の最初の値
 
-**Java での集団の最初のバイトは、中の項目が何であっても `run` と同じです。** 集団の `VALUE` は "without consideration for the individual elementary or group items" で集団全体を埋めます（HRLHLHPDF40R、Enterprise COBOL 6.4 Language Reference、246 ページ）。違うバイトを持っていたのは Java に変換したプログラムだけです。変換し直してください。次のプログラムが影響を受けます。
+**Java での集団の最初のバイトは、中の項目が何であっても `run` と同じです。** 集団の `VALUE` は "without consideration for the individual elementary or group items" で集団全体を埋めます（HRLHLHPDF40R、Enterprise COBOL 6.4 Language Reference、246 ページ）。[データのレコードの後ろ](#behind-a-record-of-data)を除き、違うバイトを持っていたのは Java に変換したプログラムだけです。変換し直してください。次のプログラムが影響を受けます。
 
 - 集団を全体として使い、その中の数字項目を別の項目が再定義し、プログラムがどちらの名前も使わないもの（下の最初の例）。
 - 短い項目を再定義する項目、それを囲む集団、または最初のレコードが別のレコードより短いファイルのレコード領域を使うもの（下の 2 番目の例）。
@@ -553,7 +582,7 @@ AB12XY99
 ```
 
 - `VALUE` がなければ、これらのバイトは `VALUE` のないデータのバイトです（IBM では X"00" など）。ファイルに書かれることもあります。最初のレコードが 4 バイト、2 番目が 8 バイトで、プログラムが最初の 4 バイトだけを設定するとき、2 番目のレコードの `WRITE` は以前は後ろに空白を書き、今は `run` と同じく X"00" を書きます。空白が必要なら、先に長い方のレコードへ空白を転記してください。
-- `VALUE` のないデータのレコードでは、`VALUE` を持つ項目のバイトを除き、Java はその後ろに `run.data-without-value` のバイトを置きます。Micro Focus、RM/COBOL、`GC+MF`・`GC+ACU`・`GC+RM` の GnuCOBOL では空白、`DEFAULTBYTE` が与えられていればそのバイト（HRCDRHCDIR2L、たとえば `DEFAULTBYTE"64"` なら X"4040"）、IBM と GnuCOBOL では X"00" です。`run` とコンパイルしたプログラムではそこが X"00" で、まだ修正されていません。ページが別のバイトを求める場合は、Java はページに従います。ただし開始位置が分からないとき（最初のプログラムのパラメーターやアドレスにあるレコード）や、添字が最初の記述の後ろに届きうるときは、従来どおり空白または記憶域のバイトのままです。
+- `VALUE` のないデータのレコードでは、`VALUE` を持つ項目のバイトを除き、その後ろは `run.data-without-value` のバイトです。Micro Focus と RM/COBOL では空白、`DEFAULTBYTE` が与えられていればそのバイト（HRCDRHCDIR2L、たとえば `DEFAULTBYTE"64"` なら X"4040"）、IBM では X"00" です。GnuCOBOL では、`VALUE` のないデータが空白になる規則でも、どの規則でも X"00" です（cobc 3.2、`-std=mf`・`acu`・`rm`）。`run`、コンパイルしたプログラム、Java で同じです。ただし、開始位置が分からないとき（最初のプログラムのパラメーターやアドレスにあるレコード）は、Java では空白です。
 - 集団を全体として使い、長い方の項目の名前を使わないプログラムは、Java では拒否されます。まだ対応していません。`a part of it only by the item which REDEFINES it, or not at all`。
 
 規則がゼロの符号を保つとき（既定は Micro Focus。`run.sign-of-zero`）、負の符号の付いたゼロは符号を保ちます（[数値](numbers.md#負の符号を持つゼロ)）。`000p` は `PIC S9(4)` ではこのようなゼロです。
@@ -584,6 +613,38 @@ AB12XY99
 ```
 
 `ADD 0` がなければ、`SHOWN` への `MOVE` で実行が `UAR022` で止まります。
+
+<a id="behind-a-record-of-data"></a>
+
+レベル 01 のレコードを最上位の `REDEFINES` がより長く再定義するとき、最初の記述の後ろは、GnuCOBOL を除き `run.data-without-value` のバイトです。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BEHIND.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 PRODUCT PIC X(4) VALUE 'AB12'.
+       01 LONGER REDEFINES PRODUCT PIC X(6).
+       PROCEDURE DIVISION.
+           IF LONGER(5:2) = SPACES DISPLAY 'SPACES'
+           ELSE IF LONGER(5:2) = LOW-VALUES DISPLAY 'LOW-VALUES'
+           ELSE DISPLAY 'OTHER' END-IF END-IF
+           GOBACK.
+```
+
+`--dialect MF` では、`run`、コンパイルしたプログラム、Java のどれでも次のように表示します。以前はどれも `LOW-VALUES` を表示しました。
+
+```text
+SPACES
+```
+
+- `--dialect IBM` と `GC` では `LOW-VALUES` を表示します。Micro Focus で `DEFAULTBYTE"0"` を使うときも同じです。
+- 影響を受けるのは、これらのバイトを設定する前に読むプログラムだけです。比較する、長い方のレコードを転記するか書き出す、そこにある数字項目で計算する、などです。そのような数字項目は、`VALUE` のないほかの数字項目と同じく、実行を `error 163` で止めます。
+- `NOBOUND` と `NOBOUNDOPT` があっても同じです。添字が表を越えてこれらのバイトに届くときも変わりません。
+- `COMP-6"1"` では、11 桁以上の項目の前のヌルバイトはここでも X"00" です。集団の中の再定義、`EXTERNAL` レコード、ファイルのレコード領域（`FDCLEAR` の後も）では、以前は `DEFAULTBYTE` のバイトでした。ページはヌルバイトについて述べていますが（HP MPE/iX 5.0 の compatibility-guide-32）、再定義の中のものについては述べておらず、これは私たちの解釈です。変更は必要ありません。
+- `EXTERNAL` レコードを再定義するレコードの中の、まだ何も設定していないオブジェクト参照はヌルです（HRLHLHPDF40R）。そのため `IF O = NULL` は真になります。以前はそこで実行が `O does not refer to an object` で止まりました。変更は必要ありません。
+- `EXTERNAL` レコードでは、この二つは、実行の中でそのレコードを持つ最初のプログラムがそう記述している場合だけ成り立ちます。後のプログラムだけが再定義の中にオブジェクト参照や `COMP-6` の項目を持つとき、まだそうなりません。`run` とコンパイルしたプログラムは今もその参照で止まり、Java では `IF O = NULL` が偽になり、ヌルバイトは `DEFAULTBYTE` のバイトのままです。どのプログラムでもレコードを同じように記述してください。
+- X"00" が必要なら、これらのバイトを使う前に `MOVE LOW-VALUES TO LONGER(5:2)` を書いてください。
 
 ## 指標名の最初の値
 
@@ -1016,7 +1077,7 @@ T000021
     copy "ag.cpy".
 ```
 
-**以前は続いたプログラムが、今は止まることがあります。** `SUM` の項目に、`PIC 9(4)` の `ab12` のように数でない文字があると、`RD` か `GENERATE` がコピーブックにある以前の Java のプログラムは、それを加えず、0 を印刷して続きました。今は、`run` やコンパイルしたプログラムと同じく、その `GENERATE` で状態 3 で止まります。Micro Focus では次のように書きます。ソースの位置は含みません。位置は `run` が示します。
+**以前は続いたプログラムが、今は止まることがあります。** `SUM` の項目に、`PIC 9(4)` の `ab12` のように数でない文字があると、`RD` か `GENERATE` がコピーブックにある以前の Java のプログラムは、それを加えず、0 を印刷して続きました。今は、`run` やコンパイルしたプログラムと同じく、その `GENERATE` で状態 3（Micro Focus では [255](status.md#a-run-time-error-ends-with-255)）で止まります。Micro Focus では次のように書きます。ソースの位置は含みません。位置は `run` が示します。
 
 ```text
 'ab12' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
@@ -1821,7 +1882,7 @@ group-bytes = "binary-items"
 
 代わりに `05 VL PIC S9(4) COMP-5 (2).` と書くと動き、`RAN` を表示します。`--unspecified USQ145=unguaranteed` では `USQ145` の警告が出て、バイトをそのまま SQLLIB に渡して動きます。長さ 1 は SQLLIB には 256 になります。バイト数のない項目は `USQ053` です。
 
-## SET の AS と TYPEDEF
+## SET と MOVE の AS と TYPEDEF
 
 **ポインターや `ADDRESS OF` のあとの `AS` は、`TYPEDEF` の名前が何であっても、もう一方のポインターの型にします**（USAGE、Visual COBOL 10.0 の orn0QZ4XgkL2ETAB_kfGIw）。修飾したポインター、添字付きのポインター、受け取り側のあとにも書けます：
 
@@ -1849,6 +1910,9 @@ group-bytes = "binary-items"
            SET PQ(2) TO P1
            SET P2 TO PQ OF PG(2) AS KIND2
            DISPLAY C-1 AT P2
+           MOVE NULL TO P2
+           MOVE P1 AS KIND2 TO P2
+           DISPLAY C-1 AT P2
            STOP RUN.
        END PROGRAM COERCED.
 ```
@@ -1859,9 +1923,17 @@ group-bytes = "binary-items"
 0123456789
 0123456789
 0123456789
+0123456789
 ```
 
 `AS` がないと、`P2` は `KIND2`、`P1` は `KIND1` を指すので、プログラムは拒否されます。`TYPEDEF` でない名前は `there is no TYPEDEF KIND3 in this program for AS` で拒否されます。
+
+**ポインター、項目の `ADDRESS OF`、`NULL` の `MOVE` は `SET` と同じ動作です**（Enterprise Developer 2.1 の HRLHLHPDFA02）。受け取り側はポインターか、レコードの `ADDRESS OF` です。`MOVE P1 TO ADDRESS OF L` は `SET ADDRESS OF L TO P1` です。
+
+- Visual COBOL と Enterprise Developer 2.1（level 16）からの機能です。それより前の版では `a pointer in a MOVE at level 12 of Micro Focus` で拒否します。`SET` を書いてください。
+- `MOVE` の `AS` には、型付きポインターと同じく 10.0（level 23）が必要です。
+- program-pointer は program-pointer だけへ移せます：`both need the same type in a MOVE`。
+- ポインターとポインターでない項目の間の `MOVE` は、これまでどおり拒否します。
 
 ## 外側のプログラムの項目であるパラメーター
 
@@ -2038,6 +2110,128 @@ cobc 3.2 が文字を要求する位置で COMP-5 の数を拒否する場合、
 
 直下に 88 水準がある項目は文字のままなので、これらの拒否は適用されません。
 
+<a id="files-of-objects"></a>
+
+## オブジェクトのファイル
+
+**`OBJECT` の段落の `SELECT` のファイルはオブジェクトごとに、`CLASS-OBJECT` の段落のファイルはクラスオブジェクトごとにあります**（Micro Focus、"Files in OO Programs"、Server Express 4.0 SP2 の `opclap`）。2 つのオブジェクトが同時に 2 つのファイルを開けます：
+
+```cobol
+PROGRAM-ID. Twofiles.
+ENVIRONMENT DIVISION.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Writer IS CLASS "writer".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A OBJECT REFERENCE.
+01 B OBJECT REFERENCE.
+PROCEDURE DIVISION.
+    INVOKE Writer "new" RETURNING A
+    INVOKE Writer "new" RETURNING B
+    INVOKE A "named" USING BY CONTENT "one.dat"
+    INVOKE B "named" USING BY CONTENT "two.dat"
+    INVOKE A "openfile"
+    INVOKE B "openfile"
+    INVOKE A "put" USING BY CONTENT "first "
+    INVOKE B "put" USING BY CONTENT "second"
+    INVOKE A "closefile"
+    INVOKE B "closefile"
+    STOP RUN.
+END PROGRAM Twofiles.
+
+CLASS-ID. Writer INHERITS FROM Base.
+ENVIRONMENT DIVISION.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Base IS CLASS "base"
+    Writer IS CLASS "writer".
+OBJECT.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT G ASSIGN TO G-NAME
+        ORGANIZATION LINE SEQUENTIAL FILE STATUS G-STATUS.
+DATA DIVISION.
+FILE SECTION.
+FD G.
+01 G-RECORD PIC X(6).
+OBJECT-STORAGE SECTION.
+01 G-NAME PIC X(7).
+01 G-STATUS PIC XX.
+
+METHOD-ID. "named".
+DATA DIVISION.
+LINKAGE SECTION.
+01 N PIC X(7).
+PROCEDURE DIVISION USING N.
+    MOVE N TO G-NAME
+    EXIT METHOD.
+END METHOD "named".
+
+METHOD-ID. "openfile".
+PROCEDURE DIVISION.
+    OPEN OUTPUT G
+    DISPLAY "OPEN " G-NAME " " G-STATUS
+    EXIT METHOD.
+END METHOD "openfile".
+
+METHOD-ID. "put".
+DATA DIVISION.
+LINKAGE SECTION.
+01 R PIC X(6).
+PROCEDURE DIVISION USING R.
+    WRITE G-RECORD FROM R
+    DISPLAY "WRITE " G-NAME " " G-STATUS
+    EXIT METHOD.
+END METHOD "put".
+
+METHOD-ID. "closefile".
+PROCEDURE DIVISION.
+    CLOSE G
+    DISPLAY "CLOSE " G-NAME " " G-STATUS
+    EXIT METHOD.
+END METHOD "closefile".
+END OBJECT.
+END CLASS Writer.
+```
+
+行末はプラットフォームで変わるので、規則ファイルに `unix` か `windows` を書く必要があります。`unix.toml` は次のとおりです：
+
+```toml
+format = 1
+name = 'unix-mf'
+extends = ['MF']
+platform = 'unix'
+```
+
+実行：
+
+```sh
+cobaltite run --dialect MF --format FREE --rules unix.toml twofiles.cbl
+```
+
+次のように表示し、`first` は `one.dat` に、`second` は `two.dat` に入ります：
+
+```text
+OPEN one.dat 00
+OPEN two.dat 00
+WRITE one.dat 00
+WRITE two.dat 00
+CLOSE one.dat 00
+CLOSE two.dat 00
+```
+
+**すべてのオブジェクトで 1 つのファイル**を使うには `EXTERNAL` が必要です。次の記述と `ASSIGN TO "one.dat"` では、1 つのオブジェクトが開いたファイルを別のオブジェクトが使えます。このとき 2 番目の `OPEN` は 41、2 番目の `CLOSE` は 42 になります：
+
+```cobol
+FD G EXTERNAL.
+```
+
+- クラスの本体（`CLASS-OBJECT` と `OBJECT` の前）に記述したファイルもすべてのオブジェクトで 1 つです。
+- `"finalize"` はオブジェクトの開いているファイルを閉じます。その後の `CLOSE` は 42 になります。
+- ファイルが開いているオブジェクトの `"copy"`、`"basicCopy"`、`"deepCopy"` では実行が止まります：`not supported: a copy of an object whose file G is open, as no page tells whether the copy has it open too: close G before the object is copied`。先にファイルを閉じてください。`--unspecified UOO134=unguaranteed` では続行し、コピーのファイルは閉じています。
+
 <a id="receivers-and-subscripts-while-bytes-are-not-known"></a>
 ## 内容の分からないバイトがあるときの受け取り側と添字
 
@@ -2049,7 +2243,7 @@ cobc 3.2 が文字を要求する位置で COMP-5 の数を拒否する場合、
 - [入力の記述](input/README.md)で `rest = "unknown"` のあるパラメーター
 - SQLCA のコピー、例外で終わった PL/SQL ブロックの受け取り側、`UNSAFE_NULL=YES` のときの NULL
 
-このような実行では、以前の `run` とコンパイルしたプログラムは、文の始まる前に、前の添字で文のすべての項目を調べました。今は、前の受け取り側が位置を変える受け取り側は、その番が来たときに調べます。見つからない項目は、文がそこに達したときにだけ知らせます。`SET ADDRESS OF` を除き、Java は以前からそうでした。見つからない項目で以前に止まったのは次の場合だけです。新しいメモリー、入力の記述、SQL に由来するバイトがあるときはどの項目でも。短いレコードの後と `ACCEPT` の後は、項目自体がその記憶域（レコード領域、または `ACCEPT` の項目とそれを再定義する項目）にあるときだけです。
+このような実行では、以前の `run` とコンパイルしたプログラムは、文の始まる前に、前の添字で文のすべての項目を調べました。今は、前の受け取り側が位置を変える受け取り側は、その番が来たときに調べます。ただし IBM の `SET` のポインターの添字は、文の実行前のものです（[詳細](move-subscripts.md#set)）。見つからない項目は、文がそこに達したときにだけ知らせます。`SET ADDRESS OF` を除き、Java は以前からそうでした。見つからない項目で以前に止まったのは次の場合だけです。新しいメモリー、入力の記述、SQL に由来するバイトがあるときはどの項目でも。短いレコードの後と `ACCEPT` の後は、項目自体がその記憶域（レコード領域、または `ACCEPT` の項目とそれを再定義する項目）にあるときだけです。
 
 特に書かないとき `K` は 0、`E` は値のある表、`TN` はそのようなバイトにある表です。
 
@@ -2063,14 +2257,14 @@ cobc 3.2 が文字を要求する位置で COMP-5 の数を拒否する場合、
 | `SUBTRACT 1 FROM K TN(K)`、`K` は 2、`TN(1)` だけに値がある | `TN is used, but what is in it is not known` | `TN(1)` を使って続く |
 | `MOVE 2 TO TN(1) E(TN(1))` | `TN is used, but what is in it is not known` | 続く。`E` を探すとき `TN(1)` は 2 |
 | **`ADD 1 TO K TN(K)`、`K` は 1、`TN(2)` に値がない、2 進** | バイトにあった内容で続いた | `TN is used, but what is in it is not known` |
-| **一方がもう一方を動かすポインターの `SET`（`N` が `Q1` の記憶域にある `SET Q1 TP(N + 1) TO NULL` など）、または項目に何も渡さない `CALL` や `INVOKE ... RETURNING ... ON EXCEPTION` の後で、値のないバイトを使う** | 一部の場合はバイトの中身のまま続いた | 後で使うところで `... is used, but READ left it undefined`、または `but ACCEPT ... FROM ENVIRONMENT left it undefined` |
+| **一方がもう一方を動かすポインターの `SET`（`N` が `Q1` の記憶域にある `SET Q1 TP(N + 1) TO NULL` など）、または項目に何も渡さない `CALL` や `INVOKE ... RETURNING ... ON EXCEPTION` の後で、値のないバイトを使う** | 一部の場合はバイトの中身のまま続いた | 後で使うところで `... is used, but READ left it undefined`、または `but ACCEPT ... FROM ENVIRONMENT left it undefined`。先に `Q1` を変え、新しい `N` で `TP` を求める。IBM では文の実行前の `N` で求め（[詳細](move-subscripts.md#set)）、その `TP` がないか、添字に値がなければ、`SET` で止まる |
 | **Micro Focus：`SET ADDRESS OF NM E(TN(1) + 1) TO PT`、`TN` は `NM` の中、`PT` は新しいメモリー** | `NM` に前からアドレスがあれば続いた | `TN is used, but what is in it is not known` |
 | **Micro Focus：ポインターの `SET ... UP BY` か `DOWN BY` があるプログラムで、その `SET` より後に、`ACCEPT ... FROM ENVIRONMENT` が値のないまま残したバイトを使う** | バイトの中身のまま続いた | `... is used, but ACCEPT ... FROM ENVIRONMENT left it undefined` |
 | `HOSTFD` 付きの Micro Focus：同じプログラムで、短いレコードが未定義のまま残したバイトを、文字の項目か集団から、自分の記憶域の文字の項目か集団へ `MOVE` する | `MOVE` で止まった | 続き、その状態も一緒に移る。そのバイトから埋められた内容を使うところで止まる。プログラムに `CALL`、`INSPECT`、`STRING`、`UNSTRING`、`ACCEPT ... FROM ENVIRONMENT`、`JSON GENERATE`、`XML GENERATE` があれば、以前と同じく `MOVE` で止まる |
 
 短いレコードの後では、メッセージは `TN is used, but READ left it undefined` です。変数がない `ACCEPT` の後では `TN is used, but ACCEPT ... FROM ENVIRONMENT left it undefined` です。
 
-**続いていたプログラムが止まるようになるのは、太字の文だけです。** `ADD` と `SET ADDRESS OF` はその文でメッセージを出し、`CALL`、`SET Q1`、`SET ... UP BY` は後でバイトを使う所で出します。次のプログラムは、`cobaltite run --dialect MF --format FREE TURN.cbl` で以前は `2 00001` を表示しましたが、今は `ADD` で止まります。
+**続いていたプログラムが止まるようになるのは、太字の文だけです。** `ADD` と `SET ADDRESS OF` はその文でメッセージを出し、`CALL`、`SET Q1`、`SET ... UP BY` は後でバイトを使う所で出します。IBM では `SET Q1` がその文で止まることもあります。次のプログラムは、`cobaltite run --dialect MF --format FREE TURN.cbl` で以前は `2 00001` を表示しましたが、今は `ADD` で止まります。
 
 ```cobol
 identification division.
@@ -2212,3 +2406,133 @@ goback.
 ```
 
 **まだそうならないもの：** `GC` では、`STRING` や `UNSTRING` のオペランドの添字が正しくないと、文がそこに達しなくても、`run` とコンパイルしたプログラムは止まります。文の前に `IF` で添字を調べてください。また、一部の文はメッセージなしでプログラムのすべてのバイトに値があるものとみなします。ファイルの `SORT` と `MERGE`、`RETURN`、表の `SORT`、`FREE`、`CANCEL`、`XML PARSE`、`INITIATE` や `GENERATE` などの報告書の文、画面への `DISPLAY`、パラメーターのある節の `PERFORM` です。画面の `ACCEPT` と `CALL`、メッセージの文も同じ扱いです。そのような文の後は、短いレコードの残りを使わないか、先に値を入れてください。また、`READ` や `ACCEPT` が未定義のバイトを残した後、集団の `INITIALIZE` は `FILLER` の印も消しますが、`FILLER` の中身はそのままです。先に値を入れない限り、その `FILLER` を使わないでください。
+
+## Java での FROM が式の AFTER
+
+**Java では、`FROM` が演算子のある式でも、`AFTER` の項目は自分の `BY` だけ増えます。** 以前の Cobaltite は `FROM` の値をもう一度項目に入れていたため、中の文がループを抜けるか `FROM` の項目を変えない限り、ループは終わりませんでした。
+
+- 影響あり：すべての方言の Java。`WITH TEST BEFORE` と `AFTER` の両方で、`BY` が何であっても同じです。
+- 影響なし：`FROM` が定数、項目、表の要素、関数のどれか一つだけの場合、`VARYING` 自体の項目、`run` とコンパイルしたプログラム。
+
+`M` と `O` が 1 で、段落 `P` が `I`、`J`、`K` を表示する場合：
+
+```cobol
+PERFORM P VARYING I FROM M + 1 BY O + 1 UNTIL I > 4
+AFTER J FROM M + O BY O + 1 UNTIL J > 3
+AFTER K FROM J + 1 BY O + 2 UNTIL K > 6
+```
+
+```text
+223 226 423 426
+```
+
+以前の Java は `223` を繰り返し表示しました。マニュアルでは、`AFTER` の項目は `FROM` の値を得て、条件が真になるまで `BY` だけ増えます（HRLHLHPDFB01）。
+
+## Java でのファイル名の末尾の空白
+
+**`ASSIGN TO "o.dat "` は Java でも `o.dat` を開きます。`run` やコンパイルしたプログラムと同じで、名前の末尾の空白と `X"00"` は数えません。** 以前の Java への変換では、Hitachi を除いて、これらも名前の一部でした。
+
+影響を受けるのは、`ASSIGN` または `VALUE OF FILE-ID` にこのような定数があり、Java に変換したプログラムです。`HITACHI` と `HITACHI64` 以外のどの方言でも同じです。Hitachi は変わりません。名前は Java でも[最初の空白または `X'00'`](hitachi.md) で終わり、空白だけの名前は `its name is empty` で止まります。データ項目にある名前には、この違いはありませんでした。
+
+| 定数 | 以前の Cobaltite | 現在 |
+| --- | --- | --- |
+| `"o.dat "` | 空白の付いた名前のファイル `o.dat ` | `o.dat` |
+| `"o.dat" & X"00"`、Micro Focus では `Z"o.dat"` も | `OPEN` で状態 30 | `o.dat` |
+| Micro Focus：`"stdout "` | その名前のファイル | 標準出力 |
+| `"myf "` で、変数 `DD_myf` がある | ファイル `myf ` | 変数が示すファイル |
+| 空白だけ | 名前が空白のファイル。それがなければ `OPEN INPUT` で状態 35 | Micro Focus、IBM、ISO 1985：実行が `its name is only spaces` で止まる。GnuCOBOL では状態 31 |
+
+以前の変換が書いたファイルの名前には、空白が付いたままです。変換し直した後の `OPEN INPUT` は、状態 35 になるか、そこにある別の `o.dat` を開きます。古いファイルの名前を一度変えてください。
+
+```sh
+mv -n 'o.dat ' o.dat
+```
+
+`-n` は、すでにある `o.dat` を上書きしません。実行後も `o.dat ` がフォルダーに残っていれば、ファイルが二つあります。プログラムに必要なデータがどちらにあるかを確かめ、もう一方を先に移してください。
+
+一つの EXTERNAL ファイルを使う二つのプログラムでは、名前を同じに書く必要があります。一方が `"o.dat"`、もう一方が `"o.dat "` だと拒否されます。
+
+## EXEC SQL INCLUDE が取り込むファイル
+
+**`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE` が取り込んだテキストは、それ自身の文の位置を持ちます。同じファイルを 2 回取り込むときも同じです**（「Each EXEC SQL INCLUDE statement is replaced by a copy of the file named in the statement」、Pro\*COBOL Programmer's Guide 26、p. 54）。次のプログラムは二つのファイルを 2 回ずつ取り込みます：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CHOICES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 W PIC X VALUE "A".
+       01 V PIC X VALUE "B".
+       PROCEDURE DIVISION.
+           EXEC SQL INCLUDE LINE1 END-EXEC.
+           EXEC SQL INCLUDE LINE1 END-EXEC.
+           EVALUATE W
+           EXEC SQL INCLUDE ISA END-EXEC
+               DISPLAY "W IS A"
+           END-EVALUATE
+           EVALUATE V
+           EXEC SQL INCLUDE ISA END-EXEC
+               DISPLAY "V IS A"
+           END-EVALUATE
+           EXEC SQL INCLUDE LAST1 END-EXEC.
+           STOP RUN.
+```
+
+`LINE1.cpy`:
+
+```cobol
+           DISPLAY "-----".
+```
+
+`ISA.cpy`:
+
+```cobol
+               WHEN "A"
+```
+
+`LAST1.cpy`:
+
+```cobol
+           CALL "NOWHERE".
+```
+
+`cobaltite.toml`：
+
+```toml
+[project]
+name = "twice"
+sources = ["."]
+[source]
+format = "fixed"
+dialect = "mf"
+sql = "oracle"
+[copybooks]
+paths = ["."]
+```
+
+Java に変換して起動します：
+
+```sh
+cobaltite java --project . --classes -o out CHOICES.cbl
+java -cp out Choices
+```
+
+`run` と同じく次のように表示し、プログラム `NOWHERE` がないので `CALL` で止まります：
+
+```text
+-----
+-----
+W IS A
+```
+
+- 以前の Java への変換は、`LINE1` を `two statements at the same place of the source` というメッセージで拒否しました。`LINE1` がなければ変換できましたが、2 番目の `WHEN` が `W` を調べたため、`V IS A` も表示しました。このようなプログラムは変換し直してください。
+- `cobaltite run --json --project . CHOICES.cbl` は `CALL` のメッセージに次の `copy` を付けます。以前は空でした：
+
+```json
+[{"file": "CHOICES.cbl", "line": 18, "column": 12}]
+```
+
+- `run --coverage` の `copy` も同じです。以前の版がこのようなプログラムについて書いたファイルの数はそのまま残り、新しい数はその横に並びます（[カバレッジのファイル](../execution/coverage.md#ファイル)）。
+- グラフ：いつもどおり `analyze` を実行してください。版が変わると、上の層（`--base`）にはすべての単位が改めて入るので、新しい `copy` も入ります。`kept` に挙がったプログラム、つまりソースを今は読めないものだけは、下の層の `copy` のままです。ソースを直してから、もう一度 `analyze` を実行してください（[単位](../ai/graph-export/units.md#単位キーマニフェスト)）。
+- 全体を `REPLACE` が書き、一つのテキストに 2 回現れる文は、Java では今も拒否されます。その文を直接書くか、`COPY` を使ってください。
+- **二つの `EVALUATE` の中で全体を `REPLACE` が書く `WHEN` は、Java では今も誤った分岐に進みます**。メッセージは出ません。その `WHEN` を直接書いてください。

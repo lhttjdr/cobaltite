@@ -1,11 +1,11 @@
 # what differs	program	cause
 # "sometimes: " the order of two processes or the time decides, so the line stays when nothing differs. It is for each difference of the way but a panic, no end or no program.
+java out	apps/cobaltite-cli/tests/copied_text.rs::a_when_which_replace_writes_twice#6f94788d	a WHEN which REPLACE writes in two EVALUATE has one place: Java takes the subject of the first for both, a defect (CPT-044)
 java out	apps/cobaltite-cli/tests/input.rs::compiled_for_the_jvm_or_natively#b07462b5	$IF tells code for the JVM from native code: not a defect
 java out	crates/cobaltite-interp/tests/micro_focus.rs::compiled_as_native_code#19c6a030	$IF tells code for the JVM from native code: not a defect
 java out	crates/cobaltite-parser/tests/dialects.rs::constants_which_micro_focus_defines#8bf7a15d	$IF tells code for the JVM from native code: not a defect
 java status+out+errors+files	crates/cobaltite-java/tests/nested_and_shared.rs::files#d2e19b98	CANCEL of a program which another source has: Java stops
 java status+out+errors	crates/cobaltite-semantics/tests/uses.rs::how_statements_use_names#d99edabc	INSPECT REPLACING of a numeric item: Java stops as the result is no number
-java status+out+errors	crates/cobaltite-interp/tests/gnucobol.rs::files#c12099e6	READ of a last record which is shorter than the record, with a FILE STATUS: Java stops
 java not made	crates/cobaltite-semantics/tests/uses.rs::condition_of_filler#a26c1796	SET of the condition of a FILLER: the Java does not compile
 java status+out+errors	apps/cobaltite-cli/tests/compile/zoned-moves-gc.cbl#ad63fab0	a MOVE of zoned items whose characters are not all digits: Java stops in the middle of the program, where it had to refuse at the start
 java status+out+errors	crates/cobaltite-interp/tests/gnucobol.rs::zoned_moves#5caa7c70	a MOVE of zoned items whose characters are not all digits: Java stops in the middle of the program, where it had to refuse at the start
@@ -177,8 +177,6 @@ java status+out+errors	apps/cobaltite-cli/tests/compile/undefined-call-pointer-i
 java status+out+errors	apps/cobaltite-cli/tests/compile/undefined-call-recursive-same-ibm.cbl#4ec55f53	not yet in Java: a CALL uses the whole record of its argument, whatever is called, so it stops there
 java status+out+errors	apps/cobaltite-cli/tests/compile/undefined-call-relative-ibm.cbl#a02bec04	not yet in Java: a CALL uses the whole record of its argument, whatever is called, so it stops there
 java status+out+errors	apps/cobaltite-cli/tests/compile/undefined-call-returning-ibm.cbl#a061bb38	not yet in Java: a CALL uses the whole record of its argument, whatever is called, so it stops there
-java status+out+errors	apps/cobaltite-cli/tests/compile/undefined-call-returning-none-ibm.cbl#e90ff48a	not yet in Java: a CALL which finds no program takes the item of RETURNING as defined, so its undefined bytes are shown
-java status+out+errors	apps/cobaltite-cli/tests/compile/undefined-call-returning-none-using-ibm.cbl#2e61be1c	not yet in Java: a CALL which finds no program takes the item of RETURNING as defined, so its undefined bytes are shown
 java status+out+errors	apps/cobaltite-cli/tests/compile/undefined-call-same-ibm.cbl#38bf2fe7	not yet in Java: a CALL uses the whole record of its argument, whatever is called, so it stops there
 java status+out+errors	apps/cobaltite-cli/tests/compile/undefined-call-two-ibm.cbl#786c08cb	not yet in Java: a CALL uses the whole record of its argument, whatever is called, so it stops there
 java out+errors	crates/cobaltite-interp/tests/options.rs::ibm_rest_of_area_passed_by_call#92c67004	not yet in Java: a CALL uses the whole record of its argument, whatever is called, so it stops there
@@ -229,9 +227,6 @@ java out+errors	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run
 java out+errors	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804#acda5e2b	a CALL of a name in an item with an argument which is shorter than the parameter: Java stops at the CALL, run where the program called uses what is not there, not yet
 java out+errors	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804#104cb658	a CALL of a name in an item with an argument which is shorter than the parameter: Java stops at the CALL, run where the program called uses what is not there, not yet
 java out+errors	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804#f129670a	a CALL of a name in an item with an argument which is shorter than the parameter: Java stops at the CALL, run where the program called uses what is not there, not yet
-java out	crates/cobaltite-java/tests/starting_values.rs::behind_the_first_description_hrcdrhcdir2l#d5a2f13b	run and compiled programs have X"00" behind the first description, Java follows the rule data-without-value and DEFAULTBYTE, not yet (HRCDRHCDIR2L)
-java out	crates/cobaltite-java/tests/starting_values.rs::behind_the_first_description_hrcdrhcdir2l#ac81cedd	run and compiled programs have X"00" behind the first description, Java follows the rule data-without-value and DEFAULTBYTE, not yet (HRCDRHCDIR2L)
-java out	crates/cobaltite-java/tests/starting_values.rs::behind_the_first_description_hrcdrhcdir2l#2893cc63	run and compiled programs have X"00" behind the first description, Java follows the rule data-without-value and DEFAULTBYTE, not yet (HRCDRHCDIR2L)
 java status+out+errors	apps/cobaltite-cli/tests/debugging_lines.rs::replace_and_include_in_column_8_hrlhlhcomp03#bd857863	a class before the first program: run refuses it, not yet, and Java starts the program behind it
 java status+out+errors	apps/cobaltite-cli/tests/debugging_lines.rs::replace_and_include_in_column_8_hrlhlhcomp03#23a0db03	a class before the first program: run refuses it, not yet, and Java starts the program behind it
 java not made	apps/cobaltite-cli/tests/debugging_lines.rs::replace_and_include_in_column_8_hrlhlhcomp03#73f9fdf1	a PROGRAM-ID which REPLACE makes: three_ways reads the names of the text and finds no class to start; tests/debugging_lines.rs runs the program in Java

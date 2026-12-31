@@ -39,12 +39,25 @@ final class CobolSql {
     }
 
     /** `Wrong::Text`: why the run ends. */
-    static class Wrong extends RuntimeException implements Cobol.Noted {
+    static class Wrong extends RuntimeException implements Cobol.Noted, Cobol.Marked {
         private static final long serialVersionUID = 1L;
 
         Wrong(String text) {
             super(text, null, false, false);
             Cobol.Left.here();
+        }
+
+        /** Whether it is a run-time error of the program. */
+        private boolean isRunTimeError;
+
+        @Override
+        public void mark() {
+            isRunTimeError = true;
+        }
+
+        @Override
+        public boolean isMarked() {
+            return isRunTimeError;
         }
     }
 
@@ -1744,7 +1757,7 @@ final class CobolSql {
         /** `Memory::at_number_address`: as `place_at` of the interpreter, with the messages of `storage_at`. */
         Place atNumberAddress(long address, int size, CobolDescription.Kind kind, String name) {
             if (address == 0) {
-                throw wrong(name + " is used, but it has no address");
+                throw Cobol.error(wrong(name + " is used, but it has no address"));
             }
             Cobol.Addresses.Piece piece = Cobol.Addresses.at(address);
             if (piece == null) {
@@ -1991,7 +2004,7 @@ final class CobolSql {
     /** A subscript of a host table: the area of `first`, the first occurrence, in occurrence `n`, checked as the interpreter checks it. */
     static Cobol.Area occurrence(Cobol.Area first, long n, long stride, long max, String name) {
         if (n < 1 || n > max) {
-            throw wrong("a subscript of " + name + " is " + n + ", and has to be from 1 to " + max);
+            throw Cobol.error(wrong("a subscript of " + name + " is " + n + ", and has to be from 1 to " + max));
         }
         return first.shifted((int) ((n - 1) * stride));
     }
@@ -2353,7 +2366,7 @@ final class CobolSql {
             throw wrong("in the description of the input, " + name.text + " needs " + tables + " subscripts, not " + name.subscripts.size());
         }
         if (found.parameter > number || found.parameter < 0 && found.based != null) {
-            throw wrong(found.based != null ? found.based + " is used, but it has no address" : parameters[found.parameter].name + " is used, but the program was called without it");
+            throw Cobol.error(wrong(found.based != null ? found.based + " is used, but it has no address" : parameters[found.parameter].name + " is used, but the program was called without it"));
         }
         for (int t = 0; t < tables; t++) {
             long n = name.subscripts.get(t);
@@ -9213,7 +9226,7 @@ final class CobolSql {
             try {
                 return kind.number.get(bytes);
             } catch (CobolDescription.Fault f) {
-                throw wrong(notANumber(m.name(p), bytes));
+                throw Cobol.error(wrong(notANumber(m.name(p), bytes)));
             }
         }
 
@@ -12649,7 +12662,7 @@ final class CobolSql {
             double value = isShort ? Cobol.fromComp1(text.toString()) : Cobol.fromComp2(text.toString());
             if (!Double.isFinite(value)) {
                 // `Fault::NotNumeric` of `Floating::get`.
-                throw wrong("this is not a valid number");
+                throw Cobol.error(wrong("this is not a valid number"));
             }
             if (isOracle()) {
                 return Cobol.with15Digits(value);

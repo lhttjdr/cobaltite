@@ -55,7 +55,7 @@ Related: [effects of the directives](../dialects/compatibility/option-effects.md
 | `not supported: opening …, an indexed file, whose SELECT has KEYCHECK and this statement NOKEYCHECK …` | `KEYCHECK` or `NOKEYCHECK` comes between the `SELECT` and the statement which opens the file | [Set it before the `SELECT`](#directives-in-the-middle-of-a-program) |
 | `not supported: … with SWITCH-TYPE"2", as … is used with SWITCH-TYPE"1": a program has one kind of switches here …` | Statements before and behind a `SWITCH-TYPE` with another value use a switch, and a program has one kind of switches here | [Set it before the first of them, or behind the last](#directives-in-the-middle-of-a-program) |
 | `not supported: the option …, which is not before the first line of COBOL code …` | The directive has to stand before `IDENTIFICATION DIVISION`, also where it changes nothing | [Move the line, or take it out](#directives-in-the-middle-of-a-program) |
-| `not supported: the option …, which is not before a program: its page lets it be in any $SET …` | `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL` and `P64` are one for the whole program here | [Set it before the program](#directives-in-the-middle-of-a-program), if it is for the whole program |
+| `not supported: the option …, which is not before a program: its page lets it be in any $SET …` | `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL` and `P64` are one for the whole program here. A directive which changes nothing is accepted, as `$SET CASE` inside a program where `CASE` is the default (UNIX from level 16, [program names](program-names.md#the-default-on-unix)) | [Set it before the program](#directives-in-the-middle-of-a-program), if it is for the whole program. Where `CASE` is the default on UNIX from level 16, `NOCASE` before the program or outside it wins over the default |
 | `not supported: …, a COMP-6 item of 11 digits or more with COMP-6"1" …` | A null byte is before such an item, and no page tells whether it counts in a table, in the record of a file, or where the item redefines one of another kind | Take `COMP-6"1"` away if the data is packed decimal; else put the item into a group: `05 T OCCURS 2.` with `10 A PIC 9(11) COMP-6.` in it |
 | `not supported: …, with SYNCHRONIZED and MFSYNC"4", as its page has only the boundaries of items of 2, 4 and 8 bytes …` | An item with `SYNC` has another size, such as 3 bytes | Give the item a size of 2, 4 or 8 bytes, or take `SYNC` away: `NOMFSYNC` does the same for all |
 | `not supported: …, with SYNCHRONIZED and ACUSYNC, … (UDI081 …` | With `ACUSYNC` no page tells the boundary of an item of more than 8 bytes, of one with a lower `MFSYNC`, or of one which redefines an item beside that boundary | [Write `MFSYNC"8"`, or the filler as an item](#sync-with-acusync) |
@@ -588,7 +588,7 @@ AMOUNT -00120
 - **`DISPSIGN` itself is refused** in three cases. Before 4.0 the directive does not exist: remove it. `DISPLAY` then shows the sign separately; only at 3.0 a number of `USAGE DISPLAY` is shown [as it is stored](numbers.md#release-30-with-a-dialect-of-the-mainframe); `COMP-3` with a sign is refused in all of these ([`UDT078`](numbers.md#comp-3-with-directives-of-the-mainframe)). From 4.0 on it needs a value: write `"COMPAT"` or `"SEP"`. `"ROCKET"` is refused before 11.0.
 - **The data is EBCDIC,** also in the files which the program writes. For ASCII data write `CHARSET"ASCII"` after `DIALECT`. `DISPLAY` of a signed number, also of `COMP`, `COMP-3` and `COMP-5`, then needs `SIGN"EBCDIC"`, `DISPSIGN"SEP"` or, from 11.0 on, `DISPSIGN"ROCKET"` too, or it is refused (`UDI076`). Before 4.0 it needs none of them; `COMP-3` with a sign is [refused there](numbers.md#comp-3-with-directives-of-the-mainframe).
 - **With 2.1 to 2.2 Update 1** `COBOL370` to `COBOL372`, `VSC23` and `VSC24` set `STICKY-LINKAGE` without the value which it needs. A program with parameters is refused until `STICKY-LINKAGE"1"` or `"2"` comes after `DIALECT`. The two differ in a parameter which the caller leaves out.
-- **`cobaltite java`** has not all that these dialects set. It translates such a program with `CHARSET"ASCII" NOMAPNAME TRUNC` after `DIALECT`, which changes what the program does: ASCII data, and `COMP` cut to its picture. A program with `DECLARATIVES`, `ENTRY` or parameterized sections needs `PERFORM-TYPE"MF"` too: the end of `PERFORM` is then as with `DIALECT"MF"`. With `"ENTCOBOL"` and `"OS390"` write `ARITHMETIC"VSC2"` too: numbers and intermediate results then have the limits of 18 digits, not 31. From 4.0 on it refuses `DISPLAY` of a number with a sign, unless the sign is `SEPARATE`, as neither `SIGN"EBCDIC"` nor `DISPSIGN"SEP"` is translated: from 11.0 on write `DISPSIGN"ROCKET"`, or move it to an item such as `PIC -(5)9` and display that. A line of `$SET` ends at column 72 in fixed format, so use two:
+- **`cobaltite java`** has not all that these dialects set. It translates such a program with `CHARSET"ASCII" NOMAPNAME TRUNC` after `DIALECT`, which changes what the program does: ASCII data, and `COMP` cut to its picture. A program with `DECLARATIVES`, `ENTRY` or parameterized sections needs `PERFORM-TYPE"MF"` too: the end of `PERFORM` is then as with `DIALECT"MF"`. With `"ENTCOBOL"` and `"OS390"` write `ARITHMETIC"VSC2"` too: numbers and intermediate results then have the limits of 18 digits, not 31. From 4.0 on `DISPLAY` of a number with a sign needs `DISPSIGN"SEP"` too or, from 11.0 on, `DISPSIGN"ROCKET"`, unless the sign is `SEPARATE`, as `SIGN"EBCDIC"` is not translated; or move it to an item such as `PIC -(5)9` and display that. A line of `$SET` ends at column 72 in fixed format, so use two:
 
 ```
       $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME
@@ -718,7 +718,7 @@ not supported: opening ORDERS, an indexed file, whose SELECT has IDXFORMAT"0" an
 ```
 
 - **Who is affected by `KEYCHECK`:** a program with `$SET NOKEYCHECK` or `KEYCHECK` between the `SELECT` of an indexed file and its `OPEN`. It stops at the `OPEN`; move the directive before the `SELECT`.
-- **Not yet within a program:** `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL` and `P64`; `SWITCH-TYPE` between two statements which use a switch.
+- **Not yet within a program:** `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL` and `P64`; `SWITCH-TYPE` between two statements which use a switch. A directive there which changes nothing is accepted, as `$SET CASE` where `CASE` is the default (UNIX from level 16, [program names](program-names.md#the-default-on-unix)); `$SET NOCASE` there changes the default and is refused: set `NOCASE` before the program or outside it, in `cobol.dir`, `cobaltite.toml` or `--directives`.
 
 **`REMAINDER` and `SWITCH-TYPE` count from their `$SET` on, as the others** (HRCDRHCDIR96, HRCDRHCDIR6V): each `DIVIDE` goes by the last `REMAINDER` before it in the source. A program with one of them behind its first statement was refused; it runs now. It is still refused where statements before and behind a `SWITCH-TYPE` with another value use a switch: write the `$SET` before the first of them or behind the last.
 
@@ -1263,6 +1263,54 @@ What counts now, and what is refused:
 | A boolean value alone, as `>>IF V` after `>>DEFINE V AS B'1'`, or `>>WHEN V` after `>>EVALUATE TRUE`; also a `V` of `>>DEFINE V AS PARAMETER` to which `DEFINE V(TRUE)` gives the value | Refused without `BINLIT"BOOLEAN"`, at releases 11.0 and 12.0 and without a release. Write `$SET BINLIT"BOOLEAN"` before it | YG_KLQcp4_rj44fxtt1Gug, kof1742953057980, GUID-9B910ADC |
 | A symbol of `EXEC ORACLE DEFINE`, or of the option `DEFINE`, which begins with a digit or has a hyphen | Refused. Give it another name | GUID-1252DB09 |
 | `$DISPLAY` with a text | The text is told among the messages, not in the output of the program | HRLHLHCOMP0K |
+| `__unix` or `__windows`, where nothing tells the platform and the result differs by it | Refused. Give `platform` in a rule file, or `--define` | HRLHLHCOMP0N, F_OHIvRdNqw_07PRG8U6Yw |
+| The same, where the result is the same on both, as `__unix DEFINED OR __windows DEFINED` | It is taken | HRLHLHCOMP0N, GUID-55BBB7F9 |
+| `__unix` or `__windows` which the source defines itself, by `>>DEFINE` for `>>IF`, by `CONSTANT` or level 78 for `$IF` | Defined | GUID-1A4F8633, HRLHLHCOMP0N |
+
+**A program of Micro Focus is affected, too, if `$IF`, `$ELIF`, `>>IF`, `>>WHEN` or `>>DEFINE` asks for `__unix` or `__windows`, and nothing tells the platform.** From release 9.0 on, and without a release, the compiler defines one of the two by the platform which compiles. Cobaltite works the condition out for both. Where the results are the same, that branch is taken; where they differ, the program is refused before it runs:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PLACE.
+       PROCEDURE DIVISION.
+       >>IF __unix DEFINED
+           DISPLAY "unix"
+       >>ELSE
+           DISPLAY "windows"
+       >>END-IF
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF PLACE.cbl
+```
+
+```
+not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles
+```
+
+- **Remedy:** give the platform once for the project, in a rule file:
+
+```toml
+# on-unix.toml
+format = 1
+name = "on-unix"
+extends = ["MF"]
+platform = "unix"
+```
+
+```
+cobaltite run --dialect MF --rules on-unix.toml PLACE.cbl
+```
+
+- Or give it for one command, `--define __unix` or `--define __windows`:
+
+```
+cobaltite run --dialect MF --define __unix PLACE.cbl
+```
+
+- `check` and `lint` tell the refusal as `uncertain` and read the source as on UNIX. The end of the message says so, and that the branch for Windows was not checked. If only the text for Windows can be parsed, it is the other way round. A class whose data the source gets by `WITH DATA` is read the same way; if it is not among the sources given, the message is at the class which gets the data.
+- The [graph](../ai/graph-export/units.md) has both branches and the refusal as a warning.
 
 
 ## The size of pointers and RETURN-CODE
@@ -1275,6 +1323,8 @@ On 64-bit UNIX pointers and `RETURN-CODE` have 8 bytes, as `P64` is the default 
 | `platform = "windows"` | 4 bytes |
 | no `platform` | 4 bytes, and a program in which the size shows is refused |
 | `P64`, `NOP64` or `RTNCODE-SIZE` as a directive, also as `DIALECT` sets it (`DIALECT"MF"`: `RTNCODE-SIZE"4"`) | what the directive says |
+
+`platform = "unix"` also makes `CASE` the default for program names from level 16 and with `MF` alone ([the default on UNIX](program-names.md#the-default-on-unix)).
 
 The size shows in `LENGTH OF` a pointer or of `RETURN-CODE`, in a group with a pointer in it which is displayed, moved, compared, written or passed, in what redefines a pointer, in 5 to 8 bytes `BY VALUE`, in `RETURN-CODE` as an argument of `CALL`, in a `RETURN-CODE` which is moved to a group or gets the bytes of one, and in a `RETURN-CODE` beyond 4 bytes. This program is refused with `not supported: NODE, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, …`
 

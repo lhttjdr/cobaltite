@@ -258,7 +258,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   the notes of 12.0, which tell that from then on a `MOVE` to a `COMP-5` item cuts the number in decimal (page 23 of
   the Cumulative Changes).
   - It sets `run.comp-5-moves = "picture"`: a `MOVE`, also `MOVE CORRESPONDING` and the `MOVE`
-    of a function, `INTO` of `READ` and `RETURN` and `FROM` of `WRITE`, `REWRITE` and `RELEASE`, cuts the number to the
+    of a function, `INTO` of `READ` and `RETURN`, `FROM` of `WRITE`, `REWRITE` and `RELEASE`, and `CHAIN USING`, cuts the number to the
     digits of the picture of a `COMP-5` item, also in Java; arithmetic does not. A group is moved with its bytes.
   - For `COMP`,
     `BINARY` and `COMP-4` no page of Micro Focus tells what it does. ACUCOBOL-GT without truncation options has "full
@@ -769,7 +769,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   and so is such a name after a sentence without its period, for which the page only tells that the message is less
   severe. Without it sentences can start in area A as well.
 - `HOST-NUMMOVE` and `HOST-NUMCOMPARE` of Micro Focus (HRCDRHCDIR8U, 8T): a `MOVE` from a numeric item of
-  `USAGE DISPLAY`, also by `INTO` of `READ` and `RETURN` and by `FROM` of `WRITE`, `REWRITE` and `RELEASE`, and a
+  `USAGE DISPLAY`, also by `INTO` of `READ` and `RETURN`, by `FROM` of `WRITE`, `REWRITE` and `RELEASE` and by `CHAIN USING`, and a
   comparison with one, stop the program when its characters are not a valid number. The pages
   only tell that they are like the mainframe for "a subset" of such moves and comparisons, not "100%", and in the same
   words both that they avoid run-time error 163 and that they give it where the mainframe has S0C7. Valid numbers are
@@ -805,8 +805,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   parameters of the entry point which is called, and the others keep their address: a call of an `ENTRY` without `USING`
   leaves the parameters of the header linked, unless the call before passed them `BY CONTENT`, which `run` refuses at the
   `CALL`, and compiled programs and Java before the run, where a copy can reach that program. `ENTRY` with `USING` links the parameters which it names ([ENTRY](../../execution/mfunit.md#entry)). `STICKY-LINKAGE"2"`, with which a call does not unlink the parameters which it does
-  not pass either, keeps all links but in the initial state (see "Run-time directives, second batch"). Java refuses records which are
-  unlinked in a program which is called.
+  not pass either, keeps all links but in the initial state (see "Run-time directives, second batch").
 - `BYTE-MODE-MOVE` of Micro Focus (HRCDRHCDIR8G): a `MOVE` from an alphanumeric item or group to one which starts
   within it, after its start, moves one byte after the other, so that what was moved is moved again:
   `MOVE X(1:5) TO X(2:5)` makes all of `X` its first character. Without it, the default, several bytes are moved at
@@ -1172,6 +1171,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   do not find each other by name, as on a system whose file names have case.
 - `CASE` of Micro Focus (HRCDRHCDIR1R): the letters count in the names of programs that are not in others, and of
   `ENTRY` (`run.program-names = "same-case-outside"`). They never count in the names of contained programs (HRLHLHPDFX02 of Enterprise Developer 2.1).
+  - It is the default with `platform = "unix"` from level 16 and with `MF` alone; else `NOCASE` is ([what changes](../../using/program-names.md#the-default-on-unix)).
   - With `FOLD-CALL-NAME` the names of `CALL`, `CANCEL`, `ENTRY` and `PROGRAM-ID` are folded as without `CASE`. The name in
     `SET … TO ENTRY` stays as it is written (HRCDRHCDIR3F), and is compared with the folded names (`"upper-case-but-set"`, `"lower-case-but-set"`).
   - The names go by the directives of the file with the statement, those of `ENTRY` too.
@@ -1207,7 +1207,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
 - `TRUNC(OPT)` is as `TRUNC(STD)`, but marked as `open`: the result is only certain if numbers fit their pictures.
 - `ARITH(EXTEND)` computes with 31 digits. Floating point is refused with it, but where it is computed as with `ARITH(COMPAT)` (see below), and so are powers which are not exact. So is
   `COMBINED-DATETIME` with `INTDATE(LILIAN)`.
-- `cobaltite java` refuses `ARITH(EXTEND)` and `DISPSIGN(SEP)`.
+- `cobaltite java` refuses `ARITH(EXTEND)`. `DISPSIGN(SEP)` is translated.
 - `cobaltite java` executes reference modification with `SSRANGE(ZLEN)` as the interpreter does where the part is read or moved to (test `ibm_parts_of_length_0` of cobaltite-java, which compares both). It refuses such a part in a group whose size varies with `OCCURS DEPENDING ON` and as an argument of `CALL`, by reference or by content. The same holds for `SSRANGE"3"` of Micro Focus, which the test checks too.
 - With `SSRANGE(ZLEN)` reference modification can have the length 0 when the program is executed ("SSRANGE" in
   the Programming Guide of 6.4). Its start still has to be within the item. Such a part is an item of no characters,
@@ -1316,7 +1316,7 @@ programs which follow. After `ASSIGN"EXTERNAL"` such a name is not made an item 
 | Value | What `DISPLAY` shows |
 | --- | --- |
 | `"COMPAT"`, the default | The sign as on the mainframe, as `DISPSIGN(COMPAT)` of IBM: in the last digit, -12 in `PIC S9(3)` as `01K`. `cobaltite java` refuses it, as it translates neither `CHARSET"EBCDIC"` nor `SIGN"EBCDIC"`; a `SEPARATE` sign is shown. |
-| `"SEP"` | The sign in front: `-012`, `+012`. `cobaltite java` refuses a number with a sign. |
+| `"SEP"` | The sign in front: `-012`, `+012`. |
 | `"ROCKET"`, from 11.0 on (gwe1742953112886) | The sign by the data definition, as without such a dialect: `012-`, and `-012` with `SIGN LEADING`, `COMP-3` and binary items. |
 
 - `COMP` has one digit more than its picture, as these dialects set `NOTRUNC`.

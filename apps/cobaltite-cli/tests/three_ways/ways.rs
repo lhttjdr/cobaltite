@@ -21,9 +21,11 @@ const UNIX: &str = "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = '
 pub const NO_RULES: &str = "none";
 pub const ADDRESS_4: &str = "address-4";
 pub const FILES_OF_RM: &str = "files-rm";
-const OF_CASES: [(&str, &str); 2] = [
+pub const FILES_OF_HITACHI: &str = "files-hitachi";
+const OF_CASES: [(&str, &str); 3] = [
     (ADDRESS_4, "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n[storage]\naddress = 4\n"),
     (FILES_OF_RM, "format = 1\nname = 'files-rm'\nextends = ['RM']\nplatform = 'unix'\n[run.files]\nassigned-name = 'item-or-name'\nlength-of-record = 'micro-focus'\nrest-of-area = 'spaces'\nstatus = 'ibm'\nrecord-contains = 'fixed'\n"),
+    (FILES_OF_HITACHI, include_str!("../hitachi-rules.toml")),
 ];
 
 /// What ACCEPT gets, the same as in the tests of cobaltite-java.
@@ -748,7 +750,7 @@ fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usi
         let warned = |noted: Vec<(cobaltite_rules::unspecified::Notice, u64)>| noted.into_iter().map(|(n, _)| n.text).collect::<Vec<_>>();
         let (lowered, faults) = match lowered {
             Ok(l) => {
-                let faults = cobaltite_ir::check_classes(&l).errors.into_iter().map(|(source, e)| format!("{}:{e}", names[source])).collect();
+                let faults = cobaltite_ir::check_classes(&l).of_run().map(|(source, e)| format!("{}:{e}", names[*source])).collect();
                 (l, faults)
             }
             Err(errors) => (Vec::new(), errors.iter().map(|e| e.to_string()).collect::<Vec<_>>()),
@@ -765,7 +767,7 @@ fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usi
         };
         return only_run(of_two(run("run"), || run("again")));
     }
-    let lowered = lowered.ok().filter(|l| cobaltite_ir::check_classes(l).errors.is_empty());
+    let lowered = lowered.ok().filter(|l| cobaltite_ir::check_classes(l).of_run().next().is_none());
     forget();
     let of_java = models(CodeTarget::Jvm).map(|models| {
         let models: Vec<&cobaltite_semantics::Model> = models.iter().collect();
@@ -1061,7 +1063,7 @@ fn forked(programs: &[cobaltite_ir::Program], sources: &[String], folder: &Path,
                 };
             }
             cobaltite_cli::unspecified::lines(&cobaltite_interp::reached()).iter().for_each(|l| drop(writeln!(told, "{l}")));
-            result.map_or(3, |code| code as u8)
+            result.map_or_else(|failure| failure.status() as u8, |code| code as u8)
         });
         // SAFETY: nothing of the worker is to be done at the end, such as what it has not written yet. 101 is that of a panic.
         unsafe { libc::_exit(done.map_or(101, i32::from)) }

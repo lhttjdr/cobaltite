@@ -101,7 +101,7 @@
 - Micro Focus の `CHECKDIV"ACOS"`（HRCDRHCDIR1U。これを挙げているのは Visual COBOL 11.0 のページだけで、Server Express 2.0 と ReUZE 6.0 のページにはなく、ウェブでもそれ以上は見つかりませんでした）：`ON SIZE ERROR` のない `DIVIDE` で除数がゼロのとき、商と剰余は被除数の値になります。`GIVING` のない `DIVIDE ... INTO` は対象（被除数）をそのままにします（規則 `run.division-by-zero = "dividend"`）。`ON SIZE ERROR` があればいつもどおりサイズエラーです。ほかの文（`COMPUTE` や条件など）で `ON SIZE ERROR` がなく、除数がゼロでないリテラルでもない除算は、ページが商と剰余のことしか述べていないため拒否します。
 - 12.0 で加わった `CHECKDIV"ILZERO"` は拒否されます：12.0 の `CHECKDIV` のページ（Z6vC1BSsRIsd7rmAXRBZ4A）もリリースノートも「JVM COBOL コードにコンパイルする場合」だけを述べています（`ON SIZE ERROR` がないときのゼロ除算の結果は 0）。8.0 と 11.0 の `CHECKDIV`（HRCDRHCDIR1U）と `TRUNC`（HRCDRHCDIR73）のページには、これも `TRUNC"ACU"` もありません。
 - `TRUNC"ACU"` は `DIALECT"ACU"` と `ACU` が設定する指令（8.0 の GUID-338E190E、11.0 の GUID-04C1CFF2）と 12.0 のノートにしかありません。ノートによれば、12.0 からは `COMP-5` 項目への `MOVE` で数が 10 進で切り捨てられます（Cumulative Changes の 23 ページ）。
-  - これは `run.comp-5-moves = "picture"` を設定します：`MOVE`（`MOVE CORRESPONDING`、関数の `MOVE`、`READ` と `RETURN` の `INTO`、`WRITE`、`REWRITE`、`RELEASE` の `FROM` も）は、Java でも、数を `COMP-5` 項目のピクチャの桁数に切り捨てます。算術演算は切り捨てません。集団項目はバイトのまま転記します。
+  - これは `run.comp-5-moves = "picture"` を設定します：`MOVE`（`MOVE CORRESPONDING`、関数の `MOVE`、`READ` と `RETURN` の `INTO`、`WRITE`、`REWRITE`、`RELEASE` の `FROM`、`CHAIN USING` も）は、Java でも、数を `COMP-5` 項目のピクチャの桁数に切り捨てます。算術演算は切り捨てません。集団項目はバイトのまま転記します。
   - `COMP`、`BINARY`、`COMP-4` に対して何をするかは、Micro Focus のどのページにもありません。切り捨てオプションのない ACUCOBOL-GT は「full ANSI COBOL rules」で、各項目はピクチャまでの数を持ちます（extend 9.2.5、10.0.1、10.5.1 の Truncation Options、BKUSUSCOMPUS2.2.10.1。Visual COBOL 3.0 と 6.0 の GUID-FEFEB219 はオプションを挙げますが、デフォルトは挙げていません）。そこで `run.binary = "picture"` を設定し、`TRUNC"ANSI"` と同じになります。
   - どちらの規則も open です：前者は 12.0 より前はそうではなく、12.0 は 11.0 と同じレベルです。後者は ACUCOBOL-GT から取っただけです。
   - そのような項目と、同じレコードの他の項目への `MOVE` は拒否されます。その項目は他の項目より後に数を受け取るからです。
@@ -250,7 +250,7 @@
 - Micro Focus の `ADV` は "has no effect unless FILETYPE"11" is set" です（Visual COBOL 8.0 と 11.0 の HRCDRHCDIR7J；Object
   COBOL 4.1、Server Express 1.0 と 2.0 の cyadir）。`FILETYPE"11"` は拒否するので、効果のないものとして受け付けます。
 - Micro Focus の `AREACHECK`（HRCDRHCDIR8F；Server Express 2.0 の cyadir）：手続き部で A 領域から行を始める語は、前に何があっても段落名または節名とみなされます。そこにあるほかの語は拒否します。ピリオドのない文の後のそのような名前も拒否します。ページはメッセージの重大度が低くなるとしか述べていないからです。指定しないときは、文も A 領域から始められます。
-- Micro Focus の `HOST-NUMMOVE` と `HOST-NUMCOMPARE`（HRCDRHCDIR8U、8T）：`USAGE DISPLAY` の数字項目からの `MOVE`（`READ`、`RETURN` の `INTO` と `WRITE`、`REWRITE`、`RELEASE` の `FROM` を含む）、およびそのような項目との比較は、その文字が有効な数値でないときプログラムを停止させます。ページは、そのような転記と比較の「サブセット」についてメインフレームと同じで「100%」ではないとしか述べておらず、同じ文の中でランタイム エラー 163 を避けるとも、メインフレームで S0C7 になる場合にそれを返すとも書いています。有効な数値は指定しないときと同じく転記・比較されます。比較の算術式の中の項目も含み、関数の引数の中の項目は含みません。Java は `run` と同じく、有効な数値は指定しないときと同じく転記・比較し、それ以外の文字では同じメッセージでプログラムを停止させます。値は次のとおりです（Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir。Server Express 4.0 SP2 からのページには値がありません）：
+- Micro Focus の `HOST-NUMMOVE` と `HOST-NUMCOMPARE`（HRCDRHCDIR8U、8T）：`USAGE DISPLAY` の数字項目からの `MOVE`（`READ`、`RETURN` の `INTO` と `WRITE`、`REWRITE`、`RELEASE` の `FROM`、`CHAIN USING` を含む）、およびそのような項目との比較は、その文字が有効な数値でないときプログラムを停止させます。ページは、そのような転記と比較の「サブセット」についてメインフレームと同じで「100%」ではないとしか述べておらず、同じ文の中でランタイム エラー 163 を避けるとも、メインフレームで S0C7 になる場合にそれを返すとも書いています。有効な数値は指定しないときと同じく転記・比較されます。比較の算術式の中の項目も含み、関数の引数の中の項目は含みません。Java は `run` と同じく、有効な数値は指定しないときと同じく転記・比較し、それ以外の文字では同じメッセージでプログラムを停止させます。値は次のとおりです（Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir。Server Express 4.0 SP2 からのページには値がありません）：
   - `"2"` は値のない形として受け付けます。cyadir のその説明は、後のページのその形の説明と同じです。
   - `"1"` も同じように受け付けます。`"2"` と違うのは文字が有効な数値でないときだけで、そのときはどちらの値でもプログラムが停止します。
   - `HOST-NUMMOVE"1"`：そのような文字でエラー 163 は出ず、結果はメインフレームと同じではありません。どうなるかを述べるマニュアルはありません。Server Express 2.0、2.0.11 SP1、2.2 SP1 では、値のない `HOST-NUMMOVE` は `"1"` です。
@@ -262,7 +262,7 @@
   - 5.0 からは、ブール項目の後のそのようなテーブル（HRCDRHCDIR4N。4.0 までのページにこの注はありません）
   - 2.1 より前のバージョンには、`ODOSLIDE` とブール項目について述べたページがありません。最初の二つの規則は、そこでも成り立つものとして扱います。
 - Micro Focus の `STICKY-PERFORM`（HRCDRHCDIR6T）：`PERFORM-TYPE"OSVS"` またはそれに類するもの、あるいは `"RM"` では、`EXIT PROGRAM` と `GOBACK` がバケットをクリアしないので、プログラムが戻っていなかったものは次の呼び出しでも残ります。`CANCEL` はそれをクリアします。`PERFORM-TYPE"MF"` では効果がありません。
-- Micro Focus の `STICKY-LINKAGE`（HRCDRHCDIR6S）：指定しないときは、呼び出しのたびに、連絡節のうちパラメーターでないレコードのリンクを解除するので、`SET ADDRESS` で与えたアドレスは次の呼び出しではなくなります。`STICKY-LINKAGE"1"` は呼び出された入口点のパラメーターのリンクだけを解除し、ほかはアドレスを保ちます。`USING` のない `ENTRY` の呼び出しでは、見出しのパラメーターのリンクが残ります。前の呼び出しがそれを `BY CONTENT` で渡していた場合、`run` は `CALL` で拒否し、コンパイルしたプログラムと Java は、写しがそのプログラムに届く可能性があれば実行の前に拒否します。`USING` 付きの `ENTRY` は、それが書いたパラメーターをリンクします（[ENTRY](../../execution/mfunit.md#entry)）。呼び出しが渡さないパラメーターのリンクも解除しない `STICKY-LINKAGE"2"` は、初期状態のとき以外はすべてのリンクを保ちます（「実行時の指令、第 2 弾」を参照）。Java は、呼び出されるプログラムの中でリンクを解除されるレコードを拒否します。
+- Micro Focus の `STICKY-LINKAGE`（HRCDRHCDIR6S）：指定しないときは、呼び出しのたびに、連絡節のうちパラメーターでないレコードのリンクを解除するので、`SET ADDRESS` で与えたアドレスは次の呼び出しではなくなります。`STICKY-LINKAGE"1"` は呼び出された入口点のパラメーターのリンクだけを解除し、ほかはアドレスを保ちます。`USING` のない `ENTRY` の呼び出しでは、見出しのパラメーターのリンクが残ります。前の呼び出しがそれを `BY CONTENT` で渡していた場合、`run` は `CALL` で拒否し、コンパイルしたプログラムと Java は、写しがそのプログラムに届く可能性があれば実行の前に拒否します。`USING` 付きの `ENTRY` は、それが書いたパラメーターをリンクします（[ENTRY](../../execution/mfunit.md#entry)）。呼び出しが渡さないパラメーターのリンクも解除しない `STICKY-LINKAGE"2"` は、初期状態のとき以外はすべてのリンクを保ちます（「実行時の指令、第 2 弾」を参照）。
 - Micro Focus の `BYTE-MODE-MOVE`（HRCDRHCDIR8G）：英数字項目または集団から、その中で、その先頭より後ろから始まる項目への `MOVE` は、1 バイトずつ転記するので、転記したものがまた転記されます：`MOVE X(1:5) TO X(2:5)` は `X` 全体をその最初の文字にします。指定しないとき（デフォルト）は、一度に複数のバイトを転記し、その数はシステムによるので、そのような `MOVE` はプログラムを止めます。右寄せの項目へのものと、そのような受け取り側の後にさらに受け取り側があるものも止めます。それらが送り出し側の元の内容を受け取るのか、そのときの内容を受け取るのか分からないからです。IBM は、受け取り側の前の文字がすべて同じときにこのように埋め、ほかの方言は、転記する前に送り出し側を取っておきます。Java も同じです。作用対象が記憶域を共有するほかの文は[記憶域を共有する作用対象](../../using/overlapping-operands.md)にあります。
 - Micro Focus の `NODYNAM`（HRCDRHCDIR8O）：`CANCEL` は、リテラルで呼び出されたプログラムにも項目で呼び出されたプログラムにも、何もしません。
 - Micro Focus の `MAPNAME`（HRCDRHCDIR8X）：一番外側のプログラムの名前と、リテラルによる `CALL` の名前を 8 文字に切り詰め、先頭の数字を英字にし（`0` は `J`、`1` から `9` は `A` から `I`）、各ハイフンを `0` にします。ほかのプログラムの中にあるプログラムの名前は変えないので、名前がこれで変わり、しかもそのようなプログラムの名前である `CALL` は拒否します。名前がこれで変わる `CANCEL` と `SET ... TO ENTRY`（そのページは何も述べていません）、およびこれで同じ名前になる一番外側のプログラム 2 つも拒否します。一番外側のプログラムにだけある `ENTRY` の名前も変えます。このページはネイティブ COBOL でのみサポートとしているので、`cobaltite java` は拒否します。
@@ -446,6 +446,7 @@
   - テスト：`micro_focus_levels_hrcdrhcdir4e_hrcdrhcdir2j`、`micro_focus_without_a_level_cyadir_hrcdrhcdir4e`、`micro_focus_pointers_by_level_hrlhlhpdf90b_guid_71314ec2`（cobaltite-rules）、`levels_of_micro_focus_hrcdrhcdir4e`（cobaltite-interp、cobaltite-java）。設定のしかた：[input](../../using/input/README.md#レベルlanglevelmflevelmf)。
 - Micro Focus の `FOLD-CALL-NAME"UPPER"`（HRCDRHCDIR3F）：`CALL` と `CANCEL` が使う名前は大文字になります。`CASE` がない場合にもそうなるからです。`FOLD-CALL-NAME"LOWER"` は `CALL`、`CANCEL`、`ENTRY`、`PROGRAM-ID` の名前を小文字にします（規則 `run.program-names = "lower-case"`）。そのため、これがあるプログラムとないプログラムは、ファイル名が大文字と小文字を区別するシステムと同じく、名前で互いを見つけられません。
 - Micro Focus の `CASE`（HRCDRHCDIR1R）：ほかのプログラムの中にないプログラムの名前と `ENTRY` の名前は、大文字と小文字を区別します（`run.program-names = "same-case-outside"`）。内部プログラムの名前は区別しません（Enterprise Developer 2.1 の HRLHLHPDFX02）。
+  - `platform = "unix"` では、レベル 16 以降と `MF` だけのときにこれが既定です。ほかの場合の既定は `NOCASE` です（[何が変わるか](../../using/program-names.md#the-default-on-unix)）。
   - `FOLD-CALL-NAME` と一緒に使うと、`CALL`、`CANCEL`、`ENTRY`、`PROGRAM-ID` の名前は `CASE` がないときと同じように変換されます。`SET … TO ENTRY` の名前は書いたとおりのままで（HRCDRHCDIR3F）、変換後の名前と比べます（`"upper-case-but-set"`、`"lower-case-but-set"`）。
   - 名前は文のあるファイルの指令に従います。`ENTRY` の名前も同じです。
 - Micro Focus の `MFCOMMENT` と `NOMFCOMMENT`（HRCDRHCDIR4F）はどこにでも指定できます：そこ以降、1 桁目が `*` の行はコメント行になるか、ならないかが変わります。`SOURCEFORMAT"FREE"` は `NOMFCOMMENT` を設定します。1 桁目が空白より小さい制御文字の行もコメント行です（Visual COBOL 8.0 の HRLHLHINTR01U905 と HRLHLHCPRO01U979 の一連番号、および Net Express 3.0 から 4.0 と Server Express 2.0 の `lrintr` と `lrcpro`）。ほかの方言は変わりません（テスト `control_characters_by_sequence_numbers`）。
@@ -467,7 +468,7 @@
   - ページが認めているので、16 進定数は受け付けます：`CURRENCY(X'24')` は `$` です。そのバイトは、`CURRENCY SIGN` 句と同じく、ソースのエンコーディングの文字として読みます。そこで 1 文字にならないバイトは拒否します。
 - `TRUNC(OPT)` は `TRUNC(STD)` と同じですが、`open` という印が付きます：数値が PICTURE に収まる場合にだけ、結果は確実です。
 - `ARITH(EXTEND)` は 31 桁で計算します。浮動小数点は、`ARITH(COMPAT)` と同じく計算される場合（下記）を除き、これがあると拒否されます。正確でないべき乗も同様です。`INTDATE(LILIAN)` と一緒の `COMBINED-DATETIME` も同様です。
-- `cobaltite java` は `ARITH(EXTEND)` と `DISPSIGN(SEP)` を拒否します。
+- `cobaltite java` は `ARITH(EXTEND)` を拒否します。`DISPSIGN(SEP)` は変換します。
 - `cobaltite java` は `SSRANGE(ZLEN)` での部分参照を、部分を読む場所と部分へ転記する場所では、インタープリターと同じく実行します（両者を比べる cobaltite-java のテスト `ibm_parts_of_length_0`）。`OCCURS DEPENDING ON` で大きさが変わる集団項目の中と、`CALL` の引数（BY REFERENCE でも BY CONTENT でも）では拒否します。Micro Focus の `SSRANGE"3"` も同じで、このテストはそれも確かめます。
 - `SSRANGE(ZLEN)` では、プログラムの実行時に部分参照の長さが 0 になることがあります（6.4 の Programming Guide の "SSRANGE"）。開始位置は依然として項目の中でなければなりません。そのような部分は 0 文字の項目であり、文はそれを任意の大きさの項目についての規則で扱います：そこからの `MOVE` は転記先を空白で、転記先が数値であればゼロで埋め、そこへの `MOVE` は何も変えず、比較ではそれを空白とみなし、`DISPLAY`、`STRING`、`INSPECT` はその中に何も見つけません。長さとしての定数 0 は、Language Reference が正の長さを求めているので、いずれにせよ誤りです。それ以外の場合、長さは 1 以上でなければならず、そうでなければプログラムはエラーで終了します。`ABD` と `MSG` は検査が失敗したときに何が起こるかを示すだけで、ここではどちらの場合もエラーです。
 - IBM の既定である `NODYNAM` では、定数による `CALL` はそのプログラムを呼び出し側のプログラムの一部にし、`CANCEL` はそれに何もしません。そのように呼び出され、さらに項目による `CALL` や `DYNAM` で動的にも呼び出されるプログラムは二つ存在することになり、そうなった時点で拒否されます。プログラムのアドレスへの `SET` も、同じ方法でプログラムを見つけます。
@@ -513,7 +514,7 @@ cobc 3.2 で調べてわかったこと：cobc は `$SET` と `>>SET` の後の�
 | 値 | `DISPLAY` が表示するもの |
 | --- | --- |
 | `"COMPAT"`、省略値 | IBM の `DISPSIGN(COMPAT)` と同じく、メインフレームと同じ符号です。最後の数字に入り、`PIC S9(3)` の -12 は `01K` です。`cobaltite java` は `CHARSET"EBCDIC"` も `SIGN"EBCDIC"` も変換しないので、これを拒否します。`SEPARATE` の符号は表示します。 |
-| `"SEP"` | 前に付く符号です：`-012`、`+012`。`cobaltite java` は符号付きの数を拒否します。 |
+| `"SEP"` | 前に付く符号です：`-012`、`+012`。 |
 | `"ROCKET"`、11.0 から（gwe1742953112886） | このような方言がないときと同じく、データ定義による符号です。`012-`、`SIGN LEADING`、`COMP-3`、2 進項目では `-012` です。 |
 
 - `COMP` は PICTURE より 1 桁多く表示します。これらの方言が `NOTRUNC` を設定するためです。

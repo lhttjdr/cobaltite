@@ -294,7 +294,7 @@ impl<S> Opened<S> {
                 return Ok(());
             }
         }
-        f.feed(input).map_err(|e| e.to_string())
+        f.feed(input).map_err(|e| crate::end_of_run::io_text(&e))
     }
 
     /// [MF] Whether it is open on a process which its name started, see [`crate::pipes`]: what the run wrote before goes

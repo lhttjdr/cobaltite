@@ -1188,7 +1188,7 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 
 ## 磁盘已满（Micro Focus）
 
-磁盘已满时，Micro Focus 的程序得到文件状态 9/007：字符 `9` 加上一个值为 7 的字节，即 `X"3907"`。它不是 34，所以检查 `"34"` 的程序发现不了它。`AT END` 和 `INVALID KEY` 也不处理它。没有 `FILE STATUS` 的程序以退出码 3 结束，消息中有 `failed with the status 9/007`。规则见[磁盘已满的状态](../../dialects/compatibility/execution.md#the-status-of-a-full-disk)。
+磁盘已满时，Micro Focus 的程序得到文件状态 9/007：字符 `9` 加上一个值为 7 的字节，即 `X"3907"`。它不是 34，所以检查 `"34"` 的程序发现不了它。`AT END` 和 `INVALID KEY` 也不处理它。没有 `FILE STATUS` 的程序以[退出码 255](../status.md#a-run-time-error-ends-with-255)（Windows 上为 32）结束，消息中有 `failed with the status 9/007`。规则见[磁盘已满的状态](../../dialects/compatibility/execution.md#the-status-of-a-full-disk)。
 
 文件稍后才写入磁盘，因此 `WRITE` 的状态可能是 00，而 `CLOSE` 才是 9/007。所以对程序写入的每个文件，在 `CLOSE` 之后也要检查状态。
 
@@ -1355,6 +1355,8 @@ unspecified = { rules = { UFI038 = "unguaranteed" } }
 
 `sets` 包含调用方程序的数据项，或外层程序的 `GLOBAL` 数据项。它们必须在调用方 `BY REFERENCE` 传递的内容之中。不在 `sets` 中的内容保持其值。`return-code` 放入 `RETURN-CODE`；没有它时为 0，与不设置它的程序相同。如果 `CALL` 带有指定数据项的 `RETURNING`，则 `returning` 给出该数据项的值，并且没有 `return-code`，因为此时不设置 `RETURN-CODE`。使用 `missing = true` 时程序无法被调用，与 `ON EXCEPTION` 的情形相同。
 
+`[[calls]]` 中的名称按程序的规则区分大小写（[CALL 找到哪个程序](../program-names.md)）：在 UNIX 上从级别 16 起和只写 `MF` 时 `CASE` 为默认值，大小写不同的名称不再有答复；使用 `NOCASE` 或写出相同的大小写即可恢复。
+
 按编号调用的编译器库例程按源程序中的写法写编号，数字用大写：`program = 'X"91"'`。何时需要回答，见[编译器库的例程](../library-routines.md)。
 
 ## 消息
@@ -1497,7 +1499,7 @@ PROGRAM PROG
   not supported: ASSIGN TO KEYBOARD or DISPLAY with the name of a file for CUST, which the language reference of this version ignores … and its chapter on devices makes line sequential … (UFI029 unspecified.files.assign-console-with-name, unknown: …)
   ```
 
-- `run` 还需要一个规则文件，这里是 `unix.toml`。这些版本的存储规则未知，所以采用该方言的规则。它还要写明平台，因为程序写出的行在 UNIX 上以 x"0A" 结束，在 Windows 上以 x"0D0A" 结束（BKFHFHORGSS005）；Windows 写 `platform = "windows"`。
+- `run` 还需要一个规则文件，这里是 `unix.toml`。这些版本的存储规则未知，所以采用该方言的规则。它还要写明平台，因为程序写出的行在 UNIX 上以 x"0A" 结束，在 Windows 上以 x"0D0A" 结束（BKFHFHORGSS005）；Windows 写 `platform = "windows"`。平台还会使程序名从级别 16 起和只写 `MF` 时默认采用 `CASE`（[程序名](../program-names.md#the-default-on-unix)）。
 
   ```toml
   format = 1

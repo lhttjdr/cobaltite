@@ -30,6 +30,11 @@ fn description(toml: &str) -> String {
     format!("format = 1\n{toml}")
 }
 
+thread_local! {
+    /// The status which `cobaltite run` gives the system for the error with which the last run of [`interpreted`] ended, if it ended so.
+    static STATUS: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
+}
+
 /// Runs the programs of `models` together with the interpreter, with the description of the
 /// input whose text is `description` if there is one, as `cobaltite run` does: what they display,
 /// and why the run ended early, with what the description recorded of the statements.
@@ -41,7 +46,9 @@ fn interpreted(models: &[cobaltite_semantics::Model], utf8: bool, description: O
     let mut out = Vec::new();
     let now = || panic!("the time of the computer is not asked for");
     let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: d.as_mut(), terminal: None };
-    let result = run_in(&programs, world).map_err(|e| match e {
+    let ended = run_in(&programs, world);
+    STATUS.set(ended.as_ref().err().map(Failure::status));
+    let result = ended.map_err(|e| match e {
         Failure::Program { text, .. } | Failure::Input(text) => text,
         e => panic!("{e}"),
     });
@@ -72,6 +79,9 @@ fn model_with(source: &str, oracle: Option<OracleOptions>) -> cobaltite_semantic
     rules.run.shown = Some(cobaltite_rules::Shown::Readable);
     if WINDOWS.with(|w| w.get()) {
         rules.platform = Some(cobaltite_rules::Platform::Windows);
+    }
+    if UNIX.with(|u| u.get()) {
+        rules.platform = Some(cobaltite_rules::Platform::Unix);
     }
     if NO_BYTE_ORDER.with(|n| n.get()) {
         rules.run.is_little_endian = None;
@@ -107,6 +117,8 @@ thread_local! {
     static MICRO_FOCUS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// The platform is Windows, where the addresses of Micro Focus have 4 bytes (NOP64, HRCDRHCDIR92).
     static WINDOWS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// The platform is UNIX, where CASE is the default from level 16 on and with MF alone (HRCDRHCDIR1R).
+    static UNIX: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// The rules are those of GnuCOBOL.
     static GNUCOBOL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// The rules do not tell the order of the bytes of the machine (run.byte-order).
@@ -14697,31 +14709,58 @@ fn do_call_with_case(more: &str, programs: &[&str]) -> String {
     format!("$SET CASE\n{}", source(&format!("SQL{{WHENEVER SQLERROR DO CALL \"SHOW\" USING NAME}}. SQL{{DELETE FROM T1}}. {more} STOP RUN. END PROGRAM P.\n{}", programs.join("\n"))))
 }
 
-/// WHENEVER ... DO CALL (Pro*COBOL Programmer's Guide 10.2, 8-13) is a CALL without a phrase: with CASE of Micro Focus it settles the name of
-/// a program without quotation marks (HRCDRHCDIR1R, HRLHLHCLANU005; the point UCA082).
+/// The same when CASE is the default of a UNIX platform, from level 16 and with MF alone: no `$SET CASE` in the source (HRCDRHCDIR1R).
+fn do_call_without_case(more: &str, programs: &[&str]) -> String {
+    let one = |name: &str| format!("IDENTIFICATION DIVISION. PROGRAM-ID. {name}. DATA DIVISION. LINKAGE SECTION. 01 L PIC X(5).\n        PROCEDURE DIVISION USING L. DISPLAY 'IN {}'. END PROGRAM {name}.", name.trim_matches('"'));
+    let programs: Vec<String> = programs.iter().map(|name| one(name)).collect();
+    source(&format!("SQL{{WHENEVER SQLERROR DO CALL \"SHOW\" USING NAME}}. SQL{{DELETE FROM T1}}. {more} STOP RUN. END PROGRAM P.\n{}", programs.join("\n")))
+}
+
+/// WHENEVER ... DO CALL (Pro*COBOL Programmer's Guide 10.2, 8-13) is a CALL without a phrase: with CASE of Micro Focus the name is as it is
+/// written (HRCDRHCDIR1R; CALLS-1358), so a program `"SHOW"` is called by CALL "SHOW". The same with the default CASE of UNIX from level 16
+/// and with MF alone, without `$SET CASE` (CALLS-1770).
 #[test]
 fn whenever_do_call_settles_the_letters_of_a_name_hrcdrhcdir1r_hrlhlhclanu005() {
     let toml = answer("DELETE FROM T1", "sqlcode = -1\nrepeat = true");
-    // With a description of the input ON EXCEPTION is not reached for a name of which it does not tell, so this CALL settles the name too.
-    let more = "CALL 'SHOW' USING NAME ON EXCEPTION DISPLAY 'NONE' END-CALL. SQL{DELETE FROM T1}. CALL 'show' USING NAME.";
     MICRO_FOCUS.with(|m| m.set(true));
-    let (out, result, _) = outcome_for(&toml, &do_call_with_case(more, &["show"]), true);
-    let (first, second, _) = outcome_for(&toml, &do_call_with_case("", &["show"]).replacen("PROCEDURE DIVISION.\n", "PROCEDURE DIVISION.\nCALL 'SHOW' USING NAME ON EXCEPTION DISPLAY 'NONE' END-CALL.\n", 1), true);
+    let (called, ok, _) = outcome_for(&toml, &do_call_with_case("", &["\"SHOW\""]), true);
+    UNIX.with(|u| u.set(true));
+    let (by_default, ok_by_default, _) = outcome_for(&toml, &do_call_without_case("", &["\"SHOW\""]), true);
+    UNIX.with(|u| u.set(false));
     MICRO_FOCUS.with(|m| m.set(false));
-    let why = result.unwrap_err();
-    assert!(out == "IN show\nIN show\nIN show\n" && why.contains("there is no program \"show\""), "{out}{why}");
-    assert_eq!((first.as_str(), second), ("IN show\nIN show\n", Ok(0)));
+    assert_eq!((called.as_str(), ok), ("IN SHOW\n", Ok(0)));
+    assert_eq!((by_default.as_str(), ok_by_default), ("IN SHOW\n", Ok(0)));
 }
 
-/// The same where two programs have the name by the two readings, which ends the run.
+/// The same where no program has the name as written (CALLS-1358, CALLS-1770): CALL "SHOW" does not find `show`, by `$SET CASE` or by the default
+/// of UNIX, and CALL "s" does not find S, with ON EXCEPTION too, as the description of the input does not tell of it.
+#[test]
+fn whenever_do_call_of_a_name_in_other_letters_ends_the_run_hrcdrhcdir1r() {
+    let toml = answer("DELETE FROM T1", "sqlcode = -1\nrepeat = true");
+    MICRO_FOCUS.with(|m| m.set(true));
+    let (out, result, _) = outcome_for(&toml, &do_call_with_case("", &["show"]), true);
+    UNIX.with(|u| u.set(true));
+    let with_phrase = source("CALL \"s\" ON EXCEPTION DISPLAY \"none\" END-CALL. STOP RUN. END PROGRAM P.\nIDENTIFICATION DIVISION. PROGRAM-ID. S. PROCEDURE DIVISION. DISPLAY \"IN\". END PROGRAM S.\n");
+    let (out_phrase, result_phrase, _) = outcome_for(&toml, &with_phrase, true);
+    let without_phrase = source("CALL \"s\". STOP RUN. END PROGRAM P.\nIDENTIFICATION DIVISION. PROGRAM-ID. S. PROCEDURE DIVISION. DISPLAY \"IN\". END PROGRAM S.\n");
+    let (out_plain, result_plain, _) = outcome_for(&toml, &without_phrase, true);
+    let (out_show, result_show, _) = outcome_for(&toml, &do_call_without_case("", &["show"]), true);
+    UNIX.with(|u| u.set(false));
+    MICRO_FOCUS.with(|m| m.set(false));
+    for (out, result, told) in [(out, result, "SHOW"), (out_phrase, result_phrase, "s"), (out_plain, result_plain, "s"), (out_show, result_show, "SHOW")] {
+        let why = result.unwrap_err();
+        assert!(out.is_empty() && why.contains(&format!("there is no program \"{told}\"")), "{told}: {out}{why}");
+    }
+}
+
+/// With CASE a quoted program "SHOW" is found by CALL "SHOW" over an unquoted `show` (HRCDRHCDIR1R; CALLS-1358).
 #[test]
 fn whenever_do_call_of_a_name_of_two_programs_uca082_hrcdrhcdir1r() {
     let toml = answer("DELETE FROM T1", "sqlcode = -1");
     MICRO_FOCUS.with(|m| m.set(true));
     let (out, result, _) = outcome_for(&toml, &do_call_with_case("", &["show", "\"SHOW\""]), true);
     MICRO_FOCUS.with(|m| m.set(false));
-    let why = result.unwrap_err();
-    assert!(out.is_empty() && why.contains("CALL of SHOW, which does not find the same if the name of the program show is show and if it is SHOW") && why.contains("UCA082"), "{out}{why}");
+    assert_eq!((out.as_str(), result), ("IN SHOW\n", Ok(0)));
 }
 
 /// WHENEVER ... DO CALL (Pro*COBOL Programmer's Guide 10.2, 8-13) with fewer arguments than the program has parameters is executed as a

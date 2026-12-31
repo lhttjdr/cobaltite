@@ -4,13 +4,16 @@
 //!
 //! `linkage_part_cases.txt` has those of `design/cases/mf-linkage-parts.tsv` in the same form: parts of items of LINKAGE which go
 //! beyond their end. `address_cases.txt` has more programs of the rows on the address of an item which a parameter redefines: `calls-1114-group`
-//! is one of CALLS-1114, whose first one is in `call_cases.txt`. `shared_storage_cases.txt` has those of `design/cases/shared-storage.tsv`,
+//! is one of CALLS-1114, whose first one is in `call_cases.txt`; `calls-1824-display` is one of CALLS-1824, on a record of LINKAGE without an address. `shared_storage_cases.txt` has those of `design/cases/shared-storage.tsv`,
 //! each for Micro Focus and IBM; `-reached` is the same program where the statement comes to the operand which is not there.
 //! `own_part_cases.txt` has those of `design/cases/own-part.tsv`: `owp-001-ibm` is OWP-001 for IBM.
 //! `string_turn_cases.txt` has those on operands of STRING and UNSTRING which are not there: `calls-1720-mf` is CALLS-1720 for Micro Focus.
+//! `exit_status_cases.txt` has those of `design/cases/exit-status.tsv`: `platform windows` is that of the rules, `platform host` gives them none.
 //! `mixed_dialects_cases.txt` has those with programs of two dialects: `called IBM` behind the dialect is that of the files in `sub`, which a
 //! program of Micro Focus can name only by a call prototype or a prototype with AS (HRLHLHPDF804). `contained_cases.txt` has those of
-//! `design/cases/calls.tsv` on programs within another one.
+//! `design/cases/calls.tsv` on programs within another one. `prototype_cases.txt` has those on CALL beside a program prototype (`IS PROTOTYPE`).
+//! `chain_values_cases.txt` has those on the values of CHAIN USING, and `level_66_cases.txt` those of `design/cases/move-arithmetic.tsv` on MOVE of a
+//! level 66 in several dialects.
 //!
 //! A case starts with `=== <id> <what it is> (<page>)`; `calls-012` is the row CALLS-012 of the table. The line after it has the status (`stops`: any but that of a program which ended
 //! well; with `windows` behind it that of Windows, which takes all of the number, where the others keep its low 8 bits), the dialect, and for compiled programs and Java `yes`, `no` (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`) or `wrong` (a known defect,
@@ -18,7 +21,8 @@
 //! `stops` is such a defect whose run stops, with the words of `--- not yet (<way>)`,
 //! or `open` (`unsettled` in the table: not run here). `run` can have them too, and is `yes` without. `unspecified URR061` is a point of
 //! `docs/unspecified-behaviour.md` which stops the program by default: each way is run so first, and then with the point accepted,
-//! which is what the case has; with several, as `UCA078,UCA067`, the first one stops it by default, and all are accepted then. A line `*>file <name>` starts another file, given to the command after the first.
+//! which is what the case has; with several, as `UCA078,UCA067`, the first one stops it by default, and all are accepted then; `behind 1`
+//! is the number of lines which the program shows before it stops so. `today second` is what a defect shows now in each way. A line `*>file <name>` starts another file, given to the command after the first.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -39,9 +43,15 @@ struct Case {
     status: Option<i32>,
     /// Both statuses as the row tells them, where that of Windows is another one: `status 7 (Windows: 263)`.
     on_both: Option<String>,
+    /// `GC+IBM` is GC with `--rules GC,GC+IBM`, and with a name which ends in `.toml` it has that rule file of this folder.
     dialect: String,
-    /// The dialect of the files in `sub`, where that is another one, and their rule file.
+    /// The encoding of the source, where it is not UTF-8.
+    encoding: Option<String>,
+    /// The dialect of the files in `sub`, where that is another one.
     called: Option<String>,
+    /// The platform of the rules of Micro Focus: `unix` where the case tells none, `windows`, or `host` for rules which have none.
+    platform: String,
+    /// The rule files of `sub`, or without it those of the program: `GC,GC+MF`.
     rules: Option<String>,
     run: String,
     compiled: String,
@@ -53,6 +63,10 @@ struct Case {
     told: Option<String>,
     /// The codes of points, of which the first one stops the program by default: the case is what it does where all are accepted.
     unspecified: Vec<String>,
+    /// How many lines of `out` are shown before that point stops the program.
+    behind: usize,
+    /// What a program which is `wrong` in each way shows now.
+    today: Option<String>,
 }
 
 fn cases(file: &str) -> Vec<Case> {
@@ -76,7 +90,9 @@ fn cases(file: &str) -> Vec<Case> {
             },
             on_both: facts.contains(&"windows").then(|| format!("status {} (Windows: {})", fact("status"), fact("windows"))),
             dialect: fact("dialect"),
+            encoding: facts.contains(&"encoding").then(|| fact("encoding")),
             called: facts.contains(&"called").then(|| fact("called")),
+            platform: if facts.contains(&"platform") { fact("platform") } else { "unix".to_string() },
             rules: facts.contains(&"rules").then(|| fact("rules")),
             run: if facts.contains(&"run") { fact("run") } else { "yes".to_string() },
             compiled: fact("compiled"),
@@ -86,6 +102,8 @@ fn cases(file: &str) -> Vec<Case> {
             out: out.trim_end_matches('\n').to_string(),
             told,
             unspecified: facts.iter().position(|f| *f == "unspecified").map_or(Vec::new(), |at| facts[at + 1].split(',').map(str::to_string).collect()),
+            behind: if facts.contains(&"behind") { fact("behind").parse().unwrap() } else { 0 },
+            today: facts.contains(&"today").then(|| fact("today")),
         });
     }
     all
@@ -144,6 +162,9 @@ fn table_and_cases() {
 fn compared(case: &Case, how: &str, mark: &str, o: &Output, accepts: bool) -> Option<String> {
     match (mark, fits(case, how, o, accepts)) {
         ("wrong" | "stops", true) => Some(format!("{how}: right now; write `yes` in the case and change its row in the table")),
+        ("wrong", false) if case.today.as_ref().is_some_and(|t| !o.status.success() || String::from_utf8_lossy(&o.stdout).trim_end() != t) => {
+            Some(format!("{how}, which shows {} by the case: {}", case.today.as_deref().unwrap_or_default(), shown(o)))
+        }
         ("wrong" | "stops", false) | (_, true) => None,
         (_, false) => Some(format!("{how}: {}", shown(o))),
     }
@@ -158,7 +179,8 @@ fn shown(o: &Output) -> String {
 /// `way`: `run`, `compiled` or `java`. `accepts`: with the point accepted which stops it by default.
 fn fits(case: &Case, way: &str, o: &Output, accepts: bool) -> bool {
     if let (Some(code), false) = (case.unspecified.first(), accepts) {
-        return !o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(&format!("({code} "));
+        let before: Vec<&str> = case.out.lines().take(case.behind).collect();
+        return !o.status.success() && String::from_utf8_lossy(&o.stdout).lines().eq(before) && String::from_utf8_lossy(&o.stderr).contains(&format!("({code} "));
     }
     let is_status = match case.status {
         Some(status) => o.status.code() == Some(status),
@@ -166,8 +188,11 @@ fn fits(case: &Case, way: &str, o: &Output, accepts: bool) -> bool {
     };
     let out = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n");
     let errors = String::from_utf8_lossy(&o.stderr);
-    // Java does not name the record (`three_ways/messages.tsv`).
-    let is_told = |t: &String| errors.contains(t.as_str()) || way == "java" && t.split_once(" is used, but ").is_some_and(|(_, why)| errors.contains(&format!("a record is used, but {why}")));
+    // Java names the record in a program of Micro Focus. Not for another dialect, and not in a method, where it has the
+    // words without a name (`three_ways/messages.tsv`).
+    let is_method = case.source.to_ascii_lowercase().contains("method-id");
+    let is_named = case.dialect.starts_with("MF") && case.called.is_none() && !is_method;
+    let is_told = |t: &String| errors.contains(t.as_str()) || way == "java" && !is_named && t.split_once(" is used, but ").is_some_and(|(_, why)| errors.contains(&format!("a record is used, but {why}")));
     // Nor which of the items of a line with several subscripts it is.
     let is_one_of = |t: &String| way == "java" && t.strip_prefix("a subscript of ").and_then(|t| t.split_once(" is ")).is_some_and(|(name, why)| errors.lines().filter_map(|l| l.split_once("a subscript of ")).filter_map(|(_, l)| l.split_once(" is ")).any(|(names, w)| w == why && names.split(" or ").any(|n| n == name)));
     let is_told = |t: &String| is_told(t) || is_one_of(t);
@@ -213,7 +238,7 @@ fn shared_storage_cases() {
     let rows: Vec<String> = cases("shared_storage_cases.txt").iter().map(|c| c.title[..7].to_uppercase()).collect();
     let wrong: Vec<&str> = rows.iter().map(String::as_str).filter(|r| !named.contains(r)).chain(named.iter().copied().filter(|n| !rows.iter().any(|r| r == n))).collect();
     assert!(wrong.is_empty(), "only in the cases or only in the table: {wrong:?}");
-    all_ways("shared_storage_cases.txt", 50);
+    all_ways("shared_storage_cases.txt", 400);
 }
 
 /// [IBM, MF] More programs on the address of an item which a parameter redefines (Enterprise COBOL 6.4 Language Reference, pp. 261,
@@ -298,14 +323,248 @@ fn contained_cases() {
     all_ways("contained_cases.txt", 90);
 }
 
+/// What Java tells of a receiver of SET is what it tells where that is the only one: the number which holds the sender has more room than the
+/// item, and is none of the program (SHS-229; HRLHLHPDFC03).
+#[test]
+fn notes_of_a_set_are_those_of_what_it_sends_hrlhlhpdfc03() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("notes-of-set-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    for (sent, is_told) in [("USAGE INDEX", false), ("PIC 9(20)", true)] {
+        for (receivers, names) in [("IA IB", vec!["IA", "IB"]), ("IA", vec!["IA"])] {
+            let source = format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 T. 05 E PIC X OCCURS 9 INDEXED BY IA IB.\n01 NT. 05 N {sent} OCCURS 5.\n\
+                 PROCEDURE DIVISION.\nSET IA TO 1\nSET {receivers} TO N(IA)\nGOBACK.\n"
+            );
+            fs::write(work.join("m.cbl"), source).unwrap();
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["java", "--dialect", "MF", "--format", "FREE", "m.cbl", "-o", "j"]).current_dir(&work).output().unwrap();
+            let told = String::from_utf8_lossy(&o.stderr);
+            assert!(o.status.success(), "{}", shown(&o));
+            for name in names {
+                assert_eq!(told.contains(&format!("{name} can lose the first digits")), is_told, "{sent}, {receivers}: {told}");
+            }
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// [MF] CALL with a literal beside a program prototype, `IS PROTOTYPE` (article 27962 of community.rocketsoftware.com; HRLHLHDPF602,
+/// HRLHLHPDFX02, HRLHLHPDF101): what fits runs, what does not is UCA030, UCA032 or UCA034, what the CALL would take is UCA037, and what is
+/// not compared runs. `calls-1987-value` is one of CALLS-1987. Each belongs to a row which names this test.
+#[test]
+fn program_prototype_cases() {
+    each_has_its_row("prototype_cases.txt", "call_cases.rs::program_prototype_cases");
+    all_ways("prototype_cases.txt", 120);
+}
+
+/// The words of CAL002 on a program prototype (CALLS-1975, 2005), as the guide quotes them: with `…` for what is of the program.
+const TOLD_OF_PROTOTYPES: [&str; 5] = [
+    "… it is not known before the run whether it is at least as long as the parameter …",
+    "the numeric literal … is an argument of CALL of … for the numeric parameter …",
+    "… as its program prototype has OPTIONAL …, which is not followed yet",
+    "… does not fit its program prototype: …",
+    "the CALL of … fits its call prototype, which counts (HRLHLHPDFX02), but not its program prototype: …",
+];
+
+/// Whether the parts of `quoted` between `…` are in the line, one after another.
+fn has_quoted(line: &str, quoted: &str) -> bool {
+    quoted.split('…').try_fold(line, |rest, part| rest.split_once(part).map(|(_, rest)| rest)).is_some()
+}
+
+/// What check and lint tell of a program prototype, and the graph (CALLS-1975, 1999, 2005): a refusal is an error of check and a problem of
+/// lint; what is not compared is CAL002, a remark of check and a warning of lint, with P1 among the files and without. The graph has the same
+/// CALLS and PASSES as without the prototype (HRLHLHDPF602; HRCDRHCDIR7K; HRLHLHPDFX02, format 3).
+#[test]
+fn program_prototypes_in_check_lint_and_graph() {
+    let all = cases("prototype_cases.txt");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("prototype-checks-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let rules = work.join("unix-mf.toml");
+    fs::write(&rules, RULES).unwrap();
+    let ran = |folder: &str, command: &[&str], dialect: &str, source: &str, others: &[(String, String)]| {
+        let here = work.join(folder);
+        let _ = fs::remove_dir_all(&here);
+        fs::create_dir_all(&here).unwrap();
+        fs::write(here.join("m.cbl"), source).unwrap();
+        others.iter().for_each(|(name, text)| fs::write(here.join(name), text).unwrap());
+        let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        c.args(command).args(["--format", "FREE", "--dialect", dialect, "--rules"]).arg(&rules).arg("m.cbl").args(others.iter().map(|(name, _)| name)).current_dir(&here).stdin(Stdio::null());
+        let o = c.output().unwrap();
+        (o.status.code(), format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)))
+    };
+    let find = |id: &str| all.iter().find(|c| c.title.starts_with(&format!("calls-{id} "))).unwrap_or_else(|| panic!("no case {id}"));
+    let has = |out: &str, mark: &str, text: &str, end: &str| out.lines().any(|l| l.contains(mark) && has_quoted(l, text) && l.trim_end().ends_with(end));
+    let mut wrong = Vec::new();
+
+    // Refused: the text of the case at the CALL.
+    for id in ["1981", "1983", "1987-value", "1987-reference", "1987-literal", "1987-item", "1987-returning", "1987-convention", "2000-item", "2002-delimited", "1974-any", "2003-fits-one"] {
+        let case = find(id);
+        let told = case.told.as_ref().unwrap();
+        let (status, out) = ran("refused", &["check"], &case.dialect, &case.source, &case.others);
+        if status != Some(1) || !out.lines().any(|l| l.contains(told.as_str()) && !l.contains("remark: ")) {
+            wrong.push(format!("{id}: check {status:?}\n{out}"));
+        }
+        let (_, out) = ran("refused", &["lint"], &case.dialect, &case.source, &case.others);
+        if !out.lines().any(|l| l.contains("problem: ") && l.contains(told.as_str())) {
+            wrong.push(format!("{id}: lint\n{out}"));
+        }
+        if id == "1981" && !has(&out, "warning: ", "P1 has only 1 parameter, but gets 2 arguments", "[CAL002]") {
+            wrong.push(format!("{id}: lint, the numbers\n{out}"));
+        }
+    }
+
+    // Told: with P1 and without it.
+    let [part, literal, optional, no_fit, beside] = TOLD_OF_PROTOTYPES;
+    for (id, text) in [
+        ("1992-fits-external-external-first", beside),
+        ("1992-fits-external-external-last", beside),
+        ("1994-same-source", part),
+        ("1994-file", part),
+        ("1994-optional", optional),
+        ("1994-optional-value", optional),
+        ("1996-literal", literal),
+        ("1996-length", literal),
+        ("2004-warning", no_fit),
+        ("2004-info", no_fit),
+        ("2004-phrase", no_fit),
+    ] {
+        let case = find(id);
+        let alone = case.source.split("\nprogram-id. P1.\n").next().unwrap().to_string() + "\n";
+        for (source, others) in [(&case.source, &case.others[..]), (&alone, &[])] {
+            let given = if others.is_empty() && source == &alone { "without P1" } else { "with P1" };
+            let (status, out) = ran("told", &["check"], &case.dialect, source, others);
+            // A problem of the CALL and the program P1, with the prototype and without it.
+            let is_wrong_for_p1 = given == "with P1" && id == "1996-literal";
+            let is_of_numbers = out.contains("P1 has only 1 parameter, but gets 2 arguments");
+            if status != Some(i32::from(is_wrong_for_p1)) || out.contains("5 is binary, but V of P1 is DISPLAY") != is_wrong_for_p1 || !has(&out, "remark: ", text, "[CAL002]") || is_of_numbers != (given == "with P1" && ["2004-warning", "2004-info"].contains(&id)) {
+                wrong.push(format!("{id}, {given}: check {status:?}\n{out}"));
+            }
+            let (_, out) = ran("told", &["lint"], &case.dialect, source, others);
+            if !has(&out, "warning: ", text, "[CAL002]") || out.contains("problem: ") != is_wrong_for_p1 {
+                wrong.push(format!("{id}, {given}: lint\n{out}"));
+            }
+        }
+    }
+    // Beside a value which is taken; and nothing for a CALL which fits, or fits both kinds.
+    let case = find("2006");
+    let (status, out) = ran("told", &["check"], &case.dialect, &case.source, &case.others);
+    if status != Some(1) || !has(&out, "remark: ", part, "[CAL002]") || !out.contains(case.told.as_ref().unwrap().as_str()) {
+        wrong.push(format!("2006: check {status:?}\n{out}"));
+    }
+    for id in ["1980-file", "1992-fits-both-external-first", "1992-taken", "2003-fits-both", "1988-other-picture"] {
+        let case = find(id);
+        let (status, out) = ran("told", &["check"], &case.dialect, &case.source, &case.others);
+        if status != Some(0) || out.contains("CAL002") {
+            wrong.push(format!("{id}: check {status:?}\n{out}"));
+        }
+    }
+
+    // One which fits neither is not said to fit the call prototype; and what two prototypes give alike is told once.
+    for (id, status, text, times) in [("1992-fits-none", 1, "fits its call prototype", 0), ("2003-alike-part", 0, "it is not known before the run", 1)] {
+        let case = find(id);
+        let (had, out) = ran("told", &["check"], &case.dialect, &case.source, &case.others);
+        if had != Some(status) || out.lines().filter(|l| l.contains(text)).count() != times {
+            wrong.push(format!("{id}: check {had:?}\n{out}"));
+        }
+    }
+
+    // The books before level 12 have no IS PROTOTYPE, which --strict refuses (CALLS-1997, HRLHLHPDFX02).
+    let case = find("1997-fits");
+    for command in ["run", "check", "lint"] {
+        for strict in [true, false] {
+            let arguments: &[&str] = if strict { &[command, "--strict"] } else { &[command] };
+            let (status, out) = ran("strict", arguments, &case.dialect, &case.source, &case.others);
+            let is_told = out.contains("does not have this program prototype, which came with 12");
+            if is_told != strict || (status == Some(0)) == strict || command == "run" && out.contains("+0000000007") == strict {
+                wrong.push(format!("1997: {command}, strict {strict}: {status:?}\n{out}"));
+            }
+        }
+    }
+
+    // The graph, with the program prototype and without it.
+    let graph = |case: &Case, source: &str| {
+        let here = work.join("graph");
+        let _ = fs::remove_dir_all(&here);
+        fs::create_dir_all(&here).unwrap();
+        fs::write(here.join("m.cbl"), source).unwrap();
+        case.others.iter().for_each(|(name, text)| fs::write(here.join(name), text).unwrap());
+        fs::write(here.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\".\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["analyze", "--compress", "none", "-o", "g", "--project", "."]).current_dir(&here).stdin(Stdio::null()).output().unwrap();
+        assert!(o.status.success(), "{}", shown(&o));
+        let lines = fs::read_to_string(here.join("g/graph.ndjson")).unwrap();
+        let edges = lines.lines().map(|l| serde_json::from_str::<serde_json::Value>(l).unwrap()).filter(|v| v["label"] == "CALLS" || v["label"] == "PASSES");
+        // The program beside its prototype has a number or its file behind its name.
+        let mut edges: Vec<String> = edges.map(|v| format!("{} {} {}", v["label"], v["start"]["id"], v["end"]["id"]).replace("P1~2", "P1").replace("P1~3", "P1").replace("P1@p1.cbl", "P1")).collect();
+        edges.sort();
+        edges
+    };
+    for id in ["1981", "1983", "1987-value", "1987-reference", "1987-literal", "1987-item", "1987-returning", "1987-convention", "1992-fits-external-external-first", "1994-same-source", "1994-file", "1994-optional", "1996-literal", "2004-warning"] {
+        let case = find(id);
+        let (before, rest) = case.source.split_once("program-id. P1 is prototype.\n").unwrap();
+        let without = format!("{before}{}", rest.split_once("end program P1.\n").unwrap().1);
+        let (with, without) = (graph(case, &case.source), graph(case, &without));
+        let has_call = with.iter().any(|e| e.starts_with("\"CALLS\"") && e.contains("program:P1"));
+        let has_pass = with.iter().any(|e| e.starts_with("\"PASSES\"")) || ["1987-literal", "1996-literal"].contains(&id);
+        if with != without || !has_call || !has_pass {
+            wrong.push(format!("{id}: the graph\n{with:#?}\n{without:#?}"));
+        }
+    }
+
+    // The guide has these words.
+    for page in [include_str!("../../../docs/using/calls.md"), include_str!("../../../docs/zh/using/calls.md"), include_str!("../../../docs/ja/using/calls.md")] {
+        for quoted in TOLD_OF_PROTOTYPES {
+            assert!(page.contains(&format!("`{quoted}`")), "{quoted}");
+        }
+    }
+    assert!(wrong.is_empty(), "{} wrong:\n{}", wrong.len(), wrong.join("\n\n"));
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// [MF] A run-time error ends the run with 255, on Windows with 32 (emrunt, 4.2.6 "Return-code Values", Server Express 2.0 and 4.0 SP2; RC 9583),
+/// and what Cobaltite does not do, or another dialect, with 3: the rows of design/cases/exit-status.tsv which name this test. `exs-005-item` is one
+/// of EXS-005. Those which need a description, a device or a command are in `exit_status.rs`.
+#[test]
+fn exit_status_cases() {
+    rows_are_those_of("exit_status_cases.txt", "exit-status.tsv", "call_cases.rs::exit_status_cases");
+    all_ways("exit_status_cases.txt", 50);
+}
+
+/// [MF] CHAIN USING does what MOVE from the item to the parameter does, by the directives of the chaining program (HRLHLHPDF806, HRLHLHPDFA02):
+/// `calls-2010-packed` is one of CALLS-2010. Each belongs to a row which names this test.
+#[test]
+fn chain_values_cases() {
+    each_has_its_row("chain_values_cases.txt", "call_cases.rs::chain_values_cases");
+    // The guide has the messages with which it stops, up to what a point adds and to the reasons.
+    let all: String = cases("chain_values_cases.txt").iter().filter_map(|c| c.told.clone()).collect::<Vec<_>>().join("\n");
+    for page in [include_str!("../../../docs/using/calls.md"), include_str!("../../../docs/zh/using/calls.md"), include_str!("../../../docs/ja/using/calls.md")] {
+        let table = page.split_once("(`HRLHLHPDFA02`)").or(page.split_once("（`HRLHLHPDFA02`）")).unwrap().1.split("\n\n").find(|p| p.starts_with("| ")).unwrap();
+        let rows: Vec<&str> = table.lines().skip(2).map(|l| l.split(" | ").nth(2).unwrap().split('`').nth(1).unwrap().trim_end_matches(['…', ' '])).collect();
+        assert_eq!(rows.len(), 12);
+        for message in rows {
+            assert!(all.contains(message), "{message}");
+        }
+    }
+    all_ways("chain_values_cases.txt", 120);
+}
+
+/// A level 66 of several items, or of a group, is a group for MOVE (HRLHLHPDF40L; Enterprise COBOL 6.4 Language Reference, PDF p. 257; X3.23-1985,
+/// FIPS 21-2 PDF p. 271), but not for GnuCOBOL (cobc 3.2, measured): `num-786-ibm` is one of NUM-786. Each belongs to a row which names this test.
+#[test]
+fn level_66_cases() {
+    rows_are_those_of("level_66_cases.txt", "move-arithmetic.tsv", "call_cases.rs::level_66_cases");
+    all_ways("level_66_cases.txt", 15);
+}
+
 /// Each case of a file, of which there are more than `least`, in each way.
 fn all_ways(file: &str, least: usize) {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{}-{}", file.trim_end_matches(".txt"), std::process::id()));
     let _ = fs::remove_dir_all(&work);
     let runtime = work.join("runtime");
     fs::create_dir_all(&runtime).unwrap();
-    let rules = work.join("unix-mf.toml");
-    fs::write(&rules, RULES).unwrap();
+    for platform in ["unix", "windows", "host"] {
+        let line = if platform == "host" { String::new() } else { format!("platform = '{platform}'\n") };
+        fs::write(work.join(format!("{platform}-mf.toml")), RULES.replace("platform = 'unix'\n", &line).replace("unix-mf", &format!("{platform}-mf"))).unwrap();
+    }
     let more = cases("call_cases.txt");
     let cases = cases(file);
     assert!(cases.len() > least, "{} cases", cases.len());
@@ -329,11 +588,23 @@ fn all_ways(file: &str, least: usize) {
         c.arg(command);
         match case.called {
             Some(_) => c.args(["--project", ".."]),
-            None => c.args(["--format", "FREE", "--dialect"]).arg(&case.dialect),
+            None => c.args(["--format", "FREE", "--dialect"]).arg(case.dialect.split('+').next().unwrap()),
         };
+        match case.dialect.split_once('+') {
+            Some((_, file)) if file.ends_with(".toml") => drop(c.arg("--rules").arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join(file))),
+            Some((dialect, _)) => drop(c.args(["--rules", &format!("{dialect},{}", case.dialect)])),
+            None => {}
+        }
+        if let Some(encoding) = &case.encoding {
+            c.args(["--encoding", encoding]);
+        }
         // A release, as MF:SX-2.2, whose storage pages were not read runs only with storage rules given.
         if case.called.is_none() && (case.dialect == "MF" || case.dialect.starts_with("MF:")) {
-            c.arg("--rules").arg(&rules);
+            c.arg("--rules").arg(work.join(format!("{}-mf.toml", case.platform)));
+        }
+        // Those of `sub` are in the project file.
+        if let Some(rules) = case.rules.as_ref().filter(|_| case.called.is_none()) {
+            c.arg("--rules").arg(rules);
         }
         for code in case.unspecified.iter().filter(|_| accepts) {
             c.args(["--unspecified", &format!("{code}=unguaranteed")]);
@@ -435,16 +706,17 @@ fn all_ways(file: &str, least: usize) {
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// The programs of docs/using/move.md are the cases CALLS-605, CALLS-617 and CALLS-615, which `call_cases` runs in the three ways, in each
-/// language, and the page has what they show (measured with cobc 3.2).
+/// The programs of docs/using/move.md are the cases CALLS-605, CALLS-617 and CALLS-615, which `call_cases` runs in the three ways, and `num-786-guide-mf`
+/// of `level_66_cases`, in each language, and the page has what they show (the first three measured with cobc 3.2).
 #[test]
 fn the_guide_on_move_measured() {
     let cases = cases("call_cases.txt");
-    let case = |id: &str| cases.iter().find(|c| c.title.starts_with(&format!("{id} "))).unwrap();
+    let of_level_66 = self::cases("level_66_cases.txt");
+    let case = |id: &str| cases.iter().chain(&of_level_66).find(|c| c.title.starts_with(&format!("{id} "))).unwrap();
     for page in [include_str!("../../../docs/using/move.md"), include_str!("../../../docs/zh/using/move.md"), include_str!("../../../docs/ja/using/move.md")] {
         let page = page.replace("\r\n", "\n");
         let programs: Vec<&str> = page.split("```cobol\n").skip(1).map(|b| b.split("```").next().unwrap()).collect();
-        let expected = [case("calls-605"), case("calls-617"), case("calls-615")];
+        let expected = [case("calls-605"), case("calls-617"), case("calls-615"), case("num-786-guide-mf")];
         assert_eq!(programs, expected.map(|c| c.source.as_str()));
         assert!(expected.iter().flat_map(|c| c.out.lines()).all(|line| page.contains(&format!("`{line}`"))));
     }

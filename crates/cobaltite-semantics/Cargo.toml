@@ -14,4 +14,5 @@ cobaltite-rules = { path = "../cobaltite-rules" }
 
 [dev-dependencies]
 cobaltite-grammars = { path = "../cobaltite-grammars" }
+cobaltite-kg = { path = "../cobaltite-kg" }
 cobaltite-cobol = { path = "../cobaltite-cobol" }

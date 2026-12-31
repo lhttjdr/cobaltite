@@ -148,6 +148,15 @@ impl<'a> Translator<'a> {
         (if f.is_for_sort { rules.sorts_whole_area } else { rules.keeps_rest_of_area() }) && f.smallest < f.record.size && !is_text
     }
 
+    /// Whether a READ can leave what was in the record area before behind what it read, so that Java has to be told what that was: with
+    /// records of several lengths, and where the last record of a file with records of one length is cut off
+    /// (design/probes/short-last-record; X3.23-1985 VII-3).
+    pub(crate) fn can_leave_rest(&self, file: FileId) -> bool {
+        let f = &self.ir.files[file];
+        let is_fixed = f.organization == Organization::Fixed && f.keyed.is_none() && !f.is_for_sort && self.printed_elsewhere(file).is_none();
+        self.keeps_rest(f) && !self.has_whole_area(f) || is_fixed && self.ir.rules.keeps_rest_of_area()
+    }
+
     /// Whether all of the area goes to the file, whatever the length of the
     /// record is, and comes back from it.
     pub fn has_whole_area(&self, f: &File) -> bool {
@@ -530,11 +539,9 @@ impl<'a> Translator<'a> {
                 (true, level) => format!(".withStatus().stopsDespiteStatus({level})"),
             };
             let status = if file.rm_statuses { status + ".withRmStatuses()" } else { status };
-            let whole = if file.organization == Organization::Fixed && !is_printed_elsewhere && file.keyed.is_none() && self.ir.rules.keeps_rest_of_area() {
-                ".onlyWhole()"
-            } else {
-                ""
-            };
+            // Else each READ says what is in the field of the record, as one of an EXTERNAL file always does: each program which reads it has a field.
+            let keeps_record = external.is_none() && self.fields.file_records[id].is_none() && self.can_leave_rest(id);
+            let whole = if keeps_record { ".keepsRecord()" } else { "" };
             let gnucobol = if file.keyed.is_none() && self.ir.rules.has_gnucobol_statuses { ".asGnuCobol()" } else { "" };
             let is_text = file.organization == Organization::Lines && self.ir.rules.has_gnucobol_statuses;
             let text = if is_text { ".onlyText()" } else { "" };
@@ -975,8 +982,7 @@ impl<'a> Translator<'a> {
             Reading::Next | Reading::Previous => (body(s, "atEnd"), body(s, "notAtEnd")),
             Reading::Key(_) => (body(s, "invalidKey"), body(s, "notInvalidKey")),
         };
-        let description = &self.ir.files[file];
-        let is_over = !of_sort && self.keeps_rest(description) && !self.has_whole_area(description);
+        let is_over = !of_sort && self.can_leave_rest(file);
         let over = match self.fields.file_records[file].filter(|_| is_over) {
             Some(_) => format!("over({}).", self.area_text(file)?.full),
             None => String::new(),

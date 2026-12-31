@@ -1,0 +1,24 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STW.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N1.
+          05 V1 PIC 9 VALUE 1.
+          05 X1 USAGE POINTER.
+       01 N2.
+          05 V2 PIC 9 VALUE 2.
+          05 X2 USAGE POINTER.
+       LINKAGE SECTION.
+       01 NODE.
+          05 V PIC 9.
+          05 NEXT-P USAGE POINTER.
+       PROCEDURE DIVISION.
+           SET X2 TO NULL
+           SET X1 TO ADDRESS OF N2
+           SET ADDRESS OF NODE TO ADDRESS OF N1
+           DISPLAY V
+           SET ADDRESS OF NODE TO NEXT-P OF NODE
+           DISPLAY V
+           SET ADDRESS OF NODE TO NEXT-P OF NODE
+           IF ADDRESS OF NODE = NULL DISPLAY "end" END-IF
+           GOBACK.

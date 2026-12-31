@@ -17,6 +17,9 @@ any-length = "contained"
 omitted-and-instance-conditions = false
 # lrclan of Net Express 3.1 and Server Express 2.2 SP1 does not have it; since level 12.
 address-of-program = false
+# lrpdfa of Server Express 4.0 SP2 and lhpdfa02 of Net Express 5.1 do not allow a pointer in MOVE; HRLHLHPDFA02 of Visual COBOL and Enterprise
+# Developer 2.1 does; since level 16.
+pointers-in-move = "not-allowed"
 # NODPC-IN-SUBSCRIPT is the default (HRCDRHCDIRCG).
 commas-in-subscripts = "separates"
 # HRLHLHCLANU014F006.
@@ -90,6 +93,8 @@ address-of-program = true
 # Visual COBOL takes a quoted literal as alphanumeric (HRLHLHDBCS01S015).
 [since."level 16"]
 quoted-nchar-literals = false
+# HRLHLHPDFA02 of Enterprise Developer 2.1.
+pointers-in-move = "as-set"
 
 # HRLHLHCLANU943, HRCDRHCDIR3T.
 [since."level 18"]

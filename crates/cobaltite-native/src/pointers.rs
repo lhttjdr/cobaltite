@@ -202,6 +202,17 @@ pub unsafe extern "C" fn cbl_based(ctx: &mut Ctx, address: u64, name: u32, len: 
     }
 }
 
+/// The same for a look which passes over a record which is not there: null then, and nothing is told.
+///
+/// # Safety
+/// `len` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_based_there(ctx: &mut Ctx, address: u64, name: u32, len: *mut u64) -> *mut u8 {
+    let Ok(range) = ctx.storage.addresses.storage_at(address, ctx.text(name)) else { return std::ptr::null_mut() };
+    *len = range.len() as u64;
+    range.start as *mut u8
+}
+
 /// An item goes beyond the storage at the address of its record.
 #[no_mangle]
 pub extern "C" fn cbl_beyond_address(ctx: &mut Ctx, name: u32, last: u64, all: u64) -> ! {

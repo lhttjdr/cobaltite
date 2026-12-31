@@ -141,11 +141,14 @@ impl SqlInclude {
                 statement::parse_statement(&self.grammars, self.grammar, "execSqlIncludeStatement", &sql_include, true, &mut self.dialect_uses);
             let handled = match &tree {
                 Some(tree) => self.handle_sql_include_statement(tree, &mut line),
-                None => false,
+                None => {
+                    self.problems.push(Problem::of_data(format!("Could not parse {}", statement::text(&sql_include)), &sql_include));
+                    false
+                }
             };
             if !handled {
                 self.pending.extend(sql_include);
-                self.pending.extend(line);
+                statement::unshift_all(self.source.as_mut(), line);
                 return self.pending.pop_front();
             }
             // On success the statement is replaced by the included file.
@@ -317,7 +320,8 @@ impl SqlInclude {
         };
         let Some(include_file) = include_file else {
             let hint = beside().unwrap_or_default();
-            self.problems.push(Problem::new(format!("Missing SQL include file {text_name}{hint}"), at()));
+            let is_known = ["SQLCA", "SQLDA"].iter().any(|name| text_name.eq_ignore_ascii_case(name));
+            self.problems.push(Problem { is_known, ..Problem::new(format!("Missing SQL include file {text_name}{hint}"), at()) });
             return false;
         };
         // A built-in one stands in for that of the project, which the dialect does not look for there.

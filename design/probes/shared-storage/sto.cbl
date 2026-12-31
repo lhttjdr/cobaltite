@@ -1,0 +1,15 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STO.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 O1 USAGE OBJECT REFERENCE.
+       01 O2 REDEFINES O1 USAGE OBJECT REFERENCE.
+       01 O3 USAGE OBJECT REFERENCE.
+       PROCEDURE DIVISION.
+           SET O1 TO NULL
+           SET O1 TO O1
+           SET O3 TO O1
+           DISPLAY "own"
+           SET O2 TO O1
+           DISPLAY "ran"
+           GOBACK.

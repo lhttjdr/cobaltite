@@ -715,7 +715,7 @@ fn computed_function<N: Arithmetic>(s: &dyn Surroundings, function: NumberFuncti
     let valid = |n: Option<i128>| n.map(of).ok_or_else(|| wrong(first()));
     // It is not a size error for GnuCOBOL.
     let remainder = |down: bool| match numbers[0].remainder(&numbers[1], down) {
-        Err(f) if !rules.is_limited() => Err(Wrong::Text(f.to_string())),
+        Err(f) if !rules.is_limited() => Err(Wrong::Text(crate::end_of_run::fault_text(&f))),
         other => other.map_err(Wrong::from),
     };
     let text = || a.text.clone().expect("has a text");

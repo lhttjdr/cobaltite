@@ -1000,8 +1000,7 @@ END PROGRAM M.
 YES042
 NO
 === calls-1536 RETURNING ADDRESS OF (HRLHLHPDF804)
---- status 0 dialect MF compiled yes java no
---- not yet ADDRESS OF L
+--- status 0 dialect MF compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.

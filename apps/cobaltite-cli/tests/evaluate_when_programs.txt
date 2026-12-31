@@ -1225,7 +1225,19 @@ name = 'T'
 value = '13542'
 --- out
 273542
-=== WHN-167 MF IBM ISO:1985 GC
+=== WHN-167a MF IBM ISO:1985
+01 t value "13542".
+   02 n pic 9 occurs 5 indexed by ia ib.
+01 j pic 9.
+01 k pic 9.
+procedure division.
+set ia to 2
+set ia ib to n(ia)
+set j to ia set k to ib
+display j k
+--- out
+33
+=== WHN-167b GC
 01 t value "13542".
    02 n pic 9 occurs 5 indexed by ia ib.
 01 j pic 9.

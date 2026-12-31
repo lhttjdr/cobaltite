@@ -24,6 +24,7 @@
 - 类的 `WORKING-STORAGE`，由它的所有对象共享（11.5.2）。
 - `CLASS-OBJECT` 及其 `OBJECT-STORAGE`，类对象为其层次中的每个类各有一份（11.4.1）。
 - `OBJECT` 及其 `OBJECT-STORAGE`，每个对象一份，继承来的也是（11.3.2）。
+- `OBJECT` 段的文件：每个对象 "has its own file connector unless the EXTERNAL clause is specified for the file"（"Files in OO Programs"，Server Express 4.0 SP2 的 `opclap`），`CLASS-OBJECT` 的文件则每个类对象各有一个。`EXTERNAL` 文件整个运行只有一个。子类的方法还不能使用超类文件的名称。与旧版本的不同见[指南](../../using/other-results.md#files-of-objects)。
 
 ## 类的初始化
 
@@ -64,6 +65,8 @@
 - 数据为私有的类，即 `DATA IS PRIVATE` 或没有 `DATA` 短语（HRLHLHOOXT02）；
 - 排在继承它的类之后的类；
 - 类扩展的 Object-Storage Section 中的数据（17.3）；
+- 类扩展的 `OBJECT` 或 `CLASS-OBJECT` 段中的 `FILE SECTION`（17.3）；
+- 在 `run` 和编译后的程序中尚不支持：两个类之一在被继承数据所在的段中有文件，除非它是 `EXTERNAL`；请在类体中描述该文件。Java 按数据项的种类拒绝这样的数据；
 - OOCTRL(+W) 时对象的 WORKING-STORAGE，因为写入文件的只有 Object-Storage Section。
 
 ISO2002 下 "OBJECT-STORAGE は .cls/.ins ファイルに書き込まれません"（HRCDRHCDIR3V），而 ISO2002 本身会被拒绝。
@@ -214,9 +217,9 @@ NilObject 的以下方法被拒绝（clnill02）：
 
 - Behavior 的 `new`；Behavior 的 `initializeClass`，即 "Empty initialization method for classes"（clbeha0c）；
 - `isClass`；
-- `finalize`，销毁对象并返回 `NULL`，之后在它上面调用方法会结束运行；
+- `finalize`，销毁对象并返回 `NULL`，之后在它上面调用方法会结束运行；它按 ISO/IEC FCD 1989:2001 的 9.1.4 关闭该对象打开的文件，但不关闭 `EXTERNAL` 文件（[证据](../../../evidence/README.md#mf-finalize-open-file)）；
 - `class`，即类对象；
-- `copy` 和 `basicCopy`，浅拷贝；
+- `copy` 和 `basicCopy`，浅拷贝；对象有打开的文件时拒绝，因为没有页面说明副本中的文件是否也打开（`UOO134`）；
 - `equal`，是否为同一对象，以 1 或 0 表示（17.2.1）；
 - `hash`，"the object reference to the object"（17.3），这里是 Cobaltite 自己的编号。
 
@@ -1056,7 +1059,7 @@ Callback（`Callback is class "callback"`，clcalb00）和 entryCallback（`entr
 - `getReceiver`（clcalb04）、`getParameter`（clentr07）；
 - `equal`（按接收者和不区分大小写的消息名，或按入口点比较，clcalb02、clentr04）；
 - `active`（接收者的方法或那个程序是否正在执行，clentr01）；
-- 有 `CASE` 且 `PROGRAM-ID` 不带引号时，如果 entryCallback 的 `active` 和 `finalize` 的结果取决于名字的大小写，则以 `UCA082` 拒绝，见[使用 CASE 时的小写字母](../../using/program-names.md#small-letters-with-case)；
+- 有 `CASE`（在 UNIX 上从级别 16 起和只写 `MF` 时也是默认值）时，entryCallback 的 `active` 和 `finalize` 按原样的名字查找：`sub` 的 `active` 对 `"sub"` 为真，对 `"SUB"` 为假，见[使用 CASE 时的小写字母](../../using/program-names.md#small-letters-with-case)；
 - `finalize`（clcalb03、clentr05）。
 
 依赖者的方法与集合一样，是 Dependent 的方法。

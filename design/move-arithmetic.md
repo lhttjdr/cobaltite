@@ -13,8 +13,9 @@ How numbers and texts are kept, moved, computed, edited and compared, for progra
 
 | File | What it has | Used by |
 | --- | --- | --- |
-| `crates/cobaltite-semantics/src/types.rs` | Which category can be moved to and compared with which | check, and the refusals of the three ways |
+| `crates/cobaltite-semantics/src/types.rs`, and `moves.rs` beside it | Which category can be moved to and compared with which; the words where a MOVE cannot be | check, and the refusals of the three ways |
 | `crates/cobaltite-ir/src/operands.rs`, `conditions.rs`, `statements.rs` | Operands, expressions, conditions; what is refused when the program is lowered | run, compiled, Java |
+| `moved.rs` of `cobaltite-ir`, new | An item moved to an item: the two kinds with which the bytes are moved, or the refusal; what stops it at run time | run, compiled, Java |
 | `crates/cobaltite-ir/src/bitwise.rs` | B-AND, B-OR, B-XOR and B-NOT: which operands, the size of B-NOT; a call of `NumberFunction::Bits` | run, compiled, Java |
 | `crates/cobaltite-ir/src/arithmetic.rs` | Which kind of numbers an expression is computed in | run, compiled |
 | `crates/cobaltite-ir/src/os_vs.rs` | Digits of intermediate results with ARITHMETIC"OSVS" | run, compiled, Java |
@@ -56,7 +57,7 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 
 1. What is sent is evaluated once, before the first item.
 2. For each receiving item its subscripts are evaluated just before its own move, then the value is converted by the category of the item.
-3. A group on either side makes it a move of bytes.
+3. A group on either side makes it a move of bytes. A level 66 of several items is one, and one of a single group (`is_group_item`; HRLHLHPDF40L, Enterprise COBOL 6.4 Language Reference, PDF p. 257), by the rule `run.renames-moves`; not for GnuCOBOL, as cobc 3.2 converts there (NUM-786 to NUM-789). For an item as the sender this and every other question about the pair (`SIGNDISCARD`, `DE-EDIT"1"`, `RM`, DBCS, `check_move`, `UAR021`) is `of_items` of `moved.rs` of `cobaltite-ir`, which needs no `Lowerer`: `move_to` calls it for each receiver, and `CHAIN USING`, whose receiver is in another program, calls it at the statement ([calls.md](calls.md#the-values-of-chain-using)). The guard of `HOST-NUMMOVE` (`stops`) and the packed number of `TRUNC"ACU"` (`cut_number`) are there too, for `check_moved` and `cut_numbers`.
 4. A text literal, or `ALL` with one, to a number or an edited item becomes a number in the lowering (`number_of_literal`), so the three ways share it. What it is decides `text_as_number` of `cobaltite-semantics` (`texts_as_numbers.rs`), which `check` asks too for `MOVE` and `INITIALIZE … REPLACING`, and `Settings::texts_are_integers` whether the rule holds (not with RM). A literal which is no integer becomes zero, and the error of the page goes into `Program::reported`, which `run`, `compile` and `java` tell as a warning.
 5. With `TRUNC"ACU"` a `COMP-5` receiver gets its number through a packed temporary, which cuts it to the picture (`cut_numbers`). **The receiver behind the temporary is the one that `URR061` asks for**: `cut_numbers` keeps which place each temporary stands for, and `check_shared` of `ir/src/shared.rs` puts that place into the operation before it makes the pairs, so the sender is held against it as without the directive (`MOVE S2 TO S` with S2 REDEFINES S is refused, FILES-1267). The move from the temporary to the item has no pair. An item moved to itself stays allowed, as the two are one item of one kind. `MOVE`, `MOVE CORRESPONDING`, `INTO` and `FROM` have the one function, so all four are asked.
    - **A group is not cut.** A group on either side makes it a move of bytes (3), so `cut_comp_5` and `cut_numbers` get the sender and leave its receivers as they are (`is_group_of`). Through the packed number its characters would be no number, and the run would stop (FILES-1340).
@@ -314,7 +315,7 @@ Java refuses, before it translates: NOTRUNC binary items, the signs of SIGN"EBCD
 - `ADD` or `SUBTRACT` of two operands to an item with decimals or in floating point changes nothing with `-std=ibm` and `mvs` in cobc 3.2; here the sum is added.
 
 - The same of INTO, where the READ or RETURN sets what numbers the element (HRLHLHPDFB02, HRLHLHPDFB04; IBM p. 453 and 459): checked where every element is within the record (FILES-548 to 551), else not.
-- SET, ACCEPT, JSON and XML statements of IBM (p. 327) are not checked for operands which share storage.
+- ACCEPT, JSON and XML statements of IBM (p. 327) are not checked for operands which share storage.
 - Java refuses a MOVE of IBM between a group with OCCURS DEPENDING ON and an item later in it.
 - `check` tells an overlap (`check.storage.shared`) only for whole items, by their descriptions; not for parts, tables, addresses, the fill of IBM or two items which one statement changes. Of a statement for a file it compares only the record with `FROM` or `INTO`, not `FILE STATUS`, `ADVANCING`, keys or the length of the record.
 - Java does not translate INITIALIZE with FILLER, VALUE or DEFAULT yet (NUM-413): the methods which it writes for INITIALIZE set zero and spaces, and none puts the VALUE of an item back. It is refused before anything is written.

@@ -35,6 +35,8 @@ size-error-bytes = "cut"
 not-on-size-error-alone = "keep"
 # Several literals in one operand are added together (the general rule; used only by GnuCOBOL).
 literals-of-add = "together"
+# A level 66 with THRU, or of a group, is an alphanumeric group item (Enterprise COBOL 6.4 Language Reference, p. 257 of the PDF): MOVE takes its bytes.
+renames-moves = "group"
 independent-segments = "initial"
 # Incompatible data: "your results are unpredictable" (Programming Guide 6.4, page 53), and with
 # NOINVDATA, the default, they depend on OPTIMIZE (page 377). INVDATA(FORCENUMCMP) leaves out the
@@ -191,6 +193,7 @@ tables = "native"
 "run.size-error-bytes" = "manual"
 "run.not-on-size-error-alone" = "manual"
 "run.literals-of-add" = "manual"
+"run.renames-moves" = "manual"
 "run.independent-segments" = "manual"
 "run.invalid-zoned" = "open"
 "run.zoned-moves" = "open"

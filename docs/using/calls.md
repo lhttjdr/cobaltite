@@ -10,8 +10,11 @@ Related: [what is checked, with the evidence](../dialects/compatibility/executio
 
 | The message has | Why | What to do |
 | --- | --- | --- |
-| `the CALL of … does not fit its call prototype: …` (`UCA030`) | The `CALL` differs from the prototype | [Make them alike](#the-item-after-returning-is-of-another-class), or accept `UCA030` |
-| `CALL of …, which 2 call prototypes in this source describe, … not all of them in the same way` (`UCA032`) | The source has several prototypes of the name, and they differ | [Keep one](#several-prototypes-which-differ), or accept `UCA032` |
+| `the CALL of … does not fit its call prototype: …`, or `… its program prototype: …` (`UCA030`) | The `CALL` differs from the prototype | [Make them alike](#the-item-after-returning-is-of-another-class), or accept `UCA030`; [beside `IS PROTOTYPE`](#a-call-beside-a-program-prototype) |
+| `… for the parameter … of its prototype`, or `… of its program prototype, which is neither numeric, alphanumeric, a pointer nor an index data item, and is described otherwise` (`UCA034`) | The rules do not name the class of the parameter, as alphabetic or national | Describe the argument as the parameter, or accept `UCA034` |
+| `CALL of …, which takes … from its program prototype (IS PROTOTYPE)` (`UCA037`) | The prototype says something about the `CALL` which the `CALL` does not say | [Write it in the CALL, or write `IS EXTERNAL`](#a-call-beside-a-program-prototype) |
+| `CALL of …, whose program prototype (IS PROTOTYPE) has DELIMITED`, `… has ANY` or `… has REPEATED` (`UCA037`) | Only a call prototype can have these words | [Take the word out](#a-call-beside-a-program-prototype), for `ANY` and `REPEATED` only if the `CALL` then fits; else write `IS EXTERNAL` |
+| `CALL of …, which 2 call prototypes in this source describe, … not all of them in the same way`, or `… which 2 program prototypes …` (`UCA032`) | The source has several prototypes of the name, and they differ | [Keep one](#several-prototypes-which-differ), or accept `UCA032` |
 | `… is a program of this source and has a program prototype in it, which describes it otherwise`, or `… has a call prototype in it, …` (`UCA031`) | The program itself differs from its prototype | [Correct the older of the two](#a-program-which-differs-from-its-prototype), or accept `UCA031` |
 | `… after RETURNING in the PROCEDURE DIVISION header, which is not a number …` | The call convention is 1024, and the source has no prototype which says so | [Add the prototype](#returning-of-text-with-the-call-convention-1024) |
 | `… cannot be passed for the parameter … in a CALL of … by its header` | `CALL ... AS` or `CALL ... AS NESTED` does not conform to the program | [Correct the CALL](#call-as-which-does-not-conform) |
@@ -135,6 +138,83 @@ SHOWNUM is a program of this source and has a program prototype in it, which des
 - **Remedy:** give both the same description, here `01 N PIC 9(4).` in the program.
 - **With `UCA031` accepted:** the program is not compared with the prototype, and each `CALL` follows the prototype. The example then shows `0007`.
 
+## A CALL beside a program prototype
+
+**`CALL "P1"` is checked against `PROGRAM-ID. P1 IS PROTOTYPE.` in the same source as it is against `P1 IS EXTERNAL`, but takes nothing from it.** The compiler of Visual COBOL checks it too (article 27962 of the Rocket community). Here the `CALL` has one argument too many:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. P1 IS PROTOTYPE.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 X PIC X(10).
+       01 N BINARY-LONG.
+       PROCEDURE DIVISION USING X RETURNING N.
+       END PROGRAM P1.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X10 PIC X(10) VALUE "abcdefghij".
+       01 RESULTS BINARY-LONG VALUE 0.
+       PROCEDURE DIVISION.
+           CALL "P1" USING X10 RESULTS RETURNING RESULTS
+           DISPLAY RESULTS
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. P1.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 X PIC X(10).
+       01 N BINARY-LONG.
+       PROCEDURE DIVISION USING X RETURNING N.
+           DISPLAY X
+           MOVE 7 TO N
+           GOBACK.
+       END PROGRAM P1.
+```
+
+```
+the CALL of P1 does not fit its program prototype: it has 2 arguments, but its prototype has 1 (COBCH1058, HRLHLHDPF602) (UCA030 …)
+```
+
+- **Remedy:** make the `CALL` fit, here `CALL "P1" USING X10 RETURNING RESULTS`. The example then shows `abcdefghij` and `+0000000007`.
+- **With `UCA030` accepted** (`--unspecified UCA030=unguaranteed`): the `CALL` is executed as it is written, as without the check.
+
+### Which programs stop, and which run
+
+Affected is a source which has `IS PROTOTYPE` and a `CALL` with a literal of that name. A `CALL` which fits runs, also where the program is in another file.
+
+**Whatever does not fit is refused before anything runs, whether the `CALL` is ever reached or not.** Before, such a program ran to its end if it did not come to the `CALL`, or if the difference did not matter there. The kinds in the table are examples. The exception is `PROTOTYPE"WARNING"` or `PROTOTYPE"INFO"`: with them a `CALL` which does not fit runs, and [`check` and `lint` tell it](#what-check-and-lint-tell-and-run-does-not). What the `CALL` would take from the prototype (`UCA037`) and `UCA034` are refused with them too.
+
+| The CALL beside `IS PROTOTYPE` | Before | Now | What to do |
+| --- | --- | --- | --- |
+| It fits, and the program is in another file | refused, `UCA037` | runs | nothing |
+| It does not fit, as with too many or too few arguments; `RETURNING` on one side only; another phrase, as `BY CONTENT` for a parameter `BY VALUE`; an item which is too short; a number or a pointer for text, text for a number, or a number with another picture | with the program in the same source it ran, or ended at the `CALL` if it was reached | `UCA030` | make the `CALL` fit, or accept `UCA030`: it then does what it did |
+| An argument which is described otherwise than a parameter of another class, as `PIC X(4)` for `PIC A(4)` | the same | `UCA034` | describe both alike, or accept `UCA034`: it then does what it did |
+| The prototype has a parameter `BY VALUE`, the call convention 1024 or a number of another size, and the `CALL` does not say so | refused; with the program in the same source it ran, or ended at the `CALL` if it was reached | `UCA037` | write it in the `CALL`: `BY VALUE NUM`, `SIZE 2`, the name of the call convention. A convention other than 0 and 1024 is not supported: take its name out of the header of the prototype. Describe an item as the prototype has it. Or write `IS EXTERNAL` |
+| The header of the prototype has `DELIMITED` | with the program in the same source it ran, as without the word | `UCA037` | take the word out of the prototype, and the `CALL` does what it did. `IS EXTERNAL`, or `UCA037` accepted, puts x"00" behind the copy of the argument |
+| It has `ANY` | the same | `UCA037` | name the parameter as the program describes it. For an argument of another class that is `UCA030`: write `IS EXTERNAL` |
+| It has `REPEATED` | the same | `UCA037` | take the word out of the prototype. For a `CALL` with more or fewer arguments that is `UCA030`: write `IS EXTERNAL`, with which as many arguments fit as `REPEATED` allows |
+| `P9 AS "P1" IS PROTOTYPE` and `CALL "P9"` | refused, `UCA037` | a `CALL` without a prototype, as the name is `P1` | nothing |
+
+- `IS EXTERNAL` has no `AS`: a prototype `P9 AS "P1" IS PROTOTYPE` becomes `P1 IS EXTERNAL`.
+- **Several program prototypes of one name** which differ are `UCA032` only if the `CALL` fits one and not another. [Keep one](#several-prototypes-which-differ).
+- **`IS EXTERNAL` and `IS PROTOTYPE` of one name:** `IS EXTERNAL` decides (HRLHLHPDFX02).
+
+### What check and lint tell and run does not
+
+These run, as the `CALL` is the same with and without the prototype. `check` tells them as a remark and `lint` as a warning, `CAL002`:
+
+- `… it is not known before the run whether it is at least as long as the parameter …`: a part such as `X10(1:NUM)`.
+- `the numeric literal … is an argument of CALL of … for the numeric parameter …`: a number `BY REFERENCE`.
+- `… as its program prototype has OPTIONAL …, which is not followed yet`.
+- `… does not fit its program prototype: …` with `PROTOTYPE"WARNING"` or `PROTOTYPE"INFO"`.
+- `the CALL of … fits its call prototype, which counts (HRLHLHPDFX02), but not its program prototype: …`.
+
 ## RETURNING of text with the call convention 1024
 
 **With the call convention 1024 an item after `RETURNING` in a header may be text or a group only if the source has a prototype of the program with 1024.** Without it the message is:
@@ -230,7 +310,23 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 ## Translated programs which stop where run stops
 
-**A program translated with `cobaltite java` stops at the same statement and for the same reason as with `cobaltite run`, but for a few kinds which are not yet right.** Micro Focus: in `COMPUTE C = E(K) + 1 / K ON SIZE ERROR ...` with 0 in `K`, `run` stops for the subscript, and Java does the statements of `ON SIZE ERROR`. And for `CALL "SUB" USING E(K)` with 0 in `K` Java stops with `Index -1 out of bounds for length 3`. Test `K` with `IF` before the statement. Java also goes on where `run` stops at `FUNCTION LENGTH` of a part which is not within its item, and at `DIVIDE ... BY 0 ... ON SIZE ERROR` with an item which is not there. Where a subscript divides by zero under `ON SIZE ERROR`, as `E(5 / J)` with 0 in `J`, `run` does the statements of `ON SIZE ERROR`, and Java and compiled programs end with `division by zero`. While some bytes are not known, all ways go on or stop as [Receivers and subscripts while bytes are not known](other-results.md#receivers-and-subscripts-while-bytes-are-not-known) tells. Two cases differ: after a shorter record Java stops at `CALL "NOSUCH" USING E(K) ON EXCEPTION` with 0 in `K`, as it asks for the whole record before the `CALL`; and a compiled program stops at `COMPUTE C = 1 / K + Q ON SIZE ERROR` with 0 in `K`, where `Q` is a record without an address. A compiled program does not take a description of the input with `rest = "unknown"`: it ends at its start with `not supported in compiled programs: ` and `rest = "unknown"` for the parameter. If a statement has two errors, both name the one which comes first, as the subscript in `MOVE E(I) TO T`. For a subscript the words are otherwise the same, `a subscript of E is 0, and has to be from 1 to 3`. Where one line of the translation has the subscripts of two tables, Java can name both, as in `a subscript of TN or E is 0`. They can differ elsewhere: for `LINAGE` Java says that the characters are not a number, without the item or the place.
+**A program translated with `cobaltite java` stops at the same statement and for the same reason as with `cobaltite run`, but for a few kinds which are not yet right:**
+
+- Micro Focus: in `COMPUTE C = E(K) + 1 / K ON SIZE ERROR ...` with 0 in `K`, `run` stops for the subscript, and Java does the statements of `ON SIZE ERROR`. For `CALL "SUB" USING E(K)` with 0 in `K` Java stops with `Index -1 out of bounds for length 3`. Test `K` with `IF` before the statement.
+- Java goes on where `run` stops at `FUNCTION LENGTH` of a part which is not within its item, and at `DIVIDE ... BY 0 ... ON SIZE ERROR` with an item which is not there.
+- Where a subscript divides by zero under `ON SIZE ERROR`, as `E(5 / J)` with 0 in `J`, `run` does the statements of `ON SIZE ERROR`, and Java and compiled programs end with `division by zero`.
+
+**While some bytes are not known,** all ways go on or stop as [Receivers and subscripts while bytes are not known](other-results.md#receivers-and-subscripts-while-bytes-are-not-known) tells, but for these:
+
+- After a shorter record Java stops at `CALL "NOSUCH" USING E(K) ON EXCEPTION` with 0 in `K`, as it asks for the whole record before the `CALL`.
+- A compiled program stops at `COMPUTE C = 1 / K + Q ON SIZE ERROR` with 0 in `K`, where `Q` is a record without an address.
+- A compiled program does not take a description of the input with `rest = "unknown"`: it ends at its start with `not supported in compiled programs: ` and `rest = "unknown"` for the parameter.
+
+**The words of the message:**
+
+- If a statement has two errors, both name the one which comes first, as the subscript in `MOVE E(I) TO T`.
+- For a subscript the words are otherwise the same, `a subscript of E is 0, and has to be from 1 to 3`. Where one line of the translation has the subscripts of two tables, Java can name both, as in `a subscript of TN or E is 0`.
+- They can differ elsewhere: for `LINAGE` Java says that the characters are not a number, without the item or the place.
 
 **Where `STRING` or `UNSTRING` does not come to an item which is not there, Java goes on as `run` does.** With 0 in `K` this is so for `E(K)` in `STRING 'abcdef' E(K) DELIMITED BY SIZE INTO A`, where `A` has 3 characters. A program translated earlier stopped there: translate it again ([which operands, with an example](string-subscripts.md#an-operand-which-is-not-there)).
 
@@ -240,6 +336,9 @@ In Java these programs went on, or had another message, with an earlier build:
 
 | The program has | Earlier in Java | Now, as `run` | What to do |
 | --- | --- | --- | --- |
+| a `CALL` of a program whose `LINKAGE` record gets an address, as by `SET ADDRESS OF`, without `STICKY-LINKAGE` (Micro Focus) | refused before the run: `records of the LINKAGE SECTION which are not parameters and get an address` | runs; a use of such a record without an address ends the run with `X is used, but it has no address` | nothing |
+| `CALL ... RETURNING` or `GIVING ADDRESS OF` a record of `LINKAGE` | refused before the run: `not supported in Java: ADDRESS OF X` | the record is where the program which was called says | nothing |
+| a use of a record of `LINKAGE`, or of a `BASED` one, while it has no address, in a program (Micro Focus) | ended with `a record is used, but it has no address` | `X is used, but it has no address`, with the name of the record | nothing |
 | `USING` in the header of the program with which the run starts, and it uses such a parameter | went on with an empty item | `T is used, but the program was called without it` at that statement (HRLHLHPDF620S001) | Start a program which calls it, or give the parameters in the [description of the input](input/README.md), as `[[parameters]]` |
 | the same, where the parameter is used in `STRING`, `UNSTRING`, a division, `READ ... INTO` or a contained program | went on with an empty item, or stopped before the first statement with `not supported in Java: T, which the program was called without, is used where …` | the same message where the statement gets to the parameter. It runs on where it does not, as at `T(K)` in `K > 0 AND T(K) = "x"` with 0 in `K`, at an item of `STRING` after an overflow, a receiver of `UNSTRING` without a piece, what comes after a division by zero with `ON SIZE ERROR`, or `INTO` at the end of the file | the same |
 | the same, and it only takes the address of the parameter, as `SET P TO ADDRESS OF T` | ended with `a record is used, but it has no address` | the address is `NULL`, as with `cobaltite run` | nothing |
@@ -633,16 +732,16 @@ A 1234 B 1234
 **Refused where the storage has no address of its own which could be set:**
 
 - after `RETURNING` of the header: `not supported yet: setting the address of B, as it redefines A, which is after RETURNING`;
-- a parameter of a method: `not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`. With Micro Focus write `SET ADDRESS OF A`, and B follows (not in Java yet, see below); with IBM use a LINKAGE record which is no parameter;
+- a parameter of a method: `not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`. With Micro Focus write `SET ADDRESS OF A`, and B follows (for Java see below); with IBM use a LINKAGE record which is no parameter;
 - an item whose storage is a parameter of a method which itself has `REDEFINES`: `not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage`. Use a LINKAGE record without `REDEFINES` which is no parameter.
 
 **In Java** the program above runs as with `run`. Java refuses these, which `run` and compiled programs carry out:
 
 - `BY REFERENCE ADDRESS OF B` (`ADDRESS OF B`);
-- `CALL ... RETURNING` or `GIVING ADDRESS OF B` (`ADDRESS OF B`) and `EXEC CICS ... SET(ADDRESS OF B)` (`EXEC CICS`);
-- for Micro Focus, a program in which an item of the LINKAGE SECTION which is no parameter, and has none on its storage, gets an address: `records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE`.
+- `EXEC CICS ... SET(ADDRESS OF B)` (`EXEC CICS`);
+- for Micro Focus, not yet: a method with a record of the `LINKAGE SECTION` which is no parameter and gets an address: `records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE`.
 
-Not yet in Java, and not told by the translation: a Micro Focus method which sets or reads the address of an item of its own, as `SET ADDRESS OF A` for its parameter A. The Java class which is written does not compile (`cannot find symbol`, `forgetStorage()`). Use `run` or a compiled program.
+Not yet in Java, and not told by the translation: a Micro Focus method which takes the address of an item of its own `LOCAL-STORAGE`, as `SET P TO ADDRESS OF W`. The Java class which is written does not compile (`cannot find symbol`, `forgetStorage()`). Use `run` or a compiled program.
 
 **Changed message for an item outside the LINKAGE SECTION.** `SET ADDRESS OF B` where B has `REDEFINES` in WORKING-STORAGE or LOCAL-STORAGE is refused with `the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION` (GnuCOBOL: `... a BASED one or one of the LINKAGE SECTION`); an earlier Cobaltite said `not supported: setting the address of B, as it has REDEFINES`. A subordinate item, and any item which is not a whole record of the LINKAGE SECTION, gets the same message. For a subordinate item, set the address of its whole record B; for an item outside the LINKAGE SECTION, describe it at level 01 of the LINKAGE SECTION; or write `ADDRESS OF B` as the sending operand.
 
@@ -779,7 +878,7 @@ the size of the system area of STOCK is not known, as that of addresses is not
 **Micro Focus executes `CHAIN` in `cobaltite run` and compiled programs.** It passes control to another program of the run as the main program of a new run unit, without return. Java refuses a program with `CHAIN` (`not supported in Java: CHAIN is not executed yet`); other dialects keep `not supported: chain …`. The statement is Micro Focus only.
 
 - **The target** is a literal or an alphanumeric item with the name of a separate `PROGRAM-ID`. A chain to the chaining program itself, to a program inside another, or to the name of an `ENTRY` point is refused (`HRLHLHPDF806`). A name in an item is looked up when the statement runs, with the rules of `CASE`, `FOLD-CALL-NAME`, `MAPNAME` and `TRUNCCALLNAME` as for `CALL`.
-- **`USING` moves the values.** `CHAIN "S" USING X` moves the value of each identifier to the corresponding parameter of the header of `S` with the rules of a COBOL `MOVE` of the chaining program: conversion by picture and usage, truncation and padding. The pages disagree: `HRLHLHPDF806` says the operation moves the value, and `HRLHLHPDF804` shares storage `BY REFERENCE`; `HRLHLHPDF806`, the page of the statement, governs. The value goes into storage of the new run unit, not into that of the program which chained or of its caller, so a later call of that program does not change it.
+- **`USING` moves the values.** `CHAIN "S" USING X` moves the value of each identifier to the corresponding parameter of the header of `S` with the rules of a COBOL `MOVE` of the chaining program: conversion by picture and usage, truncation and padding, and the bytes where one of the two is a group. [What `MOVE` cannot do stops the run](#programs-whose-chain-using-stops-or-gives-another-value). The pages disagree: `HRLHLHPDF806` says the operation moves the value, and `HRLHLHPDF804` shares storage `BY REFERENCE`; `HRLHLHPDF806`, the page of the statement, governs. The value goes into storage of the new run unit, not into that of the program which chained or of its caller, so a later call of that program does not change it.
 - **All programs are cancelled.** The chaining program and every program it called are cancelled (`HRLHLHPDF805`, `HRLHLHPDF806`): files are closed, `CBL_ALLOC_MEM` storage is freed, and data is at its first values when a program runs again. Unlike `CANCEL`, an active program is cancelled too.
 - **`EXIT PROGRAM` has no effect** in the new main program: it continues after it, and `GOBACK` or the end of the program ends the run with its `RETURN-CODE` or the item of `GOBACK GIVING`.
 - **`ON EXCEPTION` and `ON OVERFLOW`** run their phrase when no program has the name, and execution continues after `END-CHAIN`; nothing is cancelled then. Without the phrase the run stops with `CHAIN: there is no program NAME`. A `CHAIN` by [the name of the file](program-names.md#a-program-called-by-the-name-of-its-file) of a program, which `HRLHLHPDF806` allows, is refused, not yet, also with the phrase: `CHAIN of FOO, the file name of the program BAR, is not yet executed`. Write the name of its `PROGRAM-ID`. Every other refusal ends the run even with the phrase written.
@@ -822,3 +921,84 @@ Refusals, with the words which the run prints:
 - a run with `[opentp1]` in the description of the input ([OpenTP1](input/README.md#opentp1)): `not supported: CHAIN in a run with [opentp1] is not yet executed: no page tells what CHAIN does with the open RPC, transaction and files of the OpenTP1 process`.
 - `CHAIN "S"` where the header of `S` has `RETURNING`: `S gives back R with RETURNING, so it has to be called by another program`.
 - Java: `not supported in Java: CHAIN is not executed yet`.
+
+### Programs whose CHAIN USING stops or gives another value
+
+**`CHAIN USING` does what `MOVE` from the item to the parameter does.** What the page of `MOVE` (`HRLHLHPDFA02`) forbids stops the run at the `CHAIN`, with the message of `MOVE`, before a value is moved; what the program displayed before stays. A group on either side gives the bytes. The directives of the chaining program count, not those of the program chained to: `HOST-NUMMOVE`, `RM`, `TRUNC"ACU"`, `DE-EDIT"1"` and `SIGNDISCARD`. Micro Focus only, `run` and compiled programs. [`check --json --for run,compile`](json.md#what-run-compile-and-java-refuse) tells each `CHAIN` which is certain to stop, `check.calls.chain`; what depends on the value it does not tell.
+
+These stop:
+
+| Operand and parameter | An earlier Cobaltite | Message | What to do |
+| --- | --- | --- | --- |
+| A number with decimals to `PIC X`, `JUSTIFIED` or an alphanumeric-edited item | Its digits without the point | `P cannot receive a number with decimals` | `MOVE` it to an item such as `-(4)9.99` and give that; or give a `PIC X` item which redefines it, for its digits |
+| A number or a numeric-edited item to `PIC A` | Its characters | `A is numeric, so it cannot be moved to P, which is alphabetic` | `MOVE` it to an item `PIC X` and give that |
+| `PIC A` or an alphanumeric-edited item to a number, a numeric-edited item, `COMP-1` or `COMP-2` | The number, if it had digits | `A is alphabetic, so it cannot be moved to P, which is numeric` | `MOVE` it to an item `PIC X` and give that |
+| `BINARY-CHAR`, `BINARY-SHORT`, `BINARY-LONG` or `BINARY-DOUBLE` to `PIC X`, an alphanumeric-edited item or a group | Its digits | `A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)` | To characters: `MOVE` it to an item with all digits of the type (below). To a group: make the operand an item of a group |
+| `PIC X(8) COMP-X` or `COMP-5` to characters, from Visual COBOL 4.0 on | 18 digits | `not supported: A, PIC X(8) COMP-X or COMP-5, moved to characters, …` with `UAR021` | `MOVE` it to `PIC 9(20)` and give that; `PIC 9(18)` shows 18 digits as before and loses the first two of a larger number. Or accept the point: `--unspecified UAR021=unguaranteed` |
+| `COMP-1` or `COMP-2` to `PIC X` | An internal error | `not supported: this MOVE to P, as only numbers are moved to and from floating point` | `MOVE` it to a number or a numeric-edited item and give that |
+| An object reference to `PIC X` | Ran | `A is an object reference, which is set with SET, not moved` | None: there is no value |
+| A DBCS item to a longer `PIC X` | Ran | `not supported: moving A to P, which would be padded: …` | A parameter of the same length |
+| A number to a DBCS item | Ran | `this cannot be moved to P, which is of class DBCS: …` | A parameter `PIC X` |
+| `RM`: characters to `COMP`, `COMP-3` or `COMP-5` | The number | `not supported: moving characters to P with RM, as it is not of USAGE DISPLAY` | `MOVE FUNCTION NUMVAL(A)` to a number and give that |
+| `DE-EDIT"1"`: a numeric-edited item with a space, a point or a sign to a number | The number | `not supported: moving A with DE-EDIT"1", …` with `UDI033` | `MOVE FUNCTION NUMVAL(A)` to a number and give that |
+| `HOST-NUMMOVE`, also by `DIALECT"OS390"`: a number of `USAGE DISPLAY` with other characters in it | Its characters, or error 163 | `not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number` | Ask `IF A IS NOT NUMERIC` first, or give the item a value |
+
+These go on with another value:
+
+| Operand and parameter | An earlier Cobaltite | Now | What to do |
+| --- | --- | --- | --- |
+| A number to a group | Its digits, and the sign was lost | Its bytes | Give the item of the group as the parameter if the number is meant |
+| A group, or a level 66 of several items or of a group, to a number or an edited item | The number, or error 163 | Its bytes | Give the item of the group |
+| `COMP-1`, `COMP-2` or an external floating-point item to a group | An internal error, or refused | Its bytes | Nothing |
+| A group with `OCCURS DEPENDING ON` to a `JUSTIFIED` or edited parameter | With spaces for all occurrences | The occurrences which there are | Nothing |
+| `RM`: characters to `PIC 9` of `USAGE DISPLAY` | `0012` | `  12`, as `MOVE` | `FUNCTION NUMVAL` |
+| `TRUNC"ACU"`: a number with too many digits to `COMP-5` | All digits | Cut to the picture | A parameter with more digits |
+| A chained program which chains on with its parameters in another order, or whose called program chains back to it | One value twice | Each parameter its own | Nothing |
+
+For the binary types, the item which has all digits: `PIC S9(3)` for `BINARY-CHAR`, `S9(5)` for `BINARY-SHORT`, `S9(10)` for `BINARY-LONG`, `S9(19)` for `BINARY-DOUBLE`; with `UNSIGNED` `9(3)`, `9(5)`, `9(10)` and `9(20)`. The parameter has to be at least as long.
+
+This stops with `A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)`:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A BINARY-LONG VALUE -12.
+PROCEDURE DIVISION.
+CHAIN "S" USING A.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(12).
+PROCEDURE DIVISION USING P.
+DISPLAY "[" P "]"
+GOBACK.
+END PROGRAM S.
+```
+
+With an item between it shows `[0000000012  ]`:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A BINARY-LONG VALUE -12.
+01 E PIC S9(10).
+PROCEDURE DIVISION.
+MOVE A TO E
+CHAIN "S" USING E.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(12).
+PROCEDURE DIVISION USING P.
+DISPLAY "[" P "]"
+GOBACK.
+END PROGRAM S.
+```

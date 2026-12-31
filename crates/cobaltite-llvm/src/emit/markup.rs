@@ -20,7 +20,7 @@ pub(super) const DECLARATIONS: &str = "\
 declare void @cbl_markup(ptr, i32, ptr, ptr)
 declare void @cbl_xml_start(ptr, ptr, i32, ptr, ptr)
 declare i1 @cbl_xml_event(ptr, ptr, i32, i32, ptr, ptr)
-declare i64 @cbl_given_occurrence(ptr, i64, i64, i32, ptr)
+declare i64 @cbl_given_occurrence(ptr, i64, i64, i32, ptr, i1 zeroext)
 ";
 
 /// The places which the function of a statement finds.

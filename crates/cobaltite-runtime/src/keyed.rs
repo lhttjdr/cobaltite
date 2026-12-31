@@ -2713,6 +2713,11 @@ impl KeyedFile {
         })
     }
 
+    /// Whether a record has this prime key, or another one the value of an alternate key which has no duplicates.
+    fn would_double(&self, open: &Open, key: &[u8], record: &[u8]) -> bool {
+        open.records.contains_key(key) || self.conflict(open, key, record)
+    }
+
     fn add_others(&self, open: &mut Open, key: &[u8], record: &[u8]) {
         open.written += 1;
         for (k, others) in self.keys.iter().skip(1).zip(&mut open.others) {
@@ -2822,7 +2827,7 @@ impl KeyedFile {
         if is_sequential && !self.keys.is_empty() && open.last_written.as_ref().is_some_and(|last| *last >= key) {
             return (OUT_OF_ORDER, None);
         }
-        if open.records.contains_key(&key) || self.conflict(open, &key, record) {
+        if self.would_double(open, &key, record) {
             return (EXISTS, None);
         }
         let place = if self.keys.is_empty() { number_of(&key) } else { 0 };
@@ -3146,7 +3151,8 @@ impl KeyedFile {
         let record = &whole.bytes[..];
         let key = match self.current(open, record, number) {
             Ok(key) => key,
-            Err(NOT_FOUND) if self.knows_position() && self.conflict(open, &self.keys[0].value(record), record) => return EXISTS,
+            // [GC] 22 where the record would double a key, 21 where not (design/probes/rewrite-taken-key).
+            Err(NOT_FOUND) if self.knows_position() && self.would_double(open, &self.keys[0].value(record), record) => return EXISTS,
             Err(NOT_FOUND) if self.knows_position() => return OUT_OF_ORDER,
             Err(NOT_FOUND) if self.has_room(open, number) => return OK,
             Err(NOT_FOUND) if self.keeps_room() && number.unwrap_or(0) == 0 => return NO_SUCH_NUMBER,
@@ -3158,8 +3164,8 @@ impl KeyedFile {
         if self.is_locked(open, &key) {
             return RECORD_LOCKED;
         }
-        if self.keys.first().is_some_and(|k| k.value(record) != key) {
-            return OUT_OF_ORDER;
+        if let Some(new) = self.keys.first().map(|k| k.value(record)).filter(|new| *new != key) {
+            return if self.knows_position() && self.would_double(open, &new, record) { EXISTS } else { OUT_OF_ORDER };
         }
         if self.conflict(open, &key, record) {
             return EXISTS;

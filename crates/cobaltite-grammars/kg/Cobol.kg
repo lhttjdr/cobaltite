@@ -10136,11 +10136,11 @@ def operand =
 end
 
 def threadPointer =
-    justAName
+    qualifiedDataName
 end
 
 def eventPointer =
-    justAName
+    qualifiedDataName
 end
 
 def conditionName =

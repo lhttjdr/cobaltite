@@ -1,4 +1,4 @@
-//! Where in a program the text is, for COPY and REPLACE of Micro Focus, which are done before the parse: comment-entries, in which
+//! Where in a program the text is, for COPY and REPLACE, which are done before the parse: comment-entries, in which
 //! they are words like others, and the end of a separately compiled program, up to which REPLACE holds.
 
 use cobaltite_core::{Tag, TokenRef};
@@ -89,6 +89,14 @@ impl Places {
         }
         let starts = first || self.last.0 == ".";
         self.last = (word, starts);
+    }
+
+    /// What comes next is read as a line of its own: the rest of the line on which a statement stood, whose words were not seen
+    /// (design/copy-replace.md, "What stands behind a statement on its line"). A comment-entry before the statement has ended: in one it
+    /// would be words of the comment.
+    pub fn begins_line(&mut self) {
+        self.on_line = false;
+        self.comment_entry = CommentEntry::No;
     }
 
     fn is_in_area_a(&self, t: &TokenRef) -> bool {

@@ -112,7 +112,7 @@ const SUB: &str = "PROGRAM-ID. sub.\nPROCEDURE DIVISION.\nDISPLAY \"sub\"\nGOBAC
 const LITERAL: &str = "no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)";
 
 /// PGA-015, 016, 017, 019, 020, 024, 046, 049, 071, 078, 079, 102, 107: a literal is told before the first statement with its place, once for
-/// each; a name in an item, and a literal which only the settled reading makes NULL, at the end of the run with how often, once for each text.
+/// each; a name in an item at the end of the run with how often, once for each text.
 #[test]
 fn warnings_in_each_way_hrlhlhclanu045f012() {
     let item = |name: &str, times: u32| format!("warning: ADDRESS OF PROGRAM N: no separate program \"{name}\" was given, so its value is NULL (HRLHLHCLANU045F012) (reached {times} times)");
@@ -126,9 +126,9 @@ fn warnings_in_each_way_hrlhlhclanu045f012() {
         ("contained", program("SET P TO ADDRESS OF PROGRAM \"C\" MOVE \"C\" TO N SET P TO ADDRESS OF PROGRAM N", "").replace("END PROGRAM M.", &format!("{contained}END PROGRAM M.")), vec![literal("C"), item("C", 1)]),
         ("entry", program("SET P TO ADDRESS OF PROGRAM \"E2\"", "PROGRAM-ID. S.\nPROCEDURE DIVISION.\nGOBACK.\nENTRY \"E2\".\nGOBACK.\nEND PROGRAM S.\n"), vec![literal("E2")]),
         ("quoted", format!("$SET CASE\n{}", program("SET P TO ADDRESS OF PROGRAM \"SUB\"", &SUB.replace("sub.", "\"sub\"."))), vec![literal("SUB")]),
-        ("settled", format!("$SET CASE\n{}", program("CALL \"sub\" SET P TO ADDRESS OF PROGRAM \"SUB\"", SUB)), vec![format!("{} (reached 1 times)", literal("SUB"))]),
-        // The point ends the run, and nothing is said of NULL.
-        ("point", format!("$SET CASE\n{}", program("SET P TO ADDRESS OF PROGRAM \"SUB\"", SUB)), vec![]),
+        // With CASE the name is as it is written: the literal is not found, and is told before the first statement.
+        ("settled", format!("$SET CASE\n{}", program("CALL \"sub\" SET P TO ADDRESS OF PROGRAM \"SUB\"", SUB)), vec![literal("SUB")]),
+        ("point", format!("$SET CASE\n{}", program("SET P TO ADDRESS OF PROGRAM \"SUB\"", SUB)), vec![literal("SUB")]),
         ("lower", format!("$SET FOLDCALLNAME\"LOWER\"\n{}", program("SET P TO ADDRESS OF PROGRAM \"SUB\"", SUB)), vec![]),
         ("lower-found", format!("$SET FOLDCALLNAME\"LOWER\"\n{}", program("SET P TO ADDRESS OF PROGRAM \"sub\"", SUB)), vec![]),
         // Also where the run fails after it.
@@ -143,6 +143,31 @@ fn warnings_in_each_way_hrlhlhclanu045f012() {
                 assert!(is.contains(wanted) && is.starts_with("warning") == wanted.contains("(reached"), "{id} {way}: {is}\n{wanted}");
             }
         }
+    }
+}
+
+/// PGA-107: FOLDCALLNAME"LOWER" without CASE, PROGRAM-ID sub: SET P TO ADDRESS OF PROGRAM "SUB" IF P = NULL. Default: UCA082 (NameOfSet) stops
+/// the run at the SET, with no warning of NULL. `unguaranteed`: the name is as written, NULL with the warning of UCA082 and of NULL at the end.
+/// `measured`: refused, as no source may be measured for Micro Focus. Java refuses the accepted level before translation.
+#[test]
+fn pga_107_has_the_levels_hrcdrhcdir3f_hrcdrhcdir1r() {
+    let source = format!("$SET FOLDCALLNAME\"LOWER\"\n{}", program("SET P TO ADDRESS OF PROGRAM \"SUB\" IF P = NULL DISPLAY \"T\" ELSE DISPLAY \"F\" END-IF", SUB));
+    let f = Folder::with("levels", &source);
+    for (way, ended, out, errors) in f.each_way(&["--format", "FREE", "--dialect", "MF"]) {
+        assert!(!ended && out.is_empty() && errors.contains("UCA082"), "{way}: {errors}");
+        assert!(!errors.contains("no separate program"), "{way}: {errors}");
+    }
+    for (way, ended, out, errors) in f.each_way(&["--format", "FREE", "--dialect", "MF", "--unspecified", "UCA082=unguaranteed"]) {
+        if way == "java" {
+            assert!(!ended && errors.contains("UCA082 is accepted, which Java does not follow"), "{way}: {errors}");
+        } else {
+            assert_eq!((ended, out.trim_end()), (true, "T"), "{way}: {errors}");
+            assert!(errors.contains("UCA082") && errors.contains("ADDRESS OF PROGRAM \"SUB\": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012) (reached 1 times)") && !errors.contains("before the first statement"), "{way}: {errors}");
+        }
+    }
+    for (way, ended, out, errors) in f.each_way(&["--format", "FREE", "--dialect", "MF", "--unspecified", "UCA082=measured"]) {
+        assert!(!ended && out.is_empty() && errors.contains("UCA082") && errors.contains("measured"), "{way}: {errors}");
+        assert!(!errors.contains("no separate program"), "{way}: {errors}");
     }
 }
 
@@ -291,7 +316,9 @@ fn conditions_are_looked_at_before_the_run_hrlhlhpdf60e() {
         format!("IF I = 1 AND NOT P = ADDRESS OF PROGRAM \"{name}\" DISPLAY \"a\" END-IF\nPERFORM UNTIL P = ADDRESS OF PROGRAM \"{name}\"\nEXIT PERFORM\nEND-PERFORM\nEVALUATE TRUE\nWHEN P = ADDRESS OF PROGRAM \"{name}\" DISPLAY \"b\"\nEND-EVALUATE")
     };
     assert_eq!(count("several", &program(&conditions("S"), &format!("{S}{S}")), "run.program.shared-name"), 3);
-    assert_eq!(count("letters", &format!("$SET CASE\n{}", program(&conditions("sub"), SUB)), "run.program.letters"), 3);
+    // With CASE the name is as it is written: no point. The point remains for a name in a SET with FOLD-CALL-NAME"LOWER".
+    assert_eq!(count("case", &format!("$SET CASE\n{}", program(&conditions("sub"), SUB)), "run.program.letters"), 0);
+    assert_eq!(count("letters", &format!("$SET FOLDCALLNAME\"LOWER\"\n{}", program(&conditions("SUB"), SUB)), "run.program.letters"), 3);
     assert_eq!(count("missing", &program(&conditions("NOWHERE"), S), "run.program.not-given"), 3);
     // The warning of the run itself for a routine.
     let f = Folder::with("routine", &program(&format!("IF I = 1\n{}\nEND-IF", conditions("CBL_THREAD_CREATE")), S));
@@ -344,8 +371,6 @@ fn items_whose_names_begin_with_program_hrlhlhclanu005() {
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{items}01 P USAGE POINTER.\nLINKAGE SECTION.\n01 L PIC X(4).\nPROCEDURE DIVISION.\n{shows}\
          IF ADDRESS OF PROGRAM_X = P DISPLAY \"same\" END-IF\nIF ADDRESS OF PROGRAM1 = P DISPLAY \"wrong\" END-IF\nSET P TO ADDRESS OF PROCEDURE1\nIF ADDRESS OF PROCEDURE1 = P DISPLAY \"proc\" END-IF\nSET P TO ADDRESS OF FUNCTION1\nIF ADDRESS OF FUNCTION1 = P DISPLAY \"func\" END-IF\nSTOP RUN.\nEND PROGRAM M.\n"
     );
-    // A record of the LINKAGE SECTION which gets an address in a program that is called is not yet in Java for Micro Focus (PGA-181).
-    let not_yet = "not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address";
     for dialect in ["MF", "IBM", "GC"] {
         let f = Folder::with(&format!("begins-{dialect}"), &source);
         for (way, ended, shown, told) in f.each_way(&["--format", "FREE", "--dialect", dialect]) {
@@ -366,10 +391,6 @@ fn items_whose_names_begin_with_program_hrlhlhclanu005() {
     for dialect in ["MF", "IBM"] {
         let f = Folder::with(&format!("begins-value-{dialect}"), &by_value);
         for (way, ended, shown, told) in f.each_way(&["--format", "FREE", "--dialect", dialect]) {
-            if dialect == "MF" && way == "java" {
-                assert!(!ended && shown.is_empty() && told.contains(not_yet), "{dialect} {way}: {told}");
-                continue;
-            }
             assert!(ended && shown == "PROG\nPROC\nFUNC\n", "{dialect} {way}: {shown}{told}");
         }
     }

@@ -57,7 +57,7 @@ Cobaltite 因某个指令、因所设版本的指令没有某个值，因缺少�
 | `not supported: opening …, an indexed file, whose SELECT has KEYCHECK and this statement NOKEYCHECK …` | `KEYCHECK` 或 `NOKEYCHECK` 位于 `SELECT` 和打开文件的语句之间 | [在 `SELECT` 之前设置](#程序中间的指令) |
 | `not supported: … with SWITCH-TYPE"2", as … is used with SWITCH-TYPE"1": a program has one kind of switches here …` | `SWITCH-TYPE` 改成另一个值，而它前后都有语句使用开关；这里一个程序只有一种开关 | [放到第一条这种语句之前，或最后一条之后](#程序中间的指令) |
 | `not supported: the option …, which is not before the first line of COBOL code …` | 该指令必须写在 `IDENTIFICATION DIVISION` 之前，即使它不改变任何结果 | [移动该行，或删除](#程序中间的指令) |
-| `not supported: the option …, which is not before a program: its page lets it be in any $SET …` | 这里 `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL` 和 `P64` 对整个程序只有一个值 | 如果它是给整个程序的，[在程序之前设置](#程序中间的指令) |
+| `not supported: the option …, which is not before a program: its page lets it be in any $SET …` | 这里 `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL` 和 `P64` 对整个程序只有一个值。不改变设置的指令会被接受，例如在 `CASE` 为默认值（UNIX 上从级别 16 起，[程序名](program-names.md#the-default-on-unix)）的程序内写 `$SET CASE` | 如果它是给整个程序的，[在程序之前设置](#程序中间的指令)。在 UNIX 上从级别 16 起 `CASE` 为默认值时，程序之前或程序之外设置的 `NOCASE` 胜过默认值 |
 | `not supported: …, a COMP-6 item of 11 digits or more with COMP-6"1" …` | 这样的数据项之前有一个空字节，而没有页面说明它在表中、文件记录中或该数据项重定义另一种数据项时是否计入 | 如果数据是压缩十进制，去掉 `COMP-6"1"`；否则把数据项放进一个组：`05 T OCCURS 2.`，其中 `10 A PIC 9(11) COMP-6.` |
 | `not supported: …, with SYNCHRONIZED and MFSYNC"4", as its page has only the boundaries of items of 2, 4 and 8 bytes …` | 带 `SYNC` 的数据项是别的大小，例如 3 个字节 | 让该项为 2、4 或 8 个字节，或去掉 `SYNC`：`NOMFSYNC` 对所有项有同样的作用 |
 | `not supported: …, with SYNCHRONIZED and ACUSYNC, … (UDI081 …` | 使用 `ACUSYNC` 时，没有页面说明超过 8 字节的项的边界，也没有说明 `MFSYNC` 的值更小时、或所重定义的项不在该边界上时的边界 | [写 `MFSYNC"8"`，或把填充写成一个项](#使用-acusync-时的-sync) |
@@ -590,7 +590,7 @@ AMOUNT -00120
 - **`DISPSIGN` 本身在三种情况下被拒绝。** 4.0 之前没有这个指令：请删掉它。这时 `DISPLAY` 单独显示符号；只有在 3.0，`USAGE DISPLAY` 的数[按存储的字符显示](numbers.md#30-版与大型机方言)；带符号的 `COMP-3` 在这些版本中都被拒绝（[`UDT078`](numbers.md#使用大型机指令时的-comp-3)）。从 4.0 起它必须带值：请写 `"COMPAT"` 或 `"SEP"`。`"ROCKET"` 在 11.0 之前被拒绝。
 - **数据是 EBCDIC，** 程序写出的文件也是。要用 ASCII 数据，请在 `DIALECT` 后面写 `CHARSET"ASCII"`。这时 `DISPLAY` 带符号的数（包括 `COMP`、`COMP-3` 和 `COMP-5`）还需要 `SIGN"EBCDIC"`、`DISPSIGN"SEP"`，或从 11.0 起的 `DISPSIGN"ROCKET"`，否则会被拒绝（`UDI076`）。4.0 之前都不需要；带符号的 `COMP-3` [在那里被拒绝](numbers.md#使用大型机指令时的-comp-3)。
 - **2.1 到 2.2 Update 1：** `COBOL370` 到 `COBOL372`、`VSC23` 和 `VSC24` 设置的 `STICKY-LINKAGE` 缺少必需的值。带参数的程序会被拒绝，直到在 `DIALECT` 后面写上 `STICKY-LINKAGE"1"` 或 `"2"`。两者的区别在于调用方省略的参数。
-- **`cobaltite java`** 不支持这些方言设定的全部内容。在 `DIALECT` 后面写 `CHARSET"ASCII" NOMAPNAME TRUNC` 时可以翻译，但程序的行为会改变：数据是 ASCII，`COMP` 按 PICTURE 截断。有 `DECLARATIVES`、`ENTRY` 或带参数的节的程序还需要 `PERFORM-TYPE"MF"`：`PERFORM` 的结束方式随之与 `DIALECT"MF"` 相同。用 `"ENTCOBOL"` 和 `"OS390"` 时还要写 `ARITHMETIC"VSC2"`：数字和中间结果的限制随之为 18 位，而不是 31 位。从 4.0 起它拒绝 `DISPLAY` 带符号的数（符号为 `SEPARATE` 时除外），因为 `SIGN"EBCDIC"` 和 `DISPSIGN"SEP"` 都不翻译：从 11.0 起可以写 `DISPSIGN"ROCKET"`，否则请先把它 `MOVE` 到 `PIC -(5)9` 这样的项，再显示该项。固定格式的 `$SET` 行到第 72 列为止，所以请分成两行：
+- **`cobaltite java`** 不支持这些方言设定的全部内容。在 `DIALECT` 后面写 `CHARSET"ASCII" NOMAPNAME TRUNC` 时可以翻译，但程序的行为会改变：数据是 ASCII，`COMP` 按 PICTURE 截断。有 `DECLARATIVES`、`ENTRY` 或带参数的节的程序还需要 `PERFORM-TYPE"MF"`：`PERFORM` 的结束方式随之与 `DIALECT"MF"` 相同。用 `"ENTCOBOL"` 和 `"OS390"` 时还要写 `ARITHMETIC"VSC2"`：数字和中间结果的限制随之为 18 位，而不是 31 位。从 4.0 起，`DISPLAY` 带符号的数还需要 `DISPSIGN"SEP"`，或从 11.0 起的 `DISPSIGN"ROCKET"`（符号为 `SEPARATE` 时除外），因为 `SIGN"EBCDIC"` 不翻译；也可以先把它 `MOVE` 到 `PIC -(5)9` 这样的项，再显示该项。固定格式的 `$SET` 行到第 72 列为止，所以请分成两行：
 
 ```
       $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME
@@ -720,7 +720,7 @@ not supported: opening ORDERS, an indexed file, whose SELECT has IDXFORMAT"0" an
 ```
 
 - **`KEYCHECK` 影响谁：** 在索引文件的 `SELECT` 和 `OPEN` 之间有 `$SET NOKEYCHECK` 或 `KEYCHECK` 的程序。它在 `OPEN` 处停止；把指令移到 `SELECT` 之前。
-- **在程序之内尚未支持：** `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL` 和 `P64`；位于两条使用开关的语句之间的 `SWITCH-TYPE`。
+- **在程序之内尚未支持：** `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL` 和 `P64`；位于两条使用开关的语句之间的 `SWITCH-TYPE`。写在程序内但不改变设置的指令会被接受，例如在 `CASE` 为默认值（UNIX 上从级别 16 起，[程序名](program-names.md#the-default-on-unix)）时写 `$SET CASE`；在那里写 `$SET NOCASE` 会改变默认值并被拒绝：请在程序之前或在程序之外设置 `NOCASE`，例如在 `cobol.dir`、`cobaltite.toml` 或 `--directives` 中。
 
 **`REMAINDER` 和 `SWITCH-TYPE` 与其他指令一样，从其 `$SET` 处起生效**（HRCDRHCDIR96、HRCDRHCDIR6V）：每条 `DIVIDE` 按源程序中它之前的最后一个 `REMAINDER` 计算。程序把这两个指令之一写在第一条语句之后，以前会被拒绝，现在可以运行。`SWITCH-TYPE` 改成另一个值，而它前后都有语句使用开关时，仍然拒绝。请把 `$SET` 放到第一条这种语句之前，或最后一条之后。
 
@@ -1265,6 +1265,54 @@ ibmcomp
 | 单独的布尔值，如 `>>DEFINE V AS B'1'` 之后的 `>>IF V`，或 `>>EVALUATE TRUE` 之后的 `>>WHEN V`；由 `DEFINE V(TRUE)` 给出值的 `>>DEFINE V AS PARAMETER` 的 `V` 也一样 | 在 11.0、12.0 以及不指定版本时，没有 `BINLIT"BOOLEAN"` 就拒绝。请在它之前写 `$SET BINLIT"BOOLEAN"` | YG_KLQcp4_rj44fxtt1Gug、kof1742953057980、GUID-9B910ADC |
 | `EXEC ORACLE DEFINE` 或选项 `DEFINE` 的符号以数字开头或含连字符 | 拒绝。请换一个名字 | GUID-1252DB09 |
 | 带文本的 `$DISPLAY` | 文本出现在消息中，不在程序的输出中 | HRLHLHCOMP0K |
+| `__unix` 或 `__windows`，没有给出平台，而结果因平台不同 | 拒绝。在规则文件中给出 `platform`，或使用 `--define` | HRLHLHCOMP0N, F_OHIvRdNqw_07PRG8U6Yw |
+| 同上，但两种平台结果相同，如 `__unix DEFINED OR __windows DEFINED` | 取这一结果 | HRLHLHCOMP0N, GUID-55BBB7F9 |
+| 源程序自己定义的 `__unix` 或 `__windows`：`>>IF` 看 `>>DEFINE`，`$IF` 看 `CONSTANT` 或 78 级 | 已定义 | GUID-1A4F8633, HRLHLHCOMP0N |
+
+**如果 Micro Focus 程序的 `$IF`、`$ELIF`、`>>IF`、`>>WHEN` 或 `>>DEFINE` 用到 `__unix` 或 `__windows`，而没有给出平台，程序也会受影响。** 从 9.0 版起，以及未指定版本时，编译器按编译所在的平台定义其中一个。Cobaltite 按两种平台分别求出条件：结果相同就取那个分支，结果不同就在运行之前拒绝程序：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PLACE.
+       PROCEDURE DIVISION.
+       >>IF __unix DEFINED
+           DISPLAY "unix"
+       >>ELSE
+           DISPLAY "windows"
+       >>END-IF
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF PLACE.cbl
+```
+
+```
+not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles
+```
+
+- **解决办法：** 在规则文件中为整个项目给出一次平台：
+
+```toml
+# on-unix.toml
+format = 1
+name = "on-unix"
+extends = ["MF"]
+platform = "unix"
+```
+
+```
+cobaltite run --dialect MF --rules on-unix.toml PLACE.cbl
+```
+
+- 或者只为一条命令给出，用 `--define __unix` 或 `--define __windows`：
+
+```
+cobaltite run --dialect MF --define __unix PLACE.cbl
+```
+
+- `check` 和 `lint` 把这一拒绝报告为 `uncertain`，并按 UNIX 读取源程序。消息末尾会说明这一点，并说明没有检查 Windows 的分支。如果只有 Windows 的文本能够解析，则正好相反。源程序以 `WITH DATA` 取得其数据的类也以同样方式读取；如果它不在给出的源程序之中，消息位于取得数据的类处。
+- [图](../ai/graph-export/units.md)包含两个分支，并以警告给出这一拒绝。
 
 
 ## 指针和 RETURN-CODE 的大小
@@ -1277,6 +1325,8 @@ ibmcomp
 | `platform = "windows"` | 4 字节 |
 | 没有 `platform` | 4 字节，大小会显现的程序被拒绝 |
 | 指令 `P64`、`NOP64` 或 `RTNCODE-SIZE`，由 `DIALECT` 设置的也算（`DIALECT"MF"` 设置 `RTNCODE-SIZE"4"`） | 按指令 |
+
+`platform = "unix"` 还会使程序名从级别 16 起和只写 `MF` 时默认采用 `CASE`（[UNIX 上的默认值](program-names.md#the-default-on-unix)）。
 
 大小会在这些地方显现：指针或 `RETURN-CODE` 的 `LENGTH OF`；含有指针的组被显示、移动、比较、写出或传递；重定义指针的数据项；`BY VALUE` 的 5 至 8 字节；作为 `CALL` 实参的 `RETURN-CODE`；`RETURN-CODE` 与组之间的 `MOVE`；超出 4 字节的 `RETURN-CODE`。下面的程序被拒绝，消息为 `not supported: NODE, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, …`
 

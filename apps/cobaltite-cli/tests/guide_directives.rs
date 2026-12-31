@@ -196,6 +196,28 @@ fn conditions_of_if_hrlhlhcomp0n() {
     f.shows(&command, starting("pc\n").trim());
 }
 
+/// A condition on the platform (HRLHLHCOMP0N, F_OHIvRdNqw_07PRG8U6Yw), which is not known: the message, and both remedies.
+#[test]
+fn conditions_on_the_platform_f_ohivrdnqw_07prg8u6yw() {
+    let f = Folder::new("platform");
+    let program = starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. PLACE.");
+    let command = starting("cobaltite run --dialect MF PLACE.cbl");
+    f.write("PLACE.cbl", &program);
+    f.write("on-unix.toml", &starting("# on-unix.toml"));
+    f.tells(&command, starting("not supported: >>IF __unix DEFINED").trim());
+    let (_, _, errors) = f.command(&command);
+    assert!(errors.trim_end().ends_with("; read as on UNIX: the branch for Windows was not checked"), "{errors}");
+    f.shows(&starting("cobaltite run --dialect MF --rules on-unix.toml PLACE.cbl"), "unix");
+    let define = starting("cobaltite run --dialect MF --define __unix PLACE.cbl");
+    f.shows(&define, "unix");
+    f.shows(&changed(&define, "__unix", "__windows"), "windows");
+    // The rows of the table: the same on both platforms, and a name which the source defines itself.
+    f.write("PLACE.cbl", &changed(&program, "__unix DEFINED", "__unix DEFINED OR __windows DEFINED"));
+    f.shows(&command, "unix");
+    f.write("PLACE.cbl", &changed(&program, "       >>IF __unix", "       >>DEFINE __unix AS 1\n       >>IF __unix"));
+    f.shows(&command, "unix");
+}
+
 /// The last rows of the table of conditions: a boolean value alone (YG_KLQcp4_rj44fxtt1Gug, GUID-9B910ADC), the name of a symbol of
 /// Pro*COBOL (GUID-1252DB09), and the text of $DISPLAY (HRLHLHCOMP0K).
 #[test]
@@ -1042,6 +1064,11 @@ fn dialects_of_the_mainframe_hrcdrhcdirb5_hrcdrhcdir4z_hrcdrhcdir3o_guid_d16c5a9
         let (code, _, errors) = f.command(translate);
         assert!(code != Some(0) && errors.contains(why), "{gone}: {code:?} {errors}");
     }
+    // The program with its number as it is, as the guide says, with DISPSIGN"SEP".
+    f.write("BALANCE.cbl", &changed(&program, set, &changed(&of_java, "NOINDD NOOUTDD", "NOINDD NOOUTDD DISPSIGN\"SEP\"")));
+    let (code, out, errors) = f.command(translate);
+    assert_eq!(code, Some(0), "{out} {errors}");
+    f.shows(&command, sign.trim());
     // DISPSIGN before 4.0, without a value and with another one.
     for (more, dialect) in [("DISPSIGN\"SEP\"", "MF:VC-2.2"), ("DISPSIGN", "MF"), ("DISPSIGN\"ALL\"", "MF")] {
         f.write("BALANCE.cbl", &changed(&program, set, &changed(&terminal, "NOOUTDD", &format!("NOOUTDD {more}"))));

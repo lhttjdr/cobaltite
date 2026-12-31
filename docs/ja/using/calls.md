@@ -10,8 +10,11 @@
 
 | メッセージの文 | 理由 | すること |
 | --- | --- | --- |
-| `the CALL of … does not fit its call prototype: …`（`UCA030`） | `CALL` がプロトタイプと違う | [同じにする](#the-item-after-returning-is-of-another-class)か、`UCA030` を受け入れる |
-| `CALL of …, which 2 call prototypes in this source describe, … not all of them in the same way`（`UCA032`） | その名前のプロトタイプがソースにいくつかあり、互いに違う | [1 つだけ残す](#several-prototypes-which-differ)か、`UCA032` を受け入れる |
+| `the CALL of … does not fit its call prototype: …`、または `… its program prototype: …`（`UCA030`） | `CALL` がプロトタイプと違う | [同じにする](#the-item-after-returning-is-of-another-class)か、`UCA030` を受け入れる。[`IS PROTOTYPE` のそばの場合](#a-call-beside-a-program-prototype) |
+| `… for the parameter … of its prototype`、または `… of its program prototype, which is neither numeric, alphanumeric, a pointer nor an index data item, and is described otherwise`（`UCA034`） | 規則がパラメータの字類（英字や国別など）を挙げていない | 引数をパラメータと同じ記述にするか、`UCA034` を受け入れる |
+| `CALL of …, which takes … from its program prototype (IS PROTOTYPE)`（`UCA037`） | `CALL` に書かれていないことをプロトタイプが述べている | [CALL に書くか、`IS EXTERNAL` と書く](#a-call-beside-a-program-prototype) |
+| `CALL of …, whose program prototype (IS PROTOTYPE) has DELIMITED`、`… has ANY`、`… has REPEATED`（`UCA037`） | これらの語は呼び出しプロトタイプにしか書けない | [その語を取り除く](#a-call-beside-a-program-prototype)。`ANY` と `REPEATED` では、それで `CALL` が合うときだけ。合わなければ `IS EXTERNAL` と書く |
+| `CALL of …, which 2 call prototypes in this source describe, … not all of them in the same way`、または `… which 2 program prototypes …`（`UCA032`） | その名前のプロトタイプがソースにいくつかあり、互いに違う | [1 つだけ残す](#several-prototypes-which-differ)か、`UCA032` を受け入れる |
 | `… is a program of this source and has a program prototype in it, which describes it otherwise`、または `… has a call prototype in it, …`（`UCA031`） | プログラム自身がプロトタイプと違う | [古いほうを直す](#a-program-which-differs-from-its-prototype)か、`UCA031` を受け入れる |
 | `… after RETURNING in the PROCEDURE DIVISION header, which is not a number …` | 呼び出し規則が 1024 で、それを示すプロトタイプがソースにない | [プロトタイプを加える](#returning-of-text-with-the-call-convention-1024) |
 | `… cannot be passed for the parameter … in a CALL of … by its header` | `CALL ... AS` または `CALL ... AS NESTED` がプログラムに適合しない | [CALL を直す](#call-as-which-does-not-conform) |
@@ -138,6 +141,84 @@ SHOWNUM is a program of this source and has a program prototype in it, which des
 - **直し方：** 両方を同じ記述にします。ここではプログラムを `01 N PIC 9(4).` にします。
 - **`UCA031` を受け入れると：** プログラムをプロトタイプと比べず、どの `CALL` もプロトタイプに従います。この例は `0007` を表示します。
 
+<a id="a-call-beside-a-program-prototype"></a>
+## プログラム プロトタイプのそばの CALL
+
+**同じソースに `PROGRAM-ID. P1 IS PROTOTYPE.` があると、`CALL "P1"` は `P1 IS EXTERNAL` に対するのと同じように検査されますが、そこからは何も取りません。** Visual COBOL のコンパイラも検査します（Rocket コミュニティの記事 27962）。この例の `CALL` は引数が 1 つ多すぎます。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. P1 IS PROTOTYPE.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 X PIC X(10).
+       01 N BINARY-LONG.
+       PROCEDURE DIVISION USING X RETURNING N.
+       END PROGRAM P1.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X10 PIC X(10) VALUE "abcdefghij".
+       01 RESULTS BINARY-LONG VALUE 0.
+       PROCEDURE DIVISION.
+           CALL "P1" USING X10 RESULTS RETURNING RESULTS
+           DISPLAY RESULTS
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. P1.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 X PIC X(10).
+       01 N BINARY-LONG.
+       PROCEDURE DIVISION USING X RETURNING N.
+           DISPLAY X
+           MOVE 7 TO N
+           GOBACK.
+       END PROGRAM P1.
+```
+
+```
+the CALL of P1 does not fit its program prototype: it has 2 arguments, but its prototype has 1 (COBCH1058, HRLHLHDPF602) (UCA030 …)
+```
+
+- **直し方：** `CALL` をプロトタイプに合わせます。ここでは `CALL "P1" USING X10 RETURNING RESULTS` です。すると例は `abcdefghij` と `+0000000007` を表示します。
+- **`UCA030` を受け入れると**（`--unspecified UCA030=unguaranteed`）：`CALL` は書かれたとおりに、検査がないときと同じに実行されます。
+
+### 止まるプログラムと動くプログラム
+
+影響を受けるのは、`IS PROTOTYPE` と、その名前の定数の `CALL` があるソースです。合う `CALL` は、プログラムが別のファイルにあっても動きます。
+
+**合わない `CALL` は、そこに制御が来るかどうかに関係なく、何も実行する前にすべて拒否されます。** 以前は、その `CALL` に制御が来ないか、違いがそこで影響しなければ、プログラムは最後まで動きました。表に挙げた種類は例です。例外は `PROTOTYPE"WARNING"` と `PROTOTYPE"INFO"` です。このときは合わない `CALL` も動き、[`check` と `lint` が知らせます](#check-と-lint-が知らせrun-が知らせないもの)。`CALL` がプロトタイプから取ることになるもの（`UCA037`）と `UCA034` は、このときも拒否します。
+
+| `IS PROTOTYPE` のそばの CALL | 以前 | 今 | すること |
+| --- | --- | --- | --- |
+| 合っていて、プログラムは別のファイルにある | 拒否、`UCA037` | 動く | なし |
+| 合わない。たとえば引数が多すぎるか少なすぎる、`RETURNING` が片方にしかない、`BY VALUE` のパラメータに対する `BY CONTENT` のように句が違う、項目が短すぎる、文字に対する数字やポインタ、数字に対する文字や別の PICTURE の数字 | プログラムが同じソースにあれば動いたか、制御が来たときに `CALL` で終わった | `UCA030` | `CALL` を合わせるか、`UCA030` を受け入れる。受け入れると以前と同じに動く |
+| 別の字類のパラメータと記述の違う引数。たとえば `PIC A(4)` に対する `PIC X(4)` | 同じ | `UCA034` | 両方を同じ記述にするか、`UCA034` を受け入れる。受け入れると以前と同じに動く |
+| プロトタイプに `BY VALUE` のパラメータ、呼び出し規則 1024、または別の大きさの数字があり、`CALL` にはそれが書かれていない | 拒否された。プログラムが同じソースにあれば動いたか、制御が来たときに `CALL` で終わった | `UCA037` | `CALL` に書く：`BY VALUE NUM`、`SIZE 2`、呼び出し規則の名前。0 と 1024 以外の呼び出し規則には対応していないので、プロトタイプの見出しからその名前を取り除く。項目はプロトタイプと同じ記述にする。または `IS EXTERNAL` と書く |
+| プロトタイプの見出しに `DELIMITED` がある | プログラムが同じソースにあれば、その語がないときと同じに動いた | `UCA037` | プロトタイプからその語を取り除くと、`CALL` は以前と同じに動く。`IS EXTERNAL` と書くか `UCA037` を受け入れると、引数の複写の後に x"00" が付く |
+| `ANY` がある | 同じ | `UCA037` | プログラムの記述どおりにパラメータを書く。引数が別の字類なら、それでは `UCA030` になるので、`IS EXTERNAL` と書く |
+| `REPEATED` がある | 同じ | `UCA037` | プロトタイプからその語を取り除く。引数がそれより多いか少ない `CALL` は、それでは `UCA030` になるので、`IS EXTERNAL` と書く。そのとき `REPEATED` が許す数の引数が合う |
+| `P9 AS "P1" IS PROTOTYPE` と `CALL "P9"` | 拒否、`UCA037` | 名前は `P1` なので、プロトタイプのない `CALL` | なし |
+
+- `IS EXTERNAL` に `AS` はありません。プロトタイプ `P9 AS "P1" IS PROTOTYPE` は `P1 IS EXTERNAL` になります。
+- **1 つの名前のプログラム プロトタイプがいくつかあって** 互いに違うときは、`CALL` が 1 つに合って別のものに合わない場合だけ `UCA032` です。[1 つだけ残して](#several-prototypes-which-differ)ください。
+- **1 つの名前に `IS EXTERNAL` と `IS PROTOTYPE` があるとき：** `IS EXTERNAL` が決めます（HRLHLHPDFX02）。
+
+### check と lint が知らせ、run が知らせないもの
+
+これらは動きます。プロトタイプがあってもなくても同じ `CALL` だからです。`check` は注記、`lint` は警告として、コード `CAL002` で知らせます。
+
+- `… it is not known before the run whether it is at least as long as the parameter …`：`X10(1:NUM)` のような部分。
+- `the numeric literal … is an argument of CALL of … for the numeric parameter …`：`BY REFERENCE` の数字。
+- `… as its program prototype has OPTIONAL …, which is not followed yet`。
+- `… does not fit its program prototype: …`、`PROTOTYPE"WARNING"` か `PROTOTYPE"INFO"` のとき。
+- `the CALL of … fits its call prototype, which counts (HRLHLHPDFX02), but not its program prototype: …`。
+
 <a id="returning-of-text-with-the-call-convention-1024"></a>
 ## 呼び出し規則 1024 で文字を返す RETURNING
 
@@ -237,7 +318,23 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 <a id="translated-programs-which-stop-where-run-stops"></a>
 ## 変換したプログラムは run が止まるところで止まる
 
-**`cobaltite java` で変換したプログラムは、`cobaltite run` と同じ文で、同じ理由で止まります。ただし、まだ正しくないものがいくつかあります。** Micro Focus では、`K` が 0 のときの `COMPUTE C = E(K) + 1 / K ON SIZE ERROR ...` で、`run` は添字のために止まり、Java は `ON SIZE ERROR` の文を実行します。また、`K` が 0 のときの `CALL "SUB" USING E(K)` では、Java は `Index -1 out of bounds for length 3` で止まります。文の前に `IF` で `K` を調べてください。また、項目の外にはみ出す部分の `FUNCTION LENGTH` と、存在しない項目を使う `DIVIDE ... BY 0 ... ON SIZE ERROR` でも、`run` は止まりますが Java は続きます。`ON SIZE ERROR` のある文で添字の計算がゼロ除算になる場合（`J` が 0 のときの `E(5 / J)` など）は、`run` は `ON SIZE ERROR` の文を実行しますが、Java とコンパイルしたプログラムは `division by zero` で終了します。内容の分からないバイトがあるときは、どの方法でも[内容の分からないバイトがあるときの受け取り側と添字](other-results.md#receivers-and-subscripts-while-bytes-are-not-known)のとおりに続くか止まります。例外は二つあります。短いレコードの後、`K` が 0 のとき、Java は `CALL "NOSUCH" USING E(K) ON EXCEPTION` で止まります。`CALL` の前にレコード全体を要求するためです。また、`K` が 0 で `Q` がアドレスのないレコードのとき、コンパイルしたプログラムは `COMPUTE C = 1 / K + Q ON SIZE ERROR` で止まります。コンパイルしたプログラムは `rest = "unknown"` のある入力の記述を受け付けません。始めに `not supported in compiled programs: ` と、そのパラメーターの `rest = "unknown"` を示して終わります。1 つの文に誤りが 2 つあるときは、どちらも先に来るほうを示します。たとえば `MOVE E(I) TO T` の添字です。そのほかの添字では言葉も同じで、`a subscript of E is 0, and has to be from 1 to 3` です。変換結果の 1 行に 2 つの表の添字がある場合、Java は `a subscript of TN or E is 0` のように両方の名前を示すことがあります。ほかでは違うことがあります。`LINAGE` では Java は文字が数ではないと示し、項目も位置も示しません。
+**`cobaltite java` で変換したプログラムは、`cobaltite run` と同じ文で、同じ理由で止まります。ただし、まだ正しくないものがいくつかあります。**
+
+- Micro Focus では、`K` が 0 のときの `COMPUTE C = E(K) + 1 / K ON SIZE ERROR ...` で、`run` は添字のために止まり、Java は `ON SIZE ERROR` の文を実行します。`K` が 0 のときの `CALL "SUB" USING E(K)` では、Java は `Index -1 out of bounds for length 3` で止まります。文の前に `IF` で `K` を調べてください。
+- 項目の外にはみ出す部分の `FUNCTION LENGTH` と、存在しない項目を使う `DIVIDE ... BY 0 ... ON SIZE ERROR` では、`run` は止まりますが Java は続きます。
+- `ON SIZE ERROR` のある文で添字の計算がゼロ除算になる場合（`J` が 0 のときの `E(5 / J)` など）は、`run` は `ON SIZE ERROR` の文を実行しますが、Java とコンパイルしたプログラムは `division by zero` で終了します。
+
+**内容の分からないバイトがあるときは、** どの方法でも[内容の分からないバイトがあるときの受け取り側と添字](other-results.md#receivers-and-subscripts-while-bytes-are-not-known)のとおりに続くか止まります。例外は次のとおりです。
+
+- 短いレコードの後、`K` が 0 のとき、Java は `CALL "NOSUCH" USING E(K) ON EXCEPTION` で止まります。`CALL` の前にレコード全体を要求するためです。
+- `K` が 0 で `Q` がアドレスのないレコードのとき、コンパイルしたプログラムは `COMPUTE C = 1 / K + Q ON SIZE ERROR` で止まります。
+- コンパイルしたプログラムは `rest = "unknown"` のある入力の記述を受け付けません。始めに `not supported in compiled programs: ` と、そのパラメーターの `rest = "unknown"` を示して終わります。
+
+**メッセージの言葉：**
+
+- 1 つの文に誤りが 2 つあるときは、どちらも先に来るほうを示します。たとえば `MOVE E(I) TO T` の添字です。
+- そのほかの添字では言葉も同じで、`a subscript of E is 0, and has to be from 1 to 3` です。変換結果の 1 行に 2 つの表の添字がある場合、Java は `a subscript of TN or E is 0` のように両方の名前を示すことがあります。
+- ほかでは違うことがあります。`LINAGE` では Java は文字が数ではないと示し、項目も位置も示しません。
 
 **存在しない項目に `STRING` や `UNSTRING` が達しない場合、Java は `run` と同じく続きます。** たとえば `K` が 0 のときの、`STRING 'abcdef' E(K) DELIMITED BY SIZE INTO A`（`A` は 3 文字）の `E(K)` です。以前に変換したプログラムはそこで止まりました。変換し直してください（[どの作用対象か、例付き](string-subscripts.md#存在しない作用対象)）。
 
@@ -247,6 +344,9 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 | プログラムにあるもの | 以前の Java | 今（`run` と同じ） | すること |
 | --- | --- | --- | --- |
+| `SET ADDRESS OF` などで `LINKAGE` のレコードがアドレスを得るプログラムの `CALL`（`STICKY-LINKAGE` なしの Micro Focus） | 実行前に拒否：`records of the LINKAGE SECTION which are not parameters and get an address` | 実行できる。アドレスのないレコードを使うと `X is used, but it has no address` で実行が終わる | なし |
+| `LINKAGE` のレコードへの `CALL ... RETURNING` や `GIVING ADDRESS OF` | 実行前に拒否：`not supported in Java: ADDRESS OF X` | レコードは呼び出されたプログラムが示す場所にある | なし |
+| プログラムで、アドレスのない `LINKAGE` のレコードや `BASED` のレコードを使う（Micro Focus） | `a record is used, but it has no address` で終了 | `X is used, but it has no address`。レコードの名前が示される | なし |
 | 実行を始めるプログラムの見出しに `USING` があり、そのパラメーターを使う | 空の項目のまま続いた | その文で `T is used, but the program was called without it`（HRLHLHPDF620S001） | それを呼び出すプログラムから始めるか、[入力の記述](input/README.md)の `[[parameters]]` でパラメーターを渡す |
 | 同じで、パラメーターを `STRING`、`UNSTRING`、除算、`READ ... INTO`、内側のプログラムで使う | 空の項目のまま続いた。または最初の文の前に `not supported in Java: T, which the program was called without, is used where …` で止まった | 文がそのパラメーターに達したところで同じメッセージ。達しなければ続く。たとえば `K` が 0 のときの `K > 0 AND T(K) = "x"` の `T(K)`、`STRING` のあふれた後の項目、`UNSTRING` で切り出しが届かない受け取り側、`ON SIZE ERROR` 付きのゼロ除算より後の部分、ファイルの終わりでの `INTO` | 同じ |
 | 同じだが、`SET P TO ADDRESS OF T` のようにパラメータのアドレスを取るだけである | `a record is used, but it has no address` で終わった | アドレスは `NULL`。`cobaltite run` と同じ | 何も要らない |
@@ -644,16 +744,16 @@ A 1234 B 1234
 **記憶域に、設定できる固有のアドレスがない場合は拒否されます：**
 
 - 見出しの `RETURNING` の後の項目：`not supported yet: setting the address of B, as it redefines A, which is after RETURNING`
-- メソッドのパラメーター：`not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`。Micro Focus では `SET ADDRESS OF A` を書くと B も移ります（Java ではまだできません。下記参照）。IBM ではパラメーターでない `LINKAGE SECTION` のレコードを使います。
+- メソッドのパラメーター：`not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`。Micro Focus では `SET ADDRESS OF A` を書くと B も移ります（Java については下記参照）。IBM ではパラメーターでない `LINKAGE SECTION` のレコードを使います。
 - 記憶域が、それ自身に `REDEFINES` があるメソッドのパラメーターのものである項目：`not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage`。`REDEFINES` がなく、パラメーターでもない `LINKAGE SECTION` のレコードを使います。
 
 **Java では**、上のプログラムは `run` と同じように実行できます。次のものは `run` とコンパイルしたプログラムは実行しますが、Java は拒否します：
 
 - `BY REFERENCE ADDRESS OF B`（`ADDRESS OF B`）
-- `CALL ... RETURNING` または `GIVING ADDRESS OF B`（`ADDRESS OF B`）と `EXEC CICS ... SET(ADDRESS OF B)`（`EXEC CICS`）
-- Micro Focus で、パラメーターでなく記憶域にもパラメーターがない `LINKAGE SECTION` の項目がアドレスを得るプログラム：`records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE`
+- `EXEC CICS ... SET(ADDRESS OF B)`（`EXEC CICS`）
+- Micro Focus で、まだのもの：パラメーターでない `LINKAGE SECTION` のレコードがアドレスを得るメソッド：`records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE`。
 
-Java ではまだできず、変換時にも知らされないもの：Micro Focus のメソッドが、パラメーター A への `SET ADDRESS OF A` のように、それ自身の項目のアドレスを設定または参照する場合です。書き出された Java のクラスはコンパイルできません（`cannot find symbol`、`forgetStorage()`）。`run` またはコンパイルしたプログラムを使います。
+Java ではまだできず、変換時にも知らされないもの：Micro Focus のメソッドが、`SET P TO ADDRESS OF W` のように、それ自身の `LOCAL-STORAGE` の項目のアドレスを取る場合です。書き出された Java のクラスはコンパイルできません（`cannot find symbol`、`forgetStorage()`）。`run` またはコンパイルしたプログラムを使います。
 
 **`LINKAGE SECTION` の外の項目では、メッセージが変わります。** B が `WORKING-STORAGE` または `LOCAL-STORAGE` で `REDEFINES` を持つとき、`SET ADDRESS OF B` は `the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION`（GnuCOBOL：`... a BASED one or one of the LINKAGE SECTION`）で拒否されます。以前のメッセージは `not supported: setting the address of B, as it has REDEFINES` でした。従属する項目や `LINKAGE SECTION` の全体のレコードでない項目も同じメッセージです。従属する項目では、全体のレコード B のアドレスを設定します。`LINKAGE SECTION` の外の項目では、`LINKAGE SECTION` の 01 級の項目として記述するか、`ADDRESS OF B` を送り側のオペランドにします。
 
@@ -790,7 +890,7 @@ the size of the system area of STOCK is not known, as that of addresses is not
 **Micro Focus の `CHAIN` は `cobaltite run` とコンパイル済みプログラムで実行されます。**ある実行のうちの別のプログラムに制御を渡し、新しい実行単位のメインプログラムとして走らせ、戻りません。Java は `CHAIN` を含むプログラムを拒否します（`not supported in Java: CHAIN is not executed yet`）。他の方言では `not supported: chain …` のままです。この文は Micro Focus だけのものです。
 
 - **対象**は、独立した `PROGRAM-ID` の名前を値とする字面または英数字項目です。`CHAIN` を実行するプログラム自身、別のプログラムの中にあるプログラム、`ENTRY` 点の名前への `CHAIN` は拒否されます（`HRLHLHPDF806`）。項目の中の名前は文の実行時に、`CALL` と同じく `CASE`、`FOLD-CALL-NAME`、`MAPNAME`、`TRUNCCALLNAME` の規則で探します。
-- **`USING` は値を移します。**`CHAIN "S" USING X` は、`CHAIN` を実行するプログラムの COBOL の `MOVE` の規則で、各識別子の値を `S` のヘッダの対応する仮引数へ移します。PICTURE と USAGE による変換、切り捨て、埋め字を行います。マニュアルのページは矛盾しています。`HRLHLHPDF806` は操作が値を移すと述べ、`HRLHLHPDF804` は `BY REFERENCE` で記憶域を共有すると述べます。文のページである `HRLHLHPDF806` が優先します。値は新しい実行単位の記憶域に入り、`CHAIN` を実行したプログラムやその呼び出し元の記憶域には入らないので、それらを後で呼び直しても変わりません。
+- **`USING` は値を移します。**`CHAIN "S" USING X` は、`CHAIN` を実行するプログラムの COBOL の `MOVE` の規則で、各識別子の値を `S` のヘッダの対応する仮引数へ移します。PICTURE と USAGE による変換、切り捨て、埋め字を行い、どちらかが集団項目ならバイトを移します。[`MOVE` にできないことは実行を止めます](#chain-using-が止まるまたは別の値になるプログラム)。マニュアルのページは矛盾しています。`HRLHLHPDF806` は操作が値を移すと述べ、`HRLHLHPDF804` は `BY REFERENCE` で記憶域を共有すると述べます。文のページである `HRLHLHPDF806` が優先します。値は新しい実行単位の記憶域に入り、`CHAIN` を実行したプログラムやその呼び出し元の記憶域には入らないので、それらを後で呼び直しても変わりません。
 - **すべてのプログラムが取り消されます。**`CHAIN` を実行するプログラムと、それが呼んだすべてのプログラムが取り消されます（`HRLHLHPDF805`、`HRLHLHPDF806`）。ファイルは閉じられ、`CBL_ALLOC_MEM` の記憶域は解放され、プログラムが再び走るときデータは初期値です。`CANCEL` と違い、活動中のプログラムも取り消されます。
 - **`EXIT PROGRAM` は新しいメインプログラムで効力を持ちません。**その後の文から続き、`GOBACK` またはプログラムの終わりが、その `RETURN-CODE` または `GOBACK GIVING` の項目で実行を終えます。
 - **`ON EXCEPTION` と `ON OVERFLOW`** は、その名前のプログラムがないときに句を実行し、`END-CHAIN` の後から続けます。このとき何も取り消されません。句がなければ実行は `CHAIN: there is no program NAME` で止まります。`HRLHLHPDF806` は `CHAIN` にプログラムの[ファイルの名前](program-names.md#a-program-called-by-the-name-of-its-file)を書くことを許していますが、まだ実行せず、句があっても拒否します：`CHAIN of FOO, the file name of the program BAR, is not yet executed`。`PROGRAM-ID` の名前を書いてください。句があっても、他の拒否は実行を終えます。
@@ -833,3 +933,84 @@ END PROGRAM S.
 - 入力の記述に `[opentp1]` がある実行（[OpenTP1](input/README.md#opentp1)）：`not supported: CHAIN in a run with [opentp1] is not yet executed: no page tells what CHAIN does with the open RPC, transaction and files of the OpenTP1 process`。
 - `CHAIN "S"` で `S` のヘッダに `RETURNING` がある：`S gives back R with RETURNING, so it has to be called by another program`。
 - Java：`not supported in Java: CHAIN is not executed yet`。
+
+### CHAIN USING が止まる、または別の値になるプログラム
+
+**`CHAIN USING` は、項目から仮引数への `MOVE` と同じことをします。**`MOVE` のページ（`HRLHLHPDFA02`）が禁じるものは、値を移す前に、`CHAIN` のところで `MOVE` のメッセージを出して実行が止まります。それまでの表示は残ります。どちらかが集団項目なら、仮引数にはバイトが入ります。効くのは `CHAIN` を実行するプログラムの指令で、対象のプログラムのものではありません：`HOST-NUMMOVE`、`RM`、`TRUNC"ACU"`、`DE-EDIT"1"`、`SIGNDISCARD`。Micro Focus の `run` とコンパイルしたプログラムだけです。[`check --json --for run,compile`](json.md#runcompilejava-が拒否するもの) は、必ず止まる `CHAIN` をそれぞれ示します（`check.calls.chain`）。値によるものは示しません。
+
+止まるもの：
+
+| 作用対象と仮引数 | 以前の Cobaltite | メッセージ | すること |
+| --- | --- | --- | --- |
+| 小数のある数を `PIC X`、`JUSTIFIED`、英数字編集項目へ | 小数点のない数字 | `P cannot receive a number with decimals` | `-(4)9.99` のような項目へ `MOVE` し、それを渡す。数字だけなら、それを再定義する `PIC X` の項目を渡す |
+| 数または数字編集項目を `PIC A` へ | その文字 | `A is numeric, so it cannot be moved to P, which is alphabetic` | `PIC X` の項目へ `MOVE` し、それを渡す |
+| `PIC A` または英数字編集項目を数、数字編集項目、`COMP-1`、`COMP-2` へ | 数字が入っていればその数 | `A is alphabetic, so it cannot be moved to P, which is numeric` | `PIC X` の項目へ `MOVE` し、それを渡す |
+| `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG`、`BINARY-DOUBLE` を `PIC X`、英数字編集項目、集団項目へ | その数字 | `A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)` | 文字へは、その型のすべての桁を持つ項目（下を参照）へ `MOVE` する。集団項目へは、作用対象を集団の中の項目にする |
+| Visual COBOL 4.0 以降で、`PIC X(8)` の `COMP-X` や `COMP-5` を文字へ | 18 桁 | `not supported: A, PIC X(8) COMP-X or COMP-5, moved to characters, …`（`UAR021`） | `PIC 9(20)` へ `MOVE` し、それを渡す。`PIC 9(18)` は以前と同じ 18 桁を示し、より大きな数の先頭 2 桁を失う。または、この点を受け入れる：`--unspecified UAR021=unguaranteed` |
+| `COMP-1` または `COMP-2` を `PIC X` へ | 内部エラー | `not supported: this MOVE to P, as only numbers are moved to and from floating point` | 数または数字編集項目へ `MOVE` し、それを渡す |
+| オブジェクト参照を `PIC X` へ | 動いた | `A is an object reference, which is set with SET, not moved` | なし：そのような値はない |
+| DBCS の項目をより長い `PIC X` へ | 動いた | `not supported: moving A to P, which would be padded: …` | 同じ長さの仮引数にする |
+| 数を DBCS の項目へ | 動いた | `this cannot be moved to P, which is of class DBCS: …` | `PIC X` の仮引数にする |
+| `RM`：文字を `COMP`、`COMP-3`、`COMP-5` へ | その数 | `not supported: moving characters to P with RM, as it is not of USAGE DISPLAY` | `MOVE FUNCTION NUMVAL(A)` で数の項目へ移し、それを渡す |
+| `DE-EDIT"1"`：空白、小数点、符号のある数字編集項目を数へ | その数 | `not supported: moving A with DE-EDIT"1", …`（`UDI033`） | `MOVE FUNCTION NUMVAL(A)` で数の項目へ移し、それを渡す |
+| `HOST-NUMMOVE`（`DIALECT"OS390"` によるものも）：他の文字が入った `USAGE DISPLAY` の数 | その文字、またはエラー 163 | `not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number` | 先に `IF A IS NOT NUMERIC` で調べるか、項目に値を入れる |
+
+別の値で続くもの：
+
+| 作用対象と仮引数 | 以前の Cobaltite | 現在 | すること |
+| --- | --- | --- | --- |
+| 数を集団項目へ | その数字。符号は失われた | そのバイト | 数が必要なら、集団の中の項目を仮引数にする |
+| 集団項目、または複数の項目か集団のレベル 66 を、数または編集項目へ | その数、またはエラー 163 | そのバイト | 集団の中の項目を渡す |
+| `COMP-1`、`COMP-2`、外部浮動小数点項目を集団項目へ | 内部エラー、または拒否 | そのバイト | 何もしない |
+| `OCCURS DEPENDING ON` のある集団項目を `JUSTIFIED` または編集の仮引数へ | すべての反復の分の空白が付いた | 実際にある反復だけ | 何もしない |
+| `RM`：文字を `USAGE DISPLAY` の `PIC 9` へ | `0012` | `MOVE` と同じ `  12` | `FUNCTION NUMVAL` |
+| `TRUNC"ACU"`：桁の多すぎる数を `COMP-5` へ | すべての桁 | PICTURE に合わせて切り捨て | 桁の多い仮引数にする |
+| 自分の仮引数を別の順で渡してさらに `CHAIN` するプログラム、または呼んだプログラムがそこへ `CHAIN` で戻るもの | 同じ値が 2 度 | 仮引数ごとにその値 | 何もしない |
+
+2 進の型のすべての桁を持つ項目は、`BINARY-CHAR` に `PIC S9(3)`、`BINARY-SHORT` に `S9(5)`、`BINARY-LONG` に `S9(10)`、`BINARY-DOUBLE` に `S9(19)`、`UNSIGNED` ならそれぞれ `9(3)`、`9(5)`、`9(10)`、`9(20)` です。仮引数は少なくとも同じ長さにします。
+
+次のプログラムは `A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)` で止まります：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A BINARY-LONG VALUE -12.
+PROCEDURE DIVISION.
+CHAIN "S" USING A.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(12).
+PROCEDURE DIVISION USING P.
+DISPLAY "[" P "]"
+GOBACK.
+END PROGRAM S.
+```
+
+間に項目を置くと `[0000000012  ]` を表示します：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A BINARY-LONG VALUE -12.
+01 E PIC S9(10).
+PROCEDURE DIVISION.
+MOVE A TO E
+CHAIN "S" USING E.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(12).
+PROCEDURE DIVISION USING P.
+DISPLAY "[" P "]"
+GOBACK.
+END PROGRAM S.
+```

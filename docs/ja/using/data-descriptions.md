@@ -28,6 +28,10 @@ Micro Focus のプログラムが `CONSTANT`、`REDEFINES`、`VALUE`、`EXTERNAL
 | `78 L VALUE LENGTH OF G` で、集団項目 `G` の後ろにまだ項目がない | 集団項目全体の長さ。定数より後ろの項目も含む | `L has LENGTH OF G, a group which is not complete there` | [レベル 78 を次の項目の後ろに置く](#集団項目の長さ) |
 | 後で記述する項目の `LENGTH OF`、`SIZE OF`、`START OF` | その項目の値 | `L has LENGTH OF G, which is described only after it` | レベル 78 をその項目の後ろに置く |
 | 記述より前でのレベル 78 の使用。`VALUE`、条件名、ファイル記述、`SELECT`、画面、別のレベル 78 で | その値 | `K is used before it has been described` | 記述項を前に置くか、値を書く。ファイル記述なら、`FILE SECTION` の前の `WORKING-STORAGE SECTION` に置ける。`ENVIRONMENT DIVISION` には値しか書けない |
+| `ACCEPT A FROM B` で、B に `CONSTANT` があるもの | 書かれるので B が拒否された | 指摘なし：B は読まれるだけ | — |
+| `ENTER "f" OF B USING A` で、B に `CONSTANT` があるもの | B が拒否された | 指摘なし：B はファイルのニーモニック名で、使わない | — |
+| `JSON PARSE D INTO G SUPPRESS X OF G` で、X の型に `CONSTANT` があるもの | X と G が拒否された | 指摘なし：X は割り当ての対象外で、G の書き込みは X を数えない | — |
+| スレッドの `START ... ON EXCEPTION N` または `INVOKE ... ON EXCEPTION N` で、N に `CONSTANT` があり、`RETURNING` か `GIVING`（`INVOKE`）、または `RETURNING`、`IDENTIFIED`、`STATUS`（`START`）の後にあるもの | 書かれるので N が拒否された | 指摘なし：N は開いている（`any`） | — |
 
 基本型に `CONSTANT` がある項目について、次のものは動きます（集団型の `CONSTANT` は下の表の `UDT075` を参照）：
 

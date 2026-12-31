@@ -154,7 +154,6 @@ class CobolFile {
     private boolean isNextReversed;
     /** [MF] Opened REVERSED: how many bytes of the file are before the record which was read last, at first all which it had at the OPEN; else -1. */
     private long reversedLeft = -1;
-    private boolean hasOnlyWhole;
     private boolean hasOnlyText;
     /** What {@link #opensDirectories} says. */
     private boolean opensDirectories;
@@ -239,6 +238,8 @@ class CobolFile {
     private boolean isAtTop;
     /** What {@link #over} says, or null. */
     private String area;
+    /** What {@link #keepsRecord} says: what is in the record area, or null. */
+    private String lastArea;
     /** For {@link Kind#HEADED}: the length of the shortest record, for the header of a new file. */
     private int shortest;
     /** For {@link Kind#HEADED}: the headers before the records have 4 bytes, not 2. */
@@ -304,10 +305,14 @@ class CobolFile {
     /** The `points` of the program whose OPEN started the command of the pipe. */
     private String[][] pipePoints;
 
+    /**
+     * `assigned` is the literal as the program has it. Spaces and x"00" at its end are not in the name of the file, as `trimmed_name` of
+     * cobaltite-runtime has it. A name in an item comes to {@link #named} without them.
+     */
     private CobolFile(Kind kind, String name, String assigned, int size) {
         this.kind = kind;
         this.name = name;
-        this.assigned = assigned;
+        this.assigned = Cobol.trimmedEnd(assigned);
         this.size = size;
         this.smallest = size;
     }
@@ -536,12 +541,19 @@ class CobolFile {
     }
 
     /**
-     * If the last record is not complete the program ends, except where it is known what comes after it. Compiled by GnuCOBOL it would go on, with what there was
-     * before in the rest of the record.
+     * For records of one length which the program has no field for: the file keeps the record area itself. If the last record is not
+     * complete, it is followed by what was there before, for GnuCOBOL and by the standard of 1985.
      */
-    CobolFile onlyWhole() {
-        hasOnlyWhole = true;
+    CobolFile keepsRecord() {
+        lastArea = "\000".repeat(size);
         return this;
+    }
+
+    /** What WRITE or REWRITE with FROM moves to the record, also if it fails then. */
+    private void keep(String record) {
+        if (lastArea != null) {
+            lastArea = Cobol.pad(record, size);
+        }
     }
 
     /** As GnuCOBOL does it, lines with control characters are not written, and have the status "09" when read. */
@@ -2795,7 +2807,7 @@ class CobolFile {
             isLeft = false;
         }
         if (!status.startsWith("0")) {
-            throw new Cobol.NotClosed(name + " could not be written");
+            throw Cobol.error(new Cobol.NotClosed(name + " could not be written"));
         }
     }
 
@@ -6628,16 +6640,18 @@ class CobolFile {
     }
 
     /** What DISPLAY WITH NO ADVANCING left for the files of OUTDD, at the end of the run: a line for each whose text is lost, or null. */
-    private static String endAllDisplayed() {
+    private static RuntimeException endAllDisplayed() {
         java.util.List<String> lost = new java.util.ArrayList<>();
+        RuntimeException first = null;
         for (CobolFile file : OPEN.toArray(new CobolFile[0])) {
             try {
                 file.endDisplayed();
             } catch (RuntimeException e) {
                 lost.add(e.getMessage());
+                first = first == null ? e : first;
             }
         }
-        return lost.isEmpty() ? null : String.join("\n", lost);
+        return first == null ? null : Cobol.as(first, String.join("\n", lost));
     }
 
     /** At the end of the program: for the files which it left open. */
@@ -6647,15 +6661,15 @@ class CobolFile {
 
     private static void closeAll(boolean isFailed) {
         CobolByteFiles.closeAll();
-        String lost = endAllDisplayed();
-        RuntimeException first = lost == null ? null : new IllegalStateException(lost);
+        RuntimeException lost = endAllDisplayed();
+        RuntimeException first = lost;
         for (CobolFile file : OPEN.toArray(new CobolFile[0])) {
             try {
                 file.closeLeft();
             } catch (RuntimeException e) {
                 if (!isFailed && lost != null && isRefusal(e)) {
                     // The lost text comes first, and the refusal is a line after it.
-                    first = new IllegalStateException(first.getMessage() + "\n" + e.getMessage());
+                    first = Cobol.as(first, first.getMessage() + "\n" + e.getMessage());
                 } else if (first != null || isFailed) {
                     tellRefusal(e);
                 }
@@ -6682,10 +6696,10 @@ class CobolFile {
 
     /** The same after a run-time error, which is told after what could not be written of a DISPLAY with OUTDD. */
     static void closeAllAfterError() {
-        String lost = endAllDisplayed();
+        RuntimeException lost = endAllDisplayed();
         if (lost != null) {
             System.out.flush();
-            System.err.println(lost);
+            System.err.println(lost.getMessage());
         }
         try {
             closeAll(true);
@@ -6707,10 +6721,15 @@ class CobolFile {
 
     /** What is in the record of the program after this was read, without the spaces at its end. */
     final String inArea(String record) {
-        String rest = area;
+        boolean isKept = area == null && lastArea != null;
+        String rest = isKept ? lastArea : area;
         area = null;
         boolean isShorter = rest != null && record.length() < rest.length();
-        return Cobol.left(isShorter ? record + rest.substring(record.length()) : record, size);
+        String all = isShorter ? record + rest.substring(record.length()) : record;
+        if (isKept) {
+            lastArea = all;
+        }
+        return Cobol.left(all, size);
     }
 
     /** The next record. Null if there is none, or it cannot be read. */
@@ -6913,9 +6932,6 @@ class CobolFile {
         lastRead = bytes.length;
         lengthRead = lastRead;
         status = bytes.length < size && !isGnuCobol ? "04" : "00";
-        if (hasOnlyWhole && area == null && bytes.length < size) {
-            fail("reading a whole record of");
-        }
         if (hasLengths()) {
             status = isWrongLength(bytes.length) ? "04" : "00";
         }
@@ -7117,6 +7133,7 @@ class CobolFile {
     }
 
     void write(String record) {
+        keep(record);
         if (isPaged()) {
             writeOnPage(record, 1, false, hasWholeLines);
             return;
@@ -7158,7 +7175,11 @@ class CobolFile {
         if (text == null) {
             done("writing", "44");
         } else {
+            // It does not use the record area of the program.
+            String kept = lastArea;
+            lastArea = null;
             write(text);
+            lastArea = kept;
         }
     }
 
@@ -7258,7 +7279,7 @@ class CobolFile {
      * is behind such a name, and by no name LPT1 or LPT2, the printers which are files on UNIX (15.2.3 of prdevc, Server Express 4.0 SP2).
      */
     private boolean isOnDisk(Path path) {
-        return Files.isRegularFile(path) && !path.toAbsolutePath().normalize().startsWith("/dev") && !isPrinterOnUnix(Cobol.trimmedEnd(assigned))
+        return Files.isRegularFile(path) && !path.toAbsolutePath().normalize().startsWith("/dev") && !isPrinterOnUnix(assigned)
                 && !isPrinterOnUnix(path.getFileName().toString());
     }
 
@@ -7387,6 +7408,7 @@ class CobolFile {
 
     /** Replaces the record which was read last. */
     void rewrite(String record) {
+        keep(record);
         if (isUncreated) {
             done("rewriting", "43");
             return;
@@ -7758,7 +7780,7 @@ class CobolFile {
     /** For SORT, which does not go on after an error, whether the program looks at the status or not. */
     final void checkForSort(String what) {
         if (!isGood()) {
-            throw new IllegalStateException(what + " " + name + " for SORT failed with the status " + shownStatus());
+            throw Cobol.error(new IllegalStateException(what + " " + name + " for SORT failed with the status " + shownStatus()));
         }
     }
 
@@ -7769,6 +7791,6 @@ class CobolFile {
         // [MF] With FILETYPE"21" the second character of 93, 98 and 99 is told as the number of its byte: 9/051 is 93 (BKCGCGRMSCS003).
         String rm = hasRmStatuses ? rmStatusOf(status) : null;
         String shown = rm == null ? shownStatus() : rm.charAt(0) == '9' ? String.format("9/%03d", (int) rm.charAt(1)) : rm;
-        throw new IllegalStateException(what + " " + name + " (" + placeOrName() + ") failed with the status " + shown);
+        throw Cobol.error(new IllegalStateException(what + " " + name + " (" + placeOrName() + ") failed with the status " + shown));
     }
 }

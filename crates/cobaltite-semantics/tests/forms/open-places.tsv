@@ -1,0 +1,166 @@
+# statement	place	phrase and number	dialects (design/reads.md, RDS-016)
+acceptStatement	acceptStatement/acceptFromCommandLine/onException/qualifiedDataName	ON EXCEPTION 1	*
+acceptStatement	acceptStatement/acceptFromMnemonic/onException/qualifiedDataName	ON EXCEPTION 1	*
+acceptStatement	acceptStatement/acceptFromOther/onException/qualifiedDataName	ON EXCEPTION 1	*
+acceptStatement	acceptStatement/acceptFromWindow/dataName	COLUMN NUMBER 1	*
+acceptStatement	acceptStatement/acceptFromWindow/dataName	THROUGH 1	*
+acceptStatement	acceptStatement/acceptFromWindow/identifier	ACCEPT 1	*
+acceptStatement	acceptStatement/acceptFromWindow/identifier	FIRST FIELD 1	*
+acceptStatement	acceptStatement/acceptFromWindow/integer	AUTO-ADVANCE AUTO-SHIFT 1	*
+acceptStatement	acceptStatement/acceptFromWindow/integer	COLUMN NUMBER 1	*
+acceptStatement	acceptStatement/acceptFromWindow/integer	THROUGH 1	*
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/identifier	OMITTED WITH 2	*
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/identifier	OMITTED WITH 2~2	*
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/pictureClause/pictureLocaleClause/integer	LOCALE SIZE 1	*
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/pictureClause/qualifiedDataName	VARYING DEPENDING 1	*
+acquireStatement	acquireStatement/identifier	ACQUIRE 1	*
+attachStatement	attachStatement/identifier	ATTACH METHOD 1	*
+attachStatement	attachStatement/identifier	TO 1	*
+callStatement	callStatement/handlePhrase/identifier	HANDLE IN 1	*
+callStatement	callStatement/onException/qualifiedDataName	ON EXCEPTION 1	*
+chainStatement	chainStatement/onException/qualifiedDataName	ON EXCEPTION 1	*
+checkpointStatement	checkpointStatement/dataName	CHECKPOINT QUEUE 1	*
+checkpointStatement	checkpointStatement/identifier	CHECKPOINT QUEUE 1	*
+definedStatement	definedStatement/identifier	3	*
+deleteStatement	deleteStatement/identifier	RECORD VALUE 1	*
+deleteStatement	deleteStatement/qualifiedDataName	RECORD KEY 1	*
+detachStatement	detachStatement/identifier	DETACH METHOD 1	*
+detachStatement	detachStatement/identifier	FROM 1	*
+displayStatement	displayStatement/dataName	AUTO-ADVANCE AUTO-ADVANCE 1	*
+displayStatement	displayStatement/dataName	COLUMN NUMBER 1	*
+displayStatement	displayStatement/dataName	THROUGH 1	*
+displayStatement	displayStatement/displayMessageBox/identifier	MESSAGE BOX 1	*
+displayStatement	displayStatement/displayMessageBox/identifier	RETURNING 1	*
+displayStatement	displayStatement/displayObject/title/identifier	TITLE IS 1	*
+displayStatement	displayStatement/identifier	FIRST FIELD 1	*
+displayStatement	displayStatement/integer	AUTO-ADVANCE AUTO-SHIFT 1	*
+displayStatement	displayStatement/integer	COLUMN NUMBER 1	*
+displayStatement	displayStatement/integer	THROUGH 1	*
+displayStatement	displayStatement/onException/qualifiedDataName	ON EXCEPTION 1	*
+displayStatement	displayStatement/screenEntryPhrase/cursorPhrase/identifier	CURSOR 1	*
+displayStatement	displayStatement/screenEntryPhrase/identifier	AUTO-ADVANCE AUTO-ADVANCE 2	*
+displayStatement	displayStatement/screenEntryPhrase/identifier	OMITTED WITH 2	*
+displayStatement	displayStatement/screenEntryPhrase/pictureClause/pictureLocaleClause/integer	LOCALE SIZE 1	*
+displayStatement	displayStatement/screenEntryPhrase/pictureClause/qualifiedDataName	VARYING DEPENDING 1	*
+displayStatement	displayStatement/screenEntryPhrase/promptPhrase/identifier	PROMPT CHARACTER 1	*
+displayStatement	displayStatement/screenEntryPhrase/promptPhrase/identifier	PROMPT IS 1	*
+displayStatement	displayStatement/screenEntryPhrase/timePhrase/identifier	BEFORE TIME 1	*
+displayStatement	displayStatement/screenEntryPhrase/timeoutPhrase/identifier	TIME-OUT AFTER 1	*
+displayStatement	displayStatement/screenEntryPhrase/timeoutPhrase/integer	TIME-OUT AFTER 1	*
+dliStatement	dliStatement/option/from/value/identifier	FROM 1	*
+dliStatement	dliStatement/option/into/value/identifier	INTO 1	*
+dliStatement	dliStatement/option/segment/value/identifier	VARIABLE SEGMENT 1	*
+dliStatement	dliStatement/option/using/value/identifier	USING PCB 1	*
+dliStatement	dliStatement/option/value/identifier	1	*
+dliStatement	dliStatement/option/where/fieldCondition/identifier	WHERE 1	*
+dliStatement	dliStatement/option/where/fieldCondition/identifier	WHERE 1~2	*
+dropStatement	dropStatement/identifier	DROP 1	*
+execDLIStatement	execDLIStatement/dliStatement/option/value/identifier	EXECUTE DLI 1	*
+exhibitStatement	exhibitStatement/positionSpecification/col/identifier	EXHIBIT NAMED 1	*
+exhibitStatement	exhibitStatement/positionSpecification/lin/identifier	EXHIBIT NAMED 1	*
+goToStatement	goToStatement/goToEntry/dependingOn/identifier	DEPENDING ON 1	*
+invokeStatement	invokeStatement/identifier	OMITTED NAMED 1	*
+invokeStatement	invokeStatement/onException/qualifiedDataName	ON EXCEPTION 1	*
+jsonGenerateStatement	jsonGenerateStatement/onException/qualifiedDataName	ON EXCEPTION 1	*
+jsonParseStatement	jsonParseStatement/onException/qualifiedDataName	ON EXCEPTION 1	*
+lockFileStatement	lockFileStatement/timeLimit/identifier	TIME LIMIT 1	*
+mergeStatement	mergeStatement/keyArea/identifier	KEY AREA 1	*
+performStatement	performStatement/handlePhrase/identifier	HANDLE IN 1	*
+performStatement	performStatement/usingResource/argument/identifier	USING AUTO 1	*
+performStatement	performStatement/usingResource/dataName	USING 1	*
+performStatement	performStatement/usingResource/dataName	USING 2	*
+performStatement	performStatement/usingResource/dataName	USING AUTO 1	*
+performStatement	performStatement/varyingThrough/dataName	KEY 1	*
+performStatement	performStatement/varyingThrough/dataName	VALUE 1	*
+performStatement	performStatement/varyingThrough/dataName	VARYING 1	*
+performStatement	performStatement/varyingThrough/dataName	VARYING AUTO 1	*
+performStatement	performStatement/varyingThrough/dataName	VARYING KEY 1	*
+performStatement	performStatement/varyingThrough/dataName	VARYING VALUE 1	*
+performStatement	performStatement/varyingThrough/identifier	THROUGH 1	*
+readStatement	readStatement/formatPhrase/identifier	FORMAT IS 1	*
+readStatement	readStatement/indicatorsPhrase/identifier	INDICATORS ARE 1	*
+readStatement	readStatement/nullMapPhrase/identifier	NULL-KEY-MAP IS 1	*
+readStatement	readStatement/promptItem/identifier	WITH PROMPT 1	*
+readStatement	readStatement/rollingPhrase/identifier	DOWN 1	*
+readStatement	readStatement/rollingPhrase/identifier	ROLLING LINES 1	*
+readStatement	readStatement/rollingPhrase/identifier	THROUGH 1	*
+readStatement	readStatement/startingPhrase/identifier	STARTING LINE 1	*
+readStatement	readStatement/terminalPhrase/identifier	TERMINAL IS 1	*
+readStatement	readStatement/timeLimit/identifier	TIME LIMIT 1	*
+receiveStatement	receiveStatement/dataName	FROM THREAD 1	*
+receiveStatement	receiveStatement/dataName	RECEIVE 1	*
+receiveStatement	receiveStatement/dataName	THREAD THREAD 1	*
+receiveStatement	receiveStatement/identifier	THREAD SIZE 1	*
+receiveStatement	receiveStatement/identifier	THREAD STATUS 1	*
+receiveStatement	receiveStatement/numeric/integer	THREAD SIZE 1	*
+receiveStatement	receiveStatement/onException/qualifiedDataName	ON EXCEPTION 1	*
+replyStatement	replyStatement/dataName	COLUMN NUMBER 1	*
+replyStatement	replyStatement/dataName	THROUGH 1	*
+replyStatement	replyStatement/identifier	FIRST FIELD 1	*
+replyStatement	replyStatement/identifier	REPLY 1	*
+replyStatement	replyStatement/integer	AUTO-ADVANCE AUTO-SHIFT 1	*
+replyStatement	replyStatement/integer	COLUMN NUMBER 1	*
+replyStatement	replyStatement/integer	THROUGH 1	*
+rewriteStatement	rewriteStatement/formatPhrase/identifier	FORMAT IS 1	*
+rewriteStatement	rewriteStatement/indicatorsPhrase/identifier	INDICATORS ARE 1	*
+rewriteStatement	rewriteStatement/nullMapPhrase/identifier	NULL-KEY-MAP IS 1	*
+rewriteStatement	rewriteStatement/rollingPhrase/identifier	DOWN 1	*
+rewriteStatement	rewriteStatement/rollingPhrase/identifier	ROLLING LINES 1	*
+rewriteStatement	rewriteStatement/rollingPhrase/identifier	THROUGH 1	*
+rewriteStatement	rewriteStatement/startingPhrase/identifier	STARTING LINE 1	*
+rewriteStatement	rewriteStatement/terminalPhrase/identifier	TERMINAL IS 1	*
+searchStatement	searchStatement/indexName	VARYING 1	*
+serviceStatement	serviceStatement/identifier	SERVICE RELOAD 1	*
+setStatement	setStatement/configuration/identifier	CONFIGURATION 1	*
+setStatement	setStatement/environment/identifier	ENVIRONMENT 1	*
+setStatement	setStatement/environment/identifier	SET 1	*
+setStatement	setStatement/exceptionValues/identifier	TO SELECT-ALL-SELECTION 1	*
+setStatement	setStatement/exceptionValues/integer	TO SELECT-ALL-SELECTION 1	*
+setStatement	setStatement/filePrefix/identifier	FILE-PREFIX TO 1	*
+setStatement	setStatement/identifier	SET 1	*
+setStatement	setStatement/identifier	SET FIELD 1	*
+setStatement	setStatement/identifier	TO 1	*
+setStatement	setStatement/identifier	WITH 1	*
+setStatement	setStatement/integer	FIXED-SCROLL-LINE TO 1	*
+setStatement	setStatement/integer	FIXED-SCROLL-LINE TO 2	*
+setStatement	setStatement/integer	KEY TO 1	*
+setStatement	setStatement/setSizes/identifier	CONTENT OF 3	*
+setStatement	setStatement/setSizes/integer	CONTENT OF 3	*
+setStatement	setStatement/setSizes/sizeOf/identifier	SIZE OF 1	*
+setStatement	setStatement/windowOf/identifier	INPUT-OUTPUT WINDOW 1	*
+sortStatement	sortStatement/keyArea/identifier	KEY AREA 1	*
+sortStatement	sortStatement/usingTable/qualifiedDataName	USING 1	*
+startBackupStatement	startBackupStatement/identifier	STARTBACKUP 1	*
+startBackupStatement	startBackupStatement/identifier	STARTBACKUP 2	*
+startStatement	startStatement/indicatorsPhrase/identifier	INDICATORS ARE 1	*
+startStatement	startStatement/rollingPhrase/identifier	DOWN 1	*
+startStatement	startStatement/rollingPhrase/identifier	ROLLING LINES 1	*
+startStatement	startStatement/rollingPhrase/identifier	THROUGH 1	*
+startStatement	startStatement/startThread/onException/qualifiedDataName	ON EXCEPTION 1	*
+startStatement	startStatement/startingPhrase/identifier	STARTING LINE 1	*
+startStatement	startStatement/terminalPhrase/identifier	TERMINAL IS 1	*
+stringStatement	stringStatement/separatedValues/identifier	INTO 1	*
+stringStatement	stringStatement/separatedValues/identifier	STRING 1	*
+transceiveStatement	transceiveStatement/identifier	FROM 1	*
+transceiveStatement	transceiveStatement/identifier	INTO 1	*
+unstringStatement	unstringStatement/separatedValues/identifier	INTO 1	*
+useStatement	useStatement/errorDeclarative/dataName	OUTPUT GIVING 1	*
+useStatement	useStatement/errorDeclarative/dataName	OUTPUT GIVING 2	*
+useStatement	useStatement/windowDeclarative/dataName	FOR WINDOW 1	*
+validateStatement	validateStatement/identifier	VALIDATE 1	*
+waitStatement	waitStatement/identifier	THREAD BEFORE 1	*
+waitStatement	waitStatement/identifier	THREAD SIZE 1	*
+waitStatement	waitStatement/identifier	THREAD THREAD 1	*
+waitStatement	waitStatement/onException/qualifiedDataName	ON EXCEPTION 1	*
+windowEraseStatement	windowEraseStatement/identifier	ERASE ATTRIBUTE 1	*
+windowEraseStatement	windowEraseStatement/identifier	UNPROTECTED FIELD 1	*
+writeStatement	writeStatement/formatPhrase/identifier	FORMAT IS 1	*
+writeStatement	writeStatement/indicatorsPhrase/identifier	INDICATORS ARE 1	*
+writeStatement	writeStatement/nullMapPhrase/identifier	NULL-KEY-MAP IS 1	*
+writeStatement	writeStatement/rollingPhrase/identifier	DOWN 1	*
+writeStatement	writeStatement/rollingPhrase/identifier	ROLLING LINES 1	*
+writeStatement	writeStatement/rollingPhrase/identifier	THROUGH 1	*
+writeStatement	writeStatement/startingPhrase/identifier	STARTING LINE 1	*
+writeStatement	writeStatement/terminalPhrase/identifier	TERMINAL IS 1	*
+xmlGenerateStatement	xmlGenerateStatement/onException/qualifiedDataName	ON EXCEPTION 1	*
+xmlParseStatement	xmlParseStatement/onException/qualifiedDataName	ON EXCEPTION 1	*

@@ -891,7 +891,12 @@ fn a_pipe_left_open_ufi020_hrlhlhpdfc06_hrlhlhpdf805() {
             all_ways(&f, &["A.cbl", "sub/B.cbl"], "M", |way, o| {
                 let (at, errors) = (format!("{name}, {level}, {way}: {}", shown(&o)), text(&o.stderr));
                 let accepts = level == "unguaranteed" || exits.is_empty();
-                assert_eq!((o.status.code(), text(&o.stdout).as_str()), if accepts { (Some(code), goes_on) } else { (Some(3), stops) }, "{at}");
+                assert_eq!((o.status.code(), text(&o.stdout).as_str()), match (accepts, is_error) {
+                    // The error is a run-time error, and the exit code of the pipe is not (emrunt 4.2.6).
+                    (_, true) => (Some(255), ""),
+                    (true, _) => (Some(code), goes_on),
+                    _ => (Some(3), stops),
+                }, "{at}");
                 assert_eq!(std::fs::read_to_string(f.0.join("f.txt")).unwrap(), "PIPED\n", "{at}");
                 let refusals: Vec<&str> = errors.lines().filter(|l| l.contains("(UFI020 unspecified.files.pipe-exit-status")).collect();
                 assert_eq!(refusals.len(), if accepts { 0 } else { exits.len() }, "{at}");
@@ -933,7 +938,7 @@ fn a_pipe_left_open_and_lost_text_ufi020_udi079_hrlhlhpdfc06_hrcdrhcdir4z() {
         f.levels("mf\"\nrules = [\"unix.toml\"]\nencoding = \"UTF-8", "UFI020", "refuse", "refuse");
         all_ways(&f, &["A.cbl"], "M", |way, o| {
             let (at, errors) = (format!("{name}, {way}: {}", self::shown(&o)), text(&o.stderr));
-            assert_eq!((o.status.code(), text(&o.stdout).as_str()), (Some(3), ""), "{at}");
+            assert_eq!((o.status.code(), text(&o.stdout).as_str()), (Some(if is_error { 255 } else { 3 }), ""), "{at}");
             assert_eq!(std::fs::read_to_string(f.0.join("list")).unwrap(), "one\n", "{at}");
             // The next way writes behind what is there.
             std::fs::remove_file(f.0.join("list")).unwrap();
@@ -1041,8 +1046,8 @@ fn redefines_past_a_record_with_an_address_udt074_hrlhlhpdf40k() {
     assert_eq!((java.status.code(), text(&java.stdout).as_str()), (Some(0), shows), "{}", shown(&java));
 }
 
-/// PRT-052: `unguaranteed` as the default of a project with `refuse` for the letters of a name (UCA082, HRCDRHCDIR1R against HRLHLHCLANU005): UDT074 of
-/// the called program (HRLHLHPDF40K) is a warning before the run, and the CALL by a level 78 ends it. With both accepted the program runs, but for Java.
+/// PRT-052: CASE with `unguaranteed` as the default of a project and UCA082 at `refuse`: the constant "sub" names PROGRAM-ID sub, which runs and
+/// shows 1234, 5678, 1234; UDT074 is the one warning, and no UCA082 is asked at either level nor at the CALL. Java translates and runs the same.
 #[test]
 fn letters_of_a_name_in_a_constant_beside_another_point_uca082_udt074() {
     let source = r#"$set case
@@ -1074,32 +1079,30 @@ display b
 exit program.
 end program sub.
 "#;
-    let f = with_policy("letters-refused", source, "default = \"unguaranteed\"\nrules = { UCA082 = \"refuse\" }");
-    let warned = |o: &Output| ["UDT074", "UCA082"].map(|code| text(&o.stderr).matches(&format!("warning: {code} ")).count());
-    let ran = f.cobaltite(&["run", "--project", ".", "M.cbl"]);
-    assert!(!ran.status.success() && ran.stdout.is_empty() && warned(&ran) == [1, 0] && text(&ran.stderr).contains("(UCA082 "), "{}", shown(&ran));
-    let o = f.cobaltite(&["check", "--project", ".", "--json", "--for", "run,compile", "M.cbl"]);
-    let all: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_else(|e| panic!("{e}: {}", shown(&o)));
-    let of = |has: &dyn Fn(&serde_json::Value) -> bool| all["diagnostics"].as_array().unwrap().iter().filter(|d| has(d)).map(|d| d["severity"].as_str().unwrap().to_string()).collect::<Vec<_>>();
-    assert_eq!(of(&|d| d["text"].as_str().unwrap().contains("UDT074")), ["warning"], "{all}");
-    assert_eq!(of(&|d| d["id"] == "run.program.letters"), ["warning"], "{all}");
-    let f = with_policy("letters-accepted", source, "default = \"unguaranteed\"");
     let shows = "1234\n5678\n1234\n";
-    let ran = f.cobaltite(&["run", "--project", ".", "M.cbl"]);
-    assert_eq!((ran.status.code(), text(&ran.stdout).as_str(), warned(&ran)), (Some(0), shows, [1, 1]), "{}", shown(&ran));
-    match compile_options() {
-        Ok(options) => {
-            let made = f.cobaltite(&[&["compile", "--project", ".", "-o", "program", "M.cbl"], &options[..]].concat());
-            assert!(made.status.success(), "{}", shown(&made));
-            let ran = f.output(&mut Command::new(f.0.join("program")));
-            assert_eq!((ran.status.code(), text(&ran.stdout).as_str()), (Some(0), shows), "{}", shown(&ran));
-            assert_eq!([0, 1].map(|i| warned(&made)[i] + warned(&ran)[i]), [1, 1], "{}\n{}", shown(&made), shown(&ran));
+    let warned = |o: &Output| ["UDT074", "UCA082"].map(|code| text(&o.stderr).matches(&format!("warning: {code} ")).count());
+    for policy in ["default = \"unguaranteed\"\nrules = { UCA082 = \"refuse\" }", "default = \"unguaranteed\""] {
+        let f = with_policy(&format!("letters-{}", if policy.contains("rules") { "refused" } else { "accepted" }), source, policy);
+        let ran = f.cobaltite(&["run", "--project", ".", "M.cbl"]);
+        assert_eq!((ran.status.code(), text(&ran.stdout).as_str(), warned(&ran)), (Some(0), shows, [1, 0]), "{policy}: {}", shown(&ran));
+        let o = f.cobaltite(&["check", "--project", ".", "--json", "--for", "run,compile", "M.cbl"]);
+        let all: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_else(|e| panic!("{e}: {}", shown(&o)));
+        let of = |has: &dyn Fn(&serde_json::Value) -> bool| all["diagnostics"].as_array().unwrap().iter().filter(|d| has(d)).map(|d| d["severity"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+        assert_eq!(of(&|d| d["text"].as_str().unwrap().contains("UDT074")), ["warning"], "{policy}: {all}");
+        assert!(of(&|d| d["id"] == "run.program.letters").is_empty(), "{policy}: {all}");
+        match compile_options() {
+            Ok(options) => {
+                let made = f.cobaltite(&[&["compile", "--project", ".", "-o", "program", "M.cbl"], &options[..]].concat());
+                assert!(made.status.success(), "{policy}: {}", shown(&made));
+                let ran = f.output(&mut Command::new(f.0.join("program")));
+                assert_eq!((ran.status.code(), text(&ran.stdout).as_str()), (Some(0), shows), "{policy}: {}", shown(&ran));
+                assert_eq!([0, 1].map(|i| warned(&made)[i] + warned(&ran)[i]), [1, 0], "{policy}: {}\n{}", shown(&made), shown(&ran));
+            }
+            Err(why) => eprintln!("Skipped: {why}."),
         }
-        Err(why) => eprintln!("Skipped: {why}."),
+        let java = f.java(&["M.cbl"], "M");
+        assert_eq!((java.status.code(), text(&java.stdout).as_str()), (Some(0), shows), "{policy}: {}", shown(&java));
     }
-    let java = f.cobaltite(&["java", "--project", ".", "-o", "java", "M.cbl"]);
-    assert!(!java.status.success() && text(&java.stderr).contains("UCA082 is accepted, which Java does not follow"), "{}", shown(&java));
-    assert!(std::fs::read_dir(f.0.join("java")).map_or(true, |mut d| d.next().is_none()));
 }
 
 /// PRT-053: a policy can name each new point at `refuse` and `unguaranteed` (docs/unspecified-behaviour.md, "Configuration").

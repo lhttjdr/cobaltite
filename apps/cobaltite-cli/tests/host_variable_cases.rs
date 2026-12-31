@@ -1,4 +1,4 @@
-//! Host variables of Pro*COBOL described with JUSTIFIED: the rows PHV-420 to PHV-442 of `design/cases/procobol-host-variables.tsv`, each
+//! Host variables of Pro*COBOL described with JUSTIFIED: the rows PHV-420 to PHV-458 and PHV-460 to PHV-463 of `design/cases/procobol-host-variables.tsv`, each
 //! with its programs in `host_variable_cases.txt`. PCB-00214 of Database Error Messages 8.0.5 to 11.2 refuses them, the release notes of
 //! 12.1 (bug 9266470) allow them.
 //!
@@ -38,9 +38,9 @@ fn blocks((page, from, to): (&str, &str, &str)) -> Vec<String> {
 /// statement of SQL, `move` what is before it.
 fn guide() -> BTreeMap<String, String> {
     let blocks = blocks(PAGES[0]);
-    let [refused, _, read, fill, block, table] = &blocks[..] else { panic!("{blocks:?}") };
+    let [refused, _, read, fill, block, table, varchar] = &blocks[..] else { panic!("{blocks:?}") };
     let mut parts = BTreeMap::from([("block".to_string(), block.clone())]);
-    for (name, text) in [("refused", refused), ("read", read), ("fill", fill), ("table", table)] {
+    for (name, text) in [("refused", refused), ("read", read), ("fill", fill), ("table", table), ("varchar", varchar)] {
         let (data, code) = text.split_once("...\n").unwrap();
         parts.insert(format!("{name}.data"), data.to_string());
         parts.insert(format!("{name}.code"), code.to_string());
@@ -299,20 +299,23 @@ fn the_guide_in_three_languages_pcb_00214() {
 }
 
 /// The graph of a program which is refused is that of the release which takes it, and tells no refusal, as for one of COPY: PHV-420
-/// (Database Error Messages 11.2, PCB-00214).
+/// (Database Error Messages 11.2, PCB-00214). So is that of a VARCHAR of level 49, PHV-458: the statement uses A, which it writes, and
+/// defines its two items.
 #[test]
 fn the_graph_is_that_of_12_1_pcb_00214() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("host-variables-graph-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
     let cases = cases();
-    for id in ["phv-420", "phv-424-values", "phv-424-cursor"] {
+    for id in ["phv-420", "phv-424-values", "phv-424-cursor", "phv-447-into"] {
         let case = cases.iter().find(|c| c.id == id).unwrap();
         // One folder for both, as the graph has the paths of the files.
         let folder = work.join(id);
         fs::create_dir_all(&folder).unwrap();
         fs::write(folder.join("a.cbl"), &case.source).unwrap();
+        // `--precompiler-option A=B` of the case, as the project has it.
+        let options: Vec<&str> = case.options.iter().filter(|o| *o != "--precompiler-option").map(String::as_str).collect();
         let graph = |version: &str| {
-            fs::write(folder.join("cobaltite.toml"), format!("[source]\ndialect = \"mf\"\nsql = \"oracle\"\npro-cobol = \"{version}\"\n")).unwrap();
+            fs::write(folder.join("cobaltite.toml"), format!("[source]\ndialect = \"mf\"\nsql = \"oracle\"\npro-cobol = \"{version}\"\nprecompiler-options = {options:?}\n")).unwrap();
             let name = format!("../graph-{id}-{version}");
             let o = output(Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["analyze", "--project", ".", "--compress", "none", "-o", &name]), &folder);
             assert!(o.status.success(), "{id} {version}: {}", told(&o));
@@ -325,6 +328,13 @@ fn the_graph_is_that_of_12_1_pcb_00214() {
         let (refused, taken) = (graph("11.2"), graph("12.1"));
         assert!(refused.0.contains("\"A\""), "{id}: {}", refused.0);
         assert_eq!(refused, taken, "{id}");
+        if id == "phv-447-into" {
+            let has = |label: &str, to: &str| refused.0.lines().any(|l| l.contains(&format!("\"label\":\"{label}\"")) && l.contains(to));
+            assert!(refused.0.lines().any(|l| l.contains("statement:J//#2 USES data:J/A\"") && l.contains("\"access\":\"write\"")), "{}", refused.0);
+            assert!(has("DEFINES_INTO", "statement:J//#2 DEFINES_INTO definitions:J/A.A-L#") && has("DEFINES_INTO", "statement:J//#2 DEFINES_INTO definitions:J/A.A-T#"), "{}", refused.0);
+            // The second statement is the SELECT.
+            assert!(!refused.0.contains("statement:J//#2 USES data:J/A.A-"), "{}", refused.0);
+        }
     }
     let _ = fs::remove_dir_all(&work);
 }

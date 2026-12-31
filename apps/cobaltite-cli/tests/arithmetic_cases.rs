@@ -1013,7 +1013,7 @@ fn the_guide_on_overlapping_operands_hrlhlhdpf60ru031() {
         PAGES.map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
-    let [program, message, remedy, command, settings, same_start, told, by_itself, not_there, comes_back, its_message, copied_first, counters, counters_message, counters_remedy, ibm_before, ibm_message] = &english[..] else {
+    let [program, message, remedy, command, settings, same_start, told, by_itself, not_there, comes_back, its_message, copied_first, counters, counters_message, counters_remedy, ibm_before, ibm_message, pointers, pointers_message, pointers_remedy, pointers_command] = &english[..] else {
         panic!("{english:?}")
     };
 
@@ -1026,7 +1026,9 @@ fn the_guide_on_overlapping_operands_hrlhlhdpf60ru031() {
         let source = source
             .replace("PROGRAM-ID. NAMES.", "PROGRAM-ID. M.")
             .replace("PROGRAM-ID. COUNTERS.", "PROGRAM-ID. M.")
-            .replace("PROGRAM-ID. IBM-BEFORE.", "PROGRAM-ID. M.");
+            .replace("PROGRAM-ID. IBM-BEFORE.", "PROGRAM-ID. M.")
+            .replace("PROGRAM-ID. TWO-NAMES.", "PROGRAM-ID. M.")
+            .replace("PROGRAM-ID. SVK.", "PROGRAM-ID. M.");
         fs::write(work.join("m.cbl"), source).unwrap();
         let mut all = vec![cobaltite("run", dialect, &folders[0], level).output().unwrap(), in_java(dialect, &folders[2], &work, &runtimes, level).output];
         if let Ok(options) = native::options() {
@@ -1102,11 +1104,35 @@ fn the_guide_on_overlapping_operands_hrlhlhdpf60ru031() {
         shows(&o, "40");
     }
 
+    // SET between a pointer and its redefinition (SHS-080; Enterprise COBOL 6.4 Language Reference, PDF p. 468).
+    for dialect in ["MF", "IBM"] {
+        for o in every_with(dialect, pointers, None) {
+            let errors = String::from_utf8_lossy(&o.stderr);
+            assert!(o.status.code().is_some_and(|c| c != 0) && o.stdout.is_empty() && errors.contains(pointers_message.trim()) && errors.contains("URR061"), "{}", shown(&o));
+        }
+        every_with(dialect, pointers_remedy, None).iter().for_each(|o| shows(o, "ABCDEFGH"));
+        for o in every_with(dialect, pointers, Some("URR061=unguaranteed")) {
+            shows(&o, "ABCDEFGH");
+            assert!(String::from_utf8_lossy(&o.stderr).contains("URR061"), "{}", shown(&o));
+        }
+    }
+    // [IBM] Not yet: a subscript in the record which the same SET moves (SHS-223). The SET of its own which the guide names gives each K.
+    let moved = include_str!("../../../design/probes/shared-storage/svk.cbl").replace('\r', "");
+    let together = "           SET ADDRESS OF NODE QE(K OF NODE) TO Q\n";
+    assert_eq!(moved.matches(together).count(), 1);
+    assert!(PAGES.iter().all(|page| page.contains("`SET ADDRESS OF NODE QE(K OF NODE) TO Q`")));
+    let (own, other) = ("           SET ADDRESS OF NODE TO Q\n", "           SET QE(K OF NODE) TO Q\n");
+    for (statements, k) in [([other, own], "first"), ([own, other], "second")] {
+        every_with("IBM", &moved.replace(together, &statements.concat()), None).iter().for_each(|o| shows(o, k));
+    }
+
     // The commands and the settings as they are in the guide.
     fs::write(work.join("NAMES.cbl"), program).unwrap();
     let run = |words: &str| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(words.split_whitespace().skip(1)).current_dir(&work).stdin(Stdio::null()).output().unwrap();
     shows(&run(command), "YUMI YUMI");
     assert!(!run("cobaltite run --dialect MF NAMES.cbl").status.success());
+    fs::write(work.join("TWO-NAMES.cbl"), pointers).unwrap();
+    shows(&run(pointers_command), "ABCDEFGH");
     fs::write(work.join("cobaltite.toml"), settings).unwrap();
     let in_project = "cobaltite run --project . NAMES.cbl";
     assert!(PAGES.iter().all(|page| page.contains(&format!("`{in_project}`"))));
@@ -1383,7 +1409,7 @@ fn the_guide_on_other_results() {
     let [english, chinese, japanese] = pages.map(|p| p.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
-    let [digits, products, warning, quotient, too_large, tiny, remainder, short, statuses, long, long_statuses, _, _, _, _, setting, set, wide, positions, hundreds, rest, _, _, _, _, _, _, first, one, slack, free, letters, kept, area, part, stop, behind, suppressed, used, _, _, _, comma, parts, ..] = &english[..] else {
+    let [digits, products, warning, quotient, too_large, tiny, remainder, short, statuses, long, long_statuses, _, _, _, _, setting, set, wide, positions, hundreds, rest, _, _, _, _, _, _, behind_first, _, first, one, slack, free, letters, kept, area, part, stop, behind, suppressed, used, _, _, _, comma, parts, ..] = &english[..] else {
         panic!("{english:?}")
     };
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-results-{}", std::process::id()));
@@ -1391,7 +1417,13 @@ fn the_guide_on_other_results() {
     // The dialect, the program and what it shows; the last text is in its messages once, and only REST and SHORTREC stop.
     let at = only::only(english.iter().enumerate().filter(|(_, b)| b.contains("PROGRAM-ID. CLEARS.")), "PROGRAM-ID. CLEARS.").0;
     let (clears, cleared) = (&english[at], &english[at + 1]);
-    let all: [(&str, &str, &str, &str, Option<&str>); 24] = [
+    // The sentences of the pages on BEHIND: with DEFAULTBYTE"0" (HRCDRHCDIR2L), and with the remedy.
+    let low = format!("$SET DEFAULTBYTE\"0\"\n{behind_first}");
+    let remedy = "MOVE LOW-VALUES TO LONGER(5:2)";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{remedy}`"))));
+    let set_low = behind_first.replace("PROCEDURE DIVISION.\n", &format!("PROCEDURE DIVISION.\n{remedy}\n"));
+    assert_ne!(set_low, *behind_first);
+    let all: [(&str, &str, &str, &str, Option<&str>); 29] = [
         ("IBM", "RATE", digits, products, Some(warning)),
         ("IBM", "QUOT", quotient, too_large, Some(warning)),
         ("IBM", "TINY", tiny, remainder, Some(warning)),
@@ -1400,6 +1432,11 @@ fn the_guide_on_other_results() {
         ("MF", "SETTING", setting, set, None),
         ("IBM", "WIDE", wide, positions, None),
         ("GC", "HUNDREDS", hundreds, rest, None),
+        ("MF", "BEHIND", behind_first, "SPACES\n", None),
+        ("IBM", "BEHIND", behind_first, "LOW-VALUES\n", None),
+        ("GC", "BEHIND", behind_first, "LOW-VALUES\n", None),
+        ("MF", "BEHIND", &low, "LOW-VALUES\n", None),
+        ("MF", "BEHIND", &set_low, "LOW-VALUES\n", None),
         ("MF", "FIRSTONE", first, one, None),
         ("GC", "SLACK", slack, free, None),
         ("IBM", "SLACK", slack, free, None),

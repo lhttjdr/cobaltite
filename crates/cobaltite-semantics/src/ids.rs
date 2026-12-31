@@ -19,6 +19,7 @@ ids! {
     SYNTAX_UNPARSABLE = "check.syntax.unparsable", "the file could not be parsed";
     SYNTAX_COPYBOOK_PART = "check.syntax.copybook-part", "a copybook which cannot be read alone, as it is a part of an entry or a statement, or has a mistake";
     SYNTAX_SKIPPED = "check.syntax.skipped", "a clause which the grammar does not know, and skips";
+    SYNTAX_NOT_UNDERSTOOD = "check.syntax.not-understood", "text of a data entry which the grammar does not know, and skips";
     PREPROCESSING = "check.preprocessing.problem", "a problem of the preprocessor, such as a missing copybook";
     ENCODING_BYTES = "check.encoding.bytes", "bytes of a source, copybook or member which are no character of its encoding";
     SOURCE_LONE_CR = "check.source.lone-cr", "a CR which ends no line, with text after it on its line";
@@ -163,6 +164,7 @@ ids! {
     CALLS_NUMBERS = "check.calls.numbers", "an argument whose number differs in form, decimals or byte order from the parameter";
     CALLS_ROUTINE = "check.calls.routine", "a call of a routine of the library of the compiler which its page does not allow";
     CALLS_LITERAL = "check.calls.literal", "a constant as an argument which the compiler does not take or pass so";
+    CALLS_CHAIN = "check.calls.chain", "a CHAIN whose program or parameters the statement cannot have, which ends a run that gets there";
 
     // Functions of the user, of Micro Focus.
     FUNCTIONS_NAME = "check.functions.name", "a function of the source which REPOSITORY does not name, or which is defined behind its reference";
@@ -179,7 +181,7 @@ ids! {
     // Objects.
     OBJECTS_INVOKED = "check.objects.invoked", "a verb-signature of INVOKED without one of <OBJECT>, <SELF> and <THIS>, or with more than one";
     OBJECTS_INVOKED_PLACE = "check.objects.invoked-place", "INVOKED in the PROCEDURE DIVISION header of a unit which is neither a method of an external class nor a call prototype";
-    OBJECTS_INHERITED_DATA = "check.objects.inherited-data", "data which a class gets by WITH DATA and which is not known, as the source of the other class was not found, or cannot be inherited";
+    OBJECTS_INHERITED_DATA = "check.objects.inherited-data", "data which a class gets by WITH DATA and which is not known, as the source of the other class was not found, or cannot be inherited, or of whose source only the branches for one platform were read";
 
     // CICS.
     CICS_COMMAREA_SIZE = "check.cics.commarea-size", "a COMMAREA of another length than DFHCOMMAREA";

@@ -114,7 +114,8 @@ computational-decimal = { index = false }
 floating-point = { index = false }
 numeric-edited = { index = false }
 national = { index = false }
-pointer = { index = false }
+# "the other operands of the MOVE statement must also be pointer data items" (HRLHLHPDFA02 of Enterprise Developer 2.1).
+pointer = { index = false, pointer = true }
 
 [types]
 # "this is equivalent to specifying an integer item with 2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions respectively"

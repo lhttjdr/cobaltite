@@ -61,7 +61,7 @@ display n
 stop run.
 ```
 
-The same with items that have a sign shows -012 +012 012-; Java refuses an item with a sign there, as not yet, with `by the rule run.display-numbers = "sign-in-front"`:
+The same with items that have a sign shows -012 +012 012-:
 
 ```toml
 [unspecified]

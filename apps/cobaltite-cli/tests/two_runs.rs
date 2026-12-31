@@ -466,11 +466,20 @@ fn cancelling(waits: &str) -> String {
     within(&source("", INDEXED, &format!("OPEN I-O F PERFORM TELL {waits} {}", changing(1, "one"))), "", "CALL 'SUB' CANCEL 'SUB' DISPLAY 'AFTER'")
 }
 
-/// A file which the program left open could not be saved: the run ends with 3, and tells it, in each way.
+/// The exit status of a run-time error: 255 for Micro Focus and 32 on Windows (emrunt, 4.2.6 of Server Express 2.0), and 3 for the others.
+fn of_an_error(dialect: &str) -> Option<i32> {
+    Some(match dialect.starts_with("MF") {
+        true if cfg!(windows) => 32,
+        true => 255,
+        false => 3,
+    })
+}
+
+/// A file which the program left open could not be saved: the run ends with an error, and tells it, in each way.
 #[cfg(unix)]
-fn not_closed(ran: &(Option<i32>, String, String), what: &str) {
+fn not_closed(ran: &(Option<i32>, String, String), dialect: &str, what: &str) {
     let (code, out, errors) = ran;
-    assert_eq!((*code, out.as_str(), unsaved(errors)), (Some(3), "00\n00\n00\n", 1), "{what}: {errors}");
+    assert_eq!((*code, out.as_str(), unsaved(errors)), (of_an_error(dialect), "00\n00\n00\n", 1), "{what}: {errors}");
     assert!(errors.lines().any(|l| l == "F could not be written"), "{what}: {errors}");
 }
 
@@ -2273,8 +2282,8 @@ fn a_folder_which_cannot_be_written() {
             let left = Program::new("left", &source("", INDEXED, &left), dialect, way).ran_protected(&folder, &data, 1);
             let cancelled = Program::new("cancels", &cancelling("ACCEPT W"), dialect, way).ran_protected(&folder, &data, 1);
             mode(&folder, 0o755);
-            not_closed(&left, &format!("{dialect}, {way:?}, left open"));
-            not_closed(&cancelled, &format!("{dialect}, {way:?}, CANCEL"));
+            not_closed(&left, dialect, &format!("{dialect}, {way:?}, left open"));
+            not_closed(&cancelled, dialect, &format!("{dialect}, {way:?}, CANCEL"));
             for (i, ((code, out, errors), shown, times, has, has_not, bytes)) in seen.into_iter().enumerate() {
                 let what = format!("{dialect}, {way:?}, {i}");
                 assert_eq!((code, out.as_str()), (Some(0), shown), "{what}: {errors}");
@@ -2364,16 +2373,16 @@ fn a_full_disk_at_close_bkfhfhfstas008_hrerrhrerr09() {
         let (code, out, errors) = on_full("updates", &opening("", INDEXED, "I-O", &changing(1, "one")));
         assert_eq!((code, out, unsaved(&errors)), (Some(0), format!("00\n00\n00\n{}\n", full(dialect)), 1), "{what}: {errors}");
         let (code, _, errors) = on_full("without", &without_status(&source("", INDEXED, &format!("OPEN I-O F {} CLOSE F DISPLAY 'AFTER'", changing(1, "one")))));
-        assert_eq!((code, unsaved(&errors)), (Some(3), 1), "{what}, without FILE STATUS: {errors}");
+        assert_eq!((code, unsaved(&errors)), (of_an_error(dialect), 1), "{what}, without FILE STATUS: {errors}");
         assert!(errors.contains(&format!("closing F (data) failed with the status {}", full(dialect))), "{what}, without FILE STATUS: {errors}");
-        not_closed(&on_full("left", &source("", INDEXED, &format!("OPEN I-O F PERFORM TELL {}", changing(1, "one")))), &format!("{what}, left open"));
-        not_closed(&on_full("cancels", &cancelling("")), &format!("{what}, CANCEL"));
+        not_closed(&on_full("left", &source("", INDEXED, &format!("OPEN I-O F PERFORM TELL {}", changing(1, "one")))), dialect, &format!("{what}, left open"));
+        not_closed(&on_full("cancels", &cancelling("")), dialect, &format!("{what}, CANCEL"));
         assert_eq!(&fs::read(folder.join("data")).unwrap(), there, "{what}");
         if dialect == "MF" {
             let folder = place.data(&format!("giving-{way:?}"), Some(there));
             fs::write(folder.join("given"), "003new").unwrap();
             let (code, out, errors) = Program::new("gives", &gives, dialect, way).ran_on_a_full_disk(&folder);
-            assert_eq!((code, out.as_str(), unsaved(&errors)), (Some(3), "", 1), "{what}, GIVING: {errors}");
+            assert_eq!((code, out.as_str(), unsaved(&errors)), (of_an_error(dialect), "", 1), "{what}, GIVING: {errors}");
             assert!(errors.contains("closing F ") && errors.contains("failed with the status 9/007"), "{what}, GIVING: {errors}");
         }
     });
@@ -2417,7 +2426,7 @@ fn a_sequential_file_on_a_full_disk_bkfhfhfstas008_hfq1742952287070_hrflrhexfh26
         let cancels = within(&left, "", "CALL 'SUB' CANCEL 'SUB' DISPLAY 'AFTER'");
         for (name, text) in [("left", &left), ("cancels", &cancels)] {
             let (code, out, told, errors) = ran(name, text);
-            assert_eq!((code, out.as_str(), told), (Some(3), "00\n00\n", 1), "{what}, {name}: {errors}");
+            assert_eq!((code, out.as_str(), told), (of_an_error(dialect), "00\n00\n", 1), "{what}, {name}: {errors}");
             assert!(errors.lines().any(|l| l == "F could not be written"), "{what}, {name}: {errors}");
         }
         if organization == "SEQUENTIAL" {
@@ -2426,7 +2435,7 @@ fn a_sequential_file_on_a_full_disk_bkfhfhfstas008_hfq1742952287070_hrflrhexfh26
             assert_eq!((code, out, told), (Some(0), format!("00\n{}\n00\n", full(dialect)), 0), "{what}, long: {errors}");
             let without = without_status(&source("", organization, &format!("OPEN OUTPUT F {writes} DISPLAY 'AFTER'"))).replace(" 02 V PIC X(3).", " 02 V PIC X(9000).");
             let (code, _, told, errors) = ran("without", &without);
-            assert_eq!((code, told), (Some(3), 0), "{what}, without FILE STATUS: {errors}");
+            assert_eq!((code, told), (of_an_error(dialect), 0), "{what}, without FILE STATUS: {errors}");
             assert!(errors.contains(&format!("writing F (data) failed with the status {}", full(dialect))), "{what}, without FILE STATUS: {errors}");
         }
         if dialect == "MF" {
@@ -2442,7 +2451,7 @@ fn a_sequential_file_on_a_full_disk_bkfhfhfstas008_hfq1742952287070_hrflrhexfh26
             }
             fs::write(folder.join("given"), "003new").unwrap();
             let (code, out, told, errors) = ran("gives", &giving(organization));
-            assert_eq!((code, out.as_str(), told), (Some(3), "", 1), "{what}, GIVING: {errors}");
+            assert_eq!((code, out.as_str(), told), (of_an_error(dialect), "", 1), "{what}, GIVING: {errors}");
             assert!(errors.contains("closing F ") && errors.contains("failed with the status 9/007"), "{what}, GIVING: {errors}");
         }
     });
@@ -2479,7 +2488,7 @@ fn writes_through_to_a_full_disk_hrcdrhcdir7d_hrflrhexfh26() {
             fs::write(folder.join("given"), "003new").unwrap();
             let gives = giving(organization).replacen("IDENTIFICATION", &format!("{head}\nIDENTIFICATION"), 1);
             let (code, _, errors) = ran("gives", &gives);
-            assert_eq!(code, Some(3), "{what}, {organization}, GIVING: {errors}");
+            assert_eq!(code, of_an_error(dialect), "{what}, {organization}, GIVING: {errors}");
             assert!(errors.contains("closing F ") && errors.contains("failed with the status 9/007"), "{what}, {organization}, GIVING: {errors}");
         }
         // INVALID KEY does not take it, a USE procedure does. After it the record is as it was.
@@ -2753,7 +2762,7 @@ fn the_full_disk_of_the_guide_bkfhfhfstas008_hrcdrhcdir7d_hrerrhrerr09() {
         assert_eq!(Program::new("guide", &program(select, statements), "MF", way).shown(&folder), "no room for the invoice\n", "{way:?}");
         let without = program(&select.replace("\nFILE STATUS IS INVOICE-STATUS.", "."), "WRITE INVOICE");
         let (code, _, errors) = Program::new("without", &without, "MF", way).ran(&folder);
-        assert_eq!(code, Some(3), "{way:?}: {errors}");
+        assert_eq!(code, of_an_error("MF"), "{way:?}: {errors}");
         assert!(errors.contains("failed with the status 9/007"), "{way:?}: {errors}");
     });
 }
@@ -2958,7 +2967,7 @@ fn sort_using_a_file_of_another_run_hrlhlhcpro01u019() {
         let sorts = Program::new("sorts", &sorts, "MF", way);
         let holding = Program::new("first", &opening("", INDEXED, "I-O", "ACCEPT W"), "MF", way).holding(&folder);
         let (code, out, errors) = sorts.ran(&folder);
-        assert_eq!((code, out.as_str()), (Some(3), ""), "{way:?}: {errors}");
+        assert_eq!((code, out.as_str()), (of_an_error("MF"), ""), "{way:?}: {errors}");
         assert!(errors.contains("opening F ") && errors.contains("failed with the status 9/065"), "{way:?}: {errors}");
         holding.end();
         assert_eq!(sorts.shown(&folder), "SORTED\n", "{way:?}");

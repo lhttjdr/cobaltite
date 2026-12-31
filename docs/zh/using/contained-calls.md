@@ -94,7 +94,7 @@ No calls which are known lead from MAIN to INNER.
 ## 清单不能说明的内容
 
 - **GnuCOBOL 只按书写时的大小写找到嵌套程序。** 对同一程序中的 `INNER` 写 `CALL 'inner'` 时，`found` 中有文件，而 `run` 找不到程序。尚未做到：名称是按大写比较的。
-- **使用 Micro Focus 的 `CASE` 时**，不在其他程序中的程序的大小写同样不予考虑：对 `CALL "sub"`，`found` 中是 `"SUB"` 的文件。尚未做到，原因相同。`cobaltite check` 和 `analyze` 会考虑大小写。
+- **使用 Micro Focus 的 `CASE` 时**（包括它是 [UNIX 上的默认值](program-names.md#the-default-on-unix)时），不在其他程序中的程序的大小写同样不予考虑：对 `CALL "sub"`，`found` 中是 `"SUB"` 的文件。尚未做到，原因相同。`cobaltite check` 和 `analyze` 会考虑大小写。
 - **两个文件都有包含 `INNER` 的 `OUTER` 时**，两者都是 `OUTER/INNER`。`call-graph.csv` 没有文件列，因此它们合为一行，含有两者的调用。`find callers OUTER/INNER` 和 `find callees OUTER/INNER` 给出两者的调用，可由 `file` 和 `found` 区分。
 - **`ENTRY`** 可以是 `find path` 调用链的终点，但没有调用链会穿过它：它的调用属于它所在的程序。
 - **Micro Focus 的类、函数和调用原型**被当作程序：对该名称的 `CALL`，`found` 中有它们的文件，该调用也不在 `external.csv` 中，而 `run` 找不到程序，对函数的 `CALL` 则会拒绝（`UCA079`）。尚未做到：索引不把它们与程序区分开。

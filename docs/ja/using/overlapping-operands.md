@@ -6,7 +6,7 @@
 
 関連：[マニュアルが定めていない動作](../unspecified-behaviour.md) · [ファイルに書かれた意味の規則](../execution/semantic-rules.md) · [文書の目次](../README.md#文書の目次)
 
-**プログラムは、その文が何かを変える前に止まります。それまでに表示したもの、書いたものは残ります。** 文の途中で止まる場合が 3 つあります。1 つは、前の受取り側が番号を決める受取り側です。例えば `MOVE X TO I T(I)` で、I の新しい値によって T(I) が X と重なるときです（I はすでに新しい値です）。2 つ目は、数字項目と集団項目のように種類の違う複数の項目への `MOVE` の、後ろの受取り側です。例えば `MOVE P TO M G` で、`CALL` やアドレスによって G が P と重なるときです（M はすでに新しい値です。[詳細](move-subscripts.md#what-stops-now)）。3 つ目は URR068（後述）で止まる `STRING` で、その項目の番になったときに止まります。`run`、コンパイルしたプログラム、Java のどれも同じです。最もよい対処は、2 つの間に[別の項目を使う](#別の項目を使う)ことです。
+**プログラムは、その文が何かを変える前に止まります。それまでに表示したもの、書いたものは残ります。** 文の途中で止まる場合が 3 つあります。1 つは、前の受取り側が番号を決める受取り側です。例えば `MOVE X TO I T(I)` や `SET JX TI(JX) TO Q` で、I の新しい値によって T(I) が X と重なるときです（I はすでに新しい値です）。2 つ目は、数字項目と集団項目のように種類の違う複数の項目への `MOVE` の、後ろの受取り側です。例えば `MOVE P TO M G` で、`CALL` やアドレスによって G が P と重なるときです（M はすでに新しい値です。[詳細](move-subscripts.md#what-stops-now)）。3 つ目は URR068（後述）で止まる `STRING` で、その項目の番になったときに止まります。`run`、コンパイルしたプログラム、Java のどれも同じです。最もよい対処は、2 つの間に[別の項目を使う](#別の項目を使う)ことです。
 
 ## 止まるプログラム
 
@@ -15,6 +15,7 @@
 - `MOVE`、`STRING`、`UNSTRING`、`INSPECT`、`INITIALIZE`
 - `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE`
 - 項目がレコードと記憶域を共有する場合の、`INTO` のある `READ` と `RETURN`、`FROM` のある `WRITE`、`REWRITE`、`RELEASE`
+- 指標名と指標データ項目、ポインタ、手続きポインタ、オブジェクト参照の `SET`（[下記](#set-が記憶域を共有するとき)）
 
 次のものは続きます。
 
@@ -25,6 +26,8 @@
 | 同じバイトから始まる別の項目への文字の `MOVE` | 止まる | 続く。`JUSTIFIED` の項目へは止まる |
 | 数を、それを再定義する文字へ移す `MOVE`。例：`MOVE WS-9 TO WS-X` | 止まる | 止まる |
 | B が A を再定義するときの `ADD 1 TO A B` | 続き、順に行う | 止まる |
+| `SET P TO P`、および X がどこにあっても `SET P TO ADDRESS OF X` | 続く | 続く |
+| NM が P を再定義するときの `SET P TO ADDRESS OF PROGRAM NM` | 続く | この形はない |
 | 埋める文字のすぐ後ろの項目への文字の `MOVE`。例：`MOVE SPACE TO X(1:1)` の後の `MOVE X TO X(2:7)` | `BYTE-MODE-MOVE` による | 続き、項目を埋める |
 | 同じことを複数の文字で行うもの。例：最初の要素で表を埋める `MOVE TAB TO REST-OF-TAB` | `BYTE-MODE-MOVE` による | 止まる |
 
@@ -83,7 +86,7 @@ not supported: STRING with FIRST-NAME and NAME-FIELD, which share storage, as th
 
 プログラムを変えずに実行するには、この点を受け入れます。文は手順を順に行い、それぞれがそのときの記憶域の内容を使います。ここでは、`LAST-NAME` を読むときにはすでに名が入っているので `YUMI YUMI` です。警告が出て、ベンダーのコンパイラが同じことをする保証はありません。
 
-例外が 1 つあります。数字項目と集団項目のように種類の違う複数の項目への `MOVE` で、その 1 つが送出し側を変える場合です。すべてに文の実行前の送出し側が入ります（[詳細](move-subscripts.md)）。
+例外が 1 つあります。数字項目と集団項目のように種類の違う複数の項目への `MOVE` で、その 1 つが送出し側を変える場合です。すべてに文の実行前の送出し側が入ります（[詳細](move-subscripts.md)）。複数の指標名、指標データ項目、ポインタの `SET` も同じです。
 
 ```sh
 cobaltite run --dialect MF --unspecified URR061=unguaranteed NAMES.cbl
@@ -337,3 +340,66 @@ not supported: INSPECT with PP and SS, which share storage, as the manual calls 
 ```
 
 Micro Focus にはこの規則がありません。そちらではメッセージなしで `40` と表示します。IBM では `URR061=unguaranteed` で警告を出し、`40` と表示します。
+
+## SET が記憶域を共有するとき
+
+送るものが受取り側とバイトを共有すると、`SET` はプログラムを止めます（Enterprise COBOL 6.4 Language Reference の 468 ページ、HRLHLHDPF60RU031）。該当するのは、一方が他方を再定義する 2 つのポインタ、指標データ項目、オブジェクト参照、`CALL` に 2 度渡した同じ項目、アドレスでたどり着く項目です。
+
+- 2 つの受取り側どうしは調べません。Q3 が Q2 を再定義する `SET Q2 Q3 TO Q1` は続きます。
+- Micro Focus のポインターからポインターへの `MOVE` は `SET` と同じ動作で、同じ場合に止まります：`MOVE with P1 and P2, which share storage`。
+- NM が P を再定義する `SET P TO ENTRY NM` も止まります。N が P を再定義する、ポインタの `SET P UP BY N` と `DOWN BY N` も同じです。マニュアルのページは NM や N を送出し側と呼んでいないので、結果は明らかではありません。
+- 受取り側が複数のときは、それぞれをその形のページのとおりに求め（[詳細](move-subscripts.md#set)）、その場所で調べます。
+
+次のプログラムは止まります。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TWO-NAMES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 BUFFER-1 PIC X(8) VALUE "ABCDEFGH".
+       01 WHERE-IT-IS USAGE POINTER.
+       01 WHERE-TO-GO REDEFINES WHERE-IT-IS USAGE POINTER.
+       LINKAGE SECTION.
+       01 SEEN PIC X(8).
+       PROCEDURE DIVISION.
+           SET WHERE-IT-IS TO ADDRESS OF BUFFER-1
+           SET WHERE-TO-GO TO WHERE-IT-IS
+           SET ADDRESS OF SEEN TO WHERE-TO-GO
+           DISPLAY SEEN
+           GOBACK.
+```
+
+メッセージは次のとおりです。
+
+```text
+not supported: SET with WHERE-IT-IS and WHERE-TO-GO, which share storage, as the manual calls the result undefined
+```
+
+2 つ目のポインタに別の記憶域を与えます。次のプログラムは `ABCDEFGH` と表示します。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TWO-NAMES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 BUFFER-1 PIC X(8) VALUE "ABCDEFGH".
+       01 WHERE-IT-IS USAGE POINTER.
+       01 WHERE-TO-GO USAGE POINTER.
+       LINKAGE SECTION.
+       01 SEEN PIC X(8).
+       PROCEDURE DIVISION.
+           SET WHERE-IT-IS TO ADDRESS OF BUFFER-1
+           SET WHERE-TO-GO TO WHERE-IT-IS
+           SET ADDRESS OF SEEN TO WHERE-TO-GO
+           DISPLAY SEEN
+           GOBACK.
+```
+
+この点を受け入れると、最初のプログラムも `ABCDEFGH` と表示し、警告を出します。
+
+```sh
+cobaltite run --dialect MF --unspecified URR061=unguaranteed TWO-NAMES.cbl
+```
+
+IBM ではまだのものがあります。`SET` に `ADDRESS OF NODE` があり、その後ろに、レコード NODE の中の受取り側か、添字が NODE の中にある受取り側があるとき（例：`SET ADDRESS OF NODE QE(K OF NODE) TO Q`）、後ろの受取り側は、そのとき NODE が指すレコードで求め、送るものと記憶域を共有するかどうかは調べません。マニュアル（95 ページ）では、K は文の実行前のものです。`ADDRESS OF NODE` には別の `SET` を書いてください。前の K が必要ならもう一方の後ろに、新しい K が必要ならその前に書きます。
