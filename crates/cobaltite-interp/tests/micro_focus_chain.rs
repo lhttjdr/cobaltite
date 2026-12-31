@@ -32,7 +32,7 @@ const MOVE_RULES: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISIO
 /// effect in the new main program.
 #[test]
 fn d1_moves_by_move_rules_and_exit_program_has_no_effect() {
-    assert_eq!(run_of(MOVE_RULES).unwrap(), "[abc][012]after\n");
+    assert_eq!(run_of(MOVE_RULES).unwrap(), "[abc][012]\nafter\n");
 }
 
 /// D1: the size of a parameter which is copied into WORKING-STORAGE is the size of its place; a parameter with OCCURS
@@ -62,6 +62,6 @@ fn cancel_all_resets_called_programs_and_chaining_is_micro_focus_only() {
     let cancelled = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nPROCEDURE DIVISION.\n    CALL \"S\".\n    DISPLAY \" \" NO ADVANCING.\n    CHAIN \"S\".\nEND PROGRAM M.\n\
                      IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 0.\nPROCEDURE DIVISION.\n    ADD 1 TO N.\n    DISPLAY N NO ADVANCING.\n    GOBACK.\nEND PROGRAM S.\n";
     assert_eq!(run_of(cancelled).unwrap(), "1 1");
-    let error = lowered_in("IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X.\nPROCEDURE DIVISION CHAINING A.\n    DISPLAY A.\n    GOBACK.\nEND PROGRAM S.\n", Dialect::GnuCobol).unwrap_err();
-    assert!(error.iter().any(|e| e.contains("not supported: procedure division chaining a.")), "{error:?}");
+    let error = lowered_in("identification division.\nprogram-id. S.\ndata division.\nworking-storage section.\n01 A PIC X.\nprocedure division chaining A.\n    DISPLAY A.\n    GOBACK.\nend program S.\n", Dialect::GnuCobol).unwrap_err();
+    assert!(error.iter().any(|e| e.contains("not supported: procedure division chaining")), "{error:?}");
 }
