@@ -9,7 +9,7 @@ wake <time>: 0 lines · in work 0 · through, not pushed 0 · reviews waiting: n
 $ pm -t {R0001} brief
 You are 项目经理 (pm, pm), run R0001.
 Give this with every command: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0001.…
-You have no step now.
+You have no task now.
 $ pm -t {R0001} new "Threads of the runtime" --template tool --short 线程 --brief - <<< Do it.\nThen test it.
 T0001 Threads of the runtime
 $ pm -t {R0001} new "Java parity" --small
@@ -45,13 +45,13 @@ can be begun: 1
   T0001     40  dispatch · 线程
 a dispatch would be refused: 1
   T0002      -  T0002 has no estimate: pm set T0002 estimate_h=… · Java parity
-in work and not through all steps: 0
+in work and not through all tasks: 0
 $ pm next --points
 can be begun: 1
   T0001     40 [4/4/4/4/4, own 40, order 40, 4 h]  dispatch · 线程
 a dispatch would be refused: 1
   T0002      - [no marks, own -, order 0, 3 h]  T0002 has no estimate: pm set T0002 estimate_h=… · Java parity
-in work and not through all steps: 0
+in work and not through all tasks: 0
 $ pm list --state todo
 T0001      todo               0 %     4 h  线程
 T0002      todo               0 %     - h  Java parity
@@ -62,18 +62,18 @@ nothing found
 
 # An author
 $ pm -t {R0001} dispatch T0001.design --role internal-designer
-T0001.1 → designer-a 设计师甲 (author, new: nobody of this role was free), run R0002
+T0001-1 → designer-a 设计师甲 (author, new: nobody of this role was free), run R0002
 first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0002.… brief
 $ pm -t {R0001} dispatch T0001 --role internal-designer
-Which step of T0001? T0001.1, or T0001 code.
+Which task of T0001? T0001-1, or T0001 code.
 [2]
 $ pm -t {R0001} dispatch T0001 study --role internal-designer
-T0001 has no step study. Its steps: design, code, test.
+T0001 has no task study. Its tasks: design, code, test.
 [2]
 $ pm -t {R0002} brief
 You are 设计师甲 (designer-a, internal-designer), run R0002.
 Give this with every command: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0002.…
-T0001.1 design · author · round 1 · todo · since <day>
+T0001-1 design · author · round 1 · todo · since <day>
 T0001 Threads · doing · 4 h
 ## Brief (version 1)
   Do it.
@@ -82,7 +82,7 @@ T0001 Threads · doing · 4 h
 ## Claims: docs/a.md, docs/c.md, tools/pm/**
 Next: pm start. Keep where it stands current: pm stands -
 $ pm -t {R0002} start
-设计师甲 · T0001.1 design · author · round 1 · since <time>
+设计师甲 · T0001-1 design · author · round 1 · since <time>
 Read: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0002.… brief
 $ pm -t {R0002} log "read the pages"
 T0001: log 1
@@ -100,7 +100,7 @@ Result of T0001: version 2
 $ pm -t {R0002} result --append "and one more"
 Result of T0001: version 3
 $ pm -t {R0002} result "a" --section Brief
-designer-a (internal-designer) may not create tasks or change their fields, dependencies, claims or brief: the PM does. Write what is needed: pm comment "…".
+designer-a (internal-designer) may not create issues or change their fields, dependencies, claims or brief: the PM does. Write what is needed: pm comment "…".
 [1]
 $ pm -t {R0002} comment "is row 5 meant?"
 T0001: comment 2
@@ -116,45 +116,45 @@ T0001: file docs/a.md
 $ pm -t {R0002} link 9e041c978
 T0001: commit 9e041c978
 $ pm -t {R0002} stop
-T0001.1: the time is ended; pm start goes on
+T0001-1: the time is ended; pm start goes on
 $ pm -t {R0002} start
-设计师甲 · T0001.1 design · author · round 1 · since <time>
+设计师甲 · T0001-1 design · author · round 1 · since <time>
 Read: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0002.… brief
 $ pm -t {R0002} block - <<< the page is missing
-T0001.1 is blocked. The PM decides; you keep it.
+T0001-1 is blocked. The PM decides; you keep it.
 $ pm wake
 wake <time>: 1 lines · in work 1 · through, not pushed 0 · reviews waiting: none
-BLOCKED   T0001.1 design     <day>  designer-a: the page is missing
+BLOCKED   T0001-1 design     <day>  designer-a: the page is missing
 $ pm -t {R0001} state T0001 doing
 T0001 is doing (it was so already)
 $ pm -t {R0002} start
-设计师甲 · T0001.1 design · author · round 1 · since <time>
+设计师甲 · T0001-1 design · author · round 1 · since <time>
 Read: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0002.… brief
 $ pm -t {R0002} submit --try "9e041c978"
-T0001.1: the checks find nothing. It is not handed over yet.
+T0001-1: the checks find nothing. It is not handed over yet.
 $ pm -t {R0002} submit "9e041c978, 32 rows" --commit 9e041c978
-T0001.1 submitted (round 1). You keep the task until the review is over.
+T0001-1 submitted (round 1). You keep the issue until the review is over.
 $ pm -t {R0002} submit "again"
-T0001.1 design is in review: it is submitted from doing (pm start).
+T0001-1 design is in review: it is submitted from doing (pm start).
 [1]
 $ pm -t {R0002} state T0001 done
-designer-a (internal-designer) may not change the state of a task: the PM does. Use: pm block "<reason>".
+designer-a (internal-designer) may not change the state of an issue: the PM does. Use: pm block "<reason>".
 [1]
 $ pm wake
 wake <time>: 1 lines · in work 1 · through, not pushed 0 · reviews waiting: design-reviewer 1
-REVIEW    T0001.1 design     <day>  waits for a reviewer; nobody is free, a new one is taken
+REVIEW    T0001-1 design     <day>  waits for a reviewer; nobody is free, a new one is taken
 
 # A reviewer, twice; the cause between
 $ pm -t {R0001} dispatch T0001.1
-T0001.1 → design-a 设计审查员甲 (reviewer, new: nobody of this role was free), run R0003
+T0001-1 → design-a 设计审查员甲 (reviewer, new: nobody of this role was free), run R0003
 first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0003.… brief
 $ pm -t {R0003} start
-设计审查员甲 · T0001.1 design · reviewer · round 1 · since <time>
+设计审查员甲 · T0001-1 design · reviewer · round 1 · since <time>
 Read: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0003.… brief
 $ pm -t {R0003} brief
 You are 设计审查员甲 (design-a, design-reviewer), run R0003.
 Give this with every command: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0003.…
-T0001.1 design · reviewer · round 1 · review · since <day>
+T0001-1 design · reviewer · round 1 · review · since <day>
 T0001 Threads · doing · 4 h
 ## Brief (version 1)
   Do it.
@@ -173,7 +173,7 @@ T0001 Threads · doing · 4 h
   <day> designer-a: Submitted: 9e041c978, 32 rows
 Next: pm start, then pm pass "<what you read>" or pm return "<points>".
 $ pm -t {R0003} return - <<< 1. row 5 has no page\n2. row 6: the page says 31 digits, not 30\n3. row 7\n4. row 8\n5. row 9\n6. row 10\n7. row 11\n8. row 12\n9. row 13 has no test\n10. row 14 too
-T0001.1 returned, round 2. Open again: T0001.1; designer-a goes on with it.
+T0001-1 returned, round 2. Open again: T0001-1; designer-a goes on with it.
 $ pm human says T0001 do the rows of COMP-X\nbut not the SQL part
 $ pm -t {R0001} comment T0001 "note 1"
 T0001: comment 7
@@ -195,7 +195,7 @@ No user: give your token (pm -t …). Without it you can only read. The token of
 $ pm -t {R0002} brief
 You are 设计师甲 (designer-a, internal-designer), run R0002.
 Give this with every command: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0002.…
-T0001.1 design · author · round 2 · returned · since <day>
+T0001-1 design · author · round 2 · returned · since <day>
 T0001 Threads · doing · 4 h
 ## Brief (version 1)
   Do it.
@@ -232,30 +232,30 @@ T0001 Threads · doing · 4 h
 Next: pm start. Keep where it stands current: pm stands -
 … more of what ends with … : pm -t R0002.… brief --all
 $ pm -t {R0002} start
-设计师甲 · T0001.1 design · author · round 2 · since <time>
+设计师甲 · T0001-1 design · author · round 2 · since <time>
 Read: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0002.… brief
 $ pm -t {R0002} submit "row 5: p. 32"
-T0001.1 submitted (round 2). You keep the task until the review is over.
+T0001-1 submitted (round 2). You keep the issue until the review is over.
 $ pm -t {R0001} dispatch T0001.1
-T0001.1 → design-a 设计审查员甲 (reviewer: worked at this step before), run R0004
+T0001-1 → design-a 设计审查员甲 (reviewer: worked at this task before), run R0004
 first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0004.… brief
 $ pm -t {R0004} return - <<< row 6 too
-T0001.1 returned, round 3. Open again: T0001.1; designer-a goes on with it.
+T0001-1 returned, round 3. Open again: T0001-1; designer-a goes on with it.
 $ pm -t {R0002} start
-Second return of T0001.1: the PM writes the common cause first (pm cause T0001.1 "…").
+Second return of T0001-1: the PM writes the common cause first (pm cause T0001-1 "…").
 [1]
 $ pm wake
 wake <time>: 1 lines · in work 1 · through, not pushed 0 · reviews waiting: none
-CAUSE     T0001.1 design     <day>  2 returns and no common cause: pm cause T0001.1
+CAUSE     T0001-1 design     <day>  2 returns and no common cause: pm cause T0001-1
 $ pm -t {R0001} cause T0001.1 "rows were not compared with the pages"
-T0001.1: the cause is written, the next round can begin
+T0001-1: the cause is written, the next round can begin
 $ pm -t {R0001} set T0001 worktree=repository
 T0001: worktree set, version 5
 # run T0001 cargo test -p x
 $ pm -t {R0002} brief
 You are 设计师甲 (designer-a, internal-designer), run R0002.
 Give this with every command: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0002.…
-T0001.1 design · author · round 3 · returned · since <day>
+T0001-1 design · author · round 3 · returned · since <day>
 T0001 Threads · doing · 4 h
 ## Brief (version 1)
   Do it.
@@ -284,27 +284,25 @@ T0001 Threads · doing · 4 h
   <day> designer-a: Blocked: the page is missing
   <day> designer-a: Submitted: 9e041c978, 32 rows
   <day> designer-a: Submitted: row 5: p. 32
-## Test runs
-  <day> ended with 101 on i-1: cargo test -p x
 Next: pm start. Keep where it stands current: pm stands -
 … more of what ends with … : pm -t R0002.… brief --all
 $ pm -t {R0002} start
-设计师甲 · T0001.1 design · author · round 3 · since <time>
+设计师甲 · T0001-1 design · author · round 3 · since <time>
 Read: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0002.… brief
 $ pm -t {R0002} submit "each row with its page"
-T0001.1 submitted (round 3). You keep the task until the review is over.
+T0001-1 submitted (round 3). You keep the issue until the review is over.
 $ pm -t {R0001} dispatch T0001.1
-T0001.1 → design-a 设计审查员甲 (reviewer: worked at this step before), run R0005
+T0001-1 → design-a 设计审查员甲 (reviewer: worked at this task before), run R0005
 first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0005.… brief
 $ pm -t {R0005} pass "all rows"
-T0001.1 passed (round 3). Your run is over.
+T0001-1 passed (round 3). Your run is over.
 $ pm show T0001
 T0001 Threads · doing · version 5
   线程
   size M · estimate 4 h · progress 40 % · template tool · branch t1 · worktree repository
-  T0001.1    design    done      round 3
-  T0001.2    code      todo      round 1
-  T0001.3    test      todo      round 1
+  T0001-1    design    done      round 3
+  T0001-2    code      todo      round 1
+  T0001-3    test      todo      round 1
   claims: docs/a.md, docs/c.md, tools/pm/**
   links: 9e041c978, docs/a.md
 ## Brief (version 1)
@@ -316,9 +314,9 @@ T0001 Threads · doing · version 5
   32 rows
   and one more
 ## Reviews
-  <day> T0001.1 return design-a: 1. row 5 has no page…
-  <day> T0001.1 return design-a: row 6 too
-  <day> T0001.1 pass design-a: all rows
+  <day> T0001-1 return design-a: 1. row 5 has no page…
+  <day> T0001-1 return design-a: row 6 too
+  <day> T0001-1 pass design-a: all rows
 ## Comments
   <day> designer-a: is row 5 meant?
   <day> pm: yes
@@ -337,9 +335,9 @@ $ pm show T0001 --all
 T0001 Threads · doing · version 5
   线程
   size M · estimate 4 h · progress 40 % · template tool · branch t1 · worktree repository
-  T0001.1    design    done      round 3
-  T0001.2    code      todo      round 1
-  T0001.3    test      todo      round 1
+  T0001-1    design    done      round 3
+  T0001-2    code      todo      round 1
+  T0001-3    test      todo      round 1
   claims: docs/a.md, docs/c.md, tools/pm/**
   links: 9e041c978, docs/a.md
 ## Brief (version 1)
@@ -351,7 +349,7 @@ T0001 Threads · doing · version 5
   32 rows
   and one more
 ## Reviews
-  <day> T0001.1 return design-a: 1. row 5 has no page
+  <day> T0001-1 return design-a: 1. row 5 has no page
       2. row 6: the page says 31 digits, not 30
       3. row 7
       4. row 8
@@ -361,8 +359,8 @@ T0001 Threads · doing · version 5
       8. row 12
       9. row 13 has no test
       10. row 14 too
-  <day> T0001.1 return design-a: row 6 too
-  <day> T0001.1 pass design-a: all rows
+  <day> T0001-1 return design-a: row 6 too
+  <day> T0001-1 pass design-a: all rows
 ## Comments
   <day> designer-a: is row 5 meant?
   <day> pm: yes
@@ -378,19 +376,8 @@ T0001 Threads · doing · version 5
 ## Log
   <day> designer-a: read the pages
 $ pm show T0001.1
-T0001.1 设计 · done · version 12
-  parent T0001 · step design · round 3
-  links: 9e041c978
-## Reviews
-  <day> T0001.1 return design-a: 1. row 5 has no page…
-  <day> T0001.1 return design-a: row 6 too
-  <day> T0001.1 pass design-a: all rows
-## Log
-  <day> designer-a: Blocked: the page is missing
-  <day> designer-a: Submitted: 9e041c978, 32 rows
-  <day> designer-a: Submitted: row 5: p. 32
-  <day> designer-a: Submitted: each row with its page
-… more of what ends with … : pm show T0001.1 --all
+There is no T0001.1.
+[1]
 $ pm show T0009
 There is no T0009.
 [1]
@@ -405,14 +392,14 @@ designer-a     internal-designer    free since <day>
 design-a       design-reviewer      free since <day>
 team 6 · working 0 · waiting 0 · free 6
 $ pm -t {R0001} dispatch T0001.2 --role java-engineer
-T0001.2 → java-a Java 工程师甲 (author, new: nobody of this role was free), run R0006
+T0001-2 → java-a Java 工程师甲 (author, new: nobody of this role was free), run R0006
 first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0006.… brief
 $ pm -t {R0001} resume java-a
-java-a (T0001.2): no agent has taken up run R0006; pm resume java-a --new gives a token for a new one
+java-a (T0001-2): no agent has taken up run R0006; pm resume java-a --new gives a token for a new one
 $ pm -t {R0001} run link R0006 a5cee3df765e500a6
 R0006 is agent a5cee3df765e500a6
 $ pm resume java-a
-java-a (T0001.2): agent a5cee3df765e500a6, run R0006: send it a message
+java-a (T0001-2): agent a5cee3df765e500a6, run R0006: send it a message
 $ pm -t {R0001} resume java-a --new
 java-a: run R0007, the one before is over
 first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0007.… brief
@@ -421,13 +408,13 @@ No user: give your token (pm -t …). Without it you can only read. The token of
 [1]
 $ pm user show java-a
 java-a Java 工程师甲 · java-engineer · working
-  T0001.2 · author · since <day>
+  T0001-2 · author · since <day>
   run R0007 · agent not known · last activity <day>
 $ pm -t {R0001} user retire java-a --why "one is enough"
-java-a has T0001.2: withdraw it first.
+java-a has T0001-2: withdraw it first.
 [1]
 $ pm -t {R0001} withdraw java-a --why "another first"
-java-a has T0001.2 no more
+java-a has T0001-2 no more
 $ pm -t {R0001} withdraw java-a
 java-a has no work.
 [2]
@@ -450,7 +437,7 @@ There is no user nobody: pm team.
 
 # States and steps
 $ pm -t {R0001} reopen T0001.1 --why "the pages changed"
-T0001.1 is open again, round 4: dispatch it
+T0001-1 is open again, round 4: dispatch it
 $ pm -t {R0001} waive T0002 claim_missing --why "docs only"
 T0002 is exempted from claim_missing
 $ pm -t {R0001} state T0002 blocked --why "later" --until T0001
@@ -462,23 +449,23 @@ $ pm -t {R0001} state T0002 blocked --why "later" --until T0001
 T0002 is blocked
 $ pm wake
 wake <time>: 2 lines · in work 2 · through, not pushed 0 · reviews waiting: none
-RETURNED  T0001.1 design     <day>  2 returns, nobody at it; was designer-a
+RETURNED  T0001-1 design     <day>  2 returns, nobody at it; was designer-a
 PAUSED    T0002              <day>  later; waits for T0001 (doing)
 $ pm -t {R0001} skip T0002.study --why "known"
-pm may not leave out T0002.1 study: only the study of a small task (pm set T0002 small=true), as the template says. The human may leave out any step.
+pm may not leave out T0002-1 study: only the study of a small issue (pm set T0002 small=true), as the template says. The human may leave out any task.
 [1]
 $ pm -t {R0001} set T0002 small=yes
 T0002: small set, version 7
 $ pm -t {R0001} skip T0002.study --why "known"
-T0002.1 study is skipped: only a step in todo is left out; the human may leave out one which was begun.
+T0002-1 study is skipped: only a task in todo is left out; the human may leave out one which was begun.
 [1]
 $ pm -t {R0001} new "Small one" --small --brief a
 T0003 Small one
 $ pm -t {R0001} skip T0003.study --why "known"
-T0003.1 study is skipped: only a step in todo is left out; the human may leave out one which was begun.
+T0003-1 study is skipped: only a task in todo is left out; the human may leave out one which was begun.
 [1]
 $ pm -t {R0001} skip T0003.none --why "known"
-T0003 has no step none. Its steps: study, design, code, unit.
+T0003 has no task none. Its tasks: study, design, code, unit.
 [2]
 
 # A sprint
@@ -506,7 +493,7 @@ $ pm -t {R0001} sprint cancel 2100-01-01 --why "holiday"
 pm does this only as the user told: --told "<words of the user>".
 [1]
 $ pm -t {R0001} sprint cancel 2100-01-01 --why "holiday" --told "no work that day"
-2100-01-01 is cancelled, its tasks are back in the backlog
+2100-01-01 is cancelled, its issues are back in the backlog
 $ pm show 2100-01-01
 2100-01-01 · cancelled · <day> to <day>
   goal: Threads run
@@ -523,7 +510,7 @@ $ pm -t {R0001} delivery open T0004
 T0004 is not through: design is todo.
 [1]
 $ pm -t {R0001} delivery open
-No task is through and joined into next.
+No issue is through and joined into next.
 [1]
 $ pm human T0004 through
 $ pm -t {R0001} joined T0004 abc1234
@@ -532,16 +519,16 @@ $ pm -t {R0001} delivery open --hours 5
 B001 is open: T0004
 $ pm delivery show B001
 B001 · open · hard stop <day>
-  B001.1   itdesign  todo · round 1
-  B001.2   it        todo · round 1
+  B001-1   itdesign  todo · round 1
+  B001-2   it        todo · round 1
   T0004  merge-queue in it     Joined
 $ pm check B001
 in work: 1
   T0004      -  ready for a delivery · Joined
-in work and not through all steps: 0
+in work and not through all tasks: 0
 $ pm check B001 --push
-The push would be refused: B001 cannot be pushed: B001.1 itdesign is todo.
-  B001 cannot be pushed: B001.2 it is todo.
+The push would be refused: B001 cannot be pushed: B001-1 itdesign is todo.
+  B001 cannot be pushed: B001-2 it is todo.
 [1]
 $ pm list --delivery B001
 T0004      merge-queue        0 %     - h  Joined
@@ -555,8 +542,8 @@ nothing found
 $ pm wake
 wake <time>: 5 lines · in work 2 · through, not pushed 1 · reviews waiting: none
 RED       T0004              <day>  taken out of B001: three_ways red (a lock); repair it (pm reopen), then join it again
-RETURNED  T0001.1 design     <day>  2 returns, nobody at it; was designer-a
-NOBODY    B001.1 itdesign    <day>  in work, and its next step has no author
+RETURNED  T0001-1 design     <day>  2 returns, nobody at it; was designer-a
+NOBODY    B001-1 itdesign    <day>  in work, and its next task has no author
 REPORT    2100-01-01.1 report <day>  yours: pm start 2100-01-01.1, then the text and pm submit
 PAUSED    T0002              <day>  later; waits for T0001 (doing)
 $ pm -t {R0001} joined T0004 abc1235
@@ -564,15 +551,15 @@ T0004 is joined into next: abc1235
 $ pm -t {R0001} delivery add B001 T0004
 B001: with T0004
 $ pm -t {R0001} delivery push B001 --commit abc
-B001 cannot be pushed: B001.1 itdesign is todo.
-  B001 cannot be pushed: B001.2 it is todo.
+B001 cannot be pushed: B001-1 itdesign is todo.
+  B001 cannot be pushed: B001-2 it is todo.
 [1]
 $ pm -t {R0001} delivery give-up B001 --why "a new round"
-B001 is given up, its tasks stay through
+B001 is given up, its issues stay through
 $ pm show B001
 B001 · given up · hard stop <day>
-  B001.1   itdesign  todo · round 1
-  B001.2   it        todo · round 1
+  B001-1   itdesign  todo · round 1
+  B001-2   it        todo · round 1
   T0004  merge-queue taken out Joined · the delivery was given up (a new round)
 
 # The test machines
@@ -626,7 +613,7 @@ $ pm -t {R0008} machine take 9
 There is no problem 9, or it is over.
 [1]
 $ pm -t {R0008} log "a"
-dispatcher has no work now. Name the task.
+dispatcher has no work now. Name the issue.
 [2]
 $ pm -t {R0002} machine drain i-1 --why "a"
 The run R0002 of designer-a is not open; ask the PM.
@@ -634,28 +621,28 @@ The run R0002 of designer-a is not open; ask the PM.
 $ pm wake
 wake <time>: 4 lines · in work 2 · through, not pushed 1 · reviews waiting: none
 MACHINE                                   1: dispatcher proposes ~/.cobaltite/ec2/pool.sh up 32: 2 machines of 7 up; 3.5 spent + 3.2 still to come + 2.4 for this one = 9.1 of 45 USD; within the limits
-RETURNED  T0001.1 design     <day>  2 returns, nobody at it; was designer-a
+RETURNED  T0001-1 design     <day>  2 returns, nobody at it; was designer-a
 REPORT    2100-01-01.1 report <day>  yours: pm start 2100-01-01.1, then the text and pm submit
 PAUSED    T0002              <day>  later; waits for T0001 (doing)
 
 # What was changed, by whom and why
 $ pm history T0002
-13 <day> pm new_task T0002: + item Java parity; + task; + item 调查; + step; + item 设计; + step; + item 实装; + step; + item 测试; + step
-23 <day> pm set_fields T0002: small: 1 → 0
-24 <day> pm add_depend T0002: + depends T0001
-25 <day> pm add_depend T0002: kind: finish → order
-27 <day> pm set_first T0002 (told to the PM: this one first): first: – → this one first
-28 <day> pm set_first T0002 (told to the PM: in its order again): first: this one first → –
-76 <day> pm waive T0002 (docs only): + waiver claim_missing
-77 <day> pm set_state T0002: state: todo → doing; started: – → <day>
-78 <day> pm set_state T0002 (later): kind: order → finish; state: doing → blocked; + entry blocked: later
-79 <day> pm set_fields T0002: small: 0 → 1
+14 <day> pm new_issue T0002: + item Java parity; + issue; + item 调查; + task; + item 设计; + task; + item 实装; + task; + item 测试; + task
+24 <day> pm set_fields T0002: small: 1 → 0
+25 <day> pm add_depend T0002: + depends T0001
+26 <day> pm add_depend T0002: kind: finish → order
+28 <day> pm set_first T0002 (told to the PM: this one first): first: – → this one first
+29 <day> pm set_first T0002 (told to the PM: in its order again): first: this one first → –
+77 <day> pm waive T0002 (docs only): + waiver claim_missing
+78 <day> pm set_state T0002: state: todo → doing; started: – → <day>
+79 <day> pm set_state T0002 (later): kind: order → finish; state: doing → blocked; + entry blocked: later
+80 <day> pm set_fields T0002: small: 0 → 1
 $ pm history java-a
 nothing was changed
 $ pm history nobody
 nothing was changed
 $ pm -t {R0001} template load
-from main: roles, private-words, audit, delivery, docs, ops, software, sprint, tool
+from main: roles, private-words, audit, delivery, docs, ops, software, sprint, tool, workflow
 $ pm check B009 --push --json
 {"change":null,"details":[],"error":"not_found","message":"There is no B009."}
 There is no B009.
@@ -670,54 +657,54 @@ $ pm wake
 wake <time>: 5 lines · in work 2 · through, not pushed 1 · reviews waiting: none
 TAKEOVER                     <day>  a session became the PM in the place of R0001, which was at work; last act <time>. Was it you? If not, tell the user
 MACHINE                                   1: dispatcher proposes ~/.cobaltite/ec2/pool.sh up 32: 2 machines of 7 up; 3.5 spent + 3.2 still to come + 2.4 for this one = 9.1 of 45 USD; within the limits
-RETURNED  T0001.1 design     <day>  2 returns, nobody at it; was designer-a
+RETURNED  T0001-1 design     <day>  2 returns, nobody at it; was designer-a
 REPORT    2100-01-01.1 report <day>  yours: pm start 2100-01-01.1, then the text and pm submit
 PAUSED    T0002              <day>  later; waits for T0001 (doing)
 $ pm history pm
 … older changes are left out
-38 <day> pm comment T0001: + entry yes
-47 <day> pm dispatch T0001.1: + user; + assignment; + run
-51 <day> pm comment T0001: + entry note 1
-52 <day> pm comment T0001: + entry note 2
-53 <day> pm comment T0001: + entry note 3
-54 <day> pm comment T0001: + entry note 4
-55 <day> pm comment T0001: + entry note 5
-56 <day> pm comment T0001: + entry note 6
-57 <day> pm comment T0001: + entry note 7
-60 <day> pm dispatch T0001.1: + assignment; + run
-62 <day> pm cause T0001.1: cause: – → rows were not compared with the pages
-63 <day> pm set_fields T0001: worktree: koopa-rs-none → repository
-66 <day> pm dispatch T0001.1: + assignment; + run
-68 <day> pm dispatch T0001.2: + user; + assignment; + run
-69 <day> pm link_run : R0006 agent_id: – → a5cee3df765e500a6
-70 <day> pm new_run T0001.2: R0006 end_reason: – → a new run; R0006 ended: – → <day>; R0006 last_activity: – → <day>; + run
-71 <day> pm withdraw T0001.2 (another first): end_reason: – → another first; until: – → <day>; R0007 end_reason: – → another first; R0007 ended: – → <day>; R0007 last_activity: – → <day>
-72 <day> pm new_user : + user
-73 <day> pm retire_user  (one is enough): java-b active: 1 → 0; java-b retire_reason: – → one is enough; java-b retired: – → <day>
-74 <day> pm activate_user : java-b active: 0 → 1; java-b retire_reason: one is enough → –; java-b retired: <day> → –
-75 <day> pm reopen T0001.1 (the pages changed): state: done → returned; round: 3 → 4; + entry Opened again: the pages changed
-76 <day> pm waive T0002 (docs only): + waiver claim_missing
-77 <day> pm set_state T0002: state: todo → doing; started: – → <day>
-78 <day> pm set_state T0002 (later): kind: order → finish; state: doing → blocked; + entry blocked: later
-79 <day> pm set_fields T0002: small: 0 → 1
-80 <day> pm new_task T0003: + item Small one; + task; + item 调查; + step; + item 设计; + step; + item 实装; + step; + item 测试; + step; + section a
-81 <day> pm set_goal 2100-01-01: + item Sprint 2100-01-01; + sprint
-82 <day> pm choose_task T0001 (both small): + sprint_task
-83 <day> pm choose_task T0003 (both small): + sprint_task
-84 <day> pm unchoose_task T0003 (too much): - sprint_task
-85 <day> pm cancel_sprint 2100-01-01 (holiday (told to the PM: no work that day)): cause: – → rows were not compared with the pages; outcome: – → back; red: – → row 6 too; + item 报告; + step; + item 回顾; + step; + assignment; state: planned → ca…
-86 <day> pm new_task T0004: + item Joined; + task; + item 设计; + step; + item 实装; + step; + item 测试; + step; + section a
-92 <day> pm join T0004: joined_commit: – → abc1234
-93 <day> pm open_delivery B001: + item Delivery 1; + delivery; + item 集成用例; + step; + item 集成测试; + step; + delivery_task; T0004 delivery: – → B001
-94 <day> pm take_out_of_delivery B001 (three_ways red): cause: – → a lock; outcome: – → taken_out; red: – → three_ways red; repeat: – → cargo test; T0004 delivery: B001 → –; T0004 joined_commit: abc1234 → –
-95 <day> pm join T0004: joined_commit: – → abc1235
-96 <day> pm add_to_delivery B001: cause: a lock → –; outcome: taken_out → –; red: three_ways red → –; repeat: cargo test → –; T0004 delivery: – → B001
-97 <day> pm give_up_delivery B001 (a new round): cause: – → a new round; outcome: – → taken_out; red: – → the delivery was given up; repeat: – → ; T0004 delivery: B001 → –; state: open → given_up; reason: – → …
-98 <day> pm new_run : + run
-106 <day> pm hello  (in the place of R0001, which was at work; last act <time>): R0001 end_reason: – → a new run; R0001 ended: – → <day>; R0001 last_activity: – → <day>; + run
+39 <day> pm comment T0001: + entry yes
+48 <day> pm dispatch T0001-1: + user; + assignment; + run
+52 <day> pm comment T0001: + entry note 1
+53 <day> pm comment T0001: + entry note 2
+54 <day> pm comment T0001: + entry note 3
+55 <day> pm comment T0001: + entry note 4
+56 <day> pm comment T0001: + entry note 5
+57 <day> pm comment T0001: + entry note 6
+58 <day> pm comment T0001: + entry note 7
+61 <day> pm dispatch T0001-1: + assignment; + run
+63 <day> pm cause T0001-1: cause: – → rows were not compared with the pages
+64 <day> pm set_fields T0001: worktree: koopa-rs-none → repository
+67 <day> pm dispatch T0001-1: + assignment; + run
+69 <day> pm dispatch T0001-2: + user; + assignment; + run
+70 <day> pm link_run : R0006 agent_id: – → a5cee3df765e500a6
+71 <day> pm new_run T0001-2: R0006 end_reason: – → a new run; R0006 ended: – → <day>; R0006 last_activity: – → <day>; + run
+72 <day> pm withdraw T0001-2 (another first): end_reason: – → another first; until: – → <day>; R0007 end_reason: – → another first; R0007 ended: – → <day>; R0007 last_activity: – → <day>
+73 <day> pm new_user : + user
+74 <day> pm retire_user  (one is enough): java-b active: 1 → 0; java-b retire_reason: – → one is enough; java-b retired: – → <day>
+75 <day> pm activate_user : java-b active: 0 → 1; java-b retire_reason: one is enough → –; java-b retired: <day> → –
+76 <day> pm reopen T0001-1 (the pages changed): state: done → returned; round: 3 → 4; + entry Opened again: the pages changed
+77 <day> pm waive T0002 (docs only): + waiver claim_missing
+78 <day> pm set_state T0002: state: todo → doing; started: – → <day>
+79 <day> pm set_state T0002 (later): kind: order → finish; state: doing → blocked; + entry blocked: later
+80 <day> pm set_fields T0002: small: 0 → 1
+81 <day> pm new_issue T0003: + item Small one; + issue; + item 调查; + task; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section a
+82 <day> pm set_goal 2100-01-01: + item Sprint 2100-01-01; + sprint
+83 <day> pm choose_issue T0001 (both small): + sprint_issue
+84 <day> pm choose_issue T0003 (both small): + sprint_issue
+85 <day> pm unchoose_issue T0003 (too much): - sprint_issue
+86 <day> pm cancel_sprint 2100-01-01 (holiday (told to the PM: no work that day)): cause: – → rows were not compared with the pages; outcome: – → back; red: – → row 6 too; + item 报告; + task; + item 回顾; + task; + assignment; state: planned → ca…
+87 <day> pm new_issue T0004: + item Joined; + issue; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section a
+93 <day> pm join T0004: joined_commit: – → abc1234
+94 <day> pm open_delivery B001: + item Delivery 1; + delivery; + item 集成用例; + task; + item 集成测试; + task; + delivery_issue; T0004 delivery: – → B001
+95 <day> pm take_out_of_delivery B001 (three_ways red): cause: – → a lock; outcome: – → taken_out; red: – → three_ways red; repeat: – → cargo test; T0004 delivery: B001 → –; T0004 joined_commit: abc1234 → –
+96 <day> pm join T0004: joined_commit: – → abc1235
+97 <day> pm add_to_delivery B001: cause: a lock → –; outcome: taken_out → –; red: three_ways red → –; repeat: cargo test → –; T0004 delivery: – → B001
+98 <day> pm give_up_delivery B001 (a new round): cause: – → a new round; outcome: – → taken_out; red: – → the delivery was given up; repeat: – → ; T0004 delivery: B001 → –; state: open → given_up; reason: – → …
+99 <day> pm new_run : + run
+107 <day> pm hello  (in the place of R0001, which was at work; last act <time>): R0001 end_reason: – → a new run; R0001 ended: – → <day>; R0001 last_activity: – → <day>; + run
 … more of what ends with … : pm history pm --all
 $ pm -t {R0001} log a
 No user: give your token (pm -t …). Without it you can only read. The token of an ended run is void; ask the PM.
 [1]
 $ pm -t {R0009} comment T0001 done --json
-{"change":107,"id":"T0001","number":18}
+{"change":108,"id":"T0001","number":18}

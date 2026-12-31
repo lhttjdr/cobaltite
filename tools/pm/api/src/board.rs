@@ -73,7 +73,13 @@ words! {
         UnknownKind,
         /// The issue was closed, and this task has no pass on record.
         NoPass,
-        /// The present tables do not have it.
+        /// An open issue without a 大目标.
+        NoEpic,
+        /// A state in the file which nobody knows: the issue counts as 待办, and its tasks tell more.
+        UnknownState,
+        /// A task file, or a line of a table, which cannot be read: what it says is missing here.
+        Unreadable,
+        /// The files do not have it.
         NotRecorded }
     /// What a transition needs.
     Need { #[default] Reason, Own, OtherUser, Later, Free, BeforeDone, PartsDone, CarriedDone, Checks, Summary, For,
@@ -93,6 +99,8 @@ types! {
         workflow: i64,
         /// What is wrong with a newer one, which is not in force.
         workflow_fault: Option<String>,
+        /// So many issues are done and not pushed.
+        not_pushed: i64,
         notices: Vec<Notice>,
     }
     Notice { item: String, code: NoticeCode, text: String }
@@ -114,7 +122,7 @@ types! {
         goal: Option<String>,
         from: Option<i64>,
         to: Option<i64>,
-        /// With `show=issues`: open issues of which nothing was begun. They are not in the answer; `?all_tasks=1` gives them.
+        /// Without a sprint: open issues of which nothing was begun. They are not in the answer; `?all_tasks=1` gives them.
         waiting: i64,
     }
     Column {
@@ -160,6 +168,8 @@ types! {
         /// `not_recorded`: nobody can know.
         why_no_holder: Option<String>,
         source: Source,
+        /// The word of the file for the issue: todo, running, ready-to-merge …
+        file_state: String,
         /// Everything of the issue is done, and it is not pushed: 未推送.
         not_pushed: bool,
         /// Only of an issue: its tasks in their order.
@@ -242,6 +252,8 @@ types! {
         issues: Vec<IssueRow>,
         /// `?after=` for the next ones; null: these were the last.
         after: Option<String>,
+        /// Done and not pushed, or blocked with everything passed: 未推送. Not in `count`.
+        not_pushed: Vec<IssueRow>,
     }
     IssueRow {
         id: String,
@@ -250,6 +262,8 @@ types! {
         title: String,
         state: String,
         category: Category,
+        /// The word of the file: todo, running, ready-to-merge …
+        file_state: String,
         not_pushed: bool,
         priority: Option<String>,
         points: Option<f64>,
@@ -275,6 +289,8 @@ types! {
         long_title: Option<String>,
         state: String,
         category: Category,
+        /// The word of the file: todo, running, ready-to-merge …
+        file_state: String,
         not_pushed: bool,
         priority: Option<String>,
         points: Option<f64>,

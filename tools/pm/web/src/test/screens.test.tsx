@@ -49,6 +49,7 @@ test("what is at work comes first, then what is blocked, and what is finished la
   answers["/api/board"] = { ...board, cards: [c, b, a] };
   open("/board");
   await screen.findByRole("region", { name: "T0001" });
+  fireEvent.click(screen.getByRole("button", { name: "展开 完成，未推送" }));
   expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["T0001", "T0002", "T0003"]);
 });
 
@@ -84,7 +85,8 @@ test("a blocked task is marked and its lane says for what it waits; a finished o
 
 test("a lane whose tasks are all done is folded, and opens on a click", async () => {
   open("/board");
-  const lane = await screen.findByRole("region", { name: "T0003" });
+  fireEvent.click(await screen.findByRole("button", { name: "展开 完成，未推送" }));
+  const lane = screen.getByRole("region", { name: "T0003" });
   expect(within(lane).queryAllByRole("group")).toHaveLength(0);
   fireEvent.click(within(lane).getByRole("button", { name: "展开 T0003" }));
   expect(within(lane).getAllByRole("group")).toHaveLength(4);
@@ -102,7 +104,11 @@ test("the backlog shows an empty sprint, unfolds an issue and filters by words",
   const list = screen.getByRole("region", { name: "待办" });
   fireEvent.click(within(list).getByRole("button", { name: "展开 T0001" }));
   expect(within(list).getByRole("link", { name: "T0001-2" })).toBeTruthy();
-  expect(list.textContent).toContain("未推送");
+  expect(list.textContent).not.toContain("已做完");
+  const pushed = screen.getByRole("region", { name: "完成，未推送" });
+  expect(within(pushed).queryByRole("link", { name: "T0003" })).toBeNull();
+  fireEvent.click(within(pushed).getByRole("button", { name: "展开 完成，未推送" }));
+  expect(within(pushed).getByRole("link", { name: "T0003" })).toBeTruthy();
   fireEvent.change(screen.getByLabelText("过滤"), { target: { value: "索引" } });
   await waitFor(() => expect(within(screen.getByRole("region", { name: "待办" })).queryByText("文件名")).toBeNull());
   expect(router.state.location.search).toMatchObject({ q: "索引" });

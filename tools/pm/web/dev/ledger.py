@@ -18,6 +18,7 @@ ap.add_argument("--workflow", default=next((f for f in (PM + "/workflow.toml", o
 A = ap.parse_args()
 USAGE = os.path.expanduser("~/.cobaltite/pm/usage")
 TYPES = {t["name"]: t for t in (tomllib.load(open(f, "rb")) for f in glob.glob(PM + "/templates/*.toml"))}
+for t in TYPES.values(): t["step"] = t.get("task") or t.get("step")  # [[step]] was the word before [[task]]
 ROLES = {k: v["label"] for k, v in tomllib.load(open(PM + "/roles.toml", "rb"))["role"].items()}
 # The five tasks of a delivery (DESIGN.md 3.1), until templates/delivery.toml has them.
 DELIVERY = [dict(key="itdesign", label="集成用例", author=["integration-designer"], reviewer=["design-reviewer"]), dict(key="merge", label="合并", author=["merge-tester"]),
@@ -183,7 +184,7 @@ def build():
                           tasks=[dict(id=f"{id}-{n + 1}", kind=dict(id=k["key"], label=k["label"]), state=T[k["key"]]["state"], since=T[k["key"]]["since"], returned=T[k["key"]]["returned"], flag=None,
                                       holder=T[k["key"]]["holder"], author_label=T[k["key"]]["by"], estimate_h=None) for n, k in enumerate(steps) if k["key"] in T and T[k["key"]]["state"] != "out"])
         extra[id] = dict(title_en=title, branch=front(s, "branch") or None, worked=by, whole=whole, T=T, depends=depends, parent=(re.findall(r"T\d{4}", front(s, "parent")) or [None])[0],
-                         sections=[dict(name=m[1].strip(), text=m[2].strip()) for m in re.finditer(r"^## ([^\n]*)\n(.*?)(?=^## |\Z)", s, re.S | re.M) if m[2].strip()], blocked=was == "blocked", because=blocked_because(s), wait_reason=front(s, "wait_reason") or None, over=over)
+                         sections=[dict(name=m[1].strip(), text=m[2].strip()) for m in re.finditer(r"^## ([^\n]*)\n(.*?)(?=^## |\Z)", s, re.S | re.M) if m[2].strip()], was=was, blocked=was == "blocked", because=blocked_because(s), wait_reason=front(s, "wait_reason") or None, over=over)
     open_ = {i for i, x in extra.items() if not x["over"]}
     for i in open_:
         if extra[i]["blocked"]: issues[i]["flag"] = dict(since=extra[i]["because"][1], reason=extra[i]["wait_reason"] or extra[i]["because"][0], **{"for": [dict(item=d, comment=None, user=None, words=None) for d in extra[i]["depends"] if d in open_ and issues[d]["state"] not in ("ready", "done")]})
@@ -247,13 +248,14 @@ def row(t, i):
 
 def common(i, d):
     ready = i["state"] == "ready"; st = "done" if ready else i["state"]
-    return dict(id=i["id"], type=i["type"], epic=EPIC.get(i["id"]), title=i["title"], state=st, category=CATEGORY[st], not_pushed=ready, priority=i["priority"], points=i["points"], estimate_h=i["estimate_h"], flag=flag(i["flag"], True),
+    was = d["extra"][i["id"]].get("was", "")
+    return dict(id=i["id"], type=i["type"], epic=EPIC.get(i["id"]), title=i["title"], state=st, category=CATEGORY[st], file_state=was, not_pushed=ready, priority=i["priority"], points=i["points"], estimate_h=i["estimate_h"], flag=flag(i["flag"], True),
                 delivery=i["delivery"], notices=[n for n in d["notices"] if n["item"] == i["id"]])
 
 
 def answer(path):
     d, stamp_ = data(); I, X = d["issues"], d["extra"]
-    head = dict(change=stamp_, mode="mirror", read_at=int(d["at"]), workflow=0, workflow_fault=None, notices=d["notices"])
+    head = dict(change=stamp_, mode="mirror", read_at=int(d["at"]), workflow=0, workflow_fault=None, not_pushed=sum(I[i]["state"] == "ready" for i in d["open"]), notices=d["notices"])
     w, text = flow(); cols = []
     for s in w["state"]:
         if not s.get("column"): continue
@@ -278,7 +280,9 @@ def answer(path):
         now = time.localtime(); day = lambda n: int(time.mktime((now.tm_year, now.tm_mon, now.tm_mday + n, 9, 0, 0, 0, 0, -1))); t0 = 0 if now.tm_hour >= 9 else -1
         sprints = [dict(id=time.strftime("%Y-%m-%d", time.localtime(day(t0 + n))), state=["running", "next", "planned"][n], exists=False, **{"from": day(t0 + n), "to": day(t0 + n + 1)}, goal=None, issues=[], hours=0, done=0) for n in range(3)]
         l = sorted((I[i] for i in d["open"]), key=lambda i: (i["state"] == "todo", *rank(i)))
-        return dict(head=head, sprints=[s for s in sprints if s["id"] >= FIRST_SPRINT][:2], backlog=dict(count=len(l), after=None, issues=[dict(common(i, d), came_from=None, tasks=[row(t, i) for t in i["tasks"]]) for i in l]))
+        full = lambda i: dict(common(i, d), came_from=None, tasks=[row(t, i) for t in i["tasks"]])
+        left, over = [i for i in l if i["state"] not in ("ready", "done")], [i for i in l if i["state"] == "ready"]
+        return dict(head=head, sprints=[s for s in sprints if s["id"] >= FIRST_SPRINT][:2], backlog=dict(count=len(left), after=None, issues=[full(i) for i in left], not_pushed=[full(i) for i in over]))
     m = re.fullmatch(r"/api/issues/([TB]\d+)", path)
     if m and m[1] in I:
         i, x = I[m[1]], X[m[1]]; links = []

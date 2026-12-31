@@ -2,9 +2,17 @@
 """python3 -B dev/knowledge_test.py: what knowledge.py shows, and what it does not, on a small repository of its own."""
 import os, subprocess, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from knowledge import HIDDEN, Knowledge, headline
+from knowledge import HIDDEN, Knowledge, Words, headline
 
-ISSUES = {"T0001": dict(title="文件", state="done", category="done"), "B308": dict(title="交付 308", state="doing", category="doing")}
+def task(id, key, label, text): return dict(id=id, kind=dict(id=key, label=label), state="review"), key, dict(events=[dict(at=5, text=text)])
+
+
+def issue(title, category, brief, tasks=()):
+    return dict(title=title, state=category, category=category, tasks=[t for t, *_ in tasks], extra=dict(title_en="", sections=[dict(name="Brief", text=brief)], T={k: e for _, k, e in tasks}))
+
+
+ISSUES = {"T0001": issue("文件", "done", "a blocked file in production"), "T0002": issue("文件的锁", "todo", "LOCK of a MODE\nthen LOCK MODE", [task("T0002-1", "study", "调查", "the retry, by LOCKED")]),
+          "T0003": issue("锁", "done", "locks, and the mode"), "B308": dict(title="交付 308", state="doing", category="doing")}
 
 
 class Shown(unittest.TestCase):
@@ -69,6 +77,29 @@ class Shown(unittest.TestCase):
 
     def test_titles(self):
         for line, title in [("# Pro\\*COBOL and `**`", "Pro*COBOL and "), ("# **Bold** Pro*COBOL #", "Bold Pro*COBOL"), ("```\n# no\n```\n# Yes", "Yes"), ("none", "a.md")]: self.assertEqual(headline("docs/a.md", line), title)
+
+    def find(self, q, **more):
+        self.k.looked = 0; return {g["kind"]: g for g in self.k.answer("/api/find", dict(q=[q], **more))["groups"]}
+
+    def ids(self, q): return [[h["id"] for h in g["hits"]] for g in self.find(q).values()]
+
+    def test_search(self):
+        study = ".claude/ledger/studies/T0001.md"
+        for q, found in [("文件", [["T0002", "T0001"], [], [study]]), ("t0002", [["T0002"], ["T0002-1"], []]), ("T0002-1", [[], ["T0002-1"], []]), ("lock", [["T0002", "T0003"], ["T0002-1"], []]),
+                         ("lock mode", [["T0002", "T0003"], [], []]), ("ＬＯＣＫ 锁", [["T0002", "T0003"], [], []]), ("乙", [[], [], ["docs/zh/a.md"]]), ("FILES-001", [[], [], ["design/cases/f.tsv", "docs/zh/a.md"]]), ("nowhere", [[], [], []]), ("  ", [[], [], []]),
+                         (".*", [[], [], []]), ("KEY", [[], [], []])]:
+            got = self.ids(q); got[2].sort(); self.assertEqual(got, found, q)
+        self.assertEqual(self.find("lock mode")["issue"]["hits"][0]["text"], "then LOCK MODE")
+        row = self.find("FILES-001")["page"]["hits"]; self.assertIn("FILES-001", [h["heading"] for h in row])
+        self.assertEqual(list(self.find("lock", kind=["task"])), ["task"]); self.assertEqual(len(self.find("lock", most=["1"])["issue"]["hits"]), 1)
+
+    def test_search_gives_nothing_hidden(self):
+        self.assertEqual(self.ids("production"), [[], [], []])
+        self.assertEqual(self.find("blocked")["issue"]["hits"][0]["text"], f"a blocked file in {HIDDEN}")
+
+    def test_the_line_is_cut_around_the_word(self):
+        n, line = Words("编译").best_line("x\n" + "前" * 300 + "编译" + "后" * 300)
+        self.assertEqual((n, len(line)), (2, 162)); self.assertIn("编译", line)
 
     def test_tree(self):
         s = {x["id"]: x["children"] for x in self.k.answer("/api/spaces", {})["spaces"]}

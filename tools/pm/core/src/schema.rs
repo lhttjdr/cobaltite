@@ -5,10 +5,10 @@ use rusqlite::Connection;
 use std::path::Path;
 
 /// A new one adds tables and columns. It renames and drops none: the history names them, and is played again from the start.
-const MIGRATIONS: [&str; 2] = [
-    include_str!("../migrations/0001.sql"),
-    include_str!("../migrations/0002.sql"),
-];
+const MIGRATIONS: [&str; 1] = [include_str!("../migrations/0003.sql")];
+/// The number of the first of them. The forms before it had steps in the place of tasks: such a database is not converted but filled
+/// anew (DESIGN.md, 11.4).
+const FIRST: usize = 3;
 
 /// A table whose rows the history has.
 pub struct Table {
@@ -36,18 +36,18 @@ pub const TABLES: [Table; 25] = [
     table("item", &["id"], Some("id")),
     table("sprint", &["item"], Some("item")),
     table("delivery", &["item"], Some("item")),
+    table("issue", &["item"], Some("item")),
     table("task", &["item"], Some("item")),
-    table("step", &["item"], Some("item")),
-    table("assignment", &["number"], Some("step")),
-    table("session", &["number"], Some("step")),
+    table("assignment", &["number"], Some("task")),
+    table("session", &["number"], Some("task")),
     table("depends", &["item", "on_item"], Some("item")),
-    table("claim", &["task", "pattern"], Some("task")),
+    table("claim", &["issue", "pattern"], Some("issue")),
     table("section", &["item", "position"], Some("item")),
     table("entry", &["number"], Some("item")),
     table("review", &["number"], Some("item")),
     table("link", &["item", "kind", "target"], Some("item")),
-    table("sprint_task", &["sprint", "task"], Some("task")),
-    table("delivery_task", &["delivery", "task"], Some("task")),
+    table("sprint_issue", &["sprint", "issue"], Some("issue")),
+    table("delivery_issue", &["delivery", "issue"], Some("issue")),
     table("mark", &["number"], Some("item")),
     table("waiver", &["number"], Some("item")),
     table("import_file", &["path"], None),
@@ -64,25 +64,32 @@ pub(crate) fn find(name: &str) -> Result<&'static Table> {
 
 /// Brings the database to the newest form. One that has data is copied first, to `<file>.before-<number>`.
 pub(crate) fn migrate(connection: &mut Connection, file: Option<&Path>) -> Result<()> {
-    migrate_with(connection, file, &MIGRATIONS)
+    migrate_with(connection, file, &MIGRATIONS, FIRST)
 }
 
 pub(crate) fn migrate_with(
     connection: &mut Connection,
     file: Option<&Path>,
     migrations: &[&str],
+    first: usize,
 ) -> Result<()> {
     let have: usize = connection
         .pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
         .map_err(internal)? as usize;
-    if have > migrations.len() {
+    let newest = first + migrations.len() - 1;
+    if have > newest {
         return Err(internal(format!(
-            "the database has form {have}, this program knows only {}: use the newer program",
-            migrations.len()
+            "the database has form {have}, this program knows only {newest}: use the newer program"
         )));
     }
+    if have > 0 && have < first {
+        return Err(internal(format!(
+            "the database has form {have}, from before {first}: it is filled anew, not converted"
+        )));
+    }
+    let done = if have == 0 { 0 } else { have + 1 - first };
     if have > 0
-        && have < migrations.len()
+        && have < newest
         && let Some(file) = file
     {
         let copy = format!("{}.before-{}", file.display(), have + 1);
@@ -94,10 +101,10 @@ pub(crate) fn migrate_with(
             .execute("VACUUM INTO ?1", [&copy])
             .map_err(internal)?;
     }
-    for (number, sql) in migrations.iter().enumerate().skip(have) {
+    for (number, sql) in (first..).zip(migrations).skip(done) {
         let tx = connection.transaction().map_err(internal)?;
         tx.execute_batch(sql).map_err(internal)?;
-        tx.pragma_update(None, "user_version", number as i64 + 1)
+        tx.pragma_update(None, "user_version", number as i64)
             .map_err(internal)?;
         tx.commit().map_err(internal)?;
     }
@@ -117,7 +124,7 @@ mod tests {
                 .unwrap()
         };
         let mut c = Connection::open(&file).unwrap();
-        migrate_with(&mut c, Some(&file), &["CREATE TABLE a (x)"]).unwrap();
+        migrate_with(&mut c, Some(&file), &["CREATE TABLE a (x)"], 1).unwrap();
         assert_eq!(
             std::fs::read_dir(folder.path()).unwrap().count(),
             1,
@@ -126,11 +133,19 @@ mod tests {
         c.execute("INSERT INTO a VALUES (7)", []).unwrap();
 
         // One that fails changes nothing.
-        assert!(migrate_with(&mut c, Some(&file), &["", "ALTER TABLE a ADD y; NONSENSE"]).is_err());
+        assert!(
+            migrate_with(
+                &mut c,
+                Some(&file),
+                &["", "ALTER TABLE a ADD y; NONSENSE"],
+                1
+            )
+            .is_err()
+        );
         assert_eq!(version(&c), 1);
         assert!(c.prepare("SELECT y FROM a").is_err());
 
-        migrate_with(&mut c, Some(&file), &["", "ALTER TABLE a ADD y"]).unwrap();
+        migrate_with(&mut c, Some(&file), &["", "ALTER TABLE a ADD y"], 1).unwrap();
         assert_eq!(version(&c), 2);
         assert!(c.prepare("SELECT y FROM a").is_ok());
         let copy = Connection::open(folder.path().join("pm.db.before-2")).unwrap();
@@ -143,7 +158,7 @@ mod tests {
             (1, 7)
         );
 
-        let refused = migrate_with(&mut c, Some(&file), &[""]).unwrap_err();
+        let refused = migrate_with(&mut c, Some(&file), &[""], 1).unwrap_err();
         assert!(
             refused
                 .message

@@ -18,18 +18,18 @@ fn goal(day: &str, goal: &str, told: Option<&str>) -> Request {
     }
 }
 
-fn choose(day: &str, task: &str, why: Option<&str>) -> Request {
-    Request::ChooseTask {
+fn choose(day: &str, issue: &str, why: Option<&str>) -> Request {
+    Request::ChooseIssue {
         sprint: day.into(),
-        task: task.into(),
+        issue: issue.into(),
         why: why.map(Into::into),
     }
 }
 
-fn unchoose(day: &str, task: &str, why: Option<&str>) -> Request {
-    Request::UnchooseTask {
+fn unchoose(day: &str, issue: &str, why: Option<&str>) -> Request {
+    Request::UnchooseIssue {
         sprint: day.into(),
-        task: task.into(),
+        issue: issue.into(),
         why: why.map(Into::into),
     }
 }
@@ -48,10 +48,10 @@ fn mark(item: &str, [c, m, r, g, u]: [i64; 5]) -> Request {
     }
 }
 
-fn open(tasks: &[&str]) -> Request {
+fn open(issues: &[&str]) -> Request {
     Request::OpenDelivery {
         open: OpenDelivery {
-            tasks: tasks.iter().map(|t| (*t).into()).collect(),
+            issues: issues.iter().map(|t| (*t).into()).collect(),
             hours: None,
         },
     }
@@ -65,7 +65,7 @@ fn push(id: &str) -> Request {
     }
 }
 
-fn take_out(id: &str, task: &str, red: &str) -> Request {
+fn take_out(id: &str, issue: &str, red: &str) -> Request {
     let taken = TakenOut {
         red: red.into(),
         cause: "a fraction".into(),
@@ -73,7 +73,7 @@ fn take_out(id: &str, task: &str, red: &str) -> Request {
     };
     Request::TakeOutOfDelivery {
         delivery: id.into(),
-        task: task.into(),
+        issue: issue.into(),
         taken,
     }
 }
@@ -82,7 +82,7 @@ fn take_out(id: &str, task: &str, red: &str) -> Request {
 fn submit_test(id: &str, confirm: &[&str]) -> Request {
     let confirm = confirm.iter().map(|c| (*c).into()).collect();
     Request::Submit {
-        step: format!("{id}.2"),
+        task: format!("{id}-2"),
         submit: Submit {
             what: "all green".into(),
             commits: vec![],
@@ -134,12 +134,12 @@ impl Test {
             .join(", ")
     }
 
-    fn row(&self, day: &str, task: &str) -> Value {
-        self.sprint(day)["tasks"]
+    fn row(&self, day: &str, issue: &str) -> Value {
+        self.sprint(day)["issues"]
             .as_array()
             .unwrap()
             .iter()
-            .find(|t| t["task"] == task)
+            .find(|t| t["issue"] == issue)
             .cloned()
             .unwrap_or(Value::Null)
     }
@@ -172,21 +172,21 @@ impl Test {
     /// The integration cases of a delivery, passed.
     fn cases(&mut self, id: &str) {
         std::fs::write(self.folder.path().join(format!("ledger/it/{id}.md")), "").unwrap();
-        let step = format!("{id}.1");
-        self.write(&step, "integration-designer");
-        self.review(&step);
+        let task = format!("{id}-1");
+        self.write(&task, "integration-designer");
+        self.review(&task);
     }
 
     /// The integration test of a delivery, passed.
     fn tested(&mut self, id: &str) {
-        let step = format!("{id}.2");
-        let user = self.done("pm", dispatch(&step)).more["user"]
+        let task = format!("{id}-2");
+        let user = self.done("pm", dispatch(&task)).more["user"]
             .as_str()
             .unwrap()
             .to_owned();
-        self.done(&user, start(&step));
+        self.done(&user, start(&task));
         self.done(&user, submit_test(id, &CONFIRMED));
-        self.review(&step);
+        self.review(&task);
     }
 }
 
@@ -194,14 +194,14 @@ impl Test {
 fn a_sprint_goes_from_nine_to_nine() {
     let mut test = Test::new();
     for _ in 0..4 {
-        test.add_task(json!({}));
+        test.add_issue(json!({}));
     }
     // Without a plan no sprint begins.
     test.at("2027-01-01 08:00");
     assert_eq!(test.item("T0001", &[])["sprint"], Value::Null);
     test.done("pm", goal("2027-01-01", "All ways the same", None));
-    for task in ["T0001", "T0002", "T0003"] {
-        test.done("pm", choose("2027-01-01", task, None));
+    for issue in ["T0001", "T0002", "T0003"] {
+        test.done("pm", choose("2027-01-01", issue, None));
     }
     test.done("pm", goal("2027-01-01", "All ways give the same", None)); // still a plan
     test.done("pm", unchoose("2027-01-01", "T0003", None));
@@ -212,7 +212,7 @@ fn a_sprint_goes_from_nine_to_nine() {
         ),
         (&json!("planned"), &Value::Null)
     );
-    test.write("T0001.1", "task-investigator");
+    test.write("T0001-1", "task-investigator");
     test.at("2027-01-01 08:59");
     assert_eq!(test.sprint("2027-01-01")["state"], "planned");
     test.at("2027-01-01 09:00");
@@ -224,7 +224,7 @@ fn a_sprint_goes_from_nine_to_nine() {
         (&json!("active"), &json!("2027-01-01"))
     );
 
-    // It runs: goal and tasks.
+    // It runs: goal and issues.
     let refused = test.refused("pm", goal("2027-01-01", "Another", None));
     assert_eq!(
         (refused.error, refused.message.as_str()),
@@ -259,7 +259,10 @@ fn a_sprint_goes_from_nine_to_nine() {
     // For tomorrow, while it is still in today's.
     test.done("pm", goal("2027-01-02", "Tomorrow", None));
     test.done("pm", choose("2027-01-02", "T0001", None));
-    test.done("pm", state("T0003", TaskState::Dropped, Some("not needed")));
+    test.done(
+        "pm",
+        state("T0003", IssueState::Dropped, Some("not needed")),
+    );
     assert_eq!(
         test.figures("2027-01-01"),
         "chosen 2, added 1, done 0, done_of_chosen 0, done_not_chosen 0, back 1, dropped 1, completion 0"
@@ -267,7 +270,7 @@ fn a_sprint_goes_from_nine_to_nine() {
 
     // 09:00: a change of place, not of state.
     let kept = (
-        test.item("T0001", &["steps"])["steps"].clone(),
+        test.item("T0001", &["tasks"])["tasks"].clone(),
         test.team("study-a"),
     );
     test.at("2027-01-02 09:00");
@@ -287,10 +290,10 @@ fn a_sprint_goes_from_nine_to_nine() {
     );
     assert_eq!(
         (
-            test.item("T0001", &["steps"])["steps"].clone(),
-            test.team("study-a")["step"].clone()
+            test.item("T0001", &["tasks"])["tasks"].clone(),
+            test.team("study-a")["task"].clone()
         ),
-        (kept.0, kept.1["step"].clone())
+        (kept.0, kept.1["task"].clone())
     );
     assert_eq!(
         (
@@ -309,7 +312,7 @@ fn a_sprint_goes_from_nine_to_nine() {
 
 #[test]
 fn a_sprint_without_a_goal_and_a_service_that_was_away() {
-    let mut test = Test::with_task();
+    let mut test = Test::with_issue();
     test.at("2027-01-01 10:00");
     // Planned within its day: it begins at once.
     test.done("pm", goal("2027-01-01", "a", None));
@@ -371,9 +374,9 @@ fn a_sprint_without_a_goal_and_a_service_that_was_away() {
 #[test]
 fn the_plan_of_a_day_is_made_in_the_day() {
     let mut test = Test::new();
-    (0..3).for_each(|_| drop(test.add_task(json!({}))));
+    (0..3).for_each(|_| drop(test.add_issue(json!({}))));
     test.at("2027-01-01 10:00");
-    // The tasks first, then the goal.
+    // The issues first, then the goal.
     test.done("pm", choose("2027-01-01", "T0001", None));
     test.at("2027-01-01 10:01");
     test.done("pm", choose("2027-01-01", "T0002", None));
@@ -400,7 +403,7 @@ fn the_plan_of_a_day_is_made_in_the_day() {
 
 #[test]
 fn after_a_sprint_come_its_report_and_the_retrospective() {
-    let mut test = Test::with_task();
+    let mut test = Test::with_issue();
     test.at("2027-01-01 09:00");
     test.done("pm", goal("2027-01-01", "a", None));
     test.at("2027-01-01 09:01");
@@ -418,7 +421,7 @@ fn after_a_sprint_come_its_report_and_the_retrospective() {
     assert_eq!(test.sprint("2027-01-01")["reached"], 1);
     assert_eq!(test.states("2027-01-01"), "todo todo");
     let (report, retro) = ("2027-01-01.1", "2027-01-01.2");
-    assert_eq!(test.refused("pm", dispatch(retro)).error, Code::StepOrder);
+    assert_eq!(test.refused("pm", dispatch(retro)).error, Code::TaskOrder);
     // The report is the PM's own, without a dispatch.
     test.later(1200);
     assert_eq!(
@@ -440,7 +443,7 @@ fn after_a_sprint_come_its_report_and_the_retrospective() {
     test.done("pm", submit(report));
     assert!(
         test.lines().contains(&format!(
-            "NOBODY {retro}: in work, and its next step has no author; report passed 09:20"
+            "NOBODY {retro}: in work, and its next task has no author; report passed 09:20"
         )),
         "{:?}",
         test.lines()
@@ -470,7 +473,7 @@ fn after_a_sprint_come_its_report_and_the_retrospective() {
 
 #[test]
 fn only_the_user_cancels_a_sprint() {
-    let mut test = Test::with_task();
+    let mut test = Test::with_issue();
     test.at("2027-01-01 09:00");
     test.done("pm", goal("2027-01-01", "a", None));
     test.done("pm", choose("2027-01-01", "T0001", None));
@@ -515,7 +518,7 @@ fn only_the_user_cancels_a_sprint() {
 #[test]
 fn a_delivery_from_its_opening_to_its_push() {
     let mut test = Test::new();
-    (0..5).for_each(|_| drop(test.add_task(json!({}))));
+    (0..5).for_each(|_| drop(test.add_issue(json!({}))));
     test.at("2027-01-01 09:00");
     test.done("pm", goal("2027-01-01", "a", None));
     test.done("pm", choose("2027-01-01", "T0001", None));
@@ -524,11 +527,14 @@ fn a_delivery_from_its_opening_to_its_push() {
     let refused = test.refused("pm", open(&[]));
     assert_eq!(
         (refused.error, refused.message.as_str()),
-        (Code::NotThrough, "No task is through and joined into next.")
+        (
+            Code::NotThrough,
+            "No issue is through and joined into next."
+        )
     );
     test.through("T0001", 2);
-    let join = |task: &str| Request::Join {
-        task: task.into(),
+    let join = |issue: &str| Request::Join {
+        issue: issue.into(),
         commit: "abc".into(),
     };
     assert_eq!(
@@ -540,14 +546,14 @@ fn a_delivery_from_its_opening_to_its_push() {
         "T0001 is not through: code is todo."
     );
     for n in [3, 4] {
-        test.write(&format!("T0001.{n}"), "runtime-engineer");
-        test.review(&format!("T0001.{n}"));
+        test.write(&format!("T0001-{n}"), "runtime-engineer");
+        test.review(&format!("T0001-{n}"));
     }
     assert_eq!(
         test.refused("pm", open(&["T0001"])).message,
         "T0001 is not through: it is doing."
     );
-    test.done("pm", state("T0001", TaskState::MergeQueue, None));
+    test.done("pm", state("T0001", IssueState::MergeQueue, None));
     assert_eq!(
         test.refused("pm", open(&["T0001"])).message,
         "T0001 is not joined into next."
@@ -562,7 +568,7 @@ fn a_delivery_from_its_opening_to_its_push() {
 
     let opened = test.done("pm", open(&[]));
     assert_eq!(
-        (opened.id.as_str(), &opened.more["tasks"]),
+        (opened.id.as_str(), &opened.more["issues"]),
         ("B001", &json!(["T0002", "T0001"])),
         "in the order of the points"
     );
@@ -580,13 +586,13 @@ fn a_delivery_from_its_opening_to_its_push() {
         "pm",
         Request::AddToDelivery {
             delivery: "B001".into(),
-            task: "T0003".into(),
+            issue: "T0003".into(),
         },
     );
     test.cases("B001");
-    let answer = test.done("pm", dispatch("B001.2"));
+    let answer = test.done("pm", dispatch("B001-2"));
     let tester = answer.more["user"].as_str().unwrap().to_owned();
-    test.done(&tester, start("B001.2"));
+    test.done(&tester, start("B001-2"));
     let refused = test.refused(&tester, submit_test("B001", &CONFIRMED[..2]));
     assert_eq!(
         (refused.error, refused.message.as_str()),
@@ -601,10 +607,10 @@ fn a_delivery_from_its_opening_to_its_push() {
         (refused.error, refused.message.as_str()),
         (
             Code::DeliveryUnfinished,
-            "B001 cannot be pushed: B001.2 it is in review."
+            "B001 cannot be pushed: B001-2 it is in review."
         )
     );
-    test.review("B001.2");
+    test.review("B001-2");
     let refused = test.refused(
         "pm",
         Request::PushDelivery {
@@ -631,11 +637,11 @@ fn a_delivery_from_its_opening_to_its_push() {
     test.done("pm", push("B001"));
 
     let delivery = test.store.reader().unwrap().delivery("B001").unwrap();
-    let outcomes: Vec<_> = delivery["tasks"]
+    let outcomes: Vec<_> = delivery["issues"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|t| (t["task"].clone(), t["state"].clone(), t["outcome"].clone()))
+        .map(|t| (t["issue"].clone(), t["state"].clone(), t["outcome"].clone()))
         .collect();
     assert_eq!(
         outcomes,
@@ -668,8 +674,8 @@ fn a_delivery_from_its_opening_to_its_push() {
 }
 
 #[test]
-fn a_task_done_after_nine_counts_in_the_next_sprint() {
-    let mut test = Test::with_task();
+fn an_issue_done_after_nine_counts_in_the_next_sprint() {
+    let mut test = Test::with_issue();
     test.at("2027-01-01 09:00");
     test.done("pm", goal("2027-01-01", "a", None));
     test.done("pm", choose("2027-01-01", "T0001", None));
@@ -697,7 +703,7 @@ fn a_task_done_after_nine_counts_in_the_next_sprint() {
     );
     assert_eq!(test.row("2027-01-02", "T0001")["chosen"], "not");
     // Opened again on the same day it is not done any more.
-    test.done("human", give_back("T0001.3", None));
+    test.done("human", give_back("T0001-3", None));
     assert_eq!(
         (
             test.row("2027-01-02", "T0001"),
@@ -710,33 +716,33 @@ fn a_task_done_after_nine_counts_in_the_next_sprint() {
 #[test]
 fn a_change_after_the_integration_test_makes_it_due_again() {
     let mut test = Test::new();
-    (0..2).for_each(|_| drop(test.add_task(json!({}))));
+    (0..2).for_each(|_| drop(test.add_issue(json!({}))));
     test.ready("T0001");
     test.ready("T0002");
     test.done("pm", open(&[]));
     test.cases("B001");
     test.tested("B001");
     assert_eq!(test.states("B001"), "done done");
-    test.done("human", give_back("T0001.3", None));
+    test.done("human", give_back("T0001-3", None));
     assert_eq!(
         (test.states("B001"), &test.item("T0001", &[])["state"]),
         ("done todo".into(), &json!("doing"))
     );
-    // The test is not handed over before the task is through again.
-    test.done("pm", dispatch("B001.2"));
-    test.done("merge-a", start("B001.2"));
+    // The test is not handed over before the issue is through again.
+    test.done("pm", dispatch("B001-2"));
+    test.done("merge-a", start("B001-2"));
     let refused = test.refused("merge-a", submit_test("B001", &CONFIRMED));
     assert_eq!(
         (refused.error, refused.message.as_str()),
         (Code::NotThrough, "T0001 is not through: code is returned.")
     );
-    test.write("T0001.3", "runtime-engineer");
-    test.review("T0001.3");
-    test.write("T0001.4", "runtime-engineer");
-    test.review("T0001.4");
-    test.done("pm", state("T0001", TaskState::MergeQueue, None));
+    test.write("T0001-3", "runtime-engineer");
+    test.review("T0001-3");
+    test.write("T0001-4", "runtime-engineer");
+    test.review("T0001-4");
+    test.done("pm", state("T0001", IssueState::MergeQueue, None));
     // It was changed under the test, which begins again.
-    test.done("merge-a", start("B001.2"));
+    test.done("merge-a", start("B001-2"));
     assert_eq!(
         test.refused("merge-a", submit_test("B001", &CONFIRMED))
             .message,
@@ -745,12 +751,12 @@ fn a_change_after_the_integration_test_makes_it_due_again() {
     test.done(
         "pm",
         Request::Join {
-            task: "T0001".into(),
+            issue: "T0001".into(),
             commit: "fed".into(),
         },
     );
     test.done("merge-a", submit_test("B001", &CONFIRMED));
-    test.review("B001.2");
+    test.review("B001-2");
     // One less is another tree; the cases stand.
     test.done("pm", take_out("B001", "T0002", "x_test"));
     assert_eq!(test.states("B001"), "done todo");
@@ -759,7 +765,7 @@ fn a_change_after_the_integration_test_makes_it_due_again() {
     test.done(
         "pm",
         Request::Join {
-            task: "T0002".into(),
+            issue: "T0002".into(),
             commit: "fee".into(),
         },
     );
@@ -767,22 +773,22 @@ fn a_change_after_the_integration_test_makes_it_due_again() {
         "pm",
         Request::AddToDelivery {
             delivery: "B001".into(),
-            task: "T0002".into(),
+            issue: "T0002".into(),
         },
     );
     assert_eq!(test.states("B001"), "todo todo");
     // The cases were changed.
     test.cases("B001");
     test.tested("B001");
-    test.done("human", give_back("B001.1", None));
+    test.done("human", give_back("B001-1", None));
     assert_eq!(test.states("B001"), "returned todo");
 }
 
-/// The delivery which holds a task is told what the PM does with it.
+/// The delivery which holds an issue is told what the PM does with it.
 #[test]
-fn the_pm_takes_a_task_of_a_delivery_back() {
+fn the_pm_takes_an_issue_of_a_delivery_back() {
     let mut test = Test::new();
-    (0..2).for_each(|_| drop(test.add_task(json!({}))));
+    (0..2).for_each(|_| drop(test.add_issue(json!({}))));
     test.ready("T0001");
     test.ready("T0002");
     test.done("pm", open(&[]));
@@ -791,7 +797,7 @@ fn the_pm_takes_a_task_of_a_delivery_back() {
     let answer = test.done(
         "pm",
         Request::Reopen {
-            step: "T0001.3".into(),
+            task: "T0001-3".into(),
             why: "a page was read wrong".into(),
         },
     );
@@ -799,22 +805,22 @@ fn the_pm_takes_a_task_of_a_delivery_back() {
         (&answer.more["delivery"], test.states("B001")),
         (&json!("B001"), "done todo".into())
     );
-    test.write("T0001.3", "runtime-engineer");
-    test.review("T0001.3");
-    test.write("T0001.4", "runtime-engineer");
-    test.review("T0001.4");
-    test.done("pm", state("T0001", TaskState::MergeQueue, None));
+    test.write("T0001-3", "runtime-engineer");
+    test.review("T0001-3");
+    test.write("T0001-4", "runtime-engineer");
+    test.review("T0001-4");
+    test.done("pm", state("T0001", IssueState::MergeQueue, None));
     test.done(
         "pm",
         Request::Join {
-            task: "T0001".into(),
+            issue: "T0001".into(),
             commit: "fed".into(),
         },
     );
     test.tested("B001");
     let answer = test.done(
         "pm",
-        state("T0002", TaskState::Blocked, Some("the user looks at it")),
+        state("T0002", IssueState::Blocked, Some("the user looks at it")),
     );
     assert_eq!(
         (&answer.more["delivery"], test.states("B001")),
@@ -826,15 +832,15 @@ fn the_pm_takes_a_task_of_a_delivery_back() {
             .contains(&"T0002 is not through: it is blocked.".into())
     );
     // Back again: nothing of it was changed, it only has to be put where it was.
-    test.done("pm", state("T0002", TaskState::Doing, None));
-    test.done("pm", state("T0002", TaskState::MergeQueue, None));
+    test.done("pm", state("T0002", IssueState::Doing, None));
+    test.done("pm", state("T0002", IssueState::MergeQueue, None));
     test.tested("B001");
     test.done("pm", push("B001"));
-    // After the push it goes on as a task like any other.
+    // After the push it goes on as an issue like any other.
     test.done(
         "pm",
         Request::Reopen {
-            step: "T0002.3".into(),
+            task: "T0002-3".into(),
             why: "it came back".into(),
         },
     );
@@ -847,15 +853,15 @@ fn the_pm_takes_a_task_of_a_delivery_back() {
     );
 }
 
-/// What nobody has tested is not pushed: the PM cannot leave out a step of a delivery.
+/// What nobody has tested is not pushed: the PM cannot leave out a task of a delivery.
 #[test]
 fn the_pm_leaves_out_nothing_of_a_delivery() {
     let mut test = Test::new();
-    test.add_task(json!({}));
+    test.add_issue(json!({}));
     test.ready("T0001");
     test.done("pm", open(&[]));
     let skip = |n: usize| Request::Skip {
-        step: format!("B001.{n}"),
+        task: format!("B001-{n}"),
         why: "a".into(),
     };
     for n in [1, 2] {
@@ -871,63 +877,63 @@ fn the_pm_leaves_out_nothing_of_a_delivery() {
     test.done("pm", push("B001"));
 }
 
-/// The test begins again when a task changes under it; who is at it stays.
+/// The test begins again when an issue changes under it; who is at it stays.
 #[test]
-fn a_test_under_way_begins_again_when_a_task_changes() {
+fn a_test_under_way_begins_again_when_an_issue_changes() {
     let mut test = Test::new();
-    (0..2).for_each(|_| drop(test.add_task(json!({}))));
+    (0..2).for_each(|_| drop(test.add_issue(json!({}))));
     test.ready("T0001");
     test.ready("T0002");
     test.done("pm", open(&[]));
     test.cases("B001");
-    test.done("pm", dispatch("B001.2"));
-    test.done("merge-a", start("B001.2"));
+    test.done("pm", dispatch("B001-2"));
+    test.done("merge-a", start("B001-2"));
     test.done("pm", take_out("B001", "T0002", "x_test"));
     assert_eq!(
-        (test.states("B001"), &test.team("merge-a")["step"]),
-        ("done todo".into(), &json!("B001.2"))
+        (test.states("B001"), &test.team("merge-a")["task"]),
+        ("done todo".into(), &json!("B001-2"))
     );
     assert_eq!(
         test.refused("merge-a", submit_test("B001", &CONFIRMED))
             .error,
         Code::BadTransition
     );
-    test.done("merge-a", start("B001.2"));
+    test.done("merge-a", start("B001-2"));
     test.done("merge-a", submit_test("B001", &CONFIRMED));
 }
 
 #[test]
-fn a_red_integration_test_goes_back_to_the_tasks_at_fault() {
+fn a_red_integration_test_goes_back_to_the_issues_at_fault() {
     let mut test = Test::new();
-    (0..2).for_each(|_| drop(test.add_task(json!({}))));
+    (0..2).for_each(|_| drop(test.add_issue(json!({}))));
     test.ready("T0001");
     test.ready("T0002");
     test.done("pm", open(&[]));
     test.cases("B001");
-    test.done("pm", dispatch("B001.2"));
-    test.done("merge-a", start("B001.2"));
+    test.done("pm", dispatch("B001-2"));
+    test.done("merge-a", start("B001-2"));
     test.done("merge-a", submit_test("B001", &CONFIRMED));
-    let reviewer = test.done("pm", dispatch("B001.2")).more["user"]
+    let reviewer = test.done("pm", dispatch("B001-2")).more["user"]
         .as_str()
         .unwrap()
         .to_owned();
     assert_eq!(
-        test.refused(&reviewer, give_back("B001.2", None)).error,
+        test.refused(&reviewer, give_back("B001-2", None)).error,
         Code::FaultMissing
     );
     assert_eq!(
-        test.refused(&reviewer, give_back("B001.2", Some("T0009:code")))
+        test.refused(&reviewer, give_back("B001-2", Some("T0009:code")))
             .message,
-        "T0009:code is no fault: name tasks of B001 with design or code, or join."
+        "T0009:code is no fault: name issues of B001 with design or code, or join."
     );
     let answer = test.done(
         &reviewer,
-        give_back("B001.2", Some("T0001:code T0002:design join")),
+        give_back("B001-2", Some("T0001:code T0002:design join")),
     );
     assert_eq!(
         answer.more["reopened"],
         json!([
-            "B001.2", "T0001.3", "T0001.4", "T0002.2", "T0002.3", "T0002.4"
+            "B001-2", "T0001-3", "T0001-4", "T0002-2", "T0002-3", "T0002-4"
         ])
     );
     assert_eq!(
@@ -944,20 +950,20 @@ fn a_red_integration_test_goes_back_to_the_tasks_at_fault() {
     );
     assert_eq!(
         (
-            &test.team("merge-a")["step"],
+            &test.team("merge-a")["task"],
             &test.team("merge-a")["state"]
         ),
-        (&json!("B001.2"), &json!("working")),
+        (&json!("B001-2"), &json!("working")),
         "it goes on with the test"
     );
-    let review = test.item("T0001.3", &["reviews"])["reviews"]
+    let review = test.item("T0001-3", &["reviews"])["reviews"]
         .as_array()
         .unwrap()
         .last()
         .unwrap()["text"]
         .clone();
     assert_eq!(review, "integration test of B001: row 3 is wrong");
-    let fault = test.item("B001.2", &["reviews"])["reviews"]
+    let fault = test.item("B001-2", &["reviews"])["reviews"]
         .as_array()
         .unwrap()
         .last()
@@ -968,9 +974,9 @@ fn a_red_integration_test_goes_back_to_the_tasks_at_fault() {
 }
 
 #[test]
-fn a_red_task_leaves_the_delivery_and_keeps_its_red() {
+fn a_red_issue_leaves_the_delivery_and_keeps_its_red() {
     let mut test = Test::new();
-    (0..2).for_each(|_| drop(test.add_task(json!({}))));
+    (0..2).for_each(|_| drop(test.add_issue(json!({}))));
     test.at("2027-01-01 09:00");
     test.done("pm", goal("2027-01-01", "a", None));
     test.done("pm", choose("2027-01-01", "T0001", None));
@@ -987,9 +993,9 @@ fn a_red_task_leaves_the_delivery_and_keeps_its_red() {
         )
     );
     test.done("pm", take_out("B001", "T0001", "x_test"));
-    let task = test.item("T0001", &["steps"]);
+    let issue = test.item("T0001", &["tasks"]);
     assert_eq!(
-        (&task["state"], &task["delivery"], test.states("T0001")),
+        (&issue["state"], &issue["delivery"], test.states("T0001")),
         (
             &json!("merge-queue"),
             &Value::Null,
@@ -1003,7 +1009,7 @@ fn a_red_task_leaves_the_delivery_and_keeps_its_red() {
             "pm",
             Request::AddToDelivery {
                 delivery: "B001".into(),
-                task: "T0001".into()
+                issue: "T0001".into()
             }
         )
         .message,
@@ -1017,13 +1023,13 @@ fn a_red_task_leaves_the_delivery_and_keeps_its_red() {
         (&json!("back"), &json!("x_test"), &json!("a fraction"))
     );
 
-    // Giving up: the tasks stay through.
+    // Giving up: the issues stay through.
     let give_up = |why: &str| Request::GiveUpDelivery {
         delivery: "B001".into(),
         why: why.into(),
     };
     assert_eq!(test.refused("pm", give_up("")).error, Code::ReasonMissing);
-    test.done("pm", dispatch("B001.1"));
+    test.done("pm", dispatch("B001-1"));
     test.done("pm", give_up("the machine is gone"));
     assert_eq!(
         (
@@ -1041,31 +1047,31 @@ fn a_red_task_leaves_the_delivery_and_keeps_its_red() {
 }
 
 #[test]
-fn who_wrote_a_task_of_a_delivery_does_not_review_its_test() {
+fn who_wrote_an_issue_of_a_delivery_does_not_review_its_test() {
     // One role for all, so that only the user counts.
     let text = DELIVERY.replace("[\"test-reviewer\"]", "[\"runtime-engineer\"]");
     let mut test = Test::new();
     test.done("server", Request::LoadTemplate { text });
-    test.add_task(json!({}));
+    test.add_issue(json!({}));
     test.ready("T0001");
     test.done("pm", open(&[]));
     std::fs::write(test.folder.path().join("ledger/it/B001.md"), "").unwrap();
-    test.write("B001.1", "integration-designer");
-    let answer = test.done("pm", dispatch("B001.1"));
+    test.write("B001-1", "integration-designer");
+    let answer = test.done("pm", dispatch("B001-1"));
     assert_eq!(
         (&answer.more["user"], &answer.more["warnings"]),
         (
             &json!("design-a"),
             &json!([
-                "design-a reviewed the design of T0001: better another reviewer for B001.1 itdesign"
+                "design-a reviewed the design of T0001: better another reviewer for B001-1 itdesign"
             ])
         )
     );
-    test.done("design-a", pass("B001.1"));
-    test.done("pm", dispatch("B001.2"));
-    test.done("merge-a", start("B001.2"));
+    test.done("design-a", pass("B001-1"));
+    test.done("pm", dispatch("B001-2"));
+    test.done("merge-a", start("B001-2"));
     test.done("merge-a", submit_test("B001", &CONFIRMED));
-    let refused = test.refused("pm", dispatch_to("B001.2", "runtime-a"));
+    let refused = test.refused("pm", dispatch_to("B001-2", "runtime-a"));
     assert_eq!(
         (refused.error, refused.message.as_str()),
         (
@@ -1074,7 +1080,7 @@ fn who_wrote_a_task_of_a_delivery_does_not_review_its_test() {
         )
     );
     assert_eq!(
-        test.done("pm", dispatch("B001.2")).more["user"],
+        test.done("pm", dispatch("B001-2")).more["user"],
         "runtime-b"
     );
 }
@@ -1082,7 +1088,7 @@ fn who_wrote_a_task_of_a_delivery_does_not_review_its_test() {
 #[test]
 fn the_order_of_work() {
     let mut test = Test::new();
-    (0..6).for_each(|_| drop(test.add_task(json!({}))));
+    (0..6).for_each(|_| drop(test.add_issue(json!({}))));
     test.done("pm", mark("T0001", [4, 4, 4, 4, 4])); // 40
     test.done("pm", mark("T0002", [10, 0, 6, 0, 0])); // 84.2
     test.done("pm", mark("T0003", [2, 2, 2, 2, 2])); // 20
@@ -1148,7 +1154,7 @@ fn the_order_of_work() {
     );
     assert_eq!(ready(&test), ["T0005", "T0003", "T0001", "T0006"]);
     // What nobody can begin, because another has its paths, is not named; what a dispatch would ask for is.
-    test.done("pm", dispatch("T0003.1"));
+    test.done("pm", dispatch("T0003-1"));
     test.done("pm", claim("T0001", "crates/T0003/src"));
     test.done(
         "pm",
@@ -1178,11 +1184,11 @@ fn the_order_of_work() {
             "T0006 estimate_missing"
         ]
     );
-    // A dependency of the step counts as one of the task.
+    // A dependency of the task counts as one of the issue.
     test.done(
         "pm",
         Request::AddDepend {
-            item: "T0005.1".into(),
+            item: "T0005-1".into(),
             on: "T0003".into(),
             kind: DependKind::Finish,
         },
@@ -1201,7 +1207,7 @@ fn the_order_of_work() {
 #[test]
 fn a_push_sets_the_priorities_which_follow_from_the_points() {
     let mut test = Test::new();
-    (0..5).for_each(|_| drop(test.add_task(json!({}))));
+    (0..5).for_each(|_| drop(test.add_issue(json!({}))));
     test.done("pm", mark("T0002", [6, 6, 6, 6, 6]));
     test.done("pm", mark("T0003", [2, 2, 2, 2, 2]));
     test.done("pm", mark("T0004", [2, 2, 2, 2, 2]));
@@ -1238,7 +1244,7 @@ fn a_push_sets_the_priorities_which_follow_from_the_points() {
         .into_iter()
         .enumerate()
     {
-        let id = test.add_task(json!({}));
+        let id = test.add_issue(json!({}));
         test.done("pm", mark(&id, [2, 2, 2, 2, 2]));
         test.done(
             user,
@@ -1265,16 +1271,16 @@ fn a_push_sets_the_priorities_which_follow_from_the_points() {
 #[test]
 fn what_is_proposed_for_the_next_sprint() {
     let mut test = Test::new();
-    (0..8).for_each(|_| drop(test.add_task(json!({ "template": "plain" }))));
-    let finish = |test: &mut Test, task: &str| {
-        test.write(&format!("{task}.1"), "helper");
-        test.review(&format!("{task}.2"));
-        test.done("pm", state(task, TaskState::Done, None));
+    (0..8).for_each(|_| drop(test.add_issue(json!({ "template": "plain" }))));
+    let finish = |test: &mut Test, issue: &str| {
+        test.write(&format!("{issue}-1"), "helper");
+        test.review(&format!("{issue}-2"));
+        test.done("pm", state(issue, IssueState::Done, None));
     };
     test.at("2027-01-01 09:00");
     test.done("pm", goal("2027-01-01", "a", None));
-    for task in ["T0001", "T0002", "T0003", "T0004"] {
-        test.done("pm", choose("2027-01-01", task, None));
+    for issue in ["T0001", "T0002", "T0003", "T0004"] {
+        test.done("pm", choose("2027-01-01", issue, None));
     }
     test.at("2027-01-01 09:01");
     finish(&mut test, "T0001");
@@ -1303,37 +1309,37 @@ fn what_is_proposed_for_the_next_sprint() {
 #[test]
 fn what_the_pm_sees_when_it_wakes() {
     let mut test = Test::new();
-    (0..9).for_each(|_| drop(test.add_task(json!({}))));
+    (0..9).for_each(|_| drop(test.add_issue(json!({}))));
     test.at("2027-01-01 10:00");
     assert_eq!(test.lines(), Vec::<String>::new());
 
-    // A step was passed, and the next one has nobody.
+    // A task was passed, and the next one has nobody.
     test.through("T0001", 1);
     assert_eq!(
         test.lines(),
-        ["NOBODY T0001.2: in work, and its next step has no author; study passed 10:00"]
+        ["NOBODY T0001-2: in work, and its next task has no author; study passed 10:00"]
     );
     // Handed over, and no reviewer.
-    test.write("T0002.1", "task-investigator");
+    test.write("T0002-1", "task-investigator");
     // Returned twice without a cause, and withdrawn.
-    test.done("pm", dispatch("T0003.1"));
+    test.done("pm", dispatch("T0003-1"));
     let author = test.item("T0003", &["users"])["users"][0]["user"]
         .as_str()
         .unwrap()
         .to_owned();
     for _ in 0..2 {
-        test.done(&author, start("T0003.1"));
-        test.done(&author, submit("T0003.1"));
-        let reviewer = test.done("pm", dispatch("T0003.1")).more["user"]
+        test.done(&author, start("T0003-1"));
+        test.done(&author, submit("T0003-1"));
+        let reviewer = test.done("pm", dispatch("T0003-1")).more["user"]
             .as_str()
             .unwrap()
             .to_owned();
-        test.done(&reviewer, give_back("T0003.1", None));
+        test.done(&reviewer, give_back("T0003-1", None));
     }
     test.done(
         "pm",
         Request::Withdraw {
-            step: "T0003.1".into(),
+            task: "T0003-1".into(),
             user: None,
             why: None,
         },
@@ -1341,59 +1347,59 @@ fn what_the_pm_sees_when_it_wakes() {
     // Through, and still doing.
     test.through("T0004", 4);
     // Blocked: a decision is wanted; paused: it waits for something named.
-    test.done("pm", state("T0005", TaskState::Doing, None));
+    test.done("pm", state("T0005", IssueState::Doing, None));
     test.done(
         "pm",
-        state("T0005", TaskState::Blocked, Some("which page holds?")),
+        state("T0005", IssueState::Blocked, Some("which page holds?")),
     );
-    test.done("pm", state("T0006", TaskState::Doing, None));
+    test.done("pm", state("T0006", IssueState::Doing, None));
     test.done(
         "pm",
         Request::SetState {
             item: "T0006".into(),
-            to: TaskState::Blocked,
+            to: IssueState::Blocked,
             why: Some("the machines first".into()),
             until: Some("T0004".into()),
         },
     );
-    // The author blocked its step.
-    test.done("pm", dispatch("T0007.1"));
+    // The author blocked its task.
+    test.done("pm", dispatch("T0007-1"));
     let blocker = test.item("T0007", &["users"])["users"][0]["user"]
         .as_str()
         .unwrap()
         .to_owned();
-    test.done(&blocker, start("T0007.1"));
+    test.done(&blocker, start("T0007-1"));
     test.done(
         &blocker,
         Request::Block {
-            step: "T0007.1".into(),
+            task: "T0007-1".into(),
             why: "no manual".into(),
         },
     );
     // One which was cut waits for its parts.
-    test.done("pm", dispatch("T0008.1"));
+    test.done("pm", dispatch("T0008-1"));
     test.done(
         "pm",
         Request::Withdraw {
-            step: "T0008.1".into(),
+            task: "T0008-1".into(),
             user: None,
             why: None,
         },
     );
-    test.add_task(json!({ "parent": "T0008.1" }));
+    test.add_issue(json!({ "parent": "T0008-1" }));
     let lines = test.lines();
     assert_eq!(
         lines,
         [
             "BLOCKED T0005: which page holds?".to_owned(),
-            format!("BLOCKED T0007.1: {blocker}: no manual"),
-            "CAUSE T0003.1: 2 returns and no common cause: pm cause T0003.1".into(),
-            format!("RETURNED T0003.1: 2 returns, nobody at it; was {author}"),
-            "REVIEW T0002.1: waits for a reviewer; free: check-a".into(),
-            "NOBODY T0001.2: in work, and its next step has no author; study passed 10:00".into(),
-            "CLOSE T0004: all steps have passed, and it is still doing".into(),
+            format!("BLOCKED T0007-1: {blocker}: no manual"),
+            "CAUSE T0003-1: 2 returns and no common cause: pm cause T0003-1".into(),
+            format!("RETURNED T0003-1: 2 returns, nobody at it; was {author}"),
+            "REVIEW T0002-1: waits for a reviewer; free: check-a".into(),
+            "NOBODY T0001-2: in work, and its next task has no author; study passed 10:00".into(),
+            "CLOSE T0004: all tasks have passed, and it is still doing".into(),
             "PAUSED T0006: the machines first; waits for T0004 (doing)".into(),
-            "PAUSED T0008.1: nobody at it; the task waits for T0010 (todo)".into(),
+            "PAUSED T0008-1: nobody at it; the issue waits for T0010 (todo)".into(),
         ]
     );
     let wake = test.wake();
@@ -1404,7 +1410,7 @@ fn what_the_pm_sees_when_it_wakes() {
 
     // What it waited for is over: that is said at once.
     test.later(60);
-    test.done("pm", state("T0004", TaskState::Dropped, Some("a")));
+    test.done("pm", state("T0004", IssueState::Dropped, Some("a")));
     assert!(
         test.lines().contains(
             &"RESUME T0006: T0004 is dropped: pm state T0006 doing (the machines first)".into()
@@ -1413,11 +1419,11 @@ fn what_the_pm_sees_when_it_wakes() {
         test.lines()
     );
     // Blocked again for another reason, it is not.
-    test.done("pm", state("T0006", TaskState::Doing, None));
+    test.done("pm", state("T0006", IssueState::Doing, None));
     test.later(60);
     test.done(
         "pm",
-        state("T0006", TaskState::Blocked, Some("which value?")),
+        state("T0006", IssueState::Blocked, Some("which value?")),
     );
     assert!(
         test.lines().contains(&"BLOCKED T0006: which value?".into()),
@@ -1426,36 +1432,36 @@ fn what_the_pm_sees_when_it_wakes() {
     );
 }
 
-/// Nobody can take the next step, because another task has its paths: the line says so.
+/// Nobody can take the next task, because another issue has its paths: the line says so.
 #[test]
 fn a_claim_which_stands_in_the_way_is_named() {
     let mut test = Test::new();
-    (0..2).for_each(|_| drop(test.add_task(json!({}))));
+    (0..2).for_each(|_| drop(test.add_issue(json!({}))));
     test.through("T0001", 2);
     test.through("T0002", 2);
-    test.done("pm", dispatch_as("T0001.3", "runtime-engineer"));
+    test.done("pm", dispatch_as("T0001-3", "runtime-engineer"));
     test.done("pm", claim("T0001", "crates/T0002/src"));
     let line = test
         .lines()
         .into_iter()
-        .find(|l| l.starts_with("NOBODY T0002.3"))
+        .find(|l| l.starts_with("NOBODY T0002-3"))
         .unwrap();
     assert!(line.ends_with("; not yet: crates/T0002/src is claimed by T0001 (runtime-a). Wait for it, or exempt it: pm waive T0002 claim_overlap --why \"…\"."), "{line}");
 }
 
 #[test]
-fn a_paused_task_waits_for_a_delivery_too() {
+fn a_paused_issue_waits_for_a_delivery_too() {
     let mut test = Test::new();
-    (0..2).for_each(|_| drop(test.add_task(json!({}))));
+    (0..2).for_each(|_| drop(test.add_issue(json!({}))));
     test.ready("T0001");
     test.done("pm", open(&[]));
     let pause = |until: &str| Request::SetState {
         item: "T0002".into(),
-        to: TaskState::Blocked,
+        to: IssueState::Blocked,
         why: Some("after the push".into()),
         until: Some(until.into()),
     };
-    test.done("pm", state("T0002", TaskState::Doing, None));
+    test.done("pm", state("T0002", IssueState::Doing, None));
     assert_eq!(test.refused("pm", pause("B009")).error, Code::NotFound);
     test.done("pm", pause("B001"));
     assert!(
@@ -1490,10 +1496,10 @@ fn a_paused_task_waits_for_a_delivery_too() {
 
 #[test]
 fn agents_which_are_gone_quiet_or_wait_for_a_dead_run() {
-    let mut test = Test::with_task();
-    let step = "T0001.1";
-    test.done("pm", dispatch(step));
-    test.done("study-a", start(step));
+    let mut test = Test::with_issue();
+    let task = "T0001-1";
+    test.done("pm", dispatch(task));
+    test.done("study-a", start(task));
     let folder = test
         .folder
         .path()
@@ -1546,7 +1552,7 @@ fn agents_which_are_gone_quiet_or_wait_for_a_dead_run() {
     wrote(&test, 121 * 60);
     assert_eq!(
         test.lines(),
-        ["STALE T0001.1: study-a, no activity for 121 minutes"]
+        ["STALE T0001-1: study-a, no activity for 121 minutes"]
     );
     let asked = test.now.load(std::sync::atomic::Ordering::SeqCst) - 121 * 60;
     // Its last run was killed: no end, and no process.
@@ -1554,7 +1560,7 @@ fn agents_which_are_gone_quiet_or_wait_for_a_dead_run() {
     report(&test, asked, "began", stopped);
     let dead = test.lines();
     assert_eq!(dead.len(), 1, "{dead:?}");
-    assert!(dead[0].starts_with("DEAD-RUN T0001.1: study-a waits for a test run which was killed (\"cargo test\", asked "), "{dead:?}");
+    assert!(dead[0].starts_with("DEAD-RUN T0001-1: study-a waits for a test run which was killed (\"cargo test\", asked "), "{dead:?}");
     assert!(
         dead[0].ends_with(" on i-1): tell it to run it again"),
         "{dead:?}"
@@ -1579,14 +1585,14 @@ fn agents_which_are_gone_quiet_or_wait_for_a_dead_run() {
     report(&test, asked + 5, "ended", alive.id());
     assert_eq!(
         test.lines(),
-        ["STALE T0001.1: study-a, no activity for 121 minutes"]
+        ["STALE T0001-1: study-a, no activity for 121 minutes"]
     );
 
     // It ended without a hand-over.
     std::fs::write(folder.join("agent-a1.meta.json"), r#"{"finished":true}"#).unwrap();
     assert_eq!(
         test.lines(),
-        ["LOST T0001.1: study-a: its agent ended without a hand-over: pm resume study-a"]
+        ["LOST T0001-1: study-a: its agent ended without a hand-over: pm resume study-a"]
     );
     // One which was never started.
     test.done(
@@ -1598,7 +1604,7 @@ fn agents_which_are_gone_quiet_or_wait_for_a_dead_run() {
     assert_eq!(test.lines(), Vec::<String>::new());
     test.later(601);
     assert!(
-        test.lines()[0].starts_with("LOST T0001.1: study-a: no agent has taken it up since "),
+        test.lines()[0].starts_with("LOST T0001-1: study-a: no agent has taken it up since "),
         "{:?}",
         test.lines()
     );
@@ -1608,7 +1614,7 @@ fn agents_which_are_gone_quiet_or_wait_for_a_dead_run() {
 #[test]
 fn a_dispatch_tells_how_much_is_in_work() {
     let mut test = Test::new();
-    (0..42).for_each(|_| drop(test.add_task(json!({}))));
+    (0..42).for_each(|_| drop(test.add_issue(json!({}))));
     let load = |a: &Answer| {
         (
             a.more["load"].clone(),
@@ -1620,7 +1626,7 @@ fn a_dispatch_tells_how_much_is_in_work() {
                 .collect::<Vec<_>>(),
         )
     };
-    let first = test.done("pm", dispatch("T0001.1"));
+    let first = test.done("pm", dispatch("T0001-1"));
     assert_eq!(
         load(&first),
         (
@@ -1629,35 +1635,35 @@ fn a_dispatch_tells_how_much_is_in_work() {
         )
     );
     (2..=40)
-        .for_each(|n| drop(test.done("pm", state(&format!("T{n:04}"), TaskState::Doing, None))));
+        .for_each(|n| drop(test.done("pm", state(&format!("T{n:04}"), IssueState::Doing, None))));
     assert_eq!(
-        load(&test.done("pm", dispatch("T0002.1"))).1,
+        load(&test.done("pm", dispatch("T0002-1"))).1,
         Vec::<String>::new(),
         "40 are not too many"
     );
-    let last = load(&test.done("pm", dispatch("T0041.1")));
+    let last = load(&test.done("pm", dispatch("T0041-1")));
     assert_eq!(
         (&last.0["in_work"], last.1),
         (
             &json!(41),
-            vec!["41 tasks in work: finish or drop before beginning".to_owned()]
+            vec!["41 issues in work: finish or drop before beginning".to_owned()]
         )
     );
     // One review waits for over an hour; nothing is refused for it.
-    test.done("study-a", start("T0001.1"));
-    test.done("study-a", submit("T0001.1"));
+    test.done("study-a", start("T0001-1"));
+    test.done("study-a", submit("T0001-1"));
     test.later(HOUR);
     assert_eq!(test.wake()["warnings"].as_array().unwrap().len(), 1);
     test.later(60);
     assert_eq!(
         test.wake()["warnings"][1],
-        "1 steps wait for feasibility-checker, the first for 61 minutes: dispatch reviewers first"
+        "1 tasks wait for feasibility-checker, the first for 61 minutes: dispatch reviewers first"
     );
 }
 
 #[test]
 fn the_human_may_write_the_brief() {
-    let mut test = Test::with_task();
+    let mut test = Test::with_issue();
     let brief = Request::AppendSection {
         item: "T0001".into(),
         name: "Brief".into(),
@@ -1665,7 +1671,7 @@ fn the_human_may_write_the_brief() {
     };
     test.done("human", brief.clone());
     test.done("pm", brief.clone());
-    test.done("pm", dispatch("T0001.1"));
+    test.done("pm", dispatch("T0001-1"));
     assert_eq!(test.refused("study-a", brief).error, Code::NotAllowed);
 }
 

@@ -23,7 +23,7 @@ export type Source = "gates" | "agent" | "pushed" | "exception" | "service" | "n
 /**
  * What does not fit in the files, or cannot be told from them. It is told, not repaired and not guessed.
  */
-export type NoticeCode = "file_ahead" | "file_behind" | "no_task_begun" | "out_of_order" | "unknown_kind" | "no_pass" | "not_recorded";
+export type NoticeCode = "file_ahead" | "file_behind" | "no_task_begun" | "out_of_order" | "unknown_kind" | "no_pass" | "no_epic" | "unknown_state" | "unreadable" | "not_recorded";
 
 /**
  * What a transition needs.
@@ -49,7 +49,11 @@ workflow: number,
 /**
  * What is wrong with a newer one, which is not in force.
  */
-workflow_fault: string | null, notices: Array<Notice>, };
+workflow_fault: string | null, 
+/**
+ * So many issues are done and not pushed.
+ */
+not_pushed: number, notices: Array<Notice>, };
 
 export type Notice = { item: string, code: NoticeCode, text: string, };
 
@@ -74,7 +78,7 @@ sprint: string | null,
  */
 why: string | null, goal: string | null, from: number | null, to: number | null, 
 /**
- * With `show=issues`: open issues of which nothing was begun. They are not in the answer; `?all_tasks=1` gives them.
+ * Without a sprint: open issues of which nothing was begun. They are not in the answer; `?all_tasks=1` gives them.
  */
 waiting: number, };
 
@@ -140,6 +144,10 @@ delivery: string | null, holder: Holder | null,
  * `not_recorded`: nobody can know.
  */
 why_no_holder: string | null, source: Source, 
+/**
+ * The word of the file for the issue: todo, running, ready-to-merge …
+ */
+file_state: string, 
 /**
  * Everything of the issue is done, and it is not pushed: 未推送.
  */
@@ -241,9 +249,17 @@ export type BacklogList = { count: number, issues: Array<IssueRow>,
 /**
  * `?after=` for the next ones; null: these were the last.
  */
-after: string | null, };
+after: string | null, 
+/**
+ * Done and not pushed, or blocked with everything passed: 未推送. Not in `count`.
+ */
+not_pushed: Array<IssueRow>, };
 
-export type IssueRow = { id: string, type: string, epic: Named | null, title: string, state: string, category: Category, not_pushed: boolean, priority: string | null, points: number | null, estimate_h: number | null, flag: Flag | null, delivery: string | null, 
+export type IssueRow = { id: string, type: string, epic: Named | null, title: string, state: string, category: Category, 
+/**
+ * The word of the file: todo, running, ready-to-merge …
+ */
+file_state: string, not_pushed: boolean, priority: string | null, points: number | null, estimate_h: number | null, flag: Flag | null, delivery: string | null, 
 /**
  * The last sprint which it left without being done.
  */
@@ -253,7 +269,11 @@ export type Issue = { head: Head, id: string, type: string, epic: Named | null, 
 /**
  * As the file has it, when `title` is the Chinese one.
  */
-long_title: string | null, state: string, category: Category, not_pushed: boolean, priority: string | null, points: number | null, estimate_h: number | null, worked_h: number | null, sprint: string | null, delivery: string | null, flag: Flag | null, branch: string | null, worktree: string | null, links: Array<IssueLink>, 
+long_title: string | null, state: string, category: Category, 
+/**
+ * The word of the file: todo, running, ready-to-merge …
+ */
+file_state: string, not_pushed: boolean, priority: string | null, points: number | null, estimate_h: number | null, worked_h: number | null, sprint: string | null, delivery: string | null, flag: Flag | null, branch: string | null, worktree: string | null, links: Array<IssueLink>, 
 /**
  * Files, commits, pages, addresses.
  */

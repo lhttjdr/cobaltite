@@ -1,6 +1,6 @@
 import type { Backlog, Board, Card, Head, Issue, IssueRow, Task, TaskRow, WorkflowAnswer } from "../api/types";
 
-export const head: Head = { change: 7, mode: "mirror", read_at: 1798736000, workflow: 1, workflow_fault: null, notices: [] };
+export const head: Head = { change: 7, mode: "mirror", read_at: 1798736000, workflow: 1, workflow_fault: null, not_pushed: 1, notices: [] };
 const LABEL: Record<string, string> = { study: "调查", design: "设计", code: "实装", unit: "测试" };
 
 export const task = (issue: string, n: number, kind: string, state: "todo" | "doing" | "review" | "done", more: Partial<TaskRow> = {}): TaskRow => ({
@@ -18,7 +18,7 @@ const stuck = [task("T0002", 1, "study", "done"), task("T0002", 2, "design", "to
 const finished = [task("T0003", 1, "study", "done"), task("T0003", 2, "design", "done")];
 
 export const row = (id: string, title: string, list: TaskRow[], more: Partial<IssueRow> = {}): IssueRow => ({
-  id, type: "software", epic: { id: "mf", label: "Micro Focus" }, title, state: "doing", category: "doing", not_pushed: false, priority: "high", points: 60, estimate_h: 2, flag: null,
+  id, type: "software", epic: { id: "mf", label: "Micro Focus" }, title, state: "doing", category: "doing", file_state: "doing", not_pushed: false, priority: "high", points: 60, estimate_h: 2, flag: null,
   delivery: null, came_from: null, tasks: list, notices: [], ...more,
 });
 const lane = (r: IssueRow): Card => ({ ...r, issue: r.id, kind: null, column: 2, since: null, returned: 0, holder: null, why_no_holder: null, source: "gates" });
@@ -37,7 +37,7 @@ export const board: Board = { head, columns, cards: rows.map(lane), scope: { spr
 export const backlog: Backlog = {
   head,
   sprints: [{ id: "2027-01-01", state: "running", exists: false, from: 1798761600, to: 1798848000, goal: null, issues: [], hours: 0, done: 0 }],
-  backlog: { count: 3, after: null, issues: rows },
+  backlog: { count: 2, after: null, issues: rows.slice(0, 2), not_pushed: rows.slice(2) },
 };
 
 const full = (t: TaskRow): Task => ({

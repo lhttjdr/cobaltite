@@ -1,5 +1,6 @@
 //! The HTTP side (DESIGN.md, section 7). It translates requests and answers; what they mean is in `pm-core`.
 
+mod board;
 mod load;
 mod machines;
 mod switch;
@@ -9,7 +10,7 @@ use actix_web::http::StatusCode;
 use actix_web::middleware::{Next, from_fn};
 use actix_web::web::{self, Bytes, Data, Path};
 use actix_web::{HttpRequest, HttpResponse, ResponseError};
-use pm_api::{Actor, Code, DependKind, Mode, Refusal, Request, TakenOut, TaskState};
+use pm_api::{Actor, Code, DependKind, IssueState, Mode, Refusal, Request, TakenOut};
 use pm_core::backup;
 use pm_core::machines::{Folders, Limits, Machines};
 use pm_core::{Agents, Config, Export, ItemFilter, Pass, Places, Reader, Spool, Store, send};
@@ -41,6 +42,9 @@ pub struct Service {
     /// When the database was copied to another place.
     copied: Arc<Mutex<Option<i64>>>,
     goes_away: Arc<AtomicBool>,
+    epics: Arc<Mutex<Arc<pm_core::board::Epics>>>,
+    /// The folder `tools/pm` of `main` as it was taken up last.
+    loaded: Arc<Mutex<Option<String>>>,
     /// Held as long as this service lives: no other one works with the same database.
     _lock: Arc<std::fs::File>,
 }
@@ -96,6 +100,8 @@ impl Service {
             own: Arc::default(),
             copied: Arc::default(),
             goes_away: Arc::default(),
+            epics: Arc::default(),
+            loaded: Arc::default(),
             _lock: lock,
         })
     }
@@ -104,15 +110,53 @@ impl Service {
         self.store.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    /// Holds the store, as a pass over the files does: for a test of what goes on meanwhile.
+    #[doc(hidden)]
+    pub fn hold(&self) -> impl Sized + '_ {
+        self.lock()
+    }
+
     /// Takes up roles, words and templates from `main`; what is as before changes nothing. Gives what it could not take.
     pub fn load(&self, who: &Actor) -> pm_core::Result<Vec<String>> {
         if let Some(limits) = load::limits(&self.config.places.repository, &self.revision)? {
             self.machines().set_limits(limits);
         }
-        load::from(&self.config.places.repository, &self.revision)?
+        let mut loaded = load::from(&self.config.places.repository, &self.revision)?
             .iter()
             .map(|r| send(&self.store, who, None, r).map(|a| a.id))
-            .collect()
+            .collect::<pm_core::Result<Vec<_>>>()?;
+        // The last one: a fault in it keeps nothing else back, and the one before stays in force.
+        if let Some(request) = load::workflow(&self.config.places.repository, &self.revision)? {
+            let done = send(&self.store, who, None, &request);
+            let words = done.as_ref().err().map(|r| r.message.clone());
+            self.say(
+                "WORKFLOW",
+                words.map(|w| format!("{w} The one before stays in force")),
+            );
+            loaded.push(done?.id);
+        }
+        let epics = load::epics(&self.config.places.repository, &self.revision);
+        self.say("EPICS", epics.as_ref().err().map(|r| r.message.clone()));
+        if let Some(epics) = epics? {
+            *self.epics.lock().unwrap_or_else(PoisonError::into_inner) = Arc::new(epics);
+        }
+        Ok(loaded)
+    }
+
+    /// Takes them up again when `main` has moved and any of them is another.
+    pub fn look_at_main(&self) -> pm_core::Result<()> {
+        let now = load::state(&self.config.places.repository, &self.revision)?;
+        let mut last = self.loaded.lock().unwrap_or_else(PoisonError::into_inner);
+        if last.as_ref() == Some(&now) {
+            return Ok(());
+        }
+        let first = last.is_none();
+        *last = Some(now); // one with a fault is told once, and tried again when it is another
+        drop(last);
+        if first {
+            return Ok(()); // the start has just taken them up
+        }
+        self.load(&server()).map(drop)
     }
 
     /// One request, for the programs which work with the database themselves.
@@ -169,7 +213,7 @@ impl Service {
     /// Ends and begins sprints when it is time.
     pub fn look_at_the_clock(&self) -> pm_core::Result<()> {
         if self.lock().mirrors()? {
-            return Ok(()); // the files say which tasks a sprint has
+            return Ok(()); // the files say which issues a sprint has
         }
         send(&self.store, &server(), None, &Request::Clock {}).map(drop)
     }
@@ -580,15 +624,15 @@ bodies! {
     Role { role: String }
     Points { points: String, fault: Option<String> }
     Withdrawn { user: Option<String>, why: Option<String> }
-    State { to: TaskState, why: Option<String>, until: Option<String> }
+    State { to: IssueState, why: Option<String>, until: Option<String> }
     First { words: Option<String>, told: Option<String> }
     Joined { commit: String }
     OfDelivery { delivery: Option<String> }
     Goal { goal: Option<String>, reached: Option<bool>, why: Option<String>, told: Option<String> }
-    Chosen { task: String, why: Option<String> }
+    Chosen { issue: String, why: Option<String> }
     Cancelled { why: String, told: Option<String> }
-    Task { task: String }
-    Out { task: String, #[serde(default)] red: String, #[serde(default)] cause: String, #[serde(default)] repeat: String }
+    Issue { issue: String }
+    Out { issue: String, #[serde(default)] red: String, #[serde(default)] cause: String, #[serde(default)] repeat: String }
     Pushed { commit: String, #[serde(default)] confirm: Vec<String> }
     Checked { #[serde(default)] confirm: Vec<String> }
     Depend { on: String, kind: DependKind }
@@ -677,13 +721,13 @@ async fn link_run(
     service.change(&http, StatusCode::OK, request).await
 }
 
-async fn new_task(service: Data<Service>, http: HttpRequest, bytes: Bytes) -> Answered {
+async fn new_issue(service: Data<Service>, http: HttpRequest, bytes: Bytes) -> Answered {
     service
         .change(
             &http,
             StatusCode::CREATED,
-            Request::NewTask {
-                task: body(&bytes)?,
+            Request::NewIssue {
+                issue: body(&bytes)?,
             },
         )
         .await
@@ -793,7 +837,7 @@ async fn to_item(
         "join" => (
             StatusCode::OK,
             Request::Join {
-                task: item,
+                issue: item,
                 commit: body::<Joined>(&bytes)?.commit,
             },
         ),
@@ -851,57 +895,57 @@ async fn dispatch(service: Data<Service>, http: HttpRequest, bytes: Bytes) -> An
         .await
 }
 
-async fn step_verb(
+async fn task_verb(
     service: Data<Service>,
     http: HttpRequest,
     at: Path<(String, String)>,
     bytes: Bytes,
 ) -> Answered {
-    let (step, verb) = at.into_inner();
+    let (task, verb) = at.into_inner();
     let request = match verb.as_str() {
         "start" | "stop" => {
             body::<Nothing>(&bytes)?;
             if verb == "start" {
-                Request::Start { step }
+                Request::Start { task }
             } else {
-                Request::Stop { step }
+                Request::Stop { task }
             }
         }
         "submit" => Request::Submit {
-            step,
+            task,
             submit: body(&bytes)?,
         },
         "pass" => Request::Pass {
-            step,
+            task,
             what: body::<What>(&bytes)?.what,
         },
         "return" => {
             let Points { points, fault } = body(&bytes)?;
             Request::Return {
-                step,
+                task,
                 points,
                 fault,
             }
         }
         "block" => Request::Block {
-            step,
+            task,
             why: body::<Why>(&bytes)?.why,
         },
         "skip" => Request::Skip {
-            step,
+            task,
             why: body::<Why>(&bytes)?.why,
         },
         "reopen" => Request::Reopen {
-            step,
+            task,
             why: body::<Why>(&bytes)?.why,
         },
         "cause" => Request::Cause {
-            step,
+            task,
             text: body::<Words>(&bytes)?.text,
         },
         "withdraw" => {
             let Withdrawn { user, why } = body(&bytes)?;
-            Request::Withdraw { step, user, why }
+            Request::Withdraw { task, user, why }
         }
         _ => return no_such_address(http).await,
     };
@@ -912,11 +956,11 @@ async fn step_verb(
 async fn try_submit(
     service: Data<Service>,
     http: HttpRequest,
-    step: Path<String>,
+    task: Path<String>,
     bytes: Bytes,
 ) -> Answered {
     let request = Request::Submit {
-        step: step.into_inner(),
+        task: task.into_inner(),
         submit: body(&bytes)?,
     };
     let (who, of) = (service.who(&http)?, service.clone());
@@ -959,8 +1003,8 @@ async fn brief(service: Data<Service>, http: HttpRequest) -> Answered {
         .read(move |r| {
             let mut brief = r.brief(&who.user, who.run.as_deref(), all)?;
             brief["tree"] = worktree(&repository, brief["item"]["worktree"].as_str().unwrap_or_default());
-            let task = brief["task"].as_str().unwrap_or_default().to_owned();
-            let runs = spool.last_runs(now).remove(&task).unwrap_or_default();
+            let issue = brief["issue"].as_str().unwrap_or_default().to_owned();
+            let runs = spool.last_runs(now).remove(&issue).unwrap_or_default();
             let words = |run: &pm_core::LastRun| if run.ended { "ended" } else if run.goes_on() { "goes on" } else { "was killed" };
             brief["tests"] = runs.iter().map(|t| json!({ "asked": t.asked, "machine": t.machine, "command": t.command, "state": words(t), "exit_code": t.exit_code })).collect();
             Ok(brief)
@@ -1060,11 +1104,11 @@ async fn sprint_verb(
     let (sprint, verb) = at.into_inner();
     let request = match verb.as_str() {
         "choose" | "remove" => {
-            let Chosen { task, why } = body(&bytes)?;
+            let Chosen { issue, why } = body(&bytes)?;
             if verb == "choose" {
-                Request::ChooseTask { sprint, task, why }
+                Request::ChooseIssue { sprint, issue, why }
             } else {
-                Request::UnchooseTask { sprint, task, why }
+                Request::UnchooseIssue { sprint, issue, why }
             }
         }
         "cancel" => {
@@ -1102,18 +1146,18 @@ async fn delivery_verb(
     let request = match verb.as_str() {
         "add" => Request::AddToDelivery {
             delivery,
-            task: body::<Task>(&bytes)?.task,
+            issue: body::<Issue>(&bytes)?.issue,
         },
         "remove" => {
             let Out {
-                task,
+                issue,
                 red,
                 cause,
                 repeat,
             } = body(&bytes)?;
             Request::TakeOutOfDelivery {
                 delivery,
-                task,
+                issue,
                 taken: TakenOut { red, cause, repeat },
             }
         }
@@ -1198,7 +1242,7 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
             .route("/hello", web::post().to(hello))
             .route("/mode", web::post().to(set_mode))
             .route("/items", web::get().to(items))
-            .route("/items", web::post().to(new_task))
+            .route("/items", web::post().to(new_issue))
             .route("/items/{id}", web::get().to(item))
             .route("/items/{id}", web::patch().to(set_fields))
             .route("/items/{id}/sections/{name}", web::put().to(write_section))
@@ -1209,10 +1253,11 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
             .route("/items/{id}/{part}", web::post().to(to_item))
             .route("/items/{id}/{part}", web::delete().to(from_item))
             .route("/dispatch", web::post().to(dispatch))
-            .route("/steps/{id}/submit/try", web::post().to(try_submit))
-            .route("/steps/{id}/{verb}", web::post().to(step_verb))
+            .route("/tasks/{id}/submit/try", web::post().to(try_submit))
+            .route("/tasks/{id}/{verb}", web::post().to(task_verb))
             .route("/me", web::get().to(me))
             .configure(machines::routes)
+            .configure(board::routes)
             .route("/brief", web::get().to(brief))
             .route("/wake", web::get().to(wake))
             .route("/next", web::get().to(next))

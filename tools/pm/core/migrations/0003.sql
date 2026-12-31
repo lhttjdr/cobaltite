@@ -1,4 +1,4 @@
--- The tables of slice 1 (DESIGN.md, 3.3 and 13). Times are UTC seconds. Texts in JSON are named as such.
+-- All tables (DESIGN.md, 3.3). Times are UTC seconds. Texts in JSON are named as such.
 -- Of the program itself: role.short and role.single (names of users, 2.1), item.field_versions and section.changed (which
 -- field was changed last by which change, 7.4), change.items, fingerprint and answer (history of an item; a repeated request).
 
@@ -54,7 +54,7 @@ CREATE TABLE setting (
 
 CREATE TABLE item (
   id TEXT PRIMARY KEY,
-  kind TEXT NOT NULL CHECK (kind IN ('group', 'task', 'step', 'sprint', 'delivery')),
+  kind TEXT NOT NULL CHECK (kind IN ('group', 'issue', 'task', 'sprint', 'delivery')),
   parent TEXT REFERENCES item (id),
   position INTEGER NOT NULL,
   title TEXT NOT NULL,
@@ -63,8 +63,8 @@ CREATE TABLE item (
   version INTEGER NOT NULL DEFAULT 1,
   field_versions TEXT NOT NULL DEFAULT '{}', -- JSON: field -> [version, number of the change]
   CHECK (CASE kind
-    WHEN 'task' THEN state IN ('todo', 'doing', 'blocked', 'merge-queue', 'done', 'dropped')
-    WHEN 'step' THEN state IN ('todo', 'doing', 'review', 'returned', 'blocked', 'done', 'skipped', 'unrecorded')
+    WHEN 'issue' THEN state IN ('todo', 'doing', 'blocked', 'merge-queue', 'done', 'dropped')
+    WHEN 'task' THEN state IN ('todo', 'doing', 'review', 'returned', 'blocked', 'done', 'skipped', 'unrecorded')
     WHEN 'sprint' THEN state IN ('planned', 'active', 'closed', 'cancelled')
     WHEN 'delivery' THEN state IN ('open', 'pushed', 'given_up')
     ELSE 1 END)
@@ -73,7 +73,7 @@ CREATE INDEX item_parent ON item (parent, position);
 CREATE INDEX item_state ON item (kind, state);
 CREATE UNIQUE INDEX one_running ON item (kind) WHERE kind = 'sprint' AND state = 'active' OR kind = 'delivery' AND state = 'open';
 
--- State, title and texts of a sprint and of a delivery stand in item, as those of a task do; their steps lie below it.
+-- State, title and texts of a sprint and of a delivery stand in item, as those of an issue do; their tasks lie below it.
 CREATE TABLE sprint (
   item TEXT PRIMARY KEY REFERENCES item (id), -- the day it starts: 2027-01-01
   goal TEXT,
@@ -95,7 +95,7 @@ CREATE TABLE delivery (
   template_version INTEGER
 ) STRICT;
 
-CREATE TABLE task (
+CREATE TABLE issue (
   item TEXT PRIMARY KEY REFERENCES item (id),
   template TEXT,
   template_version INTEGER,
@@ -120,7 +120,7 @@ CREATE TABLE task (
   FOREIGN KEY (template, template_version) REFERENCES template (name, version)
 ) STRICT;
 
-CREATE TABLE step (
+CREATE TABLE task (
   item TEXT PRIMARY KEY REFERENCES item (id),
   key TEXT NOT NULL,
   round INTEGER NOT NULL DEFAULT 1,
@@ -131,26 +131,26 @@ CREATE TABLE step (
 CREATE TABLE assignment (
   number INTEGER PRIMARY KEY,
   user TEXT NOT NULL REFERENCES user (id),
-  step TEXT NOT NULL REFERENCES step (item),
+  task TEXT NOT NULL REFERENCES task (item),
   duty TEXT NOT NULL CHECK (duty IN ('author', 'reviewer')),
   since INTEGER NOT NULL,
   until INTEGER,
   end_reason TEXT
 ) STRICT;
-CREATE UNIQUE INDEX assignment_author ON assignment (step) WHERE duty = 'author' AND until IS NULL;
+CREATE UNIQUE INDEX assignment_author ON assignment (task) WHERE duty = 'author' AND until IS NULL;
 CREATE INDEX assignment_user ON assignment (user);
 
 CREATE TABLE session (
   number INTEGER PRIMARY KEY,
   user TEXT REFERENCES user (id), -- null: the old line names nobody
   run TEXT REFERENCES run (id),
-  step TEXT NOT NULL REFERENCES item (id),
+  task TEXT NOT NULL REFERENCES item (id),
   "from" INTEGER NOT NULL,
   "to" INTEGER,
   minutes INTEGER,
   source TEXT NOT NULL
 ) STRICT;
-CREATE INDEX session_step ON session (step);
+CREATE INDEX session_task ON session (task);
 
 CREATE TABLE depends (
   item TEXT NOT NULL REFERENCES item (id),
@@ -161,9 +161,9 @@ CREATE TABLE depends (
 ) STRICT;
 
 CREATE TABLE claim (
-  task TEXT NOT NULL REFERENCES task (item),
+  issue TEXT NOT NULL REFERENCES issue (item),
   pattern TEXT NOT NULL,
-  PRIMARY KEY (task, pattern)
+  PRIMARY KEY (issue, pattern)
 ) STRICT;
 
 CREATE TABLE section (
@@ -173,7 +173,7 @@ CREATE TABLE section (
   text TEXT NOT NULL,
   version INTEGER NOT NULL DEFAULT 1,
   changed INTEGER NOT NULL, -- number of the last change
-  PRIMARY KEY (item, position) -- not the name: an old task has a heading twice (11.3)
+  PRIMARY KEY (item, position) -- not the name: an old issue has a heading twice (11.3)
 ) STRICT;
 
 CREATE TABLE entry (
@@ -193,14 +193,14 @@ CREATE INDEX entry_item ON entry (item, number);
 
 CREATE TABLE review (
   number INTEGER PRIMARY KEY,
-  kind TEXT NOT NULL DEFAULT 'step' CHECK (kind IN ('step', 'first')), -- first: a line of returns.tsv (11.1)
-  item TEXT NOT NULL REFERENCES item (id), -- the step; of a line of returns.tsv the task
+  kind TEXT NOT NULL DEFAULT 'task' CHECK (kind IN ('task', 'first')), -- first: a line of returns.tsv (11.1)
+  item TEXT NOT NULL REFERENCES item (id), -- the task; of a line of returns.tsv the issue
   delivery TEXT REFERENCES delivery (item), -- only of a line of returns.tsv
   round INTEGER,
   user TEXT REFERENCES user (id),
   verdict TEXT NOT NULL CHECK (verdict IN ('pass', 'return')),
   text TEXT NOT NULL,
-  fault_step TEXT REFERENCES step (item),
+  fault_task TEXT REFERENCES task (item),
   fault TEXT, -- of an integration test: 'T0001:code join'
   cause TEXT,
   at INTEGER,
@@ -216,9 +216,9 @@ CREATE TABLE link (
   PRIMARY KEY (item, kind, target)
 ) STRICT;
 
-CREATE TABLE sprint_task (
+CREATE TABLE sprint_issue (
   sprint TEXT NOT NULL REFERENCES sprint (item),
-  task TEXT NOT NULL REFERENCES task (item),
+  issue TEXT NOT NULL REFERENCES issue (item),
   chosen TEXT NOT NULL CHECK (chosen IN ('start', 'later', 'not')),
   by TEXT REFERENCES user (id),
   reason TEXT,
@@ -226,17 +226,17 @@ CREATE TABLE sprint_task (
   delivery TEXT REFERENCES delivery (item),
   red TEXT,
   cause TEXT,
-  PRIMARY KEY (sprint, task)
+  PRIMARY KEY (sprint, issue)
 ) STRICT;
 
-CREATE TABLE delivery_task (
+CREATE TABLE delivery_issue (
   delivery TEXT NOT NULL REFERENCES delivery (item),
-  task TEXT NOT NULL REFERENCES task (item),
+  issue TEXT NOT NULL REFERENCES issue (item),
   outcome TEXT CHECK (outcome IN ('planned', 'delivered', 'taken_out')), -- planned: meant for it, and not through yet
   red TEXT,
   cause TEXT,
   repeat TEXT,
-  PRIMARY KEY (delivery, task)
+  PRIMARY KEY (delivery, issue)
 ) STRICT;
 
 CREATE TABLE mark (
@@ -293,3 +293,18 @@ CREATE INDEX change_item ON change (item);
 CREATE INDEX change_run ON change (run) WHERE run IS NOT NULL;
 CREATE TRIGGER change_stays BEFORE UPDATE ON change BEGIN SELECT RAISE(ABORT, 'the history is not changed'); END;
 CREATE TRIGGER change_is_kept BEFORE DELETE ON change BEGIN SELECT RAISE(ABORT, 'the history is not deleted'); END;
+
+-- What was done about the test machines (DESIGN.md, 6.3). What is measured there lies in a database of its own.
+CREATE TABLE machine_action (
+  number INTEGER PRIMARY KEY,
+  at INTEGER NOT NULL,
+  user TEXT NOT NULL REFERENCES user (id),
+  run TEXT REFERENCES run (id),
+  action TEXT NOT NULL CHECK (action IN ('hold', 'free', 'drain', 'undrain', 'tidy', 'propose', 'take')),
+  machine TEXT,
+  delivery TEXT, -- b307, as its worktrees begin
+  size INTEGER,
+  problem INTEGER,
+  why TEXT,
+  CHECK (problem IS NOT NULL OR why IS NOT NULL)
+) STRICT;

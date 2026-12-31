@@ -4,7 +4,7 @@
 Everything is in memory and gone with the program; no file of the ledger and no service is changed. Without --from it has three issues of its
 own (the tests use them), with it a copy of what a server shows. The rules are those of workflow.toml as far as a screen meets them; the real
 ones are in the core of the service. Tests of the screens never write to the real service: that would be an act of the user (DESIGN.md 2.4)."""
-import argparse, copy, json, os, re, threading, time, urllib.request
+import argparse, copy, json, os, re, threading, time, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -17,9 +17,9 @@ now = lambda: int(time.time())
 
 
 class Refused(Exception):
-    def __init__(self, status, code, message):
+    def __init__(self, status, code, message, current=None):
         super().__init__(message)
-        self.status, self.code = status, code
+        self.status, self.code, self.current = status, code, current
 
 
 def fetch(path): return json.load(urllib.request.urlopen(A.source + path, timeout=60))
@@ -35,7 +35,7 @@ def sample():
     def issue(id, title, states, state="doing"):
         tasks = [dict(id=f"{id}-{n + 1}", kind=dict(id=k, label=l), state=s, category=s, since=None, returned=0, flag=None, holder=None, why_no_holder=None, handed_over_by=None, source="none", estimate_h=1)
                  for n, ((k, l), s) in enumerate(zip(kinds, states))]
-        return dict(id=id, type="software", epic=dict(id="mf", label="Micro Focus"), title=title, state=state, category=state, not_pushed=False, priority="high", points=60, estimate_h=4, flag=None, delivery=None,
+        return dict(id=id, type="software", epic=dict(id="mf", label="Micro Focus"), title=title, state=state, category=state, file_state="", not_pushed=False, priority="high", points=60, estimate_h=4, flag=None, delivery=None,
                     came_from=None, notices=[], tasks=tasks)
 
     flow = [T("start", "开始", "todo", "doing", ["runtime-engineer", "pm"], ["own", "before_done", "free"]), T("put_back", "退回待办", "doing", "todo", ["human", "pm"], ["reason"]),
@@ -55,7 +55,7 @@ def sample():
 
 if A.source:
     FLOW, b = fetch("/api/workflow"), fetch("/api/backlog")
-    issues, SPRINTS = b["backlog"]["issues"], b["sprints"]
+    issues, SPRINTS = b["backlog"]["issues"] + b["backlog"]["not_pushed"], b["sprints"]
     while b["backlog"]["after"]:
         b = fetch("/api/backlog?after=" + b["backlog"]["after"])
         issues += b["backlog"]["issues"]
@@ -65,13 +65,14 @@ ISSUES = {i["id"]: i for i in [i for s in SPRINTS for i in s["issues"]] + issues
 WHERE = {i["id"]: s["id"] for s in SPRINTS for i in s["issues"]} if A.source else {"T0001": SPRINTS[0]["id"], "T0002": SPRINTS[0]["id"]}
 USERS = [dict(id="runtime-a", name="运行时工程师甲", role="runtime-engineer", free=True), dict(id="runtime-b", name="运行时工程师乙", role="runtime-engineer", free=False),
          dict(id="java-a", name="Java 工程师甲", role="java-engineer", free=True)]
+for x in [*ISSUES.values(), *SPRINTS, *(t for i in ISSUES.values() for t in i["tasks"])]: x["version"] = 1
 FULL, COMMENTS, EVENTS, CHANGE = {}, [], {}, [1]
 CATEGORY = {s["id"]: s["category"] for s in FLOW["states"]}
 label = lambda s: next((x["label"] for x in FLOW["states"] if x["id"] == s), s)
 over = lambda t: t["category"] in ("done", "out")
 
 
-def head(): return dict(FLOW["head"], mode="service", change=CHANGE[0], read_at=now(), notices=[])
+def head(): return dict(FLOW["head"], mode="service", change=CHANGE[0], read_at=now(), notices=[], not_pushed=sum(i["not_pushed"] for i in ISSUES.values()))
 
 
 def transitions(t, i):
@@ -98,6 +99,30 @@ def text(b, k, what):
     return v
 
 
+def as_read(id, x, b, field, what):
+    """Refuses a change of what was changed after it was read (7.4)."""
+    if b.get("version") is not None and b["version"] != x["version"]:
+        raise Refused(409, "version_conflict", f"{id} 的{what}刚才被改过（现在第 {x['version']} 版，您看到的是第 {b['version']} 版）。请看过现在的内容再改。", {"version": x["version"], **({field: x[field]} if field else {})})
+    x["version"] += 1
+
+
+def flag(id, act, b):
+    i = find(id)
+    x = next((t for t in i["tasks"] if t["id"] == id), None) if "-" in id else i
+    if not x: raise Refused(404, "not_found", f"没有任务 {id}。")
+    f = None
+    if act == "flag":
+        why, on = text(b, "why", "原因"), (b.get("for") or "").strip()
+        item = on if on.split("-")[0] in ISSUES else None
+        f = dict(since=now(), reason=why, of_issue=x is i, **{"for": [dict(item=item, comment=None, user=None, words=None if item else on)] if on else []})
+    x["flag"], x["version"] = f, x["version"] + 1
+    if x is i:
+        for t in i["tasks"]:
+            if not over(t) and (not t["flag"] or t["flag"]["of_issue"]): t["flag"] = f
+    elif not f and i["flag"]: x["flag"] = i["flag"]
+    return dict(id=id)
+
+
 def find(id):
     if id.split("-")[0] not in ISSUES: raise Refused(404, "not_found", f"没有 {id}。")
     return ISSUES[id.split("-")[0]]
@@ -110,6 +135,7 @@ def move(id, b):
     y = next((y for y in transitions(t, i) if y["id"] == b.get("transition")), None)
     if not y: raise Refused(409, "bad_transition", f"{id} 现在是“{label(t['state'])}”，不能做“{b.get('transition')}”。")
     if y["refused"]: raise Refused(409, "depends_open", f"{id} 现在不能“{y['label']}”。")
+    if b.get("version") is not None and b["version"] != t["version"]: as_read(id, t, b, "state", "状态")
     if "reason" in y["needs"]: text(b, "why", "原因")
     if "summary" in y["needs"]: text(b, "what", "要点")
     if "own" in y["needs"] and t["category"] == "todo":
@@ -121,6 +147,7 @@ def move(id, b):
         for u in USERS:
             if t["holder"] and u["name"] == t["holder"]["user"]: u["free"] = True
         t["holder"] = None
+    as_read(id, t, b, "state", "状态")
     t.update(state=y["to"], category=CATEGORY[y["to"]], since=now(), returned=t["returned"] + y["counts"])
     EVENTS.setdefault(id, []).append(dict(at=now(), verb=y["id"], by="您", role=None, round=None, text=b.get("why") or b.get("what") or "", cause=None, fault=None))
     roll(i)
@@ -132,18 +159,22 @@ def of_sprint(id, act, b):
     if not s: raise Refused(404, "not_found", f"没有 Sprint {id}。")
     running = next((x for x in SPRINTS if x["state"] == "running" and x["exists"]), None)
     if not act:
+        as_read(id, s, b, "goal", "目标")
         s.update(goal=text(b, "goal", "目标"), exists=True)
     elif act in ("choose", "remove"):
         i = find(b.get("issue") or "")
         if running and running["goal"] and running["id"] in (id, WHERE.get(i["id"])): text(b, "why", "原因")
+        as_read(i["id"], i, b, None, "Sprint")
         if act == "choose": WHERE[i["id"]] = id; s["exists"] = True
         else: WHERE.pop(i["id"], None)
     elif act == "start":
         if running: raise Refused(409, "bad_transition", f"Sprint {running['id']} 还在进行，先结束它。")
         if id not in WHERE.values(): raise Refused(409, "sprint_scope", "还没有事项。")
+        as_read(id, s, b, "goal", "目标")
         s.update(state="running", exists=True)
     else:
         if s is not running: raise Refused(409, "bad_transition", f"Sprint {id} 没有在进行。")
+        as_read(id, s, b, "goal", "目标")
         s["state"] = "closed"
         for k in [k for k, v in WHERE.items() if v == id]: WHERE.pop(k); ISSUES[k]["came_from"] = id
     return dict(id=id)
@@ -151,6 +182,7 @@ def of_sprint(id, act, b):
 
 def change(method, path, b):
     if m := re.fullmatch(r"/api/tasks/([TB]\d+-\d+)/move", path): return move(m[1], b)
+    if m := re.fullmatch(r"/api/items/([TB]\d+(?:-\d+)?)/(flag|unflag)", path): return flag(m[1], m[2], b)
     if m := re.fullmatch(r"/api/items/([TB]\d+(?:-\d+)?)/comments", path):
         find(m[1])
         COMMENTS.append(dict(number=len(COMMENTS) + 1, at=now(), by=None, of_user=True, item=m[1], text=text(b, "text", "评论")))
@@ -167,10 +199,10 @@ def read(path):
         l = [i for i in ISSUES.values() if (WHERE.get(i["id"]) == s["id"] if s else i["state"] != "todo")]
         cards = [dict(i, issue=i["id"], kind=None, column=1, since=None, returned=sum(t["returned"] for t in i["tasks"]), holder=None, why_no_holder=None, source="none") for i in l]
         return dict(head=head(), columns=[dict(c, count=0, more=0, waiting_behind=0) for c in FLOW["columns"]], cards=cards,
-                    scope=dict(sprint=s and s["id"], why=None, goal=s and s["goal"], **{"from": s and s["from"], "to": s and s["to"]}, waiting=0 if s else len(ISSUES) - len(l)))
+                    scope=dict(version=s and s["version"], sprint=s and s["id"], why=None, goal=s and s["goal"], **{"from": s and s["from"], "to": s and s["to"]}, waiting=0 if s else len(ISSUES) - len(l)))
     if path == "/api/backlog":
         of = lambda s: [i for i in ISSUES.values() if WHERE.get(i["id"]) == s]
-        return dict(head=head(), sprints=[dict(s, issues=of(s["id"])) for s in SPRINTS if s["state"] != "closed"], backlog=dict(count=len(of(None)), after=None, issues=of(None)))
+        return dict(head=head(), sprints=[dict(s, issues=of(s["id"])) for s in SPRINTS if s["state"] != "closed"], backlog=dict(count=sum(not i["not_pushed"] for i in of(None)), after=None, issues=[i for i in of(None) if not i["not_pushed"]], not_pushed=[i for i in of(None) if i["not_pushed"]]))
     if m := re.fullmatch(r"/api/issues/([TB]\d+)", path):
         i = find(m[1])
         if m[1] not in FULL:
@@ -179,10 +211,12 @@ def read(path):
         f = FULL[m[1]]
         old = {t["id"]: t for t in f["tasks"]}
         tasks = [dict(t, worked_h=old[t["id"]].get("worked_h"), left_out=None, events=old[t["id"]].get("events", []) + EVENTS.get(t["id"], []), transitions=transitions(t, i)) for t in i["tasks"]]
-        return dict(f, state=i["state"], category=i["category"], not_pushed=i["not_pushed"], head=head(), sprint=WHERE.get(i["id"]), tasks=tasks, comments=f["comments"] + [c for c in COMMENTS if c["item"].split("-")[0] == i["id"]])
+        return dict(f, flag=i["flag"], version=i["version"], state=i["state"], category=i["category"], not_pushed=i["not_pushed"], head=head(), sprint=WHERE.get(i["id"]), tasks=tasks, comments=f["comments"] + [c for c in COMMENTS if c["item"].split("-")[0] == i["id"]])
     raise Refused(404, "not_found", f"没有 {path.rsplit('/', 1)[-1]}。")
 
 
+OWN = ("/api/workflow", "/api/users", "/api/board", "/api/backlog", "/api/issues/")
+TOLD = '<div style="padding:5px 24px;background:#8a4a00;color:#fff;font-size:13px">试用：这里的改动只在内存里，不写进台账，重新启动就没有了。成员是编的。</div>'
 MIME = dict(html="text/html; charset=utf-8", js="text/javascript", css="text/css")
 
 
@@ -198,16 +232,23 @@ class Handler(BaseHTTPRequestHandler):
     def answer(self, act):
         with LOCK:
             try: status, a = 200, copy.deepcopy(act())
-            except Refused as e: status, a = e.status, dict(error=e.code, message=str(e), details=[], change=None)
+            except Refused as e: status, a = e.status, dict(error=e.code, message=str(e), details=[], change=None, current=e.current)
         self.send(status, json.dumps(a, ensure_ascii=False).encode(), "application/json; charset=utf-8")
 
     def do_GET(self):
         path = self.path.split("?")[0]
+        if A.source and path.startswith("/api/") and not path.startswith(OWN):
+            # Pages on which nothing is written: as the source has them.
+            try: a = urllib.request.urlopen(A.source + self.path, timeout=60)
+            except urllib.error.HTTPError as e: a = e
+            return self.send(a.status, a.read(), "application/json; charset=utf-8")
         if path.startswith("/api/"): return self.answer(lambda: read(path))
         dist = os.path.join(os.path.dirname(HERE), "dist")
         f = os.path.realpath(dist + path)
         if not f.startswith(os.path.realpath(dist) + "/") or not os.path.isfile(f): f = dist + "/index.html"
-        self.send(200, open(f, "rb").read(), MIME.get(f.rsplit(".", 1)[-1], "application/octet-stream"))
+        body = open(f, "rb").read()
+        if f.endswith(".html"): body = body.replace(b'<div id="root">', TOLD.encode() + b'<div id="root">')
+        self.send(200, body, MIME.get(f.rsplit(".", 1)[-1], "application/octet-stream"))
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")

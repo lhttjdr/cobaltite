@@ -1,6 +1,6 @@
 //! All files of the ledger at one moment, while others go on writing them.
 
-use super::is_task;
+use super::is_issue;
 use crate::rows::Tx;
 use crate::work::text;
 use sha2::{Digest, Sha256};
@@ -19,10 +19,10 @@ pub const MARK: &str = "switched";
 /// How often a reading is tried which others disturb.
 const TRIES: usize = 8;
 
-/// A change of the state of a task, from the history of git.
+/// A change of the state of an issue, from the history of git.
 #[derive(Clone, Debug, PartialEq)]
 pub struct StateChange {
-    pub task: String,
+    pub issue: String,
     pub at: i64,
     pub state: String,
     pub commit: String,
@@ -40,7 +40,7 @@ pub struct Snapshot {
 
 type Stamps = BTreeMap<String, (u64, Option<SystemTime>)>;
 
-/// The files which are followed: the tasks, and the tables and texts beside them.
+/// The files which are followed: the issues, and the tables and texts beside them.
 fn stamps(ledger: &Path) -> Result<Stamps> {
     let mut found = Stamps::new();
     for folder in ["", "tasks", "tasks/done", "pm"] {
@@ -102,7 +102,7 @@ impl Snapshot {
         Ok(None)
     }
 
-    /// Adds when each task took which state, from the commits of the ledger.
+    /// Adds when each issue took which state, from the commits of the ledger.
     pub fn with_history(mut self, repository: &Path) -> Result<Snapshot> {
         let out = crate::programs::output(
             Command::new("git").arg("-C").arg(repository).args([
@@ -127,28 +127,28 @@ impl Snapshot {
                 String::from_utf8_lossy(&out.stderr).trim().to_owned(),
             ));
         }
-        let (mut commit, mut at, mut task) = (String::new(), 0, String::new());
+        let (mut commit, mut at, mut issue) = (String::new(), 0, String::new());
         for line in String::from_utf8_lossy(&out.stdout).lines() {
             if let Some((hash, time)) = line.strip_prefix("C ").and_then(|l| l.split_once(' ')) {
                 (commit, at) = (hash.to_owned(), time.parse().unwrap_or(0));
             } else if let Some(path) = line.strip_prefix("+++ b/") {
-                task = path
+                issue = path
                     .rsplit('/')
                     .next()
                     .and_then(|n| n.split('-').next())
-                    .filter(|t| is_task(t))
+                    .filter(|t| is_issue(t))
                     .unwrap_or_default()
                     .to_owned();
-            } else if let Some(state) = line.strip_prefix("+state:").filter(|_| !task.is_empty()) {
+            } else if let Some(state) = line.strip_prefix("+state:").filter(|_| !issue.is_empty()) {
                 let same = self
                     .states
                     .iter()
                     .rev()
-                    .find(|s| s.task == task)
+                    .find(|s| s.issue == issue)
                     .is_some_and(|s| s.state == state.trim());
                 if !same {
                     self.states.push(StateChange {
-                        task: task.clone(),
+                        issue: issue.clone(),
                         at,
                         state: state.trim().to_owned(),
                         commit: commit.clone(),
@@ -196,8 +196,8 @@ impl Snapshot {
             .unwrap_or_default()
     }
 
-    /// The task files: number -> path. One which is in both folders has just been moved: the one in `done/` counts.
-    pub(crate) fn tasks(&self) -> BTreeMap<String, String> {
+    /// The issue files: number -> path. One which is in both folders has just been moved: the one in `done/` counts.
+    pub(crate) fn issues(&self) -> BTreeMap<String, String> {
         let mut found = BTreeMap::new();
         for path in self
             .files
@@ -209,7 +209,7 @@ impl Snapshot {
                 .next()
                 .and_then(|n| n.split('-').next())
                 .unwrap_or_default();
-            if is_task(id) {
+            if is_issue(id) {
                 found.insert(id.to_owned(), path.clone()); // 'T' comes before 'd': done/ is the later one
             }
         }
