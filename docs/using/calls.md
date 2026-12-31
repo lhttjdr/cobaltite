@@ -230,7 +230,23 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 ## Translated programs which stop where run stops
 
-**A program translated with `cobaltite java` stops at the same statement and for the same reason as with `cobaltite run`, but for a few kinds which are not yet right.** Micro Focus: in `COMPUTE C = E(K) + 1 / K ON SIZE ERROR ...` with 0 in `K`, `run` stops for the subscript, and Java does the statements of `ON SIZE ERROR`. And for `CALL "SUB" USING E(K)` with 0 in `K` Java stops with `Index -1 out of bounds for length 3`. Test `K` with `IF` before the statement. Java also goes on where `run` stops at `FUNCTION LENGTH` of a part which is not within its item, and at `DIVIDE ... BY 0 ... ON SIZE ERROR` with an item which is not there. Where a subscript divides by zero under `ON SIZE ERROR`, as `E(5 / J)` with 0 in `J`, `run` does the statements of `ON SIZE ERROR`, and Java and compiled programs end with `division by zero`. While some bytes are not known, all ways go on or stop as [Receivers and subscripts while bytes are not known](other-results.md#receivers-and-subscripts-while-bytes-are-not-known) tells. Two cases differ: after a shorter record Java stops at `CALL "NOSUCH" USING E(K) ON EXCEPTION` with 0 in `K`, as it asks for the whole record before the `CALL`; and a compiled program stops at `COMPUTE C = 1 / K + Q ON SIZE ERROR` with 0 in `K`, where `Q` is a record without an address. A compiled program does not take a description of the input with `rest = "unknown"`: it ends at its start with `not supported in compiled programs: ` and `rest = "unknown"` for the parameter. If a statement has two errors, both name the one which comes first, as the subscript in `MOVE E(I) TO T`. For a subscript the words are otherwise the same, `a subscript of E is 0, and has to be from 1 to 3`. Where one line of the translation has the subscripts of two tables, Java can name both, as in `a subscript of TN or E is 0`. They can differ elsewhere: for `LINAGE` Java says that the characters are not a number, without the item or the place.
+**A program translated with `cobaltite java` stops at the same statement and for the same reason as with `cobaltite run`, but for a few kinds which are not yet right:**
+
+- Micro Focus: in `COMPUTE C = E(K) + 1 / K ON SIZE ERROR ...` with 0 in `K`, `run` stops for the subscript, and Java does the statements of `ON SIZE ERROR`. For `CALL "SUB" USING E(K)` with 0 in `K` Java stops with `Index -1 out of bounds for length 3`. Test `K` with `IF` before the statement.
+- Java goes on where `run` stops at `FUNCTION LENGTH` of a part which is not within its item, and at `DIVIDE ... BY 0 ... ON SIZE ERROR` with an item which is not there.
+- Where a subscript divides by zero under `ON SIZE ERROR`, as `E(5 / J)` with 0 in `J`, `run` does the statements of `ON SIZE ERROR`, and Java and compiled programs end with `division by zero`.
+
+**While some bytes are not known,** all ways go on or stop as [Receivers and subscripts while bytes are not known](other-results.md#receivers-and-subscripts-while-bytes-are-not-known) tells, but for these:
+
+- After a shorter record Java stops at `CALL "NOSUCH" USING E(K) ON EXCEPTION` with 0 in `K`, as it asks for the whole record before the `CALL`.
+- A compiled program stops at `COMPUTE C = 1 / K + Q ON SIZE ERROR` with 0 in `K`, where `Q` is a record without an address.
+- A compiled program does not take a description of the input with `rest = "unknown"`: it ends at its start with `not supported in compiled programs: ` and `rest = "unknown"` for the parameter.
+
+**The words of the message:**
+
+- If a statement has two errors, both name the one which comes first, as the subscript in `MOVE E(I) TO T`.
+- For a subscript the words are otherwise the same, `a subscript of E is 0, and has to be from 1 to 3`. Where one line of the translation has the subscripts of two tables, Java can name both, as in `a subscript of TN or E is 0`.
+- They can differ elsewhere: for `LINAGE` Java says that the characters are not a number, without the item or the place.
 
 **Where `STRING` or `UNSTRING` does not come to an item which is not there, Java goes on as `run` does.** With 0 in `K` this is so for `E(K)` in `STRING 'abcdef' E(K) DELIMITED BY SIZE INTO A`, where `A` has 3 characters. A program translated earlier stopped there: translate it again ([which operands, with an example](string-subscripts.md#an-operand-which-is-not-there)).
 
