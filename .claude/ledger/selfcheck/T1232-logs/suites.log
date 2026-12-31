@@ -1708,3 +1708,52 @@ test rows_have_the_marks_of_the_graph ... ok
 test selection::ids_of_the_tables_of_the_repository ... ok
     Finished `dev` profile [optimized] target(s) in 0.13s
 test table_cases has been running for over 60 seconds
+test table_cases ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 127.06s
+
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 2.28s
+  Executable tests/options.rs (/home/ubuntu/t/debug/build/cobaltite-interp/9fffd47ee6665582/out/options-9fffd47ee6665582)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/options.rs (/home/ubuntu/t/debug/build/cobaltite-interp/9fffd47ee6665582/out/options-9fffd47ee6665582)
+
+running 2 tests
+test ibm_rest_of_area_passed_to_a_routine_which_is_not_executed ... ok
+test ibm_rest_of_area_passed_by_call ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.11s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 5.28s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a7fb709f3b91c639/out/three_ways-a7fb709f3b91c639)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a7fb709f3b91c639/out/three_ways-a7fb709f3b91c639)
+
+running 2 tests
+test three_ways_worker ... ignored, a process of three_ways
+    Finished `dev` profile [optimized] target(s) in 0.09s
+three_ways: 580 of 56578 programs of the tests, in 16 s
+three_ways: 121 generated: 10 sources of 20 of them, 69 run alone
+three_ways: 701 programs: 263 refused by run too, 289 compiled, 257 in Java, 31 differ, in 24 s
+three_ways: 1 may differ: sometimes: a command at the other end of a pipe writes, reads or ends at the same time as the program
+three_ways: 65 not compared: EXEC SQL, CICS or DL/I, which needs a description of the input
+three_ways: 17 not compared: a dialect without rules
+three_ways: 60 not compared: a version whose storage rules are not known
+three_ways: 42 tests followed only in part, as they have too many steps
+three_ways: 1281 tests in which no program is found
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 34 filtered out; finished in 24.71s
+
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+    Finished `test` profile [optimized] target(s) in 2.58s
+  Executable tests/diagrams.rs (/home/ubuntu/t/debug/build/cobaltite-parser/ba29d01691682845/out/diagrams-ba29d01691682845)
+    Finished `test` profile [optimized] target(s) in 0.12s
+
+running 13 tests
+test before_accepted_from_must_precede_the_spec - should panic ... ok
+     Running tests/diagrams.rs (/home/ubuntu/t/debug/build/cobaltite-parser/ba29d01691682845/out/diagrams-ba29d01691682845)
+test hitachi_syntax_by_edition_gd450576_gd450588 ... ok
+test acucobol_10_1_1_and_10_2_1_add_no_syntax_ecn_4483_4540 ... ok
