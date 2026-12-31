@@ -125,3 +125,83 @@ against the rows: 0
 ## 4. cobc 3.2: DBL-109 2; 112, 113, 114, 115 D 2; guide A end, A2 debug end, B end, B2 debug end
 ## 5. DBL-044 MF 8, DBL-054 D1 2, DBL-062 D1 1 (MF, IBM, ISO 1985; 062 RM too): written out, run with main. DBL-045: could not be run, as a class comes before the first program
 ## 6. Of the tree part (W5, statements which were done, the forgotten comment line) there is no model: read in copy_include.rs, replace.rs (set_applied) and trees.rs (copybook)
+
+# Round 5, 2026-12-31 15:32: the model with the tree part (W1 to W4), all programs of the rows; model5.py. RM/COBOL gives none, as its reading refuses nothing by them
+DBL-044 MF as the row: [('end', 23)]
+DBL-045 MF as the row: [('end', 20)]
+DBL-048 MF as the row: [('makes', 8)]
+DBL-048 IBM as the row: [('makes', 8)]
+DBL-048 ISO:1985 as the row: [('makes', 8)]
+DBL-049 MF as the row: [('makes', 12)]
+DBL-050 MF as the row: [('makes', 9)]
+DBL-051 IBM as the row: [('makes', 9)]
+DBL-051 ISO:1985 as the row: [('makes', 9)]
+DBL-052 MF as the row: [('before', 4)]
+DBL-052 IBM as the row: [('before', 4)]
+DBL-052 ISO:1985 as the row: [('before', 4)]
+DBL-054 MF as the row: [('end', 16)]
+DBL-054 IBM as the row: [('end', 16)]
+DBL-054 ISO:1985 as the row: [('end', 16)]
+DBL-062 MF as the row: [('end', 13)]
+DBL-062 IBM as the row: [('end', 13)]
+DBL-062 ISO:1985 as the row: [('end', 13)]
+DBL-063 MF as the row: [('takes', 7)]
+DBL-064 IBM as the row: [('takes', 7)]
+DBL-064 ISO:1985 as the row: [('takes', 7)]
+DBL-066 MF as the row: [('takes', 6)]
+DBL-067 IBM as the row: [('takes', 6)]
+DBL-067 ISO:1985 as the row: [('takes', 6)]
+DBL-069 MF as the row: [('makes', 6)]
+DBL-085 IBM as the row: [('makes', 6)]
+DBL-085 ISO:1985 as the row: [('makes', 6)]
+DBL-094 MF as the row: [('end', 15)]
+DBL-094 IBM as the row: [('end', 15)]
+DBL-094 ISO:1985 as the row: [('end', 15)]
+DBL-104 MF as the row: [('end', 17)]
+DBL-104 IBM as the row: [('end', 17)]
+DBL-104 ISO:1985 as the row: [('end', 17)]
+DBL-122 MF as the row: [('takes', 7)]
+DBL-123 IBM as the row: [('takes', 7)]
+DBL-123 ISO:1985 as the row: [('takes', 7)]
+DBL-124 ILE as the row: [('before', 4)]
+DBL-124 FUJITSU as the row: [('before', 4)]
+DBL-124 ISO:2002 as the row: [('before', 4)]
+DBL-125 ACU as the row: [('before', 4)]
+DBL-125 TANDEM as the row: [('before', 4)]
+252 programs in their dialects, 0 against the rows; not modelled (other format, directives, Hitachi): DBL-010 DBL-011 DBL-013 DBL-060 DBL-096 DBL-100 DBL-105 DBL-106 DBL-107 DBL-108
+== condition dropped: applied
+DBL-122 MF DIFFERS model set() row {('takes', 7)}
+DBL-123 IBM DIFFERS model set() row {('takes', 7)}
+DBL-123 ISO:1985 DIFFERS model set() row {('takes', 7)}
+252 programs in their dialects, 3 against the rows; not modelled (other format, directives, Hitachi): DBL-010 DBL-011 DBL-013 DBL-060 DBL-096 DBL-100 DBL-105 DBL-106 DBL-107 DBL-108
+== condition dropped: around
+DBL-018 MF DIFFERS model {('takes', 12), ('takes', 18)} row set()
+DBL-018 IBM DIFFERS model {('takes', 12), ('takes', 18)} row set()
+DBL-018 ISO:1985 DIFFERS model {('takes', 12), ('takes', 18)} row set()
+DBL-021 MF DIFFERS model {('end', 21)} row set()
+DBL-022 MF DIFFERS model {('takes', 16)} row set()
+DBL-024 MF DIFFERS model {('takes', 10)} row set()
+DBL-024 IBM DIFFERS model {('takes', 10)} row set()
+DBL-024 ISO:1985 DIFFERS model {('takes', 10)} row set()
+DBL-026 MF DIFFERS model {('takes', 12)} row set()
+DBL-037 MF DIFFERS model {('takes', 13), ('takes', 19)} row set()
+DBL-041 MF DIFFERS model {('takes', 14)} row set()
+DBL-043 MF DIFFERS model {('takes', 12)} row set()
+DBL-045 MF DIFFERS model {('takes', 13), ('end', 20)} row {('end', 20)}
+DBL-046 MF DIFFERS model {('takes', 14)} row set()
+DBL-047 MF DIFFERS model {('takes', 14)} row set()
+DBL-047 IBM DIFFERS model {('takes', 14)} row set()
+DBL-047 ISO:1985 DIFFERS model {('takes', 14)} row set()
+252 programs in their dialects, 17 against the rows; not modelled (other format, directives, Hitachi): DBL-010 DBL-011 DBL-013 DBL-060 DBL-096 DBL-100 DBL-105 DBL-106 DBL-107 DBL-108
+== condition dropped: order
+DBL-052 MF DIFFERS model {('makes', 4)} row {('before', 4)}
+DBL-052 IBM DIFFERS model {('makes', 4)} row {('before', 4)}
+DBL-052 ISO:1985 DIFFERS model {('makes', 4)} row {('before', 4)}
+DBL-124 ILE DIFFERS model {('makes', 4)} row {('before', 4)}
+DBL-124 FUJITSU DIFFERS model {('makes', 4)} row {('before', 4)}
+DBL-124 ISO:2002 DIFFERS model {('makes', 4)} row {('before', 4)}
+DBL-125 ACU DIFFERS model {('makes', 4)} row {('before', 4)}
+DBL-125 TANDEM DIFFERS model {('makes', 4)} row {('before', 4)}
+252 programs in their dialects, 8 against the rows; not modelled (other format, directives, Hitachi): DBL-010 DBL-011 DBL-013 DBL-060 DBL-096 DBL-100 DBL-105 DBL-106 DBL-107 DBL-108
+# RM/COBOL on main, run: DBL-126 D 3, 127 D 2, 128 to 130 D 1, 131 refused, 132 D1 1, 133 refused (COPY ITEM1. is not done), 134 D M, 135 M, 136 D M, 137 refused, 138 D 1; every other row with RM gives on main what the row says (rmmain.py)
+# Sections 1 to 3 above are of round 4: their RM rows DBL-109 to 121 are those of T1300

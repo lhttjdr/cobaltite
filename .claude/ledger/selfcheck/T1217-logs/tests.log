@@ -843,3 +843,42 @@ test mistakes_in_a_directive ... ok
 test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
 
    Doc-tests cobaltite_rules
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 1 target failed:
+    `-p cobaltite-rules --test design_cases`
+pool-run: sccache: Compile requests 229 Cache hits 153 Cache misses 0 Non-cacheable calls 69 
+    Finished `test` profile [optimized] target(s) in 0.17s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test faults_of_a_case_table_are_found ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.86s
+
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+test ids_of_pages_in_other_forms ... ok
+test ids_of_pages ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.72s
+
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

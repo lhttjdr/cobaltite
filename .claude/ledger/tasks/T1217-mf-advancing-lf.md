@@ -13,7 +13,7 @@ claims: []
 progress: 90
 branch: t1217-plain-write
 worktree: koopa-rs-t1217-plain-write
-updated: 2026-12-31 15:20
+updated: 2026-12-31 15:31
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -33,11 +33,13 @@ studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for
 - 2026-12-30 17:45 → 17:55 coder, words of review round 1
 - 2026-12-31 13:03 → 14:51 runtime-engineer: merge, pool tests, controls, precheck (ended by the session)
 - 2026-12-31 14:55 → 15:20 runtime-engineer: precheck, diagrams, submit code
+- 2026-12-31 15:22 → 15:31 runtime-engineer: return of code round 3
+- 2026-12-31 15:32 → (open) runtime-engineer: unit loop on d37fbf161
 
 ## Where it stands
 
-- 25e0e5ecc on t1217-plain-write, clean, submitted at gate code 15:17 (nothing uncommitted). Precheck against 118f80ca7 ok; diagrams ok; controls ok.
-- Next: code review (also 82575f082, 25e0e5ecc and the merge cadcec251, which no reviewer has read); unit; tell the user the bytes change before the merge.
+- d37fbf161 on t1217-plain-write, clean, submitted at gate code again (P37 to P39). Logs: selfcheck/T1217-logs/tests.log (changed cases, docs), precheck.log (of 25e0e5ecc).
+- Next: code review; unit; tell the user the bytes change before the merge. PM: tasks for the lint warning and slice 3 (D7).
 
 ## Log
 
@@ -64,10 +66,11 @@ studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for
 - 2026-12-31 13:25: pool tests tests-1.log on cadcec251: file_cases 67/68 (FILES-1208 program had unquoted F, opened file "F"; row/matrix say literal f.dat: corrected test program 82575f082, no product code); docs+guide file_cases tests 7 ok; runtime 72 ok; rules 178 etc ok; ir 24 ok; java lib ok; java suites one red: files_and_calls external_file_with_one_advancing_program_ufi052 expected level fixture (now RECORDING MODE V) to run in Java with unguaranteed, but design says Java refuses variable-format EXTERNAL before run: test updated 1109c06f1. Rest of suite still running.
 - 2026-12-31 14:15: targeted-1.log all green on i-0093dd7053ef96046 (FILES-1208 1/1; java files_and_calls 46/46 with the updated variable EXTERNAL test; hitachi_cases 1/1; usage_bytes 1/1; three_ways extra tests 9/9). Controls: MUT0 green, MUT1..15 red (MUT6 kills FILES-1227, the connector-WholeArea side; 1225 is already NextLine). Amended last commit 25e0e5ecc with Changed-results for the two compile fixtures and the rule. Precheck started base 118f80ca7.
 - 2026-12-31 15:17: precheck of 25e0e5ecc against 118f80ca7 ok (1153 s; on i-0093dd7053ef96046), diagrams 14/0; the run of 14:40 had failed only for lack of disk (precheck-nodisk.log). Submitted at gate code.
+- 2026-12-31 15:22 to 15:31: return of code round 3 answered in d37fbf161 (no product code): FILES-1237, 1238 pass in run, compiled, Java; words of P37 to P39; tests.log green.
 
 ## Result
 
-Branch t1217-plain-write, 25e0e5ecc (base main 118f80ca7). Logs: selfcheck/T1217-logs/precheck.log, tests-1.log, targeted-1.log, controls.log, diagrams.log.
+Branch t1217-plain-write, d37fbf161 (product code as 25e0e5ecc) (base main 118f80ca7). Logs: selfcheck/T1217-logs/precheck.log, tests-1.log, targeted-1.log, controls.log, diagrams.log.
 
 Affected (other bytes than before; no message): Micro Focus dialects, run, compiled and Java.
 - A record sequential file on disk of fixed format which has WRITE with and without ADVANCING in one program (also if the WRITE with the phrase is never executed), or an EXTERNAL file whose programs all describe it so. A WRITE without the phrase now writes the record area only: no x"0A" before it, and a short record has the rest of the area behind it (length of the longest record).
@@ -75,3 +78,4 @@ Affected (other bytes than before; no message): Micro Focus dialects, run, compi
 - EXTERNAL file of two programs, which stopped with UFI052, now runs; with UFI052=unguaranteed it now writes other bytes, without a warning.
 - Unchanged: every WRITE with the phrase or none; variable format; LINAGE, REPORT, printer files; LINE SEQUENTIAL; EBCDIC; devices, /dev/, LPT1/LPT2; other dialects; a rule file with write-without-advancing = "next-line".
 - What to do (docs/using/files.md, en zh ja): write AFTER ADVANCING 1 LINE in each WRITE, or assign to LINE ADVANCING FILE.
+- A record written with the phrase keeps its own length (by choice, not yet the record area), so such a file can have records of two lengths.

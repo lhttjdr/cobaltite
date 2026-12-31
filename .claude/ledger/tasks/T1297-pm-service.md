@@ -23,10 +23,12 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 - 2026-12-31 15:17 general-purpose: design written, tools/pm/DESIGN.md, commit 43ec86f64 on t1297-pm-service. The user's two later decisions are in it: agents are users; each worker is a named user with one task at a time, runs are only the work log below it. Counts for the import measured on the ledger of today; versions and licences of the libraries read from npm, crates.io and GitHub.
 - 2026-12-31 15:17 general-purpose: estimate of the whole after the cut: 12 to 24.5 h, middle about 18 (was 40); slice 1 5.5 to 11 h. Open: five questions to the user, section 15. Not reviewed yet.
 - 2026-12-31 15:20 design-reviewer: design 43ec86f64 RETURN, round 1: 20 points (7 severe: login against the decision, PM token used by whoever leaves out -t, open work at the switch, old scripts stubbed before their replacement, writes lost at the switch, last writer wins in the command line, dispatch token stored by the idempotency key). Text of the points: report to the PM. gate.py did not take the return: "design cannot be returned, study is open".
+- 2026-12-31 15:33 general-purpose: design corrected, commit 8077dd987: the 20 points of review 1 (answers: selfcheck/T1297-review-1.md) and three additions of the user (cost, test machines and load; sprint and delivery apart with the coach; comments). Hours: slice 1 12.5 to 21.5, all 28.5 to 50. To be reviewed again.
 
 ## Time
 
 - 2026-12-31 15:05 → 15:17 general-purpose (12 min; start = the worktree was made)
+- 2026-12-31 15:20 → 15:33 general-purpose (13 min; corrections of review 1 and additions; start = time of the return)
 
 ## Result
 
