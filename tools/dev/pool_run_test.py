@@ -7,8 +7,10 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 SCRIPT = Path(os.environ.get("POOL_RUN", Path(__file__).resolve().parent / "pool-run.sh"))
@@ -46,7 +48,8 @@ class Records(unittest.TestCase):
 
     def environment(self, **more):
         return {**os.environ, "FAKE": str(self.top), "COBALTITE_POOL": str(self.top / "keys"), "COBALTITE_POOL_LOCKS": str(self.top), "COBALTITE_POOL_LOAD": str(self.top / "load.tsv"),
-                "PATH": f"{self.top / 'bin'}:{os.environ['PATH']}", "COBALTITE_PM_SPOOL": str(self.spool), **more}
+                "PATH": f"{self.top / 'bin'}:{os.environ['PATH']}", "COBALTITE_PM_SPOOL": str(self.spool),
+                "COBALTITE_PM_TOKEN": str(self.top / "token"), "COBALTITE_PM_SERVER": "127.0.0.1:9", **more}
 
     def run_it(self, *words, before=(), **more):
         done = subprocess.run([*before, str(SCRIPT), *(words or ("any", str(self.tree), COMMAND))], env=self.environment(**more),
@@ -123,10 +126,10 @@ class Records(unittest.TestCase):
         for name in ("event", "pid", "request", "asked", "began", "ended"):
             ended.pop(name)
         self.assertEqual(ended, {"kind": "run", "first": False, "task": "T0042", "worktree": str(self.tree), "commit": self.git("rev-parse", "HEAD"),
-                                 "branch": "main", "uncommitted": False, "command": COMMAND, "wanted": "any", "machine": "i-1", "others": 0,
+                                 "branch": "main", "uncommitted": False, "command": COMMAND, "wanted": "any", "machine": "i-1", "given_by": "script", "others": 0,
                                  "exit_code": 3})
         asked = found["asked"]
-        self.assertEqual([asked[name] for name in ("machine", "others", "began", "ended", "exit_code")], [None] * 5)
+        self.assertEqual([asked[name] for name in ("machine", "given_by", "others", "began", "ended", "exit_code")], [None] * 6)
         self.assertEqual([found["began"][name] for name in ("machine", "ended", "exit_code")], ["i-1", None, None])
 
     def test_success_is_0_and_uncommitted_files_are_told(self):
@@ -192,6 +195,157 @@ class Records(unittest.TestCase):
         found = self.killed(signal.SIGTERM)
         self.assertEqual(found["began"]["machine"], "i-1")
         self.assertNotEqual(found.get("ended", {}).get("exit_code"), 0)
+
+
+class Asking(Records):
+    """The machine is the one which the PM service names, as long as it says one of its three answers."""
+
+    # The tests of the records run once, above.
+    for name in [n for n in dir(Records) if n.startswith("test_")]:
+        locals()[name] = None
+
+    def service(self, *answers):
+        """Gives these answers, one after the other, and the last one for ever; a number is a status, a float a time to say nothing."""
+        self.asked = asked = []
+
+        class Service(BaseHTTPRequestHandler):
+            def answer(self):
+                body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                now = answers[min(len(asked), len(answers) - 1)]
+                asked.append((self.command, self.path, json.loads(body or "null"), self.headers["Authorization"]))
+                if isinstance(now, float):
+                    time.sleep(now)
+                    now = {"machine": "i-2", "reason": "too late"}
+                try:
+                    self.send_response(now if isinstance(now, int) else 200)
+                    self.end_headers()
+                    self.wfile.write(now if isinstance(now, bytes) else json.dumps(now).encode())
+                except OSError:
+                    pass
+
+            do_GET = do_POST = answer
+
+            def log_message(self, *_):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Service)
+        server.daemon_threads, server.block_on_close = True, False
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        (self.top / "token").write_text("secret\n")
+        self.two_machines()
+        return {"COBALTITE_PM_SERVER": f"127.0.0.1:{server.server_port}"}
+
+    def took(self, words=("any",), **more):
+        code, out, err = self.run_it(*words, str(self.tree), COMMAND, CODE="4", **more)
+        self.assertEqual((code, out), (4, "out\n"), err)
+        ended = self.records()["ended"]
+        for path in self.spool.glob("*"):
+            path.unlink()
+        return ended["machine"], ended["given_by"], err
+
+    def full(self, *machines):
+        for machine in machines:
+            for n in range(1, 6):
+                place = open(self.top / f"pool-run-place-{machine}-{n}.lock", "a")
+                self.addCleanup(place.close)
+                fcntl.flock(place, fcntl.LOCK_EX)
+
+    def test_the_machine_which_it_names(self):
+        more = self.service({"machine": "i-2", "reason": "emptiest of 2"})
+        machine, by, err = self.took(("i-1",), **more)
+        self.assertEqual((machine, by), ("i-2", "service"))
+        self.assertIn("pool-run: took i-2: emptiest of 2\n", err)
+        method, path, body, token = self.asked[0]
+        self.assertRegex(body.pop("request"), r"^\d{16}-\d+$")
+        self.assertEqual((method, path, token, body), ("POST", "/api/tests", "Bearer secret", {"worktree": str(self.tree), "command": COMMAND, "wish": "i-1"}))
+        self.assertEqual(len(self.asked), 1)
+
+    def test_it_waits_and_says_why(self):
+        wait = {"place": 2, "reason": "2 machines full; before it: b307"}
+        more = self.service(wait, wait, {"place": 1, "reason": "2 machines full"}, {"machine": "i-2", "reason": "free"})
+        machine, by, err = self.took(**more)
+        self.assertEqual((machine, by), ("i-2", "service"))
+        self.assertEqual([line for line in err.splitlines() if "waiting" in line],
+                         ["pool-run: waiting, place 2: 2 machines full; before it: b307", "pool-run: waiting, place 1: 2 machines full"])
+        self.assertRegex(self.asked[1][1], r"^/api/tests/\d{16}-\d+/turn\?wait=30$")
+
+    def test_a_machine_without_a_free_place(self):
+        more = self.service({"machine": "i-2", "reason": "x"}, {"machine": "i-1", "reason": "y"})
+        self.full("i-2")
+        self.assertEqual(self.took(**more)[:2], ("i-1", "service"))
+        self.assertRegex(self.asked[1][1], r"/turn\?full=i-2$")
+        # Twice: its own way. A machine which is not there any more counts the same.
+        for second in ("i-2", "i-gone"):
+            more = self.service({"machine": "i-2", "reason": "x"}, {"machine": second, "reason": "y"})
+            self.assertEqual(self.took(**more)[:2], ("i-1", "script"))
+            self.assertEqual(len(self.asked), 2)
+
+    def test_its_own_way_without_a_useful_answer(self):
+        for answer in ({"not_known": "the last report is 4 minutes old"}, 404, 500, b"nonsense", b"", [], {}, {"machine": None}, {"machine": 7}, "x"):
+            with self.subTest(answer=answer):
+                self.assertEqual(self.took(**self.service(answer))[:2], ("i-1", "script"))
+        self.assertIn("the service does not know the machines (the last report", self.took(**self.service({"not_known": "the last report"}))[2])
+        with self.subTest("away"):
+            self.assertEqual(self.took()[:2], ("i-1", "script"))
+        with self.subTest("away while it waits"):
+            self.assertEqual(self.took(**self.service({"place": 1, "reason": "x"}, 500))[:2], ("i-1", "script"))
+        with self.subTest("no token"):
+            more = self.service({"machine": "i-2", "reason": "x"})
+            (self.top / "token").unlink()
+            self.assertEqual((self.took(**more)[:2], self.asked), (("i-1", "script"), []))
+
+    def test_a_service_which_hangs_costs_two_seconds(self):
+        usual = time.monotonic()
+        self.took()
+        usual = time.monotonic() - usual
+        more = self.service(30.0)
+        begun = time.monotonic()
+        self.assertEqual(self.took(**more)[:2], ("i-1", "script"))
+        self.assertLess(time.monotonic() - begun, usual + 4)
+
+    def test_the_machines_are_looked_at_again_after_waiting_for_the_service(self):
+        # i-1 is there until the service was asked; then i-3, or none.
+        changes = """#!/bin/sh
+if [ -e "$FAKE/asked" ]; then cat "$FAKE/later"; else printf 'i-1 c7a.8xlarge running x 10.0.0.1\\n'; fi
+"""
+        for last in ({"not_known": "no machine answered in the last report"}, 500):
+            for later, code in (("i-3 c7a.8xlarge running x 10.0.0.3\n", 4), ("", 75)):
+                with self.subTest(last=last, later=later):
+                    self.setUp()
+                    more = self.service({"place": 1, "reason": "1 machine full"}, last)
+                    (self.top / "keys/pool.sh").write_text(changes)
+                    (self.top / "later").write_text(later)
+                    asked, sign = self.asked, self.top / "asked"
+
+                    def ends():
+                        while not asked:
+                            time.sleep(0.01)
+                        sign.touch()
+
+                    threading.Thread(target=ends, daemon=True).start()
+                    done, _, err = self.run_it("any", str(self.tree), COMMAND, CODE="4", **more)
+                    self.assertEqual(done, code, err)
+                    ended = self.records()["ended"]
+                    self.assertEqual((ended["machine"], ended["given_by"]), ("i-3", "script") if later else (None, None))
+
+    def test_who_insists_or_does_not_wait_asks_nothing(self):
+        for name in ("POOL_THIS", "POOL_FIRST"):
+            more = self.service({"machine": "i-2", "reason": "x"})
+            self.assertEqual(self.took(("i-1",), **more, **{name: "1"})[:2], ("i-1", "script"))
+            self.assertEqual(self.asked, [])
+
+    def test_it_asks_only_with_the_lock_of_its_worktree(self):
+        more = self.service({"machine": "i-2", "reason": "x"})
+        with open(self.top / "pool-run-t0042-part.lock", "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            run = subprocess.Popen([str(SCRIPT), "any", str(self.tree), COMMAND], env=self.environment(**more), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            self.assertIn("another run of t0042-part is under way", run.stderr.readline())
+            time.sleep(0.5)
+            self.assertEqual(self.asked, [])
+        self.assertEqual(run.communicate(timeout=60)[0], "out\n")
+        self.assertEqual(len(self.asked), 1)
 
 
 if __name__ == "__main__":

@@ -2193,6 +2193,20 @@ fn pointers() {
     refused("IF P < Q DISPLAY 'LESS'.", "addresses can only be equal or not");
 }
 
+/// CALLS-1197 (Enterprise COBOL 6.4 Language Reference, p. 443; HRLHLHPDFC03, ED 2.1 en): an item with REDEFINES outside the
+/// LINKAGE SECTION gets the whole-record message of SET ADDRESS OF, as a plain item.
+#[test]
+fn address_of_a_redefining_item_outside_linkage_p443() {
+    let source = |item: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+        01 W PIC X(4) VALUE 'WXYZ'.\n01 A PIC X(4).\n01 B {item}.\n01 P USAGE POINTER.\n\
+        PROCEDURE DIVISION.\nSET ADDRESS OF B TO ADDRESS OF W.\nDISPLAY B.\n");
+    let expected = "the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION";
+    for item in ["REDEFINES A PIC X(4)", "PIC X(4)"] {
+        let errors = lowered_source(&source(item)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)) && !errors.iter().any(|e| e.contains("has REDEFINES")), "{item}: {errors:?}");
+    }
+}
+
 /// HRLHLHCLANU020: ADDRESS OF can be of an item of the FILE SECTION, at any level.
 #[test]
 fn pointers_into_records_of_files() {

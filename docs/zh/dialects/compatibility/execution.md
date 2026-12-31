@@ -180,7 +180,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 - IBM：最后传递的值有效，每个名称有自己的实参（Enterprise COBOL 6.4 Language Reference，p. 261）。
 - GnuCOBOL：两者都拒绝，与 cobc 3.2 相同。其他方言：拒绝。
 - Micro Focus：`USING` 之后最多 62 个名称（HRLHLHDPF602、HRLHLHPDF902）。
-- IBM 和 Micro Focus：对唯一的形参所重定义的数据项使用 `SET ADDRESS OF` 时，两者一起移动（Enterprise COBOL 6.4 Language Reference，pp. 225、264；HRLHLHPDF40K、HRLHLHPDFC03）。多个形参共用一个存储，或使用 `STICKY-LINKAGE` 时，其旁边的地址是 [`UCA078`](../../using/calls.md#address-beside-redefined-parameters) 点。
+- IBM 和 Micro Focus：对唯一的形参所重定义的数据项使用 `SET ADDRESS OF` 时，两者一起移动（Enterprise COBOL 6.4 Language Reference，pp. 225、264；HRLHLHPDF40K、HRLHLHPDFC03）。对重定义该形参的数据项使用 `SET ADDRESS OF` 时也是如此（[指南](../../using/calls.md#setting-the-address-of-a-redefining-item)）。多个形参共用一个存储，或使用 `STICKY-LINKAGE` 时，其旁边的地址是 [`UCA078`](../../using/calls.md#address-beside-redefined-parameters) 点。
 
 `CALL PROGRAM` 在每种方言中都被拒绝（[原因](../../using/calls.md#the-word-program-after-call)）。
 
@@ -425,7 +425,7 @@ GnuCOBOL 的情况（用 cobc 3.2 实测）：
 | `USAGE POINTER`、`POINTER-32` | 4 字节 | 8 字节 | 4 字节 |
 | `PROCEDURE-POINTER`、`FUNCTION-POINTER`、`PROGRAM-POINTER` | 8、4、✘ | 各 8 字节 | 4、✘ 手册中没有、4 |
 | 作为发送项的 `ADDRESS OF` | `WORKING-STORAGE`、`LOCAL-STORAGE` 和 `LINKAGE` 中的数据项 | 还有 `BASED` 数据项的 | 还有 `FILE SECTION` 中的 |
-| `SET ADDRESS OF` | `LINKAGE` 中 01 层或 77 层的记录 | 以及 `BASED` 数据项；但不能是被其他数据项重定义的记录，也不能是外层程序的 `GLOBAL` 数据项，cobc 无法编译这些 | 与 IBM 相同 |
+| `SET ADDRESS OF` | `LINKAGE` 中 01 层或 77 层的记录，也包括[带 `REDEFINES` 的](../../using/calls.md#setting-the-address-of-a-redefining-item) | 以及 `BASED` 数据项；但不能是外层程序的 `GLOBAL` 数据项，cobc 无法编译 | 与 IBM 相同 |
 | `SET ... UP BY`、`DOWN BY` | ✘ 手册中没有 | ✔ | ✔ 在记录之内；超出记录是错误 |
 | 比较 | `=` 和 `NOT =`，不能是 `NULL = NULL` | 还有 `<`、`>` 等 | 与 IBM 相同 |
 | `MOVE`、`MOVE CORRESPONDING`、`INITIALIZE` | 不允许；略过 | 移动；设为 `NULL` | 不允许；不带 `REPLACING` 时设为 `NULL` |
@@ -957,7 +957,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 - 运行时可调参数 `intra_process_record_locking`（HRRTRHRTCF0S）和 `strict_file_locking`（GUID-0DC41FD2）默认为 TRUE，即这里所述的行为；FALSE 被拒绝。
 - 同时打开同一个索引文件的各个文件在内存中共用一份记录，各有自己的位置（HRLHLHCPRO01U019）。以 `INPUT` 打开、但描述的键或记录长度不同的文件各有一份。如果其间有别的程序改动了磁盘上的文件，全部为 `INPUT` 时下一个 `OPEN` 会重新读取，否则被拒绝。
 - 在 COBOL 3.2、Object COBOL 4.1 和级别 10 及以前，这样的 `OPEN` 不受检查，也没有页面说明记录会怎样。这是点 `UFI024`，默认在 `OPEN` 处拒绝。`unguaranteed` 让两个文件都打开，各自独立。两个都是 `INPUT` 的文件在那里也允许。
-- 两个相对文件以 `I-O` 打开同一路径时，一个可以删除另一个已读取的记录。没有页面说明此后顺序存取的 `REWRITE` 或 `DELETE` 的状态：这是点 `UFI028`，默认在该语句处拒绝；`unguaranteed` 给出 23，不作任何改动。它适用于 GnuCOBOL 以外的所有方言；在 GnuCOBOL 中是 `UFI030`：默认拒绝，`measured` 给出 00，不作任何改动，与 `cobc` 3.2 相同（[evidence](../../evidence/README.md#change-of-a-deleted-record)）。
+- 两个相对文件，或 Micro Focus、IBM、ISO 1985 的两个索引文件，以 `I-O` 打开同一路径时，一个可以删除另一个已读取的记录。没有页面说明此后顺序存取的 `REWRITE` 或 `DELETE` 的状态：这是点 `UFI028`，默认在该语句处拒绝；`unguaranteed` 给出 23，不作任何改动。它适用于 GnuCOBOL 以外的所有方言；在 GnuCOBOL 中是 `UFI030`：默认拒绝，`measured` 给出 00，不作任何改动，与 `cobc` 3.2 相同（[evidence](../../evidence/README.md#change-of-a-deleted-record)）。
 
 搜索记录见 [evidence](../../evidence/README.md#mf-one-path-t0641)。
 
@@ -1094,7 +1094,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
   - 以 `INPUT` 打开的运行能读到另一个运行后来替换的内容，已经预读的记录也是如此；对相对文件和索引文件，也读到条目中的修改。任何运行都不会读到另一个运行正在写入的记录的一部分。
   - 与同一运行中另一个 `SELECT` 共用记录的文件也是如此，即使那个 `SELECT` 是不带子句的 `INPUT`，在它 `CLOSE` 之前不让任何运行写入（HRLHLHCPRO01U019、HRLHLHPDFA07）。
   - 以下情况拒绝第二个 `OPEN`：双方对记录的描述不同（相对文件和索引文件是键、记录长度、相对还是索引）；带 `USING` 的 `SORT`；没有记录锁的版本（那里 `REWRITE` 需要独占文件）；使用同一个 `EXTERNAL` 文件的程序锁定的内容不同。在另一个运行旁边以 `I-O` 打开、没有 `LOCK MODE` 只有 `SHARING` 的文件是 `UFI033`：默认拒绝，`unguaranteed` 不锁定任何记录。
-- 其他方言的程序不加锁，也不检查锁，与以前相同。每个方言的每个 `OPEN` 都查看一次 `<name>.cobaltite-records`：不能应用未写入数据的条目时，程序以消息 `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them` 拒绝。
+- GnuCOBOL、IBM 和 ISO 1985 的相对文件和索引文件使用同一个锁，与子句无关：一个运行写，或几个运行读。失败的 `OPEN` 的状态为 61 或 93，ISO 1985 的运行停止：见[指南](../../using/other-results.md#另一个运行打开着的相对文件或索引文件)。因此 Micro Focus 的运行与其他方言的运行互相隔开，各得自己的状态。这些方言的顺序文件不加锁，也不检查锁：尚未实现，cobc 3.2 对它们也给出 61。每个方言的每个 `OPEN` 都查看一次 `<name>.cobaltite-records`：不能应用未写入数据的条目时，程序以消息 `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them` 拒绝。
 
 实现方式：
 

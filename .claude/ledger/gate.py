@@ -208,6 +208,10 @@ def as_json():
 def main():
     a = sys.argv[1:]
     if not a: sys.exit(__doc__)
+    if a[0] in ('submit', 'pass', 'return'):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from switched import refuse
+        refuse(f'pm {a[0]}')
     if a[0] == 'json': as_json()
     elif a[0] == 'proof' and len(a) == 3 and a[2] in ('design', 'code'):
         bad = proof(a[1], a[2], status(a[1], events())[1][a[2]]); print('\n'.join(bad) or 'whole'); sys.exit(bool(bad))

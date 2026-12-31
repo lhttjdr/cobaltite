@@ -24,6 +24,7 @@ use std::process::{Command, Output, Stdio};
 
 mod native;
 mod not_yet;
+mod only;
 mod parallel;
 mod selection;
 
@@ -710,7 +711,7 @@ fn read_into_of_one_description_as_the_guide_tells() {
         assert!(pages.iter().all(|p| blocks(p, kind) == blocks(&pages[0], kind)), "{kind}");
     }
     let programs = blocks(&pages[0], "cobol");
-    let program = |id: &str| programs.iter().find(|p| p.contains(&format!("program-id. {id}."))).unwrap().clone();
+    let program = |id: &str| only::only(programs.iter().filter(|p| p.contains(&format!("program-id. {id}."))), id).clone();
     let (amounts, longer, lengths) = (program("amounts"), program("longer"), program("lengths"));
     let texts = blocks(&pages[0], "text");
     let [short, decimals, alphabetic] = &texts[..] else { panic!("{texts:?}") };
@@ -1080,9 +1081,10 @@ fn unbounded_tables_as_the_guide_tells_hrlhlhpdf40f() {
 }
 
 /// `docs/using/table-bounds.md`: a subscript beyond its table with and without NOBOUND and NOBOUNDOPT (HRCDRHCDIR1H, HRCDRHCDIR1I).
-/// A subscript which is no `int` ends it in the three ways.
+/// A subscript which is no `int` ends it in the three ways. SSRANGE after NOBOUND sets BOUND at once (HRCDRHCDIR6Q),
+/// which a later NOBOUND resets (HRCDRHCDIR0X).
 #[test]
-fn subscripts_outside_as_the_guide_tells_hrcdrhcdir1i() {
+fn subscripts_outside_as_the_guide_tells_hrcdrhcdir1i_hrcdrhcdir6q() {
     let (pages, source) = guide("table-bounds.md", "cobol");
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("table-bounds-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
@@ -1121,6 +1123,17 @@ fn subscripts_outside_as_the_guide_tells_hrcdrhcdir1i() {
             let told = if i == java { told.split(": with NOBOUND").next().unwrap() } else { told };
             let is_right = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n").trim_end() == shows && o.status.success() == !ends.contains(&name);
             assert!(is_right && (o.status.success() || String::from_utf8_lossy(&o.stderr).contains(told)), "{name}, way {i}: {}", shown(o));
+        }
+    }
+    let ordered = block_after(&pages, ["NOBOUND before SSRANGE", "NOBOUND 写在 SSRANGE 之前", "SSRANGE より前の NOBOUND"], 0);
+    let (written, turned) = ("$SET NOBOUND NOBOUNDOPT SSRANGE\"1\"", "$SET SSRANGE\"1\" NOBOUND NOBOUNDOPT");
+    assert!(ordered.contains(written) && pages.iter().all(|p| p.contains(&format!("`{turned}`"))));
+    for dialect in ["MF:VC-2.3-U2", "MF:VC-6.0", "MF:VC-7.0", "MF"] {
+        for (name, source, shows) in [("checked", ordered.clone(), ""), ("unchecked", ordered.replace(written, turned), "Y")] {
+            for (i, (o, _)) in in_the_ways(&work.join(name), "ordered.cbl", &source, &["--dialect", dialect, "--rules", "MF"], &[]).iter().enumerate() {
+                let is_right = String::from_utf8_lossy(&o.stdout).trim_end() == shows && o.status.success() == (name == "unchecked");
+                assert!(is_right && (o.status.success() || String::from_utf8_lossy(&o.stderr).contains(text)), "{name}, {dialect}, way {i}: {}", shown(o));
+            }
         }
     }
     fs::remove_dir_all(&work).unwrap();
@@ -1923,7 +1936,7 @@ fn rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13() {
 fn justified_items_as_the_guide_tells_hrlhlhpdfa02_hrlhlhpdfb04_hrcdrhcdir3u() {
     let (pages, _) = guide("read-into.md", "cobol");
     let program = |id: &str| {
-        let of = |p: &String| p.split("```cobol\n").find(|b| b.contains(&format!("program-id. {id}."))).unwrap().split("```").next().unwrap().to_string();
+        let of = |p: &String| only::only(p.split("```cobol\n").filter(|b| b.contains(&format!("program-id. {id}."))), id).split("```").next().unwrap().to_string();
         let source = of(&pages[0]);
         assert!(pages.iter().all(|p| of(p) == source), "{id}");
         source
@@ -1988,7 +2001,7 @@ fn justified_items_as_the_guide_tells_hrlhlhpdfa02_hrlhlhpdfb04_hrcdrhcdir3u() {
 fn return_into_of_a_short_record_as_the_guide_tells_hrlhlhpdfc04_hrlhlhpdfa01() {
     let (pages, _) = guide("read-into.md", "cobol");
     let program = |id: &str| {
-        let of = |p: &String| p.split("```cobol\n").find(|b| b.contains(&format!("program-id. {id}."))).unwrap().split("```").next().unwrap().to_string();
+        let of = |p: &String| only::only(p.split("```cobol\n").filter(|b| b.contains(&format!("program-id. {id}."))), id).split("```").next().unwrap().to_string();
         let source = of(&pages[0]);
         assert!(pages.iter().all(|p| of(p) == source), "{id}");
         source
@@ -2138,7 +2151,7 @@ fn from_as_the_guide_tells_hrlhlhpdfc0e_hrcdrhcdir8u_guid_04c1cff2() {
 #[test]
 fn read_into_of_gnucobol_as_the_guide_tells() {
     let (pages, _) = guide("read-into.md", "cobol");
-    let source = pages[0].split("```cobol\n").find(|b| b.contains("program-id. price.")).unwrap().split("```").next().unwrap();
+    let source = only::only(pages[0].split("```cobol\n").filter(|b| b.contains("program-id. price.")), "program-id. price.").split("```").next().unwrap();
     assert!(pages.iter().all(|p| p.contains(source) && p.contains("`into: 123.00`") && p.contains("`move:  12.30`")));
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("read-into-gc-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
@@ -2303,7 +2316,9 @@ goback.
 fn record_zero_not_optional_and_refused_statements_as_the_guide_tells_emrunt_hrlhlhpdf209() {
     let pages = ["", "zh/", "ja/"].map(|l| fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{l}using/files.md"))).unwrap().replace("\r\n", "\n"));
     let block = |kind: &str, what: &str| {
-        let block = pages[0].split(&format!("```{kind}\n")).skip(1).map(|p| p.split("```").next().unwrap()).find(|p| p.contains(what)).unwrap().to_string();
+        let fence = format!("```{kind}\n");
+        let block = pages[0].split(&fence).skip(1).map(|p| p.split("```").next().unwrap()).filter(|p| p.contains(what));
+        let block = only::only(block, what).to_string();
         assert!(pages.iter().all(|p| p.contains(&block)), "{what}");
         block
     };
@@ -2364,6 +2379,80 @@ fn record_zero_not_optional_and_refused_statements_as_the_guide_tells_emrunt_hrl
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// FILES-1231: a file assigned to /dev/stdout is a device, whether the output goes to a file or to a pipe: each record without ADVANCING is on a
+/// new line, though the file behind the name is a regular one in the first case. The other cases take the output by a pipe. No page tells
+/// whether a device is a list device (HRLHLHPDFC0E).
+#[test]
+#[cfg(target_os = "linux")]
+fn dev_stdout_is_a_device_however_it_is_redirected() {
+    let source = "       identification division.\n       program-id. redir.\n       environment division.\n       input-output section.\n       file-control.\n\
+                  \x20          select f assign to \"/dev/stdout\" file status is s.\n       data division.\n       file section.\n       fd f.\n       01 r pic x(4).\n\
+                  \x20      working-storage section.\n       01 s pic xx.\n       procedure division.\n           open output f\n           move \"AA\" to r write r\n\
+                  \x20          move \"BB\" to r write r before 1\n           move \"CC\" to r write r\n           close f\n           goback.\n";
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("dev-stdout-{}", std::process::id()));
+    let rules = std::env::temp_dir().join(format!("dev-stdout-{}.toml", std::process::id()));
+    fs::write(&rules, RULES).unwrap();
+    let args = ["--dialect", "MF", "--rules", rules.to_str().unwrap()];
+    // The shell gives the command a file as its standard output.
+    let to_a_file = |c: Command| {
+        let mut shell = Command::new("sh");
+        shell.args(["-c", "exec \"$0\" \"$@\" > out.txt"]).arg(c.get_program()).args(c.get_args());
+        shell.envs(c.get_envs().filter_map(|(n, v)| Some((n, v?))));
+        shell.current_dir(c.get_current_dir().unwrap());
+        shell
+    };
+    let expected = b"\nAA  BB  \n\nCC  \n";
+    for (o, _) in in_the_ways(&work, "redir.cbl", source, &args, &[]) {
+        assert!(o.status.success() && o.stdout == expected, "{}", shown(&o));
+    }
+    for (o, files) in in_the_ways_within(&work, "redir.cbl", source, &args, &[], to_a_file) {
+        assert!(o.status.success() && files.get("out.txt").is_some_and(|f| f == expected), "{} {files:?}", shown(&o));
+    }
+    fs::remove_file(&rules).unwrap();
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// `docs/using/files.md`: a report of Micro Focus with a heading AFTER ADVANCING PAGE and lines without the phrase has the bytes which the page
+/// shows (HRLHLHPDFC0E; system-reference-2-54 of COBOL for UNIX 5.0), and each of its two remedies those which it shows for it. `check` tells the
+/// two lines of FIL003 which the page shows for the program, and `lint` the same as warnings, and nothing for the remedies.
+#[test]
+fn a_report_with_both_kinds_of_write_as_the_guide_tells_hrlhlhpdfc0e() {
+    let pages = ["", "zh/", "ja/"].map(|l| fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{l}using/files.md"))).unwrap().replace("\r\n", "\n"));
+    let program = pages[0].split("```cobol\n").skip(1).map(|p| p.split("```").next().unwrap()).find(|p| p.contains("program-id. mixed.")).unwrap();
+    let with_phrase = program.replace("           write r\n", "           write r after advancing 1 line\n");
+    let on_printer = program.replace("assign to \"report.txt\"", "assign to line advancing file \"report.txt\"");
+    assert_eq!(with_phrase.matches("after advancing 1 line").count(), 2);
+    assert_ne!(on_printer, program);
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mixed-guide-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let rules = work.join("unix-mf.toml");
+    fs::write(&rules, RULES).unwrap();
+    let args = ["--dialect", "MF", "--rules", rules.to_str().unwrap()];
+    let bytes: [(&str, &str, &[u8]); 3] = [
+        (program, "`<FF>Heading line 1  line 2  <LF>`", b"\x0cHeading line 1  line 2  \n"),
+        (&with_phrase, "`<FF>Heading <LF>line 1  <LF>line 2  <LF>`", b"\x0cHeading \nline 1  \nline 2  \n"),
+        (&on_printer, "`<CR><FF>Heading<CR><LF>line 1<CR><LF>line 2<CR>`", b"\r\x0cHeading\r\nline 1\r\nline 2\r"),
+    ];
+    let shown_by_check = pages[0].split("```text\n").skip(1).map(|t| t.split("```").next().unwrap()).find(|t| t.contains("[FIL003]")).unwrap();
+    assert!(shown_by_check.lines().count() == 2 && pages.iter().all(|p| p.contains(shown_by_check)));
+    for (source, told, expected) in bytes {
+        assert!(pages.iter().all(|p| p.contains(program) && p.contains(told)), "{told}");
+        fs::write(work.join("mixed.cbl"), source).unwrap();
+        let lines = if source == program { shown_by_check } else { "" };
+        for (command, lines, status) in [("check", lines.to_string(), 0), ("lint", lines.replace(": remark: ", ": warning: "), i32::from(source == program))] {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--dialect", "MF", "mixed.cbl"]).current_dir(&work).output().unwrap();
+            let ours: String = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)).lines().filter(|l| l.contains("[FIL003]")).map(|l| format!("mixed.cbl:{}\n", l.split_once("mixed.cbl:").unwrap().1)).collect();
+            assert!(ours == lines && o.status.code() == Some(status), "{command} {}\n{lines}", shown(&o));
+        }
+        for (o, files) in in_the_ways(&work.join("p"), "mixed.cbl", source, &args, &[]) {
+            assert!(o.status.success() && o.stdout.is_empty() && files.get("report.txt").is_some_and(|f| f == expected), "{} {files:?}", shown(&o));
+        }
+    }
+    assert!(pages.iter().all(|p| p.contains("write r after advancing 1 line") && p.contains("assign to line advancing file \"report.txt\"")));
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// The message of a failed READ which docs/using/other-results.md quotes for Java, in each language, is what FILES-1030 tells in each way.
 #[test]
 fn the_page_of_other_results_has_the_message_of_files_1030() {
@@ -2388,8 +2477,8 @@ fn the_guide_on_the_end_of_a_short_record_hrlhlhpdfc0e() {
     let pages = ["", "zh/", "ja/"].map(|l| fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{l}using/other-results.md"))).unwrap().replace("\r\n", "\n"));
     let of = |page: &str, name: &str| {
         let block = |b: &str| b.split_once("```").unwrap().0.to_string();
-        let mut blocks = page.split("```cobol\n").skip(1);
-        let found = blocks.find(|b| b.contains(&format!("PROGRAM-ID. {name}."))).unwrap();
+        let blocks = page.split("```cobol\n").skip(1);
+        let found = only::only(blocks.filter(|b| b.contains(&format!("PROGRAM-ID. {name}."))), name);
         (block(found), block(found.split_once("```text\n").unwrap().1))
     };
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("short-record-guide-{}", std::process::id()));

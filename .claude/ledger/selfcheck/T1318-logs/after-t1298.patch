@@ -1,0 +1,11 @@
+--- a/crates/cobaltite-java/src/CobolFile.java
++++ b/crates/cobaltite-java/src/CobolFile.java
+@@ -7250,7 +7250,7 @@
+      * is behind such a name, and by no name LPT1 or LPT2, the printers which are files on UNIX (15.2.3 of prdevc, Server Express 4.0 SP2).
+      */
+     private boolean isOnDisk(Path path) {
+-        return Files.isRegularFile(path) && !path.toAbsolutePath().normalize().startsWith("/dev") && !isPrinterOnUnix(Cobol.trimmedEnd(assigned))
++        return Files.isRegularFile(path) && !path.toAbsolutePath().normalize().startsWith("/dev") && !isPrinterOnUnix(assigned)
+                 && !isPrinterOnUnix(path.getFileName().toString());
+     }
+ 

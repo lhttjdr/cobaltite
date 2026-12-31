@@ -1,0 +1,232 @@
+pool-run: waiting, place 1: 1 machine ending too soon for a run of 20 minutes, 2 machines full, 1 machine held for b308
+pool-run: took i-00c948de407cf26f3: emptiest of 1: load 83 of 96, 2 runs
+pool-run: t1318 starts from the build of none
+   Compiling proc-macro2 v1.0.107
+   Compiling cfg-if v1.0.5
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling rustversion v1.0.23
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.230
+   Compiling multiversion_no_op v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling core_detect v1.0.0
+   Compiling serde v1.0.230
+   Compiling winnow v1.0.5
+   Compiling libc v0.2.191
+   Compiling autocfg v1.5.1
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling memchr v2.8.4
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling iana-time-zone v0.1.65
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling regex-syntax v0.8.12
+   Compiling log v0.4.35
+   Compiling libm v0.2.16
+   Compiling zmij v1.0.23
+   Compiling unicode-segmentation v1.14.0
+   Compiling serde_json v1.0.157
+   Compiling parking_lot_core v0.9.12
+   Compiling tinyvec v1.13.3
+   Compiling version_check v0.9.5
+   Compiling signal-hook v0.3.18
+   Compiling thiserror v2.0.21
+   Compiling rustix v1.1.6
+   Compiling pxfm v0.1.30
+   Compiling smallvec v1.16.6
+   Compiling itoa v1.0.19
+   Compiling lock_api v0.4.14
+   Compiling linux-raw-sys v0.12.1
+   Compiling typenum v1.20.1
+   Compiling bitflags v2.13.2
+   Compiling litrs v1.1.0
+   Compiling generic-array v0.14.7
+   Compiling crc32fast v1.5.6
+   Compiling utf8parse v0.2.2
+   Compiling num-traits v0.2.19
+   Compiling convert_case v0.10.0
+   Compiling indexmap v2.14.2
+   Compiling aho-corasick v1.1.5
+   Compiling bstr v1.14.0
+   Compiling adler2 v2.0.1
+   Compiling unicode-normalization v0.1.26
+   Compiling simd-adler32 v0.3.10
+   Compiling anstyle-query v1.1.6
+   Compiling cpufeatures v0.2.17
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle v1.0.15
+   Compiling anstyle-parse v1.0.1
+   Compiling colorchoice v1.0.6
+   Compiling document-features v0.2.12
+   Compiling same-file v1.0.6
+   Compiling anstream v1.0.1
+   Compiling miniz_oxide v0.9.1
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling flate2 v1.1.11
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling chrono v0.4.46
+   Compiling num-integer v0.1.47
+   Compiling digest v0.10.7
+   Compiling syn v2.0.119
+   Compiling encoding_rs v0.8.44
+   Compiling num-bigint v0.4.8
+   Compiling syn v3.0.10
+   Compiling sha2 v0.10.9
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling signal-hook-registry v1.4.9
+   Compiling parking_lot v0.12.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling derive_more-impl v2.1.1
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling signal-hook-mio v0.2.5
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling derive_more v2.1.1
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling crossterm v0.29.0
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobs v0.3.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 03s
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+
+running 2 tests
+test every_row_has_its_program ... ok
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling regex v1.13.2
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 3.36s
+55 of 1524 cases (COBALTITE_CASES)
+test file_cases ... FAILED
+
+failures:
+
+---- file_cases stdout ----
+
+thread 'file_cases' (3222269) panicked at apps/cobaltite-cli/tests/file_cases.rs:304:5:
+3 of 55 cases differ:
+FILES-1488a the name ends at the space at the end of the literal (3021-3-602-50, pp. 124 and 129)
+run: Some(1)
+/home/ubuntu/t/tmp/file-cases-3222261/FILES-1488a/m.cbl:6:8: it is not known how HITACHI executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains (the records of this file have different lengths: such a file has a header of 128 bytes, and 4 bytes with the length before each record, 3021-3-602-50, p. 204, and no page tells where the values stand in the header, nor whether the length counts its own 4 bytes; describe records of one length)
+
+compiled: Some(1)
+/home/ubuntu/t/tmp/file-cases-3222261/FILES-1488a/m.cbl:6:8: it is not known how HITACHI executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains (the records of this file have different lengths: such a file has a header of 128 bytes, and 4 bytes with the length before each record, 3021-3-602-50, p. 204, and no page tells where the values stand in the header, nor whether the length counts its own 4 bytes; describe records of one length)
+
+java: Some(1)
+/home/ubuntu/t/tmp/file-cases-3222261/FILES-1488a/m.cbl:6:8: it is not known how HITACHI executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains (the records of this file have different lengths: such a file has a header of 128 bytes, and 4 bytes with the length before each record, 3021-3-602-50, p. 204, and no page tells where the values stand in the header, nor whether the length counts its own 4 bytes; describe records of one length)
+
+
+FILES-1488b the name ends at the first space of the literal (3021-3-602-50, pp. 124 and 129)
+run: Some(1)
+/home/ubuntu/t/tmp/file-cases-3222261/FILES-1488b/m.cbl:6:8: it is not known how HITACHI executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains (the records of this file have different lengths: such a file has a header of 128 bytes, and 4 bytes with the length before each record, 3021-3-602-50, p. 204, and no page tells where the values stand in the header, nor whether the length counts its own 4 bytes; describe records of one length)
+
+compiled: Some(1)
+/home/ubuntu/t/tmp/file-cases-3222261/FILES-1488b/m.cbl:6:8: it is not known how HITACHI executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains (the records of this file have different lengths: such a file has a header of 128 bytes, and 4 bytes with the length before each record, 3021-3-602-50, p. 204, and no page tells where the values stand in the header, nor whether the length counts its own 4 bytes; describe records of one length)
+
+java: Some(1)
+/home/ubuntu/t/tmp/file-cases-3222261/FILES-1488b/m.cbl:6:8: it is not known how HITACHI executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains (the records of this file have different lengths: such a file has a header of 128 bytes, and 4 bytes with the length before each record, 3021-3-602-50, p. 204, and no page tells where the values stand in the header, nor whether the length counts its own 4 bytes; describe records of one length)
+
+
+FILES-1488c a space before the name leaves it empty (3021-3-602-50, pp. 124 and 129)
+run: Some(1)
+/home/ubuntu/t/tmp/file-cases-3222261/FILES-1488c/m.cbl:6:8: it is not known how HITACHI executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains (the records of this file have different lengths: such a file has a header of 128 bytes, and 4 bytes with the length before each record, 3021-3-602-50, p. 204, and no page tells where the values stand in the header, nor whether the length counts its own 4 bytes; describe records of one length)
+
+compiled: Some(1)
+/home/ubuntu/t/tmp/file-cases-3222261/FILES-1488c/m.cbl:6:8: it is not known how HITACHI executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains (the records of this file have different lengths: such a file has a header of 128 bytes, and 4 bytes with the length before each record, 3021-3-602-50, p. 204, and no page tells where the values stand in the header, nor whether the length counts its own 4 bytes; describe records of one length)
+
+java: Some(1)
+/home/ubuntu/t/tmp/file-cases-3222261/FILES-1488c/m.cbl:6:8: it is not known how HITACHI executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains (the records of this file have different lengths: such a file has a header of 128 bytes, and 4 bytes with the length before each record, 3021-3-602-50, p. 204, and no page tells where the values stand in the header, nor whether the length counts its own 4 bytes; describe records of one length)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    file_cases
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 39 filtered out; finished in 16.10s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test file_cases`
+    Finished `test` profile [optimized] target(s) in 0.11s
+
+running 1 test
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test spaces_at_the_end_of_a_file_name_as_the_guide_tells ... FAILED
+
+failures:
+
+---- spaces_at_the_end_of_a_file_name_as_the_guide_tells stdout ----
+
+thread 'spaces_at_the_end_of_a_file_name_as_the_guide_tells' (3233639) panicked at apps/cobaltite-cli/tests/file_cases.rs:424:13:
+Some(1)
+/home/ubuntu/t/tmp/name-ends-3233638/p/reads.cbl:6:12: not understood: select f assign to "o.dat " organization sequential file stat
+/home/ubuntu/t/tmp/name-ends-3233638/p/reads.cbl:6:12: something is missing here: select
+/home/ubuntu/t/tmp/name-ends-3233638/p/reads.cbl:6:19: something is missing here: f
+/home/ubuntu/t/tmp/name-ends-3233638/p/reads.cbl:6:21: something is missing here: assign
+/home/ubuntu/t/tmp/name-ends-3233638/p/reads.cbl:6:28: something is missing here: to
+/home/ubuntu/t/tmp/name-ends-3233638/p/reads.cbl:6:31: something is missing here: "o.dat "
+/home/ubuntu/t/tmp/name-ends-3233638/p/reads.cbl:6:40: something is missing here: organization
+/home/ubuntu/t/tmp/name-ends-3233638/p/reads.cbl:6:53: something is missing here: sequential
+/home/ubuntu/t/tmp/name-ends-3233638/p/reads.cbl:6:64: something is missing here: file
+/home/ubuntu/t/tmp/name-ends-3233638/p/reads.cbl:6:69: something is missing here: stat
+/home/ubuntu/t/tmp/name-ends-3233638/p/reads.cbl:6:12: select f assign to "o.dat " organization sequential file stat is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+/home/ubuntu/t/tmp/name-ends-3233638/p/reads.cbl:9:11: F needs both a SELECT and an FD
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    spaces_at_the_end_of_a_file_name_as_the_guide_tells
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.27s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+pool-run: sccache: Compile requests 177 Cache hits 133 Cache misses 2 Non-cacheable calls 36 

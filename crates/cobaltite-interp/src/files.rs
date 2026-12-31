@@ -73,7 +73,7 @@ impl Connector<'_> {
     pub(crate) fn renew(&mut self, p: &cobaltite_ir::Program) {
         if self.file.external.is_none() {
             let organization = if self.is_print { Organization::Print } else { self.file.organization };
-            self.connection = connected(self.file, p, organization);
+            self.connection = connected(self.file, p, organization, self.file.plain_write);
         }
     }
 }
@@ -82,8 +82,8 @@ impl Connector<'_> {
 pub(crate) type Opened = connection::Opened<Option<Sort>>;
 
 /// As it is when its program, `p`, is called anew.
-fn connected(f: &File, p: &cobaltite_ir::Program, organization: Organization) -> Connection<Option<Sort>> {
-    let shape = connection::Shape { organization, ..cobaltite_ir::shape(f, p) };
+fn connected(f: &File, p: &cobaltite_ir::Program, organization: Organization, plain_write: files::PlainRecord) -> Connection<Option<Sort>> {
+    let shape = connection::Shape { organization, plain_write, ..cobaltite_ir::shape(f, p) };
     Connection::new(&shape, f.is_for_sort.then_some(None))
 }
 
@@ -113,7 +113,7 @@ impl<'a> Machine<'a> {
         let is_print = |f: &File| f.organization == Organization::Print;
         let is_print = is_print(file) || programs.iter().flat_map(|p| &p.files).any(|f| is_it(f) && is_print(f));
         let organization = if is_print { Organization::Print } else { file.organization };
-        let connection = connected(file, p, organization);
+        let connection = connected(file, p, organization, externals::agreed(programs, p, file));
         self.files.push(Connector { program, file, connection, is_print, opened_at: None });
         Ok(self.files.len() - 1)
     }
@@ -371,10 +371,11 @@ impl<'a> Machine<'a> {
             Ok(Ok(path)) => {
                 self.not_open_elsewhere(id, &path, mode)?;
                 let programs = self.programs;
-                let name = &programs[self.current.program].files[id].name;
+                let file = &programs[self.current.program].files[id];
+                let assigned = self.assigned_bytes(file)?;
                 let c = self.home(id);
                 let was_open = c.connection.opened.is_open();
-                let status = c.connection.open(name, &path, mode, locking).map_err(Problem::Text)?;
+                let status = c.connection.open(&file.name, trimmed_name(&assigned), &path, mode, locking).map_err(Problem::Text)?;
                 c.note_opened(was_open, path, mode);
                 status
             }
@@ -703,7 +704,9 @@ impl<'a> Machine<'a> {
         // For IBM the first byte could then be one which tells how to advance.
         let programs = self.programs;
         let program = &programs[self.current.program];
-        let plain = externals::plain_write(program, &program.files[id]);
+        // [MF] Then a page tells what is written (HRLHLHPDFC0E), and UFI052 is not asked.
+        let whole = advance.is_none() && self.home(id).connection.writes_area_alone();
+        let plain = if whole { externals::PlainWrite::Written } else { externals::plain_write(program, &program.files[id]) };
         match self.check_print(id, "writing without ADVANCING to", plain == externals::PlainWrite::Written) {
             Err(Problem::Text(text)) if plain == externals::PlainWrite::Point => {
                 let decided = cobaltite_rules::unspecified::registry().decide(externals::PLAIN_WRITE, &program.unspecified).noted();
@@ -716,7 +719,7 @@ impl<'a> Machine<'a> {
         let file = &self.programs[self.current.program].files[id];
         // NOADV of IBM: that byte is for the printer.
         let has_control_byte = file.has_control_byte && file.organization == Organization::Print;
-        let bytes = self.record_bytes(id, record, false)?;
+        let bytes = self.record_bytes(id, record, false, whole)?;
         let (area, number) = self.keyed_operands(id, bytes.is_some())?;
         self.pass_displayed(id)?;
         self.refuse_state(id, "WRITE", bytes.as_deref())?;
@@ -767,15 +770,15 @@ impl<'a> Machine<'a> {
         Err(Problem::Text(files::failed_text("printing a report to", &file.name, &self.path(file, creating)?, status, file.rm_statuses)))
     }
 
-    /// What is written. `None` if the length given for it is not valid.
-    pub(crate) fn record_bytes(&self, id: FileId, record: &Place, rewrites: bool) -> Result1<Option<Vec<u8>>> {
+    /// What is written. `None` if the length given for it is not valid. `whole`: see [`connection::record_bytes`].
+    pub(crate) fn record_bytes(&self, id: FileId, record: &Place, rewrites: bool, whole: bool) -> Result1<Option<Vec<u8>>> {
         let file = &self.programs[self.current.program].files[id];
         let length = file.length.as_ref().map(|place| Ok::<_, Problem>(usize::try_from(self.integer(place)?).ok())).transpose()?;
         let shape = cobaltite_ir::shape(file, &self.programs[self.current.program]);
         let range = self.range(record)?;
         let bytes = self.memory.peek(range.clone());
         let area = self.memory.peek(self.range(&file.record)?);
-        let written = connection::record_bytes(bytes, area, &shape, length, self.rules().cuts_lengths, rewrites);
+        let written = connection::record_bytes(bytes, area, &shape, length, self.rules().cuts_lengths, rewrites, whole);
         // Only what is written is used.
         if let Some(w) = &written {
             self.memory.read(range.start..range.start + w.len().min(range.len()));
@@ -935,7 +938,7 @@ impl<'a> Machine<'a> {
     }
 
     pub(crate) fn rewrite(&mut self, id: FileId, record: &Place, handled: bool) -> Result1<()> {
-        let bytes = self.record_bytes(id, record, true)?;
+        let bytes = self.record_bytes(id, record, true, false)?;
         self.uses_key_for_update(id)?;
         let (area, number) = self.keyed_operands(id, bytes.is_some())?;
         self.refuse_state(id, "REWRITE", bytes.as_deref())?;

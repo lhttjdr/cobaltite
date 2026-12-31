@@ -228,7 +228,7 @@ fn what_it_looks_like() {
         "String text = c.at(customer.id.text()).find();\n        if (text != null) {\n            customerArea.set(text);",
     ]);
     has("DELETE C INVALID KEY DISPLAY 'NONE'.", &["if (!c.at(customer.id.text()).tryDelete()) {"]);
-    has("WRITE STOCK FROM 'X'.", &["s.at(n).write(\"X\");", "KeyedFile.relative(\"S\", \"STOCK\", 8).direct().numbersUpTo(99).fits(8, 8)\n            .allocatedAs(CobolFile.Allocated.VSAM);"]);
+    has("WRITE STOCK FROM 'X'.", &["s.at(n).write(\"X\");", "KeyedFile.relative(\"S\", \"STOCK\", 8).direct().numbersUpTo(99).fits(8, 8)\n            .allocatedAs(CobolFile.Allocated.VSAM)", ".forOneWriter(\"93\", true);"]);
     has("SORT W DESCENDING W-KEY ASCENDING W-NAME USING S GIVING C.", &[
         "w.begin(CobolSort.number(1, 3, x -> Cobol.fromZoned(x, \"999\")).reversed(), CobolSort.text(4, 5));",
         "w.addAll(s);\n        w.sort();\n        w.writeTo(c);\n        w.end();",
@@ -289,9 +289,8 @@ fn files_without_names() {
     check_groups_by("nameless-gc", &groups, &[], Dialect::GnuCobol);
 }
 
-/// A record which one description of a relative file wrote, read by another one whose area is
-/// smaller: cobc 3.2 gives the part which fits, with 00, and IBM gives 04, as for a record of
-/// another length. The standard has the statuses of IBM, and the area of GnuCOBOL.
+/// A relative file which the run has open by a description with records of 8 characters is not opened by one with 4 (Enterprise COBOL 6.5 Programming Guide, p. 207;
+/// X3.23-1985, VIII-4, IX-5, XVII-75): 39, and READ 47, in IBM and ISO 1985; GnuCOBOL ends the run. Java does as Rust.
 #[test]
 fn records_longer_than_the_area() {
     let select = "SELECT C ASSIGN TO '@/two' ORGANIZATION RELATIVE ACCESS RANDOM RELATIVE KEY N FILE STATUS FS.\n\

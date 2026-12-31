@@ -7,6 +7,7 @@ use cobaltite_rules::OccursCount;
 use cobaltite_runtime::{Decimal, Kind};
 use cobaltite_semantics::{Definition, ItemId, ProgramId, Target};
 
+use crate::conditions::Plan;
 use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::operands::binary;
@@ -133,12 +134,16 @@ impl Lowerer<'_> {
                 return error(&condition_node, format!("not yet: SEARCH with the external floating-point item {name} (HRLHLHPDFC01)"));
             }
             // To find everything which is not supported.
-            let condition = part(w, "condition").and_then(|c| self.condition(&c)).unwrap_or_else(|e| {
-                self.fail(e);
-                Condition::Always(true)
-            });
+            let plan = match part(w, "condition").and_then(|c| self.condition_shape(&c)) {
+                Ok(shape) => self.plan_of(shape),
+                Err(e) => {
+                    self.fail(e);
+                    Plan::One(Condition::Always(true))
+                }
+            };
             let (yes, no) = (self.block(), self.block());
-            self.end(End::Branch { condition, yes, no }, w, yes);
+            self.compile_plan(plan, yes, no, yes, w)?;
+            self.current = yes;
             self.found(w, after, context);
             self.current = no;
         }

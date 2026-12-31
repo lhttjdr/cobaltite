@@ -35,6 +35,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 mod native;
 mod not_yet;
+mod only;
 mod parallel;
 mod selection;
 
@@ -1162,7 +1163,7 @@ fn a_parameter_which_is_no_record_in_the_program_which_is_started() {
 fn the_guide_on_unknown_parameters() {
     let page = include_str!("../../../docs/using/other-results.md").replace('\r', "");
     let blocks: Vec<&str> = page.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1).collect();
-    let at = blocks.iter().position(|b| b.contains("PROGRAM-ID. CHOICE.")).unwrap();
+    let at = only::only(blocks.iter().enumerate().filter(|(_, b)| b.contains("PROGRAM-ID. CHOICE.")), "PROGRAM-ID. CHOICE.").0;
     let [program, description, shows, message, values] = blocks[at..at + 5] else { panic!("{blocks:?}") };
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-unknown-{}", std::process::id()));
     let runtimes = Runtimes::default();
@@ -1198,7 +1199,7 @@ fn the_guide_on_unknown_parameters() {
 fn the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b() {
     let page = include_str!("../../../docs/using/other-results.md").replace('\r', "");
     let blocks: Vec<&str> = page.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1).collect();
-    let at = blocks.iter().position(|b| b.contains("PROGRAM-ID. EMPTIED.")).unwrap();
+    let at = only::only(blocks.iter().enumerate().filter(|(_, b)| b.contains("PROGRAM-ID. EMPTIED.")), "PROGRAM-ID. EMPTIED.").0;
     let [program, shows, message] = blocks[at..at + 3] else { panic!("{blocks:?}") };
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-filler-{}", std::process::id()));
     let runtimes = Runtimes::default();
@@ -1254,7 +1255,7 @@ fn the_guide_on_a_call_with_a_part_of_a_shorter_record() {
     ]
     .map(|p| p.replace('\r', ""));
     let blocks: Vec<&str> = pages[0].split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1).collect();
-    let at = blocks.iter().position(|b| b.contains("PROGRAM-ID. PASSPART.")).unwrap();
+    let at = only::only(blocks.iter().enumerate().filter(|(_, b)| b.contains("PROGRAM-ID. PASSPART.")), "PROGRAM-ID. PASSPART.").0;
     let [source, shows, told] = blocks[at..at + 3] else { unreachable!() };
     let java_stops = "F is used, but READ left it undefined";
     let java_refuses = "CALL with K, which is shorter than B";
@@ -1388,7 +1389,7 @@ fn the_guide_on_other_results() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-results-{}", std::process::id()));
     let runtimes = Runtimes::default();
     // The dialect, the program and what it shows; the last text is in its messages once, and only REST and SHORTREC stop.
-    let at = english.iter().position(|b| b.contains("PROGRAM-ID. CLEARS.")).unwrap();
+    let at = only::only(english.iter().enumerate().filter(|(_, b)| b.contains("PROGRAM-ID. CLEARS.")), "PROGRAM-ID. CLEARS.").0;
     let (clears, cleared) = (&english[at], &english[at + 1]);
     let all: [(&str, &str, &str, &str, Option<&str>); 24] = [
         ("IBM", "RATE", digits, products, Some(warning)),

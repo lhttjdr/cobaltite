@@ -9,7 +9,6 @@ T1094	2	2	4	2	6	1 failure seen, 11 ok in saved logs
 T1008	2	2	2	2	2	1 failure seen, 43 ok in saved logs
 T1012	8	2	2	0	2	one report counts 1; IBM table with its count inside
 T1115	0	10	10	10	10	every run tested too much
-T1047	2	0	6	4	6	0 met; T1048 waits for it
 T1048	2	0	6	0	6	0 met; told as not yet
 T0062	2	0	4	4	2	0 met; needs a real Db2; T0067 waits
 T0117	2	0	2	0	2	0 met; mode of its own for MQ
@@ -339,3 +338,31 @@ T1174	8	3	5	3	9	wrong width of a figurative constant without a word
 T1175	6	3	3	2	8	wrong acceptance in Pro*COBOL
 T1176	8	2	3	2	9	valid Pro*COBOL refused
 T1177	7	8	8	4	8	a hollow yes in 723 cases; every selection red
+T1338	6	3	6	4	6	valid code refused; every subprogram which hands on its own parameter meets it
+T1339	6	4	6	4	6	valid code refused: X + ADDUP (X Y), F (1) + F (2); found.md, line of T1144
+T1340	8	2	6	5	6	undefined value used without a word, run and Java, tried 12-31 with the binary of 12-30 (undef.cbl)
+T1341	6	3	6	3	6	valid ordinary statement refused; MUF-290, 299, limits named by T1144
+T1342	6	2	6	3	8	one SORT anywhere refuses every reference of the program; test and coverage are what the AI loop reads
+T1343	6	3	6	2	6	valid code refused; 10 of 33 functions of the sample have it
+T1344	6	2	6	4	6	valid code refused; 6 of 33 functions of the sample have it
+T1345	6	2	6	2	6	valid code refused in ordinary statements
+T1346	6	2	6	3	6	valid code refused; the order is told by the pages, no point
+T1347	6	3	8	3	8	the indexer gets `user-function` in unknown for every reference (priority 1)
+T1348	6	2	6	3	6	valid code refused: F (G (X))
+T1349	6	2	6	2	6	valid code refused; MUF-251 named by T1144
+T1350	8	1	4	4	6	wrong result by reading of lower.rs:1999, not yet proved by a run
+T1351	10	1	2	4	6	wrong path without a word, run and Java (alter2.cbl); rare form
+T1352	6	3	6	6	6	valid code refused, example factorial of the manual; T1048 and T1294 wait for it
+T1353	6	2	5	2	6	valid code refused; the remedy is a MOVE
+T1354	6	2	5	3	6	valid code refused; 5 of 33 functions of the sample open a file
+T1355	6	1	3	1	6	refused and told, remedy in the program; MUF-274 named by T1144; no slice had it
+T1356	4	2	5	1	8	check is silent, run refuses: told, but late
+T1357	6	2	3	2	6	Java refuses what run and compile do
+T1358	6	1	3	1	6	valid but seldom; MUF-281, 282 named by T1144
+T1359	5	2	3	2	6	few forms are valid code, the rest are words of a refusal
+T1360	6	1	3	1	6	valid but no program of the sample has it
+T1361	6	2	3	3	6	after T1339 only functions with side effects are left; remedy is a MOVE
+T1362	6	1	3	2	6	no function of the sample names it
+T1363	6	1	2	2	6	about one reference of 100 stands inside another expression
+T1364	6	1	1	1	6	rare; refused and told, the remedy is a MOVE
+T1365	6	1	3	1	6	no page tells either; one example of the vendor has ENTRY

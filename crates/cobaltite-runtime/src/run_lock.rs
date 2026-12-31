@@ -19,6 +19,7 @@ use std::cell::Cell;
 use std::fs::{File, OpenOptions};
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 /// How often something is tried again which another run is about to finish, and how long is waited before.
@@ -34,6 +35,8 @@ pub struct RunLock {
     file: File,
     path: PathBuf,
     held: Cell<Held>,
+    /// How many files of this run need it for this run alone, see [`Alone`].
+    alone: Cell<usize>,
 }
 
 /// What [`take`] gives.
@@ -107,7 +110,7 @@ pub fn take(path: &Path, is_exclusive: bool, tries: usize) -> io::Result<Taken> 
             }
         } else if file.metadata()?.len() == 0 {
             let held = if is_exclusive { Held::Alone } else { Held::WithReaders };
-            return Ok(Taken::Lock(RunLock { file, path: path.into(), held: Cell::new(held) }));
+            return Ok(Taken::Lock(RunLock { file, path: path.into(), held: Cell::new(held), alone: Cell::new(0) }));
         } else if is_last {
             return Err(io::Error::other("the file is not empty, so it is not one of these locks"));
         }
@@ -265,9 +268,14 @@ impl RunLock {
 
     /// Makes it one for this run alone, if no other one has it. Where the system has to give the lock back for that, another run can
     /// come between, and even remove the file, whose lock is worth nothing then: so the byte is looked for again.
+    ///
+    /// One which was lost is not had again: the run which came between can have changed the file, and what this run read under the lock is old. So who wants to write is
+    /// kept out until the files which were opened under it are closed.
     pub fn strengthen(&self) -> io::Result<bool> {
-        if self.held.get() == Held::Alone {
-            return Ok(true);
+        match self.held.get() {
+            Held::Alone => return Ok(true),
+            Held::Lost => return Ok(false),
+            Held::WithReaders => {}
         }
         self.held.set(Held::Lost);
         let has = |is_exclusive| -> io::Result<bool> { Ok(lock(&self.file, is_exclusive)? && self.file.metadata()?.len() == 0) };
@@ -279,7 +287,51 @@ impl RunLock {
         Ok(self.held.get() == Held::Alone)
     }
 
-    /// The same, tried up to `tries` times, as others can have the lock for a moment only.
+    /// Lets others have it too again, who only read, as before [`RunLock::strengthen`]. Where the system has to give the lock back for that, as Windows, another run
+    /// can come between and keep it; then this one is lost. Who only reads goes on with the records which it has in memory, and the run does not open the file again before that one is
+    /// closed (see [`RunLock::strengthen`]), so nothing is written from them.
+    fn weaken(&self) {
+        if self.held.get() != Held::Alone {
+            return;
+        }
+        self.held.set(Held::Lost);
+        for _ in 0..TRIES {
+            match lock(&self.file, false) {
+                Ok(true) => {
+                    if self.file.metadata().is_ok_and(|m| m.len() == 0) {
+                        self.held.set(Held::WithReaders);
+                    }
+                    return;
+                }
+                // One who only looks whether it is free has it for a moment.
+                Ok(false) => std::thread::sleep(PAUSE),
+                Err(_) => return,
+            }
+        }
+    }
+
+    /// Whether another run has this lock too, one together with others: that this run has it does not tell it. To be asked with the gate, as the others do not look then: where the system
+    /// has to give a lock back to change it, it is free for a moment. A run has one lock on a file, whatever has it: two would be in the way of each other here.
+    pub(crate) fn is_with_others(&self, tries: usize) -> bool {
+        if self.held.get() == Held::Alone {
+            return false;
+        }
+        // One which is lost or cannot be asked for: another one can have it.
+        let is_ours = self.wait_to_strengthen(tries).unwrap_or(false);
+        if is_ours {
+            self.weaken();
+        }
+        !is_ours
+    }
+
+    /// As where another run came between while the lock was changed, which Linux does not let happen.
+    #[cfg(test)]
+    pub(crate) fn lose(&self) {
+        unlock(&self.file).unwrap();
+        self.held.set(Held::Lost);
+    }
+
+    /// [`RunLock::strengthen`], tried up to `tries` times, as others can have the lock for a moment only.
     pub fn wait_to_strengthen(&self, tries: usize) -> io::Result<bool> {
         for tried in 1..=tries {
             if self.strengthen()? {
@@ -293,6 +345,35 @@ impl RunLock {
             }
         }
         Ok(false)
+    }
+}
+
+/// While this is there, a file of this run needs the lock for this run alone. With the last one the others of the run, which only read, let readers of other runs in again:
+/// after an OPEN which failed behind [`RunLock::strengthen`], and after the CLOSE of the one which writes.
+#[derive(Debug)]
+pub(crate) struct Alone(Rc<RunLock>, Cell<bool>);
+
+impl Alone {
+    pub(crate) fn of(lock: &Rc<RunLock>) -> Alone {
+        lock.alone.set(lock.alone.get() + 1);
+        Alone(lock.clone(), Cell::new(false))
+    }
+
+    /// The run keeps the lock alone until its last file is closed, whichever that is (UFI024 of [`crate::one_path`]). So it is too for the last file which has it: the lock goes with it.
+    pub(crate) fn stays(&self) {
+        self.1.set(true);
+    }
+}
+
+impl Drop for Alone {
+    fn drop(&mut self) {
+        if self.1.get() {
+            return;
+        }
+        self.0.alone.set(self.0.alone.get() - 1);
+        if self.0.alone.get() == 0 {
+            self.0.weaken();
+        }
     }
 }
 
@@ -418,6 +499,38 @@ mod tests {
         std::fs::write(&path, b"").unwrap();
         drop(taken(&path, true).unwrap());
         assert!(!path.exists());
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// One which was lost is not had again, though nobody has it any more and the file is as it was: what was read under it can be old.
+    #[test]
+    fn a_lost_lock_is_not_had_again() {
+        let folder = folder("lost-again");
+        let path = folder.join("lock");
+        let one = taken(&path, false).unwrap();
+        one.lose();
+        assert_eq!(std::fs::read(&path).unwrap(), b"");
+        assert!(!one.strengthen().unwrap() && !one.wait_to_strengthen(2).unwrap() && !one.is_held() && one.is_with_others(1));
+        drop(one);
+        assert!(taken(&path, true).is_some());
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// Whether another one has a lock which this one has too, and it is as it was after the question.
+    #[test]
+    fn asked_whether_another_one_has_it_too() {
+        let folder = folder("others");
+        let path = folder.join("lock");
+        let one = taken(&path, false).unwrap();
+        assert!(!one.is_with_others(1) && !one.is_alone());
+        let two = taken(&path, false).unwrap();
+        assert!(one.is_with_others(1) && two.is_with_others(1) && one.is_held() && two.is_held());
+        drop(two);
+        assert!(!one.is_with_others(1) && taken(&path, true).is_none());
+        drop(one);
+        let alone = taken(&path, true).unwrap();
+        assert!(!alone.is_with_others(1) && alone.is_alone());
+        drop(alone);
         std::fs::remove_dir_all(&folder).unwrap();
     }
 

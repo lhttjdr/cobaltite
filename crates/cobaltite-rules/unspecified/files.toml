@@ -408,8 +408,8 @@ why = "the directive counts, and the keys are not checked at OPEN"
 name = "unspecified.files.external-advancing-in-one-program"
 class = "unknown"
 scope = "MF"
-what = "what a WRITE without ADVANCING puts into an EXTERNAL record sequential file which another program of the run unit writes with ADVANCING"
-searched = "docs/evidence/micro-focus.md#mf-external-advancing: HRLHLHPDFC0E of Enterprise Developer 7.0 tells what a WRITE without the phrase does to a line sequential file and to a list device only, and HRLHLHPDF409 has only names and record sizes agree between the programs; no page forbids it, and none tells what is written to another record sequential file"
+what = "what a WRITE without ADVANCING puts into an EXTERNAL record sequential file which another program of the run unit writes with ADVANCING, where not each of them describes it with fixed format or it is on no file on disk"
+searched = "docs/evidence/micro-focus.md#mf-external-advancing: HRLHLHPDFC0E of Enterprise Developer 7.0 tells what a WRITE without the phrase does to a line sequential file, to a list device and to records of fixed length only, and HRLHLHPDF409 has only names and record sizes agree between the programs; no page forbids it, and none tells what is written to one of variable format, a device or a process, nor what a WRITE does while the file is closed (docs/evidence/micro-focus.md#mf-write-without-advancing: one on disk with records of fixed length gets the record area alone)"
 values = ["as-after-1"]
 
 [UFI052.unguaranteed]

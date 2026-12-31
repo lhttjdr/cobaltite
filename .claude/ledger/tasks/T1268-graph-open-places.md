@@ -121,3 +121,15 @@ studies/T1187.md, sections 3, 4 and 12; the list by statement: selfcheck/T1268-l
 - tests: 8 library crates, 11 command test targets, golden full, NIST subset, precheck: green (selfcheck/T1268-logs)
 - forms suite now about 60 s (walk about 6 s before round 3, not measured alone now)
 
+- 2026-12-31 20:52 design-reviewer-d: design RETURNED (words changed after 578bad3ae, at 898d71ee6): (1) SET ... TO LENGTH OF A loses A without a word, RDS-032 cannot see it, forms.tsv:275 pins it (P36); (2) RDS-032 claims each syntax and all programs, the test has no MF, ISO 2002 alone, .cbl and .cob files only; (3) managedExpression: only own names walked, not told. The decisions themselves are right; format 29 is right and T1306's design fits (29 in the same delivery, 30 after a push). Text in gates.tsv.
+
+## Result of round 4 (2026-12-31 22:55), last round (scope frozen by the PM)
+- one commit 41bffc8ab on 180b5ed27, branch t1268-2; main moved on after (ledger and tools/pm only), not joined again
+- no new refusal: `Use::told_only` for the writes new in telling the flow; rows DFL-1053, DFL-1080 changed, DFL-1116 new
+- SET N TO LENGTH OF A uses A (resolve.rs), DFL-1115; RDS-032 asks the names below a name or an integer, and reads with MF too
+- open now: DISPLAY CURSOR, PROMPT, BEFORE TIME, TIME-OUT, FIRST FIELD; START STARTING, ROLLING, TERMINAL; ON EXCEPTION behind the FROM forms of ACCEPT
+- 726 places: 561 answered, 164 of them not shown, 165 open
+- Affected: graph answers and format 29 (graph guide); check: DAT001 for WAIT RETURNING and STATUS items which nothing reads, no DAT010 for A of SET N TO LENGTH OF A (unused-values); WAIT of a qualified pointer parses and is refused as not yet; four programs of the tests have other messages (Changed-results in the commit)
+- tests: semantics and lint whole, 11 command targets, docs tests, precheck (check, clippy, rules, results) green; golden full was run before the join of 307 and not again (grammar change unchanged)
+- open for later: whether the pages ask a refusal for the new writes (PM: T1337)
+- 2026-12-31 22:59 design-reviewer-d: design RETURNED at 41bffc8ab, words only: (1) DAT003 which goes for the 15 places opened now is told nowhere, and the line ACCEPT ... ON EXCEPTION M (reads.md, unused-values.md:36 in three languages) is untrue behind FROM; (2) the counts of reads.md:163-173, 200, 282 still have these as right and kept. All decisions are right; no code, no test. Text in gates.tsv.

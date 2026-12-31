@@ -1,0 +1,145 @@
+diff --git a/crates/cobaltite-ir/src/held.rs b/crates/cobaltite-ir/src/held.rs
+index 56b68b2d57..bf7153e19e 100644
+--- a/crates/cobaltite-ir/src/held.rs
++++ b/crates/cobaltite-ir/src/held.rs
+@@ -737,7 +737,7 @@ impl Lowerer<'_> {
+         let before = self.operations_so_far();
+         for n in 1..to.len() {
+             let (earlier, later) = to.split_at_mut(n);
+-            if !self.is_moved(&later[0], earlier.iter()) {
++            if !self.is_moved(&later[0], earlier.iter()) || std::env::var("MUT").as_deref() == Ok("4") {
+                 self.hold(&mut later[0], earlier, s)?;
+             }
+         }
+@@ -779,7 +779,7 @@ impl Lowerer<'_> {
+ 
+     /// [`Self::check_after_held`], if something was held since `before`.
+     fn check_after_new(&mut self, before: (crate::BlockId, usize)) {
+-        if before != self.operations_so_far() {
++        if before != self.operations_so_far() || std::env::var("MUT").as_deref() == Ok("10") {
+             self.check_after_held();
+         }
+     }
+diff --git a/crates/cobaltite-ir/src/pointers.rs b/crates/cobaltite-ir/src/pointers.rs
+index 3ad9a6c994..ff6d96cc98 100644
+--- a/crates/cobaltite-ir/src/pointers.rs
++++ b/crates/cobaltite-ir/src/pointers.rs
+@@ -470,7 +470,7 @@ impl Lowerer<'_> {
+         };
+         // [IBM] "only once as the first step in executing that statement" (Enterprise COBOL 6.4 Language Reference, PDF p. 95). For Micro
+         // Focus each is found at its turn (ISO/IEC FCD 1989:2001, PDF p. 550), and so is one which a register moves, not yet by p. 95.
+-        if self.program.settings.overlapping_operands() == Some(Overlapping::Ibm) {
++        if self.program.settings.overlapping_operands() == Some(Overlapping::Ibm) || std::env::var("MUT").as_deref() == Ok("3") {
+             self.hold_receivers(&mut to, s)?;
+         }
+         self.point(to, at, value, s)?;
+diff --git a/crates/cobaltite-ir/src/shared.rs b/crates/cobaltite-ir/src/shared.rs
+index 4fe1953d31..e64231bcab 100644
+--- a/crates/cobaltite-ir/src/shared.rs
++++ b/crates/cobaltite-ir/src/shared.rs
+@@ -298,7 +298,7 @@ impl Pairs {
+ 
+     /// A pair of SET, but for one place on both sides: `SET IX UP BY 1` reads the index-name IX too, which has no entry of its own.
+     fn other_place(&mut self, a: &Place, b: &Place, allows: Allows) {
+-        if !is_one_place(a, b) {
++        if !is_one_place(a, b) || std::env::var("MUT").as_deref() == Ok("8") {
+             self.add(a, b, allows, true);
+         }
+     }
+@@ -566,7 +566,7 @@ impl Lowerer<'_> {
+         };
+         let is_copy = sent.is_some();
+         let is_set = statement == "setStatement";
+-        let sent = sent.or_else(|| if is_set { self.with_items_sent(operation) } else { None });
++        let sent = sent.or_else(|| if is_set && !(std::env::var("MUT").as_deref() == Ok("9")) { self.with_items_sent(operation) } else { None });
+         // INTO: "the record areas associated with file-name-1 and identifier-1 must not be the same storage area" (Enterprise COBOL 6.5 Language
+         // Reference, p. 438), also behind the record description which is sent. With its item, by which Java finds where a pointer can lead.
+         let sent = sent.or_else(|| match operation {
+@@ -588,7 +588,7 @@ impl Lowerer<'_> {
+         let is_read = matches!(statement, "readStatement" | "returnStatement");
+         pairs.retain_mut(|p| {
+             let late = p.late.take();
+-            let registers = if is_set { self.registers_with(&p.b) } else { Vec::new() };
++            let registers = if is_set && !(std::env::var("MUT").as_deref() == Ok("6")) { self.registers_with(&p.b) } else { Vec::new() };
+             let mut on: Vec<&Place> = Vec::new();
+             inside(&p.b, &mut on);
+             // The item of INTO is found after the record was read (HRLHLHPDFB02, HRLHLHPDFB04; pp. 453 and 459).
+@@ -607,7 +607,7 @@ impl Lowerer<'_> {
+                 p.late = late;
+             } else if let Some(late) = late {
+                 let earlier = || before.iter().chain(receivers[..late.second].iter().copied());
+-                if family == Overlapping::Ibm && self.is_moved(&p.b, earlier()) {
++                if family == Overlapping::Ibm && self.is_moved(&p.b, earlier()) && !(std::env::var("MUT").as_deref() == Ok("5")) {
+                     return false;
+                 }
+                 on.extend(registers.iter());
+diff --git a/crates/cobaltite-ir/src/statements.rs b/crates/cobaltite-ir/src/statements.rs
+index 8c52644f29..d64bf4355c 100644
+--- a/crates/cobaltite-ir/src/statements.rs
++++ b/crates/cobaltite-ir/src/statements.rs
+@@ -1714,7 +1714,7 @@ impl Lowerer<'_> {
+             return Ok(());
+         }
+         // The last one changes nothing which is used later. One which cannot be found is told at its turn.
+-        let but_last = &targets[..targets.len().saturating_sub(1)];
++        let but_last = &targets[..targets.len().saturating_sub(if std::env::var("MUT").as_deref() == Ok("2") { 0 } else { 1 })];
+         let mut changed = Vec::new();
+         for t in but_last {
+             changed.extend(self.pointer_target(t).ok().flatten().or_else(|| self.place(t, Length::Sent).ok()));
+diff --git a/crates/cobaltite-ir/src/when.rs b/crates/cobaltite-ir/src/when.rs
+index ff89a89def..746ea7f58b 100644
+--- a/crates/cobaltite-ir/src/when.rs
++++ b/crates/cobaltite-ir/src/when.rs
+@@ -445,7 +445,7 @@ impl Turn {
+     /// The receivers of the operations of a MOVE or SET so far, for the check of shared storage. Each pair of CORRESPONDING is a MOVE of its
+     /// own.
+     pub(crate) fn changed_before(&self) -> Vec<Place> {
+-        match matches!(self.statement, Some(Statement::Move | Statement::Set)) {
++        match matches!(self.statement, Some(Statement::Move | Statement::Set)) && !(self.statement == Some(Statement::Set) && std::env::var("MUT").as_deref() == Ok("7")) {
+             true => self.operations.iter().flat_map(|o| &o.changed).cloned().collect(),
+             false => Vec::new(),
+         }
+@@ -541,7 +541,7 @@ impl Lowerer<'_> {
+     /// GnuCOBOL, in those of Hitachi by the standard (ISO/IEC FCD 1989:2001, PDF p. 549; HIT-363). cobc 3.2 finds them again each time
+     /// (design/probes/shared-storage/cobc-3.2.txt).
+     pub(crate) fn finds_set_once(&self) -> bool {
+-        self.rules.surroundings != Surroundings::GnuCobol
++        self.rules.surroundings != Surroundings::GnuCobol || std::env::var("MUT").as_deref() == Ok("1")
+     }
+ 
+     /// Whether INITIALIZE finds the subscripts and the reference modification of all its operands once.
+diff --git a/crates/cobaltite-java/src/held.rs b/crates/cobaltite-java/src/held.rs
+index ef399bf81b..39f0ad9f01 100644
+--- a/crates/cobaltite-java/src/held.rs
++++ b/crates/cobaltite-java/src/held.rs
+@@ -157,7 +157,7 @@ impl<'a> Translator<'a> {
+         let mut has_changed = false;
+         for o in all {
+             let begins = is_place_held(o) || matches!(o, Operation::Shares { pairs, .. } if pairs.iter().all(|p| p.late.is_none()));
+-            if begins && has_changed && (s.is_node_named("moveStatement") || s.is_node_named("setStatement")) {
++            if begins && has_changed && (s.is_node_named("moveStatement") || s.is_node_named("setStatement") && !(std::env::var("MUT").as_deref() == Ok("11"))) {
+                 parts.push(Vec::new());
+                 has_changed = false;
+             }
+@@ -265,7 +265,7 @@ impl<'a> Translator<'a> {
+                 };
+                 (value.kind.name().to_string(), value.code)
+             }
+-            Expression::Item(p) if ["moveStatement", "setStatement", "initializeStatement"].iter().any(|n| s.is_node_named(n)) => match number_of(p).map(storage) {
++            Expression::Item(p) if ["moveStatement", "setStatement", "initializeStatement"].iter().any(|n| s.is_node_named(n)) && !(s.is_node_named("setStatement") && std::env::var("MUT").as_deref() == Ok("12")) => match number_of(p).map(storage) {
+                 // The digits which its field has, in the type which the variable has as an item of this kind.
+                 Some(n) => {
+                     let Some((kind, _)) = self.field_type_of(&n, to) else { return self.no(format!("the PICTURE of {}", p.name)) };
+diff --git a/crates/cobaltite-java/src/statements.rs b/crates/cobaltite-java/src/statements.rs
+index 75283663c8..660d3ba1dd 100644
+--- a/crates/cobaltite-java/src/statements.rs
++++ b/crates/cobaltite-java/src/statements.rs
+@@ -1132,7 +1132,7 @@ impl<'a> Translator<'a> {
+         if let [s] = stores {
+             if s.with.is_none() {
+                 return self.unless_zero(&[value], |t| {
+-                    t.shares_late(0)?;
++                    if !(std::env::var("MUT").as_deref() == Ok("13")) { t.shares_late(0)?; }
+                     t.asks_sign_of_zero = s.asks_sign_of_zero;
+                     let before = t.unchecked;
+                     t.unchecked = s.unchecked(before);
