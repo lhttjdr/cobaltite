@@ -8,7 +8,7 @@ Each block can be given in a new shell. When a command does not show what stands
 
 **1.1 A 推送 is just done**, and the files say so. As long as an issue is joined and not pushed, the service writes the files and does not commit them.
 
-- The delivery has its line in `batches.tsv`, and in `it/B###.md` the lines of its `## Tasks`; its issues are `merged`.
+- `it/B###.md` has the lines of the delivery under `## Tasks`, `gates.tsv` its passes; each of its issues has `batch: ###` and `state: merged`.
 - Nothing is joined for the next one yet; `git status` shows no change in `.claude/ledger` which is not committed.
 - The machine is quiet: `uptime` shows a load below 8. The PM gives out nothing new, and as few agents as possible are at work. Meanwhile the pages say 服务没有回应 or stay as they are, `pm` waits for the service, and a run which asks for a test machine waits too. Nothing is lost.
 
