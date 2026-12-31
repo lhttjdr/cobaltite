@@ -2867,3 +2867,24 @@ test three_ways_worker ... ignored, a process of three_ways
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Finished `dev` profile [optimized] target(s) in 0.34s
+test three_ways has been running for over 60 seconds
+three_ways: 901 of 57033 programs of the tests, in 91 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 901 programs: 105 refused by run too, 774 compiled, 772 in Java, 0 differ, in 91 s
+three_ways: 3 not compared: EXEC SQL, CICS or DL/I, which needs a description of the input
+three_ways: 19 not compared: a version whose storage rules are not known
+three_ways: 37 tests followed only in part, as they have too many steps
+three_ways: 1226 tests in which no program is found
+three_ways: 901 of 66928 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 29 filtered out; finished in 92.46s
+
++ COBALTITE_RUN_RESULTS=1
++ cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways results_of_run -- --nocapture
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.23s
