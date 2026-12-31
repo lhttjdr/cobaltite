@@ -174,8 +174,10 @@ pub(crate) fn apply(
             sprint::end_by_hand(tx, roles, sprint, *reached, why.as_deref())
         }
         Request::Join { issue, commit } => delivery::join(tx, issue, commit),
-        Request::OpenDelivery { open } => delivery::open(tx, open),
-        Request::AddToDelivery { delivery, issue } => delivery::add(tx, roles, delivery, issue),
+        Request::OpenDelivery { open } => delivery::open(tx, &who.user, open),
+        Request::AddToDelivery { delivery, issue } => {
+            delivery::add(tx, roles, &who.user, delivery, issue)
+        }
         Request::TakeOutOfDelivery {
             delivery,
             issue,
@@ -187,7 +189,7 @@ pub(crate) fn apply(
             confirm,
         } => delivery::push(tx, delivery, commit, confirm, &who.user),
         Request::GiveUpDelivery { delivery, why } => delivery::give_up(tx, roles, delivery, why),
-        Request::AddDepend { item, on, kind } => work::add_depend(tx, item, on, *kind),
+        Request::AddDepend { item, on, kind } => work::add_depend(tx, &who.user, item, on, *kind),
         Request::RemoveDepend { item, on } => work::remove_depend(tx, item, on),
         Request::AddClaim { item, pattern } => work::add_claim(tx, item, pattern),
         Request::RemoveClaim { item, pattern } => work::remove_claim(tx, item, pattern),

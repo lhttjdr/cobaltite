@@ -600,7 +600,7 @@ fn waits_for_nothing(tx: &Tx<'_>, place: &Place) -> Result<()> {
     if crate::permissions::waived(tx, id, Code::DependsOpen)? {
         return Ok(());
     }
-    let sql = "SELECT i.id, i.state FROM depends d JOIN item i ON i.id = d.on_item WHERE d.item = ?1 AND d.kind = 'finish' ORDER BY i.id";
+    let sql = "SELECT i.id, i.state FROM issue_link d JOIN item i ON i.id = d.\"to\" WHERE d.\"from\" = ?1 AND d.kind = 'waits_for' AND d.until IS NULL ORDER BY i.id";
     let open: Vec<_> = tx
         .query(sql, &[&id])?
         .iter()

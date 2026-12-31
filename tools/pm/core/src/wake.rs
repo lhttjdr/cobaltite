@@ -256,7 +256,7 @@ impl Reader {
     /// What an issue waits for: open dependencies, and open issues which were cut from it. And whether something it waited
     /// for has ended since a moment.
     fn waits(&self, issue: &str, since: i64) -> Result<(Vec<String>, Vec<String>)> {
-        let sql = "SELECT i.* FROM depends d JOIN item i ON i.id = d.on_item WHERE d.item = ?1 AND d.kind = 'finish'
+        let sql = "SELECT i.* FROM issue_link d JOIN item i ON i.id = d.\"to\" WHERE d.\"from\" = ?1 AND d.kind = 'waits_for' AND d.until IS NULL
             UNION SELECT i.* FROM item i WHERE i.kind = 'issue' AND (i.parent = ?1 OR i.parent IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task'))";
         let (mut open, mut ended) = (Vec::new(), Vec::new());
         for on in self.rows(sql, &[&issue])? {
@@ -493,7 +493,7 @@ impl Reader {
             }
         }
         if owner.state == "merge-queue" {
-            let red = "SELECT * FROM delivery_issue WHERE issue = ?1 AND outcome = 'taken_out' AND red <> '' AND repeat <> '' ORDER BY delivery DESC LIMIT 1";
+            let red = "SELECT \"from\" AS delivery, red, cause FROM issue_link WHERE \"to\" = ?1 AND kind = 'contains' AND until IS NOT NULL AND red <> '' AND repeat <> '' ORDER BY \"from\" DESC LIMIT 1";
             if owner.row["joined_commit"].is_null()
                 && let Some(red) = self.rows(red, &[id])?.first()
             {
@@ -702,7 +702,7 @@ impl Reader {
                         format!("There is no delivery {id}."),
                     ));
                 }
-                let rows = self.rows("SELECT issue FROM delivery_issue WHERE delivery = ?1 AND coalesce(outcome, '') NOT IN ('taken_out', 'planned')", &[&id])?;
+                let rows = self.rows("SELECT \"to\" AS issue FROM issue_link WHERE \"from\" = ?1 AND kind = 'contains' AND planned = 0 AND until IS NULL", &[&id])?;
                 Some(rows.iter().map(|r| text(r, "issue").to_owned()).collect())
             }
         };

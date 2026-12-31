@@ -143,7 +143,7 @@ impl Reader {
                     "SELECT s.* FROM session s JOIN item i ON i.id = s.task WHERE s.task = ?1 OR i.parent = ?1 ORDER BY s.number"
                 )?),
                 "depends" => json!(rows(
-                    "SELECT on_item, kind FROM depends WHERE item = ?1 ORDER BY on_item"
+                    "SELECT \"to\" AS on_item, iif(kind = 'after', 'order', 'finish') AS kind FROM issue_link WHERE \"from\" = ?1 AND kind IN ('waits_for', 'after') AND until IS NULL ORDER BY \"to\""
                 )?),
                 "claims" => json!(rows(
                     "SELECT pattern FROM claim WHERE issue = ?1 ORDER BY pattern"
@@ -309,7 +309,7 @@ impl Reader {
             AND (?4 IS NULL OR instr(lower(title), lower(?4)) > 0 OR instr(lower(coalesce(short, '')), lower(?4)) > 0)
             AND (?5 IS NULL OR (length(id), id) > (length(?5), ?5)) AND (?7 IS NULL OR EXISTS (SELECT 1 FROM assignment a JOIN item s ON s.id = a.task WHERE a.user = ?7 AND a.until IS NULL AND item.id IN (s.id, s.parent)))
             AND (?8 IS NULL OR id IN (SELECT issue FROM sprint_issue WHERE sprint = ?8))
-            AND (?9 IS NULL OR id IN (SELECT issue FROM delivery_issue WHERE delivery = ?9 AND outcome IS NOT 'taken_out')) ORDER BY length(id), id LIMIT ?6";
+            AND (?9 IS NULL OR id IN (SELECT \"to\" FROM issue_link WHERE \"from\" = ?9 AND kind = 'contains' AND until IS NULL)) ORDER BY length(id), id LIMIT ?6";
         let _moment = self.0.unchecked_transaction().map_err(internal)?;
         let ItemFilter {
             kind,

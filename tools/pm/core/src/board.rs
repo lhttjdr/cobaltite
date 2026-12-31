@@ -320,8 +320,8 @@ impl<'r> Desk<'r> {
         };
         // The later one counts.
         let carried = pairs(
-            "SELECT d.issue, d.delivery AS of FROM delivery_issue d JOIN item i ON i.id = d.delivery
-            WHERE d.outcome IS NOT 'taken_out' AND i.state <> 'given_up' ORDER BY length(d.delivery), d.delivery",
+            "SELECT d.\"to\" AS issue, d.\"from\" AS of FROM issue_link d JOIN item i ON i.id = d.\"from\"
+            WHERE d.kind = 'contains' AND d.until IS NULL AND i.state <> 'given_up' ORDER BY length(d.\"from\"), d.\"from\"",
         )?;
         let back = pairs(
             "SELECT issue, sprint AS of FROM sprint_issue WHERE outcome = 'back' ORDER BY sprint",
@@ -437,7 +437,7 @@ impl<'r> Desk<'r> {
             None => Some(self.reader.why_blocked(id)?).filter(|r| r != crate::wake::NO_REASON),
         };
         let since = set_at(self.reader.connection(), row, "state")?;
-        let sql = "SELECT i.id FROM depends d JOIN item i ON i.id = d.on_item WHERE d.item = ?1 AND d.kind = 'finish'
+        let sql = "SELECT i.id FROM issue_link d JOIN item i ON i.id = d.\"to\" WHERE d.\"from\" = ?1 AND d.kind = 'waits_for' AND d.until IS NULL
             AND i.state NOT IN ('done', 'dropped', 'pushed', 'given_up') ORDER BY i.id";
         let waits = self.rows(sql, &[&id])?;
         let one = |r: &Fields| WaitsFor {
