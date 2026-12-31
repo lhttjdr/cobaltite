@@ -2171,8 +2171,8 @@ fn what_was_not_done_leaves_it_uncertain_hrlhlhcomp03() {
     told_as_run("STR-348 inside", &inside, &FREE, &[may("6:1", "REPLACE ==VALU== BY ==VALUE=="), may("8:20", "\"A\""), no_length("5:1", "K"), no_length("8:1", "N")]);
 }
 
-/// STR-351 to 356: comment text with the words REPLACE and COPY changes nothing (HRLHLHPDFX01), nor do statements which IGNOREEXEC makes comments (GUID-BD48A3B0);
-/// a `-INC` or `++INCLUDE` before the entry which was not applied leaves it uncertain (HRCDRHCDIR8W, HRCDRHCDIR93).
+/// STR-351 to 356, 369: comment text with the words REPLACE and COPY changes nothing (HRLHLHPDFX01), nor do statements which IGNOREEXEC makes comments (GUID-BD48A3B0);
+/// a `-INC` or `++INCLUDE` before the entry or in it which was not applied leaves it uncertain (HRCDRHCDIR8W, HRCDRHCDIR93).
 #[test]
 fn what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93() {
     let head = |set: &str, name: &str| format!("{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. P.{name}\n");
@@ -2182,6 +2182,8 @@ fn what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93() {
     let k: &[(&str, &str)] = &[("K.cpy", "       01 K PIC X.\n")];
     let with = |set: &str, include: &str| format!("{}{data}{include}\n{VALU}{END}", head(set, ""));
     let behind = |set: &str, include: &str| format!("{}{data}{VALU}{include}\n{END}", head(set, ""));
+    // The entry goes on behind the include: its text could be VALUE.
+    let inside = |set: &str, include: &str| format!("{}{data}01 N PIC X(4) VALU\n{include}\n              \"A\".\n{END}", head(set, ""));
     let (librarian, panvalet) = ("      $SET LIBRARIAN\n", "      $SET PANVALET\n");
     let (without, with_it): (&[bool], &[bool]) = (&[false], &[true]);
     for (row, text, files, preprocess, is_certain) in [
@@ -2199,6 +2201,8 @@ fn what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93() {
         ("STR-355 ++INCLUDE", with(panvalet, "++INCLUDE K"), k, with_it, true),
         ("STR-355 level 1", with("      $SET LIBRARIAN\"1\"\n", "-INC K"), k, with_it, true),
         ("STR-355 level 1 not read", with("      $SET LIBRARIAN\"1\"\n", "-INC K"), k, without, false),
+        ("STR-369 -INC", inside(librarian, "-INC K"), k, without, false),
+        ("STR-369 ++INCLUDE", inside(panvalet, "++INCLUDE K"), k, without, false),
         ("STR-356 -INC", behind(librarian, "-INC K"), k, without, true),
         ("STR-356 ++INCLUDE", behind(panvalet, "++INCLUDE K"), k, without, true),
     ] {
@@ -2209,7 +2213,7 @@ fn what_was_not_done_and_what_is_comment_text_hrcdrhcdir8w_hrcdrhcdir93() {
             let f = Folder::new("not-applied", &files);
             let options = [&["--format", "fixed", "--dialect", "MF"][..], if *preprocess { &["--preprocess"] } else { &[] }].concat();
             let done = f.command(&[&["check"], &options[..], &["t.cbl"]].concat());
-            let place = format!("t.cbl:{line}:27");
+            let place = if row.starts_with("STR-369") { format!("t.cbl:{}:15", line + 2) } else { format!("t.cbl:{line}:27") };
             let told = if is_certain { problem(&place, "\"A\"") } else { uncertain(&place, "\"A\"") };
             let skipped: Vec<&str> = done.out.lines().filter(|l| l.contains(": not understood: ")).collect();
             assert_eq!((skipped, done.status), (vec![&*told], Some(i32::from(is_certain))), "{row} {preprocess}: {done:?}");
@@ -2271,4 +2275,160 @@ fn the_other_commands_with_a_mistake_in_a_data_entry() {
     let graph = std::fs::read_to_string(f.0.join("graph/graph.ndjson")).unwrap();
     let item = graph.lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).find(|n| n["id"] == "data:P/N").unwrap_or_else(|| panic!("{graph}"));
     assert_eq!(item["properties"]["unknown"], json!(["layout"]), "{item}");
+}
+
+/// STR-357 to 361 (HRLHLHCOMP0N, GUID-1A4F8633, GUID-FA468BC8): a condition which has no value here leaves all its branches in the text, so two beginnings of an
+/// entry stand before one end: what is skipped there or behind it is uncertain, and the program is right with the value. A mistake before the
+/// condition, and one behind a condition with a value, stay certain.
+#[test]
+fn a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633() {
+    let warned = |line: usize, directive: &str| format!("t.cbl: warning: t.cbl: line {line}: {directive}: not supported: …");
+    let may = |place: &str, text: &str| uncertain(&format!("t.cbl:{place}"), text);
+    let is = |place: &str, text: &str| problem(&format!("t.cbl:{place}"), text);
+    let heads = |open: &str, other: &str, end: &str| format!("{HEAD}{open}\n01 N PIC X(4)\n{other}\n01 N PIC X(8)\n{end}\n VALUE \"A\".\n{END}");
+    let dollar = |before: &str, one: &str, two: &str, tail: &str| format!("{HEAD}{before}$IF NOSUCH = 1\n{one}\n$ELSE\n{two}\n$END\n {tail}.\n{END}");
+    for (row, text, lines) in [
+        ("STR-357 PIC", heads("$IF NOSUCH = 1", "$ELSE", "$END"), vec![warned(5, "$IF NOSUCH = 1"), may("8:1", "01 N PIC X(8) VALUE \"A\""), no_length("6:1", "N")]),
+        ("STR-357 88", dollar("01 X PIC X.\n", "88 F", "88 G", "VALUE \"A\""), vec![warned(6, "$IF NOSUCH = 1"), may("7:4", "F 88 G VALUE \"A\"")]),
+        ("STR-357 EXTERNAL", dollar("", "01 N", "01 N EXTERNAL", "PIC X(4)"), vec![warned(5, "$IF NOSUCH = 1"), may("8:1", "01 N EXTERNAL PIC X(4)"), no_length("6:1", "N")]),
+    ] {
+        let f = Folder::new("condition-heads", &[("t.cbl", &text)]);
+        for options in [&FREE[..], &PREPROCESSED] {
+            checked(&f, options, &lines, row);
+            let done = f.command(&[&["run"], options, &["t.cbl"]].concat());
+            assert!(done.status == Some(1) && done.out.is_empty() && done.err.contains("$IF NOSUCH = 1: not supported: NOSUCH is not defined"), "{row}: {done:?}");
+            // With the value one branch is left, and the program runs.
+            let given = [options, &["--directives", "CONSTANT NOSUCH(1)"]].concat();
+            checked(&f, &given, &[], row);
+            let done = f.command(&[&["run"], &given[..], &["t.cbl"]].concat());
+            assert_eq!((done.status, &*done.out), (Some(0), ""), "{row}: {done:?}");
+        }
+    }
+    // The others calculate, which is not done here.
+    for (dialect, condition) in [("MF", "NOSUCH = 1"), ("GC", "1 + 1 = 2"), ("IBM", "1 + 1 = 2")] {
+        let options = ["--format", "free", "--dialect", dialect];
+        let f = Folder::new("condition-iso", &[("t.cbl", &heads(&format!(">>IF {condition}"), ">>ELSE", ">>END-IF"))]);
+        checked(&f, &options, &[warned(5, &format!(">>IF {condition}")), may("8:1", "01 N PIC X(8) VALUE \"A\""), no_length("6:1", "N")], &format!("STR-358 >>IF {dialect}"));
+        f.write("t.cbl", &heads(&format!(">>EVALUATE TRUE\n>>WHEN {condition}"), ">>WHEN OTHER", ">>END-EVALUATE"));
+        checked(&f, &options, &[warned(6, &format!(">>WHEN {condition}")), may("9:1", "01 N PIC X(8) VALUE \"A\""), no_length("7:1", "N")], &format!("STR-358 >>EVALUATE {dialect}"));
+    }
+    // The platform is not known, so neither is what the compiler defines itself (the note of an opened block, and of a branch).
+    for (open, other, end, place) in [("$IF __unix DEFINED", "$ELSE", "$END", "8:1"), ("$SET CONSTANT A(1)\n$IF A = 2\n01 N PIC X\n$ELIF __unix DEFINED", "$ELSE", "$END", "11:1")] {
+        let f = Folder::new("condition-platform", &[("t.cbl", &heads(open, other, end))]);
+        let done = f.free(&["check"], "MF", &["t.cbl"]);
+        assert!(done.status == Some(0) && done.out.contains(&may(place, "01 N PIC X(8) VALUE \"A\"")) && done.out.contains("__unix"), "STR-358 {open}: {done:?}");
+        let done = f.free(&["check", "--define", "__unix"], "MF", &["t.cbl"]);
+        assert_eq!((done.status, &*done.out), (Some(0), ""), "STR-358 {open}: {done:?}");
+    }
+    let block = |open: &str| format!("{open}\n01 M PIC X.\n$END\n");
+    for (row, text, lines) in [
+        ("STR-359 before", format!("{VALU}{}", block("$IF NOSUCH = 1")), vec![warned(6, "$IF NOSUCH = 1"), is("5:20", "\"A\""), no_length("5:1", "N")]),
+        ("STR-359 behind", format!("{}{VALU}", block("$IF NOSUCH = 1")), vec![warned(5, "$IF NOSUCH = 1"), may("8:20", "\"A\""), no_length("8:1", "N")]),
+        ("STR-359 known", format!("$SET CONSTANT A(1)\n{}{VALU}", block("$IF A = 1")), vec![is("9:20", "\"A\""), no_length("9:1", "N")]),
+        ("STR-360 no end", format!("$SET CONSTANT A(1)\n$IF A = 1\n{VALU}"), vec![warned(6, "$IF A = 1"), may("7:20", "\"A\""), no_length("7:1", "N")]),
+        ("STR-360 >>ELSE alone", format!(">>ELSE\n{VALU}"), vec![warned(5, ">>ELSE"), may("6:20", "\"A\""), no_length("6:1", "N")]),
+        ("STR-360 second $ELSE", format!("$SET CONSTANT A(1)\n$IF A = 1\n01 M PIC X.\n$ELSE\n01 M PIC 9.\n$ELSE\n01 M PIC XX.\n$END\n{VALU}"), vec![warned(10, "$ELSE"), may("13:20", "\"A\""), no_length("13:1", "N")]),
+        // It is ignored (ngz1742953186086), so nothing is left undone.
+        ("STR-360 $ELSE alone", format!("$ELSE\n{VALU}"), vec!["t.cbl: warning: t.cbl: line 5: $ELSE: COBCH0650 No matching $IF - ignored".into(), is("6:20", "\"A\""), no_length("6:1", "N")]),
+        ("STR-361 $END indented", "01 N PIC X(4)\n  $END\n VALUE \"A\".\n".to_string(), vec!["t.cbl: warning: t.cbl: line 6: not supported: a line of $END indented in free format…".into(), may("6:3", "$END VALUE \"A\""), no_length("5:1", "N")]),
+    ] {
+        let f = Folder::new("condition-places", &[("t.cbl", &format!("{HEAD}{text}{END}"))]);
+        checked(&f, &FREE, &lines, row);
+    }
+    // EXEC ORACLE: a symbol which Pro*COBOL may define itself, one taken as not defined, and no Pro*COBOL.
+    for (symbol, more, is_certain, told) in [("UNIX", &["--sql", "oracle"][..], false, "it is not known whether Pro*COBOL defines UNIX"), ("FOO", &["--sql", "oracle"], true, "take FOO as not defined"), ("FOO", &[], false, "which is of Pro*COBOL")] {
+        let text = fixed(&format!("{HEAD}EXEC ORACLE IFDEF {symbol} END-EXEC.\n01 M PIC X.\nEXEC ORACLE ENDIF END-EXEC.\n{VALU}{END}"));
+        let f = Folder::new("condition-oracle", &[("t.cbl", &text)]);
+        let done = f.command(&[&["check", "--format", "fixed", "--dialect", "MF"], more, &["t.cbl"]].concat());
+        let line = if is_certain { is("8:27", "\"A\"") } else { may("8:27", "\"A\"") };
+        assert!(done.status == Some(i32::from(is_certain)) && done.out.contains(&line) && done.out.contains(told), "STR-360 {symbol} {more:?}: {done:?}");
+    }
+}
+
+/// STR-362, 363 (HRCDRHCDIR56, HRCDRHCDIR63; SC27-8714-03): behind a refused directive which tells how the source is read the skipped text is uncertain, and before
+/// it an error; behind any other refused one it is an error too.
+#[test]
+fn a_refused_directive_which_tells_how_the_source_is_read_hrcdrhcdir56_hrcdrhcdir63() {
+    let tells = |row: &str, text: &str, options: &[&str], place: &str, is_certain: bool, refused: &str| {
+        let f = Folder::new("refused-directive", &[("t.cbl", text)]);
+        for command in ["check", "lint"] {
+            let done = f.command(&[&[command], options, &["t.cbl"]].concat());
+            let line = if is_certain { problem(place, "\"A\"") } else { uncertain(place, "\"A\"") };
+            assert!(done.status == Some(i32::from(is_certain)) && done.out.contains(&line) && done.out.contains(refused), "{row} {command}: {done:?}");
+        }
+    };
+    let program = |directive: &str| fixed(&format!("{directive}\n{HEAD}{VALU}{END}"));
+    for directive in [
+        "PREPROCESS(XX)", "P(XX)", "SOURCEFORMAT\"TERMINAL\"", "SOURCE-ENCODING\"UTF16\"", "DIALECT\"XX\"", "LIBRARIAN\"9\"", "PANVALET\"9\"", "COPYPATH\"x\"", "FOLD-COPY-NAME\"X\"", "CURRENCY-SIGN\"65\"",
+        "USE\"no.dir\"", "DIRECTIVES\"no.dir\"", "DIR\"no.dir\"", "A=B",
+    ] {
+        tells(&format!("STR-362 {directive}"), &program(&format!("      $SET {directive}")), &["--format", "fixed", "--dialect", "MF"], "t.cbl:6:27", false, "t.cbl:1:8: uncertain: ");
+    }
+    for directive in ["WORD(XX)", "WD(XX)", "EXIT(INEXIT(A))", "EX(INEXIT(A))", "SRCFORMAT(EXTEND)", "CURRENCY(X)", "CURR(X)"] {
+        tells(&format!("STR-363 {directive}"), &program(&format!("CBL {directive}")), &["--format", "fixed", "--dialect", "IBM"], "t.cbl:6:27", false, &format!("not supported: the option {directive}"));
+    }
+    tells("STR-363 BASIS", &program("BASIS X"), &["--format", "fixed", "--dialect", "IBM"], "t.cbl:6:27", false, "not supported: the directive BASIS");
+    tells("STR-363 MDECK", &program("CBL MDECK"), &["--format", "fixed", "--dialect", "IBM"], "t.cbl:6:27", true, "not supported: the option MDECK");
+    tells("STR-362 HOSTRW", &program("      $SET HOSTRW"), &["--format", "fixed", "--dialect", "MF"], "t.cbl:6:27", true, "not supported: the option HOSTRW");
+    let before = fixed(&format!("{HEAD}{VALU}      $SET PREPROCESS(XX)\n{END}"));
+    tells("STR-362 before", &before, &["--format", "fixed", "--dialect", "MF"], "t.cbl:5:27", true, "not supported: the option PREPROCESS(XX)");
+    for (directive, is_certain) in [("PREPROCESS(XX)", false), ("HOSTRW", true)] {
+        tells(&format!("STR-362 outside {directive}"), &entries(VALU), &[&FREE[..], &["--directives", directive]].concat(), "t.cbl:5:20", is_certain, &format!("not supported: the option {directive}"));
+    }
+}
+
+/// STR-364 to 368 (HRLHLHDEBU06): text which check does not read as the compiler does. Debugging lines behind WITH DEBUGGING MODE are text of a program which runs;
+/// bytes which are no character and characters across the end of an area leave the text of their entry unknown; x"1A", columns in UTF-16 and a
+/// COPY which OLDCOPY refuses leave all behind them so.
+#[test]
+fn text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain() {
+    let source = |mode: &str, entries: &str| HEAD.replace("DATA DIVISION.\n", &format!("ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X{mode}.\nDATA DIVISION.\n")) + entries + END;
+    let on = " WITH DEBUGGING MODE";
+    let lines = "01 N\n      D    PIC\n             X(4)\n             VALUE \"ABCD\".\n";
+    for dialect in ["MF", "IBM", "GC"] {
+        for (mode, options) in [(on, ["--format", "fixed", "--dialect", dialect]), ("", ["--format", "fixed", "--dialect", dialect])] {
+            let row = format!("STR-364 {dialect}{mode}");
+            let f = Folder::new("debugging", &[("t.cbl", &fixed(&source(mode, lines)))]);
+            let told = [if mode.is_empty() { problem("t.cbl:10:15", "(4) VALUE \"ABCD\"") } else { uncertain("t.cbl:10:15", "(4) VALUE \"ABCD\"") }, no_length("8:8", "N")];
+            checked(&f, &options, &told, &row);
+            if mode.is_empty() {
+                refused_by_run(&f, &options, &told, &row);
+            } else {
+                assert_eq!(f.command(&[&["run"], &options[..], &["t.cbl"]].concat()).status, Some(0), "{row}");
+            }
+        }
+    }
+    let f = Folder::new("debugging-free", &[("t.cbl", &source(on, "01 N\n>>D  PIC\n  X(4)\n VALUE \"ABCD\".\n"))]);
+    checked(&f, &["--format", "free", "--dialect", "GC"], &[uncertain("t.cbl:10:4", "(4) VALUE \"ABCD\""), no_length("8:1", "N")], "STR-364 >>D");
+    f.write("t.cbl", &fixed(&source(on, &format!("      * A COMMENT\n{VALU}      D01 M PIC X.\n01 O PIC X VALU \"B\".\n"))));
+    checked(&f, &["--format", "fixed", "--dialect", "MF"], &[problem("t.cbl:9:27", "\"A\""), uncertain("t.cbl:11:24", "\"B\""), no_length("9:8", "N"), no_length("11:8", "O")], "STR-364 before");
+
+    let bytes = |parts: &[&[u8]], options: &[&str], lines: &[String], row: &str| {
+        let f = Folder::new("not-read", &[]);
+        std::fs::write(f.0.join("t.cbl"), parts.concat()).unwrap();
+        checked(&f, options, lines, row);
+        let done = f.command(&[&["run"], options, &["t.cbl"]].concat());
+        assert!(done.status == Some(1) && done.out.is_empty(), "{row}: {done:?}");
+    };
+    let other = VALU.replace('N', "M");
+    let warned = |text: &str| format!("t.cbl: warning: {text}…");
+    let lines = [warned("5:5: bytes X'FF' are no character of UTF-8"), uncertain("t.cbl:5:5", "\u{FFFD} PIC X(4) VALUE \"A\""), problem("t.cbl:6:20", "\"A\""), no_length("5:1", "N"), no_length("6:1", "M")];
+    bytes(&[HEAD.as_bytes(), b"01 N\xFF PIC X(4) VALUE \"A\".\n", other.as_bytes(), END.as_bytes()], &FREE, &lines, "STR-365");
+    let is_1a = [warned("t.cbl: line 6: not supported: a character x\"1A\""), problem("t.cbl:5:20", "\"A\""), uncertain("t.cbl:6:15", "\u{1A} VALUE \"A\""), no_length("5:1", "M"), no_length("6:1", "N")];
+    bytes(&[HEAD.as_bytes(), other.as_bytes(), b"01 N PIC X(4) \x1A VALUE \"A\".\n", END.as_bytes()], &FREE, &is_1a, "STR-366");
+    let nul = [warned("t.cbl: line 6: not supported: a NUL character before a character which can be printed"), uncertain("t.cbl:6:28", "\"A\""), problem("t.cbl:7:27", "\"A\""), no_length("6:8", "N"), no_length("7:8", "M")];
+    let with_nul = VALU.replace("VALU", "\0VALU");
+    bytes(&[b"      $SET NULL-ESCAPE\n", fixed(HEAD).as_bytes(), fixed(&format!("{with_nul}{other}{END}")).as_bytes()], &["--format", "fixed", "--dialect", "MF"], &nul, "STR-365 NUL");
+    // A character of three bytes in columns 72 to 74.
+    let across = format!("{}       01 N PIC X(4) {}VALU\u{3042}\"A\".\n{}", fixed(HEAD), " ".repeat(46), fixed(&format!("{other}{}{END}", VALU.replace('N', "O"))));
+    let area = [warned("t.cbl: line 5: not supported: U+3042 in columns 72 to 74"), uncertain("t.cbl:6:8", "01 M PIC X(4) VALU \"A\""), problem("t.cbl:7:27", "\"A\""), no_length("5:8", "N"), no_length("7:8", "O")];
+    bytes(&[across.as_bytes()], &["--format", "fixed", "--dialect", "MF"], &area, "STR-367");
+    let wide: Vec<u8> = std::iter::once(0xFEFF).chain(fixed(&entries(VALU)).encode_utf16()).flat_map(u16::to_le_bytes).collect();
+    let utf16 = [warned("t.cbl: line 1: not supported: the format FIXED in a source in UTF-16"), uncertain("t.cbl:5:27", "\"A\""), no_length("5:8", "N")];
+    bytes(&[&wide], &["--format", "fixed", "--dialect", "MF", "--encoding", "UTF-16"], &utf16, "STR-367 UTF-16");
+
+    let old = fixed(&format!("      $SET OLDCOPY\n{HEAD}{VALU}01 Z PIC X(4).\n01 M REDEFINES Z\nCOPY K.\n{}{END}", VALU.replace('N', "O")));
+    let f = Folder::new("oldcopy", &[("t.cbl", &old), ("K.cpy", "       PIC X(4).\n")]);
+    let refused = [warned("not supported: COPY K with OLDCOPY, at t.cbl:9:8"), problem("t.cbl:6:27", "\"A\""), uncertain("t.cbl:10:27", "\"A\""), no_length("6:8", "N"), no_length("10:8", "O")];
+    checked(&f, &["--format", "fixed", "--dialect", "MF", "--preprocess"], &refused, "STR-368");
 }

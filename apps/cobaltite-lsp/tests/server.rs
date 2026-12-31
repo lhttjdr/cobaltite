@@ -1194,6 +1194,28 @@ fn a_mistake_in_a_data_entry_is_told_hrlhlhcomp02() {
     editor.stop();
 }
 
+/// STR-370 (HRLHLHCOMP0N): the editor parses a changed source again with what it kept: the message is uncertain only as long as the condition before the
+/// entry has no value.
+#[test]
+fn a_condition_which_gets_its_value_in_the_editor_hrlhlhcomp0n() {
+    let toml = "[project]\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n";
+    let program = |constant: &str| format!("{constant}\n$IF A = 1\n*> ONE\n$END\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC X(4) VALU \"A\".\nPROCEDURE DIVISION.\nGOBACK.\n");
+    let (without, with) = (program("*> NONE"), program("$SET CONSTANT A(1)"));
+    let folder = Folder::new("condition-kept", &[("cobaltite.toml", toml), ("src/P.cbl", &without)]);
+    let editor = Editor::new(Some(&folder), json!({}));
+    let uri = folder.uri("src/P.cbl");
+    editor.open(&uri, &without);
+    for (version, text, severity) in [(1, &without, 2), (2, &with, 1), (3, &without, 2)] {
+        if version > 1 {
+            editor.change(&uri, version, text);
+        }
+        let (_, found) = editor.diagnostics(&uri);
+        let told: Vec<&Value> = found.iter().filter(|d| d["message"].as_str().unwrap().contains("not understood: \"A\"")).map(|d| &d["severity"]).collect();
+        assert_eq!(told, [&json!(severity)], "{version}: {found:?}");
+    }
+    editor.stop();
+}
+
 /// STR-244 (HRLHLHPDF101): text before a program is an error at its place, a source without a program has a warning, and a copybook
 /// nothing.
 #[test]

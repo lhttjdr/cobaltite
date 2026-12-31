@@ -364,6 +364,9 @@ impl Parser for GrammarParser {
         token_trees.extend(tail.trees.into_iter().map(|(at, t)| (tokens.len() + at, t)));
         tokens.extend(tail.tokens);
         let tree = if accepted { parse.target::<TreeBuilder>().and_then(|t| t.tree()) } else { None };
+        if let Some(tree) = &tree {
+            cobaltite_parser::preprocessing::note_what_was_not_done(parse.source_mut(), tree);
+        }
         let mut strict = Vec::new();
         if let Some(dialect) = opts.strict.filter(|_| accepted) {
             strict = dialect.check(parse.dialect_uses(), tree.as_ref(), &[]);

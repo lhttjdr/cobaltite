@@ -116,6 +116,16 @@ fn the_copybook_of_the_guide_which_is_a_part_hrlhlhcomp02() {
         let (_, json, _) = f.command(&["check", "--json", "--dialect", "MF", "T.cbl"], "");
         assert!(json.contains("\"check.syntax.not-understood\""), "{json}");
     }
+    // The steps which were not done, and what the page says to give for a condition.
+    let steps = same(|page| page.lines().filter(|l| l.starts_with("  - ")).flat_map(|l| l.split('`').skip(1).step_by(2)).filter(|q| q.starts_with("$IF ") || q.starts_with("--directives ") || q.starts_with("$SET ")).map(str::to_string).collect());
+    let [condition, value, refused] = &steps[..] else { panic!("{steps:?}") };
+    let value: Vec<&str> = value.split('"').map(str::trim).filter(|v| !v.is_empty()).collect();
+    let heads = format!("      {condition}\n       01 N PIC X(4)\n      $ELSE\n       01 N PIC X(8)\n      $END\n           VALUE \"A\".\n");
+    for (before, entries, more, status, uncertain) in [("", &*heads, &[][..], 0, true), ("", &heads, &value, 0, false), (&*format!("      {refused}\n"), "       01 N PIC X(4) VALU \"A\".\n", &[], 0, true)] {
+        std::fs::write(f.0.join("T.cbl"), format!("{before}{}", source(entries))).unwrap();
+        let (ended, out, err) = f.command(&[&["check", "--dialect", "MF"], more, &["T.cbl"]].concat(), "");
+        assert!(ended == Some(status) && out.contains(": uncertain: not understood: ") == uncertain, "{before}{entries}{out}{err}");
+    }
     std::fs::write(f.0.join("src/NAMEPIC.cpy"), copybook).unwrap();
     std::fs::write(f.0.join("cobaltite.toml"), "[project]\nname = \"t\"\nsources = [\"src\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n").unwrap();
     assert_eq!(f.command(&["check", "--project", ".", "src"], ""), none);

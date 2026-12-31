@@ -96,6 +96,8 @@ pub struct CompilerDirectives {
     entries: Entries,
     /// See [`CompilerDirectives::indented_directives`].
     indented: Vec<String>,
+    /// Their files and lines.
+    indented_lines: Vec<(Option<String>, i32)>,
 }
 
 /// The members which a precompiler copies into its input itself, as Pro*COBOL each one of EXEC SQL
@@ -289,6 +291,7 @@ impl CompilerDirectives {
             blocks: Exec::default(),
             entries: Entries::default(),
             indented: Vec::new(),
+            indented_lines: Vec::new(),
         }
     }
 
@@ -370,6 +373,16 @@ impl CompilerDirectives {
         &self.indented
     }
 
+    /// The file and line of each of [`CompilerDirectives::indented_directives`], and of each directive of conditional compilation which
+    /// was not done ([`ConditionalCompilation::lines_not_done`]).
+    pub fn lines_not_done(&self) -> impl Iterator<Item = &(Option<String>, i32)> {
+        self.indented_lines.iter().chain(self.conditions.lines_not_done())
+    }
+
+    fn note_line(&mut self, first: &TokenRef) {
+        self.indented_lines.push((first.start().resource_name().map(str::to_string), first.start().linenumber));
+    }
+
     /// Takes note of a line of [`CompilerDirectives::indented_directives`].
     fn check_indented(&mut self, line: &[Data]) {
         if self.format != SourceFormat::FREE {
@@ -389,6 +402,7 @@ impl CompilerDirectives {
             return;
         }
         let resource = first.start().resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
+        self.note_line(first);
         self.indented.push(format!(
             "{resource}line {}: not supported: a line of ${} indented in free format: it is no directive here, as the $ \
              of one is in column 1, the indicator area (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0; \
@@ -437,6 +451,7 @@ impl CompilerDirectives {
         // With `*` in column 7 the page makes the line a $SET; this one the Directives grammar does not read as one, so
         // it is refused as such a `$SET` line would be, not left a comment.
         if indicator == '*' && column == 7 {
+            self.note_line(first);
             self.indented.push(format!(
                 "{resource}line {}: not supported: a $SET in a comment line, with DIRECTIVES-IN-COMMENTS, which is not read as \
                  a $SET here: with the directive the page makes the line a $SET statement (HRCDRHCDIR2S of Visual COBOL 11.0; \
@@ -446,6 +461,7 @@ impl CompilerDirectives {
             return;
         }
         let place = if column == 1 { format!("{indicator} in column 1 of free format") } else { "/ in column 7".to_string() };
+        self.note_line(first);
         self.indented.push(format!(
             "{resource}line {}: not supported: $SET in a comment line with {place}, with DIRECTIVES-IN-COMMENTS: its page \
              tells that $SET is processed in a comment line with an asterisk in column 7, and of no other comment line \
@@ -474,6 +490,7 @@ impl CompilerDirectives {
         }
         let Some(first) = line.iter().find_map(|d| d.as_token()) else { return };
         let resource = first.start().resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
+        self.note_line(first);
         self.indented.push(format!(
             "{resource}line {}: not supported: {} in a block of EXEC SQL, which Pro*COBOL reads before the compiler: it does not include the file \
              (\"Copy statements are not parsed by Pro*COBOL\", Programmer's Guide 26, 2.2.8, GUID-0499C071); write the text in the block",

@@ -194,16 +194,23 @@ pub struct OldCopy {
     /// The entry which the text is in.
     entry: Sentence,
     refused: Vec<String>,
+    /// The file and line of each.
+    not_done: Vec<(Option<String>, i32)>,
 }
 
 impl OldCopy {
     pub fn new(source: Box<dyn Source>, dialect: Dialect) -> OldCopy {
-        OldCopy { source, unseen: Unseen::default(), dialect, queue: VecDeque::new(), entry: Sentence::default(), refused: Vec::new() }
+        OldCopy { source, unseen: Unseen::default(), dialect, queue: VecDeque::new(), entry: Sentence::default(), refused: Vec::new(), not_done: Vec::new() }
     }
 
     /// The COPY statements in an entry which are not done, at most one text for each: a program with them is not executed.
     pub fn refused(&self) -> &[String] {
         &self.refused
+    }
+
+    /// The file and line of each of [`OldCopy::refused`].
+    pub fn lines_not_done(&self) -> &[(Option<String>, i32)] {
+        &self.not_done
     }
 
     /// The data at this place behind what was handed on.
@@ -229,7 +236,11 @@ impl OldCopy {
                 if is_copy && self.ahead(0).is_some_and(|next| matches!(next.as_custom::<Mark>(), Some(Mark::Start { .. }))) {
                     let start = self.queue.pop_front().expect("it was looked at");
                     if let Some(m) = start.as_custom::<Mark>() {
+                        let before = self.refused.len();
                         self.member(m);
+                        if self.refused.len() > before {
+                            self.not_done.extend(t.start_position().map(|p| (p.resource_name().map(str::to_string), p.linenumber)));
+                        }
                     }
                 }
                 if let Some(directive) = as_directive(t).filter(|_| self.dialect.follows_directives_in_source()) {

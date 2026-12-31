@@ -74,18 +74,19 @@ In Micro Focus each part of a program can be left out: the Identification Divisi
 
 ## Text skipped in a data entry
 
-A data description entry or a constant entry with text which the grammar skips (`PIC X(20) VALU "A"`, `PIX X(20)`, `78 G ?.`) is told by `check`, `lint` and their `--json` with the words and the place of `run`: `PART.cpy:1:16: problem: not understood: "A"`. It is an error, with status 1. It is uncertain, with the same words and status 0, where a text manipulation which was not done could have changed it. HRLHLHCOMP02 makes copied text part of the program; the words, the place and that the other dialects do the same are choices of ours.
+A data description entry or a constant entry with text which the grammar skips (`PIC X(20) VALU "A"`, `PIX X(20)`, `78 G ?.`) is told by `check`, `lint` and their `--json` with the words and the place of `run`: `PART.cpy:1:16: problem: not understood: "A"`. It is an error, with status 1. It is uncertain, with the same words and status 0, where a step of the reading which was not done could have given the program another entry. HRLHLHCOMP02 makes copied text part of the program; the words, the place and that the other dialects do the same are choices of ours.
 
 `skipped_entries` in `crates/cobaltite-semantics/src/lib.rs`, called from `analyze_by` directly behind `skipped_clauses`, so that its lines stand before those of the layout and count in `doubt`. For each `not_understood` of the tree:
 
 1. **In a data entry:** `within`, or a node above it, is `dataDescriptionEntry` or `constantEntry`. Nothing else: statements, screen and report entries, and what `skipped_clauses` tells stay as they are.
 2. **The program** is the nearest node above `within` which is the node of one of `model.programs`. Without one (a copybook alone) nothing is told.
-3. **The certainty:** `Certainty::Sure` where the last token of the entry stands before the first place which was not done, else `Certainty::Unsure`.
+3. **The certainty:** `Certainty::Sure` where the last token of the entry stands before the first place which was not done and each token of the entry is known, else `Certainty::Unsure`.
 4. **The issue:** `ids::SYNTAX_NOT_UNDERSTOOD` (`check.syntax.not-understood`, "text of a data entry which the grammar does not know, and skips", directly behind `check.syntax.skipped` in `ids.rs`), at the leaf `within.find(&tokens[0])`, not at `within`, which is the entry in the program; text `format!("not understood: {}{}", n.text(), n.advice())`.
 5. **Once for a source:** one place of one file (file, line, column) with one text is told at the first time only, as a copybook copied twice has it twice. The first is the most certain.
 
 **The first place which was not done** is found once for the tree, in the order of its tokens, by `first_not_done` beside `skipped_entries`. The grammar can leave such a statement anywhere: as a node, as skipped text (in SPECIAL-NAMES, inside an entry) or as tokens of no node of their own (a REPLACE before FD), so neither `gaps` nor the skipped runs are asked. It is the earliest of:
 
+- a token which the parser noted as `NotDone::FromHere`, a directive which is refused and tells how the source is read, and debugging text ([below](#steps-of-the-reading-which-were-not-done));
 - a node for which `is_left` holds (`cobaltite_core::trees`: COPY, REPLACE, COPY in a block of EXEC);
 - an EXEC SQL INCLUDE which was not applied, other than of SQLCA and SQLDA: `is_include` in `trees.rs`, which `statements_not_read` of `cobaltite-parser/src/preprocessing/left.rs` asks too;
 - a `-INC` or `++INCLUDE` which was not applied: `library_include(node)` in `trees.rs`, the `mf`/`inc` or `mf`/`include` statement of a directive, which `take_all` of `cobaltite-semantics/src/options.rs`, `copy_include.rs` and `old_copy.rs` of the parser ask too; not applied is `!is_applied()`. This holds without LIBRARIAN or PANVALET, and at level 1 without preprocessing, as no file was taken;
@@ -98,6 +99,22 @@ The words of these do not count:
 - **An applied COPY or REPLACE statement** (the nodes in it are looked at), and **a block from EXEC to END-EXEC which is a node of its own**, where only the first two points count: `REPLACE` is a function of SQL there.
 
 `COPY` alone, `INCLUDE` alone, `COPY-X`, `MY_COPY T1`, `REPLACE_A` and `"COPY"` count for nothing: `_` and `#` are tokens of their own, so the words beside one are parts of another word.
+
+<a id="steps-of-the-reading-which-were-not-done"></a>
+**Steps of the reading which were not done** and leave no statement in the tree. The rule is one for all: what can give the program other text from its place on makes all behind it uncertain; what leaves only the text of its line unknown makes the entry with that line uncertain. The list is that of the stages of `cobol_tokens` (`cobaltite-parser/src/tokens.rs`) and of what `parser.rs` gathers as `unclear`.
+
+| Step | Where it is known | Reach |
+| --- | --- | --- |
+| A condition of `$IF`, `>>IF`, `>>WHEN` or `EXEC ORACLE IFDEF` without a value: all branches stay. A directive of a block which is refused, a block without its end, a value of `>>DEFINE` which is refused | `ConditionalCompilation::lines_not_done` | from the directive on |
+| A line of `$SET`, `$IF` and the like which is indented in free format, a `$SET` in a comment line of which no page tells, `-INC` in a block of `EXEC SQL` | `CompilerDirectives::lines_not_done` | from the line on |
+| `EXEC ORACLE IFDEF` or `IFNDEF` without Pro\*COBOL | the directive in the tree | from the directive on |
+| A refused directive or option which tells how the source is read (`OF_READING` in `options.rs`: preprocessors, format, encoding, reserved words, `BASIS`, copybooks, currency sign, `EXIT` of IBM), a file of directives which is not there, a line which is not understood as options | `Program::refused`, by its words (`is_of_reading`) | from the directive on; from outside the source, all |
+| Debugging lines behind `WITH DEBUGGING MODE`: comments for `check`, text for `run` | tokens of the tree | from the line on |
+| x"1A" where the platform is not known; columns in UTF-16; a COPY which OLDCOPY refuses | `SourceCharacters::lines_not_done`, `ProgramArea::problems`, `OldCopy::lines_not_done` | from the line on |
+| A character across the end of an area and the other problems of columns; a NUL character which NULL-ESCAPE does not explain | the same | the entry with the line |
+| A byte which is no character of the encoding (U+FFFD) | tokens of the tree | the entry with it |
+
+`note_what_was_not_done` of the parser (`preprocessing/not_done.rs`), which `CobolParser` and `GrammarParser` of the backend call, notes the lines at the tokens of the tree (`Tree::set_not_done`), at every token anew, as the editor keeps parts of the tree before. Nothing is noted for a step with a decided result: a symbol of Pro\*COBOL taken as not defined, a `$ELSE` which is ignored, a built-in copybook, and a refused directive which only tells what statements do or which no page has.
 
 - **The words and the place are those of the lowering** (`lower.rs`, `prototypes.rs`): `check --for` merges an error with that of the command by place and text, and the lowering, which also gives each certain issue of the model, tells it once. An uncertain one is not merged: `--for` has it beside the error of the command.
 - **A name with `#`** (`01 Y# PIC X.`) is told by `number_signs::check` alone: the `retain` there takes `SYNTAX_NOT_UNDERSTOOD` away where the entry around the issue's node has one of the `#` signs of the word. The entry, not the leaf: the skipped text can begin elsewhere than at the sign (`01 A?B# PIC X.`).
@@ -172,7 +189,7 @@ The page says `COPY "cblproto.cpy".` stands before the Identification Division o
 ## Known limits
 
 - An entry in a form which the grammar does not have yet (`TYPE "System.DateTime"` of managed COBOL, `SPECIAL-NAMES CHART STATUS` of ACUCOBOL-GT) is an error of `check`, as `run` refuses it.
-- Behind a COPY, REPLACE, EXEC SQL INCLUDE, `-INC` or `++INCLUDE` which was not done every skipped text of an entry is uncertain, also in another program of the source, and where the statement cannot change it.
+- Behind a step of the reading which was not done every skipped text of an entry is uncertain, also in another program of the source, and where the step cannot change it.
 - Text skipped in a statement (`MOVE 1 TO N B 5 C.`) is told by `run` alone.
 - Unsettled: whether a RECURSIVE program without a Local-Storage Section can call itself. HRLHLHPDFX02 allows it, and HRLHLHPDF306 of version 11.0 does not. Such a program is refused.
 - RECURSIVE where HRLHLHPDFX02 forbids it is executed, if the program has a Local-Storage Section: in a contained program, in a program which contains another, and in an INITIAL one.

@@ -16,7 +16,7 @@ use cobaltite_core::trees::{Tree, TreeBuilder};
 use cobaltite_core::{Data, Position, Tag, TokenRef};
 use cobaltite_grammars::dialects::{CodeTarget, Dialect};
 
-use crate::preprocessing::{statements_not_read, BasisFindings, CopyInclude, OldCopy, Problem, ProblemPlace, Replace, SqlInclude};
+use crate::preprocessing::{note_what_was_not_done, statements_not_read, BasisFindings, CopyInclude, OldCopy, Problem, ProblemPlace, Replace, SqlInclude};
 use crate::tokens::{cobol_tokens_with_codes, columns_for, Reading};
 use cobaltite_core::sources::{LineSplitter, SourceBytes};
 use cobaltite_core::util::ReadBytes;
@@ -909,6 +909,9 @@ impl CobolParser {
 
         let reads = parse.reads();
         let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
+        if let Some(tree) = &tree {
+            note_what_was_not_done(parse.source_mut(), tree);
+        }
         if let (Some(tree), Some(dialect)) = (&tree, self.dialect) {
             dialect.drop_ignored_exec(tree);
         }

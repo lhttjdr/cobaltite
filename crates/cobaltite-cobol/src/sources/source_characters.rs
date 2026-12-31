@@ -11,6 +11,7 @@ use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
 
+use cobaltite_core::trees::{LinesNotDone, NotDone};
 use cobaltite_core::data::tokens;
 use cobaltite_core::sources::{Source, Unseen};
 use cobaltite_core::{Data, Replaced, Tag, TokenRef};
@@ -96,6 +97,7 @@ pub struct SourceCharacters {
     /// Whether the end of the line where it ended is still to come, which ends it as other lines.
     ends_line: bool,
     problems: Vec<String>,
+    not_done: LinesNotDone,
     /// The encoding whose bytes are the columns ([`crate::util::byte_encoding`]), once for the source.
     encoding: Option<Rc<str>>,
     /// Whether it is UTF-8, where a double-byte space is kept ([`SourceCharacters::mark_kept_spaces`]).
@@ -112,7 +114,7 @@ impl SourceCharacters {
     pub fn new(source: Box<dyn Source>, characters: Rc<Cell<Characters>>) -> SourceCharacters {
         let encoding: Option<Rc<str>> = crate::util::byte_encoding().map(Rc::from);
         let in_utf8 = cobaltite_core::util::is_utf8(encoding.as_deref());
-        SourceCharacters { source, unseen: Unseen::default(), characters, ended: None, ends_line: false, problems: Vec::new(), source_encoding: encoding.as_deref().map(str::to_string), encoding, in_utf8, last_file: Default::default(), stops_of_project: (1, crate::util::TabStops::new()) }
+        SourceCharacters { source, unseen: Unseen::default(), characters, ended: None, ends_line: false, problems: Vec::new(), not_done: Vec::new(), source_encoding: encoding.as_deref().map(str::to_string), encoding, in_utf8, last_file: Default::default(), stops_of_project: (1, crate::util::TabStops::new()) }
     }
 
     /// With the tab length and the tab stops of the project.
@@ -124,6 +126,11 @@ impl SourceCharacters {
     /// control character, or before a tab or the end of a line.
     pub fn problems(&self) -> &[String] {
         &self.problems
+    }
+
+    /// Their lines. A character x"1A" may end the source.
+    pub fn lines_not_done(&self) -> &LinesNotDone {
+        &self.not_done
     }
 
     /// The line as it is read, with [`Tag::KEPT_DOUBLE_BYTE_SPACES`] if CONVSPACE and NODBSPACE would convert a
@@ -214,6 +221,7 @@ impl SourceCharacters {
                         if let Some(what) = problem {
                             let at = t.start();
                             let file = at.resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
+                            self.not_done.push((at.resource_name().map(str::to_string), at.linenumber, NotDone::OfLine));
                             self.problems.push(format!(
                                 "{file}line {}: not supported: a NUL character before {what} with NULL-ESCAPE, as GUID-4B78F3D5 \
                                  only tells that it escapes other characters which cannot be printed",
@@ -232,6 +240,7 @@ impl SourceCharacters {
                     '\u{1A}' if characters.ends_at_1a.is_none() => {
                         let at = t.start();
                         let file = at.resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
+                        self.not_done.push((at.resource_name().map(str::to_string), at.linenumber, NotDone::FromHere));
                         self.problems.push(format!(
                             "{file}line {}: not supported: a character x\"1A\", which ends the source with EOF-1A, the default \
                              on Windows, and not with NOEOF-1A, that of UNIX (GUID-F58A04C3), when the platform is not \

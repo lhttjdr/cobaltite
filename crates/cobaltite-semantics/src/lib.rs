@@ -89,7 +89,8 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use cobaltite_core::trees::{is_block, is_include, library_include, Tree};
+use cobaltite_core::data::{Tag, TokenRef};
+use cobaltite_core::trees::{is_block, is_include, library_include, NotDone, Tree};
 
 pub use options::names_terminal_format;
 pub use flow::Flow;
@@ -1220,14 +1221,14 @@ pub(crate) fn data_entry(node: &Rc<Tree>) -> Option<Rc<Tree>> {
 }
 
 /// Text of data entries which the grammar skipped, in the words and at the place of the lowering, once for each place of a source: a
-/// copybook copied twice has it twice. An error, unless a COPY, REPLACE or include which was not done stands in the entry or before it: its
-/// text could have changed the entry (HRLHLHCOMP02, HRLHLHCOMP03; design/program-structure.md, "Text skipped in a data entry").
+/// copybook copied twice has it twice. An error, unless a step of the reading which was not done, as a COPY, a REPLACE or a condition of
+/// `$IF` without a value, stands in the entry or before it: the entry of the program could be another (HRLHLHCOMP02, HRLHLHCOMP03; design/program-structure.md, "Text skipped in a data entry").
 fn skipped_entries(tree: &Rc<Tree>, model: &mut Model) {
     let all: Vec<_> = syntax::not_understood(tree).into_iter().filter_map(|n| data_entry(&n.within).map(|entry| (n, entry))).collect();
     if all.is_empty() {
         return;
     }
-    let order = Order::of(tree);
+    let order = Order::of(tree, model);
     let mut told = HashSet::new();
     for (n, entry) in all {
         let owner = std::iter::successors(Some(n.within.clone()), |n| n.parent()).find_map(|n| model.programs.iter().position(|p| Rc::ptr_eq(&p.node, &n)));
@@ -1237,21 +1238,36 @@ fn skipped_entries(tree: &Rc<Tree>, model: &mut Model) {
         if !told.insert((start.resource().cloned(), start.linenumber, start.column(), text.clone())) {
             continue;
         }
-        let certainty = if order.is_before_what_was_not_done(&entry) { Certainty::Sure } else { Certainty::Unsure };
+        let certainty = if order.is_certain(&entry) { Certainty::Sure } else { Certainty::Unsure };
         let at = n.within.find(&n.tokens[0]).expect("the skipped text is in the node which has it");
         model.programs[owner].issue(certainty, ids::SYNTAX_NOT_UNDERSTOOD, &at, text);
     }
 }
 
-/// The data entries of a source and the first statement in it which was not done, by the number of tokens before them.
+/// The data entries of a source, and the steps of its reading which were not done, by the number of tokens before them.
 #[derive(Default)]
 struct Order {
     tokens: usize,
-    /// Behind the last token of each entry.
-    ends: HashMap<*const Tree, usize>,
+    /// The first token of each entry, and the one behind its last.
+    entries: HashMap<*const Tree, (usize, usize)>,
+    /// The first step from which on the program can have other text.
     first_not_done: Option<usize>,
+    /// Tokens whose own text is not known.
+    unknown: Vec<usize>,
+    /// The directives which are refused and change how text is read.
+    refused: HashSet<*const Tree>,
+    /// Whether EXEC ORACLE is of the precompiler which was chosen.
+    pro_cobol: bool,
+    debugging: Debugging,
     /// The words and symbols which can be those of a statement which the grammar left.
     words: Vec<Word>,
+}
+
+/// Debugging lines are comments for `check`, also after WITH DEBUGGING MODE, which makes them text of the program.
+#[derive(Default)]
+struct Debugging {
+    is_on: bool,
+    on_line: bool,
 }
 
 struct Word {
@@ -1262,43 +1278,71 @@ struct Word {
 }
 
 impl Order {
-    fn of(tree: &Rc<Tree>) -> Order {
-        let mut order = Order::default();
+    fn of(tree: &Rc<Tree>, model: &Model) -> Order {
+        let refused = model.programs.iter().flat_map(|p| &p.refused).filter(|(_, why)| options::is_of_reading(why)).map(|(node, _)| Rc::as_ptr(node)).collect();
+        let mut order = Order { refused, pro_cobol: model.pro_cobol, ..Order::default() };
         order.walk(tree, true, &mut false);
         let first = first_not_done(&order.words);
         order.first_not_done = order.first_not_done.into_iter().chain(first).min();
         order
     }
 
-    fn is_before_what_was_not_done(&self, entry: &Rc<Tree>) -> bool {
-        self.first_not_done.is_none_or(|first| self.ends[&Rc::as_ptr(entry)] <= first)
+    /// Whether the text of the entry is that of the program: nothing was left undone before its end, and each of its tokens is known.
+    fn is_certain(&self, entry: &Rc<Tree>) -> bool {
+        let (start, end) = self.entries[&Rc::as_ptr(entry)];
+        self.first_not_done.is_none_or(|first| end <= first) && !self.unknown.iter().any(|at| (start..end).contains(at))
+    }
+
+    /// Whether the text behind this node can be other text.
+    fn is_not_done(&self, node: &Rc<Tree>) -> bool {
+        let is_library = || node.is_node_named("directive") && library_include(node).is_some_and(|include| !include.is_applied());
+        let is_of_oracle = || !self.pro_cobol && ["ifdef", "ifndef"].iter().any(|name| node.descendant(&["oracle", name]).is_some());
+        self.refused.contains(&Rc::as_ptr(node)) || is_library() || is_of_oracle() || is_left(node) || is_include(node)
+    }
+
+    fn token(&mut self, node: &Tree, t: &TokenRef, has_words: bool, touches: &mut bool) {
+        if has_words {
+            let is_word = syntax::counts(t);
+            if is_word {
+                self.words.push(Word { at: self.tokens, text: t.text().to_string(), touches: *touches });
+            }
+            *touches = is_word;
+        }
+        // As `DebuggingText` tells them.
+        if t.has_tag(Tag::INDICATOR_AREA) {
+            self.debugging.on_line = t.text().ends_with(['D', 'd']);
+        } else if t.has_tag(Tag::END_OF_LINE) {
+            self.debugging.on_line = false;
+        }
+        let is_left_out = self.debugging.is_on && self.debugging.on_line && t.has_tag(Tag::COMMENT) && !t.has_tag(Tag::INDICATOR_AREA);
+        if is_left_out || node.not_done() == NotDone::FromHere {
+            self.first_not_done.get_or_insert(self.tokens);
+        }
+        // A byte which is no character of the encoding is read as U+FFFD.
+        if node.not_done() == NotDone::OfLine || syntax::counts(t) && t.text().contains('\u{FFFD}') {
+            self.unknown.push(self.tokens);
+        }
+        self.tokens += 1;
     }
 
     /// `has_words`: whether a REPLACE, COPY or INCLUDE among the tokens here is a statement which was left. `touches`: whether no space
     /// is before the next token.
     fn walk(&mut self, node: &Rc<Tree>, has_words: bool, touches: &mut bool) {
         if let Some(t) = node.token() {
-            if has_words {
-                let is_word = syntax::counts(t);
-                if is_word {
-                    self.words.push(Word { at: self.tokens, text: t.text().to_string(), touches: *touches });
-                }
-                *touches = is_word;
-            }
-            self.tokens += 1;
-            return;
+            return self.token(node, t, has_words, touches);
         }
-        let is_library = node.is_node_named("directive") && library_include(node).is_some_and(|include| !include.is_applied());
-        if is_library || is_left(node) || is_include(node) {
+        if self.is_not_done(node) {
             self.first_not_done.get_or_insert(self.tokens);
         }
+        let start = self.tokens;
         // What is done here has words of its own, and REPLACE is a function of SQL.
         let has_own = node.is_applied() || is_block(node) || number_signs::is_comment_text(node);
         for c in node.children() {
             self.walk(&c, has_words && !has_own, touches);
         }
+        self.debugging.is_on |= node.is_node_named("withDebuggingMode");
         if is_data_entry(node) {
-            self.ends.insert(Rc::as_ptr(node), self.tokens);
+            self.entries.insert(Rc::as_ptr(node), (start, self.tokens));
         }
     }
 }
