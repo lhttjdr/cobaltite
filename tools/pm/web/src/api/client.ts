@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import type { Cost, Pool } from "./more";
+import type { Cost, Pool, Times } from "./more";
 import type { Backlog, Board, Issue, WorkflowAnswer } from "./types";
 
 export class ApiError extends Error {
@@ -62,3 +62,4 @@ export const useCost = (day?: string) => {
   const path = day ? `/api/cost?day=${encodeURIComponent(day)}` : "/api/cost";
   return useQuery({ ...live(path, () => get<Cost>(path)), refetchInterval: 30_000, placeholderData: keepPreviousData });
 };
+export const useTimes = () => useQuery(live("/api/time", () => get<Times>("/api/time")));
