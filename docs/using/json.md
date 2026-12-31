@@ -192,7 +192,7 @@ not by the text.
 | `check.moves.literal` | a literal which cannot be moved to the item |
 | `check.moves.not-integer` | a text literal which does not represent an integer, moved to a number, which gets zero |
 | `check.moves.decimals` | a number with decimals moved where decimals are not taken |
-| `check.storage.shared` | a statement which reads one item and changes another one that shares storage with it, for Micro Focus and IBM ([operands which share storage](overlapping-operands.md)) |
+| `check.storage.shared` | a statement which reads one item and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares storage with a text after `BEFORE` or `AFTER` (identifier-4), even though neither is changed (Enterprise COBOL 6.4 Language Reference, PDF p. 387); for Micro Focus and IBM ([operands which share storage](overlapping-operands.md)) |
 | `check.arithmetic.not-numeric` | what is not a number in arithmetic |
 | `check.arithmetic.not-integer` | what is not an integer where one is needed |
 | `check.compare.kinds` | a comparison of kinds of items which cannot be compared |

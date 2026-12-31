@@ -186,7 +186,7 @@
 | `check.moves.literal` | その項目に転記できないリテラル |
 | `check.moves.not-integer` | 整数を表さない文字定数の数への転記で、ゼロになるもの |
 | `check.moves.decimals` | 小数を取らないところへの小数のある数の転記 |
-| `check.storage.shared` | ある項目を読み、それと記憶域を共有する別の項目を変える文。Micro Focus と IBM の場合（[記憶域を共有する作用対象](overlapping-operands.md)） |
+| `check.storage.shared` | ある項目を読み、それと記憶域を共有する別の項目を変える文。IBM のみ、どちらも変えない `INSPECT TALLYING` の被検査項目が `BEFORE` または `AFTER` の後ろのテキスト（identifier-4）と記憶域を共有する場合も対象です（Enterprise COBOL 6.4 Language Reference の 387 ページ）。Micro Focus と IBM の場合（[記憶域を共有する作用対象](overlapping-operands.md)） |
 | `check.arithmetic.not-numeric` | 算術演算の中の数でないもの |
 | `check.arithmetic.not-integer` | 整数が要るところの整数でないもの |
 | `check.compare.kinds` | 比較できない種類の項目の比較 |

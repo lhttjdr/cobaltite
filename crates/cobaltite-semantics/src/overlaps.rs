@@ -1,6 +1,8 @@
 //! Statements which read one item and change another one that shares storage with it by its description: Micro Focus
 //! (HRLHLHDPF60RU031) and IBM (pp. 326 and 327 of the Language Reference of Enterprise COBOL 6.4) call the result undefined, which is
-//! the point URR061 when the statement runs (`cobaltite_ir::shared`).
+//! the point URR061 when the statement runs (`cobaltite_ir::shared`). On IBM only, also `INSPECT TALLYING` whose inspected item
+//! shares storage with a text after `BEFORE` or `AFTER` (identifier-4), even though neither is changed (Enterprise COBOL 6.4
+//! Language Reference, PDF p. 387).
 //!
 //! Told is only what is certain by the descriptions of whole items. Nothing is told of an item with a subscript or a reference
 //! modification, of storage at an address, of a MOVE of IBM which may fill an item with one character, or of one between the
@@ -107,6 +109,21 @@ fn shared(p: &Program, family: Overlapping, statement: &str, node: &Rc<Tree>, us
                 };
             if !is_allowed {
                 return Some((a.item, b.item));
+            }
+        }
+    }
+    // IBM only: the item of INSPECT TALLYING with a text after BEFORE or AFTER (Enterprise COBOL 6.4 Language Reference, PDF
+    // p. 387), though neither is changed. The text is named first.
+    if statement == "inspectStatement" && family == Overlapping::Ibm && node.has_child("tallyingPhrase") {
+        if let Some(item_node) = node.child_named("identifier") {
+            if let Some(item) = read.iter().find(|u| is_within(&u.node, &item_node)) {
+                for text in read.iter().filter(|u| u.node.ancestor("locationPhrase").is_some()) {
+                    let (Some((record, x)), Some((other, y))) = (bytes(p, text.item), bytes(p, item.item)) else { continue };
+                    if record != other || x.0 >= y.1 || y.0 >= x.1 {
+                        continue;
+                    }
+                    return Some((text.item, item.item));
+                }
             }
         }
     }
