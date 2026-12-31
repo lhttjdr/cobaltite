@@ -10,10 +10,10 @@ sprint: 306
 from_sprint: 303
 depends: []
 claims: []
-progress: 75
+progress: 90
 branch: t1217-plain-write
 worktree: koopa-rs-t1217-plain-write
-updated: 2026-12-31 14:25
+updated: 2026-12-31 15:20
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -31,14 +31,13 @@ studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for
 - 2026-12-30 16:51 → 16:59 feasibility-checker as internal-designer, round 3 (both tasks)
 - 2026-12-30 17:09 → 17:44 coder, slices 1 and 2
 - 2026-12-30 17:45 → 17:55 coder, words of review round 1
-- 2026-12-31 13:03 → (open) runtime-engineer: code loop unit test (pool run, controls, commit, precheck)
+- 2026-12-31 13:03 → 14:51 runtime-engineer: merge, pool tests, controls, precheck (ended by the session)
+- 2026-12-31 14:55 → 15:20 runtime-engineer: precheck, diagrams, submit code
 
 ## Where it stands
 
-- Committed on t1217-plain-write: 5c769b695 code; cadcec251 merge origin/main (118f80ca7); 82575f082 FILES-1208 program literal f.dat; 25e0e5ecc Java test for variable EXTERNAL refusal, message with Changed-results line for the two compile fixtures and the bytes rule.
-- Pool tests on i-0b8cc9d134862b408: tests-1.log (file_cases 67/68 and Java files_and_calls 1 red, both test-side; all other suites green; three_ways 901 programs 0 differ; results_of_run all changes told by commits before this branch). Targeted rerun on i-0093dd7053ef96046 1109c06f1: targeted-1.log all green (FILES-1208 1/1, java files_and_calls 46/46, hitachi/usage guide, three_ways 9/9). Controls 0 green, 1..15 red: controls.log.
-- Precheck running on i-0093dd7053ef96046 base 118f80ca7: precheck.log (commit, text, check, clippy, rules ok; results and tests next).
-- Next: read precheck block, give precheck block + counts in report, gate.py submit code runtime-engineer, fill Result/Affected, report with exact bytes change for the user notice.
+- 25e0e5ecc on t1217-plain-write, clean, submitted at gate code 15:17 (nothing uncommitted). Precheck against 118f80ca7 ok; diagrams ok; controls ok.
+- Next: code review (also 82575f082, 25e0e5ecc and the merge cadcec251, which no reviewer has read); unit; tell the user the bytes change before the merge.
 
 ## Log
 
@@ -64,3 +63,15 @@ studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for
 - 2026-12-31 13:10: committed staged code 5c769b695; merged origin/main 118f80ca7 as cadcec251 (conflicts: union of file_cases.txt blocks, files.tsv rows, design/files.md sections, README/other-results en zh ja, evidence micro-focus.md; probes PROBE35 from main + PROBE36 same-line; ir files.rs import without IntoWithVarying). Local docs tests green (docs_contents, manual_pages, design_cases). Pool tests running.
 - 2026-12-31 13:25: pool tests tests-1.log on cadcec251: file_cases 67/68 (FILES-1208 program had unquoted F, opened file "F"; row/matrix say literal f.dat: corrected test program 82575f082, no product code); docs+guide file_cases tests 7 ok; runtime 72 ok; rules 178 etc ok; ir 24 ok; java lib ok; java suites one red: files_and_calls external_file_with_one_advancing_program_ufi052 expected level fixture (now RECORDING MODE V) to run in Java with unguaranteed, but design says Java refuses variable-format EXTERNAL before run: test updated 1109c06f1. Rest of suite still running.
 - 2026-12-31 14:15: targeted-1.log all green on i-0093dd7053ef96046 (FILES-1208 1/1; java files_and_calls 46/46 with the updated variable EXTERNAL test; hitachi_cases 1/1; usage_bytes 1/1; three_ways extra tests 9/9). Controls: MUT0 green, MUT1..15 red (MUT6 kills FILES-1227, the connector-WholeArea side; 1225 is already NextLine). Amended last commit 25e0e5ecc with Changed-results for the two compile fixtures and the rule. Precheck started base 118f80ca7.
+- 2026-12-31 15:17: precheck of 25e0e5ecc against 118f80ca7 ok (1153 s; on i-0093dd7053ef96046), diagrams 14/0; the run of 14:40 had failed only for lack of disk (precheck-nodisk.log). Submitted at gate code.
+
+## Result
+
+Branch t1217-plain-write, 25e0e5ecc (base main 118f80ca7). Logs: selfcheck/T1217-logs/precheck.log, tests-1.log, targeted-1.log, controls.log, diagrams.log.
+
+Affected (other bytes than before; no message): Micro Focus dialects, run, compiled and Java.
+- A record sequential file on disk of fixed format which has WRITE with and without ADVANCING in one program (also if the WRITE with the phrase is never executed), or an EXTERNAL file whose programs all describe it so. A WRITE without the phrase now writes the record area only: no x"0A" before it, and a short record has the rest of the area behind it (length of the longest record).
+- plain, BEFORE 1, plain of records of 4: before "\nAA  BB  \n\nCC  \n", now "AA  BB  \nCC  ". Guide report (heading AFTER PAGE, two plain lines): before "\x0cHeading \nline 1  \nline 2  \n", now "\x0cHeading line 1  line 2  \n".
+- EXTERNAL file of two programs, which stopped with UFI052, now runs; with UFI052=unguaranteed it now writes other bytes, without a warning.
+- Unchanged: every WRITE with the phrase or none; variable format; LINAGE, REPORT, printer files; LINE SEQUENTIAL; EBCDIC; devices, /dev/, LPT1/LPT2; other dialects; a rule file with write-without-advancing = "next-line".
+- What to do (docs/using/files.md, en zh ja): write AFTER ADVANCING 1 LINE in each WRITE, or assign to LINE ADVANCING FILE.

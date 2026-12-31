@@ -6,16 +6,16 @@ state: doing
 priority: medium
 size: M
 estimate_h: 4.5
-actual_min: 312
+actual_min: 320
 sprint: 306
 from_sprint: 303
 depends: []
 worktree: /home/demo/Workspaces/koopa-rs-t1182-cics-dli
 branch: t1182-cics-dli
 claims: [design/dli.md, design/cics-files-queues.md, design/cases/cics-dli.tsv, design/cases/dli.tsv, crates/cobaltite-description/src/cics/exec/store.rs, crates/cobaltite-description/src/cics/exec/commands.rs, crates/cobaltite-description/src/dli/exec.rs, crates/cobaltite-description/src/dli/exec/store.rs]
-commits: [029862be8, 17d344aff, 1dcffa7eb, 8b34dabef, 320431721]
+commits: [029862be8, 17d344aff, 1dcffa7eb, 8b34dabef, 320431721, 1b25f7555]
 progress: 97
-updated: 2026-12-31 15:09
+updated: 2026-12-31 15:19
 parent: T0902
 kind: code
 phases: [study, design, code, unit]
@@ -101,3 +101,4 @@ Code loop resubmitted 2026-12-31 14:29: branch t1182-cics-dli at 8b34dabef, base
 
 Round 2 (returned 14:40): commit 320431721 adds DLI-217 (GHU, GHN, EXEC DLI GHU), CDL-174 RESETBR at 0, the known limit on X'FF' in a browse, design and guide words. precheck.log against 8b34dabef ok on 320431721 (46 rules tests; no code changed). Session 14:31-14:51 ended in a pause; resumed 14:55.
 - 2026-12-31 15:09 resubmitted 320431721; tests.log (cics_cases 5, dli_cases 10) and precheck.log green. Time: 2026-12-31 14:31 → 14:51 (20 min) and 14:55 → 15:09 (14 min).
+- 2026-12-31 15:11 → 15:19 unit loop: guide sentence (1b25f7555), precheck against 118f80ca7 ok on 1b25f7555 (selfcheck/T1182-logs/unit.log); submitted (8 min).

@@ -20,7 +20,12 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 
 ## Log
 
+- 2026-12-31 15:17 general-purpose: design written, tools/pm/DESIGN.md, commit 43ec86f64 on t1297-pm-service. The user's two later decisions are in it: agents are users; each worker is a named user with one task at a time, runs are only the work log below it. Counts for the import measured on the ledger of today; versions and licences of the libraries read from npm, crates.io and GitHub.
+- 2026-12-31 15:17 general-purpose: estimate of the whole after the cut: 12 to 24.5 h, middle about 18 (was 40); slice 1 5.5 to 11 h. Open: five questions to the user, section 15. Not reviewed yet.
+
 ## Time
+
+- 2026-12-31 15:05 → 15:17 general-purpose (12 min; start = the worktree was made)
 
 ## Result
 

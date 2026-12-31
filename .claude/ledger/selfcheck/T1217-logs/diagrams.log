@@ -19,3 +19,9 @@ test diagrams_of_acucobol ... ok
 test diagrams_of_ibm ... ok
 test diagrams_of_micro_focus_levels_11_and_12_by_the_readings ... ok
 test diagrams_of_fujitsu ... ok
+test diagrams_of_micro_focus has been running for over 60 seconds
+test diagrams_of_micro_focus ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 74.82s
+
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 
