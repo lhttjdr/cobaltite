@@ -3010,10 +3010,8 @@ impl Ctx {
         stops
     }
 
-    fn sort_failed(&mut self, text: Result<(), String>) {
-        if let Err(text) = text {
-            self.fail(&text);
-        }
+    fn sort_failed<T>(&mut self, sorted: Result<T, String>) -> T {
+        sorted.unwrap_or_else(|text| self.fail(&text))
     }
 
     fn add(&mut self, file: u32, record: Vec<u8>) {
@@ -3263,11 +3261,9 @@ pub unsafe extern "C" fn cbl_sort_end(ctx: *mut Ctx, file: u32, sort_return: *co
 #[no_mangle]
 pub unsafe extern "C" fn cbl_sort_table(ctx: *mut Ctx, ptr: *mut u8, len: u64, stride: u64, keys: u32) {
     let ctx = &mut *ctx;
-    let table = bytes_mut(ptr, len);
-    let mut all: Vec<Vec<u8>> = table.chunks(stride as usize).map(<[u8]>::to_vec).collect();
-    let sorted = sorting::in_order(&mut all, &ctx.meta.sort_keys[keys as usize]);
-    ctx.sort_failed(sorted);
-    table.copy_from_slice(&all.concat());
+    let sorted = sorting::table_in_order(bytes_mut(ptr, len), stride as usize, &ctx.meta.sort_keys[keys as usize]);
+    let from = ctx.sort_failed(sorted);
+    ctx.undefined.reorder(ptr as usize, stride as usize, &from);
 }
 
 /// RELEASE of the bytes at `ptr`: the record, or the record area, as the rules say. `areas` is null if the file has no RECORD VARYING DEPENDING

@@ -19,7 +19,7 @@ pub(crate) enum Step {
     Copy { from: Place, to: Place, item: ItemId },
     /// A value which is no item, for each of these.
     Constant { from: Operand, to: Vec<Place> },
-    /// Bytes which are known now.
+    /// Bytes which are known now. Without any it only passes over the item (`Marks::pass_over`).
     Fill { to: Place, pieces: Vec<(usize, Vec<u8>)> },
     /// A MOVE to one item. `is_dbcs`: of a DBCS literal of Micro Focus.
     Move { from: Operand, to: Place, node: Rc<Tree>, is_dbcs: bool },
@@ -32,6 +32,12 @@ pub(crate) enum Step {
 }
 
 impl Step {
+    /// Whether it only passes over an item which always has the same length: before the other steps, so that none changes where it is and
+    /// nothing has to be held for it.
+    fn only_passes(&self) -> bool {
+        matches!(self, Step::Fill { to, pieces } if pieces.is_empty() && to.cut.is_none())
+    }
+
     /// What it sends, if that is a place, and its receivers.
     fn places(&mut self) -> (Option<&mut Place>, Vec<&mut Place>) {
         fn item(o: &mut Operand) -> Option<&mut Place> {
@@ -63,9 +69,10 @@ impl Lowerer<'_> {
     /// Adds the operations of an INITIALIZE. Where the page wants its operands to be found once, each subscript, start and length which a
     /// receiver before its last use can change is held first, for all steps which use it.
     pub(crate) fn add_steps(&mut self, mut steps: Vec<Step>, s: &Rc<Tree>) -> Result<()> {
+        steps.sort_by_key(|step| !step.only_passes());
         if self.finds_items_once() {
             let mut found = Found::default();
-            for step in &mut steps {
+            for step in steps.iter_mut().filter(|step| !step.only_passes()) {
                 // The bytes which FASTINIT copies have no item of their own, but can be those of another parameter.
                 let of_copy = if let Step::Copy { item, .. } = step { Some(*item) } else { None };
                 let (from, to) = step.places();
@@ -79,7 +86,7 @@ impl Lowerer<'_> {
                 found.uses_all_at_the_end();
             }
             if let Some(held) = self.hold_found(found, s)? {
-                let places = steps.iter_mut().map(Step::places).flat_map(|(from, to)| from.into_iter().chain(to));
+                let places = steps.iter_mut().filter(|step| !step.only_passes()).map(Step::places).flat_map(|(from, to)| from.into_iter().chain(to));
                 places.for_each(|p| held.give(p));
                 self.now_held = Some(held);
                 self.check_after_held();

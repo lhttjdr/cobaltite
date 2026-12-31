@@ -91,6 +91,11 @@ pub fn text_up_to(
     }
 }
 
+/// Whether this routine, of those which [`execute`] does, reads the bytes which it changes (`Marks::put_back` of [`crate::undefined`]): all but X"F4" and X"F5".
+pub fn puts_back(e: &Executed) -> bool {
+    !matches!(e.does, Does::Pack | Does::Unpack)
+}
+
 /// Executes a CALL whose arguments have no fault (`Executed::fault`), but for the store: `at` has a place for each parameter
 /// but the length, and `length` its number. `read` gives bytes of a parameter, from a place on as many as it is asked for, as
 /// [`crate::byte_files::Caller::read`]. `leads`: see `cobaltite_rules::libraries::leads`. All which is refused is found before anything is changed.

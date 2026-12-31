@@ -486,12 +486,12 @@ pub fn filler(len: usize) -> Vec<u8> {
     FILLER.iter().copied().cycle().take(len).collect()
 }
 
-/// A structure as the client gets it, and the fields which have a filler.
+/// A structure as the client gets it, and the same for what the client changes in it.
 struct InC {
     c: Vec<u8>,
+    given: Vec<u8>,
     end: usize,
     orders: Orders,
-    filled: Vec<&'static Field>,
 }
 
 /// The structure in argument `i`: each field which the call uses is asked for, and another one which is not known gets a filler. The Options and
@@ -533,15 +533,16 @@ fn structure(a: &dyn Arguments, i: usize, layout: &'static Layout, used: &mut Us
     for f in &filled {
         c[f.at..f.at + f.len].copy_from_slice(&filler(f.len));
     }
-    Ok(InC { c, end, orders, filled })
+    Ok(InC { given: c.clone(), c, end, orders })
 }
 
-/// What the client left in the structure goes back to argument `i`. A field which still has its filler was not written: its bytes and its marks stay.
+/// What the client left in the structure goes back to argument `i`. A field which is as the client got it, its filler or what the
+/// program gave, was not written: its bytes and its marks stay.
 fn put_back(a: &mut dyn Arguments, i: usize, layout: &Layout, s: &InC) -> Result<(), String> {
     let cobol = from_c(layout, &s.c, s.end, &s.orders);
     for f in layout.fields.iter().filter(|f| f.at < s.end) {
         let range = f.at..f.at + f.len;
-        if s.filled.iter().any(|x| x.at == f.at) && s.c[range.clone()] == filler(f.len) {
+        if s.c[range.clone()] == s.given[range.clone()] {
             continue;
         }
         a.set_bytes(i, f.at, &cobol[range])?;
@@ -653,6 +654,8 @@ pub fn execute(name: &str, arguments: &mut dyn Arguments, client: &mut dyn Clien
         a.is_long(i).map_err(|e| format!("CALL '{}': {e} ({})", call.name, call.page))?;
     }
     let set = |a: &mut dyn Arguments, i: usize, n: i32| -> Result<(), String> { a.set_long(i, n).map_err(|e| format!("CALL '{}': {e} ({})", call.name, call.page)) };
+    // One which is input and output, and which the client left as it was, keeps its marks too.
+    let again = |a: &mut dyn Arguments, i: usize, was: i32, now: i32| if was == now { Ok(()) } else { set(a, i, now) };
     // How many bytes of argument `i` the length for it names.
     let length_in = |a: &dyn Arguments, length: i32, i: usize| -> Result<usize, String> {
         let size = a.size(i)?;
@@ -689,8 +692,9 @@ pub fn execute(name: &str, arguments: &mut dyn Arguments, client: &mut dyn Clien
         }
         // MQDISC (q101800_): Hconn input/output.
         "MQDISC" => {
-            let (hconn, done) = client.disconnect(a.long(0)?);
-            set(a, 0, hconn)?;
+            let was = a.long(0)?;
+            let (hconn, done) = client.disconnect(was);
+            again(a, 0, was, hconn)?;
             codes(a, done, 1)
         }
         // MQOPEN (q101870_): Hconn, ObjDesc input/output, Options, Hobj output.
@@ -711,8 +715,8 @@ pub fn execute(name: &str, arguments: &mut dyn Arguments, client: &mut dyn Clien
         // MQCLOSE (q101740_): Hconn, Hobj input/output, Options.
         "MQCLOSE" => {
             let (hconn, hobj, options) = (a.long(0)?, a.long(1)?, a.long(2)?);
-            let (hobj, done) = client.close(hconn, hobj, options);
-            set(a, 1, hobj)?;
+            let (now, done) = client.close(hconn, hobj, options);
+            again(a, 1, hobj, now)?;
             codes(a, done, 3)
         }
         // MQPUT (q101880_): Hconn, Hobj, MsgDesc and PutMsgOpts input/output, BufferLength,

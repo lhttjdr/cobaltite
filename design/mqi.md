@@ -47,10 +47,10 @@ Sources: MQ94 is IBM MQ 9.4 Developing Applications Reference, REF is IBM MQ 9.4
 | `long(i)` | as now, but its 4 bytes are asked for |
 | `size(i) -> Result<usize, String>` | how many bytes the argument has to the end of its record, without reading them |
 | `bytes_at(i, from, count, name) -> Result<Vec<u8>, String>` | these bytes, asked for. `count` 0: nothing is asked. More than there are: the message of `set_bytes` |
-| `known_at(i, from, count) -> Result<Option<Vec<u8>>, String>` | these bytes, or `None` if one of them is not known or undefined |
+| `known_at(i, from, count) -> Result<Option<Vec<u8>>, String>` | these bytes, or `None` if one of them is not known or undefined, or has a mark whose use is only told, as what INITIALIZE passed over |
 | `set_long`, `set_bytes` | as now, and then `defines` for exactly the bytes put |
 
-- `run`: `Machine::argument_bytes(range, name)`; `known_at` with `unknown.first` and `undefined.first`; `self.m.defines(&range)`. Compiled programs: `ctx.undefined.argument_bytes(ptr, count, name, policy)`, `ctx.undefined.defines(ptr, len)`.
+- `run`: `Machine::argument_bytes(range, name)`; `known_at` with `unknown.first` and `Marks::has_any`; `self.m.defines(&range)`. Compiled programs: `ctx.undefined.argument_bytes(ptr, count, name, policy)`, `ctx.undefined.defines(ptr, len)`.
 - `name` is the argument, or for a field of a structure `<field> of <argument>`: `ReplyToQ of MD is used, but …`. A user has to know which of its fields it is.
 
 ## The fields of a structure
@@ -112,15 +112,15 @@ MQCNO of MQCONNX: Version and Options, asked for as they are read (638 to 643).
 5. `check_encoding` and `check_ccsid` where they are now.
 6. The buffer: MQPUT and MQPUT1 `bytes_at(5, 0, BufferLength)`; the length is compared with `size(5)` first. MQGET only `size(5)`.
 7. The client is called.
-8. Each structure comes back field by field: a noted field whose C bytes are all still the filler was not written, and nothing is put there; its bytes and its marks stay. Every other field is put by `set_bytes`.
+8. Each structure comes back field by field: a field whose C bytes are as the client got them was not written, and nothing is put there; its bytes and its marks stay. For a noted field these are the filler. A field which the call used has the value of the program, and can still have a mark, whose use was told ([checks-of-operations.md](checks-of-operations.md), "What a statement reads and stores"); no page tells whether the client wrote the same value again, so it stays told (MQI-052, 053). Every other field is put by `set_bytes`.
 9. **DataLength of MQGET and Hobj of MQOPEN**: the client gets the filler in them, in place of the 0 of today: `Client::get` and `Client::open` take `&mut i32`, and `Library` passes it on. What is still the filler was not written: the item of the program keeps its bytes and its marks. "Other parameters are unchanged, except where noted" after MQCC_FAILED (846). Buffer then gets nothing. Else `set_long`, a 0 of the client too (MQI-046 to 049).
 10. CompCode and Reason are always put. Buffer of MQGET: `min(DataLength, BufferLength)` bytes.
-11. Hconn of MQDISC and Hobj of MQCLOSE went in with a value and come back with that of the client.
+11. Hconn of MQDISC and Hobj of MQCLOSE went in with a value and come back with that of the client, if it is another one.
 12. **Hconn of MQCONN and MQCONNX**: put after MQCC_OK and MQCC_WARNING. After MQCC_FAILED "the Hconn value is undefined" (638, 641, 643): nothing is put, and the 4 bytes are not known, `set_not_known(i, why)` of `Arguments` (`unknown.mark` in `run`, `undefined.not_known` in compiled programs). A use says: `H is used, but what is in it is not known, as it comes from CALL 'MQCONN', which failed: IBM MQ calls Hconn undefined then` (MQI-050, 051). `can_arise` of `cobaltite-ir` is true for a program which can call MQCONN or MQCONNX, by the way in which `can_allocate` finds the routines for memory (`can_connect_to_mq`); else compiled programs would not ask. Where no text of the run has the name, as with one read from a file, the item keeps what it had, in `run` and compiled programs alike.
 
 ### The filler
 
-**What was written is found by a value which the program did not have there, never by comparing with the bytes of before.** These are undefined and can be what MQ writes: spaces in ReplyToQ, a zero in a count (MQI-020 to 023).
+**What was written is found by a value which the program did not have there, never by comparing with the bytes of before.** This is for the fields which the call does not use. The bytes there are undefined and can be what MQ writes: spaces in ReplyToQ, a zero in a count (MQI-020 to 023).
 
 - For a field of a structure: x"A5 5A C3 BC", again and again from the start of the field. As an MQLONG it is negative in both orders of the bytes, and the only negative values of these fields are small ones as -1 (Expiry can be more than 999 999 999, so a positive number would not do), and the three fields of one character have only a space and capital letters (357).
 - The same comparison after each completion code. After MQCC_OK all output fields are set (846), so no filler is left; if one is, the field was not written, and it stays undefined.

@@ -116,6 +116,22 @@ impl Undefined {
         }
     }
 
+    /// See [`Marks::put_back`].
+    pub(crate) fn put_back(&mut self, ptr: *const u8, was: &[u8], now: &[u8]) {
+        self.marks.put_back(ptr as usize, was, now);
+    }
+
+    /// See [`Marks::reorder`].
+    pub(crate) fn reorder(&mut self, start: usize, stride: usize, from: &[usize]) {
+        self.marks.reorder(start, stride, from);
+    }
+
+    /// Whether the bytes are known and none has a mark of any kind.
+    pub(crate) fn has_nothing(&self, ptr: *const u8, len: usize) -> bool {
+        let range = ptr as usize..ptr as usize + len;
+        self.unknown.first(&range).is_none() && !self.marks.has_any(&range)
+    }
+
     /// The marks of these ranges of a frame, which a PERFORM keeps with their bytes.
     pub(crate) fn of_frame(&self, ranges: impl Iterator<Item = Range<usize>>) -> Option<KeptMarks> {
         KeptMarks::of(&self.marks, &self.unknown, ranges)

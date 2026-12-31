@@ -36,8 +36,8 @@ impl Ctx {
     }
 
     unsafe fn put_integer_in(&mut self, kind: u32, ptr: *mut u8, len: u64, name: u32, value: i128) {
-        // The statement reads this number first, so it has no undefined bytes.
-        self.undefined.knows(ptr, len);
+        // The statement read this number, which can have bytes that INITIALIZE passed over: their use is only told.
+        self.undefined.defines(ptr, len);
         let r = statements::put_integer(self.kind(kind), bytes_mut(ptr, len), value, self.text(name));
         self.checked(r.map_err(Wrong::Text));
     }
@@ -330,7 +330,9 @@ pub unsafe extern "C" fn cbl_inspect_put(ctx: *mut Ctx, converts: bool, kind: u3
         false => ctx.inspecting().replace(),
     }
     let i = ctx.inspecting.as_ref().expect("INSPECT started");
+    let was = bytes(ptr, len).to_vec();
     let r = i.put(&ctx.meta.kinds[kind as usize], bytes_mut(ptr, len), &ctx.meta.texts[name as usize]);
+    ctx.undefined.put_back(ptr, &was, bytes(ptr, len));
     let replaced = if converts { Vec::new() } else { i.replaced() };
     ctx.checked(r);
     ctx.replaced(&replaced);

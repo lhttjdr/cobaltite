@@ -240,6 +240,15 @@ pub fn has_tracked_items(program: &Program) -> bool {
     program.files.iter().any(|f| tracks(&program.rules, f) || holds_marks(f)) || !program.followed_numbers.is_empty() || accepted(program).next().is_some()
 }
 
+/// An INITIALIZE which fills nothing only tells what it passes over: nothing in a program without marks.
+pub(crate) fn drop_empty_fills(program: &mut Program) {
+    if !has_tracked(program) {
+        for b in &mut program.blocks {
+            b.operations.retain(|(o, _)| !matches!(o, Operation::Fill { pieces, .. } if pieces.is_empty()));
+        }
+    }
+}
+
 /// [MF] The items of ACCEPT ... FROM ENVIRONMENT, which are undefined when the variable is not there.
 pub fn accepted(program: &Program) -> impl Iterator<Item = &Place> {
     let is_mf = program.rules.surroundings == Surroundings::MicroFocus;
@@ -904,8 +913,9 @@ pub fn can_return(program: &Program) -> bool {
 /// taken away"). None is told where nothing of the program is stored, or where who stores it defines it and the places are told elsewhere
 /// (`unknown::places`).
 ///
-/// - STRING, UNSTRING and INSPECT use all of their receiving items before ([`uses`]), so none of these has a mark. [MF] Those which are not
-///   used are not told either: an item of UNSTRING which is or has a RELATIVE KEY of [`Program::followed_numbers`], and the returning item of
+/// - STRING, UNSTRING and INSPECT use all of their receiving items before ([`uses`]). One can still have a mark then, whose use is only told, as
+///   that of what INITIALIZE passed over: it goes where the statement stores a byte (`Marks::defines`, and `Marks::put_back` for INSPECT), and
+///   stays on the others. [MF] Those which are not used are not told here: an item of UNSTRING which is or has a RELATIVE KEY of [`Program::followed_numbers`], and the returning item of
 ///   a function, which lose their marks where they are filled.
 /// - ACCEPT puts an item into the whole of its own, as MOVE does. ACCEPT FROM ARGUMENT-VALUE without a next argument leaves its item as it is.
 /// - PAUSE, the counts of coverage and failures change nothing.
@@ -961,7 +971,7 @@ pub fn stored_into<'a>(program: &Program, operation: &'a Operation) -> Vec<&'a P
         // The record of the SD, where one came. SORT stores nothing else than SORT-RETURN and a FILE STATUS.
         | Operation::Return { .. } | Operation::Release { .. } | Operation::SortBegin { .. } | Operation::SortUsing { .. }
         | Operation::SortRecords { .. } | Operation::SortDeclared { .. } | Operation::SortGiving { .. } | Operation::SortEnd { .. }
-        // The table and the pointer are used, so they are defined before.
+        // The marks of a table go with its occurrences (`Marks::reorder`); the pointer of FREE is used and stays as it is.
         | Operation::SortTable { .. } | Operation::Free { .. }
         // The marks go with the bytes of the frame.
         | Operation::SaveFrame(_) | Operation::RestoreFrame(_)

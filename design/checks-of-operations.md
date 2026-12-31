@@ -232,11 +232,12 @@ Every caller of the two functions was gone through; none needs its error of find
 | SET of pointers and of `ADDRESS OF`, also UP BY and DOWN BY, ALLOCATE ... RETURNING | at the store of each pointer, where it was found for that, as the address can change its subscript: `put_address`, `cbl_put_address`, `point_to` of Java (CHK-139, 140, 143, 145, 150, 155, 156) |
 | ACCEPT, from the console, a file, the date and the time, the command line and the environment | at the store. At the end of the file of INDD only the bytes which it filled. Java takes them before the statement: the item is the only one, nothing moves it, and it gets a value or the run ends. **Not yet right in Java at the end of the file of INDD with UDI078 accepted**: the rest of the item keeps what it has and loses its marks (only with `HOSTFD`) |
 | SET of an object reference or to a class | at the store. Java before the statement, for the same reason |
-| STRING, UNSTRING, INSPECT | nothing to take: all of their receiving items are used, so each has to be defined before. The characters which they fill are defined there |
+| STRING, UNSTRING, INSPECT | all of their receiving items are used before. The marks which are left then are only told, and go at the store ("What a statement reads and stores" below; CHK-254 to 256) |
 | EXEC SQL INTO, EXEC CICS INTO and SET, EXEC DLI INTO, JSON GENERATE and PARSE, XML GENERATE | at the store, in the storage of each (`bytes_mut`) |
 | SORT and MERGE (`SortBegin`, `SortUsing`, `SortRecords`, `SortDeclared`, `SortGiving`, `SortEnd`, `StopSort`), `Release` | nothing of the program is stored, but for SORT-RETURN and a FILE STATUS, each defined where it is set |
 | RETURN | the record of the SD, all of it, when a record came. At the end nothing is stored, so its marks stay (CHK-174 to 176) |
-| SORT of a table, FREE (the pointer) | nothing to take: the item is used, so it is defined before |
+| SORT of a table | the table is used before; the marks go with the occurrences, `Marks::reorder` (CHK-258) |
+| FREE | the pointer is used before, and gets NULL: at the store (CHK-261) |
 | CANCEL, lines of a report (`Print`, `PrintPage`) | nothing of this program is stored |
 | Storage which is gone: FREE, `CBL_FREE_MEM`, FREEMAIN; LOCAL-STORAGE and the copies of arguments when a program comes back; a program cancelled; the levels of CICS | in `forget` of `pointers.rs`, undefined and not known alike (CHK-178, 179). So memory which ALLOCATE gets again, and LOCAL-STORAGE which gets its VALUE again, begin without marks. Whoever gives such storage out asks for nothing |
 | PERFORM of a section with parameters (`SaveFrame`, `RestoreFrame`), `run` and compiled programs | both kinds of marks go with the bytes of the frame: kept with them, given back with them ("The frame of a section" below; CHK-184, 185, 187) |
@@ -251,7 +252,7 @@ Every caller of the two functions was gone through; none needs its error of find
 
 **What `INITIALIZE` leaves as it was, without a value, can be used behind it: the run goes on and tells it.** `INITIALIZE` leaves out `FILLER`, index data items, pointers and object references, and with `REPLACING` the items of the categories which it does not name (Enterprise COBOL 6.4 Language Reference, p. 351; HRLHLHPDF90B). No page refuses a use of the record behind it: p. 429 only calls the bytes undefined. So the stop would be ours, for programs which run today (CHK-190 to 193).
 
-- **The mark says it.** A mark can say that INITIALIZE of an item passed over it, `Cause::Passed(name)`. Where `INITIALIZE` fills (`Operation::Fill`), `Marks::pass_over(range, name)` sets that on the part of each mark which lies in the whole item `to`, before the pieces are put; each piece then takes the marks of its bytes away, as designed above. So the flag stays exactly on what no piece fills, and no list of kinds is needed. In `run` that is in the arm of `Fill`, in compiled programs in `fills` (`cbl_passed_over`), in Java in `passed_over` of `undefined.rs`, as `Cobol.passedOver(area, name)` before `initialize()`.
+- **The mark says it.** A mark can say that INITIALIZE of an item passed over it, `Cause::Passed(name)`. Where `INITIALIZE` fills (`Operation::Fill`), `Marks::pass_over(range, name)` sets that on the part of each mark which lies in the whole item `to`, before the pieces are put; each piece then takes the marks of its bytes away, as designed above. So the flag stays exactly on what no piece fills, and no list of kinds is needed. An INITIALIZE which fills nothing, as with REPLACING of a category which no item has, is a `Fill` without pieces in a program which can have marks (`drop_empty_fills`; CHK-262). In `run` that is in the arm of `Fill`, in compiled programs in `fills` (`cbl_passed_over`), in Java in `passed_over` of `undefined.rs`, as `Cobol.passedOver(area, name)` before `initialize()`.
 - **Only marks of `READ` of a shorter record (IBM) and of `ACCEPT ... FROM ENVIRONMENT` get it.** With `HOSTFD` the marks `Opened` and `Rest` are points of the registry, UFI040 and UFI041, which refuse: these programs stop as before (CHK-190, 192). Bytes which are not known are another kind of mark, and stop too (CHK-199).
 - **Only `Fill` sets it.** `INITIALIZE ... REPLACING ... BY` an item is a row of MOVEs, which take the marks of what they fill. What they leave stops, as before. So does a `MOVE` to each item without `INITIALIZE`, and an item outside of what the `INITIALIZE` names (CHK-196).
 - **Every look treats a flagged mark alike**, of the record, of a part of it or of the item itself, not only WRITE. `check_as` first asks the other marks, which can stop the run. If none does and a flagged one was met, it tells the line below, once for the look. So do `take` for `ACCEPT`, and the looks behind an argument of a CALL (`left_by_read`), which then stop for no flagged mark. `Marks::first`, by which a routine of the library, DL/I and the MQI find how much they can read, does not count one, so what they read is not cut (CHK-192).
@@ -265,6 +266,21 @@ R is used, with bytes which INITIALIZE of R left as they were, without a value, 
 ```
 
 It has the ID of the other line, and is counted by its text too, so once for each item. The flag, this line and the ID do not need the rule for files: whoever is first builds them. Until that rule is there, WRITE and REWRITE of such a record tell this line at the look.
+
+##### What a statement reads and stores
+
+**A use before does not mean that there is no mark.** A mark whose use is only told stays: what INITIALIZE passed over, and a point of the registry which is accepted (UFI040, UFI041). So a statement which reads its receiver and then stores into it takes the marks of the bytes it stores, and of no others.
+
+| Statement | What it stores | By | Rows |
+| --- | --- | --- | --- |
+| POINTER and TALLYING of STRING, UNSTRING and INSPECT; ADD, SUBTRACT, MULTIPLY, DIVIDE, COMPUTE; SET UP BY and DOWN BY; FREE | the whole item, also with the same value | `Marks::defines` | CHK-254, 255, 257, 261 |
+| STRING | the characters which it puts, also where they look the same. Java, which puts the whole item back, gives the others their marks again: `Cobol.strung` | `Marks::defines` | CHK-256 |
+| UNSTRING INTO | the whole item, if there is a piece for it | `Marks::defines` | CHK-256 |
+| INSPECT REPLACING and CONVERTING; CBL_TOUPPER, CBL_TOLOWER, CBL_NOT, CBL_AND, CBL_OR, CBL_XOR, CBL_EQ, CBL_IMP | the bytes which it changes. It puts the item back, and one which is as it was is still what was left there | `Marks::put_back`, `Cobol.putBack` | CHK-255, 259, 260 |
+| SORT of a table | each occurrence at its new place, with its marks | `Marks::reorder` | CHK-258 |
+| the structures of the MQI, Hobj of MQCLOSE, Hconn of MQDISC | what the client changes, or writes over the filler ([mqi.md](mqi.md), "The filler") | `put_back` and `again` of `mq.rs` | MQI-052, 053 |
+
+An output of a routine or a call, as the bits of X"F5" or CompCode, is stored as a whole: nothing of it was read. A CALL of a program takes all marks of its arguments BY REFERENCE, as before.
 
 ##### `stored_into` and which programs carry marks
 

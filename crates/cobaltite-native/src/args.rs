@@ -152,8 +152,7 @@ impl Arguments for Args<'_, '_> {
     fn known_at(&self, i: usize, from: usize, count: usize) -> Result<Option<Vec<u8>>, String> {
         let ptr = self.part(i, from, count)?;
         // SAFETY: within what the called program can reach of the argument.
-        let bytes = unsafe { self.ctx.undefined.known_argument_bytes(ptr, count) };
-        Ok((bytes.len() == count).then_some(bytes))
+        Ok(self.ctx.undefined.has_nothing(ptr, count).then(|| unsafe { bytes(ptr, count as u64) }.to_vec()))
     }
 
     fn set_bytes(&mut self, i: usize, offset: usize, data: &[u8]) -> Result<(), String> {

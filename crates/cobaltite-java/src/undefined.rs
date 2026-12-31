@@ -485,6 +485,22 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
+    /// Whether bytes of this place can be marked: then a statement which stores nothing there has to leave it alone.
+    pub(crate) fn can_have_marks(&self, p: &Place) -> bool {
+        self.tracks_undefined() && undefined::is_watched(self.ir, p)
+    }
+
+    /// Before a statement which reads `p` puts something there: a variable with its characters and marks, for `Cobol.putBack` or `Cobol.strung` after it.
+    pub(crate) fn before_put_back(&mut self, p: &Place) -> Result<Option<String>> {
+        if !self.tracks_undefined() {
+            return Ok(None);
+        }
+        let Some(area) = self.watched_area(p)? else { return Ok(None) };
+        let name = self.method.names.add("before");
+        self.method.line(format!("Cobol.Before {name} = Cobol.before({area});"));
+        Ok(Some(name))
+    }
+
     /// Before INITIALIZE puts something into an item: what it leaves out can be used from then on, and that is told (`Marks::pass_over`).
     pub(crate) fn passed_over(&mut self, o: &Operation) -> Result<()> {
         let Operation::Fill { to, .. } = o else { return Ok(()) };

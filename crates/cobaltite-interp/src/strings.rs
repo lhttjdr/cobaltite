@@ -254,7 +254,10 @@ impl Machine<'_> {
 
     fn put_inspected(&mut self, item: &Place, i: &Inspecting) -> Result1<()> {
         let range = self.range(item)?;
-        Ok(i.put(&item.kind, &mut self.memory[range], &item.name)?)
+        let was = self.memory[range.clone()].to_vec();
+        i.put(&item.kind, &mut self.memory[range.clone()], &item.name)?;
+        self.undefined.put_back(range.start, &was, &self.memory[range]);
+        Ok(())
     }
 
     pub(crate) fn tally(&mut self, item: &Operand, phrases: &[(Phrase, Place)]) -> Result1<()> {

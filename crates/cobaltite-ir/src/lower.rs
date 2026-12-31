@@ -1248,6 +1248,7 @@ fn program<'a>(
     // Of the files of `program`, which are those of `l` in their order; one of another program is no file of `p`.
     let global: Vec<bool> = l.files.iter().enumerate().filter(|(_, f)| f.is_some()).map(|(i, _)| p.files.get(i).is_none_or(|f| f.global)).collect();
     program.followed_numbers = crate::undefined::followed_numbers(&program, &global);
+    crate::undefined::drop_empty_fills(&mut program);
     program.carries_undefined = crate::undefined::carries_marks(&program);
     // The first which is no prototype and no function starts the run.
     if is_function || model.programs[..id].iter().any(|q| !q.is_prototype() && !sem::user_functions::is_function(q)) {

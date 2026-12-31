@@ -306,6 +306,7 @@ impl<'a> Machine<'a> {
         }
         // This can be in the storage itself, which is still in the memory.
         let Kind::Pointer(p) = &*pointer.kind else { unreachable!("it is a pointer") };
+        self.defines(&range);
         p.put(&mut self.memory[range], 0);
         Ok(())
     }

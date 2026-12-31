@@ -179,6 +179,41 @@ impl Marks {
         self.marks = rest;
     }
 
+    /// A statement read its receiver at `start`, where `was` was, and put `now` there. It stored only what it changed: a byte which is as it was
+    /// is still what was left there. So INSPECT, a routine of the library and the MQI do not make bytes defined to which they give nothing: a use
+    /// before does not mean that there is no mark, as it can be one which is only told ([`Marks::check`]).
+    pub fn put_back(&mut self, start: usize, was: &[u8], now: &[u8]) {
+        if self.marks.is_empty() {
+            return;
+        }
+        let mut at = 0;
+        for same in was.iter().zip(now).map(|(a, b)| a == b).collect::<Vec<_>>().chunk_by(|a, b| a == b) {
+            if !same[0] {
+                self.defines(start + at..start + at + same.len());
+            }
+            at += same.len();
+        }
+    }
+
+    /// SORT put the occurrences of the table at `start`, each `stride` long, in another order: `from` has where each of them was. The marks go with
+    /// their bytes.
+    pub fn reorder(&mut self, start: usize, stride: usize, from: &[usize]) {
+        let place = |i: usize| start + i * stride..start + (i + 1) * stride;
+        if !self.has_any(&(start..place(from.len()).start)) {
+            return;
+        }
+        let kept: Vec<Taken> = from.iter().map(|&i| self.kept(&place(i))).collect();
+        self.defines(start..place(from.len()).start);
+        for (i, taken) in kept.iter().enumerate() {
+            self.carry(taken, place(i), false);
+        }
+    }
+
+    /// Whether a byte of `range` has a mark, also one which INITIALIZE passed over.
+    pub fn has_any(&self, range: &Range<usize>) -> bool {
+        self.marks.iter().any(|(r, _)| r.start < range.end && range.start < r.end)
+    }
+
     /// The marks of the bytes of `range`, the sending item `name`, from its start, which a MOVE of
     /// them [`Marks::carry`]s. Those which ACCEPT ... FROM ENVIRONMENT of Micro Focus left are not
     /// carried: HRLHLHPDF801 tells only that the item is undefined, so its use by the MOVE is the
@@ -457,6 +492,18 @@ mod tests {
         m.mark_point(8..12, "UCA053", "failed", true);
         assert!(look(&after(m, 0, 0), 8..12, Level::Unguaranteed).unwrap().contains("one which is not told of a program which it called, while M has one which is not told;"));
         assert!(not_told(8..12).contains("has the RETURN-CODE 0 of a program which it called, while M has one which is not told;"));
+    }
+
+    /// What a statement puts back unchanged keeps its mark, and SORT of a table moves the marks with the occurrences (CHK-255, 258).
+    #[test]
+    fn marks_of_what_is_put_back_and_in_order() {
+        let of = |m: &Marks| -> Vec<usize> { (0..20).filter(|&i| m.has_any(&(i..i + 1))).collect() };
+        let mut m = Marks::default();
+        m.mark(2..8, "F");
+        m.put_back(1, b"abcdefg", b"aXcdYYg");
+        assert_eq!(of(&m), [3, 4, 7]);
+        m.reorder(2, 2, &[2, 0, 1]);
+        assert_eq!(of(&m), [3, 5, 6]);
     }
 
     /// What INITIALIZE leaves out can be used, and a MOVE takes that along (CHK-190 to 193): what READ and ACCEPT left. What is

@@ -143,11 +143,13 @@ impl Arguments for Args {
 struct Marked {
     args: Args,
     unknown: HashSet<(usize, usize)>,
+    /// A use of them goes on and is only told, as of what INITIALIZE passed over.
+    goes_on: bool,
 }
 
 impl Marked {
     fn new(args: Vec<Arg>, unknown: impl IntoIterator<Item = (usize, std::ops::Range<usize>)>) -> Marked {
-        Marked { args: Args(args), unknown: unknown.into_iter().flat_map(|(i, r)| r.map(move |at| (i, at))).collect() }
+        Marked { args: Args(args), unknown: unknown.into_iter().flat_map(|(i, r)| r.map(move |at| (i, at))).collect(), goes_on: false }
     }
 
     fn ask(&self, i: usize, range: std::ops::Range<usize>, name: &str) -> Result<(), String> {
@@ -173,7 +175,7 @@ impl Arguments for Marked {
         self.args.is_long(i)
     }
     fn long(&self, i: usize) -> Result<i32, String> {
-        self.ask(i, 0..4, &self.name(i))?;
+        self.ask(i, 0..4, &self.name(i)).or_else(|e| if self.goes_on { Ok(()) } else { Err(e) })?;
         self.args.long(i)
     }
     fn set_long(&mut self, i: usize, value: i32) -> Result<(), String> {
@@ -190,7 +192,7 @@ impl Arguments for Marked {
         self.args.size(i)
     }
     fn bytes_at(&self, i: usize, from: usize, count: usize, name: &str) -> Result<Vec<u8>, String> {
-        self.ask(i, from..from + count, name)?;
+        self.ask(i, from..from + count, name).or_else(|e| if self.goes_on { Ok(()) } else { Err(e) })?;
         self.args.bytes_at(i, from, count, name)
     }
     fn known_at(&self, i: usize, from: usize, count: usize) -> Result<Option<Vec<u8>>, String> {
@@ -850,6 +852,32 @@ fn what_the_client_wrote_is_known_p846_q101830_q101880_() {
     let mut a = Marked::new(call_of("MQPUT", Vec::new(), mqmd(1, 546), mqpmo(1, 0)), [(3, 12..128)]);
     mq::execute("MQPUT", &mut a, &mut Writes { options: &[(20, &[0; 12]), (32, &[b' '; 96])], ..Writes::default() }).unwrap();
     assert_eq!(a.left(3), (12..20).collect::<Vec<_>>());
+}
+
+/// MQI-052, 053: the same where a use of the marked bytes goes on: a field which the call uses, and which the client leaves as it was, keeps its marks
+/// too, and one which it changes loses them (IBM MQ 9.4 Developing Applications Reference, p. 846).
+#[test]
+fn what_the_client_left_as_it_was_keeps_its_marks_p846_() {
+    let args = || call_of("MQGET", Vec::new(), mqmd(1, 546), mqgmo(1, 0, 0));
+    let marked = |args: Vec<Arg>, all: Vec<(usize, std::ops::Range<usize>)>| Marked { goes_on: true, ..Marked::new(args, all) };
+    let all = || vec![(2, 0..364), (3, 0..72)];
+    let mut a = marked(args(), all());
+    mq::execute("MQGET", &mut a, &mut Writes { codes: (2, 2033), ..Writes::default() }).unwrap();
+    assert_eq!((a.left(2).len(), a.left(3).len()), (364, 72));
+    assert_eq!((&a.args.0[2], &a.args.0[3]), (&args()[2], &args()[3]));
+    // MsgId is input and output: the client gives another one.
+    let mut a = marked(args(), all());
+    mq::execute("MQGET", &mut a, &mut Writes { md: &[(48, &[0xAB; 24])], long: Some(0), ..Writes::default() }).unwrap();
+    assert_eq!(a.left(2), (0..48).chain(72..364).collect::<Vec<_>>());
+    // Hobj of MQCLOSE and Hconn of MQDISC, which the client of these tests changes to -1.
+    for (name, i, n) in [("MQCLOSE", 1, 5), ("MQDISC", 0, 3)] {
+        let mut a = marked((0..n).map(|_| Arg::Int(0)).collect(), vec![(i, 0..4)]);
+        mq::execute(name, &mut a, &mut Fake::default()).unwrap();
+        assert_eq!((a.left(i), &a.args.0[i]), (Vec::new(), &Arg::Int(-1)), "{name}");
+        let mut a = marked((0..n).map(|_| Arg::Int(-1)).collect(), vec![(i, 0..4)]);
+        mq::execute(name, &mut a, &mut Fake::default()).unwrap();
+        assert_eq!(a.left(i).len(), 4, "{name}");
+    }
 }
 
 /// MQI-008 to 010, 018, 046 to 049: Buffer gets the bytes of the message, DataLength and Hobj what the client gives, also a 0, and nothing where it

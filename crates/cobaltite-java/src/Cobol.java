@@ -6671,6 +6671,53 @@ final class Cobol {
         undefined.addAll(rest);
     }
 
+    /** An area before a statement which reads it puts something there: its characters and their marks, or null for the marks if it has none. */
+    record Before(Area area, String was, List<Undefined> marks) {}
+
+    static Before before(Area area) {
+        if (undefined.isEmpty()) {
+            return null;
+        }
+        List<Undefined> marks = marksOf(area);
+        return marks.isEmpty() ? null : new Before(area, area.rawText(), marks);
+    }
+
+    /**
+     * After it stored the whole area: only what it changed is stored, as {@code Marks::put_back} of cobaltite_runtime::undefined. A character which is as
+     * it was is still what was left there, and has its mark.
+     */
+    static void putBack(Before before) {
+        if (before != null) {
+            String now = before.area.rawText();
+            keeps(before, i -> now.charAt(i) == before.was.charAt(i));
+        }
+    }
+
+    /** The same after STRING, which stores only {@code length} characters from {@code position} on, from 1, each of {@code width} bytes. */
+    static void strung(Before before, int position, int length, int width) {
+        if (before != null) {
+            boolean isInside = position >= 1 && position <= before.area.size / width;
+            keeps(before, i -> !isInside || i / width < position - 1 || i / width >= position - 1 + length);
+        }
+    }
+
+    private static void keeps(Before before, java.util.function.IntPredicate isLeft) {
+        char[] all = before.area.root();
+        int at = before.area.offset();
+        for (Undefined u : before.marks) {
+            for (int from = u.from; from < u.to; from++) {
+                int to = from;
+                while (to < u.to && isLeft.test(to)) {
+                    to++;
+                }
+                if (from < to) {
+                    undefined.add(new Undefined(all, at + from, at + to, u.file, u.point, u.passed));
+                    from = to;
+                }
+            }
+        }
+    }
+
     /** What is put there is not undefined any more. */
     static void defines(Area area) {
         defines(area.root(), area.offset(), area.offset() + area.size);
@@ -6706,6 +6753,11 @@ final class Cobol {
 
     /** Before a MOVE statement: the marks of the characters of the area which one of its moves carries as they are. */
     static void take(Area area) {
+        taken.add(new Taken(area.size, marksOf(area)));
+    }
+
+    /** The marks of an area, from its start. */
+    private static List<Undefined> marksOf(Area area) {
         int at = area.offset();
         char[] all = area.root();
         List<Undefined> marks = new ArrayList<>();
@@ -6714,7 +6766,7 @@ final class Cobol {
                 marks.add(new Undefined(null, Math.max(u.from, at) - at, Math.min(u.to, at + area.size) - at, u.file, u.point, u.passed));
             }
         }
-        taken.add(new Taken(area.size, marks));
+        return marks;
     }
 
     /**

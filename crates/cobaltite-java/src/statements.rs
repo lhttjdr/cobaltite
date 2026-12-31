@@ -753,6 +753,10 @@ impl<'a> Translator<'a> {
                     }
                 }
             }
+            // Nothing is stored, only passed over.
+            if matches!(o, Operation::Fill { pieces, .. } if pieces.is_empty()) {
+                continue;
+            }
             if let Operation::CheckOccurrences { cut, name } = o {
                 self.check_counts(name, cut)?;
                 continue;

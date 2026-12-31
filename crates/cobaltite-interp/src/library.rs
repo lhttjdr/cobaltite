@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use cobaltite_ir::{library, undefined, unknown, Argument, End, Operand, Place, Returning};
 use cobaltite_rules::libraries::{answered, below_level_01, executed, leads, Does, Executed, Usage};
 use cobaltite_runtime::byte_files::{self, Caller, Located, Status};
-use cobaltite_runtime::library::{execute, At};
+use cobaltite_runtime::library::{execute, puts_back, At};
 use cobaltite_runtime::files::os_path_of;
 use cobaltite_runtime::memory::{self, Asked};
 use cobaltite_runtime::outside::os_name;
@@ -141,7 +141,14 @@ impl Machine<'_> {
         let encoding = program.source_encoding.as_deref();
         let changed = execute(e, &at, values.first().copied(), &read, &|| leads(encoding), self.policy()).map_err(Problem::Text)?;
         let start = at[changed.which].start + changed.start;
-        self.defines(&(start..start + changed.bytes.len()));
+        let range = start..start + changed.bytes.len();
+        match puts_back(e) {
+            true => {
+                self.unknown.knows(range.clone());
+                self.undefined.put_back(start, &self.memory[range], &changed.bytes);
+            }
+            false => self.defines(&range),
+        }
         self.memory[start..start + changed.bytes.len()].copy_from_slice(&changed.bytes);
         // The status, which is always 0 (HRCLRHCALL18).
         if let Some((to, range)) = status {

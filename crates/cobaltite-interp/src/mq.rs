@@ -153,7 +153,7 @@ impl Arguments for Args<'_, '_, '_> {
 
     fn known_at(&self, i: usize, from: usize, count: usize) -> Result<Option<Vec<u8>>, String> {
         let range = self.part(i, from, count)?;
-        let is_known = self.m.unknown.first(&range).is_none() && self.m.undefined.first(&range).is_none();
+        let is_known = self.m.unknown.first(&range).is_none() && !self.m.undefined.has_any(&range);
         Ok(is_known.then(|| self.m.memory.during(STORAGE, || self.m.memory[range].to_vec())))
     }
 

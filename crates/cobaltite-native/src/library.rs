@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use cobaltite_rules::libraries::{answered, executed, leads, Does, Executed, Usage};
 use cobaltite_rules::unspecified::{registry, Policy};
 use cobaltite_runtime::byte_files::{self, Caller, Located, Status};
-use cobaltite_runtime::library::{execute, At};
+use cobaltite_runtime::library::{execute, puts_back, At};
 use cobaltite_runtime::files::os_path_of;
 use cobaltite_runtime::memory::{self, Asked};
 use cobaltite_runtime::outside::os_name;
@@ -190,7 +190,13 @@ pub unsafe extern "C" fn cbl_library_call(
         Err(text) => ctx.fail(&text),
     };
     let (start, size) = ((at[changed.which].start + changed.start) as *mut u8, changed.bytes.len() as u64);
-    ctx.undefined.defines(start, size);
+    match puts_back(e) {
+        true => {
+            ctx.undefined.knows(start, size);
+            ctx.undefined.put_back(start, bytes(start, size), &changed.bytes);
+        }
+        false => ctx.undefined.defines(start, size),
+    }
     bytes_mut(start, size).copy_from_slice(&changed.bytes);
     // The status, which is always 0 (HRCLRHCALL18).
     if status.is_null() || is_code && !e.sets_return_code {
