@@ -136,7 +136,7 @@
 | バイト数のあるプログラムの `check` と `lint` | 見つけるべき指摘が出なかった | 指摘が出て、`check` が 1 で終わることがある | 指摘に従って直す |
 | グラフ | `usage` は `other` で、メソッドの id は USAGE を書いたとおりだった | `binary`、`native-binary`、`BINARY(4)` | ベース層を書き直す |
 | GnuCOBOL：使うと拒否される `COMP-X` の項目、例：`01 A PIC 9(4) COMP-X` | メッセージの使い方は `CompX` だった | プログラムに書いたとおり `COMP-X` になる | 何もしなくてよい |
-| Micro Focus、レベル 23 から：[`TYPEDEF` の名前を書いた `SET … AS`](#set-の-as-と-typedef) | `the types must match` で拒否。名前が `TYPE` のような語で始まるときは動いた | 動く | なし |
+| Micro Focus、レベル 23 から：[`TYPEDEF` の名前を書いた `SET … AS`](#set-と-move-の-as-と-typedef) | `the types must match` で拒否。名前が `TYPE` のような語で始まるときは動いた | 動く | なし |
 | すべての方言：[内側のプログラムの見出し](#外側のプログラムの項目であるパラメーター)が `USING`、`RETURNING` または `GIVING` の後に外側のプログラムの項目を書いている | Cobaltite が内部エラーで終わるか、引数を別の項目と比べた | `run`、`compile`、`java` は拒否する。`check`、`lint`、グラフは、引数に何をするか分からないことを示す | 内側のプログラムの `LINKAGE SECTION` で項目を記述する |
 | Micro Focus：[内側のプログラムの見出しの `RETURNING`](#外側のプログラムの項目であるパラメーター) | 実行前に拒否した | 独立したプログラムと同じように実行する（HRLHLHDPF602） | 何もしなくてよい |
 | Hitachi を除くすべての方言：[デバッグ行のある `WITH DEBUGGING MODE` のプログラム](#デバッグ行)の `check`、lint、エディタ、`analyze` | これらの行は注記だった。そこにあるものに `X is not defined` や `P1 is never executed` が出て、その文はグラフになかった | `run` と同じくプログラムテキスト。そこにある誤りを報告するので、終了状態はどちらにも変わり得る。グラフでは、同じ段落でその後にある文の番号が大きくなる | 何もしない。誤った指摘のための抑制の注記は取り除く |
@@ -146,6 +146,15 @@
 | Micro Focus、IBM、ISO 1985：[`REPLACE` か `COPY REPLACING` が取り除く `WITH DEBUGGING MODE`](#デバッグ行)があり、デバッグ行が `COPY`、`REPLACE`、`EXEC SQL INCLUDE` だけのもの | これらの文を実行し、何も報告しなかった | 実行前に拒否 | 句そのものをソースか登録集から取り除く |
 | GnuCOBOL：`AUTHOR` や `REMARKS` の後の B 領域のように、[注記項の中に `WITH DEBUGGING MODE`](#効かないデバッグ行) があり、デバッグ行がある | これらの行を実行した | cobc 3.2 と同じく注記 | `ENVIRONMENT DIVISION` を A 領域から始める |
 | GnuCOBOL：`SOURCE-COMPUTER` の後の [`REPLACE` の仮原文の中だけに `WITH DEBUGGING MODE`](#効かないデバッグ行) があり、デバッグ行がある | これらの行を実行した | 注記 | 句を `SOURCE-COMPUTER` に書く |
+| Micro Focus、コンパイルしたプログラム：[`OBJECT` か `CLASS-OBJECT` の段落に記述したファイル](#files-of-objects)を 2 つのオブジェクトが使う場合 | すべてのオブジェクトが 1 つのファイルを共有し、2 番目の `OPEN` は 41 になり、そのレコードは最初のファイルに書かれた | マニュアルのとおり、オブジェクトごとにファイルがある。1 つのオブジェクトで開いて別のオブジェクトで使うプログラムは 48、47 か 42 になる | ファイルを `EXTERNAL` にするか、`CLASS-OBJECT` に記述してクラスメソッドで使う |
+| Micro Focus：ファイルが開いているオブジェクトの `"finalize"`、コンパイルしたプログラムと Java | 実行の終わりまで開いていた | 閉じられる。`EXTERNAL` のファイルは開いたまま | 後で別のオブジェクトから閉じるのは `EXTERNAL` のときだけにする |
+| Micro Focus：ファイルが開いているオブジェクトの `"copy"`、`"basicCopy"`、`"deepCopy"`、コンパイルしたプログラムと Java | コピーは開いているファイルを使った（コンパイル）、またはコピーでは閉じていた（Java） | 実行が止まる：`not supported: a copy of an object whose file G is open…` | コピーの前に閉じる。または `--unspecified UOO134=unguaranteed`。このときコピーではファイルは閉じている |
+| Micro Focus：継承するクラスか継承されるクラスが同じ段落にファイルを記述している `WITH DATA` | 継承した項目の値が誤っていたか、実行が止まった。2 つのクラスの一方だけが自分のデータを使うときと、両方にファイルがありレコード領域の長さが同じときは正しかった | `run` と `compile` が拒否する | ファイルを `EXTERNAL` にするか、ファイルを持つクラスの本体に記述する |
+| Micro Focus：クラス拡張の段落にあるファイル、Java | 動いた | 拒否する。クラス拡張に `FILE SECTION` はない | 拡張されるクラスにファイルを記述する |
+| IBM：`FACTORY` か `OBJECT` の段落の `FILE SECTION` | `FACTORY` では、または何も使わなければ動いた | 拒否する。`FILE SECTION` はプログラムとメソッドだけにある | メソッドにファイルを記述する |
+| Micro Focus：[ポインター](#set-と-move-の-as-と-typedef)、項目の `ADDRESS OF`、`NULL` をポインターか `ADDRESS OF` へ `MOVE` する場合 | 拒否：`a pointer cannot be in a MOVE, only in SET` | `SET` と同じに動く | 不要。Visual COBOL 2.1 より前の版では `SET` を書く。`MOVE` の `AS` には 10.0（level 23）が必要 |
+| Micro Focus、level 23 以降：[`SET P AS NAME TO Q`](#set-と-move-の-as-と-typedef) で `NAME` が `TYPEDEF` でない、または `Q` の型でない場合。同じ `SET` で `P` より前の受け取り側の型が違う場合も | 何も言わずに動いた | 拒否：`there is no TYPEDEF NAME in this program for AS`、または `the types must match` | `TYPEDEF` を記述する、名前を直す、または `AS` を除く。型が違うときは、受け取り側ごとに `AS` で `Q` の型を書く。10.0 より前の版、IBM、GnuCOBOL では変わらない |
+| Micro Focus：型の違うポインターの間、またはポインターと別の種類の項目の間の `MOVE` を `check` で調べる場合 | 注意 `PRT001`、または何もなし | 理由を付けて問題として知らせる | 受け取り側の型を `AS` で書く。アドレスはポインターだけへ移す |
 | `run` とコンパイルしたプログラムで、[内容の分からないバイトがある](#receivers-and-subscripts-while-bytes-are-not-known)とき：文が達しない、または前の受け取り側が変える、正しくない添字や値のない項目 | 実行が止まった | Java と同じく続く。ただし IBM の `SET` のポインターの添字は、文の実行前のものなので除く | 何もしなくてよい |
 | 同じ場合の、[添字の項目の後にある 2 進の受け取り側](#receivers-and-subscripts-while-bytes-are-not-known)。`ADD 1 TO K TN(K)` など。Micro Focus では `SET ADDRESS OF NM E(TN(1)) TO PT` も（これは Java でも） | バイトにあった内容で続いた | 止まる：`TN is used, but what is in it is not known`、または `READ left it undefined` | 文の前に項目に値を入れる。`SET ADDRESS OF` は 3 つの文に分ける |
 | IBM メインフレームの方言で短いレコードの後、および `HOSTFD` 付きの Micro Focus で短いレコードの後か変数がない `ACCEPT ... FROM ENVIRONMENT` の後：[一方がもう一方を動かすポインターの `SET`、または `RETURNING` の項目が何も受け取らない `CALL` や `INVOKE`](#receivers-and-subscripts-while-bytes-are-not-known) の後で、そのようなバイトを使う | 一部の場合はバイトの中身のまま続いた | 後で使うところで止まる。IBM では、文の実行前の添字の要素がないか、添字に値がなければ、ポインターの `SET` はその文で止まる | 使う前にそのバイトに値を入れる |
@@ -1867,7 +1876,7 @@ group-bytes = "binary-items"
 
 代わりに `05 VL PIC S9(4) COMP-5 (2).` と書くと動き、`RAN` を表示します。`--unspecified USQ145=unguaranteed` では `USQ145` の警告が出て、バイトをそのまま SQLLIB に渡して動きます。長さ 1 は SQLLIB には 256 になります。バイト数のない項目は `USQ053` です。
 
-## SET の AS と TYPEDEF
+## SET と MOVE の AS と TYPEDEF
 
 **ポインターや `ADDRESS OF` のあとの `AS` は、`TYPEDEF` の名前が何であっても、もう一方のポインターの型にします**（USAGE、Visual COBOL 10.0 の orn0QZ4XgkL2ETAB_kfGIw）。修飾したポインター、添字付きのポインター、受け取り側のあとにも書けます：
 
@@ -1895,6 +1904,9 @@ group-bytes = "binary-items"
            SET PQ(2) TO P1
            SET P2 TO PQ OF PG(2) AS KIND2
            DISPLAY C-1 AT P2
+           MOVE NULL TO P2
+           MOVE P1 AS KIND2 TO P2
+           DISPLAY C-1 AT P2
            STOP RUN.
        END PROGRAM COERCED.
 ```
@@ -1905,9 +1917,17 @@ group-bytes = "binary-items"
 0123456789
 0123456789
 0123456789
+0123456789
 ```
 
 `AS` がないと、`P2` は `KIND2`、`P1` は `KIND1` を指すので、プログラムは拒否されます。`TYPEDEF` でない名前は `there is no TYPEDEF KIND3 in this program for AS` で拒否されます。
+
+**ポインター、項目の `ADDRESS OF`、`NULL` の `MOVE` は `SET` と同じ動作です**（Enterprise Developer 2.1 の HRLHLHPDFA02）。受け取り側はポインターか、レコードの `ADDRESS OF` です。`MOVE P1 TO ADDRESS OF L` は `SET ADDRESS OF L TO P1` です。
+
+- Visual COBOL と Enterprise Developer 2.1（level 16）からの機能です。それより前の版では `a pointer in a MOVE at level 12 of Micro Focus` で拒否します。`SET` を書いてください。
+- `MOVE` の `AS` には、型付きポインターと同じく 10.0（level 23）が必要です。
+- program-pointer は program-pointer だけへ移せます：`both need the same type in a MOVE`。
+- ポインターとポインターでない項目の間の `MOVE` は、これまでどおり拒否します。
 
 ## 外側のプログラムの項目であるパラメーター
 
@@ -2083,6 +2103,128 @@ cobc 3.2 が文字を要求する位置で COMP-5 の数を拒否する場合、
 - 未対応：文字引数の `MAX`、`MIN`、`ORD-MAX`、`ORD-MIN` はその数の m 桁で比較しますが、数が勝つと結果はその数字として読まれます（DISPLAY の桁幅と LENGTH が項目と異なります）。`FUNCTION LENGTH (N (1:1))` は 1、`FUNCTION MEAN (N)` は 9 桁です。
 
 直下に 88 水準がある項目は文字のままなので、これらの拒否は適用されません。
+
+<a id="files-of-objects"></a>
+
+## オブジェクトのファイル
+
+**`OBJECT` の段落の `SELECT` のファイルはオブジェクトごとに、`CLASS-OBJECT` の段落のファイルはクラスオブジェクトごとにあります**（Micro Focus、"Files in OO Programs"、Server Express 4.0 SP2 の `opclap`）。2 つのオブジェクトが同時に 2 つのファイルを開けます：
+
+```cobol
+PROGRAM-ID. Twofiles.
+ENVIRONMENT DIVISION.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Writer IS CLASS "writer".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A OBJECT REFERENCE.
+01 B OBJECT REFERENCE.
+PROCEDURE DIVISION.
+    INVOKE Writer "new" RETURNING A
+    INVOKE Writer "new" RETURNING B
+    INVOKE A "named" USING BY CONTENT "one.dat"
+    INVOKE B "named" USING BY CONTENT "two.dat"
+    INVOKE A "openfile"
+    INVOKE B "openfile"
+    INVOKE A "put" USING BY CONTENT "first "
+    INVOKE B "put" USING BY CONTENT "second"
+    INVOKE A "closefile"
+    INVOKE B "closefile"
+    STOP RUN.
+END PROGRAM Twofiles.
+
+CLASS-ID. Writer INHERITS FROM Base.
+ENVIRONMENT DIVISION.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Base IS CLASS "base"
+    Writer IS CLASS "writer".
+OBJECT.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT G ASSIGN TO G-NAME
+        ORGANIZATION LINE SEQUENTIAL FILE STATUS G-STATUS.
+DATA DIVISION.
+FILE SECTION.
+FD G.
+01 G-RECORD PIC X(6).
+OBJECT-STORAGE SECTION.
+01 G-NAME PIC X(7).
+01 G-STATUS PIC XX.
+
+METHOD-ID. "named".
+DATA DIVISION.
+LINKAGE SECTION.
+01 N PIC X(7).
+PROCEDURE DIVISION USING N.
+    MOVE N TO G-NAME
+    EXIT METHOD.
+END METHOD "named".
+
+METHOD-ID. "openfile".
+PROCEDURE DIVISION.
+    OPEN OUTPUT G
+    DISPLAY "OPEN " G-NAME " " G-STATUS
+    EXIT METHOD.
+END METHOD "openfile".
+
+METHOD-ID. "put".
+DATA DIVISION.
+LINKAGE SECTION.
+01 R PIC X(6).
+PROCEDURE DIVISION USING R.
+    WRITE G-RECORD FROM R
+    DISPLAY "WRITE " G-NAME " " G-STATUS
+    EXIT METHOD.
+END METHOD "put".
+
+METHOD-ID. "closefile".
+PROCEDURE DIVISION.
+    CLOSE G
+    DISPLAY "CLOSE " G-NAME " " G-STATUS
+    EXIT METHOD.
+END METHOD "closefile".
+END OBJECT.
+END CLASS Writer.
+```
+
+行末はプラットフォームで変わるので、規則ファイルに `unix` か `windows` を書く必要があります。`unix.toml` は次のとおりです：
+
+```toml
+format = 1
+name = 'unix-mf'
+extends = ['MF']
+platform = 'unix'
+```
+
+実行：
+
+```sh
+cobaltite run --dialect MF --format FREE --rules unix.toml twofiles.cbl
+```
+
+次のように表示し、`first` は `one.dat` に、`second` は `two.dat` に入ります：
+
+```text
+OPEN one.dat 00
+OPEN two.dat 00
+WRITE one.dat 00
+WRITE two.dat 00
+CLOSE one.dat 00
+CLOSE two.dat 00
+```
+
+**すべてのオブジェクトで 1 つのファイル**を使うには `EXTERNAL` が必要です。次の記述と `ASSIGN TO "one.dat"` では、1 つのオブジェクトが開いたファイルを別のオブジェクトが使えます。このとき 2 番目の `OPEN` は 41、2 番目の `CLOSE` は 42 になります：
+
+```cobol
+FD G EXTERNAL.
+```
+
+- クラスの本体（`CLASS-OBJECT` と `OBJECT` の前）に記述したファイルもすべてのオブジェクトで 1 つです。
+- `"finalize"` はオブジェクトの開いているファイルを閉じます。その後の `CLOSE` は 42 になります。
+- ファイルが開いているオブジェクトの `"copy"`、`"basicCopy"`、`"deepCopy"` では実行が止まります：`not supported: a copy of an object whose file G is open, as no page tells whether the copy has it open too: close G before the object is copied`。先にファイルを閉じてください。`--unspecified UOO134=unguaranteed` では続行し、コピーのファイルは閉じています。
 
 <a id="receivers-and-subscripts-while-bytes-are-not-known"></a>
 ## 内容の分からないバイトがあるときの受け取り側と添字

@@ -24,6 +24,7 @@ Micro Focus については、ネイティブの OO COBOL を Server Express 2.0
 - クラスの `WORKING-STORAGE`。そのすべてのオブジェクトが共有します（11.5.2）。
 - `CLASS-OBJECT` とその `OBJECT-STORAGE`。クラスオブジェクトは階層の各クラスについて 1 つずつ持ちます（11.4.1）。
 - `OBJECT` とその `OBJECT-STORAGE`。オブジェクトごとに 1 つ、継承したものも同じです（11.3.2）。
+- `OBJECT` の段落のファイル：各オブジェクトが "has its own file connector unless the EXTERNAL clause is specified for the file"（"Files in OO Programs"、Server Express 4.0 SP2 の `opclap`）で、`CLASS-OBJECT` のファイルは各クラスオブジェクトが持ちます。`EXTERNAL` のファイルは実行全体で 1 つです。サブクラスのメソッドはスーパークラスのファイルの名前をまだ使えません。以前の版との違いは[ガイド](../../using/other-results.md#files-of-objects)にあります。
 
 ## クラスの初期化
 
@@ -64,6 +65,8 @@ Micro Focus については、ネイティブの OO COBOL を Server Express 2.0
 - データが private のクラス、つまり `DATA IS PRIVATE` または `DATA` 句がないもの（HRLHLHOOXT02）。
 - それを継承するクラスの後に来るクラス。
 - クラス拡張の Object-Storage Section のデータ（17.3）。
+- クラス拡張の `OBJECT` か `CLASS-OBJECT` の段落の `FILE SECTION`（17.3）。
+- `run` とコンパイルしたプログラムで未対応：2 つのクラスの一方が、継承されるデータの段落にファイルを持つ場合。`EXTERNAL` なら動きます。クラスの本体に記述してください。Java はそのようなデータを項目の種類で拒否します。
 - OOCTRL(+W) のときのオブジェクトの WORKING-STORAGE。ファイルに書かれるのは Object-Storage Section だけだからです。
 
 ISO2002 では "OBJECT-STORAGE は .cls/.ins ファイルに書き込まれません"（HRCDRHCDIR3V）が、ISO2002 そのものが拒否されます。
@@ -214,9 +217,9 @@ NilObject のうち拒否するもの（clnill02）：
 
 - Behavior の `new`。Behavior の `initializeClass`、つまり "Empty initialization method for classes"（clbeha0c）。
 - `isClass`。
-- `finalize`。オブジェクトを破棄して `NULL` を返し、その後それに対して呼ばれたメソッドは実行を終わらせます。
+- `finalize`。オブジェクトを破棄して `NULL` を返し、その後それに対して呼ばれたメソッドは実行を終わらせます。ISO/IEC FCD 1989:2001 の 9.1.4 のとおり、オブジェクトの開いているファイルを閉じます。`EXTERNAL` のファイルは閉じません（[証拠](../../../evidence/README.md#mf-finalize-open-file)）。
 - `class`、つまりクラスオブジェクト。
-- `copy` と `basicCopy`、浅いコピー。
+- `copy` と `basicCopy`、浅いコピー。ファイルが開いているオブジェクトでは拒否します。コピーでも開いているかどうかを書いたページがないからです（`UOO134`）。
 - `equal`、同じオブジェクトかどうかを 1 か 0 で（17.2.1）。
 - `hash`、"the object reference to the object"（17.3）、ここでは Cobaltite 独自の番号です。
 

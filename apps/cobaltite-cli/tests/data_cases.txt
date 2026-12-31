@@ -1856,7 +1856,7 @@ DISPLAY "RAN"
 STOP RUN.
 END PROGRAM M.
 --- out
-=== DAT-066 a pointer as the sender of a MOVE is refused (HRLHLHPDF40Q (ED 2.1 en))
+=== DAT-066 a pointer as the sender of a MOVE to an item PIC X is refused (HRLHLHPDF40Q (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -16667,3 +16667,4486 @@ END PROGRAM M.
 --- out
 --- told
 there is no TYPEDEF KIND3 in this program for AS
+=== DAT-940a MOVE of a pointer to a pointer (HRLHLHPDFA02 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move u to v
+if u = v display "same" else display "other" end-if
+stop run.
+--- out
+same
+--- items
+G1=10
+=== DAT-940b MOVE of a pointer to a pointer (HRLHLHPDFA02 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move p1 to q1
+if p1 = q1 display "same" else display "other" end-if
+stop run.
+--- out
+same
+--- items
+G1=10
+=== DAT-940c MOVE of a pointer to a pointer (HRLHLHPDFA02 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move address of g1 to q1
+if p1 = q1 display "same" else display "other" end-if
+stop run.
+--- out
+same
+--- items
+G1=10
+=== DAT-940d MOVE of a pointer to a pointer (HRLHLHPDFA02 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move p1 to v
+if p1 = v display "same" else display "other" end-if
+stop run.
+--- out
+same
+--- items
+G1=10
+=== DAT-940e MOVE of a pointer to a pointer (HRLHLHPDFA02 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move u to p2
+set address of l2 to p2 display c2 of l2
+stop run.
+--- out
+0123456789
+--- items
+G1=10
+=== DAT-941a MOVE to ADDRESS OF (HRLHLHPDFA02 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move p1 to address of l1
+display c1 of l1
+stop run.
+--- out
+0123456789
+--- items
+G1=10
+=== DAT-941b MOVE to ADDRESS OF (HRLHLHPDFA02 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move address of g1 to address of l1
+display c1 of l1
+stop run.
+--- out
+0123456789
+--- items
+G1=10
+=== DAT-941c MOVE to ADDRESS OF (HRLHLHPDFA02 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move p1 to address of l1 q1 v
+display c1 of l1
+if q1 = v display "same" else display "other" end-if
+stop run.
+--- out
+0123456789
+same
+--- items
+G1=10
+=== DAT-942a MOVE NULL (HRLHLHPDFA02 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move null to p2
+if p2 = null display "same" else display "other" end-if
+stop run.
+--- out
+same
+--- items
+G1=10
+=== DAT-942b MOVE NULL (HRLHLHPDFA02 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move null to address of l1
+if address of l1 = null display "same" else display "other" end-if
+stop run.
+--- out
+same
+--- items
+G1=10
+=== DAT-943 MOVE P TO ADDRESS OF L PT(LI): the subscript is taken from the new storage of L (HRLHLHPDFA02 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 03 ai pic 9 value 2.
+ 03 ax pic x(3) value "aaa".
+01 b.
+ 03 bi pic 9 value 1.
+ 03 bx pic x(3) value "bbb".
+01 p pointer.
+01 tp.
+ 03 pt pointer occurs 2.
+linkage section.
+01 l.
+ 03 li pic 9.
+ 03 lx pic x(3).
+procedure division.
+set address of l to address of b
+set p to address of a
+set pt(1) to null set pt(2) to null
+move p to address of l pt(li)
+display lx
+if pt(1) = null display "1 null" else display "1 set" end-if
+if pt(2) = null display "2 null" else display "2 set" end-if
+stop run.
+end program M.
+--- out
+aaa
+1 null
+2 set
+--- items
+A=4
+=== DAT-944 MOVE PT(LI) TO ADDRESS OF L P: the subscript of the sender is taken once (HRLHLHPDFA02 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 03 ai pic 9 value 2.
+ 03 ax pic x(3) value "aaa".
+01 b.
+ 03 bi pic 9 value 1.
+ 03 bx pic x(3) value "bbb".
+01 p pointer.
+01 tp.
+ 03 pt pointer occurs 2.
+linkage section.
+01 l.
+ 03 li pic 9.
+ 03 lx pic x(3).
+procedure division.
+set address of l to address of b
+set p to address of a
+set pt(1) to address of a set pt(2) to address of b
+move pt(li) to address of l p
+display lx
+if p = pt(1) display "p is 1" else display "p is other" end-if
+if pt(2) = null display "2 null" else display "2 set" end-if
+stop run.
+end program M.
+--- out
+aaa
+p is 1
+2 set
+--- items
+A=4
+=== DAT-945a MOVE to an element, an item of a group, an EXTERNAL pointer, one of the Linkage Section (HRLHLHPDFA02 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move pp(1) to pp(2)
+if pp(2) = p1 display "same" else display "other" end-if
+stop run.
+--- out
+same
+--- items
+G1=10
+=== DAT-945b MOVE to an element, an item of a group, an EXTERNAL pointer, one of the Linkage Section (HRLHLHPDFA02 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move u to gp of grp
+if gp of grp = u display "same" else display "other" end-if
+stop run.
+--- out
+same
+--- items
+G1=10
+=== DAT-945c MOVE to an element, an item of a group, an EXTERNAL pointer, one of the Linkage Section (HRLHLHPDFA02 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move u to xp
+if xp = u display "same" else display "other" end-if
+stop run.
+--- out
+same
+--- items
+G1=10
+=== DAT-945d MOVE to an element, an item of a group, an EXTERNAL pointer, one of the Linkage Section (HRLHLHPDFA02 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+01 lp pointer.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+set address of lp to address of v
+move u to lp
+if v = u display "same" else display "other" end-if
+stop run.
+--- out
+same
+--- items
+G1=10
+=== DAT-946a MOVE between program-pointers (HRLHLHPDFA02 (ED 2.1 en); ours for the procedure-pointer, which the page does not name)
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+set pr1 to entry "M"
+set pc to entry "M"
+move pr1 to pr2
+if pr1 = pr2 display "same" else display "other" end-if
+stop run.
+--- out
+same
+--- items
+G1=10
+=== DAT-946b MOVE between program-pointers (HRLHLHPDFA02 (ED 2.1 en); ours for the procedure-pointer, which the page does not name)
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move null to pr1
+if pr1 = null display "same" else display "other" end-if
+stop run.
+--- out
+same
+--- items
+G1=10
+=== DAT-946c MOVE between program-pointers (HRLHLHPDFA02 (ED 2.1 en); ours for the procedure-pointer, which the page does not name)
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+set pr1 to entry "M"
+set pc to entry "M"
+move pc to pd
+if pd = pc display "same" else display "other" end-if
+stop run.
+--- out
+same
+--- items
+G1=10
+=== DAT-947a MOVE between pointers to a program and to data, and of two usages (HRLHLHPDFA02 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+set pr1 to entry "M"
+set pc to entry "M"
+move pr1 to u
+display "x"
+stop run.
+--- out
+--- told
+U can only have the address of a data item
+=== DAT-947b MOVE between pointers to a program and to data, and of two usages (HRLHLHPDFA02 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move u to pr1
+display "x"
+stop run.
+--- out
+--- told
+PR1 can only have the address of a program
+=== DAT-947c MOVE between pointers to a program and to data, and of two usages (HRLHLHPDFA02 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+set pr1 to entry "M"
+set pc to entry "M"
+move pr1 to pc
+display "x"
+stop run.
+--- out
+--- told
+PC is PROCEDURE-POINTER, and PR1 PROGRAM-POINTER: both need the same type in a MOVE (HRLHLHPDFA02)
+=== DAT-948a MOVE between two types without AS (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move p1 to p2
+display "x"
+stop run.
+--- out
+--- told
+P2 is a pointer to KIND2, and P1 is of TYPE1: the types must match, which AS can make them
+=== DAT-948b MOVE between two types without AS (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move p1 to q1 p2
+display "x"
+stop run.
+--- out
+--- told
+P2 is a pointer to KIND2, and P1 is of TYPE1: the types must match, which AS can make them
+=== DAT-948c MOVE between two types without AS (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move address of g2 to p1
+display "x"
+stop run.
+--- out
+--- told
+P1 is a pointer to TYPE1, and ADDRESS OF G2 is of KIND2: the types must match, which AS can make them
+=== DAT-948d MOVE between two types without AS (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move p1 to address of l2
+display "x"
+stop run.
+--- out
+--- told
+ADDRESS OF L2 is a pointer to KIND2, and P1 is of TYPE1: the types must match, which AS can make them
+=== DAT-949a MOVE with AS behind the sender (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move p1 as kind2 to p2 q2
+set address of l2 to p2 display c2 of l2
+stop run.
+--- out
+0123456789
+--- items
+G1=10
+=== DAT-949b MOVE with AS behind the sender (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move address of g1 as kind2 to p2
+set address of l2 to p2 display c2 of l2
+stop run.
+--- out
+0123456789
+--- items
+G1=10
+=== DAT-949c MOVE with AS behind the sender (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move pp(1) as kind2 to p2
+set address of l2 to p2 display c2 of l2
+stop run.
+--- out
+0123456789
+--- items
+G1=10
+=== DAT-949d MOVE with AS behind the sender (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move pp of pg(1) as kind2 to p2
+set address of l2 to p2 display c2 of l2
+stop run.
+--- out
+0123456789
+--- items
+G1=10
+=== DAT-949e MOVE with AS behind the sender (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move p1 as type1 to q1
+if p1 = q1 display "same" else display "other" end-if
+stop run.
+--- out
+same
+--- items
+G1=10
+=== DAT-950a MOVE with AS behind a receiver (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move p1 to p2 as type1
+set address of l2 to p2 display c2 of l2
+stop run.
+--- out
+0123456789
+--- items
+G1=10
+=== DAT-950b MOVE with AS behind a receiver (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move p1 to address of l2 as type1
+display c2 of l2
+stop run.
+--- out
+0123456789
+--- items
+G1=10
+=== DAT-950c MOVE with AS behind a receiver (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move p1 to q1 p2 as type1
+set address of l2 to p2 display c2 of l2
+stop run.
+--- out
+0123456789
+--- items
+G1=10
+=== DAT-951a MOVE with AS of another type, and behind the first receiver alone (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move p1 as kind2 to q1
+display "x"
+stop run.
+--- out
+--- told
+Q1 is a pointer to TYPE1, and P1 is of KIND2: the types must match, which AS can make them
+=== DAT-951b MOVE with AS of another type, and behind the first receiver alone (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move p1 to p2 as type1 q2
+display "x"
+stop run.
+--- out
+--- told
+Q2 is a pointer to KIND2, and P1 is of TYPE1: the types must match, which AS can make them
+=== DAT-952a MOVE with a type of PIC X (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move address of g3 to ptx
+if ptx = address of g3 display "same" else display "other" end-if
+stop run.
+--- out
+same
+--- items
+G1=10
+=== DAT-952b MOVE with a type of PIC X (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+set ptx to address of g3
+move ptx to p1
+if p1 = ptx display "same" else display "other" end-if
+stop run.
+--- out
+same
+--- items
+G1=10
+=== DAT-953a MOVE with AS and no TYPEDEF behind the sender (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move p1 as kind3 to p2
+display "x"
+stop run.
+--- out
+--- told
+there is no TYPEDEF KIND3 in this program for AS
+=== DAT-953b MOVE with AS and no TYPEDEF behind the sender (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move p1 as kind3 to q1
+display "x"
+stop run.
+--- out
+--- told
+there is no TYPEDEF KIND3 in this program for AS
+=== DAT-953c MOVE with AS and no TYPEDEF behind the sender (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move u as kind3 to v
+display "x"
+stop run.
+--- out
+--- told
+there is no TYPEDEF KIND3 in this program for AS
+=== DAT-953d MOVE with AS and no TYPEDEF behind the sender (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move address of g1 as kind3 to v
+display "x"
+stop run.
+--- out
+--- told
+there is no TYPEDEF KIND3 in this program for AS
+=== DAT-954a MOVE with AS and no TYPEDEF behind a receiver (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move p1 to p2 as kind3
+display "x"
+stop run.
+--- out
+--- told
+there is no TYPEDEF KIND3 in this program for AS
+=== DAT-954b MOVE with AS and no TYPEDEF behind a receiver (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move p2 to address of l1 as kind3
+display "x"
+stop run.
+--- out
+--- told
+there is no TYPEDEF KIND3 in this program for AS
+=== DAT-955a SET with AS and no TYPEDEF behind ADDRESS OF and behind the value (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+set address of l1 as kind3 to p2
+display "x"
+stop run.
+--- out
+--- told
+there is no TYPEDEF KIND3 in this program for AS
+=== DAT-955b SET with AS and no TYPEDEF behind ADDRESS OF and behind the value (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+set q1 to p1 as kind3
+display "x"
+stop run.
+--- out
+--- told
+there is no TYPEDEF KIND3 in this program for AS
+=== DAT-956 SET with AS and no TYPEDEF behind the receiver (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+set p2 as kind3 to p1
+display "x"
+stop run.
+--- out
+--- told
+there is no TYPEDEF KIND3 in this program for AS
+=== DAT-957a AS with a TYPEDEF of the program before (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en); HRLHLHPDF40P (VC 11.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 kind9 typedef.
+ 03 c9 pic x(10).
+procedure division.
+call "b" stop run.
+end program M.
+identification division.
+program-id. b.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 g1 type1.
+01 k pic x(4) constant value "kkkk".
+01 kr constant.
+ 03 kx pic x(4) value "abcd".
+01 p1 pointer type1.
+01 p9 pointer kind9.
+01 p2 pointer kind2.
+01 u pointer.
+linkage section.
+01 l pic x(4).
+procedure division.
+set p1 to address of g1
+set p2 as kind9 to p1
+display "x"
+goback.
+end program b.
+--- out
+x
+--- items
+program:B
+=== DAT-957b AS with a TYPEDEF of the program before (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en); HRLHLHPDF40P (VC 11.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 kind9 typedef.
+ 03 c9 pic x(10).
+procedure division.
+call "b" stop run.
+end program M.
+identification division.
+program-id. b.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 g1 type1.
+01 k pic x(4) constant value "kkkk".
+01 kr constant.
+ 03 kx pic x(4) value "abcd".
+01 p1 pointer type1.
+01 p9 pointer kind9.
+01 p2 pointer kind2.
+01 u pointer.
+linkage section.
+01 l pic x(4).
+procedure division.
+set p1 to address of g1
+set p9 to p1 as kind9
+display "x"
+goback.
+end program b.
+--- out
+x
+--- items
+program:B
+=== DAT-957c AS with a TYPEDEF of the program before (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en); HRLHLHPDF40P (VC 11.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 kind9 typedef.
+ 03 c9 pic x(10).
+procedure division.
+call "b" stop run.
+end program M.
+identification division.
+program-id. b.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 g1 type1.
+01 k pic x(4) constant value "kkkk".
+01 kr constant.
+ 03 kx pic x(4) value "abcd".
+01 p1 pointer type1.
+01 p9 pointer kind9.
+01 p2 pointer kind2.
+01 u pointer.
+linkage section.
+01 l pic x(4).
+procedure division.
+set p1 to address of g1
+move p1 as kind9 to p9
+display "x"
+goback.
+end program b.
+--- out
+x
+--- items
+program:B
+=== DAT-957d AS with a TYPEDEF of the program before (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en); HRLHLHPDF40P (VC 11.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 kind9 typedef.
+ 03 c9 pic x(10).
+procedure division.
+call "b" stop run.
+end program M.
+identification division.
+program-id. b.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 g1 type1.
+01 k pic x(4) constant value "kkkk".
+01 kr constant.
+ 03 kx pic x(4) value "abcd".
+01 p1 pointer type1.
+01 p9 pointer kind9.
+01 p2 pointer kind2.
+01 u pointer.
+linkage section.
+01 l pic x(4).
+procedure division.
+set p1 to address of g1
+move p1 to p9 as kind9
+display "x"
+goback.
+end program b.
+--- out
+x
+--- items
+program:B
+=== DAT-957e AS with a TYPEDEF of the program before (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en); HRLHLHPDF40P (VC 11.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 kind9 typedef.
+ 03 c9 pic x(10).
+procedure division.
+call "b" stop run.
+end program M.
+identification division.
+program-id. b.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 g1 type1.
+01 k pic x(4) constant value "kkkk".
+01 kr constant.
+ 03 kx pic x(4) value "abcd".
+01 p1 pointer type1.
+01 p9 pointer kind9.
+01 p2 pointer kind2.
+01 u pointer.
+linkage section.
+01 l pic x(4).
+procedure division.
+set p1 to address of g1
+move p9 to p2
+display "x"
+goback.
+end program b.
+--- out
+x
+--- items
+program:B
+=== DAT-957f AS with a TYPEDEF of the program before (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en); HRLHLHPDF40P (VC 11.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 kind9 typedef.
+ 03 c9 pic x(10).
+procedure division.
+call "b" stop run.
+end program M.
+identification division.
+program-id. b.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 g1 type1.
+01 k pic x(4) constant value "kkkk".
+01 kr constant.
+ 03 kx pic x(4) value "abcd".
+01 p1 pointer type1.
+01 p9 pointer kind9.
+01 p2 pointer kind2.
+01 u pointer.
+linkage section.
+01 l pic x(4).
+procedure division.
+set p1 to address of g1
+set p9 to p2
+display "x"
+goback.
+end program b.
+--- out
+x
+--- items
+program:B
+=== DAT-958a MOVE with AS below level 23 (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- options --dialect MF:VC-2.1
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+move u as kind2 to v
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+--- told
+AS in a MOVE came with typed pointers in Visual COBOL and Enterprise Developer 10.0, level 23
+=== DAT-958b MOVE with AS below level 23 (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- options --dialect MF:VC-2.1
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+move u to v as kind2
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+--- told
+AS in a MOVE came with typed pointers in Visual COBOL and Enterprise Developer 10.0, level 23
+=== DAT-958c MOVE with AS below level 23 (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- options --dialect MF:VC-2.1
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+move u as type1 to v
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+--- told
+AS in a MOVE came with typed pointers in Visual COBOL and Enterprise Developer 10.0, level 23
+=== DAT-958d MOVE with AS below level 23 (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- options --dialect MF:VC-2.1
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+move u to v as type1
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+--- told
+AS in a MOVE came with typed pointers in Visual COBOL and Enterprise Developer 10.0, level 23
+=== DAT-958e MOVE with AS below level 23 (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- options --dialect MF:VC-2.1
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+move u as nope to v
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+--- told
+AS in a MOVE came with typed pointers in Visual COBOL and Enterprise Developer 10.0, level 23
+=== DAT-958f MOVE with AS below level 23 (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- options --dialect MF:VC-2.1
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+move u to v as nope
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+--- told
+AS in a MOVE came with typed pointers in Visual COBOL and Enterprise Developer 10.0, level 23
+=== DAT-959a MOVE of a pointer and an item of another kind (HRLHLHPDFA02 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move p1 to n
+display "x"
+stop run.
+--- out
+--- told
+p1 is a pointer, so it cannot be moved to n, which is numeric
+=== DAT-959b MOVE of a pointer and an item of another kind (HRLHLHPDFA02 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move u to grp
+display "x"
+stop run.
+--- out
+--- told
+u is a pointer, so it cannot be moved to grp
+=== DAT-959c MOVE of a pointer and an item of another kind (HRLHLHPDFA02 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move u to g3
+display "x"
+stop run.
+--- out
+--- told
+u is a pointer, so it cannot be moved to g3
+=== DAT-959d MOVE of a pointer and an item of another kind (HRLHLHPDFA02 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move n to p1
+display "x"
+stop run.
+--- out
+--- told
+so it cannot be moved to p1, which is a pointer
+=== DAT-959e MOVE of a pointer and an item of another kind (HRLHLHPDFA02 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move grp to u
+display "x"
+stop run.
+--- out
+--- told
+so it cannot be moved to u, which is a pointer
+=== DAT-959f MOVE of a pointer and an item of another kind (HRLHLHPDFA02 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move g3 to u
+display "x"
+stop run.
+--- out
+--- told
+so it cannot be moved to u, which is a pointer
+=== DAT-959g MOVE of a pointer and an item of another kind (HRLHLHPDFA02 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move zero to u
+display "x"
+stop run.
+--- out
+--- told
+zero cannot be moved to u, which is a pointer
+=== DAT-959h MOVE of a pointer and an item of another kind (HRLHLHPDFA02 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move low-values to u
+display "x"
+stop run.
+--- out
+--- told
+low-values cannot be moved to u, which is a pointer
+=== DAT-959i MOVE of a pointer and an item of another kind (HRLHLHPDFA02 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move address of g1 to n
+display "x"
+stop run.
+--- out
+--- told
+N is not a pointer, so no address can be moved to it
+=== DAT-959j MOVE of a pointer and an item of another kind (HRLHLHPDFA02 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+move n to address of l1
+display "x"
+stop run.
+--- out
+--- told
+N is not an address, so it cannot be moved to ADDRESS OF L1 (HRLHLHPDFA02)
+=== DAT-961 MOVE of a group with a pointer (HRLHLHPDFA02 (ED 2.1 en))
+--- options --rules {rules}/line-ends-unix-mf.toml
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+set gp of grp to u
+move grp to grp2
+if gp of grp2 = u display "same" else display "other" end-if
+display gx of grp2
+stop run.
+--- out
+same
+zzzz
+--- items
+G1=10
+=== DAT-962 MOVE CORRESPONDING leaves a pointer out (HRLHLHPDFA02 (ED 2.1 en): "no movement of this item takes place")
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g1.
+ 03 p pointer.
+ 03 x pic x value "1".
+01 g2.
+ 03 p pointer.
+ 03 x pic x value "2".
+procedure division.
+set p of g1 to address of g1 set p of g2 to null
+move corresponding g1 to g2
+if p of g2 = null display "stays" else display "moved" end-if display x of g2
+stop run.
+end program M.
+--- out
+stays
+1
+--- items
+program:M
+=== DAT-963a WRITE FROM a pointer (HRLHLHPDFA02 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pointer.
+working-storage section.
+01 a pic x(4) value "aaaa".
+01 p pointer.
+procedure division.
+set p to address of a
+open output f
+write r from p
+close f
+display "x"
+stop run.
+end program M.
+--- out
+--- told
+R is a pointer, and cannot be used here
+=== DAT-963b WRITE FROM a pointer (HRLHLHPDFA02 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r.
+ 03 rx pic x(4).
+working-storage section.
+01 a pic x(4) value "aaaa".
+01 p pointer.
+procedure division.
+set p to address of a
+open output f
+write r from p
+close f
+display "x"
+stop run.
+end program M.
+--- out
+--- told
+p is a pointer, so it cannot be moved to r, which is a group
+=== DAT-964 READ INTO a pointer (HRLHLHPDFA02 (ED 2.1 en); HRLHLHPDFB02 (ED 2.1 en))
+--- options --rules {rules}/line-ends-unix-mf.toml
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet not supported in Java: read f into q
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+select g assign to "f.dat".
+data division.
+file section.
+fd g.
+01 gr pic x(8).
+fd f.
+01 r pointer.
+working-storage section.
+01 a pic x(4) value "aaaa".
+01 z.
+ 03 p pointer.
+01 q pointer.
+procedure division.
+set p to address of a
+open output g write gr from z close g
+open input f
+read f into q
+close f
+if p = q display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+same
+--- items
+A=4
+=== DAT-965a MOVE of a pointer at each level (HRLHLHPDFA02 (ED 2.1 en); lhpdfa02 of Net Express 5.1; ours for 12.0, whose page is silent)
+--- options --dialect MF:LEVEL-12 --rules MF
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value "aaaa".
+01 g redefines a.
+ 03 b pic x(4).
+01 u pointer.
+01 v pointer.
+procedure division.
+set u to address of a move u to v
+if u = v display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+--- told
+not supported: a pointer in a MOVE at level 12 of Micro Focus, as it came with Visual COBOL and Enterprise Developer 2.1: the Language Reference of Net Express and Server Express does not allow it (lrpdfa, lhpdfa02); use SET
+=== DAT-965b MOVE of a pointer at each level (HRLHLHPDFA02 (ED 2.1 en); lhpdfa02 of Net Express 5.1; ours for 12.0, whose page is silent)
+--- options --dialect MF:LEVEL-14 --rules MF
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value "aaaa".
+01 g redefines a.
+ 03 b pic x(4).
+01 u pointer.
+01 v pointer.
+procedure division.
+set u to address of a move u to v
+if u = v display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+--- told
+not supported: a pointer in a MOVE at level 14 of Micro Focus, as it came with Visual COBOL and Enterprise Developer 2.1: the Language Reference of Net Express and Server Express does not allow it (lrpdfa, lhpdfa02); use SET
+=== DAT-965c MOVE of a pointer at each level (HRLHLHPDFA02 (ED 2.1 en); lhpdfa02 of Net Express 5.1; ours for 12.0, whose page is silent)
+--- options --dialect MF:VC-2.1 --rules MF
+--- status 0 run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value "aaaa".
+01 g redefines a.
+ 03 b pic x(4).
+01 u pointer.
+01 v pointer.
+procedure division.
+set u to address of a move u to v
+if u = v display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+same
+=== DAT-965d MOVE of a pointer at each level (HRLHLHPDFA02 (ED 2.1 en); lhpdfa02 of Net Express 5.1; ours for 12.0, whose page is silent)
+--- options --dialect MF:VC-5.0 --rules MF
+--- status 0 run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value "aaaa".
+01 g redefines a.
+ 03 b pic x(4).
+01 u pointer.
+01 v pointer.
+procedure division.
+set u to address of a move u to v
+if u = v display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+same
+=== DAT-965e MOVE of a pointer at each level (HRLHLHPDFA02 (ED 2.1 en); lhpdfa02 of Net Express 5.1; ours for 12.0, whose page is silent)
+--- options --dialect MF:VC-12.0 --rules MF
+--- status 0 run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value "aaaa".
+01 g redefines a.
+ 03 b pic x(4).
+01 u pointer.
+01 v pointer.
+procedure division.
+set u to address of a move u to v
+if u = v display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+same
+=== DAT-966a MOVE of a pointer with IBM and GnuCOBOL (Enterprise COBOL 6.4 Language Reference, MOVE; measured: crates/cobaltite-interp/tests/pointers.rs)
+--- options --dialect ibm
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value "aaaa".
+01 g redefines a.
+ 03 b pic x(4).
+01 u pointer.
+01 v pointer.
+procedure division.
+set u to address of a move u to v
+if u = v display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+--- told
+u is a pointer, so it cannot be moved to v, which is a pointer
+=== DAT-966b MOVE of a pointer with IBM and GnuCOBOL (Enterprise COBOL 6.4 Language Reference, MOVE; measured: crates/cobaltite-interp/tests/pointers.rs)
+--- options --dialect gc --rules GC
+--- status 0 run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value "aaaa".
+01 g redefines a.
+ 03 b pic x(4).
+01 u pointer.
+01 v pointer.
+procedure division.
+move address of a to u v
+if u = v display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+same
+=== DAT-966c MOVE of a pointer with IBM and GnuCOBOL (Enterprise COBOL 6.4 Language Reference, MOVE; measured: crates/cobaltite-interp/tests/pointers.rs)
+--- options --dialect gc --rules GC
+--- status 0 run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value "aaaa".
+01 g redefines a.
+ 03 b pic x(4).
+01 u pointer.
+01 v pointer.
+procedure division.
+move null to u move u to v
+if u = v display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+same
+=== DAT-967 MOVE to ADDRESS OF a parameter which shares its storage (ours: no page tells it (UCA078))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value "aaaa".
+01 b pic x(4) value "bbbb".
+01 c pic x(4) value "cccc".
+procedure division.
+call "u" using a b
+call "u" using by reference a b
+stop run.
+identification division.
+program-id. u.
+data division.
+working-storage section.
+01 z pic x(4) value "zzzz".
+01 p pointer.
+linkage section.
+01 l1 pic x(4).
+01 l2 redefines l1 pic x(4).
+01 l3 pic x(4).
+procedure division using l1 l2.
+set p to address of z
+move p to address of l1
+display l1 l2
+goback.
+end program u.
+end program M.
+--- out
+--- told
+UCA078 unspecified.calls.address-beside-redefined-parameters
+=== DAT-968 MOVE to ADDRESS OF a parameter with STICKY-LINKAGE (HRCDRHCDIR6S (ED 11.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+$set sticky-linkage"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value "aaaa".
+01 p pointer.
+procedure division.
+call "u" using a
+call "u"
+goback.
+identification division.
+program-id. u.
+data division.
+working-storage section.
+01 z pic x(4) value "zzzz".
+01 p pointer.
+linkage section.
+01 l pic x(4).
+procedure division using l.
+set p to address of z
+move p to address of l
+display l
+goback.
+end program u.
+end program M.
+--- out
+zzzz
+zzzz
+--- items
+A=4
+=== DAT-969a MOVE with the address of a constant (bfc1742953038379 (VC 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 k constant.
+ 03 kx pic x(4) value "abcd".
+01 u pointer.
+01 z pic x(4) value "zzzz".
+linkage section.
+01 l pic x(4).
+01 lk constant.
+ 03 lx pic x(4).
+procedure division.
+move address of k to address of l
+display "x"
+stop run.
+end program M.
+--- out
+--- told
+be changed through L (COBCH1966)
+=== DAT-969b MOVE with the address of a constant (bfc1742953038379 (VC 12.0 en))
+--- options --rules {rules}/line-ends-unix-mf.toml
+--- status 0 run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 k constant.
+ 03 kx pic x(4) value "abcd".
+01 u pointer.
+01 z pic x(4) value "zzzz".
+linkage section.
+01 l pic x(4).
+01 lk constant.
+ 03 lx pic x(4).
+procedure division.
+move address of k to u
+display "x"
+stop run.
+end program M.
+--- out
+x
+=== DAT-969c MOVE with the address of a constant (bfc1742953038379 (VC 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 k constant.
+ 03 kx pic x(4) value "abcd".
+01 u pointer.
+01 z pic x(4) value "zzzz".
+linkage section.
+01 l pic x(4).
+01 lk constant.
+ 03 lx pic x(4).
+procedure division.
+move address of z to address of lk
+display "x"
+stop run.
+end program M.
+--- out
+--- told
+UDT073 unspecified.data.address-of-constant-mf
+=== DAT-971a MOVE of an object reference (HRLHLHCLANU045F010, HRLHLHPDFA02 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+environment division.
+class-control.
+c is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 q object reference.
+procedure division.
+move o as c to q
+display "x"
+stop run.
+end program M.
+class-id. c inherits from base.
+environment division.
+class-control.
+base is class "base"
+c is class "c".
+end class c.
+--- out
+--- told
+not supported
+=== DAT-971b MOVE of an object reference (HRLHLHCLANU045F010, HRLHLHPDFA02 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+environment division.
+class-control.
+c is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 q object reference.
+procedure division.
+move o to q
+display "x"
+stop run.
+end program M.
+class-id. c inherits from base.
+environment division.
+class-control.
+base is class "base"
+c is class "c".
+end class c.
+--- out
+--- told
+O is an object reference, which is set with SET, not moved
+=== DAT-973a SET with AS below level 23 (ours: typed pointers begin with level 23, and no page of an older one tells of AS here: unchanged)
+--- options --dialect MF:VC-2.1 --rules MF
+--- status 0 run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+set v as kind2 to u
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+same
+=== DAT-973b SET with AS below level 23 (ours: typed pointers begin with level 23, and no page of an older one tells of AS here: unchanged)
+--- options --dialect MF:VC-2.1 --rules MF
+--- status 0 run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+set v as type1 to u
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+same
+=== DAT-973c SET with AS below level 23 (ours: typed pointers begin with level 23, and no page of an older one tells of AS here: unchanged)
+--- options --dialect MF:VC-2.1 --rules MF
+--- status 0 run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+set v as nope to u
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+same
+=== DAT-973d SET with AS below level 23 (ours: typed pointers begin with level 23, and no page of an older one tells of AS here: unchanged)
+--- options --dialect MF:VC-2.1
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+set v to u as kind2
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+--- told
+not supported: to u as kind2
+=== DAT-973e SET with AS below level 23 (ours: typed pointers begin with level 23, and no page of an older one tells of AS here: unchanged)
+--- options --dialect MF:VC-2.1
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+set v to u as type1
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+--- told
+not supported: to u as type1
+=== DAT-973f SET with AS below level 23 (ours: typed pointers begin with level 23, and no page of an older one tells of AS here: unchanged)
+--- options --dialect MF:VC-2.1
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+set v to u as nope
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+--- told
+not supported: to u as nope
+=== DAT-973g SET with AS below level 23 (ours: typed pointers begin with level 23, and no page of an older one tells of AS here: unchanged)
+--- options --dialect MF:VC-2.1
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+set address of l as kind2 to u
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+--- told
+not supported: l as kind2
+=== DAT-973h SET with AS below level 23 (ours: typed pointers begin with level 23, and no page of an older one tells of AS here: unchanged)
+--- options --dialect MF:VC-2.1
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+set address of l as type1 to u
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+--- told
+not supported: l as type1
+=== DAT-973i SET with AS below level 23 (ours: typed pointers begin with level 23, and no page of an older one tells of AS here: unchanged)
+--- options --dialect MF:VC-2.1
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+set address of l as nope to u
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+--- told
+not supported: l as nope
+=== DAT-974a SET with AS, IBM (ours: no page of IBM has AS in SET: unchanged)
+--- options --dialect ibm --rules IBM
+--- status 0 run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+set v as kind2 to u
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+same
+=== DAT-974b SET with AS, IBM (ours: no page of IBM has AS in SET: unchanged)
+--- options --dialect ibm --rules IBM
+--- status 0 run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+set v as type1 to u
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+same
+=== DAT-974c SET with AS, IBM (ours: no page of IBM has AS in SET: unchanged)
+--- options --dialect ibm --rules IBM
+--- status 0 run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+set v as nope to u
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+same
+=== DAT-974d SET with AS, IBM (ours: no page of IBM has AS in SET: unchanged)
+--- options --dialect ibm
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+set v to u as kind2
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+--- told
+not supported: to u as kind2
+=== DAT-974e SET with AS, IBM (ours: no page of IBM has AS in SET: unchanged)
+--- options --dialect ibm
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+set v to u as nope
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+--- told
+not supported: to u as nope
+=== DAT-974f SET with AS, IBM (ours: no page of IBM has AS in SET: unchanged)
+--- options --dialect ibm
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+set address of l as kind2 to u
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+--- told
+not supported: l as kind2
+=== DAT-974g SET with AS, IBM (ours: no page of IBM has AS in SET: unchanged)
+--- options --dialect ibm
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+set address of l as nope to u
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+--- told
+not supported: l as nope
+=== DAT-975a SET with AS, GnuCOBOL (ours: unchanged, not measured with cobc)
+--- options --dialect gc --rules GC
+--- status 0 run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 is typedef.
+ 03 c1 pic x(10).
+01 kind2 is typedef.
+ 03 c2 pic x(10).
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+set v as kind2 to u
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+same
+=== DAT-975b SET with AS, GnuCOBOL (ours: unchanged, not measured with cobc)
+--- options --dialect gc --rules GC
+--- status 0 run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 is typedef.
+ 03 c1 pic x(10).
+01 kind2 is typedef.
+ 03 c2 pic x(10).
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+set v as type1 to u
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+same
+=== DAT-975c SET with AS, GnuCOBOL (ours: unchanged, not measured with cobc)
+--- options --dialect gc --rules GC
+--- status 0 run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 is typedef.
+ 03 c1 pic x(10).
+01 kind2 is typedef.
+ 03 c2 pic x(10).
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+set v as nope to u
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+same
+=== DAT-975d SET with AS, GnuCOBOL (ours: unchanged, not measured with cobc)
+--- options --dialect gc --rules GC
+--- status 0 run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 is typedef.
+ 03 c1 pic x(10).
+01 kind2 is typedef.
+ 03 c2 pic x(10).
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+set v to u as kind2
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+same
+=== DAT-975e SET with AS, GnuCOBOL (ours: unchanged, not measured with cobc)
+--- options --dialect gc --rules GC
+--- status 0 run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 is typedef.
+ 03 c1 pic x(10).
+01 kind2 is typedef.
+ 03 c2 pic x(10).
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+set v to u as type1
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+same
+=== DAT-975f SET with AS, GnuCOBOL (ours: unchanged, not measured with cobc)
+--- options --dialect gc
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 is typedef.
+ 03 c1 pic x(10).
+01 kind2 is typedef.
+ 03 c2 pic x(10).
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+set v to u as nope
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+--- told
+not supported: to u as nope
+=== DAT-975g SET with AS, GnuCOBOL (ours: unchanged, not measured with cobc)
+--- options --dialect gc
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 is typedef.
+ 03 c1 pic x(10).
+01 kind2 is typedef.
+ 03 c2 pic x(10).
+01 u pointer.
+01 v pointer.
+01 g pic x(10) value "0123456789".
+linkage section.
+01 l pic x(10).
+procedure division.
+set u to address of g
+set address of l as nope to u
+if v = u display "same" else display "other" end-if
+stop run.
+end program M.
+--- out
+--- told
+not supported: l as nope
+=== DAT-976a SET with AS of another type behind the receiver (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+set q1 as kind2 to p1
+display "x"
+stop run.
+--- out
+--- told
+Q1 is a pointer to KIND2, and P1 is of TYPE1: the types must match, which AS can make them
+=== DAT-976b SET with AS of another type behind the receiver (orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 type1 typedef.
+ 03 c1 pic x(10).
+01 kind2 typedef.
+ 03 c2 pic x(10).
+01 tx pic x(10) typedef.
+01 g1 type1.
+01 g2 kind2.
+01 p1 pointer type1.
+01 q1 pointer type1.
+01 p2 pointer kind2.
+01 q2 pointer kind2.
+01 pk pointer kind2.
+01 u pointer.
+01 v pointer.
+01 n pic 9(9) comp-5.
+01 pc procedure-pointer.
+01 pd procedure-pointer.
+01 pr1 program-pointer.
+01 pr2 program-pointer.
+01 ptx pointer tx.
+01 g3 pic x(10) value "ggg".
+01 grp.
+ 03 gp pointer.
+ 03 gx pic x(4) value "zzzz".
+01 grp2.
+ 03 gp pointer.
+ 03 gx pic x(4).
+01 xp pointer external.
+01 pg.
+ 03 pp pointer type1 occurs 2.
+linkage section.
+01 l1 type1.
+01 l2 kind2.
+procedure division.
+move "0123456789" to c1 of g1
+set p1 to address of g1
+set u to address of g1
+set pp(1) to address of g1
+set q2 p2 as type1 to p1
+display "x"
+stop run.
+--- out
+--- told
+Q2 is a pointer to KIND2, and P1 is of TYPE1: the types must match, which AS can make them
+=== DAT-977a MOVE of a pointer to one which shares its storage (HRLHLHPDFA02 (ED 2.1 en); HRLHLHDPF60RU031 (ED 11.0 ja))
+--- status stops run yes compiled yes java yes check n/a graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(4) VALUE "aaaa".
+01 PO POINTER.
+01 PX REDEFINES PO POINTER.
+LINKAGE SECTION.
+01 L PIC X(4).
+PROCEDURE DIVISION.
+SET PO TO ADDRESS OF A
+MOVE PO TO PX
+IF PX = ADDRESS OF A DISPLAY "same" ELSE DISPLAY "other" END-IF
+SET ADDRESS OF L TO PO
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+MOVE with PO and PX, which share storage
+=== DAT-977b MOVE of a pointer to one which shares its storage (HRLHLHPDFA02 (ED 2.1 en); HRLHLHDPF60RU031 (ED 11.0 ja))
+--- status stops run yes compiled yes java yes check n/a graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(4) VALUE "aaaa".
+01 PG.
+   03 PT POINTER OCCURS 2.
+01 PR REDEFINES PG.
+   03 PU POINTER OCCURS 2.
+01 I PIC 9 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(4).
+PROCEDURE DIVISION.
+SET PT(1) TO ADDRESS OF A SET PT(2) TO NULL
+MOVE PT(1) TO PU(I) PT(2)
+IF PT(2) = PU(1) DISPLAY "same" ELSE DISPLAY "other" END-IF
+SET ADDRESS OF L TO PU(2)
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+MOVE with PT and PU, which share storage
+=== DAT-978a MOVE of a pointer to one which shares its storage, URR061 unguaranteed (HRLHLHPDFA02 (ED 2.1 en); HRLHLHDPF60RU031 (ED 11.0 ja))
+--- options --unspecified URR061=unguaranteed
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(4) VALUE "aaaa".
+01 PO POINTER.
+01 PX REDEFINES PO POINTER.
+LINKAGE SECTION.
+01 L PIC X(4).
+PROCEDURE DIVISION.
+SET PO TO ADDRESS OF A
+MOVE PO TO PX
+IF PX = ADDRESS OF A DISPLAY "same" ELSE DISPLAY "other" END-IF
+SET ADDRESS OF L TO PO
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+same
+aaaa
+--- items
+A=4
+=== DAT-978b MOVE of a pointer to one which shares its storage, URR061 unguaranteed (HRLHLHPDFA02 (ED 2.1 en); HRLHLHDPF60RU031 (ED 11.0 ja))
+--- options --unspecified URR061=unguaranteed
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(4) VALUE "aaaa".
+01 PG.
+   03 PT POINTER OCCURS 2.
+01 PR REDEFINES PG.
+   03 PU POINTER OCCURS 2.
+01 I PIC 9 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(4).
+PROCEDURE DIVISION.
+SET PT(1) TO ADDRESS OF A SET PT(2) TO NULL
+MOVE PT(1) TO PU(I) PT(2)
+IF PT(2) = PU(1) DISPLAY "same" ELSE DISPLAY "other" END-IF
+SET ADDRESS OF L TO PU(2)
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+same
+aaaa
+--- items
+A=4

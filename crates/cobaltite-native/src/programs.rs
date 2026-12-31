@@ -5,7 +5,6 @@
 use std::io::Write;
 
 use cobaltite_rules::libraries;
-use cobaltite_runtime::connection::Connection;
 use cobaltite_runtime::files;
 use cobaltite_runtime::performs::{no_room_for_call, MOST_FOR_CALLS};
 use cobaltite_runtime::letters::Wanted;
@@ -278,23 +277,7 @@ impl Ctx {
             return;
         }
         self.held(id);
-        let p = &self.meta.programs[id];
-        for &(g, m) in &p.external_files {
-            match self.first_files[g as usize] {
-                None => self.first_files[g as usize] = Some(m),
-                Some(first) => {
-                    if let Some(text) = self.meta.external_files[g as usize][first as usize][m as usize].clone() {
-                        self.fail(&text);
-                    }
-                }
-            }
-        }
-        for &(file, shares, locks, through) in &self.meta.programs[id].external_shares {
-            // Refused if the file is open together with another one and locks its records in another way now.
-            if let Err(text) = self.files[file as usize].is_shared_as(&self.meta.files[file as usize].name, shares, locks, through) {
-                self.fail(&text);
-            }
-        }
+        self.load_external_files(id);
         let p = &self.meta.programs[id];
         for (g, name, size, start) in &p.externals {
             let g = *g as usize;
@@ -315,13 +298,40 @@ impl Ctx {
         }
     }
 
+    /// The EXTERNAL files of a program, or of the OBJECT or CLASS-OBJECT paragraph of an object which is being made.
+    pub(crate) fn load_external_files(&mut self, id: usize) {
+        let p = &self.meta.programs[id];
+        for &(g, m) in &p.external_files {
+            match self.first_files[g as usize] {
+                None => self.first_files[g as usize] = Some(m),
+                Some(first) => {
+                    if let Some(text) = self.meta.external_files[g as usize][first as usize][m as usize].clone() {
+                        self.fail(&text);
+                    }
+                }
+            }
+        }
+        for &(file, shares, locks, through) in &self.meta.programs[id].external_shares {
+            // Refused if the file is open together with another one and locks its records in another way now.
+            if let Err(text) = self.files[file as usize].is_shared_as(&self.meta.files[file as usize].name, shares, locks, through) {
+                self.fail(&text);
+            }
+        }
+    }
+
     /// Closes the files of program `id` which are open, as CANCEL does, and EXIT PROGRAM with RM of
     /// Micro Focus.
     fn close_files(&mut self, id: usize) {
-        let mut result = Ok(());
         let closes_externals = self.meta.programs[id].rules.cancel_closes_externals;
         let own = |f: &crate::meta::FileMeta| f.programs.contains(&(id as u32)) && (closes_externals || !f.is_external);
-        for f in (0..self.files.len()).filter(|&f| own(&self.meta.files[f])) {
+        let own: Vec<usize> = (0..self.files.len()).filter(|&f| own(&self.meta.files[f])).collect();
+        self.close_connectors(&own);
+    }
+
+    /// Closes those of these files which are open, as CANCEL does: without a USE procedure and without a FILE STATUS.
+    pub(crate) fn close_connectors(&mut self, own: &[usize]) {
+        let mut result = Ok(());
+        for &f in own {
             let c = &mut self.files[f];
             // A lock does not last longer than they do.
             c.forget_lock();
@@ -646,8 +656,7 @@ pub extern "C" fn cbl_enter(ctx: &mut Ctx, id: u32) -> bool {
         // Its files are as they were at first, as `renew` of the interpreter makes them. An
         // EXTERNAL one stays.
         for f in (0..ctx.files.len()).filter(|&f| ctx.meta.files[f].programs.contains(&(id as u32)) && !ctx.meta.files[f].is_external) {
-            let m = &ctx.meta.files[f];
-            ctx.files[f] = Connection::new(&m.shape, m.is_for_sort.then_some(None));
+            ctx.files[f] = crate::levels::fresh(&ctx.meta.files[f]);
         }
     }
     renews

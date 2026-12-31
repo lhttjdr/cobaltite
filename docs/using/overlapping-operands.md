@@ -344,6 +344,7 @@ Micro Focus has no such rule: there it shows `40` without a message. On IBM, `UR
 `SET` stops the program when what is sent shares a byte with a receiver (Enterprise COBOL 6.4 Language Reference, PDF p. 468; HRLHLHDPF60RU031). Affected are two pointers, index data items or object references of which one redefines the other, one item given twice to a `CALL`, and an item which an address leads to.
 
 - Two receivers are no pair: `SET Q2 Q3 TO Q1`, where Q3 redefines Q2, goes on.
+- A `MOVE` of Micro Focus from a pointer to a pointer does what `SET` does, and stops in the same cases: `MOVE with P1 and P2, which share storage`.
 - `SET P TO ENTRY NM`, where NM redefines P, stops too, and so does `SET P UP BY N` or `DOWN BY N` of a pointer, where N redefines P. The pages do not name NM or N the sending item, so the result is not clear.
 - With several receivers each is found by the page of its form ([more](move-subscripts.md#set)), and asked about there.
 

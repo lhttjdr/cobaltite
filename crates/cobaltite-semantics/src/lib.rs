@@ -60,7 +60,7 @@ mod options;
 mod overlaps;
 mod parts;
 pub mod picture;
-mod pointer_coercion;
+pub mod pointer_coercion;
 mod plain_write;
 pub mod pro_cobol;
 pub mod prototypes;

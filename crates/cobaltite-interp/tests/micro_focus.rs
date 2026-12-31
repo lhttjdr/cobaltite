@@ -2178,6 +2178,8 @@ fn pointers() {
                 IF GP = ADDRESS OF R DISPLAY GX END-IF INITIALIZE G REPLACING ALPHANUMERIC BY A \
                 IF GP = ADDRESS OF R DISPLAY GX END-IF INITIALIZE G IF GP = NULL DISPLAY '[' GX ']' END-IF.";
     assert_eq!(execute(code), "yy\nab\n[  ]\n");
+    // MOVE does what SET does (HRLHLHPDFA02).
+    assert_eq!(execute("SET P TO ADDRESS OF R MOVE P TO Q IF Q = ADDRESS OF R DISPLAY 'MOVED' END-IF."), "MOVED\n");
     // HRLHLHPDF40Q: PROGRAM-POINTER is a procedure-pointer, of 4 bytes.
     assert_eq!(execute("MOVE LENGTH OF H TO N DISPLAY N."), "05\n");
 
@@ -2189,7 +2191,6 @@ fn pointers() {
     refused("INITIALIZE G REPLACING OBJECT-REFERENCE BY P.", "P is not an object reference, which REPLACING OBJECT-REFERENCE needs");
     // HRLHLHPDFC03: other sections are only for the dialect OS390.
     refused("SET ADDRESS OF R TO NULL.", "the address of R cannot be set: it has to be a whole record, one of the LINKAGE SECTION");
-    refused("MOVE P TO Q.", "a pointer cannot be in a MOVE, only in SET");
     refused("IF P < Q DISPLAY 'LESS'.", "addresses can only be equal or not");
 }
 

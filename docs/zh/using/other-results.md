@@ -136,7 +136,7 @@
 | 带字节数的程序的 `check` 和 `lint` | 漏掉了发现的问题 | 会报告这些问题，`check` 可能以 1 结束 | 按提示修改 |
 | 图 | `usage` 原为 `other`；方法 id 中的 USAGE 按原样书写 | 为 `binary`、`native-binary`；`BINARY(4)` | 重新生成基础层 |
 | GnuCOBOL：使用被拒绝的 `COMP-X` 数据项，如 `01 A PIC 9(4) COMP-X` | 消息中的用法写作 `CompX` | 按程序所写的 `COMP-X` | 无需处理 |
-| Micro Focus，级别 23 起：[带 `TYPEDEF` 名称的 `SET … AS`](#set-中带-typedef-的-as) | 以 `the types must match` 拒绝，除非名称以 `TYPE` 这样的词开头 | 可以运行 | 无 |
+| Micro Focus，级别 23 起：[带 `TYPEDEF` 名称的 `SET … AS`](#set-和-move-中带-typedef-的-as) | 以 `the types must match` 拒绝，除非名称以 `TYPE` 这样的词开头 | 可以运行 | 无 |
 | 所有方言：[内含程序的首部](#属于外层程序的形参)在 `USING`、`RETURNING` 或 `GIVING` 之后写了外层程序的数据项 | Cobaltite 以内部错误结束，或把实参与另一个数据项比较 | `run`、`compile` 和 `java` 拒绝；`check`、`lint` 和图说明不知道对实参做了什么 | 在内含程序的 `LINKAGE SECTION` 中描述该数据项 |
 | Micro Focus：[内含程序首部的 `RETURNING`](#属于外层程序的形参) | 运行前被拒绝 | 能运行，与独立的程序相同（HRLHLHDPF602） | 无需处理 |
 | 除 Hitachi 外的所有方言：对[带调试行的 `WITH DEBUGGING MODE` 程序](#调试行)执行 `check`、lint、编辑器和 `analyze` | 这些行是注释：对其中的内容报告 `X is not defined` 和 `P1 is never executed`，图中没有其中的语句 | 与 `run` 相同，它们是程序文本。其中的错误会报告，所以退出状态可能向两个方向变化；图中同一段落内它们之后的语句编号变大 | 无需处理。删除为误报而写的抑制注释 |
@@ -146,6 +146,15 @@
 | Micro Focus、IBM 和 ISO 1985：[`WITH DEBUGGING MODE` 被 `REPLACE` 或 `COPY REPLACING` 去掉](#调试行)，且调试行只有 `COPY`、`REPLACE` 或 `EXEC SQL INCLUDE` | 执行了这些语句，也没有任何报告 | 运行前拒绝 | 从源程序或副本文件中删除子句本身 |
 | GnuCOBOL：[`WITH DEBUGGING MODE` 在注释项中](#不起作用的调试行)，例如 `AUTHOR` 或 `REMARKS` 之后的 B 区，且有调试行 | 执行了这些行 | 它们是注释，与 cobc 3.2 相同 | 让 `ENVIRONMENT DIVISION` 从 A 区开始 |
 | GnuCOBOL：[`WITH DEBUGGING MODE` 只在 `SOURCE-COMPUTER` 之后的 `REPLACE` 的伪文本中](#不起作用的调试行)，且有调试行 | 执行了这些行 | 它们是注释 | 把该子句写在 `SOURCE-COMPUTER` 中 |
+| Micro Focus，编译后的程序：两个对象使用[在 `OBJECT` 或 `CLASS-OBJECT` 段中描述的文件](#files-of-objects) | 所有对象共用一个打开的文件：第二个 `OPEN` 得到 41，其记录写进第一个对象的文件 | 每个对象有自己的文件，与手册一致。在一个对象中打开、在另一个对象中使用的程序得到 48、47 或 42 | 把文件描述为 `EXTERNAL`，或放在 `CLASS-OBJECT` 中并用类方法访问 |
+| Micro Focus：对文件仍打开的对象执行 `"finalize"`，编译后的程序和 Java | 文件一直打开到运行结束 | 文件被关闭；`EXTERNAL` 文件保持打开 | 只有 `EXTERNAL` 文件才能之后由别的对象关闭 |
+| Micro Focus：对文件仍打开的对象执行 `"copy"`、`"basicCopy"` 或 `"deepCopy"`，编译后的程序和 Java | 副本使用那个打开的文件（编译），或副本的文件是关闭的（Java） | 运行停止：`not supported: a copy of an object whose file G is open…` | 复制之前先关闭文件；或使用 `--unspecified UOO134=unguaranteed`，这时副本的文件是关闭的 |
+| Micro Focus：使用 `WITH DATA` 时，继承的类或被继承的类在同一段中描述了文件 | 继承来的数据项得到错误的值，或运行停止；两个类中仅一个使用其数据时，或两个类都有文件且记录区长度相同时，结果正确 | `run` 和 `compile` 拒绝 | 把文件描述为 `EXTERNAL`，或放在拥有该文件的类的类体中 |
+| Micro Focus：类扩展的段中的文件，Java | 可以运行 | 拒绝，因为类扩展没有 `FILE SECTION` | 在被扩展的类中描述该文件 |
+| IBM：`FACTORY` 或 `OBJECT` 段中的 `FILE SECTION` | 在 `FACTORY` 中，或没有语句使用它时，可以运行 | 拒绝：只有程序和方法才有 | 在方法中描述该文件 |
+| Micro Focus：把[指针](#set-和-move-中带-typedef-的-as)、数据项的 `ADDRESS OF` 或 `NULL` 用 `MOVE` 传给指针或 `ADDRESS OF` | 拒绝：`a pointer cannot be in a MOVE, only in SET` | 可以运行，与 `SET` 相同 | 无需处理。早于 Visual COBOL 2.1 的版本请写 `SET`。`MOVE` 中的 `AS` 需要 10.0（level 23） |
+| Micro Focus，level 23 起：[`SET P AS NAME TO Q`](#set-和-move-中带-typedef-的-as)，而 `NAME` 不是 `TYPEDEF`，或不是 `Q` 的类型；同一个 `SET` 中 `P` 之前的接收方类型不同时也是 | 没有任何提示就运行 | 拒绝：`there is no TYPEDEF NAME in this program for AS`，或 `the types must match` | 描述该 `TYPEDEF`，改正名称，或去掉 `AS`；类型不同时，在每个接收方之后用 `AS` 写出 `Q` 的类型。10.0 之前的版本、IBM 和 GnuCOBOL 没有变化 |
+| Micro Focus：`check` 检查两种类型的指针之间的 `MOVE`，或指针与其他种类数据项之间的 `MOVE` | 备注 `PRT001`，或没有提示 | 报告为问题，并说明原因 | 用 `AS` 写出接收方的类型；地址只能传给指针 |
 | `run` 和编译后的程序，[有字节内容未知](#receivers-and-subscripts-while-bytes-are-not-known)时：语句执行不到的、或由前一个接收项改变的无效下标或没有值的数据项 | 运行停止 | 继续运行，与 Java 相同；IBM 的 `SET` 中指针的下标除外，它们是语句执行前的下标 | 无需处理 |
 | 同上：[下标中的数据项之后的二进制接收项](#receivers-and-subscripts-while-bytes-are-not-known)，如 `ADD 1 TO K TN(K)`；Micro Focus 还有 `SET ADDRESS OF NM E(TN(1)) TO PT`，后者在 Java 中也是如此 | 用字节中已有的内容继续运行 | 停止：`TN is used, but what is in it is not known`，或 `READ left it undefined` | 在该语句之前给数据项赋值；对于 `SET ADDRESS OF`，请写成三条语句 |
 | IBM 大型机方言读到较短记录之后，以及带 `HOSTFD` 的 Micro Focus 读到较短记录之后或变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后：[`SET` 指针且其中一个移动另一个，或 `RETURNING` 的数据项没有得到任何值的 `CALL` 或 `INVOKE`](#receivers-and-subscripts-while-bytes-are-not-known)，之后使用这些字节 | 其中某些情况下按字节中的内容继续运行 | 在之后使用处停止；对 IBM，如果语句执行前的下标所指的元素不存在或下标没有值，指针的 `SET` 停在该语句处 | 在使用之前给这些字节赋值 |
@@ -1867,7 +1876,7 @@ group-bytes = "binary-items"
 
 换成 `05 VL PIC S9(4) COMP-5 (2).` 可以运行，并显示 `RAN`。加 `--unspecified USQ145=unguaranteed` 时给出 `USQ145` 警告，程序继续运行：SQLLIB 原样得到这些字节，长度 1 对它来说是 256。没有字节数的项属于 `USQ053`。
 
-## SET 中带 TYPEDEF 的 AS
+## SET 和 MOVE 中带 TYPEDEF 的 AS
 
 **指针或 `ADDRESS OF` 之后的 `AS` 给它另一个指针的类型，与 `TYPEDEF` 叫什么名称无关**（USAGE，Visual COBOL 10.0 的 orn0QZ4XgkL2ETAB_kfGIw）。限定的指针、带下标的指针和接收方之后也可以写：
 
@@ -1895,6 +1904,9 @@ group-bytes = "binary-items"
            SET PQ(2) TO P1
            SET P2 TO PQ OF PG(2) AS KIND2
            DISPLAY C-1 AT P2
+           MOVE NULL TO P2
+           MOVE P1 AS KIND2 TO P2
+           DISPLAY C-1 AT P2
            STOP RUN.
        END PROGRAM COERCED.
 ```
@@ -1905,9 +1917,17 @@ group-bytes = "binary-items"
 0123456789
 0123456789
 0123456789
+0123456789
 ```
 
 不写 `AS` 时程序被拒绝，因为 `P2` 指向 `KIND2`，而 `P1` 指向 `KIND1`。不是 `TYPEDEF` 的名称以 `there is no TYPEDEF KIND3 in this program for AS` 拒绝。
+
+**指针、数据项的 `ADDRESS OF` 或 `NULL` 的 `MOVE` 与 `SET` 作用相同**（Enterprise Developer 2.1 的 HRLHLHPDFA02），接收方可以是指针，也可以是记录的 `ADDRESS OF`：`MOVE P1 TO ADDRESS OF L` 就是 `SET ADDRESS OF L TO P1`。
+
+- 从 Visual COBOL 和 Enterprise Developer 2.1（level 16）开始支持。更早的版本会拒绝：`a pointer in a MOVE at level 12 of Micro Focus`。请写 `SET`。
+- `MOVE` 中的 `AS` 与带类型的指针一样，需要 10.0（level 23）。
+- program-pointer 只能传给 program-pointer：`both need the same type in a MOVE`。
+- 指针与非指针数据项之间的 `MOVE` 仍被拒绝。
 
 ## 属于外层程序的形参
 
@@ -2083,6 +2103,128 @@ done
 - 尚未完成：带字符参数的 `MAX`、`MIN`、`ORD-MAX` 和 `ORD-MIN` 按该数的 m 位数字比较，但该数胜出时结果按其数字读取（DISPLAY 宽度和 LENGTH 与数据项不同）；`FUNCTION LENGTH (N (1:1))` 为 1，`FUNCTION MEAN (N)` 有 9 位。
 
 紧接其下的 88 级数据项使数据项保持字符，这些拒绝都不适用。
+
+<a id="files-of-objects"></a>
+
+## 对象的文件
+
+**`OBJECT` 段中 `SELECT` 的文件，每个对象各有一个；`CLASS-OBJECT` 段中的，每个类对象各有一个**（Micro Focus，"Files in OO Programs"，Server Express 4.0 SP2 的 `opclap`）。因此两个对象可以同时打开两个文件：
+
+```cobol
+PROGRAM-ID. Twofiles.
+ENVIRONMENT DIVISION.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Writer IS CLASS "writer".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A OBJECT REFERENCE.
+01 B OBJECT REFERENCE.
+PROCEDURE DIVISION.
+    INVOKE Writer "new" RETURNING A
+    INVOKE Writer "new" RETURNING B
+    INVOKE A "named" USING BY CONTENT "one.dat"
+    INVOKE B "named" USING BY CONTENT "two.dat"
+    INVOKE A "openfile"
+    INVOKE B "openfile"
+    INVOKE A "put" USING BY CONTENT "first "
+    INVOKE B "put" USING BY CONTENT "second"
+    INVOKE A "closefile"
+    INVOKE B "closefile"
+    STOP RUN.
+END PROGRAM Twofiles.
+
+CLASS-ID. Writer INHERITS FROM Base.
+ENVIRONMENT DIVISION.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Base IS CLASS "base"
+    Writer IS CLASS "writer".
+OBJECT.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT G ASSIGN TO G-NAME
+        ORGANIZATION LINE SEQUENTIAL FILE STATUS G-STATUS.
+DATA DIVISION.
+FILE SECTION.
+FD G.
+01 G-RECORD PIC X(6).
+OBJECT-STORAGE SECTION.
+01 G-NAME PIC X(7).
+01 G-STATUS PIC XX.
+
+METHOD-ID. "named".
+DATA DIVISION.
+LINKAGE SECTION.
+01 N PIC X(7).
+PROCEDURE DIVISION USING N.
+    MOVE N TO G-NAME
+    EXIT METHOD.
+END METHOD "named".
+
+METHOD-ID. "openfile".
+PROCEDURE DIVISION.
+    OPEN OUTPUT G
+    DISPLAY "OPEN " G-NAME " " G-STATUS
+    EXIT METHOD.
+END METHOD "openfile".
+
+METHOD-ID. "put".
+DATA DIVISION.
+LINKAGE SECTION.
+01 R PIC X(6).
+PROCEDURE DIVISION USING R.
+    WRITE G-RECORD FROM R
+    DISPLAY "WRITE " G-NAME " " G-STATUS
+    EXIT METHOD.
+END METHOD "put".
+
+METHOD-ID. "closefile".
+PROCEDURE DIVISION.
+    CLOSE G
+    DISPLAY "CLOSE " G-NAME " " G-STATUS
+    EXIT METHOD.
+END METHOD "closefile".
+END OBJECT.
+END CLASS Writer.
+```
+
+行尾取决于平台，因此规则文件必须写明平台：`unix` 或 `windows`。以下是 `unix.toml`：
+
+```toml
+format = 1
+name = 'unix-mf'
+extends = ['MF']
+platform = 'unix'
+```
+
+运行：
+
+```sh
+cobaltite run --dialect MF --format FREE --rules unix.toml twofiles.cbl
+```
+
+显示如下，`first` 在 `one.dat` 中，`second` 在 `two.dat` 中：
+
+```text
+OPEN one.dat 00
+OPEN two.dat 00
+WRITE one.dat 00
+WRITE two.dat 00
+CLOSE one.dat 00
+CLOSE two.dat 00
+```
+
+**所有对象共用一个文件**时需要 `EXTERNAL`。使用下面的描述和 `ASSIGN TO "one.dat"`，可以由一个对象打开文件、由另一个对象使用；这时第二个 `OPEN` 得到 41，第二个 `CLOSE` 得到 42：
+
+```cobol
+FD G EXTERNAL.
+```
+
+- 在类体中（`CLASS-OBJECT` 和 `OBJECT` 之前）描述的文件也由所有对象共用。
+- `"finalize"` 关闭该对象打开的文件，之后的 `CLOSE` 得到 42。
+- 对文件仍打开的对象执行 `"copy"`、`"basicCopy"` 或 `"deepCopy"` 时，运行停止：`not supported: a copy of an object whose file G is open, as no page tells whether the copy has it open too: close G before the object is copied`。请先关闭文件。使用 `--unspecified UOO134=unguaranteed` 时继续运行，副本的文件是关闭的。
 
 <a id="receivers-and-subscripts-while-bytes-are-not-known"></a>
 ## 有字节内容未知时的接收项和下标

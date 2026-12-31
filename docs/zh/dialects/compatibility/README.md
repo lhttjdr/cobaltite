@@ -160,6 +160,7 @@
 - 除非程序是递归的，否则 `COMMON` 程序的名称在该程序自身以及它所包含的程序中不可见（HRLHLHCLANU008）：在那里的 `CALL` 或 `CANCEL` 指的是同名的独立程序。包含在另一个程序中的递归程序，没有 `COMMON` 也可以调用自身。GnuCOBOL（cobc 3.2）在任何情况下都能在那里找到该程序。`analyze` 的图按同样的作用域连接 `CALL`。
 - 如果数据项不是连接节的记录，`CALL ... USING ADDRESS OF` 传递的是其地址的副本，与 `BY CONTENT` 相同（HRLHLHPDF804）：被调用的程序可以访问该数据项，但不能改变它的地址。`run` 和编译后的程序支持。
 - `BY VALUE` 之后的 `OMITTED` 相当于 `BY VALUE` 传递 0，大小与系统区相同，其后的参数仍为 `BY VALUE`；`BY REFERENCE` 的参数得到空地址（HRLHLHPDF804）。`run` 和编译后的程序支持；Java 拒绝 `OMITTED`。
+- 把指针、数据项的 `ADDRESS OF` 或 `NULL` 用 `MOVE` 传给指针和 `ADDRESS OF`，作用与 `SET` 相同：Micro Focus 从 Visual COBOL 和 Enterprise Developer 2.1（level 16）起支持（Enterprise Developer 2.1 的 HRLHLHPDFA02），更早的版本拒绝；其中带 `TYPEDEF` 的 `AS` 从 10.0 起（orn0QZ4XgkL2ETAB_kfGIw）。GnuCOBOL 也有，但不能传给 `ADDRESS OF`；IBM 只有 `SET`。
 - `SET ... TO ENTRY` 除了程序名，也接受 `ENTRY` 语句的名称。如果没有这个名称，`SET` 不会停止：指针得到系统错误过程的地址，它不是 `NULL`，对它执行 `CALL` 会停止运行，带 `ON EXCEPTION` 时也一样（HRLHLHPDFC03）。指针设为运行时系统的例程（例如 `MQCONN`）时，`CALL` 该指针也会停止运行，因为指针不能调用该例程（[处理办法](../../using/program-names.md#set-to-entry-of-a-routine)）。`run`、编译后的程序和 Java 都支持。
 - `ADDRESS OF PROGRAM` 给出独立程序的地址，没有给出该程序时为 `NULL` 并带有警告（HRLHLHCLANU045F012），可以用在 `SET`、条件和 `EVALUATE` 中，以及 `INITIALIZE` 的 `BY` 之后，从级别 12 开始。`run`、编译后的程序和 Java 都支持；◐ 尚不支持作为实参、在 `GIVING` 之后和使用原型，在 Java 中条件里的名字还不能在数据项中（[指南](../../using/program-names.md#address-of-program)）。
 

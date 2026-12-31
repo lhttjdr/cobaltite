@@ -7,6 +7,7 @@ Page IDs are those of Enterprise Developer 2.1 in English, unless an edition is 
 ## Purpose and limits
 
 - All dialects use the same code. What they do differently comes from the rule files (`files.*` of `MF-run.toml`, `IBM-run.toml`, `GC-run.toml` and others).
+- A file of an `OBJECT` or `CLASS-OBJECT` paragraph has a connector for each object: [mf-classes.md](mf-classes.md#files-of-objects).
 - Not here: files which several runs, or several descriptions in one run, have open at once; `SORT` and `MERGE`; reports; pipes, of which one left open at the end of a run or at `CANCEL` is in [policy-at-run-time.md](policy-at-run-time.md).
 
 ## Parts

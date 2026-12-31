@@ -1053,22 +1053,13 @@ impl<'a> Translator<'a> {
             // EXTERNAL ones only by some rules.
             let is_closed = |f: &&cobaltite_ir::File| f.outer.is_none() && !f.is_for_sort && (f.external.is_none() || self.ir.rules.cancel_closes_externals);
             for (id, (name, f)) in self.fields.files.iter().zip(&self.ir.files).enumerate().filter(|(_, (_, f))| is_closed(f)) {
-                fields.push(format!("        if ({name}.isOpen()) {{\n            {name}.closeLeft();\n        }}"));
-                // [MF] The lock is also for the other files of the run unit at its path.
-                if matches!(f.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }) {
-                    fields.push(format!("        {name}.forgetLock();"));
-                }
-                // [MF] HOSTFD (HRCDRHCDIR8S): with the file closed, the marks of nothing filled since OPEN are gone.
-                if f.area_while_open {
-                    if let Some((area, _)) = self.record_area(id) {
-                        fields.push(format!("        if (!{name}.isOpen()) Cobol.closed({area});"));
-                    }
-                }
+                self.close_left(id, name, f, &mut fields);
             }
             fields.extend(closing.iter().map(|i| format!("        {}.closeFiles();", self.fields.programs[i])));
             fields.push("    }".into());
         }
         self.copy_method(&mut fields);
+        self.own_files_of_object(&mut fields);
         fields.append(&mut self.fields.areas.methods);
         for (item, _) in self.fields.records.clone() {
             self.condition_methods(item, "    ", "private ", &mut fields);

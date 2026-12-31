@@ -1313,6 +1313,7 @@ impl<'a> Machine<'a> {
         self.repeats = false;
         self.is_area_kept = false;
         self.cics.left(0);
+        self.close_files_of_objects()?;
         self.objects.clear();
         self.class_objects.clear();
         self.initialized.clear();

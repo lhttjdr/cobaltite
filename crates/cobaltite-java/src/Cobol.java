@@ -8208,6 +8208,15 @@ final class Cobol {
             /** The object it is of, SELF in its methods. */
             long handle;
 
+            /** [MF] For "finalize": closes its internal files which are open, as CANCEL does. */
+            void closeOwnFiles() {
+            }
+
+            /** [MF] Before a copy: what is decided at UOO134, if one of its internal files is open, which is told then. */
+            boolean decideCopy() {
+                return false;
+            }
+
             /** A copy, for "copy" of the class library. */
             Part copy() {
                 throw new IllegalStateException("not supported in Java: \"copy\" of this object");
@@ -16192,6 +16201,11 @@ final class Cobol {
 
         /** [MF] "Return a shallow copy of the receiver" (clbase03, clbase0d), of an object written in COBOL, as the interpreter's `shallow_copy`. */
         private static long shallowCopy(Instance object) {
+            for (Part p : object.parts) {
+                if (p != null && p.decideCopy()) {
+                    break;
+                }
+            }
             Part[] parts = new Part[object.parts.length];
             for (int i = 0; i < parts.length; i++) {
                 // A Part which several classes share, WITH DATA, is copied once.
@@ -16932,6 +16946,11 @@ final class Cobol {
                         break;
                     }
                     noArguments(method, arguments);
+                    for (Part p : object.parts) {
+                        if (p != null) {
+                            p.closeOwnFiles();
+                        }
+                    }
                     object.isGone = true;
                     forgetDependents(target);
                     return giveObject(method, gives, given, 0);

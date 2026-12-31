@@ -53,6 +53,11 @@ fn receivers(o: &Operation) -> Vec<&Place> {
     }
 }
 
+/// Whether the operation is one of SET, or of a MOVE which does the same with an address.
+fn sets(statement: &str, operation: &Operation) -> bool {
+    statement == "setStatement" || statement == "moveStatement" && matches!(operation, Operation::Point { .. })
+}
+
 /// The pairs of the operands of an operation of the statement with this name.
 ///
 /// `is_copy`: a MOVE of what is held in a copy of its bytes, see `held.rs`. The place of the sender is that of the item.
@@ -144,7 +149,8 @@ fn pairs(family: Overlapping, statement: &str, operation: &Operation, is_copy: b
             }
         }
         // An address which the source tells, or that of a program with this name, is in no storage of the program (HRLHLHCLANU045F012).
-        Operation::Point { to, at } if statement == "setStatement" => {
+        // [MF] MOVE of a pointer does what SET does (HRLHLHPDFA02 of Enterprise Developer 2.1).
+        Operation::Point { to, at } if sets(statement, operation) => {
             for (n, t) in to.iter().enumerate() {
                 out.late = Some(Late { first: None, second: n });
                 match at {
@@ -565,7 +571,7 @@ impl Lowerer<'_> {
             _ => None,
         };
         let is_copy = sent.is_some();
-        let is_set = statement == "setStatement";
+        let is_set = sets(statement, operation);
         let sent = sent.or_else(|| if is_set { self.with_items_sent(operation) } else { None });
         // INTO: "the record areas associated with file-name-1 and identifier-1 must not be the same storage area" (Enterprise COBOL 6.5 Language
         // Reference, p. 438), also behind the record description which is sent. With its item, by which Java finds where a pointer can lead.
