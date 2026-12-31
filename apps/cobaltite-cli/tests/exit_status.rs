@@ -243,9 +243,9 @@ fn what_stops_before_the_first_program_keeps_3() {
             f.write("own.cfg", "");
         },
     );
-    let f = Folder::new("exs-033", &[("m.cbl", &program("", "display \"A\"\nstop run.")), ("own.cfg", "set no_such_tuner_of_ours=1\n")]);
+    let f = Folder::new("exs-033", &[("m.cbl", &program("", "display \"A\"\nstop run.")), ("own.cfg", "set core_on_error=2\n")]);
     let o = f.done(Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("run").args(MF).arg("m.cbl").env("COBCONFIG", "own.cfg"));
-    assert!(o.status.code() == Some(3) && o.stdout.is_empty(), "{}", shown(&o));
+    assert!(o.status.code() == Some(3) && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains("core_on_error"), "{}", shown(&o));
     let made = f.cobaltite(&[&["java"], MF, &["m.cbl", "-o", "j"]].concat());
     assert!(made.status.success(), "{}", shown(&made));
     let made = f.done(Command::new("sh").args(["-c", "javac -J-XX:-UsePerfData -encoding UTF-8 -nowarn -d j j/*.java"]));
