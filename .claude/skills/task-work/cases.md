@@ -700,3 +700,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2027-01-01 T1338, reader: "one storage" is answered in the semantics (`first_there`) and in the lowering (areas): try each way two items share storage (REDEFINES, records of an FD, SAME RECORD AREA, SAME AREA, EXTERNAL described twice) in both.
 - A row "goes on and is told" or "stops, as before": was its program run with main's binary? Put main's result beside each row; a difference is in the guide or a fault. (T1228, 2027-01-01)
 - "Stops at the first use": also the uses at the END of a program: GOBACK RETURNING and STOP RUN GIVING of the first program, whose value goes to the system as the exit status. (T1379, 2027-01-01)
+- A value "as at the first time": does a page give it, or does it say undefined? Then each use is tried, not only the one which stops by itself: SEARCH, SET from it, a comparison, a loop. (T1350, 2027-01-01)

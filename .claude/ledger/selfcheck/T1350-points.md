@@ -12,3 +12,6 @@ P7 GnuCOBOL: `gcls` 1 2 2, measured with cobc 3.2.
 P8 The guide tells who loses the index between two CALLs (`keep`), quotes the message, and its remedy was tried; `Changed-results:` names what changed.
 P9 Compiled speed: a program without LOCAL-STORAGE gives the same binary; one with it stays within 5 %.
 P10 T1340 (marks for LOCAL-STORAGE without VALUE) reads the same list: does a hidden place get a mark by it?
+P11 (design review) What does an index hold before SET? Micro Focus: nothing told. "The DEFAULTBYTE compiler directive does not apply to items declared within the Local-Storage Section" (HRLHLHPDF306), LOCAL-STORAGE without VALUE is undefined (HRLHLHCPRO01U052). IBM: "The initial value of an index at run time is undefined" (Enterprise COBOL 6.4 Language Reference, "Subscripting using index-names"). So 0, and the byte of DEFAULTBYTE, are ours, and no row may expect them by a page (CTL-388, 389, 392, 393).
+P12 (design review) Each use of such an index which is no subscript outside the table: SEARCH, SET N TO X, a comparison, PERFORM UNTIL X > 5 without VARYING, SET X UP BY. In the second CALL each gives another result than today: is each told? And with OLDINDEX 8224 can be inside of a long table.
+P13 (for the coder) The time of `run` for a recursive program was not measured: `is_local` goes through a list which now has many ranges.
