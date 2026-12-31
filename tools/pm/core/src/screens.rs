@@ -60,6 +60,7 @@ fn is(wanted: &Option<String>, have: Option<&str>) -> bool {
 fn row_of(whole: Whole) -> IssueRow {
     IssueRow {
         id: whole.id,
+        version: whole.version,
         r#type: whole.kind,
         epic: whole.epic,
         title: whole.title,
@@ -81,6 +82,7 @@ fn row_of(whole: Whole) -> IssueRow {
 fn card_of_issue(whole: &Whole) -> Card {
     Card {
         id: whole.id.clone(),
+        version: whole.version,
         issue: whole.id.clone(),
         title: whole.title.clone(),
         r#type: whole.kind.clone(),
@@ -106,6 +108,7 @@ fn card_of_task(whole: &Whole, task: &TaskRow) -> Card {
     let about = |n: &&Notice| n.item == task.id || n.item == whole.id;
     Card {
         id: task.id.clone(),
+        version: task.version,
         kind: Some(task.kind.clone()),
         state: task.state.clone(),
         category: task.category,
@@ -340,7 +343,7 @@ impl Reader {
         let mut sprints = Vec::new();
         for (day, state, exists) in self.days(&desk, asked.closed.unwrap_or(0))? {
             let bounds = "SELECT unixepoch(?1 || ' 09:00', 'utc') AS a, unixepoch(date(?1, '+1 day') || ' 09:00', 'utc') AS b,
-                (SELECT goal FROM sprint WHERE item = ?1) AS goal";
+                (SELECT goal FROM sprint WHERE item = ?1) AS goal, (SELECT version FROM item WHERE id = ?1) AS version";
             let row = desk.rows(bounds, &[&day])?.pop().unwrap_or_default();
             let own = desk.issues(
                 "i.id IN (SELECT issue FROM sprint_issue WHERE sprint = ?1 AND chosen <> 'not')",
@@ -351,6 +354,7 @@ impl Reader {
             }
             let done = own.iter().filter(|i| i.category == Category::Done);
             sprints.push(Sprint {
+                version: number(&row, "version"),
                 state: state.into(),
                 exists,
                 from: number(&row, "a").unwrap_or(0),
@@ -559,6 +563,7 @@ impl Reader {
             worktree: get("worktree"),
             worked_h,
             id: whole.id,
+            version: whole.version,
             r#type: whole.kind,
             epic: whole.epic,
             pushed: whole.pushed,

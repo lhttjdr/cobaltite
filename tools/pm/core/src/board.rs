@@ -96,6 +96,7 @@ pub(crate) fn named(id: &str, label: &str) -> Named {
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Whole {
     pub id: String,
+    pub version: Option<i64>,
     pub kind: String,
     /// A push ends it.
     pub by_push: bool,
@@ -294,7 +295,7 @@ impl<'r> Desk<'r> {
         let lines = self.lines()?;
         let mut steps: HashMap<String, Vec<Fields>> = HashMap::new();
         for row in self.rows(
-            "SELECT i.id, i.state, i.parent, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id ORDER BY i.position",
+            "SELECT i.id, i.version, i.state, i.parent, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id ORDER BY i.position",
             &[],
         )? {
             let owner = text(&row, "parent").to_owned();
@@ -361,6 +362,7 @@ impl<'r> Desk<'r> {
                 sprint: word(&row, "sprint"),
                 came_from: back.get(&id).cloned(),
                 id: id.clone(),
+                version: number(&row, "version"),
                 ..Whole::default()
             };
             let own = lines.get(&id).map(Vec::as_slice).unwrap_or_default();
@@ -482,6 +484,8 @@ impl<'r> Desk<'r> {
         let handed = mine.iter().rev().find(|l| l.verb == "submit");
         TaskRow {
             id: id.to_owned(),
+            // A delivery of the files alone has none.
+            version: step.get("version").and_then(|v| v.as_i64()),
             kind: named(key, label),
             state: state.clone(),
             category: self.category(state),
@@ -699,7 +703,7 @@ impl<'r> Desk<'r> {
         let wanted = |id: &str, open: bool| among.map_or(open, |a| a.contains(&id));
         let lines = self.lines()?;
         let mut found = Vec::new();
-        let sql = "SELECT i.id, i.state, d.pushed FROM item i JOIN delivery d ON d.item = i.id";
+        let sql = "SELECT i.id, i.version, i.state, d.pushed FROM item i JOIN delivery d ON d.item = i.id";
         for row in self.rows(sql, &[])? {
             let (id, state) = (text(&row, "id"), text(&row, "state"));
             let pushed = number(&row, "pushed").filter(|_| state == "pushed");
@@ -707,10 +711,12 @@ impl<'r> Desk<'r> {
                 continue;
             }
             let known = Unknown {
-                steps: self.rows("SELECT i.id, i.state, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id WHERE i.parent = ?1", &[&id])?,
+                steps: self.rows("SELECT i.id, i.version, i.state, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id WHERE i.parent = ?1", &[&id])?,
                 lines: lines.get(id).cloned().unwrap_or_default(),
             };
-            found.push(self.delivery(id, state, pushed, &known));
+            let mut whole = self.delivery(id, state, pushed, &known);
+            whole.version = number(&row, "version");
+            found.push(whole);
         }
         for (id, known) in &self.facts.unknown {
             if wanted(id, true) {

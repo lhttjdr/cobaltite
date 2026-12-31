@@ -230,7 +230,14 @@ impl Store {
                 "This service rules, not the files: a pass over them would undo what was done here.",
             ));
         }
-        if first && !tx.query("SELECT 1 AS x FROM item LIMIT 1", &[])?.is_empty() {
+        if first
+            && !tx
+                .query(
+                    "SELECT 1 AS x FROM item WHERE kind <> 'sprint' LIMIT 1",
+                    &[],
+                )?
+                .is_empty()
+        {
             return Err(bad(
                 "This database has issues of its own: the ledger is taken over into an empty one.",
             ));
@@ -350,9 +357,13 @@ impl Store {
         ))
     }
 
-    #[cfg(test)]
     pub(crate) fn connection(&mut self) -> &mut Connection {
         &mut self.connection
+    }
+
+    pub(crate) fn begin(&mut self) -> Result<Tx<'_>> {
+        let now = (self.clock)();
+        Tx::begin(&mut self.connection, &self.outside, now)
     }
 }
 
