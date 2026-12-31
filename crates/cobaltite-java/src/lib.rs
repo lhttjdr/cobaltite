@@ -888,6 +888,8 @@ struct Translator<'a> {
     entering: Option<usize>,
     /// The field with the number of arguments of the CALL, if some CALL has fewer than the program has parameters: see `missing.rs`.
     arguments_given: Option<String>,
+    /// The fields with the storage which its parameters are in, by their numbers: see `undefined::carried`.
+    behind: std::collections::BTreeMap<usize, String>,
     /// [`Translator::given_before`] has checked the arguments of the CALL which is written.
     arguments_checked: bool,
     /// The first and last unit of each range which is performed.
@@ -1071,6 +1073,7 @@ impl<'a> Translator<'a> {
             entry_statements: Vec::new(),
             entering: None,
             arguments_given: None,
+            behind: Default::default(),
             arguments_checked: false,
             performed: BTreeSet::new(),
             declaratives: HashMap::new(),

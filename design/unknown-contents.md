@@ -168,14 +168,14 @@ For LINK, XCTL, INVOKE and functions both lists are the same.
 
 Java asks the same two questions at the same two moments, with the same rules of `cobaltite_ir::undefined`. Only a run with such a file is translated differently.
 
-**No parameter changes its storage for this.** A parameter stays a field with a copy, or the storage of its argument, as the rest of the translator decides. So nothing which Java translates today is refused. A check stops where the interpreter stops (a place with `slides` apart, below). That can be where Java runs today: a recursive program which has the file can read a shorter record while a program which it called still holds the record, and that one then passes its parameter on.
+**No parameter changes its storage for this.** A parameter stays a field with a copy, or the storage of its argument, as the rest of the translator decides. So nothing which Java translates today is refused. A check stops where the interpreter stops.
 
-**The run.** `can_leave_short` guards all which follows: `reach_behind` is `Some` for a parameter also in a run without such a file. It takes `impl IntoIterator<Item = &'a Program>` instead of `&'a [Program]`, so that Java gives it `world.all.iter().map(|(_, l)| *l)`; `World` keeps the answer.
+**The run.** `can_leave_short` guards all which follows: `reach_behind` is `Some` for a parameter also in a run without such a file. `World::leaves_short` keeps the answer.
 
 **The lists** (`cobaltite-java/src/undefined.rs`):
 
-- `Translator::end_uses` takes `end_uses_before_call` where it took `end_uses`. LINK, XCTL, INVOKE, functions and GLOBAL files have `Given` and keep their check.
-- `undefined_before` forgets `call_forgotten_before` where it forgot `call_forgotten`. So the item of RETURNING keeps its marks until a program which came back stores into it. Each store goes through `Area.put` or `Area.fill`, which take the marks off the bytes written; no line of its own is needed. An item of RETURNING which the program called never names is refused already (`CALL with RETURNING of SUB, which does not set what it returns`), and one which is never set is shared only for Micro Focus, which has no marks of READ.
+- `Translator::end_uses` takes `end_uses_before_call`. LINK, XCTL, INVOKE, functions and GLOBAL files have `Given` and keep their check.
+- `undefined_before` forgets `call_forgotten_before`. The item of RETURNING keeps its marks until a program which came back gave it a value: `call_one` takes them off there (`defines`).
 - `read_by_looks` stays with `end_uses` and `call_forgotten`: it only decides which variables of loops are fields.
 
 **Where an argument is.** The check needs the storage which has the marks, and where the argument starts in it, as two Java expressions:
@@ -186,16 +186,16 @@ Java asks the same two questions at the same two moments, with the same rules of
 | in a parameter `m`, of the program or of one around it | the field `behind` of `m` (below), which can be null | the address of the place, which counts from the start of the parameter |
 | anything else | none | - |
 
-To the address come each subscript (`index` times `stride`) and `(start - 1) * width` of a reference modification. A place with `slides` has the start 0 and reaches to the end: that asks more than the interpreter, and no more than the whole record. Only the address is used, never the area of the item: a level 66 item, a binary item and a part need nothing of their own.
+To the address come each subscript (`index` times `stride`) and `(start - 1) * width` of a reference modification. No argument has `slides`: Java refuses each item whose place an OCCURS DEPENDING ON moves (`rules::unsupported`, UKC-167). Only the address is used, never the area of the item: a level 66 item, a binary item and a part need nothing of their own.
 
-**Which parameters have `behind`.** `World::carried`, one set of parameter numbers for each program, found once from the blocks of programs (not of methods and functions, whose parameters never have marks) which end in `End::Call`, until nothing is added. For a CALL in X which can be for Y (`programs_called`) and an argument number `n` in parameter `m` of X, or of a program around it, `m` of that program is in `carried`:
+**Which parameters have `behind`.** `World::carried`, one set of parameter numbers for each program, found once (`undefined::carried`) from the blocks of programs (not of methods and functions, whose parameters never have marks) which end in `End::Call`, until nothing is added. For a CALL in X which can be for Y (`programs_called`) and an argument number `n` in parameter `m` of X, or of a program around it, `m` of that program is in `carried`:
 
 1. if `reach_behind(X, a, Y, n)` is `Some`, as X passes on what is after it;
 2. or if the argument is BY REFERENCE, no copy, and `n` is in `carried` of Y.
 
-The class of such a program has a field `Cobol.Area` for each of these parameters. Each CALL of the program sets each of them, whoever calls: for an argument BY REFERENCE, no copy and not omitted, which has a storage by the table, `Cobol.behindFrom(storage, start)` (`within(start, 0)`: no characters, only the place; null where the storage is null or ends before it); else null. All values are taken (`kept`) before one is set, as a recursive program can pass its own. Where the program can be running (`is_again`), the fields are saved before and restored after `run()`, as `arguments_given` is.
+The class of such a program has a field `Cobol.Area` for each of these parameters. Each CALL of the program sets each of them (`give_behind`), whoever calls: for an argument BY REFERENCE, no copy and not omitted, which has a storage by the table, `Cobol.behindFrom(storage, start)` (`within(start, 0)`: no characters, only the place; null where the storage is null); else null. All values are taken (`kept`) before one is set, as a recursive program can pass its own. Where the program can be running (`is_again`), the fields are part of its frame (`saveFrame`, `restoreFrame`).
 
-**The check** is emitted by `call_one` (`calls.rs`), the one place through which a literal, an item, a pointer and `WHENEVER ... DO CALL` enter a program. It stands after `check_returned_is_there` and before `keeps_given = false` and the lines of `later`: what can end the run for another reason comes first, as in the interpreter, and a recursive program still has its own parameters. Not for an INVOKE (`self.invoked`), nor for an entry point.
+**The check** (`Translator::check_behind`) is emitted by `call_one` (`calls.rs`), the one place through which a literal, an item, a pointer and `WHENEVER ... DO CALL` enter a program. It stands after `check_returned_is_there` and before `keeps_given = false` and the lines of `later`: what can end the run for another reason comes first, as in the interpreter, and a recursive program still has its own parameters. Not for an INVOKE (`self.invoked`), nor for an entry point.
 
 - For each `call.arguments[n]` for which `reach_behind(self.ir, argument, to.ir, n)` is `Some`: `Cobol.usedBehind(storage, start, reach, name, called, parameter);`, with -1 for `ToEnd`, `name` the place of the argument, `called` `to.ir.name`, `parameter` `to.ir.parameters[n]`, each with `encoded::quoted_text`. `repeated::arranged` has put the arguments of `USING A A` in the order of the parameters before.
 - `usedBehind` (`Cobol.java`) does nothing for a null storage. Else it looks at the root of the storage, from where that starts plus `start`, for `reach` characters or to the end of the root, for a mark of READ (`point == null`), and throws the words of `text_behind`, with the file of the mark. The words which `usedPart` ends with and these are one method, as `left_undefined` of the runtime is.
@@ -203,10 +203,10 @@ The class of such a program has a field `Cobol.Area` for each of these parameter
 
 Java has nothing which answers a CALL but routines which ask for their bytes themselves (no description of the input with `[[calls]]`, DL/I or MQ is translated), so there is no `reach_of_answer`.
 
-**A part whose length only the run knows**, as `R(1:N)`. The program called has the storage behind the `N` characters, as far as its parameter goes; a copy of the part has spaces there. So for an argument for which `reach_behind` is `Some`, whose parameter is used and not unbounded:
+**A part whose length only the run knows**, as `R(1:N)`. The program called has the storage behind the `N` characters, as far as its parameter goes; a copy of the part has spaces there. So for an argument for which `reach_behind` is `Some`, whose parameter is used, not unbounded, not longer than the item, and no storage which it shares with another argument (UKC-165):
 
 1. The written start and length are checked first, at the place where the argument is given, by `measured_part` (`calls.rs`): `R(1:0) is not within its 6 characters`, `R(0:2)`, `R(1:9)`, as today. `measured_part` has the values of start and length in local variables; a part of a parameter which can be empty stays refused as now.
-2. Then the parameter gets as many characters as it has (`size`), from the start of the argument, as far as they are there; spaces behind that. Never fewer than the length written, as a parameter shorter than the part takes its first characters only.
+2. Then the parameter gets (`text_to_parameter`, `Cobol.charactersFrom`) as many characters as it has (`size`), from the start of the argument, as far as they are there; spaces behind that. Never fewer than the length written, as a parameter shorter than the part takes its first characters only.
 
 | Argument | The characters come from |
 | --- | --- |
@@ -220,20 +220,10 @@ All of these bytes of a record are asked for by the check. Nothing is copied bac
 - A parameter which the program called uses, and which is longer than what Java knows of the argument: the item, or the length written in its reference modification. By a literal the program is refused when it is translated (`CALL with R1, which is shorter than A`), also when the rest is filled. By a name in an item or a pointer, `fits` (`calls.rs`) leaves the program out before `call_one` is reached, and the CALL ends the run: `SUB cannot be called here`. So `R1(1:N)` with `R1` of 3 bytes and `A` of 6 goes these two ways whatever `N` is.
 - A part of an item of a parameter which goes beyond the item, as `A1(2:N)` with `A2` behind `A1`, has spaces there, where the interpreter has the bytes behind.
 - A part which goes beyond the end of its record, as `R(5:N)` of 6 bytes for a parameter of 3, has spaces there, where the interpreter stops if the program called uses them.
+- `CALL 'SUB' USING R(1:N) R`, where SUB changes the second: the first is the storage of its argument, `N` characters of it, and the run stops where more of it is used (UKC-165).
 - `R(1:N)` with `N` less than the parameter is a copy with spaces behind it where the item is neither in a record of a file which `tracks` nor in a parameter, as in WORKING-STORAGE, and in every run without such a file.
 
-**What changes for programs which Java ran before**, all of them with such a file:
-
-| Program | Before | Now |
-| --- | --- | --- |
-| A CALL with a part of a shorter record, nothing longer | stops at the CALL | runs |
-| A longer parameter which is not used, passed directly or passed on; OCCURS UNBOUNDED; no program of the name without a phrase | stops at the CALL, `F is used` | stops with the words of `run` |
-| A CALL by item or pointer with a longer parameter which is used | stops at the CALL, `F is used` | stops there, `cannot be called here` |
-| ON EXCEPTION of a CALL with RETURNING, then a use of its item | shows what is in the bytes | stops at the use, as `run` |
-| `R(1:N)` of a record or a parameter, `N` less than the parameter | spaces behind the `N` characters | the bytes of the record (of a parameter: of the item), as `run` |
-| A recursive program reads a shorter record while a program called holds it, which then passes it on to a longer parameter | runs | stops at that CALL, as `run` |
-
-The programs of the rows UKC-135 to UKC-156 and their expected results are in [the rows of Java](#the-rows-of-java).
+The rows UKC-135 to UKC-170 of [the cases](cases/unknown-contents.tsv) have their programs in `short_record_cases.txt` of `apps/cobaltite-cli/tests`, which `call_cases.rs` runs in all three ways.
 
 ### Programs that carry marks
 
@@ -278,35 +268,6 @@ Each row tells what differs from this pair. `S` is the FILE STATUS, `NM` an item
            GOBACK.
        END PROGRAM SUB.
 ```
-
-## The rows of Java
-
-The programs are the pair of UKC-070 to 134 above; `R` is `R1` and `R2`, 3 bytes each. These rows go into [cases/unknown-contents.tsv](cases/unknown-contents.tsv) with their tests.
-
-| Id | Situation | Expected in all three ways | Page |
-| --- | --- | --- | --- |
-| UKC-135 | SUB (3) passes A to SUB2 (3), which passes it to SUB3 (6) which uses nothing of it; record of 3 | Stops at the CALL in SUB2: what is after A in its record is used by SUB3 | p. 320 |
-| UKC-136 | SUB (3) passes A to SUB2 (6), which uses nothing of it; `MOVE SPACES TO R2` after the READ; record of 3 | Runs | pp. 320, 429 |
-| UKC-137 | `CALL 'SUB' USING R(1:N)`, N = 2, A of 3, record of 6 `GHIJKL`; SUB displays A | `GHI` | p. 320, BY REFERENCE: the same storage |
-| UKC-138 | The same, record of 3 `GHI` | `GHI`: the third byte is defined | p. 429 |
-| UKC-139 | The same, record of 2 `GH` | Stops at the CALL: what is after R in its record is used by SUB | pp. 320, 429 |
-| UKC-140 | SUB (3) calls `SUB2 USING A(1:N)`, N = 1, SUB2 describes 2 and displays it; record of 6 | `GH` | p. 320, BY REFERENCE |
-| UKC-141 | SUB passes A (3) by a name in an item to SUB2 (6), which uses nothing of it; record of 3 | Stops at the CALL in SUB: what is after A in its record is used by SUB2 | p. 320 |
-| UKC-142 | SUB has a group of X and 99 as A and passes it to SUB2 (6), which uses nothing of it; record of 6, and of 3 | Record of 6: runs. Of 3: stops at the CALL in SUB | pp. 320, 429 |
-| UKC-143 | SAME RECORD AREA for F (3 to 6) and G (9); record of F of 3; `CALL 'SUB' USING R1`, A of 9 which SUB does not use | Stops at the CALL: what is after R1 in its record is used by SUB, with the name of F | p. 429 |
-| UKC-144 | A run with such a file: `W(1:N)` of WORKING-STORAGE, N = 2, A of 3 | `run` and compiled: three bytes of W. Java: a space as the third, state `defect` | p. 320, BY REFERENCE |
-| UKC-145 | A run without such a file: SUB calls `SUB2 USING A(1:N)`, N = 1, SUB2 describes 2 | `run` and compiled: two bytes. Java: translated as today, a space as the second, state `defect` | p. 320, BY REFERENCE |
-| UKC-146 | A `PIC S9(4) COMP` parameter which SUB passes on to SUB2, in a run with such a file, the item in WORKING-STORAGE | Runs as today | p. 320 |
-| UKC-147 | `CALL 'SUB' USING R(5:N)`, N = 2, record of 6, A of 3 of which SUB displays A(1:2) | `KL` | p. 320 |
-| UKC-148 | A level 66 item of WORKING-STORAGE to a parameter which SUB passes on to a longer unused one | Runs | p. 320 |
-| UKC-149 | UKC-137 where SUB does `MOVE 'XYZ' TO A`; DISPLAY R after the CALL | `run` and compiled: `XYZJKL`. Java refuses it when it is translated, `CALL with a part of R, which the program changes` | p. 320, BY REFERENCE |
-| UKC-150 | `CALL 'SUB' USING R(1:N)`, N = 0, A of 3, record of 6 | Ends with `R(1:0) is not within its 6 characters`, as today | p. 75, Reference modification |
-| UKC-151 | `R(N:J)`, N = 0, J = 2 | Ends with `R(0:2) is not within its 6 characters`, as today | p. 75, Reference modification |
-| UKC-152 | OWNER RECURSIVE has the file; SUB holds A, calls OWNER, which reads a shorter record; SUB then passes A to SUB2 (6), which uses nothing of it | Stops at the CALL in SUB: what is after A in its record is used by SUB2. Java ran this before | p. 429 |
-| UKC-153 | SUB (3) passes A to SUB2 (6) unused. CALL with R1 of a record of 6; a READ of 3; CALL with `W` of WORKING-STORAGE | Both CALLs run: the field of the second is null | p. 320 |
-| UKC-154 | SUB RECURSIVE (3), called with R1 of a record of 3, calls itself with an item of WORKING-STORAGE, then passes its A to SUB2 (6) | The inner CALL runs; the outer one stops at the CALL of SUB2: the field is saved and restored | p. 429 |
-| UKC-155 | `R1(2:N)`, N = 1, R2 behind R1, A of 3, record of 6 `GHIJKL` | `HIJ` | p. 320, BY REFERENCE |
-| UKC-156 | SUB with a group of A1 X(3) and A2 X(3) calls `SUB2 USING A1(2:N)`, N = 1, A of 3 | `run` and compiled: `HIJ`. Java: `H` and spaces, state `defect` | p. 320, BY REFERENCE |
 
 ## HOSTFD
 

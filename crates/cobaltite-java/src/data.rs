@@ -1013,6 +1013,10 @@ impl<'a> Translator<'a> {
             fields.push("    /** How many arguments the CALL had: a parameter without one cannot be used. */".into());
             fields.push(format!("    int {name} = Integer.MAX_VALUE;"));
         }
+        for (&n, name) in &self.behind {
+            fields.push(format!("    /** The record from {} on, which the CALL passed a part of; null if READ can leave nothing undefined there. */", self.ir.parameters[n]));
+            fields.push(format!("    Cobol.Area {name};"));
+        }
         if self.uses_return_code && self.ir.own_return_code {
             // In 8 bytes with RTNCODE-SIZE"8" (HRCDRHCDIR5S), as `field_type` has it.
             let java = if self.ir.return_code.size == 8 { "long" } else { "int" };

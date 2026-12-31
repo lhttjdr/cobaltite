@@ -46,6 +46,7 @@ impl Translator<'_> {
                 }
             }
         }
+        kept.extend(self.behind.values().map(|n| (n.clone(), format!("{n} = Cobol.cast(f[@]);"))));
         kept.extend(self.counters.iter().map(|(_, n)| (n.clone(), format!("{n} = Cobol.cast(f[@]);"))));
         kept.extend(self.any_end.iter().map(|n| (format!("{n}.saved()"), format!("{n}.restore(f[@]);"))));
         out.push("\n    /** Before it is called while it is running: what this call has of its own. */".into());
