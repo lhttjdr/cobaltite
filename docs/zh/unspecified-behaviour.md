@@ -889,10 +889,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA079`：对函数的名字使用 `CALL` 或 `CANCEL`（HRLHLHPDF804、HRLHLHPDFX08）。用字面量时在运行之前拒绝，用数据项时在该语句处拒绝。没有级别接受它。
   - `UCA080`：同一源文件中的程序和函数同名（HRLHLHPDFX08、HRLHLHPDF206）。在运行之前拒绝。没有级别接受它。
   - `UCA081`：查看函数的返回项，而本次激活中还没有任何语句给它赋值（HRLHLHDPF602、HRLHLHCPRO01U052）。`unguaranteed`：数值项为零，其他项为空格。编译的程序也是如此；Java 不支持用户函数。
-- `UCA082`（MF）：使用 `CASE` 时程序名的大小写。处理办法见[含小写字母的名字](using/program-names.md#small-letters-with-case)。检索记录见[证据](../evidence/micro-focus.md#mf-case-default)。
-  - 如果 `CALL`、`CANCEL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 的结果取决于不带引号的 `PROGRAM-ID. sub.` 是 `sub`（HRCDRHCDIR1R）还是 `SUB`（HRLHLHCLANU005），就在该语句处判定。不带 `ON EXCEPTION` 的 `CALL` 如果只在一种读法下能继续，就为整个运行确定读法，之后不再判定。
-  - 使用 `NOCASE` 和 `FOLD-CALL-NAME"LOWER"` 时，名字中有大写字母的 `SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 也要判定：该指令不影响这个名字（HRCDRHCDIR3F）。
-  - `unguaranteed`：名字按原样使用。Java 在该处停止，并拒绝这个级别。
+- `UCA082`（MF）：同时使用 `NOCASE` 和 `FOLD-CALL-NAME"LOWER"` 时，名字中有大写字母的 `SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 中的名字。处理办法见[含小写字母的名字](using/program-names.md#small-letters-with-case)。检索记录见[证据](../evidence/micro-focus.md#mf-case-default)。
+  - 同时使用 `NOCASE` 和 `FOLD-CALL-NAME"LOWER"` 时，名字中有大写字母的 `SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 要判定：该指令不影响这个名字（HRCDRHCDIR3F），而且没有页面说明此时 `NOCASE` 做什么（HRCDRHCDIR1R）。名字全是小写时没有歧义。
+  - `unguaranteed`：名字按原样使用。存在这样的语句时，Java 在该处停止，并拒绝这个级别。
 - `UCA083`（MF）：同一个程序既用自己的名字又用文件名调用。处理办法见[按文件名调用的程序](using/program-names.md#a-program-called-by-the-name-of-its-file)。检索记录见[证据](../evidence/micro-focus.md#mf-file-names-of-programs)。
 - `UCI001` 至 `UCI054` 和 `UCI056`（CICS）：没有级别能接受它们，因为 CICS 没有允许的实测来源，也没有记录的选择。`UCI053` 和 `UCI054` 的调查记录在 [evidence.md](../evidence/cics-mq.md#cics-key-length-after-zero)，`UCI056` 的在[单独的一节](../evidence/cics-mq.md#cics-browse-after-notfnd)，其他各点的在[共同的一节](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)。
   - `UCI053`、`UCI054` 和 `UCI056` 是关于浏览的：[受影响的程序和应改成的写法](execution/cics.md#browses-which-changed)。

@@ -550,13 +550,13 @@ why = "a numeric item has zero, others have spaces, in each activation"
 name = "unspecified.calls.unquoted-program-id-with-case-mf"
 class = "unknown"
 scope = "MF"
-what = "whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME\"LOWER\""
-searched = "docs/evidence/micro-focus.md#mf-case-default: as it is written by HRCDRHCDIR1R, in capitals by HRLHLHCLANU005; HRCDRHCDIR3F has only that FOLD-CALL-NAME does not affect the name in SET; HRLHLHPDFX02; COBOL for UNIX on HP MPE/iX 5.0, user-guide-24, which does not name CASE"
+what = "whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME\"LOWER\""
+searched = "docs/evidence/micro-focus.md#mf-case-default: HRCDRHCDIR3F (VC 11.0 ja) has only that FOLD-CALL-NAME does not affect the name in SET; no page tells what NOCASE does then (HRCDRHCDIR3F, HRCDRHCDIR1R)"
 values = ["as-written"]
 
 [UCA082.unguaranteed]
 value = "as-written"
-why = "the name is as it is written, as in the example of the User Guide of COBOL for UNIX on HP MPE/iX 5.0 (user-guide-24), which does not name CASE, and as HRCDRHCDIR1R has it for external symbols"
+why = "the name in the SET is as it is written, as FOLD-CALL-NAME does not affect it (HRCDRHCDIR3F), and is compared with the stored names: \"SUB\" does not find sub; nothing is settled"
 
 [UCA083]
 name = "unspecified.calls.two-names-of-one-file-mf"

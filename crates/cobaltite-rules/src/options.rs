@@ -33,7 +33,7 @@ pub(crate) use gnucobol::{ASSIGN_DYNAMIC, ASSIGN_EXTERNAL, GNUCOBOL_ASSIGN_DYNAM
 #[allow(unused_imports)]
 pub(crate) use ibm::{CICS_NO_FORMS, CICS_WITHOUT_EFFECT, IBM_WITHOUT_EFFECT, NUMCHECK_BINARY, NUMCHECK_ZONED, cics_ecm, cics_translator, ibm, ibm_currency, is_ibm_currency_refused, is_picture_symbol, numcheck_ends, other, without_no, zero_lengths};
 #[allow(unused_imports)]
-pub(crate) use mf::{ALPHASTART_ABOVE_255, CHECKREFMOD_UNTOLD, MF_11_WITHOUT_BOOK_NE_3, MAINFRAME_DIALECT_BEFORE_16, MAINFRAME_WORDS, OOCTRL_MINUS_F, OOCTRL_PLUS_G, RETURN_CODE_8_BEFORE_16, SYMBSTART_ABOVE_255, binary_sizes, by_code, byte_text, checkrefmod_refused, copy_path_without_effect, counts_by_place, default_form, dialect_book, eight_byte_procedure_pointers, has_long_binaries, has_value, in_source_of, intlevel, intlevel_counts, is_built_in, is_mainframe_dialect, is_long_intlevel, is_mixed, is_net_express_3, late_initial, not_in_source, level_of_micro_focus, micro_focus, micro_focus_dialect, micro_focus_dialect_name, micro_focus_dialect_of, missing_at_level, object_controls, old_dialect_list, only_up_to_level_12, outcome_effect, page_of, p64, p64_by_platform, p64_return_code, p64_unknown_why, product_before, prototype_check, release_of_micro_focus, retries_unless_rm, rule, rules, sees_record_locks, set_by, setting_effect, value_missing_at_level, value_untold_at_level, without_hyphens};
+pub(crate) use mf::{ALPHASTART_ABOVE_255, CHECKREFMOD_UNTOLD, MF_11_WITHOUT_BOOK_NE_3, MAINFRAME_DIALECT_BEFORE_16, MAINFRAME_WORDS, OOCTRL_MINUS_F, OOCTRL_PLUS_G, RETURN_CODE_8_BEFORE_16, SYMBSTART_ABOVE_255, binary_sizes, by_code, byte_text, case_is_default, checkrefmod_refused, copy_path_without_effect, counts_by_place, default_form, dialect_book, eight_byte_procedure_pointers, has_long_binaries, has_value, in_source_of, intlevel, intlevel_counts, is_built_in, is_mainframe_dialect, is_long_intlevel, is_mixed, is_net_express_3, late_initial, not_in_source, level_of_micro_focus, micro_focus, micro_focus_dialect, micro_focus_dialect_name, micro_focus_dialect_of, missing_at_level, object_controls, old_dialect_list, only_up_to_level_12, outcome_effect, page_of, p64, p64_by_platform, p64_return_code, p64_unknown_why, product_before, prototype_check, release_of_micro_focus, retries_unless_rm, rule, rules, sees_record_locks, set_by, setting_effect, value_missing_at_level, value_untold_at_level, without_hyphens};
 #[allow(unused_imports)]
 pub(crate) use openesql::{ESQLVERSION_TAKEN_BACK, cursor_type, open_esql, written_delimiter, written_value};
 #[allow(unused_imports)]
@@ -4445,6 +4445,63 @@ mod tests {
         }
         for syntax in ["MF", "MF:NE-3.0", "MF:NE-5.1", "MF:LEVEL-12", "MF:LEVEL-13", "MF:VC-2.1", "MF:VC-2.3", "MF:VC-12.0"] {
             assert!(!is_first(syntax), "{syntax}");
+        }
+    }
+
+    /// CASE is the default of run.program-names on UNIX from level 16 and with MF alone (HRCDRHCDIR1R; docs/evidence/micro-focus.md#mf-case-default):
+    /// a written CASE or NOCASE, FOLD-CALL-NAME and DIALECT behave as with CASE written, and a late directive compares with the default
+    /// (MDR-639, MDR-641, MDR-642, CALLS-1781, CALLS-1782).
+    #[test]
+    fn case_is_default_on_unix_hrcdrhcdir1r() {
+        let at = |syntax: Option<&str>, platform: Option<Platform>| {
+            let of = Rules::of(Dialect::MicroFocus);
+            let chosen: Arc<Rules> = syntax.map_or(of.clone(), |syntax| of.with_syntax(syntax));
+            let mut rules = Rules::clone(&chosen);
+            rules.platform = platform;
+            Settings::new(Arc::new(rules))
+        };
+        let names = |s: &Settings| s.rules.run.program_names;
+        // Level 16 on UNIX, and MF alone: CASE. Up to level 15, on Windows and without a platform: NOCASE.
+        for syntax in [Some("MF:VC-2.1"), Some("MF:VC-2.2-U1"), Some("MF:VC-2.2-U2"), Some("MF:LEVEL-24"), None] {
+            assert_eq!(names(&at(syntax, Some(Platform::Unix))), Some(ProgramNames::OuterCase), "{syntax:?}");
+            assert!(!at(syntax, Some(Platform::Unix)).rules.assumed().any(|k| k == "run.program-names"), "{syntax:?}");
+        }
+        for syntax in [Some("MF:OC-4.1"), Some("MF:LEVEL-12"), Some("MF:LEVEL-15")] {
+            assert_eq!(names(&at(syntax, Some(Platform::Unix))), Some(ProgramNames::AnyCase), "{syntax:?}");
+        }
+        for syntax in [Some("MF:VC-2.1"), Some("MF:LEVEL-24"), None] {
+            assert_eq!(names(&at(syntax, Some(Platform::Windows))), Some(ProgramNames::AnyCase), "{syntax:?}");
+            assert_eq!(names(&at(syntax, None)), Some(ProgramNames::AnyCase), "{syntax:?}");
+        }
+        // A written CASE changes nothing; NOCASE before the program wins; a late CASE is accepted and a late NOCASE refused.
+        let unix = at(Some("MF:VC-2.1"), Some(Platform::Unix));
+        let mut same = unix.clone();
+        assert_eq!(same.apply(&Line::Set("CASE".into()), Place::BeforeAll), [""; 0]);
+        assert!(same.does_same(&unix));
+        let mut nocase = unix.clone();
+        assert_eq!(nocase.apply(&Line::Set("NOCASE".into()), Place::BeforeAll), [""; 0]);
+        assert_eq!(names(&nocase), Some(ProgramNames::AnyCase));
+        let mut late = unix.clone();
+        assert_eq!(late.apply(&Line::Set("CASE".into()), Place::InProgram), [""; 0]);
+        assert!(late.does_same(&unix));
+        let mut refused = unix.clone();
+        let expected = "not supported: the option NOCASE, which is not before a program: its page lets it be in any $SET (HRCDRHCDIR1R), but only one before a program is done here";
+        assert_eq!(refused.apply(&Line::Set("NOCASE".into()), Place::InProgram), [expected]);
+        assert!(refused.does_same(&unix));
+        // FOLD-CALL-NAME"UPPER" and "LOWER" over the default, NOFOLDCALLNAME back; DIALECT ENTCOBOL, ANS85 and MF.
+        let mut folded = unix.clone();
+        assert_eq!(folded.apply(&Line::Set("FOLDCALLNAME\"UPPER\"".into()), Place::BeforeAll), [""; 0]);
+        assert_eq!(names(&folded), Some(ProgramNames::UpperCaseButSet));
+        assert_eq!(folded.apply(&Line::Set("NOFOLDCALLNAME".into()), Place::BeforeAll), [""; 0]);
+        assert_eq!(names(&folded), Some(ProgramNames::OuterCase));
+        assert_eq!(folded.apply(&Line::Set("FOLDCALLNAME\"LOWER\"".into()), Place::BeforeAll), [""; 0]);
+        assert_eq!(names(&folded), Some(ProgramNames::LowerCaseButSet));
+        assert_eq!(folded.apply(&Line::Set("NOFOLDCALLNAME".into()), Place::BeforeAll), [""; 0]);
+        assert_eq!(names(&folded), Some(ProgramNames::OuterCase));
+        for (dialect, expected) in [("ENTCOBOL", ProgramNames::UpperCaseButSet), ("ANS85", ProgramNames::UpperCaseButSet), ("MF", ProgramNames::OuterCase)] {
+            let mut s = unix.clone();
+            assert_eq!(s.apply(&Line::Set(format!("DIALECT\"{dialect}\"")), Place::BeforeAll), [""; 0], "{dialect}");
+            assert_eq!(names(&s), Some(expected), "{dialect}");
         }
     }
 }

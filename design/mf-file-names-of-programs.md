@@ -118,4 +118,4 @@ For each program with a `file_name` the run keeps by which name it is there, `Op
 - **An ENTRY of a program which was not called** ends the run, though `prcall` goes on to the disk, where `FOO.cbl` is (CALLS-1598): not yet, as it needs what is loaded.
 - **What is loaded is not looked at:** not yet, as all sources given count as loaded. A program of another file which has the name by PROGRAM-ID is taken before the file (CALLS-1572), and with two programs of one PROGRAM-ID the one whose file has the name too is not preferred (CALLS-1573).
 - A name with a folder or an extension, `"lib/FOO"` or `"FOO.int"`, finds nothing: not yet, for programs by their own name neither (CALLS-1575).
-- With `CASE` and `PROGRAM-ID. sub.` in `SUB.cbl`, `CALL "SUB"` with a phrase is the point UCA082 (CALLS-1564), as long as that name has two readings.
+- With `CASE` and `PROGRAM-ID. sub.` in `SUB.cbl`, `CALL "SUB"` with or without a phrase calls `sub` by the name of its file, as no program has the name `SUB` as written (CALLS-1564).

@@ -774,7 +774,7 @@ fn letters_of_a_program_and_an_entry_hrcdrhcdir1r() {
         let body = format!("GOBACK.\nENTRY \"{name}\" USING C.\nDISPLAY C \">SUBP/ENTRY\".");
         quoted(directive, "SUBP", "\"subp\"", named("SUBP", "", &body, ""))
     };
-    let (both, only) = ("MAIN>SUBP MAIN>INN? MAIN>SUBP?", "MAIN>SUBP MAIN>INN");
+    let only = "MAIN>SUBP MAIN>INN";
     let (of_entry, of_program) = ("MAIN>SUBP MAIN>SUBP/ENTRY", "MAIN>SUBP MAIN>INN");
     let item = "MOVE \"inn\" TO PN\nCALL PN USING ME ON EXCEPTION DISPLAY ME \">none\" END-CALL\n";
     let with_item = |source: String| source.replacen("01 ME ", "01 PN PIC X(8).\n01 ME ", 1);
@@ -785,8 +785,8 @@ fn letters_of_a_program_and_an_entry_hrcdrhcdir1r() {
         ("nocase", [main("nocase", &call("\"inn\"")), inn("nocase", "\"INN\""), entry("nocase", "inn")], only, Some(of_program)),
         ("nocase-caller", [main("nocase", &call("\"inn\"")), inn("case", "\"inn\""), entry("nocase", "inn")], "MAIN>SUBP", Some(of_entry)),
         ("lower", [main("case fold-call-name\"lower\"", &call("\"INN\"")), inn("case fold-call-name\"lower\"", "\"INN\""), entry("case fold-call-name\"lower\"", "inn")], only, Some(of_program)),
-        // The point UCA082: whether the name of the program is Inn or INN.
-        ("case-word", [main("case", &call("\"Inn\"")), inn("case", "Inn"), entry("case", "Inn")], both, None),
+        // The word Inn without quotation marks is Inn: it finds the program Inn, not the ENTRY of another program.
+        ("case-word", [main("case", &call("\"Inn\"")), inn("case", "Inn"), entry("case", "Inn")], only, Some(of_program)),
         ("case-item-word", [with_item(main("case", item)), inn("case", "Inn"), entry("case", "inn")], "MAIN>SUBP", Some(of_entry)),
     ] {
         let (found, shown, _) = who_calls(&format!("letters-{name}"), "mf", &sources);
@@ -807,7 +807,6 @@ fn letters_of_separate_programs_hrcdrhcdir1r_hrlhlhclanu005_hrcdrhcdir3f_hrlhlhp
     let quoted = |source: String, id: &str, name: &str, end: &str| source.replace(&format!("PROGRAM-ID. {id}."), &format!("PROGRAM-ID. {name}.")).replace(&format!("END PROGRAM {id}."), &format!("END PROGRAM {end}."));
     let (upper, lower) = ("case fold-call-name\"upper\"", "case fold-call-name\"lower\"");
     let (first, second) = ("MAIN>SUB@src/s1.cbl", "MAIN>SUB@src/s2.cbl");
-    let both = format!("{first}? {second}?");
     let small = [("case", "\"sub\"")];
     let two = [("case", "\"sub\""), ("case", "\"SUB\"")];
     let open_and_capitals = [("case", "sub"), ("case", "\"SUB\"")];
@@ -831,12 +830,12 @@ fn letters_of_separate_programs_hrcdrhcdir1r_hrlhlhclanu005_hrcdrhcdir3f_hrlhlhp
         ("case", "X\"737562\"", &small, "MAIN>SUB", Some("MAIN>SUB")),
         ("case", "\"SUB\"", &[("case", "SUB AS \"sub\"")], "MAIN>none", Some("MAIN>none")),
         ("case", "\"sub\"", &[("case", "SUB AS \"sub\"")], "MAIN>SUB", Some("MAIN>SUB")),
-        // GRF-117: the point UCA082.
-        ("case", "\"sub\"", &[("case", "sub")], "MAIN>SUB", None),
-        ("case", "\"SUB\"", &[("case", "sub")], "MAIN>SUB", None),
+        // GRF-117: with CASE the names are as written; CALL "SUB" joins a quoted "SUB" when it is there.
+        ("case", "\"sub\"", &[("case", "sub")], "MAIN>SUB", Some("MAIN>SUB")),
+        ("case", "\"SUB\"", &[("case", "sub")], "MAIN>none", Some("MAIN>none")),
         ("case", "\"sUb\"", &[("case", "Sub")], "MAIN>none", Some("MAIN>none")),
-        ("case", "\"SUB\"", &open_and_capitals, &both, None),
-        ("case", "\"sub\"", &open_and_capitals, first, None),
+        ("case", "\"SUB\"", &open_and_capitals, second, Some(second)),
+        ("case", "\"sub\"", &open_and_capitals, first, Some(first)),
     ];
     for (n, (directive, name, others, graph, run)) in lines.into_iter().enumerate() {
         let before = if others[0].1 == "e" { call("\"p\"") } else { String::new() };
@@ -907,9 +906,9 @@ fn routine_beside_a_program_in_other_letters_hrcdrhcdir1r_hrlhlhexam04() {
     let main = "$set case\nIDENTIFICATION DIVISION.\nPROGRAM-ID. \"MA\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R.\n05 A PIC X.\n05 D PIC X.\nPROCEDURE DIVISION.\nCALL \"CBL_TOUPPER\" USING A BY VALUE 1.\nCALL \"GONE\".\nSTOP RUN.\n";
     let own = |name: &str| format!("$set case\nIDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nPROCEDURE DIVISION.\nGOBACK.\nEND PROGRAM {name}.\n");
     assert!(linkage_memory_of("routine-small", "mf", &[main, &own("\"cbl_toupper\"")]).is_empty());
-    for (name, program) in [("routine-capitals", "\"CBL_TOUPPER\""), ("routine-open", "cbl_toupper")] {
-        assert_eq!(linkage_memory_of(name, "mf", &[main, &own(program)]), ["data:MA/R.D", "statement:MA//#1"], "{name}");
-    }
+    assert_eq!(linkage_memory_of("routine-capitals", "mf", &[main, &own("\"CBL_TOUPPER\"")]), ["data:MA/R.D", "statement:MA//#1"]);
+    // The unquoted PROGRAM-ID cbl_toupper has the name cbl_toupper: CALL "CBL_TOUPPER" stays at the routine.
+    assert!(linkage_memory_of("routine-open", "mf", &[main, &own("cbl_toupper")]).is_empty());
 }
 
 /// GRF-103 (HRLHLHCLANU008; Enterprise COBOL 6.4 Language Reference, pp. 86, 87): of the two names in an item one cannot be named, the other one is joined; the container reaches both.
@@ -1685,6 +1684,7 @@ fn joined_in_project(name: &str, toml: &str, sources: &[String]) -> (String, BTr
         None if errors.contains("UCA082 unspecified") => "UCA082".to_string(),
         // The program was found, but the run stops there: for a program of another dialect the size of its RETURN-CODE is not known.
         None if errors.to_uppercase().contains("THE SIZE OF THE SYSTEM AREA OF SUB IS NOT KNOWN") => "found".to_string(),
+        None if errors.contains("there is no program \"SUB\"") => "missing:SUB".to_string(),
         None => errors,
     };
     let check = does(&["check", "--json", "--project", "."]);
@@ -1768,9 +1768,9 @@ fn letters_of_a_name_in_an_item_hrlhlhpdf804_hrcdrhcdir1r() {
         }
         // With NOCASE each finds it.
         rows.push(("1632", mf(), passes_with("$set nocase\n", &table(name), "", "E (1)"), vec![uses_five("$set nocase\n", "SUB", "sub")], "sub", "SUB", "SUB"));
-        // Without quotation marks: either, until the point is accepted.
+        // Without quotation marks the program's name is sub; the item keeps its letters, with every level of UCA082.
         let item = || passes_with(CASE, &format!("01 I PIC X(8) VALUE \"{name}\"."), "", "I");
-        rows.push(("1640", mf(), item(), vec![uses_five(CASE, "sub", "sub")], "UCA082", "SUB", "SUB"));
+        rows.push(("1640", mf(), item(), vec![uses_five(CASE, "sub", "sub")], shown, told, told));
         rows.push(("1640", "\n[unspecified]\nrules = { UCA082 = \"unguaranteed\" }\n".to_string(), item(), vec![uses_five(CASE, "sub", "sub")], shown, told, told));
         // IBM has its names in capitals.
         let (shown, told) = if name == "SUB" { ("found", "SUB") } else { ("none", "") };
@@ -1830,12 +1830,15 @@ fn letters_of_an_accepted_name_hrcdrhcdir1r() {
     let small = || uses_five(CASE, "sub", "small");
     let two = || vec![small(), uses_five(CASE, "\"SUB\"", "capitals")];
     for (n, (toml, name, phrase, others, shown, told, calls)) in [
-        ("", "\"SUB\"", true, vec![small()], "UCA082", "SUB", "SUB"),
+        ("", "\"SUB\"", true, vec![small()], "none", "", ""),
         (accepted, "\"SUB\"", true, vec![small()], "none", "", ""),
+        ("", "\"sub\"", true, vec![small()], "small", "SUB", "SUB"),
         (accepted, "\"sub\"", true, vec![small()], "small", "SUB", "SUB"),
-        (accepted, "\"SUB\"", false, vec![small()], "small", "SUB", "SUB"),
-        ("", "\"SUB\"", true, two(), "UCA082", "", "SUB@src/s1.cbl? SUB@src/s2.cbl?"),
+        ("", "\"SUB\"", false, vec![small()], "missing:SUB", "", ""),
+        (accepted, "\"SUB\"", false, vec![small()], "missing:SUB", "", ""),
+        ("", "\"SUB\"", true, two(), "capitals", "SUB", "SUB@src/s2.cbl"),
         (accepted, "\"SUB\"", true, two(), "capitals", "SUB", "SUB@src/s2.cbl"),
+        ("", "\"SUB\"", false, two(), "capitals", "SUB", "SUB@src/s2.cbl"),
         (accepted, "\"SUB\"", false, two(), "capitals", "SUB", "SUB@src/s2.cbl"),
     ].into_iter().enumerate() {
         let sources: Vec<String> = [passes_two(CASE, name, phrase)].into_iter().chain(others).collect();

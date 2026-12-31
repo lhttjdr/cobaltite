@@ -106,6 +106,7 @@ bar1
 none
 === calls-1562-nocase UNIX, NOCASE: the name is FOO, which foo.cbl is not (article 10994 of the vendor; HRCDRHCDIR1R of ED 2.1)
 --- status 0 dialect MF compiled yes java yes
+$set nocase
 program-id. M.
 data division.
 working-storage section.
@@ -115,6 +116,7 @@ call "foo" on exception display "none" end-call
 call "FOO" on exception display "none" end-call
 stop run.
 *>file foo.cbl
+$set nocase
 program-id. bar.
 data division.
 working-storage section.
@@ -222,6 +224,7 @@ bar1
 none
 === calls-1562-nocase-item UNIX, NOCASE: the name is FOO, which foo.cbl is not (article 10994 of the vendor; HRCDRHCDIR1R of ED 2.1)
 --- status 0 dialect MF compiled yes java yes
+$set nocase
 program-id. M.
 data division.
 working-storage section.
@@ -233,6 +236,7 @@ move "FOO" to x
 call x on exception display "none" end-call
 stop run.
 *>file foo.cbl
+$set nocase
 program-id. bar.
 data division.
 working-storage section.
@@ -433,7 +437,7 @@ goback.
 --- out
 bar1
 --- told
-CALL of BAR, the name of a program which this run has under its file name FOO: what two names for one file give depends on the operating system
+CALL of bar, the name of a program which this run has under its file name FOO: what two names for one file give depends on the operating system
 === calls-1567-reverse the own name, then that of the file (HRLHLHPDF804 of ED 2.1)
 --- status stops dialect MF compiled yes java yes
 program-id. M.
@@ -456,7 +460,7 @@ goback.
 --- out
 bar1
 --- told
-CALL of FOO, the file name of the program BAR, which this run has under its own name: what two names for one file give depends on the operating system
+CALL of FOO, the file name of the program bar, which this run has under its own name: what two names for one file give depends on the operating system
 === calls-1567-item the same by an item (HRLHLHPDF804 of ED 2.1)
 --- status stops dialect MF compiled yes java yes
 program-id. M.
@@ -481,7 +485,7 @@ goback.
 --- out
 bar1
 --- told
-CALL of BAR, the name of a program which this run has under its file name FOO: what two names for one file give depends on the operating system
+CALL of bar, the name of a program which this run has under its file name FOO: what two names for one file give depends on the operating system
 === calls-1567-item-reverse the reverse by an item (HRLHLHPDF804 of ED 2.1)
 --- status stops dialect MF compiled yes java yes
 program-id. M.
@@ -506,7 +510,7 @@ goback.
 --- out
 bar1
 --- told
-CALL of FOO, the file name of the program BAR, which this run has under its own name: what two names for one file give depends on the operating system
+CALL of FOO, the file name of the program bar, which this run has under its own name: what two names for one file give depends on the operating system
 === calls-1568 CANCEL by the name of the file of a program called by its own (HRLHLHPDF804 of ED 2.1)
 --- status stops dialect MF compiled yes java yes
 program-id. M.
@@ -530,7 +534,7 @@ goback.
 --- out
 bar1
 --- told
-CANCEL of FOO, the file name of the program BAR, which this run has under its own name: what two names for one file give depends on the operating system
+CANCEL of FOO, the file name of the program bar, which this run has under its own name: what two names for one file give depends on the operating system
 === calls-1568-own CANCEL by the own name of a program called by that of its file (HRLHLHPDF804 of ED 2.1)
 --- status stops dialect MF compiled yes java yes
 program-id. M.
@@ -553,7 +557,7 @@ goback.
 --- out
 bar1
 --- told
-CANCEL of BAR, the name of a program which this run has under its file name FOO: what two names for one file give depends on the operating system
+CANCEL of bar, the name of a program which this run has under its file name FOO: what two names for one file give depends on the operating system
 === calls-1568-item the same by items (HRLHLHPDF804 of ED 2.1)
 --- status stops dialect MF compiled yes java yes
 program-id. M.
@@ -578,7 +582,7 @@ goback.
 --- out
 bar1
 --- told
-CANCEL of BAR, the name of a program which this run has under its file name FOO: what two names for one file give depends on the operating system
+CANCEL of bar, the name of a program which this run has under its file name FOO: what two names for one file give depends on the operating system
 === calls-1568-before a CANCEL before any CALL does nothing (HRLHLHPDF805 of ED 2.1)
 --- status 0 dialect MF compiled yes java yes
 program-id. M.
@@ -1218,7 +1222,7 @@ goback.
 bar1
 bar2
 --- told
-CALL of BAR, the name of a program which this run has under its file name FOO: what two names for one file give depends on the operating system
+CALL of bar, the name of a program which this run has under its file name FOO: what two names for one file give depends on the operating system
 === calls-1587 a pointer has the program by its own name (HRLHLHPDF804 of ED 2.1)
 --- status stops dialect MF compiled yes java yes
 program-id. M.
@@ -1243,7 +1247,7 @@ goback.
 --- out
 bar1
 --- told
-CALL of FOO, the file name of the program BAR, which this run has under its own name: what two names for one file give depends on the operating system
+CALL of FOO, the file name of the program bar, which this run has under its own name: what two names for one file give depends on the operating system
 === calls-1587-cancel the same, then CANCEL by the file (HRLHLHPDF804 of ED 2.1)
 --- status stops dialect MF compiled yes java yes
 program-id. M.
@@ -1268,7 +1272,7 @@ goback.
 --- out
 bar1
 --- told
-CANCEL of FOO, the file name of the program BAR, which this run has under its own name: what two names for one file give depends on the operating system
+CANCEL of FOO, the file name of the program bar, which this run has under its own name: what two names for one file give depends on the operating system
 === calls-1587-file a pointer finds one which is there by the file (HRLHLHPDF804 of ED 2.1)
 --- status 0 dialect MF compiled yes java yes
 program-id. M.
@@ -1792,10 +1796,10 @@ goback.
 --- out
 bar1
 --- told
-CALL of FOO, the file name of the program BAR, which this run has under its own name
+CALL of FOO, the file name of the program bar, which this run has under its own name
 === calls-1905 CHAIN by the name of a file, not yet: no phrase, and nothing runs (HRLHLHPDF806 of VC 11.0)
 --- status stops dialect MF compiled no java yes
---- not yet (compiled) not supported when compiling: CHAIN of FOO, the file name of the program BAR, is not yet executed
+--- not yet (compiled) not supported when compiling: CHAIN of FOO, the file name of the program bar, is not yet executed
 program-id. M.
 procedure division.
 display "M"
@@ -1808,7 +1812,7 @@ display "bar"
 goback.
 --- out
 --- told
-not supported: CHAIN of FOO, the file name of the program BAR, is not yet executed, though the name can be that of its file (HRLHLHPDF806); write the name of its PROGRAM-ID paragraph
+not supported: CHAIN of FOO, the file name of the program bar, is not yet executed, though the name can be that of its file (HRLHLHPDF806); write the name of its PROGRAM-ID paragraph
 === calls-1905-item the same by an item, whose name is known at the statement (HRLHLHPDF806 of VC 11.0)
 --- status stops dialect MF compiled yes java no
 --- not yet (java) not supported in Java: CHAIN is not executed yet
@@ -1828,4 +1832,4 @@ goback.
 --- out
 M
 --- told
-CHAIN of FOO, the file name of the program BAR, is not yet executed, though the name can be that of its file (HRLHLHPDF806); write the name of its PROGRAM-ID paragraph
+CHAIN of FOO, the file name of the program bar, is not yet executed, though the name can be that of its file (HRLHLHPDF806); write the name of its PROGRAM-ID paragraph

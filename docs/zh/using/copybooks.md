@@ -187,7 +187,7 @@ platform = "unix"
 
 用 `[source]` 下的 `rules = ["unix.toml"]` 或者 `--rules unix.toml` 指定它。程序用于 Windows 时，写 `platform = "windows"`。
 
-请填写程序编译所针对的系统，而不是为了让消息消失而填写：它还决定其他事情，例如文件的行尾（[全部内容](../execution/semantic-rules.md)）。
+请填写程序编译所针对的系统，而不是为了让消息消失而填写：它还决定其他事情，例如文件的行尾（[全部内容](../execution/semantic-rules.md)）。`platform = "unix"` 还会使程序名从级别 16 起和只写 `MF` 时默认采用 `CASE`（[UNIX 上的默认值](program-names.md#the-default-on-unix)）。
 
 ## 文件夹
 

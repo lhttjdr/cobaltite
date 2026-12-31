@@ -558,8 +558,10 @@ fn routine_beside_a_program_in_other_letters_hrcdrhcdir1r() {
         told_with(&options, &["QD"], &[&main, &called(name, "DISPLAY K."), &t()])
     };
     let unused = "QD is given a value, but it is never used";
+    // Without quotation marks the name is as written too.
     assert_eq!(of("CASE", "'cbl_toupper'"), [unused]);
-    for (directive, name) in [("CASE", "'CBL_TOUPPER'"), ("CASE", "cbl_toupper"), ("NOCASE", "'cbl_toupper'")] {
+    assert_eq!(of("CASE", "cbl_toupper"), [unused]);
+    for (directive, name) in [("CASE", "'CBL_TOUPPER'"), ("NOCASE", "'cbl_toupper'")] {
         assert_eq!(of(directive, name), unless(unused, "QA, which CBL_TOUPPER gets"), "{directive} {name}");
     }
 }

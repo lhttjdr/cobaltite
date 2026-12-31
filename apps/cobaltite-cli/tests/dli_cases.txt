@@ -11286,8 +11286,8 @@ END PROGRAM "cbltdli".
 own   
 --- java
 not supported in Java: passing on
-=== dli-213 the letters of the program are not settled (HRCDRHCDIR1R (ED 2.1 ja); HRLHLHCLANU005 (ED 2.1 en))
---- status stops dialect MF compiled yes java refused
+=== dli-213 CASE, CALL "CBLTDLI" beside a program cbltdli without quotation marks (HRCDRHCDIR1R (ED 2.1 ja))
+--- status 0 dialect MF compiled yes java refused
 $SET CASE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -11313,8 +11313,7 @@ END PROGRAM cbltdli.
 --- input
 @ims
 --- out
---- told
-CALL of CBLTDLI, which finds the program cbltdli only if its name is CBLTDLI and not cbltdli
+001AAA
 --- java
 not supported in Java: passing on
 === dli-214 areas without a VALUE (IMS 13 Application Programming APIs, SC19-3647-01, p. 113; HRLHLHPDF40R, HRLHLHPDF409 (ED 2.1 en))

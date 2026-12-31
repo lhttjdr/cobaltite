@@ -1061,6 +1061,16 @@ impl Settings {
             changes.retain(|(key, _)| is_built_in(&settings.rules, key));
             settings.change(&changes, Evidence::Manual, "P64");
         }
+        // CASE is the default of run.program-names on UNIX from level 16 on and with MF alone (HRCDRHCDIR1R; docs/evidence/micro-focus.md#mf-case-default).
+        // It stands before all directives which are given, as CASE written does, and a user rule file which names the rule keeps its value.
+        let case_by_default = is_micro_focus
+            && case_is_default(&settings.rules)
+            && settings.rules.platform == Some(Platform::Unix)
+            && is_built_in(&settings.rules, "run.program-names")
+            && settings.rules.run.program_names == Some(ProgramNames::AnyCase);
+        if case_by_default {
+            settings.change(&[("run.program-names", ProgramNames::OuterCase.value())], Evidence::Manual, "CASE");
+        }
         settings
     }
 

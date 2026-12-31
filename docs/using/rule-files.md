@@ -107,6 +107,7 @@ cobaltite rules --rules our.toml --dialect MF:VC-2.3-U2-OURS --why run.quote
 - The kind of evidence goes with the value: `[evidence]` of your file tells how its own values are known, and that of a rule which it only inherits. A value of a built-in file keeps its own.
 - The key is a rule (`run.quote`), a section (`storage`) or a directive of Micro Focus (`CHECKDIV`).
 - `--json` gives the same as [JSON](json.md#the-document-of-rules---why). `--project` is refused with it, as the files of a project can have different rules.
+- `cobaltite rules` shows the rule files only, not the defaults which `Settings::new` adds to a run. So it keeps `any-case` for `run.program-names` on UNIX from level 16 and with `MF` alone, where a run uses `CASE` ([the default on UNIX](program-names.md#the-default-on-unix)).
 
 ## Rules which are only assumed
 

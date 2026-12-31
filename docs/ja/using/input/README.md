@@ -1355,6 +1355,8 @@ unspecified = { rules = { UFI038 = "unguaranteed" } }
 
 `sets` には、呼び出す側のプログラムのデータ項目、またはそれを囲むプログラムの `GLOBAL` なデータ項目を書きます。それらは `BY REFERENCE` で渡すものの中になければなりません。`sets` にないものは値を保ちます。`return-code` は `RETURN-CODE` に入ります。書かれていなければ、`RETURN-CODE` を設定しないプログラムと同じく 0 です。`CALL` がデータ項目付きの `RETURNING` を持つ場合、`returning` にその値を書き、`return-code` は書きません。そのとき `RETURN-CODE` は設定されないからです。`missing = true` の場合、`ON EXCEPTION` の場合と同じく、そのプログラムは呼び出せません。
 
+`[[calls]]` の名前は、プログラムの規則の文字の区別に従います（[CALL がどのプログラムを見つけるか](program-names.md)）：UNIX でレベル 16 以降と `MF` だけのときは `CASE` が既定なので、文字の異なる名前にはもう応答しません。`NOCASE` か同じ文字を書くと回復します。
+
 番号で呼ぶコンパイラのライブラリのルーチンには、ソースと同じ形で番号を書きます。数字は大文字です：`program = 'X"91"'`。答えが必要な場合は[コンパイラのライブラリのルーチン](../library-routines.md)にあります。
 
 ## メッセージ
@@ -1497,7 +1499,7 @@ Micro Focus の `ASSIGN` 句には、1 つのファイル名のほかにも書�
   not supported: ASSIGN TO KEYBOARD or DISPLAY with the name of a file for CUST, which the language reference of this version ignores … and its chapter on devices makes line sequential … (UFI029 unspecified.files.assign-console-with-name, unknown: …)
   ```
 
-- `run` には規則ファイルも要ります。ここでは `unix.toml` です。これらの版の記憶域の規則は分かっていないので、方言の規則を使います。プラットフォームも書きます。プログラムが書く行は、UNIX では x"0A"、Windows では x"0D0A" で終わるためです（BKFHFHORGSS005）。Windows では `platform = "windows"` と書きます。
+- `run` には規則ファイルも要ります。ここでは `unix.toml` です。これらの版の記憶域の規則は分かっていないので、方言の規則を使います。プラットフォームも書きます。プログラムが書く行は、UNIX では x"0A"、Windows では x"0D0A" で終わるためです（BKFHFHORGSS005）。Windows では `platform = "windows"` と書きます。プラットフォームはまた、レベル 16 以降と `MF` だけのときにプログラム名の既定を `CASE` にします（[プログラム名](program-names.md#the-default-on-unix)）。
 
   ```toml
   format = 1
