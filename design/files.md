@@ -219,7 +219,7 @@ Rows `FILES-1460` to `FILES-1489`. In every dialect. Each row is a program of `f
 - [The pages](../docs/evidence/README.md#spaces-and-x00-at-the-end-of-the-name-of-a-file): Micro Focus ends the name of a file with a space for its file handler and says nothing of the literal in ASSIGN. For IBM and ISO no page settles it. There Java follows `run`.
 - Ruled out: cutting in the generated code (`java/src/files.rs`), as each kind of file has its own call there.
 
-**Who is affected**: translated programs with such a literal, as [the guide](../docs/using/other-results.md#spaces-at-the-end-of-a-file-name-in-java) tells: they open `o.dat`, and not `o.dat ` with the space, which an earlier translation wrote. `run` and compiled programs change nothing.
+**Who is affected**: translated programs of every dialect but Hitachi with such a literal, as [the guide](../docs/using/other-results.md#spaces-at-the-end-of-a-file-name-in-java) tells: they open `o.dat`, and not `o.dat ` with the space, which an earlier translation wrote. `run` and compiled programs change nothing, nor does Java with Hitachi.
 
 **Known limit**: `"o.dat"` and `"o.dat "` in two programs with one EXTERNAL file are still told as different, in the three ways (`FILES-1486`): `externals.rs` compares the literals as they are written.
 
