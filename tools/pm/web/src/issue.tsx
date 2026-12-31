@@ -2,8 +2,9 @@ import { Button, Menu, Table, Tabs } from "@mantine/core";
 import { getRouteApi } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { useIssue } from "./api/client";
-import type { Event, Issue, IssueLink, Named, Task, Transition } from "./api/types";
-import { MoveDialog, NEED, STOPPED } from "./change";
+import { canWrite } from "./api/change";
+import type { Event, Flag, Head, Issue, IssueLink, Named, Task, Transition } from "./api/types";
+import { FlagDialog, MoveDialog, NEED, STOPPED } from "./change";
 import { Comments, Entries } from "./comments";
 import { Text } from "./text";
 import { Blocked, Epic, hours, IdLink, issueOf, Loaded, Long, Person, PRIORITY, READ_ONLY, ReadOnly, State, useLabels, when, worked } from "./ui";
@@ -58,6 +59,20 @@ const Links = ({ list }: { list: IssueLink[] }) => (
     ))}
   </ul>
 );
+
+/** 标记受阻, or 解除受阻 where it is. */
+function FlagButton({ head, item, flag }: { head: Head; item: string; flag: Flag | null }) {
+  const [open, setOpen] = useState(false);
+  const write = canWrite(head);
+  return (
+    <>
+      <Button size="compact-xs" variant="subtle" color="gray" disabled={!write} title={write ? undefined : READ_ONLY} onClick={() => setOpen(true)}>
+        {flag ? "解除受阻" : "标记受阻"}
+      </Button>
+      {open && <FlagDialog item={item} flag={flag} close={() => setOpen(false)} />}
+    </>
+  );
+}
 
 export function IssueView({ data }: { data: Issue }) {
   const { type } = useLabels();
@@ -152,7 +167,7 @@ export function IssueView({ data }: { data: Issue }) {
             <h2>详情</h2>
             <Fields
               rows={[
-                ["状态", <><State id={data.state} category={data.category} notPushed={data.not_pushed} />{data.flag && <Blocked flag={data.flag} />}</>],
+                ["状态", <><State id={data.state} category={data.category} notPushed={data.not_pushed} />{data.flag && <Blocked flag={data.flag} />}{data.category !== "done" && data.category !== "out" && <FlagButton head={data.head} item={data.id} flag={data.flag} />}</>],
                 ["优先级", data.priority && `${PRIORITY[data.priority] ?? data.priority}${data.points != null ? `，${Math.round(data.points)} 分` : ""}`],
                 ["大目标", data.epic && <Epic epic={data.epic} />],
                 ["Sprint", data.sprint],
@@ -231,7 +246,7 @@ export function TaskView({ data, task }: { data: Issue; task: Task }) {
             <h2>详情</h2>
             <Fields
               rows={[
-                ["状态", <><State id={task.state} category={task.category} />{task.flag && !over(task) && <Blocked flag={task.flag} />}</>],
+                ["状态", <><State id={task.state} category={task.category} />{task.flag && !over(task) && <Blocked flag={task.flag} />}{!over(task) && <FlagButton head={data.head} item={task.id} flag={task.flag} />}</>],
                 ["从", task.since != null && task.category !== "todo" && when(task.since)],
                 ["成员", (task.holder || task.handed_over_by) && <Person task={task} />],
                 ["退回", task.returned > 0 && `${task.returned} 次`],

@@ -1,13 +1,13 @@
-import { Badge, Button, Group, Select, Tooltip } from "@mantine/core";
+import { Badge, Button, Group, Menu, Select, Tooltip } from "@mantine/core";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { type CSSProperties, useState } from "react";
-import { canWrite } from "./api/change";
+import { canWrite, versionOf } from "./api/change";
 import { useBoard } from "./api/client";
 import type { Board, Column, Card as Lane, TaskRow } from "./api/types";
-import { DropDialog } from "./change";
+import { DropDialog, FlagDialog } from "./change";
 import { Drag, Drop } from "./drag";
 import { EndSprint } from "./sprint";
-import { age, Blocked, choices, Delivery, Epic, hours, IdLink, Loaded, Person, personOf, PRIORITIES, ReadOnly, when } from "./ui";
+import { age, Blocked, choices, Delivery, Epic, hours, IdLink, Loaded, Person, personOf, PRIORITIES, READ_ONLY, ReadOnly, when } from "./ui";
 
 const route = getRouteApi("/board");
 export type BoardFilter = { person?: string; epic?: string; kind?: string; priority?: string };
@@ -21,12 +21,29 @@ type Dropped = { task: string; column: Column };
 function TaskCard({ task, issue, now, drag }: { task: TaskRow; issue: Lane; now: number; drag: boolean }) {
   const flag = over(task) ? null : task.flag;
   const working = task.category === "doing" || task.category === "review";
+  const [flagging, setFlagging] = useState(false);
   return (
-    <Drag as={Link} kind="task" id={task.id} on={drag} to="/task/$id" params={{ id: task.id }} className={flag ? "card flagged" : "card"}>
-      <span className="what">
+    <Drag kind="task" id={task.id} on={drag} className={flag ? "card flagged" : "card"}>
+      <Link to="/task/$id" params={{ id: task.id }} className="what" draggable={false}>
         <b>{task.kind.label}</b>
         {issue.title}
-      </span>
+      </Link>
+      {!over(task) && (
+        <Menu position="bottom-end">
+          <Menu.Target>
+            <button type="button" className="dots" aria-label={`${task.id} 的菜单`}>
+              ⋯
+            </button>
+          </Menu.Target>
+          <Menu.Dropdown>
+            <Menu.Item disabled={!drag} onClick={() => setFlagging(true)}>
+              {flag ? "解除受阻" : "标记受阻"}
+            </Menu.Item>
+            {!drag && <Menu.Label>{READ_ONLY}</Menu.Label>}
+          </Menu.Dropdown>
+        </Menu>
+      )}
+      {flagging && <FlagDialog item={task.id} flag={flag} close={() => setFlagging(false)} />}
       {flag && <Blocked flag={flag} short={flag.of_issue} />}
       <span className="foot">
         <span>{task.id}</span>
@@ -117,7 +134,7 @@ export function BoardView({ data, filter, set }: { data: Board; filter: BoardFil
           </span>
         )}
         <ReadOnly head={data.head} />
-        {scope.sprint && <EndSprint head={data.head} sprint={scope.sprint} />}
+        {scope.sprint && <EndSprint head={data.head} sprint={scope.sprint} version={versionOf(scope)} />}
       </div>
       {scope.goal && <p>目标：{scope.goal}</p>}
       {!scope.sprint && (

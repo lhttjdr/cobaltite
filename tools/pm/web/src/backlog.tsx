@@ -1,7 +1,7 @@
 import { Badge, Button, Group, Menu, Select, TextInput, Tooltip } from "@mantine/core";
 import { getRouteApi } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { canWrite } from "./api/change";
+import { canWrite, versionOf } from "./api/change";
 import { useBacklog } from "./api/client";
 import type { Backlog, IssueRow, Sprint } from "./api/types";
 import { Drag, Drop } from "./drag";
@@ -95,7 +95,7 @@ function Block({ title, note, issues, action, empty, ...at }: { title: string; n
 }
 
 function SprintButtons({ sprint, data, running }: { sprint: Sprint; data: Backlog; running: Sprint | undefined }) {
-  if (sprint === running) return <EndSprint head={data.head} sprint={sprint.id} />;
+  if (sprint === running) return <EndSprint head={data.head} sprint={sprint.id} version={versionOf(sprint)} />;
   return (
     <>
       <GoalButton head={data.head} sprint={sprint} />
@@ -108,19 +108,19 @@ const SPRINT: Record<string, string> = { running: "进行中", next: "下一个"
 
 export function BacklogView({ data, filter, set }: { data: Backlog; filter: BacklogFilter; set: (f: BacklogFilter) => void }) {
   const { state } = useLabels();
-  const [moving, setMoving] = useState<{ issue: string; from: Place; to: Place } | null>(null);
+  const all = [...data.sprints.flatMap((s) => s.issues), ...data.backlog.issues];
+  const [moving, setMoving] = useState<{ issue: string; version: number | undefined; from: Place; to: Place } | null>(null);
   const write = canWrite(data.head);
   const backlog: Place = { id: "", label: "待办", sprint: null };
   const places: Place[] = [...data.sprints.map((s) => ({ id: s.id, label: `Sprint ${s.id}`, sprint: s })), backlog];
   const move = (issue: string, to: string) => {
     const from = places.find((p) => p.sprint?.issues.some((i) => i.id === issue)) ?? backlog;
     const target = places.find((p) => p.id === to);
-    if (target && from.id !== to) setMoving({ issue, from, to: target });
+    if (target && from.id !== to) setMoving({ issue, version: versionOf(all.find((i) => i.id === issue)), from, to: target });
   };
   const at = { places, write, move };
   const running = data.sprints.find((s) => s.state === "running" && s.exists);
   const fit = (l: IssueRow[]) => l.filter((i) => fits(i, filter));
-  const all = [...data.sprints.flatMap((s) => s.issues), ...data.backlog.issues];
   return (
     <main className="page">
       <div className="title">

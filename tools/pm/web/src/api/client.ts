@@ -2,10 +2,15 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { Cost, Pool, Times } from "./more";
 import type { Backlog, Board, Issue, WorkflowAnswer } from "./types";
 
+/** The version of an item, and the field which somebody changed meanwhile. */
+export type Current = { version: number; state?: string; goal?: string | null };
+
 export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    /** Of a refusal because of an old version: what is there now. */
+    public current: Current | null = null,
   ) {
     super(message);
   }

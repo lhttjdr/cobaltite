@@ -1,6 +1,6 @@
 import { Button, Radio, Textarea, Tooltip } from "@mantine/core";
 import { type ReactNode, useState } from "react";
-import { canWrite } from "./api/change";
+import { canWrite, versionOf } from "./api/change";
 import type { Head, Sprint } from "./api/types";
 import { Ask } from "./change";
 import { READ_ONLY } from "./ui";
@@ -29,7 +29,7 @@ export const GoalButton = ({ head, sprint }: { head: Head; sprint: Sprint }) => 
     label={sprint.goal ? "改目标" : "写目标"}
     stop={canWrite(head) ? null : READ_ONLY}
     dialog={(close) => (
-      <Ask title={`Sprint ${sprint.id} 的目标`} action="保存" close={close} change={(f) => ({ what: "goal", sprint: sprint.id, goal: words(f, "goal") })}>
+      <Ask title={`Sprint ${sprint.id} 的目标`} action="保存" close={close} read={versionOf(sprint)} change={(f, version) => ({ what: "goal", sprint: sprint.id, goal: words(f, "goal"), version })}>
         <Textarea name="goal" label="目标" required autosize minRows={2} defaultValue={sprint.goal ?? ""} />
       </Ask>
     )}
@@ -43,7 +43,7 @@ export function StartSprint({ head, sprint, running }: { head: Head; sprint: Spr
       label="开始 Sprint"
       stop={stop}
       dialog={(close) => (
-        <Ask title={`开始 Sprint ${sprint.id}`} action="开始" close={close} change={() => ({ what: "start", sprint: sprint.id })}>
+        <Ask title={`开始 Sprint ${sprint.id}`} action="开始" close={close} read={versionOf(sprint)} change={(_, version) => ({ what: "start", sprint: sprint.id, version })}>
           <p>
             {sprint.issues.length} 个事项。{sprint.goal ? `目标：${sprint.goal}` : "还没有写目标。"}
           </p>
@@ -53,12 +53,12 @@ export function StartSprint({ head, sprint, running }: { head: Head; sprint: Spr
   );
 }
 
-export const EndSprint = ({ head, sprint }: { head: Head; sprint: string }) => (
+export const EndSprint = ({ head, sprint, version: read }: { head: Head; sprint: string; version: number | undefined }) => (
   <Act
     label="结束 Sprint"
     stop={canWrite(head) ? null : READ_ONLY}
     dialog={(close) => (
-      <Ask title={`结束 Sprint ${sprint}`} action="结束" close={close} change={(f) => ({ what: "end", sprint, reached: f.get("reached") === "yes", why: words(f, "why") || undefined })}>
+      <Ask title={`结束 Sprint ${sprint}`} action="结束" close={close} read={read} change={(f, version) => ({ what: "end", sprint, reached: f.get("reached") === "yes", why: words(f, "why") || undefined, version })}>
         <p>没有完成的事项回到待办，状态不变。</p>
         <Radio.Group name="reached" label="目标达到了吗？">
           <Radio value="yes" label="达到了" mt="xs" required />
@@ -74,14 +74,15 @@ export const EndSprint = ({ head, sprint }: { head: Head; sprint: string }) => (
 export type Place = { id: string; label: string; sprint: Sprint | null };
 
 /** Into a sprint, out of it, or from one to another. Once its goal stands, a running sprint asks why (4.4). */
-export function MoveIssue({ issue, from, to, close }: { issue: string; from: Place; to: Place; close: () => void }) {
+export function MoveIssue({ issue, version: read, from, to, close }: { issue: string; version: number | undefined; from: Place; to: Place; close: () => void }) {
   const fixed = [from, to].some((p) => p.sprint?.state === "running" && p.sprint.goal);
   return (
     <Ask
       title={`${issue} 移到 ${to.label}`}
       action="移动"
       close={close}
-      change={(f) => ({ what: to.sprint ? "choose" : "remove", sprint: to.sprint?.id ?? from.id, issue, why: words(f, "why") || undefined })}
+      read={read}
+      change={(f, version) => ({ what: to.sprint ? "choose" : "remove", sprint: to.sprint?.id ?? from.id, issue, why: words(f, "why") || undefined, version })}
     >
       <p>
         {from.label} → {to.label}
