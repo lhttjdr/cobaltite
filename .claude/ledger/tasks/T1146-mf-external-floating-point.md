@@ -47,6 +47,7 @@ Cause E of studies/T1108.md (DAT-152, 153).
 - Blocked: none.
 
 ## Log
+- 2026-12-31 13:01 runtime-engineer: code passed; unit loop started on 05411d8c2 in pool: full precheck against d1f24ca23 (merge-base with main) running; local docs 5+3+3 and rules 426 passed into distinct logs unit-docs.log/unit-rules.log; data_cases DAT-151..153 after precheck.
 - 2026-12-31 12:46 runtime-engineer: return 2 (round 3) fixes committed in 05411d8c2 on t1146: comma_point gated on rules.surroundings == MicroFocus (IBM XEF-076 and GC XEF-077 keep `A has the picture +9,9(3)E+99`; check test checks both); semantics/types.rs integer() reverted so plain check keeps `a is floating point, but has to be an integer` (check test PERFORM A TIMES); guide en/zh/ja and compatibility qualify comma refusal Micro Focus only; design lines 30/step 4/Refusals fix START WITH SIZE keeps C05 refusal, semantics unchanged, audit lines refreshed. external_float_refusals (77 cases) green, check test green, floating_moves+guide green, local docs 5+3+3 green; precheck of 05411d8c2 against b5ad29a49 running.
 - 2026-12-31 07:19 task-investigator: started loop 0; read T1108 cause E, task file, pages HRLHLHPDF40G/40R/A02/60H/90C/C04, existing binary tried on DAT-152/153, NUM-096/097.
 - 2026-12-31 07:30 task-investigator: studies/T1146.md written (121 lines); gate study submitted to feasibility-checker; progress 10% = loop 0 of 4 (study file and gate).

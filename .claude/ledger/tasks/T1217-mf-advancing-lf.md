@@ -2,7 +2,7 @@
 id: T1217
 title: "Micro Focus: a plain record sequential file with mixed WRITEs gets x"0A" before a record written without ADVANCING"
 short: "Micro Focus：顺序文件混用 WRITE 时多写一个换行字节"
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 2
@@ -12,7 +12,7 @@ progress: 70
 batch: 303
 branch: t1217-plain-write
 worktree: koopa-rs-t1217-plain-write
-updated: 2026-12-30 17:55
+updated: 2026-12-31 13:03
 ---
 
 ## Brief
@@ -28,6 +28,7 @@ studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for
 - 2026-12-30 16:51 → 16:59 feasibility-checker as internal-designer, round 3 (both tasks)
 - 2026-12-30 17:09 → 17:44 coder, slices 1 and 2
 - 2026-12-30 17:45 → 17:55 coder, words of review round 1
+- 2026-12-31 13:03 → (open) runtime-engineer: code loop unit test (pool run, controls, commit, precheck)
 
 ## Log
 

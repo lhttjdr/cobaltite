@@ -2,7 +2,7 @@
 id: T1254
 title: "WRITE, REWRITE and RELEASE FROM go through the functions of a written MOVE (HOST-NUMMOVE, TRUNC"ACU", check_moved, cut_comp_5)"
 short: "Micro Focus：WRITE FROM 与普通 MOVE 不一致"
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 5
@@ -11,8 +11,8 @@ claims: []
 worktree: /home/demo/Workspaces/koopa-rs-t1226-justified
 branch: t1226-justified
 batch: 304
-progress: 85
-updated: 2026-12-31 00:10
+progress: 88
+updated: 2026-12-31 13:10
 ---
 
 ## Brief
@@ -49,6 +49,7 @@ Found by reading in T0948; not tried. Same proof as into_moves.rs: FROM against 
 - **`moves_of_into` calls `sends` before it declares** (java statements.rs, the loop over `moves`): the variable has to be declared before `sends`, as that writes to the receiver, which is the packed number. A row: READ INTO S9(5) COMP-5 of a record X(7) with 1234567, where the record has no field in Java (used by INTO alone), and of a short record.
 - `carry` in `write` is no danger: marks go with characters to characters only (`undefined::carries`), never to the packed number.
 - FILES-1341 has 14 pictures by 17 senders: the test names each pair, and its values come from the picture and the rule, not from the log of run.
+- 2026-12-31 13:10 runtime-engineer: resumed code loop after return 01:45; e572b054a (partial return fixes) is tip; base origin/next d1f24ca23; finding what remains, then pool tests.
 
 ## Result
 

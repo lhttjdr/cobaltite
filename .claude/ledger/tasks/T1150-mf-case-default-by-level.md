@@ -2,7 +2,7 @@
 id: T1150
 title: Micro Focus CASE: the default by level and platform, with the guide
 short: MF CASE：按级别与平台的默认值
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -14,7 +14,7 @@ claims: []
 commits: []
 progress: 15
 actual_min: 3
-updated: 2026-12-31 06:21
+updated: 2026-12-31 13:04
 ---
 
 ## Brief
@@ -28,6 +28,7 @@ Slice 3 of studies/T0997.md: affected programs, tests and guide pages are listed
 - 2026-12-31 06:22 feasibility-checker: study round 2 PASS (gates.tsv); "Second look" in studies/T1150.md: R1-R5 fixed, D-A(a)..D-E recorded, A10 basis after batch 304, row ranges free here (row-ids.md registration is PM's), mf.txt unchanged (only hashes.tsv regenerates). Points P6-P11 updated in selfcheck/T1150-points.md for round 2. Slice 1 sound; design starts once batch 304 and the new T1223 slice 3 task are in the tree and row ids are registered.
 
 ## Time
+- 2026-12-31 13:04 → (open) internal-designer
 - 2026-12-31 06:06 → 06:08 task-investigator (2 min)
 - 2026-12-31 06:20 → 06:21 task-investigator (1 min)
 
@@ -40,3 +41,4 @@ Loop 0 study PASSED (round 2, feasibility-checker 06:22): studies/T1150.md with 
 ## Decisions of the PM, 2026-12-30 12:45
 D1: levels 16 and 17 with CASE and no platform named: a point of the policy, not a default for Windows (replaces the decision of 12-29). D2: no platform: only after T0771. D3: the user is told of the stops with UCA082 before slice 1 is merged.
 - PM 2026-12-30, tell the user before the merge of slice 1: with T1223 slice 3 the UNIX default CASE gives no UCA082 stop any more; `PROGRAM-ID. sub.` with `CALL "SUB"` then finds nothing (ON EXCEPTION, or the run ends). Table of this task to correct. Needs T1223 slice 3, T1236 slice 1.
+- 2026-12-31 13:04 internal-designer: design loop started; read study, points, T1286 design; checking base tree.

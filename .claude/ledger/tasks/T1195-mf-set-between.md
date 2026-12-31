@@ -2,7 +2,7 @@
 id: T1195
 title: "Micro Focus: $SET between statements, first SWITCH-TYPE, REMAINDER, RETRYLOCK"
 short: "Micro Focus：语句之间的 $SET 被拒绝"
-state: review
+state: running
 priority: high
 size: M
 estimate_h: 5
@@ -12,7 +12,7 @@ branch: t1195-set
 worktree: ../koopa-rs-t1195-set
 batch: 304
 progress: 80
-updated: 2026-12-31 01:33
+updated: 2026-12-31 13:05
 ---
 
 ## Brief
@@ -53,7 +53,8 @@ studies/found-2026-12-30.md section 2, No. 9.
 - 2026-12-30 23:25 → 2026-12-30 23:41 feasibility-checker (design correction) (16 min)
 - 2026-12-30 23:42 → 2026-12-31 00:08 feasibility-checker (design review round 3, R1-R9) (26 min)
 - 2026-12-31 01:25 → 2026-12-31 01:33 feasibility-checker (design review round 4, R10-R12) (8 min)
-- 2026-12-31 01:34 → (open) engineer (code after design pass)
+- 2026-12-31 01:34 → 2026-12-31 02:26 engineer (code after design pass) (52 min)
+- 2026-12-31 13:05 → (open) engineer (code: merge main, finish pool tests, commit, precheck, submit)
 
 ## Notes for others
 
