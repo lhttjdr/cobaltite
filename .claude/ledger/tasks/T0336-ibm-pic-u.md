@@ -7,13 +7,15 @@ size: XL
 estimate_h: 19.0
 actual_min: 14
 progress: 10
-state: planned
+state: todo
 worktree:
 branch:
 depends: [T0333]
 claims: []
 evidence: EC 6.4 LR pp. 7-8 (CCSID 1208), pp. 176, 195, 207 (three forms); T0333 Result
 updated: 2026-12-23
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

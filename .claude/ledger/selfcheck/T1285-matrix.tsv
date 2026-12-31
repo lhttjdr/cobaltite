@@ -1,0 +1,125 @@
+what (flags literal X"80" / X'80' / X"8000" / X"00" / 128 / H"80" / 0 / item / level-78 constant / UTF-8 "é" / BY CONTENT literal / name in item; buffer elementary / group / part / table element / LINKAGE parameter; CALL forms)	where (graph USES/DEFINES_INTO/REACHES; PASSES; check; lint; uses CLI; ProgramFlow; sql CLI; run/compiled/Java; guide)	state (value/no value; read after/before; MOVE; VALUE; CALL only; through SUB; BY CONTENT; refused; own program)	dialect/library (MF default; MF any level/version; rules with another library; GC; IBM; EBCDIC)	way (run / compiled / Java / check / lint / graph / uses CLI / ProgramFlow / calls::passed / sql CLI / guide test / docs)	answered by row ids, or none: why
+X"80"	graph USES on CALL to buffer, H, OFF, CNT, flags item	buffer with VALUE, call valid	MF default	graph	MLM-136, MLB-042, MLB-020; today tried in selfcheck/T1285-logs/today.log
+X"80"	check (json) of a valid call	buffer with VALUE, call valid	MF default	check	MLM-136, MLB-042, MLB-020; check silent for valid forms today and unchanged; model/read in rule-against-rows.log
+X"80"	lint (json) of a valid call	buffer with VALUE, call valid	MF default	lint	MLM-136, MLB-042, MLB-020; same model as check: no data remark; severity only differs for the new DAT003/CAL002 rows
+X'80'	graph USES on CALL to buffer, H, OFF, CNT, flags item	buffer with VALUE, call valid	MF default	graph	MLM-136, MLB-042, MLB-020; today tried in selfcheck/T1285-logs/today.log
+X'80'	check (json) of a valid call	buffer with VALUE, call valid	MF default	check	MLM-136, MLB-042, MLB-020; check silent for valid forms today and unchanged; model/read in rule-against-rows.log
+X'80'	lint (json) of a valid call	buffer with VALUE, call valid	MF default	lint	MLM-136, MLB-042, MLB-020; same model as check: no data remark; severity only differs for the new DAT003/CAL002 rows
+X"8000"	graph USES on CALL to buffer, H, OFF, CNT, flags item	buffer with VALUE, call valid	MF default	graph	MLM-136, MLB-042, MLB-020; today tried in selfcheck/T1285-logs/today.log
+X"8000"	check (json) of a valid call	buffer with VALUE, call valid	MF default	check	MLM-136, MLB-042, MLB-020; check silent for valid forms today and unchanged; model/read in rule-against-rows.log
+X"8000"	lint (json) of a valid call	buffer with VALUE, call valid	MF default	lint	MLM-136, MLB-042, MLB-020; same model as check: no data remark; severity only differs for the new DAT003/CAL002 rows
+X"00"	graph USES on CALL to buffer, H, OFF, CNT, flags item	buffer with VALUE, call valid	MF default	graph	MLM-136, MLB-042; today tried in selfcheck/T1285-logs/today.log
+X"00"	check (json) of a valid call	buffer with VALUE, call valid	MF default	check	MLM-136, MLB-042; check silent for valid forms today and unchanged; model/read in rule-against-rows.log
+X"00"	lint (json) of a valid call	buffer with VALUE, call valid	MF default	lint	MLM-136, MLB-042; same model as check: no data remark; severity only differs for the new DAT003/CAL002 rows
+128 numeric	graph USES on CALL to buffer, H, OFF, CNT, flags item	buffer with VALUE, call valid	MF default	graph	MLM-136, MLB-042; today tried in selfcheck/T1285-logs/today.log
+128 numeric	check (json) of a valid call	buffer with VALUE, call valid	MF default	check	MLM-136, MLB-042; check silent for valid forms today and unchanged; model/read in rule-against-rows.log
+128 numeric	lint (json) of a valid call	buffer with VALUE, call valid	MF default	lint	MLM-136, MLB-042; same model as check: no data remark; severity only differs for the new DAT003/CAL002 rows
+H"80"	graph USES on CALL to buffer, H, OFF, CNT, flags item	buffer with VALUE, call valid	MF default	graph	MLM-136, MLB-042; today tried in selfcheck/T1285-logs/today.log
+H"80"	check (json) of a valid call	buffer with VALUE, call valid	MF default	check	MLM-136, MLB-042; check silent for valid forms today and unchanged; model/read in rule-against-rows.log
+H"80"	lint (json) of a valid call	buffer with VALUE, call valid	MF default	lint	MLM-136, MLB-042; same model as check: no data remark; severity only differs for the new DAT003/CAL002 rows
+0 numeric	graph USES on CALL to buffer, H, OFF, CNT, flags item	buffer with VALUE, call valid	MF default	graph	MLM-136, MLB-042; today tried in selfcheck/T1285-logs/today.log
+0 numeric	check (json) of a valid call	buffer with VALUE, call valid	MF default	check	MLM-136, MLB-042; check silent for valid forms today and unchanged; model/read in rule-against-rows.log
+0 numeric	lint (json) of a valid call	buffer with VALUE, call valid	MF default	lint	MLM-136, MLB-042; same model as check: no data remark; severity only differs for the new DAT003/CAL002 rows
+flags in item	graph USES on CALL to buffer, H, OFF, CNT, flags item	buffer with VALUE, call valid	MF default	graph	MLM-136, MLB-042, MLB-020; today tried in selfcheck/T1285-logs/today.log
+flags in item	check (json) of a valid call	buffer with VALUE, call valid	MF default	check	MLM-136, MLB-042, MLB-020; check silent for valid forms today and unchanged; model/read in rule-against-rows.log
+flags in item	lint (json) of a valid call	buffer with VALUE, call valid	MF default	lint	MLM-136, MLB-042, MLB-020; same model as check: no data remark; severity only differs for the new DAT003/CAL002 rows
+level-78 constant VALUE X"80"	graph USES on CALL to buffer, H, OFF, CNT, flags item	buffer with VALUE, call valid	MF default	graph	MLM-136, MLB-042, MLB-020; today tried in selfcheck/T1285-logs/today.log
+level-78 constant VALUE X"80"	check (json) of a valid call	buffer with VALUE, call valid	MF default	check	MLM-136, MLB-042, MLB-020; check silent for valid forms today and unchanged; model/read in rule-against-rows.log
+level-78 constant VALUE X"80"	lint (json) of a valid call	buffer with VALUE, call valid	MF default	lint	MLM-136, MLB-042, MLB-020; same model as check: no data remark; severity only differs for the new DAT003/CAL002 rows
+quoted UTF-8 literal "é"	graph USES on CALL to buffer, H, OFF, CNT, flags item	buffer with VALUE, call valid	MF default	graph	MLM-136, MLB-042; today tried in selfcheck/T1285-logs/today.log
+quoted UTF-8 literal "é"	check (json) of a valid call	buffer with VALUE, call valid	MF default	check	MLM-136, MLB-042; check silent for valid forms today and unchanged; model/read in rule-against-rows.log
+quoted UTF-8 literal "é"	lint (json) of a valid call	buffer with VALUE, call valid	MF default	lint	MLM-136, MLB-042; same model as check: no data remark; severity only differs for the new DAT003/CAL002 rows
+flags literal BY CONTENT X"80"	graph USES on CALL to buffer, H, OFF, CNT, flags item	buffer with VALUE, call valid	MF default	graph	MLM-136, MLB-042; today tried in selfcheck/T1285-logs/today.log
+flags literal BY CONTENT X"80"	check (json) of a valid call	buffer with VALUE, call valid	MF default	check	MLM-136, MLB-042; check silent for valid forms today and unchanged; model/read in rule-against-rows.log
+flags literal BY CONTENT X"80"	lint (json) of a valid call	buffer with VALUE, call valid	MF default	lint	MLM-136, MLB-042; same model as check: no data remark; severity only differs for the new DAT003/CAL002 rows
+routine name in item with value CBL_READ_FILE	graph USES on CALL to buffer, H, OFF, CNT, flags item	buffer with VALUE, call valid	MF default	graph	MLM-136, MLB-042; today tried in selfcheck/T1285-logs/today.log
+routine name in item with value CBL_READ_FILE	check (json) of a valid call	buffer with VALUE, call valid	MF default	check	MLM-136, MLB-042; check silent for valid forms today and unchanged; model/read in rule-against-rows.log
+routine name in item with value CBL_READ_FILE	lint (json) of a valid call	buffer with VALUE, call valid	MF default	lint	MLM-136, MLB-042; same model as check: no data remark; severity only differs for the new DAT003/CAL002 rows
+elementary buffer	check (json)	no value, read after CALL	MF default	check	MLB-081; model cntafter
+elementary buffer	lint (json)	no value, read after CALL	MF default	lint	MLB-081; model cntafter2
+elementary buffer	graph USES/DEFINES_INTO/REACHES/PASSES	no value, read after CALL	MF default	graph	MLB-042, MLB-020
+elementary buffer	check (json)	no value, read before CALL	MF default	check	MLB-081; model cntbefore2
+elementary buffer	lint (json)	no value, read before CALL	MF default	lint	MLB-081; model cntbefore2
+elementary buffer	check (json)	MOVE then CALL, no use of buffer	MF default	check	MLB-081; model cnt_move_unused
+elementary buffer	lint (json)	MOVE then CALL, no use of buffer	MF default	lint	MLB-081; model cnt_move_unused
+elementary buffer	check (json)	MOVE then CALL, DISPLAY after	MF default	check	MLB-081; model cnt_move_display
+elementary buffer	graph USES/DEFINES_INTO/REACHES/PASSES	MOVE then CALL, DISPLAY after	MF default	graph	MLB-042; model gcnt
+elementary buffer	check (json)	buffer with VALUE, DISPLAY after	MF default	check	MLB-081; model cnt_value_display
+elementary buffer	check (json)	CALL only, no other use, no value	MF default	check	MLB-081; model cnt_noval_call_only
+elementary buffer	check (json)	CALL only, no other use, with VALUE	MF default	check	MLB-081; model cnt_val_call_only
+group buffer	check (json)	no value, DISPLAY after	MF default	check	MLB-081; today group_after [] then group_plain; read of pending
+group buffer	graph USES/DEFINES_INTO/REACHES/PASSES	no value, DISPLAY after	MF default	graph	MLB-042; today p2 grp; read of library_direction
+group buffer children	graph USES/DEFINES_INTO/REACHES/PASSES	group with children B1 B2	MF default	graph	MLB-042; today p2 grp; read
+reference-modified buffer BUF(1:3)	check (json)	no value, DISPLAY after	MF default	check	MLB-081; today forms/refmod with VALUE silent; read
+reference-modified buffer BUF(1:3)	graph USES/DEFINES_INTO/REACHES/PASSES	no value, DISPLAY after	MF default	graph	MLB-042; today forms/refmod; read of library_direction
+table element buffer B(I)	check (json)	no value, DISPLAY after	MF default	check	MLB-081; today forms/table silent; read
+table element buffer B(I)	graph USES/DEFINES_INTO/REACHES/PASSES	no value, DISPLAY after	MF default	graph	MLB-042; today forms/table; read of library_direction
+LINKAGE parameter P forwarded by SUB	check (json)	MAIN CALL SUB USING A; SUB CALL CBL_READ_FILE ... X"80" P; DISPLAY A	MF default	check	MLB-082; model sub_cnt
+LINKAGE parameter P forwarded by SUB	lint (json)	same X"80"	MF default	lint	MLB-082; model sub_cnt
+LINKAGE parameter P forwarded by SUB	graph USES/DEFINES_INTO/REACHES/PASSES	same X"80"	MF default	graph	MLB-082; model subg/cnt
+LINKAGE parameter P forwarded by SUB	ProgramFlow transfer	same X"80"	MF default	ProgramFlow	MLB-082; read passed_on and settle; model sub_cnt neutral P
+LINKAGE parameter P forwarded by SUB	calls::passed Done	same X"80"	MF default	calls::passed	MLB-082/MLB-042; read Linker::effect/settle
+LINKAGE parameter P forwarded by SUB	check (json)	same X"00" control	MF default	check	MLB-082; today sub_x00 []
+LINKAGE parameter P forwarded by SUB	graph USES/DEFINES_INTO/REACHES/PASSES	same X"00" control	MF default	graph	MLB-082; today subg/x00
+LINKAGE parameter P forwarded by SUB	ProgramFlow transfer	same X"00" control	MF default	ProgramFlow	MLB-082; today x00 model read
+BY CONTENT buffer, X"80"	check (json) CAL002	valid call, buffer VALUE	MF default	check	MLB-083; today false CAL002 in today.log; post read of is_changed; model/read in rule-against-rows.log
+BY CONTENT buffer, X"80"	lint (json) CAL002	valid call, buffer VALUE	MF default	lint	MLB-083; today false CAL002 in today.log; post read of is_changed; same remark as warning exit 1 except unchanged silent cases
+BY CONTENT buffer, X'80'	check (json) CAL002	valid call, buffer VALUE	MF default	check	MLB-083; same first byte 128; model/read in rule-against-rows.log
+BY CONTENT buffer, X'80'	lint (json) CAL002	valid call, buffer VALUE	MF default	lint	MLB-083; same first byte 128; same remark as warning exit 1 except unchanged silent cases
+BY CONTENT buffer, X"8000"	check (json) CAL002	valid call, buffer VALUE	MF default	check	MLB-083; same first byte 128; model/read in rule-against-rows.log
+BY CONTENT buffer, X"8000"	lint (json) CAL002	valid call, buffer VALUE	MF default	lint	MLB-083; same first byte 128; same remark as warning exit 1 except unchanged silent cases
+BY CONTENT buffer, X"00"	check (json) CAL002	valid call, buffer VALUE	MF default	check	MLB-083; today CAL002; unchanged; model/read in rule-against-rows.log
+BY CONTENT buffer, X"00"	lint (json) CAL002	valid call, buffer VALUE	MF default	lint	MLB-083; today CAL002; unchanged; same remark as warning exit 1 except unchanged silent cases
+BY CONTENT buffer, 128	check (json) CAL002	valid call, buffer VALUE	MF default	check	MLB-083; today CAL002; unchanged; model/read in rule-against-rows.log
+BY CONTENT buffer, 128	lint (json) CAL002	valid call, buffer VALUE	MF default	lint	MLB-083; today CAL002; unchanged; same remark as warning exit 1 except unchanged silent cases
+BY CONTENT buffer, H"80"	check (json) CAL002	valid call, buffer VALUE	MF default	check	MLB-083; numeric literal same as 128; model/read in rule-against-rows.log
+BY CONTENT buffer, H"80"	lint (json) CAL002	valid call, buffer VALUE	MF default	lint	MLB-083; numeric literal same as 128; same remark as warning exit 1 except unchanged silent cases
+BY CONTENT buffer, 0	check (json) CAL002	valid call, buffer VALUE	MF default	check	MLB-083; numeric literal same as 128; model/read in rule-against-rows.log
+BY CONTENT buffer, 0	lint (json) CAL002	valid call, buffer VALUE	MF default	lint	MLB-083; numeric literal same as 128; same remark as warning exit 1 except unchanged silent cases
+BY CONTENT buffer, flags item	check (json) CAL002	valid call, buffer VALUE	MF default	check	MLB-083; today CAL002; unchanged; model/read in rule-against-rows.log
+BY CONTENT buffer, flags item	lint (json) CAL002	valid call, buffer VALUE	MF default	lint	MLB-083; today CAL002; unchanged; same remark as warning exit 1 except unchanged silent cases
+BY CONTENT buffer, level-78 constant X"80"	check (json) CAL002	valid call, buffer VALUE	MF default	check	MLB-083; read of asks_size false; model/read in rule-against-rows.log
+BY CONTENT buffer, level-78 constant X"80"	lint (json) CAL002	valid call, buffer VALUE	MF default	lint	MLB-083; read of asks_size false; same remark as warning exit 1 except unchanged silent cases
+BY CONTENT file-offset, X"80"	check (json) CAL002	valid call, buffer VALUE	MF default	check	MLB-083; today missing; post read of is_changed; model/read in rule-against-rows.log
+BY CONTENT file-offset, X"80"	lint (json) CAL002	valid call, buffer VALUE	MF default	lint	MLB-083; today missing; post read of is_changed; same remark as warning exit 1 except unchanged silent cases
+BY CONTENT file-offset, X'80'/X"8000"	check (json) CAL002	valid call, buffer VALUE	MF default	check	MLB-083; same first byte 128; model/read in rule-against-rows.log
+BY CONTENT file-offset, X'80'/X"8000"	lint (json) CAL002	valid call, buffer VALUE	MF default	lint	MLB-083; same first byte 128; same remark as warning exit 1 except unchanged silent cases
+BY CONTENT file-offset, X"00"/128/H"80"/0	check (json) CAL002	valid call, buffer VALUE	MF default	check	MLB-083; today no remark; unchanged; model/read in rule-against-rows.log
+BY CONTENT file-offset, X"00"/128/H"80"/0	lint (json) CAL002	valid call, buffer VALUE	MF default	lint	MLB-083; today no remark; unchanged; same remark as warning exit 1 except unchanged silent cases
+BY CONTENT file-offset, flags item	check (json) CAL002	valid call, buffer VALUE	MF default	check	MLB-083; today no remark; unchanged per D2 scope; model/read in rule-against-rows.log
+BY CONTENT file-offset, flags item	lint (json) CAL002	valid call, buffer VALUE	MF default	lint	MLB-083; today no remark; unchanged per D2 scope; same remark as warning exit 1 except unchanged silent cases
+BY CONTENT file-offset, level-78 constant X"80"	check (json) CAL002	valid call, buffer VALUE	MF default	check	MLB-083; read of asks_size false; model/read in rule-against-rows.log
+BY CONTENT file-offset, level-78 constant X"80"	lint (json) CAL002	valid call, buffer VALUE	MF default	lint	MLB-083; read of asks_size false; same remark as warning exit 1 except unchanged silent cases
+BY CONTENT file-handle BY CONTENT	check (json) CAL002	valid call, buffer VALUE	MF default	check	MLB-083; read of usage Read; model/read in rule-against-rows.log
+BY CONTENT file-handle BY CONTENT	lint (json) CAL002	valid call, buffer VALUE	MF default	lint	MLB-083; read of usage Read; same remark as warning exit 1 except unchanged silent cases
+BY CONTENT buffer X"80"	graph USES	valid call	MF default	graph	none: BY CONTENT item Use has no argument, edge read stays; today bcg tried; unchanged
+BY CONTENT file-offset X"80"	graph USES	valid call	MF default	graph	none: BY CONTENT item Use has no library direction, edge read stays; unchanged
+elementary buffer X"80"	uses CLI	CALL only and MOVE+CALL+DISPLAY	MF default	uses CLI	MLB-081; today tried: set or used line still lists CALL; unchanged (Access::Any, semantic.rs:214-219)
+elementary buffer X"80"	calls::passed Done	valid direct call	MF default	calls::passed	MLB-042, MLM-136; calls.rs::arguments...; read of_routine; model CNT Done (false,false)
+CALL CBL_READ_FILE USING H OFF CNT X"80" BUF	ProgramFlow transfer of Program CBL_READ_FILE	valid call, buffer VALUE	MF default	ProgramFlow	MLB-042; dataflow.rs::way_of_an_argument...; read passed_on: H read and OFF write keep reads=true,writes=true
+MAIN CALL SUB USING A through P	ProgramFlow transfer of Program SUB	valid call X"80"; X"00" control	MF default	ProgramFlow	MLB-082; dataflow.rs::way_of_an_argument...; read passed_on and settle; model sub_cnt gives none after, x00 gives reads only
+CALL CBL_READ_FILE X"80"	sql CLI	any	MF default	sql CLI	none: apps/cobaltite-cli/src/sql.rs:213-214 builds Passed::default() and does not call of_routine; no behaviour changed; read
+CALL CBL_READ_FILE X"80"	run	buffer as before (T1269)	MF default	run	MLB-020 (library_cases unchanged; T1269); no runtime code changed
+CALL CBL_READ_FILE X"80"	compiled	buffer as before (T1269)	MF default	compiled	MLB-020 (library_cases unchanged; T1269); no compiled code changed
+CALL CBL_READ_FILE X"80"	Java	buffer as before (T1269)	MF default	Java	MLB-020 (library_cases_in_java unchanged; T1269); no Java code changed
+CALL CBL_READ_FILE X"80"	guide docs/using/library-routines.md en zh ja	SIZE example and remedy	MF default	guide test	MLB-081; examples_of_the_guide_on_library_routines extended (blocks 14-16)
+CALL CBL_READ_FILE X"80"	design page / rows	all	MF default	docs	design/mf-library-byte-streams.md, design/mf-library-memory.md; rows MLM-136, MLB-020, MLB-042, MLB-081, MLB-082, MLB-083
+CALL CBL_READ_FILE X"00"	check after CALL DISPLAY	buffer no value	MF default	check	MLB-081 control: BUF written by CALL, check silent; today tried
+CALL CBL_READ_FILE flags item	graph/check of no-value buffer + DISPLAY	buffer no value	MF default	check	MLB-081, MLB-042; unchanged BUF write/OFF update; item flags test stays green
+CALL CBL_READ_FILE flags item	graph	buffer no value	MF default	graph	MLB-042; unchanged USES BUF write, OFF update; today lit/item
+CALL CBL_READ_FILE level-78 X"80"	check after CALL DISPLAY	buffer no value	MF default	check	MLB-081; known limit: counts as write, check silent; read
+CALL CBL_READ_FILE X"80"	check	valid call	MF any level/version (default rules)	check	MLM-136; libraries::executed uses p.library() only, no version gate (read)
+CALL CBL_READ_FILE X"80"	graph	valid call	MF any level/version (default rules)	graph	MLM-136; libraries::executed uses p.library() only, no version gate (read)
+CALL CBL_READ_FILE X"80"	check	valid call	MF syntax with rules of another library (IBM/GC rules)	check	none: libraries::executed(p.library()) None -> of_routine None; unchanged; read
+CALL CBL_READ_FILE X"80"	graph	valid call	MF syntax with rules of another library (IBM/GC rules)	graph	none: of_routine None, graph normal update; read
+CALL CBL_READ_FILE X"80"	check	valid call	GnuCOBOL dialect	check	none: GC has CBL_READ_FILE on non-executed list (CAL003); today tried; unchanged
+CALL CBL_READ_FILE X"80"	graph	valid call	GnuCOBOL dialect	graph	none: GC library not executed, graph all update; today tried; unchanged
+CALL CBL_READ_FILE X"80"	check	valid call	IBM dialect	check	none: IBM has no COMP-X layout remarks; today tried; unchanged
+CALL CBL_READ_FILE X"80"	graph	valid call	IBM dialect	graph	none: no CALLS routine, graph update; today tried; unchanged
+CALL CBL_READ_FILE X"80"	check	CHARSET EBCDIC	MF EBCDIC	check	none: check.calls.routine refusal HRCLRHCALL04 before of_routine; today tried; unchanged
+CALL CBL_READ_FILE X"80"	graph	CHARSET EBCDIC	MF EBCDIC	graph	none: refused CALL, of_routine None; unchanged; read
+CALL CBL_READ_FILE X"80"	check	user program named CBL_READ_FILE present	MF default	check	MLB-042; of_routine None (program wins), CAL002 for its parameters; today tried; calls.rs test
+CALL CBL_READ_FILE X"80"	graph	user program named CBL_READ_FILE present	MF default	graph	MLB-042; of_routine None; today tried; calls.rs test
+CALL CBL_READ_FILE X"80"	check	CALL with 4 arguments (refused)	MF default	check	MLB-042; check.calls.missing Sure -> of_routine None; today tried; calls.rs test
+CALL CBL_READ_FILE X"80"	graph	CALL with 4 arguments (refused)	MF default	graph	MLB-042; of_routine None; today tried; calls.rs test
+CALL CBL_READ_FILE X"80"	graph	routine name in item not a constant	MF default	graph	none: to empty/candidates, of_routine None; graph unchanged; read

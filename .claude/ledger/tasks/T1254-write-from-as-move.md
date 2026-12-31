@@ -2,17 +2,20 @@
 id: T1254
 title: "WRITE, REWRITE and RELEASE FROM go through the functions of a written MOVE (HOST-NUMMOVE, TRUNC"ACU", check_moved, cut_comp_5)"
 short: "Micro Focus：WRITE FROM 与普通 MOVE 不一致"
-state: review
+state: doing
 priority: high
 size: S
 estimate_h: 5
+sprint: 306
+from_sprint: 304
 depends: [T0948]
 claims: []
 worktree: /home/demo/Workspaces/koopa-rs-t1226-justified
 branch: t1226-justified
-batch: 304
-progress: 85
-updated: 2026-12-31 00:10
+progress: 97
+updated: 2026-12-31 15:36
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief
@@ -33,6 +36,11 @@ Found by reading in T0948; not tried. Same proof as into_moves.rs: FROM against 
 - 2026-12-31 00:00 runtime-engineer: applied stash 63f9f14f0 (conflict in file_cases.txt only; wrote it in table order: FILES-1244a to 1344d before FILES-1170; uppercase names in the sources of the T1254 rows as their --- told words; FILES-1262b expects READ with H and Q). Fixed from_moves test expectations (ISO:1985 uncertain words as MOVE, DISPLAY 'done' UPON CONSOLE for RM, BIT pairs skipped for compiled, USAGE POINTER removed as a FROM record since WRITE R is refused by itself). Fixed Java: an index-name moved to a group writes the bytes of its number (data::index_number, places::is_index_name, texts::text_of), and national characters moved to a number are narrowed (texts::numeric). Commit 912bb4904; check cobaltite-cli and cobaltite-java without warnings; from_moves 4/4 (from-moves.log), rows 57, every_row, guide, evaluate_when, directive green (rows.log), docs 11/11, precheck text ok. micro_focus Java test still red by base Cobol.java:307 with javac -Werror; into_moves keeps its 2 base reds (codeMarks, hostfd RETURN-CODE). Code submitted at the gate. E3 next.
 - Not run yet: `into_moves` after its base reds; `micro_focus` with the base warning fixed; full precheck (base reds).
 - 2026-12-31 00:10 runtime-engineer: E3 commit fe1dcb949 (grammar mark for IBM/ISO before 2002, FILES-1281a to h, guide en/zh/ja). E3 quick: check cobaltite-cli no warnings, FILES-1281 1/1, every_row 1/1, guide 1/1, diagrams 1/1, docs 11/11, precheck text ok (e3-quick.log, e3-docs.log). Golden full release: koopa 1/1, cobol85 510/510, cobol85_pp 459/459, 0 differ, 3 passed (e3-golden.log). Semantics and interp: semantics all ok; interp base reds of 302 (debugging_lines, every_rule_of_micro_focus_is_tested, sql 4 cases) not of E3 (e3-suites.log). NIST full release 5 passed 0 failed, 0 skipped, 25 s (e3-suites.log). Task T1254 now 85 %: code submitted and E3 done; unit loop waits for code review.
+- 2026-12-31 13:35 runtime-engineer: resumed after return 01:45. Merged origin/main 36deb7891 (latest main after origin/next d1f24ca23) and rebuilt the branch tree as main + T1254 only (dropped trial work of other tasks from the old branch base); commit bb160e1ea on t1226-justified. Fixes from e572 kept. Pool run 1 launched (check, from_moves, evaluate_when, file_cases rows 1243-1269/1280-1289/1296/1340-1344, three_ways selection).
+- 2026-12-31 14:30 runtime-engineer: pool on bb160e1ea/3661c70a5 (base origin/main 36deb7891): check no warnings; from_moves 4/4 (384 s); evaluate_when 14/14 (249 s); three_ways selection 1 passed, 0 failed; results_of_run 1 passed (340 s); precheck 36deb7891: commit/text/check/clippy/rules/results ok, tests running. file_cases targeted selection was refused by the table (rows 1243,1259,1283,1284,1341 live in from_moves/guide), to rerun with the 38 rows present; full file_cases runs in precheck.
+- 2026-12-31 14:57 runtime-engineer: where the work is (coordinator's question). Code is on branch t1226-justified, worktree koopa-rs-t1226-justified, tip 3661c70a5 (bb160e1ea + 3661c70a5 on main 36deb7891), clean. koopa-rs-t1254-from (c747b027d) is the design worktree only. e572b054a, 912bb4904, fe1dcb949 are contained in b305-union-old. I moved t1226-justified with `git reset --hard 36deb7891` at 13:30 (reflog) to rebuild the change on main without the trial commits of its old base; my merge commits e700e7d62 and 076f59738 are now in the reflog only (they hold no other work of T1254). The precheck started 14:30 on i-001216566d0cecb48 is still running.
+- 2026-12-31 15:17 runtime-engineer: precheck of 3661c70a5 against 36deb7891 ok (2822 s; tests ok, results ok; one look-again note FILES-1243 answered in the proof). Code submitted at the gate. Next: code review (rules-reviewer), then unit.
+- 2026-12-31 15:36 runtime-engineer: return 2 (P27 to P30) corrected in 09cf1483e; golden full 510/510 and 459/459, NIST 5/5, semantics+interp 2543/0, parser+grammars 510/0 (logs suites.log); code resubmitted. Open for the unit loop: tests of the whole branch once more are in selfcheck/T1254-logs.
 
 ## Time
 
@@ -43,17 +51,20 @@ Found by reading in T0948; not tried. Same proof as into_moves.rs: FROM against 
 - 2026-12-30 20:28 → 2026-12-30 21:21 runtime-engineer (53 min, with waiting for local checks and the usage limit; also the words of T1226 and T1230), code of T1254
 - 2026-12-30 23:09 → 2026-12-31 00:00 runtime-engineer (51 min), T1254 code applied, fixed and tested; submitted
 - 2026-12-31 00:00 → 2026-12-31 00:10 runtime-engineer (10 min), E3 commit, golden full and NIST
+- 2026-12-31 13:03 → 2026-12-31 14:51 runtime-engineer (108 min, with waiting for the pool), return of 01:45, rebuild on main
+- 2026-12-31 14:55 → 2026-12-31 15:17 runtime-engineer, precheck and submit
+- 2026-12-31 15:17 → 2026-12-31 15:36 runtime-engineer, suites and return 2
 
 ## Binding for the code (design review, round 2, 2026-12-30: pass)
 
 - **`moves_of_into` calls `sends` before it declares** (java statements.rs, the loop over `moves`): the variable has to be declared before `sends`, as that writes to the receiver, which is the packed number. A row: READ INTO S9(5) COMP-5 of a record X(7) with 1234567, where the record has no field in Java (used by INTO alone), and of a short record.
 - `carry` in `write` is no danger: marks go with characters to characters only (`undefined::carries`), never to the packed number.
 - FILES-1341 has 14 pictures by 17 senders: the test names each pair, and its values come from the picture and the rule, not from the log of run.
+- 2026-12-31 13:10 runtime-engineer: resumed code loop after return 01:45; e572b054a (partial return fixes) is tip; base origin/next d1f24ca23; finding what remains, then pool tests.
 
 ## Result
 
-- Commit 912bb4904 (t1226-justified): WRITE, REWRITE and RELEASE FROM go through move_one; Java cuts TRUNC"ACU" itself, index-name to group writes its number's bytes, national to number narrows; rows 1243 to 1269, 1280 to 1289, 1296, 1340 to 1344; guide write-from.md en/zh/ja.
-- Tests: check cobaltite-cli and cobaltite-java no warning; from_moves 4/4; rows 57/57, every_row, guide, evaluate_when, directive green; docs 11/11; precheck text ok.
-- Affected: IBM, ISO:1985, Micro Focus, GnuCOBOL from-guide write-from.md "Who is affected" (old, new, remedy, test from_as_the_guide_tells).
-- Not run: micro_focus Java test (base Cobol.java:307 javac -Werror), into_moves (2 base reds of 302), full precheck (base reds).
-- Commit fe1dcb949 (E3): grammar marks a literal after FROM for IBM and ISO before 2002; FILES-1281a to h; guide en/zh/ja. Golden full release 3 passed, 0 differ (510/510, 459/459, 1/1); NIST full release 5 passed, 0 skipped; semantics green; interp base reds only; diagrams and docs tests green.
+- Branch t1226-justified, worktree /home/demo/Workspaces/koopa-rs-t1226-justified, tip 09cf1483e (bb160e1ea, 3661c70a5, 09cf1483e) on main 36deb7891. It replaces 912bb4904, fe1dcb949 and e572b054a (kept in b305-union-old).
+- WRITE, REWRITE and RELEASE FROM go through move_one; Java cuts TRUNC"ACU" itself; index-name to group writes its number's bytes; E3 marks a literal after FROM for IBM and ISO:1985; rows 1243 to 1269, 1280 to 1289, 1296, 1340 to 1344; guide write-from.md en/zh/ja. National to number in Java is that of main.
+- Tests: precheck against 36deb7891 ok; cli (evaluate_when, file_cases, from_moves, into_moves) 59/59; ir 24/24; java lib and micro_focus 176/176; semantics lib 46/46. Golden full 3/3 (0 differ), NIST 5/5, semantics and interp 2543/0 on 3661c70a5; parser and grammars 510/0 on 09cf1483e.
+- Affected: IBM, ISO:1985, Micro Focus, GnuCOBOL, see docs/using/write-from.md "Who is affected" (en, zh, ja; test from_as_the_guide_tells). No untold result of run.

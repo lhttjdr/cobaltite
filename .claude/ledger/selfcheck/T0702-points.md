@@ -30,3 +30,8 @@ Found in review 2 of the code:
 
 P18 One run has the file by two hard links (F INPUT by one, G I-O by the other) while another run reads it by the first name: G is kept out; no change of either run is undone (relative: the store has no stamp).
 P19 A lock which was lost while it was changed (Windows, Java) is not had again beside a store which was read under it.
+
+Found in review 4 of the code (tip 461123eb7), could have been named before:
+
+P20 Relative file, G with a longer record beside F (FBR-193, 202), by one name and by a hard link: what is in the file after both changed a record and closed, in either order; can F and G open it again; run and Java alike.
+P21 Indexed file, G longer, and the size of the file is a multiple of the record of G (3 records of 8 bytes, G has 12): is it 39 as FBR-202 and the guide say, or 00 with parts of two records.

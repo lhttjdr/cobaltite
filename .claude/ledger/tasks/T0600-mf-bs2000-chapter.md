@@ -7,11 +7,13 @@ size: L
 estimate_h: 6
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree:
 branch:
 depends: T0592
 claims:
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

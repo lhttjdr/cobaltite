@@ -1,7 +1,7 @@
 ---
 id: T0740
 title: Java - programs with GEN-SQLCA; INITIALIZE REPLACING BY an item of a table under FASTINIT
-state: planned
+state: todo
 priority: medium
 owner: java-engineer
 size: S
@@ -9,6 +9,8 @@ estimate_h: 0.6
 actual_min: 0
 progress: 0
 depends: []
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

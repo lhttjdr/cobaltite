@@ -2,7 +2,7 @@
 id: T0045
 title: "OO COBOL: Java classes, NEW USING, recursive programs with pointers"
 owner: runtime-engineer
-state: planned
+state: todo
 priority: low
 size:
 estimate_h:
@@ -17,6 +17,8 @@ claims:
 evidence: []
 commits: []
 updated: 2026-12-21
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

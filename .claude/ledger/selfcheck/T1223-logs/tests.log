@@ -1,0 +1,77 @@
+pool-run: took i-001216566d0cecb48 (1 other runs there)
+pool-run: 1 build(s) running (t0702-locks ); waiting
+pool-run: building now
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.89s
+  Executable tests/file_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ed16a1fec0eadc58/out/file_names-ed16a1fec0eadc58)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/file_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ed16a1fec0eadc58/out/file_names-ed16a1fec0eadc58)
+
+running 14 tests
+test cics_names_no_file_prcall ... ok
+test whenever_do_call_of_a_file_prcall ... ok
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+test check_before_the_run_prcall ... ok
+    Finished `dev` profile [optimized] target(s) in 0.22s
+test files_of_two_dialects_prcall ... ok
+test executable_file_named_by_a_directive_hrcdrhcdir3r ... ok
+test a_call_of_the_mqi_is_no_file_prcall ... ok
+test each_link_level_has_its_own_name_prcall ... ok
+test a_program_from_a_copybook_prcall ... ok
+test check_lint_and_graph_know_the_file_prcall ... ok
+test a_description_of_the_input_and_a_file_prcall ... ok
+test kept_copy_of_a_file_call_and_unlinked_linkage_java_hrcdrhcdir6s ... ok
+test conventions_and_kept_links_of_a_program_called_by_its_file_hrcdrhcdir6s ... ok
+test windows_and_two_files_in_other_letters_prcall ... ok
+test windows_and_the_letters_of_a_file_kb_4108 ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.18s
+
+    Finished `test` profile [optimized] target(s) in 0.20s
+     Running tests/unit_test.rs (/home/ubuntu/t/debug/build/cobaltite-cli/534238ce8f5d3863/out/unit_test-534238ce8f5d3863)
+
+running 1 test
+test every_jvm_is_started_without_a_performance_file ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.11s
+
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 
+pool-run: took i-001216566d0cecb48 (0 other runs there)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 5.53s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-java/060722b87c91026f/out/cobaltite_java-060722b87c91026f)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-java/060722b87c91026f/out/cobaltite_java-060722b87c91026f)
+
+running 10 tests
+test areas::tests::assignments ... ok
+test areas::tests::repeated_characters ... ok
+test encoded::tests::decoders_are_those_of_cobaltite_core ... ok
+test names::tests::names ... ok
+test statements::tests::occurrences_from_offsets ... ok
+test wrap::tests::long_lines ... ok
+test files::tests::points_of_objects_are_those_which_the_runtime_asks_for ... ok
+test names::tests::items_have_no_name_of_a_method_of_the_area ... ok
+test texts::tests::long_texts_without_a_period ... ok
+test names::tests::the_runtime_uses_these_of_java_lang ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 39.80s
+  Executable tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/15297a3b15e27fcd/out/java_names-15297a3b15e27fcd)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/15297a3b15e27fcd/out/java_names-15297a3b15e27fcd)
+
+running 2 tests
+test the_guide_on_names_of_classes ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test programs_and_groups_named_as_classes_of_java ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.86s
+
+pool-run: sccache: Compile requests 5 Cache hits 0 Cache misses 2 Non-cacheable calls 3 

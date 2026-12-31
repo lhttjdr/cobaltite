@@ -2,7 +2,7 @@
 id: T0050
 title: "fuzz_cobc: random programs with files"
 owner: runtime-engineer
-state: planned
+state: todo
 priority: low
 size:
 estimate_h:
@@ -18,6 +18,8 @@ claims:
 evidence: []
 commits: []
 updated: 2026-12-21
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

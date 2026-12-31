@@ -1,12 +1,14 @@
 ---
 id: T0654
 title: Java - Micro Focus call convention 1024 (RETURNING as the first parameter)
-state: planned
+state: todo
 priority: medium
 owner: java-engineer
 size: S
 estimate_h: 0.7
 depends: [T0595]
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

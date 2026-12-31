@@ -1,7 +1,7 @@
 ---
 id: T0787
 title: GROUP-USAGE BIT is ignored for Hitachi and ISO 2002
-state: planned
+state: todo
 priority: medium
 owner: runtime-engineer
 size: S
@@ -10,6 +10,8 @@ progress: 0
 depends: [T0774]
 claims: []
 commits: []
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

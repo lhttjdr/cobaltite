@@ -1,17 +1,16 @@
-pool-run: took i-0508aae2e6869b639 (2 other runs there)
-pool-run: t1146 starts from the build of none
-commit   ok        0 s
-text     ok        8 s
-check    ok       87 s
-clippy   ok       42 s
+pool-run: took i-0b8cc9d134862b408 (2 other runs there)
+commit   ok        1 s
+text     ok        1 s
+check    ok       38 s
+clippy   ok      128 s
 rules    ok       18 s
-results  ok      333 s
-tests    ok      276 s
+results  ok      266 s
+tests    ok      345 s
 
-precheck of 9b1dec5a7 against 4b88f8613: ok (766 s)
+precheck of 05411d8c2 against b5ad29a49: ok (797 s)
   commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
-  run results: 52439 programs, 49535 of them in the list, 1441 changed, 1 vary by the list, in 208 s
+  run results: 52446 programs, 49535 of them in the list, 1441 changed, 1 vary by the list, in 191 s
   run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 46 GC, 3 HITACHI, 1 HITACHI64, 3787 IBM, 1081 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2
   run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
   run results: left out, a dialect without rules: 165 ISO, 110 ISO:2002, 62 ISO:2014, 4 ISO:2023
@@ -939,13 +938,11 @@ precheck of 9b1dec5a7 against 4b88f8613: ok (766 s)
   run gives another result, as told: 2 programs of apps/cobaltite-cli/tests/library_byte_cases.txt (87dc7f637, before this branch)
     apps/cobaltite-cli/tests/library_byte_cases.txt::mlb-051 (MF)
     apps/cobaltite-cli/tests/library_byte_cases.txt::mlb-051-goback (MF)
+  cargo test -p cobaltite-cli --test arithmetic_cases: 21 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-ir --lib: 24 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-java --lib: 10 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-runtime --lib: 294 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-semantics --lib: 45 passed, 0 failed, 0 ignored (1 binaries)
-pool-run: sccache: Compile requests 1176 Cache hits 592 Cache misses 21 Non-cacheable calls 545 
+pool-run: sccache: Compile requests 313 Cache hits 12 Cache misses 5 Non-cacheable calls 295 
 
 [exited with code 0]
 
-# Precheck of DAT-151 fix commit b5ad29a49 against 9b1dec5a7 (pool i-0b8): commit ok, text ok, check ok, clippy ok, rules ok, tests ok (95 s).
-# cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries).
+# Earlier precheck blocks in this log: 9b1dec5a7 against 4b88f8613 ok (766 s, results 52439 programs); b5ad29a49 against 9b1dec5a7 ok (95 s).

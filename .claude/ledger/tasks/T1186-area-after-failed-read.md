@@ -2,7 +2,7 @@
 id: T1186
 title: "The record area after a failed READ (IBM, Micro Focus)"
 short: "READ 失败后使用记录区"
-state: open
+state: todo
 priority: high
 size: M
 estimate_h: 3.5
@@ -10,6 +10,9 @@ depends: [T1184, T1197]
 claims: []
 progress: 0
 updated: 2026-12-30 13:03
+parent: T0048
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

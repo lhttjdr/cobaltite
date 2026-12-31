@@ -2,17 +2,20 @@
 id: T1125
 title: Root 1: one list of checks for each operation in ir, matched without _ by run, compiled and Java
 short: 根源：Java 的检查靠手写重复
-state: running
+state: doing
 priority: high
 size: L
 estimate_h: 7
 owner: runtime-engineer
-worktree: ../koopa-rs-t1125-design
-branch: t1125-design-2
+worktree: ../koopa-rs-t1125-checks
+branch: t1125-checks
+sprint: 306
+from_sprint: 303
 depends: [T1122, T0941, T0942]
 claims: []
 progress: 80
-batch: 303
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief
@@ -86,6 +89,8 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 - 2026-12-30 18:08 runtime-engineer: joined in ../koopa-rs-b303try, branch batch303-try: 224c98337 (merge), e9565d3eb (join). List of checks.rs has moments and uses; before a CALL run and compiled ask end_uses_before_call and pass over a place which is not there; RETURNING keeps its marks (CHK-146, 147 right in run and compiled, Java not); CHK-098 changes: nothing is called, so nothing reaches the record, ON EXCEPTION is done (Java stops). INITIALIZE as T1142 has it: marks go where a piece is put, but those of READ and ACCEPT in the whole item, FILLER too: not by the rule, named in the design as not yet. cargo check --tests of ir, interp, llvm, java, cli, runtime without a warning; docs tests 11/11. go.sh takes this tree by default. The rows and cases of side-t1125 are older than those of the join.
 
 ## Time
+- 2026-12-31 14:29 → 2026-12-31 14:51 runtime-engineer (22 min; re-cut on next, session ended)
+- 2026-12-31 14:55 → (open) runtime-engineer
 
 - 2026-12-30 18:00 → 2026-12-30 18:08 runtime-engineer (join in batch303-try)
 
@@ -172,3 +177,6 @@ Guide: en, zh and ja agree. Note: "stops at each statement which uses" is too wi
 - 2026-12-30 14:45 internal-designer: design submitted a third time: 4669ba7e7 (review 2). GnuCOBOL in-turn statements out (T1246; their text is in 977fceced), passes_over false for what moves an operand in another way, defects CHK-127, 132 to 135 told. Matrix 108 cells with the moving operand. Docs tests 11/11.
 - 2026-12-30 14:51 internal-designer: design submitted a fourth time: a90f9427a (P20: the CALLs of the MQI and OpenTP1 ask only while some byte is undefined or not known; CHK-136, 137, log design-round4.log). Docs tests 11/11.
 - PM 2026-12-30 16:42: a receiver which is not there passes over its own place only, the other marks stay (design section 5).
+- 2026-12-31 13:05 pm: wake.py: design passed round 4; code review 2 patch on fc9b49957 not applied since 12-29; resume when pool free.
+- 2026-12-31 14:40 pm: code loop resumed (agent dispatched 14:28, base origin/next 7644d00be, design a90f9427a); state doing.
+- 2026-12-31 14:32 runtime-engineer: re-cut t1125-checks on origin/next 7644d00be; applied the T1125 trial (3020ed8b0) and join e9565d3eb by cherry-pick, resolved 18 conflicts (checks.rs from e9565 + T1134 End::Chain; llvm fills kept as next's T1142; Java/opentp1/looks both sides; docs both sides; calls.tsv 9 rows from trial with next's new rows). commit 92268d378. cargo check --workspace --tests clean. Running tests in pool.

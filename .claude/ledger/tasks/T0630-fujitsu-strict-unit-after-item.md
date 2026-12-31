@@ -7,9 +7,11 @@ size: S
 estimate_h: 0.3
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 depends: T0620
 claims: crates/cobaltite-grammars/kg/Cobol.kg (ACCEPT, DISPLAY), parser tests of the Fujitsu diagrams
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

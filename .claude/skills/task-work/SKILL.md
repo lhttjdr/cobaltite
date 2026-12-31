@@ -109,3 +109,13 @@ A single response that runs past the model's output limit ends the session at on
 - Before the page and the rows of a design: `selfcheck/T####-matrix.tsv`. First line: the dimensions (what is used, where it goes, size or state, dialect and level or version, run / compiled / Java / check / graph). Each line below is one combination; the last column has the row ids which answer it, or `none: <why it cannot be, with page>`. Write it with a small script, not by hand. `gate.py` takes no design without it.
 - Each cell is tried or read before it is filled. "Java yes" without a run is not filled.
 - After a return: first find the dimension which was missing, add it, fill all its cells, then correct the rows. The reply names the dimension.
+
+## Sub-tasks (WBS) of a development task (user, 2026-12-31)
+
+This skill defines the inner process of a software-development task: its WBS sub-tasks are 调查 (study), 设计 (design), 实装 (code), 测试 (unit), and the review of each. They run in this order; each ends only by a pass of its reviewer and is recorded in `gates.tsv` (`gate.py submit|pass|return <T####> <sub-task> ...`), rendered by `wbs.py` into `wbs-tasks.md` and shown in the board's WBS and gantt views. The PM's card state (todo/doing/blocked/merge-queue/done) is generic flow only and is the PM's to set; a specialist never writes `state:`.
+
+## A blocked action
+
+- A tool call which was denied, by the user or by the automatic check, is not done another way: not in smaller steps, not with another command, a script, another agent or another machine. Also not later in the same session.
+- Leave it, go on with what does not need it, and tell it in the report under Needs: the action, its target, why it is needed. The PM asks the user.
+- Files you did not make (the ledger, other worktrees, the shared stash list) are not cleaned up at all; name them in the report.

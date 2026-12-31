@@ -1,0 +1,5 @@
+### UNIT 794f0fb42 (precheck counts; cli lib analyze:: from run 1)
+  cargo test -p cobaltite-graph --lib: 44 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-ir --lib: 24 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-semantics --lib: 46 passed, 0 failed, 0 ignored (1 binaries)
+---

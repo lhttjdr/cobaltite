@@ -2,7 +2,7 @@
 id: T1233
 title: "ACUCOBOL-GT, RM/COBOL and Hitachi: tab characters are converted into spaces"
 short: "ACU、RM、日立：源码里的制表符应补空格"
-state: open
+state: todo
 priority: medium
 size: S
 estimate_h: 1.5
@@ -10,6 +10,8 @@ depends: [T1089]
 claims: []
 progress: 0
 updated: 2026-12-30 14:09
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

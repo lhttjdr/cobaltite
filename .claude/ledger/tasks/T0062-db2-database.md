@@ -2,7 +2,7 @@
 id: T0062
 title: "Db2: run EXEC SQL against a real Db2 database"
 owner: manual-researcher
-state: planned
+state: todo
 priority: medium
 size: M
 estimate_h: 2
@@ -19,6 +19,8 @@ claims:
 evidence: []
 commits: []
 updated: 2026-12-21 23:29
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

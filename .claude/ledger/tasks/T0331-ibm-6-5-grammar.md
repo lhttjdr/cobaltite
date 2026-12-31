@@ -7,13 +7,15 @@ size: L
 estimate_h: 3.0
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree:
 branch:
 depends: [T0013]
 claims: []
 evidence: T0013 Result (change list with page numbers of the 6.5 Japanese Language Reference); docs/evidence.md#ibm-6-5-manuals
 updated: 2026-12-23
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

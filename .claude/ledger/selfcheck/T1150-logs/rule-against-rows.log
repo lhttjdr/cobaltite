@@ -1,0 +1,246 @@
+# T1150 slice 1: every row against the rule. Model: a rule file with platform unix, syntax MF:LEVEL-16 (or the row's level), and run.program-names same-case-outside, on the main binary of 2026-12-30 12:41; where the CASE names design or batch 305 is needed the row says why. Compiled and Java are the same Settings::new (read).
+## MDR-629 level 12 unix (rule does not apply)
+IN S
+DONE
+exit=0
+## MDR-630 level 15 unix (rule does not apply)
+IN S
+DONE
+exit=0
+## MDR-631 level 16 unix model
+NONE
+DONE
+exit=0
+## MDR-632 level 17 unix model
+NONE
+DONE
+exit=0
+## MDR-633 level 18 unix model
+NONE
+DONE
+exit=0
+## MDR-639 level 24 unix model
+NONE
+DONE
+exit=0
+## MDR-635 MF alone unix model
+NONE
+DONE
+exit=0
+## MDR-636 Windows level 16 / MF alone model
+IN S
+DONE
+IN S
+DONE
+exit=0
+## MDR-637 no platform level 16 / MF alone model
+IN S
+DONE
+IN S
+DONE
+exit=0
+## MDR-638 GC / IBM / ACU model
+NONE
+DONE
+IN S
+DONE
+NONE
+DONE
+exit=0
+## MDR-639 $SET NOCASE before program model
+IN S
+DONE
+exit=0
+## MDR-640 --directives NOCASE model
+IN S
+DONE
+exit=0
+## MDR-640 cobaltite.toml NOCASE model
+IN S
+DONE
+exit=0
+## MDR-640 cobol.dir NOCASE model
+IN S
+DONE
+exit=0
+## MDR-641 rule file any-case model (kept)
+IN S
+DONE
+exit=0
+## MDR-641 $SET CASE before program model
+NONE
+DONE
+exit=0
+## MDR-641 $SET CASE inside program model (does_same)
+A
+B
+exit=0
+## MDR-642 $SET NOCASE inside program model (refused)
+inside_nocase.cbl:5:8: not supported: the option NOCASE, which is not before a program: its page lets it be in any $SET (HRCDRHCDIR1R), but only one before a program is done here
+exit=1
+## CALLS-251 model
+E
+exit=0
+## CALLS-1315 model
+sub N=1
+sub N=1
+sub N=2
+exit=0
+## CALLS-1327 model
+sub N=1
+exit=0
+## CALLS-1335 model
+calls-1335.cbl:8:1: P is called, but there was no program "SUB" when SET gave it the address (HRLHLHPDFC03)
+exit=3
+## CALLS-1336 model
+sub N=1
+exit=0
+## CALLS-1337 model
+calls-1337.cbl:8:1: P is called, but there was no program "sub" when SET gave it the address (HRLHLHPDFC03)
+exit=3
+## CALLS-1353 model
+calls-1353.cbl:8:1: P is called, but there was no program "SUB" when SET gave it the address (HRLHLHPDFC03)
+exit=3
+## CALLS-1354 model
+s
+e
+calls-1354.cbl:11:1: P is called, but there was no program "ENT" when SET gave it the address (HRLHLHPDFC03)
+exit=3
+## CALLS-1770 literal with and without phrase model
+NONE
+DONE
+mplain.cbl:4:12: there is no program "s"
+exit=3
+## CALLS-1771 item model
+NONE
+IN S
+exit=0
+## CALLS-1772 CANCEL other letters model
+S N=1
+S N=2
+S N=1
+exit=0
+## CALLS-1773 SET TO ENTRY other letters model
+sub N=1
+mset.cbl:10:12: P is called, but there was no program "SUB" when SET gave it the address (HRLHLHPDFC03)
+exit=3
+## CALLS-1774 ADDRESS OF PROGRAM other letters model
+maddr.cbl:10:12: warning: ADDRESS OF PROGRAM "SUB": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
+ADDR1
+sub N=1
+NULL2
+exit=0
+## CALLS-1775 ENTRY and contained model
+e
+entry e
+inner
+exit=0
+## CALLS-1776 file without PROGRAM-ID: not runnable on this binary (no file-name fallback, batch 305); read: by_file gives the name of the file as written with CASE
+read interp/src/described.rs, semantics calls.rs by_file; expected CALL "SUB" none, CALL "sub" sub
+## CALLS-1777 two programs names differ only in letters model
+sub N=1
+SUB
+exit=0
+## CALLS-1778 unquoted PROGRAM-ID sub: stops UCA082 on this binary (before the CASE names design); quoted equivalent model
+E
+sub
+none
+exit=0
+## CALLS-1779 remedy quotation marks / same letters model
+sub
+none
+exit=0
+## CALLS-1780 remedy NOCASE all files of two model
+IN S
+DONE
+exit=0
+## CALLS-1781 FOLD UPPER/LOWER over default model
+-- c1335
+c1335.cbl:8:8: P is called, but there was no program "SUB" when SET gave it the address (HRLHLHPDFC03)
+exit=3
+-- c1336
+sub N=1
+exit=0
+-- c1337
+c1337.cbl:8:8: P is called, but there was no program "sub" when SET gave it the address (HRLHLHPDFC03)
+exit=3
+-- c1353
+c1353.cbl:8:8: P is called, but there was no program "SUB" when SET gave it the address (HRLHLHPDFC03)
+exit=3
+-- c1354
+s
+e
+c1354.cbl:11:8: P is called, but there was no program "ENT" when SET gave it the address (HRLHLHPDFC03)
+exit=3
+## CALLS-1782 NOFOLDCALLNAME / ENTCOBOL / ANS85 over default model
+NONE (FOLD UPPER then NOFOLDCALLNAME back to CASE)
+ment3.cbl:9:12: P is called, but there was no program "s" when SET gave it the address (HRLHLHPDFC03) (ENTCOBOL, SET TO ENTRY "s" of S, status 3; today: status 0)
+IN S / DONE (ANS85 folds the CALL "s" to S with the default CASE, status 0)
+exit=0
+## CALLS-1783 input description [[calls]]: read only on this binary (pre-batch-305): interp/src/described.rs:370,376; native/src/described.rs:469; apps/cobaltite-cli/src/run.rs:266 compare has_case
+expected: description answering SUB does not answer CALL "sub" under default CASE; answering sub does
+## CALLS-1784 NOCASE in one file of two model
+IN S
+DONE
+NONE
+DONE
+exit=0
+## GRF-143/144 check, lint and graph under default CASE: read, binary pre-batch-305 (no T1149/T1236): semantics link found() reads p.settings.rules.run.program_names; crates/cobaltite-lint/src/rules/scope.rs:155 eq_ignore_ascii_case; crates/cobaltite-graph/src/calls.rs:183-188,234-237,326-331
+expected: CALL "sub" joins sub and "SUB" is not-found; item by letters (names in items)
+## GRF-145 readers still any letters: read, no test: find/export and index; lint scope.rs:155 eq_ignore_ascii_case; language server search
+## GRF-146 data flow under default CASE: read, semantics calls.rs data_flow_of_a_call_by_its_letters_... uses Options::of(MicroFocus) with directives; rules.platform = Unix without outside CASE gives the same value (data flow reads program-names)
+## appended: ISO 1985 with platform unix (family guard) today and after (no rule applies)
+IN S
+DONE
+exit=0
+## appended: level 13 / 14 unix today (rule does not apply; rhcdir1r Default NOCASE)
+-- level 13
+IN S
+DONE
+-- level 14
+IN S
+DONE
+## appended: Windows levels 12,15,17,18,24 and MF alone model (NOCASE as today)
+-- windows 12
+IN S
+DONE
+-- windows 15
+IN S
+DONE
+-- windows 17
+IN S
+DONE
+-- windows 18
+IN S
+DONE
+-- windows 24
+IN S
+DONE
+## appended: no platform levels 12,15,17,18,24 and MF alone model (NOCASE as today)
+-- none 12
+IN S
+DONE
+-- none 15
+IN S
+DONE
+-- none 17
+IN S
+DONE
+-- none 18
+IN S
+DONE
+-- none 24
+IN S
+DONE
+## appended round 3: new forms under the model (platform unix, level 16, program-names same-case-outside unless noted)
+-- MAPNAME: $set mapname only (no CASE), model CASE, CALL "sub-1": sub-1 N=1 (sub01)
+-- MAPNAME: $set mapname only, model CASE, CALL "SUB-1": read; joined tree with CASE names as written maps to SUB01 and the run ends there is no program "SUB01"; this binary pre-CASE-names gives sub-1 N=1 so it does not model it
+-- MAPNAME: today NOCASE (no CASE), CALL "sub-1" and CALL "SUB-1" each alone: sub-1 N=1 each (reviewer probe in one program: N=1, N=2)
+-- AS name S2 AS "EXTY", CALL "EXTY" and CALL "exty", model CASE:
+EXTY found
+none
+exit=0
+-- call prototype / program prototype pp AS "sub": read, main binary has the pre-CASE-names UCA082; the CASE names design gives prototype f counts for "f" only, pp AS "sub" calls sub; CALLS-1792 covers FOLD/NOCASE; default CASE names are as written
+-- entryCallback active default (no $set case), program sub, name "SUB", model CASE: 000 (active false), the same as with CASE written; finalize likewise (read, clntr01/clntr05)
+-- WHENEVER ... DO CALL: interp test whenever_do_call_settles_the_letters_of_a_name_hrcdrhcdir1r_hrlhlhclanu005 writes $set case and runs interp only; the design adds a case with Settings platform unix and no $set case there; call_cases cannot run Pro*COBOL; compiled/java read; check/lint/graph none (not covered)
+-- TRUNCCALLNAME: read; with default CASE as with CASE written: CALLS-1330 refused before run, CALLS-1331 finds the cut name or is refused as without CASE

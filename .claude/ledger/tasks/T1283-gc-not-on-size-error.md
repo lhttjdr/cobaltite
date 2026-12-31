@@ -2,9 +2,8 @@
 id: T1283
 title: "GnuCOBOL: NOT ON SIZE ERROR alone stores the cut result in every arithmetic statement (second slice of T1270)"
 short: "GnuCOBOL：只写 NOT ON SIZE ERROR 时应存截断的结果"
-state: open
+state: todo
 priority: medium
-batch: 304
 branch: t1256-usage
 size: S
 estimate_h: 1.5
@@ -12,6 +11,9 @@ depends: [T1270]
 claims: []
 progress: 0
 updated: 2026-12-30 20:47
+parent: T1270
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

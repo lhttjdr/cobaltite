@@ -7,11 +7,13 @@ size: S
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree:
 branch:
 depends: T0461
 claims: research first; code later in crates/cobaltite-java/src/CobolFile.java (HRFLRHEXFH29 refusal)
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

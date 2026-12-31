@@ -1,6 +1,6 @@
 // node test.js state.json out/ : makes every view from a saved answer of /api/state, and the charts as files to look at.
 const fs = require('fs'), {MAKE, figures, detail, parts} = require('./page/app.js'), [, , file, out] = process.argv;
-const S = JSON.parse(fs.readFileSync(file, 'utf8')); S.now = Date.now() / 1000; S.open = new Set(S.tasks.filter(t => !['merged', 'dropped'].includes(t.state)).map(t => t.id));
+const S = JSON.parse(fs.readFileSync(file, 'utf8')); S.now = Date.now() / 1000; S.open = new Set(S.tasks.filter(t => !['merged', 'done', 'dropped'].includes(t.state)).map(t => t.id));
 const V = {'--ink': '#191919', '--soft': '#666', '--line': '#e2e2df', '--none': '#b9b9b5', '--s1': '#257de0', '--s2': '#f47230', '--s3': '#00b894', '--s4': '#f2a600'};
 const bad = {...S.tasks[0], id: 'T9999', short: '<img src=x onerror=1>', title: '<b>', events: [{at: 1, verb: 'pass', gate: 'code', what: '<script>'}]};
 for (const batch of ['', '297']) for (const [k, make] of Object.entries(MAKE)) {

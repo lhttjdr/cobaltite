@@ -2,12 +2,14 @@
 id: T1268
 title: "Graph: every place of the grammar without an answer is told as unknown: form (slice 4 of T1187)"
 short: "流程图：没分析到的位置一律标明未知"
-state: review
+state: doing
 priority: high
 size: L
 estimate_h: 7
+sprint: 306
+from_sprint: 304
 depends: [T1187]
-claims:
+claims: [crates/cobaltite-ir/src/uses.rs, crates/cobaltite-ir/src/forbidden.rs, crates/cobaltite-ir/src/resolve.rs, crates/cobaltite-ir/src/data.rs, crates/cobaltite-grammars/kg/Cobol.kg, crates/cobaltite-semantics/src/, apps/cobaltite-cli/tests/t1268.rs, apps/cobaltite-cli/tests/forms.rs, docs/ai/graph-export/, docs/using/unused-values.md, docs/using/data-descriptions.md]
   - crates/cobaltite-semantics/src/uses.rs
   - crates/cobaltite-semantics/src/resolve.rs
   - crates/cobaltite-semantics/src/forbidden.rs
@@ -25,10 +27,12 @@ claims:
   - design/dataflow.md
   - design/cases/
   - docs/
-batch: 304
 branch: t1268-places
 progress: 35
 updated: 2026-12-31 05:59
+parent: T1187
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief
@@ -57,6 +61,12 @@ Design in design/reads.md on t1187-graph. First count how many of the 271 places
 - 2026-12-31 10:03 runtime-engineer: RDS-013..030 in forms.rs pass 11/12 (rds_012 fixed for DLI option fact, rerun queued); forms data generated from the real walker (413 place paths, 99 open, 775 answers, 349 forms lines); cli t1268 tests written queued for pool
 
 - 2026-12-31 10:55 runtime-engineer: RDS-012..030 green; t1268 35/37 then fixed SET LENGTH UP arm and REWRITE RETRY syntax; docs tests 11/11; broad pool run (t1268, semantics forms/uses/dataflow/forbidden/names/typedef/types/model, cli reads/graph/graph_cases/graph_warnings/flow_trace) queued
+
+- 2026-12-31 13:25 runtime-engineer: code returned; fixed all 7 code defects (SUPPRESS phrase scope/group descendants, WAIT ON EXCEPTION order, ACCEPT ON EXCEPTION Write, MOVE CONVERSION target, managed PASSED fact, compilerStatement path, nested skipped text) and docs/design sentences; added tests returned_places_of_the_review, DFL1032-34 variants, RDS-030 strict with 99 missing page pieces and 14 forms rows; Java duplicate commit applied; forms 12/12; t1268 37/38 waiting returned test rerun
+
+- 2026-12-31 14:58 runtime-engineer: resumed after the session end; added to RDS-013 that by_place of a real tree's place is an answer of the walk; dumping uses of all forms.tsv statements on the branch and on base d630cc8a7 to list every changed answer
+
+- 2026-12-31 15:13 runtime-engineer: walker defect found and fixed (ways were told apart by rule-local key, words of outer rules lost: CALL by value/by reference never asked); 95->101 open places, 111 answered places not shown by a line now listed in forms/unshown.tsv (ratchet; design/reads.md and RDS-013 row say so - reviewer to rule, design asks for a line each); old/new uses diff over the 364 forms lines: 53 changes, one not in the design (Hitachi ACCEPT A FROM B FIRST FIELD IS C lost B), fixed; forms 12/12; committed, precheck running
 
 ## Study
 

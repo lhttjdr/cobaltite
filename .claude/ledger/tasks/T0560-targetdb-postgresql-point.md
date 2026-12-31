@@ -7,11 +7,13 @@ size: S
 estimate_h: 0.7
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree:
 branch:
 depends: T0540 T0545
 claims: crates/cobaltite-rules/unspecified/sql.toml, docs/unspecified-behaviour.md (en/zh/ja), OpenESQL prefix lowering
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

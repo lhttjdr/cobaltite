@@ -45,6 +45,6 @@ controls) # one build with each condition behind MUT=<number> (controls.patch); 
 L
   echo '=== MUT 9'; MUT=9 $T -p cobaltite-cli --test file_cases -- dev_stdout_is 2>&1 | grep -E 'panicked|test result'
   echo $P | base64 -d | git apply -R" > "$H/controls.log" 2>&1 ;;
-precheck) $R 'tools/dev/precheck.sh ba452c219' > "$H/precheck.log" 2>&1 ;;
+precheck) $R 'tools/dev/precheck.sh 118f80ca7' > "$H/precheck.log" 2>&1 ;;
 *) sed -n 2p "$0"; exit 2 ;;
 esac

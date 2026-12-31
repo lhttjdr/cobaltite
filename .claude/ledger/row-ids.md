@@ -182,6 +182,7 @@
 | OES | 088, 089, 091 | T1212 |
 | DFL | 992 | T1212 |
 | OES | 090 | B302 it |
+| CALLS | 1500 to 1547 | T1203 |
 | CALLS | 1548 to 1551 | T1203 |
 | OWP | 001 to 095 | T1242 |
 | RIF | 053 to 078 | T1187 |
@@ -258,3 +259,13 @@
 | CALLS | 1825 to 1845 | T1134 CHAIN extra rows |
 | LKP | 209 to 222 | T1139 S1 new rows |
 | CALLS | 1846 to 1869 | T1134 CHAIN rows (design review and code review) |
+| STR | 289 to 330 | T1152 EXEC text name |
+| SHS | 151 to 170 | T1287 T1156 slice 2a |
+| SHS | 171 to 190 | T1276 |
+| PHV | 443 to 460 | T1277 |
+| DFL | 1080 to 1100 | T1262 |
+| CALLS | 1870 to 1900 | T1140 |
+| UKC | 135 to 180 | T1232 |
+| MLB | 081 to 090 | T1285 |
+| UKC | 181 to 200 | T1295 |
+| STR | 331 to 350 | T1178 |

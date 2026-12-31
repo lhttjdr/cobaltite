@@ -7,11 +7,13 @@ size: S
 estimate_h: 0.4
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree:
 branch:
 depends: T0619
 claims: crates/cobaltite-grammars/src/dialects.rs (managed words), crates/cobaltite-parser/tests/dialects.rs, docs strict-mode.md
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

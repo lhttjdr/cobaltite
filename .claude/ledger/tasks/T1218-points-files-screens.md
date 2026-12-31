@@ -2,7 +2,7 @@
 id: T1218
 title: "Points settled by the search: function keys on at first on UNIX (H1), UFI055 (9/009), UFI027 (undeclared word in ASSIGN)"
 short: "文件名、缺目录状态码、UNIX 功能键：按查到的结果改"
-state: open
+state: todo
 priority: medium
 size: S
 estimate_h: 2
@@ -10,6 +10,8 @@ depends: []
 claims: []
 progress: 0
 updated: 2026-12-30 13:47
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

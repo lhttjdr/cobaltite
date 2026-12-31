@@ -7,11 +7,13 @@ size: S
 estimate_h: 1
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree:
 branch:
 depends: T0578
 claims: apps/cobaltite-cli/tests/nist.rs (Java counts), docs/dialects/compatibility/README.md (that line)
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief
