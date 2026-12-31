@@ -674,7 +674,7 @@ A 1234 B 1234
 **At the next CALL** a parameter is at its argument again. For an item which is no parameter:
 
 - IBM keeps its address, in a program which is neither INITIAL nor RECURSIVE nor compiled with THREAD and was not cancelled (Enterprise COBOL 6.4 Language Reference, p. 18). With INITIAL it has none. With RECURSIVE, THREAD, after CANCEL and in a method the Language Reference gives it none either, but Cobaltite still keeps it: do not rely on it.
-- GnuCOBOL keeps its address; with INITIAL Cobaltite has none, where cobc 3.2 keeps it.
+- GnuCOBOL keeps its address; with INITIAL and after CANCEL Cobaltite has none, where cobc 3.2 keeps it.
 - Micro Focus without STICKY-LINKAGE has none, and using it ends the run (HRCDRHCDIR6S).
 
 **With several parameters on one storage** each has the address of its own argument. Where a statement sets an address and another of these parameters is used, the program is refused with the point `UCA078` ([above](#address-beside-redefined-parameters)).

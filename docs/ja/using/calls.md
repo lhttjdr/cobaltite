@@ -686,7 +686,7 @@ A 1234 B 1234
 **次の CALL では**、パラメーターは再び引数の位置になります。パラメーターでない項目は次のとおりです。
 
 - IBM：INITIAL でも RECURSIVE でもなく、THREAD でコンパイルされず、CANCEL されていないプログラムではアドレスを保ちます（Enterprise COBOL 6.4 Language Reference、p. 18）。INITIAL ではアドレスがありません。RECURSIVE、THREAD、CANCEL の後、メソッドでも言語リファレンス上はアドレスがありませんが、Cobaltite は保ちます。これに依存しないでください。
-- GnuCOBOL はアドレスを保ちます。INITIAL では Cobaltite にはアドレスがなく、cobc 3.2 は保ちます。
+- GnuCOBOL はアドレスを保ちます。INITIAL と CANCEL の後では Cobaltite にはアドレスがなく、cobc 3.2 は保ちます。
 - STICKY-LINKAGE なしの Micro Focus ではアドレスがなく、使うと実行が終了します（HRCDRHCDIR6S）。
 
 **1 つの記憶域に複数のパラメーターがあるとき**、それぞれは自分の引数のアドレスを持ちます。ある文がアドレスを設定し、そのパラメーターの別のものが使われると、プログラムは `UCA078` の点で拒否されます（[上記](#address-beside-redefined-parameters)）。

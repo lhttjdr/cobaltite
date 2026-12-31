@@ -258,7 +258,7 @@ So with B and D redefining A, and `SET ADDRESS OF B` only: D shares B's pointer 
 | FUNCTION-ID with RETURNING A, B redefines A | unchanged: Micro Focus refuses it at the header (`the function F gives back A, which B redefines`); user functions of IBM and GnuCOBOL are not executed |
 | PROGRAM-ID with RETURNING, GnuCOBOL | unchanged: refused at the header |
 
-`SET ADDRESS OF A` where A is a BY VALUE parameter of an IBM method is not changed by this: A has no value afterwards, a defect of its own.
+An IBM method which has `SET ADDRESS OF A`, A a BY VALUE parameter, is not changed by this: A has no value from the ENTRY on, also where the statement is never reached. That is a defect of its own.
 
 **A second CALL.** The layout changes nothing of it. A parameter is at its argument again. For an item which is none, the address is one for the whole storage, and it lasts as it does for any LINKAGE record:
 
@@ -269,7 +269,7 @@ So with B and D redefining A, and `SET ADDRESS OF B` only: D shares B's pointer 
 | IBM, RECURSIVE, THREAD, a method | only for the invocation (p. 18; Programming Guide 6.4, p. 16) | keeps it: a defect of its own (CALLS-1925) |
 | IBM, after CANCEL | the special registers start anew (p. 18) | keeps it: the same defect (CALLS-1925) |
 | Micro Focus without STICKY-LINKAGE | HRCDRHCDIR6S (VC 11.0 ja) | NULL |
-| GnuCOBOL | cobc 3.2 keeps it, also with INITIAL | keeps it; NULL with INITIAL (CALLS-1926) |
+| GnuCOBOL | cobc 3.2 keeps it, also with INITIAL and after CANCEL | keeps it; NULL with INITIAL and after CANCEL (CALLS-1926) |
 
 **The name in a run-time message.** The pointer is named after its `Based` record. GnuCOBOL gives it to the first item of the storage, so a program which only asks for `ADDRESS OF B` and then uses B says `A is used, but it has no address`, where it said B (CALLS-1924). cobc 3.2 ends there by a signal.
 
