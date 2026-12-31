@@ -1,0 +1,69 @@
++| Micro Focus、IBM、ISO 1985、GnuCOBOL：[`RECORD CONTAINS` や `RECORD VARYING` の後の定数](#record-句の定数)、`78 KK VALUE 4` など | 無視され、ファイルに可変長レコードのヘッダーが付いた | 値が使われ、レコードは同じ長さになる。整数でないものは拒否される | そこにあるプログラムで古いファイルを書き直す |
++| Java：[`ASSIGN` の定数の末尾の空白や `X"00"`](#java-でのファイル名の末尾の空白) | 名前の一部、または状態 30 | 数えない。`run` と同じ | 変換し直し、ファイルの名前を変える |
++| プログラムの書き方 | 以前の Cobaltite | 現在 |
++| --- | --- | --- |
++| Micro Focus、IBM、ISO 1985：`RECORD CONTAINS KK` | ファイルにヘッダーがある | レコードだけが続く |
++| GnuCOBOL：`RECORD CONTAINS KK` が最も長いレコードより大きい。`RECORD VARYING TO 10` は数字でも同じ | レコードだけ | 各レコードの前に長さが付く。cobc 3.2 と同じ |
++| `RECORD VARYING FROM 2 TO KK DEPENDING ON N`、レコードは 4 文字の一つだけ、`N` は 3 | 状態 44、書かれない | 状態 00、書かれる |
++| GnuCOBOL 以外：`KK` が最も長いレコードより小さい。`RECORD VARYING TO KK` も同じ | 動いた | 拒否される：`the records of F have from 4 to 4 bytes` |
++| `SD` の `RECORD CONTAINS KK` が `GIVING` の後のファイルのレコードより大きい | 動いた | 数字のときと同じく拒否される：`the records of SF are longer than those of G`。句を取るか、レコードの長さを書く |
++| IBM：`78 KK VALUE 2 * 2` | 動いた。ヘッダーあり | 拒否される。数字を書く |
++| `RECORD CONTAINS` の後 | 書き方 |
++| --- | --- |
++| `LENGTH OF W` | 数字を書く。Micro Focus では、`W` より後で `FD` より前に定数 `78 W-LENGTH VALUE LENGTH OF W.` を定義し、`RECORD CONTAINS W-LENGTH` と書いてもよい |
++| データ項目 | 数字か定数 |
++| 値が `"4"`、`4.0`、`X"04"`、`-4` の定数、または `$SET CONSTANT KK"4"` | `VALUE 4`、または `$SET CONSTANT KK(4)` |
++| `-4` | 文字数 |
++| 定数 | 以前の Cobaltite | 現在 |
++| --- | --- | --- |
++| `"o.dat "` | 空白の付いた名前のファイル `o.dat ` | `o.dat` |
++| `Z"o.dat"`、`"o.dat" & X"00"` | `OPEN` で状態 30 | `o.dat` |
++| Micro Focus：`"stdout "` | その名前のファイル | 標準出力 |
++| `"myf "` で、変数 `DD_myf` がある | ファイル `myf ` | 変数が示すファイル |
++| 空白だけ | 名前が空白のファイル | 実行が止まる：`its name is only spaces`。GnuCOBOL では状態 31 |
++| Micro Focus, IBM, ISO 1985 and GnuCOBOL: [a constant after `RECORD CONTAINS` or `RECORD VARYING`](#a-constant-in-the-record-clause), such as `78 KK VALUE 4` | Ignored: headers in the file for records of several lengths | Its value counts, and the records have one length; what is no integer is refused | Write old files anew with the program there |
++| Java: [spaces or `X"00"` at the end of a literal in `ASSIGN`](#spaces-at-the-end-of-a-file-name-in-java) | A part of the file name, or status 30 | Not counted, as with `run` | Translate again, and rename the files |
++| In the program | An earlier Cobaltite | Now |
++| --- | --- | --- |
++| Micro Focus, IBM, ISO 1985: `RECORD CONTAINS KK` | Headers in the file | The records alone, one after the other |
++| GnuCOBOL: `RECORD CONTAINS KK`, more than the longest record; `RECORD VARYING TO 10`, also with a number | The records alone | Each record with its length before it, as with cobc 3.2 |
++| `RECORD VARYING FROM 2 TO KK DEPENDING ON N`, one record of 4 characters, 3 in `N` | Status 44, not written | Status 00, written |
++| All but GnuCOBOL: `KK` is less than the longest record, also in `RECORD VARYING TO KK` | Ran | Refused: `the records of F have from 4 to 4 bytes` |
++| `SD` with `RECORD CONTAINS KK`, more than the record of the file after `GIVING` | Ran | Refused, as with a number: `the records of SF are longer than those of G`. Leave the clause out, or give the length of the record |
++| IBM: `78 KK VALUE 2 * 2` | Ran, with headers | Refused: write the number |
++| Behind `RECORD CONTAINS` | What to write |
++| --- | --- |
++| `LENGTH OF W` | The number, or with Micro Focus a constant behind `W` and before the `FD`: `78 W-LENGTH VALUE LENGTH OF W.`, then `RECORD CONTAINS W-LENGTH` |
++| A data item | The number or a constant |
++| A constant with the value `"4"`, `4.0`, `X"04"` or `-4`, or `$SET CONSTANT KK"4"` | `VALUE 4`, or `$SET CONSTANT KK(4)` |
++| `-4` | The number of characters |
++| Literal | An earlier Cobaltite | Now |
++| --- | --- | --- |
++| `"o.dat "` | The file `o.dat ` with a space | `o.dat` |
++| `Z"o.dat"`, `"o.dat" & X"00"` | Status 30 at `OPEN` | `o.dat` |
++| Micro Focus: `"stdout "` | A file of that name | The standard output |
++| `"myf "` with the variable `DD_myf` | The file `myf ` | The file which the variable names |
++| Only spaces | A file whose name is spaces | The run stops: `its name is only spaces`; GnuCOBOL: status 31 |
++| Micro Focus、IBM、ISO 1985 和 GnuCOBOL：[`RECORD CONTAINS` 或 `RECORD VARYING` 后的常量](#record-子句中的常量)，例如 `78 KK VALUE 4` | 被忽略：文件中有不同长度记录的头部 | 使用它的值，记录长度相同；不是整数的写法被拒绝 | 用那里的程序重写旧文件 |
++| Java：[`ASSIGN` 的字面量末尾的空格或 `X"00"`](#java-中文件名末尾的空格) | 当作文件名的一部分，或状态 30 | 不算在内，与 `run` 相同 | 重新翻译，并给文件改名 |
++| 程序中的写法 | 早期的 Cobaltite | 现在 |
++| --- | --- | --- |
++| Micro Focus、IBM、ISO 1985：`RECORD CONTAINS KK` | 文件中有头部 | 只有记录，一条接一条 |
++| GnuCOBOL：`RECORD CONTAINS KK` 大于最长的记录；`RECORD VARYING TO 10`，写数字也一样 | 只有记录 | 每条记录前有它的长度，与 cobc 3.2 相同 |
++| `RECORD VARYING FROM 2 TO KK DEPENDING ON N`，唯一的记录为 4 个字符，`N` 为 3 | 状态 44，没有写出 | 状态 00，已写出 |
++| GnuCOBOL 以外：`KK` 小于最长的记录，`RECORD VARYING TO KK` 也一样 | 能运行 | 被拒绝：`the records of F have from 4 to 4 bytes` |
++| `SD` 写了 `RECORD CONTAINS KK`，大于 `GIVING` 后文件的记录 | 能运行 | 与写数字时一样被拒绝：`the records of SF are longer than those of G`。请去掉该子句，或写记录的实际长度 |
++| IBM：`78 KK VALUE 2 * 2` | 能运行，有头部 | 被拒绝：请直接写数字 |
++| `RECORD CONTAINS` 之后 | 应该怎么写 |
++| --- | --- |
++| `LENGTH OF W` | 写数字；Micro Focus 也可以在 `W` 之后、`FD` 之前定义常量 `78 W-LENGTH VALUE LENGTH OF W.`，再写 `RECORD CONTAINS W-LENGTH` |
++| 数据项 | 写数字或常量 |
++| 值为 `"4"`、`4.0`、`X"04"` 或 `-4` 的常量，或 `$SET CONSTANT KK"4"` | `VALUE 4`，或 `$SET CONSTANT KK(4)` |
++| `-4` | 写字符数 |
++| 字面量 | 早期的 Cobaltite | 现在 |
++| --- | --- | --- |
++| `"o.dat "` | 名字带空格的文件 `o.dat ` | `o.dat` |
++| `Z"o.dat"`、`"o.dat" & X"00"` | `OPEN` 得到状态 30 | `o.dat` |
++| Micro Focus：`"stdout "` | 叫这个名字的文件 | 标准输出 |
++| `"myf "`，并设置了变量 `DD_myf` | 文件 `myf ` | 变量指定的文件 |
++| 只有空格 | 名字全是空格的文件 | 运行停止：`its name is only spaces`；GnuCOBOL 得到状态 31 |

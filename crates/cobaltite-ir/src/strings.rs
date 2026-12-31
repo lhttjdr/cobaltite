@@ -76,7 +76,11 @@ impl Lowerer<'_> {
             Operand::Figurative(Figurative::All(_)) => unsupported(node),
             Operand::Item(p) => match &*p.kind {
                 Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_)) || n.scale != 0 => {
-                    error(node, format!("{} has to be an integer with USAGE DISPLAY here", p.name))
+                    if self.is_native_number(p) {
+                        Ok(Operand::Item(self.bytes_of_native(p)))
+                    } else {
+                        error(node, format!("{} has to be an integer with USAGE DISPLAY here", p.name))
+                    }
                 }
                 Kind::Floating(_) => error(node, format!("{} has to be an integer with USAGE DISPLAY here", p.name)),
                 // [MF] External floating-point items as characters of INSPECT, STRING, UNSTRING or a function (the functions
@@ -777,7 +781,9 @@ impl Lowerer<'_> {
                         phrase.clear();
                     }
                     _ => {
-                        waiting.push(self.text_with_dbcs(&n)?);
+                        let item = self.text_with_dbcs(&n)?;
+                        self.refuse_native_characters(&n, &item)?;
+                        waiting.push(item);
                         phrase.clear();
                     }
                 },
@@ -786,6 +792,8 @@ impl Lowerer<'_> {
         phrases.push(waiting.len());
         items.extend(waiting.into_iter().map(|i| (i, None)));
         let (Some(into), Some(receiver)) = (into, receiver) else { return unsupported(s) };
+        // [GC] A COMP-5 number without a sign and decimals is the bytes of the characters which STRING writes (GCX-069).
+        let into = if self.is_native_number(&into) { self.bytes_of_native(&into) } else { into };
         let rules = &self.program.settings.rules;
         if let Err(why) = string_receiver(rules, &into.kind) {
             let place = format!("{} cannot be the target of STRING: {why}", into.name);
@@ -836,8 +844,15 @@ impl Lowerer<'_> {
                 // [ISO] X3.23a-1989, A-11, syntax rule 3. [GC] So is a literal (measured with cobc 3.2).
                 ("UNSTRING", _) if items.takes_functions() && function_in(&n).is_some() => from = Some(self.characters(&n)?),
                 ("UNSTRING", _) if items == UnstringItems::AnyUsageAndFloating && n.is_node_named("literal") => from = Some(self.text_with_dbcs(&n)?),
-                ("UNSTRING", _) => from = Some(Operand::Item(self.place(&n, Length::Sent)?)),
-                ("DELIMITED", _) => delimiters.push((self.text_with_dbcs(&n)?, std::mem::take(&mut all))),
+                ("UNSTRING", _) => {
+                    let place = self.place(&n, Length::Sent)?;
+                    from = Some(Operand::Item(if self.is_native_number(&place) { self.bytes_of_native(&place) } else { place }));
+                }
+                ("DELIMITED", _) => {
+                    let delimiter = self.text_with_dbcs(&n)?;
+                    self.refuse_native_characters(&n, &delimiter)?;
+                    delimiters.push((delimiter, std::mem::take(&mut all)));
+                }
                 ("INTO", _) => into.push(Field { to: self.receiver(&n, true)?, delimiter: None, count: None }),
                 ("DELIMITER", Some(last)) => {
                     last.delimiter = Some(self.receiver(&n, false)?);
@@ -1073,9 +1088,15 @@ impl Lowerer<'_> {
                 }
                 Part::Node(n) if std::mem::take(&mut is_by) => {
                     let Some((_, by)) = out.last_mut() else { return unsupported(node) };
-                    *by = Some(self.inspected(&n)?);
+                    let operand = self.inspected(&n)?;
+                    self.refuse_native_characters(&n, &operand)?;
+                    *by = Some(operand);
                 }
-                Part::Node(n) => out.push(phrase(search, Some(self.inspected(&n)?))),
+                Part::Node(n) => {
+                    let operand = self.inspected(&n)?;
+                    self.refuse_native_characters(&n, &operand)?;
+                    out.push(phrase(search, Some(operand)));
+                }
             }
         }
         Ok(out)

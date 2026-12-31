@@ -194,6 +194,12 @@ trait Executing: Executes {
             self.set_status(p, status);
             return Ok(status);
         }
+        if !matches!(c.command, Replace | Delete) {
+            self.dli_mut().release(p);
+        }
+        if matches!(c.command, GetUnique | GetNext) {
+            self.dli_mut().loses_parent(p);
+        }
         let mut levels = Vec::new();
         for (s, name) in c.segments.iter().zip(&names) {
             let Some(kind) = kind_of(d, name) else { return self.dli_status(p, *b"AC") };
@@ -312,7 +318,10 @@ trait Executing: Executes {
                         all.push((l.kind, self.dli_from(c, s, d, l.kind)?));
                     }
                 }
-                self.dli_mut().replace(p, all)?
+                let status = self.dli_mut().replace(p, all)?;
+                // One REPL for each Get (EXEC DLI Commands SC18-7811-02, pp. 61, 62).
+                self.dli_mut().release(p);
+                status
             }
             _ => self.dli_mut().delete(p, levels.first().map(|l| l.kind))?,
         };

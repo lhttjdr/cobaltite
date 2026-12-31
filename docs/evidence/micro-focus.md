@@ -2005,6 +2005,22 @@ These places were searched for the six sections above.
 - **Internet Archive, full texts:** SC28-6483-2 (`bitsavers_ibm370OSVSOBOLCompilerandLibraryProgrammersGuideJu_44783726`) and VS COBOL for OS/VS, GC26-3857-3 (`bitsavers_ibm370OSVSCOBOLforOSVSRel2.4Aug83_25369822`). bitsavers.org answered 403 for the file.
 - **Web, in English, Japanese and Chinese:** searched with WebSearch/WebFetch, no browser. The support pages of microfocus.com answered 403.
 
+<a id="mf-file-names-of-programs"></a>
+
+## Micro Focus: a program called by the name of its file
+
+`CALL` and `CANCEL` find the program of a source file by the name of the file, where nothing else has that name. What a second name for the same file gives in one run no page tells: the point UCA083.
+
+| Page | What it says |
+| --- | --- |
+| `prcall` of Server Express 2.0, `user-guide-24` of COBOL for UNIX on HP MPE/iX 5.0 | the literal or item has "the Program-ID, the entry point name, or the basename of the source file (that is, the filename without any extension)"; the entry points of all loaded programs come first, then the disk |
+| `cycomp` of Server Express 2.0, 6.3; `system-reference-1-45` of HP MPE/iX 5.0 | of a source with several programs the first goes to `source-file.int`, each later one to `program-id.int` |
+| HRLHLHPDF804, HRLHLHPDF805 (Enterprise Developer 2.1) | the name can be one "which identifies a file that contains executable program code"; two names for one file are "operating-system specific" |
+| HRLHLHPDFC03, HRLHLHCLANU045F012 (Enterprise Developer 2.1) | `SET … TO ENTRY` and `ADDRESS OF PROGRAM` have a program-name or an entry-name, and no file |
+| HRCDRHCDIR9H, HRCDRHCDIR3R (Enterprise Developer 2.1, Japanese) | `PROGID-INT-NAME` takes the name of the executable file from PROGRAM-ID; `INT` can name it |
+
+- **Letters:** article 10994 of the vendor's community (KB 4108, 2013): on UNIX those of the file count, on Windows not. Articles 15896 and 480 stand against each other for Windows with `CASE`; 480 states it without a run. There letters count, as for programs.
+
 <a id="mf-case-default"></a>
 
 ## Micro Focus: CASE as the default on UNIX
@@ -3174,6 +3190,22 @@ Searched on the web, in English, Japanese and Chinese, for `ARITHMETIC VSC2`, th
 - Not read: docs.rocketsoftware.com, whose text shows only in a browser, and www.microfocus.com, which answers 403.
 
 
+<a id="mf-remainder-server-express"></a>
+
+## Server Express: the default of the directive REMAINDER
+
+Question: which `REMAINDER` holds in Server Express without a directive? It decides whether `DIVIDE -7 BY 2 GIVING Q REMAINDER R` with an unsigned `Q` gives -13 (`"1"`) or -1 (`"2"`).
+
+Result: `"1"`, as in Visual COBOL and Enterprise Developer. The page of the directive alone says `"2"`, against the default dialect and against `DIVIDE` in the same books.
+
+- **For `"2"`:** `REMAINDER` in cyadir of Server Express 1.0, 2.0, 2.0.11 SP1, 2.2 SP1, 4.0 SP2, 5.0 and 5.1: "Default: REMAINDER"2"". All seven also have the directive as `Initial`.
+- **For `"1"`:**
+  - `DIALECT` in the same cyadir: the default is `DIALECT"ANS85"`, and "various other Compiler directives are set by default". The lists of the dialects have `REMAINDER"1"`, that of ANS85 among them (2.0 and 4.0 SP2 read).
+  - `DIVIDE`, lrpdf8 of 2.0 and lhpdf80e of 4.0 SP2: the remainder is "the result of subtracting the product of the quotient (identifier-3) and the divisor from the dividend", and the quotient is an intermediate field only for an edited item. That is the algorithm of `"1"`.
+  - HRCDRHCDIR96 from 2.1 on: `"1"` is the default.
+- **Searched without result:** a note on the difference in cyadir, lrpdf8, lhpdf80e and prwrit; the books of Net Express 3.0 to 5.1 here have no page of the directive.
+
+
 <a id="string-subscripts"></a>
 ## When STRING and UNSTRING evaluate subscripts
 
@@ -3273,6 +3305,22 @@ No page tells which argument a data-name has that stands twice in `USING` of the
   - Google and DuckDuckGo: refused with a CAPTCHA, which was not gone round.
   - Bing: nothing on the question.
   - Yahoo! JAPAN: the message pages above and the `USING` page of IBM. HRERRHSERRSI of Visual COBOL 5.0 and 11.0 and `emsynt.htm` of Server Express 4.0 were opened at amc.rocketsoftware.co.jp.
+
+<a id="mf-parameter-of-the-container"></a>
+## Micro Focus: a parameter of a contained program which is a GLOBAL item of its container
+
+No page tells whether `USING` or `RETURNING` in the header of a contained program can name an item of the `LINKAGE SECTION` of the program around it. It is refused as not supported: describe the item in the `LINKAGE SECTION` of the contained program.
+
+- HRLHLHDPF602 (Enterprise Developer 2.1 and 7.0, English): data-name-1 "must be defined as a level 01 or a level 77 entry in the Linkage Section, File Section or Working-Storage Section", data-name-3 "in the Linkage Section". Whose, it does not say. HRLHLHPDF902 has the same for `ENTRY`, which a contained program cannot have.
+- HRLHLHPDF40A: "The GLOBAL clause can also be specified in the Linkage Section", and "a statement in a program contained directly or indirectly within a program which describes a global name can reference that name without describing it again". The header is no statement. HRLHLHCLANU909 gives a name in a source element, also in one within it, the item of the container if it has none itself.
+- Searched for a sentence with GLOBAL together with Linkage, USING, RETURNING or parameter: the 2,135 pages with GLOBAL in the 136 folders of `reference/micro-focus/`, English and Japanese. Nothing on headers.
+- Messages of `emsynt.htm` of Server Express 4.0 SP2: 0618, a data item is not defined in the Linkage Section; 0657, it should be declared in the Linkage Section; 0624, a record of the Linkage Section is not in the header; 0631, GLOBAL is in the Linkage Section. None says whose Linkage Section, or tells of an item of another program.
+- Examples of the vendor: in all pages and programs there no header names an item which the same text describes with GLOBAL. HRLHLHEXAM05 has a contained program with a parameter: it describes that in its own `LINKAGE SECTION`, and takes the GLOBAL item in a statement.
+- Others, no evidence for Micro Focus:
+  - ANSI X3.23-1985 (FIPS 21-2, PDF p. 107): the parameters of the header "must be described in the Linkage Section of that program's Data Division".
+  - Enterprise COBOL 6.4 (PDF p. 288): "in the LINKAGE SECTION of the called subprogram". Fujitsu (B1WD-3304-05, PDF p. 162): "in the called program's LINKAGE SECTION".
+  - cobc 3.2, with `-std=default`, `ibm` and `mf`, takes an item of the `LINKAGE SECTION` of the container: it is the parameter, with the storage of the argument. It refuses one of the `WORKING-STORAGE SECTION`.
+- The web, searched in English, Japanese and Chinese (Yahoo! JAPAN for Japanese and Chinese) for whose Linkage Section the `USING` or `RETURNING` of a contained program means, and for a GLOBAL item of the container there: HRLHLHPDF40A of Visual COBOL 2.3, 6.0, 8.0 and 9.0, HRLHLHPDF902, "Nested Programs" (GUID-54AC5D7A), pages of IBM, Hitachi, Fujitsu and HP, and Japanese tutorials. None tells it, so the refusal is ours.
 
 <a id="mf-parameter-which-redefines"></a>
 ## Micro Focus: a parameter that REDEFINES another item
@@ -3573,3 +3621,15 @@ Read for the rules of `$` and path lists (COBOL 3.2 and Object COBOL 4.1):
 - COBOL 3.2 p. 51 and Object COBOL 4.1 2.3.5 both say that with `$file1` and no `dd_file1` or `$file1` the system does not search for `file1`; HHFLCHNAME06 (Visual COBOL 2.3 Update 2) and mgfile (Server Express 4.0 SP2) look for `file1`. The reading is kept open: a refusal names both.
 - Object COBOL 4.1 2.3.4 gives `dd_dir=&\disk1\data.dat&\disk2\data.idx` for a split index and data-name, and says `&` cannot be used with multiple paths; 2.3.5 says forcing `$` is not supported to split index and data-names, without giving a syntax for a list with `&`. Open, not guessed: `&` is not done here and a forced `$` name with a value beginning `&` is refused with the sentence of 2.3.5.
 - COBDATA on UNIX: 2.3.7 prints `set COBDATA=; directory ; directory ...`; HRENRHENVV01 says the separator is `;` on Windows and `:` on UNIX, and the runtime uses `:` on UNIX. Whether 2.3.7's example puts the locations apart by `;` on UNIX is not followed here; open.
+
+<a id="debugging-lines-in-exec-sql"></a>
+## Micro Focus with a precompiler: debugging lines in EXEC SQL
+
+Does a line with `D` in column 7 count as text of an SQL statement? For the coprocessor of Db2 by `WITH DEBUGGING MODE`. For the precompiler of Db2 the page contradicts itself, and for Pro\*COBOL and OpenESQL nothing is told.
+
+- **Db2 for z/OS 12**, Application Programming and SQL Guide, SC27-8845-02, PDF page 308, and the page "COBOL applications that issue SQL statements" of Db2 13 (SSEPEK_13.0.0, db2z_sqlstatementscobol):
+  - "The Db2 coprocessor follows the COBOL language rules regarding debugging lines", "which depend on the WITH DEBUGGING mode setting".
+  - The precompiler "treats COBOL debugging lines ... as comment lines", and under "Debugging lines" it "ignores the 'D' in column 7 on debugging lines and treats it as a blank".
+  - No tokens between EXEC and SQL "except for COBOL comments, including debugging lines".
+- **Pro\*COBOL:** the Programmer's Guides 8.0.5 to 26 name `*` and `/` in column 7 only. "Debugging line" and "debugging mode" are not in them.
+- **OpenESQL:** in the English pages of Visual COBOL 12.0 and Enterprise Developer 7.0 debugging lines are named under the source formats, `COPY`, `REPLACE`, the Source-Computer paragraph, the Report Writer and the Debug Module. None of these is about SQL.

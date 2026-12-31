@@ -1,0 +1,171 @@
+GnuCOBOL with -std=bs2000 beside default and mvs, cobc 3.2.0; the programs, as the Python script which made them, are below.
+`| ` is the end of a line. Where only "= default and mvs" stands, all three show the same.
+
+# cut comp: bs2000 OWN
+   default '3456 +3456 3456 56 57920|9999 +9999|0001 -0001|0001|se|0001|' 0
+   mvs     '57920 -07616 57920 57920 57920|34463 -31073|65535 -00001|09999|40007|' 0
+   bs2000  '03456 +03456 03456 00056 57920|09999 +09999|00001 -00001|00001|se|00001|' 0
+# sizes: bs2000 = mvs
+   default '112448 14228|' 0
+   mvs     '222448 14228|' 0
+   bs2000  '222448 14228|' 0
+# no value: bs2000 = mvs
+   default '202020 303030 0000 000F 0000 20203030 30302B 202030|' 0
+   mvs     '000000 000000 0000 0000 0000 00000000 30302B 000000|' 0
+   bs2000  '000000 000000 0000 0000 0000 00000000 30302B 000000|' 0
+# display: bs2000 OWN
+   default '-005|-0005|-005|0005|-001.50|-00005|00005|-005|-01.5|1.5|-1.5|+00500|0000|' 0
+   mvs     '005-|-00005|-005|00005|00150-|-00005|00005|-005|-00015|1.5|-1.5|+00005|40000|' 0
+   bs2000  REF 'M' is ambiguous; needs qualification
+# zero sign: bs2000 = default and mvs
+# move display: bs2000 = default and mvs
+# move ed display: bs2000 = default and mvs
+# move back display: bs2000 = mvs
+   default '+0007|+0000|' 0
+   mvs     '0007+|0000+|' 0
+   bs2000  '0007+|0000+|' 0
+# move comp: bs2000 = default and mvs
+# move ed comp: bs2000 = default and mvs
+# move back comp: bs2000 = mvs
+   default '+0007|+0000|' 0
+   mvs     '+00007|+00000|' 0
+   bs2000  '+00007|+00000|' 0
+# move comp-3: bs2000 = default and mvs
+# move ed comp-3: bs2000 = default and mvs
+# move back comp-3: bs2000 = default and mvs
+# move comp-5: bs2000 = default and mvs
+# move ed comp-5: bs2000 = default and mvs
+# move back comp-5: bs2000 = default and mvs
+# move v: bs2000 = mvs
+   default REF invalid MOVE statement
+   mvs     '0150  .|' 0
+   bs2000  '0150  .|' 0
+# move ed v: bs2000 = mvs
+   default REF invalid MOVE statement
+   mvs     '01/50.|' 0
+   bs2000  '01/50.|' 0
+# move back v: bs2000 = mvs
+   default '+07.00|+00.00|' 0
+   mvs     '0700+|0000+|' 0
+   bs2000  '0700+|0000+|' 0
+# move comp-1: bs2000 = mvs
+   default REF invalid MOVE statement
+   mvs     '15    .|' 0
+   bs2000  '15    .|' 0
+# move ed comp-1: bs2000 = mvs
+   default REF invalid MOVE statement
+   mvs     '15/  .|' 0
+   bs2000  '15/  .|' 0
+# move back comp-1: bs2000 = default and mvs
+# perform: bs2000 = default and mvs
+# perform2: bs2000 = default
+   default 'a|c|b|c|b|x|' 0
+   mvs     'a|c|b|x|' 0
+   bs2000  'a|c|b|c|b|x|' 0
+# odo: bs2000 = mvs
+   default REF 'X' cannot have OCCURS DEPENDING because of 'Y'
+   mvs     '+0000000004 70712020|707120200000|' 0
+   bs2000  '+0000000004 70712020|707120200000|' 0
+# arith: bs2000 = mvs
+   default '0000.9999|+00000000.111111111|0000.3333|0001.4142|' 0
+   mvs     '00009999|+00000000111111111|00003333|00014142|' 0
+   bs2000  '00009999|+00000000111111111|00003333|00014142|' 0
+# compare: bs2000 = default and mvs
+# return code: bs2000 = default and mvs
+# size error: bs2000 OWN
+   default '101010110|se|101010110|' 0
+   mvs     '100011010110|se|100031010110|' 0
+   bs2000  '100001010110|se|100001010110|' 0
+# accept: bs2000 = mvs
+   default '0042|' 0
+   mvs     '00042|' 0
+   bs2000  '00042|' 0
+# initialize: bs2000 = mvs
+   default '207A00|' 0
+   mvs     '207A0000|' 0
+   bs2000  '207A0000|' 0
+# string: bs2000 = mvs
+   default ' ab   0004| ab   0004|' 0
+   mvs     ' ab   00004| ab   00004|' 0
+   bs2000  ' ab   00004| ab   00004|' 0
+# call by value: bs2000 = default and mvs
+# assign word: bs2000 = mvs
+   default '' 0 files UT-S-OUTF
+   mvs     '' 0 files OUTF
+   bs2000  '' 0 files OUTF
+# assign literal: bs2000 = default and mvs
+# assign plain: bs2000 = default and mvs
+
+PERFORM VARYING N FROM 1 BY 1 UNTIL N > the largest number of the picture: N afterwards and the passes, then SUBTRACT 1 FROM N with 0:
+9(2) comp default  100 0000000099 1
+9(2) comp rm  100 0000000099 1
+9(2) comp mf  100 00000099 255
+9(2) comp ibm  100 0000000099 65535
+9(2) comp mvs  100 0000000099 65535
+9(2) comp bs2000  100 0000000099 1
+9(2) comp cobol2002  100 000099 1
+9(2) comp cobol2014  100 000099 1
+9(2) comp cobol85  100 000099 1
+9(4) comp default  10000 0000009999 1
+9(4) comp rm  10000 0000009999 1
+9(4) comp mf  10000 00009999 65535
+9(4) comp ibm  10000 0000009999 65535
+9(4) comp mvs  10000 0000009999 65535
+9(4) comp bs2000  10000 0000009999 1
+9(4) comp cobol2002  10000 009999 1
+9(4) comp cobol2014  10000 009999 1
+9(4) comp cobol85  10000 009999 1
+9(4) binary default  10000 0000009999 1
+9(4) binary rm  10000 0000009999 1
+9(4) binary mf  10000 00009999 65535
+9(4) binary ibm  10000 0000009999 65535
+9(4) binary mvs  10000 0000009999 65535
+9(4) binary bs2000  10000 0000009999 1
+9(4) binary cobol2002  10000 009999 1
+9(4) binary cobol2014  10000 009999 1
+9(4) binary cobol85  10000 009999 1
+9(4) comp-5 default  4466 0000070001 65535
+9(4) comp-5 rm  4466 0000070001 65535
+9(4) comp-5 mf  4466 00070001 65535
+9(4) comp-5 ibm  4466 0000070001 65535
+9(4) comp-5 mvs  4466 0000070001 65535
+9(4) comp-5 bs2000  4466 0000070001 65535
+9(4) comp-5 cobol2002 REF     6 > 01 K pic 9(6) comp-5 value 0.     7 | 01 E pic
+9(4) comp-5 cobol2014 REF     6 > 01 K pic 9(6) comp-5 value 0.     7 | 01 E pic
+9(4) comp-5 cobol85 REF     6 > 01 K pic 9(6) comp-5 value 0.     7 | 01 E pic -
+
+P={}
+def p(n,ws,pd,extra=''): P[n]=f"identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n{ws}\nprocedure division.\n{pd}\nstop run.\n{extra}"
+p('cut comp',"01 A pic 9(4) comp.\n01 B pic s9(4) binary.\n01 C pic 9(4) comp-4.\n01 D pic 9(2) comp.\n01 E pic 9(4) comp-5.\n01 X pic 9(6) value 123456.","move X to A B C D E display A ' ' B ' ' C ' ' D ' ' E\ncompute A = 99999 compute B = 99999 display A ' ' B\nmove 0 to A B subtract 1 from A B display A ' ' B\nadd 9999 1 to A display A\ncompute A = 40000 + 7 on size error display 'se' end-compute display A")
+p('sizes',"01 A pic 9 comp.\n01 B pic 9(2) comp.\n01 C pic 9(3) comp.\n01 D pic 9(5) comp.\n01 E pic 9(9) comp.\n01 F pic 9(10) comp.\n01 G pic 9(2) comp-5.\n01 H pic x(3) comp-5.\n01 I pic s9(3) comp-3.\n01 J pic 9(3) comp-6.\n01 K index.\n01 L pointer.","display length of A length of B length of C length of D length of E length of F ' ' length of G length of H length of I length of J length of L")
+p('no value',"01 A pic x(3).\n01 B pic 9(3).\n01 C pic 9(4) comp.\n01 D pic 9(3) comp-3.\n01 E pic 9(4) comp-5.\n01 G. 05 GA pic x(2). 05 GB pic 9(2).\n01 S pic s9(2) sign trailing separate.\n01 Z pic zz9.","display function hex-of (A) ' ' function hex-of (B) ' ' function hex-of (C) ' ' function hex-of (D) ' ' function hex-of (E) ' ' function hex-of (G) ' ' function hex-of (S) ' ' function hex-of (Z)")
+p('display',"01 A pic s9(3) value -5.\n01 B pic s9(4) comp value -5.\n01 C pic s9(3) comp-3 value -5.\n01 D pic 9(4) comp value 5.\n01 E pic s9(3)v99 value -1.5.\n01 F pic s9(4) comp-5 value -5.\n01 G pic 9(4) comp-5 value 5.\n01 H pic s9(3) sign leading separate value -5.\n01 I pic s9(2)v9 comp value -1.5.\n01 J comp-1 value 1.5.\n01 K comp-2 value -1.5.\n01 M pic s9(3)pp comp value 500.","display A '|' B '|' C '|' D '|' E '|' F '|' G '|' H '|' I '|' J '|' K '|' M\nmove 40000 to D display D")
+p('zero sign',"01 A pic s9(2) value 1.\n01 B pic s9(2) comp-3 value 1.\n01 C pic s99v9 value -0.5.\n01 D pic s99.","subtract 1 from A display function hex-of (A) multiply -0 by B display function hex-of (B)\nmove C to D display function hex-of (D) compute D = -100 display function hex-of (D) move -100 to D display function hex-of (D)")
+for a in ('display','comp','comp-3','comp-5','v','comp-1'):
+  d={'display':'pic s9(4) value 12','comp':'pic s9(4) comp value 12','comp-3':'pic s9(4) comp-3 value 12','comp-5':'pic s9(4) comp-5 value 12','v':'pic s9(2)v99 value 1.5','comp-1':'comp-1 value 1.5'}[a]
+  p('move '+a,f"01 N {d}.\n01 X pic x(6).\n01 Y pic xx/xx.\n01 Z pic n(4).","move N to X display X '.'"); p('move ed '+a,f"01 N {d}.\n01 Y pic xx/xx.","move N to Y display Y '.'")
+  p('move back '+a,f"01 N {d}.\n01 X pic x(4) value '7'.","move X to N display N\nmove 'ab' to X move X to N display N")
+p('perform',"01 I pic 9 value 0.","perform A thru C display 'end' stop run.\nA. display 'a' perform B thru C.\nB. display 'b' add 1 to I if I < 3 go to C.\nC. display 'c'.\nD. display 'd'")
+p('perform2',"01 I pic 9 value 0.","perform A thru B display 'x' stop run.\nA. display 'a' perform C.\nB. display 'b'.\nC. display 'c' add 1 to I if I < 2 go to B.\nD. display 'd'")
+p('odo',"01 N pic 9 value 2.\n01 T.\n 05 X pic x occurs 1 to 5 depending on N.\n 05 Y pic x(2).","move 'ab' to Y move 'pq' to T display length of T ' ' function hex-of (T) move 4 to N display function hex-of (T)")
+p('arith',"01 A pic 9(4) value 1.\n01 B pic 9(4) value 3.\n01 R pic 9(4)v9(4).\n01 S pic s9(8)v9(9) comp-3.","compute R = A / B * B display R compute S = (A / B) ** 2 display S\ndivide A by B giving R rounded display R compute R = 2 ** 0.5 display R")
+p('compare',"01 A pic 9(4) comp value 65.\n01 X pic x(4) value '0065'.\n01 B pic 9(4) value 65.","if B = X display 'y' else display 'n' end-if if A = 65 display 'y' end-if if X > '006' display 'y' end-if")
+p('return code',"01 A pic s9(4) comp value 300.","move A to return-code display return-code move 0 to return-code")
+p('size error',"01 A pic 99 value 90.\n01 B pic 99 comp value 90.\n01 C pic 99 comp-3 value 90.\n01 D pic 99 comp-5 value 90.","add 20 to A B C D display A B C D add 200 to A B C D on size error display 'se' end-add display A B C D")
+p('accept',"01 A pic 9(4) comp.","accept A display A")
+p('initialize',"01 G. 05 A pic x. 05 filler pic x value 'f'. 05 B pic 9 comp.","move 'zzzz' to G initialize G display function hex-of (G)")
+p('string',"01 X pic x(6) value spaces.\n01 P pic 9(4) comp value 2.","string 'ab' delimited by size into X with pointer P display X P unstring 'a,b' delimited by ',' into X with pointer P display X P")
+p('call by value',"01 A pic s9(9) comp-5 value 7.","call 'S' using by value A by reference A","end program M.\nidentification division.\nprogram-id. S.\ndata division.\nlinkage section.\n01 L pic s9(9) comp-5.\n01 K pic s9(9) comp-5.\nprocedure division using by value L by reference K.\ndisplay L K goback.\nend program S.\n")
+FS=lambda a:f"identification division.\nprogram-id. M.\nenvironment division.\ninput-output section.\nfile-control.\nselect F assign to {a}.\ndata division.\nfile section.\nfd F.\n01 R pic x(3).\nprocedure division.\nopen output F move 'abc' to R write R close F stop run.\n"
+P['assign word']=FS('UT-S-OUTF'); P['assign literal']=FS("'UT-S-LIT'"); P['assign plain']=FS('PLAINF')
+
+9(2) comp default ['00', '000100', 'y']
+9(2) comp rm ['00100', '000100', 'y']
+9(2) comp bs2000 ['00100', '000100', 'y']
+9(2) comp mf ['00', '000100', 'y']
+9(2) comp ibm ['00100', '000100', 'y']
+9(4) comp default ['0000', '010000', 'y']
+9(4) comp rm ['10000', '010000', 'y']
+9(4) comp bs2000 ['10000', '010000', 'y']
+9(4) comp mf ['0000', '010000', 'y']
+9(4) comp ibm ['10000', '010000', 'y']

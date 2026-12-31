@@ -122,6 +122,11 @@ impl Translator<'_> {
                 let full = format!("Cobol.extremeText({order}{}, {})", call.function == TextFunction::Maximum, fulls.join(", "));
                 return self.with_part(call, Text { code: format!("Cobol.strip({full})"), full, size, is_constant: false, varies });
             }
+            (TextFunction::NativeDigits { digits, truncate, is_little }, all) => {
+                let text = self.all_texts(all)?.remove(0);
+                let full = format!("Cobol.nativeDigits({}, {digits}, {truncate}, {is_little})", text.full);
+                return self.with_part(call, Text { code: format!("Cobol.strip({full})"), full, size: digits as usize, is_constant: false, varies: text.varies });
+            }
             (TextFunction::TrimCharacter, all) => {
                 let texts = self.all_texts(all)?;
                 let full = format!("Cobol.trimCharacter({}, {})", texts[0].full, texts[1].full);
@@ -170,7 +175,8 @@ impl Translator<'_> {
             | TextFunction::ShownArgument
             | TextFunction::ShownAbsolute
             | TextFunction::AsStored
-            | TextFunction::TrimCharacter => unreachable!("is done already"),
+            | TextFunction::TrimCharacter
+            | TextFunction::NativeDigits { .. } => unreachable!("is done already"),
             TextFunction::UpperCase => (of("upperCase", &text.code), of("upperCase", &text.full), text.varies),
             TextFunction::LowerCase => (of("lowerCase", &text.code), of("lowerCase", &text.full), text.varies),
             TextFunction::Reverse => {
@@ -315,7 +321,11 @@ impl Translator<'_> {
                 Num::new(format!("{}.length()", text.full), PRIMARY, Type::Int, text.size as u128, 0, false)
             }
             NumberFunction::Length => Num::literal(Decimal::new(text.size as i128, 0)),
-            NumberFunction::Ord if text.varies || text.size != 1 => {
+            NumberFunction::Ord
+                if text.varies
+                    || text.size != 1
+                        && self.ir.unused_half != cobaltite_runtime::UnusedHalf::LeftOut =>
+            {
                 return self.no("FUNCTION ORD of something which is not always one character");
             }
             NumberFunction::Ord => match self.collation().filter(|_| self.ir.rules.numbers_by_collation) {

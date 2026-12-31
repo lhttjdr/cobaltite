@@ -278,7 +278,7 @@ fn list_of_operation<'a>(operation: &'a Operation, program: Option<&'a Program>)
             l.number(value);
             stores.iter().for_each(|s| l.store(s));
         }
-        Operation::Divide { dividend, divisor, quotient, remainder, checked: _, unchecked: _ } => {
+        Operation::Divide { dividend, divisor, quotient, remainder, of_stored: _, checked: _, unchecked: _ } => {
             l.number(dividend);
             l.number(divisor);
             l.store(quotient);

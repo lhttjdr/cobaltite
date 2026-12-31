@@ -1602,3 +1602,24 @@ address of: set at the first call only	second CALL	neither; cancelled	mf	run	t11
 address of: set at the first call only	second CALL	neither; cancelled	gc	run	t1140-2 run second_cancel_A: no address; cobc: WXYZ twice	NULL as on main	CALLS-1926
 address of: set at the first call only	second CALL	neither; method	ibm	run	t1140-2 run ibm_twicels: its address is that of storage which is gone	kept, against p. 18	CALLS-1925
 address of: set at the first call only	second CALL	neither; method	mf	run	t1140-2 run mf_twicels: no address	NULL	CALLS-1921
+address of: setB, setD	then read D	B a parameter of a method and redefines A; setD, setB	ibm	run	cases calls-1927 in tests.log	refused as not supported yet	CALLS-1927
+address of: setB, setD	then read D	B a parameter of a method and redefines A; setD, setB	mf	run	cases calls-1927 in tests.log	refused as not supported yet	CALLS-1927
+address of: setD at the first call only	second CALL, B only named	B parameter redefines A, STICKY-LINKAGE"1"	mf	run	cases calls-1930 in tests.log	D keeps its link; D and E one address	CALLS-1930
+address of: setD at the first call only	second CALL, B used	B parameter redefines A, STICKY-LINKAGE"1"	mf	run	cases calls-1931 in tests.log	UCA078	CALLS-1931
+address of: setD at the first call only	second CALL, B only named	B parameter redefines A, STICKY-LINKAGE"2"	mf	run	cases calls-1930 in tests.log	D keeps its link; D and E one address	CALLS-1930
+address of: setD at the first call only	second CALL, B used	B parameter redefines A, STICKY-LINKAGE"2"	mf	run	cases calls-1931 in tests.log	UCA078	CALLS-1931
+address of: only read, of D	then read D	B a parameter of a method and redefines A	mf	run	case calls-1932 in tests.log	D has no address; Java refuses	CALLS-1932
+address of: setB, setD	then read D	B a parameter of a method and redefines A; setD, setB	ibm	compiled	cases calls-1927 in tests.log	refused as not supported yet	CALLS-1927
+address of: setB, setD	then read D	B a parameter of a method and redefines A; setD, setB	mf	compiled	cases calls-1927 in tests.log	refused as not supported yet	CALLS-1927
+address of: setD at the first call only	second CALL, B only named	B parameter redefines A, STICKY-LINKAGE"1"	mf	compiled	cases calls-1930 in tests.log	D keeps its link; D and E one address	CALLS-1930
+address of: setD at the first call only	second CALL, B used	B parameter redefines A, STICKY-LINKAGE"1"	mf	compiled	cases calls-1931 in tests.log	UCA078	CALLS-1931
+address of: setD at the first call only	second CALL, B only named	B parameter redefines A, STICKY-LINKAGE"2"	mf	compiled	cases calls-1930 in tests.log	D keeps its link; D and E one address	CALLS-1930
+address of: setD at the first call only	second CALL, B used	B parameter redefines A, STICKY-LINKAGE"2"	mf	compiled	cases calls-1931 in tests.log	UCA078	CALLS-1931
+address of: only read, of D	then read D	B a parameter of a method and redefines A	mf	compiled	case calls-1932 in tests.log	D has no address; Java refuses	CALLS-1932
+address of: setB, setD	then read D	B a parameter of a method and redefines A; setD, setB	ibm	java	cases calls-1927 in tests.log	refused as not supported yet	CALLS-1927
+address of: setB, setD	then read D	B a parameter of a method and redefines A; setD, setB	mf	java	cases calls-1927 in tests.log	refused as not supported yet	CALLS-1927
+address of: setD at the first call only	second CALL, B only named	B parameter redefines A, STICKY-LINKAGE"1"	mf	java	cases calls-1930 in tests.log	D keeps its link; D and E one address	CALLS-1930
+address of: setD at the first call only	second CALL, B used	B parameter redefines A, STICKY-LINKAGE"1"	mf	java	cases calls-1931 in tests.log	UCA078	CALLS-1931
+address of: setD at the first call only	second CALL, B only named	B parameter redefines A, STICKY-LINKAGE"2"	mf	java	cases calls-1930 in tests.log	D keeps its link; D and E one address	CALLS-1930
+address of: setD at the first call only	second CALL, B used	B parameter redefines A, STICKY-LINKAGE"2"	mf	java	cases calls-1931 in tests.log	UCA078	CALLS-1931
+address of: only read, of D	then read D	B a parameter of a method and redefines A	mf	java	case calls-1932 in tests.log	D has no address; Java refuses	CALLS-1932

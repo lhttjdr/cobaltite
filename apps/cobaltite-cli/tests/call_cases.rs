@@ -6,8 +6,11 @@
 //! beyond their end. `address_cases.txt` has more programs of the rows on the address of an item which a parameter redefines: `calls-1114-group`
 //! is one of CALLS-1114, whose first one is in `call_cases.txt`. `shared_storage_cases.txt` has those of `design/cases/shared-storage.tsv`,
 //! each for Micro Focus and IBM; `-reached` is the same program where the statement comes to the operand which is not there.
+//! `own_part_cases.txt` has those of `design/cases/own-part.tsv`: `owp-001-ibm` is OWP-001 for IBM.
 //! `string_turn_cases.txt` has those on operands of STRING and UNSTRING which are not there: `calls-1720-mf` is CALLS-1720 for Micro Focus.
 //! `mixed_dialects_cases.txt` has those with programs of two dialects: `called IBM` behind the dialect is that of the files in `sub`, which a
+//! program of Micro Focus can name only by a call prototype or a prototype with AS (HRLHLHPDF804). `contained_cases.txt` has those of
+//! `design/cases/calls.tsv` on programs within another one.
 //!
 //! A case starts with `=== <id> <what it is> (<page>)`; `calls-012` is the row CALLS-012 of the table. The line after it has the status (`stops`: any but that of a program which ended
 //! well; with `windows` behind it that of Windows, which takes all of the number, where the others keep its low 8 bits), the dialect, and for compiled programs and Java `yes`, `no` (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`) or `wrong` (a known defect,
@@ -224,7 +227,11 @@ fn address_cases() {
 
 /// The rows which name this test are those whose cases are in the file.
 fn each_has_its_row(file: &str, test: &str) {
-    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/calls.tsv")).unwrap();
+    rows_are_those_of(file, "calls.tsv", test);
+}
+
+fn rows_are_those_of(file: &str, table: &str, test: &str) {
+    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases").join(table)).unwrap();
     let named: Vec<&str> = table.lines().filter(|l| l.contains(test)).map(|l| l.split('\t').next().unwrap()).collect();
     let row = |c: &Case| c.title.split(' ').next().unwrap().split('-').take(2).collect::<Vec<_>>().join("-").to_uppercase();
     let rows: Vec<String> = cases(file).iter().map(row).collect();
@@ -238,6 +245,26 @@ fn each_has_its_row(file: &str, test: &str) {
 fn name_letters_cases() {
     each_has_its_row("name_letters_cases.txt", "call_cases.rs::name_letters_cases");
     all_ways("name_letters_cases.txt", 10);
+}
+
+/// [MF] A program called by the name of its file, whatever its PROGRAM-ID (prcall and cycomp of Server Express 2.0; HRLHLHPDF804): `calls-1560-item` is
+/// one of CALLS-1560. Each belongs to a row which names this test.
+#[test]
+fn file_name_cases() {
+    each_has_its_row("file_name_cases.txt", "call_cases.rs::file_name_cases");
+    all_ways("file_name_cases.txt", 50);
+    // The guide has the words with which CHAIN by the name of a file is refused, not yet (CALLS-1905).
+    for page in [include_str!("../../../docs/using/calls.md"), include_str!("../../../docs/zh/using/calls.md"), include_str!("../../../docs/ja/using/calls.md")] {
+        assert!(page.contains("`CHAIN of FOO, the file name of the program BAR, is not yet executed`"));
+    }
+}
+
+/// A reference modification in a subscript is not one of the operand (HRLHLHCLANU045F005): the rows of design/cases/own-part.tsv which name
+/// this test, for Micro Focus, IBM and GnuCOBOL. What `check` tells of the other rows is in `lint.rs`.
+#[test]
+fn own_part_cases() {
+    rows_are_those_of("own_part_cases.txt", "own-part.tsv", "call_cases.rs::own_part_cases");
+    all_ways("own_part_cases.txt", 120);
 }
 
 /// STRING and UNSTRING ask whether an operand is there when they come to it: behind an overflow, for a receiver without a piece and with a
@@ -261,6 +288,15 @@ fn string_turn_cases() {
 fn mixed_dialects_cases() {
     each_has_its_row("mixed_dialects_cases.txt", "call_cases.rs::mixed_dialects_cases");
     all_ways("mixed_dialects_cases.txt", 50);
+}
+
+/// Programs within another one: an item of the container in the header of a contained one, which is no parameter of it, and [MF] RETURNING
+/// there (HRLHLHDPF602, HRLHLHPDF403; not for IBM, Enterprise COBOL 6.4 Language Reference, PDF p. 292). `calls-1520-num` is one of CALLS-1520.
+/// Each belongs to a row which names this test.
+#[test]
+fn contained_cases() {
+    each_has_its_row("contained_cases.txt", "call_cases.rs::contained_cases");
+    all_ways("contained_cases.txt", 90);
 }
 
 /// Each case of a file, of which there are more than `least`, in each way.
@@ -354,7 +390,11 @@ fn all_ways(file: &str, least: usize) {
             let project = format!("[source]\nformat = \"free\"\ndialect = \"{own}\"\n[[override]]\nfiles = \"sub/**\"\ndialect = \"{called}\"\n{rules}");
             fs::write(here.join("cobaltite.toml"), project).unwrap();
         }
-        case.others.iter().for_each(|(name, text)| fs::write(here.join(name), text).unwrap());
+        for (name, text) in &case.others {
+            let file = here.join(name);
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(file, text).unwrap();
+        }
         let levels: &[bool] = if !case.unspecified.is_empty() { &[false, true] } else { &[true] };
         for &accepts in levels {
             let [run, compiled, java] = ["r", "c", "j"].map(|f| here.join(if accepts { f.to_string() } else { format!("{f}-refused") }));

@@ -1,5 +1,5 @@
-//! The bytes which a CALL of DL/I uses, `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'`: the rows of `design/cases/dli.tsv` (design/dli.md, "The
-//! bytes which a CALL uses"). Their programs are in `dli_cases.txt`, in the form of `library/mod.rs`. IMS 13 Application Programming
+//! The bytes which a CALL of DL/I uses, `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'`, and how long a segment is held, where ISRT puts one and what
+//! ends parentage, also with `EXEC DLI`: the rows of `design/cases/dli.tsv` (design/dli.md). Their programs are in `dli_cases.txt`, in the form of `library/mod.rs`. IMS 13 Application Programming
 //! APIs is SC19-3647-01, IMS 10 Application Programming Guide SC18-9698-01, IMS/ESA 6 Messages and Codes GC26-8739-05.
 
 use std::collections::BTreeMap;
@@ -78,12 +78,75 @@ fn rows_and_programs() {
             continue;
         }
         assert_eq!(row[4..8], ["yes", "yes", "no", TEST], "{}", row[0]);
-        assert_eq!(row[8], if of.iter().any(|c| c.ends_well) { "ok" } else { "refused" }, "{}", row[0]);
+        // The abend after a status of EXEC DLI is what the page has, and no refusal. `unsettled`: no page decides what stays as it was.
+        let is_right = |c: &Case| c.ends_well || c.told.as_ref().is_some_and(|t| t.starts_with("the program ends with the abend U1041"));
+        let state = if of.iter().any(is_right) { "ok" } else { "refused" };
+        assert!(row[8] == state || row[8] == "unsettled" && state == "ok", "{}: {}", row[0], row[8]);
         assert!(of.iter().all(|c| c.title.ends_with(&format!("({})", row[3]))), "{}: other pages", row[0]);
         let has = |kind: &str| of.iter().any(|c| id(c)[7..].starts_with(kind));
         assert!(!row[1].contains("(both kinds)") || has("-read") && has("-memory"), "{}: both kinds", row[0]);
     }
     assert!(programs.is_empty(), "programs without a row: {:?}", programs.keys());
+}
+
+/// UDL005 is refused with each level, as no level accepts it (docs/unspecified-behaviour.md; SH20-9026-4, p. 3.5).
+#[test]
+fn first_and_last_of_insert_are_refused_at_each_level() {
+    let work = work("dli-levels");
+    let all = cases(FILES);
+    for name in ["dli-146-key", "dli-146-no-key"] {
+        let case = all.iter().find(|c| id(c) == name).unwrap();
+        let here = folder(&work, case);
+        for level in ["refuse", "measured", "unguaranteed"] {
+            let out = cobaltite("run", case, &here).args(["--unspecified", &format!("UDL005={level}"), "--input", "in.toml"]).output().unwrap();
+            let text = shown(&out);
+            let is_named = text.contains("(UDL005 unspecified.dli.first-and-last-of-insert") && text.contains("no level accepts it");
+            assert!(!library::differs(case, case.told.as_ref(), &out) && is_named, "{name} {level}: {text}");
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The examples of docs/execution/dli.md, "Calls which give something else than with an earlier Cobaltite", the same in the three
+/// languages: the description, the program without its calls, and for each example the calls and what they give.
+#[test]
+fn examples_of_the_guide_on_hold_place_and_parentage() {
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+    let blocks = |page: &str| -> Vec<String> {
+        let text = fs::read_to_string(docs.join(page)).unwrap().replace('\r', "");
+        let section = text.split("<a id=\"calls-which-changed\"></a>").nth(1).unwrap();
+        section.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect()
+    };
+    let all = blocks("execution/dli.md");
+    assert_eq!(all, blocks("zh/execution/dli.md"));
+    assert_eq!(all, blocks("ja/execution/dli.md"));
+    assert_eq!(all.len(), 2 + 9 * 2);
+    let (start, end) = all[1].split_once("           GOBACK.\n").unwrap();
+    let work = work("dli-guide-calls");
+    fs::write(work.join("in.toml"), &all[0]).unwrap();
+    let of = |command: &str, file: &str| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        c.args([command, "--dialect", "IBM"]).arg(file).current_dir(&work).stdin(Stdio::null()).env_remove("COBALTITE_INPUT");
+        c
+    };
+    for (n, example) in all[2..].chunks(2).enumerate() {
+        let (name, file) = (format!("calls{n}"), format!("calls{n}.cbl"));
+        fs::write(work.join(&file), format!("{start}{}           GOBACK.\n{end}", example[0])).unwrap();
+        let mut outs = vec![of("run", &file).args(["--input", "in.toml"]).output().unwrap()];
+        if let Ok(options) = native::options() {
+            let made = of("compile", &file).args(options).args(["-o", &name]).output().unwrap();
+            assert!(made.status.success(), "{n}: {}", shown(&made));
+            outs.push(Command::new(work.join(&name)).current_dir(&work).stdin(Stdio::null()).env("COBALTITE_INPUT", work.join("in.toml")).output().unwrap());
+        }
+        // Each line stands on the output, or is the reason why the run stops.
+        let (stops, lines): (Vec<&str>, Vec<&str>) = example[1].lines().partition(|l| l.starts_with("not supported"));
+        for out in outs {
+            assert_eq!(String::from_utf8_lossy(&out.stdout).replace('\r', "").lines().collect::<Vec<_>>(), lines, "{n}: {}", shown(&out));
+            assert_eq!(out.status.success(), stops.is_empty(), "{n}: {}", shown(&out));
+            assert!(stops.iter().all(|s| shown(&out).contains(s)), "{n}: {}", shown(&out));
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
 }
 
 /// `check` and `lint` do not know the bytes of a call (design/dli.md, "Purpose and limits"): they tell the same of the program whose

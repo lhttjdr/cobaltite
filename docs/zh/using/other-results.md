@@ -8,6 +8,14 @@
 
 | 受影响的程序 | 早期 Cobaltite | 现在 | 怎么做 |
 | --- | --- | --- | --- |
+| GnuCOBOL：没有 88 级的 `PIC X(n) COMP-5` 数据项 | `MOVE 65` 存入字符 `65`，`DISPLAY` 显示它们；`CORRESPONDING` 跳过这一对；向它 `MOVE` 组项传送字符 | 与 cobc 3.2 相同，为数字：`MOVE 65` 存入 X"4100"，`DISPLAY` 显示 00065；`CORRESPONDING` 加上这一对；向它 `MOVE` 组项传送其字节。[详情](#gnucobolpic-xn-comp-5-是数字) | 早期 Cobaltite 写出的文件需要转换：用 `PIC X(n)` 描述旧记录并逐项移到新项，然后重新写入记录 |
+| GnuCOBOL：无符号计数器减到负数：`COMP-5`、`BINARY-SHORT UNSIGNED` 等，使用 `GC,GC+MF`、`GC,GC+IBM` 或 `GC,GC+MVS` 的 `COMP`，以及任何规则集下 `PERFORM VARYING` 中的 `COMP` | 结果为 1，等待数字超过起点的循环永远不会结束 | 与 cobc 3.2 相同，为 65535；循环会结束。[详情](#gnucobol-向二进制数据项加一个整数) | 用 `COMPUTE N = N - 1` 保持原来的结果；或用 `S` 描述数据项 |
+| GnuCOBOL：计数到 PICTURE 最大值的 `PERFORM VARYING N`：`UNTIL N > 99`、`N PIC 99 COMP`；`GC`、`GC,GC+ACU` 或 `GC,GC+RM` 下的 `COMP-4` 和 `BINARY` 也一样 | 99 之后变为 0，循环永远不会结束 | 与 cobc 3.2 相同，N 为 100，循环结束；`DISPLAY` 在 `GC` 下显示 00，在 `GC,GC+RM` 和 `GC,GC+BS2000` 下显示 00100；`MOVE` 到更大的数据项得到 100 | 无需处理 |
+| `-std=bs2000`，以前建议使用 `GC,GC+MVS` | `COMP` 超出 PICTURE 时保留其字节，`PERFORM` 按大型机的方式结束 | 改用 `GC,GC+BS2000`：它像 cobc 一样把 `COMP` 截到 PICTURE，并采用 `-std=default` 的 `PERFORM`。现在使用 `GC,GC+MVS` 时，减到负数的 `COMP` 数据项为 65535 | 写 `GC,GC+BS2000` |
+| 使用 `GC` 或 `GC,GC+ACU` 的 GnuCOBOL：[字节中的数超出 PICTURE 的 `COMP`、`COMP-4` 或 `BINARY` 项的 `DISPLAY`](#gnucobol-向二进制数据项加一个整数) | 显示字节的全部数字，不只是 PICTURE 的数字 | 与 cobc 3.2 相同，只显示 PICTURE 的最后几位：`PIC 9(4) COMP` 的 65535 显示为 `5535` | 需要全部数字时使用更大的 PICTURE，或先 `MOVE` 到 `9(6)` |
+| GnuCOBOL、IBM 和 ISO 1985：[字节中的数超出 PICTURE 的 `COMP-5` 项的 `JSON GENERATE` 和 `XML GENERATE`](#gnucobol-向二进制数据项加一个整数) | 写出字节的全部数字：65535 | 写出 PICTURE 的数字，与 cobc 3.2 相同：5535；Java 也如此 | 需要全部数字时使用更大的 PICTURE |
+| GnuCOBOL 和 ISO 1985：指数小于 10 的 `COMP-1` 或 `COMP-2` 的 `DISPLAY` | `1.2345679E+08`、`9.9999997E-06` | 与 cobc 3.2 相同（实测），为 `1.2345679E+8`、`9.9999997E-6` | 无需处理；若记录或比较期望补零的指数，则相应修改 |
+| GnuCOBOL：`ADD` 或 `SUBTRACT` 中大于 2147483647 的 4 字节无符号操作数 | 数字本身 | 与 cobc 3.2 相同，为该数减 4294967296 | 用 `COMPUTE`，或 `PIC 9(10)` 的操作数 |
 | IBM 大型机方言：[中间结果超过 30 位](#中间结果超过-30-位)，`ARITH(EXTEND)` 时超过 31 位 | 执行 `ON SIZE ERROR`，或运行停止；Java 按全部位数计算 | 丢掉最前面的位，给出警告，运行继续 | 改变运算的顺序 |
 | IBM 大型机方言的 Java：[商超过 30 位的 `DIVIDE … REMAINDER`](#中间结果超过-30-位) | 执行 `ON SIZE ERROR`；没有该短语时没有警告，某些情况下余数不同 | 与 `run` 相同，丢掉商最前面的位，给出警告 | 事先检查商是否放得下，并重新翻译 |
 | GnuCOBOL：文件没有为此打开时，[`WRITE` 或 `REWRITE` 过短的记录，或 `REWRITE` 过长的记录](#过短或过长的记录) | 状态 44 | `WRITE` 为 48，`REWRITE` 为 49，没有先 `READ` 的 `REWRITE` 为 43 | 也要检查这些状态 |
@@ -70,17 +78,24 @@
 | Micro Focus：[屏幕 `ACCEPT` 中的 Tab、Backtab、方向键、Home、End 和 Undo](screens.md#按键把光标移到哪里)、Clear to end、Clear field 以及带 `FULL` 时的 Enter，在终端上或在输入描述的 `keys` 中；位于小数点的 `CURSOR`；UNIX 终端上的 Insert | 有些键移到别处：Backtab 从字段中间移到前一个字段，Down 移到下一个字段的开头，Home 移到字段的开头。Clear to end 和 Clear field 清除字段的所有行，而输入最后一个位置之后 Clear to end 什么都不清除。被 `FULL` 拒绝的 Enter 把光标移到开头。`CURSOR` 位于数的小数点时，输入的内容落在小数点之前 | 与 Adis 的按键功能相同：在这些键之后输入的内容落到不同的位置。清除键只清除光标所在的行，包括最后一个字符。Enter 被拒绝后，文本从原处继续，编辑数从小数点处继续。小数点之前有数字时，位于小数点的 `CURSOR` 指其后的数字。在 UNIX 上切换插入模式的键是 Ctrl+T，Insert 不起作用。End、Left、Right、Tab、Up 或 Down 停在带 `PROMPT` 的文本之后时（`USC053`），以及在 Undo 之后（`USC054`），运行可能给出警告 | 需要原来的结果时，修改含有这些键的 `keys` |
 | Micro Focus：[屏幕节组项上的子句](#屏幕上组项的子句)，例如 `01 S BLANK SCREEN JUSTIFIED` | 有的只对组项本身有效，`JUSTIFIED` 完全无效 | 对组中的各项有效，与写在每一项上相同；`BELL`、`ERASE`、`BLANK LINE` 和 `SIGN` 写在组项上会被拒绝（`USC051`、`USC052`） | 把子句写在需要它的项上 |
 | Micro Focus：[一个程序中是 `EXTERNAL AS "rec"`，另一个中是 `AS "REC"`](calls.md#external-as-中的大小写)，或 `01 REC EXTERNAL.` 和 `AS "rec"` | 一个记录 | 两个记录，各有自己的内容；没有任何提示 | 在所有程序中用相同的大小写写该文字 |
+| `EXEC CICS`：[浏览、按输入顺序的文件和相对文件的 `READ`、`EIBRCODE`，以及 `START` 的 `EIBRSRCE`](../execution/cics.md#browses-which-changed) | 通用键浏览漏掉或重复给出记录；没有记录的地址或号码给出下一条；浏览中 `NOTFND` 之后继续运行 | 按 CICS 页面的说明；页面没有定下是哪条记录时停止（`UCI053`、`UCI054`、`UCI056`） | 见那里的表，每种停止都有例子 |
+| DL/I：[其他调用之后的 `REPL` 和 `DLET`、新段的位置和父子关系](../execution/dli.md#calls-which-changed) | 第二个 `REPL` 为 `DJ`；没有使用 `ISRT` 的命令代码；别处 `ISRT` 之后 `GNP` 继续 | 按 IMS 页面的说明；`F` 与 `L` 并用而没有页面决定时停止（`UDL005`） | 见那里的表和例子 |
 | IBM 和 Micro Focus：[自己的数据项与程序重新得到它的形参或地址之间的语句](overlapping-operands.md#自己的数据项作为形参返回)，例如 `CALL "AGAIN" USING KEPT` 之后的 `MOVE GIVEN(3:6) TO KEPT(1:6)` | 没有消息地运行，`KEPT` 为 `CDEFGHGH` | 运行在该处停止（`URR061`） | 先把形参移到单独的项；`--unspecified URR061=unguaranteed` 保留原来的结果，并给出警告 |
 | IBM 和 Micro Focus：[没有地址或下标超出范围、而语句不会用到的操作数](overlapping-operands.md#不存在的操作数)，例如除以零的 `DIVIDE` 的 `REMAINDER` | 如果另一个操作数可能与它共用存储，运行在该语句之前停止 | 继续运行；语句有别的错误时，报告先遇到的那个 | 无需处理 |
+| Micro Focus、IBM 和 GnuCOBOL：[语句中的表元素，其下标里有部分引用](#下标中的部分引用)，例如 `T(FUNCTION NUMVAL(P(1:1)))` | 算术等使用数字的语句被拒绝；少数不接受这种数据项的语句却能运行 | 与 `T(2)` 相同：前者运行，后者在运行前被拒绝 | 前者无需处理；后者把数据项描述为 `PIC X`，或经过这样的数据项移动 |
 | Micro Focus：比较 `run` 或 `compile` 的错误输出，或 `--json` 中 `run.rules.assumed` 信息的脚本 | 每次运行都有 "What the program does may depend on rules which are only assumed"，并列出同样的七条规则 | 只列出[程序用到的规则](../execution/semantic-rules.md#micro-focus-的假定规则)中手册没有说明的，没有时就没有这条消息 | 比较时去掉这一行 |
 | Micro Focus 3.0（`MF:VC-3.0`）使用 IBM 大型机的 `DIALECT`：[`DISPLAY` 带 `S` 而没有 `SEPARATE` 的 `USAGE DISPLAY` 数字](numbers.md#30-版与大型机方言) | -12 显示为 `012-` | `01K`，即存储的字符；使用 `CHARSET"ASCII"` 时为 `01r` | 写 `SIGN TRAILING SEPARATE`，或显示编辑项 |
 | `java`，IBM 和 Micro Focus 的方言：依赖于[仅为假定的规则](rule-files.md#仅为假定的规则)的程序 | 没有消息 | 翻译时在错误输出上有一行；Java 代码和退出状态不变 | 请检查退出状态，而不是错误输出 |
-| Micro Focus 使用 `TRUNC"ACU"`（也包括由 `DIALECT"ACU"` 设定的）：`MOVE` 到给出字节数的 `COMP-5` 项，如 `PIC 9(4) COMP-5 (4)`，或通过 `COMP-5` 项的级别 66 | 数没有按 PICTURE 截断：对 123456789，`COMP-5 (4)` 的 4 个字节保留了全部，通过级别 66 的 `PIC 9(4) COMP-5` 的 2 个字节得到 52501 | 截断为 PICTURE 的位数，即 6789，与 `COMP-5` 相同；`java` 拒绝它 | 按数的位数描述该项 |
+| Micro Focus 使用 `TRUNC"ACU"`（也包括由 `DIALECT"ACU"` 设定的）：`MOVE` 到给出字节数的 `COMP-5` 项，如 `PIC 9(4) COMP-5 (4)`，或通过 `COMP-5` 项的级别 66 | 数没有按 PICTURE 截断：对 123456789，`COMP-5 (4)` 的 4 个字节保留了全部，通过级别 66 的 `PIC 9(4) COMP-5` 的 2 个字节得到 52501 | 截断为 PICTURE 的位数，即 6789，与 `COMP-5` 相同 | 按数的位数描述该项 |
+| 使用 `TRUNC"ACU"` 的 Micro Focus，Java 中：任何向 `COMP-5` 项的 `MOVE` 或 `INTO` | 运行前拒绝 | 可以运行，与 `run` 相同 | 不用做什么 |
+| 使用 `TRUNC"ACU"` 的 Micro Focus：把组项用 `MOVE`（包括 `CORRESPONDING`）或 `INTO` 传送到 `COMP-5` 项 | 程序因错误 163 停止 | 得到组项的字节，与不带该指令时相同 | 不用做什么 |
+| 使用 `TRUNC"ACU"` 的 Micro Focus：`MOVE` 或 `INTO` 的发送项与 `COMP-5` 项共用存储，例如 `REDEFINES` 它的项 | 可以运行 | 默认拒绝，即 [`URR061`](overlapping-operands.md)，与不带该指令时相同 | 先传送到单独的项 |
 | Micro Focus：`$SET DOSVS` 之后的 `$IF OSVS SET`（HRCDRHCDIR4Y） | 不成立 | 成立，因为 `DOSVS` 设定 `OSVS` | 需要区分两者时，先用 `$IF DOSVS SET` 判断 |
 | 同一次运行中既有 Micro Focus 又有其他方言的程序：[负数的数字被截成零](#两种方言同时运行时零的负号)，如把 -10000 `MOVE` 到 `PIC S9(3) COMP-3` | 零是否保留负号取决于运行的第一个程序 | 取决于语句所在的程序：Micro Focus 的程序保留，其他方言的程序不保留。所以被其他方言调用的 Micro Focus 程序可能显示 `-0`，并在把这样的零 `MOVE` 到显示符号的编辑项时以 `UAR022` 停止 | 在该 `MOVE` 之前对数据项写 `ADD 0 TO`，或用 `--unspecified UAR022=unguaranteed` 接受；并检查两种方言共用的组项和文件 |
 | [自己的规则文件](rule-files.md#哪个值有效)继承某方言，但给出另一个 `environment`：负数的数字被截成零 | `environment` 为 `"micro-focus"` 时零保留负号 | 取决于方言：写有 `extends = ["IBM"]` 时零没有负号，写有 `extends = ["MF"]` 时有 | 若要得到以前的结果，在 `[run]` 下加上 `sign-of-zero = "kept"` 或 `"dropped"` |
 | IBM、ISO 1985 和 Micro Focus：文件有 `RECORD VARYING`，`READ ... INTO` 和 `RETURN ... INTO` 的是[带 `JUSTIFIED` 的项](read-into.md#带-justified-的项或记录)；使用 `NOIOCONV` 的 Micro Focus：`READ ... INTO` 这种项，以及 `WRITE ... FROM` 的记录带 `JUSTIFIED` | 从左边填充：`1234    ` | 与 `MOVE` 一样从右边填充：`    1234` | 要从左边填充，使用不带 `JUSTIFIED` 的项或记录 |
 | IBM、ISO 1985、Micro Focus 和 GnuCOBOL：[`READ ... INTO` 和 `RETURN ... INTO`](read-into.md#只有一个记录描述且没有-record-varying)，文件只有一个记录描述，它是数字项或组项，或者比 `RECORD CONTAINS` 所写的短 | 传送记录的字符：12.3 变成 123.00，或者程序停止 | 像 `MOVE` 一样传送记录；`MOVE` 不允许的在运行前拒绝，记录太短而得不出数字时程序停止 | 需要数字时不用做什么；需要字符时把记录写成组项 |
+| IBM、ISO 1985、Micro Focus 和 GnuCOBOL：[`WRITE ... FROM`、`REWRITE ... FROM` 和 `RELEASE ... FROM`](write-from.md)，如果向记录的 `MOVE` 会被拒绝，或有指令对它起作用：字母与数字、索引、对象引用、`HOST-NUMMOVE`、`TRUNC"ACU"` | 不按这些规则写出 | 与 `MOVE` 相同：运行前拒绝、在写出之前停止，或按 PICTURE 截断 | [该页面对每种情况的说明](write-from.md#哪些程序受影响) |
 | 使用 `STICKY-LINKAGE"2"` 的 Micro Focus：[用户函数旁边的数据项，而该引用省略了某个形参的实参](functions.md#sticky-linkage2-与省略的实参)，另一处引用把这个数据项给了同一形参，例如 `K + NEXT-ONE (X)`，而别处有 `NEXT-ONE (X K)` | 可以运行，取函数留下的值 | 运行前拒绝 | 在前一条语句中把结果 `MOVE` 到一个数据项，或给出全部实参 |
 | Micro Focus，编译后的程序：[`CALL … GIVING RETURN-CODE`](library-routines.md) 所调用程序的 `RETURN-CODE` 中是失败的字节流文件例程（如 `CBL_CLOSE_FILE`）的状态 | 以一个没有页面说明的数继续运行 | 运行在该处以 `UCA053` 停止，与 `run` 和 Java 相同 | 不带 `GIVING` 调用并与 0 比较，或在被调用的程序中把自己的数 `MOVE` 到 `RETURN-CODE` |
 | 所有方言：带 [`CORRESPONDING` 的 `ADD` 或 `SUBTRACT`](numbers.md#corresponding-与-binary-long-和-pic-xn-comp-x)，其两个组中有同名的 `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG` 或 `BINARY-DOUBLE` 项，对 Micro Focus 还有带 `COMP-X` 或 `COMP-5` 的 `PIC X(n)` 项 | 不作提示地漏掉这些对 | 与其他各对一样相加、相减。使用 Micro Focus 时，放不下的结果会结束运行，或执行 `ON SIZE ERROR` | 需要旧结果时，给两项之一换一个名称；否则写 `ON SIZE ERROR`，或使用更大的项 |
@@ -105,6 +120,15 @@
 | 图 | `usage` 原为 `other`；方法 id 中的 USAGE 按原样书写 | 为 `binary`、`native-binary`；`BINARY(4)` | 重新生成基础层 |
 | GnuCOBOL：使用被拒绝的 `COMP-X` 数据项，如 `01 A PIC 9(4) COMP-X` | 消息中的用法写作 `CompX` | 按程序所写的 `COMP-X` | 无需处理 |
 | Micro Focus，级别 23 起：[带 `TYPEDEF` 名称的 `SET … AS`](#set-中带-typedef-的-as) | 以 `the types must match` 拒绝，除非名称以 `TYPE` 这样的词开头 | 可以运行 | 无 |
+| 所有方言：[内含程序的首部](#属于外层程序的形参)在 `USING`、`RETURNING` 或 `GIVING` 之后写了外层程序的数据项 | Cobaltite 以内部错误结束，或把实参与另一个数据项比较 | `run`、`compile` 和 `java` 拒绝；`check`、`lint` 和图说明不知道对实参做了什么 | 在内含程序的 `LINKAGE SECTION` 中描述该数据项 |
+| Micro Focus：[内含程序首部的 `RETURNING`](#属于外层程序的形参) | 运行前被拒绝 | 能运行，与独立的程序相同（HRLHLHDPF602） | 无需处理 |
+| 除 Hitachi 外的所有方言：对[带调试行的 `WITH DEBUGGING MODE` 程序](#调试行)执行 `check`、lint、编辑器和 `analyze` | 这些行是注释：对其中的内容报告 `X is not defined` 和 `P1 is never executed`，图中没有其中的语句 | 与 `run` 相同，它们是程序文本。其中的错误会报告，所以退出状态可能向两个方向变化；图中同一段落内它们之后的语句编号变大 | 无需处理。删除为误报而写的抑制注释 |
+| Micro Focus、IBM 和 ISO 1985：位于 [`WITH DEBUGGING MODE` 程序](#调试行)之后、旁边或外层，自身没有该子句而有调试行的程序 | 拒绝整个文件 | 这些行是注释，程序可以运行 | 在需要执行调试行的每个程序中写该子句 |
+| 有该子句时（RM/COBOL 除外），从[调试行](#调试行)第 8 列开始的 `COPY` 或 `REPLACE`；GnuCOBOL：子句之前的调试行，或子句由 `REPLACE` 生成时的调试行 | 拒绝 | 执行 `COPY` 和 `REPLACE`；那些行是注释，与 cobc 3.2 相同 | 无需处理 |
+| Micro Focus、IBM 和 ISO 1985：[由 `REPLACE` 或 `COPY REPLACING` 生成的 `WITH DEBUGGING MODE`](#调试行)，程序没有 `END PROGRAM`，且调试行只在最后一条语句之后 | 不执行这些行就运行，也没有任何报告 | 运行前拒绝 | 把子句本身写在源程序或副本文件中 |
+| Micro Focus、IBM 和 ISO 1985：[`WITH DEBUGGING MODE` 被 `REPLACE` 或 `COPY REPLACING` 去掉](#调试行)，且调试行只有 `COPY`、`REPLACE` 或 `EXEC SQL INCLUDE` | 执行了这些语句，也没有任何报告 | 运行前拒绝 | 从源程序或副本文件中删除子句本身 |
+| GnuCOBOL：[`WITH DEBUGGING MODE` 在注释项中](#不起作用的调试行)，例如 `AUTHOR` 或 `REMARKS` 之后的 B 区，且有调试行 | 执行了这些行 | 它们是注释，与 cobc 3.2 相同 | 让 `ENVIRONMENT DIVISION` 从 A 区开始 |
+| GnuCOBOL：[`WITH DEBUGGING MODE` 只在 `SOURCE-COMPUTER` 之后的 `REPLACE` 的伪文本中](#不起作用的调试行)，且有调试行 | 执行了这些行 | 它们是注释 | 把该子句写在 `SOURCE-COMPUTER` 中 |
 
 ## 中间结果超过 30 位
 
@@ -1218,6 +1242,95 @@ not supported: moving zero with the sign of a negative number to or from a numer
 
 应该怎么做：在该 `MOVE` 之前写 `ADD 0 TO A`，因为它的结果是零，而零不是负数；或用 `--unspecified UAR022=unguaranteed` 接受。两种做法都会接着显示 `[    0]`（[带负号的零](numbers.md#带负号的零)）。
 
+## 调试行
+
+第 7 列为 `D` 的行，如果所在程序或其外层程序有 `WITH DEBUGGING MODE`，就是程序文本，否则是注释。该子句的作用到有它的程序结束为止（HRLHLHPDF203）；对 GnuCOBOL 则到文件末尾。对 Hitachi，该子句只是注释，这些行在这里是注释（3021-3-602-50）。`run`、编译后的程序、Java、`check`、lint、编辑器和 `analyze` 对这种行的读法相同。`parse`、`query`、`batch` 和 `format` 按原样显示它。RM/COBOL 尚未完成：该子句也到文件末尾为止，它之前的行被拒绝，它与 `OBJECT-COMPUTER` 段落之间的行是程序文本，而按其手册这些行是注释（RM/COBOL 12 Language Reference，第 31、32、61 页）。对 IBM 和 ISO 1985，没有该子句时不处理这种行上的 `COPY` 或 `REPLACE`；按其手册应处理（尚未支持）。
+
+下面的文件中只有第一个程序有该子句：
+
+```cobol
+       PROGRAM-ID. MAINPROG.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    DISPLAY "debug 1"
+           CALL "SUBPROG"
+           STOP RUN.
+       END PROGRAM MAINPROG.
+       PROGRAM-ID. SUBPROG.
+       PROCEDURE DIVISION.
+      D    DISPLAY "debug 2"
+           DISPLAY "sub"
+           GOBACK.
+       END PROGRAM SUBPROG.
+```
+
+显示：
+
+```text
+debug 1
+sub
+```
+
+使用 `--dialect GC` 时还显示 `debug 2`。使用 Micro Focus、IBM 和 ISO 1985 时，如果要执行 `SUBPROG` 的调试行，在其中也写 `SOURCE-COMPUTER. PC WITH DEBUGGING MODE.`。
+
+`COPY`、`REPLACE` 和 `EXEC SQL INCLUDE` 可以从这种行的第 8 列开始（RM/COBOL 除外）。
+
+下列情况在运行前拒绝，`check` 也会报告（GnuCOBOL、Hitachi 和 RM/COBOL 除外）：
+
+| 消息 | 怎么做 |
+| --- | --- |
+| `the debugging line in line 12 stands before WITH DEBUGGING MODE of its program, and is read as a comment` | 把该行放到子句之后 |
+| `the debugging line in line 12 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program` | 把子句本身写在源程序或副本文件中 |
+| `the debugging line in line 12 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program` | 从源程序或副本文件中删除子句本身，或不要替换它 |
+| `the debugging line in line 12 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one` | 把每个有该子句的程序的名字和结束标记（如 `END PROGRAM MAINPROG.`），以及需要生效的子句，直接写在源程序或副本文件中，不要由 `REPLACE` 生成 |
+
+下列情况只由 `check`、lint、编辑器和 `analyze` 报告：
+
+| 消息 | 怎么做 |
+| --- | --- |
+| `the debugging lines from line 12 on are read as comments: WITH DEBUGGING MODE can be in what was not read before them` | 给出 `--preprocess`，或在项目中删除 `expand = false`；否则找到缺少的副本文件 |
+| `the debugging lines from line 12 on are read as comments: whether they are program text depends on the source which copies this file` | 无需处理：这是单独检查的副本文件 |
+| `the debugging lines from line 12 on are read as comments: Hitachi takes them for program text by the option -DebugLine and not by WITH DEBUGGING MODE (3021-3-602-50), and that option is not known here` | 无需处理：不读取该选项（3021-3-602-50） |
+
+### 不起作用的调试行
+
+对 GnuCOBOL，下面的程序不执行调试行就运行，也没有任何报告。其中写有 `WITH DEBUGGING MODE`，但它不是子句。
+
+在注释项中：`AUTHOR` 之后 B 区的内容仍是它的文本，所以这个程序没有 ENVIRONMENT DIVISION。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAINPROG.
+       AUTHOR. J. SMITH.
+           ENVIRONMENT DIVISION.
+           CONFIGURATION SECTION.
+           SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    DISPLAY "debug"
+           DISPLAY "end"
+           STOP RUN.
+```
+
+只显示 `end`。让 `ENVIRONMENT DIVISION`、`CONFIGURATION SECTION` 和 `SOURCE-COMPUTER` 从第 8 列开始，就显示 `debug` 和 `end`。
+
+在 `REPLACE` 的伪文本中：那是用于其他位置的文本。
+
+```cobol
+       PROGRAM-ID. MAINPROG.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC.
+       REPLACE ==OLD-MODE== BY ==WITH DEBUGGING MODE==.
+       PROCEDURE DIVISION.
+      D    DISPLAY "debug"
+           DISPLAY "end"
+           STOP RUN.
+```
+
+这个程序有 `REPLACE`，用 `--preprocess` 运行：同样只显示 `end`。写成 `SOURCE-COMPUTER. PC WITH DEBUGGING MODE.`，就显示 `debug` 和 `end`。
+
 ## Java 的类名
 
 **如果程序的类会遮住翻译所用的 Java 类，类名后面就加一个数字。** COBOL 名称不变：`CALL` 和消息仍用它。
@@ -1242,6 +1355,138 @@ java -cp out LocalDate2
 ```text
 today
 ```
+
+## 下标中的部分引用
+
+**`T(FUNCTION NUMVAL(P(1:1)))` 这样的元素是 T 的整个元素，类别和长度都是 T 的：部分引用属于 P（HRLHLHCLANU045F005）。** 每条语句对它的处理与对 `T(2)` 相同。`T(LENGTH OF P(1:2))` 以及其他带有部分引用的下标也是如此，前提是方言接受这种下标：对 IBM，带函数的表达式（如 `T(J + FUNCTION NUMVAL(Q))`）仍被拒绝。
+
+**以下语句现在能运行，早期 Cobaltite 拒绝它们：** 算术语句、`PERFORM … TIMES` 和 `VARYING`、`GO TO … DEPENDING ON`、`SET … UP BY`、`STRING` 和 `UNSTRING` 的 `POINTER` 与 `COUNT IN`、`INSPECT`，以及指针的 `SET`。使用 Micro Focus 时还有：
+
+- 带调用原型或按程序头进行的 `CALL`，其参数的下标中有函数或长度，或以函数作为自身部分引用的起点，如 `W(FUNCTION NUMVAL(Q):3)`。如果函数或长度是该部分的长度，仍被拒绝：`W(1:FUNCTION NUMVAL(Q))` 的长度在运行前未知，而 `W(1:LENGTH OF P)` 的长度 Cobaltite 尚未计算出来：请写数字 `W(1:3)`。只有形参为一个字节的调用原型接受它；
+- 对写成 `G::Y(…)` 或 `G(…)::Y`、下标中有函数的字符项使用 `UPPER-CASE`、`LOWER-CASE`、`REVERSE` 和 `TRIM`。
+
+**以下语句在运行前被拒绝，以前只是碰巧能运行：**
+
+| 方言 | 语句 | 早期 Cobaltite | 怎么做 |
+| --- | --- | --- | --- |
+| Micro Focus、IBM、GnuCOBOL | 把这种数字或编辑项 `MOVE` 到 `PIC A` 的数据项，以及反方向 | 移动了字符 | 把数据项描述为 `PIC X`，或经过 `PIC X` 的数据项移动 |
+| Micro Focus、IBM、GnuCOBOL | 把数字、`ZERO` 或编辑项 `MOVE` 到这种 `PIC A` 的元素，以及从该元素到数字 | 移动了字符，或停在 `MOVE` 处 | 把元素描述为 `PIC X`；需要数字时对它使用 `FUNCTION NUMVAL(…)` |
+| IBM；GnuCOBOL 仅限与 `PIC A` 之间 | 对这种 `USAGE INDEX` 的元素执行 `MOVE` | 能运行 | 用 `SET` 给索引名，再由它 `SET` 给数字 |
+| Micro Focus、IBM | 对这种 `USAGE DISPLAY` 的数字使用 `UPPER-CASE`、`REVERSE`、`TRIM` | 得到它的数字字符 | 先把数字移到 `PIC X` 的数据项，再对它使用函数 |
+| Micro Focus | `STRING … INTO` 这种组 | 能运行 | 写组中的数据项，或写一部分 `GR(…)(1:4)` |
+
+使用 `--dialect MF` 时，这个程序给出下面的消息后停止，什么都不执行：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 N PIC 9(3) VALUE 7.
+01 AA PIC A(3).
+01 G1.
+   05 T PIC 9(3) OCCURS 3 VALUE 1.
+01 G2.
+   05 AL PIC A(3) OCCURS 3.
+01 G3.
+   05 GR OCCURS 3.
+      10 NAME PIC X(4).
+      10 CODE-1 PIC 9(2).
+PROCEDURE DIVISION.
+    MOVE T(FUNCTION NUMVAL(P(1:1))) TO AA
+    MOVE N TO AL(FUNCTION NUMVAL(P(1:1)))
+    DISPLAY FUNCTION REVERSE(T(FUNCTION NUMVAL(P(1:1))))
+    STRING "ab" DELIMITED BY SIZE INTO GR(FUNCTION NUMVAL(P(1:1)))
+    STOP RUN.
+END PROGRAM SHOW.
+```
+
+```text
+SHOW.cbl:17:40: T(FUNCTION NUMVAL(P(1:1))) is numeric, so it cannot be moved to AA, which is alphabetic
+SHOW.cbl:18:15: N is numeric, so it cannot be moved to AL(FUNCTION NUMVAL(P(1:1))), which is alphabetic
+SHOW.cbl:19:30: T(FUNCTION NUMVAL(P(1:1))) is a number, but the argument of REVERSE has to be of letters or other characters (HRLHLHPDF71A)
+SHOW.cbl:20:40: GR(FUNCTION NUMVAL(P(1:1))) is a group, but the target of STRING has to be an elementary alphanumeric item (HRLHLHPDFC07)
+```
+
+下面这个程序能运行，IBM 和 GnuCOBOL 也一样，显示它下面的内容：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 N PIC 9(3) VALUE 7.
+01 AA PIC X(3).
+01 TX PIC X(3).
+01 G1.
+   05 T PIC 9(3) OCCURS 3 VALUE 1.
+01 G2.
+   05 AL PIC X(3) OCCURS 3.
+01 G3.
+   05 GR OCCURS 3.
+      10 NAME PIC X(4) VALUE SPACES.
+      10 CODE-1 PIC 9(2) VALUE 0.
+PROCEDURE DIVISION.
+    MOVE T(FUNCTION NUMVAL(P(1:1))) TO AA
+    DISPLAY AA
+    MOVE N TO AL(FUNCTION NUMVAL(P(1:1)))
+    DISPLAY AL(2)
+    MOVE FUNCTION NUMVAL(AL(FUNCTION NUMVAL(P(1:1)))) TO N
+    DISPLAY N
+    MOVE T(FUNCTION NUMVAL(P(1:1))) TO TX
+    DISPLAY FUNCTION REVERSE(TX)
+    STRING "ab" DELIMITED BY SIZE INTO NAME(FUNCTION NUMVAL(P(1:1)))
+    STRING "cd" DELIMITED BY SIZE INTO GR(FUNCTION NUMVAL(P(3:1)))(1:4)
+    DISPLAY NAME(2) NAME(1) "|"
+    STOP RUN.
+END PROGRAM SHOW.
+```
+
+```text
+001
+007
+007
+100
+ab  cd  |
+```
+
+使用 `--dialect IBM` 时，这个程序给出它下面的消息后停止：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 N PIC 9(3).
+01 G1.
+   05 T PIC X OCCURS 3 INDEXED BY J.
+01 G2.
+   05 IDX INDEX OCCURS 3.
+PROCEDURE DIVISION.
+    SET J TO 3
+    SET IDX(2) TO J
+    MOVE IDX(FUNCTION NUMVAL(P(1:1))) TO N
+    DISPLAY N
+    STOP RUN.
+END PROGRAM SHOW.
+```
+
+```text
+SHOW.cbl:14:42: IDX(FUNCTION NUMVAL(P(1:1))) is an index, so it cannot be moved to N, which is numeric
+```
+
+用下面的语句代替 `MOVE`：
+
+```cobol
+    SET J TO IDX(FUNCTION NUMVAL(P(1:1)))
+    SET N TO J
+```
+
+`check` 对这种元素报告什么，见 [linter](lint.md#下标中的部分引用)。
+
 ## RM/COBOL 中组的字节数
 
 **组的 `USAGE` 中的字节数只用于组内自己没有 `USAGE` 子句的项**（RM/COBOL Language Reference 12，第 141 页；Micro Focus 的 `DIALECT"RM"` 见 HRLHLHDRMF01U909）。下面的组中 `A` 占 4 个字节，`B` 占 2 个，`C` 占 3 个，所以 `LENGTH OF G` 是 9；以前是 11。
@@ -1425,3 +1670,178 @@ group-bytes = "binary-items"
 ```
 
 不写 `AS` 时程序被拒绝，因为 `P2` 指向 `KIND2`，而 `P1` 指向 `KIND1`。不是 `TYPEDEF` 的名称以 `there is no TYPEDEF KIND3 in this program for AS` 拒绝。
+
+## 属于外层程序的形参
+
+**形参必须在首部写出它的那个程序中描述。** 对 Micro Focus，它可以是该程序 `LINKAGE SECTION` 中第 01 或 77 层的数据项，也可以是该程序 `WORKING-STORAGE` 或 `FILE SECTION` 中第 01 或 77 层的数据项，后者得到一份副本（HRLHLHDPF602）。如果名字找到的是外层程序的 `GLOBAL` 数据项，运行前就被拒绝。IBM 要求数据项在 `LINKAGE SECTION` 中（Enterprise COBOL 6.4 Language Reference，PDF p. 288），Micro Focus 的页面没有说明这样的形参是什么。GnuCOBOL 接受外层程序 `LINKAGE SECTION` 中的数据项，Cobaltite 尚不能执行。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9(3) VALUE 1.
+LINKAGE SECTION.
+01 R PIC 9(3) GLOBAL.
+PROCEDURE DIVISION.
+    CALL "INNER" USING A
+    DISPLAY A
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+PROCEDURE DIVISION USING R.
+    MOVE 42 TO R
+    GOBACK.
+END PROGRAM INNER.
+END PROGRAM SHOW.
+```
+
+`run` 给出下面的消息后结束，什么都不执行：
+
+```text
+SHOW.cbl:14:26: not supported: R, which belongs to another program: describe R in the LINKAGE SECTION of INNER
+```
+
+`check` 以状态 0 结束，并给出
+
+```text
+SHOW.cbl:14:26: uncertain: R after USING is an item of SHOW, a program around INNER: what INNER does with its argument is not known
+```
+
+在 INNER 中描述该数据项后，程序在 Micro Focus、IBM、GnuCOBOL 和 ISO 1985 中运行，显示 `042`。下面几行写在 INNER 的 `PROCEDURE DIVISION` 之前；外层程序的数据项可以保留：
+
+```cobol
+DATA DIVISION.
+LINKAGE SECTION.
+01 R PIC 9(3).
+```
+
+**使用 Micro Focus 时，内含程序的首部可以有 `RETURNING`**，与独立的程序相同（HRLHLHDPF602、HRLHLHPDF403）。IBM 禁止在那里使用（Enterprise COBOL 6.4 Language Reference，p. 264），消息会说明怎么做：把数据项作为 `USING` 之后的形参返回。
+
+## GnuCOBOL 向二进制数据项加一个整数
+
+**使用 `--dialect GC` 时，加或减一个整数的算术语句保留二进制接收项的位，4 字节无符号操作数按 32 位有符号数计算**，与 cobc 3.2 相同（实测）。包括 `ADD`、`SUBTRACT`（含 `CORRESPONDING`）、`SET … UP BY`、`SET … DOWN BY` 和 `PERFORM VARYING` 的一步。`COMPUTE`、`GIVING`、`MULTIPLY`、`DIVIDE`、`MOVE`、两个操作数之和、`ROUNDED` 和 `ON SIZE ERROR` 保持不变。
+
+下面的程序演示这一点：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. BELOWZERO.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9(4) COMP-5.
+01 C PIC 99 VALUE 1.
+01 D PIC 9(9) COMP-5.
+01 DR REDEFINES D PIC X(4).
+01 Z PIC 9(9).
+PROCEDURE DIVISION.
+    MOVE 0 TO N
+    SUBTRACT 1 FROM N
+    DISPLAY N
+    MOVE 1 TO N
+    ADD -3 TO N
+    DISPLAY N
+    PERFORM VARYING N FROM 1 BY 1 UNTIL N > 5
+        ADD 1 TO C
+    END-PERFORM
+    DISPLAY C " " N
+    MOVE X"00286BEE" TO DR
+    MOVE 5 TO Z
+    SUBTRACT D FROM Z
+    DISPLAY Z
+    GOBACK.
+```
+
+它显示
+
+```text
+65535
+65534
+06 00006
+294967301
+```
+
+- `N` 没有符号：`SUBTRACT 1` 得到 65535，`ADD -3` 得到 65534。带符号时与以前一样得到 -1 和 -2。
+- `PERFORM VARYING N FROM 1 BY 1 UNTIL N > 5` 以 6 结束，`DISPLAY` 显示 `00006`。同样的循环 `UNTIL N > 99` 使用 `PIC 99 COMP` 时以 100 结束，`DISPLAY` 在 `GC` 下显示 `00`，在 `GC,GC+RM` 和 `GC,GC+BS2000` 下显示 `00100`。
+- `D` 是 4 字节无符号的 4000000000，按 -294967296 计算，所以 `5 - D` 得到 294967301。
+- 使用 `--rules GC,GC+ACU` 和 `--rules GC,GC+RM` 时结果相同，与 cobc 3.2 的 `-std=acu` 和 `-std=rm` 相同。`-std=bs2000` 写 `GC,GC+BS2000`：那里 `COMP` 截到 PICTURE，`PERFORM` 与 `-std=default` 一样保持活动并共用一个计数。
+- Micro Focus 不变；它对无符号数据项自己的规则，即保存其字节能容纳的内容（HRLHLHCLANU943），适用于 `COMP-5` 和 `COMP-X`；`COMP` 按 PICTURE 截断。IBM 和 ISO 1985 的算术结果不变；两者的 `JSON GENERATE` 和 `XML GENERATE`，以及 ISO 1985 的 `COMP-1`、`COMP-2` 的 `DISPLAY`，按本页开头的表改变。
+- 对字节中的数超出 PICTURE 的 `COMP`、`COMP-4` 或 `BINARY` 项，`DISPLAY` 在 `GC`、`GC,GC+ACU` 和 `GC,GC+MF` 下只显示 PICTURE 的数字：`PIC 9(4) COMP` 的 65535 显示 `5535`。在 `GC,GC+IBM`、`GC,GC+MVS`、`GC,GC+BS2000` 和 `GC,GC+RM` 下显示 `65535`；`COMP-5` 项在每一种规则集下都显示全部数字。`JSON GENERATE` 和 `XML GENERATE` 按 PICTURE 的数字写出 `COMP-5` 项，即 `5535`，Java 也如此。
+- 尚未完成：`COMP-5` 等数据项单独使用 `NOT ON SIZE ERROR`；这样的语句保持不变，0 减 1 仍得到 1。GnuCOBOL 的 `COMP-X` 被拒绝。
+
+## GnuCOBOL：PIC X(n) COMP-5 是数字
+
+**在 GnuCOBOL 中，没有 88 级的 `PIC X(n) COMP-5` 数据项是数字**：n 为 1 到 8 时，位数依次为 2、4、7、9、12、14、16、18，与 cobc 3.2 相同。`MOVE 65` 存入 X"4100"，`DISPLAY` 显示 `00065`；直接位于其下的 88 级使它保持为字符。早期 Cobaltite 存入的是字符 `65`，并在右侧截断数字。
+
+早期 Cobaltite 写出的文件需要转换：用不带 `COMP-5` 的 `PIC X(n)` 和别的名字描述旧记录；逐个移到新记录的 `PIC X(n) COMP-5` 数据项和其他数据项；重新写出新记录，这样键会重新生成。超过 n 位的数在存入时已被截断，无法恢复。
+
+下面的程序写出两条旧记录，转换它们，并读取新文件：
+
+```cobol
+identification division.
+program-id. CONVERT.
+environment division.
+input-output section.
+file-control.
+    select old-file assign to "old.dat" organization sequential.
+    select new-file assign to "new.dat" organization sequential.
+data division.
+file section.
+fd old-file.
+01 old-rec.
+   05 old-a pic x(2).
+   05 old-b pic x.
+fd new-file.
+01 new-rec.
+   05 new-a pic x(2) comp-5.
+   05 new-b pic x.
+working-storage section.
+01 eof pic x value "n".
+procedure division.
+    open output old-file
+    move "65a" to old-rec
+    write old-rec
+    move "7 b" to old-rec
+    write old-rec
+    close old-file
+    open input old-file
+    open output new-file
+    perform until eof = "y"
+        read old-file at end move "y" to eof
+        end-read
+        if eof = "n"
+            move old-a to new-a
+            move old-b to new-b
+            write new-rec
+            display function hex-of (new-rec)
+        end-if
+    end-perform
+    close old-file new-file
+    open input new-file
+    perform 2 times
+        read new-file
+        display new-a new-b
+    end-perform
+    close new-file
+    display "done"
+    goback.
+```
+
+它显示
+
+```text
+410061
+070062
+00065a
+00007b
+done
+```
+
+在 cobc 3.2 拒绝 COMP-5 数用于需要字符的位置时，Cobaltite 在运行前拒绝。需要其字节或数字的地方仍可运行：`INSPECT N`、`STRING ... INTO N`、`UNSTRING N`、部分引用、比较和 `EVALUATE`、`ORD`、`NUMVAL`、`HEX-OF`、`CONCATENATE` 与 `CALL N`。请将其重定义为 `PIC X(n)`，或移到 `PIC X` 项；`FILE STATUS` 使用 USAGE DISPLAY 项。
+
+- `STRING N DELIMITED BY SIZE INTO X`、`UNSTRING X DELIMITED BY N INTO X`、`INSPECT X TALLYING C FOR ALL N` 和 `DISPLAY FUNCTION HEX-TO-CHAR (N)`：`N has to be an integer with USAGE DISPLAY here`。对部分引用 `STRING N (1:1) DELIMITED BY SIZE INTO X`：`N (1:1) has to be of USAGE DISPLAY here: use an item PIC X(n) which redefines N (cobc 3.2, measured)`。
+- `MOVE SPACES TO N`：`N is a number, which cannot receive this constant`；N 的 `VALUE SPACES`：`a number needs a numeric VALUE`；`FILE STATUS IS N`：`FILE STATUS N must be USAGE DISPLAY (cobc 3.2, measured)`。
+- `DISPLAY FUNCTION TRIM (N)`：`not supported: DISPLAY of TRIM of N, a binary number, as the digits which it shows depend on the bytes which are left; MOVE it to an item first`。
+- 尚未完成：带字符参数的 `MAX`、`MIN`、`ORD-MAX` 和 `ORD-MIN` 按该数的 m 位数字比较，但该数胜出时结果按其数字读取（DISPLAY 宽度和 LENGTH 与数据项不同）；`FUNCTION LENGTH (N (1:1))` 为 1，`FUNCTION MEAN (N)` 有 9 位。
+
+紧接其下的 88 级数据项使数据项保持字符，这些拒绝都不适用。

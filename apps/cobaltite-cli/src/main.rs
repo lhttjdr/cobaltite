@@ -1073,19 +1073,34 @@ pub(crate) fn with_unspecified(mut rules: Arc<Rules>, o: &Options) -> Arc<Rules>
     rules
 }
 
+/// What a command reads the sources for.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Purpose {
+    /// To show them as they are written, as `parse`, `query` and `format`: debugging lines are comments.
+    Text,
+    /// To tell something of the programs, see [`ParserConfig::debugging_mode`].
+    Analysis,
+    /// For programs which are to be executed, see [`ParserConfig::executing`].
+    Execution,
+}
+
 fn make_parser(o: &Options, keep_tokens: bool) -> Result<CobolParser, String> {
-    parser_for(o, keep_tokens, false, CodeTarget::Native)
+    parser_for(o, keep_tokens, Purpose::Text, CodeTarget::Native)
+}
+
+fn analysing_parser(o: &Options) -> Result<CobolParser, String> {
+    parser_for(o, false, Purpose::Analysis, CodeTarget::Native)
 }
 
 /// For programs which are to be executed, or compiled to `target`, see [`ParserConfig::executing`]
 /// and [`ParserConfig::target`].
 fn executing_parser(o: &Options, target: CodeTarget) -> Result<CobolParser, String> {
-    parser_for(o, false, true, target)
+    parser_for(o, false, Purpose::Execution, target)
 }
 
-fn parser_for(o: &Options, keep_tokens: bool, executing: bool, target: CodeTarget) -> Result<CobolParser, String> {
+fn parser_for(o: &Options, keep_tokens: bool, purpose: Purpose, target: CodeTarget) -> Result<CobolParser, String> {
     let grammars = grammars_for(o)?;
-    CobolParser::with_grammars(config_for(o, keep_tokens, executing, target), grammars).map_err(|e| e.to_string())
+    CobolParser::with_grammars(config_for(o, keep_tokens, purpose, target), grammars).map_err(|e| e.to_string())
 }
 
 /// Why --tab-length or --tab-stops cannot be taken: Micro Focus has no tab length of a project,
@@ -1115,9 +1130,10 @@ fn micro_focus_tabs_problem(syntax: Dialect, tab_length: Option<i32>, tab_stops:
 }
 
 /// The configuration of a parser of `o`, with the options of the command.
-fn config_for(o: &Options, keep_tokens: bool, executing: bool, target: CodeTarget) -> ParserConfig {
+fn config_for(o: &Options, keep_tokens: bool, purpose: Purpose, target: CodeTarget) -> ParserConfig {
     let mut config = o.config.clone();
-    config.executing = executing;
+    config.executing = purpose == Purpose::Execution;
+    config.debugging_mode = purpose != Purpose::Text;
     config.target = target;
     config.keep_tokens = keep_tokens;
     config.strict = o.strict.then_some(o.syntax);
@@ -1647,7 +1663,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
             return ExitCode::from(code);
         }
     };
-    let config = config_for(o, false, false, CodeTarget::Native);
+    let config = config_for(o, false, Purpose::Analysis, CodeTarget::Native);
     // For --json.
     let paths = json::Paths::new(o.project.as_deref());
     let jobs = o.jobs.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).min(files.len()).max(1);
@@ -2097,7 +2113,7 @@ fn cmd_unknown(o: &Options) -> ExitCode {
         Ok(f) => f,
         Err(code) => return code,
     };
-    let parser = match make_parser(o, false) {
+    let parser = match analysing_parser(o) {
         Ok(p) => p,
         Err(e) => {
             eprintln!("{}", e);

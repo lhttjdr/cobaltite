@@ -490,6 +490,7 @@ impl Lowerer<'_> {
             _ => {}
         }
         if let Some(name) = class.child_named("name") {
+            let place = if self.is_native_number(&place) { self.bytes_of_native(&place) } else { place };
             let test = self.class_by_name(&place, &name, node)?;
             return Ok(if node.has_child("not") { not(test) } else { test });
         }
@@ -503,6 +504,14 @@ impl Lowerer<'_> {
         };
         if is_floating(&place) {
             return error(node, format!("not supported: a class condition for {}, which is in floating point", place.name));
+        }
+        if self.is_native_number(&place) {
+            if class == Class::Numeric {
+                return Ok(Condition::Always(!node.has_child("not")));
+            }
+            let place = self.bytes_of_native(&place);
+            let test = self.unless_empty(&place, Condition::Class(place.clone(), class), node)?;
+            return Ok(if node.has_child("not") { not(test) } else { test });
         }
         if let Kind::Number(n) = &*place.kind {
             let is_binary = matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. });
@@ -927,7 +936,7 @@ impl Lowerer<'_> {
     }
 
     fn is_value(&self, node: &Rc<Tree>) -> bool {
-        node.is_node_named("conditionNameCondition") && only(node).is_ok_and(|n| self.condition_name(&n).is_none() && !matches!(self.switch_condition(&n), Ok(Some(_))))
+        node.is_node_named("conditionNameCondition") && only(node).is_ok_and(|n| self.condition_name(&n).is_none() && !self.is_switch_condition(&n))
     }
 
     /// Whether an object of a WHEN is true of its subject.
@@ -1454,6 +1463,64 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation
     if is_figurative(&a) && is_figurative(&b) {
         return error(node, "two figurative constants cannot be compared");
     }
+    // [GC] A COMP-5 number without a sign and decimals compared with a figurative constant: ZERO and ALL '0' as numbers,
+    // the others by its bytes (design/gc-comp5-characters.md, GCX-060, 061).
+    let native_item = |v: &Value| match v {
+        Value::Operand(Operand::Item(p)) if lowerer.is_native_number(p) => Some(p.clone()),
+        _ => None,
+    };
+    let all_zero = |v: &Value| matches!(v, Value::Operand(Operand::Figurative(Figurative::All(t))) if !t.is_empty() && t.iter().all(|b| *b == b'0'));
+    let bytes_of_native = |v: Value| match v {
+        Value::Operand(Operand::Item(p)) if lowerer.is_native_number(&p) => Value::Operand(Operand::Item(lowerer.bytes_of_native(&p))),
+        other => other,
+    };
+    let (a, b) = match (native_item(&a).is_some(), native_item(&b).is_some()) {
+        (true, false) if is_figurative(&b) => match &b {
+            _ if is_zero(&b) || all_zero(&b) => (a, Value::Operand(Operand::Figurative(Figurative::Zero))),
+            _ => (bytes_of_native(a), b),
+        },
+        (false, true) if is_figurative(&a) => match &a {
+            _ if is_zero(&a) || all_zero(&a) => (Value::Operand(Operand::Figurative(Figurative::Zero)), b),
+            _ => (a, bytes_of_native(b)),
+        },
+        _ => (a, b),
+    };
+    // [GC] A function of a COMP-5 number without a sign and decimals (UPPER-CASE, LOWER-CASE, REVERSE, TRIM): read by the other
+    // side, as its digits for characters or as a number (design/gc-comp5-characters.md, Reading).
+    let native_function = |v: &Value| match v {
+        Value::Operand(Operand::Function(call)) => lowerer.native_function_item(call).map(|(digits, _, _)| (digits, (**call).clone())),
+        _ => None,
+    };
+    let as_number = |call: &crate::TextCall, digits: u32| -> Value {
+        let Some(wrapped) = lowerer.wrapped_native_function(call, digits, true) else { return Value::Operand(Operand::Function(Box::new(call.clone()))) };
+        let comma = lowerer.program.pictures.decimal_point_is_comma;
+        Value::Expression(Expression::Function(Box::new(NumberCall {
+            function: NumberFunction::Numval { comma },
+            text: Some(wrapped),
+            numbers: Vec::new(),
+            texts: Vec::new(),
+            form: cobaltite_runtime::Form { integer: 18, decimals: 0 },
+            copies: Vec::new(),
+        })))
+    };
+    let (a, b) = {
+        let (mut a, mut b) = (a, b);
+        if let Some((m, call)) = native_function(&a) {
+            a = if is_number(&b) || is_zero(&b) {
+                as_number(&call, m)
+            } else {
+                lowerer.wrapped_native_function(&call, m, true).map_or(Value::Operand(Operand::Function(Box::new(call))), Value::Operand)
+            };
+        }
+        if let Some((m, call)) = native_function(&b) {
+            b = if is_number(&a) || is_zero(&a) {
+                as_number(&call, m)
+            } else {
+                lowerer.wrapped_native_function(&call, m, true).map_or(Value::Operand(Operand::Function(Box::new(call))), Value::Operand)
+            };
+        }
+        (a, b)
+    };
     if (is_number(&a) || is_zero(&a)) && (is_number(&b) || is_zero(&b)) {
         let (mut a, mut b) = (number_of(rules, lowerer, a, node)?, number_of(rules, lowerer, b, node)?);
         // A floating-point literal or external floating-point item makes the comparison one in extended precision
@@ -1491,7 +1558,9 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation
                                 Repr::Zoned(_) | Repr::National(_) => true,
                                 Repr::Packed | Repr::UnsignedPacked | Repr::Decimal | Repr::Binary | Repr::WholeBinary | Repr::Wrapped { .. } => any_usage,
                                 // BINARY-LONG and the like, see below, and indexes and counters of the program's own.
-                                Repr::Native { .. } | Repr::Integer { .. } => false,
+                                // [GC] A COMP-5 integer without a sign and decimals is compared by its m digits.
+                                Repr::Native { .. } => lowerer.is_native_number(p),
+                                Repr::Integer { .. } => false,
                             }
                     }
                     Kind::Floating(_) => false,
