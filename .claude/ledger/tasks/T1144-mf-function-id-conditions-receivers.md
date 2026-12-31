@@ -50,6 +50,8 @@ T1144 = slices 1+2 of studies/T1144.md: condition split (one End::Branch per sim
 
 - 2026-12-31 13:58 internal-designer: design return round 2 fixed in 420d609b8 on t1144: WHEN ANY exempt from FALSE/flag swap (Always(true) yes=next/no=nextWHEN) with tests FALSE/condition+ANY; partial-expression objects only value subjects, existing error "a value cannot be compared with a condition" tested under TRUE/FALSE/condition subject; value subject hold covers reference-modified part A (1:2) (same kind, part size) with test; SEARCH ALL check local in user_functions.rs (has_keyword private in uses.rs); Refusals With unguaranteed cell the same at every level; separate simple conditions test true-first IF F (1) = 2 AND F (2) = 3; matrix 55 cells; cause line added; docs tests 11/11; proof whole. Resubmitted design gate.
 
+- 2026-12-31 14:03 runtime-engineer: code loop started; merged origin/next 4f41964d8 into t1144 (531c36478). Semantics gate/unit/computes_only, IR Shape/Plan prepare+emit EVALUATE, tests conditions_and_order + evaluate_without_points, guide en/zh/ja, compat row, TSV marks written; docs tests 11/11 pass; cli tests compile (local-run check). Waiting for a pool place for user_function_cases.
+
 ## Time
 - 2026-12-31 12:50 → 12:57 task-investigator (7 min)
 - 2026-12-31 13:11 → 13:13 task-investigator (2 min)
