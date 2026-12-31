@@ -53,6 +53,7 @@
 - [自分の添字を変える `STRING`、`UNSTRING`、`INSPECT`](using/string-subscripts.md)：結果が古い版と違う理由と、書き方。
 - [自分の添字を変える `MOVE`（`CORRESPONDING` を含む）と `INITIALIZE`](using/move-subscripts.md)：結果が古い版と違う理由、止まるもの、書き方。
 - [`READ INTO`](using/read-into.md)：結果が古い版と違う理由と、書き方や設定。
+- [`WRITE FROM`](using/write-from.md)、`REWRITE FROM`、`RELEASE FROM`：プログラムが拒否される、止まる、または古い版と違う数を書く理由と、書き方。
 - [Micro Focus のファイル](using/files.md)：フォルダーに対する `OPEN OUTPUT` の状態と、`WRITE ADVANCING` が拒否されたときに何を書くか、`SORT`、`MERGE`、2 度目の `OPEN` がどの `USE` の手続きを実行するか、相対レコード 0 と `NOT OPTIONAL` のある `OPEN EXTEND` の状態、どのファイルの文で実行が終わるか。
 - [Micro Focus の `RECORD DELIMITER`](using/record-delimiter.md)：プログラムが `UFI053` で止まる理由と、書き方や設定。
 - [Micro Focus の副キーの抑制される値](using/sparse-keys.md)：`SUPPRESS` の動作と、プログラムが `UFI057`、`UFI058` で止まる理由。

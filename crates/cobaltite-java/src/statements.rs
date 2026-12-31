@@ -304,17 +304,19 @@ impl<'a> Translator<'a> {
     /// storage of the program, or only a part of it.
     pub(crate) fn moves_of_into(&mut self, moves: &[&'a Operation], s: &Rc<Tree>, mut sends: impl FnMut(&mut Self, &'a Operand, &'a Place) -> Result<bool>) -> Result<()> {
         for &o in moves {
+            #[allow(clippy::wildcard_enum_match_arm, reason = "What the MOVE of INTO does not have is refused.")]
             match o {
                 Operation::Fail(text) if text.starts_with(cobaltite_ir::RETURN_CODE_BEYOND) => self.return_code_beyond(text, s)?,
                 // The guard is written with the move, as in `move_statement`.
                 Operation::Fail(_) if self.program.settings_at(s).host_num_move => {}
                 Operation::Move { from, to } => {
+                    // `sends` writes to it too.
+                    self.declare_number_for_return_code(o)?;
                     if let [t] = to.as_slice() {
                         if sends(self, from, t)? {
                             continue;
                         }
                     }
-                    self.declare_number_for_return_code(o)?;
                     self.operation(o, s)?;
                 }
                 _ => return unsupported(s),

@@ -87,7 +87,6 @@ display i x
 --- out
 33
 === WHN-007 MF
---- java TRUNC"ACU"
 $set trunc"acu"
 01 b pic 9(4) comp-5 value 1.
 01 t value "00000".
@@ -98,7 +97,6 @@ display t
 --- out
 00040
 === WHN-008 MF
---- java TRUNC"ACU"
 $set trunc"acu"
 01 b pic 9(4) comp-5 value 1.
 01 t value "00000".
@@ -530,7 +528,6 @@ display rec
 not supported: moving A to itself or to what is in the same record, and then its characters to R, which can start within it
 --- out
 === WHN-101 MF
---- java TRUNC"ACU"
 $set trunc"acu"
 01 b pic 9(4) comp-5 value 1.
 01 s pic x(5) value "23456".
@@ -554,7 +551,6 @@ display r g e
 --- out
 1334233 3
 === WHN-103 MF
---- java TRUNC"ACU"
 $set trunc"acu"
 01 b pic 9(4) comp-5 value 2.
 01 t value "13542".
@@ -671,7 +667,6 @@ display s g5
 --- out
 2354213542
 === WHN-134 MF
---- java TRUNC"ACU"
 $set trunc"acu"
 01 b pic 9(4) comp-5 value 1.
 01 t value "00000".
@@ -1503,7 +1498,6 @@ end program S.
 --- out
 11234 .
 === WHN-179 MF
---- java TRUNC"ACU"
 $set trunc"acu"
 01 x pic x(4) value "0003".
 01 b pic 9(4) comp-5 value 1.

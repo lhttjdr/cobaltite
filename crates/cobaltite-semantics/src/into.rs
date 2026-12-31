@@ -1,5 +1,6 @@
-//! What `INTO` of READ and RETURN moves: the record by the rules of MOVE, or as a group is moved. The lowering and the check of
-//! types ask the same here (design/files.md, "INTO of a file with one record description").
+//! What `INTO` of READ and RETURN moves: the record by the rules of MOVE, or as a group is moved; and `FROM` of WRITE, REWRITE and RELEASE, which is
+//! the written MOVE to the record. The lowering and the check of types ask the same here (design/files.md, "INTO of a file with one record description"
+//! and "`FROM` is the written `MOVE` of its operand to the record").
 
 use std::rc::Rc;
 
@@ -38,4 +39,73 @@ pub fn as_move(verb: &str, what: &str, to_number: bool) -> String {
         false => "a record which is a group is moved as its characters",
     };
     format!(": {verb} INTO moves {what} as MOVE does; {remedy}")
+}
+
+/// The operand of FROM of WRITE, REWRITE and RELEASE, by its place behind the word: ADVANCING has an identifier too.
+pub fn from_phrase(s: &Tree) -> Option<Rc<Tree>> {
+    if !["writeStatement", "rewriteStatement", "releaseStatement"].iter().any(|n| s.is_node_named(n)) {
+        return None;
+    }
+    let children = s.children();
+    let word = children.iter().position(|c| !c.is_node() && c.text().eq_ignore_ascii_case("FROM"))?;
+    children[word + 1..].iter().find(|c| c.is_node()).cloned()
+}
+
+/// NOIOCONV of Micro Focus: WRITE FROM an item is a move of groups (HRCDRHCDIR3U); not REWRITE and RELEASE, which the page does not name.
+/// Only an identifier (an item) is one: a literal, a function or another operand goes through the MOVE as without the directive.
+pub fn is_group_from(program: &Program, s: &Tree) -> bool {
+    s.is_node_named("writeStatement") && !program.settings_at(s).flags.io_conv && from_phrase(s).is_some_and(|from| from.is_node_named("identifier"))
+}
+
+/// What can be done where MOVE cannot take what FROM sends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Remedy {
+    /// For an alphabetic or alphanumeric-edited item to a number.
+    ItemOfCharacters,
+    /// For a number without decimals to an alphabetic record.
+    RecordOfCharacters,
+    /// For an item with decimals to characters.
+    RecordWhichIsGroup,
+    None,
+}
+
+fn verb_of_from(s: &Tree) -> &'static str {
+    match s.name() {
+        Some("rewriteStatement") => "REWRITE",
+        Some("releaseStatement") => "RELEASE",
+        _ => "WRITE",
+    }
+}
+
+/// Behind the reason why MOVE cannot take what FROM of the statement `s` sends: that it is such a move, and what can be done.
+pub fn as_from(s: &Tree, remedy: Remedy) -> String {
+    let remedy = match remedy {
+        Remedy::ItemOfCharacters => "; an item with PICTURE X is moved as an integer",
+        Remedy::RecordOfCharacters => "; a record with PICTURE X takes it",
+        Remedy::RecordWhichIsGroup => "; a record which is a group takes its bytes",
+        Remedy::None => "",
+    };
+    format!(": {} FROM moves it as MOVE does{remedy}", verb_of_from(s))
+}
+
+/// Whose page is named.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Manual {
+    MicroFocus,
+    Ibm,
+    Other,
+}
+
+/// That the number of a function cannot stand after FROM of `s`: "it must reference an alphanumeric function" (HRLHLHPDFC0E, HRLHLHPDFB05, HRLHLHPDFB03;
+/// X3.23a-1989 VII-48, VII-53, XI-13), "an alphanumeric function", "a national function" (Enterprise COBOL 6.5 Language Reference, pp. 443, 445 and 487).
+pub fn numeric_function(what: &str, s: &Tree, manual: Manual) -> String {
+    let verb = verb_of_from(s);
+    let page = match (manual, verb) {
+        (Manual::MicroFocus, "REWRITE") => " (HRLHLHPDFB05)".to_string(),
+        (Manual::MicroFocus, "RELEASE") => " (HRLHLHPDFB03)".to_string(),
+        (Manual::MicroFocus, _) => " (HRLHLHPDFC0E)".to_string(),
+        (Manual::Ibm, _) => format!(" (Enterprise COBOL Language Reference, {verb} statement)"),
+        (Manual::Other, _) => String::new(),
+    };
+    format!("{what} is a number, and after FROM only a function which gives characters can stand{page}: move it to a numeric item, and write from that")
 }

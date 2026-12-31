@@ -276,7 +276,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 在存储可能有过多数字的地方，`stored_as` 让值经过 `Cobol.undefined`（小数点前的位数）或 `Cobol.undefinedBytes`（`COMP-5`、`COMP-X`：其字节），`edited` 让值经过 `Cobol.undefined`。装不下的常量变为 `Cobol.undefinedInt`、`undefinedLong` 或 `undefinedBig`。它们抛出 `statements::Undefined` 的消息。
   - 此时存入 4 字节 `COMP-5` 数据项的和不用 `int` 计算，因为那会回绕。
 - **将数字编辑项 `MOVE` 到数字**是 `Cobol.deEdit`，移植自解释器的 `Editing::number`。它得到 `Editing::symbol_codes` 给出的图像符号，因此图像只在解释器的运行时中读一次（`de_edited`）。`Cobol.edit` 把数字放进这种项，移植自 `Editing::edit_by_symbols`，得到同样的符号代码以及图像的位数和标度（`edited`）。
-- **Micro Focus 的 `HOST-NUMMOVE` 和 `HOST-NUMCOMPARE`**（HRCDRHCDIR8U、HRCDRHCDIR8T）：对 `USAGE DISPLAY` 数字项的 `MOVE` 以及与这种项的比较，在其字符不是有效数字时使程序停止，与 `run` 相同；有效数字的传送和比较与不带指令时相同。Java 只以数值而不以字符保存的数据项（不在区域中）只能是有效数字：不为它写检查，它的 `NUMERIC` 类条件为真。IR 把这些检查降为 `MOVE` 中的 `Operation::Fail`（`check_moved`）和比较中的 `Condition::Fail`；Java 在 `MOVE` 处写出检查（`host_num_move_guard`），并把 `Condition::Fail` 翻译为 `Cobol.fail`。测试 `host_nummove_and_host_numcompare_hrcdrhcdir8u_8t` 在解释器和 Java 中运行同样的程序，并比较失败时的消息。
+- **Micro Focus 的 `HOST-NUMMOVE` 和 `HOST-NUMCOMPARE`**（HRCDRHCDIR8U、HRCDRHCDIR8T）：对 `USAGE DISPLAY` 数字项的 `MOVE`（也包括 `INTO` 和 `FROM`）以及与这种项的比较，在其字符不是有效数字时使程序停止，与 `run` 相同；有效数字的传送和比较与不带指令时相同。Java 只以数值而不以字符保存的数据项（不在区域中）只能是有效数字：不为它写检查，它的 `NUMERIC` 类条件为真。IR 把这些检查降为 `MOVE` 中的 `Operation::Fail`（`check_moved`）和比较中的 `Condition::Fail`；Java 在 `MOVE` 处写出检查（`host_num_move_guard`），并把 `Condition::Fail` 翻译为 `Cobol.fail`。测试 `host_nummove_and_host_numcompare_hrcdrhcdir8u_8t` 在解释器和 Java 中运行同样的程序，并比较失败时的消息。
 
 ### 控制流
 

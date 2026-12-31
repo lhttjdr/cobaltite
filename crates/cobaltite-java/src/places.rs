@@ -10,7 +10,6 @@ use crate::data::number_of_item;
 use crate::functions::is_random;
 use crate::nest::Program;
 use crate::numbers::{Num, Type, ADDITIVE, PRIMARY, UNARY};
-use crate::rules::by_rule;
 use crate::syntax::Result;
 use crate::{Error, Translator};
 
@@ -30,6 +29,12 @@ impl Translator<'_> {
     /// An error in the statement which we are at.
     pub fn no<T>(&self, text: impl std::fmt::Display) -> Result<T> {
         Err(Error { position: self.position.clone(), text: format!("not supported in Java: {text}") })
+    }
+
+    /// Whether `p` is an index-name, which is a field of int in Java and no item of the program.
+    pub(crate) fn is_index_name(&self, p: &Place) -> bool {
+        let owner = self.world.owner(self.id, p.area);
+        self.fields.indexes.contains_key(&(owner, p.name.clone()))
     }
 
     /// The field, without reference modification.
@@ -76,11 +81,6 @@ impl Translator<'_> {
             let owner = self.world.owner(self.id, p.area);
             return match self.fields.indexes.get(&(owner, p.name.clone())) {
                 Some(n) => Ok(n.clone()),
-                // [MF] TRUNC"ACU": the packed number through which such a MOVE goes (`cut_comp_5` of cobaltite-ir) has no field.
-                None if self.ir.rules.cuts_comp_5_moves && matches!(&*p.kind, Kind::Number(n) if n.repr == Repr::Packed) => {
-                    let source = if self.ir.rules.shown.follows_micro_focus() { ", which TRUNC\"ACU\" sets" } else { "" };
-                    self.no(by_rule(&format!("MOVE to {}, which is COMP-5,", p.name), "comp-5-moves", "picture") + source)
-                }
                 None => self.no(&p.name),
             };
         };

@@ -16,7 +16,7 @@ use cobaltite_core::trees::Tree;
 
 use crate::lower::Lowerer;
 use crate::checks::inside;
-use crate::{Area, Expression, File, Operand, Operation, Place, Program};
+use crate::{Area, Expression, File, Operand, Operation, Place, Program, Store};
 
 /// Two operands of a statement, the sender first.
 #[derive(Clone, Debug)]
@@ -415,11 +415,27 @@ pub fn word(statement: &str) -> String {
 }
 
 impl Lowerer<'_> {
+    /// The operation with the COMP-5 items in the place of the packed numbers through which they get theirs (`cut_numbers`); `None` without one.
+    fn with_items_behind(&self, operation: &Operation) -> Option<Operation> {
+        let item = |p: &Place| self.cut_receivers.get(&p.address).filter(|_| p.item.is_none() && p.area == Area::Own);
+        let behind = |p: &Place| item(p).unwrap_or(p).clone();
+        receivers(operation).into_iter().find_map(item)?;
+        if let Operation::Move { from, to } = operation {
+            return Some(Operation::Move { from: from.clone(), to: to.iter().map(behind).collect() });
+        }
+        let Operation::Compute { value, stores, checked, continues, unchecked } = operation else { return None };
+        let stores = stores.iter().map(|s| Store { to: behind(&s.to), rounded: s.rounded, with: s.with.clone(), asks_sign_of_zero: s.asks_sign_of_zero }).collect();
+        Some(Operation::Compute { value: value.clone(), stores, checked: *checked, continues: *continues, unchecked: *unchecked })
+    }
+
     /// Puts the checks of the operands of an operation before the statement `node` whose operation it is; those of [`Late`] right
     /// before the operation, which is added next.
     pub(crate) fn check_shared(&mut self, operation: &Operation, node: &Tree) {
         let (Some(family), Some((block, at))) = (self.program.settings.overlapping_operands(), self.shared_at) else { return };
         let Some(statement) = node.name().filter(|n| n.ends_with("Statement")) else { return };
+        // [MF] TRUNC"ACU": the sender is held against the item which gets the number, not against the packed one before it.
+        let behind = self.with_items_behind(operation);
+        let operation = behind.as_ref().unwrap_or(operation);
         // What a MOVE sends from a copy of its bytes is looked at where it is in the program.
         let sent = match operation {
             Operation::Move { from: Operand::Item(from), to } => {

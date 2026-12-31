@@ -318,6 +318,8 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) turn: Option<crate::when::Turn>,
     /// What the MOVE which is lowered sends, if it is kept, and the items of all which were, by the addresses of their bytes: `held.rs`.
     pub(crate) sender: Option<crate::held::Sender>,
+    /// The COMP-5 item behind each packed number of TRUNC"ACU", by the address of that (`cut_numbers`).
+    pub(crate) cut_receivers: HashMap<usize, Place>,
     pub(crate) sender_items: Vec<(usize, Place)>,
     /// What the INITIALIZE which was lowered last has held, for the sections of USE FOR DEBUGGING behind it.
     pub(crate) now_held: Option<crate::held::NowHeld>,
@@ -733,6 +735,7 @@ fn program<'a>(
         shared_at: None,
         turn: None,
         sender: None,
+        cut_receivers: HashMap::new(),
         sender_items: Vec::new(),
         now_held: None,
         argument_copies: Vec::new(),

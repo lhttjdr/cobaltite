@@ -743,8 +743,8 @@ impl Lowerer<'_> {
                         self.point(vec![b], Address::In(a), to, s)?;
                         continue;
                     }
-                    let (b, after) = self.cut_comp_5(vec![(b, to.clone())], s)?;
                     let a = Operand::Item(a);
+                    let (b, after) = self.cut_comp_5(Some(&a), vec![(b, to.clone())], s)?;
                     self.check_moved(&a, s);
                     self.move_to(a, b, s)?;
                     for (cut, place, node) in after {
@@ -754,12 +754,18 @@ impl Lowerer<'_> {
             }
             return Ok(());
         }
-        let all = all.collect::<Vec<_>>();
-        if self.moves_bits(&from, &all, s)? {
+        self.move_one(&from, all.collect(), s)
+    }
+
+    /// The MOVE of the operand `sent` to the items `all`, but for CONVERSION and CORRESPONDING. Also that of FROM in WRITE, REWRITE and RELEASE, which is
+    /// "equivalent to ... MOVE identifier-1 TO record-name" (HRLHLHPDFC0E, HRLHLHPDFB05, HRLHLHPDFB03; Enterprise COBOL 6.5 Language Reference, pp. 443, 445
+    /// and 487): what cannot be done is told with what FROM is.
+    pub(crate) fn move_one(&mut self, sent: &Rc<Tree>, all: Vec<Rc<Tree>>, s: &Rc<Tree>) -> Result<()> {
+        if self.moves_bits(sent, &all, s)? {
             return Ok(());
         }
-        let sent = from.clone();
-        let (from, is_dbcs_literal) = self.sent_value(&sent, s)?;
+        let is_from = sem::into::from_phrase(s).is_some();
+        let (from, is_dbcs_literal) = self.sent_value(sent, s)?;
         if let Value::Operand(Operand::Item(p)) = &from {
             if matches!(&*p.kind, Kind::Object) {
                 return error(s, format!("{} is an object reference, which is set with SET, not moved", p.name));
@@ -769,10 +775,10 @@ impl Lowerer<'_> {
             return Ok(());
         }
         if self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus {
-            for n in nodes(s) {
-                if self.is_index(&n) {
-                    let text = format!("{} is an index, which cannot be an operand of MOVE, only of SET (HRLHLHPDFA02)", upper(&n));
-                    return error(&n, text);
+            for n in std::iter::once(sent).chain(&all) {
+                if self.is_index(n) {
+                    let text = format!("{} is an index, which cannot be an operand of MOVE, only of SET (HRLHLHPDFA02)", upper(n));
+                    return error(n, text);
                 }
             }
         }
@@ -780,6 +786,10 @@ impl Lowerer<'_> {
         let from = match from {
             Value::Address(_) => unreachable!("was moved"),
             Value::Operand(o) => o,
+            // Only GnuCOBOL takes it after FROM (measured with cobc 3.2).
+            Value::Expression(_) if is_from && self.rules.surroundings != cobaltite_rules::Surroundings::GnuCobol => {
+                return error(sent, sem::into::numeric_function(&text_of(sent), s, self.manual_of_from()));
+            }
             // A function, which is like an assignment for numbers.
             Value::Expression(mut value) => {
                 let mut stores = Vec::new();
@@ -787,7 +797,7 @@ impl Lowerer<'_> {
                 if self.needs_turns(&targets) {
                     return self.function_in_turns(value, targets, s);
                 }
-                let (targets, mut after) = self.cut_comp_5(targets, s)?;
+                let (targets, mut after) = self.cut_comp_5(None, targets, s)?;
                 for (mut to, n) in targets {
                     if !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) && to.kind.numeric_editing().is_none() {
                         let why = if self.activated.is_empty() { "" } else { ", which is neither numeric nor numeric-edited (HRLHLHPDFA02)" };
@@ -813,14 +823,36 @@ impl Lowerer<'_> {
         if is_dbcs_literal == DbcsLiteral::Binary {
             let is_number = |p: &Place| matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)) || p.kind.numeric_editing().is_some();
             if let Some((place, _)) = to.iter().find(|(p, _)| !is_number(p)) {
-                return self.binary_size_untold(&sent, &format!("it is moved to {}, which has characters, and no page tells how many digits the number has", place.name));
+                return self.binary_size_untold(sent, &format!("it is moved to {}, which has characters, and no page tells how many digits the number has", place.name));
             }
         }
-        self.check_moved(&from, s);
+        let refused = match &to[..] {
+            [(place, node)] if is_from => check_move(&from, &place.name, &place.kind, node).err().map(|e| (e.text, remedy_of_from(&from, &place.kind))),
+            _ => None,
+        };
         self.moved_dbcs_literal.set(is_dbcs_literal.is());
-        let moved = self.move_to_all(from, to, s);
+        let moved = self.move_checked(from, to, s);
         self.moved_dbcs_literal.set(false);
-        moved
+        moved.map_err(|e| match refused {
+            Some((text, remedy)) if text == e.text => Error { text: text + &sem::into::as_from(s, remedy), ..e },
+            _ => e,
+        })
+    }
+
+    /// Whose page tells what can stand after FROM.
+    fn manual_of_from(&self) -> sem::into::Manual {
+        match self.rules.surroundings {
+            cobaltite_rules::Surroundings::MicroFocus => sem::into::Manual::MicroFocus,
+            _ if self.rules.pointers == crate::Pointers::Ibm => sem::into::Manual::Ibm,
+            _ => sem::into::Manual::Other,
+        }
+    }
+
+    /// A MOVE which another statement makes, or a written one: the guard of HOST-NUMMOVE, the cut of TRUNC"ACU" and the pairs of URR061. It does not
+    /// ask the table of kinds, which `check` has (`can_move`).
+    pub(crate) fn move_checked(&mut self, from: Operand, to: Vec<(Place, Rc<Tree>)>, s: &Tree) -> Result<()> {
+        self.check_moved(&from, s);
+        self.move_to_all(from, to, s)
     }
 
     /// Adds a MOVE to several receivers, each of which is found "immediately before the data is moved" to it (HRLHLHPDFA02). Those which go
@@ -828,7 +860,7 @@ impl Lowerer<'_> {
     /// another is: then there is one operation for each, in the order of the statement.
     pub(crate) fn move_to_all(&mut self, from: Operand, to: Vec<(Place, Rc<Tree>)>, s: &Tree) -> Result<()> {
         if !self.needs_turns(&to) {
-            let (to, after) = self.cut_comp_5(to, s)?;
+            let (to, after) = self.cut_comp_5(Some(&from), to, s)?;
             self.move_to(from, to, s)?;
             for (cut, place, node) in after {
                 self.move_to(Operand::Item(cut), vec![(place, node)], s)?;
@@ -851,7 +883,7 @@ impl Lowerer<'_> {
         // The first one takes it where it is.
         let mut sender = self.sender.take();
         for receiver in to {
-            let (one, after) = self.cut_numbers(vec![receiver]);
+            let (one, after) = self.cut_numbers(Some(&from), vec![receiver]);
             self.move_to(from.clone(), one, s)?;
             for (cut, place, node) in after {
                 self.move_to(Operand::Item(cut), vec![(place, node)], s)?;
@@ -913,7 +945,7 @@ impl Lowerer<'_> {
         if self.program.settings.return_code_untold && self.is_return_code(&to) {
             return (self.untold_return_code(), to, n);
         }
-        let (mut one, mut after) = self.cut_numbers(vec![(to, n)]);
+        let (mut one, mut after) = self.cut_numbers(None, vec![(to, n)]);
         match (after.pop(), one.pop()) {
             (Some(cut), _) => cut,
             (None, Some((to, n))) => (self.result_for(&to), to, n),
@@ -995,6 +1027,9 @@ impl Lowerer<'_> {
 
     /// The source text of the literal in a node or statement, or of the value of the constant which it names.
     pub(crate) fn written(&self, node: &Tree) -> Option<String> {
+        if let Some(from) = sem::into::from_phrase(node) {
+            return self.written(&from);
+        }
         if node.is_node_named("literal") {
             return Some(text_of(node));
         }
@@ -1218,9 +1253,12 @@ impl Lowerer<'_> {
     /// item cuts the number to the digits of its picture, in decimal. It goes there through
     /// a packed number with these digits: such targets get one in their place, and what is
     /// to be moved from it after the MOVE comes back. A number which wraps keeps its sign on
-    /// the way, as it would get it even with an unsigned picture.
+    /// the way, as it would get it even with an unsigned picture. A group in `from`, what is sent, makes it a move of bytes, which cuts nothing.
     #[allow(clippy::type_complexity)]
-    pub(crate) fn cut_comp_5(&mut self, to: Vec<(Place, Rc<Tree>)>, s: &Tree) -> Result<(Vec<(Place, Rc<Tree>)>, Vec<(Place, Place, Rc<Tree>)>)> {
+    pub(crate) fn cut_comp_5(&mut self, from: Option<&Operand>, to: Vec<(Place, Rc<Tree>)>, s: &Tree) -> Result<(Vec<(Place, Rc<Tree>)>, Vec<(Place, Place, Rc<Tree>)>)> {
+        if self.sends_group(from) {
+            return Ok((to, Vec::new()));
+        }
         // The others get their numbers first, so they cannot share a record with these.
         let record = |l: &Self, p: &Place| p.item.map(|i| (p.area, l.owner(p).program.record_of(i)));
         for (i, (a, _)) in to.iter().enumerate().filter(|(_, (a, _))| self.is_cut_comp_5(a)) {
@@ -1229,13 +1267,14 @@ impl Lowerer<'_> {
                 return error(s, format!("not supported: moving to {} and to what is in the same record, {text}", a.name));
             }
         }
-        Ok(self.cut_numbers(to))
+        Ok(self.cut_numbers(from, to))
     }
 
     /// The same for receivers which get their values one after the other, whatever they share.
     #[allow(clippy::type_complexity)]
-    fn cut_numbers(&mut self, to: Vec<(Place, Rc<Tree>)>) -> (Vec<(Place, Rc<Tree>)>, Vec<(Place, Place, Rc<Tree>)>) {
-        let cut: Vec<bool> = to.iter().map(|(p, _)| self.is_cut_comp_5(p)).collect();
+    fn cut_numbers(&mut self, from: Option<&Operand>, to: Vec<(Place, Rc<Tree>)>) -> (Vec<(Place, Rc<Tree>)>, Vec<(Place, Place, Rc<Tree>)>) {
+        let is_group = self.sends_group(from);
+        let cut: Vec<bool> = to.iter().map(|(p, _)| !is_group && self.is_cut_comp_5(p)).collect();
         if !cut.contains(&true) {
             return (to, Vec::new());
         }
@@ -1252,10 +1291,16 @@ impl Lowerer<'_> {
             let packed = Number { repr: Repr::Packed, signed, signs: Signs::Ascii, ..n };
             // With the name of the item, which messages have.
             let temporary = Place { kind: Rc::new(Kind::Number(packed)), name: place.name.clone(), ..self.temporary("CUT", n.digits as usize / 2 + 1) };
+            // URR061 is asked for the item itself (`check_shared`).
+            self.cut_receivers.insert(temporary.address, place.clone());
             before.push((temporary.clone(), node.clone()));
             after.push((temporary, place, node));
         }
         (before, after)
+    }
+
+    fn sends_group(&self, from: Option<&Operand>) -> bool {
+        matches!(from, Some(Operand::Item(p)) if self.is_group_of(p))
     }
 
     /// Whether a MOVE to it goes through a packed number: [`Self::cut_comp_5`].
@@ -3605,6 +3650,17 @@ fn given_size(p: &Place, wanted: usize) -> Option<GivenSize> {
         Expression::Number(n) => known(n.to_integer().is_some_and(|n| n as i128 == right)),
         _ if right < 1 => known(false),
         _ => Some(GivenSize::Unless(Condition::Numbers(counted.clone(), Relation::NotEqual, Expression::Number(Decimal::new(right, 0))))),
+    }
+}
+
+/// What can be done where [`check_move`] refuses what FROM sends to a record of this kind.
+fn remedy_of_from(from: &Operand, to: &Kind) -> sem::into::Remedy {
+    use sem::into::Remedy;
+    let is_number = matches!(to, Kind::Number(_) | Kind::Floating(_)) || to.numeric_editing().is_some();
+    match from {
+        Operand::Item(p) if is_number && matches!(&*p.kind, Kind::Edited(e) if !e.is_numeric) => Remedy::ItemOfCharacters,
+        Operand::Item(p) if matches!(&*p.kind, Kind::Number(n) if n.scale > 0) && matches!(to, Kind::Text | Kind::RightText | Kind::Edited(_)) && !is_number => Remedy::RecordWhichIsGroup,
+        _ => Remedy::None,
     }
 }
 

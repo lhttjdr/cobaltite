@@ -53,6 +53,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [`STRING`, `UNSTRING` and `INSPECT` which change their own subscripts](using/string-subscripts.md): why the result differs from older versions, and what to write.
 - [`MOVE`, also with `CORRESPONDING`, and `INITIALIZE` which change their own subscripts](using/move-subscripts.md): why the result differs from older versions, what stops, and what to write.
 - [`READ INTO`](using/read-into.md): why the result differs from older versions, and what to write or set.
+- [`WRITE FROM`](using/write-from.md), `REWRITE FROM` and `RELEASE FROM`: why a program is refused, stops or writes another number than with older versions, and what to write.
 - [files of Micro Focus](using/files.md): which status `OPEN OUTPUT` gives for a folder, what to write when `WRITE ADVANCING` is refused, which `USE` procedure `SORT`, `MERGE` and a second `OPEN` execute, the statuses of the relative record 0 and of `OPEN EXTEND` with `NOT OPTIONAL`, and which file statements end the run.
 - [`RECORD DELIMITER` of Micro Focus](using/record-delimiter.md): why a program stops with `UFI053`, and what to write or set.
 - [suppressed values of alternate keys of Micro Focus](using/sparse-keys.md): what `SUPPRESS` does, and why a program stops with `UFI057` or `UFI058`.
