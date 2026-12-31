@@ -148,6 +148,7 @@ fn push_of(tx: &Tx<'_>, task: &str) -> Result<Option<String>> {
 /// 受阻 at a delivery, at an issue which it carries or at a task of one: it is not pushed.
 fn blocked_in(tx: &Tx<'_>, of: &str) -> Result<Option<Refusal>> {
     let mut inside = delivery::issues(tx, of)?;
+    inside.extend(delivery::parts_of(tx, of)?.along);
     inside.push(of.to_owned());
     let flags = open_flags(tx.connection())?;
     let mut found: Vec<_> = flags
@@ -226,16 +227,16 @@ fn stops_push(tx: &Tx<'_>, of: &str) -> Result<Option<(Need, Refusal)>> {
         let refusal = Refusal::new(Code::DeliveryUnfinished, words);
         return Ok(Some((Need::BeforeDone, refusal)));
     }
-    Ok(delivery::all_through(tx, of).err().map(|r| {
+    if let Err(refusal) = delivery::all_through(tx, of) {
         let words = format!("{of} 还不能推送：包含的事项还没有完成，或还没有并入 next。");
-        (
-            Need::CarriedDone,
-            Refusal {
-                message: words,
-                ..r
-            },
-        )
-    }))
+        let refusal = Refusal {
+            message: words,
+            ..refusal
+        };
+        return Ok(Some((Need::CarriedDone, refusal)));
+    }
+    let open = delivery::parts_of(tx, of)?.refusal(of);
+    Ok(open.map(|refusal| (Need::PartsDone, refusal)))
 }
 
 /// 推送 of a delivery: with its commit, or with the tip of `main`.

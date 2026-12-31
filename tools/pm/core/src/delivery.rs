@@ -6,7 +6,7 @@ use crate::requests::{Done, not_empty, of_item, reason, the_item};
 use crate::rows::{Fields, Tx};
 use crate::sprint::{self, release_tasks};
 use crate::templates::{Kind, Template};
-use crate::work::{Place, open_parts, refuse, release_all, text};
+use crate::work::{OVER, Place, refuse, release_all, text};
 use crate::{Result, bad};
 use pm_api::{Code, OpenDelivery, Refusal, TakenOut};
 use serde_json::{Value, json};
@@ -396,6 +396,67 @@ fn plan_is_over(tx: &mut Tx<'_>, id: &str) -> Result<()> {
 }
 
 /// `user`: who pushed.
+/// What was cut from the issues of a delivery, at any depth.
+#[derive(Default)]
+pub(crate) struct Parts {
+    /// 完成, 未推送 and in no delivery: pushed with their parent.
+    pub along: Vec<String>,
+    /// Not 完成: they stop the push.
+    open: Vec<String>,
+}
+
+impl Parts {
+    pub fn refusal(&self, delivery: &str) -> Option<Refusal> {
+        let words = self.open.join("、");
+        (!self.open.is_empty()).then(|| {
+            Refusal::new(
+                Code::OpenParts,
+                format!("{delivery} 还不能推送：拆分出的 {words} 还没有完成。"),
+            )
+        })
+    }
+}
+
+pub(crate) fn parts_of(tx: &Tx<'_>, delivery: &str) -> Result<Parts> {
+    let carried = issues(tx, delivery)?;
+    let (mut seen, mut look, mut parts) = (carried.clone(), carried, Parts::default());
+    let sql =
+        "SELECT i.id, i.state FROM item i LEFT JOIN item t ON t.id = i.parent AND t.kind = 'task'
+        WHERE i.kind = 'issue' AND (i.parent = ?1 OR t.parent = ?1) ORDER BY length(i.id), i.id";
+    while let Some(of) = look.pop() {
+        for part in tx.query(sql, &[&of])? {
+            let id = text(&part, "id").to_owned();
+            if seen.contains(&id) {
+                continue;
+            }
+            seen.push(id.clone());
+            look.push(id.clone());
+            if OVER.contains(&text(&part, "state")) {
+                continue;
+            }
+            if !sprint::is_through(tx, &id)? || sprint::is_red(tx, &id)? {
+                parts.open.push(id);
+            } else if carrier(tx, &id)?.is_none() {
+                parts.along.push(id);
+            }
+        }
+    }
+    parts.along.sort();
+    parts.open.sort();
+    Ok(parts)
+}
+
+/// The part stands in the delivery which pushed it.
+fn put_along(tx: &mut Tx<'_>, delivery: &str, part: &str) -> Result<()> {
+    let key = json!({ "delivery": delivery, "issue": part });
+    // It can have been in this one before, and out of it.
+    if tx.row("delivery_issue", key.clone())?.is_none() {
+        tx.insert("delivery_issue", key)?;
+    }
+    tx.set_item(part, json!({ "delivery": delivery }))?;
+    Ok(())
+}
+
 pub(crate) fn push(
     tx: &mut Tx<'_>,
     id: &str,
@@ -433,14 +494,9 @@ pub(crate) fn push(
             format!("{id} has no issue any more: give it up."),
         );
     }
-    for issue in &inside {
-        let open = open_parts(tx, issue)?;
-        if !open.is_empty() {
-            return refuse(
-                Code::OpenParts,
-                format!("{issue} has open parts: {}.", open.join(", ")),
-            );
-        }
+    let parts = parts_of(tx, id)?;
+    if let Some(refusal) = parts.refusal(id) {
+        return Err(refusal);
     }
     confirm(tx, id, &place.template.confirm, confirmed)?;
     not_empty("commit", commit)?;
@@ -454,7 +510,10 @@ pub(crate) fn push(
             json!({ "state": "done", "submitted_by": user }),
         )?;
     }
-    for issue in &inside {
+    for part in &parts.along {
+        put_along(tx, id, part)?;
+    }
+    for issue in inside.iter().chain(&parts.along) {
         tx.set_item(issue, json!({ "state": "done", "finished": tx.now }))?;
         tx.update(
             "delivery_issue",
@@ -467,6 +526,9 @@ pub(crate) fn push(
     points::set_priorities(tx)?;
     let mut done = of_item(id, None);
     done.more.insert("issues".into(), json!(inside));
+    if !parts.along.is_empty() {
+        done.more.insert("parts".into(), json!(parts.along));
+    }
     Ok(done)
 }
 

@@ -1098,3 +1098,34 @@ fn a_whole_delivery_by_the_numbers_of_the_board() {
     assert!(test.page("T0001").pushed.is_some());
     test.tables();
 }
+
+/// A part without a push of its own goes with its parent, when it is 完成.
+#[test]
+fn a_part_which_is_done_is_pushed_with_its_parent() {
+    let mut test = Test::with_issue();
+    test.ready("T0001");
+    let part = test.add_issue(json!({ "title": "B", "parent": "T0001-3" }));
+    let below = test.add_issue(json!({ "title": "C", "parent": part }));
+    done_by_the_user(&mut test, &below);
+    delivery_of_all(&mut test);
+    let all = ["docs-read", "precheck-clean"];
+    let words = format!("B001 还不能推送：拆分出的 {part} 还没有完成。");
+    assert_eq!(test.no(push(None, &all)), (Code::OpenParts, words));
+    let page = test.page("B001");
+    let refused = page.tasks[4].transitions[0].refused;
+    assert_eq!(refused, Some(Need::PartsDone));
+
+    done_by_the_user(&mut test, &part);
+    // It would be pushed as well, so its 受阻 counts.
+    test.done("human", flag(&part, "结果不对", None));
+    assert_eq!(test.no(push(None, &all)).0, Code::Flagged);
+    test.done("human", unflag(&part));
+    let done = test.done("human", push(None, &all));
+    assert_eq!(done.more["parts"], json!([part, below]));
+    for issue in ["T0001", &part, &below] {
+        let page = test.page(issue);
+        assert_eq!((page.not_pushed, page.pushed.is_some()), (false, true));
+        assert_eq!(page.delivery.as_deref(), Some("B001"), "{issue}");
+    }
+    test.tables();
+}

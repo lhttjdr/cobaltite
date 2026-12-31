@@ -377,7 +377,7 @@ pub(crate) fn is_through(tx: &Tx<'_>, issue: &str) -> Result<bool> {
 }
 
 /// Taken out of a delivery with its red, and not joined again: it waits for its repair, whatever its tasks say.
-fn is_red(tx: &Tx<'_>, issue: &str) -> Result<bool> {
+pub(crate) fn is_red(tx: &Tx<'_>, issue: &str) -> Result<bool> {
     let sql = "SELECT 1 AS x FROM delivery_issue d JOIN issue i ON i.item = d.issue
         WHERE d.issue = ?1 AND d.outcome = 'taken_out' AND d.red <> '' AND d.repeat <> '' AND i.joined_commit IS NULL";
     Ok(!tx.query(sql, &[&issue])?.is_empty())

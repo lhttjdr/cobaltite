@@ -530,7 +530,7 @@ fn a_check_refuses_what_a_push_would_and_only_that() {
     both("--confirm docs-read", "precheck-clean");
     // A part which was cut from an issue and is still open.
     world.done(&format!("-t {pm} new Rest --template tool --parent T0001"));
-    both(points, "T0001 has open parts: T0003");
+    both(points, "B001 还不能推送：拆分出的 T0003 还没有完成。");
     world.done(&format!("-t {pm} state T0003 dropped --why a"));
     world.done(&format!(
         "-t {pm} delivery remove B001 T0001 --red a --cause b --repeat c"
