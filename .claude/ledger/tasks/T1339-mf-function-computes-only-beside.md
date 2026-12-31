@@ -57,6 +57,7 @@ Named limit of T1144 (MUF-277, 278, 279). `COMPUTE Z = X + ADDUP (X Y)`, `ADD AD
 
 ## Time
 
+- 2027-01-01 03:17 → (open) runtime-engineer (code)
 - 2026-12-31 22:49 → 00:13 (next day) internal-designer (84 min, about 45 of them waiting for the pool)
 - 2027-01-01 00:18 → 00:34 internal-designer (after the return)
 - 2027-01-01 01:03 → 01:06 internal-designer (after return 2, a pause by the usage limit in it)

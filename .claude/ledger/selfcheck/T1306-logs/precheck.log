@@ -1,26 +1,17 @@
-pool-run: took i-03a3b5b95f3c747e7: it ran there last, and it is at most half full: load 22 of 96, 2 runs
-commit   ok        1 s
-text     ok        6 s
-check    ok       42 s
-clippy   ok       40 s
-rules    ok       38 s
-results  ok      292 s
-tests    FAILED  454 s
-  test ids_of_coverage_are_those_of_the_graph ... FAILED
-  thread 'ids_of_coverage_are_those_of_the_graph' (2193134) panicked at apps/cobaltite-cli/tests/three_ways.rs:876:5:
-  only 332 of 670 programs were compared
-  
-  
-  failures:
-  test result: FAILED. 34 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 111.25s
-  error: test failed, to rerun pass `-p cobaltite-cli --test three_ways`
-  error: 1 target failed:
+pool-run: took i-0ef38328fb203593d: emptiest of 1: load 45 of 96, 2 runs
+commit   ok        0 s
+text     ok        8 s
+check    ok       53 s
+clippy   ok       38 s
+rules    ok       36 s
+results  ok      275 s
+tests    ok      367 s
 
-precheck of 3caf49159 against 64e1d1a5f: FAILED: tests (875 s)
-  commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests FAILED
+precheck of e5737f8cc against 3e66278ab: ok (779 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
-  run results: 63337 programs, 59573 of them in the list, 4 changed, 1 vary by the list, in 248 s
-  run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 1 FUJITSU, 84 GC, 4 HITACHI, 1 HITACHI64, 3942 IBM, 12 ISO:1985, 1184 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 12 RM
+  run results: 63345 programs, 59573 of them in the list, 4 changed, 1 vary by the list, in 243 s
+  run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 1 FUJITSU, 84 GC, 4 HITACHI, 1 HITACHI64, 3946 IBM, 12 ISO:1985, 1184 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 12 RM
   run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
   run results: left out, a dialect without rules: 715 ISO, 867 ISO:2002, 74 ISO:2014, 16 ISO:2023
   run results: left out, a version whose storage rules are not known: 5 FUJITSU:11, 18 FUJITSU:11.1, 8 FUJITSU:12, 4 FUJITSU:13, 5 IBM:4.2, 1 IBM:5.1, 2 IBM:5.2, 5 IBM:6.1, 6 IBM:6.2, 5 IBM:6.3, 771 MF:COBOL-3.2, 14 MF:LEVEL-1, 692 MF:LEVEL-10, 113 MF:LEVEL-11, 319 MF:LEVEL-12, 48 MF:LEVEL-13, 31 MF:LEVEL-14, 65 MF:LEVEL-15, 166 MF:LEVEL-19, 8 MF:LEVEL-2, 68 MF:LEVEL-20, 57 MF:LEVEL-21, 49 MF:LEVEL-22, 23 MF:LEVEL-23, 7 MF:LEVEL-3, 2 MF:LEVEL-4, 9 MF:LEVEL-5, 12 MF:LEVEL-6, 50 MF:LEVEL-7, 37 MF:LEVEL-8, 659 MF:LEVEL-9, 51 MF:NE-3.0, 97 MF:NE-3.1, 40 MF:NE-4.0, 42 MF:NE-5.0, 137 MF:NE-5.1, 313 MF:OC-4.1, 239 MF:SX-2.0, 197 MF:SX-2.2, 29 MF:SX-4.0-SP1, 310 MF:SX-4.0-SP2, 207 MF:SX-5.0, 118 MF:VC-10.0, 279 MF:VC-3.0, 174 MF:VC-4.0, 179 MF:VC-5.0, 75 MF:VC-6.0, 8 MF:VC-7.0, 16 MF:VC-8.0, 146 MF:VC-9.0
@@ -51,65 +42,8 @@ precheck of 3caf49159 against 64e1d1a5f: FAILED: tests (875 s)
   run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/thread_cases.txt::THR-022 (41bffc8ab, before this branch)
     apps/cobaltite-cli/tests/thread_cases.txt::THR-022 (MF)
   cargo test -p cobaltite-backend --lib: 4 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-cli --lib --test copied_text --test copy_left --test graph --test graph_inclusions --test source_units --test t1268 --test three_ways: 325 passed, 1 failed, 3 ignored (8 binaries)
+  cargo test -p cobaltite-cli --lib --test graph_inclusions --test three_ways: 56 passed, 0 failed, 1 ignored (3 binaries)
   cargo test -p cobaltite-core --lib: 82 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-graph --lib: 44 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-parser --lib: 14 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-semantics --lib: 48 passed, 0 failed, 0 ignored (1 binaries)
-look at again:
-  apps/cobaltite-cli/tests/graph_inclusions.rs:581: reads a file of the repository, and the test searches for \n: a checkout on Windows has CR LF, so take replace("\r\n", "\n") of it
-  apps/cobaltite-cli/tests/t1268.rs:835: reads a file of the repository, and the test searches for \n: a checkout on Windows has CR LF, so take replace("\r\n", "\n") of it
-PRECHECK EXIT 1
-pool-run: took i-0803bfba8d499862e: emptiest of 2: load 44 of 96, 0 runs
-pool-run: t1306 starts from the build of none
-commit   ok        0 s
-text     ok        3 s
-check    ok       14 s
-clippy   ok       22 s
-rules    ok       18 s
-tests    ok      188 s
-
-precheck of 3e66278ab against 3caf49159: ok (246 s)
-  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
-  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
-  cargo test -p cobaltite-cli --test t1268 --test three_ways: 84 passed, 0 failed, 1 ignored (2 binaries)
-  cargo test -p cobaltite-semantics --test forms: 14 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-cli --test graph_cases -- rows_and_lines_agree: 1 passed, 0 failed, 0 ignored (1 binaries)
 PRECHECK EXIT 0
-   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 1.50s
-  Executable tests/graph_inclusions.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b295b11373d19197/out/graph_inclusions-b295b11373d19197)
-    Finished `test` profile [optimized] target(s) in 0.12s
-     Running tests/graph_inclusions.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b295b11373d19197/out/graph_inclusions-b295b11373d19197)
-
-running 11 tests
-test an_include_at_the_end_of_the_file ... ok
-test basis ... ok
-test library_statements ... ok
-test includes_in_an_upper_layer ... ok
-test ids_of_books_in_books ... ok
-test books_which_are_missing ... ok
-test forms_of_copy_and_include ... ok
-test unplaced ... ok
-test unplaced_in_an_upper_layer ... ok
-test programs_as_with_copy ... ok
-test each_missing_book_is_told ... ok
-
-test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.66s
-
-pool-run: sccache: Compile requests 1195 Cache hits 604 Cache misses 3 Non-cacheable calls 570 
-pool-run: took i-0803bfba8d499862e: it ran there last, and it is at most half full: load 24 of 96, 0 runs
-    Finished `test` profile [optimized] target(s) in 0.12s
-     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a7fb709f3b91c639/out/three_ways-a7fb709f3b91c639)
-
-running 1 test
-    Finished `dev` profile [optimized] target(s) in 0.12s
-ids of coverage: 2186 statements of 332 programs, of 670; with EXEC, WHENEVER, INVOKE, declaratives: [28, 0, 7, 3]
-ids of coverage: not counted: 17 programs, a dialect without rules
-ids of coverage: not counted: 60 programs, a version whose storage rules are not known
-ids of coverage: 332 of 593 programs which can be compared
-test ids_of_coverage_are_those_of_the_graph ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 11.56s
-
-pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

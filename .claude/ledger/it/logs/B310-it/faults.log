@@ -1,32 +1,176 @@
-pool-run: took i-0ef38328fb203593d: emptiest of 2: load 32 of 96, 2 runs
-thread 'results_of_run' (3803310) panicked at apps/cobaltite-cli/tests/three_ways/selection.rs:285:81:
-FILES-1460d: no facts
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-test results_of_run ... FAILED
-
-failures:
-
-SOUND  without a fault: go.sh 409 413 414 415 421 438 440 442 444 445 ends with 0
-        TOTAL 89 runs, judged 89, equal 89, different 0
-        GO: all equal
+pool-run: took i-03a1711c58be1ad10: emptiest of 2: load 2 of 96, 2 runs
+pool-run: b309des starts from the build of none
+MISSED without a fault: go.sh 409 412 413 414 415 421 438 440 442 444 445 446 452 459 ends with 1
+            Finished `dev` profile [optimized] target(s) in 22.02s
+        EQUAL 409-new r exit=0 out='rates\n'
+        EQUAL 409-new c exit=0 out='rates\n'
+        EQUAL 409-new J exit=0 out='rates\n'
+        EQUAL 409-new G exit=0
+        EQUAL 409-order r exit=0 out='rates\n'
+        EQUAL 409-order c exit=0 out='rates\n'
+        EQUAL 409-order J exit=0 out='rates\n'
+        EQUAL 409-copy r exit=3 out='old rates\n'
+        EQUAL 409-copy c exit=3 out='old rates\n'
+        EQUAL 409-copy J exit=3 out='old rates\n'
+        EQUAL 409-cancel r exit=0 out='old rates\nrates\n'
+        EQUAL 409-cancel c exit=0 out='old rates\nrates\n'
+        EQUAL 409-cancel J exit=0 out='old rates\nrates\n'
+        EQUAL 412-GC r exit=0 out='invalid\n22\n00 1one\n00 3two\n'
+        EQUAL 412-GC c exit=0 out='invalid\n22\n00 1one\n00 3two\n'
+        EQUAL 412-GC J exit=0 out='invalid\n22\n00 1one\n00 3two\n'
+        EQUAL 412-GC B exit=0 out='invalid\n22\n00 3two\n10 3two\n'
+        EQUAL 412-MF r exit=0 out='invalid\n21\n00 1one\n00 3two\n'
+        EQUAL 412-MF c exit=0 out='invalid\n21\n00 1one\n00 3two\n'
+        EQUAL 412-MF J exit=0 out='invalid\n21\n00 1one\n00 3two\n'
+        EQUAL 412-IBM r exit=0 out='invalid\n21\n00 1one\n00 3two\n'
+        EQUAL 412-IBM c exit=0 out='invalid\n21\n00 1one\n00 3two\n'
+        EQUAL 412-IBM J exit=0 out='invalid\n21\n00 1one\n00 3two\n'
+        EQUAL 412-two-GC r exit=0 out='00\ninvalid\n22\n00 1one\n00\n00 1new\n00 3two\n'
+        EQUAL 412-two-GC c exit=0 out='00\ninvalid\n22\n00 1one\n00\n00 1new\n00 3two\n'
+        EQUAL 412-two-GC J exit=0 out='00\ninvalid\n22\n00 1one\n00\n00 1new\n00 3two\n'
+        EQUAL 412-two-IBM r exit=0 out='00\ninvalid\n21\n00 1one\n00\n00 1new\n00 3two\n'
+        EQUAL 412-two-IBM c exit=0 out='00\ninvalid\n21\n00 1one\n00\n00 1new\n00 3two\n'
+        EQUAL 412-two-IBM J exit=0 out='00\ninvalid\n21\n00 1one\n00\n00 1new\n00 3two\n'
+        EQUAL 413-spaces r exit=255 out='M\n'
+        EQUAL 413-spaces c exit=255 out='M\n'
+        EQUAL 413-spaces J exit=255 out='M\n'
+        EQUAL 413-given r exit=0 out='-012\n'
+        EQUAL 413-given c exit=0 out='-012\n'
+        EQUAL 413-given J exit=0 out='-012\n'
+        EQUAL 413-sep r exit=0 out='-012\n'
+        EQUAL 413-sep c exit=0 out='-012\n'
+        EQUAL 413-sep J exit=0 out='-012\n'
+        EQUAL 414-IBM r exit=0 out='net\nEUR\ntax\n'
+        EQUAL 414-IBM c exit=0 out='net\nEUR\ntax\n'
+        EQUAL 414-IBM J exit=0 out='net\nEUR\ntax\n'
+        EQUAL 414-remedy-IBM r exit=0 out='gross\nEUR\nduty\n'
+        EQUAL 414-remedy-IBM c exit=0 out='gross\nEUR\nduty\n'
+        EQUAL 414-remedy-IBM J exit=0 out='gross\nEUR\nduty\n'
+        EQUAL 414-MF r exit=0 out='net\nEUR\ntax\n'
+        EQUAL 414-MF c exit=0 out='net\nEUR\ntax\n'
+        EQUAL 414-MF J exit=0 out='net\nEUR\ntax\n'
+        EQUAL 414-remedy-MF r exit=0 out='gross\nEUR\nduty\n'
+        EQUAL 414-remedy-MF c exit=0 out='gross\nEUR\nduty\n'
+        EQUAL 414-remedy-MF J exit=0 out='gross\nEUR\nduty\n'
+        EQUAL 414-GC r exit=0 out='net\nEUR\nduty\n'
+        EQUAL 414-GC c exit=0 out='net\nEUR\nduty\n'
+        EQUAL 414-GC J exit=0 out='net\nEUR\nduty\n'
+        EQUAL 414-GC B exit=0 out='net\nEUR\nduty\n'
+        EQUAL 414-remedy-GC r exit=0 out='gross\nEUR\nduty\n'
+        EQUAL 414-remedy-GC c exit=0 out='gross\nEUR\nduty\n'
+        EQUAL 414-remedy-GC J exit=0 out='gross\nEUR\nduty\n'
+        EQUAL 414-remedy-GC B exit=0 out='gross\nEUR\nduty\n'
+        EQUAL 415-MF r exit=1 out=''
+        EQUAL 415-MF c exit=1 out=''
+        EQUAL 415-MF J exit=1 out=''
+        EQUAL 415-MF k exit=1
+        EQUAL 415-IBM r exit=1 out=''
+        EQUAL 415-IBM c exit=1 out=''
+        EQUAL 415-IBM J exit=1 out=''
+        EQUAL 415-IBM k exit=1
+        EQUAL 415-GC r exit=0 out='A   \nB   \n'
+        EQUAL 415-GC c exit=0 out='A   \nB   \n'
+        EQUAL 415-GC J exit=0 out='A   \nB   \n'
+        EQUAL 415-GC k exit=0
+        EQUAL 415-GC B exit=0 out='A   \nB   \n'
+        EQUAL 421 r exit=0 out='OPEN one.dat 00\nOPEN two.dat 00\nWRITE one.dat 00\nWRITE two.dat 00\nCLOSE one.dat 00\nCLOSE two.dat 00\n'
+        EQUAL 421 c exit=0 out='OPEN one.dat 00\nOPEN two.dat 00\nWRITE one.dat 00\nWRITE two.dat 00\nCLOSE one.dat 00\nCLOSE two.dat 00\n'
+        EQUAL 421 J exit=0 out='OPEN one.dat 00\nOPEN two.dat 00\nWRITE one.dat 00\nWRITE two.dat 00\nCLOSE one.dat 00\nCLOSE two.dat 00\n'
+        EQUAL 421-external r exit=0 out='OPEN one.dat 00\nOPEN two.dat 41\nWRITE one.dat 00\nWRITE two.dat 00\nCLOSE one.dat 00\nCLOSE two.dat 42\n'
+        EQUAL 421-external c exit=0 out='OPEN one.dat 00\nOPEN two.dat 41\nWRITE one.dat 00\nWRITE two.dat 00\nCLOSE one.dat 00\nCLOSE two.dat 42\n'
+        EQUAL 421-external J exit=0 out='OPEN one.dat 00\nOPEN two.dat 41\nWRITE one.dat 00\nWRITE two.dat 00\nCLOSE one.dat 00\nCLOSE two.dat 42\n'
+        EQUAL 438 r exit=255 out='ABCD\n'
+        EQUAL 438 c exit=255 out='ABCD\n'
+        EQUAL 438 J exit=255 out='ABCD\n'
+        EQUAL 438-sticky r exit=0 out='ABCD\nABCD\n'
+        EQUAL 438-sticky c exit=0 out='ABCD\nABCD\n'
+        EQUAL 438-sticky J exit=0 out='ABCD\nABCD\n'
+        EQUAL 440 r exit=0 out='new rates\nnew rates\n'
+        EQUAL 440 c exit=0 out='new rates\nnew rates\n'
+        EQUAL 440 J exit=0 out='new rates\nnew rates\n'
+        EQUAL 442-MF r exit=0 out='223\n226\n423\n426\n'
+        EQUAL 442-MF c exit=0 out='223\n226\n423\n426\n'
+        EQUAL 442-MF J exit=0 out='223\n226\n423\n426\n'
+        EQUAL 442-IBM r exit=0 out='223\n226\n423\n426\n'
+        EQUAL 442-IBM c exit=0 out='223\n226\n423\n426\n'
+        EQUAL 442-IBM J exit=0 out='223\n226\n423\n426\n'
+        EQUAL 444 r exit=0 out='rates\n'
+        EQUAL 444 c exit=0 out='rates\n'
+        EQUAL 444 J exit=1 out=''
+        EQUAL 445-MF r exit=0 out='duty\ntax\n'
+        EQUAL 445-MF c exit=0 out='duty\ntax\n'
+        EQUAL 445-MF J exit=0 out='duty\ntax\n'
+        EQUAL 445-IBM r exit=0 out='duty\ntax\n'
+        EQUAL 445-IBM c exit=0 out='duty\ntax\n'
+        EQUAL 445-IBM J exit=0 out='duty\ntax\n'
+        EQUAL 445-GC r exit=0 out='duty\nduty\n'
+        EQUAL 445-GC c exit=0 out='duty\nduty\n'
+        EQUAL 445-GC J exit=0 out='duty\nduty\n'
+        EQUAL 445-GC B exit=0 out='duty\nduty\n'
+        EQUAL 445-include-MF r exit=0 out='duty\ntax\n'
+        EQUAL 445-include-MF c exit=0 out='duty\ntax\n'
+        EQUAL 445-include-MF J exit=0 out='duty\ntax\n'
+        EQUAL 445-include-IBM r exit=0 out='duty\ntax\n'
+        EQUAL 445-include-IBM c exit=0 out='duty\ntax\n'
+        EQUAL 445-include-IBM J exit=0 out='duty\ntax\n'
+        EQUAL 459 r exit=0 out='second\n2\nsecond\n2\n'
+        EQUAL 459 c exit=0 out='second\n2\nsecond\n2\n'
+        EQUAL 459 J exit=0 out='second\n2\nsecond\n2\n'
+        EQUAL 459-shared r exit=3 out='before\n'
+        EQUAL 459-shared c exit=3 out='before\n'
+        EQUAL 459-shared J exit=3 out='before\n'
+        DIFF  459-none r exit=1 out=''
+              ! assumed rules [], expected ['What the program does may depend on rules which are only assumed: run.byte-order, run.program-names']
+              ! told besides on the standard error: M.cbl:23:16: not supported: B, as it does not have storage of its own, nor is it a parameter
+              ! exit 1, expected 255
+              ! output '', expected 'before\n'
+              ! not told: NODE is used, but it has no address
+              err: M.cbl:23:16: not supported: B, as it does not have storage of its own, nor is it a parameter
+                   
+        DIFF  459-none c exit=1 out=''
+              ! assumed rules [], expected ['What the program does may depend on rules which are only assumed: run.byte-order, run.program-names']
+              ! told besides on the standard error: M.cbl:23:16: not supported: B, as it does not have storage of its own, nor is it a parameter
+              ! exit 1, expected 255
+              ! output '', expected 'before\n'
+              ! not told: NODE is used, but it has no address
+              err: [compile] M.cbl:23:16: not supported: B, as it does not have storage of its own, nor is it a parameter
+                   
+        DIFF  459-none J exit=1 out=''
+              ! assumed rules [], expected ['What the program does may depend on rules which are only assumed: run.byte-order, run.program-names']
+              ! told besides on the standard error: M.cbl:23:16: not supported: B, as it does not have storage of its own, nor is it a parameter
+              ! exit 1, expected 255
+              ! output '', expected 'before\n'
+              ! not told: NODE is used, but it has no address
+              err: [java] M.cbl:23:16: not supported: B, as it does not have storage of its own, nor is it a parameter
+                   
+        EQUAL 446-unix r exit=255 out=''
+        EQUAL 446-unix c exit=255 out=''
+        EQUAL 446-unix J exit=255 out=''
+        EQUAL 446-windows r exit=0 out='sub 1\n'
+        EQUAL 446-windows c exit=0 out='sub 1\n'
+        EQUAL 446-windows J exit=0 out='sub 1\n'
+        EQUAL 452 r exit=0 out='new abcd\n'
+        EQUAL 452 c exit=0 out='new abcd\n'
+        EQUAL 452 J exit=0 out='new abcd\n'
+        TOTAL 129 runs, judged 129, equal 126, different 3
+        GO: FAILED
+        
 RED    (build) the build fails, an older cobaltite is there: go.sh 438 ends with 1
         GO: the build failed, nothing was run
 RED    (ways) a new case is lost: go.sh 444 ends with 1
         TOTAL 0 runs, judged 0, equal 0, different 0
-        FAULT 444: no such case in a tree with ['T1135', 'T1150', 'T1265', 'T1268', 'T1277', 'T1309', 'T1316', 'T1323', 'T1334', 'T1385']
+        FAULT 444: no such case in a tree with ['T1135', 'T1150', 'T1265', 'T1268', 'T1277', 'T1278', 'T1279', 'T1309', 'T1316', 'T1323', 'T1334', 'T1385']
         FAULT 444: 0 ways, expected 3
         FAULT nothing ran
         GO: FAILED
-RED    (ids) a case of T1279 without WITH: go.sh 446 ends with 1
+RED    (ids) a case of T1331 without WITH: go.sh 447 ends with 1
         TOTAL 0 runs, judged 0, equal 0, different 0
-        FAULT 446: no such case in a tree with ['T1135', 'T1150', 'T1265', 'T1268', 'T1277', 'T1309', 'T1316', 'T1323', 'T1334', 'T1385']
+        FAULT 447: no such case in a tree with ['T1135', 'T1150', 'T1265', 'T1268', 'T1277', 'T1278', 'T1279', 'T1309', 'T1316', 'T1323', 'T1334', 'T1385']
         FAULT nothing ran
         GO: FAILED
-RED    (T1135) the address stays behind the CALL: go.sh 438 ends with 1
-        DIFF  438 r exit=0 out='ABCD\nABCD\n'
-              ! exit 0, expected 3
-        TOTAL 6 runs, judged 6, equal 5, different 1
-        GO: FAILED
+MISSED (T1135) the address stays behind the CALL: go.sh 438 ends with 0
+        TOTAL 6 runs, judged 6, equal 6, different 0
+        GO: all equal
 RED    (T1135) Java refuses the record with an address: go.sh 440 ends with 1
         DIFF  440 J exit=1 out=''
               ! exit 1, expected 0
@@ -54,8 +198,9 @@ RED    (T1323) REPLACE goes on into the second program: go.sh 445 ends with 1
               ! output 'duty\nduty\n', expected 'duty\ntax\n'
         DIFF  445-IBM r exit=0 out='duty\nduty\n'
               ! output 'duty\nduty\n', expected 'duty\ntax\n'
-        TOTAL 10 runs, judged 10, equal 8, different 2
-        GO: FAILED
+        DIFF  445-include-MF r exit=0 out='duty\nduty\n'
+              ! output 'duty\nduty\n', expected 'duty\ntax\n'
+        DIFF  445-include-IBM r exit=0 out='duty\nduty\n'
 RED    (T1323) the mistake of the second program is not told: go.sh 415 ends with 1
         DIFF  415-MF k exit=0
               ! exit 0, expected 1
@@ -68,10 +213,49 @@ RED    (T1310) two objects have one file: go.sh 421 ends with 1
               ! file two.dat: '', expected 'second\n'
         TOTAL 6 runs, judged 6, equal 5, different 1
         GO: FAILED
-RED    (T1334) the number without a sign is shown: go.sh 413 ends with 1
-        DIFF  413-spaces r exit=0 out='M\n+012\n'
-              ! exit 0, expected 3
-        TOTAL 9 runs, judged 9, equal 8, different 1
+MISSED (T1334) the number without a sign is shown: go.sh 413 ends with 0
+        TOTAL 9 runs, judged 9, equal 9, different 0
+        GO: all equal
+RED    (T1279) a missing program ends with 3: go.sh 446 ends with 1
+        DIFF  446-unix r exit=3 out=''
+              ! exit 3, expected 255
+        TOTAL 6 runs, judged 6, equal 5, different 1
         GO: FAILED
-FAULTS: all red
-pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 
+RED    (T1278) the CALL takes the copy: go.sh 452 ends with 1
+        DIFF  452 r exit=0 out='old abcd\n'
+              ! output 'old abcd\n', expected 'new abcd\n'
+        TOTAL 3 runs, judged 3, equal 2, different 1
+        GO: FAILED
+RED    (T1135 x T1156) Java finds the second receiver before the first is moved: go.sh 459 ends with 1
+        DIFF  459 r exit=0 out='first\n2\nfirst\n2\n'
+              ! output 'first\n2\nfirst\n2\n', expected 'second\n2\nsecond\n2\n'
+        DIFF  459-none r exit=1 out=''
+        DIFF  459-none c exit=1 out=''
+        DIFF  459-none J exit=1 out=''
+        TOTAL 9 runs, judged 9, equal 5, different 4
+        GO: FAILED
+RED    (T1135) a record without an address is not named: go.sh 459 ends with 1
+        DIFF  459-none r exit=1 out=''
+              ! not told: NODE is used, but it has no address
+        DIFF  459-none c exit=1 out=''
+              ! not told: NODE is used, but it has no address
+        DIFF  459-none J exit=1 out=''
+              ! not told: NODE is used, but it has no address
+        TOTAL 9 runs, judged 9, equal 6, different 3
+RED    (T0702) the other SELECT sees the record which was refused: go.sh 412 ends with 1
+        DIFF  412-GC r exit=0 out='invalid\n22\n00 3new\n00 3two\n'
+        DIFF  412-MF r exit=0 out='invalid\n21\n00 3new\n00 3two\n'
+        DIFF  412-IBM r exit=0 out='invalid\n21\n00 3new\n00 3two\n'
+        DIFF  412-two-GC r exit=0 out='00\ninvalid\n22\n00 3new\n00\n00 1new\n00 3two\n'
+              ! output '00\ninvalid\n22\n00 3new\n00\n00 1new\n00 3two\n', expected '00\ninvalid\n22\n00 1one\n00\n00 1new\n00 3two\n'
+        DIFF  412-two-IBM r exit=0 out='00\ninvalid\n21\n00 3new\n00\n00 1new\n00 3two\n'
+              ! output '00\ninvalid\n21\n00 3new\n00\n00 1new\n00 3two\n', expected '00\ninvalid\n21\n00 1one\n00\n00 1new\n00 3two\n'
+RED    (T1323 x T1316) REPLACE changes what INCLUDE brings into the second program: go.sh 445 ends with 1
+        DIFF  445-include-MF r exit=0 out='duty\nduty\n'
+              ! output 'duty\nduty\n', expected 'duty\ntax\n'
+        DIFF  445-include-IBM r exit=0 out='duty\nduty\n'
+              ! output 'duty\nduty\n', expected 'duty\ntax\n'
+        TOTAL 16 runs, judged 16, equal 14, different 2
+        GO: FAILED
+FAULTS: 3 MISSED
+pool-run: sccache: Compile requests 150 Cache hits 112 Cache misses 0 Non-cacheable calls 33 

@@ -21,7 +21,7 @@ Behind 68ceb17f0b no product code changed: docs and design (89e3fa0ec4), the Jav
 | ArcadeDB (format 29) | 137 green | 5b6f5456da |
 | `random` of the Java crate, new seeds | seeds 3090301 and 3090401 green; **red: 3090101 `data` (F3090106), 3090201 and 3090501 `keyed` (F3090208, F3090502)**, all GnuCOBOL | 5b6f5456da |
 
-- **The red ones of `random` have the pictures of known defects**: `keyed`, a last digit of 2 and in Java 1, T1334 (in 310); `data`, the minus sign of a zero, T1371. This was judged by the output and the task files; the seeds were not run on 308. The full test takes seed 1 alone.
+- **The red ones of `random` are not new**: 308 (e7adb9f6de) gives the same three with the same output. `keyed` 3090201 and 3090501 are green on t1334 (9f0bdd860d), so T1334 corrects them in 310. `data` 3090101, the minus sign of a zero, is red there too and waits for T1371. Logs: `random-seeds-on-308-…`, `random-seeds-on-t1334-…`. The full test takes seed 1 alone.
 - **The join checks also say "no test ran of cobaltite-cli oracle"**: `tests-for.py` names a test of `oracle.rs`, which is empty without the feature. With the feature the test is green.
 
 ## What `pool-merge.sh` does not run
@@ -29,8 +29,8 @@ Behind 68ceb17f0b no product code changed: docs and design (89e3fa0ec4), the Jav
 | Row | State |
 | --- | --- |
 | ODBC, ArcadeDB, 428, `random` with new seeds, `it309/go.sh` | done, above |
-| Speed against 307 (526ab1dd0a), nine rounds, alone on a machine | **not run**: no machine was free, and run and compiled programs hold the loss of 308 until it is corrected. Ready: `programs/time309/` (`time309.py` goes into `it309/` of the worktree, `cmd.txt` is the command) |
-| `two_runs`, `two_runs_sequences` alone on a machine | **not run**; under load they are in the full test. No row of B309.md asks for it |
+| Speed against 307 (526ab1dd0a), nine rounds, alone on a machine | **not run**: on the machine of b308 when it is free. `programs/speed309.sh <machine>`; log `~/.cobaltite/logs/b309-speed.log` |
+| `two_runs`, `two_runs_sequences` alone on a machine | **not run**; the same script does it after the speed. Under load they are in the full test |
 | Windows | after the push |
 | Desktop texts | not needed by B309.md |
 
@@ -38,4 +38,4 @@ Behind 68ceb17f0b no product code changed: docs and design (89e3fa0ec4), the Jav
 
 `three_ways` whole, golden full (T1268 changes `Cobol.kg`), NIST in the three ways, coverage of Java, MQ, PL/SQL and the other Oracle suites, and the whole workspace on one tree. `results_of_run` is in it too; its list goes into `three_ways/results.tsv` afterwards.
 
-Start: `programs/full309.sh`. It refuses while batch308 is not in origin/main, main is not in batch309, or the tree is not clean; then it runs the precheck and starts `pool-merge.sh`.
+Start: `programs/full309.sh <the speed commit of 308>`. It refuses unless batch309 has the tip of batch308 with that commit, has what main has outside of `.claude`, and is clean; then it runs the precheck and starts `pool-merge.sh`. Pushed is 308 first, then 309.

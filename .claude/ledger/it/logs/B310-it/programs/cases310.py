@@ -30,7 +30,7 @@ case('459', S459, exp=ok('second\n2\nsecond\n2\n'), assumed=BO + ', ' + PN, ways
 # the stop of URR061 in such a record, and what comes before it: a record without an address shares nothing and is told by its name (SHS-210)
 def c459(s): return F(P('M', '01 X PIC X.\n', '    CALL "S" USING X\n    GOBACK.\n') + P('S', '01 W.\n   05 WP USAGE POINTER.\n', s + '    DISPLAY "before"\n    SET B OF NODE TO A OF NODE\n    DISPLAY "after"\n    GOBACK.\n', link='01 LX PIC X.\n01 NODE.\n   05 A USAGE POINTER.\n   05 B REDEFINES A USAGE POINTER.\n', using=' USING LX'))
 case('459-shared', c459('    SET WP TO NULL\n    SET ADDRESS OF NODE TO ADDRESS OF W\n'), exp=stop(shares('A', 'B'), out='before\n'), assumed=BO + ', ' + PN, ways='rcJ')
-case('459-none', c459(''), exp=stop('NODE is used, but it has no address', out='before\n'), assumed=BO + ', ' + PN, ways='rcJ')
+case('459-none', c459('    IF LX = "?" SET ADDRESS OF NODE TO ADDRESS OF W END-IF\n'), exp=stop('NODE is used, but it has no address', out='before\n'), assumed=BO + ', ' + PN, ways='rcJ')
 # ==== not certain ====
 # ---- 446 T1279 x T1150: a name in other letters is not found on UNIX: a run-time error, 255; with the rules of Windows it is found
 S446 = F(P('M', '', '    CALL "SUB"\n    STOP RUN.\n') + KEEPS)

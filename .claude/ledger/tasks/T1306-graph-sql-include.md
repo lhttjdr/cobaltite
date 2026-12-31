@@ -52,6 +52,7 @@ Decisions of the PM on section 8 of studies/T1306.md (2026-12-31 18:00):
 - 2026-12-31 18:13 → 2026-12-31 19:01 internal-designer
 - 2026-12-31 19:08 → 2026-12-31 19:28 internal-designer (with T1316)
 - 2027-01-01 01:07 → 2027-01-01 02:25 runtime-engineer (78 min)
+- 2027-01-01 02:50 → 2027-01-01 03:24 runtime-engineer (return 1; 34 min)
 
 ## Result
 
@@ -64,6 +65,9 @@ Code: 3caf491590 on t1306, tip 3e66278abe (with T1268's 13aa61c26d, which correc
 - Logs: selfcheck/T1306-logs (precheck.log has the first run, red in one threshold test, then the reruns; tests.log; arcadedb.log; time.log).
 
 Affected: programs run as before. The graph needs a new base layer; docs/ai/graph-export/README.md, "Format 30", says old, new and what to do. check with expand = false or without --preprocess has the one warning "was not read" also for a COPY or INCLUDE in a clause of an entry (SELECT … COPY M, 01 X PIC X EXEC SQL INCLUDE M); status as before (docs/using/copybooks.md).
+
+Return 1 answered: e5737f8ccc. Behind an error and without a tree the statements are found by their words with expand = false (GRI-055, 056); a missing book outside every program is outside: true and goes to the next or last program (GRI-052, 053); level 1 as written (GRI-045); REPLACE left as words told in the guide (GRI-046); 6.6 s taken out of the design.
+Found: where an INCLUDE is missing between two programs behind a COPY, the parser nests the next program, whose id is then program:PROGRAM/PB, as before; told in the guide, not changed.
 
 ## Notes for others
 - A REPLACE which the grammar leaves as words (before an FD) is not counted in the warning "was not read" without preprocessing, as before; the certainty of check does count it.
