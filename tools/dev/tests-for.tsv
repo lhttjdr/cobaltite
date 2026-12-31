@@ -295,14 +295,14 @@ crates/cobaltite-runtime/src/functions.rs	runtime @strings
 crates/cobaltite-runtime/src/handler.rs	runtime @files
 crates/cobaltite-runtime/src/headed.rs	runtime @files
 crates/cobaltite-runtime/src/json.rs	runtime @markup
-crates/cobaltite-runtime/src/keyed.rs	runtime @files
+crates/cobaltite-runtime/src/keyed.rs	runtime @files cli:two_runs_sequences
 crates/cobaltite-runtime/src/library.rs	runtime @library
 crates/cobaltite-runtime/src/markup.rs	runtime @markup
 crates/cobaltite-runtime/src/moves.rs	runtime @arithmetic
 crates/cobaltite-runtime/src/national.rs	runtime @national
 crates/cobaltite-runtime/src/number.rs	runtime @arithmetic
 crates/cobaltite-runtime/src/objects	runtime @objects
-crates/cobaltite-runtime/src/one_path.rs	runtime @files interp:mf_one_path
+crates/cobaltite-runtime/src/one_path.rs	runtime @files interp:mf_one_path cli:two_runs_sequences
 crates/cobaltite-runtime/src/pattern.rs	runtime @strings
 crates/cobaltite-runtime/src/performs.rs	runtime @control
 crates/cobaltite-runtime/src/pipes.rs	runtime interp:mf_pipes
@@ -310,7 +310,7 @@ crates/cobaltite-runtime/src/pointer.rs	runtime @pointers
 crates/cobaltite-runtime/src/programs.rs	runtime @calls
 crates/cobaltite-runtime/src/record_locks.rs	runtime @files
 crates/cobaltite-runtime/src/rm_cobol.rs	runtime interp:rm_cobol java:rm_cobol
-crates/cobaltite-runtime/src/run_lock.rs	runtime @files
+crates/cobaltite-runtime/src/run_lock.rs	runtime @files cli:two_runs_sequences
 crates/cobaltite-runtime/src/run_records.rs	runtime @files
 crates/cobaltite-runtime/src/screen	runtime @screens
 crates/cobaltite-runtime/src/sorting.rs	runtime @tables

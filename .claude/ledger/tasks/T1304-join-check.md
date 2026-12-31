@@ -2,7 +2,7 @@
 id: T1304
 title: Join check: a script for each merge, and typed calls of native functions
 short: 尽早发现合并冲突：合并检查脚本与接口公告
-state: doing
+state: merge-queue
 priority: high
 size: S
 estimate_h: 4
@@ -19,7 +19,10 @@ progress: 0
 User 2026-12-31: problems of a delivery are found too late, in the full test. (1) tools/dev/join-check.sh <worktree>: the join check of the ledger README in one command on one machine, its list kept in one place, about 15 minutes. (2) An early warning: for each branch in work a trial merge with main in the background (git merge-tree, then cargo check of the result for branches which touch the same crates), a line per conflict or compile error to the PM. (3) Native functions called from generated LLVM: one table of name and argument types which emit.rs and cobaltite-native both use, so that a changed argument does not compile; T1134's CHAIN read a garbage index because cbl_move_to had got one more argument. (4) design/README.md and the skill task-work: a design names 'Interfaces changed'. Cases: the reds of B306.
 
 ## Log
+
+- 2026-12-31 18:49 pm: review round 2 passed but for one test, corrected in the tip of t1304-join-check; goes into delivery 307; its full test is started from ~/.cobaltite/ec2/t1304/pool-merge.sh, the installed one is the way back.
 - 2026-12-31 18:06 A 7c03c1b16, B 1aa456af6, locks dc2bbcb9de, D 15:45 tree tried; precheck of 9cda3efc7 ok. Gate on the tree of pm-20261231-154522: 8 of its 12 reds in 239 s. Copies for C: ~/.cobaltite/ec2/t1304/ (not installed, never run by a whole pool-merge). Old rows: selfcheck/T1304-old-rows.txt (111).
+- 2026-12-31 18:48 rules-reviewer: code RETURN, round 2, 9017c08ae and the copy of pool-merge.sh: the six points are answered, pool_merge_test.py green. One point left: join_check_test.py asks the real free space of TMPDIR (FREE_GB build 8), so 5 of its 13 tests are red on the devbox, whose /tmp has 7.7 GB in all; green with TMPDIR on /home. Set FREE_GB in the test. The copy itself may be used for delivery 307
 
 ## Time
 

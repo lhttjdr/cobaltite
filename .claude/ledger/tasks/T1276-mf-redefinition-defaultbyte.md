@@ -2,7 +2,7 @@
 id: T1276
 title: "Micro Focus, level 01 with a longer redefinition: run has X'00' behind the first description where DEFAULTBYTE asks for spaces"
 short: "Micro Focus：较长的重定义尾部填成 X"00" 而不是空格"
-state: blocked
+state: doing
 priority: high
 size: S
 estimate_h: 2
@@ -10,8 +10,8 @@ actual_min: 73
 sprint: 306
 depends: [T1257]
 claims: []
-progress: 58
-updated: 2026-12-31 14:47
+progress: 80
+updated: 2026-12-31 18:46
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -27,10 +27,13 @@ SHS-150 in design/shared-storage.md (t1257-java edba63e37). run gives X'00', com
 - 2026-12-31 13:39 → 14:01 internal-designer (22 min)
 - 2026-12-31 14:15 → 14:41 internal-designer (26 min)
 - 2026-12-31 14:41 → 14:47 internal-designer (6 min)
+- 2026-12-31 18:17 → (open) runtime-engineer
 
 ## Log
 
 - 2026-12-31 13:26 task-investigator: Study written (studies/T1276.md, 81 lines); pages HRCDRHCDIR2L (VC 11.0 ja etc.) and cyadir read; root `crates/cobaltite-ir/src/lower.rs:2162-2164` `cleared()` fills only `layout.total()`, `extents` at 1965-1969 has the reserved size; `run` and compiled reproduced `zeros` for `a.cbl`, `f.cbl`, `g.cbl`, `DEFAULTBYTE 0/64/65`; NOBOUND `h.cbl`, parameter `k.cbl`, inner group `e.cbl`, `n2.cbl` tried; Java state after T1257 read (existing binary predates it). Decisions D1-D5, open point A7 `first_of_external`. Study submitted at gate; 20% (loop 0).
+- 2026-12-31 18:38 runtime-engineer: main (delivery 306, 928382ae6) merged into t1276: dbd3461b0 (one conflict, SHS rows, union kept). Code written: ir/places.rs (moved from java data.rs/markup.rs), ir/behind.rs, Block.debugging; 34 cases, guide BEHIND en/zh/ja, compatibility row. First run 31 of 34. Three rows of the design were not as the program is: SHS-177 Java refuses RM/COBOL; SHS-183 the ODO table itself does not slide, so X"00" (all three ways) and a second program with ODOSLIDE added; SHS-186 bit VALUE in a redefinition is refused by delivery 306 (forbidden.rs), so the bit spans fell away. Rows and design corrected, design-reviewer has to read them. Machine i-07c2677050b3d7e4c did not answer, disks of the other three 93-100 % full; now on i-04903a733a23e9725.
+- 2026-12-31 18:46 runtime-engineer: Finding against decision D2: cobc 3.2 has X"00" behind the first description with -std=default, mf, acu, rm and ibm, though data without a VALUE is spaces (design/probes/shared-storage/behind-3.2.txt). For GC rules a measurement counts (rules/evidence.md), so the fill leaves GnuCOBOL out in run and compiled, and Java (spaces since T1257) goes to X"00" too; rows 178-180, 184, 186, 190, guide and design corrected. Design-reviewer has to read it. Beside it: cobc -std=mf ignores a VALUE in a redefinition, run and Java with GC+MF take it (not touched).
 
 ## Result
 

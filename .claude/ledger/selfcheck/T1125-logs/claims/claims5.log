@@ -1,0 +1,39 @@
+    Finished `dev` profile [optimized] target(s) in 0.11s
+bin /home/ubuntu/t/debug/cobaltite /home/ubuntu/t/debug/libcobaltite_native.a
+556f24cf3 T1125: one list of the checks of an operation for run, compiled programs and Java
+=== x1-invoke-accept.mf
+-- run
+in
+ok
+after
+-- compiled
+in
+ok
+after
+-- java
+/tmp/tmp.XGlYZTq5J7/m.cbl:13:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== x2-call-accept.mf
+-- run
+in
+ok
+after
+-- compiled
+in
+ok
+after
+-- java
+/tmp/tmp.oII6sXdjCc/m.cbl:8:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== x3-call-hostfd.mf
+-- run
+in
+ok
+after
+-- compiled
+in
+ok
+after
+-- java
+in
+ok
+after
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
