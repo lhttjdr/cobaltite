@@ -23116,18 +23116,21 @@ program-id. M.
 data division.
 working-storage section.
 01 x pic x(3) value "abc".
-01 n pic 9(3) value 123.
+01 n pic s9(9) comp-5 value 123.
 procedure division.
 call "S" using x by value n goback.
 end program M.
 identification division.
 program-id. S.
 data division.
+working-storage section.
+01 d pic 9(3).
 linkage section.
 01 p pic x(3).
-01 q pic 9(3).
+01 q pic s9(9) comp-5.
 procedure division chaining p by value q.
-display p " " q goback.
+move q to d
+display p " " d goback.
 end program S.
 --- out
 abc 123
