@@ -22,7 +22,7 @@
   - 集団項目の `CALL BY REFERENCE`。呼ばれるプログラムは記憶域の全体を受け取り、回数を設定できます（HRLHLHPDF804、Enterprise COBOL 6.4 Language Reference、p. 206）。`IBM` では、レコードの中で集団項目の後に何もない場合だけです。`MF` では、`ODOSLIDE` を指定して集団項目の後に項目がある場合も同じです。ただし `ODOSLIDE` では、表の後ろにある引数そのものには正しい回数が必要です。その位置が回数で決まるからです。
   - 集団項目の `ADDRESS OF`。
   - `DEPENDING ON` の後の項目が中にある集団項目を変える文。最大の長さを使うからです：`MOVE`、`ACCEPT`、`READ INTO`、`RETURN INTO`、`STRING INTO`、`UNSTRING INTO`、`MOVE CORRESPONDING`、その条件名の `SET`、そして先にレコードへ転記する `FROM` 付きの `WRITE`、`REWRITE`、`RELEASE`。
-- `FROM` 付きの `WRITE`、`REWRITE`、`RELEASE` は、`FROM` の後のものをすべて書くようになりました。以前の版は、文の前にレコードが持っていた回数で、何も知らせずに切り捨てていました。例外は、標準 `ibm` と `mvs` の `GC`（`--rules GC,GC+IBM` と `--rules GC,GC+MVS`）、および `ODOSLIDE` 付きの `GC` です。これらは cobc 3.2 と同じく（実測）、今もその回数の分だけを転記し、レコードの残りは前の内容のままです。
+- `FROM` 付きの `WRITE`、`REWRITE`、`RELEASE` は、`FROM` の後のものをすべて書くようになりました。以前の版は、文の前にレコードが持っていた回数で、何も知らせずに切り捨てていました。例外は、標準 `ibm`、`mvs`、`bs2000` の `GC`（`--rules GC,GC+IBM`、`--rules GC,GC+MVS`、`--rules GC,GC+BS2000`）、および `ODOSLIDE` 付きの `GC` です。これらは cobc 3.2 と同じく（実測）、今もその回数の分だけを転記し、レコードの残りは前の内容のままです。
 - `amount(1)` のような一つの反復は、回数と照合しません。プログラムが回数を増やす前に値を入れられるようにするためです。これは既知の制限です。IBM では、そこでも回数が範囲内でなければなりません（Enterprise COBOL 6.4 Language Reference、p. 206）。
 - 値が 2 番目の数を超えていると、`SEARCH` は直ちに実行を終えます。以前は先に反復を見つけることがありました。
 - Micro Focus の指令でこれを変えるものはありません。`NOBOUND`、`BOUNDOPT`、`NOSSRANGE`、`ODOSLIDE` は、添字、部分参照、表の後ろにあるもののためのものです。

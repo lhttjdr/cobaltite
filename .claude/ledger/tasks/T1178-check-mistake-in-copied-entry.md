@@ -9,9 +9,10 @@ estimate_h: 2
 sprint: 306
 depends: [T1171]
 claims: []
-progress: 48
-actual_min: 73
-updated: 2026-12-31 16:25
+commits: [f8d7ae099, 0011a5e10, 62a4f9c89, 1189e12ea, def944a0d, dd252245e]
+progress: 90
+actual_min: 195
+updated: 2026-12-31 20:12
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -31,7 +32,9 @@ Evidence: studies/T1171-points-1.md, point 3.
 - 2026-12-31 15:47 → 16:03 internal-designer (16 min)
 - 2026-12-31 16:09 → 16:16 internal-designer (7 min)
 - 2026-12-31 16:22 → 16:25 internal-designer (3 min)
-- 2026-12-31 18:05 → (open) engineer
+- 2026-12-31 18:05 → 19:19 runtime-engineer (74 min)
+- 2026-12-31 19:24 → 20:12 runtime-engineer (48 min)
+- 2026-12-31 20:17 → (open) runtime-engineer
 
 ## Log
 
@@ -48,8 +51,23 @@ Evidence: studies/T1171-points-1.md, point 3.
 - 2026-12-31 16:16 internal-designer: design return 1 answered in 239f7e166: certainty by tokens (first_not_done), PM decision 5 changed, dedup per source, rows STR-331 to 350 regrouped, texts in selfcheck/T1178-docs.md; model of every row 0 mismatches.
 - 2026-12-31 16:19 internal-designer: 7ce03f206 adds the reviewer's three rows (STR-333, 345, 347; neighbours merged so that ids stay in 331-350), guide sentence without releases; model and docs tests green.
 - 2026-12-31 16:25 internal-designer: 7aa5fcb47 answers design return 2 (P17, P18): comment text and IGNOREEXEC, -INC/++INCLUDE, shared functions; rows STR-351 to 356.
+- 2026-12-31 18:30 engineer: main c377f0b92 merged (f8d7ae099, both sides kept). Code, tests of STR-331 to 356, guide in en/zh/ja written; source_units and guide_source_units green but one expectation, corrected. STR-346 corrected against the program: the skipped clause is one of FD (SELECT takes FROBNICATE as a name), a report group entry skips nothing but is `Incomplete parse`. progress 70 (rows green 25 of 26).
+- 2026-12-31 18:30 engineer: /tmp quota of the user full for a moment (6.2 of 7.7 GB; 3.0 GB /tmp/claude-1000/s/124976812947, 938 MB session 566bdc9b); only own files removed, scratch now ~/.cobaltite/scratch-moved/T1178/code.
+- 2026-12-31 19:19 runtime-engineer: code submitted (gate.py). 25 conditions tried with one build (selfcheck/T1178-logs/controls.log): two had no program at their edge, now in STR-335. progress 90 (basis: all but the reviews).
+- 2026-12-31 19:55 runtime-engineer: return 1: steps of the reading listed from tokens.rs, parser.rs (`unclear`), conditional_compilation.rs, options: besides P19 also debugging lines behind WITH DEBUGGING MODE (a valid program, run prints ABCD, check would have been certain), bytes which are no character, x"1A", characters across an area, OLDCOPY refused, indented $ lines, refused directives which tell how a source is read. Noted by the parser in the tree (NotDone), asked by first_not_done.
+- 2026-12-31 20:12 runtime-engineer: round 2 submitted at dd252245e. Dimension which was missing: every step of the reading which can stay undone. 23 more conditions tried with switches (controls-code-2.log).
+- 2026-12-31 20:15 design-reviewer-d: design RETURN on dd252245e (steps of the reading). The table lacks the refused directives which give a condition its value: `$SET CONSTANT K 1`, `$SET CONSTANT 'K' "1"`, `$SET DEFINE K`, DEFINE in a CBL line with --dialect GC --rules IBM. `$IF K DEFINED` is then decided as false, so nothing is noted, and the entry of the $ELSE branch is told (tried with the binary of main: run says `not understood: "A"`, check status 0 with uncertain today); by reading, the branch makes it certain. is_of_reading also asks only words which begin with `the option` or `the directive`, so `PREPROCESS(cobsql)` where Pro*COBOL was not chosen, and a `$SET ... .` ending with a period, are missed though the table has preprocessors. All other steps of tokens.rs and `unclear` are there or rightly left out, their reach is right. T1306 fits: library_include, is_include and the search of words in first_not_done are as its passed design takes them; NotDone is no inclusion.
+- 2026-12-31 20:47 runtime-engineer: round 3: rule turned round, no list of kinds: certain only where the reading reported nothing up to the end of the entry (Reported::note in the parser, settle_skipped_entries in semantics). Debugging lines leave only their entry open. Controls in controls-code-3.log.
 
 ## Result
+
+- Round 2 (dd252245e): `NotDone` and `Tree::set_not_done` in cobaltite-core trees.rs, `note_what_was_not_done` in cobaltite-parser preprocessing/not_done.rs, `lines_not_done` in the sources, `Order` in cobaltite-semantics lib.rs, `is_of_reading` in options.rs. Precheck green on def944a0d (behind it one comment), tests 171/171, suites 1190/1190.
+- Found, not of this task: `>>IF __unix DEFINED` of Micro Focus with an unknown platform leaves both branches and nobody tells it (`platform_condition` in build.rs asks only `$` directives); run then executes the text of both.
+
+- Code (2026-12-31, t1178 at 1189e12ea): `skipped_entries`, `Order`, `first_not_done` in crates/cobaltite-semantics/src/lib.rs; `is_include`, `library_include`, `is_block` in crates/cobaltite-core/src/trees.rs; `is_comment_text` and the retain in number_signs.rs; ID `check.syntax.not-understood`. run, compile and java unchanged.
+- Tests: tests.log 137/137 (one stop for lack of disk in it, followed by the rerun), suites.log 3175/3175 (7 ignored), precheck green on 62a4f9c89; behind it only paths of Windows in two tests and the check column of STR-338, rerun green.
+- Rows changed against the passed design, by what the program shows, no change of behaviour: STR-346 (clause of FD in place of SELECT; a report group entry is `Incomplete parse`), more programs at the edges in STR-335, 343, 349.
+- Affected: no program stops in run, compile or java. `check` and `lint` end with 1, not 0, for sources with text not understood in a data entry, valid forms not taken yet included (docs/using/source-units.md, "A copybook which is a part of an entry").
 
 - Feasibility: **PASS (go)**. Base in worktree t1178: origin/main 5655ba7df (code = 46a18a489). Nothing built in the pool (no build needed; cited functions unchanged since the 2026-12-30 binary).
 - Proved: A1 (Sure issue -> check/lint error text + JSON + status 1), A2 (position via within.find(first token) leaf; copy chain via token replaced; same as run), A3 (text `not understood: {text}{advice}`, unread_subscript None for entries), A4 (is_only_text needs sqlStatement; entries never in SQL; no filter, no move), A5 (pass on not_understood leaves valid uncertain lengths; empty unknown ignored; constantEntry/88 have no uncertain length line, 66/05 keep theirs), A7 (doubt keeps Sure), A8 (gaps keep Sure), A10 (main = old binary for these paths). Measured: A6 (corpora, investigator).

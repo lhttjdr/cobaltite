@@ -1,0 +1,133 @@
+how the text came in	what asks for the place	way	answered by
+INCLUDE	a message at run time	run	CPT-001 (file, line and column; no chain is printed)
+INCLUDE	a message at run time	run --json	CPT-001
+INCLUDE	a message at run time	compiled	CPT-001 (file, line and column; no chain is printed)
+INCLUDE	a message at run time	Java	CPT-001 (file, line and column; no chain is printed)
+INCLUDE	the same text twice in a program, output	run	CPT-015
+INCLUDE	the same text twice in a program, output	compiled	CPT-015
+INCLUDE	the same text twice in a program, output	Java	CPT-015
+INCLUDE	place of a vertex or edge	graph	CPT-024
+INCLUDE	position of a finding	check, lint	CPT-034
+INCLUDE	coverage, flow trace	run, compiled	CPT-030, CPT-031, CPT-032
+INCLUDE	coverage jacoco	Java	CPT-035
+INCLUDE in INCLUDE	a message at run time	run	CPT-002 (file, line and column; no chain is printed)
+INCLUDE in INCLUDE	a message at run time	run --json	CPT-002
+INCLUDE in INCLUDE	a message at run time	compiled	CPT-002 (file, line and column; no chain is printed)
+INCLUDE in INCLUDE	a message at run time	Java	CPT-002 (file, line and column; no chain is printed)
+INCLUDE in INCLUDE	the same text twice in a program, output	run	CPT-019
+INCLUDE in INCLUDE	the same text twice in a program, output	compiled	CPT-019
+INCLUDE in INCLUDE	the same text twice in a program, output	Java	CPT-019
+INCLUDE in INCLUDE	place of a vertex or edge	graph	CPT-026
+INCLUDE in INCLUDE	position of a finding	check, lint	CPT-034
+INCLUDE in INCLUDE	coverage, flow trace	run, compiled	CPT-030, CPT-031, CPT-032
+INCLUDE in INCLUDE	coverage jacoco	Java	CPT-035
+COPY in INCLUDE	a message at run time	run	CPT-003 (file, line and column; no chain is printed)
+COPY in INCLUDE	a message at run time	run --json	CPT-003
+COPY in INCLUDE	a message at run time	compiled	CPT-003 (file, line and column; no chain is printed)
+COPY in INCLUDE	a message at run time	Java	CPT-003 (file, line and column; no chain is printed)
+COPY in INCLUDE	the same text twice in a program, output	run	CPT-019
+COPY in INCLUDE	the same text twice in a program, output	compiled	CPT-019
+COPY in INCLUDE	the same text twice in a program, output	Java	CPT-019
+COPY in INCLUDE	place of a vertex or edge	graph	CPT-026
+COPY in INCLUDE	position of a finding	check, lint	CPT-034
+COPY in INCLUDE	coverage, flow trace	run, compiled	CPT-030, CPT-031, CPT-032
+COPY in INCLUDE	coverage jacoco	Java	CPT-035
+COPY, then INCLUDE	a message at run time	run	CPT-004 (file, line and column; no chain is printed)
+COPY, then INCLUDE	a message at run time	run --json	CPT-004
+COPY, then INCLUDE	a message at run time	compiled	CPT-004 (file, line and column; no chain is printed)
+COPY, then INCLUDE	a message at run time	Java	CPT-004 (file, line and column; no chain is printed)
+COPY, then INCLUDE	the same text twice in a program, output	run	CPT-016
+COPY, then INCLUDE	the same text twice in a program, output	compiled	CPT-016
+COPY, then INCLUDE	the same text twice in a program, output	Java	CPT-016
+COPY, then INCLUDE	place of a vertex or edge	graph	CPT-024, CPT-025
+COPY, then INCLUDE	position of a finding	check, lint	CPT-034
+COPY, then INCLUDE	coverage, flow trace	run, compiled	CPT-030, CPT-031, CPT-032
+COPY, then INCLUDE	coverage jacoco	Java	CPT-035
+INCLUDE, then COPY	a message at run time	run	CPT-005 (file, line and column; no chain is printed)
+INCLUDE, then COPY	a message at run time	run --json	CPT-005
+INCLUDE, then COPY	a message at run time	compiled	CPT-005 (file, line and column; no chain is printed)
+INCLUDE, then COPY	a message at run time	Java	CPT-005 (file, line and column; no chain is printed)
+INCLUDE, then COPY	the same text twice in a program, output	run	CPT-017
+INCLUDE, then COPY	the same text twice in a program, output	compiled	CPT-017
+INCLUDE, then COPY	the same text twice in a program, output	Java	CPT-017
+INCLUDE, then COPY	place of a vertex or edge	graph	CPT-025
+INCLUDE, then COPY	position of a finding	check, lint	CPT-034
+INCLUDE, then COPY	coverage, flow trace	run, compiled	CPT-030, CPT-031, CPT-032
+INCLUDE, then COPY	coverage jacoco	Java	CPT-035
+INCLUDE twice	a message at run time	run	CPT-006 (file, line and column; no chain is printed)
+INCLUDE twice	a message at run time	run --json	CPT-006
+INCLUDE twice	a message at run time	compiled	CPT-006 (file, line and column; no chain is printed)
+INCLUDE twice	a message at run time	Java	CPT-006 (file, line and column; no chain is printed)
+INCLUDE twice	the same text twice in a program, output	run	CPT-015, CPT-018
+INCLUDE twice	the same text twice in a program, output	compiled	CPT-015, CPT-018
+INCLUDE twice	the same text twice in a program, output	Java	CPT-015, CPT-018
+INCLUDE twice	place of a vertex or edge	graph	CPT-024, CPT-026
+INCLUDE twice	position of a finding	check, lint	CPT-034
+INCLUDE twice	coverage, flow trace	run, compiled	CPT-030, CPT-031, CPT-032
+INCLUDE twice	coverage jacoco	Java	CPT-035
+-INC	a message at run time	run	CPT-007 (file, line and column; no chain is printed)
+-INC	a message at run time	run --json	CPT-007
+-INC	a message at run time	compiled	CPT-007 (file, line and column; no chain is printed)
+-INC	a message at run time	Java	CPT-007 (file, line and column; no chain is printed)
+-INC	the same text twice in a program, output	run	CPT-017
+-INC	the same text twice in a program, output	compiled	CPT-017
+-INC	the same text twice in a program, output	Java	CPT-017
+-INC	place of a vertex or edge	graph	CPT-027
+-INC	position of a finding	check, lint	CPT-034
+-INC	coverage, flow trace	run, compiled	CPT-030, CPT-031, CPT-032
+-INC	coverage jacoco	Java	CPT-035
+++INCLUDE	a message at run time	run	CPT-008 (file, line and column; no chain is printed)
+++INCLUDE	a message at run time	run --json	CPT-008
+++INCLUDE	a message at run time	compiled	CPT-008 (file, line and column; no chain is printed)
+++INCLUDE	a message at run time	Java	CPT-008 (file, line and column; no chain is printed)
+++INCLUDE	the same text twice in a program, output	run	CPT-017
+++INCLUDE	the same text twice in a program, output	compiled	CPT-017
+++INCLUDE	the same text twice in a program, output	Java	CPT-017
+++INCLUDE	place of a vertex or edge	graph	CPT-027
+++INCLUDE	position of a finding	check, lint	CPT-034
+++INCLUDE	coverage, flow trace	run, compiled	CPT-030, CPT-031, CPT-032
+++INCLUDE	coverage jacoco	Java	CPT-035
+++INCLUDE in a comment line	a message at run time	run	CPT-008 (file, line and column; no chain is printed)
+++INCLUDE in a comment line	a message at run time	run --json	CPT-008
+++INCLUDE in a comment line	a message at run time	compiled	CPT-008 (file, line and column; no chain is printed)
+++INCLUDE in a comment line	a message at run time	Java	CPT-008 (file, line and column; no chain is printed)
+++INCLUDE in a comment line	the same text twice in a program, output	run	CPT-021
+++INCLUDE in a comment line	the same text twice in a program, output	compiled	CPT-021
+++INCLUDE in a comment line	the same text twice in a program, output	Java	CPT-021
+++INCLUDE in a comment line	place of a vertex or edge	graph	CPT-027
+++INCLUDE in a comment line	position of a finding	check, lint	CPT-034
+++INCLUDE in a comment line	coverage, flow trace	run, compiled	CPT-030, CPT-031, CPT-032
+++INCLUDE in a comment line	coverage jacoco	Java	CPT-035
+COPY alone, nested, REPLACING	a message at run time	run	CPT-009 (file, line and column; no chain is printed)
+COPY alone, nested, REPLACING	a message at run time	run --json	CPT-009
+COPY alone, nested, REPLACING	a message at run time	compiled	CPT-009 (file, line and column; no chain is printed)
+COPY alone, nested, REPLACING	a message at run time	Java	CPT-009 (file, line and column; no chain is printed)
+COPY alone, nested, REPLACING	the same text twice in a program, output	run	CPT-017
+COPY alone, nested, REPLACING	the same text twice in a program, output	compiled	CPT-017
+COPY alone, nested, REPLACING	the same text twice in a program, output	Java	CPT-017
+COPY alone, nested, REPLACING	place of a vertex or edge	graph	CPT-028, CPT-029
+COPY alone, nested, REPLACING	position of a finding	check, lint	CPT-034
+COPY alone, nested, REPLACING	coverage, flow trace	run, compiled	CPT-030, CPT-031, CPT-032
+COPY alone, nested, REPLACING	coverage jacoco	Java	CPT-035
+INCLUDE and COPY	dialect Pro*COBOL	run, compiled, Java, graph	CPT-001 to 006, 015 to 019
+INCLUDE and COPY	dialect OpenESQL	run, compiled, Java, graph	CPT-010; graph GRI-006
+INCLUDE and COPY	dialect Db2 (IBM)	run, compiled, Java, graph	CPT-010; graph GRI-006
+INCLUDE and COPY	dialect Micro Focus without sql	run, compiled, Java, graph	CPT-010; graph GRI-006
+INCLUDE and COPY	dialect GnuCOBOL	run, compiled, Java, graph	CPT-010; graph GRI-006
+INCLUDE	an error before the run, member twice	all which take it	CPT-013, CPT-014
+INCLUDE	a statement written by REPLACE twice	all which take it	CPT-020
+INCLUDE	two programs of a file	all which take it	CPT-022
+INCLUDE	user function, AREACHECK	all which take it	CPT-023
+INCLUDE	BASIS	all which take it	CPT-033
+INCLUDE	a statement by INCLUDE, coverage file of an older version, added by run and by a compiled program	all which take it	CPT-030
+INCLUDE	a paragraph header, the same file	all which take it	CPT-036
+INCLUDE	WHEN and WHEN OTHER, the same file	all which take it	CPT-037
+INCLUDE	a condition and a part of one, the same file	all which take it	CPT-038
+INCLUDE	the same files, coverage merge in both orders	all which take it	CPT-039
+INCLUDE	COPY alone or a file with entries missing, older file	all which take it	CPT-040
+INCLUDE	WHEN twice in two EVALUATE, INCLUDE twice	all which take it	CPT-041
+INCLUDE	WHEN twice, COPY and INCLUDE	all which take it	CPT-042
+INCLUDE	WHEN written by REPLACE twice	all which take it	CPT-043
+INCLUDE	a base layer of an older version, kept programs	all which take it	none: every unit is analysed again, its key has the hash of the executable; a kept program has the lines of the base (design/copied-text.md, What is read back)
+INCLUDE	compiled program, Java classes and exec file of an older version	all which take it	none: design/copied-text.md, What is read back; Java text of K1 to K5 and F3 is the same (log)
+any, without --preprocess or expand = false	every use	all	none: the text is not read, so there is no place in it; run refuses the statement (design/copy-replace.md, "A COPY or REPLACE left in the text")

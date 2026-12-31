@@ -8,6 +8,7 @@ GnuCOBOL 3.2 がレコードをどう配置するかを示します。`--dialect
 
 cobc 3.2 が、デフォルトの構成（`-std=default`）、64 ビットでレコードをどう配置するかを示します。`--dialect GC` はこれに従います：大きさは [GC.toml](../../../crates/cobaltite-rules/rules/GC.toml) に、オフセットは [layout.rs](../../../crates/cobaltite-semantics/src/layout.rs) にあります。
 
+- 直下にレベル 88 がある `PIC X(n) COMP-5` の項目は文字のままです。`MOVE 5` は `5 `（X"3520"）を格納し、`ADD` は拒否され、レベル 88 の `VALUE` は正しく動きます（cobc 3.2 で実測）。
 ## 規則
 
 - `COMP`、`BINARY`、`COMP-4`、`COMP-5`：1、2、4、8 バイトのうち、桁を収める最も少ないもの。
@@ -57,12 +58,13 @@ cobc 3.2 のほかの `-std` も、同じ方法で、64 ビット、シード 77
 | `ibm` | `GC,GC+IBM` | `BINARY` と `COMP` は 2、4、8 バイトを占めます |
 | `mf` | `GC,GC+MF` | 2 進項目は桁を収める最も少ないバイト数を占め、3、5、6、7 もありえます。`PIC X(n)` の `COMP-5` は n バイトを占めます。`SYNCHRONIZED` はどのデータ項目の前にも遊びバイトを置きません |
 | `cobol85` | `GC,GC+COBOL85` | `SYNCHRONIZED` はどのデータ項目の前にも遊びバイトを置きません |
-| `mvs`、`bs2000`、`realia` | `GC,GC+MVS` | `BINARY` と `COMP` は 2、4、8 バイトを占めます |
+| `mvs`、`realia` | `GC,GC+MVS` | `BINARY` と `COMP` は 2、4、8 バイトを占めます |
+| `bs2000` | `GC,GC+BS2000` | 配置は `mvs` と同じ。`COMP` は PICTURE に切られ、`PERFORM` は `-std=default` と同じく 1 個の数を共有して有効のまま残ります |
 | `acu` | `GC,GC+ACU` | `COMP-1` は 2 バイトの 2 進項目です |
 | `rm` | `GC,GC+RM` | 直前の二つの両方 |
 | `gcos` | `GC,GC+GCOS` | 2、4、8 バイト、および用途を表すその語：`COMP` は `COMP-3`、`COMP-1` は `BINARY-SHORT`、`COMP-2` は `BINARY-LONG`、`COMP-5` と `COMP-8` は `PACKED-DECIMAL`、`COMP-9` は `FLOAT`、`COMP-10` は `FLOAT-LONG`、`COMP-15` は `FLOAT-EXTENDED` です |
 
-プログラムは `GC,GC+MVS` で実行され、`GC,GC+ACU` と `GC,GC+RM` でも実行されます。測っていないものは、プログラムが使うところで拒否されます：
+プログラムは `GC,GC+MVS`、`GC,GC+BS2000` で実行され、`GC,GC+ACU` と `GC,GC+RM` でも実行されます。測っていないものは、プログラムが使うところで拒否されます：
 
 - `run.accept`：どちらでも `ACCEPT` は画面に対して行われるため、コンソールと `SYSIN` からの `ACCEPT` は規則の名前とともに拒否されます。
 - `GC,GC+ACU` では、`UPON` のない `DISPLAY` と `DISPLAY UPON CONSOLE` も拒否されます。これらも画面に出るからです（`acu-strict.conf` の `console-is-crt: yes`。探査プログラムは `-fno-console-is-crt` で実行しました）。`DISPLAY UPON SYSOUT` は実行されます。`-std=rm` は `console-is-crt: no` です。
@@ -73,4 +75,4 @@ cobc 3.2 のほかの `-std` も、同じ方法で、64 ビット、シード 77
 
 32 ビットは、そのための cobc がなかったので測定していません。
 
-これらでプログラムがどう実行されるかは、その後 `cobaltite probe` のプログラム（`crates/cobaltite-rules/tests/probe/cobc-3.2-*.txt`）で測定しました。プログラムは `GC+MVS` で実行されます。ほかのものでは測定できなかった規則があるので、プログラムは拒否されます。それらの規則を必要なプログラムでだけ確かめることは、まだできません。
+これらでプログラムがどう実行されるかは、その後 `cobaltite probe` のプログラム（`crates/cobaltite-rules/tests/probe/cobc-3.2-*.txt`）で測定しました。プログラムは `GC+MVS` で実行され、`bs2000` のプログラムは `GC+BS2000` で実行されます。ほかのものでは測定できなかった規則があるので、プログラムは拒否されます。それらの規則を必要なプログラムでだけ確かめることは、まだできません。

@@ -1,13 +1,14 @@
-pool-run: took i-0cf5d474bea9efec0 (1 other runs there)
-commit   ok        1 s
-text     ok        0 s
-check    ok       20 s
-clippy   ok       23 s
-rules    ok       11 s
-results  ok      135 s
-tests    ok      371 s
+# precheck of 7c6126e09 against 5d88baf43; 2c7f9f1ce removes one untested line of crates/cobaltite-llvm/src/emit.rs, and the tests of tests.log ran on it
+pool-run: took i-01708e42b0b4ba351 (2 other runs there)
+commit   ok        0 s
+text     ok        1 s
+check    ok       28 s
+clippy   ok       27 s
+rules    ok       16 s
+results  ok      221 s
+tests    ok      484 s
 
-precheck of 556f24cf3 against 5d88baf43: ok (562 s)
+precheck of 7c6126e09 against 5d88baf43: ok (778 s)
   commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
   run gives another result, as told: 88 programs of IBM (7dddcfa81, before this branch)
@@ -1028,7 +1029,7 @@ precheck of 556f24cf3 against 5d88baf43: ok (562 s)
     crates/cobaltite-interp/tests/rm_cobol.rs::binary_items_by_their_digits (RM)
   run gives another result, as told: 1 programs of RM (05d282865, before this branch)
     crates/cobaltite-interp/tests/rm_cobol.rs::arithmetic_not_told_lrm_p201 (RM)
-  run gives another result, as told: 1 programs of crates/cobaltite-java/tests/looks.rs::looks_at_new_memory (556f24cf3)
+  run gives another result, as told: 1 programs of crates/cobaltite-java/tests/looks.rs::looks_at_new_memory (7c6126e09)
   run gives another result, as told: 1 programs of crates/cobaltite-semantics/tests/calls.rs (87dc7f637, before this branch)
     crates/cobaltite-semantics/tests/calls.rs::numeric_literals_of_other_compilers (FUJITSU)
   run gives another result, as told: 186 programs of GC (28fb2b05d, before this branch)
@@ -1255,4 +1256,4 @@ precheck of 556f24cf3 against 5d88baf43: ok (562 s)
   cargo test -p cobaltite-native --lib: 1 passed, 0 failed, 0 ignored (1 binaries)
 look at again:
   apps/cobaltite-cli/tests/three_ways.rs:829: reads a file of the repository, and the test searches for \n: a checkout on Windows has CR LF, so take replace("\r\n", "\n") of it
-pool-run: sccache: Compile requests 996 Cache hits 454 Cache misses 9 Non-cacheable calls 523 
+##objects

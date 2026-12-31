@@ -1,0 +1,33 @@
+pool-run: took i-04903a733a23e9725 (2 other runs there)
+pool-run: t1276-mut starts from the build of none
+#### MUT=none
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 12.00s
+#### MUT=never
+3 of 19 cases differ:
+shs-185-comp6in COMP-6"1": the same in a group, and none in the bytes of the first description (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-
+shs-185-comp6tab COMP-6"1": of two occurrences the null byte of the second one lies behind the first description (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 j
+shs-185-comp6tabin COMP-6"1": the same in a table of groups (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 6.08s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+#### MUT=always
+7 of 19 cases differ:
+shs-185-comp6 COMP-6"1": the null byte before an item behind the first description (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP
+shs-185-comp6in COMP-6"1": the same in a group, and none in the bytes of the first description (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-
+shs-185-comp6tab COMP-6"1": of two occurrences the null byte of the second one lies behind the first description (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 j
+shs-185-comp6tabin COMP-6"1": the same in a table of groups (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+shs-185-comp6ext COMP-6"1": an EXTERNAL record (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+shs-185-comp6extf COMP-6"1": the record of an EXTERNAL file and of another one (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE
+shs-185-comp6fdc COMP-6"1": FDCLEAR gives the record area what it has at the start (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 8.01s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+#### MUT=external
+2 of 19 cases differ:
+shs-185-comp6ext COMP-6"1": an EXTERNAL record (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+shs-188-extobject an object reference in the longer redefinition of an EXTERNAL record is null (HRLHLHPDF40R (ED 2.1 en))
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 6.01s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+pool-run: sccache: Compile requests 177 Cache hits 130 Cache misses 5 Non-cacheable calls 36 
+exit 0

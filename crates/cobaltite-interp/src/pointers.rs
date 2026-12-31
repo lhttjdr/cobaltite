@@ -139,7 +139,7 @@ impl<'a> Machine<'a> {
                     // parameters which are not after USING of the entry point called. A link to a copy BY
                     // CONTENT is to what was made for that call: what is there after it the page does not tell.
                     None if is_kept && self.kept_copies.contains(&(id, number)) => {
-                        return Err(Problem::Text(kept_copy(&based.name, if based.kept { "2" } else { "1" })));
+                        return Err(Problem::Text(cobaltite_ir::programs::kept_copy(&based.name, if based.kept { "2" } else { "1" })));
                     }
                     None if is_kept => continue,
                     _ => 0,
@@ -381,16 +381,6 @@ impl<'a> Machine<'a> {
         let has_gnucobol_pointers = self.rules().has_gnucobol_pointers();
         self.addresses.get_mut().cancelled(id, has_gnucobol_pointers);
     }
-}
-
-/// [MF] Why a program with STICKY-LINKAGE"2" called without a parameter which a call before passed BY CONTENT is
-/// refused (HRCDRHCDIR6S).
-fn kept_copy(name: &str, value: &str) -> String {
-    format!(
-        "not supported: {name} is not passed, and with STICKY-LINKAGE\"{value}\" of Micro Focus it keeps the link of the call \
-         before, which passed it BY CONTENT: that copy was made for the call, and what is there after it its page does \
-         not tell (HRCDRHCDIR6S)"
-    )
 }
 
 fn address_in(pointer: &Place, bytes: &[u8]) -> u64 {

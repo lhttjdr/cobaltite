@@ -498,6 +498,32 @@ The 55 places of CICS and DL/I in [unspecified-inventory.tsv](../unspecified-inv
   - The bytes of the load module of a program of the run (`UCI027`).
 - **Tests**: `points_of_cics_and_dli_are_these`, `cics_points_are_refused_at_every_level` (cobaltite-rules, `tests/unspecified_cics.rs`); `default_actions_of_conditions_sc33_0514_2`, `points_no_manual_settles_dfhp473` and the refusals pinned with `point` (cobaltite-interp, `tests/cics.rs`).
 
+<a id="cics-key-length-after-zero"></a>
+## CICS: the key length after KEYLENGTH(0)
+
+Not settled (`UCI053`). The reference says zero (CICS/ESA 4.1 SC33-1170 p. 190, TS 4.2 SC34-7159-02 pp. 429-430, 5.2 pp. 454-455, 5.3 SC34-7402-00 pp. 459-460), the guide one (4.1 SC33-1169-01 p. 184, 5.2 pp. 585-586, 5.3 SC34-7401-00 pp. 595-597; CICS for iSeries V5 SC41-5454 p. 120). CICS/MVS 2.1.2 (SC33-0512-1, pp. 80, 97) is silent.
+
+- `KEYLENGTH(0)` with `EQUAL` is "unpredictable" (`UCI054`): SC34-7402-00 pp. 459, 533, 694. P. 697 adds that `NOTFND` "can also occur".
+- Searched without result: the web in English, Japanese and Chinese (`READNEXT KEYLENGTH(0) current key length`, "generic key length of one", APARs, CICS-L, IBM-MAIN), comp.lang.cobol to 2013. No output of a program, APAR or post decides. ibm.com/docs (5.4 and later) and ibmmainframes.com answered 403.
+
+<a id="cics-entry-sequenced-gteq"></a>
+## CICS: an address without a record in an entry-sequenced file
+
+Settled: `ILLOGIC`, with `GTEQ` and without.
+
+- CICS/MVS 2.1.2 Application Programmer's Reference (SC33-0512-1) p. 80, for `STARTBR` and for `READ`; the same in CICS for iSeries V5 (SC41-5454) pp. 118, 120.
+- "Positioning for a browse in an ESDS is identical to that for reading" (CICS/ESA 4.1 guide, SC33-1169-01, p. 184), so `RESETBR` and a changed `RIDFLD` too.
+- CICS TS 5.3 guide (SC34-7401-00) p. 592: "There is no equivalent to the GENERIC or GTEQ options" there. VSAM has the reason code 32 for it (SC23-6852-01, p. 135). The general `NOTFND` 80 of CICS TS (SC34-7402-00, p. 697) names no such file.
+
+<a id="cics-browse-after-notfnd"></a>
+## CICS: a browse after NOTFND
+
+Not settled (`UCI056`): which identifier, key length and options CICS holds after `NOTFND` of `READNEXT`, `READPREV` or `RESETBR`, and whether `ILLOGIC` of `RESETBR` ends the browse.
+
+- A changed `RIDFLD` repositions the browse: SC34-7402-00 pp. 457, 467-468, SC34-7401-00 pp. 596, 598, without an exception for `NOTFND`. `ILLOGIC` ends it for `READNEXT` (p. 463) and `READPREV` (p. 474); the page of `RESETBR` (p. 534) does not say so.
+- CICS/MVS 2.1.2 (SC33-0512-1) p. 95: "you must include a RESETBR command to reset, or an ENDBR command to terminate, the browse" after `NOTFND`. The later pages win for a changed `RIDFLD`.
+- Enterprise Developer 11.0 (HRRHCAPIAR02, HRRHCAPIAS2G) fully supports the commands and gives no rules of its own.
+
 <a id="cics-and-dli-short-concatenated-key"></a>
 ## EXEC DLI: an area shorter than the concatenated key
 
@@ -515,3 +541,13 @@ The 55 places of CICS and DL/I in [unspecified-inventory.tsv](../unspecified-inv
   - Yahoo! JAPAN: the IBM pages above in other versions, and lists of status codes, whose AJ is "SSA specified for the call is invalid".
   - Bing gave nothing on DL/I. Google and DuckDuckGo asked for a captcha. The browser of the search was not available.
   - ibm.com/docs (IMS 12, 15.3 and 15.4) answered 403, so its page of AJ was not read.
+
+<a id="cics-and-dli-first-and-last"></a>
+## DL/I: F and L in one search argument of ISRT
+
+Not settled (`UDL005`), and only for `insert = "here"`.
+
+- IMS/VS 1.2 Application Programming Reference (SH20-9026-4, 1976) p. 3.5 has a table of what `F` and what `L` does with each insert rule: `F` overrides HERE, not LAST; `L` overrides FIRST and HERE. It has no line for both, so with FIRST and LAST the last place is certain, and with HERE none is. IMS 13 (SC19-3647-01) pp. 28, 218-220 says the same of each.
+- Silent on both together: SH20-9026-8 (1981) pp. 105, 122-123; IMS/ESA 6 (SC26-8727-05) pp. 32, 109; IMS 9 (SC18-7809-00) pp. 205, 238; IMS 14 pp. 25, 199-200. The status `AJ` in IMS 13 Messages and Codes 4 speaks of codes which are not valid for the call and of search arguments against each other, not of two codes in one.
+- With `EXEC DLI` only one of `FIRST` and `LAST` can be written (SC18-7811-02 p. 53).
+- The web in English, Japanese and Chinese ("F and L", "*FL", IMS-L, コマンドコード F L 同時指定): nothing. ibm.com/docs answered 403, so IMS 15 is unread.

@@ -273,5 +273,24 @@
 | EXS | 001 to 060 | T1279 |
 | MDR | 660 to 699 | T1280 |
 | STR | 351 to 356 | T1178 |
-| FILES | 1360 to 1380 | T1298 |
+| FILES | 1360 to 1387 | T1298 |
 | FML | 148 | T1298 |
+| CALLS | 1904, 1905 | B307 join (CHAIN with own part, CHAIN to a file) |
+| CALLS | 1910 to 1929 | T1140 |
+| SHS | 191 to 225 | T1156 slice 2b (SET) |
+| CPT | 001 to 049 (new table copied-text) | T1316 with slice 1 of T1306 |
+| GRI | 001 to 099 (new table graph-inclusions) | T1306 slice 2 |
+| STR | 357 to 370 | T1178 |
+| CALLS | 1930 to 1939 | T1140 |
+| FILES | 1400 to 1459 | T1317 |
+| FILES | 1460 to 1489, 1492 to 1494 | T1318 slice 1 |
+| FILES | 1490, 1491 | T1317 |
+| GRF | 147 to 156 | T1318 slice 2 |
+| MUF | 410 to 425 | T1144 |
+| SHS | 226 to 240 | T1156 |
+| NUM | 777 | B307 java |
+| CALLS | 1906 to 1908 | B307 java |
+| EXS | 061 to 080 | T1279 |
+| CALLS | 1909 | B307 java |
+| MUF | 426 to 435 | T1144 |
+| CALLS | 1906 to 1909 | B307 (Java, item of a record in the header) |

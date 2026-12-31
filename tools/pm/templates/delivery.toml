@@ -1,0 +1,30 @@
+# One joining of what is through, one full test, one push.
+name = "delivery"
+label = "交付"
+finish = "push"
+confirm = ["docs-read", "precheck-clean"] # asked at the push
+
+[[step]]
+key = "itdesign"
+label = "集成用例"
+author = ["integration-designer"]
+reviewer = ["design-reviewer"]
+progress = 40
+apart_in_tasks = { author = ["design:author", "code:author"] }
+warn_in_tasks = { reviewer = ["design:reviewer"] } # it should not have reviewed a pair alone
+
+[[step.check]]
+at = "submit"
+file = "it/{delivery}.md"
+message = "The integration cases of the delivery are missing."
+
+[[step]]
+key = "it"
+label = "集成测试"
+author = ["merge-tester"]
+reviewer = ["test-reviewer"]
+progress = 95
+needs_tasks_passed = true
+confirm = ["compile-check-rust", "compile-check-java", "full-test-green", "output-read"]
+fault_in_tasks = ["design", "code"] # a return names tasks and steps, or "join"
+apart_in_tasks = { reviewer = ["design:author", "code:author"] }

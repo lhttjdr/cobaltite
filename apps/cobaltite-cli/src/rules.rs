@@ -15,7 +15,7 @@ use cobaltite_rules::{Has, Known};
 use serde_json::{json, Value};
 
 use crate::reading::{Failed, Reading, Shared};
-use crate::{config_for, inputs, json as output, storage_unknown, Options};
+use crate::{config_for, inputs, json as output, storage_unknown, Options, Purpose};
 
 /// An option as it is shown.
 struct Shown {
@@ -254,7 +254,7 @@ fn of_files(o: &Options) -> Result<(Vec<OfFile>, u8), Failed> {
     let Some(first) = files.first() else { return Ok((Vec::new(), output::exit::SUCCESS)) };
     let paths = output::Paths::new(o.project.as_deref());
     let shared = Shared::new(o, first)?;
-    let mut reading = Reading::shared(o, &shared, config_for(o, false, false, CodeTarget::Native), false)?;
+    let mut reading = Reading::shared(o, &shared, config_for(o, false, Purpose::Analysis, CodeTarget::Native), false)?;
     let mut found = Vec::new();
     let mut code = output::exit::SUCCESS;
     for file in files {

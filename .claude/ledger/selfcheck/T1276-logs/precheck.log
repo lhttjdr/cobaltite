@@ -1,0 +1,32 @@
+pool-run: another run of t1276 is under way; waiting
+pool-run: took i-04903a733a23e9725 (1 other runs there)
+pool-run: t1276 starts from the build of none
+commit   ok        1 s
+text     ok       10 s
+check    ok       27 s
+clippy   ok       27 s
+rules    ok       15 s
+results  ok      209 s
+tests    ok      667 s
+
+precheck of 3f67f81cc against cfbcded96: ok (956 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  run results: 54601 programs, 54525 of them in the list, 4 changed, 1 vary by the list, in 176 s
+  run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 57 GC, 3 HITACHI, 1 HITACHI64, 3826 IBM, 1126 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 3 RM
+  run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
+  run results: left out, a dialect without rules: 165 ISO, 119 ISO:2002, 70 ISO:2014, 12 ISO:2023
+  run results: left out, a version whose storage rules are not known: 5 FUJITSU:11, 18 FUJITSU:11.1, 8 FUJITSU:12, 5 IBM:4.2, 1 IBM:5.1, 2 IBM:5.2, 5 IBM:6.1, 6 IBM:6.2, 3 IBM:6.3, 698 MF:COBOL-3.2, 14 MF:LEVEL-1, 690 MF:LEVEL-10, 111 MF:LEVEL-11, 317 MF:LEVEL-12, 48 MF:LEVEL-13, 31 MF:LEVEL-14, 65 MF:LEVEL-15, 166 MF:LEVEL-19, 8 MF:LEVEL-2, 68 MF:LEVEL-20, 57 MF:LEVEL-21, 49 MF:LEVEL-22, 23 MF:LEVEL-23, 7 MF:LEVEL-3, 2 MF:LEVEL-4, 9 MF:LEVEL-5, 12 MF:LEVEL-6, 50 MF:LEVEL-7, 37 MF:LEVEL-8, 658 MF:LEVEL-9, 50 MF:NE-3.0, 96 MF:NE-3.1, 40 MF:NE-4.0, 42 MF:NE-5.0, 67 MF:NE-5.1, 239 MF:OC-4.1, 167 MF:SX-2.0, 193 MF:SX-2.2, 29 MF:SX-4.0-SP1, 202 MF:SX-4.0-SP2, 133 MF:SX-5.0, 114 MF:VC-10.0, 275 MF:VC-3.0, 172 MF:VC-4.0, 177 MF:VC-5.0, 75 MF:VC-6.0, 8 MF:VC-7.0, 15 MF:VC-8.0, 141 MF:VC-9.0
+  run results: 21 programs of the list are in no test any more
+  run results: apps/cobaltite-cli/tests/data_cases.rs::the_guide_on_first_values_in_java_hrlhlhpdf40r: 18 gone, 21 new, 21 programs before and 24 now: other texts
+  run results: apps/cobaltite-cli/tests/java_names.rs::the_guide_on_names_of_classes: 1 gone, 1 new, 2 programs before and 2 now: other texts
+  run results: crates/cobaltite-java/tests/starting_values.rs::behind_a_record_which_a_subscript_reaches_hrcdrhcdir2l: 1 gone, 1 new, 1 programs before and 1 now: other texts
+  run results: crates/cobaltite-java/tests/starting_values.rs::behind_the_first_description_hrcdrhcdir2l: 1 gone, 1 new, 22 programs before and 22 now: other texts
+  run results: 4 lines on what is gone and new, by test, are in /home/ubuntu/t/tmp/run-results-by-test.txt
+  run gives another result, as told: 3 programs of crates/cobaltite-java/tests/starting_values.rs::behind_the_first_description_hrcdrhcdir2l (fd1b8bb52)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-150-mf (fd1b8bb52)
+  cargo test -p cobaltite-cli --test arithmetic_cases --test call_cases --test data_cases --test three_ways: 124 passed, 0 failed, 1 ignored (4 binaries)
+  cargo test -p cobaltite-ir --lib: 25 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-java --lib --test starting_values: 21 passed, 0 failed, 0 ignored (2 binaries)
+pool-run: sccache: Compile requests 1185 Cache hits 607 Cache misses 5 Non-cacheable calls 556 
+exit 0

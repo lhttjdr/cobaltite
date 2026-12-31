@@ -1,0 +1,863 @@
+What cobc (GnuCOBOL) 3.2.0 shows for the statements which take characters: cobc -x -free -std=<name>. X: N PIC X(2) COMP-5; the same with 9(4) COMP-5 in each, but where `9(4)` is named.
+Programs and results; a line break of the output is a space, NUL is \x00.
+
+Data:
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+01 X pic x(6).
+01 X2 pic x(2).
+01 X5 pic x(5).
+01 G. 05 GX pic x(2).
+01 H. 05 M pic x(2) comp-5.
+01 E pic 9(4).
+01 HX pic x(12).
+
+--- fig-high
+move 65 to N
+if N = high-values display 'y' else display 'n'.
+if N < high-values display 'y' else display 'n'.
+if N > high-values display 'y' else display 'n'.
+if high-values = N display 'y' else display 'n'.
+move 'AB' to NR
+if N = high-values display 'y' else display 'n'.
+if N < high-values display 'y' else display 'n'.
+if N > high-values display 'y' else display 'n'.
+if high-values = N display 'y' else display 'n'.
+move high-values to NR
+if N = high-values display 'y' else display 'n'.
+if N < high-values display 'y' else display 'n'.
+if N > high-values display 'y' else display 'n'.
+if high-values = N display 'y' else display 'n'.
+move low-values to NR
+if N = high-values display 'y' else display 'n'.
+if N < high-values display 'y' else display 'n'.
+if N > high-values display 'y' else display 'n'.
+if high-values = N display 'y' else display 'n'.
+move spaces to NR
+if N = high-values display 'y' else display 'n'.
+if N < high-values display 'y' else display 'n'.
+if N > high-values display 'y' else display 'n'.
+if high-values = N display 'y' else display 'n'.
+move 13878 to N
+if N = high-values display 'y' else display 'n'.
+if N < high-values display 'y' else display 'n'.
+if N > high-values display 'y' else display 'n'.
+if high-values = N display 'y' else display 'n'.
+move 12345 to N
+if N = high-values display 'y' else display 'n'.
+if N < high-values display 'y' else display 'n'.
+if N > high-values display 'y' else display 'n'.
+if high-values = N display 'y' else display 'n'.
+move 0 to N
+if N = high-values display 'y' else display 'n'.
+if N < high-values display 'y' else display 'n'.
+if N > high-values display 'y' else display 'n'.
+if high-values = N display 'y' else display 'n'.
+default 'n y n n n y n n y n n y n y n n n y n n n y n n n y n n n y n n '
+mf same
+ibm same
+
+--- fig-low
+move 65 to N
+if N = low-values display 'y' else display 'n'.
+if N > low-values display 'y' else display 'n'.
+if N < low-values display 'y' else display 'n'.
+move 'AB' to NR
+if N = low-values display 'y' else display 'n'.
+if N > low-values display 'y' else display 'n'.
+if N < low-values display 'y' else display 'n'.
+move high-values to NR
+if N = low-values display 'y' else display 'n'.
+if N > low-values display 'y' else display 'n'.
+if N < low-values display 'y' else display 'n'.
+move low-values to NR
+if N = low-values display 'y' else display 'n'.
+if N > low-values display 'y' else display 'n'.
+if N < low-values display 'y' else display 'n'.
+move spaces to NR
+if N = low-values display 'y' else display 'n'.
+if N > low-values display 'y' else display 'n'.
+if N < low-values display 'y' else display 'n'.
+move 13878 to N
+if N = low-values display 'y' else display 'n'.
+if N > low-values display 'y' else display 'n'.
+if N < low-values display 'y' else display 'n'.
+move 12345 to N
+if N = low-values display 'y' else display 'n'.
+if N > low-values display 'y' else display 'n'.
+if N < low-values display 'y' else display 'n'.
+move 0 to N
+if N = low-values display 'y' else display 'n'.
+if N > low-values display 'y' else display 'n'.
+if N < low-values display 'y' else display 'n'.
+default 'n y n n y n n y n y n n n y n n y n n y n y n n '
+mf same
+ibm same
+
+--- fig-space
+move 65 to N
+if N = spaces display 'y' else display 'n'.
+if N > spaces display 'y' else display 'n'.
+if N < spaces display 'y' else display 'n'.
+move 'AB' to NR
+if N = spaces display 'y' else display 'n'.
+if N > spaces display 'y' else display 'n'.
+if N < spaces display 'y' else display 'n'.
+move high-values to NR
+if N = spaces display 'y' else display 'n'.
+if N > spaces display 'y' else display 'n'.
+if N < spaces display 'y' else display 'n'.
+move low-values to NR
+if N = spaces display 'y' else display 'n'.
+if N > spaces display 'y' else display 'n'.
+if N < spaces display 'y' else display 'n'.
+move spaces to NR
+if N = spaces display 'y' else display 'n'.
+if N > spaces display 'y' else display 'n'.
+if N < spaces display 'y' else display 'n'.
+move 13878 to N
+if N = spaces display 'y' else display 'n'.
+if N > spaces display 'y' else display 'n'.
+if N < spaces display 'y' else display 'n'.
+move 12345 to N
+if N = spaces display 'y' else display 'n'.
+if N > spaces display 'y' else display 'n'.
+if N < spaces display 'y' else display 'n'.
+move 0 to N
+if N = spaces display 'y' else display 'n'.
+if N > spaces display 'y' else display 'n'.
+if N < spaces display 'y' else display 'n'.
+default 'n y n n y n n y n n n y y n n n y n n y n n n y '
+mf same
+ibm same
+
+--- fig-quote
+move 65 to N
+if N = quote display 'y' else display 'n'.
+if N > quote display 'y' else display 'n'.
+move 'AB' to NR
+if N = quote display 'y' else display 'n'.
+if N > quote display 'y' else display 'n'.
+move high-values to NR
+if N = quote display 'y' else display 'n'.
+if N > quote display 'y' else display 'n'.
+move low-values to NR
+if N = quote display 'y' else display 'n'.
+if N > quote display 'y' else display 'n'.
+move spaces to NR
+if N = quote display 'y' else display 'n'.
+if N > quote display 'y' else display 'n'.
+move 13878 to N
+if N = quote display 'y' else display 'n'.
+if N > quote display 'y' else display 'n'.
+move 12345 to N
+if N = quote display 'y' else display 'n'.
+if N > quote display 'y' else display 'n'.
+move 0 to N
+if N = quote display 'y' else display 'n'.
+if N > quote display 'y' else display 'n'.
+default 'n y n y n y n n n n n y n y n n '
+mf same
+ibm same
+
+--- fig-all
+move 65 to N
+if N = all '6' display 'y' else display 'n'.
+if N = all '0' display 'y' else display 'n'.
+if N > all '1' display 'y' else display 'n'.
+move 'AB' to NR
+if N = all '6' display 'y' else display 'n'.
+if N = all '0' display 'y' else display 'n'.
+if N > all '1' display 'y' else display 'n'.
+move high-values to NR
+if N = all '6' display 'y' else display 'n'.
+if N = all '0' display 'y' else display 'n'.
+if N > all '1' display 'y' else display 'n'.
+move low-values to NR
+if N = all '6' display 'y' else display 'n'.
+if N = all '0' display 'y' else display 'n'.
+if N > all '1' display 'y' else display 'n'.
+move spaces to NR
+if N = all '6' display 'y' else display 'n'.
+if N = all '0' display 'y' else display 'n'.
+if N > all '1' display 'y' else display 'n'.
+move 13878 to N
+if N = all '6' display 'y' else display 'n'.
+if N = all '0' display 'y' else display 'n'.
+if N > all '1' display 'y' else display 'n'.
+move 12345 to N
+if N = all '6' display 'y' else display 'n'.
+if N = all '0' display 'y' else display 'n'.
+if N > all '1' display 'y' else display 'n'.
+move 0 to N
+if N = all '6' display 'y' else display 'n'.
+if N = all '0' display 'y' else display 'n'.
+if N > all '1' display 'y' else display 'n'.
+default 'n n y n n y n n y n y n n n n y n y n n y n y n '
+mf same
+ibm same
+
+--- lit
+move 65 to N
+if N = 'A' display 'y' else display 'n'.
+if N = '65' display 'y' else display 'n'.
+if N = '0065' display 'y' else display 'n'.
+if N = '00065' display 'y' else display 'n'.
+if N = '65  ' display 'y' else display 'n'.
+if N = '12345' display 'y' else display 'n'.
+if N = '2345' display 'y' else display 'n'.
+if N > '5' display 'y' else display 'n'.
+if N < '7' display 'y' else display 'n'.
+if N = 'AB' display 'y' else display 'n'.
+if '0065' = N display 'y' else display 'n'.
+move 'AB' to NR
+if N = 'A' display 'y' else display 'n'.
+if N = '65' display 'y' else display 'n'.
+if N = '0065' display 'y' else display 'n'.
+if N = '00065' display 'y' else display 'n'.
+if N = '65  ' display 'y' else display 'n'.
+if N = '12345' display 'y' else display 'n'.
+if N = '2345' display 'y' else display 'n'.
+if N > '5' display 'y' else display 'n'.
+if N < '7' display 'y' else display 'n'.
+if N = 'AB' display 'y' else display 'n'.
+if '0065' = N display 'y' else display 'n'.
+move high-values to NR
+if N = 'A' display 'y' else display 'n'.
+if N = '65' display 'y' else display 'n'.
+if N = '0065' display 'y' else display 'n'.
+if N = '00065' display 'y' else display 'n'.
+if N = '65  ' display 'y' else display 'n'.
+if N = '12345' display 'y' else display 'n'.
+if N = '2345' display 'y' else display 'n'.
+if N > '5' display 'y' else display 'n'.
+if N < '7' display 'y' else display 'n'.
+if N = 'AB' display 'y' else display 'n'.
+if '0065' = N display 'y' else display 'n'.
+move low-values to NR
+if N = 'A' display 'y' else display 'n'.
+if N = '65' display 'y' else display 'n'.
+if N = '0065' display 'y' else display 'n'.
+if N = '00065' display 'y' else display 'n'.
+if N = '65  ' display 'y' else display 'n'.
+if N = '12345' display 'y' else display 'n'.
+if N = '2345' display 'y' else display 'n'.
+if N > '5' display 'y' else display 'n'.
+if N < '7' display 'y' else display 'n'.
+if N = 'AB' display 'y' else display 'n'.
+if '0065' = N display 'y' else display 'n'.
+move spaces to NR
+if N = 'A' display 'y' else display 'n'.
+if N = '65' display 'y' else display 'n'.
+if N = '0065' display 'y' else display 'n'.
+if N = '00065' display 'y' else display 'n'.
+if N = '65  ' display 'y' else display 'n'.
+if N = '12345' display 'y' else display 'n'.
+if N = '2345' display 'y' else display 'n'.
+if N > '5' display 'y' else display 'n'.
+if N < '7' display 'y' else display 'n'.
+if N = 'AB' display 'y' else display 'n'.
+if '0065' = N display 'y' else display 'n'.
+move 13878 to N
+if N = 'A' display 'y' else display 'n'.
+if N = '65' display 'y' else display 'n'.
+if N = '0065' display 'y' else display 'n'.
+if N = '00065' display 'y' else display 'n'.
+if N = '65  ' display 'y' else display 'n'.
+if N = '12345' display 'y' else display 'n'.
+if N = '2345' display 'y' else display 'n'.
+if N > '5' display 'y' else display 'n'.
+if N < '7' display 'y' else display 'n'.
+if N = 'AB' display 'y' else display 'n'.
+if '0065' = N display 'y' else display 'n'.
+move 12345 to N
+if N = 'A' display 'y' else display 'n'.
+if N = '65' display 'y' else display 'n'.
+if N = '0065' display 'y' else display 'n'.
+if N = '00065' display 'y' else display 'n'.
+if N = '65  ' display 'y' else display 'n'.
+if N = '12345' display 'y' else display 'n'.
+if N = '2345' display 'y' else display 'n'.
+if N > '5' display 'y' else display 'n'.
+if N < '7' display 'y' else display 'n'.
+if N = 'AB' display 'y' else display 'n'.
+if '0065' = N display 'y' else display 'n'.
+move 0 to N
+if N = 'A' display 'y' else display 'n'.
+if N = '65' display 'y' else display 'n'.
+if N = '0065' display 'y' else display 'n'.
+if N = '00065' display 'y' else display 'n'.
+if N = '65  ' display 'y' else display 'n'.
+if N = '12345' display 'y' else display 'n'.
+if N = '2345' display 'y' else display 'n'.
+if N > '5' display 'y' else display 'n'.
+if N < '7' display 'y' else display 'n'.
+if N = 'AB' display 'y' else display 'n'.
+if '0065' = N display 'y' else display 'n'.
+default 'n n y n n n n n y n y n n n n n n n y y n n n n n n n n n y y n n n n n n n n n n y n n n n n n n n n y n n n n n n n n n n n y n n n n n n n n y n y n n n n n n n n n n y n n '
+mf same
+ibm same
+
+--- item
+move '0065' to X move '65' to X2 move '00065' to X5 move x'4100' to GX
+move 65 to N
+if N = X display 'y' else display 'n'.
+if N = X2 display 'y' else display 'n'.
+if N = X5 display 'y' else display 'n'.
+if N > X2 display 'y' else display 'n'.
+if N < X5 display 'y' else display 'n'.
+if N = G display 'y' else display 'n'.
+if N > G display 'y' else display 'n'.
+if G = N display 'y' else display 'n'.
+move 'AB' to NR
+if N = X display 'y' else display 'n'.
+if N = X2 display 'y' else display 'n'.
+if N = X5 display 'y' else display 'n'.
+if N > X2 display 'y' else display 'n'.
+if N < X5 display 'y' else display 'n'.
+if N = G display 'y' else display 'n'.
+if N > G display 'y' else display 'n'.
+if G = N display 'y' else display 'n'.
+move high-values to NR
+if N = X display 'y' else display 'n'.
+if N = X2 display 'y' else display 'n'.
+if N = X5 display 'y' else display 'n'.
+if N > X2 display 'y' else display 'n'.
+if N < X5 display 'y' else display 'n'.
+if N = G display 'y' else display 'n'.
+if N > G display 'y' else display 'n'.
+if G = N display 'y' else display 'n'.
+move low-values to NR
+if N = X display 'y' else display 'n'.
+if N = X2 display 'y' else display 'n'.
+if N = X5 display 'y' else display 'n'.
+if N > X2 display 'y' else display 'n'.
+if N < X5 display 'y' else display 'n'.
+if N = G display 'y' else display 'n'.
+if N > G display 'y' else display 'n'.
+if G = N display 'y' else display 'n'.
+move spaces to NR
+if N = X display 'y' else display 'n'.
+if N = X2 display 'y' else display 'n'.
+if N = X5 display 'y' else display 'n'.
+if N > X2 display 'y' else display 'n'.
+if N < X5 display 'y' else display 'n'.
+if N = G display 'y' else display 'n'.
+if N > G display 'y' else display 'n'.
+if G = N display 'y' else display 'n'.
+move 13878 to N
+if N = X display 'y' else display 'n'.
+if N = X2 display 'y' else display 'n'.
+if N = X5 display 'y' else display 'n'.
+if N > X2 display 'y' else display 'n'.
+if N < X5 display 'y' else display 'n'.
+if N = G display 'y' else display 'n'.
+if N > G display 'y' else display 'n'.
+if G = N display 'y' else display 'n'.
+move 12345 to N
+if N = X display 'y' else display 'n'.
+if N = X2 display 'y' else display 'n'.
+if N = X5 display 'y' else display 'n'.
+if N > X2 display 'y' else display 'n'.
+if N < X5 display 'y' else display 'n'.
+if N = G display 'y' else display 'n'.
+if N > G display 'y' else display 'n'.
+if G = N display 'y' else display 'n'.
+move 0 to N
+if N = X display 'y' else display 'n'.
+if N = X2 display 'y' else display 'n'.
+if N = X5 display 'y' else display 'n'.
+if N > X2 display 'y' else display 'n'.
+if N < X5 display 'y' else display 'n'.
+if N = G display 'y' else display 'n'.
+if N > G display 'y' else display 'n'.
+if G = N display 'y' else display 'n'.
+default 'y n n n n n n n n n n y n n n n n n n n n n n n n n n n y n n n n n n y n n n n n n n n n n n n n n n n n n n n n n n n y n n n '
+mf same
+ibm same
+
+--- eval-lit
+move 65 to N
+evaluate N when '65' display 'a' when '0065' display 'b' when '00065' display 'c' when 'AB' display 'd' when '2345' display 'e' when '12345' display 'f' when other display 'o' end-evaluate
+move 'AB' to NR
+evaluate N when '65' display 'a' when '0065' display 'b' when '00065' display 'c' when 'AB' display 'd' when '2345' display 'e' when '12345' display 'f' when other display 'o' end-evaluate
+move high-values to NR
+evaluate N when '65' display 'a' when '0065' display 'b' when '00065' display 'c' when 'AB' display 'd' when '2345' display 'e' when '12345' display 'f' when other display 'o' end-evaluate
+move low-values to NR
+evaluate N when '65' display 'a' when '0065' display 'b' when '00065' display 'c' when 'AB' display 'd' when '2345' display 'e' when '12345' display 'f' when other display 'o' end-evaluate
+move spaces to NR
+evaluate N when '65' display 'a' when '0065' display 'b' when '00065' display 'c' when 'AB' display 'd' when '2345' display 'e' when '12345' display 'f' when other display 'o' end-evaluate
+move 13878 to N
+evaluate N when '65' display 'a' when '0065' display 'b' when '00065' display 'c' when 'AB' display 'd' when '2345' display 'e' when '12345' display 'f' when other display 'o' end-evaluate
+move 12345 to N
+evaluate N when '65' display 'a' when '0065' display 'b' when '00065' display 'c' when 'AB' display 'd' when '2345' display 'e' when '12345' display 'f' when other display 'o' end-evaluate
+move 0 to N
+evaluate N when '65' display 'a' when '0065' display 'b' when '00065' display 'c' when 'AB' display 'd' when '2345' display 'e' when '12345' display 'f' when other display 'o' end-evaluate
+default 'b o o o o o e o '
+mf same
+ibm same
+
+--- eval-fig
+move 65 to N
+evaluate N when high-values display 'h' when low-values display 'l' when spaces display 's' when zero display 'z' when other display 'o' end-evaluate
+move 'AB' to NR
+evaluate N when high-values display 'h' when low-values display 'l' when spaces display 's' when zero display 'z' when other display 'o' end-evaluate
+move high-values to NR
+evaluate N when high-values display 'h' when low-values display 'l' when spaces display 's' when zero display 'z' when other display 'o' end-evaluate
+move low-values to NR
+evaluate N when high-values display 'h' when low-values display 'l' when spaces display 's' when zero display 'z' when other display 'o' end-evaluate
+move spaces to NR
+evaluate N when high-values display 'h' when low-values display 'l' when spaces display 's' when zero display 'z' when other display 'o' end-evaluate
+move 13878 to N
+evaluate N when high-values display 'h' when low-values display 'l' when spaces display 's' when zero display 'z' when other display 'o' end-evaluate
+move 12345 to N
+evaluate N when high-values display 'h' when low-values display 'l' when spaces display 's' when zero display 'z' when other display 'o' end-evaluate
+move 0 to N
+evaluate N when high-values display 'h' when low-values display 'l' when spaces display 's' when zero display 'z' when other display 'o' end-evaluate
+default 'o o h l s o o l '
+mf same
+ibm same
+
+--- eval-thru
+move 65 to N
+evaluate N when '1' thru '7' display 't' when other display 'o' end-evaluate
+move 'AB' to NR
+evaluate N when '1' thru '7' display 't' when other display 'o' end-evaluate
+move high-values to NR
+evaluate N when '1' thru '7' display 't' when other display 'o' end-evaluate
+move low-values to NR
+evaluate N when '1' thru '7' display 't' when other display 'o' end-evaluate
+move spaces to NR
+evaluate N when '1' thru '7' display 't' when other display 'o' end-evaluate
+move 13878 to N
+evaluate N when '1' thru '7' display 't' when other display 'o' end-evaluate
+move 12345 to N
+evaluate N when '1' thru '7' display 't' when other display 'o' end-evaluate
+move 0 to N
+evaluate N when '1' thru '7' display 't' when other display 'o' end-evaluate
+default 'o t t o o t t o '
+mf same
+ibm same
+
+--- move-all1
+move all '1' to N display N display function hex-of (NR)
+default '29127 C771 '
+mf same
+ibm same
+
+--- move-all0
+move all '0' to N display N display function hex-of (NR)
+default '00000 0000 '
+mf same
+ibm same
+
+--- move-allab
+move all 'ab' to N display N display function hex-of (NR)
+default '61564 7CF0 '
+mf '00000 0000 '
+ibm '61564 7CF0 '
+
+--- move-all12
+move all '12' to N display N display function hex-of (NR)
+default '61564 7CF0 '
+mf same
+ibm same
+
+--- move-zero
+move zero to N display N display function hex-of (NR)
+default '00000 0000 '
+mf same
+ibm same
+
+--- move-low
+move low-values to N display N display function hex-of (NR)
+default '00000 0000 '
+mf same
+ibm same
+
+--- move-high
+move high-values to N display N display function hex-of (NR)
+default '65535 FFFF '
+mf '00000 0000 '
+ibm '65535 FFFF '
+
+--- move-space
+move spaces to N display N display function hex-of (NR)
+default REF  MOVE of figurative constant SPACE to numeric item used
+mf '00000 0000 '
+ibm REF  MOVE of figurative constant SPACE to numeric item used
+
+--- move-quote
+move quote to N display N display function hex-of (NR)
+default '08738 2222 '
+mf '00000 0000 '
+ibm '08738 2222 '
+
+--- move-hexlit
+move x'4142' to N display N move x'01' to N display N
+default '00000 00000 '
+mf same
+ibm '00188 00047 '
+
+--- insp-conv
+move 65 to N
+inspect N converting 'A' to 'B' display N
+move 'AB' to NR
+inspect N converting 'A' to 'B' display N
+move 12345 to N
+inspect N converting 'A' to 'B' display N
+default '00066 16962 12345 '
+mf same
+ibm same
+
+--- insp-repl
+move 65 to N
+inspect N replacing all 'A' by 'B' display N
+move 'AB' to NR
+inspect N replacing all 'A' by 'B' display N
+move 12345 to N
+inspect N replacing all 'A' by 'B' display N
+default '00066 16962 12345 '
+mf same
+ibm same
+
+--- insp-repl0
+move 65 to N
+inspect N replacing all '0' by '1' display N
+move 'AB' to NR
+inspect N replacing all '0' by '1' display N
+move 12345 to N
+inspect N replacing all '0' by '1' display N
+default '00065 16961 12601 '
+mf same
+ibm same
+
+--- insp-first
+move 65 to N
+inspect N replacing first '6' by '7' display N
+move 'AB' to NR
+inspect N replacing first '6' by '7' display N
+move 12345 to N
+inspect N replacing first '6' by '7' display N
+default '00065 16961 12345 '
+mf same
+ibm same
+
+--- insp-tally
+move 65 to N
+move 0 to E inspect N tallying E for all 'A' display E move 0 to E inspect N tallying E for characters display E move 0 to E inspect N tallying E for all '6' display E
+move 'AB' to NR
+move 0 to E inspect N tallying E for all 'A' display E move 0 to E inspect N tallying E for characters display E move 0 to E inspect N tallying E for all '6' display E
+move 12345 to N
+move 0 to E inspect N tallying E for all 'A' display E move 0 to E inspect N tallying E for characters display E move 0 to E inspect N tallying E for all '6' display E
+default '0001 0002 0000 0001 0002 0000 0000 0002 0000 '
+mf same
+ibm same
+
+--- reverse
+move 65 to N
+move function reverse (N) to X display X '.' display function hex-of (function reverse (N))
+move 'AB' to NR
+move function reverse (N) to X display X '.' display function hex-of (function reverse (N))
+move 12345 to N
+move function reverse (N) to X display X '.' display function hex-of (function reverse (N))
+default REF  FUNCTION 'hex-of' has invalid argument ;  FUNCTION 'hex-of' has invalid argument ;  FUNCTION 'hex-of' has invalid argum
+mf same
+ibm same
+
+--- upper
+move 65 to N
+move function upper-case (N) to X display X '.' display function lower-case (N) '.'
+move 'AB' to NR
+move function upper-case (N) to X display X '.' display function lower-case (N) '.'
+move 12345 to N
+move function upper-case (N) to X display X '.' display function lower-case (N) '.'
+default '0065  . 00097. 6961  . 25185. 2345  . 12345. '
+mf same
+ibm same
+
+--- trim
+move 65 to N
+move function trim (N) to X display X '.' display function length (function trim (N))
+move 'AB' to NR
+move function trim (N) to X display X '.' display function length (function trim (N))
+move 12345 to N
+move function trim (N) to X display X '.' display function length (function trim (N))
+default '0065  . 000000002 6961  . 000000002 2345  . 000000002 '
+mf same
+ibm '0065  . 0000000002 6961  . 0000000002 2345  . 0000000002 '
+
+--- numval
+move 65 to N
+compute E = function numval (N) display E
+move 'AB' to NR
+compute E = function numval (N) display E
+move 12345 to N
+compute E = function numval (N) display E
+default '0000 0000 0090 '
+mf same
+ibm same
+
+--- numval-c
+move 65 to N
+compute E = function numval-c (N) display E
+move 'AB' to NR
+compute E = function numval-c (N) display E
+move 12345 to N
+compute E = function numval-c (N) display E
+default '0000 0000 0090 '
+mf same
+ibm same
+
+--- test-numval
+move 65 to N
+display function test-numval (N)
+move 'AB' to NR
+display function test-numval (N)
+move 12345 to N
+display function test-numval (N)
+default '000000001 000000001 000000000 '
+mf same
+ibm '0000000001 0000000001 0000000000 '
+
+--- ord
+move 65 to N
+display function ord (N)
+move 'AB' to NR
+display function ord (N)
+move 12345 to N
+display function ord (N)
+default '000000066 000000066 000000058 '
+mf same
+ibm '0000000066 0000000066 0000000058 '
+
+--- hexof
+move 65 to N
+display function hex-of (N)
+move 'AB' to NR
+display function hex-of (N)
+move 12345 to N
+display function hex-of (N)
+default '4100 4142 3930 '
+mf same
+ibm same
+
+--- concat
+move 65 to N
+display function concatenate (N 'x') '.'
+move 'AB' to NR
+display function concatenate (N 'x') '.'
+move 12345 to N
+display function concatenate (N 'x') '.'
+default 'A\x00x. ABx. 90x. '
+mf same
+ibm same
+
+--- subst
+move 65 to N
+display function substitute (N '6' '7') '.'
+move 'AB' to NR
+display function substitute (N '6' '7') '.'
+move 12345 to N
+display function substitute (N '6' '7') '.'
+default REF  FUNCTION 'substitute' has invalid first argument ;  FUNCTION 'substitute' has invalid first argument ;  FUNCTION 'subst
+mf same
+ibm same
+
+--- bytelen
+move 65 to N
+display function byte-length (N) function length (N)
+move 'AB' to NR
+display function byte-length (N) function length (N)
+move 12345 to N
+display function byte-length (N) function length (N)
+default '22 22 22 '
+mf same
+ibm same
+
+--- max-text
+move 65 to N
+display function max (N 'A')
+move 'AB' to NR
+display function max (N 'A')
+move 12345 to N
+display function max (N 'A')
+default 'A A A '
+mf same
+ibm same
+
+--- string-into
+move 65 to N string '1' delimited by size into N display N
+move 65 to N string '12' delimited by size into N display N
+move 65 to N string 'AB' delimited by size into N display N display function hex-of (NR)
+default '00049 12849 16961 4142 '
+mf same
+ibm same
+
+--- string-from
+move 65 to N string N delimited by size into X display X
+default REF  STRING item 'N' must be USAGE DISPLAY or NATIONAL
+mf same
+ibm same
+
+--- string-delim
+move 65 to N string 'aAb' delimited by N into X display X
+default 'aAb    '
+mf same
+ibm same
+
+--- unstring-from
+move 65 to N unstring N delimited by 'x' into X display X '.'
+default 'A\x00    . '
+mf same
+ibm same
+
+--- unstring-into
+unstring 'ab,cd' delimited by ',' into N M display N M unstring '12,345' delimited by ',' into N M display N M
+default '0000000000 0001200345 '
+mf same
+ibm same
+
+--- refmod-read
+move 65 to N
+display N (1:1) '.' display N (2:1) '.' move N (1:2) to X2 display X2 '.'
+move 'AB' to NR
+display N (1:1) '.' display N (2:1) '.' move N (1:2) to X2 display X2 '.'
+move 12345 to N
+display N (1:1) '.' display N (2:1) '.' move N (1:2) to X2 display X2 '.'
+default 'A. \x00. A\x00. A. B. AB. 9. 0. 90. '
+mf same
+ibm same
+
+--- refmod-write
+move 65 to N
+move 'B' to N (1:1) display N move '1' to N (2:1) display N
+move 'AB' to NR
+move 'B' to N (1:1) display N move '1' to N (2:1) display N
+move 12345 to N
+move 'B' to N (1:1) display N move '1' to N (2:1) display N
+default '00066 12610 16962 12610 12354 12610 '
+mf same
+ibm same
+
+--- refmod-cond
+move 65 to N
+if N (1:1) = 'A' display 'y' else display 'n' end-if
+move 'AB' to NR
+if N (1:1) = 'A' display 'y' else display 'n' end-if
+move 12345 to N
+if N (1:1) = 'A' display 'y' else display 'n' end-if
+default 'y y n '
+mf same
+ibm same
+
+--- value
+continue
+default ''
+mf same
+ibm same
+
+--- accept-date
+accept N from date display 'd'
+default 'd '
+mf same
+ibm same
+
+--- accept-env
+accept N from environment 'HOME' display N
+default '00000 '
+mf same
+ibm same
+
+--- display-env
+move 65 to N display N upon environment-name
+display 'd'
+default 'd '
+mf same
+ibm same
+
+--- call-name
+move 65 to N call N on exception display 'x' end-call
+default 'x '
+mf same
+ibm same
+
+--- init-text
+move 65 to N initialize N replacing alphanumeric by 'q' display N initialize N to default display N
+default '00065 00000 '
+mf same
+ibm same
+
+--- sizes of MOVE ALL and figurative constants: N1 N2 N3 N4 N5 N8, PIC X(n) and then 9(m)
+x(@) all '1'
+   default: '199 29127 3340530119 3340530119 10324568879994270151 10324568879994270151 ' 0
+   mf: '199 29127 01864135 3340530119 0763549741511 10324568879994270151 ' 0
+   ibm: '199 29127 3340530119 3340530119 10324568879994270151 10324568879994270151 ' 0
+x(@) all 'ab'
+   default: '124 61564 0130150524 0130150524 01201305647061266556 01201305647061266556 ' 0
+   mf: '000 00000 00000000 0000000000 0000000000000 00000000000000000000 ' 0
+   ibm: '124 61564 0130150524 0130150524 01201305647061266556 01201305647061266556 ' 0
+x(@) all '12'
+   default: '124 61564 0130150524 0130150524 01201305647061266556 01201305647061266556 ' 0
+   mf: '124 61564 12710012 0130150524 0133274136700 01201305647061266556 ' 0
+   ibm: '124 61564 0130150524 0130150524 01201305647061266556 01201305647061266556 ' 0
+x(@) quote
+   default: '034 08738 0572662306 0572662306 02459565876494606882 02459565876494606882 ' 0
+   mf: '000 00000 00000000 0000000000 0000000000000 00000000000000000000 ' 0
+   ibm: '034 08738 0572662306 0572662306 02459565876494606882 02459565876494606882 ' 0
+x(@) high-values
+   default: '255 65535 4294967295 4294967295 18446744073709551615 18446744073709551615 ' 0
+   mf: '000 00000 00000000 0000000000 0000000000000 00000000000000000000 ' 0
+   ibm: '255 65535 4294967295 4294967295 18446744073709551615 18446744073709551615 ' 0
+x(@) all '00'
+   default: '000 00000 0000000000 0000000000 00000000000000000000 00000000000000000000 ' 0
+   mf: '000 00000 00000000 0000000000 0000000000000 00000000000000000000 ' 0
+   ibm: '000 00000 0000000000 0000000000 00000000000000000000 00000000000000000000 ' 0
+9(#) all '1'
+   default: '199 29127 3340530119 3340530119 10324568879994270151 10324568879994270151 ' 0
+   mf: '199 29127 01864135 3340530119 0763549741511 10324568879994270151 ' 0
+   ibm: '199 29127 3340530119 3340530119 10324568879994270151 10324568879994270151 ' 0
+9(#) all 'ab'
+   default: '124 61564 0130150524 0130150524 01201305647061266556 01201305647061266556 ' 0
+   mf: '000 00000 00000000 0000000000 0000000000000 00000000000000000000 ' 0
+   ibm: '124 61564 0130150524 0130150524 01201305647061266556 01201305647061266556 ' 0
+9(#) all '12'
+   default: '124 61564 0130150524 0130150524 01201305647061266556 01201305647061266556 ' 0
+   mf: '124 61564 12710012 0130150524 0133274136700 01201305647061266556 ' 0
+   ibm: '124 61564 0130150524 0130150524 01201305647061266556 01201305647061266556 ' 0
+9(#) quote
+   default: '034 08738 0572662306 0572662306 02459565876494606882 02459565876494606882 ' 0
+   mf: '000 00000 00000000 0000000000 0000000000000 00000000000000000000 ' 0
+   ibm: '034 08738 0572662306 0572662306 02459565876494606882 02459565876494606882 ' 0
+9(#) high-values
+   default: '255 65535 4294967295 4294967295 18446744073709551615 18446744073709551615 ' 0
+   mf: '000 00000 00000000 0000000000 0000000000000 00000000000000000000 ' 0
+   ibm: '255 65535 4294967295 4294967295 18446744073709551615 18446744073709551615 ' 0
+9(#) all '00'
+   default: '000 00000 0000000000 0000000000 00000000000000000000 00000000000000000000 ' 0
+   mf: '000 00000 00000000 0000000000 0000000000000 00000000000000000000 ' 0
+   ibm: '000 00000 0000000000 0000000000 00000000000000000000 00000000000000000000 ' 0
+trim-sp
+   default: '065.000000001\n0065  .\n065.\n16672.\n.\n' 0
+   mf: REF  syntax error, unexpected STOP, expecting (
+   ibm: '065.0000000001\n0065  .\n065.\n16672.\n.\n' 0
+rev-all
+   default: '16706\n16706\nn\n' 0
+   mf: '16706\n16706\nn\n' 0
+   ibm: '16706\n16706\nn\n' 0
+max
+   default: '1.00065.\n00065.\n' 0
+   mf: '1.00065.\n00065.\n' 0
+   ibm: '1.00065.\n00065.\n' 0
+cmp00
+   default: 'n\ny\nn\ny\n' 0
+   mf: 'n\ny\nn\ny\n' 0
+   ibm: 'n\ny\nn\ny\n' 0
+cmpfn
+   default: 'y\n' 0
+   mf: 'y\n' 0
+   ibm: 'y\n' 0
+cmpg2
+   default: 'y\ny\n' 0
+   mf: 'y\ny\n' 0
+   ibm: 'y\ny\n' 0

@@ -148,7 +148,7 @@ pub fn set_unused_half(rule: UnusedHalf) {
     UNUSED_HALF.with(|r| r.set(rule));
 }
 
-fn unused_half_rule() -> UnusedHalf {
+pub(crate) fn unused_half_rule() -> UnusedHalf {
     UNUSED_HALF.with(|r| r.get())
 }
 
@@ -501,10 +501,7 @@ impl Number {
     /// The digits it can have with this many bytes.
     pub(crate) fn all_digits(&self, size: usize) -> u32 {
         match (self.repr, size) {
-            (Repr::Native { .. }, 1) => 3,
-            (Repr::Native { .. }, 2) => 5,
-            (Repr::Native { .. }, 4) => 10,
-            (Repr::Native { .. }, 8) => 19 + !self.signed as u32,
+            (Repr::Native { .. }, n) => Number::digits_of_bytes(n) - u32::from(self.signed && n >= 8),
             (Repr::Wrapped { .. }, n) => Number::digits_of_bytes(n),
             _ => self.digits,
         }
@@ -642,7 +639,7 @@ impl Number {
     pub fn generated(&self, bytes: &[u8], point: char) -> Result<String, Fault> {
         self.refuses_spaces(bytes, "in XML GENERATE or JSON GENERATE")?;
         let mut value = self.get(bytes)?.value;
-        if self.repr == Repr::Binary {
+        if matches!(self.repr, Repr::Binary | Repr::Native { .. } | Repr::Integer { .. }) {
             value %= power(self.digits);
         }
         let decimals = self.scale.max(0) as usize;
@@ -1143,6 +1140,80 @@ impl Number {
         Ok(Some(true))
     }
 
+    /// [GC] The amount which one integer adds to an item, as a signed number of 32 bits: the sum, `number`, less what the item
+    /// has. 4000000000 added in four bytes without a sign is -294967296. See [`Number::add_in_bits`].
+    fn add_in_bits_amount(number: &impl Arithmetic, present: &Exact) -> Result<i128, Fault> {
+        let difference = number.exact().sum(&present.clone().opposite(), Form { integer: 0, decimals: 0 })?;
+        let modulus = BigInt::from(1u8) << 32u32;
+        let mut low = difference.digits(0, false) % &modulus;
+        if low.is_negative() { low += &modulus; }
+        let low = low.to_i128().expect("32 bits");
+        Ok(if low >= 1 << 31 { low - (1 << 32) } else { low })
+    }
+
+    /// [GC] One integer added to or subtracted from this item, in the bits of the receiver, or as a signed number of 32 bits
+    /// (design/move-arithmetic.md, "a single integer added to a binary item"). Answers:
+    /// - `None` when it does not apply: not GnuCOBOL, not one integer (`ADDS_SMALL`), with ROUNDED or a phrase, a packed item
+    ///   with P or one of 10 or more digits before the point or with an unused half byte which is not zero (which `add_with_half`
+    ///   has), and a binary item which is cut except in the step of PERFORM VARYING (`STEPS`);
+    /// - rule 1 (an integer in binary which is not cut to its picture, and with `STEPS` any binary item without decimals): the old
+    ///   bits and the amount, modulo the bytes;
+    /// - rule 2 (every other receiver): the sum with that amount, stored as before; a packed item with an unused half byte is
+    ///   stored through `add_with_half`, where a zero half byte can count as one digit more.
+    pub fn add_in_bits(
+        &self,
+        bytes: &mut [u8],
+        number: &impl Arithmetic,
+        rounded: bool,
+        checked: bool,
+        unchecked: crate::statements::Unchecked,
+    ) -> Result<Option<bool>, Fault> {
+        if unused_half_rule() != UnusedHalf::LeftOut || !unchecked.adds_small() || rounded || checked || unchecked.reports() {
+            return Ok(None);
+        }
+        if self.scale < 0 || matches!(self.repr, Repr::Wrapped { .. }) { return Ok(None); }
+        let is_packed = matches!(self.repr, Repr::Packed | Repr::UnsignedPacked);
+        if is_packed && self.unused_half_of(bytes).is_some_and(|half| half != 0) {
+            return Ok(None);
+        }
+        let is_binary = matches!(self.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. });
+        let holds_bytes = matches!(self.repr, Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. });
+        let bits_receiver = self.scale == 0 && (holds_bytes || unchecked.steps() && is_binary);
+        if unchecked.steps() && !bits_receiver {
+            return Ok(None);
+        }
+        if bits_receiver {
+            let present = self.get(bytes)?;
+            let amount = Self::add_in_bits_amount(number, &present.exact())?;
+            let n = bytes.len();
+            let big = self.is_big_endian();
+            let mut old = 0u128;
+            if big {
+                for &b in bytes.iter() { old = old << 8 | u128::from(b); }
+            } else {
+                for (i, &b) in bytes.iter().enumerate() { old |= u128::from(b) << (8 * i); }
+            }
+            let mask = if n >= 16 { u128::MAX } else { (1u128 << (8 * n)) - 1 };
+            let new = old.wrapping_add(amount as u128) & mask;
+            if big {
+                for (i, b) in bytes.iter_mut().enumerate() { *b = (new >> (8 * (n - 1 - i))) as u8; }
+            } else {
+                for (i, b) in bytes.iter_mut().enumerate() { *b = (new >> (8 * i)) as u8; }
+            }
+            return Ok(Some(true));
+        }
+        if self.repr == Repr::Binary { return Ok(None); }
+        if is_packed && self.digits as i32 - self.scale.max(0) >= 10 { return Ok(None); }
+        let present = self.get(bytes)?;
+        let amount = Self::add_in_bits_amount(number, &present.exact())?;
+        let new = present.exact().sum(&Exact::new(BigInt::from(amount), 0), Form { integer: 38, decimals: 0 })?;
+        if self.repr == Repr::Packed && self.has_unused_half() {
+            if let Some(fits) = self.add_with_half(bytes, &new, false, false, true)? { return Ok(Some(fits)); }
+        }
+        let fits = self.put_result(bytes, new, false, false);
+        Ok(Some(fits))
+    }
+
     /// [MF] Whether an item like this has the sign of a negative number whose digits are cut to zero (HRLHLHDPF60RS005):
     /// one with digits and a sign, and not a binary one.
     pub fn has_sign_of_zero(&self) -> bool {
@@ -1351,6 +1422,33 @@ impl Number {
             }
         }
     }
+}
+
+/// [GC] Rule 2 of [a single integer](Number::add_in_bits) for a COMP-1 or COMP-2 item: the sum with the amount, a signed
+/// number of 32 bits, stored as before. `None` where the rule does not apply.
+pub(crate) fn add_in_bits_floating(
+    f: crate::Floating,
+    bytes: &mut [u8],
+    number: &impl Arithmetic,
+    rounded: bool,
+    checked: bool,
+    unchecked: crate::statements::Unchecked,
+) -> Result<Option<bool>, Fault> {
+    if unused_half_rule() != UnusedHalf::LeftOut || !unchecked.adds_small() || rounded || checked || unchecked.reports() {
+        return Ok(None);
+    }
+    let present = f.get(bytes)?;
+    let difference = number.exact().sum(&present.clone().opposite(), Form { integer: 0, decimals: 0 })?;
+    let modulus = BigInt::from(1u8) << 32u32;
+    let mut low = difference.digits(0, false) % &modulus;
+    if low.is_negative() { low += &modulus; }
+    let low = low.to_i128().expect("32 bits");
+    let amount = if low >= 1 << 31 { low - (1 << 32) } else { low };
+    let new = present.sum(&Exact::new(BigInt::from(amount), 0), Form { integer: 38, decimals: 0 })?;
+    let mut stored = bytes.to_vec();
+    let fits = crate::statements::put_number(&crate::Kind::Floating(f), &mut stored, new, false, false)?;
+    bytes.copy_from_slice(&stored);
+    Ok(Some(fits))
 }
 
 #[cfg(test)]

@@ -303,7 +303,7 @@ mod tests {
                     .iter()
                     .map(|file| {
                         s.spawn(move || {
-                            let mut reading = Reading::shared(o, shared, crate::config_for(o, false, false, cobaltite_parser::CodeTarget::Native), false).ok().expect("reading");
+                            let mut reading = Reading::shared(o, shared, crate::config_for(o, false, crate::Purpose::Analysis, cobaltite_parser::CodeTarget::Native), false).ok().expect("reading");
                             grammars_of(o, &mut reading, file)
                         })
                     })

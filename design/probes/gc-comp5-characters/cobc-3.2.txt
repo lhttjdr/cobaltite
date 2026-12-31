@@ -1,0 +1,290 @@
+What cobc (GnuCOBOL) 3.2.0 shows for the programs of programs.txt: cobc -x -free -std=<name>, lines joined with ` / `,
+42 on the standard input.
+
+--- move
+default: 00065 / le / 04464 / 00001 / 00001
+mf: the same
+ibm: the same
+--- sizes
+default: 124488 / 009/00009/0000000009/0000000009/00000000000000000009/00000000000000000009 / 255 / 000
+mf: 123458 / 009/00009/00000009/0000000009/0000000000009/00000000000000000009 / 255 / 000
+ibm: 124488 / 009/00009/0000000009/0000000009/00000000000000000009/00000000000000000009 / 255 / 000
+--- nine
+default: refused: 'A' binary field cannot be larger than 18 digits
+mf: the same
+ibm: the same
+--- text
+default: 00012 / 00000 / 00012 / 12849
+mf: the same
+ibm: 00012 / 00188 / 00012 / 12849
+--- figur
+default: refused: MOVE of figurative constant SPACE to numeric item used
+mf: 00000 / 00000 / 00000 / 00000
+ibm: refused: MOVE of figurative constant SPACE to numeric item used
+--- high
+default: 65535
+mf: 00000
+ibm: 65535
+--- spaces
+default: refused: MOVE of figurative constant SPACE to numeric item used
+mf: 00000
+ibm: refused: MOVE of figurative constant SPACE to numeric item used
+--- out
+default: 0065    . /    65 / 065 / 234
+mf: the same
+ibm: the same
+--- arith
+default: 00009/0000000003/        27 /         12
+mf: the same
+ibm: the same
+--- sizeerr
+default: se / 65535 / 00000
+mf: the same
+ibm: the same
+--- corr
+default: 00007/08 / 00002/01 / 00005
+mf: the same
+ibm: the same
+--- compare
+default: a / b / c / d / f
+mf: the same
+ibm: the same
+--- comptext
+default: n / n
+mf: the same
+ibm: the same
+--- class
+default: num
+mf: the same
+ibm: the same
+--- alpha
+default: non
+mf: the same
+ibm: the same
+--- init
+default: 00000 / 00000/  . / 00004
+mf: the same
+ibm: the same
+--- initalnum
+default: 00009/q .
+mf: the same
+ibm: the same
+--- times
+default: t / t / t / 11711 / 00001 / 00002 / b
+mf: the same
+ibm: the same
+--- odo
+default: qqq.+000000003
+mf: the same
+ibm: qqq.+0000000003
+--- value
+default: 00005/00000
+mf: the same
+ibm: the same
+--- novalue
+default: 00000
+mf: 08224
+ibm: 00000
+--- valuetext
+default: 16961
+mf: the same
+ibm: the same
+--- cond
+default: 5 / 6 / 5 
+mf: the same
+ibm: the same
+--- accept
+default: 00042 / 00043
+mf: the same
+ibm: the same
+--- tally
+default: 00005
+mf: the same
+ibm: the same
+--- string
+default: refused: STRING item 'N' must be USAGE DISPLAY or NATIONAL
+mf: the same
+ibm: the same
+--- unstr
+default: 00012/00034/00002
+mf: the same
+ibm: the same
+--- refmod
+default: A
+mf: the same
+ibm: the same
+--- func
+default: 00065 / 000000002 / 2
+mf: the same
+ibm: 00065 / 0000000002 / 2
+--- evaluate
+default: 5 / g
+mf: the same
+ibm: the same
+--- ret
+default:  (status 5)
+mf: the same
+ibm: the same
+--- callref
+default: 00513 / 00514
+mf: the same
+ibm: the same
+--- callref9
+default: 00513 / 00514
+mf: the same
+ibm: the same
+--- callval
+default: 0000000513 / 0000000513
+mf: the same
+ibm: the same
+--- group
+default: 00065/00065/4
+mf: the same
+ibm: the same
+--- sort
+default: 00003/00200/00256
+mf: the same
+ibm: the same
+--- ident
+default: 00065 / g / x
+mf: the same
+ibm: the same
+--- mv
+default: 65 / 3235
+mf: the same
+ibm: the same
+--- ln
+default: 2
+mf: the same
+ibm: the same
+--- ar
+default: refused: 'N' is not a numeric name
+mf: the same
+ibm: the same
+--- cm
+default: y / gt / c
+mf: the same
+ibm: the same
+--- level-88-out
+default: 00005
+mf: the same
+ibm: the same
+--- tx
+default: AB / c
+mf: the same
+ibm: the same
+--- x3
+default: 4
+mf: 3
+ibm: 4
+--- noarith
+default: 5 /00005 / 35200500
+mf: the same
+ibm: the same
+--- redef
+default: 00005
+mf: the same
+ibm: the same
+--- occ
+default: 00005
+mf: the same
+ibm: the same
+--- just
+default: 00005
+mf: the same
+ibm: the same
+--- sync
+default: 00005/4
+mf: 00005/3
+ibm: 00005/4
+--- bwz
+default: refused: 'N' cannot have BLANK WHEN ZERO without being USAGE DISPLAY or NATIONAL; 'N' is not numeric, so cannot have BLANK WHEN ZERO
+mf: the same
+ibm: the same
+--- x66
+default: refused: 'S' is not a numeric name
+mf: the same
+ibm: the same
+--- ext
+default: 00005
+mf: the same
+ibm: the same
+--- xx
+default: refused: PICTURE clause not compatible with USAGE COMP-5
+mf: the same
+ibm: the same
+--- xx2
+default: 00005
+mf: the same
+ibm: the same
+--- strinto
+default: 12849
+mf: the same
+ibm: the same
+--- inspn
+default: 00066
+mf: the same
+ibm: the same
+--- conv
+default: 0065
+mf: the same
+ibm: the same
+--- num78
+default: +0065/65 / 00065 / 00130
+mf: the same
+ibm: the same
+--- c1
+default: alp / num / alp / n
+mf: the same
+ibm: the same
+--- c2
+default: num / non
+mf: the same
+ibm: the same
+--- c3
+default: num / alp
+mf: the same
+ibm: the same
+--- c4
+default: num / alp
+mf: the same
+ibm: the same
+--- g88
+default: 5 /00005
+mf: the same
+ibm: the same
+--- td
+default: 00005
+mf: the same
+ibm: the same
+--- init88
+default: 2020
+mf: the same
+ibm: the same
+--- val88
+default: 5 
+mf: the same
+ibm: the same
+--- corr88
+default: 000053
+mf: the same
+ibm: the same
+--- cpx
+default: 5 /0005
+mf: the same
+ibm: 5 /00005
+--- remedies
+default: 65535 / 00000 / A / y / eq / 12849 / 00066 / 0065 
+mf: the same
+ibm: 65535 / 00000 / A / y / eq / 12849 / 00066 / 0065\0
+--- classname
+default: v / n
+mf: the same
+ibm: the same
+--- syserr
+default: 00065
+mf: the same
+ibm: the same
+acu: the same
+rm: the same
+mvs: the same

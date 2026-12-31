@@ -7516,10 +7516,11 @@ def rewriteStatement =
     # from 2.1 on, and COBCH1644 of 2.2 to 2.2 Update 2 (GUID-CE0C473B) names it the correct form,
     # though the picture of 2.1 to 2.2 Update 2 draws an identifier alone (T0531). Its KEY tells it
     # apart. It comes first, as a mark objects to what took the words; FLAG reports it as the
-    # literal of a record.
+    # literal of a record. IBM and the standard before 2002 have identifier-1 alone (Enterprise COBOL 6.5 Language
+    # Reference, p. 445; X3.23-1985 VII-48, VIII-31, IX-34).
     [FROM ( identifier
           | %except(MF<16 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) literal (%at KEY)
-          | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) literal
+          | %except(IBM ISO<2002 MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) literal
           )]
     [%only(MF>=16) KEY (literal | identifier)]      # [MF JVM COBOL] of a collection, GUID-54161CCB; from level 16, as createStatement
 
@@ -7863,8 +7864,9 @@ private def setOther =
       # Was from "setFormatSemaphoreValue"
       # Issue #57: prefer to categorize identifiers as identifiers, rather than
       # catching them as integer constants.
-      ( up:   UP    BY (identifier | integer)
-      | down: DOWN  BY (identifier | integer)
+      # [GC] ZERO as such an integer, as cobc 3.2 takes it (measured, T1270).
+      ( up:   UP    BY (identifier | integer | %only(GC) figurativeConstant)
+      | down: DOWN  BY (identifier | integer | %only(GC) figurativeConstant)
       )
     )
 
@@ -8305,8 +8307,9 @@ def writeStatement =
     ]
 
     # [MF] A literal, TAB and FORMFEED are Micro Focus, END-OF-PAGE the standard of 1985
-    # (HRLHLHPDFC0E of Enterprise Developer 11.0).
-    [ FROM (identifier | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) literal) ]
+    # (HRLHLHPDFC0E of Enterprise Developer 11.0). IBM and the standard before 2002 have identifier-1 alone (Enterprise
+    # COBOL 6.5 Language Reference, pp. 486 and 487; X3.23-1985 VII-53, VIII-37, IX-41).
+    [ FROM (identifier | %except(IBM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) literal) ]
     [%only(MF>=16) KEY (literal | identifier)]      # [MF JVM COBOL] of a dictionary, GUID-9F37A708; from level 16, as createStatement
     ilePhrases
 

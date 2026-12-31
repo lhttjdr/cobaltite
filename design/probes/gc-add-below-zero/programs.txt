@@ -1,0 +1,103 @@
+*> ADD and SUBTRACT below zero with GnuCOBOL. The data of each program, N with the PICTURE named:
+identification division.
+*> program-id. M.
+*> data division.
+*> working-storage section.
+*> 01 N pic <picture>.
+*> 01 A pic <picture>.
+*> 01 D pic 9(4) value 5.
+*> 01 S pic s9(4) value -5.
+*> 01 W pic s9(4) comp-5 value -5.
+*> 01 I usage index.
+*> 01 G1. 05 F pic <picture>.
+*> 01 G2. 05 F pic <picture>.
+*> procedure division.
+*> 
+
+*> --- sub-lit
+move 0 to N subtract 1 from N display N
+*> --- sub-item
+move 2 to N subtract D from N display N
+*> --- sub-two
+move 2 to N subtract D 3 from N display N
+*> --- add-neg
+move 1 to N add -3 to N display N
+*> --- add-item
+move 1 to N add S to N display N
+*> --- add-comp5
+move 1 to N add W to N display N
+*> --- add-two
+move 1 to N add S 1 to N display N
+*> --- setdown
+move 0 to N set N down by 1 display N
+*> --- setup-neg
+move 0 to N set N up by -2 display N
+*> --- corr
+move 5 to F of G1 move 2 to F of G2 subtract corresponding G1 from G2 display F of G2
+*> --- giving-sub
+subtract 5 from 2 giving N display N
+*> --- giving-self
+move 2 to N subtract 5 from N giving N display N
+*> --- compute
+move 2 to N compute N = N - 5 display N
+*> --- compute-neg
+compute N = 0 - 3 display N
+*> --- move-neg
+move -3 to N display N
+*> --- move-item
+move S to N display N
+*> --- move-comp5
+move W to N display N
+*> --- mult
+move 2 to N multiply -3 by N display N
+*> --- mult-item
+move 2 to N multiply S by N display N
+*> --- divide
+move 6 to N divide -2 into N display N
+*> --- divide-giving
+divide 6 by -2 giving N display N
+*> --- se-sub
+move 0 to N subtract 1 from N on size error display 'se' not on size error display 'ok' end-subtract display N
+*> --- se-add
+move 1 to N add -3 to N on size error display 'se' not on size error display 'ok' end-add display N
+*> --- se-compute
+move 1 to N compute N = N - 3 on size error display 'se' not on size error display 'ok' end-compute display N
+*> --- rounded
+move 1 to N subtract 3 from N rounded display N
+*> --- dec
+move 1 to N subtract 2.5 from N display N
+*> --- two-targets
+move 1 to N move 2 to A subtract 3 from N A display N ' ' A
+*> --- below-far
+move 0 to N subtract 9999 from N display N subtract 9999 from N display N
+*> --- varying
+perform varying N from 1 by -1 until N > 1 or N = 0 continue end-perform display N
+*> --- value
+move 0 to N subtract 1 from N if N > 9 display 'big' else display 'small' end-if move N to D display D
+*> --- add-over
+compute N = 2 ** 15 add 32767 to N display N add 5 to N display N
+
+*> --- ops: N of 2, 4 and 8 bytes, D with the PICTURE or USAGE named and 5, or -5 for add
+*> MOVE 2 TO N SUBTRACT D FROM N DISPLAY N, or ADD D TO N
+*> --- lit: MOVE 0 TO N SUBTRACT <literal> FROM N DISPLAY N, or ADD -<literal> TO N
+*> --- tgt: MOVE 0 TO N SUBTRACT 1 FROM N DISPLAY N, N as named; and the statements named, below
+*> --- big, sgn: D has 4000000000 in four bytes; N has 5, 50 or 5000000000
+
+*> tgt (as Python: name, data, statements)
+('table',B("01 I pic 9 value 2.\n01 T.\n 05 N pic 9(4) comp-5 occurs 3.","N (I)")),('odd offset',B("01 T.\n 05 filler pic x.\n 05 N pic 9(4) comp-5.")),('odd offset 9(9)',B("01 T.\n 05 filler pic x.\n 05 N pic 9(9) comp-5.")),('odd offset 9(18)',B("01 T.\n 05 filler pic x.\n 05 N pic 9(18) comp-5.")),('external',B("01 N pic 9(4) comp-5 external.")),('66',P("01 T.\n 05 N pic 9(4) comp-5.\n66 R renames N.","move 0 to N subtract 1 from R display N"))]
+  
+*> last (the same form)
+('two literals',P(W,"move 1 to N subtract 1 2 from N display N")),('three literals add',P(W,"move 1 to N add -1 -2 -3 to N display N")),('level 78',P("78 K value 5.\n"+W,"move 1 to N subtract K from N display N")),
+('literal int-min',P("01 N pic 9(18) comp-5.","move 0 to N add -2147483648 to N display N")),
+('set address-like up',P(W+"\n01 D pic s9(4) value -3.","move 1 to N set N up by D display N")),
+('set two',P(W,"move 1 to N M set N M down by 2 display N M")),
+('json',P(G,"move 0 to N subtract 1 from N json generate J from G display J move G to X display function hex-of (X)")),
+('search',P("01 T.\n 05 E occurs 2 ascending key K indexed I.\n  10 K pic 9(4) comp-5.","move 1 to K (1) move 0 to K (2) subtract 1 from K (2) search all E when K (I) = 65535 display 'found' end-search sort E descending key K display K (1)")),
+('evaluate',P(W,"move 0 to N subtract 1 from N evaluate N when 65535 display 'a' when other display 'o' end-evaluate")),
+('times',P(W,"move 3 to N perform until N > 4 subtract 1 from N end-perform display N")),
+('decrement loop',P(W,"move 2 to N perform with test after until N = 65535 display N subtract 1 from N end-perform display N")),
+('inline if se global',P(W,"move 0 to N subtract 1 from N on size error continue end-subtract display N")),
+('v99 two ibm',P("01 N pic 9(2)v99 comp-5.\n01 D pic 9(4) value 5.","move 2 to N subtract D 3 from N display N move 2 to N subtract D from N display N")),
+('return-code',P(W,"move 0 to return-code subtract 1 from return-code display return-code move 0 to return-code")),
+('add to self',P(W,"move 2 to N M add M to N display N")),
+('neg numeric func',P(W,"move 2 to N add function length ('abc') to N display N"))]

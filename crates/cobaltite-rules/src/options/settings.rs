@@ -339,6 +339,10 @@ pub struct Settings {
     /// MAPNAME of Micro Focus: the names of the outermost programs and those of CALL with a literal
     /// are made those of OS/VS COBOL (HRCDRHCDIR8X), see [`mapped_name`].
     pub maps_names: bool,
+    /// PROGID-INT-NAME of Micro Focus: the executable file has the name in PROGRAM-ID, and not that of the source (HRCDRHCDIR9H).
+    pub executable_has_program_id: bool,
+    /// [MF] What GNT, INT and OBJ name as the executable file, each with its directive (HRCDRHCDIR3R). Not those without a value.
+    pub executable_files: Vec<(String, String)>,
     /// BYTE-MODE-MOVE of Micro Focus: a MOVE of characters to an item which starts within the source
     /// moves one byte after the other, so that what was moved is moved again (HRCDRHCDIR8G).
     pub byte_mode_move: bool,
@@ -776,6 +780,9 @@ pub(crate) enum Effect {
     /// The directive as it was given, `None` for its form with NO.
     InDd(Option<String>),
     OutDd(Option<String>),
+    ExecutableHasProgramId(bool),
+    /// GNT, INT or OBJ, and what it names.
+    ExecutableFile(String, Option<String>),
     LinksUntold,
     DisplaySign(DisplaySign),
     Trace(bool),
@@ -971,6 +978,8 @@ impl Settings {
             identifier_length,
             ignores_cancel: false,
             maps_names: false,
+            executable_has_program_id: false,
+            executable_files: Vec::new(),
             byte_mode_move: false,
             length_from_catalog: false,
             record_words: false,
@@ -1270,7 +1279,7 @@ impl Settings {
     }
 
     /// As [`Settings::apply`], for a line of the source. Gives also the warnings: [MF] of a directive which is taken here
-    /// though its page does not let it be in `$SET` ([`InSource::Never`]: INTLEVEL and ARITHMETIC).
+    /// though its page does not let it be in `$SET` ([`InSource::Never`]).
     pub fn apply_in_source(&mut self, line: &Line, place: Place) -> (Vec<String>, Vec<String>) {
         let mut warnings = Vec::new();
         let refused = self.apply_passing(line, place, None, &mut warnings);
@@ -1327,20 +1336,22 @@ impl Settings {
                 self.prexml = false;
             }
             // The pages which do not let a directive be in $SET do not tell what the compiler does with one there: one which changes
-            // the program is refused, one which changes nothing is taken with a warning. They are INTLEVEL and ARITHMETIC. A low
-            // INTLEVEL is taken too: after P64 or a higher one from outside it takes the longer items away, which are then
-            // refused where they are, and changes no other.
+            // the program is refused, one which changes nothing is taken with a warning. A low INTLEVEL is taken too: after P64 or a
+            // higher one from outside it takes the longer items away, which are then refused where they are, and changes no other.
             let never = match is_micro_focus && place != Place::Outside {
-                true => in_source(&s.name, &self.rules).never(),
+                true => not_in_source(&s.name, in_source_of(&s.name, &s.arguments, s.parenthesized, &self.rules), &self.rules),
                 false => None,
             };
             // Hyphens do not count in the names of the directives.
             let bare = s.name.replace('-', "");
-            let intlevel_never = never.filter(|_| matches!(bare.as_str(), "INTLEVEL" | "NOINTLEVEL"));
+            let (intlevel_never, never) = match bare.as_str() {
+                "INTLEVEL" | "NOINTLEVEL" => (never, None),
+                _ => (None, never),
+            };
             // Where every value is ignored none changes the program.
             let is_long = intlevel_counts(&self.rules) && is_long_intlevel(s.argument());
-            if let Some(page) = intlevel_never.filter(|_| !s.apostrophe && !is_long) {
-                passed.push(format!("the directive {} in the source is taken here, but {page}", s.text));
+            if let Some((page, to_do)) = intlevel_never.as_ref().filter(|_| !s.apostrophe && !is_long) {
+                passed.push(format!("the directive {} in the source is taken here, but {page}{to_do}", s.text));
             }
             if is_micro_focus && s.apostrophe {
                 out.push(refused(&format!("the option {}", s.text), APOSTROPHES));
@@ -1392,16 +1403,23 @@ impl Settings {
                 out.push(refused(&format!("the option {}", s.text), why));
             } else if let Some(why) = is_micro_focus.then(|| value_untold_at_level(s, &self.rules)).flatten() {
                 out.push(refused(&format!("the option {}", s.text), &why));
-            } else if let Some(page) = never.filter(|_| bare == "ARITHMETIC") {
+            } else if let Some((page, to_do)) = &never {
                 // Only the one given in $SET, not one which a DIALECT there sets.
                 let mut then = self.clone();
                 match then.take(s, by(s, &self.rules), family, Place::Outside) {
                     // Such as a value which the page does not have.
                     Err(why) => out.push(why),
-                    Ok(()) if then.does_same(self) => passed.push(format!("the directive {} in the source is taken here, but {page}", s.text)),
-                    Ok(()) => out.push(refused(&format!("the option {}", s.text), &format!("in the source, as {page}, and it changes how arithmetic expressions are evaluated: give it outside the source, as with --directives"))),
+                    Ok(()) if then.does_same(self) => {
+                        // INT: the name by which another program can call it (HRCDRHCDIR3R).
+                        self.executable_files = then.executable_files;
+                        passed.push(format!("the directive {} in the source is taken here, but {page}{to_do}", crate::password::in_directive(&s.text)));
+                    }
+                    Ok(()) => {
+                        let changes = if bare == "ARITHMETIC" { "how arithmetic expressions are evaluated" } else { "what the program does" };
+                        out.push(refused(&format!("the option {}", s.text), &format!("in the source, as {page}, and it changes {changes}: give it outside the source, as with --directives")));
+                    }
                 }
-            } else if let Some(page) = intlevel_never.filter(|_| is_long) {
+            } else if let Some((page, _)) = intlevel_never.as_ref().filter(|_| is_long) {
                 // Only the one given in $SET, not one which P64 or a DIALECT there sets.
                 out.push(refused(&format!("the option {}", s.text), &format!("in the source, as {page}, and it changes how many digits numbers can have: give it outside the source, as with --directives")));
             } else if is_for_file(family, s) && !(family == Family::MicroFocus && place == Place::Outside) {
@@ -1660,6 +1678,11 @@ impl Settings {
             Effect::CompOverflow(undefined) => self.comp_overflow_undefined = undefined,
             Effect::IgnoreCancel(ignores) => self.ignores_cancel = ignores,
             Effect::MapNames(maps) => self.maps_names = maps,
+            Effect::ExecutableHasProgramId(has) => self.executable_has_program_id = has,
+            Effect::ExecutableFile(directive, name) => {
+                self.executable_files.retain(|(d, _)| *d != directive);
+                self.executable_files.extend(name.map(|name| (directive, name)));
+            }
             Effect::ByteModeMove(by_bytes) => self.byte_mode_move = by_bytes,
             Effect::ExitProgramGoesBack(goes_back) => self.exit_program_goes_back = goes_back,
             Effect::RestrictGoTo(restricts) => self.restricts_go_to = restricts,
@@ -1858,7 +1881,7 @@ impl Settings {
                 return Err(refused(&format!("the option {}", s.text), "as NCHAR and DBCS exclude each other (HRCDRHCDIR4J)"));
             }
         }
-        let can_be = (family == Family::MicroFocus).then(|| in_source(&s.name, &before.rules));
+        let can_be = (family == Family::MicroFocus).then(|| in_source_of(&s.name, &s.arguments, s.parenthesized, &before.rules));
         let is_for_all = match family {
             Family::Ibm => s.is_definition(),
             Family::MicroFocus => can_be != Some(InSource::Anywhere),
@@ -2173,6 +2196,8 @@ impl Settings {
             mainframe_words: BTreeSet::new(),
             shown_before_dialect: None,
             names_before_folding: None,
+            // By which name another program can call it, and not what it does (HRCDRHCDIR3R).
+            executable_files: Vec::new(),
             ..s.clone()
         };
         plain(self) == plain(other)

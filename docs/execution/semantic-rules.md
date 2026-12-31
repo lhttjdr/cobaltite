@@ -358,7 +358,7 @@ since."VC-3.0" = { has = true }
 | `since."<release>"` | the same from that release on, for all which come from it, up to the next `since` |
 | `since."level 12"` | the same for every release of that level or above, on every line of products |
 | `why` | the text of `[why]` which tells why it is refused where it is missing; without it that of `[missing]` for the release |
-| `[[<name>.form]]` | a form of a directive: `value` (one or a list), `other-than` (any value but these), `plain = true` (no argument), `no-value = true` (no argument, or more than one), `any = true` (any arguments); with `no = true` it is the form with NO (`no = true` alone is the form with NO without a value) |
+| `[[<name>.form]]` | a form of a directive: `value` (one or a list), `other-than` (any value but these), `plain = true` (no argument), `empty-parens = true` (no argument in parentheses, told from a plain form), `no-value = true` (no argument, or more than one), `any = true` (any arguments); with `no = true` it is the form with NO (`no = true` alone is the form with NO without a value) |
 | `nothing = true` | the form changes nothing |
 | `refused = "text"` | the form is refused, with this reason |
 | `outside-only = "text"` | the form is taken only from outside the source; the text is why not in `$SET` |
@@ -369,17 +369,17 @@ since."VC-3.0" = { has = true }
 | `point` | in a form, in place of `has`: no page tells whether the release has it, and this point of `unspecified/*.toml` decides; `why` tells what is not known |
 | `page` | the page of the directive |
 | `set` | where `$SET` can have it: `any`; `initial` or `first-line`, only before the first line of code, by the word of its page; `before-program`, before the first program where it changes something, which holds if nothing is said; `never` |
-| `set-why` | the text of `[why]` for a wrong place; needed with `never` |
+| `set-why` | the text of `[why]` for a wrong place, in place of the usual one, which names `page` |
 | `default` | the form which holds if none is given, as `"NOFASTINIT"`; false if the file does not tell it |
 
 - A directive of which none of this has to be said needs no entry.
-- `set`, `set-why` and `default` can be in a `since` too. What a `since` does not say stays as it was.
+- `set`, `set-why` and `default` can be in a `since` too. What a `since` does not say stays as it was. A form can have `set` and `set-why` of its own, without a `since`.
 - A form has at most one outcome, and an outcome can be in a `since` too, so that it changes by release. Where several forms match a directive, the first which says what it does counts.
 - Only what is given is checked, not what another directive sets.
 - These are errors, with their line (`tests/directive_files.rs`): an unknown key, release or text, a text which nothing uses, a
   `since` out of the order of the releases, one which names a level as a release (`LEVEL-12` is only Net Express 5.1), a
   directive or a form given twice, also with NO (`[NOA]` and `[A]`), a missing form without `why`, a value which is not in
-  capitals, a `set` without the page or text which it needs, a `default` which is no form of the directive, more than one outcome of a form, `unsettled` without `unsettled-why` or a point which is not one, an outcome value of another type, `open` or `unsettled-why` without its key, and `plain`, `no-value` or `any` with another value than true.
+  capitals, a `set` without the page or text which it needs, a `default` which is no form of the directive, more than one outcome of a form, `unsettled` without `unsettled-why` or a point which is not one, an outcome value of another type, `open` or `unsettled-why` without its key, and `plain`, `empty-parens`, `no-value` or `any` with another value than true.
 
 - `tests/directive_files.rs` reads outcomes and selectors of forms, and `src/options/dump.rs` checks that every setting and
   code which the file names is known.
@@ -829,6 +829,10 @@ These rules have values which are only for Micro Focus:
 - `types.optional-procedure-division = true`: a program without a Procedure Division runs and does nothing (Micro Focus, HRLHLHPDF601). `false`: it is refused (the other dialects). Divisions before the header of another source unit are refused in the source which starts the run, and no program for a `CALL` in another one (HRLHLHPDF101). Where they take in its `PROGRAM-ID`, they are refused in each.
 - `types.programs-named-by-file = true`: the first program of a file has the name of the file if it has no `PROGRAM-ID` (Micro Focus, HRLHLHPDFX01). `false`: it has no name and is refused (the other dialects).
 - `types.table-values = true`: `VALUE` with `FROM` and `TO` gives the elements of a table their first values (Micro Focus from level 12 on, HRLHLHPDF40R). `false`: it is refused (the other dialects).
+- `types.comp-5-characters`: whether `PIC X(n)` with `COMP-5` is a number for GnuCOBOL and Micro Focus.
+  - `"text"`: it is characters (the other dialects, and GC+GCOS where COMP-5 is packed decimal; measured).
+  - `"number"`: it is a number of all that its bytes hold, with a level 88 too (Micro Focus, HRLHLHPDF40Q).
+  - `"number-without-level-88"`: it is a number, but for an item with a level 88 directly under it, which stays characters (GnuCOBOL, measured with cobc 3.2).
 - `types.texts-in-binary-groups = true`: an item in a group with `COMP` or `COMP-3` whose picture is no number is `DISPLAY`, and so is an edited one with `COMP-5` (Micro Focus, HRLHLHPDF40Q). `false`: it has the usage of the group, which its picture does not go with (the other dialects).
 - `types.renames-of-renames = true`: a level 66 can rename another one before it (Micro Focus: Server Express from 2.2 on, and all from level 12 on, HRLHLHPDF40L). `false`: it is refused (the other dialects and the versions before).
 - `files.into-with-varying`: how `INTO` of `READ` and `RETURN` moves the record if the `FD` or `SD` has `RECORD VARYING`.
@@ -860,6 +864,9 @@ These rules have values which are only for Micro Focus:
   - `"same-case"`: `"rec"` and `"REC"` are two records (Micro Focus, HRLHLHCLANU005).
   - `"any-case"`: they are one (the other dialects).
   - A rule file which does not have it is refused only for an `EXTERNAL` record with such a literal. Files have `files.external-names`.
+- `literals-of-add`: what several literals in one operand of an arithmetic statement are for GnuCOBOL. `"together"`: their sum,
+  one integer, and an item with the literal 0 behind it is the item; `"apart"` (GnuCOBOL with `-std=acu`): two operands, and
+  the result is the absolute value (measured; [guide](../using/other-results.md#a-single-integer-added-to-a-binary-item-of-gnucobol)).
 - `string-operands = "checked"`: a group as the target of `STRING`, a `POINTER` too small for the text, `DELIMITER IN` and
   `COUNT IN` without `DELIMITED BY`, and a number as the argument of `REVERSE`, `UPPER-CASE`, `LOWER-CASE` or `TRIM` are errors
   (HRLHLHPDFC07, HRLHLHPDFC0B, HRLHLHPDF71A). See [what to change](../using/strings-functions.md).

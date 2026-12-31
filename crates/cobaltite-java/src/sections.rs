@@ -20,7 +20,7 @@ use cobaltite_semantics::{ItemId, LocalRole};
 
 use crate::data::{is_text, size_of};
 use crate::names::camel;
-use crate::numbers::{field_type, Type};
+use crate::numbers::{field_type, storage, Type};
 use crate::places::{floating_of, number_of};
 use crate::stored::Format;
 use crate::syntax::{nodes, position, unsupported, Result};
@@ -161,10 +161,16 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
-    /// The local variables for the number which goes to a RETURN-CODE whose size is not told, and for the results of a function which its
-    /// receivers get one by one.
+    /// [MF] TRUNC"ACU": whether a place is the packed number through which a MOVE to COMP-5 goes (`cut_numbers` of cobaltite-ir), a local variable here.
+    fn is_cut_number(&self, p: &Place) -> bool {
+        let is_hidden = p.item.is_none() && p.area == Area::Own && !cobaltite_ir::held::is_held_item(p) && p.name != cobaltite_ir::RETURN_CODE_NUMBER;
+        self.ir.rules.cuts_comp_5_moves && is_hidden && number_of(p).is_some_and(|n| n.repr == cobaltite_runtime::Repr::Packed)
+    }
+
+    /// The local variables for the number which goes to a RETURN-CODE whose size is not told, for the packed numbers of TRUNC"ACU", and for the
+    /// results of a function which its receivers get one by one.
     pub(crate) fn declare_number_for_return_code(&mut self, o: &Operation) -> Result<()> {
-        let is_it = |p: &Place| p.name == cobaltite_ir::RETURN_CODE_NUMBER || p.name == cobaltite_ir::held::RESULT_HELD;
+        let is_it = |p: &Place| p.name == cobaltite_ir::RETURN_CODE_NUMBER || p.name == cobaltite_ir::held::RESULT_HELD || self.is_cut_number(p);
         let is_set = match o {
             Operation::Move { to, .. } => to.iter().any(is_it),
             Operation::Compute { stores, .. } => stores.iter().any(|s| is_it(&s.to)),
@@ -187,7 +193,8 @@ impl<'a> Translator<'a> {
             }
             let (java, first) = match number_of(p) {
                 _ if floating_of(p).is_some() => return self.no(format!("a parameter in floating point, as {}", p.name)),
-                Some(n) => match field_type(&n, p.size, false) {
+                // The digits alone, where the picture has P.
+                Some(n) => match field_type(&storage(n), p.size, false) {
                     Some((Type::Big, _)) => ("BigDecimal".to_string(), "BigDecimal.ZERO".to_string()),
                     Some((kind, _)) => (kind.name().to_string(), "0".to_string()),
                     None => return self.no(format!("the PICTURE of {}", p.name)),
