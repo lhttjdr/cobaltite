@@ -135,6 +135,8 @@ Each error of `Machine::range` but `Problem::Output`, as for a pair of shared st
 
 **A look leaves nothing behind.** `range_if_there` puts back `random` and `zero_power` as they were, whatever it found; `cbl_ask` notes both and `cbl_asked` puts them back. Without that a look at `E(FUNCTION INTEGER(FUNCTION RANDOM * 3) + 1)` takes a random number away from the statement (CHK-087).
 
+**`if_there` asks the runtime only where it must** (`found_in_code`). Where each way on which a place is not there can be a branch of the code, the compiled program takes that branch and tells nothing. So it does where the subscripts are literals or binary items which are always there, without a cut, a part, a slide or a `within`: a parameter which is missing or gone, a place beyond its storage and a subscript outside its table leave the look in the code, and a record at a pointer is asked for with `cbl_based_there`, which gives null for no address and for one without storage (CHK-169 to 171).
+
 #### Which receivers wait
 
 One function in `when.rs`, for all three:

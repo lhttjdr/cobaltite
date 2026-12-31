@@ -194,6 +194,7 @@ declare i64 @cbl_address_of(ptr, ptr, i32)
 declare i64 @cbl_based_address(ptr, i32, i64, i64, i32)
 declare void @cbl_note_numbers(ptr, i32, i32, i64)
 declare ptr @cbl_based(ptr, i64, i32, ptr)
+declare ptr @cbl_based_there(ptr, i64, i32, ptr)
 declare void @cbl_beyond_address(ptr, i32, i64, i64) noreturn
 declare void @cbl_storage_gone(ptr, i32) noreturn
 declare i64 @cbl_moved_address(ptr, i64, i32)
@@ -1608,7 +1609,18 @@ impl<'a> Gen<'a> {
         let address = self.address_of_based(program, n);
         let name = self.text(&self.programs[program].based[n].name.clone());
         let slot = self.alloca("i64");
-        let base = self.call("ptr", "cbl_based", &format!("ptr %ctx, i64 {address}, i32 {name}, ptr {slot}"));
+        let base = match self.absent.clone().filter(|_| self.may_inline()) {
+            // A look in the code: no address, or one without storage, is left by a branch and tells nothing.
+            Some(on) => {
+                let base = self.call("ptr", "cbl_based_there", &format!("ptr %ctx, i64 {address}, i32 {name}, ptr {slot}"));
+                let (gone, there) = (self.value(), self.label());
+                self.line(format!("{gone} = icmp eq ptr {base}, null"));
+                self.line(format!("br i1 {gone}, label %{on}, label %{there}"));
+                self.start(&there);
+                base
+            }
+            None => self.call("ptr", "cbl_based", &format!("ptr %ctx, i64 {address}, i32 {name}, ptr {slot}")),
+        };
         let len = self.value();
         self.line(format!("{len} = load i64, ptr {slot}"));
         (base, Some(len))
@@ -2301,6 +2313,17 @@ impl<'a> Gen<'a> {
         if places.iter().all(|p| is_always_there(p)) {
             let found = places.iter().map(|p| self.place(p)).collect();
             return then(self, found);
+        }
+        // What is not there is left by a branch of the code, so the runtime is not asked, and subscripts are computed here.
+        if places.iter().all(|p| self.found_in_code(p)) {
+            let on = self.label();
+            self.absent = Some(on.clone());
+            let found = places.iter().map(|p| self.place(p)).collect();
+            self.absent = None;
+            then(self, found);
+            self.line(format!("br label %{on}"));
+            self.start(&on);
+            return;
         }
         let (absent, there, on) = (self.label(), self.label(), self.label());
         self.line("call void @cbl_ask(ptr %ctx)");

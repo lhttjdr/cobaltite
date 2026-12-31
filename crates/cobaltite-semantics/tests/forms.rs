@@ -884,7 +884,7 @@ impl<'a> Walker<'a> {
                         for v in variants {
                             out.push(Way {
                                 statement: statement.to_string(),
-                                place: Place { rules: rules.clone(), words: outer.iter().chain(words).cloned().collect(), phrase: if key.words.is_empty() { outer_run.to_vec() } else { key.words.split_whitespace().map(String::from).collect() }, number: *number, next: next.clone(), facts: bits_to_facts(v) },
+                                place: Place { rules: rules.clone(), words: outer.iter().chain(words).cloned().collect(), phrase: if key.words.is_empty() { outer_run.to_vec() } else { key.words.split_whitespace().map(String::from).collect() }, number: *number, next: next.clone(), facts: bits_to_facts(v), mark: None },
                                 key: key.clone(),
                                 before: before.clone(),
                                 ats: format!("{outer_at}/{}", key.at),
@@ -1717,6 +1717,7 @@ fn rds_022_one_rule_in_several_statements() {
             number: 2,
             next: None,
             facts: BTreeSet::new(),
+            mark: None,
         };
         assert!(by_place(&second).is_none(), "{s} second operand: {:?}", by_place(&second));
     }
@@ -1728,6 +1729,7 @@ fn rds_022_one_rule_in_several_statements() {
         number: 1,
         next: None,
         facts: BTreeSet::new(),
+            mark: None,
     };
     assert!(matches!(by_place(&passed), Some(Answer::Uses(Access::Read))), "{:?}", by_place(&passed));
     passed.facts.insert("PASSED");
