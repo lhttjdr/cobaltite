@@ -167,3 +167,4 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 - 2026-12-30 T1188: Java stops where run goes on for characters not known in an item which is there (FUNCTION TRIM(B) with POINTER 0); proposal in the task file, point 4.
 - 2026-12-30 T1236: sccache once gave "dep-info written by rustc is empty": an error of the tool under load; run again.
 - 2026-12-30 T1268, grammar: `ACCEPT ... ON ESCAPE M` is not parsed (RM/COBOL p. 262, ACUCOBOL-GT p. 6-67); ILE `START F KEY = K FORMAT IS A` is not parsed; NAMED of INVOKE (Hitachi) is read as a data name. Other dialects: with the next grammar task of each.
+- 2026-12-31 T1254 (B, Micro Focus): a constant of level 78 with a number is taken where the literal is refused: `78 C78 VALUE 12`, MOVE C78 TO R PIC A(6) runs and writes 12, MOVE 12 TO R is refused; by reading FROM C78 too. A wrong program is accepted, no valid one is hit. With the next task on MOVE.
