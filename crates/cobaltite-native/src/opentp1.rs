@@ -170,7 +170,7 @@ pub unsafe extern "C" fn cbl_opentp1_call(
     ctx.opentp1 = session;
     ctx.opentp1_files = files;
     if let Err(e) = ctx.errors.write_all(&log) {
-        ctx.fail(&e.to_string());
+        ctx.fail(&cobaltite_runtime::end_of_run::io_text(&e));
     }
     match result {
         Err(text) => ctx.fail(&text),

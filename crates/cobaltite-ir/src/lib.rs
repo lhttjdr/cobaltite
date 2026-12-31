@@ -1467,6 +1467,9 @@ pub struct Subscript {
     /// For Micro Focus: where the place may be with a number which is not from 1 to `max`. It is the same for all subscripts of a
     /// place, which has no `slides` then. `None`: each number has to be from 1 to `max`.
     pub within: Option<cobaltite_runtime::statements::Within>,
+    /// Whether the program asks for the check of the subscript: not with NOBOUND of Micro Focus (HRCDRHCDIR1I). A number which is not from 1
+    /// to `max` then ends the run by a limit of ours, not by a run-time error (`statements::occurrence_of`).
+    pub is_asked: bool,
 }
 
 #[derive(Clone, Debug)]

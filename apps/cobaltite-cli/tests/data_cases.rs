@@ -40,6 +40,9 @@ const WARNED: &str = "--- warned ";
 const RULES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/compile/rules");
 const WAYS: [&str; 5] = ["run", "compiled", "java", "check", "graph"];
 
+/// The exit status of a run-time error of Micro Focus (emrunt, 4.2.6 of Server Express 2.0).
+const RUN_TIME_ERROR: i32 = if cfg!(windows) { 32 } else { 255 };
+
 struct Case {
     id: String,
     title: String,
@@ -80,7 +83,8 @@ fn cases(file: &str) -> Vec<Case> {
             id: title.split(' ').next().unwrap().to_string(),
             title: title.to_string(),
             options: options.split_whitespace().map(|o| o.replace("{rules}", RULES)).collect(),
-            status: fact("status").parse().ok(),
+            // `windows` behind it is that of Windows.
+            status: if cfg!(windows) && facts.contains(&"windows") { fact("windows") } else { fact("status") }.parse().ok(),
             marks: WAYS.map(fact),
             source: source.to_string(),
             files,
@@ -456,11 +460,11 @@ fn a_sum_in_a_copybook_is_named_hrlhlhrwri10() {
         all.push(Command::new(here.join("program")).current_dir(&here).stdin(Stdio::null()).output().unwrap());
     }
     for o in all {
-        assert!(o.status.code() == Some(3) && String::from_utf8_lossy(&o.stderr).contains("list.cpy:6:2: A does not have a valid number in it"), "{}", shown(&o));
+        assert!(o.status.code() == Some(RUN_TIME_ERROR) && String::from_utf8_lossy(&o.stderr).contains("list.cpy:6:2: A does not have a valid number in it"), "{}", shown(&o));
     }
     // In Java the message is that of the guide, docs/using/other-results.md in the three languages.
     let o = in_java(&here, &cobaltite("java", &["-o", "j"]), None);
-    assert!(o.status.code() == Some(3) && o.stdout.is_empty(), "{}", shown(&o));
+    assert!(o.status.code() == Some(RUN_TIME_ERROR) && o.stdout.is_empty(), "{}", shown(&o));
     let message = format!("```text\n{}\n```", String::from_utf8_lossy(&o.stderr).trim_end().replace("\r\n", "\n"));
     for page in [include_str!("../../../docs/using/other-results.md"), include_str!("../../../docs/zh/using/other-results.md"), include_str!("../../../docs/ja/using/other-results.md")] {
         assert!(page.replace('\r', "").contains(&message), "{message}");
@@ -1587,7 +1591,7 @@ fn guide_on_the_number_of_a_group_lrm_p141_hrlhlhdrmf01u909() {
             // The rest of the file is no whole record: with RM one more is read, without a status. With the rules for files of RM the
             // rest of the record area keeps what the record before left there (11 and 0); with those of Micro Focus it is spaces.
             let (status, out) = match (dialect, file) {
-                ("MF", _) => (Some(3), WRONG.to_string()),
+                ("MF", _) => (Some(RUN_TIME_ERROR), WRONG.to_string()),
                 (_, "own.toml") => (Some(0), format!("{WRONG}6605\n8224\n5376\n")),
                 _ => (Some(0), format!("{WRONG}6605\n0011\n0000\n")),
             };

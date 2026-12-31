@@ -227,6 +227,8 @@ that sets it, as the manual leaves it undefined; for Micro Focus it is what the 
 `SIZE` and `UNSIGNED` in a `CALL` are not supported. The condition `IF X IS OMITTED` is refused by the rules of IBM
 ([below](#the-omitted-argument-condition)).
 
+A run-time error ends a Micro Focus program with the status 255 on UNIX and 32 on Windows, whatever `RETURN-CODE` has (emrunt, 4.2.6 "Return-code Values", Server Express 2.0 and 4.0 SP2; old KB 14751 of the Rocket community names only 255). What Cobaltite does not do, and errors of the other dialects, of which no page gives a number, end with 3 ([what changed](../../using/status.md#a-run-time-error-ends-with-255)).
+
 For Micro Focus each contained program has a `RETURN-CODE` of its own (HRLHLHCLANU020), for IBM and GnuCOBOL the program around it and those in it share one ([who is affected](../../using/directive-results.md#return-code-of-a-contained-program)).
 
 A parameter with two arguments, by the headers of programs ([what to do](../../using/calls.md#a-parameter-with-two-arguments)):

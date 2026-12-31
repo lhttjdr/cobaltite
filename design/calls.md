@@ -450,7 +450,7 @@ These have to go on running, or have to run, whatever is refused beside them.
 | GOBACK, or the end of the text, of the first program | what it gives back, else its RETURN-CODE |
 | STOP RUN | RETURN-CODE of the program which has the statement, whatever the first one has (HRLHLHPDFC06) |
 | STOP RUN GIVING | the number given |
-| A run-time error | 3, whatever RETURN-CODE has |
+| A run-time error | whatever RETURN-CODE has: for Micro Focus 255, on Windows 32; for the others 3 ([exit-status.md](exit-status.md)) |
 
 On UNIX the system keeps the low 8 bits. Windows takes the whole number: `run` gives it with `std::process::exit` at the very end (`run::ended`), as `ExitCode` has only 8 bits; compiled programs and Java give the number to the system on both. The page leaves the size of the number to the system (HRLHLHPDFC06: as by a `MOVE` of RETURN-CODE to a `COMP-5` item whose size the operating environment decides):
 
@@ -719,7 +719,7 @@ The messages of the CHAIN rules are the builders of `cobaltite_runtime::statemen
 | item target accepted | chain by a name in an item without USING; literal target in another source; ENTRY name by item | CALLS-1830, 1848, 1846 |
 | CHAINING header other dialects | `chain` rule refused; header `unsupported` as before | no row: unchanged (`Cobol.kg` 4224 dialects) |
 | CALL PROGRAM refused | CALL "S" (DG, NOCANCEL as today) | CALLS-1020, 1023, 1050 to 1052 |
-| using program run alone | CHAINING run alone is USING run alone: status 3, `A is used, but the program was called without it` | CALLS-1810, 721 |
+| using program run alone | CHAINING run alone is USING run alone: status 255 (Windows: 32), `A is used, but the program was called without it` | CALLS-1810, 721 |
 | CHAIN parsed under GC/ACU | rule `refused`: same lowering refusal as today | line 159 of `crates/cobaltite-semantics/tests/understood/gnucobol.txt` |
 | FUNCTION-ID of the same name | not a program: missing program (ON EXCEPTION/fatal); UCA079 is not used | none: no row; S4 evidence |
 

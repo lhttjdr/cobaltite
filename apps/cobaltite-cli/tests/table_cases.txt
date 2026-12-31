@@ -14071,7 +14071,7 @@ Q
 program:M data:M/T=8 data:M/T.R=4 data:M/T.R.C=1 data:M/T.R.Z=1 data:M/I=1
 === table-547 sub-composite-arrays: the same in a record whose items are set one by one, never as characters (HRCDRHCDIR1H)
 --- status 0 dialect MF run yes compiled yes java stops check yes graph yes
---- not yet (java) a subscript of B is 4, and has to be from 1 to 3
+--- not yet (java 255) a subscript of B is 4, and has to be from 1 to 3
 identification division.
 program-id. M.
 data division.

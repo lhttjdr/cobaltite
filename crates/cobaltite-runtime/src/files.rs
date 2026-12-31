@@ -3677,12 +3677,12 @@ pub fn ending(status: Status) -> Ending {
 /// `rm_statuses`: FILETYPE"21", see [`crate::rm_statuses`].
 pub fn failed_text(what: &str, name: &str, path: &Path, status: Status, rm_statuses: bool) -> String {
     let status = if rm_statuses { crate::rm_statuses::text(status) } else { status_text(status) };
-    format!("{what} {name} ({}) failed with the status {status}", path.display())
+    crate::end_of_run::error(format!("{what} {name} ({}) failed with the status {status}", path.display()))
 }
 
 /// Why a file which was left open could not be closed at the end.
 pub fn not_closed_text(name: &str) -> String {
-    format!("{name} could not be written")
+    crate::end_of_run::error(format!("{name} could not be written"))
 }
 
 /// The status of OPEN for a file which an environment variable of IBM does not allocate (p. 143 of

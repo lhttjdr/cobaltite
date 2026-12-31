@@ -33,6 +33,9 @@ impl Drop for Folder {
     }
 }
 
+/// The exit status of a run-time error of Micro Focus (emrunt, 4.2.6 of Server Express 2.0).
+const RUN_TIME_ERROR: i32 = if cfg!(windows) { 32 } else { 255 };
+
 fn cobaltite_with(folder: &Path, args: &[&str], endings: Option<&str>) -> (Option<i32>, String, String) {
     let mut command = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
     command.current_dir(folder).args(args).env_remove("COBALTITE_LINE_ENDINGS").env_remove("COBALTITE_LINE_ENDINGS_STICKY");
@@ -191,10 +194,10 @@ fn micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d() {
     assert!(point[0]["text"].as_str().unwrap().contains("GUID-69AC447D"), "{d}");
     assert!(d["diagnostics"].as_array().unwrap().iter().all(|d| d["severity"] != "error" || d["text"].as_str().unwrap().contains("UNDEFINED-")), "{d}");
     let (code, out, err) = cobaltite(&run.0, &[&["run"][..], &options, &["MIX.cbl"]].concat());
-    assert_eq!((code, out.as_str()), (Some(3), "A\nHIDDEN\nB\n"), "{err}");
+    assert_eq!((code, out.as_str()), (Some(RUN_TIME_ERROR), "A\nHIDDEN\nB\n"), "{err}");
     assert!(err.contains("MIX.cbl:9:12"), "{err}");
     let (code, out, err) = cobaltite(&run.0, &[&["run", "--json"][..], &options, &["MIX.cbl"]].concat());
-    assert_eq!((code, err.as_str()), (Some(3), ""), "{out}");
+    assert_eq!((code, err.as_str()), (Some(RUN_TIME_ERROR), ""), "{out}");
     let d = document(&out);
     assert_eq!(d["failure"]["position"], json!({ "file": "MIX.cbl", "line": 9, "column": 12, "copy": [] }), "{d}");
     assert_eq!(with_id(&d, "USR001").len(), 1, "{d}");
@@ -319,7 +322,7 @@ fn a_project_decides_each_file_with_its_dialect_usr001_usr002() {
     let toml = "[project]\nname = \"endings\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n\n[unspecified]\nrules = { USR001 = \"unguaranteed\" }\n\n[[override]]\nfiles = \"IBM.cbl\"\ndialect = \"ibm\"\n";
     std::fs::write(f.0.join("cobaltite.toml"), toml).unwrap();
     let (code, out, err) = cobaltite(&f.0, &["run", "--project", ".", "MIX.cbl"]);
-    assert_eq!((code, out.as_str()), (Some(3), "A\nHIDDEN\nB\n"), "{err}");
+    assert_eq!((code, out.as_str()), (Some(RUN_TIME_ERROR), "A\nHIDDEN\nB\n"), "{err}");
     assert!(err.contains("MIX.cbl:9:12") && err.contains("GUID-69AC447D"), "{err}");
     let (code, out, err) = cobaltite(&f.0, &["run", "--project", ".", "IBM.cbl"]);
     assert!(code == Some(1) && out.is_empty() && err.contains("(USR002 "), "{code:?} {out} {err}");

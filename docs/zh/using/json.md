@@ -420,9 +420,9 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
 | `end` | 发生了什么 | `exit` |
 |---|---|---|
 | `returned` | 运行单元结束：STOP RUN，或第一个程序的 GOBACK | 返回码：低 8 位，在 Windows 上是[整个数](status.md#the-exit-status-on-windows) |
-| `error` | 程序做了错误的事，或做了不支持的事；`failure` 说明是什么、在哪里 | 3 |
+| `error` | 程序做了错误的事，或做了不支持的事；`failure` 说明是什么、在哪里 | [Micro Focus 的运行时错误](status.md#a-run-time-error-ends-with-255)为 255，在 Windows 上为 32；其他为 3 |
 | `input` | 输入描述与程序不符；什么也没执行 | 3 |
-| `output` | 程序显示的内容无法写出 | 3 |
+| `output` | 程序显示的内容无法写出 | 与 `error` 相同 |
 | `not-run` | 源程序有错误，或有无法执行的内容；什么也没执行 | 1 |
 
 - `return_code`：运行单元结束时的返回码（RETURN-CODE），否则为 `null`。
@@ -464,7 +464,7 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
   - `statement`：语句在程序中的文本，只有上述密码除外。
   - `position`：语句所在位置，与运行时错误相同，带 `copy`。
 
-run 的退出码就是返回码，所以 1、2、3 也可能是返回码，要看 `end` 才能区分。没有 `--json` 时退出码相同：命令行或描述有误为 2，源程序无法读取为 3，这两种情况都没有文档。
+run 的退出码就是返回码，所以 1、2、3、32、255 也可能是返回码，要看 `end` 才能区分。没有 `--json` 时退出码相同：命令行或描述有误为 2，源程序无法读取为 3，这两种情况都没有文档。
 
 ## test 的文档
 

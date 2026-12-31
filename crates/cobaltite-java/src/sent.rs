@@ -832,7 +832,7 @@ impl<'a> Translator<'a> {
             match literal(&part.start) {
                 Some(n) => start.bytes += n,
                 None => {
-                    let code = self.integer(&part.start)?.code;
+                    let code = self.integer_of_part(&part.start)?.code;
                     start.more.push(if code.contains(' ') { format!("({code})") } else { code });
                 }
             }

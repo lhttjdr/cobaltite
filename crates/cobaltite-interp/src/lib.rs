@@ -92,6 +92,17 @@ impl fmt::Display for Failure {
 }
 
 impl Failure {
+    /// The number which the system gets of a run which ends so: 255 for a run-time error of Micro Focus, 32 on Windows, and 3 for
+    /// everything else (design/exit-status.md). It is asked for on the thread of the run, before another one starts.
+    pub fn status(&self) -> i32 {
+        use cobaltite_runtime::end_of_run;
+        match self {
+            Failure::Input(_) => end_of_run::OURS,
+            Failure::Program { text, .. } => end_of_run::status(text),
+            Failure::Output(e) => end_of_run::status(&end_of_run::io_text(e)),
+        }
+    }
+
     /// The code of the point of behaviour no manual settles which the run refused, if it ended so:
     /// the text has the refusal of the resolver (docs/unspecified-behaviour.md), as
     /// [`Refusal::with`](cobaltite_rules::unspecified::Refusal::with) made it. `run --json` gives it as
@@ -240,6 +251,7 @@ pub fn refused(programs: &[Program]) -> Vec<(usize, Position, String)> {
 fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, Failure> {
     let World { input, out, errors, now, switches, arguments, debugging, mcs, described, terminal } = world;
     unspecified::begin();
+    cobaltite_runtime::end_of_run::begins();
     let terminal = terminal.map(|t| -> &mut dyn Terminal { t });
     // It does not have to live as long as the world lets it.
     let mcs = mcs.map(|m| -> &mut dyn cobaltite_mcs::Control { m });
@@ -759,7 +771,7 @@ impl At for Problem {
         let text = match self {
             Problem::Output(e) => return Failure::Output(e),
             Problem::Text(text) => text,
-            Problem::Fault(f) => f.to_string(),
+            Problem::Fault(f) => cobaltite_runtime::end_of_run::fault_text(&f),
         };
         Failure::Program { program, position: position.clone(), text }
     }
@@ -767,6 +779,8 @@ impl At for Problem {
 
 impl<'a> Machine<'a> {
     fn run(&mut self) -> Result<i32, Failure> {
+        // What failed before executed nothing. The first program decides for all of the run (design/exit-status.md).
+        cobaltite_runtime::end_of_run::enters(&self.programs[0].rules, self.programs[0].windows);
         let result = self.run_at(self.programs[0].entry);
         cobaltite_runtime::set_spaces_zero(false);
         result
@@ -3144,7 +3158,7 @@ impl<'a> Machine<'a> {
                             is_outside = true;
                             statements::outside(n) as usize
                         }
-                        None => statements::occurrence(n, s.max, &to.name).map_err(Problem::Text)?,
+                        None => statements::occurrence_of(n, s.max, &to.name, s.is_asked).map_err(Problem::Text)?,
                     });
                 }
                 if is_outside {
@@ -3180,7 +3194,7 @@ impl<'a> Machine<'a> {
                 address += statements::outside(n) as i128 * s.stride as i128;
                 continue;
             }
-            let n = statements::occurrence(n, s.max, &place.name).map_err(Problem::Text)?;
+            let n = statements::occurrence_of(n, s.max, &place.name, s.is_asked).map_err(Problem::Text)?;
             address += (n * s.stride) as i128;
             if let Some(stride) = place.slides.as_ref().map(|s| &s.strides[i]).filter(|s| !s.is_empty()) {
                 address -= (n * self.left_out(stride, &place.name)?) as i128;

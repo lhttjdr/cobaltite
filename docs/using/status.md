@@ -174,6 +174,35 @@ Object references in these records are null, as before. Pointers have the byte o
 | `MF`, the called program `S` has no `G` | the `CALL` was done | the run ends at the `CALL`: `the EXTERNAL record E has 3 bytes in S, but 7 bytes in the program before` | give `S` the same `G`, or make `E` as long as `G` in each program |
 | all others | as for `MF` | refused before the run: `G has 7 bytes, and cannot have more than the EXTERNAL record E, which it redefines and which has 3` | make `E` as long as `G` in each program |
 
+<a id="a-run-time-error-ends-with-255"></a>
+## A run-time error of Micro Focus ends with 255
+
+**A Micro Focus program which a run-time error ends has the exit status 255, on Windows 32, as with Micro Focus (emrunt, 4.2.6, Server Express 2.0).** The number for Windows is that of Server Express; the later books do not tell one, and Cobaltite takes the same for them. `cobaltite run`, compiled programs and Java do the same. Who is affected: scripts which look for 3 behind such a program. Compile and translate the programs again: one which was made before still gives 3.
+
+| How the run ends | Earlier | Now |
+| --- | --- | --- |
+| A run-time error: error 163, a missing program, a parameter which nobody gives, a program called again before it came back, a division by zero (`CHECKDIV"OSVS"` and the like), a subscript or part out of its item, a file error without `FILE STATUS`, PERFORMs or calls without end, output which cannot be written (Java: not yet, it is lost there without a word), input which cannot be read | 3 | 255; 32 on Windows, or with `platform = "windows"` in the rules |
+| Everything else which ends the run: `not supported`, `not yet:`, what is not known, a subscript with `NOBOUND` (255 only where it leaves the storage which a `CALL` or `SET ADDRESS` gave), what the description of the input lacks, and, not yet, a CALL of a pointer which is NULL, a wrong argument of a function, the errors of the class library and of `INVOKE` | 3 | 3 |
+| Nothing was executed: a description, a message control system or a setting is missing or wrong | 3 | 3 |
+| A program of another dialect was started | 3 | 3 |
+
+A script which has to know both:
+
+```sh
+cobaltite run --dialect mf pay.cbl
+case $? in
+  0) echo "done" ;;
+  255) echo "run-time error" ;;
+  3) echo "stopped by Cobaltite, or before the run" ;;
+  *) echo "the program gave a return code" ;;
+esac
+```
+
+- A script which asks only for "not 0" needs no change.
+- **255 can be something else.** `MOVE -1 TO RETURN-CODE` gives 255 too, and `STOP RUN GIVING 3` gives 3. `end` of [`run --json`](json.md) tells which it is: `returned` or `error`.
+- **`ssh` ends with 255** when the connection fails, and gives the status of the program else. Write the status on the other machine into a file or to the output if the two must be told apart.
+- **`xargs` stops at 255** and starts no further program, where it went on after 3. Put `sh -c '… || exit 1'` around the program to go on.
+
 ## The exit status on Windows
 
 **Windows takes the whole return code; Linux and macOS keep its low 8 bits.** `cobaltite run`, compiled programs and Java do the same. Who is affected: scripts on Windows which start `cobaltite run` or a compiled program (`cobaltite compile`), or read `exit` of `run --json`, with a program whose return code is negative or above 255.

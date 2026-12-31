@@ -615,7 +615,7 @@ final class Cobol {
     static RuntimeException notGiven(String bytes, String name, String place) {
         StringBuilder hex = new StringBuilder();
         bytes.chars().forEach(c -> hex.append(String.format("%02X", c)));
-        return at(place, name + " does not have a valid number in it, but X\"" + hex + "\"" + error163());
+        return error(at(place, name + " does not have a valid number in it, but X\"" + hex + "\"" + error163()));
     }
 
     /** Whether a run-time error ends the JVM, as when a program runs alone; not when several run in one. */
@@ -656,6 +656,90 @@ final class Cobol {
             super(name + " is used, but the program was called without it");
         }
     }
+
+    /**
+     * The number which the system gets where a run-time error ends the run: 255 for Micro Focus, 32 on Windows (emrunt, 4.2.6, Server
+     * Express 2.0), once its first program is entered; for the others 3, as for what is not supported (design/exit-status.md).
+     */
+    private static int runTimeError = 3;
+
+    /** An exception of a class which takes no suppressed ones: {@link #error} marks it so. */
+    interface Marked {
+        void mark();
+
+        boolean isMarked();
+    }
+
+    /** What marks a run-time error, see {@link #error}. */
+    private static final Throwable ERROR = new Throwable("a run-time error of the program", null, false, false) {
+        private static final long serialVersionUID = 1L;
+    };
+
+    /**
+     * The first program of the run, which is of Micro Focus, is entered: what failed before executed nothing. {@code windows} is the
+     * platform of its rules, null for that of the system.
+     */
+    static void entersFirst(Boolean windows) {
+        boolean isWindows = windows != null ? windows : System.getProperty("os.name").startsWith("Windows");
+        runTimeError = isWindows ? 32 : 255;
+    }
+
+    /** A run-time error of the program, as `end_of_run::error` of cobaltite-runtime: whatever is thrown without it ends the run with 3. */
+    static <E extends RuntimeException> E error(E e) {
+        if (e instanceof Marked marked) {
+            marked.mark();
+        } else {
+            e.addSuppressed(ERROR);
+        }
+        return e;
+    }
+
+    /** An error with this text, which begins with that of `first`: a run-time error if that is one. */
+    static RuntimeException as(RuntimeException first, String text) {
+        RuntimeException all = new IllegalStateException(text);
+        return isMarked(first) ? error(all) : all;
+    }
+
+    private static boolean isMarked(RuntimeException e) {
+        return e instanceof Marked marked ? marked.isMarked() : java.util.Arrays.asList(e.getSuppressed()).contains(ERROR);
+    }
+
+    /** The number for the system of a run which ends with this error: of one which {@link #error} marked, or which Java itself found in the program. */
+    static int status(RuntimeException e) {
+        // `Fault::DivisionByZero` where it is told.
+        boolean isDivision = e instanceof ArithmeticException && told(e).equals("division by zero");
+        return isMarked(e) || isDivision || isOutsideTable(e) ? runTimeError : 3;
+    }
+
+    /**
+     * Whether a subscript is outside of its table. Java can have found it, in a statement of the program: also one whose item COBOL_SUBSCRIPTS
+     * does not have, as that behind RETURNING. What else RDW lets one reach is not supported. With NOBOUND no subscript is checked, so that one
+     * ends the run is a limit of ours (`Reach::Assumed` and `Reach::Record` of cobaltite-runtime), but for one which is no integer.
+     */
+    private static boolean isOutsideTable(RuntimeException e) {
+        if (e instanceof OutsideTable outside) {
+            return !outside.isInteger || !hasNoBound(e);
+        }
+        java.util.regex.Matcher index = INDEX.matcher(String.valueOf(e.getMessage()));
+        if (!(e instanceof IndexOutOfBoundsException) || !index.matches() || !isOfProgram(e) || lineOf(e).isEmpty()) {
+            return false;
+        }
+        String name = subscripted(e, index.group(2));
+        return (name == null || !name.contains(" RDW")) && !hasNoBound(e);
+    }
+
+    /** Whether the program in which the error happened has the directive NOBOUND. */
+    private static boolean hasNoBound(RuntimeException e) {
+        for (StackTraceElement frame : e.getStackTrace()) {
+            if (tableOf(frame.getClassName(), "COBOL_LINES") != null) {
+                return tableOf(frame.getClassName(), "NOBOUND") != null;
+            }
+        }
+        return false;
+    }
+
+    /** What the JVM tells of an index. */
+    private static final java.util.regex.Pattern INDEX = java.util.regex.Pattern.compile("Index (-?\\d+) out of bounds for length (\\d+)");
 
     /** The line of COBOL_LINES for an error, or "": the first line of Java of its statement, and the place. */
     private static String lineOf(Throwable e) {
@@ -713,7 +797,7 @@ final class Cobol {
         if (!(e instanceof IndexOutOfBoundsException)) {
             return text;
         }
-        java.util.regex.Matcher index = java.util.regex.Pattern.compile("Index (-?\\d+) out of bounds for length (\\d+)").matcher(text);
+        java.util.regex.Matcher index = INDEX.matcher(text);
         if (index.matches() && isOfProgram(e)) {
             String name = subscripted(e, index.group(2));
             if (name == null) {
@@ -798,7 +882,7 @@ final class Cobol {
         }
     }
 
-    /** Ends the run after a run-time error, as `cobaltite run` does: it is told, and the exit code is 3. */
+    /** Ends the run after an error, as `cobaltite run` does: it is told, and the exit code is that of {@link #status}. */
     static void failed(RuntimeException e) {
         Left.of(e);
         Left.ends();
@@ -808,7 +892,7 @@ final class Cobol {
         }
         System.out.flush();
         System.err.println(text);
-        System.exit(3);
+        System.exit(status(e));
     }
 
     /**
@@ -860,13 +944,13 @@ final class Cobol {
             Left.ends();
             System.out.flush();
             System.err.println(called + " is called again before it came back, and there is no room for one more call: too many of them have not come back");
-            System.exit(3);
+            System.exit(runTimeError);
         }
         if (end[0] instanceof java.lang.StackOverflowError) {
             Left.ends();
             System.out.flush();
             System.err.println("PERFORM or CALL nested too deeply: the stack of the Java machine is full; a GO TO out of the range of a PERFORM leaves it active (error 154)");
-            System.exit(3);
+            System.exit(runTimeError);
         }
         if (end[0] instanceof java.lang.Error e) {
             throw e;
@@ -1088,6 +1172,11 @@ final class Cobol {
     /** Before a CALL or CANCEL of such a program, which ends the run with this text if it is running, as in the interpreter. */
     static void checkNotRunning(String program, String text) {
         if (RUNNING.getOrDefault(program, 0) > 0) throw new IllegalStateException(text);
+    }
+
+    /** Before a CALL of such a program which is not RECURSIVE: `called_again` of cobaltite-runtime. */
+    static void checkNotCalledAgain(String program, String text) {
+        if (RUNNING.getOrDefault(program, 0) > 0) throw error(new IllegalStateException(text));
     }
 
     /** The bytes of a text: a character of it is a byte, as COBOL data are. */
@@ -1360,7 +1449,7 @@ final class Cobol {
      */
     static int firstByte(int start, int length, int least, int size, int width) {
         if (start < 1 || length < least || start > size || length > size - start + 1) {
-            throw new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + size + " characters");
+            throw error(new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + size + " characters"));
         }
         return (start - 1) * width + 1;
     }
@@ -1400,7 +1489,7 @@ final class Cobol {
     /** The program ends if a part of the item `name`, which has `size` characters, is not within it, or has less than `least`. */
     static void checkPartOf(String name, int start, int length, int least, int size) {
         if (start < 1 || length < least || start > size || length > size - start + 1) {
-            throw new IndexOutOfBoundsException(name + "(" + start + ":" + length + ") is not within its " + size + " characters");
+            throw error(new IndexOutOfBoundsException(name + "(" + start + ":" + length + ") is not within its " + size + " characters"));
         }
     }
 
@@ -1434,7 +1523,7 @@ final class Cobol {
 
     private static void checkPartOrNone(int size, int start, int length) {
         if (start < 1 || start > size || length < 0 || start - 1L + length > size) {
-            throw new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + size + " characters");
+            throw error(new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + size + " characters"));
         }
     }
 
@@ -1461,7 +1550,7 @@ final class Cobol {
 
     private static void checkPart(int size, int start, int length) {
         if (start < 1 || length < 1 || start - 1L + length > size) {
-            throw new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + size + " characters");
+            throw error(new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + size + " characters"));
         }
     }
 
@@ -3973,7 +4062,7 @@ final class Cobol {
                 c = System.in.read();
             }
         } catch (IOException e) {
-            throw new UncheckedIOException(e);
+            throw error(new UncheckedIOException(e));
         }
         while (line.length() > 0 && line.charAt(line.length() - 1) == '\r') {
             line.setLength(line.length() - 1);
@@ -4188,8 +4277,20 @@ final class Cobol {
         return (int) (Math.max(-Integer.MAX_VALUE, Math.min(n, Integer.MAX_VALUE)) - 1);
     }
 
+    /** A subscript outside its table, which the code of the program or the runtime found. */
+    private static final class OutsideTable extends IndexOutOfBoundsException {
+        private static final long serialVersionUID = 1L;
+
+        final boolean isInteger;
+
+        OutsideTable(String text, boolean isInteger) {
+            super(text);
+            this.isInteger = isInteger;
+        }
+    }
+
     private static IndexOutOfBoundsException outsideTable(String n, int max, String name) {
-        return new IndexOutOfBoundsException("a subscript of " + name + " is " + n + ", and has to be from 1 to " + max);
+        return new OutsideTable("a subscript of " + name + " is " + n + ", and has to be from 1 to " + max, !n.startsWith("not"));
     }
 
     /** A position, a length or a number of lines. A number which is no {@code int} ends the run: its last bits could be one. */
@@ -4205,6 +4306,19 @@ final class Cobol {
             return n.intValueExact();
         } catch (ArithmeticException noInt) {
             throw new IndexOutOfBoundsException(n.toPlainString() + " cannot be a position, a length or a number of lines");
+        }
+    }
+
+    /** The same for a position or a length of reference modification: such a part is not within its item. */
+    static int positionOfPart(long n) {
+        return n == (int) n ? (int) n : positionOfPart(BigDecimal.valueOf(n));
+    }
+
+    static int positionOfPart(BigDecimal n) {
+        try {
+            return position(n);
+        } catch (IndexOutOfBoundsException noInt) {
+            throw error(noInt);
         }
     }
 
@@ -4734,7 +4848,7 @@ final class Cobol {
     /** The number itself. Other bytes can have been moved to its group. */
     static double valid(double value) {
         if (!Double.isFinite(value)) {
-            throw new NumberFormatException(value + " is not a valid number");
+            throw error(new NumberFormatException(value + " is not a valid number"));
         }
         return value + 0.0; // never -0.0
     }
@@ -5247,14 +5361,14 @@ final class Cobol {
 
     /** The error for a field which is not a number. */
     static NumberFormatException notANumber(String field) {
-        return new NumberFormatException("'" + field + "' is not a number" + error163()
-                + firstValueUntoldSuffix(field.chars().allMatch(c -> c == '\0')));
+        return error(new NumberFormatException("'" + field + "' is not a number" + error163()
+                + firstValueUntoldSuffix(field.chars().allMatch(c -> c == '\0'))));
     }
 
     /** The same for the bytes of a packed number, in hexadecimal, as `not_a_number` of cobaltite-runtime. */
     private static NumberFormatException notPacked(String name, String bytes) {
-        return new NumberFormatException(name + " does not have a valid number in it, but X\"" + bytes.toUpperCase(java.util.Locale.ROOT) + "\""
-                + error163() + firstValueUntoldSuffix(bytes.chars().allMatch(c -> c == '0')));
+        return error(new NumberFormatException(name + " does not have a valid number in it, but X\"" + bytes.toUpperCase(java.util.Locale.ROOT) + "\""
+                + error163() + firstValueUntoldSuffix(bytes.chars().allMatch(c -> c == '0'))));
     }
 
     /** What follows in the message where it is run-time error 163, also for packed numbers. */
@@ -5427,7 +5541,7 @@ final class Cobol {
         String usual = isComp6 ? unsignedPacked(rounded, digits) : packed(rounded, digits);
         if (!isSmall) {
             if (half > '9') {
-                throw new NumberFormatException(NO_NUMBER);
+                throw error(new NumberFormatException(NO_NUMBER));
             }
             return usual;
         }
@@ -5440,7 +5554,7 @@ final class Cobol {
         int count = expand(plain).replace("V", "").length();
         if (isComp6 || decimals(plain) > 0 || count > 18) {
             if (half > '9') {
-                throw new NumberFormatException(NO_NUMBER);
+                throw error(new NumberFormatException(NO_NUMBER));
             }
             return usual;
         }
@@ -5524,7 +5638,7 @@ final class Cobol {
     static boolean hasNoUnusedHalf(String text) {
         int half = text.charAt(0) >> 4 & 15;
         if (half > 9) {
-            throw new NumberFormatException(NO_NUMBER);
+            throw error(new NumberFormatException(NO_NUMBER));
         }
         return half == 0;
     }
@@ -5621,7 +5735,7 @@ final class Cobol {
         StringBuilder digits = new StringBuilder();
         for (char c : text.substring(0, count).toCharArray()) {
             if (c > 9) {
-                throw new NumberFormatException("byte " + (int) c + " is not a digit of a decimal number");
+                throw error(new NumberFormatException("byte " + (int) c + " is not a digit of a decimal number"));
             }
             digits.append((char) ('0' + c));
         }
@@ -5793,7 +5907,7 @@ final class Cobol {
 
     private static BigInteger checked(BigInteger number, int digits) {
         if (number.compareTo(BigInteger.TEN.pow(digits)) >= 0) {
-            throw new NumberFormatException(number + " has more than " + digits + " digits" + error163());
+            throw error(new NumberFormatException(number + " has more than " + digits + " digits" + error163()));
         }
         return number;
     }
@@ -5884,7 +5998,7 @@ final class Cobol {
                 char fill = suppressesByStar(codes) ? '*' : ' ';
                 for (int i = 0; i < extra; i++) {
                     if (i >= text.length() || (text.charAt(i) != ' ' && text.charAt(i) != fill)) {
-                        throw new NumberFormatException("'" + text + "' is not what its picture shows");
+                        throw error(new NumberFormatException("'" + text + "' is not what its picture shows"));
                     }
                 }
                 text = text.substring(extra);
@@ -5933,7 +6047,7 @@ final class Cobol {
             char tag = tags[k];
             int width = tag == 'V' ? 0 : tag == 'C' || tag == 'D' ? 2 : 1;
             if (at + width > text.length()) {
-                throw new NumberFormatException("'" + text + "' is not what its picture shows");
+                throw error(new NumberFormatException("'" + text + "' is not what its picture shows"));
             }
             String part = text.substring(at, at + width);
             at += width;
@@ -5995,7 +6109,7 @@ final class Cobol {
                 value = value.multiply(BigInteger.TEN).add(BigInteger.valueOf(c - '0'));
             }
             if (!isRight) {
-                throw new NumberFormatException("'" + text + "' is not what its picture shows");
+                throw error(new NumberFormatException("'" + text + "' is not what its picture shows"));
             }
         }
         // [MF] No page tells whether a zero which is shown with a minus sign has it too.
@@ -6376,7 +6490,7 @@ final class Cobol {
         Area root = area.rootArea();
         int last = area.offset() + area.size;
         if (root.calledWith >= 0 && last > root.calledWith) {
-            throw new IllegalStateException(name + " goes up to byte " + last + ", but the program was called with something of " + root.calledWith + " bytes");
+            throw error(new IllegalStateException(name + " goes up to byte " + last + ", but the program was called with something of " + root.calledWith + " bytes"));
         }
         return true;
     }
@@ -6405,7 +6519,7 @@ final class Cobol {
      */
     static boolean given(int arguments, int number, String name) {
         if (arguments < number) {
-            throw new IllegalStateException(name + " is used, but the program was called without it");
+            throw error(new IllegalStateException(name + " is used, but the program was called without it"));
         }
         return true;
     }
@@ -6415,7 +6529,7 @@ final class Cobol {
      * which Java evaluates first: it can end the run for another reason.
      */
     static boolean missing(String name, Object... before) {
-        throw failure(name + " is used, but the program was called without it");
+        throw error(failure(name + " is used, but the program was called without it"));
     }
 
     /** An error with this text, after `before` was evaluated, which can end the run for another reason. */
@@ -7209,13 +7323,13 @@ final class Cobol {
                 Addresses.Piece piece = Addresses.at(a.address);
                 long there = piece == null ? last : piece.first() + piece.size() - a.address;
                 if (last > there) {
-                    throw new IllegalStateException(name + " goes up to byte " + last + ", but there are only " + there + " bytes from the address of its record on");
+                    throw error(new IllegalStateException(name + " goes up to byte " + last + ", but there are only " + there + " bytes from the address of its record on"));
                 }
                 return;
             }
             int there = a.of != null ? a.of.size : a.calledWith >= 0 ? a.calledWith : a.size;
             if (last > there) {
-                throw new IllegalStateException(name + " goes up to byte " + last + ", but the program was called with something of " + there + " bytes");
+                throw error(new IllegalStateException(name + " goes up to byte " + last + ", but the program was called with something of " + there + " bytes"));
             }
         }
 
@@ -7245,7 +7359,7 @@ final class Cobol {
         /** Of another one, from `start`, also without any character. */
         Area(int size, Area other, int start) {
             if (start < 0 || size < 0 || start + size > other.size) {
-                throw new IndexOutOfBoundsException("(" + (start + 1) + ":" + size + ") is not within " + other.size + " characters");
+                throw error(new IndexOutOfBoundsException("(" + (start + 1) + ":" + size + ") is not within " + other.size + " characters"));
             }
             this.all = null;
             this.of = other;
@@ -7362,7 +7476,7 @@ final class Cobol {
                 end = all.length;
             }
             if (at < 0 || (long) at + size > end) {
-                throw new IllegalStateException("a record is used up to byte " + ((long) at + size - first) + " of its storage, which has only " + (end - first) + " bytes");
+                throw error(new IllegalStateException("a record is used up to byte " + ((long) at + size - first) + " of its storage, which has only " + (end - first) + " bytes"));
             }
             return all;
         }
@@ -7375,10 +7489,10 @@ final class Cobol {
                 throw new IllegalStateException("a record is used, but its address is that of storage which is gone");
             }
             if (root.all == null) {
-                throw new IllegalStateException("a record is used, but it has no address");
+                throw error(new IllegalStateException("a record is used, but it has no address"));
             }
             if (root.calledWithout != null) {
-                throw new CalledWithout(root.calledWithout);
+                throw error(new CalledWithout(root.calledWithout));
             }
             if (root.inDoubt != null) {
                 throw new IllegalStateException(root.inDoubt);
@@ -7833,7 +7947,7 @@ final class Cobol {
     static long address(Area item, Area area, int before, int size) {
         Area root = item.rootArea();
         if (root.all == null) {
-            throw new IllegalStateException("a record is used, but it has no address");
+            throw error(new IllegalStateException("a record is used, but it has no address"));
         }
         int first = area.offset() - before;
         return Addresses.give(root, first, size) + (item.offset() - first);
@@ -8056,14 +8170,14 @@ final class Cobol {
         Area.storage(record.rootArea());
         boolean isPart = start >= 1 && length >= 1 && start <= FURTHEST_END && length <= FURTHEST_END && (start - 1 + length) * width <= FURTHEST_END;
         if (!isPart) {
-            throw new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + item.size / width + " characters");
+            throw error(new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + item.size / width + " characters"));
         }
         long last = item.offset() - record.offset() + (start - 1 + length) * width;
         long all = record.memoryEnd() - record.offset();
         if (last > all) {
-            throw new IllegalStateException(name + " goes up to byte " + last + (isAtAddress
+            throw error(new IllegalStateException(name + " goes up to byte " + last + (isAtAddress
                     ? ", but there are only " + all + " bytes from the address of its record on"
-                    : ", but the program was called with something of " + all + " bytes"));
+                    : ", but the program was called with something of " + all + " bytes")));
         }
         return item.within((int) ((start - 1) * width), (int) (length * width));
     }
@@ -8115,13 +8229,13 @@ final class Cobol {
             Addresses.Piece piece = Addresses.at(record.address());
             long there = piece == null ? Long.MAX_VALUE : piece.size() - (record.address() - piece.first());
             if (last > there) {
-                throw new IllegalStateException(name + " goes up to byte " + last + ", but there are only " + there + " bytes from the address of its record on");
+                throw error(new IllegalStateException(name + " goes up to byte " + last + ", but there are only " + there + " bytes from the address of its record on"));
             }
             return true;
         }
         long there = record.pieceFirst < 0 ? Long.MAX_VALUE : (long) record.pieceFirst + record.pieceSize - record.offset();
         if (last > there) {
-            throw new IllegalStateException(name + " goes up to byte " + last + ", but the program was called with something of " + there + " bytes");
+            throw error(new IllegalStateException(name + " goes up to byte " + last + ", but the program was called with something of " + there + " bytes"));
         }
         return true;
     }
@@ -8160,7 +8274,7 @@ final class Cobol {
     /** The address of an argument, a parameter of the program, which has to have one but with the rules of GnuCOBOL. */
     static long argumentAt(long address, String name) {
         if (address == 0) {
-            throw new IllegalStateException(name + " is used, but it has no address");
+            throw error(new IllegalStateException(name + " is used, but it has no address"));
         }
         return address;
     }
@@ -8172,7 +8286,7 @@ final class Cobol {
             throw new IllegalStateException(name + " is used, but its address is not that of any storage, or of storage which is gone");
         }
         if (root.all == null) {
-            throw new IllegalStateException(name + " is used, but it has no address");
+            throw error(new IllegalStateException(name + " is used, but it has no address"));
         }
         if (root.inDoubt != null) {
             throw new IllegalStateException(root.inDoubt);

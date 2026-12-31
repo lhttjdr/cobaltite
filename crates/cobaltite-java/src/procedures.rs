@@ -1395,7 +1395,10 @@ impl Translator<'_> {
         if self.world.calls_back {
             out.push(format!("        Cobol.Objects.running({instance}, 0);"));
         }
-        if !stops && !self.uses_return_code && !has_files && !gives && parameters.is_none() && self.arguments_given.is_none() {
+        // [MF] From where the first program is entered a run-time error has another number than what was refused before (design/exit-status.md).
+        let is_micro_focus = self.ir.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus;
+        let enters = is_micro_focus.then(|| format!("        Cobol.entersFirst({});", on_windows(self.ir.windows)));
+        if !stops && !self.uses_return_code && !has_files && !gives && parameters.is_none() && self.arguments_given.is_none() && enters.is_none() {
             out.push(format!("        {instance}.run();"));
             return catch_failure(out, start, nests);
         }
@@ -1406,6 +1409,9 @@ impl Translator<'_> {
                 Some(field) => out.push(format!("        program.{field} = {call};")),
                 None => out.push(format!("        {call};")),
             }
+        }
+        out.extend(enters);
+        if parameters.is_some() {
             // [MF] The program starts with a MOVE of each parameter which is not in its LINKAGE SECTION, see `ir::CopiedParameter`.
             for c in self.ir.copied_parameters.iter().filter(|c| !c.is_overwritten) {
                 if let Some(field) = self.fields.areas.field_name(c.item) {

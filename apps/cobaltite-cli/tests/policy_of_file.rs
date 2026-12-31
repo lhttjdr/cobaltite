@@ -891,7 +891,12 @@ fn a_pipe_left_open_ufi020_hrlhlhpdfc06_hrlhlhpdf805() {
             all_ways(&f, &["A.cbl", "sub/B.cbl"], "M", |way, o| {
                 let (at, errors) = (format!("{name}, {level}, {way}: {}", shown(&o)), text(&o.stderr));
                 let accepts = level == "unguaranteed" || exits.is_empty();
-                assert_eq!((o.status.code(), text(&o.stdout).as_str()), if accepts { (Some(code), goes_on) } else { (Some(3), stops) }, "{at}");
+                assert_eq!((o.status.code(), text(&o.stdout).as_str()), match (accepts, is_error) {
+                    // The error is a run-time error, and the exit code of the pipe is not (emrunt 4.2.6).
+                    (_, true) => (Some(255), ""),
+                    (true, _) => (Some(code), goes_on),
+                    _ => (Some(3), stops),
+                }, "{at}");
                 assert_eq!(std::fs::read_to_string(f.0.join("f.txt")).unwrap(), "PIPED\n", "{at}");
                 let refusals: Vec<&str> = errors.lines().filter(|l| l.contains("(UFI020 unspecified.files.pipe-exit-status")).collect();
                 assert_eq!(refusals.len(), if accepts { 0 } else { exits.len() }, "{at}");
@@ -933,7 +938,7 @@ fn a_pipe_left_open_and_lost_text_ufi020_udi079_hrlhlhpdfc06_hrcdrhcdir4z() {
         f.levels("mf\"\nrules = [\"unix.toml\"]\nencoding = \"UTF-8", "UFI020", "refuse", "refuse");
         all_ways(&f, &["A.cbl"], "M", |way, o| {
             let (at, errors) = (format!("{name}, {way}: {}", self::shown(&o)), text(&o.stderr));
-            assert_eq!((o.status.code(), text(&o.stdout).as_str()), (Some(3), ""), "{at}");
+            assert_eq!((o.status.code(), text(&o.stdout).as_str()), (Some(if is_error { 255 } else { 3 }), ""), "{at}");
             assert_eq!(std::fs::read_to_string(f.0.join("list")).unwrap(), "one\n", "{at}");
             // The next way writes behind what is there.
             std::fs::remove_file(f.0.join("list")).unwrap();

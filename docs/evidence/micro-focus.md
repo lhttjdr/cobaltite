@@ -3661,3 +3661,18 @@ Does a line with `D` in column 7 count as text of an SQL statement? For the copr
   - No tokens between EXEC and SQL "except for COBOL comments, including debugging lines".
 - **Pro\*COBOL:** the Programmer's Guides 8.0.5 to 26 name `*` and `/` in column 7 only. "Debugging line" and "debugging mode" are not in them.
 - **OpenESQL:** in the English pages of Visual COBOL 12.0 and Enterprise Developer 7.0 debugging lines are named under the source formats, `COPY`, `REPLACE`, the Source-Computer paragraph, the Report Writer and the Debug Module. None of these is about SQL.
+
+<a id="mf-exit-status-of-a-run-time-error"></a>
+## Micro Focus: the exit status of a program which a run-time error ends
+
+Which number does the system get when the run-time system ends the program? 255 on UNIX and 32 on Windows.
+
+- **Server Express 2.0**, `emrunt.htm`, 4.2.6 "Return-code Values": on Windows 32 for a run-time system error and 16 for a quit interrupt; on UNIX -1 and -2, which many implementations translate to 255 and 254. 4.0 SP2 in Japanese, `classic/emrunt.htm`, 4.2.6, has the same.
+- **Old KB 14751** of the Rocket community, "UNIX system return codes from COBOL" (2013, `reference/micro-focus/community/unix-system-return-codes-from-cobol-9583.html`): after a run-time error, "for example, program not found, RTS 114, etc.", "the return code is always 255".
+
+Searched without result:
+
+- **Later books:** Server Express 5.1 WP2, Net Express 5.1 WP1, Visual COBOL 11.0 and 12.0, Enterprise Developer 2.1 and 7.0 have the list of messages and no section on the status. So 32 for them is that of Server Express. JVM COBOL is not named anywhere.
+- **What no page tells:** the status after `CHAIN` to a program of another dialect, and that of a `RETURN-CODE` set before the error.
+- **Other vendors:** the books of IBM, ISO, GnuCOBOL, Fujitsu, Hitachi, ACUCOBOL and RM/COBOL in `reference/` have no number for the exit status after a run-time error.
+- **The web:** DuckDuckGo, Bing, Google and Yahoo! JAPAN gave no further page; the article was found in the list of topics of the Rocket community.

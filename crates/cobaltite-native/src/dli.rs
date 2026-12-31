@@ -30,8 +30,8 @@ pub struct DliMeta {
 fn text_of_problem(p: Problem) -> String {
     match p {
         Problem::Text(t) => t,
-        Problem::Fault(f) => f.to_string(),
-        Problem::Output(e) => e.to_string(),
+        Problem::Fault(f) => cobaltite_runtime::end_of_run::fault_text(&f),
+        Problem::Output(e) => cobaltite_runtime::end_of_run::io_text(&e),
     }
 }
 

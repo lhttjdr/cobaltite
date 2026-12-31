@@ -1188,7 +1188,7 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 
 ## ディスクがいっぱいのとき（Micro Focus）
 
-ディスクがいっぱいのとき、Micro Focus のプログラムはファイル状態 9/007 を受け取ります。文字 `9` と値 7 の 1 バイト、つまり `X"3907"` です。34 ではないので、`"34"` を調べるプログラムでは見つかりません。`AT END` と `INVALID KEY` もこれを受け取りません。`FILE STATUS` のないプログラムは終了コード 3 で終わり、`failed with the status 9/007` と表示されます。規則は[ディスクがいっぱいのときの状態](../../dialects/compatibility/execution.md#the-status-of-a-full-disk)にあります。
+ディスクがいっぱいのとき、Micro Focus のプログラムはファイル状態 9/007 を受け取ります。文字 `9` と値 7 の 1 バイト、つまり `X"3907"` です。34 ではないので、`"34"` を調べるプログラムでは見つかりません。`AT END` と `INVALID KEY` もこれを受け取りません。`FILE STATUS` のないプログラムは[終了コード 255](../status.md#a-run-time-error-ends-with-255)（Windows では 32）で終わり、`failed with the status 9/007` と表示されます。規則は[ディスクがいっぱいのときの状態](../../dialects/compatibility/execution.md#the-status-of-a-full-disk)にあります。
 
 ファイルは後でディスクに書かれるため、`WRITE` の状態が 00 で、`CLOSE` で初めて 9/007 になることがあります。プログラムが書くどのファイルについても、`CLOSE` の後にも状態を確認してください。
 

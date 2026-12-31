@@ -1069,7 +1069,7 @@ A second result was wrong. With `ADD 1 TO A` and `GENERATE D1` in `ag.cpy`, and 
     copy "ag.cpy".
 ```
 
-**A program can stop now where it went on.** If the item of `SUM` has characters which are no number, such as `ab12` in `PIC 9(4)`, an earlier Java program with the `RD` or `GENERATE` in a copybook did not add it, printed 0 and went on. Now it stops at this `GENERATE` with the status 3, as `run` and compiled programs do. With Micro Focus it writes this, without the place in the source, which `run` names:
+**A program can stop now where it went on.** If the item of `SUM` has characters which are no number, such as `ab12` in `PIC 9(4)`, an earlier Java program with the `RD` or `GENERATE` in a copybook did not add it, printed 0 and went on. Now it stops at this `GENERATE` with the status 3, for Micro Focus [255](status.md#a-run-time-error-ends-with-255), as `run` and compiled programs do. With Micro Focus it writes this, without the place in the source, which `run` names:
 
 ```text
 'ab12' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)

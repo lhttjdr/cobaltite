@@ -357,7 +357,7 @@ impl Ctx {
             c.forget_lock();
             if c.opened.is_on_pipe() {
                 let displayed = self.out.flush().and(self.errors.flush());
-                result = result.and(displayed.map_err(|e| e.to_string()));
+                result = result.and(displayed.map_err(|e| cobaltite_runtime::end_of_run::io_text(&e)));
             }
             if c.opened.is_open() && c.opened.close_left() != files::OK {
                 result = result.and(Err(files::not_closed_text(&self.meta.files[f].name)));
@@ -366,7 +366,7 @@ impl Ctx {
                 result = crate::refused_left(why, result, false, &mut self.errors, |why| why);
             }
             if let Some(text) = c.opened.take_unsaved() {
-                result = result.and(self.errors.write_all(text.as_bytes()).map_err(|e| e.to_string()));
+                result = result.and(self.errors.write_all(text.as_bytes()).map_err(|e| cobaltite_runtime::end_of_run::io_text(&e)));
             }
             // [MF] HOSTFD (HRCDRHCDIR8S): with the file closed, the marks of nothing filled since OPEN are gone.
             if self.meta.files[f].area_while_open && !self.files[f].opened.is_open() {
@@ -379,7 +379,7 @@ impl Ctx {
             if !self.failed_for_runner(&e, e.starts_with("not supported")) {
                 eprintln!("{e}");
             }
-            self.exit(3);
+            self.exit_failed(&e);
         }
     }
 

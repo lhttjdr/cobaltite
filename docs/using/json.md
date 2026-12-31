@@ -436,9 +436,9 @@ These are the same with and without `--json`. `--json` with another command than
 | `end` | What happened | `exit` |
 |---|---|---|
 | `returned` | the run unit ended: STOP RUN, or GOBACK of the first program | the return code: its low 8 bits, on Windows [the whole number](status.md#the-exit-status-on-windows) |
-| `error` | the program did something wrong, or what is not supported; `failure` tells what and where | 3 |
+| `error` | the program did something wrong, or what is not supported; `failure` tells what and where | 255, on Windows 32, for [a run-time error of Micro Focus](status.md#a-run-time-error-ends-with-255); else 3 |
 | `input` | the description of the input does not fit the programs; nothing was executed | 3 |
-| `output` | what the program displays could not be written | 3 |
+| `output` | what the program displays could not be written | as for `error` |
 | `not-run` | a source has mistakes, or what cannot be executed; nothing was executed | 1 |
 
 - `return_code`: the return code (RETURN-CODE) when the run unit ended, else `null`.
@@ -489,7 +489,7 @@ in the SQLCA, after the error map of OpenESQL (ERRORMAP), if there is one.
   - `statement`: its text, as it is in the program but for that password.
   - `position`: where it is, as for a run-time error, with `copy`.
 
-The exit code of run is the return code, so 1, 2 and 3 can also be return codes. `end` tells
+The exit code of run is the return code, so 1, 2, 3, 32 and 255 can also be return codes. `end` tells
 which it is. Without `--json`, the exit codes are the same: 2 for the command line or a
 description which is wrong, and 3 for a source which cannot be read, without a document.
 
