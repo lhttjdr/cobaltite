@@ -172,6 +172,8 @@ pub(crate) struct Desk<'r> {
     pub roles: HashMap<String, String>,
     working: Vec<AtWork>,
     pub facts: Facts,
+    /// Issue -> its type and the version of it.
+    types: HashMap<String, (String, i64)>,
 }
 
 pub(crate) fn number(row: &Fields, name: &str) -> Option<i64> {
@@ -219,6 +221,13 @@ impl<'r> Desk<'r> {
             reader,
             around,
             facts: Facts::default(),
+            types: rows("SELECT item, template, template_version FROM issue")?
+                .iter()
+                .filter_map(|r| {
+                    let of = (word(r, "template")?, number(r, "template_version")?);
+                    Some((text(r, "item").to_owned(), of))
+                })
+                .collect(),
         };
         if mirror {
             desk.facts = reader.facts(desk.newest("delivery"))?;
@@ -230,8 +239,13 @@ impl<'r> Desk<'r> {
         query(self.reader.connection(), sql, parameters)
     }
 
-    pub fn head(&self, notices: Vec<Notice>) -> Result<Head> {
+    /// `issues`: all which are open.
+    pub fn head(&self, issues: &[Whole]) -> Result<Head> {
+        let of_files = self.facts.notices.iter();
+        let notices = of_files.chain(issues.iter().flat_map(|i| &i.notices));
+        let notices = notices.cloned().collect();
         Ok(Head {
+            not_pushed: issues.iter().filter(|i| i.not_pushed).count() as i64,
             change: self.reader.last_change()?,
             mode: if self.mirror { "mirror" } else { "service" }.into(),
             read_at: self.around.now,
@@ -479,11 +493,13 @@ impl<'r> Desk<'r> {
         }
     }
 
-    /// Is this the own work of the role? Only issues of the type `software` have lines in `gates.tsv`.
-    fn is_author(&self, role: &str, step: &str) -> bool {
-        let n = parts_of(step).map(|p| p.1);
-        n.and_then(|n| self.newest("software")?.task.get(n.checked_sub(1)?))
-            .is_some_and(|s| s.author.iter().any(|a| a == role))
+    /// Is this the own work of the role, in the type of its issue?
+    fn is_author(&self, role: &str, task: &str) -> bool {
+        let of = parts_of(task).and_then(|(issue, n)| {
+            let template = self.templates.get(self.types.get(issue)?)?;
+            template.task.get(n.checked_sub(1)?)
+        });
+        of.is_some_and(|k| k.author.iter().any(|a| a == role))
     }
 
     fn at_work(&self, agent: &AtWork) -> bool {
@@ -656,6 +672,10 @@ impl<'r> Desk<'r> {
                 "doing" if whole.not_pushed => Some((
                     NoticeCode::FileBehind,
                     "各任务都已通过，文件还写着进行中".into(),
+                )),
+                "blocked" if whole.not_pushed => Some((
+                    NoticeCode::FileBehind,
+                    "各任务都已通过，文件还写着受阻".into(),
                 )),
                 "doing" if begun.is_empty() && !whole.tasks.is_empty() => Some((
                     NoticeCode::NoTaskBegun,

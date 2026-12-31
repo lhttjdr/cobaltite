@@ -963,6 +963,7 @@ fn a_faulty_workflow_leaves_the_one_before_in_force() {
         let settings = t.tables()["setting"].clone();
         settings.iter().filter(|s| s["name"] == "workflow").count()
     };
+    test.done("server", Request::LoadTemplate { text: OPS.into() });
     test.done("server", load(WORKFLOW));
     let unknown = WORKFLOW.replacen("\"rules-reviewer\"", "\"cook\"", 1);
     let refused = test.refused("server", load(&unknown));
@@ -977,6 +978,7 @@ fn a_faulty_workflow_leaves_the_one_before_in_force() {
     );
     let renamed = WORKFLOW.replace("\"review\"", "\"reading\"");
     let renamed = renamed.replace("category = \"reading\"", "category = \"review\"");
+    let renamed = renamed.replace("kinds = [\"reading\"", "kinds = [\"review\"");
     let refused = test.refused("pm", load(&renamed));
     assert!(
         refused.message.contains("review was a state until now"),

@@ -38,6 +38,11 @@ pub fn limits(repository: &Path, revision: &str) -> Result<Option<Limits>, Refus
     Limits::parse(&git(repository, &["show", &format!("{revision}:{path}")])?).map(Some)
 }
 
+/// Changes with every file of the folder on `main`.
+pub fn state(repository: &Path, revision: &str) -> Result<String, Refusal> {
+    git(repository, &["rev-parse", &format!("{revision}:{FOLDER}")])
+}
+
 /// 大目标 and the issues of each; None when `main` has no such file yet.
 pub fn epics(repository: &Path, revision: &str) -> Result<Option<Epics>, Refusal> {
     let path = format!("{FOLDER}/epics.toml");

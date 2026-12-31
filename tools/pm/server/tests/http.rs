@@ -205,6 +205,31 @@ async fn a_faulty_workflow_on_main() {
     assert_eq!(told().await, Vec::<String>::new());
 }
 
+/// What moves on `main` is taken up without a word; a fault in one file keeps no other back.
+#[actix_web::test]
+async fn main_moves() {
+    let client = Client::new();
+    let repository = client.folder.path().join("repository");
+    let commit = |name: &str, text: &str| {
+        std::fs::write(repository.join("tools/pm").join(name), text).unwrap();
+        git(&repository, &["add", "."]);
+        git(&repository, &["commit", "-qm", "a"]);
+    };
+    let version = async || client.get("/api/workflow").await.1["head"]["workflow"].clone();
+    client.service.look_at_main().unwrap();
+    assert_eq!(version().await, 0);
+    commit("workflow.toml", include_str!("../../workflow.toml"));
+    commit("epics.toml", "[issues]\nT0001 = \"mf\"\n");
+    assert!(
+        client.service.look_at_main().is_err(),
+        "the epics have a fault"
+    );
+    assert_eq!(version().await, 1, "and the workflow is there");
+    let wake = client.get("/api/wake").await.1;
+    assert_eq!(wake["lines"][0]["kind"], "EPICS");
+    client.service.look_at_main().unwrap(); // told once
+}
+
 /// The four answers of the screens come over HTTP, each with its head; what is not known is refused with its name.
 #[actix_web::test]
 async fn the_screens_read() {
@@ -227,6 +252,12 @@ async fn the_screens_read() {
     assert_eq!(issue["tasks"][0]["id"], "T0001-1");
     assert_eq!(issue["tasks"][0]["transitions"][0]["refused"], Value::Null);
     assert_eq!(client.get("/api/issues/T0009").await.0, 404);
+    // Not even while somebody holds the store: a pass over the files takes seconds.
+    let held = client.service.hold();
+    let answer =
+        actix_web::rt::time::timeout(std::time::Duration::from_secs(5), client.get("/api/board"));
+    assert_eq!(answer.await.expect("it waits for the store").0, 200);
+    drop(held);
     let (status, refused) = client.get("/api/board?colour=1").await;
     assert_eq!(status, 400);
     assert!(refused["message"].as_str().unwrap().contains("colour"));

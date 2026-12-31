@@ -9,6 +9,7 @@ mod parse;
 mod side;
 mod snapshot;
 
+pub(crate) use model::state as known_state;
 pub(crate) use parse::{IssueFile, unquoted};
 
 pub use apply::Pass;

@@ -43,6 +43,8 @@ pub struct Service {
     copied: Arc<Mutex<Option<i64>>>,
     goes_away: Arc<AtomicBool>,
     epics: Arc<Mutex<Arc<pm_core::board::Epics>>>,
+    /// The folder `tools/pm` of `main` as it was taken up last.
+    loaded: Arc<Mutex<Option<String>>>,
     /// Held as long as this service lives: no other one works with the same database.
     _lock: Arc<std::fs::File>,
 }
@@ -99,6 +101,7 @@ impl Service {
             copied: Arc::default(),
             goes_away: Arc::default(),
             epics: Arc::default(),
+            loaded: Arc::default(),
             _lock: lock,
         })
     }
@@ -107,13 +110,16 @@ impl Service {
         self.store.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    /// Holds the store, as a pass over the files does: for a test of what goes on meanwhile.
+    #[doc(hidden)]
+    pub fn hold(&self) -> impl Sized + '_ {
+        self.lock()
+    }
+
     /// Takes up roles, words and templates from `main`; what is as before changes nothing. Gives what it could not take.
     pub fn load(&self, who: &Actor) -> pm_core::Result<Vec<String>> {
         if let Some(limits) = load::limits(&self.config.places.repository, &self.revision)? {
             self.machines().set_limits(limits);
-        }
-        if let Some(epics) = load::epics(&self.config.places.repository, &self.revision)? {
-            *self.epics.lock().unwrap_or_else(PoisonError::into_inner) = Arc::new(epics);
         }
         let mut loaded = load::from(&self.config.places.repository, &self.revision)?
             .iter()
@@ -129,7 +135,28 @@ impl Service {
             );
             loaded.push(done?.id);
         }
+        let epics = load::epics(&self.config.places.repository, &self.revision);
+        self.say("EPICS", epics.as_ref().err().map(|r| r.message.clone()));
+        if let Some(epics) = epics? {
+            *self.epics.lock().unwrap_or_else(PoisonError::into_inner) = Arc::new(epics);
+        }
         Ok(loaded)
+    }
+
+    /// Takes them up again when `main` has moved and any of them is another.
+    pub fn look_at_main(&self) -> pm_core::Result<()> {
+        let now = load::state(&self.config.places.repository, &self.revision)?;
+        let mut last = self.loaded.lock().unwrap_or_else(PoisonError::into_inner);
+        if last.as_ref() == Some(&now) {
+            return Ok(());
+        }
+        let first = last.is_none();
+        *last = Some(now); // one with a fault is told once, and tried again when it is another
+        drop(last);
+        if first {
+            return Ok(()); // the start has just taken them up
+        }
+        self.load(&server()).map(drop)
     }
 
     /// One request, for the programs which work with the database themselves.

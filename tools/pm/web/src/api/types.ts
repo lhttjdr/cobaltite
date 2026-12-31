@@ -23,7 +23,7 @@ export type Source = "gates" | "agent" | "pushed" | "exception" | "service" | "n
 /**
  * What does not fit in the files, or cannot be told from them. It is told, not repaired and not guessed.
  */
-export type NoticeCode = "file_ahead" | "file_behind" | "no_task_begun" | "out_of_order" | "unknown_kind" | "no_pass" | "no_epic" | "not_recorded";
+export type NoticeCode = "file_ahead" | "file_behind" | "no_task_begun" | "out_of_order" | "unknown_kind" | "no_pass" | "no_epic" | "unknown_state" | "unreadable" | "not_recorded";
 
 /**
  * What a transition needs.
@@ -49,7 +49,11 @@ workflow: number,
 /**
  * What is wrong with a newer one, which is not in force.
  */
-workflow_fault: string | null, notices: Array<Notice>, };
+workflow_fault: string | null, 
+/**
+ * So many issues are done and not pushed.
+ */
+not_pushed: number, notices: Array<Notice>, };
 
 export type Notice = { item: string, code: NoticeCode, text: string, };
 
@@ -245,7 +249,11 @@ export type BacklogList = { count: number, issues: Array<IssueRow>,
 /**
  * `?after=` for the next ones; null: these were the last.
  */
-after: string | null, };
+after: string | null, 
+/**
+ * Done and not pushed, or blocked with everything passed: 未推送. Not in `count`.
+ */
+not_pushed: Array<IssueRow>, };
 
 export type IssueRow = { id: string, type: string, epic: Named | null, title: string, state: string, category: Category, 
 /**

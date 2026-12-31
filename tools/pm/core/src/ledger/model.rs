@@ -258,10 +258,11 @@ impl Maker<'_> {
         let mut notice =
             |kind: &'static str, words: String| self.notices.push((kind, id.to_owned(), words));
         let word = file.get("state")?;
-        let Some(state) = state(word) else {
+        // Its tasks have their states from gates.tsv: the issue is not lost for a wrong word.
+        let state = state(word).unwrap_or_else(|| {
             notice("unknown state", word.to_owned());
-            return None;
-        };
+            "todo"
+        });
         if !matches!(
             word,
             "todo" | "doing" | "blocked" | "merge-queue" | "done" | "dropped"

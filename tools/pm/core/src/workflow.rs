@@ -3,6 +3,8 @@
 
 use crate::permissions::Roles;
 use crate::rows::{Tx, query};
+use crate::templates::Template;
+use crate::work::text;
 use crate::{Result, bad};
 use pm_api::board::{Category, Need};
 use pm_api::{Code, Refusal};
@@ -17,6 +19,8 @@ use toml::Spanned;
 pub(crate) const SETTING: &str = "workflow";
 /// In force until `main` gave one.
 pub(crate) const BUILT_IN: &str = include_str!("../../workflow.toml");
+/// Kinds of the types delivery and sprint, which the files of the types do not have yet.
+const LATER: [&str; 5] = ["merge", "docscheck", "push", "result", "retro"];
 /// Beside the roles of `roles.toml`: the user itself, who has none.
 const HUMAN: &str = "human";
 
@@ -253,14 +257,27 @@ fn reached<'s>(
 
 impl Workflows {
     /// All faults at once, each with its line.
-    pub fn parse(text: &str, roles: &Roles) -> Result<Workflows> {
+    ///
+    /// `kinds`: those of all types; None: they were looked at when it was loaded.
+    pub fn parse(text: &str, roles: &Roles, kinds: Option<&BTreeSet<String>>) -> Result<Workflows> {
         let raw: Raw = toml::from_str(text)
             .map_err(|e| bad(format!("workflow.toml: {}", e.to_string().trim_end())))?;
         let mut faults = Faults {
             text,
             found: Vec::new(),
         };
+        let named: Vec<_> = raw
+            .workflow
+            .iter()
+            .flat_map(|w| &w.kinds)
+            .map(|k| (k.span(), k.get_ref().clone()))
+            .collect();
         let made = Workflows::look_through(raw, roles, &mut faults);
+        for (at, kind) in named {
+            if kinds.is_some_and(|k| !k.contains(&kind)) {
+                faults.add(at, format!("no type has work of the kind {kind}"));
+            }
+        }
         if faults.found.is_empty() {
             return Ok(made);
         }
@@ -389,6 +406,15 @@ impl Workflows {
                     }
                 })
                 .collect();
+            if flow.gates.is_none() {
+                let name = flow.name.get_ref();
+                faults.word(
+                    &flow.name,
+                    format!(
+                        "the workflow {name} has no gates: which state a task gets by gates.tsv"
+                    ),
+                );
+            }
             look_at_the_states(&raw, flow, faults);
             used.extend(flow.states.iter().map(|s| s.get_ref().as_str()));
             workflows.push(Workflow {
@@ -478,13 +504,17 @@ impl Workflows {
         let row = query(connection, sql, &[&SETTING])?.pop();
         // Without roles none can be looked up yet: those of this program go with its workflow.
         match row.as_ref().and_then(|r| r["text"].as_str()) {
-            Some(text) => Workflows::parse(text, &roles),
+            Some(text) => Workflows::parse(text, &roles, None),
             None => Workflows::built_in(),
         }
     }
 
     pub fn built_in() -> Result<Workflows> {
-        Workflows::parse(BUILT_IN, &Roles::parse(include_str!("../../roles.toml"))?)
+        Workflows::parse(
+            BUILT_IN,
+            &Roles::parse(include_str!("../../roles.toml"))?,
+            None,
+        )
     }
 
     pub fn state(&self, id: &str) -> Option<&State> {
@@ -648,7 +678,12 @@ impl Workflows {
 
 /// Looks a new file through, against the roles of now and the file before.
 pub(crate) fn load(tx: &Tx<'_>, new: &str) -> Result<()> {
-    let new = Workflows::parse(new, &Roles::of(tx.connection())?)?;
+    let mut kinds: BTreeSet<String> = LATER.iter().map(|k| (*k).to_owned()).collect();
+    for row in tx.query("SELECT text FROM template", &[])? {
+        let template = Template::parse(text(&row, "text"))?;
+        kinds.extend(template.task.into_iter().map(|k| k.key));
+    }
+    let new = Workflows::parse(new, &Roles::of(tx.connection())?, Some(&kinds))?;
     // One which cannot be read any more, since a role went away, is no reason to keep a good one out.
     match Workflows::of(tx.connection()) {
         Ok(before) => new.follows(&before),
@@ -786,6 +821,7 @@ name = "w"
 label = "W"
 start = "a"
 states = ["a", "b", "c"]
+gates = { begun = "b", submit = "b", pass = "c", return = "b", left_out = "c" }
 [[workflow.transition]]
 id = "go"
 label = "Go"
@@ -801,12 +837,12 @@ roles = ["pm"]
 "#;
 
     fn faults(text: &str) -> Vec<String> {
-        Workflows::parse(text, &roles()).unwrap_err().details
+        Workflows::parse(text, &roles(), None).unwrap_err().details
     }
 
     #[test]
     fn each_fault_is_told_with_its_line() {
-        assert!(Workflows::parse(SMALL, &roles()).is_ok());
+        assert!(Workflows::parse(SMALL, &roles(), None).is_ok());
         let last = SMALL.lines().count();
         let more = |words: &str| format!("{SMALL}{words}");
         let with = |from: &str, to: &str| {
@@ -816,7 +852,7 @@ roles = ["pm"]
         for (text, wanted) in [
             (
                 with("to = \"b\"", "to = \"x\""),
-                vec!["line 25: x is no state of the workflow w".to_owned()],
+                vec!["line 26: x is no state of the workflow w".to_owned()],
             ),
             (
                 with("[\"a\", \"b\", \"c\"]", "[\"a\", \"b\", \"c\", \"x\"]"),
@@ -856,7 +892,7 @@ roles = ["pm"]
             ),
             (
                 with("id = \"end\"", "id = \"go\""),
-                vec!["line 28: two transitions are called go".into()],
+                vec!["line 29: two transitions are called go".into()],
             ),
             (
                 with("id = \"b\"", "id = \"a\""),
@@ -899,14 +935,14 @@ roles = ["pm"]
                 "later",
             ),
             (with("start = \"a\"", "begin = \"a\""), "line 19", "begin"),
-            (more("[["), "line 33", ""),
+            (more("[["), "line 34", ""),
             (
                 more("[[flag]]\nid = \"f\"\nlabel = \"F\"\nroles = []\nneeds = [\"money\"]\n"),
-                "line 37",
+                "line 38",
                 "money",
             ),
         ] {
-            let refused = Workflows::parse(&text, &roles()).unwrap_err().message;
+            let refused = Workflows::parse(&text, &roles(), None).unwrap_err().message;
             assert!(
                 refused.contains(line) && refused.contains(word),
                 "{line} {word}: {refused}"
@@ -915,10 +951,31 @@ roles = ["pm"]
     }
 
     #[test]
+    fn each_kind_of_a_workflow_is_one_of_a_type() {
+        let kinds = |more: &str| -> BTreeSet<String> {
+            let all = ["review", "code", more];
+            all.iter().map(|k| (*k).to_owned()).collect()
+        };
+        let text = SMALL.replace(
+            "start = \"a\"",
+            "kinds = [\"review\", \"reviw\"]\nstart = \"a\"",
+        );
+        let text = format!(
+            "{text}{}",
+            SMALL[SMALL.find("[[workflow]]").unwrap()..].replace("\"w\"", "\"v\"")
+        );
+        let refused = Workflows::parse(&text, &roles(), Some(&kinds("x"))).unwrap_err();
+        assert_eq!(
+            refused.details,
+            ["line 19: no type has work of the kind reviw"]
+        );
+        assert!(Workflows::parse(&text, &roles(), Some(&kinds("reviw"))).is_ok());
+    }
+
+    #[test]
     fn what_a_state_and_a_transition_may_have() {
         let with = |from: &str, to: &str| SMALL.replacen(from, to, 1);
         let last = SMALL.lines().count();
-        let gates = "gates = { begun = \"b\", submit = \"b\", pass = \"c\", return = \"x\", left_out = \"c\" }\nstates = [";
         for (text, wanted) in [
             (
                 with("category = \"todo\"", "category = \"out\""),
@@ -940,15 +997,36 @@ roles = ["pm"]
                 format!("line {}: end cannot need this: for", last - 4),
             ),
             (
-                with("states = [", gates),
-                "line 20: x is no state of the workflow w".into(),
+                with("return = \"b\"", "return = \"x\""),
+                "line 21: x is no state of the workflow w".into(),
+            ),
+            (
+                SMALL
+                    .lines()
+                    .filter(|l| !l.starts_with("gates"))
+                    .map(|l| {
+                        format!(
+                            "{l}
+"
+                        )
+                    })
+                    .collect(),
+                "line 17: the workflow w has no gates: which state a task gets by gates.tsv".into(),
             ),
         ] {
             assert_eq!(faults(&text), [wanted], "{text}");
         }
-        assert!(Workflows::parse(SMALL, &roles()).unwrap().done_before_push);
+        assert!(
+            Workflows::parse(SMALL, &roles(), None)
+                .unwrap()
+                .done_before_push
+        );
         let later = format!("{SMALL}[issue]\ndone_before_push = false\n");
-        assert!(!Workflows::parse(&later, &roles()).unwrap().done_before_push);
+        assert!(
+            !Workflows::parse(&later, &roles(), None)
+                .unwrap()
+                .done_before_push
+        );
     }
 
     /// Work without a reviewer, a review alone, and the push.
@@ -1003,7 +1081,7 @@ roles = ["pm"]
             )]
         );
         let of_docs = both.replace("name = \"v\"", "name = \"v\"\nkinds = [\"docs\"]");
-        let flows = Workflows::parse(&of_docs, &roles()).unwrap();
+        let flows = Workflows::parse(&of_docs, &roles(), None).unwrap();
         assert_eq!(
             ["docs", "code", ""].map(|k| flows.for_kind(k).name.as_str()),
             ["v", "w", "w"]
@@ -1025,7 +1103,7 @@ roles = ["pm"]
     #[test]
     fn the_columns_stand_in_the_order_of_the_states() {
         assert_eq!(
-            Workflows::parse(SMALL, &roles()).unwrap().columns(),
+            Workflows::parse(SMALL, &roles(), None).unwrap().columns(),
             [("one", vec!["a"]), ("two", vec!["b", "c"])]
         );
         let own = Workflows::built_in().unwrap();
@@ -1232,15 +1310,15 @@ roles = ["pm"]
 
     #[test]
     fn a_state_in_use_needs_a_successor() {
-        let before = Workflows::parse(SMALL, &roles()).unwrap();
+        let before = Workflows::parse(SMALL, &roles(), None).unwrap();
         let without = SMALL.replace("\"b\"", "\"x\"");
-        let new = Workflows::parse(&without, &roles()).unwrap();
+        let new = Workflows::parse(&without, &roles(), None).unwrap();
         assert_eq!(
             new.follows(&before).unwrap_err().message,
             "workflow.toml: b was a state until now, and tasks can have it: name the state which they get, under [replaced]."
         );
         let named = format!("{without}[replaced]\nb = \"x\"\n");
-        let new = Workflows::parse(&named, &roles()).unwrap();
+        let new = Workflows::parse(&named, &roles(), None).unwrap();
         assert!(new.follows(&before).is_ok());
     }
 }
