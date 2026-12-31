@@ -12,7 +12,7 @@ worktree: koopa-rs-t1379
 branch: t1379
 depends: []
 claims: []
-progress: 40   # study passed, design handed in
+progress: 65   # code, tests and docs written; not compiled yet
 batch: -
 ---
 
@@ -29,6 +29,7 @@ Found by T1314 (2026-12-31). First what the page says of a NULL without an indic
 - 2027-01-01 06:37 feasibility-checker: study checked and passed (studies/T1379.md, Checked; points): release build, compiled with a FETCH without indicator +0 to +3 % while no NULL comes (load 21 to 75, not quiet), IR unchanged without one; arm and can_arise both needed; SQLDA not tried.
 - 2027-01-01 07:14 internal-designer: design handed in, d7a1edab1c on t1379: design/openesql-null.md, cases ONI-001 to 037 (106 programs), selfcheck/T1379-guide.md (words for guide, evidence, places), T1379-logs. A throwaway tree with the two changes and the text ran all 106 in run, compiled and Java as the rows say; removed. Found: Java is not as run everywhere, it stops earlier at MOVE, STRING, CALL, return and a known part (ONI-006, 010, 035 to 037, java no); today too, not changed here.
 - 2027-01-01 07:50 internal-designer: return answered, 331ca9cf7a: section "Where the runtime reads an item by itself", ONI-038 to 062, 112 programs more. Silent today: exit status by GOBACK RETURNING and by RETURN-CODE (run), RETURN-CODE given back (run, compiled), numbers and subscripts on the screen (compiled); a false stop at RETURN-CODE after a CALL (run). Throwaway tree with all of it: 218 of 218 in run and compiled, 217 in Java (ONI-060: only the expectation was wrong, corrected, not run again); interp, llvm and seven test files of cli green but the two tests which are meant to change. Tree removed.
+- 2027-01-01 08:09 procobol-engineer: code, tests (223 programs, 6 tests of openesql_null.rs, oracle-refused/unsafe-null-exit), guide, evidence and rows written, uncommitted in the worktree; docs tests green. Waiting for a place in the pool (place 7): first main with the same programs, then the tests.
 
 ## Time
 

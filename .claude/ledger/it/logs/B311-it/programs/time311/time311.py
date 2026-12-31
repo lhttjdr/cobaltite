@@ -88,7 +88,7 @@ def measure(title, cmds):
     m = {v: statistics.median(t[v]) for v in V}
     print(f"{title}: 310 {m['310']:.3f} s, 311 {m['311']:.3f} s, {100 * (m['311'] / m['310'] - 1):+.1f} %", flush=True)
     for v in V: print(f"    {v}: " + " ".join(f"{x:.3f}" for x in t[v]) + f"   {sorted(out[v]) if title[0] != 'c' else [c for c, _ in out[v]]}", flush=True)
-    if out["308"] != out["310"]: print("    DIFFERENT RESULTS")
+    if out["310"] != out["311"]: print("    DIFFERENT RESULTS")
 print("load", os.getloadavg(), "clang", CLANG, "rounds", ROUNDS, flush=True)
 measure("check big.cbl (45,505 lines)", {v: ([V[v] + "/cobaltite", "check", D + "/big.cbl", "--dialect", "MF"], D) for v in V})
 os.makedirs(D + "/project"); shutil.copy(D + "/big.cbl", D + "/project/big.cbl")

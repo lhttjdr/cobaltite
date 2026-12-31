@@ -64,3 +64,5 @@ error: 1 target failed:
 ukc-154 
 ##others
 ##MUT=none
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.04s
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.79s

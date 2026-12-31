@@ -8,7 +8,7 @@ priority: high
 size: L
 estimate_h: 5
 actual_min: 120
-owner: internal-designer
+owner: runtime-engineer
 worktree: koopa-rs-t1338
 branch: t1338
 parent: T1143
