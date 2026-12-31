@@ -51,6 +51,8 @@ impl Translator<'_> {
                 Some(value) => format!("CobolSort.number({position}, {length}, {x} -> {})", self.key_with_half(n, &x, value)),
                 None => return self.no(format!("SORT by {}", k.name)),
             },
+            // [MF] An external floating-point key is refused by the IR (slice 1b).
+            Kind::ExternalFloat(_) => return self.no(format!("SORT by {}, an external floating-point item", k.name)),
             // By the value (HRLHLHPDFC04 of Micro Focus, the only one for which the lowering takes such a key).
             Kind::Floating(f) => match Format::Floating(*f).decoded(length, &x, &k.name) {
                 Some(value) if !f.is_hexadecimal() => format!("CobolSort.floating({position}, {length}, {x} -> {value})"),

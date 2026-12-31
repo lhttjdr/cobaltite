@@ -797,6 +797,11 @@ pub unsafe extern "C" fn cbl_n_item(ctx: *mut Ctx, ty: u32, kind: u32, ptr: *con
             };
             with_numbers!(ty, N => { let n: N = d.into(); ctx.keep(n.kept()) })
         }
+        Kind::ExternalFloat(_) => {
+            let text = format!("not yet: reading the external floating-point item {} as a number (slice 2)", ctx.text(name));
+            ctx.not_there(&text);
+            0
+        }
         _ => unreachable!("expressions are made of numbers"),
     }
 }
@@ -895,7 +900,12 @@ const TOO_MANY_DIGITS: &str = "a number has more than 38 digits";
 /// The value of an item in floating point, computed with numbers `ty`, as a decimal: as
 /// `cbl_n_item` and then `cbl_n_decimal` find it outside of arithmetic; or why it has none.
 pub(crate) fn floating_decimal(ty: u32, kind: &Kind, bytes: &[u8], name: &str) -> Result<Decimal, String> {
-    let Kind::Floating(f) = kind else { unreachable!("it is in floating point") };
+    let Kind::Floating(f) = kind else {
+        return match kind {
+            Kind::ExternalFloat(_) => Err(format!("not yet: reading the external floating-point item {name} as a number (slice 2)")),
+            _ => unreachable!("it is in floating point"),
+        };
+    };
     let Ok(number) = f.get(bytes) else { return Err(statements::not_a_number(name, bytes)) };
     let n = with_numbers!(ty, N => N::of_exact(number).map(|n| n.kept())).ok_or_else(|| Fault::TooLarge.to_string())?;
     decimal_of(&n).ok_or_else(|| TOO_MANY_DIGITS.to_string())
@@ -943,7 +953,7 @@ pub unsafe extern "C" fn cbl_computed(ctx: *mut Ctx, program: u32, checked: bool
     let refuses = ctx.rules(program).refuses_division_by_zero();
     match ctx.fault.take().map(|fault| statements::undefined_division(fault, checked, refuses)) {
         None => 1,
-        Some(fault) if statements::is_size_error(fault, checked, ctx.rules(program).ignores_division_by_zero()) => {
+        Some(fault) if statements::is_size_error(&fault, checked, ctx.rules(program).ignores_division_by_zero()) => {
             ctx.outcome = Outcome::Failed;
             0
         }
@@ -1464,7 +1474,7 @@ pub unsafe extern "C" fn cbl_move_rewrites(ctx: *mut Ctx, fixed: bool) {
 /// [`cbl_move_to`] for Micro Focus, which moves to an item which starts within the source as
 /// `Program::byte_moves` of cobaltite-ir tells.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_move_to_mf(ctx: *mut Ctx, kind: u32, ptr: *mut u8, len: u64, by_bytes: bool) {
+pub unsafe extern "C" fn cbl_move_to_mf(ctx: *mut Ctx, kind: u32, ptr: *mut u8, len: u64, by_bytes: bool, to_name: u32) {
     let c = &mut *ctx;
     let (tag, id, name) = c.moved_from;
     let (at, size) = (c.moved_at, c.moved.len());
@@ -1475,7 +1485,7 @@ pub unsafe extern "C" fn cbl_move_to_mf(ctx: *mut Ctx, kind: u32, ptr: *mut u8, 
     let overlap = if tag == ITEM { forward_overlap(c.kind(id), at..at + size, c.kind(kind), ptr as usize) } else { None };
     // A copy of what is still there has the same characters.
     let of_copy = c.moved_fills.take();
-    let Some(distance) = of_copy.or(overlap) else { return cbl_move_to(ctx, kind, ptr, len) };
+    let Some(distance) = of_copy.or(overlap) else { return cbl_move_to(ctx, kind, ptr, len, to_name) };
     c.undefined.defines(ptr, len);
     // What is there now: an earlier target can have changed it.
     let now = bytes(at as *const u8, size as u64).to_vec();
@@ -1489,7 +1499,7 @@ pub unsafe extern "C" fn cbl_move_to_mf(ctx: *mut Ctx, kind: u32, ptr: *mut u8, 
 /// [`cbl_move_to`] for IBM: characters go from left to right to an item which starts within them, so that they fill it with
 /// what is before it, see `Program::fills_forward` of cobaltite-ir.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_move_to_ibm(ctx: *mut Ctx, kind: u32, ptr: *mut u8, len: u64) {
+pub unsafe extern "C" fn cbl_move_to_ibm(ctx: *mut Ctx, kind: u32, ptr: *mut u8, len: u64, to_name: u32) {
     let c = &mut *ctx;
     let (tag, id, name) = c.moved_from;
     let (at, size) = (c.moved_at, c.moved.len());
@@ -1505,16 +1515,16 @@ pub unsafe extern "C" fn cbl_move_to_ibm(ctx: *mut Ctx, kind: u32, ptr: *mut u8,
         }
         // One character fills a justified item; else it gets what is sent as it was.
         if !cobaltite_runtime::shared::fills(&c.moved[..distance]) || len as usize > size {
-            return cbl_move_to(ctx, kind, ptr, len);
+            return cbl_move_to(ctx, kind, ptr, len, to_name);
         }
         let fill = vec![c.moved[0]; size];
         let moved = std::mem::replace(&mut c.moved, fill);
-        cbl_move_to(ctx, kind, ptr, len);
+        cbl_move_to(ctx, kind, ptr, len, to_name);
         (*ctx).moved = moved;
         return;
     }
     let overlap = if tag == ITEM && matches!(c.kind(kind), Kind::Text) { forward_overlap(c.kind(id), at..at + size, c.kind(kind), ptr as usize) } else { None };
-    let Some(distance) = overlap else { return cbl_move_to(ctx, kind, ptr, len) };
+    let Some(distance) = overlap else { return cbl_move_to(ctx, kind, ptr, len, to_name) };
     c.undefined.defines(ptr, len);
     let now = bytes(at as *const u8, size as u64).to_vec();
     c.undefined.moves_over(at, size, distance);
@@ -1561,7 +1571,7 @@ pub unsafe extern "C" fn cbl_shares(ctx: *mut Ctx, allows: u32, statement: u32, 
 
 /// Moves the source of [`cbl_move_from`] to an item.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_move_to(ctx: *mut Ctx, kind: u32, ptr: *mut u8, len: u64) {
+pub unsafe extern "C" fn cbl_move_to(ctx: *mut Ctx, kind: u32, ptr: *mut u8, len: u64, to_name: u32) {
     let ctx = &mut *ctx;
     ctx.undefined.defines(ptr, len);
     let (tag, id, name) = ctx.moved_from;
@@ -1573,7 +1583,11 @@ pub unsafe extern "C" fn cbl_move_to(ctx: *mut Ctx, kind: u32, ptr: *mut u8, len
         }
     }
     let target = bytes_mut(ptr, len);
-    let result = move_to(ctx.kind(kind), target, ctx.source(tag, id, &ctx.moved));
+    let from_name = if tag == ITEM { ctx.text(name) } else { "" };
+    let to_label = ctx.text(to_name);
+    let result = cobaltite_runtime::external_float::with_names(from_name, to_label, || {
+        move_to(ctx.kind(kind), target, ctx.source(tag, id, &ctx.moved))
+    });
     match result {
         // [GC] run.zoned-moves: cobc 3.2 makes a sign which is not valid valid in the source.
         Ok(()) if rewrites.is_some() => {

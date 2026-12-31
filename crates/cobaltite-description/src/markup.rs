@@ -176,6 +176,9 @@ impl<'e, E: Executes + ?Sized> Maker<'_, '_, E> {
     fn is(&mut self, e: &Element<E::Parts>, numbers: &[usize], f: &Figurative) -> Done<bool> {
         let bytes = self.bytes(e, numbers)?;
         let kind = self.machine.kind(&e.place);
+        if matches!(kind, Kind::ExternalFloat(_)) {
+            return Err(Problem::Text(external_float_refusal(self.xml.is_some(), &e.name)));
+        }
         if *f == Figurative::Zero {
             match kind {
                 Kind::Number(n) => return Ok(n.get(&bytes).map_err(|f| Problem::Text(why_not_read(f, &e.name, &bytes)))?.is_zero()),
@@ -317,6 +320,7 @@ impl<'e, E: Executes + ?Sized> Maker<'_, '_, E> {
                 Node::Number(n.generated(bytes, point).map_err(|f| Problem::Text(why_not_read(f, &e.name, bytes)))?)
             }
             Kind::Floating(f) => Node::Number(f.generated(bytes)?),
+            Kind::ExternalFloat(_) => return Err(Problem::Text(external_float_refusal(self.xml.is_some(), &e.name))),
             kind => {
                 let is_right = matches!(kind, Kind::RightText | Kind::RightNational);
                 let characters = if kind.is_national() { characters_of_national(bytes)? } else { bytes.to_vec() };
@@ -1135,6 +1139,10 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
             Kind::Floating(f) => f.put_moved(bytes, &value.into()).map(|_| true),
             Kind::Edited(x) => Ok(x.put(bytes, Exact::from(value), false, checked)),
             Kind::NationalEdited(x) => Ok(x.put_national(bytes, Exact::from(value), false, checked)),
+            Kind::ExternalFloat(_) => Err(cobaltite_runtime::Fault::ExternalFloat(format!(
+                "not yet: JSON or XML GENERATE with the external floating-point item {}: the page defines the conversion (HRLHLHPDFC0G); slice 2",
+                e.name
+            ))),
             _ => unreachable!("is a number"),
         };
         let is_exact = self.machine.change(&e.place, numbers, |bytes| -> Result<bool, Wrong> {
@@ -1190,8 +1198,15 @@ fn is_numeric(kind: &Kind) -> bool {
     match kind {
         Kind::Number(_) | Kind::Floating(_) => true,
         Kind::Edited(e) | Kind::NationalEdited(e) => e.is_numeric,
+        Kind::ExternalFloat(_) => false,
         _ => false,
     }
+}
+
+/// [MF] JSON or XML GENERATE of an external floating-point item: slice 2.
+fn external_float_refusal(xml: bool, name: &str) -> String {
+    let verb = if xml { "XML" } else { "JSON" };
+    format!("not yet: {verb} GENERATE with the external floating-point item {name}: the page defines the conversion (HRLHLHPDFC0G); slice 2")
 }
 
 fn is_all_suppressed<P: Parts>(e: &Element<P>) -> bool {

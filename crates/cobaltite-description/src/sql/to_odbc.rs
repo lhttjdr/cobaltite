@@ -956,6 +956,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok(match self.m.kind(p) {
             Kind::Floating(f) if size == 4 && !f.is_hexadecimal() => Receiving::Real,
             Kind::Floating(_) => Receiving::Double,
+            Kind::ExternalFloat(_) => return wrong(format!("not yet: EXEC SQL with the external floating-point host variable {} (slice 2)", h.name)),
             Kind::Number(n) => Receiving::Number { digits: n.digits.max(1) + n.scale.min(0).unsigned_abs(), scale: n.scale.max(0).unsigned_abs() },
             _ if h.binary => Receiving::Binary { size, fixed: true },
             _ => Receiving::Text { size, fixed: false },
@@ -2048,6 +2049,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let t = written(self.m.hexadecimal(p)?);
                     Some(Raw::Double(t.parse().or_else(|_| wrong(format!("the value {t} of {} is no number of Rust, which is a defect of Cobaltite", h.name)))?))
                 }
+                Kind::ExternalFloat(_) => return wrong(format!("not yet: EXEC SQL with the external floating-point host variable {} (slice 2)", h.name)),
                 _ if h.binary => Some(Raw::Binary(self.m.bytes(p)?.to_vec())),
                 _ => None,
             };
@@ -2360,6 +2362,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// ([`Self::fitted_cell`]), and whether one was cut.
     fn cells(&self, s: &Sql<M::Place>, row: Vec<Column>) -> Done<(Vec<Cell>, bool)> {
         let text = short(&s.text);
+        for h in &s.into {
+            if matches!(&h.value, HostValue::Item(p) if matches!(self.m.kind(p), Kind::ExternalFloat(_))) {
+                return wrong(format!("not yet: EXEC SQL with the external floating-point host variable {} (slice 2)", h.name.trim_start_matches(':')));
+            }
+        }
         let (mut out, mut cut) = (Vec::new(), false);
         for (i, c) in row.into_iter().enumerate() {
             let Some(v) = c.value else {

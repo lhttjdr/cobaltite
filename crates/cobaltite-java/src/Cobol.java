@@ -17169,4 +17169,309 @@ final class Cobol {
             return kind.name;
         }
     }
+    // -- [MF] external floating-point items (HRLHLHPDF40G, HRLHLHPDFA02) --------------------------
+
+    /** [MF] The picture of an external floating-point item: digits, those before the point, and the signs. */
+    static final class ExtFloat {
+        final int digits;
+        final int before;
+        final boolean point;
+        final boolean plus;
+        final boolean expPlus;
+
+        ExtFloat(int digits, int before, boolean point, boolean plus, boolean expPlus) {
+            this.digits = digits;
+            this.before = before;
+            this.point = point;
+            this.plus = plus;
+            this.expPlus = expPlus;
+        }
+
+        int size() {
+            return digits + 5 + (point ? 1 : 0);
+        }
+
+        private static String nines(int n) {
+            return n == 0 ? "" : n == 1 ? "9" : "9(" + n + ")";
+        }
+
+        String picture() {
+            return (plus ? "+" : "-") + nines(before) + (point ? "." : "V") + nines(digits - before) + "E" + (expPlus ? "+" : "-") + "99";
+        }
+    }
+
+    private static String extDescribe(char c) {
+        if (c >= 0x20 && c <= 0x7e) {
+            return "'" + c + "'";
+        }
+        return String.format("x\"%02X\"", (int) c);
+    }
+
+    private static IllegalStateException extFail(String text) {
+        return new IllegalStateException(text);
+    }
+
+    private static String extInvalid(String bytes, ExtFloat f, String from, String why) {
+        StringBuilder shown = new StringBuilder();
+        for (int i = 0; i < bytes.length(); i++) {
+            char c = bytes.charAt(i);
+            shown.append(c >= 0x20 && c <= 0x7e ? c : '?');
+        }
+        return "not yet: MOVE from the external floating-point item " + from + ", whose bytes " + shown + " are not those of its picture " + f.picture() + ": " + why;
+    }
+
+    /** The value of the bytes of an external floating-point item, or the refusal of bytes which are not its form (or are zero). */
+    private static BigDecimal extParse(String bytes, ExtFloat f, String from) {
+        if (bytes.length() != f.size()) {
+            throw extFail(extInvalid(bytes, f, from, "its length is " + bytes.length() + ", not " + f.size() + " bytes"));
+        }
+        int at = 0;
+        char sign = bytes.charAt(at++);
+        boolean negative;
+        if (sign == '+') {
+            if (!f.plus) {
+                throw extFail(extInvalid(bytes, f, from, from + " has " + extDescribe(sign) + " in its sign position"));
+            }
+            negative = false;
+        } else if (sign == '-') {
+            negative = true;
+        } else if (sign == ' ' && !f.plus) {
+            negative = false;
+        } else {
+            throw extFail(extInvalid(bytes, f, from, from + " has " + extDescribe(sign) + " in its sign position"));
+        }
+        StringBuilder significand = new StringBuilder();
+        boolean any = false;
+        for (int i = 0; i < f.before; i++) {
+            char b = bytes.charAt(at++);
+            if (b < '0' || b > '9') {
+                throw extFail(extInvalid(bytes, f, from, from + " has " + extDescribe(b) + " in a digit position"));
+            }
+            any |= b != '0';
+            significand.append(b);
+        }
+        if (f.point) {
+            char b = bytes.charAt(at++);
+            if (b != '.') {
+                throw extFail(extInvalid(bytes, f, from, from + " has " + extDescribe(b) + " in the position of the decimal point"));
+            }
+        }
+        for (int i = f.before; i < f.digits; i++) {
+            char b = bytes.charAt(at++);
+            if (b < '0' || b > '9') {
+                throw extFail(extInvalid(bytes, f, from, from + " has " + extDescribe(b) + " in a digit position"));
+            }
+            any |= b != '0';
+            significand.append(b);
+        }
+        char e = bytes.charAt(at++);
+        if (e != 'E') {
+            throw extFail(extInvalid(bytes, f, from, from + " has " + extDescribe(e) + " where the picture has E"));
+        }
+        char expSign = bytes.charAt(at++);
+        boolean exponentNegative;
+        if (expSign == '+') {
+            if (!f.expPlus) {
+                throw extFail(extInvalid(bytes, f, from, from + " has " + extDescribe(expSign) + " in the sign position of the exponent"));
+            }
+            exponentNegative = false;
+        } else if (expSign == '-') {
+            exponentNegative = true;
+        } else if (expSign == ' ' && !f.expPlus) {
+            exponentNegative = false;
+        } else {
+            throw extFail(extInvalid(bytes, f, from, from + " has " + extDescribe(expSign) + " in the sign position of the exponent"));
+        }
+        int exponent = 0;
+        for (int i = 0; i < 2; i++) {
+            char b = bytes.charAt(at++);
+            if (b < '0' || b > '9') {
+                throw extFail(extInvalid(bytes, f, from, from + " has " + extDescribe(b) + " in an exponent digit position"));
+            }
+            exponent = exponent * 10 + (b - '0');
+        }
+        if (exponentNegative) {
+            exponent = -exponent;
+        }
+        if (!any) {
+            throw extFail("not yet: MOVE from the external floating-point item " + from + ", which is zero: no page tells the value or the sign of zero");
+        }
+        BigInteger value = new BigInteger(significand.toString());
+        if (negative) {
+            value = value.negate();
+        }
+        return new BigDecimal(value, (f.digits - f.before) - exponent);
+    }
+
+    private static String formatDecimal(BigDecimal v) {
+        String s = v.toPlainString();
+        int point = s.indexOf('.');
+        if (point >= 0) {
+            int end = s.length();
+            while (end > point + 1 && s.charAt(end - 1) == '0') {
+                end--;
+            }
+            if (end == point + 1) {
+                end = point;
+            }
+            s = s.substring(0, end);
+        }
+        return s;
+    }
+
+    private static String extRoundedDigits(BigDecimal exact, int n) {
+        BigDecimal abs = exact.abs();
+        String unscaled = abs.unscaledValue().toString();
+        if (abs.scale() < 0) {
+            unscaled = unscaled + "0".repeat(-abs.scale());
+        }
+        char[] out = new char[n];
+        for (int i = 0; i < n; i++) {
+            out[i] = i < unscaled.length() ? unscaled.charAt(i) : '0';
+        }
+        char next = n < unscaled.length() ? unscaled.charAt(n) : '0';
+        if (next >= '5') {
+            int i = n - 1;
+            while (i >= 0) {
+                if (out[i] < '9') {
+                    out[i]++;
+                    break;
+                }
+                out[i] = '0';
+                i--;
+            }
+            if (i < 0) {
+                return "1" + new String(out);
+            }
+        }
+        return new String(out);
+    }
+
+    private static String externalFrom(BigDecimal value, ExtFloat to, String label, String toName) {
+        if (value.signum() == 0) {
+            throw extFail("not yet: MOVE of zero to the external floating-point item " + toName + ": no page tells the digits or the sign of zero");
+        }
+        BigDecimal abs = value.abs();
+        String unscaled = abs.unscaledValue().toString();
+        int scale = abs.scale();
+        String digits;
+        int exponent;
+        if (scale < 0) {
+            digits = unscaled + "0".repeat(-scale);
+            exponent = digits.length() - 1;
+        } else {
+            digits = unscaled;
+            exponent = digits.length() - 1 - scale;
+        }
+        StringBuilder cut = new StringBuilder();
+        for (int i = 0; i < to.digits; i++) {
+            cut.append(i < digits.length() ? digits.charAt(i) : '0');
+        }
+        char discarded = to.digits < digits.length() ? digits.charAt(to.digits) : '0';
+        if (discarded >= '5') {
+            throw extFail("not yet: MOVE of " + label + " to " + toName + ", which has " + to.digits + " digit positions: the last digit would be cut or rounded, and no page tells which");
+        }
+        int e = exponent + 1 - to.before;
+        if (e < -99 || e > 99) {
+            throw extFail("not yet: MOVE of a value to " + toName + ": the exponent must be a PIC 99 (HRLHLHPDF40G)");
+        }
+        float shortValue = value.floatValue();
+        double longValue = value.doubleValue();
+        String[] names = {"COMP-1", "COMP-2"};
+        for (int i = 0; i < 2; i++) {
+            boolean finite = i == 0 ? Float.isFinite(shortValue) : Double.isFinite(longValue);
+            boolean zero = i == 0 ? shortValue == 0.0f : longValue == 0.0;
+            if (!finite) {
+                throw extFail("not yet: MOVE of a value to " + toName + ": overflow (" + names[i] + ")");
+            }
+            if (zero) {
+                throw extFail("not yet: MOVE of a value to " + toName + ": underflow (" + names[i] + ")");
+            }
+            BigDecimal exact = i == 0 ? FastExt.shortExact(shortValue) : FastExt.longExact(longValue);
+            if (!extRoundedDigits(exact, to.digits).equals(cut.toString())) {
+                throw extFail("not yet: MOVE of a value to " + toName + ", whose picture " + to.picture() + " has " + to.digits
+                        + " digits: COMP-1 and COMP-2 do not give the same digits, and no page tells which is the equivalent internal floating-point value (HRLHLHPDFA02)");
+            }
+        }
+        StringBuilder out = new StringBuilder();
+        out.append(value.signum() < 0 ? '-' : to.plus ? '+' : ' ');
+        for (int i = 0; i < to.digits; i++) {
+            if (i == to.before && to.point) {
+                out.append('.');
+            }
+            out.append(cut.charAt(i));
+        }
+        if (to.point && to.before == to.digits) {
+            out.append('.');
+        }
+        out.append('E');
+        out.append(e < 0 ? '-' : to.expPlus ? '+' : ' ');
+        int absE = Math.abs(e);
+        out.append((char) ('0' + absE / 10));
+        out.append((char) ('0' + absE % 10));
+        return out.toString();
+    }
+
+    /** A small holder of the exact expansions of a float and a double, which `externalFrom` checks. */
+    static final class FastExt {
+        static BigDecimal shortExact(float value) {
+            return new BigDecimal((double) value);
+        }
+
+        static BigDecimal longExact(double value) {
+            return new BigDecimal(value);
+        }
+    }
+
+    static String externalFromNumber(BigDecimal value, ExtFloat to, String toName) {
+        return externalFrom(value, to, formatDecimal(value), toName);
+    }
+
+    static String externalFromFloat32(float value, ExtFloat to, String toName) {
+        return externalFrom(new BigDecimal((double) value), to, plainDecimal(Float.toString(value)), toName);
+    }
+
+    static String externalFromFloat64(double value, ExtFloat to, String toName) {
+        return externalFrom(new BigDecimal(value), to, plainDecimal(Double.toString(value)), toName);
+    }
+
+    /** The shortest digits which identify a float or double, in plain decimal without a trailing `.0`, as Rust's Display writes them. */
+    private static String plainDecimal(String text) {
+        if (text.equals("0.0") || text.equals("-0.0")) {
+            return text.startsWith("-") ? "-0" : "0";
+        }
+        return new BigDecimal(text).stripTrailingZeros().toPlainString();
+    }
+
+    static String externalFromExternal(String bytes, ExtFloat from, ExtFloat to, String fromName, String toName) {
+        BigDecimal value = extParse(bytes, from, fromName);
+        return externalFrom(value, to, "a value", toName);
+    }
+
+    static BigDecimal externalToNumber(String bytes, ExtFloat from, String fromName, String toName) {
+        return extParse(bytes, from, fromName);
+    }
+
+    static float externalToComp1(String bytes, ExtFloat from, String fromName, String toName) {
+        BigDecimal value = extParse(bytes, from, fromName);
+        float direct = (float) finite(value.floatValue());
+        float via = (float) value.doubleValue();
+        if (Float.floatToRawIntBits(direct) != Float.floatToRawIntBits(via)) {
+            throw extFail("not yet: MOVE from " + fromName + " to the internal floating-point item " + toName
+                    + ": no page tells whether the equivalent internal value is COMP-1 or COMP-2 (HRLHLHPDFA02)");
+        }
+        return direct;
+    }
+
+    static double externalToComp2(String bytes, ExtFloat from, String fromName, String toName) {
+        BigDecimal value = extParse(bytes, from, fromName);
+        double direct = finite(value.doubleValue());
+        double via = (double) value.floatValue();
+        if (Double.doubleToRawLongBits(direct) != Double.doubleToRawLongBits(via)) {
+            throw extFail("not yet: MOVE from " + fromName + " to the internal floating-point item " + toName
+                    + ": no page tells whether the equivalent internal value is COMP-1 or COMP-2 (HRLHLHPDFA02)");
+        }
+        return direct;
+    }
+
 }

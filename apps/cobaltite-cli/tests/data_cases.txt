@@ -3399,8 +3399,8 @@ END PROGRAM M.
 0125.0
 --- items
 A B C N
-=== DAT-151 VALUE of an external floating-point item: invalid (40G), or allowed (40R) (HRLHLHPDF40R (ED 2.1 en); HRLHLHPDF40G (ED 2.1 en))
---- status stops run yes compiled yes java yes check yes graph n/a
+=== DAT-151 VALUE of an external floating-point item: a text literal of its external form (40R [MF] wins over 40G) (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -3412,11 +3412,12 @@ DISPLAY A MOVE A TO N DISPLAY N
 STOP RUN.
 END PROGRAM M.
 --- out
---- told
-not supported: A has the picture +9.9(3)E+99
++1.250E+02
+0125.0
+--- items
+A=10
 === DAT-152 external floating-point: minus signs show a blank for plus (HRLHLHPDF40G (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
---- not yet not supported: A has the picture -9.9(3)E-99
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -3436,8 +3437,7 @@ END PROGRAM M.
 --- items
 A=10
 === DAT-153 external floating-point: an assumed point takes no byte (HRLHLHPDF40G (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
---- not yet not supported: A has the picture +9V9(3)E+99
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.

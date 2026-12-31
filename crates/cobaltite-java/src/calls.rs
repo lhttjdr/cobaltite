@@ -2586,6 +2586,8 @@ impl<'a> Translator<'a> {
                 // Characters are an unsigned integer, and the bytes of an address are taken as characters.
                 Kind::Text | Kind::RightText | Kind::Pointer(_) | Kind::Edited(_) | Kind::Dbcs(..) => Some(format!("Cobol.number({bytes}, 38)")),
                 Kind::National | Kind::RightNational | Kind::NationalEdited(_) | Kind::Bits(_) | Kind::Object => None,
+                // [MF] An external floating-point item gives no number in the system area yet (slice 2).
+                Kind::ExternalFloat(_) => None,
             };
             // `give_back` refuses an object reference, and only that program is told of. The IR refuses national items, bits and
             // hexadecimal floating point for Micro Focus, the only one with a system area.
@@ -3584,6 +3586,7 @@ pub(crate) fn area_kind(kind: &Kind, is_little_endian: bool) -> String {
         Kind::Text | Kind::RightText => "text".into(),
         Kind::National | Kind::RightNational => "national-text".into(),
         Kind::Floating(f) => format!("{f:?}"),
+        Kind::ExternalFloat(e) => format!("external-{}-{}-{}-{}-{}", e.digits, e.before, e.point as u8, e.sign as u8, e.exponent_sign as u8),
         Kind::Pointer(p) => format!("pointer-{}", p.of_program),
         other => format!("{:?}", std::mem::discriminant(other)),
     }

@@ -76,9 +76,9 @@ declare void @cbl_half_compared(ptr, i32, ptr, i64)
 declare void @cbl_move_from(ptr, i32, i32, ptr, i64, i32)
 declare void @cbl_move_rewrites(ptr, i1)
 declare void @cbl_copy_fits(ptr, i32, i32, i64, i64)
-declare void @cbl_move_to(ptr, i32, ptr, i64)
-declare void @cbl_move_to_mf(ptr, i32, ptr, i64, i1)
-declare void @cbl_move_to_ibm(ptr, i32, ptr, i64)
+declare void @cbl_move_to(ptr, i32, ptr, i64, i32)
+declare void @cbl_move_to_mf(ptr, i32, ptr, i64, i1, i32)
+declare void @cbl_move_to_ibm(ptr, i32, ptr, i64, i32)
 declare void @cbl_shares(ptr, i32, i32, i32, ptr, i64, i32, ptr, i64)
 declare void @cbl_display_item(ptr, i32, i32, ptr, i64, i32)
 declare void @cbl_display_constant(ptr, i32)
@@ -1720,7 +1720,8 @@ impl<'a> Gen<'a> {
                 o => self.source(o),
             };
             self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {tag}, i32 {id}, ptr {from}, i64 {from_len}, i32 {name})"));
-            self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {text}, ptr {block}, i64 {length})"));
+            let unnamed = self.text("");
+            self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {text}, ptr {block}, i64 {length}, i32 {unnamed})"));
         }
         for (offset, bytes) in pieces {
             let g = self.bytes_global(bytes);
@@ -2301,14 +2302,15 @@ impl<'a> Gen<'a> {
                     }
                     let a = self.place(t);
                     let kind = self.t.kind(&t.kind);
+                    let to_name = self.text(&t.name);
                     match self.programs[program].byte_moves {
                         Some(by_bytes) if matches!(from, Operand::Item(_)) => {
-                            self.line(format!("call void @cbl_move_to_mf(ptr %ctx, i32 {kind}, ptr {}, i64 {}, i1 {by_bytes})", a.ptr, a.len))
+                            self.line(format!("call void @cbl_move_to_mf(ptr %ctx, i32 {kind}, ptr {}, i64 {}, i1 {by_bytes}, i32 {to_name})", a.ptr, a.len))
                         }
                         _ if self.programs[program].fills_forward && matches!(from, Operand::Item(_)) => {
-                            self.line(format!("call void @cbl_move_to_ibm(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len))
+                            self.line(format!("call void @cbl_move_to_ibm(ptr %ctx, i32 {kind}, ptr {}, i64 {}, i32 {to_name})", a.ptr, a.len))
                         }
-                        _ => self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len)),
+                        _ => self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {}, i32 {to_name})", a.ptr, a.len)),
                     }
                     if carries {
                         self.carry_put(t, &a.ptr, &a.len);
@@ -3583,7 +3585,8 @@ impl<'a> Gen<'a> {
                                 let (tag, id, ptr, len, name) = self.source(&Operand::Item(programs[program].return_code.clone()));
                                 self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {tag}, i32 {id}, ptr {ptr}, i64 {len}, i32 {name})"));
                                 let kind = self.t.kind(&area.kind);
-                                self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr @sa{program}, i64 {})", area.size));
+                                let to_name = self.text(&programs[program].return_code.name);
+                                self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr @sa{program}, i64 {}, i32 {to_name})", area.size));
                                 self.passes_status(&ptr, programs[program].return_code.size, &format!("@sa{program}"), area.size);
                             }
                         }
@@ -4676,7 +4679,8 @@ impl<'a> Gen<'a> {
                         let answer = self.alloca("i64");
                         let number = Kind::Number(cobaltite_runtime::Number { repr: cobaltite_runtime::Repr::WholeBinary, digits: 18, scale: 0, signed: true, signs: cobaltite_runtime::Signs::Ascii });
                         let kind = self.t.kind(&number);
-                        self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {answer}, i64 8)"));
+                        let unnamed = self.text("");
+                        self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {answer}, i64 8, i32 {unnamed})"));
                         self.line(format!("call void @cbl_sort_answer(ptr %ctx, ptr {answer})"));
                     }
                 }
@@ -4708,7 +4712,8 @@ impl<'a> Gen<'a> {
                 let (kind, name) = (self.t.kind(&area.kind), self.text(&area.name));
                 self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {}, i32 {kind}, ptr @sa{id}, i64 {}, i32 {name})", cobaltite_native::ITEM, area.size));
                 let kind = self.t.kind(&to.kind);
-                self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
+                let to_name = self.text(&to.name);
+                self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {}, i32 {to_name})", a.ptr, a.len));
                 settled = Some((to, a.ptr, a.len));
             }
             Some(Returning::Item(to)) if is_area => {
@@ -4724,7 +4729,8 @@ impl<'a> Gen<'a> {
             Some(Returning::Item(to)) => {
                 let a = self.place_held(to, held.unwrap_or_default());
                 let kind = self.t.kind(&to.kind);
-                self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
+                let to_name = self.text(&to.name);
+                self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {}, i32 {to_name})", a.ptr, a.len));
                 self.knows(&a.ptr, &a.len);
                 settled = Some((to, a.ptr, a.len));
             }
@@ -4737,7 +4743,8 @@ impl<'a> Gen<'a> {
                     self.moves_area_from(id, program, &area);
                     let return_code = &programs[program].return_code;
                     let kind = self.t.kind(&return_code.kind);
-                    self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {at}, i64 {})", return_code.size));
+                    let to_name = self.text(&return_code.name);
+                    self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {at}, i64 {}, i32 {to_name})", return_code.size));
                     self.passes_status(&format!("@sa{id}"), area.size, &at, return_code.size);
                     self.gives_code();
                 }

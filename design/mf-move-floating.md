@@ -34,4 +34,4 @@ None for this `MOVE`.
 ## Known limits
 
 - About four of ten numbers with one or two decimals lie a little below their decimal value in binary, so a receiver with the same decimals shows one less in the last place. A lint note is not there yet.
-- External floating-point items and moves to alphanumeric items are not there yet.
+- Moves between COMP-1 or COMP-2 and alphanumeric items are not there yet. External floating-point items are on their own page: [mf-external-floating.md](mf-external-floating.md).

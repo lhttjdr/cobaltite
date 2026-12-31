@@ -10,7 +10,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_rules::of_dialect::{ElementsAsNumbers, OmittedArguments};
 use cobaltite_rules::{AfterTable, FirstValue, ProgramNames};
 use cobaltite_runtime::charset::{self, Charset};
-use cobaltite_runtime::{move_to, DbcsForm, Editing, Floating, Kind, Number, Signs, Pointer, Repr, SignPlace, Source};
+use cobaltite_runtime::{move_to, DbcsForm, Editing, ExternalFloat, Floating, Kind, Number, PointChar, Signs, SignChar, Pointer, Repr, SignPlace, Source};
 use cobaltite_semantics as sem;
 use sem::calls::outside_name;
 use sem::{Category, Certainty, Definition, ItemId, Outcome, ProgramId, Section, SqlPseudo, Target, Usage};
@@ -2617,6 +2617,32 @@ impl<'a> Lowerer<'a> {
             }
             (_, literal) => literal,
         };
+        // [MF] VALUE of an external floating-point item: only a text literal of the exact external form, and not zero
+        // (HRLHLHPDF40R, later than HRLHLHPDF40G which forbids the clause; DAT-151).
+        if let Kind::ExternalFloat(ef) = &*kind {
+            let name = item.name.clone().unwrap_or_else(|| "FILLER".to_string());
+            let Operand::Text(text) = &literal else {
+                return error(clause, format!("not yet: the VALUE of {name} is not yet a text literal of its external form (HRLHLHPDF40R)"));
+            };
+            if let Err(why) = ef.check_from(text, &name) {
+                return match why {
+                    cobaltite_runtime::external_float::ParseError::Zero => {
+                        error(clause, format!("not yet: a VALUE of zero for {name} (HRLHLHPDF40R)"))
+                    }
+                    cobaltite_runtime::external_float::ParseError::Invalid(why) => error(
+                        clause,
+                        format!(
+                            "not yet: the VALUE \"{}\" of {name} is not the external form of its picture {}: {why}",
+                            String::from_utf8_lossy(text),
+                            ef.picture()
+                        ),
+                    ),
+                };
+            }
+            let mut bytes = vec![0; layout.size as usize];
+            bytes[..text.len()].copy_from_slice(text);
+            return self.everywhere(id, bytes);
+        }
         let mut bytes = vec![0; layout.size as usize];
         // It is not edited, nor put to the right.
         let kind = match &*kind {
@@ -3356,6 +3382,13 @@ impl<'a> Lowerer<'a> {
         if item.usage == Usage::Binary {
             self.needs("run.binary-byte-order", &item.node)?;
         }
+        // [MF] No page tells whether the point byte of an external floating-point picture with an actual decimal
+        // point is a comma with DECIMAL-POINT IS COMMA (docs/evidence/README.md#mf-external-floating-point).
+        if self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus
+            && crate::external_float::comma_point(picture, self.program.pictures.decimal_point_is_comma)
+        {
+            return error(&item.node, crate::external_float::comma_point_refusal(name));
+        }
         // `BINARY (n)` of Micro Focus, of n bytes (HRLHLHPDF40Q): a binary item as any other where
         // the bytes hold every value of the picture. No page tells what happens to a number which
         // does not fit into them, which fewer bytes than the picture needs allow.
@@ -3482,6 +3515,22 @@ impl<'a> Lowerer<'a> {
             Category::Alphabetic | Category::Alphanumeric if justified => Kind::RightText,
             Category::Alphabetic | Category::Alphanumeric => Kind::Text,
             Category::AlphanumericEdited => Kind::Edited(Editing::text(&picture.text)?),
+            // [MF] An external floating-point item (HRLHLHPDF40G): the form was checked with the picture; the other
+            // dialects keep their refusal, and Micro Focus surroundings are needed for the item to exist.
+            Category::ExternalFloat if self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus => {
+                let sign = if picture.text.starts_with('-') { SignChar::Minus } else { SignChar::Plus };
+                let after_e = picture.text.split_once('E').map_or("", |(_, after)| after);
+                let exponent_sign = if after_e.starts_with('-') { SignChar::Minus } else { SignChar::Plus };
+                let before = picture.digits as i32 - picture.scale;
+                let (Some(digits), Some(before)) = (u8::try_from(picture.digits).ok(), u8::try_from(before).ok()) else {
+                    return Err(format!("has the picture {}", picture.text));
+                };
+                let point = if picture.text.contains('.') || picture.text.contains(',') { PointChar::Actual } else { PointChar::Assumed };
+                if point == PointChar::Actual && self.program.pictures.decimal_point_is_comma {
+                    return Err("is an external floating-point item with an actual decimal point, and the program has DECIMAL-POINT IS COMMA: no page tells whether its point byte is a comma (HRLHLHPDF40G)".to_string());
+                }
+                Kind::ExternalFloat(ExternalFloat::new(digits, before, point, sign, exponent_sign))
+            }
             _ => return Err(format!("has the picture {}", picture.text)),
         })
     }

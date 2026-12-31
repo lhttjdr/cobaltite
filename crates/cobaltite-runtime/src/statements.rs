@@ -42,6 +42,12 @@ pub fn put_number(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounde
             Err(fault) if !checked => return Err(fault),
             result => result.is_ok(),
         },
+        Kind::ExternalFloat(_) => {
+            return Err(Fault::ExternalFloat(
+                "not yet: arithmetic with an external floating-point item: the page allows floating-point items as numeric operands, and no page tells the precision of arithmetic with an external float (slice 2)"
+                    .to_string(),
+            ))
+        }
         Kind::Edited(e) => e.put(bytes, number, rounded, checked),
         Kind::NationalEdited(e) => e.put_national(bytes, number, rounded, checked),
         _ => unreachable!("the target is a number"),
@@ -339,7 +345,7 @@ pub fn power<N: Arithmetic>(base: &N, exponent: &N, form: Form, is_exact: bool, 
 
 /// Whether a fault of arithmetic is a size error, which leaves the targets as they are, instead
 /// of the end of the program.
-pub fn is_size_error(fault: Fault, checked: bool, ignores_division_by_zero: bool) -> bool {
+pub fn is_size_error(fault: &Fault, checked: bool, ignores_division_by_zero: bool) -> bool {
     matches!(fault, Fault::DivisionByZero | Fault::TooLarge | Fault::OutOfRange | Fault::NoPower) && (checked || ignores_division_by_zero)
 }
 

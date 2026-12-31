@@ -2188,6 +2188,7 @@ impl Lowerer<'_> {
                     Some(v) => v,
                     None => {
                         let place = self.place_in(Some(item), &name, Vec::new(), Length::Sent)?;
+                        external_float_host(&host_name(&name), &place, n)?;
                         if let (Some(_), Definition::Item(id), Some((_, l))) = (self.oracle, item.definition, self.around(item.program)) {
                             let own = &l.program.items[id];
                             if own.is_group() && self.external_for(item.program, id).is_none() {
@@ -3388,6 +3389,21 @@ impl Lowerer<'_> {
         let Definition::Item(id) = target.definition else { unreachable!("is an item") };
         let (_, l) = self.around(target.program).expect("it is this one or around it");
         let items = &l.program.items;
+        // [MF] A host variable which is an external floating-point item, or a group or table with one, is refused for every
+        // precompiler, before a Host is built (slice 2).
+        {
+            let host_is_table = items[id].occurs.is_some();
+            let mut stack = vec![id];
+            while let Some(i) = stack.pop() {
+                if items[i].picture.as_ref().is_some_and(|p| p.category == Category::ExternalFloat) {
+                    let name = items[i].name.clone().unwrap_or_else(|| "FILLER".to_string());
+                    let is_table = host_is_table || items[i].occurs.is_some();
+                    let place = self.place_in(Some(Target { definition: Definition::Item(i), ..target }), node, first(is_table), Length::Sent)?;
+                    external_float_host(&name, &place, spec)?;
+                }
+                stack.extend(items[i].children.iter().copied().filter(|&c| items[c].redefines.is_none()));
+            }
+        }
         let occurs = |i: ItemId| match items[i].occurs {
             Some(o) if o.variable => error(spec, format!("not supported: {written}, as it is a table of variable length")),
             Some(_) => Ok(l.tables(i)?.last().map(|t| t.2)),
@@ -4080,6 +4096,15 @@ struct Expanded {
     form: Option<SqlForm>,
     /// It is an item of a group which stands for its items.
     of_group: bool,
+}
+
+/// [MF] The guard of every EXEC SQL host variable which is an external floating-point item, for every precompiler
+/// (Oracle, OpenESQL, DB2, HiRDB or none): slice 2. It is not `no_host_variable`, which runs only under Oracle and names no item.
+fn external_float_host(name: &str, place: &Place, node: &Tree) -> Result<()> {
+    if crate::external_float::place_external_float(place) {
+        return error(node, format!("not yet: EXEC SQL with the external floating-point host variable {name} (slice 2)"));
+    }
+    Ok(())
 }
 
 /// Pro*COBOL: why an item is no host variable, if it is none. EXEC SQL VAR does not change that, as the declaration "cannot be

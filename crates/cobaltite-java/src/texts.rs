@@ -13,7 +13,7 @@ use crate::encoded::quoted_text;
 use crate::numbers::{floating_constant, is_scaled, power, shown, storage, Num, Type, PRIMARY, UNARY};
 use crate::places::{floating_of, literal, number_of};
 use crate::rules::{by_rule, has_hexadecimal_floats};
-use crate::stored::Format;
+use crate::stored::{ext_float_constructor, Format};
 use crate::syntax::Result;
 use crate::Translator;
 
@@ -614,6 +614,15 @@ impl Translator<'_> {
 
     /// The statement for `MOVE from TO to`.
     pub fn moved(&mut self, from: &Operand, to: &Place) -> Result<String> {
+        // [MF] An external floating-point item as the sender or the receiver (HRLHLHPDF40G, HRLHLHPDFA02).
+        if let Operand::Item(p) = from {
+            if matches!(&*p.kind, Kind::ExternalFloat(_)) {
+                return self.moved_from_external_float(from, p, to);
+            }
+        }
+        if matches!(&*to.kind, Kind::ExternalFloat(_)) {
+            return self.moved_to_external_float(from, to);
+        }
         if let Some(held) = self.sent_float(from, to)? {
             return self.moved(&held, to);
         }
@@ -740,6 +749,106 @@ impl Translator<'_> {
         }
         let text = self.text(from, to.size)?;
         self.moved_text(text, to)
+    }
+
+    /// [MF] The BigDecimal of a numeric-edited item, as `de_edited` reads it.
+    fn edited_big_decimal(&mut self, from: &Operand, p: &Place) -> Result<String> {
+        let Kind::Edited(e) = &*p.kind else { unreachable!("an edited item") };
+        let text = self.text(from, 1)?.full;
+        if e.ignores_picture() {
+            let refused = cobaltite_ir::not_all_digits(&p.name, &self.program.settings.rules.unspecified);
+            return Ok(format!("Cobol.digitsAsTheyStand({text}, {})", quoted_text(&refused)));
+        }
+        let Some(picture) = p.item.and_then(|i| self.program.items[description_of(self.program, i)].picture.as_ref()) else {
+            return self.no(format!("the PICTURE of {}", p.name));
+        };
+        let scale = picture.scale;
+        let code = format!("Cobol.{}({text}, {}, {scale})", if e.others_are_zero() { "deEditOrZero" } else { "deEdit" }, quoted(&e.codes()));
+        Ok(if scale < 0 { format!("{code}.setScale(0)") } else { code })
+    }
+
+    /// [MF] `MOVE from TO to` where `to` is an external floating-point item (HRLHLHPDFA02).
+    fn moved_to_external_float(&mut self, from: &Operand, to: &Place) -> Result<String> {
+        let Kind::ExternalFloat(ef) = &*to.kind else { unreachable!("an external floating-point item") };
+        let target = self.path(to)?;
+        let ext = ext_float_constructor(ef);
+        let to_name = quoted_text(&to.name);
+        let code = match from {
+            Operand::Item(p) => match &*p.kind {
+                Kind::Number(_) => {
+                    let n = self.number(&Expression::Item(p.clone()))?;
+                    format!("Cobol.externalFromNumber({}, {ext}, {to_name})", n.big())
+                }
+                Kind::Edited(e) if e.is_numeric => {
+                    let value = self.edited_big_decimal(from, p)?;
+                    format!("Cobol.externalFromNumber({value}, {ext}, {to_name})")
+                }
+                Kind::Floating(f) => {
+                    let path = self.path(p)?;
+                    match f {
+                        Floating::Short => format!("Cobol.externalFromFloat32({path}, {ext}, {to_name})"),
+                        Floating::Long => format!("Cobol.externalFromFloat64({path}, {ext}, {to_name})"),
+                        _ => return self.no(format!("this MOVE to {}, from a hexadecimal floating-point item", to.name)),
+                    }
+                }
+                Kind::ExternalFloat(src) => {
+                    let path = self.path(p)?;
+                    let src_ext = ext_float_constructor(src);
+                    let from_name = quoted_text(&p.name);
+                    format!("Cobol.externalFromExternal(Cobol.pad({path}, {}), {src_ext}, {ext}, {from_name}, {to_name})", p.size)
+                }
+                _ => return self.no(format!("this MOVE to {}", to.name)),
+            },
+            Operand::Number(n, _) => {
+                let value = Num::literal(*n).big();
+                format!("Cobol.externalFromNumber({value}, {ext}, {to_name})")
+            }
+            Operand::Figurative(Figurative::Zero) => format!("Cobol.externalFromNumber(BigDecimal.ZERO, {ext}, {to_name})"),
+            _ => return self.no(format!("this MOVE to {}", to.name)),
+        };
+        Ok(assigned(&target, &code))
+    }
+
+    /// [MF] `MOVE from TO to` where `from` is an external floating-point item (HRLHLHPDFA02).
+    fn moved_from_external_float(&mut self, from: &Operand, p: &Place, to: &Place) -> Result<String> {
+        let Kind::ExternalFloat(src) = &*p.kind else { unreachable!("an external floating-point item") };
+        let bytes = match self.sent_text(from, p.size)? {
+            Some(t) => t.full,
+            None => {
+                let path = self.path(p)?;
+                format!("Cobol.pad({path}, {})", p.size)
+            }
+        };
+        let src_ext = ext_float_constructor(src);
+        let from_name = quoted_text(&p.name);
+        let to_name = quoted_text(&to.name);
+        let target = self.path(to)?;
+        let code = match &*to.kind {
+            Kind::Number(_) => {
+                let code = format!("Cobol.externalToNumber({bytes}, {src_ext}, {from_name}, {to_name})");
+                let value = Num::new(code, PRIMARY, Type::Big, u128::MAX, 200, true);
+                self.stored(value, to, false)?
+            }
+            Kind::Edited(e) if e.is_numeric => {
+                let code = format!("Cobol.externalToNumber({bytes}, {src_ext}, {from_name}, {to_name})");
+                let value = Num::new(code, PRIMARY, Type::Big, u128::MAX, 0, true);
+                self.edited(value, to)
+            }
+            Kind::Floating(f) => {
+                let method = match f {
+                    Floating::Short => "externalToComp1",
+                    Floating::Long => "externalToComp2",
+                    _ => return self.no(format!("this MOVE from {}", p.name)),
+                };
+                format!("Cobol.{method}({bytes}, {src_ext}, {from_name}, {to_name})")
+            }
+            Kind::ExternalFloat(dst) => {
+                let dst_ext = ext_float_constructor(dst);
+                format!("Cobol.externalFromExternal({bytes}, {src_ext}, {dst_ext}, {from_name}, {to_name})")
+            }
+            _ => return self.no(format!("this MOVE from {}", p.name)),
+        };
+        Ok(assigned(&target, &code))
     }
 
     /// Whether an operand is national characters (`Kind::is_national`, `Operand::National`).

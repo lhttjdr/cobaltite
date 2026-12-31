@@ -36,6 +36,7 @@ mod debugging;
 mod declaratives;
 mod ebcdic;
 mod environment;
+mod external_float;
 pub mod externals;
 pub mod line_endings;
 mod files;

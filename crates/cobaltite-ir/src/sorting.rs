@@ -237,6 +237,11 @@ impl Lowerer<'_> {
     /// floating-point, the records are sorted in numeric order of key values", for all formats of SORT and for MERGE
     /// (HRLHLHPDFC04, HRLHLHPDFA01). So it is not the point UAR001 of a comparison. Not for the others.
     fn floating_key(&self, kind: &Kind, name: &Tree) -> Result<()> {
+        // [MF] A key which is an external floating-point item: the page allows floating-point items (HRLHLHPDFC04,
+        // HRLHLHPDFA01); slice 1b.
+        if matches!(kind, Kind::ExternalFloat(_)) {
+            return error(name, format!("not yet: SORT key {}, an external floating-point item: the page allows it (HRLHLHPDFC04, HRLHLHPDFA01); slice 1b", upper(name)));
+        }
         if !matches!(kind, Kind::Floating(_)) || self.rules.precision == Precision::Forty {
             return Ok(());
         }
