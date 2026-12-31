@@ -1,0 +1,2111 @@
+=== owp-093-a an element which is shorter than a routine of the library uses
+--- status 1 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+01 Y PIC X(8) VALUE "abc".
+PROCEDURE DIVISION.
+CALL "CBL_CHECK_FILE_EXIST" USING Y X (FUNCTION NUMVAL (P (1:1))).
+DISPLAY GX.
+STOP RUN.
+END PROGRAM M.
+--- told
+11: problem: CALL "CBL_CHECK_FILE_EXIST" with an item for file-details which is shorter than its 16 bytes (HRCLRHCALL1I); it is refused
+=== owp-093-b the same for each routine with such an item
+--- status 1 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+01 GB.
+05 B1 PIC X OCCURS 3 VALUE "a".
+01 Y PIC X(8) VALUE "abc".
+01 H PIC X(4) COMP-5.
+01 O8 PIC X(8) COMP-X.
+01 C4 PIC X(4) COMP-X VALUE 1.
+01 FL PIC X COMP-X VALUE 0.
+01 BU PIC X(9).
+PROCEDURE DIVISION.
+CALL "CBL_OPEN_FILE" USING Y FL FL FL X (FUNCTION NUMVAL (P (1:1))).
+CALL "CBL_CREATE_FILE" USING Y FL FL FL X (FUNCTION NUMVAL (P (1:1))).
+CALL "CBL_CLOSE_FILE" USING X (FUNCTION NUMVAL (P (1:1))).
+CALL "CBL_FLUSH_FILE" USING X (FUNCTION NUMVAL (P (1:1))).
+CALL "CBL_READ_FILE" USING H X (FUNCTION NUMVAL (P (1:1))) C4 FL BU.
+CALL "CBL_READ_FILE" USING H O8 X (FUNCTION NUMVAL (P (1:1))) FL BU.
+CALL "CBL_WRITE_FILE" USING H X (FUNCTION NUMVAL (P (1:1))) C4 FL BU.
+CALL "CBL_SPLIT_FILENAME" USING X (FUNCTION NUMVAL (P (1:1))) BU.
+CALL "CBL_JOIN_FILENAME" USING X (FUNCTION NUMVAL (P (1:1))) BU BU BU BU.
+CALL "CBL_LOCATE_FILE" USING Y FL B1 (FUNCTION NUMVAL (P (1:1))) FL FL.
+CALL X"F4" USING FL X (FUNCTION NUMVAL (P (1:1))).
+CALL X"F5" USING FL X (FUNCTION NUMVAL (P (1:1))).
+DISPLAY GX GB.
+STOP RUN.
+END PROGRAM M.
+--- told
+18: problem: CALL "CBL_OPEN_FILE" with an item for file-handle which is shorter than its 4 bytes (HRCLRHCALL3G); it is refused
+19: problem: CALL "CBL_CREATE_FILE" with an item for file-handle which is shorter than its 4 bytes (HRCLRHCALL1O); it is refused
+20: problem: CALL "CBL_CLOSE_FILE" with an item for file-handle which is shorter than its 4 bytes (HRCLRHCALL1K); it is refused
+21: problem: CALL "CBL_FLUSH_FILE" with an item for file-handle which is shorter than its 4 bytes (HRCLRHCALL25); it is refused
+22: problem: CALL "CBL_READ_FILE" with an item for file-offset which is shorter than its 8 bytes (HRCLRHCALL3K); it is refused
+23: problem: CALL "CBL_READ_FILE" with an item for byte-count which is shorter than its 4 bytes (HRCLRHCALL3K); it is refused
+24: problem: CALL "CBL_WRITE_FILE" with an item for file-offset which is shorter than its 8 bytes (HRCLRHCALL57); it is refused
+25: problem: CALL "CBL_SPLIT_FILENAME" with an item for sj-param which is shorter than its 23 bytes (HRCLRHCALL4D); it is refused
+26: problem: CALL "CBL_JOIN_FILENAME" with an item for sj-param which is shorter than its 23 bytes (HRCLRHCALL2S); it is refused
+27: problem: CALL "CBL_LOCATE_FILE" with an item for actual-file-spec which is shorter than its 3 bytes (HRCLRHCALL2T); it is refused
+28: problem: CALL X"F4" with an item for array which is shorter than its 8 bytes (HRCLRHCALL74); it is refused
+29: problem: CALL X"F5" with an item for array which is shorter than its 8 bytes (HRCLRHCALL75); it is refused
+=== owp-093-c an element which is as the page has it
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GH VALUE LOW-VALUES.
+05 HD PIC X(4) COMP-5 OCCURS 3.
+PROCEDURE DIVISION.
+CALL "CBL_CLOSE_FILE" USING HD (FUNCTION NUMVAL (P (1:1))).
+STOP RUN.
+END PROGRAM M.
+--- told
+=== owp-094 an element of two bytes as flags
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 PQ POINTER OCCURS 3.
+01 GF.
+05 F PIC S9(4) COMP-5 OCCURS 3 VALUE 0.
+PROCEDURE DIVISION.
+CALL "CBL_ALLOC_MEM" USING PQ (1) BY VALUE 8 BY VALUE F (FUNCTION NUMVAL (P (1:1))).
+STOP RUN.
+END PROGRAM M.
+--- told
+=== owp-095-a-mf more bytes are used than the table has
+--- status 1 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+PROCEDURE DIVISION.
+CALL "S" USING X (FUNCTION NUMVAL (P (1:1))).
+DISPLAY GX.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC X(12).
+PROCEDURE DIVISION USING L.
+DISPLAY L.
+GOBACK.
+END PROGRAM S.
+--- told
+10: problem: S uses 12 bytes of L, but X (FUNCTION NUMVAL (P (1:1))) has only 3 bytes
+=== owp-095-a-ibm more bytes are used than the table has
+--- status 1 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+PROCEDURE DIVISION.
+CALL "S" USING X (FUNCTION NUMVAL (P (1:1))).
+DISPLAY GX.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC X(12).
+PROCEDURE DIVISION USING L.
+DISPLAY L.
+GOBACK.
+END PROGRAM S.
+--- told
+10: problem: S uses 12 bytes of L, but X (FUNCTION NUMVAL (P (1:1))) has only 3 bytes
+=== owp-095-a-gc more bytes are used than the table has
+--- status 1 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+PROCEDURE DIVISION.
+CALL "S" USING X (FUNCTION NUMVAL (P (1:1))).
+DISPLAY GX.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC X(12).
+PROCEDURE DIVISION USING L.
+DISPLAY L.
+GOBACK.
+END PROGRAM S.
+--- told
+10: problem: S uses 12 bytes of L, but X (FUNCTION NUMVAL (P (1:1))) has only 3 bytes
+=== owp-095-b-mf a number with other decimals than the parameter
+--- status 1 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 G.
+05 T PIC 9(3) OCCURS 3 VALUE 1.
+PROCEDURE DIVISION.
+CALL "S" USING T (FUNCTION NUMVAL (P (1:1))).
+DISPLAY G.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC 99V9.
+PROCEDURE DIVISION USING L.
+DISPLAY L.
+GOBACK.
+END PROGRAM S.
+--- told
+10: problem: T (FUNCTION NUMVAL (P (1:1))) has 0 decimals, but L of S has 1
+=== owp-095-b-ibm a number with other decimals than the parameter
+--- status 1 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 G.
+05 T PIC 9(3) OCCURS 3 VALUE 1.
+PROCEDURE DIVISION.
+CALL "S" USING T (FUNCTION NUMVAL (P (1:1))).
+DISPLAY G.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC 99V9.
+PROCEDURE DIVISION USING L.
+DISPLAY L.
+GOBACK.
+END PROGRAM S.
+--- told
+10: problem: T (FUNCTION NUMVAL (P (1:1))) has 0 decimals, but L of S has 1
+=== owp-095-b-gc a number with other decimals than the parameter
+--- status 1 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 G.
+05 T PIC 9(3) OCCURS 3 VALUE 1.
+PROCEDURE DIVISION.
+CALL "S" USING T (FUNCTION NUMVAL (P (1:1))).
+DISPLAY G.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC 99V9.
+PROCEDURE DIVISION USING L.
+DISPLAY L.
+GOBACK.
+END PROGRAM S.
+--- told
+10: problem: T (FUNCTION NUMVAL (P (1:1))) has 0 decimals, but L of S has 1
+=== owp-011-mf the length is that of the element
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+PROCEDURE DIVISION.
+MOVE "ab" TO X (FUNCTION NUMVAL (P (1:1))).
+MOVE "abcde" TO X (FUNCTION NUMVAL (P (1:1))).
+DISPLAY GX.
+STOP RUN.
+END PROGRAM M.
+--- told
+11: remark: "abcde" does not fit in X (FUNCTION NUMVAL (P (1:1))), which has 3 characters [DAT006]
+=== owp-011-ibm the length is that of the element
+--- status 0 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+PROCEDURE DIVISION.
+MOVE "ab" TO X (FUNCTION NUMVAL (P (1:1))).
+MOVE "abcde" TO X (FUNCTION NUMVAL (P (1:1))).
+DISPLAY GX.
+STOP RUN.
+END PROGRAM M.
+--- told
+11: remark: "abcde" does not fit in X (FUNCTION NUMVAL (P (1:1))), which has 3 characters [DAT006]
+=== owp-011-gc the length is that of the element
+--- status 0 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+PROCEDURE DIVISION.
+MOVE "ab" TO X (FUNCTION NUMVAL (P (1:1))).
+MOVE "abcde" TO X (FUNCTION NUMVAL (P (1:1))).
+DISPLAY GX.
+STOP RUN.
+END PROGRAM M.
+--- told
+11: remark: "abcde" does not fit in X (FUNCTION NUMVAL (P (1:1))), which has 3 characters [DAT006]
+=== owp-012-mf the length is that of the part of the element itself
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+PROCEDURE DIVISION.
+MOVE "abc" TO X (FUNCTION NUMVAL (P (1:1))) (1:2).
+MOVE "abc" TO X (2) (1:2).
+DISPLAY GX.
+STOP RUN.
+END PROGRAM M.
+--- told
+10: remark: "abc" does not fit in X (FUNCTION NUMVAL (P (1:1))) (1:2), which has 2 characters [DAT006]
+11: remark: "abc" does not fit in X (2) (1:2), which has 2 characters [DAT006]
+=== owp-012-ibm the length is that of the part of the element itself
+--- status 0 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+PROCEDURE DIVISION.
+MOVE "abc" TO X (FUNCTION NUMVAL (P (1:1))) (1:2).
+MOVE "abc" TO X (2) (1:2).
+DISPLAY GX.
+STOP RUN.
+END PROGRAM M.
+--- told
+10: remark: "abc" does not fit in X (FUNCTION NUMVAL (P (1:1))) (1:2), which has 2 characters [DAT006]
+11: remark: "abc" does not fit in X (2) (1:2), which has 2 characters [DAT006]
+=== owp-012-gc the length is that of the part of the element itself
+--- status 0 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+PROCEDURE DIVISION.
+MOVE "abc" TO X (FUNCTION NUMVAL (P (1:1))) (1:2).
+MOVE "abc" TO X (2) (1:2).
+DISPLAY GX.
+STOP RUN.
+END PROGRAM M.
+--- told
+10: remark: "abc" does not fit in X (FUNCTION NUMVAL (P (1:1))) (1:2), which has 2 characters [DAT006]
+11: remark: "abc" does not fit in X (2) (1:2), which has 2 characters [DAT006]
+=== owp-013-mf text moved to a numeric element
+--- status 1 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 G.
+05 T PIC 9(3) OCCURS 3 VALUE 1.
+PROCEDURE DIVISION.
+MOVE "ab" TO T (FUNCTION NUMVAL (P (1:1))).
+DISPLAY G.
+STOP RUN.
+END PROGRAM M.
+--- told
+10: problem: "ab" does not represent an integer, so zero is moved to T (HRLHLHPDFA02)
+=== owp-013-ibm text moved to a numeric element
+--- status 0 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 G.
+05 T PIC 9(3) OCCURS 3 VALUE 1.
+PROCEDURE DIVISION.
+MOVE "ab" TO T (FUNCTION NUMVAL (P (1:1))).
+DISPLAY G.
+STOP RUN.
+END PROGRAM M.
+--- told
+10: remark: "ab" is not a number, but it is moved to T (FUNCTION NUMVAL (P (1:1))), which is numeric [DAT007]
+=== owp-013-gc text moved to a numeric element
+--- status 0 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 G.
+05 T PIC 9(3) OCCURS 3 VALUE 1.
+PROCEDURE DIVISION.
+MOVE "ab" TO T (FUNCTION NUMVAL (P (1:1))).
+DISPLAY G.
+STOP RUN.
+END PROGRAM M.
+--- told
+10: remark: "ab" is not a number, but it is moved to T (FUNCTION NUMVAL (P (1:1))), which is numeric [DAT007]
+=== owp-014-mf text moved to a part of a numeric element
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 G.
+05 T PIC 9(3) OCCURS 3 VALUE 1.
+PROCEDURE DIVISION.
+MOVE "ab" TO T (FUNCTION NUMVAL (P (1:1))) (1:2).
+MOVE "ab" TO T (2) (1:2).
+DISPLAY G.
+STOP RUN.
+END PROGRAM M.
+--- told
+=== owp-014-ibm text moved to a part of a numeric element
+--- status 0 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 G.
+05 T PIC 9(3) OCCURS 3 VALUE 1.
+PROCEDURE DIVISION.
+MOVE "ab" TO T (FUNCTION NUMVAL (P (1:1))) (1:2).
+MOVE "ab" TO T (2) (1:2).
+DISPLAY G.
+STOP RUN.
+END PROGRAM M.
+--- told
+=== owp-014-gc text moved to a part of a numeric element
+--- status 0 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 G.
+05 T PIC 9(3) OCCURS 3 VALUE 1.
+PROCEDURE DIVISION.
+MOVE "ab" TO T (FUNCTION NUMVAL (P (1:1))) (1:2).
+MOVE "ab" TO T (2) (1:2).
+DISPLAY G.
+STOP RUN.
+END PROGRAM M.
+--- told
+=== owp-015-mf comparison with a longer text
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 G.
+05 T PIC 9(3) OCCURS 3 VALUE 1.
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+PROCEDURE DIVISION.
+IF T (FUNCTION NUMVAL (P (1:1))) = "001" DISPLAY "a" END-IF.
+IF X (FUNCTION NUMVAL (P (1:1))) (1:2) = "001" DISPLAY "b" END-IF.
+IF X (2) (1:2) = "001" DISPLAY "c" END-IF.
+STOP RUN.
+END PROGRAM M.
+--- told
+13: remark: X (FUNCTION NUMVAL (P (1:1))) (1:2) can never be equal to "001" [DAT005]
+14: remark: X (2) (1:2) can never be equal to "001" [DAT005]
+=== owp-015-ibm comparison with a longer text
+--- status 0 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 G.
+05 T PIC 9(3) OCCURS 3 VALUE 1.
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+PROCEDURE DIVISION.
+IF T (FUNCTION NUMVAL (P (1:1))) = "001" DISPLAY "a" END-IF.
+IF X (FUNCTION NUMVAL (P (1:1))) (1:2) = "001" DISPLAY "b" END-IF.
+IF X (2) (1:2) = "001" DISPLAY "c" END-IF.
+STOP RUN.
+END PROGRAM M.
+--- told
+13: remark: X (FUNCTION NUMVAL (P (1:1))) (1:2) can never be equal to "001" [DAT005]
+14: remark: X (2) (1:2) can never be equal to "001" [DAT005]
+=== owp-015-gc comparison with a longer text
+--- status 0 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 G.
+05 T PIC 9(3) OCCURS 3 VALUE 1.
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+PROCEDURE DIVISION.
+IF T (FUNCTION NUMVAL (P (1:1))) = "001" DISPLAY "a" END-IF.
+IF X (FUNCTION NUMVAL (P (1:1))) (1:2) = "001" DISPLAY "b" END-IF.
+IF X (2) (1:2) = "001" DISPLAY "c" END-IF.
+STOP RUN.
+END PROGRAM M.
+--- told
+13: remark: X (FUNCTION NUMVAL (P (1:1))) (1:2) can never be equal to "001" [DAT005]
+14: remark: X (2) (1:2) can never be equal to "001" [DAT005]
+=== owp-016 INITIALIZE REPLACING of a numeric element by text
+--- status 1 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 G.
+05 T PIC 9(3) OCCURS 3 VALUE 1.
+PROCEDURE DIVISION.
+INITIALIZE T (FUNCTION NUMVAL (P (1:1))) REPLACING NUMERIC DATA BY "ab".
+DISPLAY G.
+STOP RUN.
+END PROGRAM M.
+--- told
+10: problem: "ab" does not represent an integer, so zero is moved to T (HRLHLHPDFA02)
+=== owp-017 the same with a part of the element
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 G.
+05 T PIC 9(3) OCCURS 3 VALUE 1.
+PROCEDURE DIVISION.
+INITIALIZE T (FUNCTION NUMVAL (P (1:1))) (1:2) REPLACING NUMERIC DATA BY "ab".
+DISPLAY G.
+STOP RUN.
+END PROGRAM M.
+--- told
+=== owp-040-a a pointer for a routine of the library
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 PQ POINTER OCCURS 3.
+PROCEDURE DIVISION.
+CALL "CBL_ALLOC_MEM" USING PQ (FUNCTION NUMVAL (P (1:1))) BY VALUE 8 BY VALUE 0.
+STOP RUN.
+END PROGRAM M.
+--- told
+=== owp-040-b a length for a routine of the library
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GL.
+05 LN PIC S9(9) COMP-5 OCCURS 3 VALUE 3.
+01 Y PIC X(3) VALUE "abc".
+PROCEDURE DIVISION.
+CALL "CBL_TOUPPER" USING Y BY VALUE LN (FUNCTION NUMVAL (P (1:1))).
+DISPLAY Y.
+STOP RUN.
+END PROGRAM M.
+--- told
+=== owp-040-c a pointer below level 01
+--- status 1 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GP.
+05 PT POINTER OCCURS 3.
+PROCEDURE DIVISION.
+CALL "CBL_ALLOC_MEM" USING PT (FUNCTION NUMVAL (P (1:1))) BY VALUE 8 BY VALUE 0.
+STOP RUN.
+END PROGRAM M.
+--- told
+10: problem: not supported: CALL "CBL_ALLOC_MEM" with PT (FUNCTION NUMVAL (P (1:1))), which is below level 01: its page has "Must be level 01" for mem-pointer and does not tell what happens else (HRCLRHCALL1B); allocate into a pointer at level 01, then SET PT (FUNCTION NUMVAL (P (1:1))) TO it (UCA074 unspecified.calls.alloc-mem-pointer-below-level-01-mf, undefined: CBL_ALLOC_MEM with a pointer below level 01 is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "Must be level 01" (HRCLRHCALL1B, rhcall1b of Server Express 5.1, prconc of Object COBOL 4.1); prcblr of Server Express 2.0 does not ask for it, and no page tells what happens else); [unspecified] in cobaltite.toml or --unspecified UCA074=<level> accepts it with unguaranteed)
+=== owp-041-a a part of a pointer
+--- status 1 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 PQ POINTER OCCURS 3.
+PROCEDURE DIVISION.
+CALL "CBL_ALLOC_MEM" USING PQ (2) (1:2) BY VALUE 8 BY VALUE 0.
+STOP RUN.
+END PROGRAM M.
+--- told
+7: problem: CALL "CBL_ALLOC_MEM" with mem-pointer in an item which is no POINTER with as many bytes as an address: its page has a pointer (HRCLRHCALL1B); it is refused
+=== owp-041-b a part of a length
+--- status 1 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 GL.
+05 LN PIC S9(9) COMP-5 OCCURS 3 VALUE 3.
+01 Y PIC X(3) VALUE "abc".
+PROCEDURE DIVISION.
+CALL "CBL_TOUPPER" USING Y BY VALUE LN (2) (1:2).
+DISPLAY Y.
+STOP RUN.
+END PROGRAM M.
+--- told
+9: problem: CALL "CBL_TOUPPER" with length in an item which is no binary integer of 4 bytes, or of 8 in a program for 64 bits: it is X(4) COMP-5 or X(8) COMP-5 (HRCLRHCALL53); it is refused
+=== owp-042-a-mf an element which is shorter than the parameter
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+PROCEDURE DIVISION.
+CALL "S" USING X (FUNCTION NUMVAL (P (1:1))).
+DISPLAY GX.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+LINKAGE SECTION.
+01 L PIC X(9).
+PROCEDURE DIVISION USING L.
+MOVE "z" TO L (1:1).
+IF L (4:1) = "a" DISPLAY "4" END-IF.
+GOBACK.
+END PROGRAM S.
+--- told
+10: remark: X (FUNCTION NUMVAL (P (1:1))) has 3 bytes, but L of S has 9 bytes [CAL002]
+=== owp-042-a-ibm an element which is shorter than the parameter
+--- status 0 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+PROCEDURE DIVISION.
+CALL "S" USING X (FUNCTION NUMVAL (P (1:1))).
+DISPLAY GX.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+LINKAGE SECTION.
+01 L PIC X(9).
+PROCEDURE DIVISION USING L.
+MOVE "z" TO L (1:1).
+IF L (4:1) = "a" DISPLAY "4" END-IF.
+GOBACK.
+END PROGRAM S.
+--- told
+10: remark: X (FUNCTION NUMVAL (P (1:1))) has 3 bytes, but L of S has 9 bytes [CAL002]
+=== owp-042-a-gc an element which is shorter than the parameter
+--- status 0 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+PROCEDURE DIVISION.
+CALL "S" USING X (FUNCTION NUMVAL (P (1:1))).
+DISPLAY GX.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+LINKAGE SECTION.
+01 L PIC X(9).
+PROCEDURE DIVISION USING L.
+MOVE "z" TO L (1:1).
+IF L (4:1) = "a" DISPLAY "4" END-IF.
+GOBACK.
+END PROGRAM S.
+--- told
+10: remark: X (FUNCTION NUMVAL (P (1:1))) has 3 bytes, but L of S has 9 bytes [CAL002]
+=== owp-042-b-mf an element of which more is used than it has
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GH.
+05 LH PIC S9(4) COMP OCCURS 3 VALUE 3.
+PROCEDURE DIVISION.
+CALL "S" USING LH (FUNCTION NUMVAL (P (1:1))).
+DISPLAY GH.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+LINKAGE SECTION.
+01 L PIC 9(4).
+PROCEDURE DIVISION USING L.
+DISPLAY L.
+GOBACK.
+END PROGRAM S.
+--- told
+10: remark: S uses 4 bytes of L, but LH (FUNCTION NUMVAL (P (1:1))) has only 2 bytes, so also what comes after it [CAL002]
+=== owp-042-b-ibm an element of which more is used than it has
+--- status 0 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GH.
+05 LH PIC S9(4) COMP OCCURS 3 VALUE 3.
+PROCEDURE DIVISION.
+CALL "S" USING LH (FUNCTION NUMVAL (P (1:1))).
+DISPLAY GH.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+LINKAGE SECTION.
+01 L PIC 9(4).
+PROCEDURE DIVISION USING L.
+DISPLAY L.
+GOBACK.
+END PROGRAM S.
+--- told
+10: remark: S uses 4 bytes of L, but LH (FUNCTION NUMVAL (P (1:1))) has only 2 bytes, so also what comes after it [CAL002]
+=== owp-042-b-gc an element of which more is used than it has
+--- status 0 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GH.
+05 LH PIC S9(4) COMP OCCURS 3 VALUE 3.
+PROCEDURE DIVISION.
+CALL "S" USING LH (FUNCTION NUMVAL (P (1:1))).
+DISPLAY GH.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+LINKAGE SECTION.
+01 L PIC 9(4).
+PROCEDURE DIVISION USING L.
+DISPLAY L.
+GOBACK.
+END PROGRAM S.
+--- told
+10: remark: S uses 4 bytes of L, but LH (FUNCTION NUMVAL (P (1:1))) has only 2 bytes, so also what comes after it [CAL002]
+=== owp-043-mf a binary element for characters
+--- status 1 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GL.
+05 LN PIC S9(9) COMP-5 OCCURS 3 VALUE 3.
+PROCEDURE DIVISION.
+CALL "S" USING LN (FUNCTION NUMVAL (P (1:1))).
+DISPLAY GL.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+LINKAGE SECTION.
+01 L PIC 9(4).
+PROCEDURE DIVISION USING L.
+DISPLAY L.
+GOBACK.
+END PROGRAM S.
+--- told
+10: problem: LN (FUNCTION NUMVAL (P (1:1))) is binary, but L of S is DISPLAY
+=== owp-043-ibm a binary element for characters
+--- status 1 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GL.
+05 LN PIC S9(9) COMP-5 OCCURS 3 VALUE 3.
+PROCEDURE DIVISION.
+CALL "S" USING LN (FUNCTION NUMVAL (P (1:1))).
+DISPLAY GL.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+LINKAGE SECTION.
+01 L PIC 9(4).
+PROCEDURE DIVISION USING L.
+DISPLAY L.
+GOBACK.
+END PROGRAM S.
+--- told
+10: problem: LN (FUNCTION NUMVAL (P (1:1))) is binary, but L of S is DISPLAY
+=== owp-043-gc a binary element for characters
+--- status 1 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GL.
+05 LN PIC S9(9) COMP-5 OCCURS 3 VALUE 3.
+PROCEDURE DIVISION.
+CALL "S" USING LN (FUNCTION NUMVAL (P (1:1))).
+DISPLAY GL.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+LINKAGE SECTION.
+01 L PIC 9(4).
+PROCEDURE DIVISION USING L.
+DISPLAY L.
+GOBACK.
+END PROGRAM S.
+--- told
+10: problem: LN (FUNCTION NUMVAL (P (1:1))) is binary, but L of S is DISPLAY
+=== owp-044-mf a part of an element
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+PROCEDURE DIVISION.
+CALL "S" USING X (FUNCTION NUMVAL (P (1:1))) (1:2).
+CALL "S" USING X (2) (1:2).
+DISPLAY GX.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+LINKAGE SECTION.
+01 L PIC X(9).
+PROCEDURE DIVISION USING L.
+MOVE "z" TO L (1:1).
+IF L (4:1) = "a" DISPLAY "4" END-IF.
+GOBACK.
+END PROGRAM S.
+--- told
+=== owp-044-ibm a part of an element
+--- status 0 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+PROCEDURE DIVISION.
+CALL "S" USING X (FUNCTION NUMVAL (P (1:1))) (1:2).
+CALL "S" USING X (2) (1:2).
+DISPLAY GX.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+LINKAGE SECTION.
+01 L PIC X(9).
+PROCEDURE DIVISION USING L.
+MOVE "z" TO L (1:1).
+IF L (4:1) = "a" DISPLAY "4" END-IF.
+GOBACK.
+END PROGRAM S.
+--- told
+=== owp-044-gc a part of an element
+--- status 0 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+PROCEDURE DIVISION.
+CALL "S" USING X (FUNCTION NUMVAL (P (1:1))) (1:2).
+CALL "S" USING X (2) (1:2).
+DISPLAY GX.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+LINKAGE SECTION.
+01 L PIC X(9).
+PROCEDURE DIVISION USING L.
+MOVE "z" TO L (1:1).
+IF L (4:1) = "a" DISPLAY "4" END-IF.
+GOBACK.
+END PROGRAM S.
+--- told
+=== owp-045-a-mf the names in a table which a CALL names
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GV.
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+01 GR REDEFINES GV.
+05 NT PIC X(3) OCCURS 3.
+01 PG PIC X(3).
+PROCEDURE DIVISION.
+CALL NT (FUNCTION NUMVAL (P (1:1))).
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S".
+GOBACK.
+END PROGRAM S.
+--- told
+15: remark: the programs which NT (FUNCTION NUMVAL (P (1:1))) names are not all known: the subscript of NT (FUNCTION NUMVAL (P (1:1))) is not a literal; it can name S [CAL001]
+=== owp-045-a-ibm the names in a table which a CALL names
+--- status 0 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GV.
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+01 GR REDEFINES GV.
+05 NT PIC X(3) OCCURS 3.
+01 PG PIC X(3).
+PROCEDURE DIVISION.
+CALL NT (FUNCTION NUMVAL (P (1:1))).
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S".
+GOBACK.
+END PROGRAM S.
+--- told
+15: remark: the programs which NT (FUNCTION NUMVAL (P (1:1))) names are not all known: the subscript of NT (FUNCTION NUMVAL (P (1:1))) is not a literal; it can name S [CAL001]
+=== owp-045-a-gc the names in a table which a CALL names
+--- status 0 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GV.
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+01 GR REDEFINES GV.
+05 NT PIC X(3) OCCURS 3.
+01 PG PIC X(3).
+PROCEDURE DIVISION.
+CALL NT (FUNCTION NUMVAL (P (1:1))).
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S".
+GOBACK.
+END PROGRAM S.
+--- told
+15: remark: the programs which NT (FUNCTION NUMVAL (P (1:1))) names are not all known: the subscript of NT (FUNCTION NUMVAL (P (1:1))) is not a literal; it can name S [CAL001]
+=== owp-045-b-mf the names in a table by MOVE
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GV.
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+01 GR REDEFINES GV.
+05 NT PIC X(3) OCCURS 3.
+01 PG PIC X(3).
+PROCEDURE DIVISION.
+MOVE NT (FUNCTION NUMVAL (P (1:1))) TO PG.
+CALL PG.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S".
+GOBACK.
+END PROGRAM S.
+--- told
+16: remark: the programs which PG names are not all known: PG is given the value of NT (FUNCTION NUMVAL (P (1:1))), and the subscript of NT (FUNCTION NUMVAL (P (1:1))) is not a literal; it can name S [CAL001]
+=== owp-045-b-ibm the names in a table by MOVE
+--- status 0 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GV.
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+01 GR REDEFINES GV.
+05 NT PIC X(3) OCCURS 3.
+01 PG PIC X(3).
+PROCEDURE DIVISION.
+MOVE NT (FUNCTION NUMVAL (P (1:1))) TO PG.
+CALL PG.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S".
+GOBACK.
+END PROGRAM S.
+--- told
+16: remark: the programs which PG names are not all known: PG is given the value of NT (FUNCTION NUMVAL (P (1:1))), and the subscript of NT (FUNCTION NUMVAL (P (1:1))) is not a literal; it can name S [CAL001]
+=== owp-045-b-gc the names in a table by MOVE
+--- status 0 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GV.
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+01 GR REDEFINES GV.
+05 NT PIC X(3) OCCURS 3.
+01 PG PIC X(3).
+PROCEDURE DIVISION.
+MOVE NT (FUNCTION NUMVAL (P (1:1))) TO PG.
+CALL PG.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S".
+GOBACK.
+END PROGRAM S.
+--- told
+16: remark: the programs which PG names are not all known: PG is given the value of NT (FUNCTION NUMVAL (P (1:1))), and the subscript of NT (FUNCTION NUMVAL (P (1:1))) is not a literal; it can name S [CAL001]
+=== owp-046-a-mf a part of such a name
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GV.
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+01 GR REDEFINES GV.
+05 NT PIC X(3) OCCURS 3.
+01 PG PIC X(3).
+PROCEDURE DIVISION.
+CALL NT (FUNCTION NUMVAL (P (1:1))) (1:1).
+CALL NT (2) (1:1).
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S".
+GOBACK.
+END PROGRAM S.
+--- told
+15: remark: the programs which NT (FUNCTION NUMVAL (P (1:1))) (1:1) names are not known: NT (FUNCTION NUMVAL (P (1:1))) (1:1) is part of an item [CAL001]
+16: remark: the programs which NT (2) (1:1) names are not known: NT (2) (1:1) is part of an item [CAL001]
+=== owp-046-a-ibm a part of such a name
+--- status 0 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GV.
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+01 GR REDEFINES GV.
+05 NT PIC X(3) OCCURS 3.
+01 PG PIC X(3).
+PROCEDURE DIVISION.
+CALL NT (FUNCTION NUMVAL (P (1:1))) (1:1).
+CALL NT (2) (1:1).
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S".
+GOBACK.
+END PROGRAM S.
+--- told
+15: remark: the programs which NT (FUNCTION NUMVAL (P (1:1))) (1:1) names are not known: NT (FUNCTION NUMVAL (P (1:1))) (1:1) is part of an item [CAL001]
+16: remark: the programs which NT (2) (1:1) names are not known: NT (2) (1:1) is part of an item [CAL001]
+=== owp-046-a-gc a part of such a name
+--- status 0 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GV.
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+01 GR REDEFINES GV.
+05 NT PIC X(3) OCCURS 3.
+01 PG PIC X(3).
+PROCEDURE DIVISION.
+CALL NT (FUNCTION NUMVAL (P (1:1))) (1:1).
+CALL NT (2) (1:1).
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S".
+GOBACK.
+END PROGRAM S.
+--- told
+15: remark: the programs which NT (FUNCTION NUMVAL (P (1:1))) (1:1) names are not known: NT (FUNCTION NUMVAL (P (1:1))) (1:1) is part of an item [CAL001]
+16: remark: the programs which NT (2) (1:1) names are not known: NT (2) (1:1) is part of an item [CAL001]
+=== owp-046-b-mf a part of such a name by MOVE
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GV.
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+01 GR REDEFINES GV.
+05 NT PIC X(3) OCCURS 3.
+01 PG PIC X(3).
+PROCEDURE DIVISION.
+MOVE NT (FUNCTION NUMVAL (P (1:1))) (1:1) TO PG.
+CALL PG.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S".
+GOBACK.
+END PROGRAM S.
+--- told
+16: remark: the programs which PG names are not known: PG is given part of NT (FUNCTION NUMVAL (P (1:1))) (1:1) [CAL001]
+=== owp-046-b-ibm a part of such a name by MOVE
+--- status 0 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GV.
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+01 GR REDEFINES GV.
+05 NT PIC X(3) OCCURS 3.
+01 PG PIC X(3).
+PROCEDURE DIVISION.
+MOVE NT (FUNCTION NUMVAL (P (1:1))) (1:1) TO PG.
+CALL PG.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S".
+GOBACK.
+END PROGRAM S.
+--- told
+16: remark: the programs which PG names are not known: PG is given part of NT (FUNCTION NUMVAL (P (1:1))) (1:1) [CAL001]
+=== owp-046-b-gc a part of such a name by MOVE
+--- status 0 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GV.
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+05 FILLER PIC X(3) VALUE "S".
+01 GR REDEFINES GV.
+05 NT PIC X(3) OCCURS 3.
+01 PG PIC X(3).
+PROCEDURE DIVISION.
+MOVE NT (FUNCTION NUMVAL (P (1:1))) (1:1) TO PG.
+CALL PG.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S".
+GOBACK.
+END PROGRAM S.
+--- told
+16: remark: the programs which PG names are not known: PG is given part of NT (FUNCTION NUMVAL (P (1:1))) (1:1) [CAL001]
+=== owp-047 the length of an element for a routine
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+01 R1.
+05 QA PIC X.
+05 QD PIC X(3).
+01 G3.
+05 TT PIC X(3) OCCURS 3.
+05 QE PIC X(3).
+PROCEDURE DIVISION.
+MOVE "abc" TO QD.
+MOVE "a" TO QA.
+CALL "CBL_TOUPPER" USING QA BY VALUE LENGTH OF X (FUNCTION NUMVAL (P (1:1))).
+DISPLAY QA.
+STOP RUN.
+END PROGRAM M.
+--- told
+16: remark: QD is given a value, but it is never used, unless it is reached through QA, which CBL_TOUPPER gets [DAT001]
+=== owp-048 an element for a routine, with its length
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 R1.
+05 QA PIC X.
+05 QD PIC X(3).
+01 G3.
+05 TT PIC X(3) OCCURS 3.
+05 QE PIC X(3).
+PROCEDURE DIVISION.
+MOVE "abc" TO QE.
+MOVE "abc" TO TT (3) TT (2).
+CALL "CBL_TOUPPER" USING TT (FUNCTION NUMVAL (P (1:1))) BY VALUE 3.
+DISPLAY TT (3).
+STOP RUN.
+END PROGRAM M.
+--- told
+14: remark: QE is given a value, but it is never used [DAT001]
+=== owp-049-a the length of a part of an element
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+01 R1.
+05 QA PIC X.
+05 QD PIC X(3).
+01 G3.
+05 TT PIC X(3) OCCURS 3.
+05 QE PIC X(3).
+PROCEDURE DIVISION.
+MOVE "abc" TO QD.
+MOVE "a" TO QA.
+CALL "CBL_TOUPPER" USING QA BY VALUE LENGTH OF X (FUNCTION NUMVAL (P (1:1))) (1:2).
+DISPLAY QA.
+STOP RUN.
+END PROGRAM M.
+--- told
+16: remark: QD is given a value, but it is never used, unless it is reached through QA, which CBL_TOUPPER gets [DAT001]
+=== owp-049-b a part of an element, with its length
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 R1.
+05 QA PIC X.
+05 QD PIC X(3).
+01 G3.
+05 TT PIC X(3) OCCURS 3.
+05 QE PIC X(3).
+PROCEDURE DIVISION.
+MOVE "abc" TO QE.
+MOVE "abc" TO TT (3) TT (2).
+CALL "CBL_TOUPPER" USING TT (FUNCTION NUMVAL (P (1:1))) (1:2) BY VALUE 2.
+DISPLAY TT (3).
+STOP RUN.
+END PROGRAM M.
+--- told
+14: remark: QE is given a value, but it is never used [DAT001]
+=== owp-049-c a part of an element, with a longer length
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 R1.
+05 QA PIC X.
+05 QD PIC X(3).
+01 G3.
+05 TT PIC X(3) OCCURS 3.
+05 QE PIC X(3).
+PROCEDURE DIVISION.
+MOVE "abc" TO QE.
+MOVE "abc" TO TT (3) TT (2).
+CALL "CBL_TOUPPER" USING TT (FUNCTION NUMVAL (P (1:1))) (1:2) BY VALUE 3.
+DISPLAY TT (3).
+STOP RUN.
+END PROGRAM M.
+--- told
+14: remark: QE is given a value, but it is never used, unless it is reached through TT, which CBL_TOUPPER gets [DAT001]
+=== owp-050-mf an element of a parameter is used
+--- status 1 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(5).
+PROCEDURE DIVISION.
+CALL "S" USING A.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+LINKAGE SECTION.
+01 L.
+05 F PIC X(4).
+05 T PIC X(3) OCCURS 3.
+PROCEDURE DIVISION USING L.
+DISPLAY T (FUNCTION NUMVAL (P (1:1))).
+GOBACK.
+END PROGRAM S.
+--- told
+7: problem: S uses 7 bytes of L, but A has only 5 bytes
+7: remark: A is used by S, but never given a value [DAT003]
+=== owp-050-ibm an element of a parameter is used
+--- status 1 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(5).
+PROCEDURE DIVISION.
+CALL "S" USING A.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+LINKAGE SECTION.
+01 L.
+05 F PIC X(4).
+05 T PIC X(3) OCCURS 3.
+PROCEDURE DIVISION USING L.
+DISPLAY T (FUNCTION NUMVAL (P (1:1))).
+GOBACK.
+END PROGRAM S.
+--- told
+7: problem: S uses 7 bytes of L, but A has only 5 bytes
+7: remark: A is used by S, but never given a value [DAT003]
+=== owp-050-gc an element of a parameter is used
+--- status 1 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(5).
+PROCEDURE DIVISION.
+CALL "S" USING A.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+LINKAGE SECTION.
+01 L.
+05 F PIC X(4).
+05 T PIC X(3) OCCURS 3.
+PROCEDURE DIVISION USING L.
+DISPLAY T (FUNCTION NUMVAL (P (1:1))).
+GOBACK.
+END PROGRAM S.
+--- told
+7: problem: S uses 7 bytes of L, but A has only 5 bytes
+=== owp-051-a-mf a part of an element of a parameter is used
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(5).
+PROCEDURE DIVISION.
+CALL "S" USING A.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+LINKAGE SECTION.
+01 L.
+05 F PIC X(4).
+05 T PIC X(3) OCCURS 3.
+PROCEDURE DIVISION USING L.
+DISPLAY T (FUNCTION NUMVAL (P (1:1))) (1:1).
+GOBACK.
+END PROGRAM S.
+--- told
+7: remark: A has 5 bytes, but L of S has 13 bytes [CAL002]
+7: remark: A is used by S, but never given a value [DAT003]
+=== owp-051-a-ibm a part of an element of a parameter is used
+--- status 0 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(5).
+PROCEDURE DIVISION.
+CALL "S" USING A.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+LINKAGE SECTION.
+01 L.
+05 F PIC X(4).
+05 T PIC X(3) OCCURS 3.
+PROCEDURE DIVISION USING L.
+DISPLAY T (FUNCTION NUMVAL (P (1:1))) (1:1).
+GOBACK.
+END PROGRAM S.
+--- told
+7: remark: A has 5 bytes, but L of S has 13 bytes [CAL002]
+7: remark: A is used by S, but never given a value [DAT003]
+=== owp-051-a-gc a part of an element of a parameter is used
+--- status 0 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(5).
+PROCEDURE DIVISION.
+CALL "S" USING A.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+LINKAGE SECTION.
+01 L.
+05 F PIC X(4).
+05 T PIC X(3) OCCURS 3.
+PROCEDURE DIVISION USING L.
+DISPLAY T (FUNCTION NUMVAL (P (1:1))) (1:1).
+GOBACK.
+END PROGRAM S.
+--- told
+7: remark: A has 5 bytes, but L of S has 13 bytes [CAL002]
+=== owp-051-b-mf a part of a parameter is used
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "1".
+PROCEDURE DIVISION.
+CALL "S" USING A.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GG VALUE "abcdef".
+05 X2 PIC XX OCCURS 3.
+01 B PIC X(9) VALUE "abcdefghi".
+LINKAGE SECTION.
+01 L PIC X(3).
+PROCEDURE DIVISION USING L.
+DISPLAY L (1:1).
+GOBACK.
+END PROGRAM S.
+--- told
+7: remark: A has 1 byte, but L of S has 3 bytes [CAL002]
+=== owp-051-b-ibm a part of a parameter is used
+--- status 0 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "1".
+PROCEDURE DIVISION.
+CALL "S" USING A.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GG VALUE "abcdef".
+05 X2 PIC XX OCCURS 3.
+01 B PIC X(9) VALUE "abcdefghi".
+LINKAGE SECTION.
+01 L PIC X(3).
+PROCEDURE DIVISION USING L.
+DISPLAY L (1:1).
+GOBACK.
+END PROGRAM S.
+--- told
+7: remark: A has 1 byte, but L of S has 3 bytes [CAL002]
+=== owp-051-b-gc a part of a parameter is used
+--- status 0 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "1".
+PROCEDURE DIVISION.
+CALL "S" USING A.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GG VALUE "abcdef".
+05 X2 PIC XX OCCURS 3.
+01 B PIC X(9) VALUE "abcdefghi".
+LINKAGE SECTION.
+01 L PIC X(3).
+PROCEDURE DIVISION USING L.
+DISPLAY L (1:1).
+GOBACK.
+END PROGRAM S.
+--- told
+7: remark: A has 1 byte, but L of S has 3 bytes [CAL002]
+=== owp-051-c-mf a part of a qualified name is used
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "1".
+PROCEDURE DIVISION.
+CALL "S" USING A.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GG VALUE "abcdef".
+05 X2 PIC XX OCCURS 3.
+01 B PIC X(9) VALUE "abcdefghi".
+LINKAGE SECTION.
+01 L.
+05 T PIC X(3).
+PROCEDURE DIVISION USING L.
+DISPLAY T OF L (1:1).
+GOBACK.
+END PROGRAM S.
+--- told
+7: remark: A has 1 byte, but L of S has 3 bytes [CAL002]
+=== owp-051-c-ibm a part of a qualified name is used
+--- status 0 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "1".
+PROCEDURE DIVISION.
+CALL "S" USING A.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GG VALUE "abcdef".
+05 X2 PIC XX OCCURS 3.
+01 B PIC X(9) VALUE "abcdefghi".
+LINKAGE SECTION.
+01 L.
+05 T PIC X(3).
+PROCEDURE DIVISION USING L.
+DISPLAY T OF L (1:1).
+GOBACK.
+END PROGRAM S.
+--- told
+7: remark: A has 1 byte, but L of S has 3 bytes [CAL002]
+=== owp-051-c-gc a part of a qualified name is used
+--- status 0 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "1".
+PROCEDURE DIVISION.
+CALL "S" USING A.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GG VALUE "abcdef".
+05 X2 PIC XX OCCURS 3.
+01 B PIC X(9) VALUE "abcdefghi".
+LINKAGE SECTION.
+01 L.
+05 T PIC X(3).
+PROCEDURE DIVISION USING L.
+DISPLAY T OF L (1:1).
+GOBACK.
+END PROGRAM S.
+--- told
+7: remark: A has 1 byte, but L of S has 3 bytes [CAL002]
+=== owp-052-a-mf a parameter as the subscript of a part
+--- status 1 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "1".
+PROCEDURE DIVISION.
+CALL "S" USING A.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GG VALUE "abcdef".
+05 X2 PIC XX OCCURS 3.
+01 B PIC X(9) VALUE "abcdefghi".
+LINKAGE SECTION.
+01 L PIC 9(3).
+PROCEDURE DIVISION USING L.
+DISPLAY X2 (L) (1:1).
+GOBACK.
+END PROGRAM S.
+--- told
+7: problem: S uses 3 bytes of L, but A has only 1 byte
+=== owp-052-a-ibm a parameter as the subscript of a part
+--- status 1 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "1".
+PROCEDURE DIVISION.
+CALL "S" USING A.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GG VALUE "abcdef".
+05 X2 PIC XX OCCURS 3.
+01 B PIC X(9) VALUE "abcdefghi".
+LINKAGE SECTION.
+01 L PIC 9(3).
+PROCEDURE DIVISION USING L.
+DISPLAY X2 (L) (1:1).
+GOBACK.
+END PROGRAM S.
+--- told
+7: problem: S uses 3 bytes of L, but A has only 1 byte
+=== owp-052-a-gc a parameter as the subscript of a part
+--- status 1 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "1".
+PROCEDURE DIVISION.
+CALL "S" USING A.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GG VALUE "abcdef".
+05 X2 PIC XX OCCURS 3.
+01 B PIC X(9) VALUE "abcdefghi".
+LINKAGE SECTION.
+01 L PIC 9(3).
+PROCEDURE DIVISION USING L.
+DISPLAY X2 (L) (1:1).
+GOBACK.
+END PROGRAM S.
+--- told
+7: problem: S uses 3 bytes of L, but A has only 1 byte
+=== owp-052-b-mf a parameter in the start of a part
+--- status 1 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "1".
+PROCEDURE DIVISION.
+CALL "S" USING A.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GG VALUE "abcdef".
+05 X2 PIC XX OCCURS 3.
+01 B PIC X(9) VALUE "abcdefghi".
+LINKAGE SECTION.
+01 L PIC 9(3).
+PROCEDURE DIVISION USING L.
+DISPLAY B (L:1).
+GOBACK.
+END PROGRAM S.
+--- told
+7: problem: S uses 3 bytes of L, but A has only 1 byte
+=== owp-052-b-ibm a parameter in the start of a part
+--- status 1 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "1".
+PROCEDURE DIVISION.
+CALL "S" USING A.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GG VALUE "abcdef".
+05 X2 PIC XX OCCURS 3.
+01 B PIC X(9) VALUE "abcdefghi".
+LINKAGE SECTION.
+01 L PIC 9(3).
+PROCEDURE DIVISION USING L.
+DISPLAY B (L:1).
+GOBACK.
+END PROGRAM S.
+--- told
+7: problem: S uses 3 bytes of L, but A has only 1 byte
+=== owp-052-b-gc a parameter in the start of a part
+--- status 1 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "1".
+PROCEDURE DIVISION.
+CALL "S" USING A.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GG VALUE "abcdef".
+05 X2 PIC XX OCCURS 3.
+01 B PIC X(9) VALUE "abcdefghi".
+LINKAGE SECTION.
+01 L PIC 9(3).
+PROCEDURE DIVISION USING L.
+DISPLAY B (L:1).
+GOBACK.
+END PROGRAM S.
+--- told
+7: problem: S uses 3 bytes of L, but A has only 1 byte
+=== owp-058-a an item at a pointer
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R IS TYPEDEF. 05 E PIC X(3) OCCURS 3.
+01 W R.
+01 PX POINTER R.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+PROCEDURE DIVISION.
+MOVE "abcdefghi" TO W.
+SET PX TO ADDRESS OF W.
+DISPLAY E (FUNCTION NUMVAL (P (1:1))) AT PX.
+STOP RUN.
+END PROGRAM M.
+--- told
+=== owp-058-b the same with a name in the subscript which is not defined
+--- status 1 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R IS TYPEDEF. 05 E PIC X(3) OCCURS 3.
+01 W R.
+01 PX POINTER R.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+PROCEDURE DIVISION.
+MOVE "abcdefghi" TO W.
+SET PX TO ADDRESS OF W.
+DISPLAY E (FUNCTION NUMVAL (P (NIX:1))) AT PX.
+STOP RUN.
+END PROGRAM M.
+--- told
+13: problem: NIX is not defined
+=== owp-053-mf a parameter as the argument of a function with a part
+--- status 1 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "1".
+PROCEDURE DIVISION.
+CALL "S" USING A.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GG VALUE "abcdef".
+05 X2 PIC XX OCCURS 3.
+01 B PIC X(9) VALUE "abcdefghi".
+LINKAGE SECTION.
+01 L PIC X(3).
+PROCEDURE DIVISION USING L.
+DISPLAY FUNCTION TRIM (L) (1:1).
+GOBACK.
+END PROGRAM S.
+--- told
+7: problem: S uses 3 bytes of L, but A has only 1 byte
+=== owp-053-ibm a parameter as the argument of a function with a part
+--- status 1 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "1".
+PROCEDURE DIVISION.
+CALL "S" USING A.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GG VALUE "abcdef".
+05 X2 PIC XX OCCURS 3.
+01 B PIC X(9) VALUE "abcdefghi".
+LINKAGE SECTION.
+01 L PIC X(3).
+PROCEDURE DIVISION USING L.
+DISPLAY FUNCTION TRIM (L) (1:1).
+GOBACK.
+END PROGRAM S.
+--- told
+7: problem: S uses 3 bytes of L, but A has only 1 byte
+=== owp-053-gc a parameter as the argument of a function with a part
+--- status 1 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "1".
+PROCEDURE DIVISION.
+CALL "S" USING A.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GG VALUE "abcdef".
+05 X2 PIC XX OCCURS 3.
+01 B PIC X(9) VALUE "abcdefghi".
+LINKAGE SECTION.
+01 L PIC X(3).
+PROCEDURE DIVISION USING L.
+DISPLAY FUNCTION TRIM (L) (1:1).
+GOBACK.
+END PROGRAM S.
+--- told
+7: problem: S uses 3 bytes of L, but A has only 1 byte

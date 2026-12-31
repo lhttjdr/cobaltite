@@ -504,7 +504,7 @@ impl Checker<'_> {
         }
         if first_below(node, "qualifier").is_some()
             || first_below(node, "subscript").is_some()
-            || first_below(node, "referenceModifier").is_some()
+            || has_part(node)
         {
             return None;
         }
@@ -533,7 +533,7 @@ impl Checker<'_> {
             _ => return None,
         };
         let kind = kind(&p.items[i])?;
-        if let Some(part) = first_below(node, "referenceModifier") {
+        if let Some(part) = own_part(node) {
             let kind = if kind == Kind::National { kind } else { Kind::Alphanumeric };
             let length = part.children_named("arithmeticExpression").get(1).and_then(integer);
             return Some(Operand { text, kind, length, justified: false });
@@ -822,7 +822,7 @@ impl Checker<'_> {
         let model = self.model;
         for t in s.children_named("identifier") {
             // A part is refused with REPLACING.
-            let Some((target, _)) = self.target(&t).filter(|_| first_below(&t, "referenceModifier").is_none()) else { continue };
+            let Some((target, _)) = self.target(&t).filter(|_| !has_part(&t)) else { continue };
             let Definition::Item(first) = target.definition else { continue };
             let program = &model.programs[target.program];
             let mut waiting = vec![first];
@@ -1725,7 +1725,8 @@ impl Checker<'_> {
         if OPERATIONS.iter().any(|o| has_below(argument, o)) || has_below(argument, "lengthOf") {
             return true;
         }
-        let Some(f) = ["function", "functionWithoutKeyword"].iter().find_map(|n| first_below(argument, n)) else { return false };
+        // Not one in a subscript or in the own part of the argument, which is of an item then.
+        let Some(f) = own_below(argument, &["function", "functionWithoutKeyword"]) else { return false };
         match first_below(&f, "functionName").map(|n| name_of(&n)).as_deref() {
             Some("MAX" | "MIN") => all_below(&f, "argument").first().is_some_and(|a| self.is_number(a)),
             Some(name) => NUMBERS.contains(&name),

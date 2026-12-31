@@ -29,7 +29,7 @@ use cobaltite_rules::options::{call_convention_of_micro_focus, PrototypeCheck, P
 use cobaltite_rules::unspecified::{registry, Decision, Policy};
 
 use crate::calls::{self, Passing};
-use crate::syntax::{all_below, first_below, is_copied, is_unit, name_of, text_of};
+use crate::syntax::{all_below, first_below, is_copied, is_unit, name_of, own_below, own_part, text_of};
 use crate::{Access, Category, DataItem, Definition, ItemId, Model, Picture, Program, ProgramId, Sign, Target, Usage};
 
 mod called_as;
@@ -992,14 +992,14 @@ impl Checker<'_> {
         }
         let Some(identifier) = node.child_named("identifier") else { return Given::Unknown };
         const COMPUTED: [&str; 6] = ["function", "functionWithoutKeyword", "pointerDereference", "pointedAt", "addressOf", "lengthOf"];
-        if COMPUTED.iter().any(|n| first_below(&identifier, n).is_some()) {
+        if own_below(&identifier, &COMPUTED).is_some() {
             return Given::Unknown;
         }
         match calls::named(&self.targets, &identifier) {
             Some((_, Target { program, definition: Definition::Item(i) })) => {
                 let p = &self.model.programs[program];
                 let whole = (least_length(p, i, first_below(&identifier, "subscript").is_some()), !calls::varies(p, i));
-                let part = first_below(&identifier, "referenceModifier").map(|part| self.length_of_part(&part, &p.items[i], whole));
+                let part = own_part(&identifier).map(|part| self.length_of_part(&part, &p.items[i], whole));
                 let (least, is_exact) = part.unwrap_or(whole);
                 Given::Item { program, item: i, least, is_exact, is_part: part.is_some() }
             }

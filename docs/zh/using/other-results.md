@@ -57,6 +57,7 @@
 | Micro Focus：[一个程序中是 `EXTERNAL AS "rec"`，另一个中是 `AS "REC"`](calls.md#external-as-中的大小写)，或 `01 REC EXTERNAL.` 和 `AS "rec"` | 一个记录 | 两个记录，各有自己的内容；没有任何提示 | 在所有程序中用相同的大小写写该文字 |
 | IBM 和 Micro Focus：[自己的数据项与程序重新得到它的形参或地址之间的语句](overlapping-operands.md#自己的数据项作为形参返回)，例如 `CALL "AGAIN" USING KEPT` 之后的 `MOVE GIVEN(3:6) TO KEPT(1:6)` | 没有消息地运行，`KEPT` 为 `CDEFGHGH` | 运行在该处停止（`URR061`） | 先把形参移到单独的项；`--unspecified URR061=unguaranteed` 保留原来的结果，并给出警告 |
 | IBM 和 Micro Focus：[没有地址或下标超出范围、而语句不会用到的操作数](overlapping-operands.md#不存在的操作数)，例如除以零的 `DIVIDE` 的 `REMAINDER` | 如果另一个操作数可能与它共用存储，运行在该语句之前停止 | 继续运行；语句有别的错误时，报告先遇到的那个 | 无需处理 |
+| Micro Focus、IBM 和 GnuCOBOL：[语句中的表元素，其下标里有部分引用](#下标中的部分引用)，例如 `T(FUNCTION NUMVAL(P(1:1)))` | 算术等使用数字的语句被拒绝；少数不接受这种数据项的语句却能运行 | 与 `T(2)` 相同：前者运行，后者在运行前被拒绝 | 前者无需处理；后者把数据项描述为 `PIC X`，或经过这样的数据项移动 |
 
 ## 中间结果超过 30 位
 
@@ -813,3 +814,134 @@ java -cp out LocalDate2
 ```text
 today
 ```
+
+## 下标中的部分引用
+
+**`T(FUNCTION NUMVAL(P(1:1)))` 这样的元素是 T 的整个元素，类别和长度都是 T 的：部分引用属于 P（HRLHLHCLANU045F005）。** 每条语句对它的处理与对 `T(2)` 相同。`T(LENGTH OF P(1:2))` 以及其他带有部分引用的下标也是如此，前提是方言接受这种下标：对 IBM，带函数的表达式（如 `T(J + FUNCTION NUMVAL(Q))`）仍被拒绝。
+
+**以下语句现在能运行，早期 Cobaltite 拒绝它们：** 算术语句、`PERFORM … TIMES` 和 `VARYING`、`GO TO … DEPENDING ON`、`SET … UP BY`、`STRING` 和 `UNSTRING` 的 `POINTER` 与 `COUNT IN`、`INSPECT`，以及指针的 `SET`。使用 Micro Focus 时还有：
+
+- 带调用原型或按程序头进行的 `CALL`，其参数的下标中有函数或长度，或以函数作为自身部分引用的起点，如 `W(FUNCTION NUMVAL(Q):3)`。如果函数或长度是该部分的长度，如 `W(1:FUNCTION NUMVAL(Q))` 或 `W(1:LENGTH OF P)`，仍被拒绝，因为运行前不知道长度：请写数字 `W(1:3)`。只有形参为一个字节的调用原型接受它；
+- 对写成 `G::Y(…)` 或 `G(…)::Y`、下标中有函数的字符项使用 `UPPER-CASE`、`LOWER-CASE`、`REVERSE` 和 `TRIM`。
+
+**以下语句在运行前被拒绝，以前只是碰巧能运行：**
+
+| 方言 | 语句 | 早期 Cobaltite | 怎么做 |
+| --- | --- | --- | --- |
+| Micro Focus、IBM、GnuCOBOL | 把这种数字或编辑项 `MOVE` 到 `PIC A` 的数据项，以及反方向 | 移动了字符 | 把数据项描述为 `PIC X`，或经过 `PIC X` 的数据项移动 |
+| Micro Focus、IBM、GnuCOBOL | 把数字、`ZERO` 或编辑项 `MOVE` 到这种 `PIC A` 的元素，以及从该元素到数字 | 移动了字符，或停在 `MOVE` 处 | 把元素描述为 `PIC X`；需要数字时对它使用 `FUNCTION NUMVAL(…)` |
+| IBM；GnuCOBOL 仅限与 `PIC A` 之间 | 对这种 `USAGE INDEX` 的元素执行 `MOVE` | 能运行 | 用 `SET` 给索引名，再由它 `SET` 给数字 |
+| Micro Focus、IBM | 对这种 `USAGE DISPLAY` 的数字使用 `UPPER-CASE`、`REVERSE`、`TRIM` | 得到它的数字字符 | 先把数字移到 `PIC X` 的数据项，再对它使用函数 |
+| Micro Focus | `STRING … INTO` 这种组 | 能运行 | 写组中的数据项，或写一部分 `GR(…)(1:4)` |
+
+使用 `--dialect MF` 时，这个程序给出下面的消息后停止，什么都不执行：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 N PIC 9(3) VALUE 7.
+01 AA PIC A(3).
+01 G1.
+   05 T PIC 9(3) OCCURS 3 VALUE 1.
+01 G2.
+   05 AL PIC A(3) OCCURS 3.
+01 G3.
+   05 GR OCCURS 3.
+      10 NAME PIC X(4).
+      10 CODE-1 PIC 9(2).
+PROCEDURE DIVISION.
+    MOVE T(FUNCTION NUMVAL(P(1:1))) TO AA
+    MOVE N TO AL(FUNCTION NUMVAL(P(1:1)))
+    DISPLAY FUNCTION REVERSE(T(FUNCTION NUMVAL(P(1:1))))
+    STRING "ab" DELIMITED BY SIZE INTO GR(FUNCTION NUMVAL(P(1:1)))
+    STOP RUN.
+END PROGRAM SHOW.
+```
+
+```text
+SHOW.cbl:17:40: T(FUNCTION NUMVAL(P(1:1))) is numeric, so it cannot be moved to AA, which is alphabetic
+SHOW.cbl:18:15: N is numeric, so it cannot be moved to AL(FUNCTION NUMVAL(P(1:1))), which is alphabetic
+SHOW.cbl:19:30: T(FUNCTION NUMVAL(P(1:1))) is a number, but the argument of REVERSE has to be of letters or other characters (HRLHLHPDF71A)
+SHOW.cbl:20:40: GR(FUNCTION NUMVAL(P(1:1))) is a group, but the target of STRING has to be an elementary alphanumeric item (HRLHLHPDFC07)
+```
+
+下面这个程序能运行，IBM 和 GnuCOBOL 也一样，显示它下面的内容：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 N PIC 9(3) VALUE 7.
+01 AA PIC X(3).
+01 TX PIC X(3).
+01 G1.
+   05 T PIC 9(3) OCCURS 3 VALUE 1.
+01 G2.
+   05 AL PIC X(3) OCCURS 3.
+01 G3.
+   05 GR OCCURS 3.
+      10 NAME PIC X(4) VALUE SPACES.
+      10 CODE-1 PIC 9(2) VALUE 0.
+PROCEDURE DIVISION.
+    MOVE T(FUNCTION NUMVAL(P(1:1))) TO AA
+    DISPLAY AA
+    MOVE N TO AL(FUNCTION NUMVAL(P(1:1)))
+    DISPLAY AL(2)
+    MOVE FUNCTION NUMVAL(AL(FUNCTION NUMVAL(P(1:1)))) TO N
+    DISPLAY N
+    MOVE T(FUNCTION NUMVAL(P(1:1))) TO TX
+    DISPLAY FUNCTION REVERSE(TX)
+    STRING "ab" DELIMITED BY SIZE INTO NAME(FUNCTION NUMVAL(P(1:1)))
+    STRING "cd" DELIMITED BY SIZE INTO GR(FUNCTION NUMVAL(P(3:1)))(1:4)
+    DISPLAY NAME(2) NAME(1) "|"
+    STOP RUN.
+END PROGRAM SHOW.
+```
+
+```text
+001
+007
+007
+100
+ab  cd  |
+```
+
+使用 `--dialect IBM` 时，这个程序给出它下面的消息后停止：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 N PIC 9(3).
+01 G1.
+   05 T PIC X OCCURS 3 INDEXED BY J.
+01 G2.
+   05 IDX INDEX OCCURS 3.
+PROCEDURE DIVISION.
+    SET J TO 3
+    SET IDX(2) TO J
+    MOVE IDX(FUNCTION NUMVAL(P(1:1))) TO N
+    DISPLAY N
+    STOP RUN.
+END PROGRAM SHOW.
+```
+
+```text
+SHOW.cbl:14:42: IDX(FUNCTION NUMVAL(P(1:1))) is an index, so it cannot be moved to N, which is numeric
+```
+
+用下面的语句代替 `MOVE`：
+
+```cobol
+    SET J TO IDX(FUNCTION NUMVAL(P(1:1)))
+    SET N TO J
+```
+
+`check` 对这种元素报告什么，见 [linter](lint.md#下标中的部分引用)。

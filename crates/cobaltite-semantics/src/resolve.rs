@@ -743,7 +743,7 @@ impl Resolver<'_> {
         for s in q.children_named("subscript") {
             self.walk(&s, place);
         }
-        if let Some(m) = first_below(operand, "referenceModifier") {
+        if let Some(m) = own_part(operand) {
             self.walk(&m, place);
         }
         true

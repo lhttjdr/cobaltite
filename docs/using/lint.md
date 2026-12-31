@@ -369,6 +369,72 @@ Other points:
 | `STOP "WAIT FOR TAPE"` which no path reaches | `FLW001`: it shows the text and goes on |
 | `DECLARE D AS BINARY-LONG = PLUS(3)`, with a section PLUS | PLUS counts as executed: no `FLW001` for it, and its statements get the other remarks, such as `DAT003` |
 
+## A reference modification within a subscript
+
+**`check` and `lint` tell of `T(FUNCTION NUMVAL(P(1:1)))` what they tell of `T(2)`, as the reference modification is one of P (HRLHLHCLANU045F005).** `check` ends with status 1 for some programs for which it ended with 0. What a run does otherwise is in [other results](other-results.md#a-reference-modification-within-a-subscript).
+
+| Dialects | What is told as a problem | What to do |
+| --- | --- | --- |
+| Micro Focus | text which is moved to such a number, or put there by `INITIALIZE`: `"ab" does not represent an integer, so zero is moved to T (HRLHLHPDFA02)` | Move `ZERO`, or a number |
+| Micro Focus, IBM, GnuCOBOL | `MOVE` of such a pointer or index; `SET` of an index and a pointer to each other; comparison of one with text, for IBM and GnuCOBOL of a pointer with a number too | `SET`, and a comparison with another pointer or index |
+| IBM, GnuCOBOL; Micro Focus to and from `PIC A` | `MOVE` of such a number with decimals or in floating point to characters | An integer of `USAGE DISPLAY`, or an edited item |
+| IBM | comparison of such a number which is binary, packed decimal or has decimals with an item `PIC X` | The same |
+| IBM, GnuCOBOL; Micro Focus for pointers and indexes | `STRING` of such an item which is not of `USAGE DISPLAY` | Move it to an item of `USAGE DISPLAY` |
+| Micro Focus, IBM, GnuCOBOL | `INSPECT … REPLACING ALL "a" BY X(…)` with an element of another length | Texts of the same length |
+| Micro Focus, IBM | `UPPER-CASE`, `REVERSE` and `TRIM` of such a number of any usage | An item `PIC X` |
+| IBM, GnuCOBOL | `MOVE SPACES` to such a numeric-edited item | `MOVE ZERO`, or an item `PIC X` |
+| Micro Focus, IBM, GnuCOBOL | such an argument of a `CALL` which is binary, for a parameter which is not | Describe the parameter as the argument is |
+| Micro Focus, IBM, GnuCOBOL | such an argument of a `CALL` with another number of decimals than the parameter, or with fewer bytes, with what comes behind it, than the program uses | Describe the argument as the parameter is |
+| Micro Focus | such an argument of a routine of the library which is shorter than its page has it: `CALL "CBL_CHECK_FILE_EXIST" with an item for file-details which is shorter than its 16 bytes` | An item of that length; the run refuses the shorter one too |
+| Micro Focus, IBM, GnuCOBOL | a program which uses such an element of its parameter, where the argument ends before it; also a parameter which is itself a subscript, the start of a part or an argument of a function there | Make the argument as long as the parameter |
+
+With this program `cobaltite check` ends with status 1:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 A PIC X(5) VALUE "abcde".
+01 G.
+   05 LN PIC S9(9) COMP-5 OCCURS 3 VALUE 3.
+PROCEDURE DIVISION.
+    CALL "SHOWN" USING LN(FUNCTION NUMVAL(P(1:1)))
+    CALL "SHOWT" USING A
+    STOP RUN.
+END PROGRAM SHOW.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOWN.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC 9(4).
+PROCEDURE DIVISION USING L.
+    DISPLAY L
+    GOBACK.
+END PROGRAM SHOWN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOWT.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "131".
+LINKAGE SECTION.
+01 L.
+   05 F PIC X(4).
+   05 T PIC X(3) OCCURS 3.
+PROCEDURE DIVISION USING L.
+    DISPLAY T(FUNCTION NUMVAL(P(1:1)))
+    GOBACK.
+END PROGRAM SHOWT.
+```
+
+```text
+SHOW.cbl:10:24: problem: LN(FUNCTION NUMVAL(P(1:1))) is binary, but L of SHOWN is DISPLAY
+SHOW.cbl:11:24: problem: SHOWT uses 7 bytes of L, but A has only 5 bytes
+```
+
+With `L` of SHOWN as `PIC S9(9) COMP-5` and `A` as `PIC X(13)` it tells nothing and ends with status 0.
+
 ## Validation on MF, Pro*COBOL and CICS code
 
 The linter was run with the defaults of every rule on code written for Micro Focus

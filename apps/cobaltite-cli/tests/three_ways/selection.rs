@@ -222,7 +222,7 @@ pub fn table_cases(root: &Path, folder: &Path) -> Vec<TableCase> {
 /// RM/COBOL leaves to a user, and `arithmetic_cases.rs` and `data_cases.rs` give none.
 fn rules_of(file: &str, dialect: &str) -> Option<&'static str> {
     match (file.rsplit('/').next().unwrap(), dialect) {
-        ("call_cases.txt" | "linkage_part_cases.txt" | "address_cases.txt" | "name_letters_cases.txt" | "shared_storage_cases.txt", "MF") => Some(ways::ADDRESS_4),
+        ("call_cases.txt" | "linkage_part_cases.txt" | "address_cases.txt" | "name_letters_cases.txt" | "own_part_cases.txt" | "shared_storage_cases.txt", "MF") => Some(ways::ADDRESS_4),
         ("file_cases.txt" | "table_cases.txt", "RM") => Some(ways::FILES_OF_RM),
         ("arithmetic_cases.txt" | "data_cases.txt", "MF") => Some(ways::NO_RULES),
         _ => None,
