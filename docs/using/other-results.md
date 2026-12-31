@@ -36,7 +36,9 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Java with IBM, ISO 1985, Micro Focus and GnuCOBOL: [`STRING` or `UNSTRING` which does not come to an operand that is not there](string-subscripts.md#an-operand-which-is-not-there), as `E(K)` with 0 in `K` behind an overflow | The run stopped: `a subscript of E is 0, and has to be from 1 to 3` | Goes on, as with `run` | Translate again |
 | Java: [`DIVIDE … REMAINDER` with `P` in the `PICTURE` of the quotient](#a-remainder-after-a-quotient-with-p) | Another remainder | That of what the quotient has | Translate again |
 | Java: a group used as a whole, in which [a number is redefined by another item](#the-first-value-of-a-group-in-java) and the program names neither of the two | The group had zeros in their place | It has the characters of its `VALUE`, or without one the bytes of data without a `VALUE`, as with `run` | Translate again |
-| Java: [an item which redefines a shorter one](#the-first-value-of-a-group-in-java), where the program names both or the group, and the record area of a file whose first record is shorter than another one | What the longer one has behind the end of the first had spaces at the start | It has the end of the `VALUE` of the group, or without one the byte of `run.data-without-value` (spaces or the byte of `DEFAULTBYTE`; X"00" for IBM) | Translate again |
+| Java: [an item which redefines a shorter one](#the-first-value-of-a-group-in-java), where the program names both or the group, and the record area of a file whose first record is shorter than another one | What the longer one has behind the end of the first had spaces at the start | It has the end of the `VALUE` of the group, or without one the byte of `run.data-without-value` (spaces or the byte of `DEFAULTBYTE`; X"00" for IBM), and X"00" for GnuCOBOL | Translate again |
+| Micro Focus and RM/COBOL, in Java only where the program does not name the shorter record or has `NOBOUND` and `NOBOUNDOPT`: [a record of level 01 or 77 which a longer one redefines](#behind-a-record-of-data), where the program reads what is behind the end of the first one before it sets it | It had X"00" there | It has the byte of `run.data-without-value`: spaces, or the byte of `DEFAULTBYTE` | Compile and translate again. Where you want X"00", move `LOW-VALUES` to that part first |
+| Java with GnuCOBOL and the rules `GC+MF`, `GC+ACU` or `GC+RM`: [the same](#behind-a-record-of-data), where the program names both records | It had spaces there | It has X"00", as with `run` and with cobc 3.2 | Translate again. Where you want spaces, move them to that part first |
 | Java, where the rules keep the sign of zero (Micro Focus by default; `run.sign-of-zero`): [a zero with a minus sign which a number has from the `VALUE` of its group](#the-first-value-of-a-group-in-java), such as `VALUE "000p"` with a `PIC S9(4)` in it | The sign was lost, without a message | A `MOVE` to another number takes it along, and one to an edited item which shows signs stops the run (`UAR022`), as with `run` | Translate again. To have no sign, `ADD 0` to the item first |
 | `run`, compiled programs and Java, with IBM mainframe dialects, and with Micro Focus and `ARITHMETIC"OSVS"`, `"VSC2"`, `"ENTCOBOL"` or `"OS390"`: [the same statement](#a-remainder-after-a-quotient-with-p) | The remainder of the whole quotient | That of what the quotient has | Compile and translate again. For the whole quotient, divide into an item without `P` |
 | IBM mainframe dialects: [the same statement](#a-remainder-after-a-quotient-with-p) with `ROUNDED`, or with a numeric-edited quotient | Ran | Refused before the run (`UAR026`) | Divide into an item without `P`, or accept the remainder of what the quotient has |
@@ -496,7 +498,7 @@ With `--dialect GC` it shows this; Java showed `00100 002`. With `--dialect MF` 
 
 ## The first value of a group in Java
 
-**In Java a group begins with the bytes which it has with `run`, whatever its items are.** A `VALUE` of a group fills it "without consideration for the individual elementary or group items" (HRLHLHPDF40R; Language Reference of Enterprise COBOL 6.4, p. 246). Only translated programs had other bytes: translate them again. Your program is affected if:
+**In Java a group begins with the bytes which it has with `run`, whatever its items are.** A `VALUE` of a group fills it "without consideration for the individual elementary or group items" (HRLHLHPDF40R; Language Reference of Enterprise COBOL 6.4, p. 246). But for [what is behind a record of data](#behind-a-record-of-data), only translated programs had other bytes: translate them again. Your program is affected if:
 
 - it uses a group as a whole in which a number is redefined by another item, and names neither of the two (the first example below);
 - it uses an item which redefines a shorter one, or the group around it, or the record area of a file whose first record is shorter than another one (the second example);
@@ -552,7 +554,7 @@ AB12XY99
 ```
 
 - Without a `VALUE` these bytes are those of data without one, such as X"00" for IBM. A file can get them: with a first record of 4 bytes and a second one of 8, of which the program sets only the first 4, a `WRITE` of the second one wrote spaces behind them and writes X"00" now, as with `run`. Move spaces to the longer record first where you want them.
-- Behind a record of data without a `VALUE`, apart from the bytes of an item with one, Java puts the byte of `run.data-without-value`: spaces for Micro Focus, RM/COBOL and GnuCOBOL with `GC+MF`, `GC+ACU` or `GC+RM`, the byte of `DEFAULTBYTE` where it is given (HRCDRHCDIR2L; `DEFAULTBYTE"64"` gives X"4040"), and X"00" for IBM and GnuCOBOL. `run` and compiled programs have X"00" there, not yet corrected; where the page asks for another byte, Java follows the page, unless the start is not known (a parameter of the first program or a record at an address) or a subscript can reach behind the first description: there spaces or the storage stay, as before.
+- Behind a record of data without a `VALUE`, apart from the bytes of an item with one, there is the byte of `run.data-without-value`: spaces for Micro Focus and RM/COBOL, the byte of `DEFAULTBYTE` where it is given (HRCDRHCDIR2L; `DEFAULTBYTE"64"` gives X"4040"), and X"00" for IBM. GnuCOBOL has X"00" there with each of its rules, also where data without a `VALUE` is spaces (cobc 3.2, `-std=mf`, `acu` and `rm`). `run`, compiled programs and Java have the same. It is not so where the start is not known (a parameter of the first program or a record at an address): there Java has spaces.
 - Where the program uses the group as a whole and does not name the longer item, Java refuses it, not yet done: `a part of it only by the item which REDEFINES it, or not at all`.
 
 Where the rules keep the sign of zero (Micro Focus by default; `run.sign-of-zero`), a zero with a minus sign keeps it ([numbers](numbers.md#zero-with-a-minus-sign)). `000p` is such a zero in a `PIC S9(4)`:
@@ -583,6 +585,38 @@ With `--dialect MF` it shows this; Java showed `000000+` in the first line:
 ```
 
 Without the `ADD 0` the `MOVE` to `SHOWN` stops the run at `UAR022`.
+
+<a id="behind-a-record-of-data"></a>
+
+A level 01 record whose top-level `REDEFINES` is longer than its first description has the byte of `run.data-without-value` behind it, but for GnuCOBOL:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BEHIND.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 PRODUCT PIC X(4) VALUE 'AB12'.
+       01 LONGER REDEFINES PRODUCT PIC X(6).
+       PROCEDURE DIVISION.
+           IF LONGER(5:2) = SPACES DISPLAY 'SPACES'
+           ELSE IF LONGER(5:2) = LOW-VALUES DISPLAY 'LOW-VALUES'
+           ELSE DISPLAY 'OTHER' END-IF END-IF
+           GOBACK.
+```
+
+With `--dialect MF` it shows this with `run`, compiled and in Java; each of them showed `LOW-VALUES`:
+
+```text
+SPACES
+```
+
+- With `--dialect IBM` and `GC` it shows `LOW-VALUES`, and with Micro Focus and `DEFAULTBYTE"0"` too.
+- A program is affected only if it reads these bytes before it sets them: compares them, moves or writes the longer record, or computes with a number there. Such a number stops the run with `error 163` as any number without a `VALUE`.
+- With `NOBOUND` and `NOBOUNDOPT` it is the same, also where a subscript leads behind its table into these bytes.
+- With `COMP-6"1"` the null byte before an item of 11 digits and more is X"00" there too. In a redefinition inside a group, in an `EXTERNAL` record and in the record area of a file, also after `FDCLEAR`, it had the byte of `DEFAULTBYTE`. The page tells of the null byte (compatibility-guide-32 of HP MPE/iX 5.0), but not of one in a redefinition: that is our reading. Nothing is to be done.
+- An object reference in a record which redefines an `EXTERNAL` one, and which nothing has set, is null (HRLHLHPDF40R), so `IF O = NULL` is true. Before, the run stopped there with `O does not refer to an object`. Nothing is to be done.
+- For an `EXTERNAL` record both hold only if the first program of the run which has the record describes it so. If only a later program has the redefinition with the object reference or the `COMP-6` item, it is not yet so: `run` and compiled programs still stop at the reference, in Java `IF O = NULL` is false there, and the null byte has the byte of `DEFAULTBYTE`. Describe the record alike in each program.
+- Where you want X"00", write `MOVE LOW-VALUES TO LONGER(5:2)` before the bytes are used.
 
 ## The first value of an index-name
 

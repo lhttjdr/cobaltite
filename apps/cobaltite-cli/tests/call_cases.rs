@@ -41,8 +41,9 @@ struct Case {
     /// Both statuses as the row tells them, where that of Windows is another one: `status 7 (Windows: 263)`.
     on_both: Option<String>,
     dialect: String,
-    /// The dialect of the files in `sub`, where that is another one, and their rule file.
+    /// The dialect of the files in `sub`, where that is another one.
     called: Option<String>,
+    /// The rule files of `sub`, or without it those of the program: `GC,GC+MF`.
     rules: Option<String>,
     run: String,
     compiled: String,
@@ -345,6 +346,10 @@ fn all_ways(file: &str, least: usize) {
         // A release, as MF:SX-2.2, whose storage pages were not read runs only with storage rules given.
         if case.called.is_none() && (case.dialect == "MF" || case.dialect.starts_with("MF:")) {
             c.arg("--rules").arg(&rules);
+        }
+        // Those of `sub` are in the project file.
+        if let Some(rules) = case.rules.as_ref().filter(|_| case.called.is_none()) {
+            c.arg("--rules").arg(rules);
         }
         for code in case.unspecified.iter().filter(|_| accepts) {
             c.args(["--unspecified", &format!("{code}=unguaranteed")]);

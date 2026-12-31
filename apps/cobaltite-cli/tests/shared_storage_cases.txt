@@ -5956,7 +5956,7 @@ goback.
 abcdefzz    
 abcd        
 === shs-150-mf level 01, without REDEFINES longer in the storage of a VALUE (HRLHLHPDF40R (ED 2.1 en))
---- status 0 dialect MF run wrong compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -6000,6 +6000,1265 @@ goback.
 --- out
 zeros
 abcd        
+=== shs-150-param-called a parameter which a longer item redefines has the bytes of the caller (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 arg pic x(6) value 'abcdef'.
+procedure division.
+call 'sub' using arg
+goback.
+end program M.
+identification division.
+program-id. sub.
+data division.
+linkage section.
+01 l pic x(4).
+01 r redefines l pic x(6).
+procedure division using l.
+display r
+goback.
+end program sub.
+--- out
+abcdef
+=== shs-171-mf behind the first description with DEFAULTBYTE"0" (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$SET DEFAULTBYTE"0"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = x"0000" display 'zeros'
+else if r(5:2) = x"4040" display '4040'
+else if r(5:2) = x"4141" display '4141'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if end-if end-if
+goback.
+--- out
+zeros
+=== shs-171-ebcdic behind the first description with CHARSET"EBCDIC", which sets DEFAULTBYTE"0" (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java no
+$SET CHARSET"EBCDIC"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- not yet (java) not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+--- out
+zeros
+=== shs-172-mf behind the first description with DEFAULTBYTE"64" (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$SET DEFAULTBYTE"64"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = x"0000" display 'zeros'
+else if r(5:2) = x"4040" display '4040'
+else if r(5:2) = x"4141" display '4141'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if end-if end-if
+goback.
+--- out
+4040
+=== shs-173-mf behind the first description with DEFAULTBYTE"65" (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$SET DEFAULTBYTE"65"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = x"0000" display 'zeros'
+else if r(5:2) = x"4040" display '4040'
+else if r(5:2) = x"4141" display '4141'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if end-if end-if
+goback.
+--- out
+4141
+=== shs-173-bytype INIT-BY-TYPE leaves redefinitions to DEFAULTBYTE (HRCDRHCDIR2L (VC 11.0 ja); GUID-FC6FFD2F)
+--- status 0 dialect MF compiled yes java yes
+$SET INIT-BY-TYPE DEFAULTBYTE"65"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = 'AA' display 'AA' else display 'other' end-if
+goback.
+--- out
+AA
+=== shs-174-mf behind the first description at level 77 (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+77 a pic x(4) value 'abcd'.
+77 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+spaces
+=== shs-175-mf behind a group which is the first description (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+   05 a1 pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+spaces
+=== shs-175-local the LOCAL-STORAGE SECTION, each call anew (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+call 'sub' call 'sub' goback.
+end program M.
+identification division.
+program-id. sub.
+data division.
+local-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+move low-values to r
+goback.
+end program sub.
+--- out
+spaces
+spaces
+=== shs-176-mf behind the first description in a group (HRCDRHCDIR2L (VC 11.0 ja); HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+   05 a pic x(4) value 'abcd'.
+   05 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+spaces
+=== shs-177-rm behind the first description (ours: run.data-without-value of RM/COBOL)
+--- status 0 dialect RM compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- not yet (java) not supported in Java: signs in digits other than those of SIGN"ASCII"
+--- out
+spaces
+=== shs-178-gcmf behind the first description (cobc 3.2 -std=mf)
+--- status 0 dialect GC rules GC,GC+MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+zeros
+=== shs-179-gcacu behind the first description (cobc 3.2 -std=acu)
+--- status 0 dialect GC rules GC,GC+ACU compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros' upon sysout
+else if r(5:2) = spaces display 'spaces' upon sysout
+else display 'other' upon sysout end-if end-if
+goback.
+--- out
+zeros
+=== shs-180-gcrm behind the first description (cobc 3.2 -std=rm)
+--- status 0 dialect GC rules GC,GC+RM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+zeros
+=== shs-181-mf a subscript of an item can lead behind the first description: the byte is the same (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+   05 e pic x occurs 2.
+01 r redefines g pic x(6).
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display e(i) end-if
+if r(3:2) = low-values display 'zeros'
+else if r(3:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+spaces
+=== shs-181-three the same with three descriptions (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+   05 e pic x occurs 2.
+01 r redefines g pic x(4).
+01 s redefines g pic x(6).
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display e(i) end-if
+if r(3:2) = low-values display 'zeros'
+else if r(3:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+if s(5:2) = low-values display 'zeros'
+else if s(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+spaces
+spaces
+=== shs-181-screen the same with the subscript in DISPLAY and ACCEPT at a place of the screen alone (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1I (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java no
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+   05 e pic x occurs 2.
+01 r redefines g pic x(6).
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display e(i) at 0101 accept e(i) at 0101 end-if
+if r(3:2) = low-values display 'zeros'
+else if r(3:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- not yet (java) not supported in Java: DISPLAY on the screen
+--- out
+spaces
+=== shs-182-lit the same with a literal (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1I (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+   05 e pic x occurs 2.
+01 r redefines g pic x(6).
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display e(1) end-if
+if r(3:2) = low-values display 'zeros'
+else if r(3:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+spaces
+=== shs-182-const the same with a constant of level 78 (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1I (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+78 k value 1.
+01 g.
+   05 e pic x occurs 2.
+01 r redefines g pic x(6).
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display e(k) end-if
+if r(3:2) = low-values display 'zeros'
+else if r(3:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+spaces
+=== shs-182-add the same with a sum of literals (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1I (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+   05 e pic x occurs 2.
+01 r redefines g pic x(6).
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display e(1 + 1) end-if
+if r(3:2) = low-values display 'zeros'
+else if r(3:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+spaces
+=== shs-183-mf a table with OCCURS DEPENDING ON (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 cnt pic 9 value 2.
+01 g.
+   05 e pic x occurs 1 to 2 depending on cnt.
+   05 z pic x.
+01 r redefines g pic x(6).
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display e(i) end-if
+if r(4:3) = low-values display 'zeros'
+else if r(4:3) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+spaces
+=== shs-183-slides a table which slides behind one with OCCURS DEPENDING ON (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java no
+$SET NOBOUND NOBOUNDOPT ODOSLIDE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 cnt pic 9 value 2.
+01 g.
+   05 c pic x occurs 1 to 2 depending on cnt.
+   05 e pic x occurs 2.
+01 r redefines g pic x(8).
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display e(i) end-if
+if r(5:4) = low-values display 'zeros'
+else if r(5:4) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- not yet (java) not supported in Java: E, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+--- out
+spaces
+=== shs-184-gcmf NOBOUND of Micro Focus is not for GnuCOBOL (cobc 3.2 -std=mf)
+--- status 0 dialect GC rules GC,GC+MF compiled yes java yes
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+   05 e pic x occurs 2.
+01 r redefines g pic x(6).
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display e(i) end-if
+if r(3:2) = low-values display 'zeros'
+else if r(3:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+zeros
+=== shs-185-num a number behind the first description (HRCDRHCDIR2L (VC 11.0 ja))
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a.
+   05 r1 pic x(4).
+   05 n pic 9(2).
+procedure division.
+if n = 0 display 'zero' else display 'other' end-if
+goback.
+--- out
+--- told
+(error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+=== shs-185-txt characters behind the first description (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a.
+   05 r1 pic x(4).
+   05 t pic x(2).
+01 n pic x(2).
+procedure division.
+if t = low-values display 'zeros'
+else if t = spaces display 'spaces'
+else display 'other' end-if end-if
+if t = n display 'same' end-if
+goback.
+--- out
+spaces
+same
+=== shs-185-ptr a pointer behind the first description is as one without REDEFINES (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a.
+   05 r1 pic x(4).
+   05 p usage pointer.
+01 n usage pointer.
+procedure division.
+if p = null display 'null' else display 'not null' end-if
+if n = null display 'null' else display 'not null' end-if
+goback.
+--- out
+not null
+not null
+=== shs-185-comp6 COMP-6"1": the null byte before an item behind the first description (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+--- status 0 dialect MF compiled yes java yes
+$SET COMP-6"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a.
+   05 r1 pic x(4).
+   05 r2 pic x.
+   05 c pic 9(14) comp-6.
+01 s redefines a pic x(12).
+procedure division.
+if s(5:1) = space display 'space' else display 'other' end-if
+if s(6:1) = low-value display 'null' else display 'other' end-if
+if s(7:6) = spaces display 'spaces' else display 'other' end-if
+move 7 to c display c
+goback.
+--- out
+space
+null
+spaces
+00000000000007
+=== shs-185-comp6in COMP-6"1": the same in a group, and none in the bytes of the first description (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+--- status 0 dialect MF compiled yes java yes
+$SET COMP-6"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+   05 a pic x(4).
+   05 r redefines a.
+      10 r1 pic x(4).
+      10 c pic 9(14) comp-6.
+   05 q redefines a.
+      10 q1 pic x(2).
+      10 d pic 9(14) comp-6.
+   05 s redefines a pic x(11).
+procedure division.
+if a = spaces display 'spaces' else display 'other' end-if
+if s(5:1) = low-value display 'null' else display 'other' end-if
+if s(6:6) = spaces display 'spaces' else display 'other' end-if
+goback.
+--- out
+spaces
+null
+spaces
+=== shs-185-comp6tab COMP-6"1": of two occurrences the null byte of the second one lies behind the first description (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+--- status 0 dialect MF compiled yes java yes
+$SET COMP-6"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4).
+01 r redefines a.
+   05 t occurs 2.
+      10 c pic 9(14) comp-6.
+01 s redefines a pic x(14).
+procedure division.
+if s(1:7) = spaces display 'spaces' else display 'other' end-if
+if s(8:1) = low-value display 'null' else display 'other' end-if
+if s(9:6) = spaces display 'spaces' else display 'other' end-if
+goback.
+--- out
+spaces
+null
+spaces
+=== shs-185-comp6tabin COMP-6"1": the same in a table of groups (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+--- status 0 dialect MF compiled yes java yes
+$SET COMP-6"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+   05 u occurs 2.
+      10 a pic x(4).
+      10 r redefines a.
+         15 t occurs 2.
+            20 c pic 9(14) comp-6.
+      10 s redefines a pic x(14).
+procedure division.
+if s(1)(1:7) = spaces display 'spaces' else display 'other' end-if
+if s(1)(8:1) = low-value display 'null' else display 'other' end-if
+if s(1)(9:6) = spaces display 'spaces' else display 'other' end-if
+if s(2)(1:7) = spaces display 'spaces' else display 'other' end-if
+if s(2)(8:1) = low-value display 'null' else display 'other' end-if
+if s(2)(9:6) = spaces display 'spaces' else display 'other' end-if
+goback.
+--- out
+spaces
+null
+spaces
+spaces
+null
+spaces
+=== shs-185-comp6ext COMP-6"1": an EXTERNAL record (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+--- status 0 dialect MF compiled yes java yes
+$SET COMP-6"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a external pic x(4).
+01 r redefines a.
+   05 r1 pic x(4).
+   05 c pic 9(14) comp-6.
+01 s redefines a pic x(11).
+procedure division.
+if s(1:4) = spaces display 'spaces' else display 'other' end-if
+if s(5:1) = low-value display 'null' else display 'other' end-if
+if s(6:6) = spaces display 'spaces' else display 'other' end-if
+goback.
+--- out
+spaces
+null
+spaces
+=== shs-185-comp6extf COMP-6"1": the record of an EXTERNAL file and of another one (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+--- status 0 dialect MF compiled yes java no
+$SET COMP-6"1"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to 'f.dat' organization sequential.
+    select e assign to 'e.dat' organization sequential.
+data division.
+file section.
+fd f.
+01 r.
+   05 a pic x(4).
+   05 b redefines a.
+      10 b1 pic x(4).
+      10 c pic 9(14) comp-6.
+fd e external.
+01 q.
+   05 a pic x(4).
+   05 b redefines a.
+      10 b1 pic x(4).
+      10 c pic 9(14) comp-6.
+procedure division.
+if r(1:4) = spaces display 'spaces' else display 'other' end-if
+if r(5:1) = low-value display 'null' else display 'other' end-if
+if r(6:6) = spaces display 'spaces' else display 'other' end-if
+if q(1:4) = spaces display 'spaces' else display 'other' end-if
+if q(5:1) = low-value display 'null' else display 'other' end-if
+if q(6:6) = spaces display 'spaces' else display 'other' end-if
+goback.
+--- not yet (java) not supported in Java: R is used as a whole, and a part of it only by the item which REDEFINES it, or not at all
+--- out
+spaces
+null
+spaces
+spaces
+null
+spaces
+=== shs-185-comp6fdc COMP-6"1": FDCLEAR gives the record area what it has at the start (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+--- status 0 dialect MF compiled yes java no
+$SET COMP-6"1" FDCLEAR
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to 'f.dat' organization sequential.
+data division.
+file section.
+fd f.
+01 r.
+   05 a pic x(4).
+   05 b redefines a.
+      10 b1 pic x(4).
+      10 c pic 9(14) comp-6.
+procedure division.
+open output f
+move all 'x' to r write r
+if r(1:4) = spaces display 'spaces' else display 'other' end-if
+if r(5:1) = low-value display 'null' else display 'other' end-if
+if r(6:6) = spaces display 'spaces' else display 'other' end-if
+close f goback.
+--- not yet (java) not supported in Java: write r
+--- out
+spaces
+null
+spaces
+=== shs-186-rm the bytes of a VALUE behind the first description stay (ours: run.data-without-value of RM/COBOL)
+--- status 0 dialect RM compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a.
+   05 r1 pic x(4).
+   05 r2 pic x(2) value 'zz'.
+   05 r3 pic x(2).
+procedure division.
+display r2
+if r3 = low-values display 'zeros'
+else if r3 = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- not yet (java) not supported in Java: signs in digits other than those of SIGN"ASCII"
+--- out
+zz
+spaces
+=== shs-186-bit a VALUE there, of bits, is refused (HRLHLHPDF40K, HRLHLHPDF40R)
+--- status 1 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a.
+   05 r1 pic x(4).
+   05 b pic 1(8) usage bit value b'10101010'.
+   05 r3 pic x(2).
+procedure division.
+if r(5:1) = x"AA" display 'AA' else display 'other' end-if
+if r3 = low-values display 'zeros'
+else if r3 = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+--- told
+B cannot have VALUE, as R, which it is in, redefines A (HRLHLHPDF40K, HRLHLHPDF40R)
+=== shs-186-acu ACU takes a VALUE there: the bits stay, and the others of the byte are those of DEFAULTBYTE (HRCDRHCDIR2L (VC 11.0 ja); HRLHLHPDF40Q (ED 2.1 en))
+--- status 0 dialect MF compiled no java no
+$SET ACU DEFAULTBYTE"65"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a.
+   05 r1 pic x(4).
+   05 b pic 1(4) usage bit value b'1010'.
+   05 r3 pic x(2).
+procedure division.
+if r(5:1) = x"A1" display 'A1' upon sysout else display 'other' upon sysout end-if
+if r3 = x"4141" display '4141' upon sysout else display 'other' upon sysout end-if
+goback.
+--- not yet (compiled) not supported when compiling: R, as B has USAGE BIT (HRLHLHPDF40Q)
+--- not yet (java) not supported in Java yet: R, as B has USAGE BIT (HRLHLHPDF40Q)
+--- out
+A1
+4141
+=== shs-186-class the same in the data of a class (HRCDRHCDIR2L (VC 11.0 ja); HRLHLHPDF40Q (ED 2.1 en))
+--- status 0 dialect MF compiled no java no
+$set ooctrl(-w) defaultbyte"65"
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+    C is class "C" Base is class "base".
+data division.
+working-storage section.
+01 o object reference.
+procedure division.
+invoke C "show"
+stop run.
+end program M.
+class-id. C inherits from Base.
+object section.
+class-control.
+    C is class "C" Base is class "base".
+class-object.
+object-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a.
+   05 r1 pic x(4).
+   05 b pic 1(4) usage bit value b'1010'.
+   05 r3 pic x(2).
+method-id. "show".
+procedure division.
+if r(5:1) = x"A1" display 'A1' else display 'other' end-if
+if r3 = x"4141" display '4141' else display 'other' end-if
+exit method.
+end method "show".
+end class-object.
+end class C.
+--- not yet (compiled) not supported when compiling: R, as B has USAGE BIT (HRLHLHPDF40Q)
+--- not yet (java) not supported in Java yet: R, as B has USAGE BIT (HRLHLHPDF40Q)
+--- out
+A1
+4141
+=== shs-187-mf a table whose subscripts are checked (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+   05 e pic x occurs 2.
+01 r redefines g pic x(6).
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display e(i) end-if
+if r(3:2) = low-values display 'zeros'
+else if r(3:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+spaces
+=== shs-188-mf a GLOBAL record, also in the program inside (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. outer.
+data division.
+working-storage section.
+01 g global.
+   05 a pic x(4) value 'abcd'.
+01 r global redefines g pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+call 'inner'
+goback.
+identification division.
+program-id. inner.
+data division.
+working-storage section.
+01 x pic x.
+procedure division.
+if r(5:2) = low-values display 'inner zeros'
+else if r(5:2) = spaces display 'inner spaces'
+else display 'inner other' end-if end-if
+goback.
+end program inner.
+end program outer.
+--- out
+spaces
+inner spaces
+=== shs-188-called a record of a program which is called (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x.
+procedure division.
+call 'sub'
+call 'sub'
+goback.
+end program M.
+identification division.
+program-id. sub.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+end program sub.
+--- out
+spaces
+spaces
+=== shs-188-initial a record of a program with INITIAL (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x.
+procedure division.
+call 'sub'
+call 'sub'
+goback.
+end program M.
+identification division.
+program-id. sub is initial.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+move low-values to r
+goback.
+end program sub.
+--- out
+spaces
+spaces
+=== shs-188-cancel a record of a program after CANCEL (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x.
+procedure division.
+call 'sub'
+cancel 'sub'
+call 'sub'
+goback.
+end program M.
+identification division.
+program-id. sub.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+move low-values to r
+goback.
+end program sub.
+--- out
+spaces
+spaces
+=== shs-188-object the data of an object (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$set ooctrl(-w)
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+    C is class "C" Base is class "base".
+data division.
+working-storage section.
+01 o object reference.
+procedure division.
+invoke C "new" returning o
+invoke o "show"
+stop run.
+end program M.
+class-id. C inherits from Base.
+object section.
+class-control.
+    C is class "C" Base is class "base".
+object.
+object-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+method-id. "show".
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+exit method.
+end method "show".
+end object.
+end class C.
+--- out
+spaces
+=== shs-188-method the WORKING-STORAGE and the LOCAL-STORAGE of a method (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$set ooctrl(-w)
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+    C is class "C" Base is class "base".
+data division.
+working-storage section.
+01 o object reference.
+procedure division.
+invoke C "show"
+invoke C "show"
+stop run.
+end program M.
+class-id. C inherits from Base.
+object section.
+class-control.
+    C is class "C" Base is class "base".
+class-object.
+method-id. "show".
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+local-storage section.
+01 la pic x(4) value 'abcd'.
+01 lr redefines la pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+if lr(5:2) = low-values display 'local zeros'
+else if lr(5:2) = spaces display 'local spaces'
+else display 'local other' end-if end-if
+exit method.
+end method "show".
+end class-object.
+end class C.
+--- out
+spaces
+local spaces
+spaces
+local spaces
+=== shs-188-function the WORKING-STORAGE of a function of the user (HRCDRHCDIR2L (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java no
+identification division.
+function-id. F.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+linkage section.
+01 y pic x(2).
+procedure division returning y.
+move r(5:2) to y goback.
+end function F.
+identification division.
+program-id. M.
+environment division.
+configuration section.
+repository.
+    function F.
+data division.
+working-storage section.
+01 w pic x(2) value 'ww'.
+procedure division.
+move function F to w
+if w = low-values display 'zeros'
+else if w = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+end program M.
+--- not yet (java) not supported yet: the user function F in Java
+--- out
+spaces
+=== shs-188-external an EXTERNAL record which a longer one redefines (HRCDRHCDIR2L (VC 11.0 ja); HRLHLHPDF409 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a external pic x(4).
+01 r redefines a pic x(6).
+procedure division.
+if r(5:2) = low-values display 'zeros'
+else if r(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+goback.
+--- out
+spaces
+=== shs-188-extobject an object reference in the longer redefinition of an EXTERNAL record is null (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a external pic x(4).
+01 r redefines a.
+   05 r1 pic x(4).
+   05 o object reference.
+   05 r2 pic x(2).
+procedure division.
+if o = null display 'null' else display 'other' end-if
+if r2 = spaces display 'spaces' else display 'other' end-if
+goback.
+--- out
+null
+spaces
+=== shs-188-extfirst an object reference in an EXTERNAL record which the first program describes without it, not yet null (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF run wrong compiled stops java wrong
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a external pic x(4).
+01 s redefines a pic x(16).
+procedure division.
+call 'sub'
+goback.
+end program M.
+identification division.
+program-id. sub.
+data division.
+working-storage section.
+01 a external pic x(4).
+01 r redefines a.
+   05 r1 pic x(4).
+   05 o object reference.
+   05 r2 pic x(8).
+procedure division.
+if o = null display 'null' else display 'other' end-if
+goback.
+end program sub.
+--- not yet (compiled) O does not refer to an object
+--- out
+null
+=== shs-188-extcomp6 COMP-6"1": the null byte in an EXTERNAL record which the first program describes without it, not yet (ours; compatibility-guide-32 (HP MPE/iX 5.0))
+--- status 0 dialect MF run wrong compiled wrong java wrong
+$SET COMP-6"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a external pic x(4).
+01 s redefines a pic x(16).
+procedure division.
+call 'sub'
+goback.
+end program M.
+identification division.
+program-id. sub.
+data division.
+working-storage section.
+01 a external pic x(4).
+01 r redefines a.
+   05 r1 pic x(4).
+   05 c pic 9(14) comp-6.
+   05 r2 pic x(5).
+01 q redefines a pic x(16).
+procedure division.
+if q(5:1) = low-value display 'null' else display 'other' end-if
+goback.
+end program sub.
+--- out
+null
+=== shs-189-mf the subscript is in the program inside (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. outer.
+data division.
+working-storage section.
+01 g global.
+   05 e pic x occurs 2.
+01 r global redefines g pic x(6).
+procedure division.
+if r(3:2) = low-values display 'zeros'
+else if r(3:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+call 'inner'
+goback.
+identification division.
+program-id. inner.
+data division.
+working-storage section.
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display e(i) end-if
+if r(3:2) = low-values display 'inner zeros'
+else if r(3:2) = spaces display 'inner spaces'
+else display 'inner other' end-if end-if
+goback.
+end program inner.
+end program outer.
+--- out
+spaces
+inner spaces
+=== shs-189-own the program inside has a record of its own (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+--- status 0 dialect MF compiled yes java yes
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. outer.
+data division.
+working-storage section.
+01 g.
+   05 e pic x occurs 2.
+01 r redefines g pic x(6).
+procedure division.
+if r(3:2) = low-values display 'zeros'
+else if r(3:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+call 'inner'
+goback.
+identification division.
+program-id. inner.
+data division.
+working-storage section.
+01 h.
+   05 f pic x occurs 2.
+01 q redefines h pic x(6).
+01 i pic 9 value 3.
+procedure division.
+if i = 0 display f(i) end-if
+if q(3:2) = low-values display 'inner zeros'
+else if q(3:2) = spaces display 'inner spaces'
+else display 'inner other' end-if end-if
+goback.
+end program inner.
+end program outer.
+--- out
+spaces
+inner spaces
+=== shs-190-mf the record area of a file (HRLHLHCPRO01U052)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to 'f.dat'.
+data division.
+file section.
+fd f.
+01 fr pic x(4).
+01 frl redefines fr pic x(6).
+working-storage section.
+01 x pic x.
+procedure division.
+open output f
+if frl(5:2) = low-values display 'zeros'
+else if frl(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+close f
+goback.
+--- out
+spaces
+=== shs-190-gcmf the record area of a file (ours: the storage of a file has no first value for GC+MF)
+--- status 0 dialect GC rules GC,GC+MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to 'f.dat'.
+data division.
+file section.
+fd f.
+01 fr pic x(4).
+01 frl redefines fr pic x(6).
+working-storage section.
+01 x pic x.
+procedure division.
+open output f
+if frl(5:2) = low-values display 'zeros'
+else if frl(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+close f
+goback.
+--- out
+zeros
+=== shs-190-param the record area of a file beside a parameter which is shorter, by a rule file with spaces for data without a VALUE (ours: the rule is not for the record area of a file)
+--- status 0 dialect IBM rules ../spaces.toml compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value 'x'.
+procedure division.
+call 'sub' using x
+goback.
+end program M.
+identification division.
+program-id. sub.
+environment division.
+input-output section.
+file-control.
+    select f assign to f.
+data division.
+file section.
+fd f.
+01 fr pic x(4).
+01 frl redefines fr pic x(6).
+linkage section.
+01 l pic x.
+procedure division using l.
+open output f
+if frl(5:2) = low-values display 'zeros'
+else if frl(5:2) = spaces display 'spaces'
+else display 'other' end-if end-if
+display l
+close f
+goback.
+end program sub.
+*>file spaces.toml
+format = 1
+name = 'spaces'
+extends = ['IBM']
+[run]
+data-without-value = 'spaces'
+--- out
+zeros
+x
 === shs-015-mf a pattern of another phrase shares storage with the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
 --- status 0 dialect MF compiled yes java yes unspecified URR061
 IDENTIFICATION DIVISION.

@@ -1,0 +1,22 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BEHIND.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(4) VALUE 'abcd'.
+       01 R REDEFINES A PIC X(6).
+       01 G.
+          05 E PIC X OCCURS 2.
+       01 S REDEFINES G PIC X(6).
+       77 B PIC X(4).
+       77 T REDEFINES B PIC X(6).
+       01 UNSET PIC X(2).
+       PROCEDURE DIVISION.
+           IF R(5:2) = LOW-VALUES DISPLAY 'R zeros' UPON SYSOUT.
+           IF R(5:2) = SPACES DISPLAY 'R spaces' UPON SYSOUT.
+           IF S(3:4) = LOW-VALUES DISPLAY 'S zeros' UPON SYSOUT.
+           IF S(3:4) = SPACES DISPLAY 'S spaces' UPON SYSOUT.
+           IF T(5:2) = LOW-VALUES DISPLAY 'T zeros' UPON SYSOUT.
+           IF T(5:2) = SPACES DISPLAY 'T spaces' UPON SYSOUT.
+           IF UNSET = LOW-VALUES DISPLAY 'UNSET zeros' UPON SYSOUT.
+           IF UNSET = SPACES DISPLAY 'UNSET spaces' UPON SYSOUT.
+           STOP RUN.
