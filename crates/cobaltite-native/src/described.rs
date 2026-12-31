@@ -71,9 +71,10 @@ pub enum DataArea {
     Other,
 }
 
-/// Why a compiled program does not start with `[opentp1]` in its description.
-const OPENTP1_NOT_YET: &str = "not supported: [opentp1] in the description of a compiled program: the programs of OpenTP1 (CALL 'CBLDCRPC' and the others) \
-     are executed only by cobaltite run yet; nothing was executed";
+/// Why a compiled program does not start with `[opentp1]` in its description when the description
+/// is outside the single-process base (S1), which compiled programs execute.
+const OPENTP1_NOT_YET: &str = "not supported: [opentp1] in the description of a compiled program: it has requests, a service program of RPC or XATMI, MCF, \
+     or DAM/TAM files, which compiled programs do not execute yet; nothing was executed";
 
 fn wrong(text: &str) -> ! {
     eprintln!("{text}");
@@ -260,9 +261,9 @@ impl Ctx {
     /// `main_parameters` of the interpreter.
     fn make_parameters(&mut self) {
         let description = self.described.as_ref().map(|d| d.description.clone());
-        // `cobaltite run` executes the programs of OpenTP1 (cobaltite-description/src/opentp1.rs); compiled
-        // programs do not yet, so they do not start.
-        if description.as_ref().is_some_and(|d| d.opentp1.is_some()) {
+        // A compiled program executes the single-process base of `[opentp1]`; a description outside
+        // it needs a service-program process or host files, so it does not start.
+        if description.as_ref().is_some_and(|d| d.opentp1.as_ref().is_some_and(|o| !o.is_single_process())) {
             self.not_given(OPENTP1_NOT_YET);
         }
         // Before anything runs, also for the calls (CHARSET"EBCDIC", HRCDRHCDIR1T).
@@ -396,7 +397,10 @@ pub extern "C" fn cbl_parameters(ctx: &mut Ctx) -> u64 {
     if let Err(text) = ctx.prepare_dli() {
         ctx.not_given(&text);
     }
-    ctx.prepare_mq();
+    ctx.prepare_mq_refused();
+    ctx.prepare_opentp1_refused();
+    ctx.prepare_opentp1();
+    ctx.prepare_mq_open();
     if let Err(text) = ctx.first_needs_cics() {
         ctx.fail(&text);
     }

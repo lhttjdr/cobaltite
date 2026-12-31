@@ -589,8 +589,7 @@ pub(crate) fn refused_call(programs: &[cobaltite_ir::Program], o: &OpenTp1, desc
     use cobaltite_ir::programs::can_find;
     use cobaltite_runtime::programs::By;
     if programs.first().is_some_and(|p| p.ebcdic) {
-        let text = "not supported: [opentp1] in a run unit whose data are EBCDIC (CHARSET\"EBCDIC\"): the run reads and sets the request and status codes of OpenTP1 (3000-3-D55-A0 PCBL0027) as characters of ASCII only; nothing was executed";
-        return Some((0, cobaltite_ir::Position::default(), text.to_string()));
+        return Some((0, cobaltite_ir::Position::default(), opentp1::EBCDIC.to_string()));
     }
     if let Some((i, text)) = refused_service(programs, o) {
         return Some((i, cobaltite_ir::Position::default(), text));

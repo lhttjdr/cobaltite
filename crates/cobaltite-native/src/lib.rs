@@ -11,6 +11,7 @@
 
 #![allow(clippy::missing_safety_doc, clippy::too_many_arguments)]
 
+pub mod args;
 mod calls;
 mod coverage;
 pub mod cics;
@@ -24,6 +25,7 @@ mod meta;
 pub mod markup;
 pub mod mq;
 pub mod objects;
+pub mod opentp1;
 pub mod outside;
 mod pointers;
 mod programs;
@@ -216,6 +218,10 @@ pub struct Ctx {
     dli: cobaltite_description::dli::exec::Session,
     /// The C client of IBM MQ, with `[mq]` in the description (`mq`).
     mq: Option<Box<dyn cobaltite_description::mq::Client>>,
+    /// What there is of OpenTP1, with `[opentp1]` in the description (`opentp1`).
+    opentp1: cobaltite_description::opentp1::Session,
+    /// The user files of a run with `[opentp1]` (none in S1).
+    opentp1_files: cobaltite_description::opentp1::data::Files,
     masks: Vec<Box<[u8]>>,
     /// What is on the screen, and what is known of it.
     on_screen: cobaltite_description::screens::OnScreen,
@@ -246,8 +252,8 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         Ok(m) => m,
         Err(e) => end_before(&format!("the program cannot be started: {e}")),
     };
-    if meta.version != VERSION {
-        end_before(&format!("the program was compiled for version {} of the runtime, which is {VERSION}", meta.version));
+    if let Err(text) = check_meta_version(meta.version) {
+        end_before(&text);
     }
     // The calling and the called program have the same CHARSET (prnals 8.11 of Server Express 2.0).
     if let Some(p) = meta.programs.iter().find(|p| p.ebcdic != meta.programs[0].ebcdic) {
@@ -382,6 +388,8 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         cics: Default::default(),
         dli: Default::default(),
         mq: None,
+        opentp1: Default::default(),
+        opentp1_files: Default::default(),
         masks: Vec::new(),
         observed: Vec::new(),
         vectors: Vec::new(),
@@ -432,6 +440,14 @@ fn end_before(text: &str) -> ! {
     std::process::exit(3)
 }
 
+/// Why a program compiled for `version` of the runtime cannot go on with this one (`VERSION`).
+pub(crate) fn check_meta_version(version: u32) -> Result<(), String> {
+    match version == VERSION {
+        true => Ok(()),
+        false => Err(format!("the program was compiled for version {version} of the runtime, which is {VERSION}")),
+    }
+}
+
 /// As `refused` of the files of the interpreter: a pipe which the end or CANCEL closed, whose command failed (UFI020).
 /// `is_text_lost`: the run ends with the text of a DISPLAY which is lost, and the refusal is a line after it.
 fn refused_left<E: std::fmt::Display>(why: String, closed: Result<(), E>, is_text_lost: bool, errors: &mut dyn io::Write, told: impl FnOnce(String) -> E) -> Result<(), E> {
@@ -457,16 +473,30 @@ impl Ctx {
         &self.meta.programs[self.running()].unspecified
     }
 
-    /// Ends the run as the interpreter does when a program goes wrong.
+    /// Ends the run as the interpreter does when a program goes wrong, at the position of the
+    /// operation `cbl_at` set (the end of its block).
     fn fail(&mut self, text: &str) -> ! {
+        self.fail_at(Some(self.position), text)
+    }
+
+    /// The same at `position` of [`Meta::positions`]; `None` prints the first place with `:0:0`,
+    /// as `cobaltite run` prints a failure before the run starts (`source:0:0`).
+    fn fail_at(&mut self, position: Option<u32>, text: &str) -> ! {
         self.close_after_failure();
-        let where_ = match self.meta.positions.get(self.position as usize) {
+        let where_ = match position.and_then(|p| self.meta.positions.get(p as usize)) {
             Some(&(place, line, column)) => {
                 let (name, relative) = &self.meta.places[place as usize];
                 let name = if *relative { cobaltite_core::sources::from_here(name) } else { name.clone() };
                 format!("{name}:{line}:{column}")
             }
-            None => format!("{}:0:0", self.meta.places.first().map_or("", |p| &p.0)),
+            None => {
+                let (name, relative) = match self.meta.places.first() {
+                    Some((name, relative)) => (name.as_str(), *relative),
+                    None => ("", false),
+                };
+                let name = if relative { cobaltite_core::sources::from_here(name) } else { name.to_string() };
+                format!("{name}:0:0")
+            }
         };
         let told = format!("{where_}: {text}");
         if !self.failed_for_runner(&told, text.starts_with("not supported")) {
@@ -643,6 +673,10 @@ pub unsafe extern "C" fn cbl_stop(ctx: *mut Ctx, kind: u32, ptr: *const u8, len:
     }
     // CSPG, at the end of the task.
     if let Err(text) = crate::cics::cics_ends(ctx) {
+        ctx.fail(&text);
+    }
+    // OpenTP1 commits a transaction which is open when the UAP ends normally (PROG0060).
+    if let Err(text) = ctx.opentp1_ends() {
         ctx.fail(&text);
     }
     ctx.leave_screen();
@@ -3261,5 +3295,18 @@ pub unsafe extern "C" fn cbl_characters(ctx: *mut Ctx, ptr: *const u8, len: u64,
     match &ctx.meta.constants[class as usize] {
         Constant::Text(all) => statements::in_class(bytes(ptr, len), all),
         _ => unreachable!("a class is a text"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// OTP-124: the version of a compiled program, and why a program compiled for the one before does not start.
+    #[test]
+    fn old_meta_version_is_refused() {
+        assert_eq!(VERSION, 56);
+        assert_eq!(check_meta_version(55), Err("the program was compiled for version 55 of the runtime, which is 56".to_string()));
+        assert_eq!(check_meta_version(56), Ok(()));
     }
 }

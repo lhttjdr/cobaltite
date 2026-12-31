@@ -405,7 +405,7 @@ fn a_routine_which_the_description_answers_lib_051() {
 }
 
 /// PGA-161: with `[opentp1]` too a pointer does not call CBLDCRPC, and a CALL of its name in the place of the pointer does (OPEN gives 00000, PCBL0124
-/// of OpenTP1 3000-3-D55-A0). Compiled programs and Java take no `[opentp1]`.
+/// of OpenTP1 3000-3-D55-A0); compiled programs do the same with an S1 description, and without `[opentp1]` as before. Java takes no `[opentp1]`.
 #[test]
 fn a_routine_is_executed_for_a_call_of_its_name_pcbl0124() {
     let area = "01 A.\n02 C PIC X(8) VALUE \"OPEN\".\n02 R PIC X(5).\n02 FILLER PIC X(3).\n02 D PIC S9(9) COMP VALUE 0.\n02 E PIC S9(9) COMP VALUE 0.\n02 G PIC X(64).\n";
@@ -415,17 +415,25 @@ fn a_routine_is_executed_for_a_call_of_its_name_pcbl0124() {
         let f = Folder::with(name, &source);
         std::fs::write(f.0.join("in.toml"), "format = 1\n[opentp1]\natomic-update = true\n").unwrap();
         for (way, ended, shown, told) in f.each_way(&MF) {
-            let runs = way == "run" && is_called;
+            let runs = matches!(way, "run" | "compiled") && is_called;
             assert_eq!((ended, shown.as_str()), (runs, if runs { "00000\n" } else { "" }), "{name} {way}: {told}");
-            assert_eq!(told.contains(&told_of_pointer), way == "run" && !is_called, "{name} {way}: {told}");
+            assert_eq!(told.contains(&told_of_pointer), matches!(way, "run" | "compiled") && !is_called, "{name} {way}: {told}");
             // Java refuses the CALL of the name when it is translated or, with the pointer, the description.
             let refusal = match (way, is_called) {
-                ("compiled", _) => "not supported: [opentp1] in the description of a compiled program",
                 ("java", false) => "opentp1 is not taken by a program translated to Java",
                 _ => "",
             };
             assert!(told.contains(refusal), "{name} {way}: {told}");
         }
+        // Without [opentp1] compiled programs do as run does today: the pointer calls no routine, the name is no program.
+        let f = Folder::with(&format!("{name}-none"), &source);
+        let ways = f.each_way(&MF);
+        let of = |way: &str| ways.iter().find(|w| w.0 == way).unwrap();
+        let (run, compiled) = (of("run"), of("compiled"));
+        assert_eq!((run.1, &run.2), (compiled.1, &compiled.2), "{name} none: {} / {}", run.3, compiled.3);
+        assert!(!run.1 && run.2.is_empty(), "{name} none: {}", run.3);
+        let told = if is_called { "there is no program \"CBLDCRPC\"" } else { &told_of_pointer };
+        assert!(run.3.contains(told) && compiled.3.contains(told), "{name} none: {} / {}", run.3, compiled.3);
     }
 }
 

@@ -19,12 +19,14 @@ use cobaltite_runtime::{Class, Decimal, Kind};
 use crate::{Error, Tables};
 
 mod cics;
+mod described_args;
 mod dli;
 mod entries;
 mod inline;
 mod library;
 mod markup;
 mod mq;
+mod opentp1;
 mod screens;
 mod sql;
 mod undefined;
@@ -813,6 +815,7 @@ impl<'a> Gen<'a> {
         }
         self.needs_description();
         self.mq_refused();
+        self.opentp1_refused();
         self.library_refused();
         for i in 0..programs.len() {
             self.program_function(i);
@@ -3958,6 +3961,7 @@ impl<'a> Gen<'a> {
         if programs[program].oracle.is_some() {
             self.oracle_call(name, length, arguments, returning, then);
         }
+        self.opentp1_call(name, length, literal, arguments, returning, then);
         self.mq_call(name, length, literal, arguments, returning, then);
         let (yes, no) = (self.label(), self.label());
         let (how, item) = match returning {
@@ -5034,6 +5038,7 @@ impl<'a> Gen<'a> {
         out.push_str(screens::DECLARATIONS);
         out.push_str(markup::DECLARATIONS);
         out.push_str(mq::DECLARATIONS);
+        out.push_str(opentp1::DECLARATIONS);
         out.push_str(library::DECLARATIONS);
         out.push_str(inline::DECLARATIONS);
         out.push('\n');
