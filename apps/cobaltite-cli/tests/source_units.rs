@@ -2028,6 +2028,8 @@ fn a_mistake_in_a_data_entry_of_the_program_hrcdrhcdircj() {
         ("STR-335 placeholder", entries("01 WS-(TAG)-X PIC X(4)."), vec![at("5:6", &format!("-(TAG)-X PIC X(4); {}", "(TAG) looks like a placeholder which COPY REPLACING or REPLACE fills in, and nothing filled it in: check a source which others copy through a program which copies it")), no_length("5:1", "WS")]),
         ("STR-335 copy", entries("01 X PIC X.\n88 F VALU COPY."), vec![at("6:4", "F VALU COPY")]),
         ("STR-335 include", entries("01 X PIC X.\n88 REC-OK VALU INCLUDE."), vec![at("6:4", "REC-OK VALU INCLUDE")]),
+        ("STR-335 include name", entries("01 X PIC X.\n88 REC-OK VALU INCLUDE T1."), vec![at("6:4", "REC-OK VALU INCLUDE T1")]),
+        ("STR-335 include variable", entries("01 N PIC X(4) EXEC SQL INCLUDE :T1 END-EXEC."), vec![at("5:15", "EXEC SQL INCLUDE :T1 END-EXEC"), no_length("5:1", "N")]),
         ("STR-337", entries("01 d1 type \"System.DateTime\"."), vec![at("5:7", "type \"System.DateTime\""), no_length("5:1", "D1")]),
     ] {
         told_as_run(row, &text, &FREE, &lines);
