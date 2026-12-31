@@ -696,3 +696,4 @@ Every line comes from a review return. Go through the common part and the part o
 - A rule of one dialect which "the others do not have": open the page of each other dialect for the same words before a row says that it does it. HRLHLHCOMP02 marks a COPY in a comment-entry as text for ANS85; the pages of IBM say the same. (T1306, 2027-01-01)
 - A rule for OSVS alone: also DOSVS, for which the same icon stands (HRLHLHDDVS01); the flag `osvs` is false there. (T1390, 2027-01-01)
 - A message which names columns or areas: is it told in free format too, by the same rule of the grammar? (T1390, 2027-01-01)
+- 2027-01-01 T1338, reader: "one storage" is answered in the semantics (`first_there`) and in the lowering (areas): try each way two items share storage (REDEFINES, records of an FD, SAME RECORD AREA, SAME AREA, EXTERNAL described twice) in both.

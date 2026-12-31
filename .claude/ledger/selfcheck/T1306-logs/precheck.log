@@ -1869,3 +1869,18 @@ precheck of f6e4047ff against dbd8baa44: ok (49 s)
   commit ok, text ok, check ok, clippy ok, rules ok, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
 PRECHECK EXIT 0
+pool-run: took i-020bc103dc1d38239: it ran there last, and it is at most half full: load 13 of 96, 1 runs
+commit   ok        0 s
+text     ok        5 s
+check    ok        2 s
+clippy   ok       35 s
+rules    ok       18 s
+tests    ok        3 s
+
+precheck of 324b211dc against f6e4047ff: ok (69 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test golden: 3 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test source_cases -- every_row_has_its_program: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test source_cases -- source_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+PRECHECK EXIT 0

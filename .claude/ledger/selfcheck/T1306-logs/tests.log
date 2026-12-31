@@ -1962,3 +1962,44 @@ test oldcopy_and_each_of_its_messages_hrcdrhcdir90_zzo1742953059363 ... ok
 test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.63s
 
 pool-run: sccache: Compile requests 47 Cache hits 0 Cache misses 0 Non-cacheable calls 47 
+PRECHECK EXIT 0
+    Finished `test` profile [optimized] target(s) in 0.20s
+     Running tests/golden.rs (/home/ubuntu/t/debug/build/cobaltite-cli/bc63a6b6ef16369f/out/golden-bc63a6b6ef16369f)
+
+running 3 tests
+test koopa_samples ... ok
+test cobol85 ... ok
+test cobol85_preprocessing ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4b56ed2d1146eea6/out/source_cases-4b56ed2d1146eea6)
+
+running 21 tests
+test selection::selection_for_several_tables ... ok
+test selection::selection_of_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.18s
+test every_row_has_its_program ... ok
+test selection::ids_of_the_tables_of_the_repository ... ok
+test a_copybook_with_lob_copy_alone_13_4_4 ... ok
+test a_missing_copybook_is_no_entry_partly_in_it_guid_0499c071 ... ok
+test an_sqlda_with_a_colon_which_is_not_described_is_told_twice_elf1742952514882 ... ok
+test a_constant_partly_in_a_copybook_is_told_for_both_guid_0499c071_bfc1742953038379 ... ok
+test words_of_blocks_are_no_statements_13_4_4 ... ok
+test blocks_and_entries_in_each_dialect_guid_0499c071 ... ok
+test whenever_do_call_settles_the_letters_8_12_hrcdrhcdir1r ... ok
+test a_copy_in_a_block_is_told_at_its_own_line_hrlhlhcomp02 ... ok
+test conditions_on_the_platform_in_check_lint_and_the_graph_hrlhlhcomp0n ... ok
+test the_guide_of_blocks_in_replacing_guid_0499c071 ... ok
+test the_guide_of_entries_partly_in_a_copybook_guid_0499c071 ... ok
+test a_host_variable_partly_in_a_copybook_is_told_once_guid_0499c071 ... ok
+test source_cases ... ok
+test an_sqlda_from_a_copybook_with_and_without_a_colon_elf1742952514882_guid_0499c071 ... ok
+test old_copy_in_check_lint_and_the_graph_hrcdrhcdir90 ... ok
+test copy_in_a_block_without_preprocessing_guid_0499c071 ... ok
+test old_copy_compiled_and_in_java_hrcdrhcdir90 has been running for over 60 seconds
+test old_copy_compiled_and_in_java_hrcdrhcdir90 ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 99.43s
+
+pool-run: sccache: Compile requests 51 Cache hits 0 Cache misses 0 Non-cacheable calls 51 
