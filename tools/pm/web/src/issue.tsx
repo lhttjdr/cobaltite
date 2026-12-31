@@ -158,7 +158,7 @@ export function IssueView({ data }: { data: Issue }) {
               <Tabs.Panel value="history" pt="sm">
                 <History events={data.tasks.flatMap((t) => t.events.map((e) => ({ ...e, kind: t.kind })))} />
               </Tabs.Panel>
-              <Tabs.Panel value="comments" pt="sm"><Comments head={data.head} item={data.id} list={data.comments} /></Tabs.Panel>
+              <Tabs.Panel value="comments" pt="sm"><Comments issue={data} item={data.id} list={data.comments} /></Tabs.Panel>
               <Tabs.Panel value="log" pt="sm"><Entries list={data.log} /></Tabs.Panel>
               {rest.map((s) => <Tabs.Panel key={s.name} value={`text ${s.name}`} pt="sm"><Text>{s.text}</Text></Tabs.Panel>)}
             </Tabs>
@@ -241,7 +241,7 @@ export function TaskView({ data, task }: { data: Issue; task: Task }) {
           </section>
           <section>
             <h2>评论</h2>
-            <Comments head={data.head} item={task.id} list={data.comments.filter((c) => c.item === task.id)} />
+            <Comments issue={data} item={task.id} list={data.comments.filter((c) => c.item === task.id)} />
           </section>
         </div>
         <aside>

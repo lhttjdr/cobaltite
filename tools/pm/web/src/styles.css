@@ -329,3 +329,11 @@ mark { background: color-mix(in srgb, #f5c518 42%, transparent); color: inherit;
   background: var(--mantine-color-yellow-light);
 }
 .choice .path { display: block; font-size: 12px; }
+
+/* The list behind an @, and a name in a comment. */
+.person { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; }
+.person .muted { font-size: 13px; }
+.sign { margin-left: 8px; padding: 0 6px; border-radius: 3px; background: var(--mantine-color-blue-light); font-size: 12px; font-weight: 500; }
+.mention { padding: 0 3px; border-radius: 3px; background: var(--mantine-color-blue-light); color: var(--acc); }
+.person[data-combobox-selected] .muted { color: inherit; }
+.person[data-combobox-selected] .sign { background: transparent; border: 1px solid; }

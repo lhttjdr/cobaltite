@@ -63,8 +63,8 @@ else:
     FLOW, issues, SPRINTS = sample()
 ISSUES = {i["id"]: i for i in [i for s in SPRINTS for i in s["issues"]] + issues}
 WHERE = {i["id"]: s["id"] for s in SPRINTS for i in s["issues"]} if A.source else {"T0001": SPRINTS[0]["id"], "T0002": SPRINTS[0]["id"]}
-USERS = [dict(id="runtime-a", name="运行时工程师甲", role="runtime-engineer", free=True), dict(id="runtime-b", name="运行时工程师乙", role="runtime-engineer", free=False),
-         dict(id="java-a", name="Java 工程师甲", role="java-engineer", free=True)]
+USERS = [dict(id="runtime-a", name="运行时工程师甲", role="runtime-engineer", kind="agent", state="free", free=True), dict(id="runtime-b", name="运行时工程师乙", role="runtime-engineer", kind="agent", state="working", task="T0002-1", free=False),
+         dict(id="java-a", name="Java 工程师甲", role="java-engineer", kind="agent", state="free", free=True), dict(id="human", name="用户", role=None, kind="human", state="free", free=False)]
 for x in [*ISSUES.values(), *SPRINTS, *(t for i in ISSUES.values() for t in i["tasks"])]: x["version"] = 1
 FULL, COMMENTS, EVENTS, CHANGE = {}, [], {}, [1]
 CATEGORY = {s["id"]: s["category"] for s in FLOW["states"]}

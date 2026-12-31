@@ -2,11 +2,14 @@ import { Anchor } from "@mantine/core";
 import Markdown, { type Components, defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { markNames, Name } from "./links";
+import { Mention } from "./mention";
 
 /** Made once: made anew with each drawing, an open choice of files would close. */
 const PARTS: Components = {
   a: ({ href = "", children }) =>
-    /^https?:/.test(href) ? (
+    href.startsWith("user:") ? (
+      <Mention id={href.slice(5)} />
+    ) :     /^https?:/.test(href) ? (
       <Anchor href={href} target="_blank" rel="noreferrer">
         {children}
       </Anchor>
@@ -22,7 +25,7 @@ export const Text = ({ children }: { children: string }) => (
     <Markdown
       remarkPlugins={[remarkGfm]}
       rehypePlugins={[markNames as never]}
-      urlTransform={(url) => (url.startsWith("name:") ? url : defaultUrlTransform(url))}
+      urlTransform={(url) => (/^(?:name|user):/.test(url) ? url : defaultUrlTransform(url))}
       components={PARTS}
     >
       {children}

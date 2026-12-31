@@ -76,6 +76,9 @@ export function Names({ children: text, show = (t) => t }: { children: string; s
 
 type Tree = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: Tree[] };
 
+/** A member or a role in a comment. */
+const PERSON = /(?<![\w@.\/-])@[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?![\w\/.-]*[\w\/])/g;
+
 /** For Markdown: the words get a link `name:<word>`, also in inline code; a link and fenced code stay as they are. */
 export function markNames() {
   const walk = (t: Tree) => {
@@ -88,8 +91,10 @@ export function markNames() {
       const text = c.value ?? "";
       const out: Tree[] = [];
       let from = 0;
-      for (const { word, index } of candidates(text)) {
-        out.push({ type: "text", value: text.slice(from, index) }, { type: "element", tagName: "a", properties: { href: `name:${word}` }, children: [{ type: "text", value: word }] });
+      const people = [...text.matchAll(PERSON)].map((m) => ({ word: m[0], index: m.index }));
+      for (const { word, index } of [...candidates(text), ...people].sort((a, b) => a.index - b.index)) {
+        if (index < from) continue;
+        out.push({ type: "text", value: text.slice(from, index) }, { type: "element", tagName: "a", properties: { href: word.startsWith("@") ? `user:${word.slice(1)}` : `name:${word}` }, children: [{ type: "text", value: word }] });
         from = index + word.length;
       }
       return [...out, { type: "text", value: text.slice(from) }];

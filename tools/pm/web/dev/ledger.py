@@ -278,7 +278,17 @@ def common(i, d):
                 delivery=i["delivery"], notices=[n for n in d["notices"] if n["item"] == i["id"]])
 
 
+def people():
+    """The members as the user confirmed them. What each does is not in the ledger, which names roles only."""
+    for f in (PM + "/people.toml", A.ledger + "/studies/T1297-people.toml"):
+        if os.path.exists(f):
+            with open(f, "rb") as l: found = tomllib.load(l)["person"]
+            return [dict(id="human", name="用户", role=None, kind="human", free=False, active=1), *(dict(id=p["id"], name=p["name"], role=p["role"], kind="agent", free=True, active=int(p.get("active", True))) for p in found)]
+    return []
+
+
 def answer(path):
+    if path == "/api/users": return dict(users=people())
     d, stamp_ = data(); I, X = d["issues"], d["extra"]
     head = dict(change=stamp_, mode="mirror", read_at=int(d["at"]), workflow=0, workflow_fault=None, not_pushed=sum(I[i]["state"] == "ready" for i in d["open"]), notices=d["notices"])
     w, text = flow(); cols = []
