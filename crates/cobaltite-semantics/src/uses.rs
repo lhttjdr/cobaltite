@@ -1387,7 +1387,6 @@ pub enum Answer {
     NoUse(&'static str),
 }
 
-/// The words of the rule `parent` before its child `child`, upper case, without punctuation.
 /// The children of a node, without a new list of them.
 fn each_child(node: &Tree) -> impl DoubleEndedIterator<Item = Rc<Tree>> + '_ {
     (0..node.child_count()).filter_map(|i| node.child(i as isize))

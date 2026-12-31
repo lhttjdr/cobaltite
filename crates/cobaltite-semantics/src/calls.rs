@@ -77,10 +77,11 @@ pub struct Call<P = Rc<Tree>> {
     /// [MF] What is wrong with it, by the ID of the rule, if it is of a routine which Cobaltite executes
     /// ([`libraries::executed`]), as far as the text tells it.
     pub misused: Vec<Misused>,
-    /// [MF] The flags of a CBL_READ_FILE are a literal whose first byte is not X"80", so that it does not change its file-offset (HRCLRHCALL3K).
+    /// [MF] The flags of a CBL_READ_FILE are a literal whose first byte is known and not X"80", so that it does not change its file-offset
+    /// (HRCLRHCALL3K). Of a literal whose first byte is not ASCII it is not known.
     pub(crate) keeps_offset: bool,
     /// [MF] They are a literal which begins with X"80", with which it only gives the size of the file in file-offset: it reads neither that nor
-    /// byte-count (HRCLRHCALL3K).
+    /// byte-count (HRCLRHCALL3K) and leaves the buffer as it was.
     pub(crate) asks_size: bool,
     /// [MF] The arguments, by their places, in which the routine of the library that it names is proved to stay, by the table of
     /// `cobaltite_rules::libraries`. `None` if the table does not have the routine, or if the run refuses the CALL.
@@ -488,9 +489,9 @@ pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call>
         let returned = returned(p, &targets, &call);
         let has_returning = p.settings.passes_returning && call.has_child("giving");
         let shared = shared(model, &targets, arguments.as_deref().unwrap_or_default(), returned.as_ref());
-        let misused = misused(model, p, &targets, &to, arguments.as_deref(), &call);
         let flags = arguments.as_ref().and_then(|a| a.get(3)).and_then(|flags| flags.place.child_named("literal")).and_then(|l| first_byte(&text_of(&l)));
         let (keeps_offset, asks_size) = (flags.is_some_and(|b| b != 128), flags == Some(128));
+        let misused = misused(model, p, &targets, &to, arguments.as_deref(), &call, asks_size);
         let is_refused = misused.iter().any(|m| m.certainty == Certainty::Sure);
         let stays_in = to.first().filter(|_| !is_refused).zip(arguments.as_deref()).and_then(|(name, all)| crate::given::stays_in(model, p.library(), &targets, name, all));
         out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&name), place: name, arguments, returned, has_returning, shared, returning_is_first: crate::prototypes::returning_is_first(model, id, &call), tells_library: true, misused, keeps_offset, asks_size, stays_in, wanted: looked_for, step });
@@ -518,7 +519,7 @@ fn first_byte(literal: &str) -> Option<u8> {
 }
 
 /// What is wrong with the arguments of a CALL of a routine of the library which is executed (design/mf-library-text-logic.md).
-fn misused(model: &Model, p: &Program, targets: &HashMap<*const Tree, Target>, to: &[String], arguments: Option<&[Argument]>, call: &Rc<Tree>) -> Vec<Misused> {
+fn misused(model: &Model, p: &Program, targets: &HashMap<*const Tree, Target>, to: &[String], arguments: Option<&[Argument]>, call: &Rc<Tree>, asks_size: bool) -> Vec<Misused> {
     let (Some(e), Some(arguments)) = (to.first().and_then(|name| libraries::executed(p.library(), name)), arguments) else { return Vec::new() };
     let name = libraries::shown(e.routine.name);
     let certain = |id, text: String| vec![Misused { id, certainty: Certainty::Sure, text: format!("{text}; it is refused") }];
@@ -595,15 +596,22 @@ fn misused(model: &Model, p: &Program, targets: &HashMap<*const Tree, Target>, t
             return certain(ids::CALLS_ROUTINE, format!("{} after RETURNING of CALL {name}, which is no fixed-point number: the status is one (HRCLRHCALL18)", text_of(&node)));
         }
     }
-    // BY CONTENT passes a copy (HRLHLHPDF804). The offset of CBL_READ_FILE is given back only with flags 128, for which a program asks by
-    // an item (HRCLRHCALL3K).
-    let is_changed = |usage| matches!(usage, libraries::Usage::Changed | libraries::Usage::Written) && !(e.does.is_byte_stream() && usage == libraries::Usage::Changed);
+    // BY CONTENT passes a copy (HRLHLHPDF804). With the literal 128 for flags CBL_READ_FILE gives back its file-offset and not its buffer
+    // (HRCLRHCALL3K); with other flags, or where they are not known, the buffer.
+    let is_changed = |q: &libraries::Parameter| {
+        matches!(q.usage, libraries::Usage::Changed | libraries::Usage::Written)
+            && match (e.does == libraries::Does::ReadFile, q.name) {
+                (true, "buffer") => !asks_size,
+                (true, "file-offset") => asks_size,
+                _ => !(e.does.is_byte_stream() && q.usage == libraries::Usage::Changed),
+            }
+    };
     // The address of a record of LINKAGE is passed itself, that of another item as a copy (HRLHLHPDF804).
     let is_register = |a: &Argument| {
         let of = a.place.child_named("addressOf").filter(|_| a.passing == Passing::Reference);
         of.and_then(|n| item(&n)).is_some_and(|i| i.section == Section::Linkage && i.parent.is_none())
     };
-    let lost = e.parameters.iter().zip(arguments).filter(|(q, a)| is_changed(q.usage) && a.name.is_none() && !is_register(a));
+    let lost = e.parameters.iter().zip(arguments).filter(|(q, a)| is_changed(q) && a.name.is_none() && !is_register(a));
     let mut out: Vec<Misused> = lost
         .map(|(q, a)| {
             let text = format!("CALL {name} changes only a copy of {}, which is passed for {}: what it gives is lost", a.text, q.name);
@@ -3065,7 +3073,7 @@ impl<'a, P: Clone> Linker<'a, P> {
         if e.does == libraries::Does::ReadFile && call.asks_size {
             match e.parameters.get(a)?.name {
                 "file-offset" => return Some(Does { writes: true, extent: 8, ..Default::default() }),
-                "byte-count" => return Some(Does::default()),
+                "byte-count" | "buffer" => return Some(Does::default()),
                 _ => {}
             }
         }

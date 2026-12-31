@@ -266,6 +266,32 @@ HELLO.....
 - **`STOP RUN` 也会查看它**，因为 `RETURN-CODE` 是运行的状态。`MOVE 0 TO RETURN-CODE` 或对这类例程的下一次 `CALL` 会给它新值。
 - **状态**是 0，或由两个字节组成的文件状态：在文件末尾为 12592（1/0），文件不存在为 14605（9/013），文件被其他打开占用为 14657（9/065）。其他失败没有页面给出编号：`IF RETURN-CODE NOT = 0` 可以运行，查看编号则是 `UCA053`。
 - **标志 128 之后**缓冲区保持调用之前的内容。请删除 `UCA052` 的设置，它不再是未定点：留着它，命令会停止并说明。
+- **`check`、`lint` 和 `analyze` 知道 flags 为 128 之后缓冲区没有变化。** 程序在 `CALL "CBL_READ_FILE" ... X"80"` 之后读取缓冲区，而之前没有给它值时，`check` 报告 `DAT003`（在使用处报 `BUFFER is used, but never given a value`，info，退出状态 0）；在 `CALL` 之前读取缓冲区时也一样（在使用处报 `DAT003` 而不是 `DAT002`）；`lint` 把它报告为警告 `DAT003`，退出状态 1。把某个项传给一个程序、该程序再把参数转交给缓冲区时，调用方在使用该项处得到 `DAT003`，图中从该 `CALL` 到缓冲区和该参数都没有 `USES` 边。给缓冲区一个值，例如 `VALUE SPACES`，即可消除。flags 在数据项或 level-78 常量中时，该 `CALL` 仍算作写缓冲区。flags 为 `X"80"` 时，以 `BY CONTENT` 传递的缓冲区没有 `CAL002`；以 `BY CONTENT` 传递的 `file-offset` 有 `CAL002`，因为它收到的大小丢失了。
+
+  ```cobol
+  identification division.
+  program-id. SIZE.
+  data division.
+  working-storage section.
+  01 file-handle pic x(4) comp-5 value 0.
+  01 file-offset pic x(8) comp-x value 0.
+  01 byte-count pic x(4) comp-x value 0.
+  01 buffer pic x(5).
+  procedure division.
+      call "CBL_READ_FILE" using file-handle file-offset byte-count x"80" buffer
+      display buffer
+      stop run.
+  ```
+
+  ```
+  cobaltite check --format FREE --dialect MF SIZE.cbl
+  ```
+
+  ```
+  SIZE.cbl:11:13: remark: BUFFER is used, but never given a value [DAT003]
+  ```
+
+  写成 `01 buffer pic x(5) value spaces.` 时，该命令不输出任何内容，退出状态为 0。
 - **使用 `--input` 时**，描述中没有的文件会使运行结束，除非其中有 `other-files = "environment"`。
 - **尚未支持：**库（`.lbr`）中的文件，以及字节锁（`CBL_GET_RECORD_LOCK` 和另外两个例程）。
 - **两次运行**只有在都以 deny-mode 1 或 3 读取时才能同时使用一个文件。deny-mode 允许更多时，第二次运行被拒绝，并说明原因。
