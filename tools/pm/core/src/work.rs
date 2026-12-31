@@ -1193,6 +1193,14 @@ pub(crate) fn submit(
                 format!("{} submits only its own task.", who.user),
             );
         }
+        // The human is bound to no task: it hands over what its author has.
+        (None, Some(Scope::All)) => {
+            let author = open_assignment(tx, task, Duty::Author)?;
+            Actor {
+                user: author.map_or(who.user.clone(), |a| text(&a, "user").to_owned()),
+                run: None,
+            }
+        }
         (None, _) => who.clone(),
     };
     if mine(tx, &author, task)?["duty"] != json!("author") {

@@ -389,6 +389,7 @@ impl<'r> Desk<'r> {
                 task.flag = flags.get(text(&step, "id")).cloned();
                 whole.tasks.push(task);
             }
+            self.by_the_word(&mut whole, own);
             if let Some(template) = template {
                 self.begun(&mut whole, template, own, &lines, &turns);
                 self.holders(&mut whole, template);
@@ -525,6 +526,25 @@ impl<'r> Desk<'r> {
         !agent.finished && self.around.now - agent.seen < GONE
     }
 
+    /// The PM says that it waits for the merge, and `gates.tsv` has no pass of it at all: it went another way, with the work of
+    /// another issue or as a tool. The word of the PM counts, and is told.
+    fn by_the_word(&self, whole: &mut Whole, own: &[Line]) {
+        if !self.mirror || whole.file != "merge-queue" || own.iter().any(|l| l.verb == "pass") {
+            return;
+        }
+        for task in whole.tasks.iter_mut().filter(|t| is_open(t)) {
+            let pass = &self.flows.for_kind(&task.kind.id).gates.pass;
+            task.state.clone_from(pass);
+            task.category = self.category(pass);
+            task.source = Source::None;
+        }
+        whole.notices.push(Notice {
+            item: whole.id.clone(),
+            code: NoticeCode::NoPass,
+            text: "文件写着等待合并，没有任何通过的记录：按文件算完成".into(),
+        });
+    }
+
     /// What an agent began and no line has yet: the conditions of DESIGN.md, 11.1.
     fn begun(
         &self,
@@ -534,13 +554,15 @@ impl<'r> Desk<'r> {
         all: &HashMap<String, Vec<Line>>,
         turns: &HashMap<String, Vec<String>>,
     ) {
-        if !self.mirror || !matches!(whole.file.as_str(), "todo" | "doing") {
+        if !self.mirror || !matches!(whole.file.as_str(), "todo" | "doing" | "blocked") {
             return;
         }
         let last_line = own.iter().map(|l| l.at).max().unwrap_or(0);
         for agent in &self.working {
-            // One which ended counts when it worked after the last line, and the file says that the issue is in work.
-            let ended = whole.file == "doing" && agent.seen >= last_line + 60;
+            // One which ended counts when it worked after the last line, and the file says that the issue is in work, or was and is
+            // paused.
+            let in_work = matches!(whole.file.as_str(), "doing" | "blocked");
+            let ended = in_work && agent.seen >= last_line + 60;
             if !agent.issues.contains(&whole.id) || !(self.at_work(agent) || ended) {
                 continue;
             }
@@ -560,8 +582,7 @@ impl<'r> Desk<'r> {
                 })
             };
             // Of several issues the first which it has not handed over; when the file says that this one is in work, it is.
-            if whole.file != "doing" && agent.issues.iter().find(|i| !handed(i)) != Some(&whole.id)
-            {
+            if !in_work && agent.issues.iter().find(|i| !handed(i)) != Some(&whole.id) {
                 continue;
             }
             let judged = |l: &Line| l.verb != "submit" && l.role == agent.role && l.at >= since;

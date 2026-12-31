@@ -152,6 +152,8 @@ fn highest(words: &str, found: &mut BTreeMap<char, i64>) {
 pub fn restore(backup: &Path, database: &Path, repository: &Path, now: &str) -> Result<Restored> {
     let _lock = lock(database)?;
     let last_change = check(backup)?;
+    // Before anything is moved: one which this program cannot open would take the place of a good one.
+    crate::schema::fits(backup)?;
     let mut floor: BTreeMap<char, i64> = BTreeMap::new();
     let ids = "SELECT id FROM item WHERE kind IN ('issue', 'delivery') UNION SELECT id FROM run";
     let ledger = repository.join(".claude/ledger");
