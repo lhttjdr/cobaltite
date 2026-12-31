@@ -52,6 +52,7 @@ A release has one `parent`. The first of a vendor has none. For Micro Focus the 
 - "Since release X" means X and what comes from it by the parents (`descends`), never a comparison of numbers.
 - "Since level n" (`since."level 12"`) means every release of that level or above, on both lines.
 - A name of a level alone (`LEVEL-18`) `stands-for` the last release of the level, and is that release in every question.
+- `checked = { storage = "pages" }`: the storage rules of the dialect hold at this release, by these pages. See "Storage rules by release" below.
 
 ### Files of dialects
 
@@ -145,6 +146,46 @@ RM, NORM, ACU and MS set their lists in the same way.
 2. kept as unknown, if it is one of `SELDOM_NEEDED`: only a program that needs it is refused;
 3. else a reason to execute no program at all. The error names the rules of this step alone: those of steps 1 and 2 are refused where a program needs them.
 
+### Storage rules by release
+
+`checked` of a release answers one question: do the built-in storage rules hold there? `storage_checked` in `src/lib.rs` is the only place which reads it; everything else asks this function, by the full name of the syntax. So a release is opened by its entry alone, without a condition in Rust.
+
+| Release of Micro Focus | `checked` | Pages |
+| --- | --- | --- |
+| before 2.1, levels 1 to 15 | no | |
+| 2.1 to 2.3 Update 2, levels 16 to 18 | yes | the Japanese books of each |
+| 3.0 to 7.0, levels 19 to 21 | no | not compared |
+| 8.0 | yes | HRCDRHCDIR61, 1T, 83, HRLHLHPDF40N, 40Q, HRLHLHCLANU935 (VC 8.0 ja, ED 8.0 ja) |
+| 9.0, level 22 | yes | the same of 9.0 (VC 9.0 ja, ED 9.0 ja) |
+| 10.0, level 23 | yes | the English pages of 10.0: 1U3j1G6nhak1523L~VSFDw (SIGN), 8EGNbV3pZV81aLSsNi05VQ (CHARSET), _KVHXWchv22AT6vWyjAYeA (MFSYNC), LB42amr2UjmCPsqZYCDhDw (SYNCHRONIZED), orn0QZ4XgkL2ETAB_kfGIw (USAGE), Db5HBKCaSkXQZ2eBDb04gA (natural boundaries) |
+| 11.0; 12.0, level 24 | yes | those which `rules/MF.toml` cites; 12.0 has the same |
+
+- **The Japanese pages of 10.0 and 11.0 are no evidence for these releases**: they are the files of 8.0 and 9.0. The entry of 10.0 names the English ones, which are its own and say of storage what those of 12.0 say. SIGN"ROCKET" is only in the page of 12.0.
+- **A level has no entry of its own.** `LEVEL-22` is `VC-9.0` and `LEVEL-23` is `VC-10.0`, so they open with them. A patch which is not listed (`VC-9.0-PU3`) is the release before it, and opens too, with the warning that it is taken so. A release which a rule file of the user adds with `[release]` has no `checked`: its rule file gives the storage rules.
+- **What differs between checked releases stays in `since`** of the rule files and in `src/options.rs`. An example: with a mainframe dialect a `PROCEDURE-POINTER` has 8 bytes from 8.0 on; before, that depends on COBOL370 and P64 (HRLHLHCLANU945). Opening a release changes none of these: with the entry a program does what it did with `--rules MF`.
+- **No size becomes known by the entry.** `FUNCTION-POINTER` and the other usages without a size are refused at each release, with their own reason.
+
+Who asks, and what a release without the entry does there:
+
+| Who | Without the entry | With it |
+| --- | --- | --- |
+| `storage_of` in `apps/cobaltite-cli/src/main.rs`: run, compile, java, layout, rules | exit code 2 before a source is read, with the message of `storage_unknown` | the rules of the dialect |
+| `check` and the editor, `unchecked_storage` and `reading.rs` | go on with a warning, `check.dialect.storage-unchecked` | no warning |
+| `cobaltite_project::storage_unknown`: projects, language server, desktop, graph | run refuses the file; no offsets, lengths, hover says why | offsets and lengths |
+| graph, `sizes` in `crates/cobaltite-graph/src/lib.rs` | `storage_unknown` on each program, `unknown: ["storage-rules"]` on each item, a group parameter of a method is `G?` in its id | offset and length; `G5` |
+| `rules --why storage.…`, `apps/cobaltite-cli/src/rules.rs` | refused; with `--rules`, `storage_checked: false` | `storage_checked: true` |
+| `of_dialect` in `apps/cobaltite-cli/tests/three_ways/ways.rs` | the program is left out | it is compared, and a difference which is none of our defects needs its line in `differences.tsv` |
+
+The message lists the releases with an entry, in the order of the file: `storage_unknown` makes the list, nobody writes it twice. The help of `--dialect` has it by hand, as ranges, and `versions_of_the_dialects` compares it.
+
+**The ids of the graph change where a release is opened.** `program:SHOWS/OBJECT/show(G?)` becomes `program:SHOWS/OBJECT/show(G5)`, and with it the ids of all that is inside this method. Two overloads which were `show(G?)` and `show(G?)~2` get two different ids where their sizes differ. An index which is kept by `analyze --base` learns it without a new word:
+
+1. The key of a unit has the hash of the executable, so with another Cobaltite each unit is in `changed` of `changes.json`, with the new ids of its programs.
+2. `delete.jsonl` deletes by unit, not by id, so no vertex with an old id stays.
+3. What a user keeps outside, keyed by the id of a method with a group parameter, has to be made anew. The guide says so.
+
+`FORMAT` of the graph stays: no field is new.
+
 ## Decisions
 
 - **Data for what is listed, Rust for what computes.** A value that is only looked up goes into the file. What depends on the argument or on other settings names a function by `code`. A test holds that each name is known.
@@ -166,6 +207,7 @@ RM, NORM, ACU and MS set their lists in the same way.
 | --- | --- | --- |
 | A mistake in a rule file, a file of releases or of directives | when it is read | none, an error with its line |
 | A release that is not in the file | `--dialect`, `syntax` | none |
+| A release without `checked`, where no `--rules` or `rules` gives the storage rules | `storage_of` and `cobaltite_project::storage_unknown`, before a source is read; `check` warns | none; the warning is `check.dialect.storage-unchecked` |
 | A directive, value or form the release does not have | `apply_passing` | none, with the page |
 | SSRANGE"2" before 3.0, COMP-6"3" before 2.2 Update 2 | the same | UDI073, UDI074 |
 | A form whose effect no page tells | `outcome_effect`, `by_code`, `take` | the `UDI` point of the form |
@@ -177,6 +219,7 @@ RM, NORM, ACU and MS set their lists in the same way.
 | Change | What to touch |
 | --- | --- |
 | A new release of a known level | `releases/<vendor>.toml` |
+| A release whose storage pages were read | its `checked` in `releases/<vendor>.toml`; the list in `tests/releases.rs` and in `dialect_with_a_version` of cobaltite-project; the help of `--dialect`; the line `storage_checked()` of the hashes; the lines which programs of the tests at this release need in `three_ways/*.tsv`; README, `docs/dialects/compatibility/README.md`, `docs/dialects/dialect-versions.md` and `docs/using/strict.md` in three languages |
 | A new level | also the lists of `dump.rs`, `directives/MF.toml`, and `apps/cobaltite-lsp/src/words.rs` for a new table of words |
 | A directive or value | `directives/MF.toml`, the list in `tests/options_dump/mf.txt`, then the hashes anew with `COBALTITE_WRITE_OPTIONS_DUMP=1` |
 | A new run rule | `run_rules!` in `run.rs` and the `-run` files. A rule without a value in a dialect needs a point or a place in `SELDOM_NEEDED` |
@@ -187,4 +230,5 @@ RM, NORM, ACU and MS set their lists in the same way.
 - Micro Focus is the only vendor with a file of directives.
 - Levels 13 to 15 have no list of directives of their own: they have what levels 12 and 16 both have.
 - The settings of a program are those before it, so a directive whose page allows it anywhere is refused inside a program if it changes something. Exceptions are those followed by statement: SPZERO, DBSPACE and BINLIT.
+- The storage pages of 3.0 to 7.0 were not compared, so these releases need `--rules`.
 - The hashes do not cover two options before another one, nor policy and platform together.
