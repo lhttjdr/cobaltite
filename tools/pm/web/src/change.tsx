@@ -3,6 +3,7 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import { type Change, newKey, useChange, versionOf } from "./api/change";
 import { ApiError, useIssue, useUsers } from "./api/client";
 import type { Flag, Need, Task, Transition } from "./api/types";
+import { Names } from "./links";
 import { issueOf, READ_ONLY, State, useLabels, why } from "./ui";
 
 export const NEED: Record<Need, string> = {
@@ -154,6 +155,7 @@ export function MoveDialog({ task, transition, close }: { task: Task; transition
       )}
       {transition.id === "push" && <TextInput name="commit" label="提交号" description="推送的提交。不写就是 main 现在的提交" />}
       {needs("reason") && <Textarea name="why" label="原因" required autosize minRows={3} />}
+      {transition.hint && <p className="hint"><Names>{transition.hint}</Names></p>}
     </Ask>
   );
 }
@@ -164,7 +166,7 @@ export function FlagDialog({ item, flag, close }: { item: string; flag: Flag | n
     const at = flag.of_issue ? issueOf(item) : item;
     return (
       <Ask title={`解除受阻：${at}`} action="解除" close={close} change={(f) => ({ what: "unflag", item: at, why: word(f, "why") })}>
-        <p>{why(flag)}</p>
+        <p><Names>{why(flag)}</Names></p>
         <Textarea name="why" label="说明" description="可以不写" autosize minRows={2} />
       </Ask>
     );

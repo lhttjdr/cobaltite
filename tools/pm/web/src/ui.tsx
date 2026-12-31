@@ -3,6 +3,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useWorkflow } from "./api/client";
+import { Names } from "./links";
 import type { Category, Flag, Head, Named, TaskRow } from "./api/types";
 
 export const PRIORITY: Record<string, string> = { high: "高", medium: "中", low: "低" };
@@ -65,12 +66,12 @@ export function why(flag: Flag) {
 export const Blocked = ({ flag, short }: { flag: Flag; short?: boolean }) => (
   <span className="blocked" title={why(flag)}>
     <b>⚑ 受阻</b>
-    {!short && ` ${why(flag)}`}
+    {!short && <> <Names>{why(flag)}</Names></>}
   </span>
 );
 
 /** Two lines of a long text, the rest on demand. */
-export function Long({ children }: { children: string }) {
+export function Long({ children }: { children: ReactNode }) {
   const box = useRef<HTMLParagraphElement>(null);
   const [open, setOpen] = useState(false);
   const [cut, setCut] = useState(false);

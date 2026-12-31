@@ -86,7 +86,7 @@ def transitions(t, i):
         if "before_done" in y["needs"] and not all(map(over, before)): return "before_done"
         return "later" if "later" in y["needs"] else None
 
-    return [dict(id=y["id"], label=y["label"], to=y["to"], roles=y["roles"], needs=y["needs"], counts=y.get("counts", False), confirm=CONFIRM.get((t["kind"]["id"], y["id"]), []), refused=stops(y)) for y in w["transitions"] if t["state"] in y["from"]]
+    return [dict(id=y["id"], label=y["label"], to=y["to"], roles=y["roles"], needs=y["needs"], counts=y.get("counts", False), confirm=CONFIRM.get((t["kind"]["id"], y["id"]), []), hint=None, refused=stops(y)) for y in w["transitions"] if t["state"] in y["from"]]
 
 
 def roll(i):

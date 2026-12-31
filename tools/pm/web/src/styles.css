@@ -54,7 +54,8 @@ nav a.on { background: var(--accbg); color: var(--acc); font-weight: 600; }
 .card .what:hover { text-decoration: none; }
 /* The link covers the card, and only the menu stands above it. */
 .card .what::after { content: ""; position: absolute; inset: 0; }
-.card .person, .card .dots { z-index: 1; }
+.card .person, .card .dots, .card .name-link { z-index: 1; }
+.card .name-link { position: relative; }
 .dots { position: absolute; top: 4px; right: 6px; border: 0; background: none; color: var(--mute); padding: 0 5px; border-radius: 3px; cursor: pointer; line-height: 20px; }
 .dots:hover { background: var(--line); }
 .refused p { margin: 4px 0 0; font-weight: 600; }
@@ -295,3 +296,36 @@ nav a.on { background: var(--accbg); color: var(--acc); font-weight: 600; }
 .hit > div > a { overflow-wrap: anywhere; }
 .hit p { margin: 2px 0 0; font-size: 13px; color: var(--mute); overflow-wrap: anywhere; }
 mark { background: color-mix(in srgb, #f5c518 42%, transparent); color: inherit; border-radius: 2px; }
+
+/* 名字、文件、提交 */
+.name-link { color: var(--acc); }
+.name-link code { color: inherit; }
+.several { border: 0; border-bottom: 1px dashed var(--acc); background: none; padding: 0; font: inherit; cursor: pointer; }
+.choice { max-height: 320px; overflow-y: auto; }
+.blocked .name-link { color: inherit; text-decoration: underline; }
+.source { border: 1px solid var(--line); border-radius: 5px; overflow-x: auto; background: var(--card); padding: 6px 0; }
+.source > div { display: flex; min-width: max-content; scroll-margin: 120px; }
+.source a { flex: none; width: 62px; padding-right: 14px; text-align: right; color: var(--mute); font: 12px/1.65 ui-monospace, "Noto Sans Mono", monospace; user-select: none; }
+.source code { white-space: pre; background: none; padding: 0 14px 0 0; font-size: 12.5px; line-height: 1.6; overflow-wrap: normal; }
+.source .on { background: color-mix(in srgb, #f5c518 26%, transparent); }
+.source .on a { color: inherit; font-weight: 600; }
+.message { white-space: pre-line; max-width: 900px; }
+.change { border: 1px solid var(--line); border-radius: 5px; margin-top: 10px; background: var(--card); overflow: hidden; }
+.change .head { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 4px; }
+.change .name { flex: 1; }
+.plus { color: var(--ok); }
+.minus { color: var(--bad); }
+.diff { margin: 0; border-top: 1px solid var(--line2); padding: 6px 0; overflow-x: auto; font: 12.5px/1.55 ui-monospace, "Noto Sans Mono", monospace; }
+.diff span { display: block; padding: 0 14px; white-space: pre; min-width: max-content; color: inherit; }
+.diff .plus { background: color-mix(in srgb, var(--ok) 16%, transparent); }
+.diff .minus { background: color-mix(in srgb, var(--bad) 13%, transparent); }
+.diff .at { color: var(--mute); background: var(--sunk); }
+
+/* What is to be read before a change is done. */
+.hint {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-radius: 4px;
+  background: var(--mantine-color-yellow-light);
+}
+.choice .path { display: block; font-size: 12px; }

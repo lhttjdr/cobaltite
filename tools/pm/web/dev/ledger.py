@@ -324,7 +324,7 @@ def answer(path):
             for e in x["T"][k]["events"]:
                 yield dict(at=int(e["at"]), verb=e["verb"], by=None, role=named(e["role_label"]) or dict(id="", label=e["role_label"]), round=n, text=e["text"], cause=None, fault=None); n += e["verb"] == "return"
         tasks = [dict(row(t, i), worked_h=x["worked"][t["kind"]["id"]] / 60 if x["worked"].get(t["kind"]["id"]) else None, left_out=None, events=list(events(t["kind"]["id"])),
-                      transitions=[dict(id=y["id"], label=y["label"], to=y["to"], roles=[q for r in y["roles"] for q in w.get("groups", {}).get(r, [r])], needs=y.get("needs", []), counts=False, confirm=[], refused="mirror") for y in wf(t["kind"]["id"])["transition"] if t["state"] in y["from"]]) for t in i["tasks"]]
+                      transitions=[dict(id=y["id"], label=y["label"], to=y["to"], roles=[q for r in y["roles"] for q in w.get("groups", {}).get(r, [r])], needs=y.get("needs", []), counts=False, confirm=[], hint=None, refused="mirror") for y in wf(t["kind"]["id"])["transition"] if t["state"] in y["from"]]) for t in i["tasks"]]
         return dict(common(i, d), head=head, labels=[], due=None, pushed=None, long_title=x["title_en"] if x["title_en"] != i["title"] else None, worked_h=x["whole"] / 60 if x["whole"] else None, sprint=None, branch=x["branch"], worktree=None, links=links, references=[], claims=[],
                     sections=[dict(s, version=1) for s in x["sections"]], tasks=tasks, comments=[], log=[], without_record=x["over"] and not tasks)
     return None

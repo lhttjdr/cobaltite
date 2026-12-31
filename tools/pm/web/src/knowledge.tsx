@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Node, type Page, usePage, useSpaces } from "./api/knowledge";
 import { type Heading, PageText } from "./markdown";
+import { Names } from "./links";
 import { IdLink, State, when } from "./ui";
 
 const WRITE = "切换之后才能在这里写：现在以 git 和台账里的文件为准";
@@ -61,7 +62,7 @@ function Rows({ page }: { page: Page }) {
             <tr key={r[0]} id={r[0]}>
               {r.map((c, n) => (
                 <td key={n} className={wide[n] ? "prose" : undefined}>
-                  {c}
+                  {n ? <Names>{c}</Names> : c}
                 </td>
               ))}
             </tr>
@@ -78,7 +79,11 @@ function Origin({ page }: { page: Page }) {
     <p className="muted">
       {change ? (
         <span title={change.subject}>
-          最后提交 {when(change.at)} · <code>{change.commit}</code> · {change.subject}
+          最后提交 {when(change.at)} ·{" "}
+          <Link to="/commit/$sha" params={{ sha: change.commit }}>
+            <code>{change.commit}</code>
+          </Link>{" "}
+          · {change.subject}
         </span>
       ) : (
         "还没有提交到 git"
