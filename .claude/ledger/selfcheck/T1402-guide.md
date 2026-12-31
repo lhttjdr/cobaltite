@@ -44,6 +44,8 @@ The programs are in the scratch folder `~/.cobaltite/scratch-moved/T1402-design/
 java out	crates/cobaltite-interp/tests/micro_focus.rs::compiled_as_native_code#d11dbe0c	$IF tells code for the JVM from native code: not a defect
 ```
 
+To run once with `COBALTITE_GOLDEN=full` before the hand-over, as no trial has run them to the end: `ids_of_coverage_are_those_of_the_graph` and `coverage_of_java_is_that_of_run` of three_ways.rs, which take these programs from now on too.
+
 `not_yet.tsv` and `messages.tsv` need nothing. `ways.rs` stays as it is: `of_dialect` asks `storage_checked`. `results.tsv` is not touched and no `Changed-results` line is needed: these programs are not in the list, so they are new and not changed (`results.rs`, `changed`).
 
 ## 3. Pages, each in en, zh and ja

@@ -25,6 +25,6 @@ control	the entry of one release dropped alone: storage_is_checked_at_the_releas
 control	an entry too many, at 7.0: the same test, and RAD-078; just outside of the list: VC-7.0 and LEVEL-21	../../../koopa-rs-t1402/crates/cobaltite-rules/tests/releases.rs:228
 control	the line of differences.tsv dropped: three_ways is red, seen in the trial (RAD-088)	selfcheck/T1402-logs/rule-against-rows.log
 question	a list which many places repeat: help, README, compatibility, dialect-versions, strict, tests: guide file, sections 1 to 3; RAD-081	selfcheck/T1402-guide.md
-question	a test in the full suite which looks at programs left out before: three_ways, RAD-088; ids_of_coverage and coverage_of_java run in the second trial	selfcheck/T1402-logs/rule-against-rows.log
+question	a test in the full suite which looks at programs left out before: three_ways, RAD-088; ids_of_coverage_are_those_of_the_graph and coverage_of_java_is_that_of_run also take these programs now: NOT run to the end with the entries, the coder runs them (guide file)	selfcheck/T1402-logs/rule-against-rows.log
 question	a default which changes with the release, told for those who upgrade from 2.3: DAT-981, RAD-085, RAD-088; the guide "from 2.3 to 9.0" is task 2 of the study	studies/T1401.md
 question	elementary, group, table, redefined, LINKAGE: DAT-979, DAT-980; the other questions of cases.md ask for statements, and no statement changes: does not apply	../skills/task-work/cases.md
