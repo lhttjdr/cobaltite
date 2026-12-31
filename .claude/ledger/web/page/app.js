@@ -67,8 +67,8 @@ function kanban(T, S, ui) {
     const L = b ? T.filter(t => (t.sprint || t.batch || '') === b) : T2.filter(t => !(t.sprint || t.batch)), key = b ? 'batch:' + b : 'backlog';
     const shut = cols.has(key) ? true : (opened.has(key) ? false : b !== newest);
     const name = b ? `Sprint ${b}（第 ${b} 批）` : 'Backlog（未分配）';
-    const counts = ['doing', 'blocked', 'merge'].map(k => [k, L.filter(t => columnOf(t) === k).length]).filter(([, n]) => n > 0)
-      .map(([k, n]) => `${k === 'doing' ? '进行中' : k === 'blocked' ? '卡住' : '确认中'} ${n}`).join(' · ');
+    const counts = ['doing', 'blocked', 'merge', 'done'].map(k => [k, L.filter(t => columnOf(t) === k).length]).filter(([, n]) => n > 0)
+      .map(([k, n]) => `${k === 'doing' ? '进行中' : k === 'blocked' ? '卡住' : k === 'merge' ? '确认中' : '已完成'} ${n}`).join(' · ');
     return `<section class="batch-group"><h4><button class="tw" data-toggle="${esc(key)}" title="${shut ? '展开' : '折叠'}">${shut ? '▸' : '▾'}</button>${esc(name)} <small>${L.length} 个${counts ? ' · ' + counts : ''}</small></h4>` +
       (shut ? '' : kanbanCols(L, S, ui, key)) + '</section>';
   };

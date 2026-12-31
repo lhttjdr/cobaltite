@@ -1,0 +1,12 @@
+crates/cobaltite-ir/src/debugging.rs:354:            self.debug(section, &name, Vec::new(), Operand::Item(d.cause.clone()), s);
+crates/cobaltite-ir/src/debugging.rs:365:            self.debug(section, &name, Vec::new(), Operand::Text(to.into_bytes()), s);
+crates/cobaltite-ir/src/debugging.rs:513:                if is_same(c, &self.place_found(node)?) {
+crates/cobaltite-ir/src/debugging.rs:524:    fn place_found(&self, node: &Rc<Tree>) -> Result<Place> {
+crates/cobaltite-ir/src/debugging.rs:567:            None => self.place_found(&m.node)?,
+crates/cobaltite-ir/src/debugging.rs:583:        self.debug(m.section, &text, subscripts, contents, s);
+crates/cobaltite-ir/src/debugging.rs:631:            self.debug(section, &name, Vec::new(), Operand::Figurative(Figurative::Space), s);
+crates/cobaltite-ir/src/debugging.rs:648:            false => self.debug(section, &name, Vec::new(), Operand::Item(contents), s),
+crates/cobaltite-ir/src/debugging.rs:655:        self.debug(section, name, Vec::new(), Operand::Item(contents), s);
+crates/cobaltite-ir/src/files.rs:1669:                Some(k) => self.key_for(file, k, false)?.0,
+crates/cobaltite-ir/src/files.rs:2075:    fn key_for(&self, file: FileId, name: &Rc<Tree>, or_part: bool) -> Result<(usize, usize)> {
+crates/cobaltite-ir/src/files.rs:2146:        let (key, length) = key.map_or(Ok((0, first)), |k| self.key_for(file, &k, true))?;

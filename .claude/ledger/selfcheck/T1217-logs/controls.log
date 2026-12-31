@@ -36,3 +36,34 @@ test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 39 filtered out;
 FILES-1197 plain-ebcdic: CHARSET"EBCDIC": plain, AFTER 1, plain: as before, the whole file in ASCII and the plain record as AFTER 1 (HRLHLHPDFC0E system-reference-2-54)
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 39 filtered out; finished in 4.17s
 === MUT 6: FILES-1225,FILES-1227
+1 of 2 cases differ:
+FILES-1227 external-v-phrase-second: an EXTERNAL file: the first of fixed format without the phrase, the second of RECORDING MODE V with AFTER 1: the point UFI052, as before (HRLHLHPDFC0E system-reference-2-54)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 39 filtered out; finished in 5.28s
+=== MUT 7: FILES-1232
+1 of 1 cases differ:
+FILES-1232 assign-lpt1-mapped: ASSIGN TO "LPT1" with dd_LPT1=rep.txt: as before: a new line for each plain record (HRLHLHPDFC0E system-reference-2-54)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 39 filtered out; finished in 6.03s
+=== MUT 8: FILES-1233
+1 of 1 cases differ:
+FILES-1233 assign-mapped-to-lpt1: ASSIGN TO "REP" with dd_REP=LPT1: as before: a new line for each plain record (HRLHLHPDFC0E system-reference-2-54)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 39 filtered out; finished in 5.00s
+=== MUT 10: FILES-1201,FILES-1202
+2 of 2 cases differ:
+FILES-1201 external-plain-first: an EXTERNAL file of fixed format: one program without the phrase, the other BEFORE 1 (HRLHLHPDFC0E system-reference-2-54)
+FILES-1202 external-plain-second: an EXTERNAL file of fixed format: one program AFTER 1, the other without the phrase (HRLHLHPDFC0E system-reference-2-54)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 39 filtered out; finished in 6.18s
+=== MUT 11: FILES-1186,FILES-1189,FILES-1212
+3 of 3 cases differ:
+FILES-1186 plain-lengths-0: records of 4 and 8 bytes, 01 of 4 and 8: the plain record is the record area, 8 bytes; that with AFTER 1 has its own 4 (HRLHLHPDFC0E system-reference-2-54)
+FILES-1189 plain-rest-of-area: a record of 4 in an area of 8: the bytes behind it are those of the area (HRLHLHPDFC0E system-reference-2-54)
+FILES-1212 depending-fixed: OCCURS DEPENDING ON with RECORDING MODE F, plain, BEFORE 1, plain: the plain records are the record area (HRLHLHPDFC0E system-reference-2-54)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 39 filtered out; finished in 5.29s
+=== MUT 12: FILES-1186
+1 of 1 cases differ:
+FILES-1186 plain-lengths-0: records of 4 and 8 bytes, 01 of 4 and 8: the plain record is the record area, 8 bytes; that with AFTER 1 has its own 4 (HRLHLHPDFC0E system-reference-2-54)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 39 filtered out; finished in 7.08s
+=== MUT 13: FILES-1206
+1 of 1 cases differ:
+FILES-1206 external-read: an EXTERNAL file: the program without the phrase also reads it: the file is written, and the run ends at OPEN INPUT; Java refuses the programs before the run (HRLHLHPDFC0E system-reference-2-54)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 39 filtered out; finished in 6.18s
+=== MUT 14: FILES-1186,FILES-1189
