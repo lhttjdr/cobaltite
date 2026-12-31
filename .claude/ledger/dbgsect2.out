@@ -1,0 +1,30 @@
+crates/cobaltite-ir/src/lower.rs:300:    pub debugging: Option<Rc<crate::debugging::Debugging>>,
+crates/cobaltite-ir/src/lower.rs:302:    pub debug_sections: HashSet<ProcedureId>,
+crates/cobaltite-ir/src/lower.rs:303:    /// Whether these sections can be run: see [`lower_debugging`].
+crates/cobaltite-ir/src/lower.rs:304:    pub debugs: bool,
+crates/cobaltite-ir/src/lower.rs:306:    pub is_debugging: bool,
+crates/cobaltite-ir/src/lower.rs:309:    pub mentions: Option<crate::debugging::Mentions>,
+crates/cobaltite-ir/src/lower.rs:380:    lower_debugging(model, options, true)
+crates/cobaltite-ir/src/lower.rs:383:/// As [`lower`], but if `debugs` is false, sections with USE FOR DEBUGGING are left out, as
+crates/cobaltite-ir/src/lower.rs:384:/// if the debugging switch is never on when the program runs: they are comments, and nothing
+crates/cobaltite-ir/src/lower.rs:386:pub fn lower_debugging(model: &sem::Model, options: Options, debugs: bool) -> std::result::Result<Vec<Program>, Vec<Error>> {
+crates/cobaltite-ir/src/lower.rs:387:    lower_as(model, options, debugs, false)
+crates/cobaltite-ir/src/lower.rs:390:/// As [`lower_debugging`], of a source whose first program is a test suite of Micro Focus, see [`Program::is_suite`].
+crates/cobaltite-ir/src/lower.rs:391:pub fn lower_suite(model: &sem::Model, options: Options, debugs: bool) -> std::result::Result<Vec<Program>, Vec<Error>> {
+crates/cobaltite-ir/src/lower.rs:392:    lower_as(model, options, debugs, true)
+crates/cobaltite-ir/src/lower.rs:395:fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool) -> std::result::Result<Vec<Program>, Vec<Error>> {
+crates/cobaltite-ir/src/lower.rs:479:        let lowered = charset::within(charset, || program(model, id, options.utf8, options.coverage, debugs, has_suite && is_first, (rules[id].0, &rules[id].1), (outer, callees), whenever.as_ref(), &mut lowerer));
+crates/cobaltite-ir/src/lower.rs:552:    debugs: bool,
+crates/cobaltite-ir/src/lower.rs:725:        debugging: None,
+crates/cobaltite-ir/src/lower.rs:726:        debug_sections: HashSet::new(),
+crates/cobaltite-ir/src/lower.rs:727:        debugs,
+crates/cobaltite-ir/src/lower.rs:728:        is_debugging: false,
+crates/cobaltite-ir/src/lower.rs:771:    if let Err(e) = l.check_debugging_lines() {
+crates/cobaltite-ir/src/lower.rs:886:    values.extend(l.describe_debugging().unwrap_or_else(|e| {
+crates/cobaltite-ir/src/lower.rs:3488:            None if self.debug_item(&text).is_some() => return alone(self.debug_item(&text).expect("it is there")),
+crates/cobaltite-ir/src/statements.rs:12:use crate::debugging::Mention;
+crates/cobaltite-ir/src/statements.rs:372:                    let is_for_debugging = self.debug_sections.contains(&i);
+crates/cobaltite-ir/src/statements.rs:373:                    if is_for_debugging && self.debugging.is_none() {
+crates/cobaltite-ir/src/statements.rs:389:                    let outer = self.is_debugging;
+crates/cobaltite-ir/src/statements.rs:390:                    self.is_debugging |= is_for_debugging;
+crates/cobaltite-ir/src/statements.rs:395:                    self.debug_procedure(i, &c);

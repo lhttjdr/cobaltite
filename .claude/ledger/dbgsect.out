@@ -1,0 +1,16 @@
+crates/cobaltite-ir/src/lib.rs:34:mod debugging;
+crates/cobaltite-ir/src/lib.rs:98:pub use lower::{binary_repr, join, lower, lower_debugging, lower_suite, Options};
+crates/cobaltite-ir/src/lib.rs:1500:    /// Whether the switch for debugging is on, and no section for that is performed
+crates/cobaltite-ir/src/lower.rs:302:    pub debug_sections: HashSet<ProcedureId>,
+crates/cobaltite-ir/src/lower.rs:303:    /// Whether these sections can be run: see [`lower_debugging`].
+crates/cobaltite-ir/src/lower.rs:306:    pub is_debugging: bool,
+crates/cobaltite-ir/src/lower.rs:309:    pub mentions: Option<crate::debugging::Mentions>,
+crates/cobaltite-ir/src/lower.rs:380:    lower_debugging(model, options, true)
+crates/cobaltite-ir/src/lower.rs:384:/// if the debugging switch is never on when the program runs: they are comments, and nothing
+crates/cobaltite-ir/src/lower.rs:386:pub fn lower_debugging(model: &sem::Model, options: Options, debugs: bool) -> std::result::Result<Vec<Program>, Vec<Error>> {
+crates/cobaltite-ir/src/lower.rs:390:/// As [`lower_debugging`], of a source whose first program is a test suite of Micro Focus, see [`Program::is_suite`].
+crates/cobaltite-ir/src/lower.rs:725:        debugging: None,
+crates/cobaltite-ir/src/lower.rs:726:        debug_sections: HashSet::new(),
+crates/cobaltite-ir/src/lower.rs:728:        is_debugging: false,
+crates/cobaltite-ir/src/lower.rs:771:    if let Err(e) = l.check_debugging_lines() {
+crates/cobaltite-ir/src/lower.rs:886:    values.extend(l.describe_debugging().unwrap_or_else(|e| {
