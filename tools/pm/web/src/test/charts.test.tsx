@@ -4,7 +4,9 @@ import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/rea
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
 import type { Ages, Burn, BurnPoint, Returns, Sums, Waiting } from "../api/charts";
+import type { Step, WbsItem } from "../api/charts-new";
 import { ticksOf } from "../chart";
+import { rowsOf } from "../path";
 import { routeTree } from "../routes";
 import { head, workflow } from "./fixture";
 
@@ -198,4 +200,54 @@ test("load: where the issues waited longest, who is at work, and the queue befor
   expect(rows(screen.getByRole("region", { name: "按角色" }))).toContainEqual(["设计师", "T0001-2 设计", "4", "2", "", ""]);
   expect(rows(screen.getByRole("region", { name: "按角色" }))).toContainEqual(["设计审查员", "", "", "", "2", "3 小时"]);
   expect(rows(screen.getByRole("region", { name: "等评审人" }))[0]).toEqual(["3 小时", "T0002-2 设计 标题 T0002-2", "设计审查员"]);
+});
+
+const step = (id: string, left: number, begin: number, level: number, more: Partial<Step> = {}): Step => ({ id, title: `标题 ${id}`, high: true, state: "todo", blocked: false, left, begin, end: begin + left, slack: 0, critical: true, level, without_estimate: false, waits: [], after: [], ...more });
+
+test("a chain stands in one row, and what leaves it in the next", () => {
+  const items = [step("T0001", 1, 0, 0), step("T0002", 5, 1, 1, { waits: ["T0001"] }), step("T0003", 1, 1, 1, { waits: ["T0001"] }), step("T0004", 1, 6, 2, { after: ["T0002"] }), step("T0005", 1, 0, 0)];
+  const { row, rows } = rowsOf(items);
+  expect(Object.fromEntries(row)).toEqual({ T0001: 0, T0002: 0, T0004: 0, T0003: 1, T0005: 2 });
+  expect(rows).toBe(3);
+});
+
+test("the critical path says how long it takes at least, what decides it, and what waits for what", async () => {
+  const items = [step("T0001", 0, 0, 0), step("T0002", 5, 0, 1, { waits: ["T0001"] }), step("T0004", 2, 5, 2, { after: ["T0002"] }), step("T0005", 1, 0, 0, { critical: false, slack: 6, without_estimate: true })];
+  answers["/api/path"] = { head: burn.head, items, hours: 7, left: 8, circle: [] };
+  open("/path");
+  expect(await screen.findByText("高优先级的事项最快还要 7h，由 2 个事项决定；现在该盯着 T0001：标题 T0001（活已干完，等评审）。")).toBeTruthy();
+  const net = screen.getByRole("group", { name: "先后关系图" });
+  expect(within(net).getAllByRole("link")).toHaveLength(3);
+  expect(net.querySelectorAll(".arrow.hot")).toHaveLength(2);
+  expect(net.querySelectorAll(".arrow.soft")).toHaveLength(1);
+  expect(rows(screen.getByRole("region", { name: "互不相干的" }))).toContainEqual(["T0005 标题 T0005", "没有估算", "0h", "1h", "6h", ""]);
+  fireEvent.click(screen.getByRole("radio", { name: "表" }));
+  expect(rows(screen.getByRole("region", { name: "先后关系" }))).toContainEqual(["T0004 标题 T0004", "2h", "5h", "7h", "0h", "T0002（排队）"]);
+});
+
+test("issues which wait for one another are named", async () => {
+  answers["/api/path"] = { head: burn.head, items: [], hours: null, left: 0, circle: ["T0001", "T0002"] };
+  open("/path");
+  expect(await screen.findByText(/互相等待，算不出先后：T0001 → T0002/)).toBeTruthy();
+});
+
+test("the tree of the work: system, area, issue with its tasks and what was cut from it", async () => {
+  const one = (id: string, more: Partial<WbsItem>): WbsItem => ({ id, title: `标题 ${id}`, group: null, parent: null, state: "todo", blocked: false, high: false, estimate: 2, left: 2, tasks: [{ id: `${id}-1`, kind: "调查", state: "todo" }], ...more });
+  answers["/api/wbs"] = {
+    head: burn.head, made: now - 86400,
+    groups: [{ id: "D", title: "Execution", parent: null, listed: 0, finished: 0 }, { id: "D.3", title: "Files & record I/O", parent: "D", listed: 2, finished: 1 }, { id: "D.4", title: "Something new", parent: "D", listed: 1, finished: 1 }],
+    items: [one("T0001", { group: "D.3" }), one("T0002", { parent: "T0001", left: null, estimate: null }), one("T0003", {})],
+  };
+  open("/wbs");
+  expect(await screen.findByText("还有 3 个事项，剩 4h；最大的一块是「执行」，剩 2h。")).toBeTruthy();
+  const tree = screen.getByRole("region", { name: "分解树" });
+  const lines = () => [...tree.querySelectorAll(".wbs-line .name")].map((l) => l.textContent);
+  expect(lines()).toEqual(["D 执行", "还没有归类"]);
+  fireEvent.click(within(tree).getByRole("button", { name: "展开 执行" }));
+  fireEvent.click(within(tree).getByRole("button", { name: "展开 文件读写" }));
+  fireEvent.click(within(tree).getByRole("button", { name: "展开 T0001" }));
+  expect(lines()).toEqual(["D 执行", "D.3 文件读写", "标题 T0001，拆出 1 个", "调查", "标题 T0002", "D.4 Something new", "还没有归类"]);
+  fireEvent.change(screen.getByRole("textbox", { name: "在树里找" }), { target: { value: "t0003" } });
+  expect(lines()).toContain("标题 T0003");
+  expect(lines()).not.toContain("标题 T0001");
 });

@@ -16,6 +16,8 @@ const MENU = [
   { to: "/ages", label: "停留过久" },
   { to: "/estimates", label: "估算准不准" },
   { to: "/load", label: "负荷与瓶颈" },
+  { to: "/path", label: "关键路径" },
+  { to: "/wbs", label: "工作分解" },
   { to: "/cost", label: "成本" },
   { to: "/pool", label: "测试机" },
   { to: "/people", label: "成员", icon: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 3.5a4 4 0 0 1 0 7M18.5 14.5A6 6 0 0 1 22 20v1" },

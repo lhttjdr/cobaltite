@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { Ages, Burn, Returns } from "./charts";
-import type { Estimates, Load } from "./charts-new";
+import type { Estimates, Load, Path, Wbs } from "./charts-new";
 import type { Cost, Pool, Times } from "./more";
 import type { Backlog, Board, Issue, WorkflowAnswer } from "./types";
 
@@ -89,3 +89,5 @@ export const useAges = () => useQuery({ ...live("/api/ages", () => get<Ages>("/a
 export const useReturns = () => useQuery({ ...live("/api/returns", () => get<Returns>("/api/returns")), refetchInterval: 60_000 });
 export const useEstimates = () => useQuery({ ...live("/api/estimates", () => get<Estimates>("/api/estimates")), refetchInterval: 60_000 });
 export const useLoad = () => useQuery({ ...live("/api/load", () => get<Load>("/api/load")), refetchInterval: 30_000 });
+export const usePath = () => useQuery({ ...live("/api/path", () => get<Path>("/api/path")), refetchInterval: 60_000 });
+export const useWbs = () => useQuery({ ...live("/api/wbs", () => get<Wbs>("/api/wbs")), refetchInterval: 60_000 });

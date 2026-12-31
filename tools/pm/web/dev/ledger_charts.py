@@ -139,9 +139,10 @@ def ages(ledger, data):
         flag = i["flag"] or {}
         # The gates know of work which the file does not say yet.
         events = [e["at"] for x in data["extra"][id]["T"].values() for e in x["events"]]; start = min([x for x in (begun.get(id), min(events, default=None)) if x], default=None)
-        state, at = t[0], since[id][1]
-        if state in ("todo", "doing", "review") and i["state"] in ("doing", "ready"):
-            state = i["state"]; at = (max(events, default=at) if state == "ready" else start) or at
+        # The board says in which state an issue is; the history only since when.
+        state = "blocked" if i["flag"] else i["state"] if i["state"] in ("doing", "ready") else "todo"; seen, at = since[id]
+        if state == "doing": at = start or at
+        elif state == "ready" != seen: at = max(events, default=at)
         items.append(dict(id=id, title=i["title"], high=t[3], state=state, since=int(at), begun=start and int(start), at_least=at == first,
                           task=dict(id=task["id"], kind=task["kind"]["label"], state=task["state"], since=task["since"], held=bool(task["holder"])) if task else None,
                           reason=flag.get("reason") if state == "blocked" else None, waits=[w["item"] for w in flag.get("for", []) if w["item"]] if state == "blocked" else []))
@@ -252,3 +253,63 @@ def load(ledger, data, templates, roles, waits):
     for r in by.values(): r["review"].sort(key=lambda t: t["since"] or 0); r["at_work"].sort(key=lambda t: t["since"] or 0)
     order = {r: n for n, r in enumerate(roles)}
     return dict(roles=sorted(by.values(), key=lambda r: order.get(r["id"], 99)), stations=sorted(stations, key=lambda s: (-s["hours"], s["id"])), since=since)
+
+
+def path(ledger, data):
+    """The open issues of high priority and those for which they wait, with the earliest begin and end of each and what it can be late.
+
+    As network.js: an issue begins when all before it have ended, `waits` (depends) and `after` (the same files) alike; nobody waits for
+    machines or people. One in review with all of its work done has nothing left."""
+    links = {}
+    for line in git(ledger, "grep", "--untracked", "-E", "-e", "^(id|depends|after):", "--", "tasks/T*.md").splitlines():
+        file, key, value = (line.split(":", 2) + ["", ""])[:3]; links.setdefault(file, {}).setdefault(key, value.split("#")[0].strip())
+    links = {h["id"]: [list(dict.fromkeys(re.findall(r"T\d{4}", h.get(k, "")))) for k in ("depends", "after")] for h in links.values() if h.get("id")}
+    open_ = {id: t for id, t in history(ledger)[-1][1].items() if t[0] not in ("done", "dropped") and id in data["issues"]}
+    nodes = {}
+    def take(id):
+        if id in nodes or id not in open_: return
+        waits, after = links.get(id, [[], []]); t = open_[id]; waits = [d for d in waits if d in open_ and d != id]
+        nodes[id] = dict(id=id, title=data["issues"][id]["title"], high=t[3], state=data["issues"][id]["state"], blocked=bool(data["issues"][id]["flag"]), left=(t[1] or 0) * t[2], without_estimate=t[1] is None,
+                         waits=waits, after=[d for d in after if d in open_ and d not in waits and d != id])
+        for d in nodes[id]["waits"] + nodes[id]["after"]: take(d)
+    for id in sorted(open_):
+        if open_[id][3]: take(id)
+    before = lambda n: n["waits"] + n["after"]
+    order, seen, circle = [], {}, []
+    def visit(id, way):
+        if seen.get(id) == 2: return True
+        if seen.get(id) == 1: circle.extend(way[way.index(id):]); return False
+        seen[id] = 1
+        if not all(visit(d, way + [id]) for d in before(nodes[id])): return False
+        seen[id] = 2; order.append(nodes[id]); return True
+    if not all(visit(id, []) for id in sorted(nodes)): return dict(items=[], hours=None, left=0, circle=circle)
+    for n in order:
+        n["begin"] = max([nodes[d]["end"] for d in before(n)], default=0); n["end"] = n["begin"] + n["left"]; n["level"] = max([nodes[d]["level"] + 1 for d in before(n)], default=0)
+    end = max([n["end"] for n in order], default=0); late = {n["id"]: end for n in order}
+    for n in reversed(order):
+        for d in before(n): late[d] = min(late[d], late[n["id"]] - n["left"])
+    for n in order: n["slack"] = late[n["id"]] - n["end"]; n["critical"] = n["slack"] < 0.005; n.update({k: round(n[k], 2) + 0.0 for k in ("left", "begin", "end", "slack")})
+    return dict(items=sorted(order, key=lambda n: (n["slack"], n["begin"], n["id"])), hours=round(end, 2), left=round(sum(n["left"] for n in order), 2), circle=[])
+
+
+def wbs(ledger, data):
+    """The tree of wbs.md, section 3, with the issues as they stand now: subsystem, area, issue, and what was cut from an issue."""
+    try: text = open(ledger + "/wbs.md", encoding="utf8").read()
+    except OSError: text = ""
+    made = re.search(r"\d{4}-\d\d-\d\d \d\d:\d\d", text.split("\n", 1)[0]); part = re.search(r"^## 3\..*?\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+    groups, of, here = [], {}, None
+    for line in (part[1] if part else "").split("\n"):
+        if m := re.match(r"###+ ([A-Z](?:\.\d+)*)\.? (.+)", line):
+            here = m[1]; groups.append(dict(id=here, title=m[2].strip(), parent=here.rpartition(".")[0] or None))
+        elif here and (m := re.match(r"\| (T\d{4}) \|", line)): of.setdefault(m[1], here)
+    points = history(ledger)[-1][1]; items = []; ends = collections.Counter()
+    for id, g in of.items():
+        t = points.get(id); ends[g, bool(t) and t[0] in ("done", "dropped")] += 1
+    for id in data["open"]:
+        i = data["issues"][id]; t = points.get(id)
+        if i["type"] == "delivery" or not t: continue
+        parent = data["extra"][id]["parent"]
+        items.append(dict(id=id, title=i["title"], group=of.get(id), parent=parent if parent in data["open"] else None, state=i["state"], blocked=bool(i["flag"]), high=t[3], estimate=t[1], left=round((t[1] or 0) * t[2], 2) if t[1] is not None else None,
+                          tasks=[dict(id=x["id"], kind=x["kind"]["label"], state=x["state"]) for x in i["tasks"]]))
+    for g in groups: g["listed"] = ends[g["id"], True] + ends[g["id"], False]; g["finished"] = ends[g["id"], True]
+    return dict(made=int(time.mktime(time.strptime(made[0], "%Y-%m-%d %H:%M"))) if made else None, groups=groups, items=sorted(items, key=lambda i: i["id"]))

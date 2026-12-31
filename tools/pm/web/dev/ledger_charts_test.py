@@ -63,7 +63,7 @@ class Charts(unittest.TestCase):
         points = [(0, {"a": t("blocked"), "b": t("todo"), "c": t("todo"), **{i: t("todo") for i in done}}), (h, {"a": t("blocked"), "b": t("doing"), "c": t("todo"), **{i: t("doing") for i in done}}),
                   *((n * h + h, {"a": t("blocked"), "b": t("blocked"), "c": t("todo"), **{i: t("done" if int(i[1:]) <= n else "doing") for i in done}}) for n in range(1, 7))]
         issue = lambda state, flag=None: dict(title="x", state=state, flag=flag, tasks=[dict(id="c-1", kind=dict(label="设计"), state="doing", since=2 * h, holder=None)] if state == "doing" else [])
-        data = dict(issues=dict(a=issue("todo", dict(reason="等手册", **{"for": [dict(item="T0002"), dict(item=None)]})), b=issue("doing"), c=issue("doing")), extra={i: dict(T=dict(design=dict(events=[dict(at=2 * h)] if i == "c" else []))) for i in "abc"})
+        data = dict(issues=dict(a=issue("todo", dict(reason="等手册", **{"for": [dict(item="T0002"), dict(item=None)]})), b=issue("doing", dict(reason=None, **{"for": []})), c=issue("doing")), extra={i: dict(T=dict(design=dict(events=[dict(at=2 * h)] if i == "c" else []))) for i in "abc"})
         with mock.patch.object(c, "history", lambda _: points): a = c.ages(self.top, data)
         self.assertEqual(a["took"], dict(count=6, median=3.5, most=6.0))
         found = {i["id"]: (i["state"], i["since"] // h, i["at_least"], i["reason"], i["waits"]) for i in a["items"]}
@@ -94,6 +94,39 @@ class Charts(unittest.TestCase):
         self.assertEqual([(r["label"], [t["id"] for t in r["at_work"]], r["write"], r["write_high"], [t["id"] for t in r["review"]]) for r in l["roles"]], [("设计审查员", [], 0, 0, ["T1"]), ("Java 工程师", ["T4"], 1, 1, [])])
         # One of the two reviews of a began before the day; p waited an hour for its push and q waits for 5.
         self.assertEqual({s["id"]: (round(s["hours"]), s["now"]) for s in l["stations"]}, {"push": (6, 1), "review:design-reviewer": (3, 1), "user": (3, 1), "machine": (2, 1)})
+
+    def head(self, id, more):
+        with open(f"{self.top}/tasks/{id}-a.md", "w") as f: f.write(f"---\nid: {id}\n{more}---\n")
+
+    def test_the_critical_path(self):
+        t = lambda hours, left=1, high=True: ("todo", hours, left, high, "")
+        now = dict(T0001=t(2), T0002=t(4, .5), T0003=t(1, 1, False), T0004=t(9, 1, False), T0005=t(None))
+        for id, more in dict(T0001="depends: [T0003, T0099]\n", T0002="depends: []\nafter: [T0001]\n", T0003="depends: []\n", T0004="depends: []\n", T0005="depends: [T0003]\n").items(): self.head(id, more)
+        data = dict(issues={id: dict(title=id, state="todo", flag=None) for id in now})
+        with mock.patch.object(c, "history", lambda _: [(0, now)]):
+            p = c.path(self.top, data)
+            # T0004 is neither high nor waited for.
+            self.assertEqual([(i["id"], i["begin"], i["end"], i["slack"], i["level"], i["waits"], i["after"]) for i in p["items"]],
+                             [("T0003", 0, 1, 0, 0, [], []), ("T0001", 1, 3, 0, 1, ["T0003"], []), ("T0002", 3, 5, 0, 2, [], ["T0001"]), ("T0005", 1, 1, 4, 1, ["T0003"], [])])
+            self.assertEqual((p["hours"], p["left"], [i["critical"] for i in p["items"]], [i["without_estimate"] for i in p["items"]]), (5, 5, [True, True, True, False], [False, False, False, True]))
+            self.head("T0003", "depends: [T0002]\n")
+            p = c.path(self.top, data)
+            self.assertEqual((p["items"], p["hours"], sorted(p["circle"])), ([], None, ["T0001", "T0002", "T0003"]))
+
+    def test_the_tree_of_the_work(self):
+        with open(self.top + "/wbs.md", "w") as f:
+            f.write("# WBS (PL, 2026-12-31 14:06)\n\n## 2. x\n\n| T0009 | x |\n\n## 3. The tree\n\n### D. Execution\n\n#### D.3 Files & record I/O\n\n| WP | x |\n| T0001 | a |\n| T0002 | b |\n\n## 4. y\n\n| T0003 | c |\n")
+        t = lambda state, hours: (state, hours, .5, False, "")
+        now = dict(T0001=t("todo", 4), T0002=t("done", 1), T0003=t("todo", None))
+        issue = dict(title="x", type="software", state="todo", flag=None, tasks=[dict(id="x-1", kind=dict(label="调查"), state="todo")])
+        data = dict(issues=dict(T0001=issue, T0003=issue), open={"T0001", "T0003"}, extra=dict(T0001=dict(parent=None), T0003=dict(parent="T0001")))
+        with mock.patch.object(c, "history", lambda _: [(0, now)]): w = c.wbs(self.top, data)
+        self.assertEqual([(g["id"], g["title"], g["parent"], g["listed"], g["finished"]) for g in w["groups"]], [("D", "Execution", None, 0, 0), ("D.3", "Files & record I/O", "D", 2, 1)])
+        self.assertEqual([(i["id"], i["group"], i["parent"], i["left"]) for i in w["items"]], [("T0001", "D.3", None, 2), ("T0003", None, "T0001", None)])
+        self.assertEqual(w["made"], c.time.mktime((2026, 12, 31, 14, 6, 0, 0, 0, -1)))
+        os.remove(self.top + "/wbs.md")
+        with mock.patch.object(c, "history", lambda _: [(0, now)]): w = c.wbs(self.top, data)
+        self.assertEqual((w["made"], w["groups"], [i["group"] for i in w["items"]]), (None, [], [None, None]))
 
     def test_returns(self):
         lines = ["2026-12-30 10:00	T0001	submit	design	x	s", "2026-12-30 10:05	T0001	return	design	x	1) row missing; the guide", "2026-12-30 10:10	T0001	pass	design	x	ok", "2026-12-30 11:00	T0002	pass	design	x	ok",
