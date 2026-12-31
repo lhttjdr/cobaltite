@@ -2389,3 +2389,42 @@ test the_caller_again_after_a_call_uar013_hrlhlhpdfa02 ... ok
 test digits_beyond_the_picture_uar013_hrlhlhpdfa02_hrlhlhpdf60c ... ok
 test a_pipe_left_open_and_lost_text_ufi020_udi079_hrlhlhpdfc06_hrcdrhcdir4z ... ok
 test places_of_native_ebcdic_udi084_hrlhlhacha01 ... ok
+test numeric_of_rm_with_another_level_uar027 ... ok
+test the_policy_of_a_pipe_left_open_ufi020_hrlhlhpdfc06 ... ok
+test external_file_of_two_dialects_ufi020_ufi030_bkfhfhnames015 ... ok
+test pipes_of_an_external_file_ufi020_ufi021_ufi022_bkfhfhnames013_bkfhfhnames015 ... ok
+test external_records_of_two_dialects_hrlhlhclanu005 ... ok
+test sizes_and_organization_of_an_indexed_file_ufi045_ufi046_hrlhlhglos01_hrlhlpdf613u907 ... ok
+test numbers_uar020_uar022_hrlhlhclanu942_hrlhlhdpf60rs005 ... ok
+test folder_and_shorter_line_ufi055_ufi009_hrerrhrerr0b_hrlhlhpdfb05 ... ok
+test files_ufi033_ufi037_ufi038_hrlhlhpdfb03 ... ok
+test a_pipe_left_open_ufi020_hrlhlhpdfc06_hrlhlhpdf805 has been running for over 60 seconds
+test a_pipe_left_open_ufi020_hrlhlhpdfc06_hrlhlhpdf805 ... ok
+
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 102.01s
+
+     Running tests/rules.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0a95272fa7262aee/out/rules-0a95272fa7262aee)
+
+running 8 tests
+    Finished `dev` profile [optimized] target(s) in 0.65s
+test showing_rules ... ok
+test the_standard ... ok
+test unknown_version_in_a_rule_file ... ok
+test rules_from_files ... ok
+test probing_ourselves ... ok
+test moved_floats_are_told_where_a_program_has_them ... ok
+test dialect_with_a_version_has_its_storage_rules ... ok
+test assumed_rules_are_told_where_a_program_uses_them ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.04s
+
+     Running tests/table_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/40033ab7fdb60ffe/out/table_cases-40033ab7fdb60ffe)
+
+running 6 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test graph_items::the_graph_is_compared_with_items ... ok
+test graph_has_items ... ok
+test rows_have_the_marks_of_the_graph ... ok
+    Finished `dev` profile [optimized] target(s) in 0.18s
+test table_cases has been running for over 60 seconds

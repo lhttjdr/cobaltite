@@ -1,4 +1,4 @@
-# T1203, code. Not run yet: no machine.
+# T1203, code. Tests and precheck run in the pool on 794f0fb42: selfcheck/T1203-logs/tests.log, precheck.log
 reader	P13 headers: uses.rs (2), prototypes.rs, calls::within (not in the design before; names and steps alone), parameters (again.rs) get the number of the program; readers of Declared::item: entry, parameters, commarea_parameter, differs, the test in uses.rs, all take None. Target with .. in calls.rs, forbidden.rs, resolve.rs: they ask the name or the kind alone	crates/cobaltite-semantics/src/calls.rs:1186
 reader	P6 one condition in the IR, by the rule AsDescribed (IBM) and no method; 1024 is of Micro Focus alone, so is_first is gone	crates/cobaltite-ir/src/calls.rs
 reader	B1 not_found is read in analyze.rs at 10 places; unknown_parameters stands beside it at each: unit_part, UnitPart, entry, whole run, base, relinked, upper manifest	apps/cobaltite-cli/src/analyze.rs
@@ -7,18 +7,19 @@ valid	P1 P2 P3 P4 P7 P9 the separate form of each program in run, compiled and J
 valid	P5 P12 P19 own R in USING, GIVING, CHAINING, ENTRY, RETURNING in 12 dialects: no finding; undefined name: one problem	selfcheck/T1203-logs/code-valid-forms.log
 valid	P17 CALLS-1510: four programs compiled with cobc 3.2: 042; 002 00003, 003 00004; 008; 002 005	apps/cobaltite-cli/tests/contained_cases.txt
 refusal	P12 P20 P21 message of the container item and of IBM; remedies run on main: CALLS-1508, 1543 and the program of the guide in MF, IBM, GC, ISO 1985	selfcheck/T1203-logs/code-separate-forms.log
-refusal	B5 docs/evidence/micro-focus.md names the web search, English only, as the study has it	docs/evidence/micro-focus.md
+refusal	B5 docs/evidence/micro-focus.md names the web search in English, Japanese and Chinese (Yahoo! JAPAN) and the pages read; nothing tells whose Linkage Section	docs/evidence/micro-focus.md
 refusal	P15 ANY LENGTH in a contained program: CALLS-1540, the words of the separate one	apps/cobaltite-cli/tests/contained_cases.txt
-claim	P8 CALLS-1537 in Java: S runs first until T1215 is merged; case `wrong`, row defect. With T1215 the test says "write yes"	apps/cobaltite-cli/tests/contained_cases.txt
+claim	P8 CALLS-1537 in Java: yes, state ok (T1215 merged in main); contained_cases green in run 1	selfcheck/T1203-logs/tests.log
 claim	P10 RHOUT is expected to run, 3000040000: element 2 of the time of the CALL, 0 + 40	crates/cobaltite-java/tests/micro_focus.rs
 when	P18 check, lint for 12 dialects; run, compile and java without panic for those without rules	apps/cobaltite-cli/tests/lint.rs
 told	P14 P22 compatibility (row and bullet), other-results.md, json.md, graph-export README and units in en, zh, ja; no page said that a contained program cannot have RETURNING (grep)	docs/using/other-results.md
-told	P16 P23 sorted ids of calls.tsv against b3b1a467f: three added, 1548 to 1550, none lost	design/cases/calls.tsv
+told	P16 P23 CALLS-150 to 159 back, 1500 to 1551 present (row-ids.md: 1500 to 1547 and 1548 to 1551); design_cases green	design/cases/calls.tsv
 control	program == id in headers: CALLS-1500 panics, 1502 has a false problem without it	crates/cobaltite-semantics/src/calls.rs:1190
 control	B3 only an item as the argument: CALLS-1549; parameter null: CALLS-1545, 1503	apps/cobaltite-cli/tests/graph.rs
 control	B4 the references of the program are gone through, not its headers, so a name is told once; ENTRY has its words: CALLS-1507	crates/cobaltite-semantics/src/uses.rs
 question	P11 CALLS-1545: check, lint, coverage in lint.rs, PASSES in graph.rs	apps/cobaltite-cli/tests/lint.rs
-question	not run: no test was run with the change; cargo check only	selfcheck/T1203-logs/code-check.log
+question	run: tests.log run 1 and run 2 all green (contained_cases 96 programs, Java micro_focus etc.), precheck.log ok	selfcheck/T1203-logs/tests.log
 cause	P24 the value null of using was taken for "none of the program", without asking who gives it: parameter_item takes records alone. Said in words, en, zh, ja; RETURNING of an item below level 01 has the reason too	crates/cobaltite-graph/src/calls.rs
 claim	P24 CALLS-1551: on main neither PASSES nor unknown for USING and RETURNING of an item at level 05	apps/cobaltite-cli/tests/graph.rs
 reader	the graph of one program (--program) has the reason for a program of its unit; units.md says so; compared in the test	apps/cobaltite-cli/src/analyze.rs
+claim	P24 round 2: RETURNING or GIVING R of the program itself below level 01 is told in the graph for MF, IBM, GC and RM: row CALLS-1551 and four lines in the graph test	selfcheck/T1203-logs/tests.log
