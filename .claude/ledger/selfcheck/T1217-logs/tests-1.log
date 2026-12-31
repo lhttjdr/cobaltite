@@ -2888,3 +2888,4 @@ test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 29 filtered out; fin
 
 running 1 test
     Finished `dev` profile [optimized] target(s) in 0.23s
+test results_of_run has been running for over 60 seconds

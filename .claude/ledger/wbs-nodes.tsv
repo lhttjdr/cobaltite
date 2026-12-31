@@ -1,0 +1,1186 @@
+node	parent	kind	title	state	owner	est	depth
+T0003		task	"Desktop app: try the dynamic-SQL picture in the window"	blocked			0
+T0003.1	T0003	phase	调查	todo			1
+T0003.2	T0003	phase	设计	todo			1
+T0003.3	T0003	phase	实装	todo			1
+T0003.4	T0003	phase	测试	todo			1
+T0004		task	"cobaltite sql on programs from practice"	blocked			0
+T0004.1	T0004	phase	调查	todo			1
+T0004.2	T0004	phase	设计	todo			1
+T0004.3	T0004	phase	实装	todo			1
+T0004.4	T0004	phase	测试	todo			1
+T0007		task	"Java: run the PL/SQL interpreter blocks (last NOT_YET of item 39)"	blocked			0
+T0007.1	T0007	phase	调查	todo			1
+T0007.2	T0007	phase	设计	todo			1
+T0007.3	T0007	phase	实装	todo			1
+T0007.4	T0007	phase	测试	todo			1
+T0008		task	"PL/SQL interpreter: remaining lower-priority gaps (item 40)"	todo			0
+T0008.1	T0008	phase	调查	todo			1
+T0008.2	T0008	phase	设计	todo			1
+T0008.3	T0008	phase	实装	todo			1
+T0008.4	T0008	phase	测试	todo			1
+T0014		task	"RM/COBOL: mark the diagrams by version (7.5 to 11)"	todo			0
+T0014.1	T0014	phase	调查	todo			1
+T0014.2	T0014	phase	设计	todo			1
+T0014.3	T0014	phase	实装	todo			1
+T0014.4	T0014	phase	测试	todo			1
+T0019		task	"ACUCOBOL-GT: what the grammar lacks by the diagrams"	todo			0
+T0019.1	T0019	phase	调查	todo			1
+T0019.2	T0019	phase	设计	todo			1
+T0019.3	T0019	phase	实装	todo			1
+T0019.4	T0019	phase	测试	todo			1
+T0020		task	"GnuCOBOL record layouts on 32-bit"	blocked			0
+T0020.1	T0020	phase	调查	todo			1
+T0020.2	T0020	phase	设计	todo			1
+T0020.3	T0020	phase	实装	todo			1
+T0020.4	T0020	phase	测试	todo			1
+T0021		task	"GnuCOBOL -std=cobol85/acu/rm/gcos: check unknown rules only where nee	todo			0
+T0021.1	T0021	phase	调查	todo			1
+T0021.2	T0021	phase	设计	todo			1
+T0021.3	T0021	phase	实装	todo			1
+T0021.4	T0021	phase	测试	todo			1
+T0022		task	"GnuCOBOL test suite: what is still reported"	todo			0
+T0022.1	T0022	phase	调查	todo			1
+T0022.2	T0022	phase	设计	todo			1
+T0022.3	T0022	phase	实装	todo			1
+T0022.4	T0022	phase	测试	todo			1
+T0025		task	"Desktop application: bundle, macOS, options in the window, screens"	blocked			0
+T0025.1	T0025	phase	调查	todo			1
+T0025.2	T0025	phase	设计	todo			1
+T0025.3	T0025	phase	实装	todo			1
+T0025.4	T0025	phase	测试	todo			1
+T0026		task	"VS Code extension and LSP on Linux and macOS; memory of kept parse"	todo			0
+T0026.1	T0026	phase	调查	todo			1
+T0026.2	T0026	phase	设计	todo			1
+T0026.3	T0026	phase	实装	todo			1
+T0026.4	T0026	phase	测试	todo			1
+T0028		task	"Nested SQL parse speed: balancers past limiters / one %balancing"	todo			0
+T0028.1	T0028	phase	调查	todo			1
+T0028.2	T0028	phase	设计	todo			1
+T0028.3	T0028	phase	实装	todo			1
+T0028.4	T0028	phase	测试	todo			1
+T0030		task	"Java: fewer numbers in Cobol.Area (set-before-use analysis)"	todo			0
+T0030.1	T0030	phase	调查	todo			1
+T0030.2	T0030	phase	设计	todo			1
+T0030.3	T0030	phase	实装	todo			1
+T0030.4	T0030	phase	测试	todo			1
+T0039		task	"Intrinsic functions of Hitachi COBOL2002 and ISO 2023/1985/2002/2014"	blocked			0
+T0039.1	T0039	phase	调查	todo			1
+T0039.2	T0039	phase	设计	todo			1
+T0039.3	T0039	phase	实装	todo			1
+T0039.4	T0039	phase	测试	todo			1
+T0041		task	"RM/COBOL: statements lowering refuses (groups A–G)"	todo			0
+T0041.1	T0041	phase	调查	todo			1
+T0041.2	T0041	phase	设计	todo			1
+T0041.3	T0041	phase	实装	todo			1
+T0041.4	T0041	phase	测试	todo			1
+T0043		task	"EXEC SQL (Db2/HiRDB) still refused"	todo			0
+T0043.1	T0043	phase	调查	todo			1
+T0043.2	T0043	phase	设计	todo			1
+T0043.3	T0043	phase	实装	todo			1
+T0043.4	T0043	phase	测试	todo			1
+T0045		task	"OO COBOL: Java classes, NEW USING, recursive programs with pointers"	todo			0
+T0045.1	T0045	phase	调查	todo			1
+T0045.2	T0045	phase	设计	todo			1
+T0045.3	T0045	phase	实装	todo			1
+T0045.4	T0045	phase	测试	todo			1
+T0046		task	"IBM XML/JSON: DBCS characters and z/OS XML System Services codes"	todo			0
+T0046.1	T0046	phase	调查	todo			1
+T0046.2	T0046	phase	设计	todo			1
+T0046.3	T0046	phase	实装	todo			1
+T0046.4	T0046	phase	测试	todo			1
+T0050		task	"fuzz_cobc: random programs with files"	todo			0
+T0050.1	T0050	phase	调查	todo			1
+T0050.2	T0050	phase	设计	todo			1
+T0050.3	T0050	phase	实装	todo			1
+T0050.4	T0050	phase	测试	todo			1
+T0052		task	"Native on Windows: linker C runtime, .exe, NIST compiled on Windows"	todo			0
+T0052.1	T0052	phase	调查	todo			1
+T0052.2	T0052	phase	设计	todo			1
+T0052.3	T0052	phase	实装	todo			1
+T0052.4	T0052	phase	测试	todo			1
+T0053		task	"Native speed: division and PERFORM in the code"	todo			0
+T0053.1	T0053	phase	调查	todo			1
+T0053.2	T0053	phase	设计	todo			1
+T0053.3	T0053	phase	实装	todo			1
+T0053.4	T0053	phase	测试	todo			1
+T0055		task	"Java: CALL passes objects, not copied text"	todo			0
+T0055.1	T0055	phase	调查	todo			1
+T0055.2	T0055	phase	设计	todo			1
+T0055.3	T0055	phase	实装	todo			1
+T0055.4	T0055	phase	测试	todo			1
+T0062		task	"Db2: run EXEC SQL against a real Db2 database"	todo		2	0
+T0062.1	T0062	phase	调查	todo			1
+T0062.2	T0062	phase	设计	todo			1
+T0062.3	T0062	phase	实装	todo			1
+T0062.4	T0062	phase	测试	todo			1
+T0064		task	"IMS TM: message queues and MFS for programs that use DL/I"	todo		2	0
+T0064.1	T0064	phase	调查	todo			1
+T0064.2	T0064	phase	设计	todo			1
+T0064.3	T0064	phase	实装	todo			1
+T0064.4	T0064	phase	测试	todo			1
+T0067		task	"Db2 SQL PL: an interpreter of its own"	todo		2	0
+T0067.1	T0067	phase	调查	todo			1
+T0067.2	T0067	phase	设计	todo			1
+T0067.3	T0067	phase	实装	todo			1
+T0067.4	T0067	phase	测试	todo			1
+T0117		task	"MQ step 3: mode \"interpreter\": Cobaltite's own MQI after the IBM MQ	todo		6	0
+T0117.1	T0117	phase	调查	todo			1
+T0117.2	T0117	phase	设计	todo			1
+T0117.3	T0117	phase	实装	todo			1
+T0117.4	T0117	phase	测试	todo			1
+T0136		task	CICS LINK SYSID as a DPL server (program runs on a described remote sy	todo		0.8	0
+T0136.1	T0136	phase	调查	todo			1
+T0136.2	T0136	phase	设计	todo			1
+T0136.3	T0136	phase	实装	todo			1
+T0136.4	T0136	phase	测试	todo			1
+T0296		task	"Java: SQLROWIDGET with the default runtime context"	todo		1.0	0
+T0296.1	T0296	phase	调查	todo			1
+T0296.2	T0296	phase	设计	todo			1
+T0296.3	T0296	phase	实装	todo			1
+T0296.4	T0296	phase	测试	todo			1
+T0318		task	"Strict FUJITSU reports GOBACK (NetCOBOL has none); HITACHI GOBACK rul	todo		0.8	0
+T0318.1	T0318	phase	调查	todo			1
+T0318.2	T0318	phase	设计	todo			1
+T0318.3	T0318	phase	实装	todo			1
+T0318.4	T0318	phase	测试	todo			1
+T0329		task	"Java: unknown SQL marks as marker characters checked on the raw area 	todo		7.0	0
+T0329.1	T0329	phase	调查	todo			1
+T0329.2	T0329	phase	设计	todo			1
+T0329.3	T0329	phase	实装	todo			1
+T0329.4	T0329	phase	测试	todo			1
+T0331		task	"IBM Enterprise COBOL 6.5: dialect IBM:6.5 and grammar marks (TYPEDEF,	todo		3.0	0
+T0331.1	T0331	phase	调查	todo			1
+T0331.2	T0331	phase	设计	todo			1
+T0331.3	T0331	phase	实装	todo			1
+T0331.4	T0331	phase	测试	todo			1
+T0336		task	"IBM PIC U (UTF-8, CCSID 1208): layout, the three forms, MOVE/compare,	todo		19.0	0
+T0336.1	T0336	phase	调查	todo			1
+T0336.2	T0336	phase	设计	todo			1
+T0336.3	T0336	phase	实装	todo			1
+T0336.4	T0336	phase	测试	todo			1
+T0355		task	"MQ mock mode: the 12 calls by the IBM MQ 9.4 pages (code part of T034	todo		6.0	0
+T0355.1	T0355	phase	调查	todo			1
+T0355.2	T0355	phase	设计	todo			1
+T0355.3	T0355	phase	实装	todo			1
+T0355.4	T0355	phase	测试	todo			1
+T0366		task	"UB module: national and data (UNC, UDT)"	todo		3.0	0
+T0366.1	T0366	phase	调查	todo			1
+T0366.2	T0366	phase	设计	todo			1
+T0366.3	T0366	phase	实装	todo			1
+T0366.4	T0366	phase	测试	todo			1
+T0367		task	"UB module: files, CALL, copybooks (UFI, UCA, UCB)"	todo		2.0	0
+T0367.1	T0367	phase	调查	todo			1
+T0367.2	T0367	phase	设计	todo			1
+T0367.3	T0367	phase	实装	todo			1
+T0367.4	T0367	phase	测试	todo			1
+T0371		task	"Java translation of programs run with --debugging (End::Debug inside 	todo		6.0	0
+T0371.1	T0371	phase	调查	todo			1
+T0371.2	T0371	phase	设计	todo			1
+T0371.3	T0371	phase	实装	todo			1
+T0371.4	T0371	phase	测试	todo			1
+T0375		task	"UB: RunRules fields behind accessors that ask the resolver; remove SE	todo		8.0	0
+T0375.1	T0375	phase	调查	todo			1
+T0375.2	T0375	phase	设计	todo			1
+T0375.3	T0375	phase	实装	todo			1
+T0375.4	T0375	phase	测试	todo			1
+T0379		task	"UB: inventory and migrate the remaining ~140 'no page tells' OO refus	todo		3.0	0
+T0379.1	T0379	phase	调查	todo			1
+T0379.2	T0379	phase	设计	todo			1
+T0379.3	T0379	phase	实装	todo			1
+T0379.4	T0379	phase	测试	todo			1
+T0381		task	"GC screens: run the remaining measured cases (ACCEPT OMITTED, numeric	todo		2.0	0
+T0381.1	T0381	phase	调查	todo			1
+T0381.2	T0381	phase	设计	todo			1
+T0381.3	T0381	phase	实装	todo			1
+T0381.4	T0381	phase	测试	todo			1
+T0439		task	"IBM Enterprise COBOL 3.1/3.3 and ACUCOBOL-GT 9.2.5-10.2 syntax diagra	todo		4.0	0
+T0439.1	T0439	phase	调查	todo			1
+T0439.2	T0439	phase	设计	todo			1
+T0439.3	T0439	phase	实装	todo			1
+T0439.4	T0439	phase	测试	todo			1
+T0442		task	"GC dialects: accept (expression) compared with characters as measured	todo		1.5	0
+T0442.1	T0442	phase	调查	todo			1
+T0442.2	T0442	phase	设计	todo			1
+T0442.3	T0442	phase	实装	todo			1
+T0442.4	T0442	phase	测试	todo			1
+T0444		task	"UB SQL follow-up 2: USQ012/014/015/048/050 and inventory siblings (re	todo		2.0	0
+T0444.1	T0444	phase	调查	todo			1
+T0444.2	T0444	phase	设计	todo			1
+T0444.3	T0444	phase	实装	todo			1
+T0444.4	T0444	phase	测试	todo			1
+T0452		task	"PCW 1.1 class library: reduce the 98 refusals by cause (class init 25	todo		3	0
+T0452.1	T0452	phase	调查	todo			1
+T0452.2	T0452	phase	设计	todo			1
+T0452.3	T0452	phase	实装	todo			1
+T0452.4	T0452	phase	测试	todo			1
+T0457		task	"GnuCOBOL: indented $ directive lines in free format (now refused) as 	todo		1	0
+T0457.1	T0457	phase	调查	todo			1
+T0457.2	T0457	phase	设计	todo			1
+T0457.3	T0457	phase	实装	todo			1
+T0457.4	T0457	phase	测试	todo			1
+T0458		task	"GnuCOBOL: STRING into edited/JUSTIFIED/binary receivers as measured o	todo		1.5	0
+T0458.1	T0458	phase	调查	todo			1
+T0458.2	T0458	phase	设计	todo			1
+T0458.3	T0458	phase	实装	todo			1
+T0458.4	T0458	phase	测试	todo			1
+T0460		task	"CICS: container put into its own current channel; program linked to f	todo		1.5	0
+T0460.1	T0460	phase	调查	todo			1
+T0460.2	T0460	phase	设计	todo			1
+T0460.3	T0460	phase	实装	todo			1
+T0460.4	T0460	phase	测试	todo			1
+T0465		task	"RM group R rules: arithmetic, comp-5, display numbers, accept, pointe	todo		4	0
+T0465.1	T0465	phase	调查	todo			1
+T0465.2	T0465	phase	设计	todo			1
+T0465.3	T0465	phase	实装	todo			1
+T0465.4	T0465	phase	测试	todo			1
+T0466		task	"COBOL2002 national space, EUC PIC N, DYNAMIC LENGTH execution"	todo		10	0
+T0466.1	T0466	phase	调查	todo			1
+T0466.2	T0466	phase	设计	todo			1
+T0466.3	T0466	phase	实装	todo			1
+T0466.4	T0466	phase	测试	todo			1
+T0467		task	"Description answers depending on host variables; CICS refusals list (	todo		2	0
+T0467.1	T0467	phase	调查	todo			1
+T0467.2	T0467	phase	设计	todo			1
+T0467.3	T0467	phase	实装	todo			1
+T0467.4	T0467	phase	测试	todo			1
+T0469		task	"GnuCOBOL MOVE of non-digit DISPLAY numbers, the rest"	todo		1.5	0
+T0469.1	T0469	phase	调查	todo			1
+T0469.2	T0469	phase	设计	todo			1
+T0469.3	T0469	phase	实装	todo			1
+T0469.4	T0469	phase	测试	todo			1
+T0470		task	"Subsystems: DL/I abend DH to HANDLE ABEND, CBL XOPTS without CICS, EX	todo		3	0
+T0470.1	T0470	phase	调查	todo			1
+T0470.2	T0470	phase	设计	todo			1
+T0470.3	T0470	phase	实装	todo			1
+T0470.4	T0470	phase	测试	todo			1
+T0472		task	"MQ: MQCNO versions 2-5, MQOD and MQPMO later versions"	todo		1.5	0
+T0472.1	T0472	phase	调查	todo			1
+T0472.2	T0472	phase	设计	todo			1
+T0472.3	T0472	phase	实装	todo			1
+T0472.4	T0472	phase	测试	todo			1
+T0494		task	"UB: UAR009-011 run-time undefined results under the policy (Rust, Jav	todo		2	0
+T0494.1	T0494	phase	调查	todo			1
+T0494.2	T0494	phase	设计	todo			1
+T0494.3	T0494	phase	实装	todo			1
+T0494.4	T0494	phase	测试	todo			1
+T0502		task	"Java: MF 3.2 file-name mapping (now refused at translation)"	todo		2	0
+T0502.1	T0502	phase	调查	todo			1
+T0502.2	T0502	phase	设计	todo			1
+T0502.3	T0502	phase	实装	todo			1
+T0502.4	T0502	phase	测试	todo			1
+T0504		task	文件名映射	merge-queue		7	0
+T0504.1	T0504	phase	调查	done	task-investigator		1
+T0504.2	T0504	phase	设计	done	internal-designer		1
+T0504.3	T0504	phase	实装	done	runtime-engineer		1
+T0504.4	T0504	phase	测试	done	runtime-engineer		1
+T0514		task	"Java: OpenESQL over JDBC (now refused as not in Java yet)"	todo		4	0
+T0514.1	T0514	phase	调查	todo			1
+T0514.2	T0514	phase	设计	todo			1
+T0514.3	T0514	phase	实装	todo			1
+T0514.4	T0514	phase	测试	todo			1
+T0537		task	"Db2: SQLERRD(4)-(6) count as reads of (1)/(2); the Db2 SQLERRD(1) ref	todo		1.5	0
+T0537.1	T0537	phase	调查	todo			1
+T0537.2	T0537	phase	设计	todo			1
+T0537.3	T0537	phase	实装	todo			1
+T0537.4	T0537	phase	测试	todo			1
+T0553		task	"ACUCOBOL-GT: reserved and unreserved words as names, from Appendix B"	todo		0.7	0
+T0553.1	T0553	phase	调查	todo			1
+T0553.2	T0553	phase	设计	todo			1
+T0553.3	T0553	phase	实装	todo			1
+T0553.4	T0553	phase	测试	todo			1
+T0560		task	"OpenESQL [NOPLAN] with TARGETDB=POSTGRESQL: pages disagree, register 	todo		0.7	0
+T0560.1	T0560	phase	调查	todo			1
+T0560.2	T0560	phase	设计	todo			1
+T0560.3	T0560	phase	实装	todo			1
+T0560.4	T0560	phase	测试	todo			1
+T0572		task	"Java and EXTFH: does JVM COBOL read extfh.cfg? Research, then do it o	todo		1.5	0
+T0572.1	T0572	phase	调查	todo			1
+T0572.2	T0572	phase	设计	todo			1
+T0572.3	T0572	phase	实装	todo			1
+T0572.4	T0572	phase	测试	todo			1
+T0573		task	"Java: communication module programs (CM101M, DB205A refused at transl	todo		3	0
+T0573.1	T0573	phase	调查	todo			1
+T0573.2	T0573	phase	设计	todo			1
+T0573.3	T0573	phase	实装	todo			1
+T0573.4	T0573	phase	测试	todo			1
+T0583		task	"Before publishing: decide the built-in copybooks and clean the git hi	todo		1	0
+T0583.1	T0583	phase	调查	todo			1
+T0583.2	T0583	phase	设计	todo			1
+T0583.3	T0583	phase	实装	todo			1
+T0583.4	T0583	phase	测试	todo			1
+T0584		task	"ILE grammar marked by V6R1 next to 7.3; GnuCOBOL syntax versions by N	todo		3	0
+T0584.1	T0584	phase	调查	todo			1
+T0584.2	T0584	phase	设计	todo			1
+T0584.3	T0584	phase	实装	todo			1
+T0584.4	T0584	phase	测试	todo			1
+T0585		task	"IBM zUnit as far as its manuals tell"	todo		3	0
+T0585.1	T0585	phase	调查	todo			1
+T0585.2	T0585	phase	设计	todo			1
+T0585.3	T0585	phase	实装	todo			1
+T0585.4	T0585	phase	测试	todo			1
+T0586		task	"MF strict mode before 3.0: Object COBOL 4.1 chapters after SE 4.0 SP1	todo		3	0
+T0586.1	T0586	phase	调查	todo			1
+T0586.2	T0586	phase	设计	todo			1
+T0586.3	T0586	phase	实装	todo			1
+T0586.4	T0586	phase	测试	todo			1
+T0590		task	"Pin the Java NIST counts quoted in the compatibility README by a test	todo		1	0
+T0590.1	T0590	phase	调查	todo			1
+T0590.2	T0590	phase	设计	todo			1
+T0590.3	T0590	phase	实装	todo			1
+T0590.4	T0590	phase	测试	todo			1
+T0591		task	"Test that reaches the Java refusal of plsql = \"interpreter\" (CobolD	todo		0.75	0
+T0591.1	T0591	phase	调查	todo			1
+T0591.2	T0591	phase	设计	todo			1
+T0591.3	T0591	phase	实装	todo			1
+T0591.4	T0591	phase	测试	todo			1
+T0593		task	"CICS DOCUMENT SYMBOLLIST unescape at kanji bytes in ISO-2022-JP; comp	todo		1.5	0
+T0593.1	T0593	phase	调查	todo			1
+T0593.2	T0593	phase	设计	todo			1
+T0593.3	T0593	phase	实装	todo			1
+T0593.4	T0593	phase	测试	todo			1
+T0600		task	"BS2000 syntax chapter HRLHLHDSNI01 (B1)"	todo		6	0
+T0600.1	T0600	phase	调查	todo			1
+T0600.2	T0600	phase	设计	todo			1
+T0600.3	T0600	phase	实装	todo			1
+T0600.4	T0600	phase	测试	todo			1
+T0612		task	"OpenTP1 in Java (pure Java, cross-checked)"	todo		3	0
+T0612.1	T0612	phase	调查	todo			1
+T0612.2	T0612	phase	设计	todo			1
+T0612.3	T0612	phase	实装	todo			1
+T0612.4	T0612	phase	测试	todo			1
+T0613		task	"OpenTP1 in compiled programs"	merge-queue		3	0
+T0613.1	T0613	phase	调查	done	task-investigator		1
+T0613.2	T0613	phase	设计	done	internal-designer		1
+T0613.3	T0613	phase	实装	done	runtime-engineer		1
+T0613.4	T0613	phase	测试	done	runtime-engineer		1
+T0615		task	"OpenTP1: DML"	todo		6	0
+T0615.1	T0615	phase	调查	todo			1
+T0615.2	T0615	phase	设计	todo			1
+T0615.3	T0615	phase	实装	todo			1
+T0615.4	T0615	phase	测试	todo			1
+T0617		task	"MQ graph: split PropDesc (MQPD) and the MQCHARV Name parameter; field	todo		1.5	0
+T0617.1	T0617	phase	调查	todo			1
+T0617.2	T0617	phase	设计	todo			1
+T0617.3	T0617	phase	实装	todo			1
+T0617.4	T0617	phase	测试	todo			1
+T0625		task	"OCCURS with SYNC on an item of odd length: element stride apart from 	todo		1.2	0
+T0625.1	T0625	phase	调查	todo			1
+T0625.2	T0625	phase	设计	todo			1
+T0625.3	T0625	phase	实装	todo			1
+T0625.4	T0625	phase	测试	todo			1
+T0630		task	"Fujitsu strict mode accepts UNIT directly after the item of ACCEPT/DI	todo		0.3	0
+T0630.1	T0630	phase	调查	todo			1
+T0630.2	T0630	phase	设计	todo			1
+T0630.3	T0630	phase	实装	todo			1
+T0630.4	T0630	phase	测试	todo			1
+T0642		task	"Micro Focus native: a paragraph RAISE., END-TRY. or END-SYNC. as the 	todo		0.4	0
+T0642.1	T0642	phase	调查	todo			1
+T0642.2	T0642	phase	设计	todo			1
+T0642.3	T0642	phase	实装	todo			1
+T0642.4	T0642	phase	测试	todo			1
+T0654		task	Java - Micro Focus call convention 1024 (RETURNING as the first parame	todo		0.7	0
+T0654.1	T0654	phase	调查	todo			1
+T0654.2	T0654	phase	设计	todo			1
+T0654.3	T0654	phase	实装	todo			1
+T0654.4	T0654	phase	测试	todo			1
+T0664		task	Micro Focus - numeric RETURNING items larger than the system area are 	todo		0.3	0
+T0664.1	T0664	phase	调查	todo			1
+T0664.2	T0664	phase	设计	todo			1
+T0664.3	T0664	phase	实装	todo			1
+T0664.4	T0664	phase	测试	todo			1
+T0671		task	Java - INVOKE in find_sharing, keeps_given after an early return, spee	todo		0.3	0
+T0671.1	T0671	phase	调查	todo			1
+T0671.2	T0671	phase	设计	todo			1
+T0671.3	T0671	phase	实装	todo			1
+T0671.4	T0671	phase	测试	todo			1
+T0680		task	Micro Focus - prototypes in compiled programs and Java (piece D)	todo		0.8	0
+T0680.1	T0680	phase	调查	todo			1
+T0680.2	T0680	phase	设计	todo			1
+T0680.3	T0680	phase	实装	todo			1
+T0680.4	T0680	phase	测试	todo			1
+T0683		task	cblproto.cpy	merge-queue		0.5	0
+T0683.1	T0683	phase	调查	todo			1
+T0683.2	T0683	phase	设计	done	internal-designer		1
+T0683.3	T0683	phase	实装	done	grammar-engineer		1
+T0683.4	T0683	phase	测试	done	grammar-engineer		1
+T0696		task	Micro Focus - read real RM/COBOL indexed files (split e)	todo		3.6	0
+T0696.1	T0696	phase	调查	todo			1
+T0696.2	T0696	phase	设计	todo			1
+T0696.3	T0696	phase	实装	todo			1
+T0696.4	T0696	phase	测试	todo			1
+T0699		task	Rules as data - lists in the docs generated from the data (step 14)	todo		0.4	0
+T0699.1	T0699	phase	调查	todo			1
+T0699.2	T0699	phase	设计	todo			1
+T0699.3	T0699	phase	实装	todo			1
+T0699.4	T0699	phase	测试	todo			1
+T0700		task	Rules as data - options of IBM and GnuCOBOL, Pro*COBOL releases in the	todo		0.5	0
+T0700.1	T0700	phase	调查	todo			1
+T0700.2	T0700	phase	设计	todo			1
+T0700.3	T0700	phase	实装	todo			1
+T0700.4	T0700	phase	测试	todo			1
+T0702		task	Other dialects - two cobaltite runs that update one relative or indexe	doing		5	0
+T0702.1	T0702	phase	调查	done	task-investigator		1
+T0702.2	T0702	phase	设计	done	internal-designer		1
+T0702.3	T0702	phase	实装	todo			1
+T0702.4	T0702	phase	测试	todo			1
+T0714		task	Micro Focus - UCA018 at unguaranteed in compiled programs and Java, wh	todo		0.4	0
+T0714.1	T0714	phase	调查	todo			1
+T0714.2	T0714	phase	设计	todo			1
+T0714.3	T0714	phase	实装	todo			1
+T0714.4	T0714	phase	测试	todo			1
+T0726		task	Java - mathematical functions for Micro Focus and the other intrinsic 	todo		2	0
+T0726.1	T0726	phase	调查	todo			1
+T0726.2	T0726	phase	设计	todo			1
+T0726.3	T0726	phase	实装	todo			1
+T0726.4	T0726	phase	测试	todo			1
+T0727		task	Java - items after an OCCURS DEPENDING ON table, tables with one in th	todo		2	0
+T0727.1	T0727	phase	调查	todo			1
+T0727.2	T0727	phase	设计	todo			1
+T0727.3	T0727	phase	实装	todo			1
+T0727.4	T0727	phase	测试	todo			1
+T0728		task	Java - EXEC CICS and DL/I with a description of the input: size and sp	todo		0.7	0
+T0728.1	T0728	phase	调查	todo			1
+T0728.2	T0728	phase	设计	todo			1
+T0728.3	T0728	phase	实装	todo			1
+T0728.4	T0728	phase	测试	todo			1
+T0733		task	Releases of the command: version numbers, change list, packages for Wi	todo		1.5	0
+T0733.1	T0733	phase	调查	todo			1
+T0733.2	T0733	phase	设计	todo			1
+T0733.3	T0733	phase	实装	todo			1
+T0733.4	T0733	phase	测试	todo			1
+T0734		task	GitHub - full suite on Linux beside Windows; dependency alerts	todo		0.5	0
+T0734.1	T0734	phase	调查	todo			1
+T0734.2	T0734	phase	设计	todo			1
+T0734.3	T0734	phase	实装	todo			1
+T0734.4	T0734	phase	测试	todo			1
+T0735		task	Time and memory on large sources: a repeatable measurement with limits	todo		0.7	0
+T0735.1	T0735	phase	调查	todo			1
+T0735.2	T0735	phase	设计	todo			1
+T0735.3	T0735	phase	实装	todo			1
+T0735.4	T0735	phase	测试	todo			1
+T0738		task	Java at a JA16SJIS database - cursor variables with CHAR beside other 	todo		1	0
+T0738.1	T0738	phase	调查	todo			1
+T0738.2	T0738	phase	设计	todo			1
+T0738.3	T0738	phase	实装	todo			1
+T0738.4	T0738	phase	测试	todo			1
+T0740		task	Java - programs with GEN-SQLCA; INITIALIZE REPLACING BY an item of a t	todo		0.6	0
+T0740.1	T0740	phase	调查	todo			1
+T0740.2	T0740	phase	设计	todo			1
+T0740.3	T0740	phase	实装	todo			1
+T0740.4	T0740	phase	测试	todo			1
+T0741		task	Small refusals of valid settings: acu_library, ansi_input_mode, SRCFOR	todo		1.2	0
+T0741.1	T0741	phase	调查	todo			1
+T0741.2	T0741	phase	设计	todo			1
+T0741.3	T0741	phase	实装	todo			1
+T0741.4	T0741	phase	测试	todo			1
+T0742		task	Three points to confirm: EXTERNAL length in Java, currency default of 	todo		0.6	0
+T0742.1	T0742	phase	调查	todo			1
+T0742.2	T0742	phase	设计	todo			1
+T0742.3	T0742	phase	实装	todo			1
+T0742.4	T0742	phase	测试	todo			1
+T0747		task	Micro Focus - SPZERO in compiled programs and in Java	todo		1.2	0
+T0747.1	T0747	phase	调查	todo			1
+T0747.2	T0747	phase	设计	todo			1
+T0747.3	T0747	phase	实装	todo			1
+T0747.4	T0747	phase	测试	todo			1
+T0748		task	Java - items of class NCHAR (PIC N, USAGE NCHAR, JAPANESE) under the d	todo		2.5	0
+T0748.1	T0748	phase	调查	todo			1
+T0748.2	T0748	phase	设计	todo			1
+T0748.3	T0748	phase	实装	todo			1
+T0748.4	T0748	phase	测试	todo			1
+T0750		task	Java - XML PARSE	todo		1.2	0
+T0750.1	T0750	phase	调查	todo			1
+T0750.2	T0750	phase	设计	todo			1
+T0750.3	T0750	phase	实装	todo			1
+T0750.4	T0750	phase	测试	todo			1
+T0751		task	Java - NOT ON EXCEPTION of DISPLAY for GnuCOBOL	todo		0.2	0
+T0751.1	T0751	phase	调查	todo			1
+T0751.2	T0751	phase	设计	todo			1
+T0751.3	T0751	phase	实装	todo			1
+T0751.4	T0751	phase	测试	todo			1
+T0771		task	The platform and the folder of the build settable in cobaltite.toml an	todo		1.2	0
+T0771.1	T0771	phase	调查	todo			1
+T0771.2	T0771	phase	设计	todo			1
+T0771.3	T0771	phase	实装	todo			1
+T0771.4	T0771	phase	测试	todo			1
+T0787		task	GROUP-USAGE BIT is ignored for Hitachi and ISO 2002	todo		0.8	0
+T0787.1	T0787	phase	调查	todo			1
+T0787.2	T0787	phase	设计	todo			1
+T0787.3	T0787	phase	实装	todo			1
+T0787.4	T0787	phase	测试	todo			1
+T0790		task	Micro Focus - USAGE BIT at level 14, part 4: Java	todo		1.5	0
+T0790.1	T0790	phase	调查	todo			1
+T0790.2	T0790	phase	设计	todo			1
+T0790.3	T0790	phase	实装	todo			1
+T0790.4	T0790	phase	测试	todo			1
+T0804		task	Micro Focus - USAGE BIT at level 14 in compiled programs	todo		1.5	0
+T0804.1	T0804	phase	调查	todo			1
+T0804.2	T0804	phase	设计	todo			1
+T0804.3	T0804	phase	实装	todo			1
+T0804.4	T0804	phase	测试	todo			1
+T0809		task	GnuCOBOL - ASSIGN TO the name of another file of the program is accept	todo		0.4	0
+T0809.1	T0809	phase	调查	todo			1
+T0809.2	T0809	phase	设计	todo			1
+T0809.3	T0809	phase	实装	todo			1
+T0809.4	T0809	phase	测试	todo			1
+T0815		task	IBM - words of METHOD-ID which the program does not carry out are igno	todo		0.4	0
+T0815.1	T0815	phase	调查	todo			1
+T0815.2	T0815	phase	设计	todo			1
+T0815.3	T0815	phase	实装	todo			1
+T0815.4	T0815	phase	测试	todo			1
+T0857		task	RM/COBOL - ACCEPT, DISPLAY, CONTROL and pop-up windows, CRT STATUS con	todo		2.5	0
+T0857.1	T0857	phase	调查	todo			1
+T0857.2	T0857	phase	设计	todo			1
+T0857.3	T0857	phase	实装	todo			1
+T0857.4	T0857	phase	测试	todo			1
+T0860		task	GnuCOBOL - STOP RUN with a number is accepted by cobc and not executed	todo		0.4	0
+T0860.1	T0860	phase	调查	todo			1
+T0860.2	T0860	phase	设计	todo			1
+T0860.3	T0860	phase	实装	todo			1
+T0860.4	T0860	phase	测试	todo			1
+T0874		task	文档整理	todo		5.0	0
+T0874.1	T0874	phase	调查	todo			1
+T0874.2	T0874	phase	设计	todo			1
+T0874.3	T0874	phase	实装	todo			1
+T0874.4	T0874	phase	测试	todo			1
+T0898		task	Audit of finished work - PL/SQL interpreter	todo		2	0
+T0898.1	T0898	phase	调查	todo			1
+T0898.2	T0898	phase	设计	todo			1
+T0898.3	T0898	phase	实装	todo			1
+T0898.4	T0898	phase	测试	todo			1
+T0902		task	Audit of finished work - CICS and DL/I	todo		2	0
+T0902.1	T0902	phase	调查	todo			1
+T0902.2	T0902	phase	设计	todo			1
+T0902.3	T0902	phase	实装	todo			1
+T0902.4	T0902	phase	测试	todo			1
+T0904		task	Audit of finished work - Other dialects, objects and reports	todo		2	0
+T0904.1	T0904	phase	调查	todo			1
+T0904.2	T0904	phase	设计	todo			1
+T0904.3	T0904	phase	实装	todo			1
+T0904.4	T0904	phase	测试	todo			1
+T0918		task	补查：XML/JSON、线程、JVM	blocked		4	0
+T0918.1	T0918	phase	调查	done	task-investigator		1
+T0918.2	T0918	phase	设计	todo			1
+T1290	T0918.2	task	线程审计第 1 片：线程本地存储与指针	merge-queue		3	2
+T1290.1	T1290	phase	调查	done	pm		3
+T1290.2	T1290	phase	设计	done	internal-designer		3
+T1290.3	T1290	phase	实装	done	runtime-engineer		3
+T1290.4	T1290	phase	测试	done	runtime-engineer		3
+T0918.3	T0918	phase	实装	todo			1
+T0918.4	T0918	phase	测试	todo			1
+T0943		task	Java 编译不过与消息	todo		8	0
+T0943.1	T0943	phase	调查	todo			1
+T0943.2	T0943	phase	设计	todo			1
+T0943.3	T0943	phase	实装	todo			1
+T0943.4	T0943	phase	测试	todo			1
+T0949		task	写文件规则的收尾	todo		1	0
+T0949.1	T0949	phase	调查	todo			1
+T0949.2	T0949	phase	设计	todo			1
+T0949.3	T0949	phase	实装	todo			1
+T0949.4	T0949	phase	测试	todo			1
+T0955		task	示例定论的 SQL 未定点	blocked		4	0
+T0955.1	T0955	phase	调查	done	task-investigator		1
+T0955.2	T0955	phase	设计	todo			1
+T1289	T0955.2	task	"SQL 未定点第 1 片：SELECT INTO 宿主表"	merge-queue		2.5	2
+T1289.1	T1289	phase	调查	todo			3
+T1289.2	T1289	phase	设计	done	internal-designer		3
+T1289.3	T1289	phase	实装	done	procobol-engineer		3
+T1289.4	T1289	phase	测试	done	procobol-engineer		3
+T0955.3	T0955	phase	实装	todo			1
+T0955.4	T0955	phase	测试	todo			1
+T1005		task	ISO/IBM：SORT 文件的 USE 过程	todo		2	0
+T1005.1	T1005	phase	调查	todo			1
+T1005.2	T1005	phase	设计	todo			1
+T1005.3	T1005	phase	实装	todo			1
+T1005.4	T1005	phase	测试	todo			1
+T1018		task	ACU：GIVING 后的十六进制数值	todo		2	0
+T1018.1	T1018	phase	调查	todo			1
+T1018.2	T1018	phase	设计	todo			1
+T1018.3	T1018	phase	实装	todo			1
+T1018.4	T1018	phase	测试	todo			1
+T1035		task	run：程序末尾出错位置为 0:0	todo		1	0
+T1035.1	T1035	phase	调查	todo			1
+T1035.2	T1035	phase	设计	todo			1
+T1035.3	T1035	phase	实装	todo			1
+T1035.4	T1035	phase	测试	todo			1
+T1047		task	"MF 自定义函数：递归（运行+编译）"	doing		9.5	0
+T1047.1	T1047	phase	调查	done	task-investigator		1
+T1047.2	T1047	phase	设计	todo			1
+T1294	T1047.2	task	Java：MF 自定义函数（递归与调用）	todo		9	2
+T1294.1	T1294	phase	调查	todo			3
+T1294.2	T1294	phase	设计	todo			3
+T1294.3	T1294	phase	实装	todo			3
+T1294.4	T1294	phase	测试	todo			3
+T1047.3	T1047	phase	实装	todo			1
+T1047.4	T1047	phase	测试	todo			1
+T1048		task	MF 自定义函数：原型与 REPOSITORY	todo		5	0
+T1048.1	T1048	phase	调查	todo			1
+T1048.2	T1048	phase	设计	todo			1
+T1048.3	T1048	phase	实装	todo			1
+T1048.4	T1048	phase	测试	todo			1
+T1050		task	Java：表排序等写法未支持	todo		5	0
+T1050.1	T1050	phase	调查	todo			1
+T1050.2	T1050	phase	设计	todo			1
+T1050.3	T1050	phase	实装	todo			1
+T1050.4	T1050	phase	测试	todo			1
+T1071		task	lint：浮点转小数会截断	todo		1.5	0
+T1071.1	T1071	phase	调查	todo			1
+T1071.2	T1071	phase	设计	todo			1
+T1071.3	T1071	phase	实装	todo			1
+T1071.4	T1071	phase	测试	todo			1
+T1085		task	INSPECT：GC 计数差一、RM TRAILING	blocked		2	0
+T1085.1	T1085	phase	调查	todo			1
+T1085.2	T1085	phase	设计	todo			1
+T1085.3	T1085	phase	实装	todo			1
+T1085.4	T1085	phase	测试	todo			1
+T1092		task	Windows：锁警告里的路径前缀	todo		0.5	0
+T1092.1	T1092	phase	调查	todo			1
+T1092.2	T1092	phase	设计	todo			1
+T1092.3	T1092	phase	实装	todo			1
+T1092.4	T1092	phase	测试	todo			1
+T1093		task	JSON NULL：两处未核实的疑点	todo		1	0
+T1093.1	T1093	phase	调查	todo			1
+T1093.2	T1093	phase	设计	todo			1
+T1093.3	T1093	phase	实装	todo			1
+T1093.4	T1093	phase	测试	todo			1
+T1100		task	IBM EXTERNAL 初始值未定义	todo		3	0
+T1100.1	T1100	phase	调查	todo			1
+T1100.2	T1100	phase	设计	todo			1
+T1100.3	T1100	phase	实装	todo			1
+T1100.4	T1100	phase	测试	todo			1
+T1102		task	Db2/HiRDB 断开后的游标	todo		2	0
+T1102.1	T1102	phase	调查	todo			1
+T1102.2	T1102	phase	设计	todo			1
+T1102.3	T1102	phase	实装	todo			1
+T1102.4	T1102	phase	测试	todo			1
+T1111		task	GC：SET TO FALSE、二进制项 NUMERIC 被拒	todo		4	0
+T1111.1	T1111	phase	调查	todo			1
+T1111.2	T1111	phase	设计	todo			1
+T1111.3	T1111	phase	实装	todo			1
+T1111.4	T1111	phase	测试	todo			1
+T1125		task	根源：Java 的检查靠手写重复	blocked		7	0
+T1125.1	T1125	phase	调查	done	task-investigator		1
+T1125.2	T1125	phase	设计	done	internal-designer		1
+T1125.3	T1125	phase	实装	todo			1
+T1125.4	T1125	phase	测试	todo			1
+T1131		task	指令 ODOOSVS	todo		5	0
+T1131.1	T1131	phase	调查	todo			1
+T1131.2	T1131	phase	设计	todo			1
+T1131.3	T1131	phase	实装	todo			1
+T1131.4	T1131	phase	测试	todo			1
+T1134		task	MF：CHAIN 语句	merge-queue		6	0
+T1134.1	T1134	phase	调查	done	task-investigator		1
+T1134.2	T1134	phase	设计	done	internal-designer		1
+T1134.3	T1134	phase	实装	done	runtime-engineer		1
+T1134.4	T1134	phase	测试	done	runtime-engineer		1
+T1135		task	Java：被调用程序中的地址项	doing		4	0
+T1135.1	T1135	phase	调查	done	task-investigator		1
+T1135.2	T1135	phase	设计	doing	internal-designer		1
+T1135.3	T1135	phase	实装	todo			1
+T1135.4	T1135	phase	测试	todo			1
+T1139		task	分析：交出去的存储跟踪到底	blocked		6	0
+T1139.1	T1139	phase	调查	done	task-investigator		1
+T1139.2	T1139	phase	设计	done	internal-designer		1
+T1139.3	T1139	phase	实装	todo			1
+T1139.4	T1139	phase	测试	todo			1
+T1140		task	SET ADDRESS OF 带 REDEFINES 的项	doing		3.5	0
+T1140.1	T1140	phase	调查	done	task-investigator		1
+T1140.2	T1140	phase	设计	doing	internal-designer		1
+T1140.3	T1140	phase	实装	todo			1
+T1140.4	T1140	phase	测试	todo			1
+T1144		task	"MF 自定义函数：条件与 EVALUATE 定点（切片 1+2）"	doing		4.5	0
+T1144.1	T1144	phase	调查	done	task-investigator		1
+T1144.2	T1144	phase	设计	done	internal-designer		1
+T1292	T1144.2	task	MF 自定义函数：EVALUATE 与 MOVE/算术接收方	todo		4	2
+T1292.1	T1292	phase	调查	todo			3
+T1292.2	T1292	phase	设计	todo			3
+T1292.3	T1292	phase	实装	todo			3
+T1292.4	T1292	phase	测试	todo			3
+T1293	T1144.2	task	MF 自定义函数：EVALUATE 定点（287）	todo		2.5	2
+T1293.1	T1293	phase	调查	todo			3
+T1293.2	T1293	phase	设计	todo			3
+T1293.3	T1293	phase	实装	todo			3
+T1293.4	T1293	phase	测试	todo			3
+T1144.3	T1144	phase	实装	todo			1
+T1144.4	T1144	phase	测试	todo			1
+T1145		task	MF：ANY LENGTH	merge-queue		2	0
+T1145.1	T1145	phase	调查	done	a8250c77864690d35		1
+T1145.2	T1145	phase	设计	done	internal-designer-T1145		1
+T1145.3	T1145	phase	实装	done	runtime-engineer		1
+T1145.4	T1145	phase	测试	done	runtime-engineer		1
+T1146		task	MF：外部浮点数据	doing		6	0
+T1146.1	T1146	phase	调查	done	task-investigator		1
+T1146.2	T1146	phase	设计	done	internal-designer		1
+T1146.3	T1146	phase	实装	done	runtime-engineer		1
+T1146.4	T1146	phase	测试	todo			1
+T1147		task	数据描述：编译版与 Java 仍拒绝	todo		4	0
+T1147.1	T1147	phase	调查	todo			1
+T1147.2	T1147	phase	设计	todo			1
+T1147.3	T1147	phase	实装	todo			1
+T1147.4	T1147	phase	测试	todo			1
+T1152		task	MF：EXEC 文本名	doing		3	0
+T1152.1	T1152	phase	调查	doing	task-investigator		1
+T1152.2	T1152	phase	设计	todo			1
+T1152.3	T1152	phase	实装	todo			1
+T1152.4	T1152	phase	测试	todo			1
+T1154		task	编译程序走 ODBC	todo		5	0
+T1154.1	T1154	phase	调查	todo			1
+T1154.2	T1154	phase	设计	todo			1
+T1154.3	T1154	phase	实装	todo			1
+T1154.4	T1154	phase	测试	todo			1
+T1155		task	影响面大的未定点	merge-queue		4	0
+T1155.1	T1155	phase	调查	done	task-investigator		1
+T1155.2	T1155	phase	设计	done	internal-designer		1
+T1288	T1155.2	task	39 位精确函数（UAR012 后续）	todo		5	2
+T1288.1	T1288	phase	调查	todo			3
+T1288.2	T1288	phase	设计	todo			3
+T1288.3	T1288	phase	实装	todo			3
+T1288.4	T1288	phase	测试	todo			3
+T1155.3	T1155	phase	实装	done	runtime-engineer		1
+T1155.4	T1155	phase	测试	done	runtime-engineer		1
+T1156		task	根源：重叠判断统一（其余步骤）	blocked		6	0
+T1156.1	T1156	phase	调查	done	task-investigator		1
+T1156.2	T1156	phase	设计	todo			1
+T1287	T1156.2	task	共享存储重叠判定：第 2a 片	merge-queue		4.5	2
+T1287.1	T1287	phase	调查	todo			3
+T1287.2	T1287	phase	设计	done	internal-designer		3
+T1287.3	T1287	phase	实装	done	runtime-engineer		3
+T1287.4	T1287	phase	测试	done	runtime-engineer		3
+T1156.3	T1156	phase	实装	todo			1
+T1156.4	T1156	phase	测试	todo			1
+T1159		task	MF 手册禁止的程序结构写法	todo		3	0
+T1159.1	T1159	phase	调查	todo			1
+T1159.2	T1159	phase	设计	todo			1
+T1159.3	T1159	phase	实装	todo			1
+T1159.4	T1159	phase	测试	todo			1
+T1162		task	常量按引用传给子程序	todo		4	0
+T1162.1	T1162	phase	调查	todo			1
+T1162.2	T1162	phase	设计	todo			1
+T1162.3	T1162	phase	实装	todo			1
+T1162.4	T1162	phase	测试	todo			1
+T1167		task	REPLACE 伪文本两端的逗号被丢掉	todo		2	0
+T1167.1	T1167	phase	调查	todo			1
+T1167.2	T1167	phase	设计	todo			1
+T1167.3	T1167	phase	实装	todo			1
+T1167.4	T1167	phase	测试	todo			1
+T1168		task	GnuCOBOL：计数器位数不够时的结果	todo		4	0
+T1168.1	T1168	phase	调查	todo			1
+T1168.2	T1168	phase	设计	doing	a008d52c6a5d99106		1
+T1168.3	T1168	phase	实装	todo			1
+T1168.4	T1168	phase	测试	todo			1
+T1178		task	check：COPY 进来的条目写错只报“不确定”	todo		2	0
+T1178.1	T1178	phase	调查	todo			1
+T1178.2	T1178	phase	设计	todo			1
+T1178.3	T1178	phase	实装	todo			1
+T1178.4	T1178	phase	测试	todo			1
+T1179		task	OpenTP1：只检查实际用到的字节	todo		4	0
+T1179.1	T1179	phase	调查	todo			1
+T1179.2	T1179	phase	设计	todo			1
+T1179.3	T1179	phase	实装	todo			1
+T1179.4	T1179	phase	测试	todo			1
+T1180		task	MQ、DL/I：lint 和流程图按同一张表	todo		1.5	0
+T1180.1	T1180	phase	调查	todo			1
+T1180.2	T1180	phase	设计	todo			1
+T1180.3	T1180	phase	实装	todo			1
+T1180.4	T1180	phase	测试	todo			1
+T1181		task	日立执行规则：T1251 后的 9 片	blocked		20.5	0
+T1181.1	T1181	phase	调查	done	task-investigator		1
+T1181.2	T1181	phase	设计	todo			1
+T1251	T1181.2	task	"日立执行规则：其余提交（7–13）"	merge-queue		7	2
+T1251.1	T1251	phase	调查	done	task-investigator		3
+T1251.2	T1251	phase	设计	done	internal-designer		3
+T1291	T1251.2	task	Java：URR070 带符号 DISPLAY 符号在前	todo		2	4
+T1291.1	T1291	phase	调查	todo			5
+T1291.2	T1291	phase	设计	todo			5
+T1291.3	T1291	phase	实装	todo			5
+T1291.4	T1291	phase	测试	todo			5
+T1251.3	T1251	phase	实装	done	runtime-engineer		3
+T1251.4	T1251	phase	测试	done	runtime-engineer		3
+T1181.3	T1181	phase	实装	todo			1
+T1181.4	T1181	phase	测试	todo			1
+T1182		task	"CICS 长队列名停止；DL/I 更新和部分键浏览出错"	doing		4.5	0
+T1182.1	T1182	phase	调查	done	a8ae0c6b60426a189		1
+T1182.2	T1182	phase	设计	done	internal-designer		1
+T1182.3	T1182	phase	实装	doing	engineer		1
+T1182.4	T1182	phase	测试	todo			1
+T1183		task	"CICS、DL/I 审计的其余问题"	todo		11	0
+T1183.1	T1183	phase	调查	todo			1
+T1183.2	T1183	phase	设计	todo			1
+T1183.3	T1183	phase	实装	todo			1
+T1183.4	T1183	phase	测试	todo			1
+T1184		task	"IBM：READ 后保留地址里的未定义字节"	doing		3.5	0
+T1184.1	T1184	phase	调查	doing	task-investigator		1
+T1184.2	T1184	phase	设计	todo			1
+T1184.3	T1184	phase	实装	todo			1
+T1184.4	T1184	phase	测试	todo			1
+T1185		task	"IBM：定长记录读短时，剩余字节未定义"	todo		1.5	0
+T1185.1	T1185	phase	调查	todo			1
+T1185.2	T1185	phase	设计	todo			1
+T1185.3	T1185	phase	实装	todo			1
+T1185.4	T1185	phase	测试	todo			1
+T1186		task	"READ 失败后使用记录区"	todo		3.5	0
+T1186.1	T1186	phase	调查	todo			1
+T1186.2	T1186	phase	设计	todo			1
+T1186.3	T1186	phase	实装	todo			1
+T1186.4	T1186	phase	测试	todo			1
+T1193		task	"Micro Focus：5 种合法写法被拒绝"	merge-queue		6.5	0
+T1193.1	T1193	phase	调查	done	task-investigator		1
+T1193.2	T1193	phase	设计	done	internal-designer/parser-engineer		1
+T1193.3	T1193	phase	实装	done	grammar-engineer		1
+T1193.4	T1193	phase	测试	done	parser-engineer		1
+T1195		task	"Micro Focus：语句之间的 $SET 被拒绝"	doing		5	0
+T1195.1	T1195	phase	调查	done	task-investigator		1
+T1195.2	T1195	phase	设计	done	feasibility-checker		1
+T1195.3	T1195	phase	实装	doing	engineer		1
+T1195.4	T1195	phase	测试	todo			1
+T1198		task	"Micro Focus 屏幕：越界字段停止、光标、$SET RM/XOPEN"	todo		5	0
+T1198.1	T1198	phase	调查	todo			1
+T1198.2	T1198	phase	设计	todo			1
+T1198.3	T1198	phase	实装	todo			1
+T1198.4	T1198	phase	测试	todo			1
+T1199		task	"屏幕审计的其余问题"	todo		13	0
+T1199.1	T1199	phase	调查	todo			1
+T1199.2	T1199	phase	设计	todo			1
+T1199.3	T1199	phase	实装	todo			1
+T1199.4	T1199	phase	测试	todo			1
+T1200		task	"Micro Focus 用户函数：其余 9 片"	todo		14	0
+T1200.1	T1200	phase	调查	todo			1
+T1200.2	T1200	phase	设计	todo			1
+T1200.3	T1200	phase	实装	todo			1
+T1200.4	T1200	phase	测试	todo			1
+T1201		task	"Micro Focus 用户函数写法：其余 10 片"	todo		14	0
+T1201.1	T1201	phase	调查	todo			1
+T1201.2	T1201	phase	设计	todo			1
+T1201.3	T1201	phase	实装	todo			1
+T1201.4	T1201	phase	测试	todo			1
+T1202		task	"Micro Focus ANY LENGTH：其余 7 片"	todo		9.5	0
+T1202.1	T1202	phase	调查	todo			1
+T1202.2	T1202	phase	设计	todo			1
+T1202.3	T1202	phase	实装	todo			1
+T1202.4	T1202	phase	测试	todo			1
+T1203		task	"Micro Focus：内含程序带 RETURNING 被拒绝"	doing		2.5	0
+T1203.1	T1203	phase	调查	done	task-investigator		1
+T1203.2	T1203	phase	设计	done	feasibility-checker		1
+T1203.3	T1203	phase	实装	doing	runtime-engineer		1
+T1203.4	T1203	phase	测试	todo			1
+T1204		task	"RM/COBOL：INSPECT TRAILING 尚未支持"	todo		1.5	0
+T1204.1	T1204	phase	调查	todo			1
+T1204.2	T1204	phase	设计	todo			1
+T1204.3	T1204	phase	实装	todo			1
+T1204.4	T1204	phase	测试	todo			1
+T1206		task	"DL/I：提交后才因区域太短被拒绝"	todo		1.5	0
+T1206.1	T1206	phase	调查	todo			1
+T1206.2	T1206	phase	设计	todo			1
+T1206.3	T1206	phase	实装	todo			1
+T1206.4	T1206	phase	测试	todo			1
+T1207		task	"MQ：只检查实际用到的字节"	todo		3.5	0
+T1207.1	T1207	phase	调查	todo			1
+T1207.2	T1207	phase	设计	todo			1
+T1207.3	T1207	phase	实装	todo			1
+T1207.4	T1207	phase	测试	todo			1
+T1209		task	"同一程序用两个 SELECT 打开同一索引文件丢更新"	doing		2	0
+T1209.1	T1209	phase	调查	todo			1
+T1209.2	T1209	phase	设计	todo			1
+T1209.3	T1209	phase	实装	todo			1
+T1209.4	T1209	phase	测试	todo			1
+T1210		task	"Java：ASSIGN TO " " 建出空格名文件"	todo		0.5	0
+T1210.1	T1210	phase	调查	todo			1
+T1210.2	T1210	phase	设计	todo			1
+T1210.3	T1210	phase	实装	todo			1
+T1210.4	T1210	phase	测试	todo			1
+T1213		task	"check/lint/流程图：WITH DEBUGGING MODE 时调试行被当注释"	doing		2	0
+T1213.1	T1213	phase	调查	done	task-investigator		1
+T1213.2	T1213	phase	设计	done	feasibility-checker		1
+T1213.3	T1213	phase	实装	todo			1
+T1213.4	T1213	phase	测试	todo			1
+T1214		task	"Micro Focus XML PARSE：空属性多报一个事件"	todo		1	0
+T1214.1	T1214	phase	调查	todo			1
+T1214.2	T1214	phase	设计	todo			1
+T1214.3	T1214	phase	实装	todo			1
+T1214.4	T1214	phase	测试	todo			1
+T1216		task	"面向对象类库：23 个已查清的点改为可执行"	todo		5	0
+T1216.1	T1216	phase	调查	todo			1
+T1216.2	T1216	phase	设计	todo			1
+T1216.3	T1216	phase	实装	todo			1
+T1216.4	T1216	phase	测试	todo			1
+T1217		task	"Micro Focus：顺序文件混用 WRITE 时多写一个换行字节"	doing		2	0
+T1217.1	T1217	phase	调查	done	task-investigator		1
+T1217.2	T1217	phase	设计	done	feasibility-checker		1
+T1217.3	T1217	phase	实装	todo			1
+T1217.4	T1217	phase	测试	todo			1
+T1218		task	"文件名、缺目录状态码、UNIX 功能键：按查到的结果改"	todo		2	0
+T1218.1	T1218	phase	调查	todo			1
+T1218.2	T1218	phase	设计	todo			1
+T1218.3	T1218	phase	实装	todo			1
+T1218.4	T1218	phase	测试	todo			1
+T1219		task	"Micro Focus：PIC 9P 与文字比较结果相反"	todo		1	0
+T1219.1	T1219	phase	调查	todo			1
+T1219.2	T1219	phase	设计	todo			1
+T1219.3	T1219	phase	实装	todo			1
+T1219.4	T1219	phase	测试	todo			1
+T1220		task	"Micro Focus：SET 重叠索引结果与公开运行相反"	todo		1.5	0
+T1220.1	T1220	phase	调查	todo			1
+T1220.2	T1220	phase	设计	todo			1
+T1220.3	T1220	phase	实装	todo			1
+T1220.4	T1220	phase	测试	todo			1
+T1221		task	"JaCoCo 覆盖率：已执行的分支、段落被报成未执行"	merge-queue		3	0
+T1221.1	T1221	phase	调查	done	a6b84ed60a35f840c		1
+T1221.2	T1221	phase	设计	done	T1189-author		1
+T1221.3	T1221	phase	实装	done	T1221-author		1
+T1221.4	T1221	phase	测试	done	T1221-author		1
+T1223		task	"Micro Focus CASE：不加引号的程序名按原样保留；库例程读文件"	doing		7	0
+T1223.1	T1223	phase	调查	done	task-investigator		1
+T1223.2	T1223	phase	设计	done	feasibility-checker		1
+T1150	T1223.2	task	MF CASE：按级别与平台的默认值	doing		3	2
+T1150.1	T1150	phase	调查	done	task-investigator		3
+T1150.2	T1150	phase	设计	done	internal-designer		3
+T1150.3	T1150	phase	实装	todo			3
+T1150.4	T1150	phase	测试	todo			3
+T1286	T1223.2	task	MF CASE：程序名大小写余下部分	doing		2	2
+T1286.1	T1286	phase	调查	todo			3
+T1286.2	T1286	phase	设计	done	internal-designer		3
+T1286.3	T1286	phase	实装	todo			3
+T1286.4	T1286	phase	测试	todo			3
+T1223.3	T1223	phase	实装	doing	runtime-engineer		1
+T1223.4	T1223	phase	测试	todo			1
+T1224		task	"编译指令：查清的 INITCALL、EARLY-RELEASE 等改为按结果执行"	todo		2	0
+T1224.1	T1224	phase	调查	todo			1
+T1224.2	T1224	phase	设计	todo			1
+T1224.3	T1224	phase	实装	todo			1
+T1224.4	T1224	phase	测试	todo			1
+T1225		task	"查证记录：把 609 个点的联网结果写进 docs/evidence"	todo		1.5	0
+T1225.1	T1225	phase	调查	todo			1
+T1225.2	T1225	phase	设计	todo			1
+T1225.3	T1225	phase	实装	todo			1
+T1225.4	T1225	phase	测试	todo			1
+T1228		task	"未定义字节的标记丢失：CANCEL 后、RETURNING 后"	todo		4	0
+T1228.1	T1228	phase	调查	todo			1
+T1228.2	T1228	phase	设计	todo			1
+T1228.3	T1228	phase	实装	todo			1
+T1228.4	T1228	phase	测试	todo			1
+T1229		task	"DL/I：HDAM 根段按键排序，应保持记录顺序"	todo		1	0
+T1229.1	T1229	phase	调查	todo			1
+T1229.2	T1229	phase	设计	todo			1
+T1229.3	T1229	phase	实装	todo			1
+T1229.4	T1229	phase	测试	todo			1
+T1231		task	"ISO:1985：字母与数字之间的 MOVE 未被拒绝"	todo		1	0
+T1231.1	T1231	phase	调查	todo			1
+T1231.2	T1231	phase	设计	todo			1
+T1231.3	T1231	phase	实装	todo			1
+T1231.4	T1231	phase	测试	todo			1
+T1232		task	"Java：CALL 只用到的字节（IBM 短记录）"	todo		2	0
+T1232.1	T1232	phase	调查	todo			1
+T1232.2	T1232	phase	设计	todo			1
+T1232.3	T1232	phase	实装	todo			1
+T1232.4	T1232	phase	测试	todo			1
+T1233		task	"ACU、RM、日立：源码里的制表符应补空格"	todo		1.5	0
+T1233.1	T1233	phase	调查	todo			1
+T1233.2	T1233	phase	设计	todo			1
+T1233.3	T1233	phase	实装	todo			1
+T1233.4	T1233	phase	测试	todo			1
+T1234		task	"IBM：DIVIDE REMAINDER 小数超过 dmax 时与手册差最后几位"	todo		1.5	0
+T1234.1	T1234	phase	调查	todo			1
+T1234.2	T1234	phase	设计	todo			1
+T1234.3	T1234	phase	实装	todo			1
+T1234.4	T1234	phase	测试	todo			1
+T1235		task	"文档：共享存储设计页与两处历史描述需重写"	todo		1	0
+T1235.1	T1235	phase	调查	todo			1
+T1235.2	T1235	phase	设计	todo			1
+T1235.3	T1235	phase	实装	todo			1
+T1235.4	T1235	phase	测试	todo			1
+T1237		task	"格式化：INCLUDE 带扩展名、REPLACE OFF 在 END-IF 后不处理"	todo		1.5	0
+T1237.1	T1237	phase	调查	todo			1
+T1237.2	T1237	phase	设计	todo			1
+T1237.3	T1237	phase	实装	todo			1
+T1237.4	T1237	phase	测试	todo			1
+T1238		task	"流程图：OpenESQL 缺 COPY 文件时多出名为 COPY 的表"	todo		1	0
+T1238.1	T1238	phase	调查	todo			1
+T1238.2	T1238	phase	设计	todo			1
+T1238.3	T1238	phase	实装	todo			1
+T1238.4	T1238	phase	测试	todo			1
+T1239		task	"IBM：商为负而接收项无符号时的余数，手册未写"	todo		1	0
+T1239.1	T1239	phase	调查	todo			1
+T1239.2	T1239	phase	设计	todo			1
+T1239.3	T1239	phase	实装	todo			1
+T1239.4	T1239	phase	测试	todo			1
+T1240		task	"MF 手册禁止的数据写法：其余 13 步"	todo		15.5	0
+T1240.1	T1240	phase	调查	todo			1
+T1240.2	T1240	phase	设计	todo			1
+T1240.3	T1240	phase	实装	todo			1
+T1240.4	T1240	phase	测试	todo			1
+T1241		task	"下标里除以零：三种方式结果不同"	todo		1	0
+T1241.1	T1241	phase	调查	todo			1
+T1241.2	T1241	phase	设计	todo			1
+T1241.3	T1241	phase	实装	todo			1
+T1241.4	T1241	phase	测试	todo			1
+T1242		task	"下标里的部分引用被当成字段本身的：另外 15 处"	doing		3	0
+T1242.1	T1242	phase	调查	done	task-investigator		1
+T1242.2	T1242	phase	设计	done	feasibility-checker		1
+T1242.3	T1242	phase	实装	doing	runtime-engineer		1
+T1242.4	T1242	phase	测试	todo			1
+T1243		task	"Java：未使用的参数（无界表、越界地址）"	todo		2	0
+T1243.1	T1243	phase	调查	todo			1
+T1243.2	T1243	phase	设计	todo			1
+T1243.3	T1243	phase	实装	todo			1
+T1243.4	T1243	phase	测试	todo			1
+T1244		task	"XML/JSON GENERATE：COUNT IN 的下标被输出本身改动"	todo		1	0
+T1244.1	T1244	phase	调查	todo			1
+T1244.2	T1244	phase	设计	todo			1
+T1244.3	T1244	phase	实装	todo			1
+T1244.4	T1244	phase	测试	todo			1
+T1245		task	"流程图：PERFORM 条件里调用段函数时的求值顺序"	todo		2.5	0
+T1245.1	T1245	phase	调查	todo			1
+T1245.2	T1245	phase	设计	todo			1
+T1245.3	T1245	phase	实装	todo			1
+T1245.4	T1245	phase	测试	todo			1
+T1246		task	"GnuCOBOL：INSPECT、UNSTRING 的操作数按顺序查找时用错"	todo		3	0
+T1246.1	T1246	phase	调查	todo			1
+T1246.2	T1246	phase	设计	todo			1
+T1246.3	T1246	phase	实装	todo			1
+T1246.4	T1246	phase	测试	todo			1
+T1247		task	"check --for java：文件夹里另有文件读不懂时漏报 Java 拒绝"	todo		1	0
+T1247.1	T1247	phase	调查	todo			1
+T1247.2	T1247	phase	设计	todo			1
+T1247.3	T1247	phase	实装	todo			1
+T1247.4	T1247	phase	测试	todo			1
+T1248		task	"JaCoCo 覆盖率：复制本和多程序的行对应"	todo		3	0
+T1248.1	T1248	phase	调查	todo			1
+T1248.2	T1248	phase	设计	todo			1
+T1248.3	T1248	phase	实装	todo			1
+T1248.4	T1248	phase	测试	todo			1
+T1249		task	"JaCoCo 覆盖率：各报告格式写明未知"	todo		3	0
+T1249.1	T1249	phase	调查	todo			1
+T1249.2	T1249	phase	设计	todo			1
+T1249.3	T1249	phase	实装	todo			1
+T1249.4	T1249	phase	测试	todo			1
+T1252		task	"CICS：浏览中 RIDFLD 置 X'FF' 登记为未定点"	todo		1.5	0
+T1252.1	T1252	phase	调查	todo			1
+T1252.2	T1252	phase	设计	todo			1
+T1252.3	T1252	phase	实装	todo			1
+T1252.4	T1252	phase	测试	todo			1
+T1253		task	"GnuCOBOL：PIC X(n) COMP-5 按数字处理"	doing		2	0
+T1253.1	T1253	phase	调查	done	task-investigator		1
+T1253.2	T1253	phase	设计	done	feasibility-checker		1
+T1253.3	T1253	phase	实装	done	runtime-engineer		1
+T1253.4	T1253	phase	测试	todo			1
+T1254		task	"Micro Focus：WRITE FROM 与普通 MOVE 不一致"	doing		5	0
+T1254.1	T1254	phase	调查	done	task-investigator		1
+T1254.2	T1254	phase	设计	done	feasibility-checker		1
+T1254.3	T1254	phase	实装	doing	runtime-engineer		1
+T1254.4	T1254	phase	测试	todo			1
+T1255		task	"Java：DISPLAY-1 与国家字符数字项"	todo		7	0
+T1255.1	T1255	phase	调查	todo			1
+T1255.2	T1255	phase	设计	todo			1
+T1255.3	T1255	phase	实装	todo			1
+T1255.4	T1255	phase	测试	todo			1
+T1259		task	"Micro Focus：EXTERNAL 打印文件两种记录长度时编译版字节不同"	todo		1.5	0
+T1259.1	T1259	phase	调查	todo			1
+T1259.2	T1259	phase	设计	todo			1
+T1259.3	T1259	phase	实装	todo			1
+T1259.4	T1259	phase	测试	todo			1
+T1263		task	"SORT 文件多种记录长度时 RETURN 读到未定义字节"	todo		2.5	0
+T1263.1	T1263	phase	调查	todo			1
+T1263.2	T1263	phase	设计	todo			1
+T1263.3	T1263	phase	实装	todo			1
+T1263.4	T1263	phase	测试	todo			1
+T1265		task	"Micro Focus：多文件时调用到错误的程序"	todo		3	0
+T1265.1	T1265	phase	调查	todo			1
+T1265.2	T1265	phase	设计	todo			1
+T1265.3	T1265	phase	实装	todo			1
+T1265.4	T1265	phase	测试	todo			1
+T1266		task	"GnuCOBOL：内含程序名大小写在索引中与运行不一致"	todo		1.5	0
+T1266.1	T1266	phase	调查	todo			1
+T1266.2	T1266	phase	设计	todo			1
+T1266.3	T1266	phase	实装	todo			1
+T1266.4	T1266	phase	测试	todo			1
+T1267		task	"check/图：level 66、BINARY-LONG、COMP-6 的判断遗漏"	todo		2.5	0
+T1267.1	T1267	phase	调查	todo			1
+T1267.2	T1267	phase	设计	todo			1
+T1267.3	T1267	phase	实装	todo			1
+T1267.4	T1267	phase	测试	todo			1
+T1268		task	"流程图：没分析到的位置一律标明未知"	doing		7	0
+T1268.1	T1268	phase	调查	done	feasibility-checker		1
+T1268.2	T1268	phase	设计	done	internal-designer		1
+T1268.3	T1268	phase	实装	doing	runtime-engineer		1
+T1268.4	T1268	phase	测试	todo			1
+T1270		task	"GnuCOBOL：无符号 COMP-5 减到负数时结果错"	doing		3	0
+T1270.1	T1270	phase	调查	done	feasibility-checker		1
+T1270.2	T1270	phase	设计	done	feasibility-checker		1
+T1270.3	T1270	phase	实装	done	runtime-engineer		1
+T1270.4	T1270	phase	测试	todo			1
+T1272		task	"Micro Focus：TRUNC"ACU"、HOST-NUMMOVE 对隐式传送不生效"	todo		4	0
+T1272.1	T1272	phase	调查	todo			1
+T1272.2	T1272	phase	设计	todo			1
+T1272.3	T1272	phase	实装	todo			1
+T1272.4	T1272	phase	测试	todo			1
+T1273		task	"短记录后面写出未赋值的字节，没有提示"	todo		4	0
+T1273.1	T1273	phase	调查	todo			1
+T1273.2	T1273	phase	设计	todo			1
+T1273.3	T1273	phase	实装	todo			1
+T1273.4	T1273	phase	测试	todo			1
+T1274		task	"IBM CICS：DFHCOMMAREA 带 GLOBAL 时崩溃"	todo		1.5	0
+T1274.1	T1274	phase	调查	todo			1
+T1274.2	T1274	phase	设计	todo			1
+T1274.3	T1274	phase	实装	todo			1
+T1274.4	T1274	phase	测试	todo			1
+T1275		task	"跨编译器调用：RETURNING 之后 RETURN-CODE 未知"	todo		4	0
+T1275.1	T1275	phase	调查	todo			1
+T1275.2	T1275	phase	设计	todo			1
+T1275.3	T1275	phase	实装	todo			1
+T1275.4	T1275	phase	测试	todo			1
+T1276		task	"Micro Focus：较长的重定义尾部填成 X"00" 而不是空格"	doing		2	0
+T1276.1	T1276	phase	调查	done	feasibility-checker		1
+T1276.2	T1276	phase	设计	doing	internal-designer		1
+T1276.3	T1276	phase	实装	todo			1
+T1276.4	T1276	phase	测试	todo			1
+T1277		task	"Pro*COBOL：level 49 的 VARCHAR 文本带 JUSTIFIED 被误拒"	doing		1.5	0
+T1277.1	T1277	phase	调查	done	feasibility-checker		1
+T1277.2	T1277	phase	设计	todo			1
+T1277.3	T1277	phase	实装	todo			1
+T1277.4	T1277	phase	测试	todo			1
+T1278		task	"Micro Focus：带原型的 CALL 检查；同进程记录锁关闭时的状态"	todo		3	0
+T1278.1	T1278	phase	调查	todo			1
+T1278.2	T1278	phase	设计	todo			1
+T1278.3	T1278	phase	实装	todo			1
+T1278.4	T1278	phase	测试	todo			1
+T1279		task	"Micro Focus：运行错误后的退出状态应为 255"	doing		2	0
+T1279.1	T1279	phase	调查	doing	task-investigator		1
+T1279.2	T1279	phase	设计	todo			1
+T1279.3	T1279	phase	实装	todo			1
+T1279.4	T1279	phase	测试	todo			1
+T1280		task	"Micro Focus：NOBOUND 后写 SSRANGE，6.0 及以前应照常运行"	doing		1.5	0
+T1280.1	T1280	phase	调查	doing	task-investigator		1
+T1280.2	T1280	phase	设计	todo			1
+T1280.3	T1280	phase	实装	todo			1
+T1280.4	T1280	phase	测试	todo			1
+T1281		task	"Micro Focus：无效数字、溢出的已公布结果"	todo		4	0
+T1281.1	T1281	phase	调查	todo			1
+T1281.2	T1281	phase	设计	todo			1
+T1281.3	T1281	phase	实装	todo			1
+T1281.4	T1281	phase	测试	todo			1
+T1282		task	"Micro Focus：RETRYLOCK 按语句生效"	todo		2	0
+T1282.1	T1282	phase	调查	todo			1
+T1282.2	T1282	phase	设计	todo			1
+T1282.3	T1282	phase	实装	todo			1
+T1282.4	T1282	phase	测试	todo			1
+T1283		task	"GnuCOBOL：只写 NOT ON SIZE ERROR 时应存截断的结果"	todo		1.5	0
+T1283.1	T1283	phase	调查	todo			1
+T1283.2	T1283	phase	设计	todo			1
+T1283.3	T1283	phase	实装	todo			1
+T1283.4	T1283	phase	测试	todo			1
+T1284		task	"HiRDB：SQLDA 用它自己的类型码"	todo		3	0
+T1284.1	T1284	phase	调查	todo			1
+T1284.2	T1284	phase	设计	todo			1
+T1284.3	T1284	phase	实装	todo			1
+T1284.4	T1284	phase	测试	todo			1
+T1285		task	"流程图：标志 128 的 CBL_READ_FILE 被当成写了缓冲区"	doing		1	0
+T1285.1	T1285	phase	调查	done	task-investigator		1
+T1285.2	T1285	phase	设计	todo			1
+T1285.3	T1285	phase	实装	todo			1
+T1285.4	T1285	phase	测试	todo			1
+T1262	T1187.2	task	"check：可变长表的字节改由后面项目显示时误报未使用"	doing		4.5	0
+T1262.1	T1262	phase	调查	done	task-investigator		1
+T1262.2	T1262	phase	设计	doing	internal-designer		1
+T1262.3	T1262	phase	实装	todo			1
+T1262.4	T1262	phase	测试	todo			1

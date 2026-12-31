@@ -14,7 +14,7 @@ STEPS = [('study', '调查'), ('design', '设计'), ('code', '实装'), ('unit',
 def front(path):
     s = open(path, errors='replace').read(4000)
     def f(k):
-        m = re.search(r'^' + k + r':\s*(.*)$', s, re.M)
+        m = re.search(r'^' + k + r':[ \t]*(.*)$', s, re.M)
         return m.group(1).strip() if m else ''
     return f
 
@@ -61,3 +61,54 @@ for t, epic, pri, st, title, est, dep in tasks:
     out.append('')
 open(os.path.join(HERE, 'wbs-tasks.md'), 'w').write('\n'.join(out))
 print(f'wbs: {len(tasks)} open tasks, wbs-tasks.md written')
+
+# ---- real WBS nodes (wbs-nodes.tsv): every open task is split into four sub-task records (T####.1..4)
+info = {}
+for pat in ('tasks/*.md', 'tasks/done/*.md'):
+    for p in sorted(glob.glob(os.path.join(HERE, pat))):
+        f = front(p)
+        t = f('id') or os.path.basename(p).split('-')[0]
+        if not t.startswith('T'):
+            continue
+        info[t] = dict(parent=(f('parent') or f('epic')), split=(f('split_at') or 'design'),
+                       title=(f('short') or f('title'))[:70], state=norm(f('state') or ''), est=f('estimate_h'))
+PH = [('study', '1', '调查'), ('design', '2', '设计'), ('code', '3', '实装'), ('unit', '4', '测试')]
+PNUM = {'study': '1', 'design': '2', 'code': '3', 'unit': '4'}
+open_ids = sorted(t for t, v in info.items() if v['state'] not in ('done', 'dropped'))
+incl = set(open_ids)
+for t in open_ids:
+    par = info[t]['parent']
+    while par and par in info and par not in incl:
+        incl.add(par)
+        par = info[par]['parent']
+
+def parent_node(t):
+    par = info[t]['parent']
+    if par and par in incl:
+        return f"{par}.{PNUM.get(info[t]['split'], '2')}"
+    return ''
+
+rows, seen = [], set()
+def emit(t, depth):
+    if t in seen or t not in info:
+        return
+    seen.add(t)
+    v = info[t]
+    rows.append((t, parent_node(t), 'task', v['title'], v['state'], '', v['est'] or '', depth))
+    for k, num, name in PH:
+        st, who, ret = step_state(t, k)
+        pst = {'done': 'done', 'doing': 'doing'}.get(st, 'todo')
+        rows.append((f"{t}.{num}", t, 'phase', name, pst, who, '', depth + 1))
+        for c in sorted(c for c in open_ids if info[c]['parent'] == t and info[c]['split'] == k):
+            emit(c, depth + 2)
+
+for t in sorted(t for t in incl if info[t]['state'] not in ('done', 'dropped') and parent_node(t) == ''):
+    emit(t, 0)
+for t in sorted(open_ids):
+    if t not in seen:
+        emit(t, 0)
+with open(os.path.join(HERE, 'wbs-nodes.tsv'), 'w') as f:
+    f.write('node\tparent\tkind\ttitle\tstate\towner\test\tdepth\n')
+    for r in rows:
+        f.write('\t'.join(str(x).replace('\t', ' ') for x in r) + '\n')
+print(f'wbs nodes: {len(rows)} rows')

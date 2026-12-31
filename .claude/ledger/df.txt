@@ -1,2 +1,0 @@
-Filesystem      Size  Used Avail Use% Mounted on
-tmpfs           7.7G  6.0G  1.8G  78% /tmp
