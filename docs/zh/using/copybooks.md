@@ -21,7 +21,7 @@
 | `… and … are both candidates …` 或 `it is … by one reading and … by the other …` | 有两个文件都符合，而手册没有说明 Micro Focus 取哪一个 | 在程序里写上扩展名，缩短 `COPYEXT`，或者去掉其中一个文件 |
 | `run` 报告 `something is missing here: COPY …`，但没有关于副本的消息 | 根本没有读取副本，而[缺了副本程序就不执行](#没有完成的-copy-会让程序停下) | 加上 `--preprocess`；在项目中去掉 `expand = false` |
 | `run` 报告 `something is missing here: COPY …`，前面还有关于副本的消息 | 查找过副本，但没有采用 | 按关于副本的那条消息改正 |
-| `check` 报告 `… was not read, so what … in is not known here` | 根本没有读取副本，因此有些结果不确定 | 加上 `--preprocess`；在项目中去掉 `expand = false` |
+| `check` 报告 `… was not read, so what … in is not known here` | 根本没有读取副本，因此有些结果不确定。一条消息代表文件里所有这样的语句，不论它们在哪里，也包括未能理解的文本里的语句 | 加上 `--preprocess`；在项目中去掉 `expand = false` |
 
 要列出项目中所有找不到的副本，请运行 `cobaltite export --project . -o out`，然后打开 `out/missing-copybooks.csv`。
 

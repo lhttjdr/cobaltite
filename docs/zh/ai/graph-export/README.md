@@ -1,10 +1,10 @@
-# 图导出：控制流与数据流的 JSON lines（格式 29）
+# 图导出：控制流与数据流的 JSON lines（格式 30）
 
 `cobaltite analyze` 输出的 JSON lines：每个程序的控制流和数据流，供图数据库使用。
 
 相关：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文档目录](../../README.md#文档目录)
 
-状态：格式 29。旧格式的基础层会被拒绝（退出状态 3），请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
+状态：格式 30。旧格式的基础层会被拒绝（退出状态 3），请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -202,7 +202,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `File` | 外部文件，程序之间共享 | `name` |
 | `Table` | SQL 表或视图 | `name`、`schema` |
 | `Column` | 表的列 | `name` |
-| `Copybook` | COPY 语句所指的 copybook | `path`（相对项目；cobaltite 自带的为 `<builtin>/...`）、`found`、`builtin`；没找到的还有按原文写的 `name` 和 `library`。COPY 未发生的原因在清单中该单元的 `warnings` 里（[单元](units.md#单元键与清单)） |
+| `Copybook` | `COPY`、`EXEC SQL INCLUDE`、`-INC` 或 `++INCLUDE` 所指的 copybook，不论该语句是否执行了 | `path`（相对项目；cobaltite 自带的为 `<builtin>/...`）、`found`、`builtin`；没找到的还有大写的 `name` 和 `library`。同一个找不到的名字只有一个顶点 `copybook:?<NAME>`，不论由哪种语句指出。语句未执行的原因在清单中该单元的 `warnings` 里（[单元](units.md#单元键与清单)） |
 | `Routine` | CALL 所指的运行时例程：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL 的例程；IBM MQ 的调用；编译器库例程 | `name`、`kind`（`unit-test`、`dli`、`oracle`、`mq`；`mf-library`、`gc-library`、`ibm-library`、`rm-library`、`acu-library`），`mq` 时有 `page`（IBM MQ 参考的页面），库例程时有 `page`、`book` 和 `executed`（Cobaltite 执行的例程，如 `CBL_TOUPPER`，以及执行部分功能的 `X"AF"` 为 `true`） |
 | `Container` | CICS 容器 | `channel`、`name` |
 | `Transaction` | CICS 事务 | `name` |
@@ -244,7 +244,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `REACHES` | Definitions | Statement（读） | | 程序 |
 | `READS`、`WRITES` | Statement | FileDescription、Table、Column、Container | `host`（宿主变量的 ID）、`into`、`from` | 程序 |
 | `ASSIGNED_TO` | FileDescription | File | | 程序 |
-| `COPIES` | Program | Copybook | COPY 语句的位置（`file`、`line`、`column`，在 copybook 里的还有 `copy`） | 程序 |
+| `COPIES` | Program | Copybook | 每条语句一条边：`form`（`COPY`、`INCLUDE`、`-INC` 或 `++INCLUDE`）及其位置（`file`、`line`、`column`、`end_line`、`end_column`，在 copybook 里的还有 `copy`）。语句不在任何程序里时有 `outside: true`：边从源文件中的下一个程序出发，在最后一个程序之后则从最后一个程序出发 | 程序 |
 | `CALLS` | Statement | Program、Routine | `static`（目标为字面量时为 true）、`via`（`call`、`link`、`xctl`、`start`） | links |
 | `PASSES` | DataItem | DataItem | `order`、`passing`（`reference`、`content`、`value`、`commarea`、`returning`）、`statement`（CALL 的 ID） | links |
 | `STARTS` | Statement | Transaction | | 程序 |
@@ -665,7 +665,30 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 
 **旧格式的基础层会被拒绝，请用 `analyze -o` 重新写并重新导入。** 源程序中有下表所列内容时，同样的源程序得到不同的图（由 `apps/cobaltite-cli/tests/graph/cases` 和 `apps/cobaltite-cli/tests/graph_warnings.rs` 的用例测试）。
 
-`form` 一行和改变答案的各行是格式 29 新增的。
+### 格式 30：哪个程序复制哪个 copybook
+
+**图里有每一条复制 copybook 的语句，不再只有程序里的 `COPY`。** 请用 `analyze -o` 写出新的基础层；之后上层照旧工作，`delete.jsonl` 不列出 `COPIES`，因为边随其程序的单元一起删除。
+
+| 源程序中 | 旧的图 | 格式 30 的图 |
+| --- | --- | --- |
+| `EXEC SQL INCLUDE`、`-INC`（LIBRARIAN）、`++INCLUDE`（PANVALET），也包括 `SQLCA`、`ORACA` 和 `SQLDA` | 什么也不说 | 一个 `Copybook` 顶点，和一条带 `form` 的 `COPIES` 边 |
+| 程序里的 `COPY` | 没有 `form` 的 `COPIES` | `form` 为 `COPY` 的 `COPIES` |
+| 以上语句在第一个程序之前、两个程序之间或最后一个程序之后 | 什么也不说 | 带 `outside: true` 的 `COPIES` |
+| copybook 找不到，且语句在 EXEC SQL、EXEC CICS 里或在未能理解的文本里，如 `88 X COPY M.` | 只有清单里的警告 | 指向 `found: false` 的 `Copybook` 的 `COPIES` |
+| 语句在源文件无法继续读取的位置之后，或源文件没有程序 | 什么也不说 | 该单元的 [`unplaced_copies`](units.md#没有边的复制语句) 中的一项 |
+| 一个 copybook 复制另一个，又在程序里被复制两次 | 两条边同一个 id，ArcadeDB 的唯一索引会拒绝 | 各有自己的 id |
+| 程序里对同一个 copybook 的第二条语句现在也列出 | id 中为 `COPIES` | `COPIES[file:line:column]` |
+
+- 只要 `COPY` 语句时，取 `form = 'COPY'` 的边。Pro\*COBOL 读取 INCLUDE 的文本，不读取 COPY 的文本（Programmer's Guide 26，2.2.8，GUID-0499C071），所以宿主变量在前者里有效，在后者里无效。
+- `outside: true` 的语句不是边起点那个程序的文本。
+- 请从属性读取 `file`、`line` 和 `copy`，不要从 id 读取。同一程序对同一 copybook 的两条语句 `file:line:column` 相同时（例如在被复制两次的 copybook 里），id 在它前面写出把它们复制进来的语句：`COPIES[src/P.cbl:5:12>copy/NEST.cpy:1:12]`。
+- 断定没有程序复制某个 copybook 之前，也要看 `unplaced_copies`：它和边合起来包含源文件里的每一条这种语句。
+- LIBRARIAN 和 PANVALET 的级别 1 忽略各自的语句（HRCDRHCDIR8W、HRCDRHCDIR93），所以图里没有它们。ACUCOBOL-GT 的 `COPY RESOURCE` 和 BASIS 语句不复制文本，图里也没有。
+- 用 `expand = false` 时不查找 copybook：每条语句都是 `found: false`。注释项里的语句，包括紧跟在 PROGRAM-ID 之后的，此时当作注释。
+
+### 格式 29 及更早
+
+`unknown` 的 `form` 一行和改变答案的各行是格式 29 新增的。
 
 格式 29 在 `unknown` 的词中增加了 `form`。索引器要用 `analyze -o` 写出新的基础层并重新加载；语句带有 `form` 时，其中的名字按不知道对它做了什么（`any`）处理。
 
@@ -729,7 +752,7 @@ NonStop COBOL 和 1985 年的标准没有 GOBACK：对它们，关于 GOBACK 的
 
 旧图中的值取自代替的规则，而不是源方言。`dialect = "ibm"`、`rules = ["MF"]` 时源是 Micro Focus（未设 `syntax` 时语法也由规则给出）；`syntax = "IBM"`、`rules = ["MF"]` 时源是 IBM 而由 Micro Focus 的规则代替：旧图取 Micro Focus 的行，格式 28 的图给出从程序到 CALL 的一个 `PASSES`、带该短语的 CALL 与不带的首部给出 `parameter`、`CALL "SUB" GIVING R` 为 Q 到 R、`GIVING Q` 单独为 CAL002 状态 0、没有 `next-call`、GOBACK 不读 RETURN-CODE。以 IBM 规则代替 ACUCOBOL-GT 或 NonStop COBOL 时旧图取 IBM 的行，格式 28 的图给出没有 `PASSES` 而有 `parameter`、CAL002 状态 0、`CALL "SUB" GIVING R` 时 `check` 什么都不说明、状态 0，图中给出 `parameter`，没有 `next-call`、任何首部的 GOBACK 都读 RETURN-CODE。ISO:2002、ISO:2014、ISO:2023 以 IBM 的规则读取（一个 `PASSES`、CAL002 状态 0、`GIVING Q` 单独的 GOBACK 不读、没有 next-call）；旧图中 `GIVING Q` 单独的 GOBACK 对 GnuCOBOL 读取，对 1985 年的标准不读；现在两者都读。源程序是 Micro Focus、规则是另一种方言且 `syntax = "MF"` 时旧图取规则的线；格式 28 的图有 Storage 而没有 `returning`，所以结果项给出 `parameter`，`GIVING Q` 单独给出 CAL002 状态 0，`CALL "SUB" GIVING R` 给出 `parameter` 且 `check` 状态 0，带 RETURNING 的首部没有 next-call，`GIVING Q` 单独的 GOBACK 不读 RETURN-CODE。
 
-结果得到更正时，格式号不变（[单元](units.md#单元键与清单)）。所以两个格式 29 的图也可能不同，取决于写出它们的 Cobaltite 版本；每个单元的键含有该版本，因此上层会包含有变化的单元。
+结果得到更正时，格式号不变（[单元](units.md#单元键与清单)）。所以两个格式 30 的图也可能不同，取决于写出它们的 Cobaltite 版本；每个单元的键含有该版本，因此上层会包含有变化的单元。
 
 | 源程序中 | 旧版 Cobaltite | 现在 |
 | --- | --- | --- |

@@ -237,7 +237,8 @@ fn cycle(session: &mut Session, set: &GrammarSet, root: &Path, open: &mut Open, 
         Some(tree) => {
             let parse_sql = |sql: &str| session.parse_sql(sql);
             let storage = cobaltite_project::storage_unknown(&open.settings);
-            let source = cobaltite_graph::Source { unit: &open.unit, root, file: Path::new(&open.path), parse_sql: &parse_sql, shared_names: &[], storage_unknown: storage.as_deref(), is_broken: false };
+            // Nothing here looks at COPIES: no inclusions.
+            let source = cobaltite_graph::Source { unit: &open.unit, root, file: Path::new(&open.path), parse_sql: &parse_sql, shared_names: &[], storage_unknown: storage.as_deref(), is_broken: false, inclusions: Some(&[]) };
             cobaltite_graph::unit(tree, &model, &source).lines.len()
         }
         None => 0,

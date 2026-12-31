@@ -631,15 +631,35 @@ pub fn is_left(node: &Tree) -> bool {
     }
 }
 
-/// Whether a node is an EXEC SQL INCLUDE of a member which was not applied. The items of SQLCA and SQLDA are known without it.
-pub fn is_include(node: &Tree) -> bool {
+/// The member of an EXEC SQL INCLUDE which was not applied, as it is written but without its quotation marks. The words are asked, not the
+/// node `includeStatement`: a literal does not make one. Empty where the statement names none.
+pub fn included_by_sql(node: &Tree) -> Option<String> {
     if !node.is_node_named("execSQLStatement") || node.is_applied() {
-        return false;
+        return None;
     }
     let text = node.program_text();
     let words: Vec<&str> = text.split_whitespace().collect();
     let is = |i: usize, all: &[&str]| words.get(i).is_some_and(|w| all.iter().any(|a| w.eq_ignore_ascii_case(a)));
-    is(0, &["EXEC", "EXECUTE"]) && is(1, &["SQL"]) && is(2, &["INCLUDE"]) && !is(3, &["SQLCA", "SQLDA"])
+    if !(is(0, &["EXEC", "EXECUTE"]) && is(1, &["SQL"]) && is(2, &["INCLUDE"])) {
+        return None;
+    }
+    let member: Vec<&str> = words[3..].iter().copied().take_while(|w| !w.trim_end_matches('.').eq_ignore_ascii_case("END-EXEC")).collect();
+    Some(without_quotes(&member.join(" ")).to_string())
+}
+
+/// Whether a node is an EXEC SQL INCLUDE of a member which was not applied. The items of SQLCA and SQLDA are known without it.
+pub fn is_include(node: &Tree) -> bool {
+    included_by_sql(node).is_some_and(|member| !is_sql_area(&member))
+}
+
+/// Whether the member of an EXEC SQL INCLUDE is an area whose items are known without its file.
+pub fn is_sql_area(member: &str) -> bool {
+    ["SQLCA", "SQLDA"].iter().any(|area| member.eq_ignore_ascii_case(area))
+}
+
+/// A name without the quotation marks around it.
+fn without_quotes(name: &str) -> &str {
+    ['"', '\''].iter().find_map(|&q| name.strip_prefix(q)?.strip_suffix(q)).unwrap_or(name)
 }
 
 /// [MF] The `-INC` or `++INCLUDE` statement of a directive (HRLHLHCOMP0G to 0I), applied or not.
@@ -655,46 +675,183 @@ pub fn is_block(node: &Tree) -> bool {
 /// The nodes of the blocks from EXEC to END-EXEC.
 const BLOCKS: [&str; 5] = ["execSQLStatement", "execCICSStatement", "execDLIStatement", "execHTMLStatement", "execTextDataStatement"];
 
-/// The COPY statement in the text of a block: a word COPY, the name of a copybook, and a period with a space or the end of the line behind
-/// it, at once or after a phrase of COPY. COPY is a word of the block else, as in LOB COPY or for a table of this name. With the place of
-/// its word COPY, as the block can begin lines before it.
-pub fn copy_left_in_block(block: &Tree) -> Option<(String, Position)> {
-    let mut words: Vec<String> = Vec::new();
-    let mut starts: Vec<Position> = Vec::new();
+/// Text which the pages call a comment, though its tokens have no tag of one: comment entries (HRLHLHPDFX01) and the text of NOTE.
+pub fn is_comment_text(node: &Tree) -> bool {
+    ["commentEntry", "commentEntryAfterProgramName", "noteText", "paragraphNote"].into_iter().any(|name| node.is_node_named(name))
+}
+
+/// What a statement which the grammar left as words is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LeftKind {
+    Copy,
+    Include,
+    Replace,
+}
+
+/// A statement of the preprocessor which stands in the tree as words, not as a node of its own.
+#[derive(Clone, Debug)]
+pub struct Left {
+    pub kind: LeftKind,
+    /// Its words, with a space between them.
+    pub text: String,
+    /// What COPY or INCLUDE names, without quotation marks. Empty for REPLACE.
+    pub name: String,
+    pub library: Option<String>,
+    pub start: TokenRef,
+    pub end: TokenRef,
+}
+
+/// Tokens with nothing between them, as they are read: `MY-COPY`, `NOPE.` and `M.cpy.` are one.
+struct Glued {
+    text: String,
+    start: TokenRef,
+    end: TokenRef,
+}
+
+impl Glued {
+    fn is(&self, word: &str) -> bool {
+        self.text.eq_ignore_ascii_case(word)
+    }
+
+    fn is_name(&self) -> bool {
+        self.text.starts_with(|c: char| c.is_alphanumeric() || matches!(c, '"' | '\''))
+    }
+
+    /// The name which it is, where a period can follow at once.
+    fn name(&self) -> String {
+        without_quotes(self.text.strip_suffix('.').unwrap_or(&self.text)).to_string()
+    }
+}
+
+/// The words of the program text in `tokens`, those on two lines apart.
+fn glued(tokens: impl IntoIterator<Item = TokenRef>) -> Vec<Glued> {
+    let mut out: Vec<Glued> = Vec::new();
     let (mut is_open, mut line) = (false, 0);
-    for t in block.tokens_after_preprocessing() {
-        if t.has_tag(Tag::COMMENT) || !t.has_tag(Tag::PROGRAM_TEXT_AREA) || t.text().trim().is_empty() || t.start().linenumber != line {
+    for t in tokens {
+        let is_word = !t.has_any_tag(&[Tag::COMMENT, Tag::SKIPPED]) && t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.text().trim().is_empty();
+        if !is_word || t.start().linenumber != line {
             is_open = false;
             line = t.start().linenumber;
         }
-        if t.has_tag(Tag::COMMENT) || !t.has_tag(Tag::PROGRAM_TEXT_AREA) || t.text().trim().is_empty() {
+        if !is_word {
             continue;
         }
-        match words.last_mut().filter(|_| is_open) {
-            Some(word) => word.push_str(t.text()),
-            None => {
-                words.push(t.text().to_string());
-                starts.push(t.start().clone());
+        // The first of two periods ends the statement, the other one what is around it: `VALUE COPY M..`
+        match out.last_mut().filter(|w| is_open && !(w.text.ends_with('.') && t.text() == ".")) {
+            Some(word) => {
+                word.text.push_str(t.text());
+                word.end = t;
             }
+            None => out.push(Glued { text: t.text().to_string(), start: t.clone(), end: t }),
         }
         is_open = true;
     }
-    const PHRASES: [&str; 8] = ["OF", "IN", "SUPPRESS", "REPLACING", "PREFIXING", "SUFFIXING", "JOINING", "DISJOINING"];
-    let is_name = |w: &str| w.starts_with(|c: char| c.is_alphanumeric() || matches!(c, '"' | '\''));
-    let ends = |w: &str| w.ends_with('.');
-    let at = (0..words.len()).filter(|&i| words[i].eq_ignore_ascii_case("COPY"));
-    at.filter_map(|i| {
-        let name = words.get(i + 1).filter(|w| is_name(w))?;
-        let next = words.get(i + 2);
-        let end = match next {
-            _ if ends(name) => i + 1,
-            Some(w) if w == "." => i + 2,
-            Some(w) if PHRASES.iter().any(|p| w.eq_ignore_ascii_case(p)) => (i + 3..words.len()).find(|&k| ends(&words[k]))?,
-            _ => return None,
-        };
-        Some((words[i..=end].join(" "), starts[i].clone()))
+    out
+}
+
+/// The word with the period which ends a statement, from this one on. One in pseudo-text ends nothing.
+fn period_from(words: &[Glued], from: usize) -> Option<usize> {
+    let mut in_pseudo = false;
+    (from..words.len()).find(|&i| {
+        in_pseudo ^= words[i].text.matches("==").count() % 2 == 1;
+        !in_pseudo && words[i].text.ends_with('.')
     })
-    .next()
+}
+
+/// The COPY which begins at a word, and its last word.
+fn copy_at(words: &[Glued], i: usize, last: usize) -> (Left, usize) {
+    let named = words[i + 1].text.ends_with('.');
+    let library = words.get(i + 2).filter(|w| !named && (w.is("OF") || w.is("IN"))).and_then(|_| words.get(i + 3)).filter(|w| w.is_name());
+    let left = Left {
+        kind: LeftKind::Copy,
+        text: joined(&words[i..=last]),
+        name: words[i + 1].name(),
+        library: library.map(Glued::name),
+        start: words[i].start.clone(),
+        end: words[last].end.clone(),
+    };
+    (left, last)
+}
+
+fn joined(words: &[Glued]) -> String {
+    words.iter().map(|w| w.text.as_str()).collect::<Vec<_>>().join(" ")
+}
+
+/// The COPY statements in the text of a block: a word COPY, the name of a copybook, and a period with a space or the end of the line behind
+/// it, at once or after a phrase of COPY. COPY is a word of the block else, as in LOB COPY or for a table of this name. A COPY in the
+/// REPLACING of another one is none.
+pub fn copies_left_in_block(block: &Tree) -> Vec<Left> {
+    const PHRASES: [&str; 8] = ["OF", "IN", "SUPPRESS", "REPLACING", "PREFIXING", "SUFFIXING", "JOINING", "DISJOINING"];
+    let words = glued(block.tokens_after_preprocessing());
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < words.len() {
+        let end = || {
+            let name = words.get(i + 1).filter(|w| w.is_name())?;
+            match words.get(i + 2) {
+                _ if name.text.ends_with('.') => Some(i + 1),
+                Some(w) if w.text == "." => Some(i + 2),
+                Some(w) if PHRASES.iter().any(|p| w.is(p)) => period_from(&words, i + 3),
+                _ => None,
+            }
+        };
+        if let Some(last) = words[i].is("COPY").then(end).flatten() {
+            let (left, last) = copy_at(&words, i, last);
+            out.push(left);
+            i = last;
+        }
+        i += 1;
+    }
+    out
+}
+
+/// The first of [`copies_left_in_block`], with the place of its word COPY, as the block can begin lines before it.
+pub fn copy_left_in_block(block: &Tree) -> Option<(String, Position)> {
+    copies_left_in_block(block).into_iter().next().map(|c| (c.text, c.start.start().clone()))
+}
+
+/// The COPY, REPLACE and EXEC SQL INCLUDE statements which the grammar left as words, in the order of the text: in text which it skips, as
+/// `88 X COPY M.`, or in no node of their own, as a REPLACE before an FD. Not in a block ([`copies_left_in_block`]), in a statement which
+/// has a node, in comment text, nor in the REPLACING of another COPY. COPY RESOURCE of ACUCOBOL-GT brings in no text, and REPLACE OFF alone
+/// changes nothing.
+pub fn left_as_words(tree: &Rc<Tree>) -> Vec<Left> {
+    fn collect(node: &Tree, out: &mut Vec<TokenRef>) {
+        out.extend(node.token().cloned());
+        node.with_children(|children| {
+            for c in children {
+                let has_own = c.is_applied() || is_block(c) || is_comment_text(c) || matches!(c.name(), Some("copyStatement" | "replaceStatement" | "directive"));
+                match has_own {
+                    // Its words are its own; those before it do not go on behind it.
+                    true => out.extend(c.raw_end_token().map(|t| t.with_tags(&[Tag::COMMENT]))),
+                    false => collect(c, out),
+                }
+            }
+        });
+    }
+    let mut tokens = Vec::new();
+    collect(tree, &mut tokens);
+    let words = glued(tokens);
+    let is = |i: usize, all: &[&str]| words.get(i).is_some_and(|w| all.iter().any(|a| w.is(a)));
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < words.len() {
+        if is(i, &["COPY"]) && words.get(i + 1).is_some_and(Glued::is_name) && !is(i + 1, &["RESOURCE"]) {
+            let (left, last) = copy_at(&words, i, period_from(&words, i + 1).unwrap_or(i + 1));
+            out.push(left);
+            i = last;
+        } else if is(i, &["EXEC", "EXECUTE"]) && is(i + 1, &["SQL"]) && is(i + 2, &["INCLUDE"]) && words.get(i + 3).is_some_and(Glued::is_name) {
+            let last = (i + 4..words.len()).find(|&k| words[k].is("END-EXEC") || words[k].is("END-EXEC.")).unwrap_or(i + 3);
+            out.push(Left { kind: LeftKind::Include, text: joined(&words[i..=last]), name: words[i + 3].name(), library: None, start: words[i].start.clone(), end: words[last].end.clone() });
+            i = last;
+        } else if is(i, &["REPLACE"]) && !is(i + 1, &["OFF", "OFF."]) {
+            // Its operands are text, in which a COPY is none.
+            let last = period_from(&words, i + 1).filter(|_| words.get(i + 1).is_some_and(|w| w.text.starts_with("==") || w.is("ALSO") || w.is("LEADING") || w.is("TRAILING"))).unwrap_or(i);
+            out.push(Left { kind: LeftKind::Replace, text: joined(&words[i..=last]), name: String::new(), library: None, start: words[i].start.clone(), end: words[last].end.clone() });
+            i = last;
+        }
+        i += 1;
+    }
+    out
 }
 
 /// The name and the value, with its quotes, in the `constant` node of `$SET CONSTANT`: `NAME "value"`, `NAME(1)` and

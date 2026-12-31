@@ -21,7 +21,7 @@
 | `… and … are both candidates …` または `it is … by one reading and … by the other …` | 2 つのファイルが当てはまり、Micro Focus がどちらを取るかをマニュアルが述べていない | プログラムに拡張子を書く、`COPYEXT` を短くする、または一方のファイルを除く |
 | `run` が `something is missing here: COPY …` と報告し、コピーブックについてのメッセージがない | コピーブックをまったく読んでおらず、[それがないとプログラムは実行されない](#処理されなかった-copy-はプログラムを止める) | `--preprocess` を付ける。プロジェクトでは `expand = false` を外す |
 | `run` が `something is missing here: COPY …` と報告し、その前にコピーブックについてのメッセージがある | コピーブックを探したが、使わなかった | コピーブックについてのメッセージに従って直す |
-| `check` が `… was not read, so what … in is not known here` と報告する | コピーブックをまったく読んでいないので、一部の結果が不確か | `--preprocess` を付ける。プロジェクトでは `expand = false` を外す |
+| `check` が `… was not read, so what … in is not known here` と報告する | コピーブックをまったく読んでいないので、一部の結果が不確か。1 つのメッセージが、ファイルの中のこうした文をすべて表す。理解できないテキストの中の文も含み、場所によらない | `--preprocess` を付ける。プロジェクトでは `expand = false` を外す |
 
 プロジェクトで見つからないコピーブックをすべて一覧にするには、`cobaltite export --project . -o out` を実行し、`out/missing-copybooks.csv` を開きます。
 

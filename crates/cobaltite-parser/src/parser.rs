@@ -202,6 +202,9 @@ pub struct ParseResults {
     pub preprocessed_directives: usize,
     /// Number of EXEC SQL INCLUDE statements handled by preprocessing.
     pub sql_includes: usize,
+    /// The statements which bring in the text of a file, done or not ([`Tree::is_applied`]), as the preprocessor parsed them: COPY, `-INC`
+    /// and `++INCLUDE`, then EXEC SQL INCLUDE, each in the order of the text. `None` without preprocessing.
+    pub inclusions: Option<Vec<Rc<Tree>>>,
     /// Problems met while preprocessing (e.g. missing copybooks). These do
     /// not affect the outcome; Java only logged them.
     pub preprocessing_problems: Vec<String>,
@@ -894,6 +897,7 @@ impl CobolParser {
 
         let mut preprocessed_directives = 0;
         let mut sql_includes = 0;
+        let mut inclusions = self.project.is_preprocessing(file).then(Vec::new);
         let mut preprocessing: Vec<Problem> = Vec::new();
         // The codes of the source and of the members, which the preprocessing stages noted.
         let source_bytes: SourceBytes = codes.borrow().clone();
@@ -903,10 +907,12 @@ impl CobolParser {
         }
         if let Some(copy) = source.find_source::<CopyInclude>() {
             preprocessed_directives += copy.handled_directives().len();
+            inclusions.iter_mut().for_each(|all| all.extend_from_slice(copy.inclusions()));
             preprocessing.extend(copy.problems().iter().cloned());
         }
         if let Some(sql) = source.find_source::<SqlInclude>() {
             sql_includes += sql.handled_directives().len();
+            inclusions.iter_mut().for_each(|all| all.extend_from_slice(sql.inclusions()));
             preprocessing.extend(sql.problems().iter().cloned());
         }
         if let Some(replace) = source.find_source::<Replace>() {
@@ -971,6 +977,7 @@ impl CobolParser {
             line_counts,
             preprocessed_directives,
             sql_includes,
+            inclusions,
             preprocessing_problems,
             preprocessing,
             source_bytes,

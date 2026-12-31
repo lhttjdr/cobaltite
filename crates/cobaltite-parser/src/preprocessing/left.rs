@@ -4,9 +4,8 @@
 use std::rc::Rc;
 
 use cobaltite_core::data::Position;
-use cobaltite_core::trees::{copy_left_in_block, is_include, is_left, Tree};
-use cobaltite_core::Tag;
-use cobaltite_grammars::dialects::{Dialect, EXEC_STATEMENTS};
+use cobaltite_core::trees::{copies_left_in_block, is_block, is_include, is_left, is_sql_area, left_as_words, Left, LeftKind, Tree};
+use cobaltite_grammars::dialects::Dialect;
 
 use super::{Problem, ProblemPlace};
 
@@ -15,37 +14,35 @@ fn words_of(node: &Tree) -> Vec<String> {
     node.program_text().split_whitespace().map(String::from).collect()
 }
 
-/// A COPY in text which the grammar skipped, as in `88 IS-ON COPY M.`: a word of its own, and what follows it. COPY is a reserved word,
-/// but not one of SQL, CICS or DL/I: in an EXEC block it can be a word of a statement which the grammar does not know.
-fn in_skipped_text(node: &Tree) -> Option<(String, Option<Position>)> {
-    let tokens = if node.is_node_named("unknown") && !EXEC_STATEMENTS.iter().any(|e| node.ancestor(e).is_some()) { node.tokens_filtered(&|t| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT)) } else { return None };
-    let is_space = |i: usize| tokens.get(i).is_some_and(|t| t.text().trim().is_empty());
-    let at = (0..tokens.len()).find(|&i| tokens[i].text().eq_ignore_ascii_case("COPY") && (i == 0 || is_space(i - 1)) && is_space(i + 1))?;
-    let text: String = tokens[at..].iter().map(|t| t.text()).collect();
-    Some((text.split_whitespace().collect::<Vec<_>>().join(" ") + ".", Some(tokens[at].start().clone())))
-}
-
-/// The text and the place of each statement.
+/// The text and the place of each statement which has a node or is in a block.
 fn collect(node: &Rc<Tree>, ignored: &[Rc<Tree>], out: &mut Vec<(String, Option<Position>)>) {
     if ignored.iter().any(|i| Rc::ptr_eq(i, node)) {
         // A comment.
-    } else if let Some((copy, start)) = Some(node).filter(|n| is_left(n) && !n.is_node_named("copyStatement")).and_then(|n| copy_left_in_block(n)) {
-        out.push((copy, Some(start)));
+    } else if is_left(node) && !node.is_node_named("copyStatement") && is_block(node) {
+        out.extend(copies_left_in_block(node).into_iter().map(|c| (c.text, Some(c.start.start().clone()))));
     } else if is_left(node) || is_include(node) {
         out.push((words_of(node).join(" "), node.start_position()));
-    } else if let Some(skipped) = in_skipped_text(node) {
-        out.push(skipped);
     } else {
         node.children().iter().for_each(|c| collect(c, ignored, out));
     }
+}
+
+/// The text and the place of each statement, in the order of the text. A REPLACE which has no node is not among them.
+fn all(tree: &Rc<Tree>, ignored: &[Rc<Tree>]) -> Vec<(String, Option<Position>)> {
+    let mut out = Vec::new();
+    collect(tree, ignored, &mut out);
+    let is_told = |l: &Left| l.kind == LeftKind::Copy || l.kind == LeftKind::Include && !is_sql_area(&l.name);
+    out.extend(left_as_words(tree).into_iter().filter(is_told).map(|l| (l.text, Some(l.start.start().clone()))));
+    // Without preprocessing all of them are of one file.
+    out.sort_by_key(|(_, at)| at.as_ref().map(|p| p.position_in_file));
+    out
 }
 
 /// What `check`, lint and the graph tell of a file which was parsed without preprocessing: one message for all its
 /// statements which were not read, at the first one. `None` if it has none. Not those which IGNOREEXEC of Micro Focus makes
 /// comments (GUID-BD48A3B0).
 pub fn statements_not_read(tree: &Rc<Tree>, dialect: Option<Dialect>) -> Option<Problem> {
-    let mut left = Vec::new();
-    collect(tree, &dialect.map(|d| d.ignored_exec(tree)).unwrap_or_default(), &mut left);
+    let left = all(tree, &dialect.map(|d| d.ignored_exec(tree)).unwrap_or_default());
     let ((text, start), others) = left.split_first()?;
     let short: String = text.chars().take(60).collect();
     let dots = if short.len() < text.len() { "..." } else { "" };

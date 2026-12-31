@@ -4,7 +4,7 @@
 
 この文書は英語版 [`docs/ai/graph-export/units.md`](../../../ai/graph-export/units.md) の翻訳です。正式なのは英語版です。
 
-[グラフ出力：制御フローとデータフローの JSON lines（形式 29）](README.md) の一部です。関連：[文書の目次](../../README.md#文書の目次)
+[グラフ出力：制御フローとデータフローの JSON lines（形式 30）](README.md) の一部です。関連：[文書の目次](../../README.md#文書の目次)
 
 ## 単位、キー、マニフェスト
 
@@ -54,7 +54,7 @@
 
 ```json
 {
-  "format": 29,
+  "format": 30,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -92,7 +92,7 @@
 
 - 行の終わりについて受け入れた、マニュアルが定めない振る舞いの点 `USR001` または `USR002`：`{"severity": "warning", "kind": "unspecified", "id", "name", "class", "level", "source", "text", "position"}`。
 - 行のその後にテキストがある単独の CR：`{"severity": "warning", "kind": "source", "id": "check.source.lone-cr", "text", "position"}`。
-- 前処理の問題（見つからない copybook や拒否された copybook など）：`{"severity": "warning", "kind": "preprocessing", "id": "check.preprocessing.problem", "text", "position"}`。`id` は `check --json` が与えるコード、`text` はそのメッセージである。copybook を持ち込まなかった COPY 文（見つからないか拒否されたもので、グラフでは `found: false`）では、`position` の `file`、`line`、`column` はその `COPIES` 辺の位置であり、その `copybook:?<NAME>` 頂点の隣にある（[頂点](README.md#頂点)）。前処理なしで読むファイル（`expand = false`）では、COPY、REPLACE、EXEC SQL INCLUDE の文すべてに対してこの警告が 1 つだけあり、最初の文のテキストと `position`、残りの文の数を持つ。COPY 文にはそれぞれ自分の `COPIES` 辺と頂点がある。
+- 前処理の問題（見つからない copybook や拒否された copybook など）：`{"severity": "warning", "kind": "preprocessing", "id": "check.preprocessing.problem", "text", "position"}`。`id` は `check --json` が与えるコード、`text` はそのメッセージである。copybook を持ち込まなかった文（`COPY`、`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE` のうち、copybook が見つからないか拒否されたもので、グラフでは `found: false`）では、`position` の `file`、`line`、`column` はその `COPIES` 辺か [`unplaced_copies`](#辺のない取り込み文) の項目の位置であり、その `copybook:?<NAME>` 頂点の隣にある（[頂点](README.md#頂点)）。前処理なしで読むファイル（`expand = false`）では、COPY、REPLACE、EXEC SQL INCLUDE の文すべてに対してこの警告が 1 つだけあり、最初の文のテキストと `position`、残りの文の数を持つ。REPLACE 以外の文にはそれぞれ自分の `COPIES` 辺がある。
 - パーサーのメッセージ（対応していない行など）：`{"severity", "kind": "syntax", "id", "text", "position"}`。`id` は `check.syntax.warning`、ソースを構文解析できなかったときは `severity` が `error` で `id` が `check.syntax.error`。
 - `strict` のとき、方言にない語：`{"severity": "error", "kind": "dialect", "id": "check.dialect.strict", "text", "position"}`。プログラムのグラフはそれでも出力する。
 - プログラムの解析中に受け入れた、マニュアルが定めない振る舞いのほかの点：`kind` は `unspecified` で、行の終わりのものと同じ形。`file` だけを持つ。
@@ -112,13 +112,26 @@
 - `graph.ndjson.gz`（`--compress none` では `graph.ndjson`）：以上をまとめた 1 ファイル。インポーターのために頂点を先に置く。`.jsonl` にはしない：ArcadeDB は `.jsonl` で終わるファイルを Neo4j のものではなく自分のエクスポート形式とみなす
 - `schema.sql`：型と `id` の一意索引（[取り込み](arcadedb.md#arcadedb-への取り込み)）
 
+### 辺のない取り込み文
+
+**単位の項目の `unplaced_copies` は、copybook を取り込む文（`COPY`、`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE`）のうち、どのプログラムのものか推測になるため `COPIES` の辺がないものを挙げる。** なければ省く。辺と合わせると、ソースのこの種の文がすべてそろう。どの `--level` でも同じである。
+
+```json
+{"form": "COPY", "book": "copybook:copy/PAR.cpy", "position": {"file": "src/BRK.cbl", "line": 17, "column": 12, "end_line": 17, "end_column": 20, "copy": []}}
+```
+
+- `form` は辺のものと同じ。`book` は [`Copybook`](README.md#頂点) の頂点が持つ、または持つはずの id（見つからなかったものは `copybook:?<NAME>`）。`position` は `warnings` のものと同じ形である。
+- ソースを読めなくなった場所より後ろの文と、プログラムのないソースやまったく読めないソースのすべての文がある。`errors` が示すように全体を拒否されたソースにはない。何も読んでいないからである。
+- `kept` のプログラム（[不完全な単位](#不完全な単位)）のものには `program` がある。そのプログラムの辺は下層を書いたときのテキストのもので、ここにあるのは今のソースの文である。
+- 下層から再利用した単位はその一覧を保つ。
+
 ### 不完全な単位
 
 **`"incomplete": true` を持つ単位には、そのファイルのすべてのプログラムがあるわけではない。ソースを最後まで構文解析できなかったか、拒否したためで、理由は `errors` にある。または単独で読めない copybook で、それは `warnings` にある。** 完全な単位の項目には `incomplete` がない。
 
 - 単位は、エラーの位置より前のプログラムを持つ。その位置は `warnings` にある。後のプログラムはない。拒否したソースにはプログラムがない。
 - 単位の `cut` は、エラーで途中までになったプログラムを `["program:B"]` のように挙げ、グラフではそれぞれが `cut: true` を持つ。エラーの位置より後の文、呼び出し、データは欠けている。読めた最後のプログラムと、その中の最後のプログラムのうち、END PROGRAM を読めなかったものである。END PROGRAM がなければ完全かどうか分からないので、それも挙げる。途中までのプログラムから、使われていない、呼ばれていないと結論しないこと。
-- そこにないプログラムを、削除されたものとみなさないこと。上層では、下層にあって今のソースから得られない、または途中までしか得られないプログラムは、頂点、辺、それへの呼び出しを含めて下層のまま残る。下層でも途中までのプログラムと新しいプログラムは、今のソースのもので、`cut` が付く。単位の `kept` がそれらを `["program:B"]` のように挙げる。その行番号は、下層を書いたときのソースのものである。今は別の単位にあるプログラムは移されたもので、残さない。
+- そこにないプログラムを、削除されたものとみなさないこと。上層では、下層にあって今のソースから得られない、または途中までしか得られないプログラムは、頂点、辺、それへの呼び出しを含めて下層のまま残る。下層でも途中までのプログラムと新しいプログラムは、今のソースのもので、`cut` が付く。単位の `kept` がそれらを `["program:B"]` のように挙げる。その行番号は、下層を書いたときのソースのものである。今のソースがそのプログラムで取り込むものは [`unplaced_copies`](#辺のない取り込み文) にある。今は別の単位にあるプログラムは移されたもので、残さない。
 - `changes.json` のその単位にも `"incomplete": true` が付く。
 - `analyze` は状態 0 で終わり、エラーを標準エラーに出す。`cobaltite check` が構文解析できるまで、ソースか `cobaltite.toml` の設定を直すと、単位は再び完全になる。
 

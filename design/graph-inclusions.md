@@ -1,6 +1,6 @@
 # The graph: which program copies which book
 
-**Not yet in the code.** The graph has only the `COPY` statements inside a program. This page is the design for the other forms and places; each row of its table which says `defect` tells what is missing. The chain `copy` of a place is another matter and stands in [copied-text.md](copied-text.md), which this rests on.
+The chain `copy` of a place is another matter and stands in [copied-text.md](copied-text.md), which this rests on.
 
 ## Purpose and limits
 
@@ -17,14 +17,14 @@
 | File | What it does |
 | --- | --- |
 | `crates/cobaltite-parser/src/preprocessing/sql_include.rs` | Sets the copybook of an INCLUDE which was done, beside `set_applied`. The statement stays out of the tree |
-| `ParseResults::inclusions` in `crates/cobaltite-parser/src/parser.rs`, then `ParseOutcome`, `Retained` (`crates/cobaltite-backend`) and `cobaltite_graph::Source` | The statements which the two stages of the preprocessor parsed, **done or not**, as trees, `is_applied` telling which: those of `CopyInclude` and behind them those of `SqlInclude`, each in the order of the text. Each stage notes a statement where it knows whether it was done: `nxt1` and `library_include` of `CopyInclude`, `nxt1` of `SqlInclude`. `handled_directives` stays as it is for those who count and check |
-| A module `inclusions` of `crates/cobaltite-graph`, which is new | `Inclusions::of(tree, model, source, places)`: every inclusion of the file with its form, book, place and program |
-| `program` in `crates/cobaltite-graph/src/lib.rs` | Writes the edges and `summary["copybooks"]` from the list of its program. `copy_statements` goes |
+| `ParseResults::inclusions` in `crates/cobaltite-parser/src/parser.rs`, then `ParseOutcome`, `Retained` (`crates/cobaltite-backend`) and `cobaltite_graph::Source` | The statements which the two stages of the preprocessor parsed, **done or not**, as trees, `is_applied` telling which: those of `CopyInclude` and behind them those of `SqlInclude`, each in the order of the text. Each stage notes a statement where it knows whether it was done: `nxt1` and `library_include` of `CopyInclude`, `nxt1` of `SqlInclude`. `handled_directives` is for those who count and check. `None` without preprocessing |
+| `crates/cobaltite-graph/src/inclusions.rs` | `Inclusions::of(tree, model, source, places)`: every inclusion of the file with its form, book, place and program |
+| `program` in `crates/cobaltite-graph/src/lib.rs` | Writes the edges and `summary["copybooks"]` from the list of its program |
 | `shared` in `crates/cobaltite-graph/src/calls.rs` | Makes the vertices from the summaries, unchanged |
 | `left_as_words(tree)` and `copies_left_in_block(node)` in `crates/cobaltite-core/src/trees.rs` | Without preprocessing: the statements which the grammar left as words. Below, step 2 |
 | `analyze_unit`, `UnitState`, `keep_from` in `apps/cobaltite-cli/src/analyze.rs` | Carry `unplaced_copies` through every way a unit is made. Below, [the list in the manifest](#the-list-in-the-manifest) |
 
-`Source` is built in `crates/cobaltite-backend/src/lib.rs`, `crates/cobaltite-backend/examples/loop_phases.rs`, `apps/cobaltite-cli/src/flow_trace.rs` and `apps/cobaltite-cli/tests/three_ways/ways.rs`. The last three do not look at `COPIES`; they give an empty list, and say so in a comment.
+`Source` is built in `crates/cobaltite-backend/src/lib.rs`, `crates/cobaltite-backend/examples/loop_phases.rs`, `apps/cobaltite-cli/src/flow_trace.rs` and `apps/cobaltite-cli/tests/three_ways/ways.rs`. The last three do not look at `COPIES`; they give an empty list, as a comment says.
 
 ## Data
 
@@ -45,7 +45,7 @@ One `Inclusion`:
 | Edge `COPIES`, `form` | always there | `"form":"INCLUDE"` |
 | Edge `COPIES`, `outside` | `true` where the statement stands in no program; else left out | `"outside":true` |
 | Edge `COPIES`, position | `file`, `line`, `column`, `end_line`, `end_column`, `copy` of the statement. For `EXEC SQL INCLUDE` from `EXEC` to `END-EXEC`, or to its period | |
-| Id of the edge | as today: `COPIES` alone where the program has one inclusion of the book, else `COPIES[file:line:column]`. **New: where two of them have the same `file:line:column`, the chain of `copy` stands before it, joined by `>`** | `program:P COPIES[src/P.cbl:5:12>copy/NEST.cpy:1:12] copybook:copy/CV.cpy` |
+| Id of the edge | `COPIES` alone where the program has one inclusion of the book, else `COPIES[file:line:column]`. Where two of them have the same `file:line:column`, the chain of `copy` stands before it, joined by `>` | `program:P COPIES[src/P.cbl:5:12>copy/NEST.cpy:1:12] copybook:copy/CV.cpy` |
 | Vertex of a book which was found | `copybook:<path>` with `path`, `found: true`, and `builtin: true` for one of Cobaltite, for every form | `copybook:<builtin>/oracle/SQLCA.cpy` |
 | Vertex of one which was not | `copybook:?<NAME>` with `name`, `found: false`; a missing `COPY X` and a missing `INCLUDE X` share it | `copybook:?NOPE` |
 | `unplaced_copies` of a unit in the manifest | every inclusion of the source which has no edge at its place, each `{"form", "book", "position"}`, `book` being the id which the vertex has or would have, and `position` as in `warnings`. `program` too, where the program is known and stands in the graph as the base has it. Left out where there is none | [below](#the-list-in-the-manifest) |
@@ -62,12 +62,12 @@ One `Inclusion`:
    | `execSQLStatement` which is not applied and whose words are `EXEC` or `EXECUTE`, `SQL`, `INCLUDE` | `INCLUDE` | always, so `found: false`. Its name is what stands before `END-EXEC`, without quotation marks and in capitals. The words are asked, not the node `includeStatement`, which a literal such as `'no.pe'` does not make |
    | the statement of `-INC` or `++INCLUDE` of a directive, `inc` or `include` below `mf` | `-INC`, `++INCLUDE` | it has a copybook; or it is not applied, so `found: false`, with the first word behind the keyword as its name. **Applied without a copybook is level 1 of LIBRARIAN or PANVALET, which ignores it: nothing** (HRCDRHCDIR8W, HRCDRHCDIR93) |
 
-   The program is the one around the node. `library_include(directive)` of `trees.rs` answers the last line; `included_by_sql(node) -> Option<String>`, the name of the member, is new beside it for the one before. `is_include` there asks it and keeps its exemption of SQLCA and SQLDA, whose items are known without the file; the graph has none, as with `COPY SQLCA`.
+   The program is the one around the node. `library_include(directive)` of `trees.rs` answers the last line; `included_by_sql(node) -> Option<String>`, the name of the member, is beside it for the one before. `is_include` there asks it and keeps its exemption of SQLCA and SQLDA, whose items are known without the file; the graph has none, as with `COPY SQLCA`.
 2. **What has no node is added**, each only where no inclusion of step 1 begins at the same place on the same path (step 3):
    - **With preprocessing: `Source::inclusions`.** An INCLUDE which was done has no node. A `COPY` or INCLUDE which was not done stands in the text as words where the grammar has no place for it: in a block of EXEC SQL, EXEC CICS or EXEC DLI, in text which the grammar skips (`88 X COPY M.`, `01 B PIC COPY M.`), in a comment-entry where the dialect does `COPY` there. The stage has parsed it, so its name, library, place and end are known, as for each `Missing copybook` in `warnings`. Behind the place where a source could not be read, no statement has a node.
-   - **Without preprocessing** (`expand = false`) the list is empty. Then `left_as_words` looks for `COPY` with a name, and for `EXEC SQL INCLUDE` with one, in the words which are of no block, of no statement which has a node, and of no comment text. It goes on behind the period of a `COPY`, so that a `COPY` in its `REPLACING` is none. `copies_left_in_block` gives each `COPY` in a block, where `copy_left_in_block` gives the first; that one asks it. The name is the word behind `COPY` or `INCLUDE`, the library the one behind `OF` or `IN`; the end is the period.
+   - **Without preprocessing** (`expand = false`) there is no list. Then `left_as_words` looks for `COPY` with a name, and for `EXEC SQL INCLUDE` with one, in the words which are of no block, of no statement which has a node, and of no comment text. It goes on behind the period of a `COPY`, so that a `COPY` in its `REPLACING` is none. `copies_left_in_block` gives each `COPY` in a block, where `copy_left_in_block` gives the first and asks it. The name is the word behind `COPY` or `INCLUDE`, the library the one behind `OF` or `IN`; the end is the period.
 
-     The search of the certainty of messages of `check` for the same words (`first_not_done` in `crates/cobaltite-semantics/src/lib.rs`) takes `left_as_words`, with `REPLACE` as a third kind which the graph passes over. So does `statements_not_read` of `left.rs` in place of `in_skipped_text`: its one warning then counts the statements in `01 B PIC COPY M.` and `88 X EXEC SQL INCLUDE M END-EXEC.` too, which it does not count now.
+     `Order` in `crates/cobaltite-semantics/src/lib.rs`, which tells how certain a message of `check` is, takes `left_as_words` too, with `REPLACE` as a third kind which the graph passes over. So does `statements_not_read` of `left.rs`: its one warning counts the statements in `01 B PIC COPY M.` and `88 X EXEC SQL INCLUDE M END-EXEC.` as well, but not such a `REPLACE`. Both leave out INCLUDE of SQLCA and SQLDA, whose items are known; the graph has them.
 
    The program of one is that of the **first token of any kind at its start or behind it**, also a space or the end of a line, as a member can be empty. With the first word instead, an empty member before a nested or a following header goes to the wrong program.
 3. **"Behind" is asked on the path of the token**: the starts of its `inclusions`, the outermost first, and then its own start. The INCLUDE has such a path too. Step by step from the outside:
@@ -81,19 +81,19 @@ One `Inclusion`:
 5. **No edge** where a program would be a guess. Then the inclusion goes into `unplaced_copies`:
    - the source could not be parsed to its end (`is_broken`), and nothing at or behind the inclusion is in the tree, or no program follows it;
    - the file has no program, or gives no tree.
-6. The inclusions of each program are put in the order of the text, then grouped by book, as today.
+6. The inclusions of each program are put in the order of the text, then grouped by book. A statement which `REPLACE` writes in two places of a program stands once in the source, so it is one inclusion of the program.
 7. `++INCLUDE` in a comment line has only a comment token, which `start_token` skips. Its place is that of `raw_start_token`, which is also the step that its text has in `copy`.
 
 ### The list in the manifest
 
-`unplaced_copies` is made in `unit_with` and handed on as `Unit::unplaced`; for a source without a tree `graph_shared` in `crates/cobaltite-backend/src/lib.rs` fills it. From there a unit is made, copied, taken from the base or cut, and the list goes with it in each of these places of `analyze.rs`:
+`unplaced_copies` is made in `unit_with` and handed on as `Unit::unplaced`; for a source without a tree `graph_shared` in `crates/cobaltite-backend/src/lib.rs` asks `unit_without_tree`. From there a unit is made, copied, taken from the base or cut, and the list goes with it in each of these places of `analyze.rs`:
 
 | Place | What it does |
 | --- | --- |
 | `analyze_unit` | Takes it from `Unit`, with paths relative to the project, as `warnings`. A source which is refused as a whole has none: nothing of it was read, as `errors` says |
 | `write_base`, and `write_upper` for a unit analysed now, or once more for its names | From `Analyzed` into `UnitState`. `write_upper` also copies an `Analyzed` field by field |
 | `write_upper` for **a unit reused from the base** | `old["unplaced_copies"]`, as `warnings`. Without it a unit loses its list in the first upper layer in which it did not change |
-| `UnitState::keep_from`, **a program which the error cut and which the base has whole** | What was read of it is taken out, its edges too. Each edge `COPIES` among them becomes an entry with `program`, the id of the program which is kept. All of them, not only the new ones: the edges of the base are of the text of the base, and their lines are not those of the source |
+| `UnitState::keep_from`, **a program which the error cut and which the base has whole** | What was read of it is taken out, its edges too. Each edge `COPIES` among them becomes an entry with `program`, the id of the program which is kept (`cobaltite_graph::unplaced`); one of a contained program which the base has not has none. All of them, not only the new ones: the edges of the base are of the text of the base, and their lines are not those of the source |
 | `UnitState::entry` | Writes it, if it is not empty |
 
 - `Analyzed` and `UnitState` are built with all their fields, so the compiler names each place but the one which reads the base.
@@ -116,7 +116,7 @@ One `Inclusion`:
 
 ## What a reader of the graph has to change
 
-This goes into `docs/ai/graph-export/README.md` ("A graph written by an older version") and `units.md`, in English, Chinese and Japanese. The rows `copy`, `Copybook` and `COPIES` there name all four forms, no longer "COPY statement" alone.
+[The graph export](../docs/ai/graph-export/README.md) ("A graph written by an older version") and [units](../docs/ai/graph-export/units.md) tell it to users.
 
 - **Write a new base layer**: a base of the format before is refused. Upper layers then work as before: an edge `COPIES` belongs to the unit of its program and goes with it, so `delete.jsonl` never names one, and an old id needs no deletion.
 - **More vertices and edges**: a program with `EXEC SQL INCLUDE SQLCA` has an edge to `copybook:<builtin>/oracle/SQLCA.cpy`. Who wants the `COPY` statements alone asks for `form = 'COPY'`.
@@ -129,19 +129,19 @@ The format before had two edges with one id where a book which copies another is
 
 ## Tests
 
-One new test file of cobaltite-cli, `graph_inclusions`. Each program is analysed as a project of its own, and **every test compares that all ids of the edges of the file differ**.
+The test file `graph_inclusions` of cobaltite-cli. **Every test compares that all ids of the edges of the file differ**.
 
 | Test | Rows | How |
 | --- | --- | --- |
-| `forms_and_places` | GRI-001 to 006, 010 to 012, 030 to 033, 035 to 039, 040 to 043, 050, 051, 070 | the edges and vertices as a list of id, form, place, `copy` and `outside` |
-| `programs_as_with_copy` | GRI-020 to 026 | each file twice, with INCLUDE and with COPY: the programs, lines and `outside` are equal, and the expected program stands in the test too |
-| `unplaced` | GRI-034, 060 to 068 | the entry of the unit in the manifest, the edges, and that each place of a `Missing …` in `warnings` has an edge or an entry |
-| `each_missing_book_is_told`, over all sources of `tests/graph` and `tests/compile` | | the same comparison; the statements which cannot be parsed are listed with their reason |
-| `old_base_format_is_refused` in `graph`, as it is | GRI-080 | |
-| `includes_in_an_upper_layer` | GRI-081 | `delete.jsonl`, `upsert.jsonl` |
-| `arcadedb_imports_the_base` in `graph`, with GRI-010 in its project | GRI-082 | only with ArcadeDB; `forms_and_places` holds the ids without it |
+| `forms_of_copy_and_include`, `ids_of_books_in_books`, `books_which_are_missing`, `library_statements`, `basis` | GRI-001 to 013, 030 to 043, 051, 070 | the edges as a list of program, form, place, book, `outside`, `copy` and what the id has; the vertices |
+| `programs_as_with_copy`, `an_include_at_the_end_of_the_file` | GRI-020 to 027, 050 | each file twice, with INCLUDE and with COPY: the programs, lines and `outside` are equal, and the expected program stands in the test too |
+| `unplaced`, `unplaced_in_an_upper_layer` | GRI-034, 060 to 069 | the entry of the unit in the manifest and the edges |
+| `each_missing_book_is_told` | GRI-044 | each place of a `Missing …` in `warnings` has an edge or an entry, over all sources of `tests/graph` and `tests/compile` |
+| `old_base_format_is_refused` in `graph` | GRI-080 | |
+| `includes_in_an_upper_layer` | GRI-081 | `changes.json`, `delete.jsonl`, `upsert.jsonl` |
+| `arcadedb_imports_the_base` in `graph`, with a book which copies another one and is copied twice | GRI-082 | only with ArcadeDB; `ids_of_books_in_books` holds the ids without it |
 
-GRI-083 has no test: a limit of time in a test fails on a busy machine. `copybooks_and_routines` in `graph` and the expected files with a `COPIES` edge get `form`. The counts of `COPIES` in `docs/ai/ai-loop.md` are measured again with `tools/ai-loop/drill.py`, as its programs name SQLCA.
+GRI-083 has no test: a limit of time in a test fails on a busy machine.
 
 ## Measured
 

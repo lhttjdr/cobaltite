@@ -19,7 +19,7 @@ Related: [where copybooks are looked for, by dialect, with the evidence](../dial
 | `… and … are both candidates …` or `it is … by one reading and … by the other …` | Two files fit, and the manuals do not tell which one Micro Focus takes | Write the extension in the program, shorten `COPYEXT`, or remove one of the files |
 | `something is missing here: COPY …` from `run`, and no message about the copybook | Copybooks are not read at all, and [the program does not run without them](#a-copy-which-is-not-done-stops-the-program) | Give `--preprocess`; in a project remove `expand = false` |
 | `something is missing here: COPY …` from `run`, behind a message about the copybook | The copybook was looked for and not taken | Correct what the message about the copybook says |
-| `… was not read, so what … in is not known here` from `check` | Copybooks are not read at all, so some findings are uncertain | Give `--preprocess`; in a project remove `expand = false` |
+| `… was not read, so what … in is not known here` from `check` | Copybooks are not read at all, so some findings are uncertain. One message stands for all such statements of a file, wherever they are, also in text which is not understood | Give `--preprocess`; in a project remove `expand = false` |
 
 To list all copybooks of a project which are not found, run `cobaltite export --project . -o out` and open `out/missing-copybooks.csv`.
 

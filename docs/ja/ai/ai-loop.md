@@ -145,7 +145,7 @@ MFUnit テスト スイート 3 本、SQL の答えを持つ入力記述があ�
 どのフェーズでも 2 つのレベルは全グラフから期待どおりに作られる：control は全グラフから REACHES 辺を除いたもの（生成した
 プロジェクトで 3499 行から 3013 行、REACHES 486 本。削除後は 3434 から 2957）、summary は 234 行に絞ったもの（生成した
 プロジェクトで Program 24、Routine 1、Copybook 10、FileDescription 2、File 2、Table 5、Column 13、Paragraph 11、CALL の
-文 41、辺は CONTAINS 52、COPIES 28、ASSIGNED_TO 2、DEFINES 2、CALLS 41）。SQL005 のリテラル `EXECUTE IMMEDIATE`
+文 41、辺は CONTAINS 52、COPIES 28、ASSIGNED_TO 2、DEFINES 2、CALLS 41）。形式 30 では 240 行で、Copybook は `<builtin>/oracle/SQLCA.cpy` を加えて 11、COPIES は 33、そのうち 5 は `EXEC SQL INCLUDE SQLCA` のもの。SQL005 のリテラル `EXECUTE IMMEDIATE`
 （`statement:SQL005//#6`）はどのフェーズでも `WRITES table:AUDIT_LOG` と `READS column:AUDIT_LOG.SEQ_NO` を持ち、
 `sql-dynamic` はない。
 

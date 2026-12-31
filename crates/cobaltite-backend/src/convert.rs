@@ -51,6 +51,8 @@ pub struct Retained {
     /// The problems of preprocessing with where each is ([`ParseOutcome::preprocessing`]): the graph
     /// tells them in the warnings of the unit.
     pub preprocessing: Vec<cobaltite_parser::Problem>,
+    /// The statements which bring in the text of a file ([`cobaltite_parser::ParseResults::inclusions`]), for the graph.
+    pub inclusions: Option<Vec<Rc<Tree>>>,
     /// The encoding of the file, for its text where it was not read (from an editor), as [`program_encoding`] gives
     /// it: that of an `[[override]]` of the project for the file, else that of the sources, UTF-8 where it begins with
     /// the byte order mark of UTF-8 (GUID-8D8BB85B). Always given: see `cobaltite_semantics::Options::encoding`.
@@ -578,7 +580,7 @@ pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode, settings: &Par
         outline: outline_items,
         messages,
         metrics,
-        retained: Retained { tree: outcome.tree, is_whole: outcome.accepted, mode, sql: settings.sql, oracle, transactions, directives, source_bytes: Arc::new(outcome.source_bytes), preprocessing: outcome.preprocessing, encoding, file, node_ids, spans, inherited: None, own: None, _before: Vec::new(), read_for_classes: ReadInputs::default() },
+        retained: Retained { tree: outcome.tree, is_whole: outcome.accepted, mode, sql: settings.sql, oracle, transactions, directives, source_bytes: Arc::new(outcome.source_bytes), preprocessing: outcome.preprocessing, inclusions: outcome.inclusions, encoding, file, node_ids, spans, inherited: None, own: None, _before: Vec::new(), read_for_classes: ReadInputs::default() },
     }
 }
 

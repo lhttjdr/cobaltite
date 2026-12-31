@@ -346,7 +346,7 @@ fn places_of_the_graph() {
     assert_eq!(items("ITEMSCI"), ["ITEMSCI.cbl:5:12", "ITEMSCI.cbl:6:12"]);
     assert_eq!(items("ITEMSIC"), ["ITEMSIC.cbl:5:12", "ITEMSIC.cbl:6:12"]);
     assert_eq!(items("NESTED"), ["NESTED.cbl:5:12 copy/NESI.cpy:1:12", "NESTED.cbl:5:12 copy/NESI.cpy:2:12", "NESTED.cbl:6:12 copy/NESI.cpy:1:12", "NESTED.cbl:6:12 copy/NESI.cpy:2:12"]);
-    assert_eq!(sorted(copies(&graph, "COPIES", "NESTED")), ["CV.cpy NESTED.cbl:5:12", "CV.cpy NESTED.cbl:6:12"]);
+    assert_eq!(sorted(copies(&graph, "COPIES", "NESTED")), ["CV.cpy NESTED.cbl:5:12", "CV.cpy NESTED.cbl:6:12", "HV.cpy NESTED.cbl:5:12", "HV.cpy NESTED.cbl:6:12", "NESI.cpy", "NESI.cpy"]);
     project.done();
 
     // GnuCOBOL, as Micro Focus allows REPLACING in only one of the COPY statements which stand in each other (HRLHLHCOMP02).

@@ -97,6 +97,8 @@ pub struct ParseOutcome {
     /// The problems of preprocessing with where each is ([`cobaltite_parser::ParseResults::preprocessing`]);
     /// their texts are in `warnings` too.
     pub preprocessing: Vec<cobaltite_parser::Problem>,
+    /// See [`cobaltite_parser::ParseResults::inclusions`].
+    pub inclusions: Option<Vec<Rc<Tree>>>,
     /// The errors and warnings of the parser as `check --json` names them, without those of preprocessing and those
     /// of bytes which are no character: for the graph of `analyze`.
     pub told: Vec<Told>,
@@ -411,7 +413,7 @@ impl Parser for GrammarParser {
         }
         let mut warnings = warnings;
         warnings.extend(preprocessing.iter().map(|p| (None, p.text.clone())));
-        ParseOutcome { accepted, tree, is_only_part: is_not_read && errors.len() == 1 && !begins_unit, tokens, token_trees, errors, warnings, preprocessing, told, loc, source_bytes }
+        ParseOutcome { accepted, tree, is_only_part: is_not_read && errors.len() == 1 && !begins_unit, tokens, token_trees, errors, warnings, preprocessing, inclusions: None, told, loc, source_bytes }
     }
 }
 
@@ -496,6 +498,7 @@ impl Parser for PreprocessingParser {
             errors: r.errors.into_iter().map(|m| (m.token, m.text)).collect(),
             warnings,
             preprocessing,
+            inclusions: r.inclusions,
             told,
             loc: r
                 .line_counts

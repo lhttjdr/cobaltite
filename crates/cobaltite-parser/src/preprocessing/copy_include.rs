@@ -51,6 +51,8 @@ pub struct CopyInclude {
     dialect: Option<Dialect>,
     pending: VecDeque<Data>,
     handled: Vec<Rc<Tree>>,
+    /// See [`CopyInclude::inclusions`].
+    inclusions: Vec<Rc<Tree>>,
     /// What the statements use of the syntax of some dialects, for strict mode.
     dialect_uses: Vec<DialectUse>,
     problems: Vec<Problem>,
@@ -97,6 +99,7 @@ impl CopyInclude {
             dialect: None,
             pending: VecDeque::new(),
             handled: Vec::new(),
+            inclusions: Vec::new(),
             dialect_uses: Vec::new(),
             problems: Vec::new(),
             bad_bytes: Default::default(),
@@ -175,6 +178,12 @@ impl CopyInclude {
         &self.handled
     }
 
+    /// Each COPY, `-INC` and `++INCLUDE` which was parsed, done or not ([`Tree::is_applied`]), in the order of the text. One which
+    /// level 1 of LIBRARIAN or PANVALET ignores is applied and has no copybook.
+    pub fn inclusions(&self) -> &[Rc<Tree>] {
+        &self.inclusions
+    }
+
     /// Problems met while expanding COPY statements (e.g. missing
     /// copybooks). Java logged these as errors; they do not count as parse
     /// errors.
@@ -246,6 +255,7 @@ impl CopyInclude {
                 return self.pending.pop_front();
             };
 
+            self.inclusions.push(copy.clone());
             if self.handle_copy_statement(&copy, &mut line) {
                 self.pending.push_back(Data::Tree(copy));
                 self.pending.extend(self.old_copy.take().map(Data::custom));
@@ -402,6 +412,7 @@ impl CopyInclude {
                 let Some(IncludeInComment { directive, include, column }) = include_in_comment(d, &w) else { return false };
                 *d = Data::Tree(directive);
                 if column != 8 {
+                    self.inclusions.push(include);
                     self.problems.push(Problem::new(format!(
                         "not supported: ++INCLUDE in column {column} of a comment line, as the Language Reference has it begin in column 8 (HRLHLHCOMP0I; HETE0En8QamYlmViTKEfDA of Visual COBOL 12.0) and the page of PANVALET in area A or B (HRCDRHCDIR93; J4cMXaAKOg3eOwXUuYa1dg of Visual COBOL 12.0)"
                     ), ProblemPlace::of(t.start())));
@@ -415,6 +426,7 @@ impl CopyInclude {
         let text = text.trim();
         let at = || ProblemPlace::of(&replaced.start);
         let (keyword, level) = if text.get(..1) == Some("-") { ("-INC", w.librarian) } else { ("++INCLUDE", w.panvalet) };
+        self.inclusions.push(statement.clone());
         match level {
             None => {
                 let directive = if keyword == "-INC" { "LIBRARIAN (HRCDRHCDIR8W)" } else { "PANVALET (HRCDRHCDIR93)" };

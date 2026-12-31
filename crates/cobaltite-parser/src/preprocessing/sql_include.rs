@@ -33,6 +33,8 @@ pub struct SqlInclude {
     project: Rc<dyn CobolProject>,
     pending: VecDeque<Data>,
     handled: Vec<Rc<Tree>>,
+    /// See [`SqlInclude::inclusions`].
+    inclusions: Vec<Rc<Tree>>,
     /// What the statements use of the syntax of some dialects, for strict mode.
     dialect_uses: Vec<DialectUse>,
     problems: Vec<Problem>,
@@ -65,6 +67,7 @@ impl SqlInclude {
             project,
             pending: VecDeque::new(),
             handled: Vec::new(),
+            inclusions: Vec::new(),
             dialect_uses: Vec::new(),
             problems: Vec::new(),
             bad_bytes: Default::default(),
@@ -93,6 +96,12 @@ impl SqlInclude {
 
     pub fn handled_directives(&self) -> &[Rc<Tree>] {
         &self.handled
+    }
+
+    /// Each statement which was parsed, done or not ([`Tree::is_applied`]), in the order of the text: one which was not done stays in the
+    /// text, where the grammar can have no place for it (design/graph-inclusions.md).
+    pub fn inclusions(&self) -> &[Rc<Tree>] {
+        &self.inclusions
     }
 
     /// Problems met while expanding statements (e.g. missing files).
@@ -139,6 +148,7 @@ impl SqlInclude {
 
             let tree =
                 statement::parse_statement(&self.grammars, self.grammar, "execSqlIncludeStatement", &sql_include, true, &mut self.dialect_uses);
+            self.inclusions.extend(tree.clone());
             let handled = match &tree {
                 Some(tree) => self.handle_sql_include_statement(tree, &mut line),
                 None => false,
@@ -358,6 +368,7 @@ impl SqlInclude {
         stack.push(Box::new(AsReplacing::new(Box::new(splitter), replaced)));
 
         sql_include.set_applied();
+        sql_include.set_copybook(&include_file);
         self.handled.push(sql_include.clone());
         true
     }
