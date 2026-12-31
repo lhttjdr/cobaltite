@@ -1,0 +1,1 @@
+165:SHS-184	GC with the rules GC+MF and NOBOUND NOBOUNDOPT: the NOBOUND program of SHS-181	the bytes of R behind G are spaces (no composite_subscripts: no Reach::Record, as Java)	ours: run.data-without-value of GC+MF; HRCDRHCDIR1H	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::shared_storage_cases	ok		read	read

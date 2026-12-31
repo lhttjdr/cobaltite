@@ -61,7 +61,7 @@ function kanbanCols(L, S, ui, key) {
 function kanban(T, S, ui) {
   const T2 = T.filter(t => !closed(t));  // open tasks only: sprint groups add their closed ones, Backlog shows open alone
   const cols = new Set(ui.collapsed || []), opened = new Set(ui.opened || []);
-  const batches = [...new Set(T.map(t => t.sprint || t.batch || ''))].sort((a, b) => (a === '') - (b === '') || Number(b) - Number(a));
+  const batches = [...new Set([...T.map(t => t.sprint || t.batch || ''), ...Object.keys(S.batches || {})])].sort((a, b) => (a === '') - (b === '') || Number(b) - Number(a));
   const newest = batches.find(b => b !== '') || '';
   const group = b => {
     const L = b ? T.filter(t => (t.sprint || t.batch || '') === b) : T2.filter(t => !(t.sprint || t.batch)), key = b ? 'batch:' + b : 'backlog';
