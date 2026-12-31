@@ -188,15 +188,20 @@ impl<'a> Translator<'a> {
             let number = all.iter().position(|x| std::ptr::eq(*x, o)).expect("it is one of them");
             let mut places = Vec::new();
             crate::data::operation_places(o, &mut places);
-            places.iter().any(|p| known(s, &all, number, Which::Sent, p, Look::Place) == Known::Filled)
+            // What a SET sends can be a hidden number itself, and not only have one in its subscript.
+            places.iter().any(|p| is_held_item(p) || known(s, &all, number, Which::Sent, p, Look::Place) == Known::Filled)
         };
         // A later part always stands where its places are known.
         let is_initialize = s.is_node_named("initializeStatement");
         if n == 0 && (held.is_empty() || !is_initialize && !all_others.iter().any(|o| is_filled(o))) {
             self.looks_before(s, &Looks { operations: [held, rest].concat(), ends })?;
         } else {
-            self.looks_before(s, &Looks { operations: held, ends: Vec::new() })?;
-            self.declare_part(s, n)?;
+            // The number which a SET sends is taken at a place which the numbers before it tell: each is looked at before its own variable.
+            let is_set = s.is_node_named("setStatement");
+            if !is_set {
+                self.looks_before(s, &Looks { operations: held, ends: Vec::new() })?;
+            }
+            self.declare_numbers(s, n, is_set)?;
             self.looks_before(s, &Looks { operations: rest, ends })?;
         }
         if !has_own_looks(s) {
@@ -214,6 +219,11 @@ impl<'a> Translator<'a> {
 
     /// Declares the variables of the part `n` of a statement, once.
     pub(crate) fn declare_part(&mut self, s: &Rc<Tree>, n: usize) -> Result<()> {
+        self.declare_numbers(s, n, false)
+    }
+
+    /// `looks`: with the looks of each number before it.
+    fn declare_numbers(&mut self, s: &Rc<Tree>, n: usize, looks: bool) -> Result<()> {
         let at = crate::key(&position(s));
         let is_done = self.held.as_ref().is_some_and(|(statement, done)| *statement == at && *done > n);
         if is_done || !Self::holds(s) {
@@ -224,6 +234,9 @@ impl<'a> Translator<'a> {
         let Some(part) = parts.get(n) else { return Ok(()) };
         for &o in part.iter().filter(|o| is_number_held(o)) {
             let Operation::Compute { value, stores, .. } = o else { unreachable!("it keeps a number") };
+            if looks {
+                self.looks_before(s, &Looks { operations: vec![o], ends: Vec::new() })?;
+            }
             self.declare_number(value, &stores[0].to, s)?;
         }
         // No variable is too short, but the interpreter and compiled programs stop there.
@@ -256,6 +269,7 @@ impl<'a> Translator<'a> {
     fn declare_number(&mut self, value: &Expression, to: &Place, s: &Rc<Tree>) -> Result<()> {
         // As `item_held` of cobaltite-ir makes them where the number has room there.
         let is_native = number_of(to).is_some_and(|n| matches!(n.repr, cobaltite_runtime::Repr::Native { .. }) && !is_scaled(&n));
+        let mut sent = None;
         let (java, code) = match value {
             // One which can be more than its PICTURE is told if it is no `int`, as everywhere where an `int` is needed.
             _ if is_native => {
@@ -263,6 +277,8 @@ impl<'a> Translator<'a> {
                     n if n.scale == 0 && (n.kind == Type::Big || matches!(value, Expression::Function(_)) || self.has_filled(value)) => self.integer(value)?,
                     n => n,
                 };
+                // The receivers of a SET get what the item can have, and not what the hidden number has room for.
+                sent = s.is_node_named("setStatement").then(|| value.clone());
                 (value.kind.name().to_string(), value.code)
             }
             Expression::Item(p) if ["moveStatement", "setStatement", "initializeStatement"].iter().any(|n| s.is_node_named(n)) => match number_of(p).map(storage) {
@@ -285,6 +301,9 @@ impl<'a> Translator<'a> {
         };
         let name = self.method.names.add("at");
         self.method.line(format!("{java} {name} = {code};"));
+        if let Some(n) = sent {
+            self.numbers_sent.insert(to.address, Num { code: name.clone(), precedence: PRIMARY, literal: None, ..n });
+        }
         self.temporaries.insert(to.address, name);
         Ok(())
     }
