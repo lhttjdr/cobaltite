@@ -7,7 +7,7 @@ priority: high
 size: S
 estimate_h: 2.5
 actual_min: 163
-sprint: 306
+batch: 303
 depends: []
 claims: [crates/cobaltite-semantics/src/{calls,uses,prototypes}.rs, crates/cobaltite-graph/src/again.rs, crates/cobaltite-ir/src/calls.rs, crates/cobaltite-java/tests/micro_focus.rs, design/calls.md, design/cases/calls.tsv]
 branch: t1203-returning

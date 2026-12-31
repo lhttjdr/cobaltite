@@ -6,7 +6,7 @@ state: merge-queue
 priority: medium
 size: S
 estimate_h: 2
-sprint: 306
+batch: 304
 depends: [T1143, T1270]
 branch: t1256-usage
 claims: []
