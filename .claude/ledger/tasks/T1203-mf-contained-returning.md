@@ -2,7 +2,7 @@
 id: T1203
 title: "Micro Focus: a contained program with RETURNING is refused"
 short: "Micro Focus：内含程序带 RETURNING 被拒绝"
-state: doing
+state: merge-queue
 priority: high
 size: S
 estimate_h: 2.5
@@ -14,7 +14,7 @@ claims: [crates/cobaltite-semantics/src/{calls,uses,prototypes}.rs, crates/cobal
 branch: t1203-returning
 worktree: ../koopa-rs-t1203-returning
 progress: 90
-updated: 2026-12-31 15:33
+updated: 2026-12-31 15:37
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -35,6 +35,7 @@ Valid code refused: crates/cobaltite-ir/src/calls.rs:572; HRLHLHDPF602, HRLHLHPD
 
 - 2026-12-31 13:20 runtime-engineer: merged origin/main (7422a14af, batch 305) into t1203-returning; conflicts resolved (main already has most of the patch via join/T1187, kept main's newer code, our diffs left in graph/calls.rs args loop, ir, uses, ids, tests, docs); c1925dea6.
 - 2026-12-30 18:06 runtime-engineer: review 1 answered: words of `parameter`, RETURNING of an item below level 01 (CALLS-1551), the graph of one program. Patch against the state merged into b303try: ~/.cobaltite/scratch-moved/T1203/code/round1.patch. cargo check without warning, docs tests green, no test run.
+- 2026-12-31 15:37 runtime-engineer: code returned for CALLS-1517 (written by analogy with USING, never run); 1d7be68ce: two programs in contained_cases, run and compiled as expected, Java not yet (partial numeric item); contained_cases and design_cases green; resubmitted code.
 - 2026-12-31 15:33 runtime-engineer: unit returned (rows against tests); a6aacdd44: CALLS-1509 java no, 1513 words compared, 1545/1510/1516/1549/1526 narrowed, 1517 new (no-test), graph lines for 1500/1502/1503/1505/1506/1514/1516, lint ISO 2014/2023, calls-1530-outside shows A; lint, graph, contained_cases, design_cases green (selfcheck/T1203-logs/unit-fix.log); resubmitted unit.
 - 2026-12-31 15:27 runtime-engineer: unit loop on 87e451c37 green: contained_cases ok; call_cases 14, graph 131 (2 ignored), lint 20, three_ways 30 (1 ignored); java micro_focus 166; interp conventions 31, prototypes 44; semantics (lib 46 and its test files) ok; rules design_cases 5, docs_contents 3, manual_pages 3; cli lib 8; precheck 87e451c37 against 118f80ca7 ok (911 s). Logs selfcheck/T1203-logs/{tests,suites,unit,precheck}.log. Submitted unit.
 - 2026-12-31 14:56 runtime-engineer: session ended 14:51 during the unit loop; contained_cases had finished green on 87e451c37 (scratch-moved/T1203/unit-tests.log), the suites run was cut off; suites, cli lib and precheck started again.
@@ -47,7 +48,7 @@ Valid code refused: crates/cobaltite-ir/src/calls.rs:572; HRLHLHDPF602, HRLHLHPD
 
 ## Where it stands
 - Committed 794f0fb42 and 87e451c37 on t1203-returning (base 118f80ca7); working tree clean.
-- Code PASSED on 87e451c37; unit returned once, corrections committed a6aacdd44 (tests and rows only); unit resubmitted.
+- Code resubmitted on 1d7be68ce (87e451c37 passed; then unit return and CALLS-1517: tests and rows only); unit to be submitted after its pass.
 
 ## Time
 - 2026-12-30 14:35 → 2026-12-30 15:08 task-investigator (T1203 and T1242 together)
@@ -77,3 +78,4 @@ Committed 794f0fb42 and 87e451c37 (review round 3: design, guide, row 1551 wordi
 ## Notes for others
 
 - none open. Row ids CALLS-1500 to 1547 entered in `row-ids.md` (1548 to 1551 were there).
+- 2026-12-31 15:38 pm: unit PASSED on 1d7be68ce; next delivery after 306.

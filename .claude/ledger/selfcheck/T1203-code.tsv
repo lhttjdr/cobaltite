@@ -29,3 +29,5 @@ claim	P24 CALLS-1551 reworded to the forms run: MF, IBM USING R; MF, IBM, GC RET
 claim	round 3: guide says a parameter is described in the program whose header names it, MF also a level 01/77 of WORKING-STORAGE or FILE SECTION with a copy; guide run dialects MF, IBM, GnuCOBOL, ISO 1985 (not RM)	docs/using/other-results.md
 cause	unit return: rows written from the design were not compared with what their tests drive after the tests existed (cell, words, programs, depth). All 53 rows CALLS-1500 to 1551 read again beside their tests and cases	design/cases/calls.tsv
 claim	a6aacdd44: rows narrowed or tests widened; CALLS-1517 is new, no-test, by reading; lint, graph, contained_cases, design_cases green	selfcheck/T1203-logs/unit-fix.log
+cause	expectation of a row written by analogy with USING and never run (CALLS-1517). The other rows of the task: none is left with no-test or read, and each ok or refused row has its programs or commands compared by a test	design/cases/calls.tsv
+claim	CALLS-1517: run and compiled give URR061, 234456 accepted, and the BYTE-MODE-MOVE refusal; Java refuses both in the translation; design_cases green	selfcheck/T1203-logs/unit-1517.log

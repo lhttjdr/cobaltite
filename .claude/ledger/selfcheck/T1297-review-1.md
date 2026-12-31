@@ -47,3 +47,20 @@ Design 43ec86f64 returned with 20 points. Answers refer to sections of `tools/pm
 
 - `finished` in the file of an agent and the usage in transcripts are what stands on this disk today, no documented interface of Claude Code. Usage was counted for three transcripts by a script.
 - The time in which the mirror rebuilds all tables is an assumption; 1c measures it.
+
+## Round 2 (commit 724618c8d)
+
+| Point | Answer | Where |
+| --- | --- | --- |
+| Merge with a read-only ledger folder fails half done | Only `tasks/` and `tasks/done/` are locked; exported files of the top folder are 444, and a change there is found, not refused; test "Merge after the switch" | 11.5, 12 |
+| `pm check --push` before `git push` | Tests all for which `delivery push` can refuse | 4.5, 8.2, 12 |
+| `claim_overlap`, `depends_open` | Authors only; `claim_overlap` only for steps in `change_files` | 4.3 |
+| `joined_commit` in the mapping table | Asked for each task in `merge-queue` | 11.2 |
+| Export commits pause | From the last join, at the latest from the opening, until the push or giving up | 11.7 |
+| Numbers after a restore | Above the highest of database, export and last commit | 11.9 |
+| Agents test screens with test data only | `--test-data`, port 8767; the test refuses other data | 2.4, 12 |
+| Mirror and sprint goal | Goal and result belong to the service; no pass writes over them | 11.4 |
+| References in 7.3 | 4.3 and 11.4 | 7.3 |
+| Slice 1 smaller | Six cuts; table of what slice 1 has | 13 |
+
+Differs from the list of the PM: `FOREIGN` and `BACKUP` stay in `pm wake` in slice 1, because the hash check of 11.5 and a failed backup are told there.

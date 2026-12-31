@@ -25,11 +25,13 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 - 2026-12-31 15:20 design-reviewer: design 43ec86f64 RETURN, round 1: 20 points (7 severe: login against the decision, PM token used by whoever leaves out -t, open work at the switch, old scripts stubbed before their replacement, writes lost at the switch, last writer wins in the command line, dispatch token stored by the idempotency key). Text of the points: report to the PM. gate.py did not take the return: "design cannot be returned, study is open".
 - 2026-12-31 15:33 general-purpose: design corrected, commit 8077dd987: the 20 points of review 1 (answers: selfcheck/T1297-review-1.md) and three additions of the user (cost, test machines and load; sprint and delivery apart with the coach; comments). Hours: slice 1 12.5 to 21.5, all 28.5 to 50. To be reviewed again.
 - 2026-12-31 15:35 design-reviewer: design 8077dd987 RETURN, round 2, one point: 11.5 makes the folder .claude/ledger read-only, and then git cannot replace its README or scripts: the merge of step 6, and each later push which changes a rule there, stops half done (tried: "unable to unlink old", exit 1, other files already changed, HEAD unmoved). Proposal: lock only tasks/ and tasks/done; in the top folder files at 444 and the hash check. The 20 points of round 1 are answered; everything else is a note for the coder, in the report to the PM.
+- 2026-12-31 15:38 general-purpose: review 2 answered, commit 724618c8d: the return of 11.5 and the notes; six cuts, slice 1 now 9 to 15 h, all 29 to 48.5 h. Changed in sections 3 and 4: see the report and selfcheck/T1297-review-1.md, "Round 2".
 
 ## Time
 
 - 2026-12-31 15:05 → 15:17 general-purpose (12 min; start = the worktree was made)
 - 2026-12-31 15:20 → 15:33 general-purpose (13 min; corrections of review 1 and additions; start = time of the return)
+- 2026-12-31 15:35 → 15:38 general-purpose (3 min; corrections of review 2; start = time of the return)
 
 ## Result
 
