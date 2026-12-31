@@ -6,12 +6,12 @@ state: doing
 priority: high
 size: S
 estimate_h: 2
-actual_min: 214
+actual_min: 275
 sprint: 306
 depends: [T1257]
 claims: []
-progress: 90
-updated: 2026-12-31 20:42
+progress: 92
+updated: 2026-12-31 21:52
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -29,6 +29,7 @@ SHS-150 in design/shared-storage.md (t1257-java edba63e37). run gives X'00', com
 - 2026-12-31 14:41 → 14:47 internal-designer (6 min)
 - 2026-12-31 18:17 → 2026-12-31 19:38 runtime-engineer (81 min)
 - 2026-12-31 19:42 → 2026-12-31 20:42 runtime-engineer (60 min)
+- 2026-12-31 20:51 → 2026-12-31 21:52 runtime-engineer (61 min)
 
 ## Log
 
@@ -50,15 +51,20 @@ SHS-150 in design/shared-storage.md (t1257-java edba63e37). run gives X'00', com
   - (3) kind `claim`: the page is cut. It says the padding byte is "included in any redefinition of group fields which contain the converted field": that is about redefining a group which has the item, not an item in a redefinition. X"00" here rests on its other sentence, "pads the space with a byte containing a zero", said of any COMP-6 item; that it holds in a redefinition behind the first description is ours. Design, comment, SHS-185 and guide (en, zh, ja) say it so.
   - (4) small, kind `told`: matrix lines 212 to 226 still name the post-pass, and `none` for CHARSET"EBCDIC", which shs-171-ebcdic answers.
   - Left open, right: EXTERNAL (only Micro Focus takes a longer redefinition there, lower.rs:2154, and has the byte); the record area of a file (HRCDRHCDIR2L is for the Working-Storage Section, HRLHLHCPRO01U052 for Micro Focus alone). Name RM/COBOL there in the design as not settled.
+- 2026-12-31 21:52 runtime-engineer: return of 20:44 done: 44138af1e (null bytes: one function, by address), df248b251 (main 29a360b0d with delivery 307 merged; one conflict, the three lines of differences.tsv stay out). precheck of df248b251 ok; 55 cases; 13 suites green. The one difference of three_ways is only_numbers_used_before_they_are_set_are_areas of starting_values.rs: the wording of a message, listed in messages.tsv.
+- 2026-12-31 21:55 design-reviewer-c (recorded at the gate as design-reviewer, as the PM asked): df248b251, own change 44138af1e: RETURN for two texts; rule, rows and code are right, no build needed.
+  - Right: null_bytes_of looks at each occurrence by its address and is the one answer for cleared, EXTERNAL record, EXTERNAL file and FDCLEAR (comp6tab, tabin, ext, extf, fdc; controls-null-bytes.log). An item which redefines such an item alone gives the same byte as that one; one which redefines something else is refused (layout.rs null_byte_problem), so leaving its own REDEFINES out of the test is harmless. "Ours" is said in design, comment, SHS-185 and guide in three languages. Matrix: EBCDIC by SHS-171, record areas of RM/COBOL not settled, post-pass gone. Records which redefine an EXTERNAL one: HRLHLHPDF40R says "A data item of class object is initialized to null"; shs-188-extobject.
+  - (1) kind `claim`, missed before (it was so at 3f67f81cc): selfcheck/T1276-design.tsv is of 14:47 and proves the withdrawn design. Lines 3, 9, 10, 12 to 15, 22, 24, 28, 29, 32 to 35, 37 tell of the post-pass, bit_spans, the shared scan, Block.debugging and what a subscript reaches; 6 and 40 have NOBOUND with X"00"; 39 has 241 lines of matrix. Drop or rewrite them; what T1276-code.tsv has can be pointed to.
+  - (2) kind `told`: the guide (en, zh, ja) says that an object reference in a record which redefines an EXTERNAL one "is null", but not what was before: such a program stopped with "O does not refer to an object" (tried with the main binary, `IF O = NULL`). Say it, and in Affected of the Result.
 
 ## Result
 
-Commits on t1276: dbd3461b0, 43d3d80ab, a01c878b6 (first hand-over), 88c2d57e6 (merge of main cfbcded96), fd1b8bb52, 3f67f81cc.
+Commits on t1276: dbd3461b0, 43d3d80ab, a01c878b6 (first hand-over), 88c2d57e6 (merge of main cfbcded96), fd1b8bb52, 3f67f81cc, 44138af1e, df248b251 (merge of main 29a360b0d).
 
 - Code: `cleared` (cobaltite-ir lower.rs) fills a record of data as far as its longest description; GnuCOBOL not (cobc 3.2). VALUE and bits are put over it as in any record. Java copies the storage and lost its own rule. behind.rs, places.rs and Block.debugging are gone; Java's scan is as on main.
 - Without exception for a subscript (D1 withdrawn), a sliding table or a statement for the screen.
-- COMP-6"1": the null byte is there in a redefinition too, behind what is redefined, at level 01 and in a group (compatibility-guide-32). In a group that corrects main as well.
-- 49 cases for SHS-150, 171 to 190: with ACU, class, object, method, function, LOCAL-STORAGE, INIT-BY-TYPE, EBCDIC, EXTERNAL, screen. Matrix renewed. Each condition of the change has a case which turns red without it.
+- COMP-6"1": the null byte is there in a redefinition too, behind what is redefined (ours; the page tells of the byte before the item). `null_bytes_of` answers it for the start, EXTERNAL records and files, and FDCLEAR, each occurrence by its address. An EXTERNAL record is asked for all records which redefine it, so an object reference there is null too.
+- 55 cases for SHS-150, 171 to 190: with ACU, class, object, method, function, LOCAL-STORAGE, INIT-BY-TYPE, EBCDIC, EXTERNAL, screen. Matrix renewed. Each condition of the change has a case which turns red without it.
 - Java refuses, as before: RM/COBOL, EBCDIC data, functions of the user, the screen, bits (compiled programs too), a place behind an OCCURS DEPENDING ON.
 
 Open: cobc 3.2 -std=mf ignores a VALUE in a redefinition; run and Java with GC+MF take it. EXTERNAL records under rules with spaces (D3) and the record area of a file under them have X"00", not looked into.

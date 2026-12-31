@@ -4,6 +4,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::fmt::Write as _;
 
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
+use cobaltite_ir::checks::Moment;
 use cobaltite_ir::{
     Advance, Area, BlockId, CicsCommand, Closing, Condition, Convention, End, Expression, FileId, Found, Given, Half, Input, NumberCall, NumberFunction, Operand, Operation, Operator,
     Invoked, Part, Passing, Place, Position, Program, Reading, Relation, Returning, Start, Store, TextCall, TextFunction, Unchecked, Unit,
@@ -805,6 +806,7 @@ impl<'a> Gen<'a> {
                     if group.is_some_and(|g| files[g].iter().any(|&(q, f)| programs[q].files[f].organization == cobaltite_runtime::files::Organization::Print)) {
                         shape.organization = cobaltite_runtime::files::Organization::Print;
                     }
+                    shape.plain_write = cobaltite_ir::externals::agreed(programs, p, f);
                     // Each program which has it adds its own when it is called for the first time.
                     if let Some(one_path) = shape.one_path.as_mut().filter(|_| group.is_some()) {
                         one_path.shares.clear();
@@ -2347,9 +2349,14 @@ impl<'a> Gen<'a> {
         }
     }
 
+    /// Whether a look stands between the receivers of this operation: then the runtime computes.
+    fn has_turns(&self, operation: &Operation) -> bool {
+        self.follows_not_known && cobaltite_ir::when::first_at_turn(operation) != usize::MAX
+    }
+
     fn operation_as_is(&mut self, operation: &Operation) {
         let program = self.program;
-        self.check_known_in(operation);
+        self.check_known_in(operation, Moment::Before);
         // MOVE of an item, or of a function which moves the characters of its argument.
         let moves_not_known = self.follows_not_known && !cobaltite_ir::unknown::moved_on(operation, &self.programs[program]).is_empty();
         match operation {
@@ -2374,6 +2381,7 @@ impl<'a> Gen<'a> {
                 let mut late = std::mem::take(&mut self.late_shares);
                 let again = from.is_read_again(self.rules(), to);
                 for (i, t) in to.iter().enumerate() {
+                    self.look_at_turn(operation, i);
                     self.shares_late(&mut late, i);
                     if again && i > 0 {
                         // Where it is, and how long, are found again too.
@@ -2406,7 +2414,7 @@ impl<'a> Gen<'a> {
                     }
                 }
             }
-            Operation::Compute { value, stores, checked, continues, unchecked } if self.late_shares.is_empty() && self.inline_compute(value, stores, *checked, *continues, *unchecked) => {}
+            Operation::Compute { value, stores, checked, continues, unchecked } if self.late_shares.is_empty() && !self.has_turns(operation) && self.inline_compute(value, stores, *checked, *continues, *unchecked) => {}
             Operation::Compute { value, stores, checked, continues, unchecked } => {
                 let failed = self.call("i1", "cbl_compute_start", &format!("ptr %ctx, i1 {continues}"));
                 let ty = numbers(arithmetic::computed_with(self.rules(), value, stores));
@@ -2415,6 +2423,7 @@ impl<'a> Gen<'a> {
                 let end = self.computed(*checked);
                 let mut late = std::mem::take(&mut self.late_shares);
                 for (n, s) in stores.iter().enumerate() {
+                    self.look_at_turn(operation, n);
                     self.shares_late(&mut late, n);
                     match &s.with {
                         None => self.store(&v, &s.to, s.rounded, *checked, s.unchecked(*unchecked)),
@@ -2445,12 +2454,14 @@ impl<'a> Gen<'a> {
                         let q = self.call("i32", "cbl_whole_quotient", &format!("ptr %ctx, i32 {a}, i32 {b}"));
                         let end = self.computed(*checked);
                         let r = self.call("i32", "cbl_remainder", &format!("ptr %ctx, i32 {a}, i32 {b}, i32 {q}, i32 {kind}, i1 {of_stored}"));
+                        self.look_at_turn(operation, 0);
                         self.shares_late(&mut late, 0);
                         self.store(&q, &quotient.to, quotient.rounded, *checked, quotient.unchecked(*unchecked));
                         let puts = self.call("i1", "cbl_puts_remainder", &format!("ptr %ctx, i32 {program}"));
                         let put = self.label();
                         self.line(format!("br i1 {puts}, label %{put}, label %{end}"));
                         self.start(&put);
+                        self.look_at_turn(operation, 1);
                         self.shares_late(&mut late, 1);
                         self.store(&r, remainder, false, *checked, *unchecked);
                         self.line(format!("br label %{end}"));
@@ -2474,6 +2485,7 @@ impl<'a> Gen<'a> {
                         let (q, r) = (self.value(), self.value());
                         self.line(format!("{q} = load i32, ptr {qs}"));
                         self.line(format!("{r} = load i32, ptr {rs}"));
+                        self.look_at_turn(operation, 0);
                         self.shares_late(&mut late, 0);
                         self.store(&q, &quotient.to, quotient.rounded, *checked, quotient.unchecked(*unchecked));
                         let outcome = self.call("i32", "cbl_outcome", "ptr %ctx");
@@ -2481,6 +2493,7 @@ impl<'a> Gen<'a> {
                         self.line(format!("{is_ok} = icmp eq i32 {outcome}, 0"));
                         self.line(format!("br i1 {is_ok}, label %{put}, label %{end}"));
                         self.start(&put);
+                        self.look_at_turn(operation, 1);
                         self.shares_late(&mut late, 1);
                         self.store(&r, remainder, false, *checked, *unchecked);
                         self.line(format!("br label %{end}"));
@@ -2529,6 +2542,7 @@ impl<'a> Gen<'a> {
             }
             Operation::Fill { to, pieces } => {
                 let a = self.place(to);
+                self.fills(&a, pieces);
                 let Some(size) = a.fixed else {
                     for (offset, bytes) in pieces {
                         let from = self.bytes_global(bytes);
@@ -2852,7 +2866,8 @@ impl<'a> Gen<'a> {
             Operation::Outside(what) => self.outside(what),
             Operation::Point { to, at } => {
                 let address = self.address(at);
-                for p in to {
+                for (n, p) in to.iter().enumerate() {
+                    self.look_at_turn(operation, n);
                     self.put_address(p, &address);
                 }
                 self.note_numbers(None);
@@ -4654,6 +4669,7 @@ impl<'a> Gen<'a> {
         // The runtime did it all.
         self.start(&done);
         if let Returning::Item(to) = &invoke.returning {
+            self.gets_value(&given, &given_len);
             self.returned_to(to, &given);
         }
         self.line(format!("br label %b{}", invoke.then));

@@ -61,6 +61,7 @@ mod overlaps;
 mod parts;
 pub mod picture;
 mod pointer_coercion;
+mod plain_write;
 pub mod pro_cobol;
 pub mod prototypes;
 mod resolve;
@@ -854,6 +855,8 @@ pub mod remarks {
 
     /// CLOSE WITH NO REWIND of a line sequential file, which Micro Focus has for record sequential files only (HRLHLHPDF807).
     pub const CLOSE_NO_REWIND: &str = "lint.file.close-no-rewind";
+    /// WRITE without ADVANCING in a record sequential file of Micro Focus which other WRITEs write with it (HRLHLHPDFC0E).
+    pub const PLAIN_WRITE: &str = "lint.file.plain-write";
     /// Reference modification with numbers which go beyond the end of an item of LINKAGE, which Micro Focus lets a program do.
     pub const PART_BEYOND_ITEM: &str = "lint.data.part-beyond-item";
 
@@ -885,6 +888,7 @@ pub mod remarks {
         ODD_HEXADECIMAL,
         EMPTY_LITERAL,
         CLOSE_NO_REWIND,
+        PLAIN_WRITE,
         PART_BEYOND_ITEM,
     ];
 }
@@ -1338,6 +1342,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     }
     types::check(&mut model);
     no_rewind::remark(&mut model);
+    plain_write::remark(&mut model);
     for p in &mut model.programs {
         p.remark_assigned_words();
         calls::check_literals(p, &p.settings.clone().rules);

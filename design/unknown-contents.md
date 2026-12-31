@@ -14,7 +14,7 @@ A program can use bytes of which no page, no description and no measurement tell
 
 A fifth question is not one of bytes but of time: with HOSTFD, whether the file is open at all when its record area is used (UFI039).
 
-- Users read [the guide](../docs/using/input/README.md) ("Parameters", HOSTFD), and for IBM [what a shorter record leaves undefined](../docs/using/other-results.md#items-which-a-shorter-record-leaves-undefined): also that a CALL uses the bytes of its arguments and the rest of the record only for a longer parameter or for `[[calls]]` and MQ (DL/I asks only for the bytes it uses: [dli.md](dli.md#the-bytes-which-a-call-uses)), and that the item of RETURNING stays undefined when ON EXCEPTION is done, both not in Java yet.
+- Users read [the guide](../docs/using/input/README.md) ("Parameters", HOSTFD), and for IBM [what a shorter record leaves undefined](../docs/using/other-results.md#items-which-a-shorter-record-leaves-undefined): also that a CALL uses the bytes of its arguments and the rest of the record only for a longer parameter or for `[[calls]]` and MQ (DL/I asks only for the bytes it uses: [dli.md](dli.md#the-bytes-which-a-call-uses)), the first not in Java yet, and that the item of RETURNING stays undefined when ON EXCEPTION is done.
 - Cases: [cases/unknown-contents.tsv](cases/unknown-contents.tsv), and for the `RELATIVE KEY` [cases/relative-key-after-lock.tsv](cases/relative-key-after-lock.tsv).
 
 ## Parts
@@ -37,7 +37,7 @@ Compiled programs follow `Unknown` for the fields of the SQLCA and the ORACA (`a
 - A MOVE of characters moves the marks on, and so does one of a number of the areas by its own name (`moves_number`); a CALL hands them to the called program with the storage. STRING, UNSTRING, INSPECT and TRIM, UPPER-CASE, LOWER-CASE and REVERSE move them too (`moved_on`, `moved_by_function`): the entries of the runtime get the name of the item they read, and end the program where a character that is not known has to be compared or converted. What a function gave carries its marks by its number in `Ctx::results` until the next operation (`forgets_results`).
 - A field that the program names and the answer of the description lacks is still an error of the description at the statement, in each way. The rest of a VARRAW, which would not be known either, a compiled program refuses at the statement: `can_arise` does not tell it, as nearly every program with SQL would then have the checks.
 
-The rules are in `cobaltite-ir` and not in the three ways, so that all three stop at the same place with the same words. What an operation, an end and a condition look at is one list, `checks.rs`, which does not compile without a line for a new one ([checks-of-operations.md](checks-of-operations.md)); a new operation is also added to `is_followed` or to `forgotten`.
+The rules are in `cobaltite-ir` and not in the three ways, so that all three stop at the same place with the same words. What an operation, an end and a condition look at is one list, `checks.rs`, which does not compile without a line for a new one ([checks-of-operations.md](checks-of-operations.md)); a new operation is also added to `is_followed` or to `stored_into`.
 
 ## Data and states
 
@@ -81,7 +81,7 @@ EXEC CICS, EXEC DLI, EXEC SQL, screens, messages, JSON, XML and INVOKE check the
 
 A CALL uses the bytes of its arguments, and what is after an argument in its record only if what is called can reach it. All of this is for `Marks` of READ (`files.rest-of-area = undefined`, the dialects of the IBM mainframe). A program of Micro Focus has none of them, and nothing changes for it.
 
-**Run and compiled programs do what this section says. Java does not yet:** it asks for the arguments and for the whole record of each argument BY REFERENCE before the CALL, whatever is called (`F is used`), and forgets the marks of the item of RETURNING there. So Java stops at each CALL with a part of a shorter record, also where the other two go on.
+**Run and compiled programs do what this section says. Java does not yet for the arguments:** it asks for them and for the whole record of each argument BY REFERENCE before the CALL, whatever is called (`F is used`). So Java stops at each CALL with a part of a shorter record, also where the other two go on.
 
 **What the pages say** (Enterprise COBOL 6.4 Language Reference, SC27-8713-03):
 
@@ -104,8 +104,8 @@ A CALL uses the bytes of its arguments, and what is after an argument in its rec
 | `end_uses` | `Defined`, `Given` and `Behind`, as before | Java (`undefined.rs`, `looks.rs`), HOSTFD (`end_files`) |
 | `end_uses_before_call` | the same without `Behind` | run (`next`, and there the list for `Memory::listed`), compiled (`before_end`) |
 | `end_uses_of_routine` | neither `Given` nor `Behind`, as before | all three |
-| `call_forgotten` | the arguments BY REFERENCE and the item of RETURNING, as before | Java (`undefined.rs`, and `looks.rs`, where it also tells which variables of loops become fields) |
-| `call_forgotten_before` | the same without the item of RETURNING of a CALL, in a program with a file which `tracks` | run and compiled (`forget_called`) |
+| `call_forgotten` | the arguments BY REFERENCE and the item of RETURNING | Java (`looks.rs`, where it tells which variables of loops become fields) |
+| `call_forgotten_before` | the same without the item of RETURNING of a CALL or INVOKE, in a program which can have undefined bytes | run and compiled (`forget_called`), Java (`undefined.rs`) |
 
 No list which Java reads changes, so what Java translates, and what it does, stays as it is.
 
@@ -229,7 +229,7 @@ The READ goes on with 9/068, and the item is marked; the next use of it is stopp
 - `followed_numbers` names the files for which each use is checked, when the program is lowered. `follows_number` leaves out those whose item a CALL passes BY REFERENCE, if a program of the run can keep where it is (`keeps_addresses`: it takes the address of a LINKAGE item, or has STICKY-LINKAGE"2", HRCDRHCDIR6S) or if the program can be called again before it came back. Of all other files the READ itself is refused (`check_number_of_locked`).
 - What a statement for a file uses of the item is in `number_uses`: READ by the key, START, and WRITE, REWRITE and DELETE unless the access is sequential; also where another file has the item for DEPENDING ON, ADVANCING, LINAGE or ASSIGN.
 - The mark stays with the item. A statement that moves the item on, also in a group, is a use (`carries`), so no copy has to be followed into each kind of statement.
-- The mark goes where something is put into the item, not before the statement: `store_result` with ON SIZE ERROR may put nothing there (`keeps_value`), RETURNING only after a program came back (`call_forgotten`), and UNSTRING only into the items it fills (`forgotten`, `uses`). STRING is a use, as it leaves the rest of its item.
+- The mark goes where something is put into the item, not before the statement: `store_result` with ON SIZE ERROR may put nothing there (`keeps_value`), RETURNING only after a program came back (`call_forgotten`), and UNSTRING only into the items it fills (`stored_into`, `uses`). STRING is a use, as it leaves the rest of its item.
 - A program with a statement whose uses are told only while it runs (screen, XML, JSON, EXEC CICS, EXEC DLI, INVOKE, USE FOR DEBUGGING) is not followed, also if that statement does not name the item.
 - Other refusals come first for a key in a table, which RELATIVE KEY cannot name without a subscript, for STOP with an item, and for the statements of the communication module, which Micro Focus does not have.
 - Compiled programs with such a file have no operations inlined, as the checks are in the runtime. In Java the record of the item is an `Area`.
@@ -272,7 +272,7 @@ What helps, for the first two: describe the parameter with the length of the arg
 
 - A parameter with OCCURS DEPENDING ON or OCCURS UNBOUNDED counts with the most it can have, though the program called perhaps stays within the number of occurrences: where it raises the number is not looked for. A record with such a table can be passed BY CONTENT, which copies the occurrences there are.
 - A CALL in a program with a GLOBAL file whose record has undefined bytes stops, whatever it calls: also a program which is not contained, and one which is not there.
-- Java does not ask yet how far a program called reaches ("CALL" above). It stops with other words, or where the others go on. The item of RETURNING is taken as defined there when ON EXCEPTION is done. The tests which compare the three ways name each such program with this cause (`three_ways/differences.tsv`, for the words `three_ways/messages.tsv`).
+- Java does not ask yet how far a program called reaches ("CALL" above). It stops with other words, or where the others go on. The tests which compare the three ways name each such program with this cause (`three_ways/differences.tsv`, for the words `three_ways/messages.tsv`).
 - LINK and XCTL with a part of such a record stop in the program which has the file, whatever the program started describes.
 - A program called again before it came back can read a shorter record into storage which another program still has as its parameter; that program is not stopped where it uses those bytes.
 - A MOVE of the number from a copy of the SQLCA, or of SQLERRD with a subscript which is no literal, is a look: only the field itself is told apart before the run.

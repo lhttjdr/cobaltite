@@ -2,13 +2,13 @@
 id: T1309
 title: MF: MOVE of a pointer AS typedef is refused (valid)
 short: MF：MOVE 指针 AS 类型 被拒绝（合法写法）
-state: todo
+state: doing
 priority: high
 size: S
 estimate_h: 2
 owner: -
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1309
+branch: t1309
 depends: []
 claims: []
 progress: 0
@@ -20,7 +20,11 @@ The page names MOVE beside SET for pointer coercion (USAGE, orn0QZ4XgkL2ETAB_kfG
 
 ## Log
 
+- 2026-12-31 22:01 study written: studies/T1309.md: main refuses every MOVE of a pointer for Micro Focus (ir/src/pointers.rs:516), not only AS; SET P2 AS an unknown name runs without a word; M, not S
+
 ## Time
+
+- 2026-12-31 21:16 → 2026-12-31 22:01 task-investigator (T1309 and T1310 together, 36 min of it waiting for the build of main)
 
 ## Result
 

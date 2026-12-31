@@ -25,7 +25,7 @@
 | SHS | 001 to 099 | T1127 |
 | CALLS | 1200 to 1249 | T1118 |
 | MLM | 120 to 139 | T1009 |
-| MUF | 150 to 222 | T1047, T1048 |
+| MUF | 150 to 222 | T1340, T1344, T1348, T1350 to T1354 (cut from T1047), T1294, T1048 |
 | MUF | 223 to 319 | T0966 |
 | CALLS | 1250 to 1279 | T0886 |
 | CALLS | 1280 to 1359 | T0997 |
@@ -144,7 +144,7 @@
 | DLI | 001 to 119, 180 to 199 (dli.tsv) | T1141 |
 | GRF | 125 to 134 | T1149 |
 | FBR | 140 to 206 | T0702, T1209 |
-| ANL | 001 to 199 | T1145 (new table mf-any-length), later slices T1202 |
+| ANL | 001 to 149 | T1145 (new table mf-any-length); later slices below |
 | ODY | 060 to 099 | T0739, T1212 |
 | OES | 060 to 079 | T1212 |
 | CALLS | 1445 to 1479 | T1215 |
@@ -263,6 +263,7 @@
 | SHS | 151 to 170 | T1287 T1156 slice 2a |
 | SHS | 171 to 190 | T1276 |
 | PHV | 443 to 460 | T1277 |
+| PHV | 461 to 463 | T1277 |
 | DFL | 1080 to 1100 | T1262 |
 | CALLS | 1870 to 1900 | T1140 |
 | CALLS | 1901 to 1903 | delivery 306, messages of CHAIN USING |
@@ -294,3 +295,37 @@
 | CALLS | 1909 | B307 java |
 | MUF | 426 to 435 | T1144 |
 | CALLS | 1906 to 1909 | B307 (Java, item of a record in the header) |
+| MUF | 436 to 445 | T1338 |
+| MUF | 446 to 455 | T1339 |
+| MUF | 456 to 465 | T1340 |
+| MUF | 466 to 475 | T1341 |
+| MUF | 476 to 485 | T1342 |
+| MUF | 486 to 495 | T1343 |
+| ANL | 150 to 159 | T1343 |
+| MUF | 496 to 505 | T1344 |
+| MUF | 506 to 515 | T1345 |
+| MUF | 516 to 525 | T1346 |
+| MUF | 526 to 535 | T1347 |
+| MUF | 536 to 545 | T1348 |
+| MUF | 546 to 555 | T1349 |
+| MUF | 556 to 565 | T1352 |
+| MUF | 566 to 575 | T1353 |
+| MUF | 576 to 585 | T1354 |
+| MUF | 586 to 595 | T1355 |
+| ANL | 160 to 169 | T1356 |
+| ANL | 170 to 179 | T1357 |
+| MUF | 596 to 605 | T1358 |
+| MUF | 606 to 615 | T1359 |
+| ANL | 180 to 189 | T1360 |
+| MUF | 616 to 625 | T1361 |
+| MUF | 626 to 635 | T1362 |
+| MUF | 636 to 645 | T1363 |
+| MUF | 646 to 655 | T1364 |
+| ANL | 190 to 199 | T1365 |
+| CALLS | 1940 to 1969 | T1265 slice 1 |
+| CALLS | 1980 to 1999 | T1278 |
+| GRF | 157 | T1265 slice 1 |
+| RPL | 059 to 089 | T1323 |
+| CPR | 091 | T1323 |
+| PCS | 020 to 024 | T1323 |
+| MIF | 049 to 075 | T1331 |

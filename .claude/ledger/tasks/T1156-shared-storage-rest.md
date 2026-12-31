@@ -6,7 +6,7 @@ state: doing
 priority: high
 size: S
 estimate_h: 5
-actual_min: 93
+actual_min: 203
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1156
 branch: t1156
@@ -40,7 +40,10 @@ Design passes with T1127. Slice 3 Java READ INTO of a GLOBAL record (SHS-021, 02
 
 - 2026-12-31 20:49 runtime-engineer: slice 2b1 handed over: e3be846688 and a7e7e49099 on t1156. Precheck of the whole on 0cfa90d450 (188 tests green; clippy and results to correct), on a7e7e49099 without tests: ok; suites.log 22 binaries. results_of_run: 3 programs changed, all WHN-167.
 
+- 2026-12-31 22:53 runtime-engineer: round 2 of 2b1 on delivery 307: 2a4ef32473, 37bc2e1e7d. Hitachi by the standard (HIT-363, guide); Changed-results names 155 programs; 13 controls built and red (code-controls.log); 4 programs with CICS and SQL in compile/. Old tip kept as branch t1156-round1.
+
 ## Time
+- 2026-12-31 21:03 → 22:53 runtime-engineer (code 2b1, return 1, 110 min, about half of it waiting for the pool)
 - 2026-12-31 19:42 → 20:49 runtime-engineer (code 2b1, 67 min)
 - 2026-12-31 19:39 → 19:41 internal-designer (return 3)
 - 2026-12-31 19:26 → 19:37 internal-designer (return 2)
@@ -51,7 +54,7 @@ Design passes with T1127. Slice 3 Java READ INTO of a GLOBAL record (SHS-021, 02
 
 ## Result
 
-Slice 2b1 (code; e3be846688, a7e7e49099 on t1156):
+Slice 2b1 (code; 2a4ef32473, 37bc2e1e7d on t1156):
 - SET takes the number it sends once, before the first receiver (all dialects but GnuCOBOL; closes T1322); later pointers of IBM and later object references have the subscripts of the first step.
 - SET between operands which share storage stops with URR061 in run, compiled and Java, for Micro Focus and IBM; `check` tells it.
 - 141 cases for SHS-019, 080 to 083, 090, 191 to 227; SHS-223 and 226 pinned as `wrong` with `today second`, 224 and 225 as they run.

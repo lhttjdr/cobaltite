@@ -1,0 +1,51 @@
+pool-run: another run of t1318 is under way; waiting
+pool-run: took i-00c948de407cf26f3: emptiest of 1: load 28 of 96, 3 runs
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 4.29s
+  Executable tests/files_and_calls.rs (/home/ubuntu/t/debug/build/cobaltite-java/2c39c72b35aa13f9/out/files_and_calls-2c39c72b35aa13f9)
+    Finished `test` profile [optimized] target(s) in 0.16s
+     Running tests/files_and_calls.rs (/home/ubuntu/t/debug/build/cobaltite-java/2c39c72b35aa13f9/out/files_and_calls-2c39c72b35aa13f9)
+
+running 1 test
+test files_which_the_description_places_docs_using_input ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 45 filtered out; finished in 13.01s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 6.41s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.15s
+three_ways: 878 of 61215 programs of the tests, in 58 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 878 programs: 115 refused by run too, 745 compiled, 745 in Java, 2 differ, in 58 s
+three_ways: 18 not compared: a version whose storage rules are not known
+three_ways: 38 tests followed only in part, as they have too many steps
+three_ways: 1254 tests in which no program is found
+three_ways: 878 of 71110 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... FAILED
+
+failures:
+
+---- three_ways stdout ----
+
+thread 'three_ways' (3485984) panicked at apps/cobaltite-cli/tests/three_ways.rs:657:5:
+2 are wrong, see /home/ubuntu/t/tmp/three-ways-3485982/found.txt:
+run refuses what its case runs	apps/cobaltite-cli/tests/file_cases.txt::FILES-1488a#ebb2a55a	HITACHI64
+run refuses what its case runs	apps/cobaltite-cli/tests/file_cases.txt::FILES-1488b#d15d31be	HITACHI64
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    three_ways
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 32 filtered out; finished in 58.71s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test three_ways`
+error: 1 target failed:
+    `-p cobaltite-cli --test three_ways`
+pool-run: sccache: Compile requests 2 Cache hits 0 Cache misses 0 Non-cacheable calls 2 
