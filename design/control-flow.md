@@ -21,6 +21,7 @@ Relation, class, sign, switch and condition-name conditions, combined and abbrev
 | `cobaltite-llvm` | the same as machine code | compile |
 | `cobaltite-java/src/procedures.rs`, `statements.rs` | methods and loops instead of blocks | java |
 | `cobaltite-semantics/src/flow.rs` | the steps and what can follow each | check, lint, graph |
+| `cobaltite-ir/src/lower.rs` (`Lifetime`, `Program::local`), `cobaltite-native/src/programs.rs`, `cobaltite-java/src/recursion.rs` | what each call of a program has of its own | run, compile, java |
 
 ## Data and states
 
@@ -34,6 +35,93 @@ Relation, class, sign, switch and condition-name conditions, combined and abbrev
 - In Java a PERFORM is a call of a method. With `any-end-comes-back`, in a program where the end of another range than the innermost can be reached (`meets_other_ends`: a GO TO, EXIT SECTION, or a range over the end of another), every range goes through `perform`, `Cobol.AnyEnd` has the entries, and `Cobol.CameBack` leaves the calls down to the one which comes back.
 - A program which has one that can be active within itself, or calls others, runs in a thread with a stack of 512 MB (`Cobol.nesting`); a full stack ends the run with a text for the error 154.
 - `End::Altered` reads the last ALTER of its paragraph, which stays until the program is cancelled.
+
+## What each call of a program or method has of its own
+
+**A call which begins before the one before it came back has its own index, its own count of `PERFORM … TIMES`, its own result of a section used as a function, and everything else a statement keeps for itself.** Micro Focus: an activated program is in its initial state, the PERFORM ranges are "contained in that instance" (`lyz1742953030681`, VC 12.0 en; HRLHLHCPRO01U958, ED 2.1 en), and the index of a table of LOCAL-STORAGE or LINKAGE is in local storage in a recursive program (HRLHLHPDF40F, ED 7.0 en, table 2, with each REENTRANT). IBM: "indexes are allocated on a per-invocation basis. Thus you must set the value of the index on every entry", for LOCAL-STORAGE, and for LINKAGE of methods and of programs with RECURSIVE or THREAD (Enterprise COBOL 6.4 Language Reference, p. 203). GnuCOBOL: the index of LOCAL-STORAGE is new at each CALL (measured with cobc 3.2).
+
+### The place says whose it is
+
+`Program::local` has the ranges of the memory which each call has of its own. Run and compiled programs read this one list. A place which is made without an item of the program (`counter`, `temporary` of `lower.rs`) takes a `Lifetime`, an argument without a default, so a new place does not compile without the answer:
+
+| `Lifetime` | Meaning | In `Program::local` |
+| --- | --- | --- |
+| `Call` | what a statement or a call keeps for itself | if the program is recursive (`Lowerer::is_recursive`) |
+| `Program` | one for all calls | never |
+
+`counter` and `temporary` are the only functions which take new memory for such a place, and only they and the storage of records push into `local`: `for_the_call`, and the pushes of `any_length.rs` and `objects.rs`, go. `Lowerer::size` and `Lowerer::local` are private to `lower.rs`. `hidden` takes no memory; what uses it gives an address which is there.
+
+| `Call` | `Program`, and why |
+| --- | --- |
+| copies for CALL, held subscripts, arguments of prototypes, the short copy for BY VALUE (`calls.rs`, `held.rs`, `prototypes.rs`) | RETURN-CODE, SORT-RETURN and the registers of the screen (`register`): registers of the program |
+| `(times)`, `(condition)`, `CUT`, the area after GIVING (`statements.rs`) | `RETURN_CODE_NUMBER`: read by the next operation, and compiled programs want it at a fixed place |
+| `(function)`, `(argument)`, `(content)` of sections | `(value)` of sections: given to `(function)` before anything can CALL |
+| `(occurrences)`, `(low)`, `(high)` of SEARCH | EXHIBIT: whether it was executed, and what it showed last (CTL-398) |
+| copies and result of a function of the user (`activations.rs`) | LINAGE-COUNTER, the length of a record read, the record of a report or of an assigned file, the RDW: they go with the file, which is static (HRLHLHCPRO01U955, ED 7.0) |
+| the length of an ANY LENGTH parameter; SELF and the registers of a method, the class object, an argument of INVOKE | reports, DEBUG-ITEM, SQLCA, the DL/I interface block, registers of XML and JSON: one for the program |
+| `(message)`, LENGTH OF, literals for EXEC CICS and EXEC DLI, what a screen takes | the pointer of a based record: a recursive program with one is refused when it is called again. NIL: nothing sets it |
+
+Ranges which touch are joined when `Program` is made (`merged`), as `is_local` goes through the list at each access of the interpreter. The list has bytes, not items: what looks for items of LOCAL-STORAGE, as for data without a VALUE, asks the section of the item, and does not find these places.
+
+### Whose an index is
+
+One function of `cobaltite-semantics` answers it, `Program::index_is_of_each_call(index)`, with `is_recursive`, which moves there from the lowering and `is_seen_inside`. The lowering (the `Lifetime` of the index), Java (`data.rs`), `is_in_local_storage` (`reach.rs`) and the graph (`again.rs`, `is_kept`) all ask it. It is true where the table is
+
+- in LOCAL-STORAGE, in every program, recursive or not. Such an index is in `local` also where the program is not recursive, so it is as at first at each CALL;
+- in the WORKING-STORAGE of a Micro Focus method with OOCTRL(+W), which means LOCAL-STORAGE;
+- in LINKAGE of a recursive program or a method. Recursive is, as elsewhere: RECURSIVE, which programs with THREAD of IBM need too (Enterprise COBOL 6.4 Language Reference, p. 103); for Micro Focus also a LOCAL-STORAGE SECTION, with or without items, in the program or one around it.
+
+It is false for WORKING-STORAGE and FILE, for LINKAGE of another program, and for an EXTERNAL index (EXTINDEX).
+
+### The value before SET
+
+An index of each call has at the start of a call the bytes which it has at the first CALL: 1 for GnuCOBOL; 0 for IBM and ISO 1985; for Micro Focus the byte of DEFAULTBYTE, a space by default, in each of its 4 bytes (2 with OLDINDEX). Nothing is told of it unless it is used as a subscript and is outside of the table. Then the run stops there, as for each subscript which is outside, but with words which tell the cause:
+
+| First value | When | Words |
+| --- | --- | --- |
+| not 0 | the number is no more than the size of the table away from the first value, so also after `SET X UP BY 1` and for `T(X + 1)` | `the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start` |
+| 0 | the number is 0 | `a subscript of T is 0, and has to be from 1 to 5: the index X is 0 until it is SET, and each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start` |
+
+- `statements::not_set(n, max, table, index, first)` of `cobaltite-runtime` makes the words for run and compiled programs, `Cobol.wasSet` for Java.
+- `Subscript::index: Option<UnsetIndex { name, first }>` carries it. It is set in `place_in` (`nested.rs`), after the place is made, and where `markup.rs` and `functions.rs` ask the owner of an item themselves: by the program of the statement, not that of the table, as the areas of a subscript are seen from there. It is set if the subscript is an index-name, alone or with `+` or `-` a number, whose table is of each call and whose first value is not from 1 to `max`.
+- It is asked for a number outside of 1 to `max`, before `Within` is: with NOBOUND, and in a table of tables with BOUND, the words are the same. The number of the end of the run is that of the subscript which is outside: a run-time error, or a limit of ours where the program asks for no check (`is_asked`).
+- Run: `within` and `held_subscripts`. Compiled: two functions of their own in the branch for a number outside, `cbl_index_not_set` in `inline_occurrence` and `cbl_index_number_not_set` before `cbl_occurrence`, only for a subscript with `index`, and with `is_asked`; so a program without such an index gives the same binary. Java: `path` and `reached_indexes` (`places.rs`), and `every_path`; the subscript is then looked at before the array is.
+- With an operand which the run passes over (`absent`), nothing is told, as for each other subscript.
+
+`SEARCH` begins at the index. Without a SET that is behind the table for Micro Focus, so AT END is executed at once (HRLHLHPDFC01, ED 2.1 en), with status 0; for IBM it is 0, and the first WHEN stops the run with the words of the table (CTL-392).
+
+### Frames of PERFORM
+
+`SaveFrame` and `RestoreFrame` keep the count of TIMES and the parameters of a section which performs itself. Each range of `Program::frames` is taken from the storage of the call if `is_local` says so, else from the memory of the program: `save_frame` and `restore_frame` of the interpreter, `cbl_save_frame` and `cbl_restore_frame` of `cobaltite-native`, also for `declared_counts`. A range is wholly in one of the two. Without this an inner call keeps and gives back the values of the outermost one (CTL-383).
+
+### The memory of a call
+
+**A call gets the storage from the first to the last byte of `Program::local`, not the memory of the program.** `Program::own_span()` gives the range; for `ProgramMeta` the same function. The storage is entered in the frame as if it began at address 0: `local` is its start less `own_span().start`, so all who add an address to `local` stay as they are. In compiled programs the pointer is moved back the same way (`wrapping_sub`), in one function which `cbl_activation`, `cbl_local`, `args.rs`, `described.rs`, `pointers.rs` and the frames ask; the code of a program adds addresses without `inbounds`.
+
+- `for_calls`, and `own` in `is_called_again` and `cbl_called_again`, count the length of that range (MOST_FOR_CALLS, 1 GiB). `unwind` of `cics.rs` takes off the same.
+- The indexes, and what statements keep, are behind all data in the memory. LOCAL-STORAGE is behind WORKING-STORAGE. What lies between is small. So an IBM program with 4 MB of WORKING-STORAGE and no LOCAL-STORAGE can be 400 calls deep (CTL-395), and a Micro Focus one with LOCAL-STORAGE too, which stops without this.
+
+### How a call ends
+
+EXIT PROGRAM, GOBACK, EXIT METHOD, the end of the program, STOP RUN, a USE procedure and CANCEL of another program do nothing for these places of their own: the frame goes, and the one before it has its storage as it was (CTL-386). CANCEL of a program which has not come back is refused, as before.
+
+### Java
+
+- An index of each call is a field without a first value; `startLocalStorage` sets it, and `saveFrame` has it. `has_local_storage` is true for such an index alone, also without an item of LOCAL-STORAGE (CTL-378).
+- The count of TIMES and the result of a section are locals of a method, or in `counters`, which `saveFrame` has.
+- Each INVOKE of a method has an object of its own, with its index.
+
+### Other ways
+
+- Graph: what a SET gives an index of each call does not reach the next CALL (CTL-399). `is_kept` asks `index_is_of_each_call` for an index first, and not `keeps_link`, which is for records.
+- A function of the user beside the index of LINKAGE of a recursive program: the function cannot change that of this call, so the statement runs (`is_in_local_storage`; CTL-401).
+- `check` and `lint` have no rule which asks for the value of an index.
+
+### Not yet
+
+- REENTRANT `"1"` and `"2"` of Micro Focus also put the index of LINKAGE of a program which is **not** recursive into local storage (HRLHLHPDF40F, table 1). Cobaltite keeps it from one CALL to the next (CTL-400).
+- The special registers of an IBM program with RECURSIVE are as at first on each entry (p. 17): RETURN-CODE and others keep their value.
+- ALTER: the change of one call is seen by the others.
 
 ## Steps
 
