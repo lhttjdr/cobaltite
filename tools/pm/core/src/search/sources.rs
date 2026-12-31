@@ -384,7 +384,7 @@ fn state_of_issue(state: &str, tasks: &[&str]) -> (&'static str, &'static str) {
 }
 
 /// In Chinese where it has such a title; a delivery always.
-fn title_of_issue(id: &str, title: &str, short: &str) -> String {
+pub fn title_of_issue(id: &str, title: &str, short: &str) -> String {
     match id.strip_prefix('B') {
         Some(number) if short.is_empty() => format!("交付 {number}"),
         _ if short.is_empty() => title.to_owned(),

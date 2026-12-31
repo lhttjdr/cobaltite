@@ -11,7 +11,8 @@ mod tree;
 mod words;
 
 pub use find::Question;
-pub use page::Wanted;
+pub use page::{Page, Wanted};
+pub(crate) use sources::{id_of_today, title_of_issue};
 pub use states::as_on_the_board;
 
 use crate::names::owner_of;

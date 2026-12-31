@@ -44,6 +44,13 @@ impl Hidden {
     }
 }
 
+impl crate::Reader {
+    /// What is hidden now.
+    pub fn hidden(&self) -> Result<Hidden> {
+        Hidden::of(self.connection())
+    }
+}
+
 /// Was it read with something hidden in it? Written back so, the word would be lost.
 pub(crate) fn is_in(text: &str) -> bool {
     text.contains(SIGN)

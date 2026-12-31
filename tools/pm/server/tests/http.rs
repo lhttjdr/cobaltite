@@ -2101,3 +2101,76 @@ async fn what_the_search_lacks_and_what_the_machines_run_is_told() {
     let tests = client.get("/api/tests").await.1.to_string();
     assert!(tests.contains("cargo test ▇▇▇"), "{tests}");
 }
+
+#[actix_web::test]
+async fn the_words_of_a_text_lead_somewhere() {
+    let client = Client::new();
+    client
+        .send(
+            Method::POST,
+            "/api/items",
+            json!({ "title": "Threads", "template": "software" }),
+        )
+        .await;
+    let why = json!({ "why": "small" });
+    client
+        .send(Method::POST, "/api/tasks/T0001-1/skip", why)
+        .await;
+    let git = |words: &[&str]| {
+        let folder = client.folder.path().join("repository");
+        let out = Command::new("git")
+            .arg("-C")
+            .arg(folder)
+            .args(words)
+            .output()
+            .unwrap();
+        String::from_utf8(out.stdout).unwrap().trim().to_owned()
+    };
+    let head = git(&["rev-parse", "HEAD"]);
+    let path = format!(
+        "/api/resolve?of=T0001&w=T0001&w=T0001-1&w=roles.toml%3A3&w={}&w=none.rs",
+        &head[..9]
+    );
+    let (status, found) = client.get(&path).await;
+    assert_eq!(status, 200, "{found}");
+    let to = |word: &str| {
+        found["words"][word][0]["to"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned()
+    };
+    assert_eq!(to("roles.toml:3"), "/file?path=tools/pm/roles.toml&line=3");
+    assert_eq!(to(&head[..9]), format!("/commit/{head}"));
+    assert_eq!(found["words"]["none.rs"], json!([]));
+    // The states are those of the board.
+    let board = client.get("/api/issues/T0001").await.1;
+    for (word, whole) in [("T0001", &board), ("T0001-1", &board["tasks"][0])] {
+        let lead = &found["words"][word][0];
+        assert_eq!(
+            (&lead["state"], &lead["category"]),
+            (&whole["state"], &whole["category"]),
+            "{word}"
+        );
+    }
+
+    let file = client
+        .get("/api/file?path=tools/pm/roles.toml&line=3&of=T0001")
+        .await;
+    assert_eq!(
+        (file.0, &file.1["where"], &file.1["from"]),
+        (200, &json!("main"), &json!(1))
+    );
+    let commit = client.get(&format!("/api/commit/{}", &head[..9])).await;
+    assert_eq!((commit.0, &commit.1["id"]), (200, &json!(head)));
+    for (path, status) in [
+        ("/api/resolve?of=T0001&x=1", 400),
+        ("/api/file", 400),
+        ("/api/file?path=tools/pm/private-words.txt", 404),
+        ("/api/file?path=..%2F..%2Fpm.db", 404),
+        ("/api/file?path=tools/pm/roles.toml&rev=main", 400),
+        ("/api/commit/HEAD", 404),
+        ("/api/commit/0000000", 404),
+    ] {
+        assert_eq!(client.get(path).await.0, status, "{path}");
+    }
+}

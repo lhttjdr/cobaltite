@@ -2,6 +2,7 @@
 
 mod board;
 mod change;
+mod leads;
 mod load;
 mod machines;
 mod reports;
@@ -15,6 +16,7 @@ use actix_web::web::{self, Bytes, Data, Path};
 use actix_web::{HttpRequest, HttpResponse, ResponseError};
 use pm_api::{Actor, Code, DependKind, IssueState, Mode, Refusal, Request, TakenOut};
 use pm_core::backup;
+use pm_core::leads::Leads;
 use pm_core::machines::{Folders, Limits, Machines};
 use pm_core::search::Search;
 use pm_core::{
@@ -41,6 +43,7 @@ pub struct Service {
     revision: Arc<str>,
     machines: Arc<Mutex<Machines>>,
     search: Arc<Search>,
+    leads: Arc<Leads>,
     pool_token: Arc<str>,
     /// `pool-tidy.sh`
     tidy: Arc<std::path::Path>,
@@ -112,6 +115,9 @@ impl Service {
             config.places.clone(),
             &paths.revision,
         )?;
+        let search = Arc::new(search);
+        let logs = paths.pool.join("logs");
+        let leads = Leads::new(&config.places, &paths.revision, logs, search.clone());
         let pool_token: Arc<str> = pool_token(&paths.database.with_file_name("pool.token"))?.into();
         let usage = pm_core::reports::Usage::new(paths.database.with_file_name("usage"));
         Ok(Service {
@@ -122,7 +128,8 @@ impl Service {
             spool: Arc::new(Spool(paths.spool)),
             revision: paths.revision.into(),
             machines: Arc::new(Mutex::new(machines)),
-            search: Arc::new(search),
+            search,
+            leads: Arc::new(leads),
             pool_token,
             tidy: paths.pool.join("pool-tidy.sh").into(),
             own: Arc::default(),
@@ -1324,6 +1331,7 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
             .configure(machines::routes)
             .configure(board::routes)
             .configure(search::routes)
+            .configure(leads::routes)
             .configure(reports::routes)
             .route("/brief", web::get().to(brief))
             .route("/wake", web::get().to(wake))
