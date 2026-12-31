@@ -5431,3 +5431,274 @@ move "CC" to r write r
 close f
 
 stop run.
+=== FILES-1386a filetype"4"
+--- dialect MF run n/a compiled n/a java n/a told 19 21
+--- source
+$set filetype"4"
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+=== FILES-1386b filetype"6"
+--- dialect MF run n/a compiled n/a java n/a told 19 21
+--- source
+$set filetype"6"
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+=== FILES-1386c dg
+--- dialect MF run n/a compiled n/a java n/a told 19 21
+--- source
+$set dg
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+=== FILES-1386d noans85
+--- dialect MF run n/a compiled n/a java n/a told 19 21
+--- source
+$set noans85
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+=== FILES-1386e recmode"variable"
+--- dialect MF run n/a compiled n/a java n/a told 19 21
+--- source
+$set recmode"variable"
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+=== FILES-1386f usage bit
+--- dialect MF run n/a compiled n/a java n/a told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic 1(32) usage bit.
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+=== FILES-1386g usage national
+--- dialect MF run n/a compiled n/a java n/a told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic n(2) usage national.
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+=== FILES-1387a any length
+--- dialect MF run n/a compiled n/a java n/a told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x any length.
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+=== FILES-1387b any length, recording mode f
+--- dialect MF run n/a compiled n/a java n/a told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f recording mode f.
+01 r pic x any length.
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+=== FILES-1387c any length in the second record
+--- dialect MF run n/a compiled n/a java n/a told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat".
+data division.
+file section.
+fd f .
+01 r pic x(4).
+01 r2 pic x any length.
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.

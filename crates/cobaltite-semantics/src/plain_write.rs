@@ -17,13 +17,20 @@ use crate::{calls, no_rewind, remarks, texts, Certainty, Definition, File, ItemI
 impl Program {
     /// [MF] Whether the records of `file` are without doubt of fixed format. What makes variable format is in file.1 of COBOL 3.2 and in
     /// HRCDRHCDIR5H: RECMODE other than "F", and OCCURS DEPENDING ON without RECORDING MODE F; RECORDING MODE V and RECORD VARYING are asked for
-    /// where the organization is. With EBCDIC data the records would be in EBCDIC without the phrase and in ASCII with it, and no page tells
+    /// where the organization is. ANY LENGTH is for items of the Linkage Section (HRLHLHPDF403), and no page tells the length of a record with it. With EBCDIC data the records would be in EBCDIC without the phrase and in ASCII with it, and no page tells
     /// what is written then.
     pub fn has_fixed_format(&self, file: &File) -> bool {
         let rules = &self.settings.rules;
         rules.run.record_lengths == Some(RecordLengths::Fixed)
             && (recording_mode(file).is_some_and(|m| matches!(m.as_str(), "F" | "FIXED")) || !file.records.iter().any(|&r| self.has_variable_table(r)))
+            && !file.records.iter().any(|&r| self.has_any_length(r))
             && rules.storage.ebcdic != Some(true)
+    }
+
+    /// Whether the item has ANY LENGTH, or one below it.
+    fn has_any_length(&self, id: ItemId) -> bool {
+        let item = &self.items[id];
+        item.node.has_child("anyLengthClause") || item.children.iter().any(|&c| self.has_any_length(c))
     }
 
     /// Whether the item has OCCURS DEPENDING ON, or one below it.
@@ -72,8 +79,8 @@ impl Program {
     fn is_named_after_a_device(&self, file: &File) -> bool {
         let assign = file.select.as_ref().and_then(|s| s.child_named("assignClause"));
         let to = assign.as_ref().and_then(|c| c.child_named("assignToClause"));
-        // KEYBOARD and DISPLAY without a name are the console, and DISK is a file with the name of its SELECT (HRLHLHPDF209); PRINTER? is a printer
-        // (sjz1742952238557).
+        // KEYBOARD and DISPLAY without a name are the console, and DISK is a file with the name of its SELECT (HRLHLHPDF209); PRINTER?
+        // is no printer without DIALECT"RM" (sjz1742952238557), and no page tells what file it is.
         let is_disk = || assign.as_ref().and_then(|c| self.device(c)).is_some_and(|(device, _)| device == Device::Disk);
         let has_name = |words: &Tree| parts(words).iter().any(|p| matches!(p, Part::Node(_)));
         if to.as_ref().and_then(|t| t.child_named("diskClause")).is_some_and(|words| !has_name(&words) && !is_disk()) {

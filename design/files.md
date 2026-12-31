@@ -228,7 +228,7 @@ The rule rests on the pages. The search is in [the search records](../docs/evide
 
 ### The remark FIL003: a WRITE without ADVANCING beside one with it
 
-Rows `FILES-1360` to `FILES-1385`. **`check` (remark, exit code as without it) and `lint` (warning, exit code 1) name each WRITE without the phrase in a Micro Focus file which gets the record area alone by the section above, where another WRITE of the file has the phrase.** `run`, compiled programs, Java and the graph say nothing of it. The pages are those of the section above; none calls the mix wrong, so it is never an error.
+Rows `FILES-1360` to `FILES-1387`. **`check` (remark, exit code as without it) and `lint` (warning, exit code 1) name each WRITE without the phrase in a Micro Focus file which gets the record area alone by the section above, where another WRITE of the file has the phrase.** `run`, compiled programs, Java and the graph say nothing of it. The pages are those of the section above; none calls the mix wrong, so it is never an error.
 
 **Parts**
 
@@ -243,7 +243,7 @@ Rows `FILES-1360` to `FILES-1385`. **`check` (remark, exit code as without it) a
 **`has_fixed_format(file)`**: all of
 
 1. `settings.rules.run.record_lengths` is `RecordLengths::Fixed` (RECMODE"F");
-2. RECORDING MODE F or FIXED is in the description, or no record of `file.records` has `occurs.variable`, itself or below it at any depth;
+2. no record of `file.records` has ANY LENGTH, itself or below it; and RECORDING MODE F or FIXED is in the description, or no record of `file.records` has `occurs.variable`, itself or below it at any depth;
 3. `settings.rules.storage.ebcdic` is not `Some(true)`.
 
 **`writes_area_alone(file)`**: what the description tells, equal to `ir::File::plain_write == WholeArea`. All of
@@ -258,7 +258,7 @@ Rows `FILES-1360` to `FILES-1385`. **`check` (remark, exit code as without it) a
 6. the description has no `linageClause` or `reportClause`, no `recordingMode` V or VARIABLE, none of S but in COBOL 3.2 and before, no `codeSetClause` with an alphabet of other characters than ASCII, and no `recordClause` with a `recordIsVaryingClause`. RECORD CONTAINS n TO m stays fixed;
 7. `has_fixed_format(file)`.
 
-**The name** is asked by the remark only, as it is no part of the description. ASSIGN with KEYBOARD, DISPLAY or PRINTER? and no name is the console or a printer (HRLHLHPDF209, sjz1742952238557), and one of an XML stream (`xmlStream`, HRLHLHXMLS01) is storage: silent. `Program::name_of_file(file)` gives it by the rule of the lowering, `VALUE OF FILE-ID` before ASSIGN:
+**The name** is asked by the remark only, as it is no part of the description. ASSIGN with KEYBOARD or DISPLAY and no name is the console (HRLHLHPDF209), PRINTER? without a name is no file which a page tells of, and one of an XML stream (`xmlStream`, HRLHLHXMLS01) is storage: silent. `Program::name_of_file(file)` gives it by the rule of the lowering, `VALUE OF FILE-ID` before ASSIGN:
 
 - `Unknown` (an item, DYNAMIC): told, and the text says "if the file is on disk". So is a name which `dd_` maps at run time.
 - `Literal` by `calls::characters_in`, without NULs and spaces at its end; what that does not know is told. `Word` as it is.
@@ -291,10 +291,14 @@ WRITE of R without ADVANCING, while other WRITEs of the file F have it: if the f
 
 | Form | Answer | Why |
 | --- | --- | --- |
-| KEYBOARD, DISPLAY, PRINTER? without a name | silent | the console; a printer (`FILES-1381`) |
+| KEYBOARD, DISPLAY without a name | silent | the console (HRLHLHPDF209, `FILES-1381`) |
+| PRINTER? without a name | silent | `run` refuses it, and no page tells what file it is: without DIALECT"RM" such words "will not be treated as printers" (sjz1742952238557, `FILES-1381`) |
 | RECORDING MODE U | told | "documentary only" (HRLHLHPDF40J, `FILES-1382`) |
 | RECORDING MODE S | told in COBOL 3.2 and before, else silent | `The "U" and "S" options are documentary only` (language-reference-37 of COBOL for UNIX 5.0). The release notes of Object COBOL 4.1 (`dun`) change the rule to "U" alone, and no later page says what S is |
 | CODE-SET with EBCDIC or literals | silent | the records are translated (HRLHLHPDF406), as with EBCDIC data (`FILES-1383`) |
+| A record with ANY LENGTH | silent, with RECORDING MODE F too | the clause is for items of the Linkage Section (HRLHLHPDF403), and no page tells the length of such a record (`FILES-1387`) |
+| A record with USAGE BIT or NATIONAL | told | its length is fixed; the usage does not change the format of the file (`FILES-1386`) |
+| The directives FILETYPE"4" and "6", DG, NOANS85, RECMODE"variable" | told | FILETYPE is for indexed files, and for others only with CALLFH (HRCDRHCDIR37); DG and NOANS85 change switches, locks and file statuses, not the format; RECMODE has no such value (HRCDRHCDIR5H), which has its own message (`FILES-1386`) |
 | ORGANIZATION IS XML, ADDRESS OF | silent | an XML stream (`FILES-1384`) |
 | The clauses, words of ASSIGN and phrases of WRITE of `FILES-1385`, TAB and FORMFEED | told | they do not make it another kind of file, or the program is wrong for another reason, which has its own message |
 
@@ -319,10 +323,10 @@ WRITE of R without ADVANCING, while other WRITEs of the file F have it: if the f
 
 | Test | Rows |
 | --- | --- |
-| `who_is_told_hrlhlhpdfc0e` in a new file `plain_write.rs` of the tests of cobaltite-cli, with `plain_write_cases.txt`: `check` and `lint` of each program, the lines with FIL003 compared with those of the case, none in the others. The exit code is asserted with them: 0 for `check`, 1 for `lint` where a line is told; an exit code 2 fails the test, as a program which was not looked at tells nothing. Versions of Micro Focus get the rules `extends = ['MF']` by `--rules`. A case with a level (UFI029, UFI054) runs in a project, `--project .` with `[source] dialect`, `format`, `rules` and `[unspecified] rules = { UFI054 = "unguaranteed" }`, once so and once with `refuse`: the same lines at both | 1360 to 1377, 1381 to 1385 |
+| `who_is_told_hrlhlhpdfc0e` in a new file `plain_write.rs` of the tests of cobaltite-cli, with `plain_write_cases.txt`: `check` and `lint` of each program, the lines with FIL003 compared with those of the case, none in the others. The exit code is asserted with them: 0 for `check`, 1 for `lint` where a line is told; an exit code 2 fails the test, as a program which was not looked at tells nothing. Versions of Micro Focus get the rules `extends = ['MF']` by `--rules`. A case with a level (UFI029, UFI054) runs in a project, `--project .` with `[source] dialect`, `format`, `rules` and `[unspecified] rules = { UFI054 = "unguaranteed" }`, once so and once with `refuse`: the same lines at both | 1360 to 1377, 1381 to 1387 |
 | `the_remedies_of_the_message_hrlhlhpdfc0e_hrlhlhpdf209`, there: the text whole, with and without its last part; each remedy as it says it with `run`, compiled and in Java, the bytes compared, and `check` and `lint` tell nothing then | 1378 |
 | `check_and_lint_tell_it_in_text_and_json_hrlhlhpdfc0e`, there: kind, severity, `id`, `name`, `group`, `source`, position, exit codes; `allow-next`, `allow-file`, `--rule FIL003=off`; a WRITE in a copybook. | FML-148 |
-| `only_check_and_lint_tell_it_hrlhlhpdfc0e`, there: the program which is told goes through `run`, `compile` and the compiled program, `java` and the translated program: the standard output and error of each of the five has no `FIL003` and no `without ADVANCING`, the exit code is 0, and the file has the same bytes; `run` refuses TAB and FORMFEED, and the forms above | 1377, 1379, 1381 to 1385 |
+| `only_check_and_lint_tell_it_hrlhlhpdfc0e`, there: the program which is told goes through `run`, `compile` and the compiled program, `java` and the translated program: the standard output and error of each of the five has no `FIL003` and no `without ADVANCING`, the exit code is 0, and the file has the same bytes; `run` refuses TAB and FORMFEED, and the forms above | 1377, 1379, 1381 to 1387 |
 | `semantics_and_ir_agree_on_plain_write_hrlhlhpdfc0e`, and `semantics_and_ir_agree_on_the_cases_of_files_hrlhlhpdfc0e` for `file_cases.txt`, in a new file `mf_plain_write.rs` of the tests of cobaltite-interp | 1380 |
 | `apps/cobaltite-cli/tests/file_cases.rs::a_report_with_both_kinds_of_write_as_the_guide_tells_hrlhlhpdfc0e`, extended: `check` of the program of the guide gives the two lines which the page shows, and none for its two remedies | 1378 |
 | `the_docs_have_the_rules`, `codes_and_sources`, unchanged; the unit tests of `device_names.rs`, with `/dev/./fd/1` and `CON:` | |

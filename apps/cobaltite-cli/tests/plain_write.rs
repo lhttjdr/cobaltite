@@ -1,6 +1,6 @@
 //! FIL003, `lint.file.plain-write`: a WRITE without ADVANCING in a record sequential file of Micro Focus which other WRITEs write with it
 //! (HRLHLHPDFC0E; system-reference-2-54 of COBOL for UNIX 5.0; docs/using/files.md, design/files.md). `check` and `lint` tell it, and no other
-//! command. Who is told: `plain_write_cases.txt`, whose programs are those of the rows FILES-1360 to FILES-1377 and FILES-1381 to FILES-1385; a letter after the number tells
+//! command. Who is told: `plain_write_cases.txt`, whose programs are those of the rows FILES-1360 to FILES-1377 and FILES-1381 to FILES-1387; a letter after the number tells
 //! several of one row apart.
 //!
 //! A case starts with `=== <id> <what it is>`. The line after it has the dialect and, after `told`, the lines of the WRITEs which are told, or
@@ -89,7 +89,7 @@ fn cases() -> Vec<Case> {
     format!("\n{text}").split("\n=== ").skip(1).map(of).collect()
 }
 
-/// FILES-1360 to FILES-1377, FILES-1381 to FILES-1385. The exit codes too: a program which was not looked at, 2, tells nothing.
+/// FILES-1360 to FILES-1377, FILES-1381 to FILES-1387. The exit codes too: a program which was not looked at, 2, tells nothing.
 #[test]
 fn who_is_told_hrlhlhpdfc0e() {
     let folder = Folder::new("who");
@@ -148,7 +148,7 @@ fn rows_and_programs_are_the_same() {
     let cases = cases();
     let programs: BTreeSet<&str> = cases.iter().map(|c| c.id.trim_end_matches(|c: char| c.is_ascii_lowercase())).collect();
     assert_eq!(rows, programs);
-    assert_eq!(rows.len(), 23);
+    assert_eq!(rows.len(), 25);
     assert_eq!(cases.iter().map(|c| &c.id).collect::<BTreeSet<_>>().len(), cases.len());
 }
 
@@ -274,7 +274,7 @@ fn the_remedies_of_the_message_hrlhlhpdfc0e_hrlhlhpdf209() {
 }
 
 /// FILES-1379: a program which is told runs in each way as before, and none of the commands and programs says anything of it.
-/// FILES-1377, 1381 to 1385: the forms which `check` takes are refused by `run`, but CODE-SET with characters of ASCII.
+/// FILES-1377, 1381 to 1387: the forms which `check` takes are refused by `run`, but CODE-SET with characters of ASCII.
 #[test]
 fn only_check_and_lint_tell_it_hrlhlhpdfc0e() {
     let folder = Folder::new("ways");
@@ -286,7 +286,7 @@ fn only_check_and_lint_tell_it_hrlhlhpdfc0e() {
         let files: Vec<_> = files.iter().map(|(n, f)| (n.as_str(), f.escape_ascii().to_string())).collect();
         assert_eq!(files, [("o.dat", r"AA  \nBB  CC  \n".to_string())], "{way}");
     }
-    let is_refused = |c: &&Case| ["FILES-1377", "FILES-1381", "FILES-1382", "FILES-1383", "FILES-1384", "FILES-1385"].iter().any(|r| c.id.starts_with(r));
+    let is_refused = |c: &&Case| ["FILES-1377", "FILES-1381", "FILES-1382", "FILES-1383", "FILES-1384", "FILES-1385", "FILES-1386", "FILES-1387"].iter().any(|r| c.id.starts_with(r));
     fs::write(folder.0.join("rules.toml"), RULES).unwrap();
     for case in cases().iter().filter(is_refused) {
         fs::write(folder.0.join("p.cbl"), &case.source).unwrap();
