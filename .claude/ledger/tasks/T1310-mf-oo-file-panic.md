@@ -29,3 +29,4 @@ Found by the design review of T1298 (2026-12-31), binary of 12-30: run ends with
 ## Result
 
 ## Notes for others
+- 2026-12-31 22:26 pm: E1: a file open at finalize is closed (ISO FCD 2001 9.1.4; Micro Focus silent, docs/evidence/README.md#mf-finalize-open-file).

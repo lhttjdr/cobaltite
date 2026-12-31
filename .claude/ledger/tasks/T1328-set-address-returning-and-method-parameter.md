@@ -5,7 +5,7 @@ short: SET ADDRESS OF：RETURNING 项和方法参数的重定义
 state: todo
 priority: high
 size: M
-estimate_h: 6
+estimate_h: 7.8
 owner: -
 worktree:
 branch:
@@ -25,8 +25,14 @@ Then Java for methods (cut out of T1135): the matrix STICKY-LINKAGE (none, "1", 
 
 ## Log
 
+- 2026-12-31 22:49 task-investigator: studies/T1328.md written. S1 (IBM, wrong data, 0.8 h) can be done alone now; S2 methods by the rules of programs, S3 Java, S4 RETURNING, together 7.8 h. Trials: ~/.cobaltite/scratch-moved/T1328/.
+
 ## Time
+
+- 2026-12-31 22:26 → 22:49 task-investigator, loop 0 study
 
 ## Result
 
 ## Notes for others
+- 2026-12-31 22:17 pm: also S2 of studies/T1321.md: IBM method with SET ADDRESS OF a BY VALUE parameter writes over another item, status 0 (wrong data, first).
+- 2026-12-31 22:49 pm: D1 yes (UCA078 in methods too), D2 yes (STICKY-LINKAGE for methods as for programs), D3 refuse by default until searched. S1 (IBM, 0.8 h) first and alone; S2 after T1140; S3 after T1135; S4 later. T1325 closes with T1135.

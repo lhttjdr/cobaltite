@@ -1,6 +1,6 @@
 # Micro Focus のファイル：フォルダー、`WRITE ADVANCING`、`USE`
 
-Micro Focus の方言のプログラムで、`OPEN OUTPUT` の状態が Cobaltite の古い版と違うとき、または `WRITE ADVANCING` が拒否されるときに、何を直すか。[相対ファイルのレコード 0](#相対ファイルのレコード-0-の-write-は-9129)、[`NOT OPTIONAL` のある `OPEN EXTEND`](#open-extend-は-not-optional-のファイルを作る)、[実行が終わるファイルの文](#実行が終わるファイルの文)も扱います。
+Micro Focus の方言のプログラムで、`OPEN OUTPUT` の状態が Cobaltite の古い版と違うとき、または `WRITE ADVANCING` が拒否されるときに、何を直すか。[`ADVANCING` のある `WRITE` とない `WRITE` が混在する帳票](#advancing-のある-write-とない-write-が混在する帳票)、[相対ファイルのレコード 0](#相対ファイルのレコード-0-の-write-は-9129)、[`NOT OPTIONAL` のある `OPEN EXTEND`](#open-extend-は-not-optional-のファイルを作る)、[実行が終わるファイルの文](#実行が終わるファイルの文)も扱います。
 
 関連：[ディスクがいっぱいのとき](input/README.md#ディスクがいっぱいのときmicro-focus) · [互換性](../dialects/compatibility/execution.md#open-output-and-folders) · [すべての文書](../README.md)
 
@@ -404,3 +404,75 @@ printf 'LIT\n' > lit.txt
 env dd_FILE1=f1.txt dd_DIR='a;b;' Z=lit.txt '$Z=dol.txt' \
     cobaltite run --rules unix-mf.toml --dialect MF:OC-4.1 mfnames.cbl
 ```
+
+## `ADVANCING` のある `WRITE` とない `WRITE` が混在する帳票
+
+**ディスク上のレコード順ファイルでは、`ADVANCING` のない `WRITE` はレコード領域だけを書きます。同じファイルのほかの `WRITE` にこの句があっても同じです。** `AFTER ADVANCING 1 LINE` と同じになるのはプリンターに対してだけです（HRLHLHPDFC0E）。ほかのファイルに入る制御文字は `ADVANCING` のものだけです（COBOL for UNIX 5.0 の system-reference-2-54）。
+
+- 影響を受けるもの：Micro Focus の方言で、一つのファイルに両方の `WRITE` で書くプログラム。例えば、見出しは `AFTER ADVANCING PAGE`、明細行はこの句なしの場合です。ファイルはディスク上にあり、レコードは固定形式です。`LINE SEQUENTIAL` ではなく、`LINAGE` がなく、`PRINTER` にも `LINE ADVANCING FILE` にも割り当てられていません。`check` と `lint` は、該当する `WRITE` をそれぞれ [`FIL003`](#どの-write-か) で示します。
+- これも影響を受けます：この句のある `WRITE` が一度も実行されないファイル。レコードだけが入ります。
+- 影響を受けないもの：すべての `WRITE` にこの句があるか、どれにもないファイル。可変形式のファイル（`RECORDING MODE V`、`RECORD VARYING`、`"F"` 以外の `RECMODE`、`RECORDING MODE F` のない `OCCURS DEPENDING ON`）。EBCDIC のデータ。装置、プロセス、`LPT1` と `LPT2`。ほかの方言。
+
+```cobol
+       identification division.
+       program-id. mixed.
+       environment division.
+       input-output section.
+       file-control.
+           select f assign to "report.txt".
+       data division.
+       file section.
+       fd f.
+       01 r             pic x(8).
+       procedure division.
+       main-paragraph.
+           open output f
+           move "Heading" to r
+           write r after advancing page
+           move "line 1" to r
+           write r
+           move "line 2" to r
+           write r
+           close f
+           stop run.
+```
+
+| `report.txt` | バイト。`<FF>` は x"0C"、`<LF>` は x"0A"、`<CR>` は x"0D" |
+| --- | --- |
+| 古い版 | `<FF>Heading <LF>line 1  <LF>line 2  <LF>` |
+| 現在 | `<FF>Heading line 1  line 2  <LF>` |
+
+- ファイルの最も長いレコードより短いレコードの後には、レコード領域の残りが続きます。そこに別の内容があるなら、先に領域へ空白を移してください。残りの部分に値を与えた文がなくても、そのまま書きます。それを知らせるメッセージはまだありません。
+- このファイルをレコード単位で読むプログラムが完全なレコードを得るのは、この句のある最初の `WRITE` までです。
+- この句が書くバイトを一つずつ述べたマニュアルはなく、最後の `AFTER` の後の `CLOSE` での `<LF>` も同じです。どちらも古い版と同じです。
+- この句を付けて書くレコードは、古い版と同じく自身の長さのままです。固定長のレコードでは "the entire record area is written to the file"（HRLHLHPDFC0E）ですが、今のところはこちらの選択であり、まだ変えていません。このレコードがレコード領域より短いと、ファイルには二つの長さのレコードができます。
+
+### どの WRITE か
+
+**このようなファイルで句のない `WRITE` を、`cobaltite check` は注記で、`cobaltite lint` は警告で、一つずつ [`FIL003`](lint.md#ルール) として示します。** `check` の終了コードは変わりません。`lint` は 1 で終わります。上のプログラムに対して `check --dialect MF mixed.cbl` は次を出します：
+
+```text
+mixed.cbl:17:12: remark: WRITE of r without ADVANCING, while other WRITEs of the file F have it: if the file is on disk, the record area is written alone, without a new line (HRLHLHPDFC0E, system-reference-2-54); to keep the lines apart, write the phrase in every WRITE of the file, all with AFTER or all with BEFORE, as AFTER ADVANCING 1 LINE; for a file which is printed, LINE ADVANCING FILE before the name in ASSIGN gives other bytes (docs/using/files.md) [FIL003]
+mixed.cbl:19:12: remark: WRITE of r without ADVANCING, while other WRITEs of the file F have it: if the file is on disk, the record area is written alone, without a new line (HRLHLHPDFC0E, system-reference-2-54); to keep the lines apart, write the phrase in every WRITE of the file, all with AFTER or all with BEFORE, as AFTER ADVANCING 1 LINE; for a file which is printed, LINE ADVANCING FILE before the name in ASSIGN gives other bytes (docs/using/files.md) [FIL003]
+```
+
+- 実行時にしか分からないファイル名（項目の中の名前や `dd_` が対応付ける名前など）は、ディスク上のファイルとして扱います。装置、`LPT1`、`LPT2`、プロセスだとソースから分かる名前は示しません。
+- 示さないもの：句のある `WRITE` とない `WRITE` が別々のソース ファイルにある `EXTERNAL` ファイル。`check` と `lint` は一度に一つのソースだけを見ます。
+- 同じ理由で、別のソース ファイルのプログラムが `EXTERNAL` ファイルを可変形式（`RECORDING MODE V` など）で記述している場合は、結果が変わっていなくても示します。実行がそのファイルに書くときは、句のないレコードは今もそれぞれ新しい行に入ります（`UFI052`）。
+- レコードを続けて書くつもりなら、`lint` で止めます。`WRITE` の前にコメント `*> cobaltite-lint: allow-next FIL003` を書くか、`allow-file FIL003` または `--rule FIL003=off` を使います。
+
+**対処：** 各レコードを 1 行ずつにしたい場合：
+
+- すべての `WRITE` にこの句を書きます。すべてを `AFTER` にするか、すべてを `BEFORE` にします。`AFTER ADVANCING 1 LINE` と `BEFORE ADVANCING 1 LINE` を混ぜると、二つのレコードが同じ行に入ります。ファイルは古い版が書いたものと同じ `<FF>Heading <LF>line 1  <LF>line 2  <LF>` になります：
+
+```cobol
+           write r after advancing 1 line
+```
+
+- または、印刷するファイルなら、プリンターのファイルにします。この句のない `WRITE` は新しい行を始めます。ファイルは `<CR><FF>Heading<CR><LF>line 1<CR><LF>line 2<CR>` で、レコードの末尾の空白はありません：
+
+```cobol
+           select f assign to line advancing file "report.txt".
+```
+
+複数のプログラムの `EXTERNAL` ファイルについては、[コンパイルしたプログラム](compiled.md#external-のファイルと-advancing)を参照してください。

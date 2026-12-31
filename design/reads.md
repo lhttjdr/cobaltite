@@ -14,7 +14,7 @@ What a statement reads and writes is known twice. `access` in `cobaltite-semanti
 
 | Where | What |
 | --- | --- |
-| `crates/cobaltite-ir/src/undefined.rs`, `unknown.rs` | `uses`, `forgotten`, `places`, `end_uses`, `end_places`, `called`: what an operation or the end of a block uses |
+| `crates/cobaltite-ir/src/undefined.rs`, `unknown.rs` | `uses`, `stored_into`, `places`, `end_uses`, `end_places`, `called`: what an operation or the end of a block uses |
 | `crates/cobaltite-semantics/src/uses.rs` | `access`, and `undecided`, which gives the statement and its part where `access` has no answer |
 | `crates/cobaltite-interp/src/memory.rs` | `named` and `statement_of`: a place and a statement as the recorder of a run names them |
 | `apps/cobaltite-cli/src/flow_trace.rs` | With `COBALTITE_READS=<file>`, `cobaltite run` lowers the programs with its options, writes the graph of each source and the uses of the lowered programs, and executes nothing. For tests, not in the user's documentation |
@@ -34,7 +34,7 @@ What a statement reads and writes is known twice. `access` in `cobaltite-semanti
 | --- | --- |
 | The places of `uses`, of a condition with all its parts, of `end_uses`, the name of what is called, what an argument BY VALUE is made from | a read |
 | What a place depends on: subscripts, reference modification, the numbers of occurrences | a read; those of the numbers of occurrences are marked `count` |
-| The targets of MOVE, arithmetic and INITIALIZE, RECEIVE, the places of `forgotten`, RETURNING, the targets of EXEC CICS | a write |
+| The targets of MOVE, arithmetic and INITIALIZE, RECEIVE, the places of `stored_into`, RETURNING, the targets of EXEC CICS | a write |
 | Every other place of `places` and `end_places`, arguments, the areas of EXEC CICS and EXEC DLI | any use |
 
 - **The programs**: `tests/compile` and `tests/flow/programs` with their options, and the folders `gc`, `ibm`, `mf` and `rm` of `tests/graph/cases`.

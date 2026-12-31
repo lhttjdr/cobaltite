@@ -24,3 +24,5 @@ found.md, 2026-12-30 T1254: 234567 for 034567. Use the one function which T1254 
 ## Log
 - 2026-12-31 22:06 task-investigator: study written: 8 statements, 7.5 h in 3 slices; PERFORM VARYING is a decision; trials with main of 21:52 (30 min were waiting for that build). studies/T1272.md
 - 2026-12-31 22:08 pm: cut: T1272 is slice 1 (INITIALIZE, SOURCE, screen FROM, ACCEPT, 3.5 h), slice 2 T1368, slice 3 T1369. PERFORM VARYING FROM stays as is, told in the guide after a web search. SOURCE and screens stop as MOVE does under HOST-NUMMOVE; the guide names who is affected.
+- 2026-12-31 23:03 feasibility-checker: slice 1 passes: A1, A2, A6, A7 proved by a trial in three ways; a literal after BY is cut in `initial`, not by moves; only alphanumeric receivers stop anew, no test of the repo does. studies/T1272.md "Checked"
+- 2026-12-31 23:04 pm: study passed for slice 1; the literal after BY is cut in `initial`; first find out why 11 IBM programs with COPY went from refused to stopped (P13).

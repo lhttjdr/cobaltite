@@ -843,6 +843,30 @@ fn what_asks_for_one_more_machine() {
     assert_eq!(pool.problems(), [format!("delivery b307 → {up}")]);
     pool.reserve("b b307\n");
     assert_eq!(pool.kinds(), Vec::<String>::new());
+    // It is held for hours: the most time left counts, before a machine which is full, and none which ends within 20 minutes.
+    let busy = |minutes: i64, load: f64| Sample {
+        id: "b".into(),
+        load: Some(load),
+        ..ends(minutes)
+    };
+    for (first, second, action) in [
+        (ends(20), busy(21, 60.0), "pm machine hold b b307"),
+        (ends(21), busy(20, 60.0), "pm machine hold a b307"),
+        (ends(90), busy(91, 95.0), "pm machine hold b b307"),
+        (ends(90), busy(91, 96.0), "pm machine hold a b307"),
+        (ends(90), busy(90, 1.0), "pm machine hold a b307"),
+        (ends(20), busy(20, 1.0), "pm machine propose up 32"),
+        (ends(20), busy(90, 96.0), "pm machine propose up 32"),
+    ] {
+        let mut pool = Pool::with(vec![first, second]);
+        pool.runs("b307-x", "elsewhere");
+        let expected = [format!("delivery b307 → dispatcher: {action}")];
+        assert_eq!(pool.problems(), expected);
+    }
+    // All are full: one more is needed.
+    let mut pool = Pool::with(vec![loaded("a", 96.0), loaded("b", 200.0)]);
+    pool.runs("b307-x", "elsewhere");
+    assert_eq!(pool.problems(), [format!("delivery b307 → {up}")]);
 }
 
 /// What is no problem, though it looks like one.

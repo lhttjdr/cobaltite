@@ -131,3 +131,11 @@ INCLUDE	WHEN written by REPLACE twice	all which take it	CPT-043
 INCLUDE	a base layer of an older version, kept programs	all which take it	none: every unit is analysed again, its key has the hash of the executable; a kept program has the lines of the base (design/copied-text.md, What is read back)
 INCLUDE	compiled program, Java classes and exec file of an older version	all which take it	none: design/copied-text.md, What is read back; Java text of K1 to K5 and F3 is the same (log)
 any, without --preprocess or expand = false	every use	all	none: the text is not read, so there is no place in it; run refuses the statement (design/copy-replace.md, "A COPY or REPLACE left in the text")
+COPY twice, and INCLUDE twice; text behind a closed literal continued	a statement	run, compiled, Java, coverage, graph	CPT-045
+the same	a WHEN	run, compiled, Java, coverage	CPT-046
+the same	a WHEN	graph	none: a WHEN is no vertex; its statements are those of CPT-045
+INCLUDE twice; text behind a comment with a quotation mark in EXEC SQL	a statement	run, compiled, Java, coverage, graph	CPT-047
+COPY; the same	a statement	all	none: Pro*COBOL reads no EXEC SQL in a copybook of COPY, refused (CMTS of the review)
+COPY REPLACING TRAILING	a paragraph	run, compiled, Java, coverage, graph	CPT-048
+COPY REPLACING LEADING	a paragraph	run, compiled, Java, coverage, graph	CPT-049
+any joined text	cut again, replaced again, put around	the token itself	CPT-045, CPT-048, CPT-049 (core test joined_tokens_keep_their_inclusions)

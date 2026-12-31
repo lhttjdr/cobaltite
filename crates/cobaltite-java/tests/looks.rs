@@ -38,6 +38,8 @@ const CHECKED: [Dialect; 2] = [Dialect::MicroFocus, Dialect::Ibm];
 const FULL: &str = "format = 1\n[[parameters]]\nname = 'T'\n[parameters.values]\n'TN(1)' = 1\n'TN(2)' = 2\n'TN(3)' = 3\n";
 /// Only the first byte of T is.
 const FIRST: &str = "format = 1\n[[parameters]]\nname = 'T'\nrest = 'unknown'\n[parameters.values]\n'TN(1)' = 1\n";
+/// The same, and there is no program NOSUCH: with a description, a CALL of a program which is not in the run has to be told so.
+const NO_NOSUCH: &str = "format = 1\n[[parameters]]\nname = 'T'\nrest = 'unknown'\n[parameters.values]\n'TN(1)' = 1\n[[calls]]\nprogram = 'NOSUCH'\nmissing = true\n";
 /// Only the first byte of M is. Those before it have to be there too.
 const CORNER: &str = "format = 1\n[[parameters]]\nname = 'T'\nrest = 'spaces'\n[[parameters]]\nname = 'M'\nrest = 'unknown'\n[parameters.values]\n'MC(1 1)' = 1\n";
 /// The number of occurrences in V is one which there cannot be.
@@ -57,18 +59,8 @@ enum Ends {
 }
 use Ends::{NoNumber, Well, With};
 
-/// What gives the expected result.
-#[derive(Clone, Copy, PartialEq)]
-enum By {
-    /// The interpreter does the same.
-    Run,
-    /// The design alone: the interpreter does not do it yet, by its row.
-    Design,
-}
-use By::{Design, Run};
-
-/// The description of the input, a statement, what it shows, how the run ends, and what gives that. A paragraph is after `||`.
-type Row = (&'static str, &'static str, &'static str, Ends, By);
+/// The description of the input, a statement, what it shows, and how the run ends. A paragraph is after `||`.
+type Row = (&'static str, &'static str, &'static str, Ends);
 
 fn program(name: &str, statement: &str) -> String {
     let (statement, paragraph) = statement.split_once(" || ").unwrap_or((statement, ""));
@@ -117,7 +109,7 @@ fn java_ends(theirs: &str, expected: &str, ends: Ends, source: &str) {
     }
 }
 
-/// Java does what each row says, and the interpreter too.
+/// Java and the interpreter do what each row says.
 #[track_caller]
 fn rows(what: &str, dialects: &[Dialect], rows: &[Row]) {
     rows_of(what, dialects, program, rows);
@@ -134,15 +126,15 @@ fn rows_of(what: &str, dialects: &[Dialect], program: impl Fn(&str, &str) -> Str
             let these: Vec<(String, &Row)> = rows.iter().enumerate().filter(|(_, r)| r.0 == *toml).map(|(i, r)| (program(&format!("LOOK{i}"), r.1), r)).collect();
             let sources: Vec<String> = these.iter().map(|(s, _)| s.clone()).collect();
             let shown = shown_with(&format!("{what}-{dialect:?}-{n}"), toml, &sources, dialect);
-            for ((source, (_, _, expected, ends, by)), theirs) in these.iter().zip(&shown) {
+            for ((source, (_, _, expected, ends)), theirs) in these.iter().zip(&shown) {
                 let expected = format!("{expected}{}", if matches!(ends, Well) { "after\n" } else { "" });
-                if *by == Run {
-                    let (ours, why) = interpreted_with(source, toml, dialect);
-                    assert_eq!(ours, expected, "{dialect:?}: the interpreter ends with {why:?}: {source}");
-                    match ends {
-                        Well => assert_eq!(why, None, "{dialect:?}: {source}"),
-                        With(text) => assert!(why.as_ref().is_some_and(|w| w.contains(text)), "{dialect:?}: the interpreter tells {why:?}: {source}"),
-                        NoNumber => unreachable!("the interpreter names the item"),
+                let (ours, why) = interpreted_with(source, toml, dialect);
+                assert_eq!(ours, expected, "{dialect:?}: the interpreter ends with {why:?}: {source}");
+                match ends {
+                    Well => assert_eq!(why, None, "{dialect:?}: {source}"),
+                    With(_) | NoNumber => {
+                        let text = if let With(text) = ends { text } else { "X does not have a valid number in it" };
+                        assert!(why.as_ref().is_some_and(|w| w.contains(text)), "{dialect:?}: the interpreter tells {why:?}: {source}");
                     }
                 }
                 java_ends(theirs, &expected, *ends, &format!("{dialect:?}: {source}"));
@@ -163,35 +155,35 @@ const LOOP: &str = "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 ADD E(I) TO C DISP
 fn looks_in_loops() {
     let all: Vec<Row> = vec![
         // CALLS-1200
-        (FIRST, LOOP, "1\n2\ntwo\n3\n006\n", Well, Run),
+        (FIRST, LOOP, "1\n2\ntwo\n3\n006\n", Well),
         // CALLS-1201, 1202 and 1203
-        (FULL, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 ADD TN(I) TO C DISPLAY C IF TN(I) = 2 DISPLAY 'two' END-IF END-PERFORM", "001\n003\ntwo\n006\n", Well, Run),
-        (FIRST, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 ADD TN(I) TO C DISPLAY C END-PERFORM", "001\n", NOT_KNOWN, Run),
-        (FIRST, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 DISPLAY 'r' IF TN(I) = 2 DISPLAY 'two' END-IF END-PERFORM", "r\nr\n", NOT_KNOWN, Run),
+        (FULL, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 ADD TN(I) TO C DISPLAY C IF TN(I) = 2 DISPLAY 'two' END-IF END-PERFORM", "001\n003\ntwo\n006\n", Well),
+        (FIRST, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 ADD TN(I) TO C DISPLAY C END-PERFORM", "001\n", NOT_KNOWN),
+        (FIRST, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 DISPLAY 'r' IF TN(I) = 2 DISPLAY 'two' END-IF END-PERFORM", "r\nr\n", NOT_KNOWN),
         // CALLS-1204, 1205, 1206 and 1207
-        (FULL, "PERFORM VARYING I FROM 1 BY 1 UNTIL TN(I) = 3 DISPLAY 'r' END-PERFORM", "r\nr\n", Well, Run),
-        (FIRST, "PERFORM VARYING I FROM 1 BY 1 UNTIL TN(I) = 3 DISPLAY 'r' END-PERFORM", "r\n", NOT_KNOWN, Run),
-        (FULL, "PERFORM VARYING I FROM 1 BY 1 UNTIL TN(I) = 9 DISPLAY 'r' END-PERFORM", "r\nr\nr\n", With("a subscript of TN is 4"), Run),
-        (FULL, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 OR TN(I) = 9 DISPLAY 'r' END-PERFORM", "r\nr\nr\n", Well, Run),
-        (FIRST, "PERFORM VARYING I FROM 1 BY 1 UNTIL TN(I) = 1 OR I > 2 DISPLAY 'r' END-PERFORM", "", Well, Run),
+        (FULL, "PERFORM VARYING I FROM 1 BY 1 UNTIL TN(I) = 3 DISPLAY 'r' END-PERFORM", "r\nr\n", Well),
+        (FIRST, "PERFORM VARYING I FROM 1 BY 1 UNTIL TN(I) = 3 DISPLAY 'r' END-PERFORM", "r\n", NOT_KNOWN),
+        (FULL, "PERFORM VARYING I FROM 1 BY 1 UNTIL TN(I) = 9 DISPLAY 'r' END-PERFORM", "r\nr\nr\n", With("a subscript of TN is 4")),
+        (FULL, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 OR TN(I) = 9 DISPLAY 'r' END-PERFORM", "r\nr\nr\n", Well),
+        (FIRST, "PERFORM VARYING I FROM 1 BY 1 UNTIL TN(I) = 1 OR I > 2 DISPLAY 'r' END-PERFORM", "", Well),
         // The value in the head of a loop is looked at too.
-        (FIRST, "PERFORM VARYING I FROM TN(2) BY 1 UNTIL I > 0 DISPLAY 'r' END-PERFORM", "", NOT_KNOWN, Run),
-        (FIRST, "PERFORM VARYING I FROM 1 BY TN(2) UNTIL I > 3 DISPLAY 'r' END-PERFORM", "r\n", NOT_KNOWN, Run),
+        (FIRST, "PERFORM VARYING I FROM TN(2) BY 1 UNTIL I > 0 DISPLAY 'r' END-PERFORM", "", NOT_KNOWN),
+        (FIRST, "PERFORM VARYING I FROM 1 BY TN(2) UNTIL I > 3 DISPLAY 'r' END-PERFORM", "r\n", NOT_KNOWN),
         // CALLS-1208
-        (CORNER, "PERFORM P VARYING I FROM 1 BY 1 UNTIL I > 2 AFTER J FROM 1 BY 1 UNTIL J > 2 || P. DISPLAY MC(I J).", "1\n", With("MC is used, but what is in it is not known"), Run),
-        (CORNER, "PERFORM P VARYING I FROM 1 BY 1 UNTIL I > 2 AFTER J FROM 1 BY 1 UNTIL J > 2 || P. DISPLAY I J E(J).", "111\n122\n211\n222\n", Well, Run),
+        (CORNER, "PERFORM P VARYING I FROM 1 BY 1 UNTIL I > 2 AFTER J FROM 1 BY 1 UNTIL J > 2 || P. DISPLAY MC(I J).", "1\n", With("MC is used, but what is in it is not known")),
+        (CORNER, "PERFORM P VARYING I FROM 1 BY 1 UNTIL I > 2 AFTER J FROM 1 BY 1 UNTIL J > 2 || P. DISPLAY I J E(J).", "111\n122\n211\n222\n", Well),
         // CALLS-1209 and 1210
-        (FIRST, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 EVALUATE TN(I) WHEN 1 DISPLAY 'one' WHEN 2 DISPLAY 'two' END-EVALUATE END-PERFORM", "one\n", NOT_KNOWN, Run),
-        (FIRST, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 IF T(I:1) = '1' DISPLAY 'one' END-IF MOVE T(I:1) TO A DISPLAY A '|' END-PERFORM", "one\n1  |\n", With("T is used, but what is in it is not known"), Run),
+        (FIRST, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 EVALUATE TN(I) WHEN 1 DISPLAY 'one' WHEN 2 DISPLAY 'two' END-EVALUATE END-PERFORM", "one\n", NOT_KNOWN),
+        (FIRST, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 IF T(I:1) = '1' DISPLAY 'one' END-IF MOVE T(I:1) TO A DISPLAY A '|' END-PERFORM", "one\n1  |\n", With("T is used, but what is in it is not known")),
         // CALLS-1211
-        (FULL, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 2 ADD TN(I + 1) TO C DISPLAY C END-PERFORM", "002\n005\n", Well, Run),
-        (FULL, "PERFORM VARYING IX FROM 1 BY 1 UNTIL IX > 3 ADD TN(IX) TO C DISPLAY C END-PERFORM", "001\n003\n006\n", Well, Run),
-        (FULL, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 ADD TN(FUNCTION MOD(I 3) + 1) TO C DISPLAY C END-PERFORM", "002\n005\n006\n", Well, Run),
+        (FULL, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 2 ADD TN(I + 1) TO C DISPLAY C END-PERFORM", "002\n005\n", Well),
+        (FULL, "PERFORM VARYING IX FROM 1 BY 1 UNTIL IX > 3 ADD TN(IX) TO C DISPLAY C END-PERFORM", "001\n003\n006\n", Well),
+        (FULL, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 ADD TN(FUNCTION MOD(I 3) + 1) TO C DISPLAY C END-PERFORM", "002\n005\n006\n", Well),
         // CALLS-1212
-        (FULL, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 STRING 'abcdef' TN(I) DELIMITED BY SIZE INTO A END-STRING COMPUTE C = 1 / K + TN(I) ON SIZE ERROR DISPLAY 'se' END-COMPUTE END-PERFORM DISPLAY A", "se\nse\nse\nabc\n", Well, Run),
+        (FULL, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 STRING 'abcdef' TN(I) DELIMITED BY SIZE INTO A END-STRING COMPUTE C = 1 / K + TN(I) ON SIZE ERROR DISPLAY 'se' END-COMPUTE END-PERFORM DISPLAY A", "se\nse\nse\nabc\n", Well),
         // CALLS-1219
-        (FULL, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 UNSTRING B DELIMITED BY ',' INTO A EX(I) END-UNSTRING END-PERFORM DISPLAY EXT", "bbb\n", Well, Run),
-        (FIRST, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 MOVE E(I) TO TN(I) END-PERFORM DISPLAY T", "123\n", Well, Run),
+        (FULL, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 UNSTRING B DELIMITED BY ',' INTO A EX(I) END-UNSTRING END-PERFORM DISPLAY EXT", "bbb\n", Well),
+        (FIRST, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 MOVE E(I) TO TN(I) END-PERFORM DISPLAY T", "123\n", Well),
     ];
     rows("looks-loops", &EACH, &all);
     for dialect in EACH {
@@ -215,20 +207,20 @@ fn places_which_are_not_come_to() {
         &EACH,
         &[
             // CALLS-1213
-            (FIRST, "DISPLAY E(TN(2))", "", NOT_KNOWN, Run),
-            (FIRST, "IF K = 1 AND E(TN(2)) = 1 DISPLAY 'yes' END-IF", "", Well, Run),
+            (FIRST, "DISPLAY E(TN(2))", "", NOT_KNOWN),
+            (FIRST, "IF K = 1 AND E(TN(2)) = 1 DISPLAY 'yes' END-IF", "", Well),
             // CALLS-1214
-            (NINE, "IF K = 1 AND V = 'x' DISPLAY 'yes' END-IF", "", Well, Run),
-            (NINE, "IF K = 0 AND V = 'x' DISPLAY 'yes' END-IF", "", With("the number of occurrences in V is 9"), Run),
+            (NINE, "IF K = 1 AND V = 'x' DISPLAY 'yes' END-IF", "", Well),
+            (NINE, "IF K = 0 AND V = 'x' DISPLAY 'yes' END-IF", "", With("the number of occurrences in V is 9")),
             // CALLS-1220
-            (FIRST, "COMPUTE C = 1 / K + E(K) ON SIZE ERROR DISPLAY 'se' END-COMPUTE", "se\n", Well, Design),
+            (FIRST, "COMPUTE C = 1 / K + E(K) ON SIZE ERROR DISPLAY 'se' END-COMPUTE", "se\n", Well),
             // CALLS-1224
-            (FIRST, "COMPUTE C = 1 / K + TN(2) ON SIZE ERROR DISPLAY 'se' END-COMPUTE", "", NOT_KNOWN, Run),
+            (FIRST, "COMPUTE C = 1 / K + TN(2) ON SIZE ERROR DISPLAY 'se' END-COMPUTE", "", NOT_KNOWN),
             // CALLS-1233
-            (FIRST, "MOVE 2 TO I IF K = 1 AND TN(I) = 1 DISPLAY 'yes' END-IF", "", Well, Run),
-            (FIRST, "MOVE 2 TO I IF I = 2 AND TN(I) = 1 DISPLAY 'yes' END-IF", "", NOT_KNOWN, Run),
+            (FIRST, "MOVE 2 TO I IF K = 1 AND TN(I) = 1 DISPLAY 'yes' END-IF", "", Well),
+            (FIRST, "MOVE 2 TO I IF I = 2 AND TN(I) = 1 DISPLAY 'yes' END-IF", "", NOT_KNOWN),
             // CALLS-1223
-            (FIRST, "COMPUTE C = 1 / K + TN(X) ON SIZE ERROR DISPLAY 'se' END-COMPUTE", "se\n", Well, Design),
+            (FIRST, "COMPUTE C = 1 / K + TN(X) ON SIZE ERROR DISPLAY 'se' END-COMPUTE", "se\n", Well),
         ],
     );
 }
@@ -237,16 +229,16 @@ fn places_which_are_not_come_to() {
 #[test]
 fn the_order_of_the_looks() {
     // CALLS-1225, and CALLS-1228
-    rows("looks-order-gc", &[Dialect::GnuCobol], &[(FIRST, "ADD TN(2) TO U", "", NOT_KNOWN, Run)]);
-    rows("looks-order", &CHECKED, &[(FIRST, "ADD TN(2) TO U", "", NOT_KNOWN, Run)]);
-    rows("looks-order-if", &EACH, &[(FIRST, "IF X = TN(2) AND U = 1 DISPLAY 'yes' END-IF", "", NOT_KNOWN, Run)]);
+    rows("looks-order-gc", &[Dialect::GnuCobol], &[(FIRST, "ADD TN(2) TO U", "", NOT_KNOWN)]);
+    rows("looks-order", &CHECKED, &[(FIRST, "ADD TN(2) TO U", "", NOT_KNOWN)]);
+    rows("looks-order-if", &EACH, &[(FIRST, "IF X = TN(2) AND U = 1 DISPLAY 'yes' END-IF", "", NOT_KNOWN)]);
     // CALLS-1226 and 1227
     rows(
         "looks-order-number",
         &CHECKED,
         &[
-            (FIRST, "COMPUTE C = X + TN(2)", "", NOT_KNOWN, Run),
-            (FIRST, "COMPUTE C = X + TN(K)", "", NoNumber, Design),
+            (FIRST, "COMPUTE C = X + TN(2)", "", NOT_KNOWN),
+            (FIRST, "COMPUTE C = X + TN(K)", "", NoNumber),
         ],
     );
 }
@@ -258,15 +250,15 @@ fn looks_at_a_turn() {
         "looks-turn",
         &EACH,
         &[
-            (FIRST, "ADD 1 TO K TN(K) DISPLAY K TN(1)", "12\n", Well, Design),
-            (FIRST, "MOVE 1 TO K ADD 1 TO K TN(K)", "", NOT_KNOWN, Design),
+            (FIRST, "ADD 1 TO K TN(K) DISPLAY K TN(1)", "12\n", Well),
+            (FIRST, "MOVE 1 TO K ADD 1 TO K TN(K)", "", NOT_KNOWN),
             // CALLS-1364 and 1365
-            (FIRST, "MOVE 1 TO K COMPUTE K E(TN(K)) = 2", "", NOT_KNOWN, Design),
-            (FIRST, "MOVE 1 TO K DIVIDE 5 BY 2 GIVING K REMAINDER E(TN(K))", "", NOT_KNOWN, Design),
-            (FIRST, "MOVE 2 TO K SUBTRACT 1 FROM K TN(K) DISPLAY K TN(1)", "10\n", Well, Design),
+            (FIRST, "MOVE 1 TO K COMPUTE K E(TN(K)) = 2", "", NOT_KNOWN),
+            (FIRST, "MOVE 1 TO K DIVIDE 5 BY 2 GIVING K REMAINDER E(TN(K))", "", NOT_KNOWN),
+            (FIRST, "MOVE 2 TO K SUBTRACT 1 FROM K TN(K) DISPLAY K TN(1)", "10\n", Well),
             // A missing parameter behind a receiver whose subscript the statement sets: that has the new value by then
             // (docs/using/calls.md, "Translated programs which stop where run stops").
-            (FIRST, "MOVE 1 TO I E(I) U", "", With("U is used, but the program was called without it"), Run),
+            (FIRST, "MOVE 1 TO I E(I) U", "", With("U is used, but the program was called without it")),
         ],
     );
     let turn = |statement: &str| format!("MOVE 4 TO I {statement} DISPLAY TN(5) DISPLAY TN(4)");
@@ -322,6 +314,68 @@ fn string_waits_for_what_can_end_the_run_hrlhlhpdfc07() {
     }
 }
 
+/// Only TN(2) = 1 of T is known.
+const SECOND: &str = "format = 1\n[[parameters]]\nname = 'T'\nrest = 'unknown'\n[parameters.values]\n'TN(2)' = 1\n";
+/// Nothing of T is.
+const NOTHING: &str = "format = 1\n[[parameters]]\nname = 'T'\nrest = 'unknown'\n";
+
+/// CHK-057, 094, 128, 129 and 130: what a statement does while some bytes of a parameter are not known is what it does without them, and a
+/// receiver is looked at where an earlier one has put it (HRLHLHPDFA02; Language Reference of Enterprise COBOL 6.4, pp. 298 and 401).
+#[test]
+fn unknown_bytes_change_nothing_else_hrlhlhdpf60ru032_hrlhlhpdfa02() {
+    rows(
+        "looks-nothing-else",
+        &EACH,
+        &[
+            // CHK-094
+            (FIRST, "ADD 1 TO K E(K) DISPLAY K ET", "1223\n", Well),
+            // CHK-129
+            (FIRST, "MOVE 2 TO K EXT(TN(K):1)", "", NOT_KNOWN),
+            (FIRST, "MOVE 1 TO K MOVE 2 TO K EXT(TN(K):1)", "", NOT_KNOWN),
+            (SECOND, "MOVE 1 TO K MOVE 2 TO K EXT(TN(K):1) DISPLAY K EXT", "22qr\n", Well),
+        ],
+    );
+    // CHK-057. Java ends with the division by zero of the subscript, under ON SIZE ERROR too: not yet.
+    for dialect in [Dialect::MicroFocus, Dialect::GnuCobol] {
+        let source = program("LOOK0", "ADD 1 TO K E(5 / J) ON SIZE ERROR DISPLAY 'se' END-ADD DISPLAY K ET");
+        assert_eq!(interpreted_with(&source, FIRST, dialect), ("se\n1123\nafter\n".to_string(), None), "{dialect:?}");
+        let shown = shown_with("looks-division-in-subscript", FIRST, std::slice::from_ref(&source), dialect).concat();
+        java_ends(&shown, "", With("division by zero"), &source);
+    }
+    // CHK-128
+    rows("looks-found-is-asked", &[Dialect::MicroFocus], &[(FIRST, "STRING '12345' TN(3) DELIMITED BY SIZE INTO A", "", NOT_KNOWN)]);
+    // CHK-130
+    let counted = |name: &str, statement: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 V.\n 02 VE PIC X OCCURS 1 TO 3 DEPENDING ON NU.\nLINKAGE SECTION.\n01 T.\n 02 NU PIC 9.\n\
+             PROCEDURE DIVISION USING T.\n{statement}\nDISPLAY 'after' GOBACK.\n"
+        )
+    };
+    rows_of("looks-count", &[Dialect::MicroFocus, Dialect::GnuCobol], counted, &[(NOTHING, "MOVE 2 TO NU V DISPLAY NU V '.'", "22 .\n", Well), (NOTHING, "DISPLAY V", "", With("NU is used, but what is in it is not known"))]);
+}
+
+/// CHK-131: INSPECT, UNSTRING and STRING of Micro Focus and IBM find all operands before they change one (HRLHLHPDF90C, HRLHLHPDFC0B,
+/// HRLHLHPDFC07; Language Reference of Enterprise COBOL 6.4, pp. 360, 459 and 471), so a look before the statement is right for each.
+#[test]
+fn operands_which_are_found_once_have_no_turn_hrlhlhpdf90c_hrlhlhpdfc0b_hrlhlhpdfc07() {
+    let mut all: Vec<Row> = Vec::new();
+    for (statement, shown) in [
+        ("MOVE 1 TO K INSPECT B TALLYING K FOR ALL 'b' TN(K) FOR ALL 'a' DISPLAY K TN(1)", "22\n"),
+        ("MOVE 1 TO K MOVE '2,x' TO B UNSTRING B DELIMITED BY ',' INTO K EX(TN(K)) DISPLAY K EXT", "2xqr\n"),
+        ("MOVE 1 TO K MOVE '2,x' TO B UNSTRING B DELIMITED BY ',' INTO K TALLYING IN TN(K) DISPLAY K TN(1)", "22\n"),
+        ("MOVE 1 TO K MOVE '2,x' TO B UNSTRING B DELIMITED BY ',' INTO K DELIMITER IN EX(TN(K)) DISPLAY K EXT", "2,qr\n"),
+        ("MOVE 1 TO X STRING '2' EX(TN(X)) DELIMITED BY SIZE INTO XT DISPLAY XT", "2\n"),
+    ] {
+        all.extend([(FIRST, statement, shown, Well), (SECOND, statement, "", NOT_KNOWN)]);
+    }
+    // COUNT IN only gets a value, so its own bytes are not asked for: TN(1) goes on though nothing told it.
+    let counted = "MOVE 1 TO K MOVE '2,x' TO B UNSTRING B DELIMITED BY ',' INTO K COUNT IN TN(K) DISPLAY K TN(1)";
+    all.extend([(FIRST, counted, "21\n", Well), (SECOND, counted, "21\n", Well)]);
+    rows("looks-found-once", &CHECKED, &all);
+    // TN(4) is behind the 3 bytes which were read.
+    short_record("LOOKONCE0", "MOVE 4 TO I. STRING '2' XW(TN(I)) DELIMITED BY SIZE INTO GI. DISPLAY I", "", With("TN is used, but READ left it undefined"));
+}
+
 /// A program whose parameter has the characters which `parm` gives: four groups HE of X and Y, nine digits SN, or nine characters CX.
 fn with_parm(name: &str, statement: &str) -> String {
     let (set, name) = name.split_once('|').unwrap_or(("", name));
@@ -350,11 +404,11 @@ fn looks_at_a_turn_of_several_operations() {
         with_parm,
         &[
             // CALLS-1243
-            (TWO, "ADD CORRESPONDING AA TO HE(X OF HE(1))", "", Y_BEYOND, Run),
-            (TWO, "ADD CORRESPONDING AA TO HE(X OF HE(1)) ON SIZE ERROR DISPLAY 'se' END-ADD", "", Y_BEYOND, Run),
+            (TWO, "ADD CORRESPONDING AA TO HE(X OF HE(1))", "", Y_BEYOND),
+            (TWO, "ADD CORRESPONDING AA TO HE(X OF HE(1)) ON SIZE ERROR DISPLAY 'se' END-ADD", "", Y_BEYOND),
             // CALLS-1244
-            (FOUR, shows("ADD CORRESPONDING AA TO HE(X OF HE(1))"), "02235\n", Well, Run),
-            (FOUR, shows("SUBTRACT CORRESPONDING AM FROM HE(X OF HE(1))"), "02233\n", Well, Run),
+            (FOUR, shows("ADD CORRESPONDING AA TO HE(X OF HE(1))"), "02235\n", Well),
+            (FOUR, shows("SUBTRACT CORRESPONDING AM FROM HE(X OF HE(1))"), "02233\n", Well),
         ],
     );
     // CALLS-1247
@@ -363,11 +417,11 @@ fn looks_at_a_turn_of_several_operations() {
         &EACH,
         with_parm,
         &[
-            (FOUR, shows("SET IX TO 1 SET K SN(K) TO IX"), "11234\n", Well, Run),
-            (FOUR, "MOVE 1 TO K SET IX TO 5 SET K SN(K) TO IX", "", With("SN goes up to byte 7, but the program was called with something of 6 bytes"), Run),
+            (FOUR, shows("SET IX TO 1 SET K SN(K) TO IX"), "11234\n", Well),
+            (FOUR, "MOVE 1 TO K SET IX TO 5 SET K SN(K) TO IX", "", With("SN goes up to byte 7, but the program was called with something of 6 bytes")),
         ],
     );
-    rows("looks-several-known", &EACH, &[(FIRST, "SET IX TO 1 SET K TN(K) TO IX DISPLAY K TN(1)", "11\n", Well, Run)]);
+    rows("looks-several-known", &EACH, &[(FIRST, "SET IX TO 1 SET K TN(K) TO IX DISPLAY K TN(1)", "11\n", Well)]);
     // CALLS-1248
     let acos = |name: &str, statement: &str| with_parm(&format!("$SET CHECKDIV\"ACOS\"\n|{name}"), statement);
     rows_of(
@@ -375,9 +429,9 @@ fn looks_at_a_turn_of_several_operations() {
         &[Dialect::MicroFocus],
         acos,
         &[
-            (FOUR, "MOVE 2 TO K DIVIDE 7 BY K GIVING Q REMAINDER SN(Q) DISPLAY Q SN(1) SN(2) SN(3) SN(4)", "31214\n", Well, Run),
-            (FOUR, "DIVIDE 7 BY K GIVING Q REMAINDER SN(Q)", "", With("SN goes up to byte 9, but the program was called with something of 6 bytes"), Run),
-            (FOUR, "DIVIDE K INTO 3 GIVING Q SN(Q) DISPLAY Q SN(1) SN(2) SN(3) SN(4)", "31234\n", Well, Run),
+            (FOUR, "MOVE 2 TO K DIVIDE 7 BY K GIVING Q REMAINDER SN(Q) DISPLAY Q SN(1) SN(2) SN(3) SN(4)", "31214\n", Well),
+            (FOUR, "DIVIDE 7 BY K GIVING Q REMAINDER SN(Q)", "", With("SN goes up to byte 9, but the program was called with something of 6 bytes")),
+            (FOUR, "DIVIDE K INTO 3 GIVING Q SN(Q) DISPLAY Q SN(1) SN(2) SN(3) SN(4)", "31234\n", Well),
         ],
     );
 }
@@ -390,11 +444,11 @@ fn looks_at_each_operation() {
         &EACH,
         &[
             // CALLS-1360
-            (FIRST, "MOVE 2 TO K SET K TN(K) DOWN BY 1 DISPLAY K TN(1)", "10\n", Well, Run),
-            (FIRST, "MOVE 2 TO K SET IX TO 1 SET K E(TN(K)) TO IX DISPLAY K ET", "1123\n", Well, Run),
-            (FIRST, "MOVE 1 TO K SET K TN(K) UP BY 1", "", NOT_KNOWN, Run),
+            (FIRST, "MOVE 2 TO K SET K TN(K) DOWN BY 1 DISPLAY K TN(1)", "10\n", Well),
+            (FIRST, "MOVE 2 TO K SET IX TO 1 SET K E(TN(K)) TO IX DISPLAY K ET", "1123\n", Well),
+            (FIRST, "MOVE 1 TO K SET K TN(K) UP BY 1", "", NOT_KNOWN),
             // CALLS-1361
-            (FIRST, "SET IX TO 1 SET U E(TN(2)) TO IX", "", With("U is used, but the program was called without it"), Run),
+            (FIRST, "SET IX TO 1 SET U E(TN(2)) TO IX", "", With("U is used, but the program was called without it")),
         ],
     );
     // CALLS-1245, 1363 and 1366
@@ -407,15 +461,15 @@ fn looks_at_each_operation() {
         &[Dialect::GnuCobol],
         with_parm,
         &[
-            (FOUR, one, "11234\n", Well, Run),
-            (TWO, four, "", With("X goes up to byte 9, but the program was called with something of 4 bytes"), Run),
-            (FOUR, q, "1q234\n", Well, Run),
-            (FOUR, six, "", With("CX goes up to byte 8, but the program was called with something of 6 bytes"), Run),
+            (FOUR, one, "11234\n", Well),
+            (TWO, four, "", With("X goes up to byte 9, but the program was called with something of 4 bytes")),
+            (FOUR, q, "1q234\n", Well),
+            (FOUR, six, "", With("CX goes up to byte 8, but the program was called with something of 6 bytes")),
             // CALLS-1362
-            (TWO, "ADD CORRESPONDING HE(X OF GA) TO GA DISPLAY GA", "", Y_BEYOND, Run),
-            (TWENTY_TWO, "MOVE CORRESPONDING HE(X OF GA) TO GA DISPLAY GA", "", Y_BEYOND, Run),
-            (FOUR, "ADD CORRESPONDING HE(X OF GA) TO GA DISPLAY GA", "24\n", Well, Run),
-            (FOUR_OF_TWO, "MOVE CORRESPONDING HE(X OF GA) TO GA DISPLAY GA", "24\n", Well, Run),
+            (TWO, "ADD CORRESPONDING HE(X OF GA) TO GA DISPLAY GA", "", Y_BEYOND),
+            (TWENTY_TWO, "MOVE CORRESPONDING HE(X OF GA) TO GA DISPLAY GA", "", Y_BEYOND),
+            (FOUR, "ADD CORRESPONDING HE(X OF GA) TO GA DISPLAY GA", "24\n", Well),
+            (FOUR_OF_TWO, "MOVE CORRESPONDING HE(X OF GA) TO GA DISPLAY GA", "24\n", Well),
         ],
     );
     let others = [Dialect::MicroFocus, Dialect::Ibm, Dialect::Iso1985];
@@ -425,10 +479,10 @@ fn looks_at_each_operation() {
         &others,
         with_parm,
         &[
-            (FOUR, one, "", With("a subscript of X is 0, and has to be from 1 to 4"), Run),
-            (TWO, four, "442\n", Well, Run),
-            (FOUR, q, "", With("a subscript of CX is 0, and has to be from 1 to 9"), Run),
-            (FOUR, six, "6q2\n", Well, Run),
+            (FOUR, one, "", With("a subscript of X is 0, and has to be from 1 to 4")),
+            (TWO, four, "442\n", Well),
+            (FOUR, q, "", With("a subscript of CX is 0, and has to be from 1 to 9")),
+            (FOUR, six, "6q2\n", Well),
         ],
     );
 }
@@ -461,53 +515,102 @@ fn a_status_which_is_compared_with_zero() {
     }
 }
 
-/// CALLS-1249: the example of docs/using/calls.md, "Where run stops and Java goes on", and the messages of its table, in three languages.
+/// CALLS-1249: the examples and the table of docs/using/other-results.md, "Receivers and subscripts while bytes are not known", in three languages.
 #[test]
 fn the_guide() {
-    const RUN: [(&str, &str, &[(Dialect, &str)]); 7] = [
-        ("COMPUTE C = 1 / K + E(K) ON SIZE ERROR", "COMPUTE C = 1 / K + E(K) ON SIZE ERROR DISPLAY 'se' END-COMPUTE", &[(Dialect::MicroFocus, "a subscript of E is 0, and has to be from 1 to 3")]),
-        (
-            "COMPUTE C = 1 / K + TN(X) ON SIZE ERROR",
-            "COMPUTE C = 1 / K + TN(X) ON SIZE ERROR DISPLAY 'se' END-COMPUTE",
-            &[(Dialect::MicroFocus, "X does not have a valid number in it"), (Dialect::Ibm, "X does not have a valid number in it"), (Dialect::GnuCobol, "a subscript of TN is 10, and has to be from 1 to 3")],
-        ),
-        ("COMPUTE C = X + TN(K)", "COMPUTE C = X + TN(K)", &[(Dialect::MicroFocus, "a subscript of TN is 0, and has to be from 1 to 3"), (Dialect::Ibm, "a subscript of TN is 0, and has to be from 1 to 3")]),
-        ("ADD 1 TO K TN(K)", "ADD 1 TO K TN(K)", &[(Dialect::MicroFocus, "a subscript of TN is 0, and has to be from 1 to 3"), (Dialect::GnuCobol, "a subscript of TN is 0, and has to be from 1 to 3")]),
-        ("ADD 1 TO K TN(K)", "MOVE 1 TO K ADD 1 TO K TN(K)", &[(Dialect::MicroFocus, "TN does not have a valid number in it"), (Dialect::Ibm, "TN does not have a valid number in it")]),
-        ("SUBTRACT 1 FROM K TN(K)", "MOVE 2 TO K SUBTRACT 1 FROM K TN(K)", &[(Dialect::MicroFocus, "TN is used, but what is in it is not known"), (Dialect::GnuCobol, "TN is used, but what is in it is not known")]),
-        (
-            "COMPUTE K E(TN(K)) = 2",
-            "MOVE 1 TO K COMPUTE K E(TN(K)) = 2",
-            &[(Dialect::MicroFocus, "TN does not have a valid number in it"), (Dialect::Ibm, "TN does not have a valid number in it"), (Dialect::GnuCobol, "a subscript of E is 0, and has to be from 1 to 3")],
-        ),
+    // The rows of the table: how the page writes each, the description, the statement and what it does. The bold one whose bytes are used
+    // later is in CHK-142 to 145 of design/cases/checks-of-operations.tsv.
+    let nosuch = ("`CALL \"NOSUCH\" USING E(K) ON EXCEPTION ...`", "CALL \"NOSUCH\" USING E(K) ON EXCEPTION DISPLAY 'exc' END-CALL");
+    const ROWS: [(&str, &str, &str, &str, Ends); 6] = [
+        ("`ADD 1 TO K E(K)`", FIRST, "ADD 1 TO K E(K) DISPLAY K ET", "1223\n", Well),
+        ("`COMPUTE C = 1 / K + E(K) ON SIZE ERROR ...`", FIRST, "COMPUTE C = 1 / K + E(K) ON SIZE ERROR DISPLAY 'se' END-COMPUTE", "se\n", Well),
+        ("`division by zero`", FIRST, "COMPUTE C = 1 / K + E(K)", "", With("division by zero")),
+        ("`SUBTRACT 1 FROM K TN(K)`", FIRST, "MOVE 2 TO K SUBTRACT 1 FROM K TN(K) DISPLAY K TN(1)", "10\n", Well),
+        // Nothing of TN is known before.
+        ("`MOVE 2 TO TN(1) E(TN(1))`", NOTHING, "MOVE '111' TO ET MOVE 2 TO TN(1) E(TN(1)) DISPLAY ET", "121\n", Well),
+        ("`ADD 1 TO K TN(K)`", FIRST, "MOVE 1 TO K ADD 1 TO K TN(K)", "", NOT_KNOWN),
     ];
+    // Java goes on there too, as run does.
+    let string = ("`STRING \"abcdef\" E(K) DELIMITED BY SIZE INTO A`", "STRING \"abcdef\" E(K) DELIMITED BY SIZE INTO A DISPLAY A");
+    let mut pages = Vec::new();
     for folder in ["docs", "docs/zh", "docs/ja"] {
-        let path = format!("{}/../../{folder}/using/calls.md", env!("CARGO_MANIFEST_DIR"));
+        let path = format!("{}/../../{folder}/using/other-results.md", env!("CARGO_MANIFEST_DIR"));
         let page = std::fs::read_to_string(&path).unwrap().replace("\r\n", "\n");
-        let (_, part) = page.split_once("<a id=\"where-run-stops-and-java-goes-on\"></a>").or_else(|| page.split_once("### Where run stops and Java goes on\n")).unwrap_or_else(|| panic!("{path}: no such part"));
-        let block = |kind: &str| part.split_once(&format!("```{kind}\n")).unwrap().1.split_once("```").unwrap().0.to_string();
-        let (example, toml) = (block("cobol"), block("toml"));
-        let message = "a subscript of E is 0, and has to be from 1 to 3";
-        let (ours, why) = interpreted_with(&example, &toml, Dialect::MicroFocus);
-        assert!(ours.is_empty() && why.as_ref().is_some_and(|w| w.contains(message)), "{path}: {ours} {why:?}");
-        let what = format!("looks-guide-{}", folder.replace('/', "-"));
-        assert_eq!(shown_with(&what, &toml, &[example.clone()], Dialect::MicroFocus), ["size error\nafter\n"], "{path}");
-        let spaces = toml.replace("rest = \"unknown\"", "rest = \"spaces\"");
-        assert_ne!(spaces, toml);
-        assert_eq!(interpreted_with(&example, &spaces, Dialect::MicroFocus), ("size error\nafter\n".to_string(), None), "{path}");
-        assert_eq!(shown_with(&what, &spaces, &[example], Dialect::MicroFocus), ["size error\nafter\n"], "{path}");
-        for (written, _, told) in RUN {
+        let title = "## Receivers and subscripts while bytes are not known\n";
+        let (_, part) = page.split_once("<a id=\"receivers-and-subscripts-while-bytes-are-not-known\"></a>").or_else(|| page.split_once(title)).unwrap_or_else(|| panic!("{path}: no such part"));
+        let blocks: Vec<String> = part.split("```").skip(1).step_by(2).take(7).map(|b| b.split_once('\n').unwrap().1.to_string()).collect();
+        for written in ROWS.iter().map(|r| r.0).chain([string.0, nosuch.0]) {
             assert!(part.contains(written), "{path}: no {written}");
-            told.iter().for_each(|(_, text)| assert!(part.contains(text), "{path}: no {text}"));
         }
-        // What Java tells is in the rows of CALLS-1225, 1227, 1231 and 1364.
-        ["TN is used, but what is in it is not known", "'z' is not a number"].iter().for_each(|text| assert!(part.contains(text), "{path}: no {text}"));
+        for text in ["a subscript of E is 0, and has to be from 1 to 3", "TN is used, but what is in it is not known", "TN is used, but READ left it undefined", "move 0 to tn(2)", "--unspecified UCA072=unguaranteed", "G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined", "move spaces to g", "H is used, but READ left it undefined", "move ur(1:ul) to h"] {
+            assert!(part.contains(text), "{path}: no {text}");
+        }
+        pages.push(blocks);
     }
-    for (_, statement, told) in RUN {
-        for (dialect, text) in told {
-            let (_, why) = interpreted_with(&program("GUIDE", statement), FIRST, *dialect);
-            assert!(why.as_ref().is_some_and(|w| w.contains(text)), "{dialect:?}: the interpreter tells {why:?}: {statement}");
+    assert!(pages[0] == pages[1] && pages[0] == pages[2], "the programs of the three languages differ");
+    let [turn, moved, steps, looks, toml, kept, carried] = &pages[0][..] else { panic!("{:?}", pages[0]) };
+    // TURN stops at the ADD, and goes on with a value for TN(2) or with the level.
+    let group = [vec![turn.clone()]];
+    assert_eq!(interpreted_by(&group[0], Dialect::MicroFocus), "FAILED");
+    assert!(interpreted_failure(&group[0], Dialect::MicroFocus).contains("TN is used, but what is in it is not known"));
+    java_ends(&java_shown("looks-guide-turn", &group, Dialect::MicroFocus).concat(), "", NOT_KNOWN, turn);
+    let valued = [vec![turn.replace("add 1 to k", "move 0 to tn(2)\nadd 1 to k")]];
+    assert_eq!(interpreted_by(&valued[0], Dialect::MicroFocus), "2 00001\n");
+    java_ends(&java_shown("looks-guide-turn-valued", &valued, Dialect::MicroFocus).concat(), "2 00001\n", Well, &valued[0][0]);
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.unspecified.take("UCA072=unguaranteed").unwrap();
+    with_rules(rules, || {
+        assert_eq!(interpreted_by(&group[0], Dialect::MicroFocus), "2 00001\n");
+        check_groups_by("looks-guide-turn-accepted", &group, &[], Dialect::MicroFocus);
+    });
+    // MOVED stops at its last SET, also with a value in the storage where NM was, and goes on in three steps.
+    let in_steps = moved.replace("set address of nm e(tn(1) + 1) to pt\n", steps);
+    assert_ne!(in_steps, *moved);
+    for (what, source, expected, ends) in [("moved", moved, "", NOT_KNOWN), ("steps", &in_steps, "after\n", Well)] {
+        let group = [vec![source.clone()]];
+        assert_eq!(interpreted_by(&group[0], Dialect::MicroFocus), if matches!(ends, Well) { expected } else { "FAILED" }, "{source}");
+        java_ends(&java_shown(&format!("looks-guide-{what}"), &group, Dialect::MicroFocus).concat(), expected, ends, source);
+    }
+    assert!(interpreted_failure(&[moved.clone()], Dialect::MicroFocus).contains("TN is used, but what is in it is not known"));
+    // KEPT stops behind the SET, and goes on with a value first. Java refuses ACCEPT ... FROM ENVIRONMENT.
+    let group = [vec![kept.clone()]];
+    assert_eq!(interpreted_by(&group[0], Dialect::MicroFocus), "FAILED");
+    assert!(interpreted_failure(&group[0], Dialect::MicroFocus).contains("G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined"));
+    let valued = [kept.replace("display g\n", "move spaces to g\ndisplay g\n")];
+    assert_eq!(interpreted_by(&valued, Dialect::MicroFocus), "    \n");
+    // CARRIED takes the marks along with the MOVE, and goes on with only what was read.
+    let file = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("looks-guide-kept-{}.dat", std::process::id()));
+    let carried = carried.replace("kept.dat", &file.display().to_string().replace('\\', "/"));
+    let only_read = carried.replace("move ur to h\n", "move ur(1:ul) to h\n");
+    assert_ne!(only_read, carried);
+    for (what, source, expected, ends) in [("carried", &carried, "AB\n", With("H is used, but READ left it undefined")), ("only-read", &only_read, "AB\n  \n", Well)] {
+        let group = [vec![source.clone()]];
+        match ends {
+            With(text) => {
+                assert_eq!(interpreted_by(&group[0], Dialect::MicroFocus), format!("{expected}FAILED"), "{source}");
+                assert!(interpreted_failure(&group[0], Dialect::MicroFocus).contains(text), "{source}");
+            }
+            _ => assert_eq!(interpreted_by(&group[0], Dialect::MicroFocus), expected, "{source}"),
         }
+        java_ends(&java_shown(&format!("looks-guide-{what}"), &group, Dialect::MicroFocus).concat(), expected, ends, source);
+    }
+    // LOOKS goes on, with bytes which are not known and without.
+    let spaces = toml.replace("rest = \"unknown\"", "rest = \"spaces\"");
+    assert_ne!(spaces, *toml);
+    for (what, toml) in [("looks-guide", toml), ("looks-guide-spaces", &spaces)] {
+        assert_eq!(interpreted_with(looks, toml, Dialect::MicroFocus), ("size error\nafter\n".to_string(), None));
+        assert_eq!(shown_with(what, toml, &[looks.clone()], Dialect::MicroFocus), ["size error\nafter\n"]);
+    }
+    // With a description of the input, a program which is not in the run has to be told as missing, which a translated program does not
+    // take; CHK-070 of design/cases/checks-of-operations.tsv has the statement in all three ways, with new memory.
+    assert_eq!(interpreted_with(&program("GUIDEN", nosuch.1), NO_NOSUCH, Dialect::MicroFocus), ("exc\nafter\n".to_string(), None));
+    let all: Vec<Row> = ROWS.iter().map(|(_, toml, statement, shown, ends)| (*toml, *statement, *shown, *ends)).collect();
+    rows("looks-guide-rows", &[Dialect::MicroFocus, Dialect::Ibm], &all);
+    let source = program("GUIDES", string.1);
+    for dialect in [Dialect::MicroFocus, Dialect::Ibm] {
+        assert_eq!(interpreted_with(&source, FIRST, dialect), ("abc\nafter\n".to_string(), None), "{dialect:?}");
+        let shown = shown_with("looks-guide-string", FIRST, std::slice::from_ref(&source), dialect).concat();
+        java_ends(&shown, "abc\nafter\n", Well, &source);
     }
 }
 
@@ -547,7 +650,7 @@ fn looks_at_a_turn_of_several_pointers() {
         )
     };
     let toml = "format = 1\nparm = '12345678901234'\n";
-    let all = [(toml, "MOVE 3 TO N SET Q1 TP(N + 1) TO NULL IF TP(1) = NULL DISPLAY 'null' ELSE DISPLAY 'set' END-IF", "null\n", Well, Run)];
+    let all = [(toml, "MOVE 3 TO N SET Q1 TP(N + 1) TO NULL IF TP(1) = NULL DISPLAY 'null' ELSE DISPLAY 'set' END-IF", "null\n", Well)];
     rows_of("looks-pointers-gc", &[Dialect::GnuCobol], pointers, &all);
     rows_of("looks-pointers-mf", &[Dialect::MicroFocus], |name, statement| pointers(&format!("$SET NOP64\n|{name}"), statement), &all);
 }
@@ -668,9 +771,10 @@ fn looks_at_new_memory() {
         assert_eq!(interpreted_by(&group, Dialect::MicroFocus), "a\nhit\nb\n\0\nafter\n");
         check_groups_by("looks-new-accepted", &[group.clone()], &[], Dialect::MicroFocus);
     });
-    // CALLS-1236: the interpreter stops for the subscript, by its row.
+    // CALLS-1236
     let source = on_new_memory("NEWNONE", "MOVE 1 TO SN(1)\nCOMPUTE C = 1 / K + SN(K) ON SIZE ERROR DISPLAY 'se' END-COMPUTE");
     java_ends(&java_shown("looks-new-none", &[vec![source.clone()]], Dialect::MicroFocus).concat(), "se\nafter\n", Well, &source);
+    assert_eq!(interpreted_by(&[source], Dialect::MicroFocus), "se\nafter\n");
 }
 
 /// CALLS-1240 and 1241: a variable of a loop which no look reads stays one of the method.
@@ -678,7 +782,7 @@ fn looks_at_new_memory() {
 fn loops_which_stay_as_they_are() {
     for dialect in EACH {
         let shown = "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 DISPLAY I END-PERFORM";
-        rows("looks-stay", &[dialect], &[(FIRST, shown, "1\n2\n3\n", Well, Run)]);
+        rows("looks-stay", &[dialect], &[(FIRST, shown, "1\n2\n3\n", Well)]);
         let java = java_of(program("STAYS", shown), dialect);
         assert!(java.contains("for (int i = 1;"), "{dialect:?}: {java}");
         // Without USING no bytes can be unknown.

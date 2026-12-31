@@ -21,6 +21,7 @@ Found by the integration cases of delivery 306 (264, 266 b and d; it/B306-result
 ## Log
 
 - 2026-12-31 22:08 task-investigator: study written, studies/T1305.md: root first, CHAIN USING bypasses the rules of MOVE: COMP-2 to X or a group panics (101), COMP-5 to a group gives wrong data. check is silent on every refusal at the CHAIN.
+- 2026-12-31 22:25 feasibility-checker: feasibility: PASS for slice 2 after T1369; compiled proved; three refusals more; assumption 4 refuted; see "Checked" in studies/T1305.md
 
 ## Time
 
@@ -30,3 +31,4 @@ Found by the integration cases of delivery 306 (264, 266 b and d; it/B306-result
 
 ## Notes for others
 - 2026-12-31 22:08 pm: slice 2 of its study: check gives an error for each refusal at CHAIN which is certain from the sources; those by value are told as unknown. The moves are T1369.
+- 2026-12-31 22:26 pm: check gives an error while run still starts (as check.calls.passing); refusals by value are not told.

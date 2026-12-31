@@ -613,16 +613,213 @@ END PROGRAM MAIN.
 
 Give all arguments, or use two statements. An item which was given for another parameter runs.
 
+**What another function beside it keeps counts as an operand too.** After `PUREF (X K)`, `IF PUREF (X) = 1 OR CHANGE (K)` and `EVALUATE PUREF (X) WHEN CHANGE (K)` are refused before the run: `not supported yet: the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a statement before, and use the item`.
+
+## Conditions and `EVALUATE`
+
+A condition is evaluated from left to right and stops once its value is known, so a function after a part which decides is not activated. A function in an `IF`, `PERFORM UNTIL`, `SEARCH WHEN` or `EVALUATE` condition is activated where it stands; a `WHEN` behind one which matched is not evaluated.
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. SHOW.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC 9(4).
+01 R PIC 9(4).
+PROCEDURE DIVISION USING P RETURNING R.
+    DISPLAY "ACTIVATED " P.
+    MOVE P TO R.
+    GOBACK.
+END FUNCTION SHOW.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9 VALUE 1.
+01 X PIC 9(4) VALUE 5.
+PROCEDURE DIVISION.
+    IF A = 0 AND SHOW (X) = 5 DISPLAY "NO" END-IF.
+    IF A = 1 OR SHOW (X) = 5 DISPLAY "YES" END-IF.
+    IF A = 1 AND SHOW (X) = 5 DISPLAY "YES" END-IF.
+    EVALUATE TRUE
+        WHEN A = 1 DISPLAY "ONE"
+        WHEN SHOW (X) = 5 DISPLAY "NO"
+    END-EVALUATE.
+    STOP RUN.
+END PROGRAM M.
+```
+
+```text
+YES
+ACTIVATED 0005
+YES
+ONE
+```
+
+The subject of `EVALUATE` is evaluated once, before the first `WHEN` (unless every object compared with it is a partial expression, as `WHEN = 1`: then each such condition activates its function again), and a function in an object is activated only when its `WHEN` is reached and the objects before it matched.
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. ADDUP.
+DATA DIVISION.
+LINKAGE SECTION.
+01 A PIC 9(4).
+01 B PIC 9(4).
+01 R PIC 9(5).
+PROCEDURE DIVISION USING A B RETURNING R.
+    COMPUTE R = A + B.
+    GOBACK.
+END FUNCTION ADDUP.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION ADDUP.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9(4) VALUE 12.
+01 Y PIC 9(4) VALUE 30.
+01 Z PIC 9(5) VALUE 0.
+PROCEDURE DIVISION.
+    EVALUATE ADDUP (X Y)
+        WHEN 41 DISPLAY "NO"
+        WHEN 42 DISPLAY "YES"
+    END-EVALUATE.
+    EVALUATE 42
+        WHEN 41 DISPLAY "NO"
+        WHEN ADDUP (X Y) DISPLAY "YES"
+    END-EVALUATE.
+    COMPUTE Z = ADDUP (X Y).
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM M.
+```
+
+```text
+YES
+YES
+00042
+```
+
+**An abbreviated condition activates the function of the subject which it leaves out again,** as the subject is inserted there. `SHOW (X) = 1 OR 5` is `SHOW (X) = 1 OR SHOW (X) = 5`:
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. SHOW.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC 9(4).
+01 R PIC 9(4).
+PROCEDURE DIVISION USING P RETURNING R.
+    DISPLAY "ACTIVATED " P.
+    MOVE P TO R.
+    GOBACK.
+END FUNCTION SHOW.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9(4) VALUE 5.
+PROCEDURE DIVISION.
+    IF SHOW (X) = 1 OR 5
+        DISPLAY "YES"
+    END-IF.
+    STOP RUN.
+END PROGRAM M.
+```
+
+```text
+ACTIVATED 0005
+ACTIVATED 0005
+YES
+```
+
+**A function which can change what the subject of `EVALUATE` reads is refused before the run,** as in `EVALUATE X WHEN CHANGE (X)`: `not supported yet: the function CHANGE can change the operand X beside it; MOVE its result to an item in a statement before, and use the item`. With the `MOVE`, the subject is `X` as the function changed it; to compare `X` as it was before, move `X` to another item first:
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. CHANGE.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC 9(4).
+01 R PIC 9(4).
+PROCEDURE DIVISION USING P RETURNING R.
+    MOVE 3 TO P.
+    MOVE 7 TO R.
+    GOBACK.
+END FUNCTION CHANGE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION CHANGE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9(4) VALUE 5.
+01 OLD-X PIC 9(4).
+01 Z PIC 9(4).
+PROCEDURE DIVISION.
+    MOVE X TO OLD-X.
+    MOVE CHANGE (X) TO Z.
+    EVALUATE X
+        WHEN Z DISPLAY "RESULT"
+        WHEN 3 DISPLAY "X AS CHANGED"
+    END-EVALUATE.
+    EVALUATE OLD-X
+        WHEN 5 DISPLAY "X AS BEFORE"
+    END-EVALUATE.
+    STOP RUN.
+END PROGRAM M.
+```
+
+```text
+X AS CHANGED
+X AS BEFORE
+```
+
+**An error inside a function which only computes is not met where the function is left out,** as in a value object behind a matching `WHEN` or behind an object which does not match: the function is not activated there.
+
+These are refused before the run, with `MOVE` of the result to an item in a statement before as the way out:
+
+- **A reference in `SEARCH ALL`:** `not supported yet: the function COUNT in SEARCH ALL, as the number of its tests is not told; MOVE its result to an item in a statement before, and use the item`.
+- **A function which can change an operand beside it,** also in the inserted subject of an abbreviated condition, as `X = 1 OR CHANGE (X)`, and two functions which do more than compute in one inserted relation, as `SHOW (X) = 1 OR SHOW (Y)`: `MOVE` a result to an item in a statement before.
+- **Two references in one simple condition or selection object:** `not supported yet: the functions F and F in one statement; MOVE the result of the first to an item in a statement before, and use the item`.
+- **The receivers:** a function in the subscript or reference modification of a receiver, as `MOVE 1 TO T (NEXT (I))`, gives `not supported yet: the function NEXT in the subscript of a receiver`, or `in the reference modification of a receiver`.
+
+**Where the pages of `EVALUATE` differ, the run stops at the point where they differ,** with `not supported yet: the function COUNT in EVALUATE; MOVE its result to an item in a statement before, and use the item`:
+
+- a function in the subject, when the second `WHEN` is reached;
+- a function in a value which is compared behind a matching `WHEN` or behind an object which does not match, if it does more than compute: it shows a line, changes something, stores into another item, or uses a volatile name or register.
+
+A function which writes only its `RETURNING` item, or items below it, and uses no volatile name runs, and is not activated behind a matching `WHEN`. An item of `WORKING-STORAGE` counts as another item, also a temporary which the function sets before it reads it, and the control item of a `PERFORM VARYING`: not yet told apart.
+
+**Two cases of `EVALUATE` are refused before the run,** as the source shows them:
+
+- A subject compared both ways, a partial expression in the first `WHEN` and a value or `ANY` in another, as `EVALUATE SHOW (X) WHEN = 1 ... WHEN 5`: `not supported yet: the function SHOW in EVALUATE; MOVE its result to an item in a statement before, and use the item`.
+- A subject and an object of the first `WHEN` which both do more than compute, as `EVALUATE COUNT WHEN COUNT - 1`: `not supported yet: the functions COUNT and COUNT in one statement; MOVE the result of the first to an item in a statement before, and use the item`.
+
 ## What is not there yet
 
-Each of these is refused before the run, with a message which begins with `not supported yet: the function` and names the way out:
+Each of these is refused before the run, with a message which begins with `not supported yet: the function` and names the way out; the cases of `EVALUATE` above which stop at the run are the exception:
 
-- **Where the reference stands:** a reference is taken in `MOVE`, `COMPUTE`, `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `DISPLAY`, and `IF` with one simple condition; one in each statement. In other statements, in a subscript or an argument of a function, and with `ON SIZE ERROR`: `MOVE` the result to an item in a statement before, and use the item.
+- **Where the reference stands:** a reference is taken in `MOVE`, `COMPUTE`, `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `DISPLAY`, in `IF` with any condition, in `PERFORM UNTIL` and `PERFORM VARYING ... UNTIL`, in the `WHEN` of `SEARCH`, and in the subject, `WHEN` condition and selection object of `EVALUATE`; one in each simple condition or selection object. In other statements, in a subscript or an argument of a function, and with `ON SIZE ERROR`: `MOVE` the result to an item in a statement before, and use the item.
 - **What stands beside it:** an item which the function can change by its argument, as in `X + ADDUP (X 1)`. The way out is the same.
+- **An argument which is not in `WORKING-STORAGE` of the program,** such as an item of `LINKAGE`: `not supported yet: the function F with X as argument, which is not in WORKING-STORAGE but in LINKAGE`. `MOVE` it to an item of `WORKING-STORAGE`, and give that. If the function changes its parameter, `MOVE` the item back behind the statement.
+- **A subscript which is not checked,** with [`NOBOUND` and `NOBOUNDOPT`](table-bounds.md) in effect: `T (I)` as argument or beside the reference, `the function F beside T (I), whose subscript is not checked with NOBOUNDOPT`, and in the function a table which redefines a parameter. Give `BOUND`, for the function in front of it. A literal subscript, as `T (1)`, is taken.
 - **What the function has:** files, `ACCEPT`, `SORT`, `EXEC SQL`, `EXEC CICS`, `RETURN-CODE`, `LOCAL-STORAGE`, `EXTERNAL` and `GLOBAL` items, pointers, a reference to itself, and the call convention 1024 of `DEFAULTCALLS`.
-- **Parameters and results:** a group as parameter, edited and national items, `COMP-1`, `COMP-2`, `BY VALUE`, `OPTIONAL` and `OMITTED`. As result a group with a level 88, with `BIT`, with `OCCURS UNBOUNDED`, of `GROUP-USAGE NATIONAL`, with a pointer or an object reference, or which another record redefines. Taken are `PIC X` and every other number: `DISPLAY`, `COMP`, `COMP-3`, `COMP-5`, `COMP-X` and `COMP-6`, also `PIC X(n)` with `COMP-5` or `COMP-X`, and `BINARY-CHAR`, `BINARY-SHORT`, `BINARY-LONG` and `BINARY-DOUBLE`.
+- **Parameters and results:** a group as parameter, edited and national items, `COMP-1`, `COMP-2`, `BY VALUE`, `OPTIONAL` and `OMITTED`. A parameter or a result with the clause `SIGN`, as `the function F gives back R, which has SIGN`: describe it without the clause. As result a group with a level 88, with `BIT`, with `OCCURS UNBOUNDED`, of `GROUP-USAGE NATIONAL`, with a pointer or an object reference, or which another record redefines. Taken are `PIC X` and every other number: `DISPLAY`, `COMP`, `COMP-3`, `COMP-5`, `COMP-X` and `COMP-6`, also `PIC X(n)` with `COMP-5` or `COMP-X`, and `BINARY-CHAR`, `BINARY-SHORT`, `BINARY-LONG` and `BINARY-DOUBLE`.
 - **Other sources:** prototypes, `AS`, and the external repository with the directive `REPOSITORY`. `COPY` the definition in front of the program.
-- **`cobaltite test` and coverage.**
+- **`cobaltite test` and coverage:** also coverage of a condition or an `EVALUATE` with a reference.
 - **An empty bracket:** `SEVEN ()` for a function without parameters. Write the name alone, `SEVEN` or `FUNCTION SEVEN`.
 - **Java:** `not supported yet: the user function ADDUP in Java`, at the line of `FUNCTION-ID`.
 
