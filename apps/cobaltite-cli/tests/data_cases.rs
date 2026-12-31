@@ -519,13 +519,14 @@ fn the_guide_on_reports_in_copybooks_hrlhlhrwri10() {
 }
 
 /// The programs of docs/using/other-results.md on the first value of a group in Java, the same in the three languages, show what the page
-/// has with `run`, compiled and in Java (HRLHLHPDF40R, HRLHLHDPF60RS005; Enterprise COBOL 6.4 Language Reference, p. 246).
+/// has with `run`, compiled and in Java (HRLHLHPDF40R, HRLHLHDPF60RS005, HRCDRHCDIR2L; Enterprise COBOL 6.4 Language Reference, p. 246).
 #[test]
 fn the_guide_on_first_values_in_java_hrlhlhpdf40r() {
     let pages = [include_str!("../../../docs/using/other-results.md"), include_str!("../../../docs/zh/using/other-results.md"), include_str!("../../../docs/ja/using/other-results.md")];
     shows_as_the_page(pages, "CODES", &["MF", "IBM", "GC"]);
     shows_as_the_page(pages, "LONGER", &["MF", "IBM"]);
     shows_as_the_page(pages, "MINUSES", &["MF"]);
+    shows_as_the_page(pages, "BEHIND", &["MF"]);
 }
 
 /// The section of docs/using/other-results.md on AS with a TYPEDEF in SET (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0). Its two

@@ -11,6 +11,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_ir::places::{element_places, markup_items, markup_names};
 use cobaltite_ir::{misplaced, Expression, InProgram, Markup, Operand, Operation, Place, Subscript, Table};
 use cobaltite_runtime::markup::{Element, Generate, Indicator, ParseJson, Parts, Shape, XmlForm};
 use cobaltite_runtime::{Decimal, Kind};
@@ -209,12 +210,6 @@ impl<'a> Maker<'a> {
 
 // -- the places of a statement ------------------------------------------------------------------
 
-fn element_places<'p>(e: &'p Element<InProgram>, out: &mut Vec<&'p Place>) {
-    out.push(&e.place);
-    out.extend(e.indicators.iter().map(|i| &i.place));
-    e.items.iter().flatten().for_each(|i| element_places(i, out));
-}
-
 /// What a statement changes.
 pub(crate) fn changed(m: &Markup) -> Vec<&Place> {
     match m {
@@ -228,46 +223,6 @@ pub(crate) fn changed(m: &Markup) -> Vec<&Place> {
     }
 }
 
-/// The numbers of occurrences of its tables.
-pub(crate) fn counts(m: &Markup) -> Vec<&Expression> {
-    fn of<'p>(e: &'p Element<InProgram>, out: &mut Vec<&'p Expression>) {
-        out.extend(e.occurs.as_ref().map(|t| &t.count));
-        e.items.iter().flatten().for_each(|i| of(i, out));
-    }
-    let mut out = Vec::new();
-    match m {
-        Markup::Generate(g) => of(&g.from.element, &mut out),
-        Markup::ParseJson(p) => of(&p.into.element, &mut out),
-        Markup::StartXml(_) => {}
-    }
-    out
-}
-
-/// The items with a namespace and its prefix.
-pub(crate) fn names(m: &Markup) -> Vec<&Operand> {
-    match m {
-        Markup::Generate(g) => g.xml.iter().flat_map(|f| f.namespace.iter().chain(&f.prefix)).collect(),
-        _ => Vec::new(),
-    }
-}
-
-/// All items of a statement, without the special registers.
-pub(crate) fn items(m: &Markup) -> Vec<&Place> {
-    let mut out = Vec::new();
-    match m {
-        Markup::Generate(g) => {
-            out.extend(std::iter::once(&g.into).chain(&g.count).chain([&g.from.place]));
-            element_places(&g.from.element, &mut out);
-        }
-        Markup::ParseJson(p) => {
-            out.extend([&p.text, &p.into.place]);
-            element_places(&p.into.element, &mut out);
-        }
-        Markup::StartXml(_) => {}
-    }
-    out
-}
-
 /// The records whose bytes the statements of a program use, and whether they get characters.
 pub(crate) fn records(program: &crate::nest::Program, ir: &cobaltite_ir::Program) -> Vec<(ItemId, bool)> {
     let root = |mut item: ItemId| {
@@ -279,8 +234,8 @@ pub(crate) fn records(program: &crate::nest::Program, ir: &cobaltite_ir::Program
     let mut out = Vec::new();
     for (o, _) in ir.blocks.iter().flat_map(|b| &b.operations) {
         let Operation::Markup(m) = o else { continue };
-        let named = names(m).into_iter().filter_map(|o| if let Operand::Item(p) = o { Some(p) } else { None });
-        out.extend(items(m).into_iter().chain(named).filter_map(|p| p.item).map(|i| (root(i), false)));
+        let named = markup_names(m).into_iter().filter_map(|o| if let Operand::Item(p) = o { Some(p) } else { None });
+        out.extend(markup_items(m).into_iter().chain(named).filter_map(|p| p.item).map(|i| (root(i), false)));
         out.extend(changed(m).into_iter().filter_map(|p| p.item).map(|i| (root(i), true)));
     }
     // Those which get characters first.

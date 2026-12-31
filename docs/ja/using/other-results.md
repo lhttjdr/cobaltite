@@ -27,7 +27,9 @@
 | Java、IBM、ISO 1985、Micro Focus、GnuCOBOL：[`STRING` や `UNSTRING` が、存在しない作用対象に達しない場合](string-subscripts.md#存在しない作用対象)。`K` が 0 のときの、あふれの後の `E(K)` など | 実行が止まった：`a subscript of E is 0, and has to be from 1 to 3` | `run` と同じく続く | 変換し直す |
 | Java：商の `PICTURE` に `P` がある [`DIVIDE … REMAINDER`](#商に-p-があるときの剰余) | 違う剰余 | 商が実際に持つ値による剰余 | 変換し直す |
 | Java：全体として使う集団の中で、[数字項目を別の項目が再定義し](#java-での集団の最初の値)、プログラムがどちらの名前も使わない場合 | 集団のその位置がゼロだった | 集団の `VALUE` の文字。`VALUE` がなければ `VALUE` のないデータのバイト。`run` と同じ | 変換し直す |
-| Java：プログラムが両方の名前か集団を使う場合の、[短い項目を再定義する項目](#java-での集団の最初の値)。また、最初のレコードが別のレコードより短いファイルのレコード領域 | 長い方の項目のうち、最初の項目の終わりより後ろが、開始時に空白だった | 集団の `VALUE` の終わりの部分。`VALUE` がなければ `run.data-without-value` のバイト（空白または `DEFAULTBYTE` のバイト。IBM では X"00"） | 変換し直す |
+| Java：プログラムが両方の名前か集団を使う場合の、[短い項目を再定義する項目](#java-での集団の最初の値)。また、最初のレコードが別のレコードより短いファイルのレコード領域 | 長い方の項目のうち、最初の項目の終わりより後ろが、開始時に空白だった | 集団の `VALUE` の終わりの部分。`VALUE` がなければ `run.data-without-value` のバイト（空白または `DEFAULTBYTE` のバイト。IBM では X"00"）。GnuCOBOL では X"00" | 変換し直す |
+| `run` とコンパイルしたプログラム（Micro Focus と RM/COBOL）：[レベル 01 または 77 のレコードを、より長いレコードが再定義する](#behind-a-record-of-data)もので、最初のレコードの終わりより後ろを、設定する前に読むプログラム | そこは X"00" だった | `run.data-without-value` のバイト。空白または `DEFAULTBYTE` のバイトで、Micro Focus での Java と同じ | コンパイルし直す。X"00" が必要なら、先にその部分へ `LOW-VALUES` を転記する |
+| Java で、規則 `GC+MF`・`GC+ACU`・`GC+RM` の GnuCOBOL：[同じレコード](#behind-a-record-of-data) | そこは空白だった | `run` や cobc 3.2 と同じく X"00" | 変換し直す。空白が必要なら、先にその部分へ空白を転記する |
 | Java、規則がゼロの符号を保つとき（既定は Micro Focus。`run.sign-of-zero`）：[数字項目が集団の `VALUE` から得る、負の符号の付いたゼロ](#java-での集団の最初の値)。たとえば `PIC S9(4)` を含む集団の `VALUE "000p"` | 符号が、メッセージなしに失われた | 別の数への `MOVE` では符号も移り、符号を表示する編集項目への `MOVE` では実行が止まる（`UAR022`）。`run` と同じ | 変換し直す。符号が要らなければ、先に項目へ `ADD 0` を行う |
 | `run`、コンパイルしたプログラム、Java で、IBM メインフレームの方言か、Micro Focus の `ARITHMETIC"OSVS"`、`"VSC2"`、`"ENTCOBOL"`、`"OS390"` を使うもの：[同じ文](#商に-p-があるときの剰余) | 商全体による剰余 | 商が実際に持つ値による剰余 | コンパイルと変換をし直す。商全体による剰余が必要なら、`P` のない項目に入れる |
 | IBM メインフレームの方言：`ROUNDED` を付けた、または商が数字編集項目である[同じ文](#商に-p-があるときの剰余) | 実行された | 実行の前に拒否（`UAR026`） | `P` のない項目に入れるか、商が実際に持つ値による剰余を受け入れる |
@@ -460,7 +462,7 @@ bc
 
 ## Java での集団の最初の値
 
-**Java での集団の最初のバイトは、中の項目が何であっても `run` と同じです。** 集団の `VALUE` は "without consideration for the individual elementary or group items" で集団全体を埋めます（HRLHLHPDF40R、Enterprise COBOL 6.4 Language Reference、246 ページ）。違うバイトを持っていたのは Java に変換したプログラムだけです。変換し直してください。次のプログラムが影響を受けます。
+**Java での集団の最初のバイトは、中の項目が何であっても `run` と同じです。** 集団の `VALUE` は "without consideration for the individual elementary or group items" で集団全体を埋めます（HRLHLHPDF40R、Enterprise COBOL 6.4 Language Reference、246 ページ）。[データのレコードの後ろ](#behind-a-record-of-data)を除き、違うバイトを持っていたのは Java に変換したプログラムだけです。変換し直してください。次のプログラムが影響を受けます。
 
 - 集団を全体として使い、その中の数字項目を別の項目が再定義し、プログラムがどちらの名前も使わないもの（下の最初の例）。
 - 短い項目を再定義する項目、それを囲む集団、または最初のレコードが別のレコードより短いファイルのレコード領域を使うもの（下の 2 番目の例）。
@@ -516,7 +518,7 @@ AB12XY99
 ```
 
 - `VALUE` がなければ、これらのバイトは `VALUE` のないデータのバイトです（IBM では X"00" など）。ファイルに書かれることもあります。最初のレコードが 4 バイト、2 番目が 8 バイトで、プログラムが最初の 4 バイトだけを設定するとき、2 番目のレコードの `WRITE` は以前は後ろに空白を書き、今は `run` と同じく X"00" を書きます。空白が必要なら、先に長い方のレコードへ空白を転記してください。
-- `VALUE` のないデータのレコードでは、`VALUE` を持つ項目のバイトを除き、Java はその後ろに `run.data-without-value` のバイトを置きます。Micro Focus、RM/COBOL、`GC+MF`・`GC+ACU`・`GC+RM` の GnuCOBOL では空白、`DEFAULTBYTE` が与えられていればそのバイト（HRCDRHCDIR2L、たとえば `DEFAULTBYTE"64"` なら X"4040"）、IBM と GnuCOBOL では X"00" です。`run` とコンパイルしたプログラムではそこが X"00" で、まだ修正されていません。ページが別のバイトを求める場合は、Java はページに従います。ただし開始位置が分からないとき（最初のプログラムのパラメーターやアドレスにあるレコード）や、添字が最初の記述の後ろに届きうるときは、従来どおり空白または記憶域のバイトのままです。
+- `VALUE` のないデータのレコードでは、`VALUE` を持つ項目のバイトを除き、その後ろは `run.data-without-value` のバイトです。Micro Focus と RM/COBOL では空白、`DEFAULTBYTE` が与えられていればそのバイト（HRCDRHCDIR2L、たとえば `DEFAULTBYTE"64"` なら X"4040"）、IBM では X"00" です。GnuCOBOL では、`VALUE` のないデータが空白になる規則でも、どの規則でも X"00" です（cobc 3.2、`-std=mf`・`acu`・`rm`）。`run`、コンパイルしたプログラム、Java で同じです。ただし Micro Focus では、添字が最初の記述の後ろに届きうるとき（`NOBOUND` と `NOBOUNDOPT`）は X"00" のままです。開始位置が分からないとき（最初のプログラムのパラメーターやアドレスにあるレコード）は、Java では空白です。
 - 集団を全体として使い、長い方の項目の名前を使わないプログラムは、Java では拒否されます。まだ対応していません。`a part of it only by the item which REDEFINES it, or not at all`。
 
 規則がゼロの符号を保つとき（既定は Micro Focus。`run.sign-of-zero`）、負の符号の付いたゼロは符号を保ちます（[数値](numbers.md#負の符号を持つゼロ)）。`000p` は `PIC S9(4)` ではこのようなゼロです。
@@ -547,6 +549,34 @@ AB12XY99
 ```
 
 `ADD 0` がなければ、`SHOWN` への `MOVE` で実行が `UAR022` で止まります。
+
+<a id="behind-a-record-of-data"></a>
+
+レベル 01 のレコードを最上位の `REDEFINES` がより長く再定義するとき、最初の記述の後ろは、GnuCOBOL を除き `run.data-without-value` のバイトです。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BEHIND.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 PRODUCT PIC X(4) VALUE 'AB12'.
+       01 LONGER REDEFINES PRODUCT PIC X(6).
+       PROCEDURE DIVISION.
+           IF LONGER(5:2) = SPACES DISPLAY 'SPACES'
+           ELSE IF LONGER(5:2) = LOW-VALUES DISPLAY 'LOW-VALUES'
+           ELSE DISPLAY 'OTHER' END-IF END-IF
+           GOBACK.
+```
+
+`--dialect MF` では、`run`、コンパイルしたプログラム、Java のどれでも次のように表示します。以前の `run` とコンパイルしたプログラムは `LOW-VALUES` を表示しました。
+
+```text
+SPACES
+```
+
+- `--dialect IBM` と `GC` では `LOW-VALUES` を表示します。Micro Focus で `DEFAULTBYTE"0"` を使うときも同じです。
+- 影響を受けるのは、これらのバイトを設定する前に読むプログラムだけです。比較する、長い方のレコードを転記するか書き出す、そこにある数字項目で計算する、などです。そのような数字項目は、`VALUE` のないほかの数字項目と同じく、実行を `error 163` で止めます。
+- X"00" が必要なら、これらのバイトを使う前に `MOVE LOW-VALUES TO LONGER(5:2)` を書いてください。
 
 ## 指標名の最初の値
 

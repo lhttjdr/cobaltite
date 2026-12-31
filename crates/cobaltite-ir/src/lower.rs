@@ -152,7 +152,12 @@ pub(crate) struct Lowerer<'a> {
     /// which are not parameters.
     pub(crate) records: HashMap<ItemId, (Area, usize)>,
     /// Where records of the program itself end, by where they start.
-    extents: HashMap<usize, usize>,
+    pub(crate) extents: HashMap<usize, usize>,
+    /// Which bytes of the storage have got a first value, that of a VALUE or of data without one: the others are 0, see `behind.rs`.
+    pub(crate) given: Vec<std::ops::Range<usize>>,
+    /// What the bytes behind the first description of a record get, see `behind.rs`: `run.data-without-value`, where that is one byte, in the
+    /// characters of the program.
+    pub(crate) first_byte: Option<u8>,
     pub externals: Vec<External>,
     pub based: Vec<Based>,
     /// [MF] The names which stand for the storage at the address in a pointer: the record of
@@ -574,6 +579,7 @@ fn lower_as_noting(model: &sem::Model, options: Options, debugs: bool, has_suite
         }
     }
     if errors.is_empty() {
+        crate::behind::fill(&mut out, model, &places, &known);
         Ok(out)
     } else {
         Err(errors)
@@ -707,6 +713,8 @@ fn program<'a>(
         outcomes: p.references.iter().map(|r| (Rc::as_ptr(&r.node), &r.outcome)).collect(),
         records: HashMap::new(),
         extents: HashMap::new(),
+        given: Vec::new(),
+        first_byte: None,
         based: Vec::new(),
         dereferenced: HashMap::new(),
         uses_pointers: Cell::new(false),
@@ -1030,6 +1038,7 @@ fn program<'a>(
     let mut memory = vec![0; l.size];
     for (address, bytes) in values {
         memory[address..address + bytes.len()].copy_from_slice(&bytes);
+        l.given.push(address..address + bytes.len());
     }
     l.put_bit_values(&mut memory);
     let mut records: Vec<_> = l.extents.iter().map(|(&start, &end)| start..end).collect();
@@ -2241,6 +2250,8 @@ impl<'a> Lowerer<'a> {
             FirstValue::LowValues | FirstValue::Initialized => {}
             FirstValue::Spaces | FirstValue::Byte(_) => {
                 let byte = self.rules.first_value.byte(charset::local).unwrap_or_default();
+                // cobc 3.2 leaves X"00" there, with each -std (SHS-178 to 180).
+                self.first_byte = Some(byte).filter(|_| self.rules.surroundings != cobaltite_rules::Surroundings::GnuCobol);
                 let records = self.records.iter().filter(|(&i, r)| r.0 == Area::Own && p.items[i].file.is_none() && p.items[i].redefines.is_none());
                 for (&i, r) in records {
                     out.push((r.1, vec![byte; p.items[i].layout.map_or(0, |l| l.total() as usize)]));

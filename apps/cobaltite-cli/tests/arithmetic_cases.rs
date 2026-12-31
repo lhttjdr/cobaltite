@@ -1282,7 +1282,7 @@ fn the_guide_on_other_results() {
     let [english, chinese, japanese] = pages.map(|p| p.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
-    let [digits, products, warning, quotient, too_large, tiny, remainder, short, statuses, long, long_statuses, _, _, _, _, setting, set, wide, positions, hundreds, rest, _, _, _, _, _, _, first, one, slack, free, letters, kept, area, part, stop, behind, suppressed, used, _, _, _, comma, parts, ..] = &english[..] else {
+    let [digits, products, warning, quotient, too_large, tiny, remainder, short, statuses, long, long_statuses, _, _, _, _, setting, set, wide, positions, hundreds, rest, _, _, _, _, _, _, behind_first, _, first, one, slack, free, letters, kept, area, part, stop, behind, suppressed, used, _, _, _, comma, parts, ..] = &english[..] else {
         panic!("{english:?}")
     };
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-results-{}", std::process::id()));
@@ -1290,7 +1290,13 @@ fn the_guide_on_other_results() {
     // The dialect, the program and what it shows; the last text is in its messages once, and only REST and SHORTREC stop.
     let at = english.iter().position(|b| b.contains("PROGRAM-ID. CLEARS.")).unwrap();
     let (clears, cleared) = (&english[at], &english[at + 1]);
-    let all: [(&str, &str, &str, &str, Option<&str>); 24] = [
+    // The sentences of the pages on BEHIND: with DEFAULTBYTE"0" (HRCDRHCDIR2L), and with the remedy.
+    let low = format!("$SET DEFAULTBYTE\"0\"\n{behind_first}");
+    let remedy = "MOVE LOW-VALUES TO LONGER(5:2)";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{remedy}`"))));
+    let set_low = behind_first.replace("PROCEDURE DIVISION.\n", &format!("PROCEDURE DIVISION.\n{remedy}\n"));
+    assert_ne!(set_low, *behind_first);
+    let all: [(&str, &str, &str, &str, Option<&str>); 29] = [
         ("IBM", "RATE", digits, products, Some(warning)),
         ("IBM", "QUOT", quotient, too_large, Some(warning)),
         ("IBM", "TINY", tiny, remainder, Some(warning)),
@@ -1299,6 +1305,11 @@ fn the_guide_on_other_results() {
         ("MF", "SETTING", setting, set, None),
         ("IBM", "WIDE", wide, positions, None),
         ("GC", "HUNDREDS", hundreds, rest, None),
+        ("MF", "BEHIND", behind_first, "SPACES\n", None),
+        ("IBM", "BEHIND", behind_first, "LOW-VALUES\n", None),
+        ("GC", "BEHIND", behind_first, "LOW-VALUES\n", None),
+        ("MF", "BEHIND", &low, "LOW-VALUES\n", None),
+        ("MF", "BEHIND", &set_low, "LOW-VALUES\n", None),
         ("MF", "FIRSTONE", first, one, None),
         ("GC", "SLACK", slack, free, None),
         ("IBM", "SLACK", slack, free, None),

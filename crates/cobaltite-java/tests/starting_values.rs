@@ -85,9 +85,8 @@ fn only_a_value_which_is_no_number_needs_an_area_hrlhlhpdf40r() {
 
 /// Behind the first description of a storage are the bytes of the interpreter: in the record area of a file whose first record is the
 /// shorter one, which a WRITE gives to the file, and there not after spaces were moved to it. Behind a record of data, apart from the
-/// bytes of a VALUE, is the byte of `run.data-without-value`: spaces for Micro Focus, RM/COBOL and GnuCOBOL with GC+MF, GC+ACU or
-/// GC+RM, the byte of DEFAULTBYTE (HRCDRHCDIR2L: 64 is the space of EBCDIC), and X"00" for IBM and GnuCOBOL. `run` and compiled
-/// programs have X"00" there for Micro Focus, not yet corrected (SHS-150).
+/// bytes of a VALUE, is the byte of `run.data-without-value`: spaces for Micro Focus, the byte of DEFAULTBYTE
+/// (HRCDRHCDIR2L: 64 is the space of EBCDIC), and X"00" for IBM and GnuCOBOL (cobc 3.2, with -std=mf too), as with `run` (SHS-150).
 #[test]
 fn behind_the_first_description_hrcdrhcdir2l() {
     let file = |name: &str, first: &str| {
@@ -112,9 +111,9 @@ fn behind_the_first_description_hrcdrhcdir2l() {
     assert_eq!(java_shown("behind-byte", &[vec![byte64], vec![byte65]], Dialect::MicroFocus), ["4040\nabcd\n", "4141\nabcd\n"]);
     let groups = [vec![record("SPACESONE", "01")], vec![record("SPACESSEVEN", "77")]];
     assert_eq!(java_shown("behind-spaces", &groups, Dialect::MicroFocus), ["SPACES\nabcd\n", "SPACES\nabcd\n"]);
-    // GC+MF has spaces for data without a VALUE, as RM/COBOL, GC+ACU and GC+RM do.
+    // GC+MF has spaces for data without a VALUE, but not there (cobc 3.2 -std=mf).
     let gc_mf = || cobaltite_semantics::Rules::load(&["GC".to_string(), "GC+MF".to_string()], std::path::Path::new("")).unwrap();
-    assert_eq!(with_rules(gc_mf(), || java_shown("behind-gc-mf", &[vec![record("GCSPACES", "01")]], Dialect::GnuCobol)), ["SPACES\nabcd\n"]);
+    assert_eq!(with_rules(gc_mf(), || java_shown("behind-gc-mf", &[vec![record("GCZEROS", "01")]], Dialect::GnuCobol)), ["ZERO\nabcd\n"]);
     // The bytes which another description has from its VALUE stay.
     let valued = source(
         "VALUEDBEHIND",
@@ -147,7 +146,7 @@ fn behind_the_first_description_hrcdrhcdir2l() {
 }
 
 /// Under NOBOUND and NOBOUNDOPT a subscript can reach behind the table: the record is one which a subscript reaches, so the storage
-/// stays behind the first description (X"00" where run has it), not the byte of the rule (HRCDRHCDIR2L).
+/// stays behind the first description (X"00", as with run), not the byte of the rule (HRCDRHCDIR2L).
 #[test]
 fn behind_a_record_which_a_subscript_reaches_hrcdrhcdir2l() {
     let data = "01 G.\n 05 E PIC X OCCURS 2.\n01 R REDEFINES G PIC X(6).\n01 I PIC 9 VALUE 3.";

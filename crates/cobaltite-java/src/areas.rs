@@ -837,13 +837,13 @@ impl Translator<'_> {
         let end = self.program.items[first].layout.map_or(0, |l| (l.size * l.occurrences) as usize);
         // Where data without a VALUE has one byte (`run.data-without-value`), what is behind the first description of a record of
         // data has that byte: HRCDRHCDIR2L fills "each undefined byte" with the character given (spaces, or the byte of
-        // DEFAULTBYTE; 64 is named for the space of EBCDIC). That is so for Micro Focus, RM/COBOL and GnuCOBOL with GC+MF,
-        // GC+ACU or GC+RM; for IBM it is X"00", as the storage has. The storage of `run` and compiled programs has X"00" there,
-        // not yet corrected (SHS-150), so Java follows the page. Not in the record area of a file, which has the byte in all of
-        // it, nor where a subscript can reach (`find_reaching`). The bytes which a VALUE puts there stay (GC+MF, GC+RM).
+        // DEFAULTBYTE; 64 is named for the space of EBCDIC). That is so for Micro Focus and RM/COBOL; for IBM it is X"00", as
+        // the storage has, and for GnuCOBOL too, with GC+MF, GC+ACU and GC+RM (cobc 3.2, SHS-178 to 180). The storage of the
+        // program has the same (cobaltite-ir behind.rs, SHS-150). Not in the record area of a file, which has the byte in all of
+        // it, nor where a subscript can reach (`find_reaching`). The bytes which a VALUE puts there stay.
         let record_of_data = self.program.items[first].parent.is_none() && self.program.items[first].file.is_none();
         let is_reached = area_members.iter().any(|m| self.fields.areas.reaching.contains(m));
-        let default_byte = self.ir.rules.first_value.byte(|b| b);
+        let default_byte = self.ir.rules.first_value.byte(|b| b).filter(|_| self.ir.rules.surroundings != cobaltite_ir::Surroundings::GnuCobol);
         let keeps_default = record_of_data && !is_reached && default_byte.is_some();
         let valued: Vec<std::ops::Range<usize>> = if keeps_default {
             let first_root = first_of(self.program, record);
