@@ -56,6 +56,31 @@ class Charts(unittest.TestCase):
             now[0] = at(5, 8)
             self.assertEqual(c.sprint(self.top, points)["id"], "2027-01-04", "it goes on until nine")
 
+    def test_how_long_an_issue_stands_and_what_the_finished_ones_took(self):
+        t = lambda state: (state, 1, 1, False, "")
+        h = 3600
+        done = {f"d{n}": t("done") for n in range(1, 7)}
+        points = [(0, {"a": t("blocked"), "b": t("todo"), "c": t("todo"), **{i: t("todo") for i in done}}), (h, {"a": t("blocked"), "b": t("doing"), "c": t("todo"), **{i: t("doing") for i in done}}),
+                  *((n * h + h, {"a": t("blocked"), "b": t("blocked"), "c": t("todo"), **{i: t("done" if int(i[1:]) <= n else "doing") for i in done}}) for n in range(1, 7))]
+        issue = lambda state, flag=None: dict(title="x", state=state, flag=flag, tasks=[dict(id="c-1", kind=dict(label="设计"), state="doing", since=2 * h, holder=None)] if state == "doing" else [])
+        data = dict(issues=dict(a=issue("todo", dict(reason="等手册", **{"for": [dict(item="T0002"), dict(item=None)]})), b=issue("doing"), c=issue("doing")), extra={i: dict(T=dict(design=dict(events=[dict(at=2 * h)] if i == "c" else []))) for i in "abc"})
+        with mock.patch.object(c, "history", lambda _: points): a = c.ages(self.top, data)
+        self.assertEqual(a["took"], dict(count=6, median=3.5, most=6.0))
+        found = {i["id"]: (i["state"], i["since"] // h, i["at_least"], i["reason"], i["waits"]) for i in a["items"]}
+        # The file of c still says todo, and the gates have a line of it.
+        self.assertEqual(found, dict(a=("blocked", 0, True, "等手册", ["T0002"]), b=("blocked", 2, False, None, []), c=("doing", 2, False, None, [])))
+
+    def test_returns(self):
+        lines = ["2026-12-30 10:00	T0001	submit	design	x	s", "2026-12-30 10:05	T0001	return	design	x	1) row missing; the guide", "2026-12-30 10:10	T0001	pass	design	x	ok", "2026-12-30 11:00	T0002	pass	design	x	ok",
+                 "2026-12-31 11:00	T0002	return	test	x	strange", "2026-12-31 12:00	T0002	pass	unit	x	ok"]
+        with open(self.top + "/gates.tsv", "w") as f: f.write("time	task	verb	gate	who	what	back to\n" + "\n".join(lines) + "\n")
+        data = dict(issues=dict(T0001=dict(title="文件名", tasks=[dict(id="T0001-2", kind=dict(id="design"))])))
+        r = c.returns(self.top, data, dict(software=dict(step=[dict(key="design", label="设计"), dict(key="unit", label="测试")])))
+        self.assertEqual([tuple(k.values()) for k in r["kinds"]], [("design", "设计", 2, 1, 1), ("unit", "测试", 1, 0, 1)])
+        self.assertEqual([tuple(d.values()) for d in r["days"]], [("2026-12-30", 2, 1, 1), ("2026-12-31", 1, 0, 1)])
+        self.assertEqual([(i["issue"], i["task"], i["kind"], i["causes"]) for i in r["items"]], [("T0002", None, "unit", []), ("T0001", "T0001-2", "design", ["case", "docs"])])
+        self.assertEqual((r["unnamed"], {x["id"]: x["count"] for x in r["causes"] if x["count"]}), (1, dict(case=1, docs=1)))
+
     def test_another_priority_is_added_or_goes_and_what_is_opened_again_is_new(self):
         self.file("T0001", "todo", 4, 0, "low"); self.file("T0002", "merged", 2, 100); self.commit("2026-12-23T10:05:00+09:00")
         self.file("T0001", "todo", 4); self.file("T0002", "todo", 2); self.commit("2026-12-23T11:05:00+09:00")

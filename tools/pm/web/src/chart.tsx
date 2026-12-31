@@ -164,7 +164,7 @@ export function GroupBars({ label, groups, series, show, notes, height = 260 }: 
           <g key={t}>
             <path className="grid" d={`M${LEFT} ${y(t)}H${width - 12}`} />
             <text className="axis-text" x={LEFT - 8} y={y(t) + 4} textAnchor="end">
-              {t.toLocaleString("en")}
+              {show(t)}
             </text>
           </g>
         ))}
@@ -230,3 +230,35 @@ export const Numbers = ({ heads, rows }: { heads: string[]; rows: ReactNode[][] 
     </table>
   </details>
 );
+
+/** A bar for each row. With `pick` a row can be chosen; the number at its end is what the bar shows. */
+export function Rows({ label, rows, show, most, pick, chosen, color = 1 }: { label: string; rows: { id: string; name: ReactNode; value: number; note?: string }[]; show: (n: number) => string; most?: number; pick?: (id: string) => void; chosen?: string | null; color?: Series["color"] }) {
+  const top = most ?? Math.max(...rows.map((r) => r.value), 1);
+  return (
+    <ul className="bar-rows" aria-label={label}>
+      {rows.map((r) => {
+        const inside = (
+          <>
+            <span className="bar-name">{r.name}</span>
+            <span className="bar-way">
+              <i className={`c${color}`} hidden={r.value <= 0} style={{ width: `calc((100% - 58px) * ${Math.max(0, r.value) / top})` }} />
+              <b>{show(r.value)}</b>
+            </span>
+            <span className="muted">{r.note}</span>
+          </>
+        );
+        return (
+          <li key={r.id}>
+            {pick ? (
+              <button type="button" aria-pressed={chosen === r.id} onClick={() => pick(r.id)}>
+                {inside}
+              </button>
+            ) : (
+              <div>{inside}</div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
-import type { Burn, BurnPoint, Sums } from "../api/charts";
+import type { Ages, Burn, BurnPoint, Returns, Sums, Waiting } from "../api/charts";
 import { ticksOf } from "../chart";
 import { routeTree } from "../routes";
 import { head, workflow } from "./fixture";
@@ -106,4 +106,49 @@ test("the flow names the state in which the work piles up", async () => {
   expect(box.querySelectorAll(".chart path.area")).toHaveLength(5);
   // 完成 counts from the begin of the picture.
   expect(rows(box)).toContainEqual(["01-01", "9", "1", "2", "0", "3"]);
+});
+
+const returns: Returns = {
+  head: burn.head, begin: now - 3 * 86400,
+  kinds: [{ id: "design", label: "设计", reviewed: 10, first: 2, returned: 12 }, { id: "code", label: "实装", reviewed: 10, first: 6, returned: 5 }, { id: "it", label: "集成测试", reviewed: 1, first: 0, returned: 1 }],
+  days: [{ day: "2026-12-31", reviewed: 21, first: 8, returned: 18 }], causes: [{ id: "case", label: "漏了情形", count: 1 }, { id: "docs", label: "文档没有同步", count: 1 }], unnamed: 1,
+  items: [
+    { at: now, issue: "T0001", task: "T0001-2", title: "文件名", kind: "design", causes: ["case"], text: "row missing" },
+    { at: now, issue: "T0002", task: "T0002-3", title: "索引文件", kind: "code", causes: ["docs"], text: "guide" },
+    { at: now, issue: "T0002", task: "T0002-2", title: "索引文件", kind: "design", causes: [], text: "something" },
+  ],
+};
+
+test("returns: who passes at the first review, and of what the returns speak; a row narrows the rest", async () => {
+  answers["/api/returns"] = returns;
+  open("/returns");
+  // One review says nothing about a kind of work.
+  expect(await screen.findByText("第一次评审就通过的占 38%，设计最低，是 20%。")).toBeTruthy();
+  expect(document.body.textContent).toMatch(/以来退回 18 次，其中设计 12 次/);
+  const opinions = screen.getByRole("region", { name: "退回的意见" });
+  expect(within(opinions).getAllByRole("row")).toHaveLength(3);
+  fireEvent.click(screen.getByRole("button", { name: /^设计/ }));
+  expect(within(opinions).getAllByRole("row")).toHaveLength(2);
+  expect(screen.getByRole("region", { name: "按原因" }).textContent).toMatch(/漏了情形1.*文档没有同步0.*1 次归不进去/);
+  fireEvent.click(screen.getByRole("button", { name: /^漏了情形/ }));
+  expect(opinions.textContent).toMatch(/设计，漏了情形，1 次.*T0001-2 设计文件名row missing/);
+});
+
+const item = (id: string, hours: number, more: Partial<Waiting>): Waiting => ({ id, title: `标题 ${id}`, high: false, state: "doing", since: now - hours * 3600, begun: null, at_least: false, task: null, reason: null, waits: [], ...more });
+
+test("what takes longer than 85 % of the others did is named, and what is blocked with its reason", async () => {
+  const ages: Ages = {
+    head: burn.head, begin: now - 10 * 86400, took: { count: 40, median: 5, most: 17 },
+    items: [item("T0001", 20, { task: { id: "T0001-2", kind: "设计", state: "doing", since: now - 3600, held: false } }), item("T0002", 3, {}), item("T0003", 240, { state: "blocked", at_least: true, reason: "等手册" }), item("T0004", 60, { state: "todo" })],
+  };
+  answers["/api/ages"] = ages;
+  open("/ages");
+  expect(await screen.findByText("在做的 2 个事项里，1 个做得太久；受阻 1 个，最久的 10 天以上。")).toBeTruthy();
+  expect(screen.getByText(/超过 17 小时算太久：最近 7 天做完的 40 个事项/)).toBeTruthy();
+  const list = screen.getByRole("region", { name: "事项" });
+  const cells = () => within(list).getAllByRole("row").slice(1).map((r) => r.textContent);
+  expect(cells()).toEqual(["20 小时 太久T0001 标题 T0001设计 进行中 1 小时，现在没有成员在做", "3 小时T0002 标题 T0002等下一个任务开始"]);
+  fireEvent.click(screen.getByRole("radio", { name: "受阻 1" }));
+  expect(cells()).toEqual(["10 天以上T0003 标题 T0003等手册"]);
+  expect(screen.getByRole("region", { name: "停留多久" }).textContent).toMatch(/7 天以上1/);
 });
