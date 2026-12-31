@@ -2,7 +2,7 @@
 id: T1369
 title: Micro Focus: CHAIN USING moves with the rules of MOVE
 short: MF：CHAIN USING 按 MOVE 规则
-state: doing
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 5
@@ -11,8 +11,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t1369
 branch: t1369
 depends: []
 claims: []
-progress: 98 (unit handed over)
-batch: -
+progress: 100
+batch: 310
 ---
 
 ## Brief

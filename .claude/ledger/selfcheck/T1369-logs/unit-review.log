@@ -228,3 +228,19 @@ test ids_of_coverage_are_those_of_the_graph has been running for over 60 seconds
 test three_ways has been running for over 60 seconds
 ids of coverage: 2174 statements of 328 programs, of 628; with EXEC, WHENEVER, INVOKE, declaratives: [28, 0, 7, 3]
 test ids_of_coverage_are_those_of_the_graph ... ok
+three_ways: 533 of 51051 programs of the tests, in 25 s
+three_ways: 121 generated: 10 sources of 20 of them, 69 run alone
+three_ways: 654 programs: 236 refused by run too, 283 compiled, 252 in Java, 32 differ, in 39 s
+three_ways: 1 may differ: sometimes: a command at the other end of a pipe writes, reads or ends at the same time as the program
+three_ways: 65 not compared: EXEC SQL, CICS or DL/I, which needs a description of the input
+three_ways: 5 not compared: a dialect without rules
+three_ways: 58 not compared: a version whose storage rules are not known
+three_ways: 41 tests followed only in part, as they have too many steps
+three_ways: 1261 tests in which no program is found
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+
+test result: ok. 34 passed; 0 failed; 1 ignored; 0 measured; 1 filtered out; finished in 112.20s
+
+##end
+pool-run: sccache: Compile requests 178 Cache hits 135 Cache misses 0 Non-cacheable calls 37 
