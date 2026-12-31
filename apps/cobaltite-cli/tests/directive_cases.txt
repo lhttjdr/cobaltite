@@ -21877,6 +21877,53 @@ goback.
 --- out
 1 9068 aaa
 --- told another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever
+=== mdr-655d the READ in IF behind RETRYLOCK where the record is locked: it waits (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+$set noretrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr.
+03 fk pic x.
+03 fv pic xx.
+fd g.
+01 gr.
+03 gk pic x.
+03 gv pic xx.
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+01 one pic 9 value 1.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+move "ccc" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+if one = 1
+$set retrylock
+read g next end-if
+display "1 " s2a s2b space gr
+continue
+*> x
+continue
+display "2 " s2a s2b space gr
+close g
+goback.
+--- out
+--- told another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever
 === mdr-656 READ WITH NO LOCK behind RETRYLOCK waits (HRCDRHCDIR5P, HHBUCHCOMP08)
 --- status stops run yes compiled yes java yes
 $set retrylock
