@@ -613,6 +613,8 @@ END PROGRAM MAIN.
 
 引数をすべて書くか、2 つの文に分けてください。別のパラメーターに渡した項目は実行します。
 
+**横にある別の関数が保持している項目も、オペランドとして数えます。** `PUREF (X K)` の後では、`IF PUREF (X) = 1 OR CHANGE (K)` と `EVALUATE PUREF (X) WHEN CHANGE (K)` を実行の前に拒否します：`not supported yet: the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a statement before, and use the item`。
+
 ## 条件と `EVALUATE`
 
 条件は左から右へ評価し、値が決まるとそこで止まるので、決まった部分より後ろにある関数は有効になりません。`IF`、`PERFORM UNTIL`、`SEARCH WHEN`、`EVALUATE` の条件にある関数は、その場所で有効になります。前の `WHEN` が一致したときは、後の `WHEN` を評価しません。

@@ -613,6 +613,8 @@ END PROGRAM MAIN.
 
 给出全部实参，或者分成两条语句。为另一个形参给出过的数据项可以运行。
 
+**旁边另一个函数所保留的数据项也算操作数。** 在 `PUREF (X K)` 之后，`IF PUREF (X) = 1 OR CHANGE (K)` 和 `EVALUATE PUREF (X) WHEN CHANGE (K)` 在运行前被拒绝：`not supported yet: the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a statement before, and use the item`。
+
 ## 条件和 `EVALUATE`
 
 条件从左到右求值，求出结果后就不再继续，因此结果已定的部分之后的条件函数不会被激活。写在 `IF`、`PERFORM UNTIL`、`SEARCH WHEN` 或 `EVALUATE` 条件中的函数就在该处激活；前面某个 `WHEN` 已匹配时，后面的 `WHEN` 不求值。
