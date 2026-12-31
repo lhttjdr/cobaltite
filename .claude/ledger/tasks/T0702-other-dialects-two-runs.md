@@ -81,8 +81,10 @@ Two commits: 1. T0702 (FBR-140 to 148, 159 to 180), 2. T1209 (FBR-151 to 158, 18
 | Two runs at once on one relative or indexed file, one of them writes; GC, IBM, ISO:1985 | both 00, a change can be lost | 61, 93, or the run ends | Run them one after the other, or ask for the status and start again later |
 | A reader (list, report) beside a run which updates | 00 | the same | the same; for GC indexed cobc lets it read |
 | `CALL "SYSTEM"` of a second run while the file is open: not affected, GC, IBM and ISO:1985 stop at the CALL (design-today-system.log) | | | |
-| One run, two SELECTs with other record lengths on one relative file, IBM and ISO:1985 (GC) | 00, and CLOSE can spoil the file | 39 for the second (GC: the run ends), also where both only read | the same record length in both |
-| The same, indexed, IBM and ISO:1985 (GC) | 00 or 39 by the size of the file | always 39 (GC: the run ends) | the same |
+| One run, two SELECTs with other record lengths on a relative file, both only read, or only the one which fits the file writes; GC, IBM, ISO:1985 | ran right | 39 for the second; GC: the run ends | the record with which the file was made in both |
+| The same, the other one writes, or both | 00, and CLOSE spoils the file | the same | the same |
+| The same, indexed, IBM and ISO:1985 | 39, or 00 with parts of records, by the size of the file | always 39 | the same |
+| The same, indexed, GC | the same | the run ends, also where the program asks for 39 | the same |
 | No FILE STATUS and no USE | goes on | ends with exit code 3 | FILE STATUS |
 | SORT USING or GIVING of such a file | sorts | GC: SORT-RETURN 16; IBM, ISO:1985: ends | the same |
 | Folder in which no file can be made, file opened to be written | no word | one warning, the results as today | rights for the folder |

@@ -7,36 +7,37 @@ Tree 7dddcfa81, worktree `/home/demo/Workspaces/koopa-rs-b306it` (detached; only
 | Run | Command | Result |
 | --- | --- | --- |
 | ODBC suite | `bash tools/odbc-test.sh --no-fail-fast` on i-001216566d0cecb48 | exit 0; 37 (description) + 99 (interp) passed, 0 failed, nothing skipped |
-| Cost test | `cargo test --locked --release -p cobaltite-cli --test graph_cases -- --ignored --nocapture cost_of_items_which_a_count_moves` | COSTLINE |
-| Precheck | `tools/dev/precheck.sh main` on i-055ba96c4ac00b4df, worktree `koopa-rs-b306it-pre` | PRELINE |
-| Programs of the cases | `python3 it306/ways.py`, `cov.py`, `odbc.py` | COUNTLINE |
+| Cost test | `cargo test --locked --release -p cobaltite-cli --test graph_cases -- --ignored --nocapture cost_of_items_which_a_count_moves` | exit 0, 1 passed in 377 s on i-001216566d0cecb48 (16 cores). 300 items: at most 1.61 times (bound 2.5), 382 MB; 3000 items: at most 1.23 times (bound 1.5) |
+| Precheck | `tools/dev/precheck.sh main` on i-055ba96c4ac00b4df, worktree `koopa-rs-b306it-pre` | stopped at 16:32 on the word of the PM, as the tree has changed; no result of the step `tests`. Before: commit, text, check, clippy, results ok; **rules red**: `unspecified.rs::old_names_of_retired_points_are_told` (9 names, the test says 8) |
+| Programs of the cases | `python3 it306/ways.py`, `cov.py`, `odbc.py` | 781 runs, 620 with an expected result: 564 equal, 12 different (264, 266, 276), 14 after the correction (261, 262), 30 where the case is wrong (275, 277, 279). Beside them 6 of 6 ODBC runs and 12 of 12 coverage runs equal |
 
 ## Cases
 
 | Case | Result |
 | --- | --- |
 | 261, 262, 263 | after the correction |
-| 264 | run, compiled, Java equal; `check --for` different |
-| 266 | different: name missing in a message of run; `check --for` |
-| 276 | (b) different: another message |
+| 264 | run, compiled, Java equal; `check --for` different (T1305) |
+| 266 | different: name missing in a message of run (being corrected); `check --for` (T1305) |
+| 276 | (b) different: another message (being corrected) |
 | 265, 267, 268, 270 to 275, 277 to 285, 287 to 290, 293 to 298 | equal; the cases 275, 277, 278, 279, 283, 294, 298 have a point which is wrong or not settled in the case itself (see there) |
 | 269, 281 (three_ways), 286, 291, 292, 299, 300 | driven by suites, see below |
 
 ## Cases which a suite drives
 
-Read in `~/.cobaltite/logs/pm-20261231-154522` at 16:06; machines 3 and 4 were not finished.
+Read in `~/.cobaltite/logs/pm-20261231-154522` after its end (`pm_green=no`).
 
 | Case | Test | State |
 | --- | --- | --- |
 | 263 | `docs_contents`, `manual_pages`, `design_cases` | green (3, 3, 5), but they do not see the stale text: `execution.md` line 574 still says that the pages of `CBL_EVENT_OPEN` are not among those we have; after the correction |
-| 269 | `cobaltite-interp --test sql` | 515 passed; `cobaltite-java --test sql` not finished |
-| 281, 286 | `three_ways`, `coverage_of_java_is_that_of_run` | not finished |
-| 287 | `select_into_host_tables_*`, `examples_of_host_tables_of_the_guide_ahi1742952516498` | green in interp; ODBC green above; Java not finished |
+| 269 | `cobaltite-interp --test sql` | green: 515 passed, and `cobaltite-java --test sql` 559 passed |
+| 281 | `three_ways` | **no result**: the test did not end and was killed after 1800 s (exit 124), so no difference and no unused line of `not_yet.tsv` was judged; `selection::programs_of_the_case_tables` in the same binary is red. The programs of 281 below are equal |
+| 286 | `coverage_of_java_is_that_of_run` | green; its log has no counts, so the numbers which the case asks for (26168 of 73447) are not confirmed |
+| 287 | `select_into_host_tables_*`, `examples_of_host_tables_of_the_guide_ahi1742952516498` | green in interp and Java; ODBC green above |
 | 288 | `the_guide_on_approximate_functions_uar012_pzm1742953020927_hrlhlhclanu038`, `jacoco` (17) | green |
-| 291 | `library_routines` (20) | green; `library_routines_java` not finished |
+| 291 | `library_routines` (20) | green, and `library_routines_java` (5) |
 | 292 | `data_cases` | **red**: `thread_cases` THR-033b (graph gives 8, the case says untold), `rows_and_programs` STR-189; the other 7 tables green |
-| 299 | docs tests, `the_guide_on_hitachi`, `the_guide_on_external_floating`, `the_guide_on_floating_moves_hrlhlhpdfa02`, `copy_before_program` (4) | green; **red** `guide_chains` (no `libcobaltite_native.a` on the machine); `file_cases` and `opentp1` not finished |
-| 300 | the full test | other reds so far: `old_names_of_retired_points_are_told` (9 names, the test says 8), `arithmetic_cases` NUM-139, `dialects_of_run`, `ids_in_the_docs`, `the_graph_has_what_the_runs_show` (SQLWARN of the host tables), `pointer_dereferencing`, `programs_with_a_copy_left` CPL-016 |
+| 299 | docs tests, `the_guide_on_hitachi`, `the_guide_on_external_floating`, `the_guide_on_floating_moves_hrlhlhpdfa02`, `copy_before_program` (4) | green; **red** `guide_chains` (no `libcobaltite_native.a` on the machine); `file_cases` (39) and `opentp1` (120) green |
+| 300 | the full test | red. Beside those above: `old_names_of_retired_points_are_told` (9 names, the test says 8), `arithmetic_cases` NUM-139, `dialects_of_run`, `ids_in_the_docs`, `the_graph_has_what_the_runs_show` (SQLWARN of the host tables), `pointer_dereferencing`, `programs_with_a_copy_left` CPL-016. `results_of_run` ended green with 1851 changed results of 54480 programs; whether each is told in a commit is the step `results` of the precheck, which was ok |
 
 ## Coverage and ODBC runs
 

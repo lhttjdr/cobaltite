@@ -2,7 +2,7 @@
 id: T1217
 title: "Micro Focus: a plain record sequential file with mixed WRITEs gets x"0A" before a record written without ADVANCING"
 short: "Micro Focus：顺序文件混用 WRITE 时多写一个换行字节"
-state: doing
+state: merge-queue
 priority: high
 size: S
 estimate_h: 2
@@ -83,3 +83,4 @@ Affected (other bytes than before; no message): Micro Focus dialects, run, compi
 - Unchanged: every WRITE with the phrase or none; variable format; LINAGE, REPORT, printer files; LINE SEQUENTIAL; EBCDIC; devices, /dev/, LPT1/LPT2; other dialects; a rule file with write-without-advancing = "next-line".
 - What to do (docs/using/files.md, en zh ja): write AFTER ADVANCING 1 LINE in each WRITE, or assign to LINE ADVANCING FILE.
 - A record written with the phrase keeps its own length (by choice, not yet the record area), so such a file can have records of two lengths.
+- 2026-12-31 16:32 pm: unit PASSED (d37fbf161). Joined only together with T1298 (the lint), so that no file changes without a word.
