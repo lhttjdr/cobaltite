@@ -8,12 +8,12 @@
 
 | 受影响的程序 | 早期 Cobaltite | 现在 | 怎么做 |
 | --- | --- | --- | --- |
-| GnuCOBOL：没有 88 级的 `PIC X(n) COMP-5` 数据项 | `MOVE 65` 存入字符 `65`，`DISPLAY` 显示它们；`CORRESPONDING` 跳过这一对；向它 `MOVE` 组项传送字符 | 与 cobc 3.2 相同，为数字：`MOVE 65` 存入 X"4100"，`DISPLAY` 显示 00065；`CORRESPONDING` 加上这一对；向它 `MOVE` 组项传送其字节。[详情](#gnucobol-的-pic-xn-comp-5-是数字) | 早期 Cobaltite 写出的文件需要转换：用 `PIC X(n)` 描述旧记录并逐项移到新项，然后重新写入记录 |
+| GnuCOBOL：没有 88 级的 `PIC X(n) COMP-5` 数据项 | `MOVE 65` 存入字符 `65`，`DISPLAY` 显示它们；`CORRESPONDING` 跳过这一对；向它 `MOVE` 组项传送字符 | 与 cobc 3.2 相同，为数字：`MOVE 65` 存入 X"4100"，`DISPLAY` 显示 00065；`CORRESPONDING` 加上这一对；向它 `MOVE` 组项传送其字节。[详情](#gnucobolpic-xn-comp-5-是数字) | 早期 Cobaltite 写出的文件需要转换：用 `PIC X(n)` 描述旧记录并逐项移到新项，然后重新写入记录 |
 | GnuCOBOL：无符号计数器减到负数：`COMP-5`、`BINARY-SHORT UNSIGNED` 等，使用 `GC,GC+MF`、`GC,GC+IBM` 或 `GC,GC+MVS` 的 `COMP`，以及任何规则集下 `PERFORM VARYING` 中的 `COMP` | 结果为 1，等待数字超过起点的循环永远不会结束 | 与 cobc 3.2 相同，为 65535；循环会结束。[详情](#gnucobol-向二进制数据项加一个整数) | 用 `COMPUTE N = N - 1` 保持原来的结果；或用 `S` 描述数据项 |
 | GnuCOBOL：计数到 PICTURE 最大值的 `PERFORM VARYING N`：`UNTIL N > 99`、`N PIC 99 COMP`；`GC`、`GC,GC+ACU` 或 `GC,GC+RM` 下的 `COMP-4` 和 `BINARY` 也一样 | 99 之后变为 0，循环永远不会结束 | 与 cobc 3.2 相同，N 为 100，循环结束；`DISPLAY` 在 `GC` 下显示 00，在 `GC,GC+RM` 和 `GC,GC+BS2000` 下显示 00100；`MOVE` 到更大的数据项得到 100 | 无需处理 |
 | `-std=bs2000`，以前建议使用 `GC,GC+MVS` | `COMP` 超出 PICTURE 时保留其字节，`PERFORM` 按大型机的方式结束 | 改用 `GC,GC+BS2000`：它像 cobc 一样把 `COMP` 截到 PICTURE，并采用 `-std=default` 的 `PERFORM`。现在使用 `GC,GC+MVS` 时，减到负数的 `COMP` 数据项为 65535 | 写 `GC,GC+BS2000` |
-| GnuCOBOL 及其规则集（`GC+ACU`、`GC+RM`、`GC+BS2000`）：[字节容纳多于 PICTURE 的二进制项的 `DISPLAY`](#gnucobol-向二进制数据项加一个整数) | 显示字节的全部数字，不只是 PICTURE 的数字 | 与 cobc 3.2 相同，只显示 PICTURE 的最后几位：`PIC 9(4) COMP` 的 65535 显示为 `5535`，123456 显示为 `3456` | 需要全部数字时使用更大的 PICTURE，或先 `MOVE` 到 `9(6)` |
-| GnuCOBOL、IBM 和 ISO 1985：[字节容纳多于 PICTURE 的二进制项的 `JSON GENERATE` 和 `XML GENERATE`](#gnucobol-向二进制数据项加一个整数) | 写出字节的全部数字：65535 | 写出 PICTURE 的数字，与 cobc 3.2 相同：5535；Java 也如此 | 需要全部数字时使用更大的 PICTURE |
+| 使用 `GC` 或 `GC,GC+ACU` 的 GnuCOBOL：[字节中的数超出 PICTURE 的 `COMP`、`COMP-4` 或 `BINARY` 项的 `DISPLAY`](#gnucobol-向二进制数据项加一个整数) | 显示字节的全部数字，不只是 PICTURE 的数字 | 与 cobc 3.2 相同，只显示 PICTURE 的最后几位：`PIC 9(4) COMP` 的 65535 显示为 `5535` | 需要全部数字时使用更大的 PICTURE，或先 `MOVE` 到 `9(6)` |
+| GnuCOBOL、IBM 和 ISO 1985：[字节中的数超出 PICTURE 的 `COMP-5` 项的 `JSON GENERATE` 和 `XML GENERATE`](#gnucobol-向二进制数据项加一个整数) | 写出字节的全部数字：65535 | 写出 PICTURE 的数字，与 cobc 3.2 相同：5535；Java 也如此 | 需要全部数字时使用更大的 PICTURE |
 | GnuCOBOL 和 ISO 1985：指数小于 10 的 `COMP-1` 或 `COMP-2` 的 `DISPLAY` | `1.2345679E+08`、`9.9999997E-06` | 与 cobc 3.2 相同（实测），为 `1.2345679E+8`、`9.9999997E-6` | 无需处理；若记录或比较期望补零的指数，则相应修改 |
 | GnuCOBOL：`ADD` 或 `SUBTRACT` 中大于 2147483647 的 4 字节无符号操作数 | 数字本身 | 与 cobc 3.2 相同，为该数减 4294967296 | 用 `COMPUTE`，或 `PIC 9(10)` 的操作数 |
 | IBM 大型机方言：[中间结果超过 30 位](#中间结果超过-30-位)，`ARITH(EXTEND)` 时超过 31 位 | 执行 `ON SIZE ERROR`，或运行停止；Java 按全部位数计算 | 丢掉最前面的位，给出警告，运行继续 | 改变运算的顺序 |
@@ -1730,11 +1730,11 @@ PROCEDURE DIVISION.
 ```
 
 - `N` 没有符号：`SUBTRACT 1` 得到 65535，`ADD -3` 得到 65534。带符号时与以前一样得到 -1 和 -2。
-- `PERFORM VARYING N FROM 1 BY 1 UNTIL N > 5` 以 6 结束，四位 PICTURE 显示为 `0006`。同样的循环 `UNTIL N > 99` 使用 `PIC 99 COMP` 时以 100 结束，`DISPLAY` 在 `GC` 下显示 `00`，在 `GC,GC+RM` 和 `GC,GC+BS2000` 下显示 `00100`。
+- `PERFORM VARYING N FROM 1 BY 1 UNTIL N > 5` 以 6 结束，`DISPLAY` 显示 `00006`。同样的循环 `UNTIL N > 99` 使用 `PIC 99 COMP` 时以 100 结束，`DISPLAY` 在 `GC` 下显示 `00`，在 `GC,GC+RM` 和 `GC,GC+BS2000` 下显示 `00100`。
 - `D` 是 4 字节无符号的 4000000000，按 -294967296 计算，所以 `5 - D` 得到 294967301。
 - 使用 `--rules GC,GC+ACU` 和 `--rules GC,GC+RM` 时结果相同，与 cobc 3.2 的 `-std=acu` 和 `-std=rm` 相同。`-std=bs2000` 写 `GC,GC+BS2000`：那里 `COMP` 截到 PICTURE，`PERFORM` 与 `-std=default` 一样保持活动并共用一个计数。
-- Micro Focus 不变；它对无符号数据项自己的规则，即保存其字节能容纳的内容（HRLHLHCLANU943），适用于 `COMP-5` 和 `COMP-X`；`COMP` 按 PICTURE 截断。IBM 和 ISO 1985 的算术结果在这里不变；[`DISPLAY`、`JSON GENERATE` 和 `XML GENERATE`](#gnucobol-向二进制数据项加一个整数)以及 ISO 1985 的 `COMP-1`、`COMP-2` 按上表的行改变。
-- 字节容纳多于 PICTURE 的二进制项用 `DISPLAY` 时只显示 PICTURE 的数字：`PIC 9(4) COMP` 的 123456 显示 `3456`，65535 显示 `5535`。`JSON GENERATE` 和 `XML GENERATE` 写出同样的数字，Java 也如此。
+- Micro Focus 不变；它对无符号数据项自己的规则，即保存其字节能容纳的内容（HRLHLHCLANU943），适用于 `COMP-5` 和 `COMP-X`；`COMP` 按 PICTURE 截断。IBM 和 ISO 1985 的算术结果不变；两者的 `JSON GENERATE` 和 `XML GENERATE`，以及 ISO 1985 的 `COMP-1`、`COMP-2` 的 `DISPLAY`，按本页开头的表改变。
+- 对字节中的数超出 PICTURE 的 `COMP`、`COMP-4` 或 `BINARY` 项，`DISPLAY` 在 `GC`、`GC,GC+ACU` 和 `GC,GC+MF` 下只显示 PICTURE 的数字：`PIC 9(4) COMP` 的 65535 显示 `5535`。在 `GC,GC+IBM`、`GC,GC+MVS`、`GC,GC+BS2000` 和 `GC,GC+RM` 下显示 `65535`；`COMP-5` 项在每一种规则集下都显示全部数字。`JSON GENERATE` 和 `XML GENERATE` 按 PICTURE 的数字写出 `COMP-5` 项，即 `5535`，Java 也如此。
 - 尚未完成：`COMP-5` 等数据项单独使用 `NOT ON SIZE ERROR`；这样的语句保持不变，0 减 1 仍得到 1。GnuCOBOL 的 `COMP-X` 被拒绝。
 
 ## GnuCOBOL：PIC X(n) COMP-5 是数字

@@ -25,7 +25,7 @@ Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1560 to CALLS-1599, CALLS-1656 
 
 1. `types.programs-named-by-file` is true: Micro Focus.
 2. It is a program with a PROGRAM-ID, not contained, and no unit of the source is before it but prototypes, which are never executed. After a function or a class it is not the first.
-3. `PROGID-INT-NAME` is not on. And `INT`, `GNT` and `OBJ` do not name another file (`INT` in `$SET`, where its page does not let it be, is taken with the warning `PRT003` and names it too: `apply_passing` of `settings.rs`): the name behind the last `/` or `\`, without its extension, is the basename of the source, or there is none, as in `INT()` and `INT"lib/"` (HRCDRHCDIR3R (ED 2.1 ja)).
+3. `PROGID-INT-NAME` is not on. And `INT`, `GNT` and `OBJ` do not name another file (`INT` in `$SET`, where its page does not let it be, is taken with the warning `PRT003` and names it too: `apply_passing` of `settings.rs`; in `$SET` the three count only before the first program, and behind its beginning the program runs and the file keeps its name): the name behind the last `/` or `\`, without its extension, is the basename of the source, or there is none, as in `INT()` and `INT"lib/"` (HRCDRHCDIR3R (ED 2.1 ja)).
 4. The basename has no `.`, `/`, `\` or `$`: in a CALL these begin an extension, a folder or a variable.
 
 The source is the file given to the command. `base_of_file` takes the file of the first word, which is a copybook where `COPY` brings the PROGRAM-ID: both go to the outermost file of the chain of COPY statements.

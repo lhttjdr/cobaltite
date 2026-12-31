@@ -1,4 +1,4 @@
-Measured with cobc 3.2.0 (GnuCOBOL, -std=default and -std=ibm) for T1270 rows NUM-771 and NUM-774 (GC and IBM). ISO 1985 has no cobc -std; row NUM-771 ISO 1985 and NUM-776 ISO 1985 cite design/move-arithmetic.md (shared generated() and Floating::display; test NUM-771 ISO, NUM-776). NUM-775 cites design/move-arithmetic.md: one Compute stores both targets in order (main gave 2400 0000001200).
+Measured with cobc 3.2.0 (GnuCOBOL, -std=default and -std=ibm) for the rows NUM-771 and NUM-774 (GC and IBM). ISO 1985 has no cobc -std; row NUM-771 ISO 1985 and NUM-776 ISO 1985 cite design/move-arithmetic.md (shared generated() and Floating::display; test NUM-771 ISO, NUM-776). NUM-775 cites design/move-arithmetic.md: one Compute stores both targets in order (main gave 2400 0000001200).
 
 01 G. 05 N PIC 9(4) COMP-5.
 01 J PIC X(16).

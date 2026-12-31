@@ -448,8 +448,8 @@ not supported: CALL of TAKE-ORDER, the name of a program which this run has unde
 - 用另一个名字 `CANCEL` 也同样使运行停止：`CALL "ORDERS"` 之后 `CANCEL "TAKE-ORDER"`，以及 `CALL "TAKE-ORDER"` 之后 `CANCEL "ORDERS"`，包括通过指针的 `CALL` 或主程序。用文件名 `CANCEL` 一个没有装载的程序什么也不做。
 - 如果这不是想要的程序，请给文件换个名字，或者不要把它交给命令。
 - 在 UNIX 上文件名区分大小写，而且没有 `CASE` 时 `CALL` 中的名字是大写的：`CALL "orders"` 找到 `ORDERS.cbl`，找不到 `orders.cbl`。在 Windows 上只有使用 `CASE` 时才区分大小写。规则没有给出平台时与 UNIX 相同。
-- `SET … TO ENTRY` 和 `ADDRESS OF PROGRAM` 不接受文件名。使用 `PROGID-INT-NAME`，或 `INT`、`GNT`、`OBJ` 给出其他名字时，文件没有自己的名字。
-- 尚未支持：名字中的文件夹或扩展名，如 `CALL "FOO.int"`；项目的索引（`find`、`export`）和语言服务器不知道文件名；没有被调用的程序的 `ENTRY` 使运行结束；`entryCallback` 的 `"active"` 和 `"finalize"` 只按程序自己的名字查找；有 `CASE` 时，`SUB.cbl` 中 `PROGRAM-ID. sub.` 和带短语的 `CALL "SUB"` 是 UCA082；所有给出的源程序都算作已装载；永远不执行的 `CALL` 短语仍然会下降。
+- `SET … TO ENTRY` 和 `ADDRESS OF PROGRAM` 不接受文件名。在命令中或 `IDENTIFICATION DIVISION` 之前使用 `PROGID-INT-NAME`，或用 `INT`、`GNT`、`OBJ` 给出其他名字时，文件没有自己的名字（[指令](directives.md#程序中间的指令)）。
+- 尚未支持：用文件名的 [`CHAIN`](calls.md#chain-语句)，会被拒绝；名字中的文件夹或扩展名，如 `CALL "FOO.int"`；项目的索引（`find`、`export`）和语言服务器不知道文件名；没有被调用的程序的 `ENTRY` 使运行结束；`entryCallback` 的 `"active"` 和 `"finalize"` 只按程序自己的名字查找；有 `CASE` 时，`SUB.cbl` 中 `PROGRAM-ID. sub.` 和带短语的 `CALL "SUB"` 是 UCA082；所有给出的源程序都算作已装载；`CALL` 短语中的内容在运行前检查，即使该短语永远不执行，也可能因此被拒绝。
 
 <a id="a-rule-file-without-the-rule"></a>
 ## 规则文件中没有这条规则

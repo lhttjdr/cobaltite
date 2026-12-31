@@ -655,7 +655,7 @@ Fujitsu 没有这样的规则。Hitachi COBOL2002 有[下文](#hitachi-cobol2002
 - `types.programs-named-by-file = true`：文件中的第一个程序没有 `PROGRAM-ID` 时，以文件名为名（Micro Focus，HRLHLHPDFX01）。`false`：它没有名字，被拒绝（其他方言）。
 - `types.table-values = true`：带 `FROM` 和 `TO` 的 `VALUE` 给表的各元素初值（Micro Focus 级别 12 起，HRLHLHPDF40R）。`false`：拒绝（其他方言）。
 - `types.comp-5-characters`：对 GnuCOBOL 和 Micro Focus，带 `COMP-5` 的 `PIC X(n)` 是否是数字。
-  - `"text"`：它是字符（其他方言；GC+GCOS 中 COMP-5 是紧缩十进制，实测）。
+  - `"text"`：它是字符（其他方言，以及 COMP-5 为紧缩十进制的 GC+GCOS；实测）。
   - `"number"`：它是数字，取其字节能容纳的全部，带 88 级时也如此（Micro Focus，HRLHLHPDF40Q）。
   - `"number-without-level-88"`：它是数字，但直接位于其下的 88 级使其保持为字符（GnuCOBOL，cobc 3.2 实测）。
 - `types.texts-in-binary-groups = true`：`COMP` 或 `COMP-3` 组中图形不是数字的项是 `DISPLAY`，`COMP-5` 组中的编辑项也是（Micro Focus，HRLHLHPDF40Q）。`false`：它采用组的用法，而其图形与该用法不符（其他方言）。

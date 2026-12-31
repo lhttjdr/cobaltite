@@ -703,7 +703,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     as without it. Those which only count for what is refused in any case:
     `NLS-CURRENCY-LENGTH` (`NLS`), `OLDSTRMIX` (national items) and `DATA` (`AMODE`). With `PROGID-INT-NAME`
     (HRCDRHCDIR9H) the program has no file name of its own, so a `CALL` or `CANCEL` by the name of its source file finds nothing
-    (CALLS-1578, 1595; [program-names](../using/program-names.md#a-program-called-by-the-name-of-its-file)).
+    ([program names](../../using/program-names.md#a-program-called-by-the-name-of-its-file)).
   - Refused, each with why: `WB`, `WB2`, `WB3` and `LNKALIGN`, which their pages do not allow in the source; `USE`,
     which reads directives from a file; `CALLSORT` other than `"EXTSM"`; `DATACOMPRESS` and `KEYCOMPRESS` other than `"0"`,
     `IDXFORMAT` without a value and `"2"` (the others but `"0"`, `"8"` and `"21"` where an indexed file is opened, see

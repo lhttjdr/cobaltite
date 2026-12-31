@@ -722,7 +722,7 @@ not supported: opening ORDERS, an indexed file, whose SELECT has IDXFORMAT"0" an
 - **`KEYCHECK` で影響を受けるもの：** 索引ファイルの `SELECT` と `OPEN` の間に `$SET NOKEYCHECK` か `KEYCHECK` があるプログラム。`OPEN` で止まるので、指令を `SELECT` の前に移します。
 - **プログラムの中ではまだ対応していないもの：** `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL`、`P64`、スイッチを使う二つの文の間の `SWITCH-TYPE`、および一つのファイルの二つの `READ` 文の間の `RETRYLOCK`。
 
-**`REMAINDER` と `SWITCH-TYPE` は、ほかの指令と同じく、その `$SET` から後ろに効きます**（HRCDRHCDIR96、HRCDRHCDIR6V）。どの `DIVIDE` も、ソースでその前にある最後の `REMAINDER` に従います。この二つのどちらかが最初の文より後ろにあるプログラムは拒否されていましたが、今は動きます。別の値の `SWITCH-TYPE` の前と後ろの両方にスイッチを使う文がある場合だけは、今も拒否します。そのような最初の文より前か、最後の文より後ろに `$SET` を置いてください。1 つのファイルの 2 つの `READ` 文の間の `RETRYLOCK` は拒否されたままです。
+**`REMAINDER` と `SWITCH-TYPE` は、ほかの指令と同じく、その `$SET` から後ろに効きます**（HRCDRHCDIR96、HRCDRHCDIR6V）。どの `DIVIDE` も、ソースでその前にある最後の `REMAINDER` に従います。この二つのどちらかが最初の文より後ろにあるプログラムは拒否されていましたが、今は動きます。別の値の `SWITCH-TYPE` の前と後ろの両方にスイッチを使う文がある場合は、今も拒否します。そのような最初の文より前か、最後の文より後ろに `$SET` を置いてください。1 つのファイルの 2 つの `READ` 文の間の `RETRYLOCK` は拒否されたままです。
 
 **先頭に書くべき指令は、何も変えないものでも、最初のコード行より後ろでは拒否します**（HRCDRHCDIR0X、HHBUCHCOMP08）。次の書き方は、これまでそこで何も言われずに通っていましたが、今はプログラムが止まります：
 
@@ -731,6 +731,8 @@ not supported: opening ORDERS, an indexed file, whose SELECT has IDXFORMAT"0" an
 - 4.0 まで `NOCALLMCS` と `COMS85`
 - 2.3 Update 2 まで `NOFASTINIT`、`NOHOSTSIGNS`、`NOTRUNCALLNAME`
 - 2.2 Update 2 まで `COMP5-BYTE-ORDER"NATIVE"`
+
+2.3 より前の版には `NLS-CURRENCY-LENGTH"…"` のページがなく、そこではこれまでどおり受け付けます。
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -769,6 +771,8 @@ cobaltite lint --dialect MF TIMED.cbl
 ```
 the directive TIME in the source is taken here, but its page does not let it be in $SET (HRCDRHCDIR70): leave it out, or give it with --directives
 ```
+
+**プログラムの始まりより後ろにある `PROGID-INT-NAME` は、プログラムを止めます。以前の Cobaltite はそこで何も言わずに受け付けていました：** `not supported: the option PROGID-INT-NAME, which is not before the first program`。`IDENTIFICATION DIVISION` の前に移すか、削除してください。この指令は [`CALL` がファイルを見つける名前](program-names.md#a-program-called-by-the-name-of-its-file)を変えます。名前を付けた `INT`、`GNT`、`OBJ` もその名前を変えますが、`IDENTIFICATION DIVISION` の前に書くか `--directives` で指定したときだけです。それより後ろでは、プログラムは動き、ファイルの名前は元のままです。ソースの中の `INT` は `PRT003` で知らせ、`GNT` と `OBJ` は知らせません。
 
 **Server Express（`MF:SX-2.0` から `MF:SX-5.0`、および 2.2 を表す `MF:LEVEL-11`）：`REMAINDER` は先頭に書く必要があり**（cyadir）、最初のコード行より後ろでは拒否します。何も変えず、これまでそこで動いていた `REMAINDER"1"` も同じです。削除するか、`IDENTIFICATION DIVISION` の前に移してください。`DIVIDE` の結果は変わりません。既定は `REMAINDER"1"` です。
 

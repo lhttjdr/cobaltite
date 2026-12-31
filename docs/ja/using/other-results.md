@@ -8,12 +8,12 @@
 
 | 影響を受けるプログラム | 以前の Cobaltite | 現在 | すること |
 | --- | --- | --- | --- |
-| GnuCOBOL：レベル 88 のない `PIC X(n) COMP-5` の項目 | `MOVE 65` は文字 `65` を格納して `DISPLAY` し、`CORRESPONDING` はその組を飛ばし、集団項目を移すと文字が入った | cobc 3.2 と同じく数値です。`MOVE 65` は X"4100" を格納し `DISPLAY` は 00065 を出します。`CORRESPONDING` はその組を含め、集団項目を移すとそのバイトが入ります。[詳細](#gnucobol-の-pic-xn-comp-5-は数値) | 以前の Cobaltite が書いたファイルは変換します。古いレコードを `PIC X(n)` で記述し、新しい項目へ個々に移してからレコードを書き直します |
+| GnuCOBOL：レベル 88 のない `PIC X(n) COMP-5` の項目 | `MOVE 65` は文字 `65` を格納して `DISPLAY` し、`CORRESPONDING` はその組を飛ばし、集団項目を移すと文字が入った | cobc 3.2 と同じく数値です。`MOVE 65` は X"4100" を格納し `DISPLAY` は 00065 を出します。`CORRESPONDING` はその組を含め、集団項目を移すとそのバイトが入ります。[詳細](#gnucobolpic-xn-comp-5-は数値) | 以前の Cobaltite が書いたファイルは変換します。古いレコードを `PIC X(n)` で記述し、新しい項目へ個々に移してからレコードを書き直します |
 | GnuCOBOL：符号なしのカウンタが負に減る場合：`COMP-5`、`BINARY-SHORT UNSIGNED` など、`GC,GC+MF`、`GC,GC+IBM`、`GC,GC+MVS` の `COMP`、およびどの規則集合でも `PERFORM VARYING` の `COMP` | 1 になり、起点より大きい数を待つループは終わらない | cobc 3.2 と同じく 65535、ループは終わる。[詳細](#gnucobol-の-2-進項目に整数を一つ加える) | `COMPUTE N = N - 1` で以前の結果を保つか、`S` で項目を記述する |
 | GnuCOBOL：PICTURE の最大値まで数える `PERFORM VARYING N`：`UNTIL N > 99`、`N PIC 99 COMP`。`GC`、`GC,GC+ACU`、`GC,GC+RM` の `COMP-4` と `BINARY` も同じ | 99 の次が 0 になり、ループは終わらない | cobc 3.2 と同じく N は 100 になりループは終わる。`DISPLAY` は `GC` で 00、`GC,GC+RM` と `GC,GC+BS2000` で 00100、より大きい項目への `MOVE` は 100 になる | 何もしなくてよい |
 | `-std=bs2000`（以前は `GC,GC+MVS` を案内していた） | `COMP` は PICTURE を超えてもバイトを保ち、`PERFORM` はメインフレームと同じく終わった | `GC,GC+BS2000` を使う：cobc と同じく `COMP` を PICTURE に切り、`-std=default` の `PERFORM` になる。`GC,GC+MVS` で負に数えた `COMP` 項目は今は 65535 になる | `GC,GC+BS2000` と書く |
-| GnuCOBOL とその規則集（`GC+ACU`、`GC+RM`、`GC+BS2000`）：[バイトが PICTURE より多い値を収める二進項目の `DISPLAY`](#gnucobol-の-2-進項目に整数を一つ加える) | バイトの全桁を表示し、PICTURE の桁に限らない | cobc 3.2 と同じく PICTURE の下位桁を表示する：`PIC 9(4) COMP` の 65535 は `5535`、123456 は `3456` | 全桁が必要なら大きい PICTURE を使うか、`9(6)` へ `MOVE` する |
-| GnuCOBOL、IBM、ISO 1985：[バイトが PICTURE より多い値を収める二進項目の `JSON GENERATE` と `XML GENERATE`](#gnucobol-の-2-進項目に整数を一つ加える) | バイトの全桁を書く：65535 | cobc 3.2 と同じく PICTURE の桁を書く：5535。Java も同じ | 全桁が必要なら大きい PICTURE を使う |
+| `GC` または `GC,GC+ACU` の GnuCOBOL：[バイトにある数が PICTURE を超える `COMP`、`COMP-4`、`BINARY` の項目の `DISPLAY`](#gnucobol-の-2-進項目に整数を一つ加える) | バイトの全桁を表示し、PICTURE の桁に限らない | cobc 3.2 と同じく PICTURE の下位桁を表示する：`PIC 9(4) COMP` の 65535 は `5535` | 全桁が必要なら大きい PICTURE を使うか、`9(6)` へ `MOVE` する |
+| GnuCOBOL、IBM、ISO 1985：[バイトにある数が PICTURE を超える `COMP-5` の項目の `JSON GENERATE` と `XML GENERATE`](#gnucobol-の-2-進項目に整数を一つ加える) | バイトの全桁を書く：65535 | cobc 3.2 と同じく PICTURE の桁を書く：5535。Java も同じ | 全桁が必要なら大きい PICTURE を使う |
 | GnuCOBOL と ISO 1985：指数が 10 未満の `COMP-1` または `COMP-2` の `DISPLAY` | `1.2345679E+08`、`9.9999997E-06` | cobc 3.2 と同じく（実測）`1.2345679E+8`、`9.9999997E-6` | 何もしなくてよい。指数を 0 で埋めた値を見込むレコードや比較は直す |
 | GnuCOBOL：2147483647 を超える 4 バイトの符号なしオペランドを `ADD` や `SUBTRACT` で使う場合 | その数そのまま | cobc 3.2 と同じく、その数から 4294967296 を引いた数 | `COMPUTE`、または `PIC 9(10)` のオペランド |
 | IBM メインフレームの方言：[30 桁を超える途中の結果](#30-桁を超える途中の結果)、`ARITH(EXTEND)` では 31 桁 | `ON SIZE ERROR` を実行するか、実行が止まる。Java はすべての桁で計算 | 先頭の桁が失われ、警告が出て、実行は続く | 演算の順序を変える |
@@ -1730,11 +1730,11 @@ PROCEDURE DIVISION.
 ```
 
 - `N` は符号なしなので、`SUBTRACT 1` は 65535、`ADD -3` は 65534。符号付きなら以前と同じく -1 と -2。
-- `PERFORM VARYING N FROM 1 BY 1 UNTIL N > 5` は 6 で終わり、4 桁の PICTURE は `0006` と表示する。同じループを `PIC 99 COMP` で `UNTIL N > 99` にすると 100 で終わり、`DISPLAY` は `GC` で `00`、`GC,GC+RM` と `GC,GC+BS2000` で `00100` になる。
+- `PERFORM VARYING N FROM 1 BY 1 UNTIL N > 5` は 6 で終わり、`DISPLAY` は `00006` を表示する。同じループを `PIC 99 COMP` で `UNTIL N > 99` にすると 100 で終わり、`DISPLAY` は `GC` で `00`、`GC,GC+RM` と `GC,GC+BS2000` で `00100` になる。
 - `D` は符号なし 4 バイトの 4000000000 で、-294967296 として数えるので、`5 - D` は 294967301。
 - `--rules GC,GC+ACU` と `--rules GC,GC+RM` でも同じで、cobc 3.2 の `-std=acu` と `-std=rm` と同じ。`-std=bs2000` には `GC,GC+BS2000` を書く：`COMP` は PICTURE に切られ、`PERFORM` は `-std=default` と同じく 1 個の数を共有して有効のまま残る。
-- Micro Focus は変わらない。符号なし項目について Micro Focus 自身の規則（バイトが収める値を持つ、HRLHLHCLANU943）は `COMP-5` と `COMP-X` に適用され、`COMP` は PICTURE に切り詰められる。IBM と ISO 1985 の算術の結果はここでは変わらない；[`DISPLAY`、`JSON GENERATE`、`XML GENERATE`](#gnucobol-の-2-進項目に整数を一つ加える)と ISO 1985 の `COMP-1`、`COMP-2` は上の表の行のとおりに変わる。
-- バイトが PICTURE より多い値を収める二進項目の `DISPLAY` は PICTURE の桁だけを表示する：`PIC 9(4) COMP` の 123456 は `3456`、65535 は `5535`。`JSON GENERATE` と `XML GENERATE` も同じ桁を書き、Java も同じである。
+- Micro Focus は変わらない。符号なし項目について Micro Focus 自身の規則（バイトが収める値を持つ、HRLHLHCLANU943）は `COMP-5` と `COMP-X` に適用され、`COMP` は PICTURE に切り詰められる。IBM と ISO 1985 の算術の結果は変わらない。両者の `JSON GENERATE` と `XML GENERATE`、および ISO 1985 の `COMP-1` と `COMP-2` の `DISPLAY` は、このページの初めの表のとおりに変わる。
+- バイトにある数が PICTURE を超える `COMP`、`COMP-4`、`BINARY` の項目の `DISPLAY` は、`GC`、`GC,GC+ACU`、`GC,GC+MF` では PICTURE の桁だけを表示する：`PIC 9(4) COMP` の 65535 は `5535`。`GC,GC+IBM`、`GC,GC+MVS`、`GC,GC+BS2000`、`GC,GC+RM` では `65535` を表示し、`COMP-5` の項目はどの規則集でも全桁を表示する。`JSON GENERATE` と `XML GENERATE` は `COMP-5` の項目を PICTURE の桁で `5535` と書き、Java も同じである。
 - 未対応：`COMP-5` などで `NOT ON SIZE ERROR` だけを書いた場合。その文は以前のままで、0 から 1 を引くと 1 になる。GnuCOBOL の `COMP-X` は拒否する。
 
 ## GnuCOBOL：PIC X(n) COMP-5 は数値
@@ -1805,9 +1805,9 @@ procedure division.
 done
 ```
 
-cobc 3.2 が文字を要求する位置で COMP-5 の数を拒否する場合、Cobaltite も実行前に拒否します。バイトや数字として使う `INSPECT N`、`STRING ... INTO N`、`UNSTRING N`、部分引用、比較と `EVALUATE`、`ORD`、`NUMVAL`、`HEX-OF`、`CONCATENATE`、`CALL N` では実行できます。`PIC X(n)` で再定義するか、`PIC X` 項目へ移してください。`FILE STATUS` には USAGE DISPLAY の項目を使います。
+cobc 3.2 が文字を要求する位置で COMP-5 の数を拒否する場合、Cobaltite も実行前に拒否します。バイトや数字として使う `INSPECT N`、`STRING ... INTO N`、`UNSTRING N`、部分参照、比較と `EVALUATE`、`ORD`、`NUMVAL`、`HEX-OF`、`CONCATENATE`、`CALL N` では実行できます。`PIC X(n)` で再定義するか、`PIC X` 項目へ移してください。`FILE STATUS` には USAGE DISPLAY の項目を使います。
 
-- `STRING N DELIMITED BY SIZE INTO X`、`UNSTRING X DELIMITED BY N INTO X`、`INSPECT X TALLYING C FOR ALL N`、`DISPLAY FUNCTION HEX-TO-CHAR (N)`：`N has to be an integer with USAGE DISPLAY here`。部分引用 `STRING N (1:1) DELIMITED BY SIZE INTO X`：`N (1:1) has to be of USAGE DISPLAY here: use an item PIC X(n) which redefines N (cobc 3.2, measured)`。
+- `STRING N DELIMITED BY SIZE INTO X`、`UNSTRING X DELIMITED BY N INTO X`、`INSPECT X TALLYING C FOR ALL N`、`DISPLAY FUNCTION HEX-TO-CHAR (N)`：`N has to be an integer with USAGE DISPLAY here`。部分参照 `STRING N (1:1) DELIMITED BY SIZE INTO X`：`N (1:1) has to be of USAGE DISPLAY here: use an item PIC X(n) which redefines N (cobc 3.2, measured)`。
 - `MOVE SPACES TO N`：`N is a number, which cannot receive this constant`。N の `VALUE SPACES`：`a number needs a numeric VALUE`。`FILE STATUS IS N`：`FILE STATUS N must be USAGE DISPLAY (cobc 3.2, measured)`。
 - `DISPLAY FUNCTION TRIM (N)`：`not supported: DISPLAY of TRIM of N, a binary number, as the digits which it shows depend on the bytes which are left; MOVE it to an item first`。
 - 未対応：文字引数の `MAX`、`MIN`、`ORD-MAX`、`ORD-MIN` はその数の m 桁で比較しますが、数が勝つと結果はその数字として読まれます（DISPLAY の桁幅と LENGTH が項目と異なります）。`FUNCTION LENGTH (N (1:1))` は 1、`FUNCTION MEAN (N)` は 9 桁です。

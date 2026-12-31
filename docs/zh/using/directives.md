@@ -722,7 +722,7 @@ not supported: opening ORDERS, an indexed file, whose SELECT has IDXFORMAT"0" an
 - **`KEYCHECK` 影响谁：** 在索引文件的 `SELECT` 和 `OPEN` 之间有 `$SET NOKEYCHECK` 或 `KEYCHECK` 的程序。它在 `OPEN` 处停止；把指令移到 `SELECT` 之前。
 - **在程序之内尚未支持：** `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL` 和 `P64`；位于两条使用开关的语句之间的 `SWITCH-TYPE`，以及位于同一文件的两条 `READ` 语句之间的 `RETRYLOCK`。
 
-**`REMAINDER` 和 `SWITCH-TYPE` 与其他指令一样，从其 `$SET` 处起生效**（HRCDRHCDIR96、HRCDRHCDIR6V）：每条 `DIVIDE` 按源程序中它之前的最后一个 `REMAINDER` 计算。程序把这两个指令之一写在第一条语句之后，以前会被拒绝，现在可以运行。只有一种情况仍然拒绝：`SWITCH-TYPE` 改成另一个值，而它前后都有语句使用开关。请把 `$SET` 放到第一条这种语句之前，或最后一条之后。同一个文件的两条 `READ` 语句之间的 `RETRYLOCK` 仍然被拒绝。
+**`REMAINDER` 和 `SWITCH-TYPE` 与其他指令一样，从其 `$SET` 处起生效**（HRCDRHCDIR96、HRCDRHCDIR6V）：每条 `DIVIDE` 按源程序中它之前的最后一个 `REMAINDER` 计算。程序把这两个指令之一写在第一条语句之后，以前会被拒绝，现在可以运行。`SWITCH-TYPE` 改成另一个值，而它前后都有语句使用开关时，仍然拒绝。请把 `$SET` 放到第一条这种语句之前，或最后一条之后。同一个文件的两条 `READ` 语句之间的 `RETRYLOCK` 仍然被拒绝。
 
 **必须写在最前面的指令，放在第一行代码之后会被拒绝，即使它不改变任何结果**（HRCDRHCDIR0X、HHBUCHCOMP08）。下列写法以前在那里无提示地通过，现在会使程序停止：
 
@@ -731,6 +731,8 @@ not supported: opening ORDERS, an indexed file, whose SELECT has IDXFORMAT"0" an
 - 到 4.0 为止 `NOCALLMCS` 和 `COMS85`
 - 到 2.3 Update 2 为止 `NOFASTINIT`、`NOHOSTSIGNS` 和 `NOTRUNCALLNAME`
 - 到 2.2 Update 2 为止 `COMP5-BYTE-ORDER"NATIVE"`
+
+2.3 之前的版本没有 `NLS-CURRENCY-LENGTH"…"` 的页面，在那里照旧接受它。
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -769,6 +771,8 @@ cobaltite lint --dialect MF TIMED.cbl
 ```
 the directive TIME in the source is taken here, but its page does not let it be in $SET (HRCDRHCDIR70): leave it out, or give it with --directives
 ```
+
+**写在程序开头之后的 `PROGID-INT-NAME` 会使程序停止，早期的 Cobaltite 在那里无提示地接受它：** `not supported: the option PROGID-INT-NAME, which is not before the first program`。请把它移到 `IDENTIFICATION DIVISION` 之前，或删除：它改变 [`CALL` 查找文件所用的名字](program-names.md#a-program-called-by-the-name-of-its-file)。带名字的 `INT`、`GNT` 和 `OBJ` 也改变这个名字，但只有写在 `IDENTIFICATION DIVISION` 之前或用 `--directives` 给出时才改变；写在其后时，程序可以运行，文件保留原来的名字。对源程序中的 `INT` 给出 `PRT003`，对 `GNT` 和 `OBJ` 不提示。
 
 **Server Express（`MF:SX-2.0` 至 `MF:SX-5.0`，以及代表 2.2 的 `MF:LEVEL-11`）：`REMAINDER` 必须写在最前面**（cyadir），放在第一行代码之后会被拒绝。不改变任何结果、以前在那里可以运行的 `REMAINDER"1"` 也是如此：请删除它，或移到 `IDENTIFICATION DIVISION` 之前。`DIVIDE` 的结果不变：默认值是 `REMAINDER"1"`。
 
