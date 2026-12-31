@@ -246,6 +246,7 @@ tax
 | 同上，但 `END PROGRAM` 单独一行；使用这些方言，Micro Focus 除外（它原来就正确） | `duty` | `REPLACE` 在那里结束 |
 | 注释项中的 `REPLACE`；所有方言，Micro Focus 除外（它原来就正确） | 会被执行：`gross` | 是注释的一部分 |
 | `PROGRAM-ID. BILLS. REPLACE … .`，下一行为 `AUTHOR. SMITH. REPLACE OFF.`；所有方言 | `REPLACE OFF` 会被执行 | 是注释的一部分 |
+| `AUTHOR. SMITH.`，下一行从第 8 列起为 `REPLACE … .`，同一行后面有 `REPLACE OFF.`；所有方言。使用 Micro Focus 时，`REPLACE OFF.` 写在再下一行、从第 12 列起也一样 | `REPLACE OFF` 被当作注释的一部分 | 会被执行 |
 | 固定格式中，条目后面第 73 至 80 列的 `REPLACE` | 提示 `Could not parse …`，但可以运行 | 不予理会 |
 | 续到下一行的 `REPLACE`，其第 73 列有句点 | 拒绝 | 该句点不结束 `REPLACE` |
 

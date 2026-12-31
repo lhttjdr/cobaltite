@@ -244,6 +244,7 @@ tax
 | The same with `END PROGRAM` on its own line; with these dialects but Micro Focus, where it was right | `duty` | `REPLACE` ends there |
 | `REPLACE` in a comment-entry; with every dialect but Micro Focus, where it was right | It was done: `gross` | A part of the comment |
 | `PROGRAM-ID. BILLS. REPLACE … .`, and on the next line `AUTHOR. SMITH. REPLACE OFF.`; with every dialect | `REPLACE OFF` was done | A part of the comment |
+| `AUTHOR. SMITH.`, on the next line in column 8 `REPLACE … .`, and `REPLACE OFF.` behind it on the line; with every dialect. With Micro Focus also with `REPLACE OFF.` on the next line from column 12 on | `REPLACE OFF` was a part of the comment | It is done |
 | `REPLACE` in columns 73 to 80 of fixed format, behind an entry | `Could not parse …`, and it ran | Not looked at |
 | A period in column 73 of a `REPLACE` which goes on in the next line | Refused | It does not end the `REPLACE` |
 

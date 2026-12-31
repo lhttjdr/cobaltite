@@ -246,6 +246,7 @@ tax
 | `END PROGRAM` だけの行にした同じもの。これらの方言のうち、正しかった Micro Focus を除く | `duty` | `REPLACE` はそこで終わる |
 | 注記項の中の `REPLACE`。正しかった Micro Focus を除くすべての方言 | 実行していた：`gross` | 注記の一部 |
 | `PROGRAM-ID. BILLS. REPLACE … .` の次の行が `AUTHOR. SMITH. REPLACE OFF.`。すべての方言 | `REPLACE OFF` を実行していた | 注記の一部 |
+| `AUTHOR. SMITH.` の次の行の 8 桁目から `REPLACE … .` があり、同じ行の後に `REPLACE OFF.` があるもの。すべての方言。Micro Focus では、`REPLACE OFF.` がその次の行の 12 桁目以降にあるときも同じ | `REPLACE OFF` は注記の一部だった | 実行する |
 | 固定形式で、記述項の後の 73～80 桁目にある `REPLACE` | `Could not parse …` と表示して動いた | 対象にしない |
 | 次の行に続く `REPLACE` の 73 桁目にある終止符 | 拒否 | `REPLACE` を終わらせない |
 

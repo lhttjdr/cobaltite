@@ -68,6 +68,7 @@ What the parser gets to see of the lines of a source, for Micro Focus and Pro\*C
 
 1. **`statement::unshift_all(source, line)`** (`crates/cobaltite-parser/src/preprocessing/statement.rs`) puts a line back, its last token first. It is `CopyInclude::unshift_all`, moved; the three stages call it. The rest is shorter each time, so there is no loop. It comes back from `Unseen` of the stage before, behind the counting of that stage, so `Block`, `Places` and `DebuggingMode` see each token once.
    - For the `Places` of `Replace` and of its `Block` the rest begins a line: `Places::begins_line()`, a new function, sets `on_line` to false, and `nxt1` calls it on both when it puts the rest back. So a header behind a REPLACE is one also where a word stands before the REPLACE: in `PROGRAM-ID. T. REPLACE …. AUTHOR. ME. REPLACE OFF.` the last three words are the comment, as if `AUTHOR` began a line, and the program runs as before. Without it the program would stop.
+   - `begins_line()` also ends a comment-entry which was open, as a REPLACE is only found outside of one. `Places` does not see its words, so without this the entry before a REPLACE in area A would go on behind it, and `REPLACE OFF.` there would be a word of the comment, without a message (RPL-094, RPL-095).
    - The end of the line is in the rest, so `Places` sees it now. Until now it did not, and `AUTHOR` on the line behind such a REPLACE was no header: a REPLACE in its comment was done.
 2. **`Replace::nxt1`** (`replace.rs`):
    - done: `handle_replace_statement` does not take the line any more. It puts the tree and its `ReplacementData` into `pending`, then `nxt1` puts the rest back. `pending` is emptied before the next line is read, so the order of the text stays. The next REPLACE is a tree when `Replacing` sees it, so the first one does not change its operands.
@@ -99,7 +100,7 @@ The words of a REPLACE in columns 73 to 80 of its own lines are text in between,
 
 ### Tests
 
-- `source_cases` runs the programs of `RPL-059` to `RPL-093`, `CPR-091` and `PCS-020` to `PCS-024`, but those of `RPL-072`, `RPL-074`, `RPL-090` and `RPL-091`, which are about `check`. A row with several programs has a letter behind its number for each, for which `has_letters` takes these prefixes from these numbers on.
+- `source_cases` runs the programs of `RPL-059` to `RPL-095`, `CPR-091` and `PCS-020` to `PCS-024`, but those of `RPL-072`, `RPL-074`, `RPL-090` and `RPL-091`, which are about `check`. A row with several programs has a letter behind its number for each, for which `has_letters` takes these prefixes from these numbers on.
 - `RPL-059`, `RPL-060`, `RPL-069` and `RPL-070` also compiled and in Java, as the rows of `OLC-`: `old_copy_compiled_and_in_java_hrcdrhcdir90` takes them by id (`ALSO_IN_EACH_WAY`). The other programs need no way of their own: the parser has done all of it before the three ways part.
 - `check` and the graph, in `conditions.rs`: `check_and_graph_of_what_stands_behind_a_statement_hrlhlhcomp03` for `RPL-059`, `RPL-069` and `PCS-020` to `PCS-023`, `where_replace_ends_by_dialect_hrlhlhcomp03` for `RPL-072`, `RPL-090` and `RPL-091`, and `a_block_behind_a_replace_on_its_line_rpl_074`.
 - Golden at full size once, as the preprocessor changes. No file of `testdata/koopa` has text behind a REPLACE on its line, a REPLACE in a comment-entry, or one before an `END PROGRAM`, so its counts stay.
@@ -113,6 +114,7 @@ The words of a REPLACE in columns 73 to 80 of its own lines are text in between,
 | The same with `END PROGRAM` on its own line, in these dialects but Micro Focus, where it was right | replaced | the same |
 | REPLACE in a comment-entry, as `AUTHOR. ME. REPLACE ==A== BY ==B==.`; every dialect but Micro Focus, where it was right | the text was replaced | it stays. A program which relied on it gives another result, or stops |
 | `PROGRAM-ID. T. REPLACE … .` with `AUTHOR. ME. REPLACE OFF.` on the next line; every dialect | the REPLACE in the comment was done | it is a word of the comment |
+| `AUTHOR. ME.`, a REPLACE in area A, and `REPLACE OFF.` behind it on the line; every dialect. With `REPLACE OFF.` in area B of the next line Micro Focus alone, as it was right in the others | REPLACE OFF was a word of the comment, and the REPLACE held | it is done |
 | `REPLACE` in columns 73 to 80 behind an entry | a false message, and it ran | runs without the message |
 | A period alone in column 73 of the first line of a REPLACE | refused | runs |
 | EXEC SQL INCLUDE behind one which is not done | refused | refused still, with the messages of the first one alone; `check` and the graph know the items and the member of the second |
