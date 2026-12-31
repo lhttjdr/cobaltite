@@ -31,6 +31,8 @@
 | GnuCOBOL：`MOVE P(I) TO N G`，把带下标、符号无效（如 `12A`）的 `USAGE DISPLAY` 数字送入多个数据项 | `P(I)` 中的符号也被改为有效 | `P(I)` 保持不变，与 cobc 3.2 相同；`G` 仍得到有效的数字 | 如果要改正 `P(I)`，先写 `MOVE P(I) TO N`，再写 `MOVE P(I) TO G` |
 | 使用 `URR061=unguaranteed` 的 IBM：向多个数据项的 [`MOVE`](overlapping-operands.md#按步骤的顺序继续运行)，其中一个已经改变了发送项，后面的一个从发送项内部开始 | 后面的接收项得到语句已经放在那里的内容 | 得到语句执行前的发送项 | 无需处理，或先把发送项送入单独的数据项 |
 | GnuCOBOL：[由带小数的数或除法算出的位置](strings-functions.md)，如 `A(W + W:1)` | 对总和截去小数 | 每个操作数和每个商都截去小数，与 cobc 3.2 相同 | 先把位置算到整数项中 |
+| GnuCOBOL：对索引文件执行 `REWRITE`，记录会使某个键重复，而程序检查 `FILE STATUS`：`ACCESS SEQUENTIAL` 时在 `READ` 之后改了主键，且另一条记录已有该主键或某个没有 `DUPLICATES` 的备用键；在 Java 中还包括 `ACCESS RANDOM` 或 `DYNAMIC` 时没有记录具有该主键、而另一条记录具有该备用键的情形 | 21 | 22，与 cobc 3.2 相同。`INVALID KEY` 照常执行，记录不变，与以前相同。有一种情形 cobc 的做法不同：另一条记录已有改后的主键，而文件没有备用键，或备用键都带 `DUPLICATES` 时，cobc 给出 22 并丢失刚读取的记录；这里该记录保留 | 程序检查 21 的地方也检查 22，或者写 `INVALID KEY` |
+| Java，GnuCOBOL 和 ISO 1985：`READ` [最后一条记录被截断的定长记录顺序文件](../translation/java.md) | 程序以 `reading a whole record of F (…) failed with the status 04`（GnuCOBOL 为 `00`）结束 | 与 `run` 相同，程序继续运行：状态码 04，GnuCOBOL 为 00；下一次 `READ` 到达文件末尾。读到的内容之后是记录区原有的内容 | 重新翻译程序。检查 `FILE STATUS` 是否为 04（ISO 1985），不要使用记录的其余部分：标准称其为未定义 |
 | Java：文件已打开，且记录有多种长度，`OCCURS DEPENDING ON` 使 `WRITE` 或 `REWRITE` 的记录比最短的记录还短 | 写出记录，状态 00 | 不写出，状态 44，与 `run` 相同；[Micro Focus 和 IBM 会停止运行](occurs-count.md) | 重新翻译，并重新生成文件 |
 | Java，Micro Focus、IBM 或 ISO 1985：对所有记录长度相同且不是打印文件（`LINAGE`、`REPORT` 或 `WRITE … ADVANCING`；Micro Focus 中[两种 `WRITE` 并用的文件](files.md#同时有带和不带-advancing-的-write-的报表)另见该处）的文件，[`WRITE` 或 `REWRITE` 被 `OCCURS DEPENDING ON` 缩短的记录](#java-中短记录的末尾) | 短记录后面是空格 | 是记录区中该处的内容，常常是前一个记录的末尾，与 `run` 相同 | 重新翻译；需要空格时，在填写每个记录之前先传送空格 |
 | Java：`DISPLAY … UPON ENVIRONMENT-VALUE` 或 `ENVIRONMENT-NAME` 的 [`ON EXCEPTION` 和 `NOT ON EXCEPTION`](#environment-value-的异常) | Micro Focus：两者都不执行；GnuCOBOL：拒绝 | 执行，与 `run` 相同 | 重新翻译 |
@@ -42,6 +44,7 @@
 | Micro Focus 和 RM/COBOL（Java 中仅限程序没有使用较短记录的名称，或有 `NOBOUND` 与 `NOBOUNDOPT` 时）：[层级 01 或 77 的记录被较长的记录重新定义](#behind-a-record-of-data)，而程序在设置之前读取第一个记录末尾之后的部分 | 该处是 X"00" | 是 `run.data-without-value` 的字节：空格或 `DEFAULTBYTE` 的字节 | 重新编译和翻译。需要 X"00" 时，先把 `LOW-VALUES` 传送到该部分 |
 | Java，使用 `GC+MF`、`GC+ACU` 或 `GC+RM` 规则的 GnuCOBOL：[同样的记录](#behind-a-record-of-data)，而程序使用了两个记录的名称 | 该处是空格 | 是 X"00"，与 `run` 和 cobc 3.2 相同 | 重新翻译。需要空格时，先把空格传送到该部分 |
 | Java，规则保留零的符号时（默认 Micro Focus；`run.sign-of-zero`）：[数字项从组的 `VALUE` 得到的带负号的零](#java-中组的初值)，例如 `VALUE "000p"`，组中有 `PIC S9(4)` | 负号丢失，没有消息 | `MOVE` 到另一个数字项时负号一起传送；`MOVE` 到显示符号的编辑项时运行停止（`UAR022`），与 `run` 相同 | 重新翻译。不需要符号时，先对该项执行 `ADD 0` |
+| Java，Micro Focus：`DISPLAY` 带 `SIGN … SEPARATE` 的数，而其符号既不是 `+` 也不是 `-`，例如经 `REDEFINES` 或组项得到的空格 | 显示时带 `+`：`+012` | 程序以错误 163 结束，与 `run` 相同 | 在那里写入符号，或在 `DISPLAY` 之前用 `IF … NUMERIC` 检查 |
 | `run`、编译后的程序和 Java，使用 IBM 大型机方言，或使用 Micro Focus 和 `ARITHMETIC"OSVS"`、`"VSC2"`、`"ENTCOBOL"` 或 `"OS390"`：[同一语句](#商中有-p-时的余数) | 按整个商求余数 | 按商中实际保存的值求余数 | 重新编译和翻译。需要整个商时，把商放入没有 `P` 的项 |
 | IBM 大型机方言：带 `ROUNDED` 或商为数字编辑项的[同一语句](#商中有-p-时的余数) | 可以运行 | 运行前拒绝（`UAR026`） | 把商放入没有 `P` 的项，或接受按商中实际保存的值求出的余数 |
 | 使用 `REMAINDER"2"` 的 Micro Focus：[同一语句](#商中有-p-时的余数) | 可以运行 | 运行前拒绝（`UAR025`） | 把商放入没有 `P` 的项，或接受按商中实际保存的值求出的余数 |

@@ -242,10 +242,12 @@ fn records() {
          END-PERFORM. CLOSE F G. STOP RUN.",
     );
     check_groups_by("gc-records", &[vec![copy.clone()]], &[("in.dat", b"abc01def02")], Dialect::GnuCobol);
+    check_groups_by("gc-records-cut-off", &[vec![copy.clone()]], &[("in.dat", b"abc01def")], Dialect::GnuCobol);
     // The line is long and wrapped.
     let text: String = java(copy).split_whitespace().collect();
-    let made = "CobolFile.fixed(\"F\",\"@/in.dat\",5).asGnuCobol().onIndexedFile(true).onlyWhole().opensDirectories().decidedBy(POINTS_OF_FILES);";
-    assert!(text.contains(made), "{text}");
+    let made = "CobolFile.fixed(\"F\",\"@/in.dat\",5).asGnuCobol().onIndexedFile(true).opensDirectories().decidedBy(POINTS_OF_FILES);";
+    // Behind a cut-off last record stays what the record of the program has.
+    assert!(text.contains(made) && text.contains("f.over(rArea.text()).read()"), "{text}");
 }
 
 /// What is after a shorter record stays in the area, and goes to a relative

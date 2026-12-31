@@ -1321,9 +1321,7 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
 - **The rest of the record area** stays by the rules of GnuCOBOL when a shorter record is read. So
   `over(area.text())` tells what is there, before `read()`. `READ ... INTO` only gets what was read,
   `whole(text)`. In a relative file all of the area is kept, with the length of the record.
-- **A fixed-length record which is not complete** at the end of a file ends the program
-  by the rules of GnuCOBOL (`onlyWhole`): the rest of the area would stay
-  as it was, for which each `READ` would have to look at it.
+- **A fixed-length record which is not complete** at the end of a file is read by the rules of GnuCOBOL and ISO 1985, and the run goes on: each `READ` has `over(…)` with the record of the program. If the program has no field for the record, as only `INTO` and `FROM` name it, the file keeps it itself: `keepsRecord()`.
 - **Bytes which READ left undefined** for IBM, after a shorter record, end the program where the
   interpreter ends it, by the rules of `cobaltite_ir::undefined` (`undefined.rs`). The records of such
   a file are an area, and `Cobol` keeps the undefined bytes of areas: `Cobol.readTo` after `READ`,

@@ -1,0 +1,55 @@
+       CBL DISPSIGN(SEP)
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. DSEP.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC S9(3) VALUE -12.
+       01 P3 PIC S9(3) COMP-3 VALUE -12.
+       01 P4 PIC S9(4) COMP-3 VALUE -12.
+       01 B4 PIC S9(4) COMP VALUE -12.
+       01 B18 PIC S9(18) COMP VALUE -12.
+       01 C4 PIC S9(4) COMP-5 VALUE -12.
+       01 C9 PIC S9(9) COMP-5 VALUE -12.
+       01 F PIC S9(3) SIGN LEADING VALUE 12.
+       01 B9 PIC S9(9) COMP VALUE 12.
+       01 L PIC S9(3) SIGN LEADING SEPARATE VALUE -12.
+       01 T PIC S9(3) SIGN TRAILING SEPARATE VALUE -12.
+       01 U PIC 9(3) VALUE 12.
+       01 UP PIC 9(3) COMP-3 VALUE 12.
+       01 UB PIC 9(4) COMP VALUE 12.
+       01 V1 PIC S9(3)V99 VALUE -1.25.
+       01 V5 PIC S9(4)V9 COMP-5 VALUE -1.5.
+       01 SP1 PIC S9(3)PP VALUE -1200.
+       01 SP2 PIC SPP9(3) VALUE .00012.
+       01 N PIC S9(5) VALUE -10000.
+       01 Z PIC S9(4).
+       01 ZL PIC S9(4) SIGN LEADING.
+       01 ZS PIC S9(4) SIGN LEADING SEPARATE.
+       01 ZP PIC S9(4) COMP-3.
+       01 GZ.
+          05 GP PIC S9(3) VALUE -5.
+       01 GR REDEFINES GZ PIC X(3).
+       01 GB.
+          05 B3 PIC S9(3) COMP.
+       01 BR REDEFINES GB PIC XX.
+       01 GX PIC X(3) VALUE 'AB1'.
+       01 GN REDEFINES GX PIC S9(3).
+       PROCEDURE DIVISION.
+           DISPLAY A ' ' P3 ' ' P4 ' ' B4 ' ' B18 ' ' C4 ' ' C9
+           DISPLAY F ' ' B9
+           DISPLAY L ' ' T
+           DISPLAY U ' ' UP ' ' UB
+           DISPLAY V1 ' ' V5 ' ' SP1 ' ' SP2
+           MOVE -5 TO RETURN-CODE
+           DISPLAY RETURN-CODE
+           MOVE 0 TO RETURN-CODE
+           DISPLAY RETURN-CODE
+           DISPLAY N UPON CONSOLE
+           MOVE N TO Z ZL ZS ZP
+           DISPLAY Z ' ' ZL ' ' ZS ' ' ZP
+           MOVE '00p' TO GR
+           DISPLAY GP
+           MOVE X'8001' TO BR
+           DISPLAY B3
+           DISPLAY GN
+           STOP RUN.

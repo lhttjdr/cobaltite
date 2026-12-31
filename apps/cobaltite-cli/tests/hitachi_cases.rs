@@ -402,7 +402,6 @@ fn the_guide_on_hitachi() {
         "not supported: opening F, as its name is empty: it ends at the first space or X'00' (3021-3-602-50, p. 124)",
         "not supported: the file F is assigned to stdin, which is a standard file of the process (3021-3-602-50, p. 125) and not done yet",
         "not supported: the file F is assigned to the device SYS-01, whose path is in the environment variable CBL_SYS_01 (3021-3-602-50, p. 126), which is not done yet: write the path as a literal, or move it to a data item and assign the file to that",
-        "by the rule run.display-numbers = \"sign-in-front\"",
         "cobaltite rules --rules our-run.toml --dialect HITACHI64 --why run.binary-byte-order",
     ];
     for page in pages {
@@ -413,12 +412,6 @@ fn the_guide_on_hitachi() {
             assert!(page.contains(&format!("`{command}`")), "the guide does not name {command}");
         }
     }
-    // The Java refusal of the signed example is a line of not_yet.tsv, as three_ways reads it.
-    let not_yet = include_str!("three_ways/not_yet.tsv");
-    assert!(
-        not_yet.lines().any(|l| l.starts_with("java\t") && l.contains("by the rule run.display-numbers = \"sign-in-front\"")),
-        "not_yet.tsv has no line for the signed DISPLAY of Java"
-    );
     let blocks = blocks_of_guide(pages);
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-hitachi-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
@@ -510,11 +503,7 @@ fn the_guide_on_hitachi() {
                 assert!(done.status.success() && String::from_utf8_lossy(&done.stdout).trim_end_matches('\n') == expected, "compiled: {}", shown(&done));
             }
         }
-        let java = if signed {
-            let o = of("j", &of_args, &["-o", "."]);
-            assert!(o.status.code() == Some(1) && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(quoted[5]), "java: {}", shown(&o));
-            continue;
-        } else {
+        let java = {
             let made = of("j", &of_args, &["-o", "."]);
             assert!(made.status.success(), "java: {}", shown(&made));
             let files: Vec<String> = java_files(&base.join("j")).into_iter().filter(|n| !runtime.join(n).exists()).collect();

@@ -1208,7 +1208,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
 - `TRUNC(OPT)` is as `TRUNC(STD)`, but marked as `open`: the result is only certain if numbers fit their pictures.
 - `ARITH(EXTEND)` computes with 31 digits. Floating point is refused with it, but where it is computed as with `ARITH(COMPAT)` (see below), and so are powers which are not exact. So is
   `COMBINED-DATETIME` with `INTDATE(LILIAN)`.
-- `cobaltite java` refuses `ARITH(EXTEND)` and `DISPSIGN(SEP)`.
+- `cobaltite java` refuses `ARITH(EXTEND)`. `DISPSIGN(SEP)` is translated.
 - `cobaltite java` executes reference modification with `SSRANGE(ZLEN)` as the interpreter does where the part is read or moved to (test `ibm_parts_of_length_0` of cobaltite-java, which compares both). It refuses such a part in a group whose size varies with `OCCURS DEPENDING ON` and as an argument of `CALL`, by reference or by content. The same holds for `SSRANGE"3"` of Micro Focus, which the test checks too.
 - With `SSRANGE(ZLEN)` reference modification can have the length 0 when the program is executed ("SSRANGE" in
   the Programming Guide of 6.4). Its start still has to be within the item. Such a part is an item of no characters,
@@ -1317,7 +1317,7 @@ programs which follow. After `ASSIGN"EXTERNAL"` such a name is not made an item 
 | Value | What `DISPLAY` shows |
 | --- | --- |
 | `"COMPAT"`, the default | The sign as on the mainframe, as `DISPSIGN(COMPAT)` of IBM: in the last digit, -12 in `PIC S9(3)` as `01K`. `cobaltite java` refuses it, as it translates neither `CHARSET"EBCDIC"` nor `SIGN"EBCDIC"`; a `SEPARATE` sign is shown. |
-| `"SEP"` | The sign in front: `-012`, `+012`. `cobaltite java` refuses a number with a sign. |
+| `"SEP"` | The sign in front: `-012`, `+012`. |
 | `"ROCKET"`, from 11.0 on (gwe1742953112886) | The sign by the data definition, as without such a dialect: `012-`, and `-012` with `SIGN LEADING`, `COMP-3` and binary items. |
 
 - `COMP` has one digit more than its picture, as these dialects set `NOTRUNC`.
