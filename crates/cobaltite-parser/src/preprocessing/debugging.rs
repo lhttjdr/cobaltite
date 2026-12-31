@@ -76,6 +76,13 @@ impl Finder {
                 if t.text().ends_with(['D', 'd']) && !self.in_sql_comment {
                     self.at = At::Indicator;
                     self.unit_of_line = self.last_unit;
+                    // An EXEC SQL INCLUDE of this line was carried out: only text is.
+                    if t.has_tag(Tag::INCLUDED_HERE) {
+                        self.at = At::Elsewhere;
+                        if let Some(u) = self.unit_of_line {
+                            self.units[u].text.get_or_insert_with(|| t.clone());
+                        }
+                    }
                 }
             }
             At::Elsewhere => {}
@@ -113,7 +120,7 @@ impl Finder {
         }
     }
 
-    /// A COPY, REPLACE or EXEC SQL INCLUDE which was carried out: its words are passed over in all else, but behind the indicator of
+    /// A COPY or REPLACE which was carried out: its words are passed over in all else, but behind the indicator of
     /// a debugging line its first token is the first text of that line, as only text is carried out.
     fn statement_done(&mut self, statement: &Rc<Tree>) {
         if !matches!(self.at, At::Indicator | At::Space) {
