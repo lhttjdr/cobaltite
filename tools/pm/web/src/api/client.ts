@@ -10,7 +10,7 @@ export class ApiError extends Error {
   }
 }
 
-async function get<T>(path: string): Promise<T> {
+export async function get<T>(path: string): Promise<T> {
   let answer: Response;
   try {
     answer = await fetch(path);

@@ -99,3 +99,46 @@ nav a.on { background: var(--accbg); color: var(--acc); font-weight: 600; }
   .frame, .two { grid-template-columns: minmax(0, 1fr); }
   .frame > aside { position: static; height: auto; }
 }
+
+/* 知识 */
+.wiki { display: grid; grid-template-columns: 250px minmax(0, 1fr) 280px; align-items: start; }
+.tree { border-right: 1px solid var(--line); padding: 12px 8px 40px; font-size: 13px; position: sticky; top: 48px; height: calc(100vh - 48px); overflow-y: auto; }
+.tree summary, .tree a { display: block; padding: 4px 7px; border-radius: 3px; color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree summary { display: list-item; list-style-position: inside; cursor: pointer; font-weight: 500; }
+.tree summary:hover { background: var(--hover); }
+.tree details details, .tree details > a { margin-left: 14px; }
+.tree a.on { background: var(--accbg); color: var(--acc); font-weight: 600; }
+.doc { padding: 16px 32px 60px; min-width: 0; }
+.doc section { margin-top: 18px; }
+.narrow { max-width: 860px; margin: auto; }
+.doc h1 { font-size: 24px; }
+.article { max-width: none; font-size: 14.5px; line-height: 1.65; }
+.article h1 { font-size: 20px; margin: 22px 0 8px; }
+.article h2 { font-size: 18px; margin: 26px 0 8px; }
+.article h3 { font-size: 16px; margin: 20px 0 6px; }
+.article h4, .article h5 { font-size: 14.5px; margin: 16px 0 6px; }
+.article [id] { scroll-margin-top: 60px; }
+.article [id]:target { background: var(--accbg); }
+.article th { background: var(--sunk); font-size: 13px; }
+.article pre { background: var(--sunk); padding: 10px 14px; border-radius: 4px; overflow-x: auto; }
+.article pre code { padding: 0; background: none; overflow-wrap: normal; }
+.article blockquote { margin: 0 0 10px; padding-left: 14px; border-left: 3px solid var(--line); color: var(--mute); }
+.rows-of-page { font-size: 13px; }
+.rows-of-page td { min-width: 90px; max-width: 420px; }
+.rows-of-page td.wide { min-width: 260px; }
+.rows-of-page table { max-height: calc(100vh - 220px); overflow: auto; }
+.rows-of-page th { position: sticky; top: 0; }
+.beside { border-left: 1px solid var(--line); padding: 18px 16px 40px; min-width: 0; font-size: 13px; position: sticky; top: 48px; height: calc(100vh - 48px); overflow-y: auto; }
+.beside h2 { font-size: 13px; margin-bottom: 6px; }
+.beside section { margin-top: 20px; }
+.beside nav a { display: block; padding: 3px 0; color: var(--mute); overflow-wrap: anywhere; }
+.beside nav a:hover { background: none; color: var(--acc); }
+@media (max-width: 1250px) {
+  .wiki { grid-template-columns: 230px minmax(0, 1fr); }
+  .beside { grid-column: 2; position: static; height: auto; border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 1000px) {
+  .wiki { grid-template-columns: minmax(0, 1fr); }
+  .tree { position: static; height: auto; max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); }
+  .beside { grid-column: 1; }
+}
