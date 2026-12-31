@@ -1113,6 +1113,48 @@ fn the_guide_on_overlapping_operands_hrlhlhdpf60ru031() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// CALLS-1909: the program which is started has USING R Z or Z R, R at level 05 of a group in its LINKAGE SECTION: Z keeps its number, is
+/// missing without a description of the input and gets the value which that gives it; a value for R is refused, and one for Z before that
+/// of R, in each way.
+#[test]
+fn a_parameter_which_is_no_record_in_the_program_which_is_started() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Z PIC 9(3).\n01 G.\n05 R PIC 9(3).\n\
+                  PROCEDURE DIVISION USING {names}.\nDISPLAY 'START'.\nDISPLAY Z.\nSTOP RUN.\n";
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("no-record-{}", std::process::id()));
+    let runtimes = Runtimes::default();
+    let input = work.join("in.toml");
+    let given = |name: &str| format!("format = 1\n[[parameters]]\nname = '{name}'\nvalue = 7\n");
+    for dialect in ["MF", "IBM"] {
+        for (names, text, out, told) in [
+            ("R Z", None, "START\n", Some("Z is used, but the program was called without it")),
+            ("Z R", Some(given("Z")), "START\n007\n", None),
+            ("R Z", Some(given("Z")), "", Some("the parameters in the description of the input are not those of M in their order: R, Z")),
+            ("R Z", Some(given("R")), "", Some("not supported: a value for the parameter R")),
+        ] {
+            let _ = fs::remove_dir_all(work.join("ways"));
+            let folders = ["run", "java", "compiled"].map(|w| work.join("ways").join(w));
+            folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
+            fs::write(work.join("ways/m.cbl"), source.replace("{names}", names)).unwrap();
+            let described: Vec<(&str, &Path)> = text.iter().map(|t| fs::write(&input, t).map(|()| ("COBALTITE_INPUT", input.as_path())).unwrap()).collect();
+            let mut run = cobaltite("run", dialect, &folders[0], None);
+            if text.is_some() {
+                run.arg("--input").arg(&input);
+            }
+            let mut all = vec![run.output().unwrap(), in_java_with(dialect, &folders[1], &work, &runtimes, None, &described).output];
+            if let Ok(options) = native::options() {
+                let made = cobaltite("compile", dialect, &folders[2], None).args(options).args(["-o", "program"]).output().unwrap();
+                assert!(made.status.success(), "{}", shown(&made));
+                all.push(Command::new(folders[2].join("program")).current_dir(&folders[2]).envs(described.iter().copied()).stdin(Stdio::null()).output().unwrap());
+            }
+            for (way, o) in all.iter().enumerate() {
+                let is_told = told.is_none_or(|t| String::from_utf8_lossy(&o.stderr).contains(t));
+                assert!(is_told && o.status.success() == told.is_none() && String::from_utf8_lossy(&o.stdout) == out, "{dialect} {way} {names} {text:?}: {}", shown(o));
+            }
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// The program CHOICE of docs/using/other-results.md with its description of the input (docs/using/input/README.md, "Parameters"), with `run` and in
 /// Java: GO TO ... DEPENDING ON a number which is not known stops the run, and so does CALL of such a name with ON EXCEPTION. With the
 /// values which the page adds it goes on.
