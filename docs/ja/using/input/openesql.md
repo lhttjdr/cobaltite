@@ -566,7 +566,7 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
     | `ANSI92ENTRY`、`CHECKSINGLETON` も `NOCHECKSINGLETON` もなし | -1 | 21000 | W |
 
     `CHECKSINGLETON` は `ANSI92ENTRY` より優先し、`ANSI92ENTRY` と `NOCHECKSINGLETON` は 0 と `00000` のままです（CHECKSINGLETON、HRDBRHSQLO0B、ANSI92ENTRY、HRDBRHSQLO05、11.0）。記述の答えが `sqlcode` を示すときは、その終わり方と最初の n 行を保ち、その後の行は見ません。ページにある `DIALECT=MAINFRAME` は Enterprise Developer のオプションで、`SQL(DIALECT=...)` を下げるときに拒否され（HRDBRHSQLO03）、ここには至りません。
-  - 要素より少ないが 0 でない行があるとき：SQLCODE を示すページはありません。これは点 `USQ086`（[マニュアルが決めていない動作](../../unspecified-behaviour.md)）で、`unguaranteed` では 0 と `00000`、`SQLERRD(3)` は与えられた行数で、警告はありません。`sqlcode` を示す答えはその終わり方を保ち、既定でも実行されます。0 行は 100 と `02000` です。
+  - 要素より少ないが 0 でない行があるとき：SQLCODE を示すページはありません。これは点 `USQ086`（[マニュアルが決めていない動作](../../unspecified-behaviour.md)）で、`unguaranteed` では 0 と `00000`、`SQLERRD(3)` は与えられた行数で、警告はありません。`sqlcode` を示す記述の答えはその終わり方を保ち、既定でも実行されます。0 行は 100 と `02000` です。
   - `USQ085`（より多くの行を見つける `SELECT INTO`）はページで決まり、廃止されました：プロジェクト ファイルか `--unspecified` がまだそれを、または古い名前 `unspecified.sql.openesql-select-into-tables-more-rows` を設定していると、実行の前に止まり `USQ085 is no longer a point, so remove this setting: ...`（書かれた名前で）を出します。テスト `select_into_host_tables_open_esql_ahi1742952516498`、`select_into_host_tables_directives_hrdbrhsqlo0b_hrdbrhsqlo05`、`select_into_host_tables_fewer_rows_usq086`、`select_into_host_tables_of_pro_cobol_unchanged_7_6`、`select_into_host_tables_in_check_lint_and_graph_ahi1742952516498`、`host_tables_through_odbc_hrdbrhesql0k`、`examples_of_host_tables_of_the_guide_ahi1742952516498`、`retired_usq085_setting_is_refused`、`sql-host-tables-mf`、`sql-host-tables-fewer-usq086-mf`。
 cobol
             * 拒否：QTY は数値、QTY-TEXT は PIC X(10)
@@ -705,7 +705,7 @@ cobol
 
   ```
 
-## SELECT INTO host tables
+## SELECT INTO ホスト テーブル
 
 記述ファイルの答えを使う `SELECT INTO` ホスト テーブルの例です。
 

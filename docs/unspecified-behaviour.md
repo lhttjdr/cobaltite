@@ -1489,11 +1489,11 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `USQ082`: a text which is not ASCII and is cut, where a character may not fit whole.
 - `USQ083`: `SQLERRMC` after such a cut, whose message would be the driver's (fne1742952527671), but Cobaltite cut the value, not the driver. The program ends where it looks at the text.
 - `USQ084`: a cut together with another SQLCODE or warning, such as +1, `21000` and `SQLWARN4` of a `SELECT INTO` of two rows, or a NULL without an indicator in the same row of a `FETCH`.
-- `USQ086`: a `SELECT INTO` host tables which finds fewer rows than the elements it is for, but some (SELECT INTO, HRDBRHESQL0T): no page gives the SQLCODE. At `unguaranteed` 0 and 00000 are used, with no warning, and an answer which tells its `sqlcode` keeps its ending. `USQ085`, more rows, is settled by the pages and retired (below).
+- `USQ086`: a `SELECT INTO` host tables which finds fewer rows than the elements it is for, but some (SELECT INTO, HRDBRHESQL0T): no page gives the SQLCODE. At `unguaranteed` 0 and 00000 are used, with no warning, and an answer of the description which tells its `sqlcode` keeps its ending. `USQ085`, more rows, is settled by the pages and retired (below).
 - `USQ087`: an error of the driver for one set of the elements of host tables after the sets before it ran (`PARAMARRAY`, HRDBRHSQLO0V). Those sets did run, as the error comes only when the driver executes the set.
 - `USQ088`: a floating point column beyond the largest value of `COMP-1` for a `COMP-1` host variable (HRDBRHESQL0T: the host variable "must be compatible with the value assigned to it").
 - No value: `measured` has no source (scope `MF`), `unguaranteed` no choice, so every level refuses `USQ081` to `USQ084`, `USQ087` and `USQ088`. `USQ086` has 0 and 00000 at `unguaranteed`, with no warning.
-- Tests: `host_tables_through_odbc_hrdbrhesql0k` (`USQ084`, `USQ086`, `USQ087`), `select_into_host_tables_fewer_rows_usq086` (the answers, interpreter and Java), `texts_cut_through_odbc_iaf1742952518103` (`USQ081` to `USQ084`), `binary_columns_through_odbc_guid_54084bf1` (`USQ081`), `floating_point_through_odbc_uie1742952528511` (`USQ088`) (crates/cobaltite-interp/tests/sql/cases.rs, through ODBC with PostgreSQL, at the default and at `unguaranteed`); `openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t` (crates/cobaltite-rules/tests/unspecified_sql.rs).
+- Tests: `host_tables_through_odbc_hrdbrhesql0k` (`USQ084`, `USQ086`, `USQ087`), `texts_cut_through_odbc_iaf1742952518103` (`USQ081` to `USQ084`), `binary_columns_through_odbc_guid_54084bf1` (`USQ081`), `floating_point_through_odbc_uie1742952528511` (`USQ088`) (crates/cobaltite-interp/tests/sql/cases.rs, through ODBC with PostgreSQL, at the default and at `unguaranteed`); `select_into_host_tables_fewer_rows_usq086` (the answers, interpreter and Java, at the default, `measured` and `unguaranteed`); `openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t` (crates/cobaltite-rules/tests/unspecified_sql.rs).
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
 `USQ089`: a `FETCH` into host tables of OpenESQL which gets some rows, but fewer than the elements it is for (the smaller of the size of the tables and `FOR`). FETCH (HRDBRHESQL0I of Visual COBOL 11.0) gives 100 when "there are no more rows to fetch" and `SQLERRD(3)` "the number of rows actually fetched"; no page gives the SQLCODE of this one, nor what the tables get when an error stops it after some rows.
@@ -1843,11 +1843,11 @@ All of them are refused before a host variable gets anything, but `WHENEVER`, wh
 
 `USQ013` (RETURNING ... INTO of no row) is retired: no statement that Cobaltite takes reaches it (measured on Oracle Database Free 23ai).
 
-`USQ085` (SELECT INTO host tables of OpenESQL with more rows than the elements it is for) is retired: the pages settle it (SELECT INTO, ahi1742952516498 of Visual COBOL 11.0 and 12.0, HRDBRHESQL0T; Host Arrays, lld1742952467952; dbhost.htm; The SQLCA Data Structure, iaf1742952518103).
-
 - UPDATE and DELETE of no row end with NOT FOUND, which comes first.
 - Only MERGE returns no row without an error (`SQL%ROWCOUNT` 0, the variable after INTO unchanged), and the grammar does not take RETURNING of MERGE yet. The place now reports a defect of Cobaltite; MERGE ... RETURNING will need a new code.
 - INSERT ... SELECT does not take RETURNING (ORA-03049); INSERT ... VALUES always returns its row.
+
+`USQ085` (SELECT INTO host tables of OpenESQL with more rows than the elements it is for) is retired: the pages settle it (SELECT INTO, ahi1742952516498 of Visual COBOL 11.0 and 12.0, HRDBRHESQL0T; Host Arrays, lld1742952467952; dbhost.htm; The SQLCA Data Structure, iaf1742952518103).
 
 Rows of the inventory without a code:
 

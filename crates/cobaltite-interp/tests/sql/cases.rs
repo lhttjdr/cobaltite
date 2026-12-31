@@ -19152,6 +19152,20 @@ fn select_into_host_tables_open_esql_ahi1742952516498() {
     // An answer which tells its sqlcode keeps its ending and the first n rows.
     let code = answer(statement, "rows = [[1], [2], [3], [4]]\nsqlcode = 0");
     assert_eq!(run(&code, &format!("SQL{{{statement}}} {show}")), ("+0000000000 00000 [  ] +0000000003 +0001+0002+0003\n".into(), Ok(0)));
+    // An answer without sqlcode can carry sqlstate, sqlwarn, row-count and message: the fresh ending of the rule
+    // replaces all of them when it finds more rows (SQLSTATE 21000, SQLWARN4 W, SQLERRD(3) n, no message), and an
+    // answer with n rows keeps them.
+    let poison_show = "DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN0 SQLWARN4 SQLWARN2 ']' ' ' SQLERRD(3) ' ' NUMS(1) NUMS(2) NUMS(3) ' [' SQLERRMC(1:4) ']'.";
+    let poison = "rows = [[1], [2], [3], [4]]\nsqlstate = \"01000\"\nsqlwarn = [2]\nrow-count = 9\nmessage = \"boom\"";
+    assert_eq!(
+        run(&answer(statement, poison), &format!("SQL{{{statement}}} {poison_show}")),
+        ("+0000000001 21000 [WW ] +0000000003 +0001+0002+0003 [    ]\n".into(), Ok(0))
+    );
+    let kept = "rows = [[1], [2], [3]]\nsqlstate = \"01000\"\nsqlwarn = [2]\nrow-count = 9\nmessage = \"boom\"";
+    assert_eq!(
+        run(&answer(statement, kept), &format!("SQL{{{statement}}} {poison_show}")),
+        ("+0000000000 01000 [W W] +0000000009 +0001+0002+0003 [boom]\n".into(), Ok(0))
+    );
     // 30 rows into 25 elements: 25 rows and SQLERRD(3) 25 (dbhost.htm of Server Express 4.0 SP2; iaf1742952518103 of 12.0).
     let thirty: String = (1..=30).map(|n| format!("[{n}]")).collect::<Vec<_>>().join(", ");
     let big = answer("SELECT K INTO :B-NUM FROM T", &format!("rows = [{thirty}]"));
@@ -19287,6 +19301,14 @@ fn select_into_host_tables_fewer_rows_usq086() {
     assert_eq!(run(&three, &plain, None), ("+0000000000 00000 [  ] +0000000003 +0001+0002+0003\n".into(), Ok(0)));
     let code = answer(stmt, "rows = [[1], [2]]\nsqlcode = 0");
     assert_eq!(run(&code, &format!("MOVE 0 TO NUMS(1) NUMS(2) NUMS(3). {plain}"), None), ("+0000000000 00000 [  ] +0000000002 +0001+0002+0000\n".into(), Ok(0)));
+    // An answer without sqlcode which carries sqlstate, sqlwarn, row-count and message gets the fresh ending at
+    // unguaranteed: 0, 00000, no warning, no message, SQLERRD(3) the rows given.
+    let poison_show = "DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN0 SQLWARN4 SQLWARN2 ']' ' ' SQLERRD(3) ' ' NUMS(1) NUMS(2) NUMS(3) ' [' SQLERRMC(1:4) ']'.";
+    let poison = answer(stmt, "rows = [[1], [2]]\nsqlstate = \"01000\"\nsqlwarn = [2]\nrow-count = 9\nmessage = \"boom\"");
+    assert_eq!(
+        run(&poison, &format!("MOVE 9 TO NUMS(3). SQL{{{stmt}}} {poison_show}"), Some("USQ086=unguaranteed")),
+        ("+0000000000 00000 [   ] +0000000002 +0001+0002+0009 [    ]\n".into(), Ok(0))
+    );
     // WITH ... SELECT ... INTO with 2 rows into 3: the same refusal, and 0 and 00000 at unguaranteed.
     let with_stmt = "WITH X AS (SELECT K FROM T) SELECT K INTO :NUMS FROM X";
     let with_two = answer(with_stmt, "rows = [[1], [2]]");
@@ -19343,7 +19365,7 @@ fn examples_of_host_tables_of_the_guide_ahi1742952516498() {
 /// Pro*COBOL unchanged (Pro*COBOL Programmer's Guide 10.2, 7-6, 8-6, 14-27): SELECT INTO host tables with more rows than
 /// they hold is the error of the answer, or with SELECT_ERROR=NO and ORDER BY the first n rows, 0 and SQLERRD(3) n; fewer rows
 /// without sqlcode needs it (`needs `sqlcode``), with it the answer runs. FETCH into host tables of OpenESQL stays outside the
-/// rule (first-word guard): 4 rows into 3 is the answer error, and fewer rows without sqlcode is USQ089 as before.
+/// rule (FETCH is not a SELECT or WITH under the guard): 4 rows into 3 is the answer error, and fewer rows without sqlcode is USQ089 as before.
 #[test]
 fn select_into_host_tables_of_pro_cobol_unchanged_7_6() {
     let run_pro = |toml: &str, procedure: &str, options: OracleOptions| -> (String, Result<i32, String>) {

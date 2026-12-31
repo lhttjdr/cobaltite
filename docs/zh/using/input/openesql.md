@@ -566,7 +566,7 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
     | `ANSI92ENTRY`，没有 `CHECKSINGLETON` 或 `NOCHECKSINGLETON` | -1 | 21000 | W |
 
     `CHECKSINGLETON` 优先于 `ANSI92ENTRY`，`ANSI92ENTRY` 加 `NOCHECKSINGLETON` 仍为 0 和 `00000`（CHECKSINGLETON，HRDBRHSQLO0B；ANSI92ENTRY，HRDBRHSQLO05，11.0）。描述中的回答说出了 `sqlcode` 时，保留它的结束值和前 n 行；它后面的行不会被查看。页面中的 `DIALECT=MAINFRAME` 是 Enterprise Developer 的选项，在 `SQL(DIALECT=...)` 转换时被拒绝（HRDBRHSQLO03），不会走到。
-  - 行少于元素但不为零时：没有页面给出 SQLCODE。这是点 `USQ086`（[手册未规定的行为](../../unspecified-behaviour.md)）；在 `unguaranteed` 下为 0 和 `00000`，`SQLERRD(3)` 为给出的行数，没有警告。说到了 `sqlcode` 的回答保留它的结束值，在默认级别也运行。0 行是 100 和 `02000`。
+  - 行少于元素但不为零时：没有页面给出 SQLCODE。这是点 `USQ086`（[手册未规定的行为](../../unspecified-behaviour.md)）；在 `unguaranteed` 下为 0 和 `00000`，`SQLERRD(3)` 为给出的行数，没有警告。说到了 `sqlcode` 的描述中的回答保留它的结束值，在默认级别也运行。0 行是 100 和 `02000`。
   - `USQ085`（找到更多行的 `SELECT INTO`）由页面确定，已经退役：项目文件或 `--unspecified` 仍然设置它或其旧名 `unspecified.sql.openesql-select-into-tables-more-rows` 时，在运行之前停止，并给出 `USQ085 is no longer a point, so remove this setting: ...`（写出所写名字）。测试 `select_into_host_tables_open_esql_ahi1742952516498`、`select_into_host_tables_directives_hrdbrhsqlo0b_hrdbrhsqlo05`、`select_into_host_tables_fewer_rows_usq086`、`select_into_host_tables_of_pro_cobol_unchanged_7_6`、`select_into_host_tables_in_check_lint_and_graph_ahi1742952516498`、`host_tables_through_odbc_hrdbrhesql0k`、`examples_of_host_tables_of_the_guide_ahi1742952516498`、`retired_usq085_setting_is_refused`、`sql-host-tables-mf`、`sql-host-tables-fewer-usq086-mf`。
 cobol
             * 被拒绝：QTY 是数字，QTY-TEXT 是 PIC X(10)
@@ -705,7 +705,7 @@ cobol
 
   ```
 
-## SELECT INTO host tables
+## SELECT INTO 宿主表
 
 下面是带描述文件回答的 `SELECT INTO` 宿主表示例：
 

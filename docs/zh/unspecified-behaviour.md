@@ -1488,11 +1488,11 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 25 处，登记�
 - `USQ082`：不是 ASCII 而被截断的文本，字符可能放不完整。
 - `USQ083`：这种截断之后的 `SQLERRMC`，其消息本应来自驱动程序（fne1742952527671），但截断值的是 Cobaltite，不是驱动程序。程序在查看该文本的地方结束。
 - `USQ084`：截断同时还有其他 SQLCODE 或警告，例如两行的 `SELECT INTO` 的 +1、`21000` 和 `SQLWARN4`，或 `FETCH` 的同一行中没有指示变量的 NULL。
-- `USQ086`：放进宿主表的 `SELECT INTO` 找到的行少于它处理的元素但不为零（SELECT INTO，HRDBRHESQL0T）：没有页面给出其 SQLCODE。在 `unguaranteed` 下取 0 和 00000，没有警告；说到了 `sqlcode` 的回答保留它的结束值。`USQ085`（行更多）由页面确定，已退役（见下）。
+- `USQ086`：放进宿主表的 `SELECT INTO` 找到的行少于它处理的元素但不为零（SELECT INTO，HRDBRHESQL0T）：没有页面给出其 SQLCODE。在 `unguaranteed` 下取 0 和 00000，没有警告；说到了 `sqlcode` 的描述中的回答保留它的结束值。`USQ085`（行更多）由页面确定，已退役（见下）。
 - `USQ087`：宿主表的某一组元素发生驱动程序错误，此时之前的各组已经执行（`PARAMARRAY`，HRDBRHSQLO0V）。这些组确实已执行，因为错误只在驱动程序执行该组时才出现。
 - `USQ088`：给 `COMP-1` 宿主变量的浮点列超过 `COMP-1` 的最大值（HRDBRHESQL0T：宿主变量“必须与赋给它的值兼容”）。
 - 没有值：`measured` 没有来源（范围 `MF`），`unguaranteed` 没有选择，所以 `USQ081` 到 `USQ084`、`USQ087` 和 `USQ088` 在每个级别都拒绝。`USQ086` 在 `unguaranteed` 下有 0 和 00000，没有警告。
-- 测试：`host_tables_through_odbc_hrdbrhesql0k` (`USQ084`, `USQ086`, `USQ087`), `select_into_host_tables_fewer_rows_usq086`（回答，解释器和 Java）, `texts_cut_through_odbc_iaf1742952518103` (`USQ081` to `USQ084`), `binary_columns_through_odbc_guid_54084bf1` (`USQ081`), `floating_point_through_odbc_uie1742952528511` (`USQ088`)（crates/cobaltite-interp/tests/sql/cases.rs，经 ODBC 连接 PostgreSQL，默认级别和 `unguaranteed`）；`openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
+- 测试：`host_tables_through_odbc_hrdbrhesql0k` (`USQ084`, `USQ086`, `USQ087`), `texts_cut_through_odbc_iaf1742952518103` (`USQ081` to `USQ084`), `binary_columns_through_odbc_guid_54084bf1` (`USQ081`), `floating_point_through_odbc_uie1742952528511` (`USQ088`)（crates/cobaltite-interp/tests/sql/cases.rs，经 ODBC 连接 PostgreSQL，默认级别和 `unguaranteed`）；`select_into_host_tables_fewer_rows_usq086`（回答，解释器和 Java，默认、`measured` 和 `unguaranteed`）；`openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
 - 检索记录见 [evidence.md](../evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24)。
 
 `USQ089`：OpenESQL 放进宿主表的 `FETCH` 取到了行，但少于它处理的元素个数（表的大小和 `FOR` 中较小的一个）。FETCH（Visual COBOL 11.0 的 HRDBRHESQL0I）给出“没有更多可取的行”时为 100，`SQLERRD(3)` 是“实际取得的行数”；没有页面给出这种情况的 SQLCODE，也没有说明取到一些行之后因错误停止时表得到什么。
@@ -1843,11 +1843,11 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 25 处，登记�
 
 `USQ013`（零行的 RETURNING ... INTO）已退役：Cobaltite 接受的语句都到不了它（在 Oracle Database Free 23ai 上实测）。
 
-`USQ085`（OpenESQL 的 `SELECT INTO` 宿主表找到多于它处理的元素的行）已退役：页面确定了它（SELECT INTO，Visual COBOL 11.0 和 12.0 的 ahi1742952516498、HRDBRHESQL0T；Host Arrays，lld1742952467952；dbhost.htm；The SQLCA Data Structure，iaf1742952518103）。
-
 - 零行的 UPDATE 和 DELETE 以 NOT FOUND 结束，先于这一点。
 - 只有 MERGE 返回零行而不报错（`SQL%ROWCOUNT` 为 0，INTO 后的变量不变），而语法还不接受 MERGE 的 RETURNING。该处现在报告 Cobaltite 的缺陷；MERGE ... RETURNING 将需要新的代码。
 - INSERT ... SELECT 不接受 RETURNING（ORA-03049）；INSERT ... VALUES 总是返回它的那一行。
+
+`USQ085`（OpenESQL 的 `SELECT INTO` 宿主表找到多于它处理的元素的行）已退役：页面确定了它（SELECT INTO，Visual COBOL 11.0 和 12.0 的 ahi1742952516498、HRDBRHESQL0T；Host Arrays，lld1742952467952；dbhost.htm；The SQLCA Data Structure，iaf1742952518103）。
 
 清单中没有代码的行：
 

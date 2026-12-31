@@ -1489,11 +1489,11 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - `USQ082`：ASCII でなく切り詰めるテキスト。文字がまるごと収まらないことがあります。
 - `USQ083`：そのような切り詰めの後の `SQLERRMC`。メッセージはドライバーのものですが（fne1742952527671）、値を切り詰めたのはドライバーではなく Cobaltite です。プログラムはそのテキストを参照するところで終わります。
 - `USQ084`：ほかの SQLCODE や警告と重なる切り詰め。2 行の `SELECT INTO` の +1、`21000`、`SQLWARN4` や、`FETCH` の同じ行にある標識変数のない NULL などです。
-- `USQ086`：ホスト テーブルへの `SELECT INTO` が、処理する要素より少ないが 0 でない行を見つけるもの（SELECT INTO、HRDBRHESQL0T）。SQLCODE を示すページはありません。`unguaranteed` では 0 と 00000 を取り、警告はありません。`sqlcode` を示す答えはその終わり方を保ちます。`USQ085`（より多くの行）はページで決まり、廃止しました（下記）。
+- `USQ086`：ホスト テーブルへの `SELECT INTO` が、処理する要素より少ないが 0 でない行を見つけるもの（SELECT INTO、HRDBRHESQL0T）。SQLCODE を示すページはありません。`unguaranteed` では 0 と 00000 を取り、警告はありません。`sqlcode` を示す記述の答えはその終わり方を保ちます。`USQ085`（より多くの行）はページで決まり、廃止しました（下記）。
 - `USQ087`：ホスト テーブルの要素のあるセットでのドライバーのエラー。それより前のセットは実行済みです（`PARAMARRAY`、HRDBRHSQLO0V）。エラーはドライバーがそのセットを実行して初めて出るためです。
 - `USQ088`：`COMP-1` のホスト変数に入る浮動小数点の列が `COMP-1` の最大値を超えるもの（HRDBRHESQL0T：ホスト変数は「代入される値と互換性がなければならない」）。
 - 値なし：`measured` は情報源がなく（範囲 `MF`）、`unguaranteed` は選択がないので、`USQ081`〜`USQ084`、`USQ087`、`USQ088` はどのレベルでも拒否します。`USQ086` は `unguaranteed` で 0 と 00000 を取り、警告はありません。
-- テスト：`host_tables_through_odbc_hrdbrhesql0k` (`USQ084`, `USQ086`, `USQ087`), `select_into_host_tables_fewer_rows_usq086`（答え、インタープリターと Java）, `texts_cut_through_odbc_iaf1742952518103` (`USQ081` to `USQ084`), `binary_columns_through_odbc_guid_54084bf1` (`USQ081`), `floating_point_through_odbc_uie1742952528511` (`USQ088`)（crates/cobaltite-interp/tests/sql/cases.rs、ODBC 経由で PostgreSQL、既定と `unguaranteed`）、`openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
+- テスト：`host_tables_through_odbc_hrdbrhesql0k` (`USQ084`, `USQ086`, `USQ087`), `texts_cut_through_odbc_iaf1742952518103` (`USQ081` to `USQ084`), `binary_columns_through_odbc_guid_54084bf1` (`USQ081`), `floating_point_through_odbc_uie1742952528511` (`USQ088`)（crates/cobaltite-interp/tests/sql/cases.rs、ODBC 経由で PostgreSQL、既定と `unguaranteed`）、`select_into_host_tables_fewer_rows_usq086`（答え、インタープリターと Java、既定、`measured`、`unguaranteed`）、`openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
 - 検索記録は [evidence.md](../evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24) にあります。
 
 `USQ089`：OpenESQL のホスト テーブルへの `FETCH` が行を取得したが、処理する要素（テーブルの大きさと `FOR` の小さい方）より少ないもの。FETCH（Visual COBOL 11.0 の HRDBRHESQL0I）は「取得できる行がこれ以上ない場合」を 100、`SQLERRD(3)` を「実際に取得した行の数」としていますが、この場合の SQLCODE も、何行か取得した後にエラーで止まったときにテーブルが何を受け取るかも、示すページはありません。
@@ -1844,11 +1844,11 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 `USQ013`（行のない RETURNING ... INTO）は廃止しました。Cobaltite が受け付ける文はどれもそこに達しません（Oracle Database Free 23ai で実測）。
 
-`USQ085`（OpenESQL の `SELECT INTO` ホスト テーブルが処理する要素より多くの行を見つける場合）は廃止しました。ページが決めています（SELECT INTO、Visual COBOL 11.0 と 12.0 の ahi1742952516498、HRDBRHESQL0T、Host Arrays、lld1742952467952、dbhost.htm、The SQLCA Data Structure、iaf1742952518103）。
-
 - 行のない UPDATE と DELETE は NOT FOUND で終わり、こちらが先に来る。
 - エラーなしで行を返さないのは MERGE だけで（`SQL%ROWCOUNT` は 0、INTO の後の変数は変わらない）、文法はまだ MERGE の RETURNING を受け付けない。その箇所はいま Cobaltite の欠陥として報告し、MERGE ... RETURNING には新しいコードが要る。
 - INSERT ... SELECT は RETURNING を取らない（ORA-03049）。INSERT ... VALUES は常にその行を返す。
+
+`USQ085`（OpenESQL の `SELECT INTO` ホスト テーブルが処理する要素より多くの行を見つける場合）は廃止しました。ページが決めています（SELECT INTO、Visual COBOL 11.0 と 12.0 の ahi1742952516498、HRDBRHESQL0T、Host Arrays、lld1742952467952、dbhost.htm、The SQLCA Data Structure、iaf1742952518103）。
 
 一覧のうちコードのない行：
 
