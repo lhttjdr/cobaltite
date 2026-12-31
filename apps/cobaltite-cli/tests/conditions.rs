@@ -313,10 +313,12 @@ fn in_folder(name: &str, files: &[(&str, &str)], commands: &[&[&str]]) -> Vec<(O
 fn no_reader_gets_one_platform_without_a_word_hrlhlhcomp0n() {
     let source = program("           IF 1 = 1\n       >>IF __unix DEFINED\n           DISPLAY \"u\"\n       >>ELSE\n           DISPLAY \"w\"\n           ELSE\n           DISPLAY \"n\" FROB\n       >>END-IF\n           ELSE\n           DISPLAY \"z\"\n           END-IF.\n");
     let mf = ["a.cbl", "--dialect", "MF"];
-    let commands = [&["parse"][..], &["query", "//displayStatement"], &["unknown"], &["format"], &["layout"], &["flow"], &["uses"]].map(|c| [c, &mf].concat());
+    let commands = [&["parse"][..], &["query", "//displayStatement"], &["unknown"], &["format"], &["layout"], &["flow"], &["uses"], &["batch"], &["dialects"], &["rules", "--sql", "oracle"]].map(|c| [c, &mf].concat());
     let commands: Vec<&[&str]> = commands.iter().map(Vec::as_slice).collect();
     for (command, (status, out, err)) in commands.iter().zip(in_folder("one-platform", &[("a.cbl", &source)], &commands)) {
-        assert!(status == Some(1) && format!("{out}{err}").contains("Incomplete parse") && !out.contains("DISPLAY"), "{command:?}: {status:?}\n{out}{err}");
+        // `rules` reads the source only for its options, and has words of its own.
+        let words = if command[0] == "rules" { "a.cbl: not parsed, so EXEC ORACLE OPTION may be missing here; see check" } else { "Incomplete parse" };
+        assert!(status == Some(1) && format!("{out}{err}").contains(words) && !out.contains("DISPLAY"), "{command:?}: {status:?}\n{out}{err}");
     }
     // With the platform it parses.
     let (status, out, err) = in_folder("one-platform-given", &[("a.cbl", &source)], &[&["unknown", "a.cbl", "--dialect", "MF", "--define", "__unix"]]).remove(0);
