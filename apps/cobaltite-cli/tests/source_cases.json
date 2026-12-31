@@ -26562,5 +26562,2337 @@
   "shows": [
    "four"
   ]
+ },
+ {
+  "id": "MIF-049a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-049b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __windows DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-049c",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix IS NOT DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix IS NOT DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-049d",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __UNIX DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __UNIX DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-050a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-6AF0F900 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>EVALUATE TRUE",
+    "       >>WHEN __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"B\".",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>WHEN __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-050b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-6AF0F900 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>EVALUATE TRUE",
+    "       >>WHEN __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>WHEN __unix DEFINED",
+    "           DISPLAY \"B\".",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"C\".",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>WHEN __windows DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-050c",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-6AF0F900 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>EVALUATE TRUE",
+    "       >>WHEN 1 = 2",
+    "           DISPLAY \"A\".",
+    "       >>WHEN __unix DEFINED",
+    "           DISPLAY \"B\".",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"C\".",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>WHEN __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:7:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "B",
+   "C"
+  ]
+ },
+ {
+  "id": "MIF-050d",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-6AF0F900 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>EVALUATE FALSE",
+    "       >>WHEN __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"B\".",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>WHEN __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-051a",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $IF __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: $IF __windows DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-051b",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $IF NOPE DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELIF __unix DEFINED",
+    "           DISPLAY \"B\".",
+    "      $ELSE",
+    "           DISPLAY \"C\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: $ELIF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:6:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "B",
+   "C"
+  ]
+ },
+ {
+  "id": "MIF-052a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED AND 1 = 1",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED AND 1 = 1, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-052b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF 1 = 2 OR __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF 1 = 2 OR __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-053a",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en); GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED OR __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-053b",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en); GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF 1 = 1 OR __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-054a",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en); GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED AND __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-054b",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en); GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED AND 1 = 2",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-055a",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE __unix AS 1",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-055b",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE __unix AS 1",
+    "       >>IF __unix = 1",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-056a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE __unix AS 1",
+    "       >>IF __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __windows DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-056b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF 1 = 2",
+    "       >>DEFINE __unix AS 1",
+    "       >>END-IF",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:7:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-056c",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "       >>DEFINE __unix AS 1",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-057",
+  "page": "GUID-1A4F8633 (VC 11.0 ja); F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE __unix AS 1",
+    "      $IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: $IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-058a",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE __unix OFF",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-058b",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE __unix AS PARAMETER",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-059",
+  "page": "GUID-1A4F8633 (VC 11.0 ja); F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE __unix OFF",
+    "      $IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: $IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-060a",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $SET CONSTANT __unix(1)",
+    "      $IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-060b",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 __unix VALUE 2.",
+    "       PROCEDURE DIVISION.",
+    "      $IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-061",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $SET CONSTANT __unix(1)",
+    "      $IF __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: $IF __windows DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-062a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $SET CONSTANT __unix(1)",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-062b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       78 __unix VALUE 2.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:7:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-063a",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix = 1",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "it is defined without a value",
+  "also": [
+   ">>IF __unix = 1"
+  ],
+  "not": [
+   "platform which compiles"
+  ]
+ },
+ {
+  "id": "MIF-063b",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>EVALUATE __unix",
+    "       >>WHEN 1",
+    "           DISPLAY \"A\".",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"B\".",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "it is defined without a value",
+  "also": [
+   ">>WHEN 1"
+  ],
+  "not": [
+   "platform which compiles"
+  ]
+ },
+ {
+  "id": "MIF-063c",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>EVALUATE 1",
+    "       >>WHEN __unix",
+    "           DISPLAY \"A\".",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"B\".",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "it is defined without a value",
+  "also": [
+   ">>WHEN __unix"
+  ],
+  "not": [
+   "platform which compiles"
+  ]
+ },
+ {
+  "id": "MIF-064a",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $IF __unix = 1",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "it is defined without a value",
+  "also": [
+   "$IF __unix = 1"
+  ],
+  "not": [
+   "platform which compiles"
+  ]
+ },
+ {
+  "id": "MIF-064b",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $IF NOT __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "$IF NOT __unix DEFINED: not supported: ",
+  "also": [],
+  "not": [
+   "platform which compiles"
+  ]
+ },
+ {
+  "id": "MIF-064c",
+  "page": "HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $IF __native DEFINED OR __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "$IF __native DEFINED OR __unix DEFINED: not supported: ",
+  "also": [],
+  "not": [
+   "platform which compiles"
+  ]
+ },
+ {
+  "id": "MIF-065",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE X AS __unix",
+    "           DISPLAY \"A\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>DEFINE X AS __unix, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-066a",
+  "page": "GUID-FA468BC8, GUID-6AF0F900 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF 1 = 2",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"C\".",
+    "       >>ELSE",
+    "           DISPLAY \"D\".",
+    "       >>END-IF",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-066b",
+  "page": "GUID-FA468BC8, GUID-6AF0F900 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>EVALUATE TRUE",
+    "       >>WHEN 1 = 1",
+    "           DISPLAY \"A\".",
+    "       >>WHEN __unix DEFINED",
+    "           DISPLAY \"B\".",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-066c",
+  "page": "GUID-FA468BC8, GUID-6AF0F900 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>EVALUATE __unix",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"A\".",
+    "       >>END-EVALUATE",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-067",
+  "page": "GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE X AS \"__unix\"",
+    "       >>IF X = \"__unix\"",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-068a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           COPY CO.",
+    "           GOBACK.",
+    ""
+   ],
+   "CO.cpy": [
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "CO.cpy:1:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-068b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"T\".",
+    "           CALL \"U\".",
+    "           GOBACK.",
+    "       END PROGRAM A.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. U.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    "       END PROGRAM U.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:11:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-068c",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       >>IF __unix DEFINED",
+    "       01 X PIC X(3) VALUE \"uni\".",
+    "       >>ELSE",
+    "       01 X PIC X(5) VALUE \"win\".",
+    "       >>END-IF",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse",
+   "X is"
+  ]
+ },
+ {
+  "id": "MIF-069a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       >>IF __unix DEFINED",
+    "      * unix",
+    "       >>END-IF",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"A\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:1:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-069b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"A\".",
+    "           GOBACK.",
+    "       >>IF __unix DEFINED",
+    "      * unix",
+    "       >>END-IF",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:6:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-070a",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en); ours: with a platform the constants count in >>IF too",
+  "state": "holds",
+  "options": [
+   "--rules",
+   "unix.toml"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "       >>EVALUATE TRUE",
+    "       >>WHEN __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"B\".",
+    "       >>END-EVALUATE",
+    "      $IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ],
+   "unix.toml": [
+    "format = 1",
+    "name = \"of-unix\"",
+    "extends = [\"MF\"]",
+    "platform = \"unix\"",
+    ""
+   ]
+  },
+  "shows": [
+   "A",
+   "B",
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-070b",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en); ours: with a platform the constants count in >>IF too",
+  "state": "holds",
+  "options": [
+   "--rules",
+   "win.toml"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "       >>EVALUATE TRUE",
+    "       >>WHEN __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"B\".",
+    "       >>END-EVALUATE",
+    "      $IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ],
+   "win.toml": [
+    "format = 1",
+    "name = \"of-windows\"",
+    "extends = [\"MF\"]",
+    "platform = \"windows\"",
+    ""
+   ]
+  },
+  "shows": [
+   "B",
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-070c",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en); ours: with a platform the constants count in >>IF too",
+  "state": "holds",
+  "options": [
+   "--define",
+   "__unix"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "       >>EVALUATE TRUE",
+    "       >>WHEN __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"B\".",
+    "       >>END-EVALUATE",
+    "      $IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "A",
+   "B",
+   "A"
+  ]
+ },
+ {
+  "id": "MIF-070d",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en); ours: with a platform the constants count in >>IF too",
+  "state": "holds",
+  "options": [
+   "--define",
+   "__windows"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "       >>EVALUATE TRUE",
+    "       >>WHEN __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>WHEN OTHER",
+    "           DISPLAY \"B\".",
+    "       >>END-EVALUATE",
+    "      $IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "B",
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-071",
+  "page": "F_OHIvRdNqw_07PRG8U6Yw (VC 11.0 en); ours: they count in >>IF too",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __native DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "       >>IF __jvm DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "       >>IF __dotnet DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "A",
+   "B",
+   "B"
+  ],
+  "shows_in_java": [
+   "B",
+   "A",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-072a",
+  "page": "HRLHLHCOMP0N (VC 8.0 ja) is silent; ours: a name which nothing defines",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-072b",
+  "page": "HRLHLHCOMP0N (VC 8.0 ja) is silent; ours: a name which nothing defines",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-072c",
+  "page": "HRLHLHCOMP0N (VC 8.0 ja) is silent; ours: a name which nothing defines",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "MF:VC-8.0",
+   "--rules",
+   "MF"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "      $IF __windows DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY \"B\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "B",
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-073",
+  "page": "GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "wrong",
+  "options": [
+   "--rules",
+   "unix.toml"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE __unix AS PARAMETER",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ],
+   "unix.toml": [
+    "format = 1",
+    "name = \"of-unix\"",
+    "extends = [\"MF\"]",
+    "platform = \"unix\"",
+    ""
+   ]
+  },
+  "shows": [
+   "B"
+  ]
+ },
+ {
+  "id": "MIF-076a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "       >>DEFINE X AS 1",
+    "       >>ELSE",
+    "       >>DEFINE X AS 2",
+    "       >>END-IF",
+    "       >>IF X = 1",
+    "           DISPLAY \"one\".",
+    "       >>ELSE",
+    "           DISPLAY \"two\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse",
+   "X is"
+  ],
+  "graph": [
+   "one",
+   "two"
+  ]
+ },
+ {
+  "id": "MIF-076b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $IF __unix DEFINED",
+    "       >>DEFINE X AS 1",
+    "      $ELSE",
+    "       >>DEFINE X AS 2",
+    "      $END",
+    "       >>IF X = 1",
+    "           DISPLAY \"one\".",
+    "       >>ELSE",
+    "           DISPLAY \"two\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: $IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse",
+   "X is"
+  ],
+  "graph": [
+   "one",
+   "two"
+  ]
+ },
+ {
+  "id": "MIF-077a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE X AS __unix",
+    "       >>IF X = 1",
+    "           DISPLAY \"one\".",
+    "       >>ELSE",
+    "           DISPLAY \"two\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>DEFINE X AS __unix, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse",
+   ">>IF X"
+  ],
+  "graph": [
+   "one",
+   "two"
+  ]
+ },
+ {
+  "id": "MIF-077b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>DEFINE X AS __unix",
+    "       >>IF X DEFINED",
+    "           DISPLAY \"one\".",
+    "       >>ELSE",
+    "           DISPLAY \"two\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>DEFINE X AS __unix, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "one"
+  ]
+ },
+ {
+  "id": "MIF-078a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "       >>DEFINE X AS 1",
+    "       >>ELSE",
+    "           DISPLAY \"w\".",
+    "       >>END-IF",
+    "       >>IF X DEFINED",
+    "           DISPLAY \"one\".",
+    "       >>ELSE",
+    "           DISPLAY \"two\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "one",
+   "two",
+   "w"
+  ]
+ },
+ {
+  "id": "MIF-078b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-1A4F8633 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "       >>DEFINE X AS 1",
+    "       >>ELSE",
+    "       >>DEFINE X AS 1",
+    "       >>END-IF",
+    "       >>IF X = 1",
+    "           DISPLAY \"one\".",
+    "       >>ELSE",
+    "           DISPLAY \"two\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "one"
+  ]
+ },
+ {
+  "id": "MIF-079a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "      $SET CONSTANT K(1)",
+    "       >>ELSE",
+    "      $SET CONSTANT K(2)",
+    "       >>END-IF",
+    "      $IF K = 1",
+    "           DISPLAY \"one\".",
+    "      $ELSE",
+    "           DISPLAY \"two\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse",
+   "$IF K",
+   "K is"
+  ],
+  "graph": [
+   "one",
+   "two"
+  ]
+ },
+ {
+  "id": "MIF-079b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; HRLHLHCOMP0N (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       >>IF __unix DEFINED",
+    "       78 K VALUE 1.",
+    "       >>ELSE",
+    "       78 K VALUE 2.",
+    "       >>END-IF",
+    "       PROCEDURE DIVISION.",
+    "      $IF K = 1",
+    "           DISPLAY \"one\".",
+    "      $ELSE",
+    "           DISPLAY \"two\".",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "one",
+   "two"
+  ]
+ },
+ {
+  "id": "MIF-080a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "       >>IF NOVAR = 1",
+    "           DISPLAY \"n\".",
+    "       >>ELSE",
+    "           DISPLAY \"m\".",
+    "       >>END-IF",
+    "       >>ELSE",
+    "           DISPLAY \"w\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse",
+   "NOVAR"
+  ]
+ },
+ {
+  "id": "MIF-080b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           COPY NOTHERE.",
+    "       >>ELSE",
+    "           DISPLAY \"w\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: ",
+   "Missing copybook NOTHERE"
+  ],
+  "not": [
+   "Could not parse",
+   "something is missing"
+  ]
+ },
+ {
+  "id": "MIF-080c",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--rules",
+   "unix.toml"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "       >>IF NOVAR = 1",
+    "           DISPLAY \"n\".",
+    "       >>ELSE",
+    "           DISPLAY \"m\".",
+    "       >>END-IF",
+    "       >>ELSE",
+    "           DISPLAY \"w\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ],
+   "unix.toml": [
+    "format = 1",
+    "name = \"of-unix\"",
+    "extends = [\"MF\"]",
+    "platform = \"unix\"",
+    ""
+   ]
+  },
+  "told": "NOVAR is not defined",
+  "also": [],
+  "not": [
+   "platform which compiles"
+  ]
+ },
+ {
+  "id": "MIF-080d",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--rules",
+   "win.toml"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "       >>IF NOVAR = 1",
+    "           DISPLAY \"n\".",
+    "       >>ELSE",
+    "           DISPLAY \"m\".",
+    "       >>END-IF",
+    "       >>ELSE",
+    "           DISPLAY \"w\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ],
+   "win.toml": [
+    "format = 1",
+    "name = \"of-windows\"",
+    "extends = [\"MF\"]",
+    "platform = \"windows\"",
+    ""
+   ]
+  },
+  "shows": [
+   "w"
+  ]
+ },
+ {
+  "id": "MIF-081a",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       >>IF __unix DEFINED",
+    "       01 X PIC X(3)",
+    "       >>ELSE",
+    "       01 X PIC X(5)",
+    "       >>END-IF",
+    "           VALUE \"abc\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": []
+ },
+ {
+  "id": "MIF-081b",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           IF 1 = 1",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"u\" END-IF.",
+    "       >>ELSE",
+    "           DISPLAY \"w\" END-IF.",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "u",
+   "w"
+  ]
+ },
+ {
+  "id": "MIF-081c",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X PIC X VALUE \"x\".",
+    "       >>IF __unix DEFINED",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"u\".",
+    "       >>ELSE",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"w\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:6:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "u",
+   "w"
+  ]
+ },
+ {
+  "id": "MIF-081d",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       >>IF __unix DEFINED",
+    "       PROGRAM-ID. A.",
+    "       >>ELSE",
+    "       PROGRAM-ID. A IS INITIAL.",
+    "       >>END-IF",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"p\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:2:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ]
+ },
+ {
+  "id": "MIF-082",
+  "page": "ours: no page tells whether >>IF knows the constants, and the result differs by the platform; GUID-55BBB7F9 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           IF 1 = 1",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"u\"",
+    "       >>ELSE",
+    "           DISPLAY \"w\"",
+    "           ELSE",
+    "           DISPLAY \"n\"",
+    "       >>END-IF",
+    "           ELSE",
+    "           DISPLAY \"z\"",
+    "           END-IF.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:5:8: "
+  ],
+  "not": [
+   "Could not parse"
+  ],
+  "graph": [
+   "u",
+   "z"
+  ]
+ },
+ {
+  "id": "MIF-083a",
+  "page": "GUID-FA468BC8 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           THIS IS NOT COBOL.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "Incomplete parse",
+  "also": [],
+  "not": [
+   "platform which compiles"
+  ]
+ },
+ {
+  "id": "MIF-083b",
+  "page": "GUID-FA468BC8 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "it has no >>END-IF",
+  "also": [],
+  "not": [
+   "platform which compiles"
+  ]
+ },
+ {
+  "id": "MIF-084a",
+  "page": "ours: the text of one platform is read, and what was not looked at has to be told",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "       >>ELSE",
+    "           DISPLAY NOPE.",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse",
+   "NOPE"
+  ],
+  "graph": [
+   "A",
+   "NOPE"
+  ]
+ },
+ {
+  "id": "MIF-084b",
+  "page": "ours: the text of one platform is read, and what was not looked at has to be told",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "      $IF __unix DEFINED",
+    "           DISPLAY \"A\".",
+    "      $ELSE",
+    "           DISPLAY NOPE.",
+    "      $END",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: $IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on UNIX: the branch for Windows was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse",
+   "NOPE"
+  ],
+  "graph": [
+   "A",
+   "NOPE"
+  ]
+ },
+ {
+  "id": "MIF-084c",
+  "page": "ours: the text of one platform is read, and what was not looked at has to be told",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "       >>IF __unix DEFINED",
+    "           THIS IS NOT COBOL.",
+    "       >>ELSE",
+    "           DISPLAY \"B\".",
+    "       >>END-IF",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml, or give --define __windows or --define __unix; read as on Windows: the branch for UNIX was not checked",
+  "also": [
+   "a.cbl:4:8: "
+  ],
+  "not": [
+   "Could not parse",
+   "NOT COBOL"
+  ],
+  "graph": [
+   "B"
+  ]
  }
 ]

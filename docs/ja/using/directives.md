@@ -1206,6 +1206,54 @@ ibmcomp
 | 単独のブール値。`>>DEFINE V AS B'1'` の後の `>>IF V` や、`>>EVALUATE TRUE` の後の `>>WHEN V` など。`DEFINE V(TRUE)` が値を与える `>>DEFINE V AS PARAMETER` の `V` も同じ | 11.0、12.0、およびリリースを指定しないときは、`BINLIT"BOOLEAN"` がなければ拒否。その前に `$SET BINLIT"BOOLEAN"` と書く | YG_KLQcp4_rj44fxtt1Gug、kof1742953057980、GUID-9B910ADC |
 | 数字で始まるかハイフンを含む、`EXEC ORACLE DEFINE` またはオプション `DEFINE` のシンボル | 拒否。別の名前を付ける | GUID-1252DB09 |
 | 文字列のある `$DISPLAY` | 文字列はメッセージとして出し、プログラムの出力には入れない | HRLHLHCOMP0K |
+| `__unix` または `__windows` で、プラットフォームが与えられておらず、結果がプラットフォームによって違うもの | 拒否。規則ファイルで `platform` を与えるか、`--define` を使う | HRLHLHCOMP0N, F_OHIvRdNqw_07PRG8U6Yw |
+| 同じで、`__unix DEFINED OR __windows DEFINED` のようにどちらでも結果が同じもの | その結果を取る | HRLHLHCOMP0N, GUID-55BBB7F9 |
+| ソース自身が定義する `__unix` または `__windows`：`>>IF` には `>>DEFINE`、`$IF` には `CONSTANT` かレベル 78 | 定義されている | GUID-1A4F8633, HRLHLHCOMP0N |
+
+**Micro Focus のプログラムの `$IF`、`$ELIF`、`>>IF`、`>>WHEN`、`>>DEFINE` が `__unix` または `__windows` を使い、プラットフォームが与えられていないときも対象です。** リリース 9.0 以降とリリースの指定がないとき、コンパイラはコンパイルするプラットフォームによってどちらか一方を定義します。Cobaltite は両方のプラットフォームについて条件を求めます。結果が同じならその分岐を取り、違えば実行の前にプログラムを拒否します。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PLACE.
+       PROCEDURE DIVISION.
+       >>IF __unix DEFINED
+           DISPLAY "unix"
+       >>ELSE
+           DISPLAY "windows"
+       >>END-IF
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF PLACE.cbl
+```
+
+```
+not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles
+```
+
+- **対処：** 規則ファイルで、プロジェクト全体のプラットフォームを一度だけ与えます。
+
+```toml
+# on-unix.toml
+format = 1
+name = "on-unix"
+extends = ["MF"]
+platform = "unix"
+```
+
+```
+cobaltite run --dialect MF --rules on-unix.toml PLACE.cbl
+```
+
+- または、一つのコマンドだけに `--define __unix` か `--define __windows` で与えます。
+
+```
+cobaltite run --dialect MF --define __unix PLACE.cbl
+```
+
+- `check` と `lint` はこの拒否を `uncertain` として報告し、ソースを UNIX の場合として読みます。メッセージの終わりに、そのことと、Windows の分岐を検査していないことを示します。Windows のテキストだけが解析できるときは、その逆になります。
+- [グラフ](../ai/graph-export/units.md)には両方の分岐があり、この拒否を警告として示します。
 
 
 ## ポインターと RETURN-CODE の大きさ

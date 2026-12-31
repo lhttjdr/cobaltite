@@ -781,11 +781,10 @@ impl Dialect {
     /// and one for the code it compiles to, `__dotnet`, `__jvm` or `__native`, for `$IF ... DEFINED`
     /// (the pages of $IF and $DISPLAY of 9.0, HRLHLHCOMP0N and HRLHLHCOMP0K; Cumulative Changes from
     /// Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 37, among what 9.0 added). They get
-    /// no value. The pages of 8.0 do not have them; those of 10.0 and 11.0 no longer tell of them,
-    /// but no list of changes takes them away (the list of what 10.0 does not support or
-    /// deprecates in that of Visual COBOL for Visual Studio 10.0 does not have them), so they stay.
+    /// no value. The pages of 8.0 do not have them. The English pages of 11.0 and 12.0 do
+    /// (F_OHIvRdNqw_07PRG8U6Yw, 92iUBR5~NysOsdQ2WkhOnw); only the Japanese ones of 10.0 and 11.0 do not.
     /// The platform is that of the rules, not the computer this runs on; when it is not known,
-    /// neither is defined, and a condition with them is refused (see [`Dialect::not_known`]). There
+    /// the source is read as on each, and refused where that differs (see [`Dialect::not_known`]). There
     /// is no .NET code here, so never `__dotnet`.
     pub fn predefined(&self, target: CodeTarget) -> Vec<String> {
         if !self.has_predefined() {
@@ -1210,8 +1209,8 @@ impl Dialect {
         let expand = move |text: String| self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
         cobaltite_cobol::sources::conditional_compilation::MicroFocus {
             given: self.outside.map(|o| o.outside.to_vec()).unwrap_or_default(),
-            text_of: Box::new(move |directive| set_text(directive).map(expand)),
-            is_set: Box::new(move |given, asked| is_set(given, asked, self.version)),
+            text_of: std::rc::Rc::new(move |directive| set_text(directive).map(expand)),
+            is_set: std::rc::Rc::new(move |given, asked| is_set(given, asked, self.version)),
             constants_of: |text| values(text, "CONSTANT"),
             parameters_of: |text| values(text, "DEFINE"),
             // lrcomp of Net Express 3.0 to 4.0 and Server Express 1.0 to 4.0: levels 11 and 12.
@@ -1219,7 +1218,7 @@ impl Dialect {
             binlit_of: cobaltite_rules::options::binlit_of,
             // The English page of 11.0 is the first which tells it; the Japanese ones up to 11.0 do not.
             booleans_need_binlit: self.version.is_none() || self.micro_focus_level().is_some_and(|l| l >= 24),
-            refusal: Box::new(move |code, place| {
+            refusal: std::rc::Rc::new(move |code, place| {
                 use cobaltite_rules::unspecified::{registry, Decision, Policy};
                 match registry().decide(code, &Policy::all(self.level_of_condition_point(code))) {
                     Decision::Refuse(r) => r.with(place),

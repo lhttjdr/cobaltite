@@ -1,10 +1,10 @@
 //! COPY, REPLACE, conditional compilation and source formats: the programs of `design/cases/copy-replace.tsv`, each with the page it
 //! rests on, run with `run`. All of it is done before run, compiled programs and Java part. Those of `design/cases/mf-oldcopy.tsv`, `OLC-`,
-//! and of `design/cases/procobol-copybooks.tsv`, `PHC-`, also compiled and in Java; a row with several programs has a letter behind its number for each.
+//! of `design/cases/procobol-copybooks.tsv`, `PHC-`, and those about the platform, `MIF-049` to `MIF-084`, also compiled and in Java; a row with several programs has a letter behind its number for each.
 //!
 //! `source_cases.json` has for each row its files (`a.cbl` is the program), what it shows, or for a program which has to be refused
 //! what is told, `told` and further texts in `also`; both for a message which does not stop it. `java`: the words with which the translation
-//! refuses what it does not do yet. A row whose state is `wrong` is a known defect, `defect` in the table. It is run too: one which holds fails the
+//! refuses what it does not do yet; `shows_in_java`: what it shows there, if that differs; `graph`: the operands of its DISPLAY statements in the graph. A row whose state is `wrong` is a known defect, `defect` in the table. It is run too: one which holds fails the
 //! test, so who corrects the defect writes `holds` here and `ok` or `refused` there.
 
 use std::collections::BTreeSet;
@@ -39,9 +39,19 @@ fn is_told(case: &Value, told: &str) -> bool {
     case["told"].as_str().into_iter().chain(also).all(|t| told.contains(t)) && !not.any(|t| told.contains(t))
 }
 
-/// Whether the row is of a table whose programs also run compiled and in Java, and can have a letter behind the number.
-fn has_letters(id: &str) -> bool {
+/// Whether the row is of a table about the text of COPY and SQL.
+fn is_of_copy(id: &str) -> bool {
     id.starts_with("OLC-") || id.starts_with("PHC-")
+}
+
+/// Whether the row is about a condition on the platform, which Micro Focus defines `__unix` or `__windows` by.
+fn is_of_platform(id: &str) -> bool {
+    ("MIF-049".."MIF-086").contains(&id)
+}
+
+/// Whether its program also runs compiled and in Java, and can have a letter behind the number.
+fn has_letters(id: &str) -> bool {
+    is_of_copy(id) || is_of_platform(id)
 }
 
 /// The output without the spaces at the end of its lines and without empty lines at its end.
@@ -135,8 +145,9 @@ fn old_copy_compiled_and_in_java_hrcdrhcdir90() {
         };
         let differs = |way: &str, translated: &Output, o: &Output| {
             let (out, told) = (String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+            let shown = if way == "java" && case["shows_in_java"].is_array() { &case["shows_in_java"] } else { &case["shows"] };
             let holds = match shows {
-                true => o.status.code() == Some(0) && trimmed(&out) == trimmed(&lines(&case["shows"])) && is_told(case, &(String::from_utf8_lossy(&translated.stderr) + &*told)),
+                true => o.status.code() == Some(0) && trimmed(&out) == trimmed(&lines(shown)) && is_told(case, &(String::from_utf8_lossy(&translated.stderr) + &*told)),
                 false => o.status.code() == Some(1) && out.is_empty() && case["told"].is_string() && is_told(case, &told),
             };
             (!holds).then(|| format!("{} {way}: {:?}\n{out}{told}", text(case, "id"), o.status.code()))
@@ -186,7 +197,7 @@ const GRAPH_TELLS: [&str; 10] = ["PHC-102", "PHC-070", "PHC-071", "PHC-072", "PH
 fn old_copy_in_check_lint_and_the_graph_hrcdrhcdir90() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("old-copy-checked-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
-    let of_directive: Vec<Value> = cases().into_iter().filter(|c| has_letters(text(c, "id")) && text(c, "state") == "holds").collect();
+    let of_directive: Vec<Value> = cases().into_iter().filter(|c| is_of_copy(text(c, "id")) && text(c, "state") == "holds").collect();
     let faults: Vec<Vec<String>> = parallel::each(&of_directive, || (), |_, case| {
         let id = text(case, "id");
         let folder = work.join(id);
@@ -233,6 +244,98 @@ fn old_copy_in_check_lint_and_the_graph_hrcdrhcdir90() {
     let _ = fs::remove_dir_all(&work);
 }
 
+/// The rows about the platform (HRLHLHCOMP0N, GUID-1A4F8633): where the program is refused for it, each command tells the refusal once and
+/// nothing beside it, `check` and `lint` as uncertain with status 0, `check --for` once more for the ways, and the graph as the one warning
+/// of the unit, without the note on what was read where it has both branches. Of a program which runs nothing is told.
+#[test]
+fn conditions_on_the_platform_in_check_lint_and_the_graph_hrlhlhcomp0n() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("platform-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    let of_platform: Vec<Value> = cases().into_iter().filter(|c| is_of_platform(text(c, "id")) && text(c, "state") == "holds").collect();
+    assert!(of_platform.len() > 60, "{}", of_platform.len());
+    let faults: Vec<Vec<String>> = parallel::each(&of_platform, || (), |_, case| {
+        let id = text(case, "id");
+        let folder = work.join(id);
+        write(case, &folder);
+        fs::create_dir_all(folder.join("java")).unwrap();
+        let options = options(case);
+        let cobaltite = |command: &[&str], more: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(command).args(more).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+        let ask = |command: &[&str]| cobaltite(command, &[&["a.cbl", "--dialect", "MF", "--preprocess", "-I", "."], &options[..]].concat());
+        let refusal = case["told"].as_str().filter(|t| t.contains("by the platform which compiles"));
+        // The missing copybook of the branch which was read is told by the preprocessing.
+        let beside = usize::from(id == "MIF-080b");
+        // Where both branches make a second unit side by side, the graph has it and tells of it.
+        let beside_in_graph = beside + usize::from(["MIF-081c", "MIF-081d"].contains(&id));
+        // A block on the platform without its end is wrong for both reasons; the parser stops a run at the first.
+        let is_both = id == "MIF-083b";
+        let mut faults = Vec::new();
+        let mut hold = |what: &str, holds: bool, o: &Output| {
+            let told = String::from_utf8_lossy(&o.stdout) + String::from_utf8_lossy(&o.stderr);
+            faults.extend((!holds).then(|| format!("{id} {what}: {:?}\n{told}", o.status.code())));
+        };
+        let told_in = |o: &Output| -> Vec<String> {
+            let all = String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr);
+            all.lines().filter(|l| [": not supported", ": warning: ", ": error: ", ": problem: ", ": uncertain: ", ": preprocessing: "].iter().any(|k| l.contains(k))).map(String::from).collect()
+        };
+        for command in [&["run"][..], &["compile", "-o", "made"], &["java", "-o", "java"], &["check"], &["lint"]] {
+            let is_checked = matches!(command[0], "check" | "lint");
+            let o = if refusal.is_some() || is_checked { ask(command) } else { continue };
+            let told = told_in(&o);
+            let holds = match refusal {
+                Some(words) => told.iter().filter(|l| l.contains(words)).count() == 1 && told.len() == 1 + beside && o.status.code() == Some(i32::from(!is_checked)),
+                // Another refusal, told in its own words.
+                None if is_both && is_checked => told.len() == 2 && told.iter().any(|l| l.contains(text(case, "told"))) && told.iter().any(|l| l.contains("by the platform which compiles")),
+                None if case["told"].is_string() => is_told(case, &told.join("\n")),
+                None => told.is_empty() && o.status.code() == Some(0),
+            };
+            hold(command[0], holds, &o);
+        }
+        if let Some(words) = refusal {
+            let o = ask(&["check", "--json", "--for", "run,compile,java"]);
+            let document: Value = serde_json::from_slice(&o.stdout).unwrap_or_default();
+            let found: Vec<&Value> = document["diagnostics"].as_array().into_iter().flatten().filter(|d| d["text"].as_str().is_some_and(|t| t.contains(words))).collect();
+            let ids: BTreeSet<&str> = found.iter().filter_map(|d| d["id"].as_str()).collect();
+            let is_placed = found.iter().all(|d| d["position"]["line"].is_u64() && d["position"]["column"] == 8);
+            let holds = found.len() == 2 && is_placed && ids == BTreeSet::from(["check.unsupported.feature", "run.program.not-executable"]);
+            let by_all = found.iter().any(|d| d["refused_by"] == serde_json::json!(["run", "compile", "java"]));
+            hold("check --for", holds && by_all && o.status.code() == Some(1), &o);
+        }
+        if options.is_empty() {
+            fs::write(folder.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n").unwrap();
+            let out = work.join(format!("graph-{id}"));
+            let o = cobaltite(&["analyze", "--project", ".", "--compress", "none", "-o", out.to_str().unwrap()], &[]);
+            let manifest: Value = fs::read_to_string(out.join("manifest.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+            let warnings = manifest["units"]["a.cbl"]["warnings"].as_array().cloned().unwrap_or_default();
+            let of_condition: Vec<&Value> = warnings.iter().filter(|w| w["id"] == "check.unsupported.feature").collect();
+            let holds = match (refusal, &of_condition[..]) {
+                (Some(words), [one]) => {
+                    let (words, note) = words.split_once("; read as on ").unwrap();
+                    // Only where the text of both branches does not parse the graph has that of one platform.
+                    let is_of_one = ["MIF-082", "MIF-084c"].contains(&id);
+                    let told = one["text"].as_str().unwrap();
+                    told.contains(words) && told.contains("; read as on ") == is_of_one && (!is_of_one || told.ends_with(note)) && one["position"]["end_line"].is_u64() && warnings.len() == 1 + beside_in_graph
+                }
+                (None, []) => !is_both,
+                (None, [_]) => is_both,
+                _ => false,
+            };
+            hold(&format!("analyze {warnings:?}"), holds && (o.status.success() || refusal.is_none()), &o);
+            if let Some(shown) = case["graph"].as_array() {
+                let graph = fs::read_to_string(out.join("graph.ndjson")).unwrap_or_default();
+                let mut statements: Vec<String> = graph.lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).filter(|v| v["labels"][0] == "Statement").filter_map(|v| v["properties"]["text"].as_str().and_then(|t| t.strip_prefix("DISPLAY ")).map(|t| t.trim_matches('"').to_string())).collect();
+                statements.sort();
+                // The one of a copybook or an item is no literal of the case.
+                statements.retain(|s| s != "X");
+                hold(&format!("graph {statements:?}"), statements.iter().map(String::as_str).eq(shown.iter().map(|s| s.as_str().unwrap())), &o);
+            }
+        }
+        faults
+    });
+    let faults: Vec<String> = faults.into_iter().flatten().collect();
+    assert!(faults.is_empty(), "{} differ:\n{}", faults.len(), faults.join("\n\n"));
+    let _ = fs::remove_dir_all(&work);
+}
+
 /// The programs and the tables are of the same rows: each program has its row, and each row which a page settles its program. The
 /// rows about `check` alone, with `n/a` for run, have none, and those of OLDCOPY which another test runs.
 #[test]
@@ -241,7 +344,7 @@ fn every_row_has_its_program() {
     let mut rows = BTreeSet::new();
     for l in table("copy-replace.tsv").lines().skip(1).chain(table("mf-oldcopy.tsv").lines().skip(1)).chain(table("procobol-copybooks.tsv").lines().skip(1)) {
         let r: Vec<&str> = l.split('\t').collect();
-        let is_here = r[8] != "unsettled" && r[4] != "n/a" && (!has_letters(r[0]) || r[7].contains("source_cases.rs::source_cases"));
+        let is_here = r[8] != "unsettled" && r[4] != "n/a" && (!is_of_copy(r[0]) || r[7].contains("source_cases.rs::source_cases"));
         if is_here {
             assert!(rows.insert((r[0].to_string(), r[8] == "defect")), "{} twice", r[0]);
         }

@@ -1088,8 +1088,10 @@ fn make_parser(o: &Options, keep_tokens: bool) -> Result<CobolParser, String> {
     parser_for(o, keep_tokens, Purpose::Text, CodeTarget::Native)
 }
 
+/// For `unknown`, which lists what is not understood in all of a source, so in both branches of a condition on the platform.
 fn analysing_parser(o: &Options) -> Result<CobolParser, String> {
-    parser_for(o, false, Purpose::Analysis, CodeTarget::Native)
+    let config = ParserConfig { branches_of_one_platform: false, ..config_for(o, false, Purpose::Analysis, CodeTarget::Native) };
+    parser_with(o, config)
 }
 
 /// For programs which are to be executed, or compiled to `target`, see [`ParserConfig::executing`]
@@ -1134,6 +1136,7 @@ fn config_for(o: &Options, keep_tokens: bool, purpose: Purpose, target: CodeTarg
     let mut config = o.config.clone();
     config.executing = purpose == Purpose::Execution;
     config.debugging_mode = purpose != Purpose::Text;
+    config.branches_of_one_platform = purpose != Purpose::Text;
     config.target = target;
     config.keep_tokens = keep_tokens;
     config.strict = o.strict.then_some(o.syntax);

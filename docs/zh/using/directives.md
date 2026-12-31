@@ -1206,6 +1206,54 @@ ibmcomp
 | 单独的布尔值，如 `>>DEFINE V AS B'1'` 之后的 `>>IF V`，或 `>>EVALUATE TRUE` 之后的 `>>WHEN V`；由 `DEFINE V(TRUE)` 给出值的 `>>DEFINE V AS PARAMETER` 的 `V` 也一样 | 在 11.0、12.0 以及不指定版本时，没有 `BINLIT"BOOLEAN"` 就拒绝。请在它之前写 `$SET BINLIT"BOOLEAN"` | YG_KLQcp4_rj44fxtt1Gug、kof1742953057980、GUID-9B910ADC |
 | `EXEC ORACLE DEFINE` 或选项 `DEFINE` 的符号以数字开头或含连字符 | 拒绝。请换一个名字 | GUID-1252DB09 |
 | 带文本的 `$DISPLAY` | 文本出现在消息中，不在程序的输出中 | HRLHLHCOMP0K |
+| `__unix` 或 `__windows`，没有给出平台，而结果因平台不同 | 拒绝。在规则文件中给出 `platform`，或使用 `--define` | HRLHLHCOMP0N, F_OHIvRdNqw_07PRG8U6Yw |
+| 同上，但两种平台结果相同，如 `__unix DEFINED OR __windows DEFINED` | 取这一结果 | HRLHLHCOMP0N, GUID-55BBB7F9 |
+| 源程序自己定义的 `__unix` 或 `__windows`：`>>IF` 看 `>>DEFINE`，`$IF` 看 `CONSTANT` 或 78 级 | 已定义 | GUID-1A4F8633, HRLHLHCOMP0N |
+
+**如果 Micro Focus 程序的 `$IF`、`$ELIF`、`>>IF`、`>>WHEN` 或 `>>DEFINE` 用到 `__unix` 或 `__windows`，而没有给出平台，程序也会受影响。** 从 9.0 版起，以及未指定版本时，编译器按编译所在的平台定义其中一个。Cobaltite 按两种平台分别求出条件：结果相同就取那个分支，结果不同就在运行之前拒绝程序：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PLACE.
+       PROCEDURE DIVISION.
+       >>IF __unix DEFINED
+           DISPLAY "unix"
+       >>ELSE
+           DISPLAY "windows"
+       >>END-IF
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF PLACE.cbl
+```
+
+```
+not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles
+```
+
+- **解决办法：** 在规则文件中为整个项目给出一次平台：
+
+```toml
+# on-unix.toml
+format = 1
+name = "on-unix"
+extends = ["MF"]
+platform = "unix"
+```
+
+```
+cobaltite run --dialect MF --rules on-unix.toml PLACE.cbl
+```
+
+- 或者只为一条命令给出，用 `--define __unix` 或 `--define __windows`：
+
+```
+cobaltite run --dialect MF --define __unix PLACE.cbl
+```
+
+- `check` 和 `lint` 把这一拒绝报告为 `uncertain`，并按 UNIX 读取源程序。消息末尾会说明这一点，并说明没有检查 Windows 的分支。如果只有 Windows 的文本能够解析，则正好相反。
+- [图](../ai/graph-export/units.md)包含两个分支，并以警告给出这一拒绝。
 
 
 ## 指针和 RETURN-CODE 的大小

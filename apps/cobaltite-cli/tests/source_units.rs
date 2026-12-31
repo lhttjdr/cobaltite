@@ -2315,16 +2315,20 @@ fn a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633() 
         checked(&f, &options, &[warned(6, &format!(">>WHEN {condition}")), may("9:1", "01 N PIC X(8) VALUE \"A\""), no_length("7:1", "N")], &format!("STR-358 >>EVALUATE {dialect}"));
     }
     // The platform is not known, so neither is what the compiler defines itself (the note of an opened block, and of a branch).
-    for (open, other, end, place) in [("$IF __unix DEFINED", "$ELSE", "$END", "8:1"), ("$SET CONSTANT A(1)\n$IF A = 2\n01 N PIC X\n$ELIF __unix DEFINED", "$ELSE", "$END", "11:1")] {
+    // The text is read as on UNIX, where the entry is whole, so the refusal for the platform is all which is told.
+    for (open, other, end, place) in [
+        ("$IF __unix DEFINED", "$ELSE", "$END", "5:2"),
+        ("$SET CONSTANT A(1)\n$IF A = 2\n01 N PIC X\n$ELIF __unix DEFINED", "$ELSE", "$END", "8:2"),
+        (">>IF __unix DEFINED", ">>ELSE", ">>END-IF", "5:1"),
+    ] {
         let f = Folder::new("condition-platform", &[("t.cbl", &heads(open, other, end))]);
         let done = f.free(&["check"], "MF", &["t.cbl"]);
-        assert!(done.status == Some(0) && done.out.contains(&may(place, "01 N PIC X(8) VALUE \"A\"")) && done.out.contains("__unix"), "STR-358 {open}: {done:?}");
+        let told: Vec<&str> = done.out.lines().filter(|l| l.contains(": uncertain: ") || l.contains(": problem: ")).collect();
+        let is_platform = |l: &str| l.starts_with(&format!("t.cbl:{place}: uncertain: not supported: ")) && l.contains("by the platform which compiles") && l.ends_with("; read as on UNIX: the branch for Windows was not checked");
+        assert!(done.status == Some(0) && matches!(told[..], [one] if is_platform(one)), "STR-358 {open}: {done:?}");
         let done = f.free(&["check", "--define", "__unix"], "MF", &["t.cbl"]);
         assert_eq!((done.status, &*done.out), (Some(0), ""), "STR-358 {open}: {done:?}");
     }
-    // What nothing else tells yet is asked of the reading itself.
-    let f = Folder::new("condition-platform-iso", &[("t.cbl", &heads(">>IF __unix DEFINED", ">>ELSE", ">>END-IF"))]);
-    checked(&f, &FREE, &[may("8:1", "01 N PIC X(8) VALUE \"A\""), no_length("6:1", "N")], "STR-358 >>IF __unix");
     let block = |open: &str| format!("{open}\n01 M PIC X.\n$END\n");
     for (row, text, lines) in [
         ("STR-359 before", format!("{VALU}{}", block("$IF NOSUCH = 1")), vec![warned(6, "$IF NOSUCH = 1"), is("5:20", "\"A\""), no_length("5:1", "N")]),

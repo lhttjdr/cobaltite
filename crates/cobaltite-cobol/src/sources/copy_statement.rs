@@ -22,7 +22,7 @@ enum Within {
 }
 
 /// Follows the words of a program.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct CopyStatement {
     within: Within,
     /// Whether the next word starts a sentence.

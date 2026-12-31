@@ -235,6 +235,7 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
         dialect: syntax_of(settings).ok(),
         executing: false,
         debugging_mode: true,
+        branches_of_one_platform: false,
         symbols: match settings.sql {
             SqlPrecompiler::Oracle => {
                 let levels: Vec<&[String]> = settings.precompiler_options.iter().map(Vec::as_slice).collect();
@@ -439,7 +440,8 @@ impl Session {
         set_thread(settings)?;
         let outside = directives(settings)?;
         // First, as it tells the settings which cannot be taken, with the file.
-        let opts = ParseOptions { read, ..options(path, &text, settings)? };
+        // The graph has all branches (`as_check`); the editor tells what check tells.
+        let opts = ParseOptions { read, branches_of_one_platform: !as_check, ..options(path, &text, settings)? };
         let oracle = oracle(settings)?;
         let encoding = convert::program_encoding(Path::new(path), settings)?;
         let format = match opts.format {
@@ -490,7 +492,7 @@ impl Session {
     pub fn outcome(&mut self, path: &str, settings: &ParserSettings, target: CodeTarget) -> Result<ParseOutcome, ApiError> {
         // Copybooks are read with the same encoding, which this sets.
         let (text, read) = read_source_checked(path, settings)?;
-        let opts = ParseOptions { executing: true, target, read: Some(read), ..options(path, &text, settings)? };
+        let opts = ParseOptions { executing: true, branches_of_one_platform: true, target, read: Some(read), ..options(path, &text, settings)? };
         Ok(self.parser(settings, false)?.parse(&text, path, &opts, None))
     }
 
@@ -535,6 +537,8 @@ impl Session {
             strict: opts.strict,
             dialect: opts.dialect,
             debugging_mode,
+            // Both branches are laid out.
+            branches_of_one_platform: preprocessing.is_none(),
             symbols: opts.symbols,
             sql_include_folders: opts.sql_include_folders,
             cobcpy: opts.cobcpy,
