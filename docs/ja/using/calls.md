@@ -237,7 +237,23 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 <a id="translated-programs-which-stop-where-run-stops"></a>
 ## 変換したプログラムは run が止まるところで止まる
 
-**`cobaltite java` で変換したプログラムは、`cobaltite run` と同じ文で、同じ理由で止まります。ただし、まだ正しくないものがいくつかあります。** Micro Focus では、`K` が 0 のときの `COMPUTE C = E(K) + 1 / K ON SIZE ERROR ...` で、`run` は添字のために止まり、Java は `ON SIZE ERROR` の文を実行します。また、`K` が 0 のときの `CALL "SUB" USING E(K)` では、Java は `Index -1 out of bounds for length 3` で止まります。文の前に `IF` で `K` を調べてください。また、項目の外にはみ出す部分の `FUNCTION LENGTH` と、存在しない項目を使う `DIVIDE ... BY 0 ... ON SIZE ERROR` でも、`run` は止まりますが Java は続きます。`ON SIZE ERROR` のある文で添字の計算がゼロ除算になる場合（`J` が 0 のときの `E(5 / J)` など）は、`run` は `ON SIZE ERROR` の文を実行しますが、Java とコンパイルしたプログラムは `division by zero` で終了します。内容の分からないバイトがあるときは、どの方法でも[内容の分からないバイトがあるときの受け取り側と添字](other-results.md#receivers-and-subscripts-while-bytes-are-not-known)のとおりに続くか止まります。例外は二つあります。短いレコードの後、`K` が 0 のとき、Java は `CALL "NOSUCH" USING E(K) ON EXCEPTION` で止まります。`CALL` の前にレコード全体を要求するためです。また、`K` が 0 で `Q` がアドレスのないレコードのとき、コンパイルしたプログラムは `COMPUTE C = 1 / K + Q ON SIZE ERROR` で止まります。コンパイルしたプログラムは `rest = "unknown"` のある入力の記述を受け付けません。始めに `not supported in compiled programs: ` と、そのパラメーターの `rest = "unknown"` を示して終わります。1 つの文に誤りが 2 つあるときは、どちらも先に来るほうを示します。たとえば `MOVE E(I) TO T` の添字です。そのほかの添字では言葉も同じで、`a subscript of E is 0, and has to be from 1 to 3` です。変換結果の 1 行に 2 つの表の添字がある場合、Java は `a subscript of TN or E is 0` のように両方の名前を示すことがあります。ほかでは違うことがあります。`LINAGE` では Java は文字が数ではないと示し、項目も位置も示しません。
+**`cobaltite java` で変換したプログラムは、`cobaltite run` と同じ文で、同じ理由で止まります。ただし、まだ正しくないものがいくつかあります。**
+
+- Micro Focus では、`K` が 0 のときの `COMPUTE C = E(K) + 1 / K ON SIZE ERROR ...` で、`run` は添字のために止まり、Java は `ON SIZE ERROR` の文を実行します。`K` が 0 のときの `CALL "SUB" USING E(K)` では、Java は `Index -1 out of bounds for length 3` で止まります。文の前に `IF` で `K` を調べてください。
+- 項目の外にはみ出す部分の `FUNCTION LENGTH` と、存在しない項目を使う `DIVIDE ... BY 0 ... ON SIZE ERROR` では、`run` は止まりますが Java は続きます。
+- `ON SIZE ERROR` のある文で添字の計算がゼロ除算になる場合（`J` が 0 のときの `E(5 / J)` など）は、`run` は `ON SIZE ERROR` の文を実行しますが、Java とコンパイルしたプログラムは `division by zero` で終了します。
+
+**内容の分からないバイトがあるときは、** どの方法でも[内容の分からないバイトがあるときの受け取り側と添字](other-results.md#receivers-and-subscripts-while-bytes-are-not-known)のとおりに続くか止まります。例外は次のとおりです。
+
+- 短いレコードの後、`K` が 0 のとき、Java は `CALL "NOSUCH" USING E(K) ON EXCEPTION` で止まります。`CALL` の前にレコード全体を要求するためです。
+- `K` が 0 で `Q` がアドレスのないレコードのとき、コンパイルしたプログラムは `COMPUTE C = 1 / K + Q ON SIZE ERROR` で止まります。
+- コンパイルしたプログラムは `rest = "unknown"` のある入力の記述を受け付けません。始めに `not supported in compiled programs: ` と、そのパラメーターの `rest = "unknown"` を示して終わります。
+
+**メッセージの言葉：**
+
+- 1 つの文に誤りが 2 つあるときは、どちらも先に来るほうを示します。たとえば `MOVE E(I) TO T` の添字です。
+- そのほかの添字では言葉も同じで、`a subscript of E is 0, and has to be from 1 to 3` です。変換結果の 1 行に 2 つの表の添字がある場合、Java は `a subscript of TN or E is 0` のように両方の名前を示すことがあります。
+- ほかでは違うことがあります。`LINAGE` では Java は文字が数ではないと示し、項目も位置も示しません。
 
 **存在しない項目に `STRING` や `UNSTRING` が達しない場合、Java は `run` と同じく続きます。** たとえば `K` が 0 のときの、`STRING 'abcdef' E(K) DELIMITED BY SIZE INTO A`（`A` は 3 文字）の `E(K)` です。以前に変換したプログラムはそこで止まりました。変換し直してください（[どの作用対象か、例付き](string-subscripts.md#存在しない作用対象)）。
 

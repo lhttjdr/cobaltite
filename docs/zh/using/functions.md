@@ -615,6 +615,14 @@ END PROGRAM MAIN.
 
 **旁边另一个函数所保留的数据项也算操作数。** 在 `PUREF (X K)` 之后，`IF PUREF (X) = 1 OR CHANGE (K)` 和 `EVALUATE PUREF (X) WHEN CHANGE (K)` 在运行前被拒绝：`not supported yet: the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a statement before, and use the item`。
 
+**目前还不提示：省略实参时，有些语句照常运行，其结果取决于没有手册说明的次序。** 在给出过 `K` 的引用之后：
+
+- `K + VIAB (X)`，其中 `VIAB` 引用另一个函数时省略了该实参，而那个函数改变 `K`；经由函数所调用的程序时也是如此；
+- `IF PUREF (X) = 1 OR PUREF (Y K2)` 和 `EVALUATE PUREF (X) WHEN PUREF (Y K2)`：第一个 `PUREF` 可能使用 `K`，也可能使用 `K2`；
+- `EVALUATE` 之后的 `PUREF (X)`，而该 `EVALUATE` 中不一定到达的 `WHEN` 含有 `PUREF (Y K2)`。
+
+请在每个引用中都给出该实参，包括函数内部以及函数所调用的程序中的引用。这样语句就使用该实参运行，或者以上面的消息被拒绝。
+
 ## 条件和 `EVALUATE`
 
 条件从左到右求值，求出结果后就不再继续，因此结果已定的部分之后的条件函数不会被激活。写在 `IF`、`PERFORM UNTIL`、`SEARCH WHEN` 或 `EVALUATE` 条件中的函数就在该处激活；前面某个 `WHEN` 已匹配时，后面的 `WHEN` 不求值。
