@@ -1,0 +1,112 @@
+calls.tsv CALLS-394: `yes` for compiled, java, but a_parameter_in_working_storage_for_cics_hrlhlhdpf602 does not go it: name a test or write a program which does, or write `read`
+calls.tsv CALLS-971: `yes` for run, but contained_return_codes_and_names_of_an_entry_hrlhlhclanu020_hrlhlhpdf902 does not go it: name a test or write a program which does, or write `read`
+calls.tsv CALLS-1013: `yes` for compiled, but delimited_any_and_repeated_hrlhlhdpf602_hrlhlhpdf902_hrlhlhexam02 does not go it: name a test or write a program which does, or write `read`
+calls.tsv CALLS-1017: `yes` for run, but contained_return_codes_and_names_of_an_entry_hrlhlhclanu020_hrlhlhpdf902 does not go it: name a test or write a program which does, or write `read`
+checks-of-operations.tsv CHK-006: `yes` for compiled, but address_of_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001_hrlhlhpdf60l does not go it: name a test or write a program which does, or write `read`
+checks-of-operations.tsv CHK-007: `yes` for compiled, but computing_gets_to_a_parameter_only_without_a_size_error_hrlhlhpdf620s001 does not go it: name a test or write a program which does, or write `read`
+checks-of-operations.tsv CHK-008: `yes` for compiled, but unstring_gets_to_a_parameter_only_with_a_piece_hrlhlhpdf620s001 does not go it: name a test or write a program which does, or write `read`
+checks-of-operations.tsv CHK-009: `yes` for compiled, but string_gets_to_a_parameter_only_without_an_overflow_hrlhlhpdf620s001 does not go it: name a test or write a program which does, or write `read`
+control-flow.tsv CTL-298: `yes` for run, but constants_in_condition_names_are_as_literals_hrlhlhclanu014f005 does not go it: name a test or write a program which does, or write `read`
+files.tsv FILES-850: `yes` for compiled, java, but record_delimiter_by_version_ufi053_hrlhlhpdf209_guid_de0af376 does not go it: name a test or write a program which does, or write `read`
+giving.tsv GIV-006: `yes` for compiled, but giving_a_part_of_an_item_hrlhlhpdf907_hrlhlhpdf908 and stop_run_giving_hrlhlhpdfc06 does not go it: name a test or write a program which does, or write `read`
+giving.tsv GIV-025: `yes` for compiled, but giving_of_a_record_area_as_in_the_interpreter_hrcdrhcdir8s_hrlhlhpdf907 does not go it: name a test or write a program which does, or write `read`
+graph-and-dataflow.tsv GRF-137: `yes` for run, but graph_of_names_in_items_hrlhlhpdf804 does not go it: name a test or write a program which does, or write `read`
+library-routines.tsv LIB-066: `yes` for compiled, java, but check_for_gives_them_their_severity does not go it: name a test or write a program which does, or write `read`
+mf-classes.tsv MFC-031: `yes` for check, graph, but micro_focus_class_initialization_sets_class_data_11_4_2 and compiled_programs_do_what_run_does[oo-initialize-data-mf.cbl] and initialization_of_class_data_11_4_2 does not go it: name a test or write a program which does, or write `read`
+mf-classes.tsv MFC-034: `yes` for check, but micro_focus_class_initialization_sets_class_data_11_4_2 and compiled_programs_do_what_run_does[oo-initialize-data-mf.cbl] and initialization_of_class_data_11_4_2 does not go it: name a test or write a program which does, or write `read`
+mf-classes.tsv MFC-035: `yes` for check, but micro_focus_class_initialization_sets_class_data_11_4_2 and compiled_programs_do_what_run_does[oo-initialize-data-mf.cbl] and initialization_of_class_data_11_4_2 does not go it: name a test or write a program which does, or write `read`
+mf-display-numbers.tsv MDN-074: `yes` for java, but directive_cases does not go it: name a test or write a program which does, or write `read`
+mf-linkage-parts.tsv LKP-025: `yes` for check, but linkage_part_cases does not go it: name a test or write a program which does, or write `read`
+mf-linkage-parts.tsv LKP-026: `yes` for check, but linkage_part_cases does not go it: name a test or write a program which does, or write `read`
+mf-linkage-parts.tsv LKP-050: `yes` for check, but linkage_part_cases does not go it: name a test or write a program which does, or write `read`
+mf-linkage-parts.tsv LKP-051: `yes` for check, but linkage_part_cases does not go it: name a test or write a program which does, or write `read`
+mf-linkage-parts.tsv LKP-052: `yes` for check, but linkage_part_cases does not go it: name a test or write a program which does, or write `read`
+mf-linkage-parts.tsv LKP-053: `yes` for check, but linkage_part_cases does not go it: name a test or write a program which does, or write `read`
+mf-literals.tsv LIT-011: `yes` for check, but literals_without_a_character_son1742953227627 and compiled_programs_do_what_run_does[empty-literals-mf.cbl] and literals_without_a_character_son1742953227627 does not go it: name a test or write a program which does, or write `read`
+mf-literals.tsv LIT-036: `yes` for check, but literals_without_a_character_son1742953227627 and compiled_programs_do_what_run_does[empty-literals-mf.cbl] and literals_without_a_character_son1742953227627 does not go it: name a test or write a program which does, or write `read`
+mf-long-binary-items.tsv LBI-007: `yes` for compiled, but binary_items_of_more_than_8_bytes_refused_without_a_precompiler_sc27_8845_p328 does not go it: name a test or write a program which does, or write `read`
+mf-statements.tsv MFS-145: `yes` for check, but length_of_a_wide_currency_string_is_assumed_udt066_hrlhlhpdf40g does not go it: name a test or write a program which does, or write `read`
+mf-user-functions.tsv MUF-148: `yes` for compiled, but java_refuses_functions does not go it: name a test or write a program which does, or write `read`
+mf-user-functions.tsv MUF-241: `yes` for compiled, but definition_in_a_copy_file does not go it: name a test or write a program which does, or write `read`
+openesql-passwords.tsv PWD-050: `yes` for run, but a_password_which_copy_or_replace_brings_is_not_shown does not go it: name a test or write a program which does, or write `read`
+opentp1-openesql.tsv OES-066: `yes` for java, but compiled_programs_do_what_run_does[sql-dynamic-call-mf.cbl] does not go it: name a test or write a program which does, or write `read`
+plsql-binds.tsv PLB-002: `yes` for compiled, but a_text_bind_of_a_block_has_the_declared_length_t0571 does not go it: name a test or write a program which does, or write `read`
+plsql-binds.tsv PLB-009: `yes` for compiled, but a_raw_in_a_block_or_call_t0526 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-226: `yes` for compiled, but a_number_of_40_digits_of_the_interpreter_of_plsql_4_5 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-238: `yes` for compiled, but a_scrollable_cursor_for_update_after_a_procedure_in_java_3_16 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-242: `yes` for compiled, but the_sign_of_a_number_cut_to_0_and_the_limits_of_comp_1_4_5 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-243: `yes` for compiled, but texts_in_and_out_of_a_host_variable_4_4_4_7_4_8_4_24_4_30 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-244: `yes` for compiled, but oracle_method_4_cut_text_warns_8_8_8_9_4_20 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-268: `yes` for compiled, but groups_in_values_4_17_4_20 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-269: `yes` for compiled, but groups_in_values_4_17_4_20 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-270: `yes` for compiled, but groups_in_values_4_17_4_20 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-272: `yes` for compiled, but groups_in_values_4_17_4_20 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-273: `yes` for compiled, but groups_in_values_4_17_4_20 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-276: `yes` for compiled, but groups_in_values_4_17_4_20 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-277: `yes` for compiled, but groups_in_values_4_17_4_20 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-281: `yes` for compiled, but groups_in_values_4_17_4_20 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-283: `yes` for compiled, but groups_and_tables_in_other_statements_4_17_7_10 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-288: `yes` for compiled, but groups_and_tables_in_other_statements_4_17_7_10 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-289: `yes` for compiled, but groups_in_values_4_17_4_20 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-290: `yes` for compiled, but groups_in_values_4_17_4_20 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-291: `yes` for compiled, but groups_and_tables_in_other_statements_4_17_7_10 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-292: `yes` for compiled, but groups_in_values_4_17_4_20 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-293: `yes` for compiled, but groups_in_values_4_17_4_20 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-294: `yes` for compiled, but groups_in_values_4_17_4_20 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-295: `yes` for compiled, but groups_and_tables_in_other_statements_4_17_7_10 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-296: `yes` for compiled, but groups_and_tables_in_other_statements_4_17_7_10 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-300: `yes` for compiled, but groups_and_tables_in_other_statements_4_17_7_10 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-303: `yes` for compiled, but for_of_pro_cobol_7_12_7_13_e_30_e_42 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-304: `yes` for compiled, but groups_in_values_4_17_4_20 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-305: `yes` for compiled, but groups_and_tables_in_other_statements_4_17_7_10 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-316: `yes` for compiled, but neighbours_of_the_refused_forms_4_19_4_21_6_13_10_7 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-317: `yes` for compiled, but groups_elsewhere_4_17_pcb_00204 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-318: `yes` for compiled, but groups_elsewhere_4_17_pcb_00204 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-319: `yes` for compiled, but groups_elsewhere_4_17_pcb_00204 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-320: `yes` for compiled, but pseudotypes_of_pro_cobol_are_host_variables does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-321: `yes` for compiled, but groups_elsewhere_4_17_pcb_00204 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-322: `yes` for compiled, but for_of_pro_cobol_7_12_7_13_e_30_e_42 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-323: `yes` for compiled, but for_of_pro_cobol_7_12_7_13_e_30_e_42 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-326: `yes` for compiled, but for_of_pro_cobol_7_12_7_13_e_30_e_42 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-328: `yes` for compiled, but for_of_pro_cobol_7_12_7_13_e_30_e_42 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-329: `yes` for compiled, but for_of_pro_cobol_7_12_7_13_e_30_e_42 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-330: `yes` for compiled, but for_of_pro_cobol_7_12_7_13_e_30_e_42 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-331: `yes` for compiled, but a_literal_in_for_is_a_remark_7_13_e_40 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-333: `yes` for compiled, but for_of_pro_cobol_7_12_7_13_e_30_e_42 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-337: `yes` for compiled, but neighbours_of_the_refused_forms_4_19_4_21_6_13_10_7 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-339: `yes` for compiled, but groups_and_tables_in_other_statements_4_17_7_10 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-340: `yes` for compiled, but for_of_pro_cobol_7_12_7_13_e_30_e_42 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-341: `yes` for compiled, but for_of_pro_cobol_7_12_7_13_e_30_e_42 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-342: `yes` for compiled, but for_of_pro_cobol_7_12_7_13_e_30_e_42 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-343: `yes` for compiled, but for_of_pro_cobol_7_12_7_13_e_30_e_42 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-352: `yes` for compiled, but for_of_pro_cobol_7_12_7_13_e_30_e_42 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-356: `yes` for compiled, but for_of_pro_cobol_7_12_7_13_e_30_e_42 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-359: `yes` for compiled, but indicators_after_a_blank_4_19 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-360: `yes` for compiled, but indicators_after_a_blank_4_19 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-361: `yes` for compiled, but neighbours_of_the_refused_forms_4_19_4_21_6_13_10_7 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-362: `yes` for compiled, but indicators_after_a_blank_4_19 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-363: `yes` for compiled, but groups_and_tables_in_other_statements_4_17_7_10 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-364: `yes` for compiled, but neighbours_of_the_refused_forms_4_19_4_21_6_13_10_7 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-365: `yes` for compiled, but neighbours_of_the_refused_forms_4_19_4_21_6_13_10_7 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-366: `yes` for compiled, but groups_and_tables_in_other_statements_4_17_7_10 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-375: `yes` for compiled, but no_host_variables_of_pro_cobol_4_13_4_16_7_3 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-376: `yes` for compiled, but neighbours_of_the_refused_forms_4_19_4_21_6_13_10_7 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-377: `yes` for compiled, but no_host_variables_of_pro_cobol_4_13_4_16_7_3 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-383: `yes` for compiled, but no_host_variables_of_pro_cobol_4_13_4_16_7_3 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-387: `yes` for compiled, but no_host_variables_of_pro_cobol_4_13_4_16_7_3 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-390: `yes` for compiled, but no_host_variables_of_pro_cobol_4_13_4_16_7_3 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-391: `yes` for compiled, but neighbours_of_the_refused_forms_4_19_4_21_6_13_10_7 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-395: `yes` for compiled, but neighbours_of_the_refused_forms_4_19_4_21_6_13_10_7 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-396: `yes` for compiled, but neighbours_of_the_refused_forms_4_19_4_21_6_13_10_7 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-399: `yes` for compiled, but groups_elsewhere_4_17_pcb_00204 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-400: `yes` for compiled, but indicators_after_a_blank_4_19 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-403: `yes` for compiled, but text_for_the_database_with_groups_4_17 does not go it: name a test or write a program which does, or write `read`
+procobol-host-variables.tsv PHV-407: `yes` for compiled, but static_text_not_converted_to_nls_lang_guid_e8eed541_guid_302cbdbc_guid_50be1bb8 does not go it: name a test or write a program which does, or write `read`
+procobol-runtime.tsv PCR-078: `yes` for java, but the_example_of_sqlerrd3_after_an_error_8_9 and rows_processed_not_known_stop_a_compiled_program_8_9_usq118_usq119 does not go it: name a test or write a program which does, or write `read`
+rules-as-data.tsv RAD-074: `yes` for compiled, but unsettled_parts_of_the_run_rules_in_sql_guid_5ebbe48c_guid_f3afccf2 does not go it: name a test or write a program which does, or write `read`
+rules-as-data.tsv RAD-075: `yes` for compiled, but byte_order_is_not_told_for_giving_by_reference does not go it: name a test or write a program which does, or write `read`
+shared-storage.tsv SHS-113: `yes` for java, but shared_storage_cases does not go it: name a test or write a program which does, or write `read`
+shared-storage.tsv SHS-114: `yes` for java, but shared_storage_cases does not go it: name a test or write a program which does, or write `read`
+shared-storage.tsv SHS-116: `yes` for java, but shared_storage_cases does not go it: name a test or write a program which does, or write `read`
+unspecified-behaviour.tsv UNS-021: `yes` for compiled, java, but run_refuses_floating_items_of_micro_focus_by_default_uar001_hrlhlpdf603s005 does not go it: name a test or write a program which does, or write `read`
+111 errors, 356 notes

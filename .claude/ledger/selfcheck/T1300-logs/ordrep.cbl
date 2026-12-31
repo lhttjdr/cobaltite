@@ -1,0 +1,11 @@
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+      D    COPY NOTES.
+       REPLACE =="2"== BY =="3"==.
+       OBJECT-COMPUTER. PC.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D"
+           DISPLAY "2"
+           STOP RUN.

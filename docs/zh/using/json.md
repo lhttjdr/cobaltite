@@ -160,6 +160,7 @@
 | `check.data.currency-case` | 只有大小写不同的两个货币符号 |
 | `check.data.bwz-star` | NOBWZSTAR 下图像中有 * 的项的 BLANK WHEN ZERO |
 | `check.data.blank-when-zero` | 组项（Micro Focus 屏幕的组项除外）的 BLANK WHEN ZERO，或既不是 USAGE DISPLAY 的无符号数字项、也不是数字编辑项的 BLANK WHEN ZERO |
+| `check.data.justified` | 外部浮点数据项的 JUSTIFIED |
 | `check.data.external-name` | 一个程序中两个 EXTERNAL 描述的外部名相同 |
 | `check.types.typedef-level` | 既不是 01 级也不是 77 级的项上的 TYPEDEF |
 | `check.types.typedef-filler` | 没有名字的 TYPEDEF |
@@ -186,7 +187,7 @@
 | `check.moves.literal` | 不能传送给该项的字面量 |
 | `check.moves.not-integer` | 不表示整数的文字常量传送到数字项，得到零 |
 | `check.moves.decimals` | 带小数的数传送到不接受小数的地方 |
-| `check.storage.shared` | 一条语句读取一个数据项，又改变另一个与它共用存储的数据项，用于 Micro Focus 和 IBM（[共用存储的操作数](overlapping-operands.md)） |
+| `check.storage.shared` | 一条语句读取一个数据项，又改变另一个与它共用存储的数据项；仅 IBM：`INSPECT TALLYING` 中被检查的数据项与 `BEFORE` 或 `AFTER` 后的文本（identifier-4）共用存储，即使两者都没有改变（Enterprise COBOL 6.4 Language Reference 第 387 页）；用于 Micro Focus 和 IBM（[共用存储的操作数](overlapping-operands.md)） |
 | `check.arithmetic.not-numeric` | 算术运算里不是数的东西 |
 | `check.arithmetic.not-integer` | 需要整数的地方不是整数 |
 | `check.compare.kinds` | 不能互相比较的两种数据项的比较 |

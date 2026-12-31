@@ -2,20 +2,21 @@
 id: T1182
 title: "CICS and DL/I: long TS queue names stop, updates of DL/I give DJ, a generic browse loses records"
 short: "CICS 长队列名停止；DL/I 更新和部分键浏览出错"
-state: doing
+batch: 307
+state: merge-queue
 priority: medium
 size: M
 estimate_h: 4.5
-actual_min: 278
+actual_min: 320
 sprint: 306
 from_sprint: 303
 depends: []
 worktree: /home/demo/Workspaces/koopa-rs-t1182-cics-dli
 branch: t1182-cics-dli
 claims: [design/dli.md, design/cics-files-queues.md, design/cases/cics-dli.tsv, design/cases/dli.tsv, crates/cobaltite-description/src/cics/exec/store.rs, crates/cobaltite-description/src/cics/exec/commands.rs, crates/cobaltite-description/src/dli/exec.rs, crates/cobaltite-description/src/dli/exec/store.rs]
-commits: [029862be8, 17d344aff, 1dcffa7eb, 8b34dabef]
+commits: [029862be8, 17d344aff, 1dcffa7eb, 8b34dabef, 320431721, 1b25f7555]
 progress: 97
-updated: 2026-12-31 14:29
+updated: 2026-12-31 15:19
 parent: T0902
 kind: code
 phases: [study, design, code, unit]
@@ -98,3 +99,8 @@ Branch t1182-cics-dli. CICS part: ae6841d90 (coded before T1141, after its own p
 ## Result
 
 Code loop resubmitted 2026-12-31 14:29: branch t1182-cics-dli at 8b34dabef, base origin/main 118f80ca7 (merge 1dcffa7eb). Round-1 review corrections: rejected GU/GN and their P end parentage (DLI-203 to 209, design table); X'FF' in RIDFLD during browse documented unsettled (CDL-175); CDL-176 to 180 programs run and compiled; guide rows for entry-sequenced file without records and GNP after a rejected GU/GN; review-3 wording (sources for position stays, CDL-177, known limit). Tests green in selfcheck/T1182-logs/tests.log; precheck against 118f80ca7 ok in precheck.log.
+
+Round 2 (returned 14:40): commit 320431721 adds DLI-217 (GHU, GHN, EXEC DLI GHU), CDL-174 RESETBR at 0, the known limit on X'FF' in a browse, design and guide words. precheck.log against 8b34dabef ok on 320431721 (46 rules tests; no code changed). Session 14:31-14:51 ended in a pause; resumed 14:55.
+- 2026-12-31 15:09 resubmitted 320431721; tests.log (cics_cases 5, dli_cases 10) and precheck.log green. Time: 2026-12-31 14:31 → 14:51 (20 min) and 14:55 → 15:09 (14 min).
+- 2026-12-31 15:11 → 15:19 unit loop: guide sentence (1b25f7555), precheck against 118f80ca7 ok on 1b25f7555 (selfcheck/T1182-logs/unit.log); submitted (8 min).
+- 2026-12-31 15:25 pm: unit PASSED (1b25f7555); next window after 306. The integration of that window must show green: cli unspecified, rules, user_rules, policy_of_file, java_names; java descriptions; interp cics_options; parser diagrams; three_ways of interp cics.rs.

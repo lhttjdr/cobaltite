@@ -160,6 +160,7 @@
 | `check.data.currency-case` | 大文字小文字だけが違う 2 つの通貨記号 |
 | `check.data.bwz-star` | NOBWZSTAR での、PICTURE に * がある項目の BLANK WHEN ZERO |
 | `check.data.blank-when-zero` | 集団項目（Micro Focus の画面の集団項目を除く）の BLANK WHEN ZERO、または USAGE DISPLAY の符号なし数字項目でも数字編集項目でもない項目の BLANK WHEN ZERO |
+| `check.data.justified` | 外部浮動小数点項目の JUSTIFIED |
 | `check.data.external-name` | 一つのプログラムの二つの EXTERNAL の記述が同じ外部名を持つ |
 | `check.types.typedef-level` | レベル 01 でも 77 でもない項目の TYPEDEF |
 | `check.types.typedef-filler` | 名前のない TYPEDEF |
@@ -186,7 +187,7 @@
 | `check.moves.literal` | その項目に転記できないリテラル |
 | `check.moves.not-integer` | 整数を表さない文字定数の数への転記で、ゼロになるもの |
 | `check.moves.decimals` | 小数を取らないところへの小数のある数の転記 |
-| `check.storage.shared` | ある項目を読み、それと記憶域を共有する別の項目を変える文。Micro Focus と IBM の場合（[記憶域を共有する作用対象](overlapping-operands.md)） |
+| `check.storage.shared` | ある項目を読み、それと記憶域を共有する別の項目を変える文。IBM のみ、どちらも変えない `INSPECT TALLYING` の被検査項目が `BEFORE` または `AFTER` の後ろのテキスト（identifier-4）と記憶域を共有する場合も対象です（Enterprise COBOL 6.4 Language Reference の 387 ページ）。Micro Focus と IBM の場合（[記憶域を共有する作用対象](overlapping-operands.md)） |
 | `check.arithmetic.not-numeric` | 算術演算の中の数でないもの |
 | `check.arithmetic.not-integer` | 整数が要るところの整数でないもの |
 | `check.compare.kinds` | 比較できない種類の項目の比較 |

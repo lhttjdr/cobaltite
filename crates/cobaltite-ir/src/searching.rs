@@ -127,6 +127,11 @@ impl Lowerer<'_> {
         let condition = Condition::Numbers(Expression::Item(index.clone()), Relation::Greater, highest);
         self.end(End::Branch { condition, yes: at_end, no: first }, s, first);
         for w in s.children_named("when").iter() {
+            // [MF] An external floating-point item in the WHEN of SEARCH (HRLHLHPDFC01): slice 2.
+            let condition_node = part(w, "condition")?;
+            if let Some(name) = self.external_float_mentioned(&condition_node) {
+                return error(&condition_node, format!("not yet: SEARCH with the external floating-point item {name} (HRLHLHPDFC01)"));
+            }
             // To find everything which is not supported.
             let condition = part(w, "condition").and_then(|c| self.condition(&c)).unwrap_or_else(|e| {
                 self.fail(e);
@@ -211,6 +216,9 @@ impl Lowerer<'_> {
     /// values descend.
     fn compared_keys(&self, node: &Rc<Tree>, table: &Table) -> Result<Vec<(Condition, Condition, bool)>> {
         let name = upper(&table.node);
+        if let Some(item) = self.external_float_mentioned(node) {
+            return error(node, format!("not yet: SEARCH with the external floating-point item {item} (HRLHLHPDFC01)"));
+        }
         let mut tests = Vec::new();
         split(self.condition(node)?, &mut tests);
         let (_, owner) = self.around(table.program).expect("the table was found there");

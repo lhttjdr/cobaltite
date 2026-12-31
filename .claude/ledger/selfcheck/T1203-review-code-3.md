@@ -38,3 +38,12 @@ After these two lines the patch can pass.
 ## Second resubmission (selfcheck only, 87e451c37 + 794f0fb42): PASS
 
 The two control lines (T1203-code.tsv:26, :27) now say what the code does: header_definition without the arm goes to definition() -> elsewhere() (refused, "not supported: R, which belongs to another program", no remedy; CALLS-1500 fails on the message); returned_by_header without AsDescribed refuses Micro Focus (CALLS-1520, 1523..1539 red) and without parent lets IBM run (CALLS-1542 red), !is_method holds (methods have parent Some; objects.rs is Dialect::Ibm). Tree unchanged (87e451c37 on 794f0fb42, clean).
+
+## a6aacdd44 (corrections of the unit return): RETURN, one point (row CALLS-1517)
+
+Tests and the other narrowed rows (1506, 1509, 1510, 1513, 1516, 1526, 1530, 1545, 1549) say the same, by reading; unit-fix.log is green.
+
+1. claim + refusal, design/cases/calls.tsv CALLS-1517.
+   - Too wide: "S moves a part of R to another part of it under the name of the item" is not URR061 in both directions. MOVE A(1:3) TO R(2:3) is refused as "a MOVE from A to an item which starts within it, without BYTE-MODE-MOVE", also with URR061=unguaranteed. MOVE A(2:3) TO R(1:3) is URR061.
+   - Reachable, so it needs its test: contained_cases, default (status 1) and URR061=unguaranteed (234456 with the warning), and the row names the test (state refused, not no-test).
+   - Probed with the main binary (12-30) and DEFAULTCALLS"1024", the form in which main runs a contained RETURNING; R and A PIC 9(6), A GLOBAL VALUE 123456. By reading, the branch gives the MF RETURNING item the same Area::Parameter under the default convention (ir/lower.rs, (Section::Linkage, None)).

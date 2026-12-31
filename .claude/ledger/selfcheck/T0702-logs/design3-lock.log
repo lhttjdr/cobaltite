@@ -1,0 +1,2 @@
+IBM:6.4 first run ['FI0 00', 'GU0 39'] | other run INPUT ['FI0 00 \x00\x00\x00\x00', 'FR1 00 0001old', 'FC0 00 0001'] 0 | I-O ['FU0 93 \x00\x00\x00\x00', 'FC0 42 \x00\x00\x00\x00'] 0  ['OPS.dat']
+ISO:1985 first run ['FI0 00', 'GU0 39'] | other run INPUT ['FI0 00 \x00\x00\x00\x00', 'FR1 00 0001old', 'FC0 00 0001'] 0 | I-O [] 3 m-rel-ISO-8-12-OPS./s/OPS.cbl:27:42: not supported: OPEN I-O of the file F (OPS.dat), which another run has open: X3.23-1985 leaves the stat ['OPS.dat']

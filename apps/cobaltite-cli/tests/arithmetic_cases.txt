@@ -1305,8 +1305,7 @@ goback.
 --- out
 [ EUR12.50][EUR012]09
 === NUM-096 External floating point: MOVE of a number (HRLHLHPDF40G HRLHLHCLANU036)
---- run refused compiled refused java refused
---- not yet not supported: A has the picture +9.9(3)E+99
+--- run right compiled right java right
 01 a pic +9.9(3)E+99.
 01 b pic -9.9(3)E-99.
 01 c pic -.9(4)E-99.
@@ -1318,9 +1317,8 @@ display "[" a "][" b "][" c "]"
 --- out
 [+1.250E+01][ 1.250E 01][ .1250E 02]
 [-1.250E-03][-1.250E-03][-.1250E-02]
-=== NUM-097 External floating point to a number (HRLHLHPDFA02)
---- run refused compiled refused java refused
---- not yet not supported: A has the picture +9.9(3)E+99
+=== NUM-097 External floating point to a number (HRLHLHPDFA02 HRLHLHCLANU036)
+--- run right compiled right java right
 01 a pic +9.9(3)E+99.
 01 x redefines a pic x(10).
 01 n pic 9(5)v9(3).

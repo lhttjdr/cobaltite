@@ -1,0 +1,1222 @@
+pool-run: took i-01475d74fb4609826 (0 other runs there)
+pool-run: b306it starts from the build of none
+EQUAL 261a r exit=0 out='00000\n00000\n'
+EQUAL 261a c exit=0 out='00000\n00000\n'
+EQUAL 261a J exit=3 out=''
+shown 261a K exit=0
+EQUAL 261a2 r exit=0 out='00000\n00000\n'
+EQUAL 261a2 c exit=0 out='00000\n00000\n'
+EQUAL 261a2 J exit=3 out=''
+EQUAL 261b-HITACHI r exit=1 out=''
+EQUAL 261b-HITACHI c exit=1 out=''
+EQUAL 261b-HITACHI J exit=1 out=''
+shown 261b-HITACHI K exit=1
+EQUAL 261c-HITACHI r exit=1 out=''
+EQUAL 261c-HITACHI c exit=1 out=''
+EQUAL 261c-HITACHI J exit=1 out=''
+EQUAL 261b-HITACHI64 r exit=1 out=''
+EQUAL 261b-HITACHI64 c exit=1 out=''
+EQUAL 261b-HITACHI64 J exit=1 out=''
+shown 261b-HITACHI64 K exit=1
+EQUAL 261c-HITACHI64 r exit=1 out=''
+EQUAL 261c-HITACHI64 c exit=1 out=''
+EQUAL 261c-HITACHI64 J exit=1 out=''
+EQUAL 262a r exit=3 out=''
+EQUAL 262a c exit=3 out=''
+EQUAL 262a J exit=1 out=''
+shown 262a K exit=1
+EQUAL 262b r exit=3 out=''
+EQUAL 262b c exit=3 out=''
+EQUAL 262b J exit=1 out=''
+EQUAL 262c r exit=3 out=''
+EQUAL 262c c exit=3 out=''
+EQUAL 262c J exit=1 out=''
+EQUAL 264a r exit=3 out=''
+EQUAL 264a c exit=3 out=''
+EQUAL 264a J exit=1 out=''
+shown 264a K exit=1
+EQUAL 264b r exit=3 out=''
+EQUAL 264b c exit=3 out=''
+EQUAL 264b J exit=1 out=''
+shown 264b K exit=1
+EQUAL 265a r exit=3 out=''
+EQUAL 265a c exit=3 out=''
+EQUAL 265a J exit=1 out=''
+shown 265a K exit=1
+shown 265a L exit=0
+shown 265a G exit=0
+EQUAL 265a-ung r exit=0 out='00\nafter 00\n'
+EQUAL 265a-ung c exit=0 out='00\nafter 00\n'
+EQUAL 265a-ung J exit=1 out=''
+EQUAL 265b r exit=3 out=''
+EQUAL 265b c exit=3 out=''
+EQUAL 265b J exit=1 out=''
+shown 265b K exit=1
+shown 265b L exit=0
+shown 265b G exit=0
+EQUAL 265b-ung r exit=0 out='40\nafter 40\n'
+EQUAL 265b-ung c exit=0 out='40\nafter 40\n'
+EQUAL 265b-ung J exit=1 out=''
+EQUAL 265c r exit=0 out='42\nafter 42\n'
+EQUAL 265c c exit=0 out='42\nafter 42\n'
+EQUAL 265c J exit=1 out=''
+shown 265c K exit=1
+shown 265c L exit=0
+shown 265c G exit=0
+EQUAL 266a r exit=0 out='M\n[0125]\n'
+EQUAL 266a c exit=0 out='M\n[0125]\n'
+EQUAL 266a J exit=1 out=''
+shown 266a K exit=1
+EQUAL 266b r exit=3 out='M\n'
+EQUAL 266b c exit=3 out='M\n'
+EQUAL 266b J exit=1 out=''
+shown 266b K exit=1
+EQUAL 266c r exit=0 out='M\n[+1.25E+02]\n'
+EQUAL 266c c exit=0 out='M\n[+1.25E+02]\n'
+EQUAL 266c J exit=1 out=''
+shown 266c K exit=1
+EQUAL 266c-cut r exit=3 out='M\n'
+EQUAL 266c-cut c exit=3 out='M\n'
+EQUAL 266c-cut J exit=1 out=''
+EQUAL 266c-sign r exit=0 out='M\n[ 125E 02]\n'
+EQUAL 266c-sign c exit=0 out='M\n[ 125E 02]\n'
+EQUAL 266c-sign J exit=1 out=''
+EQUAL 266d r exit=3 out='M\n'
+EQUAL 266d c exit=3 out='M\n'
+EQUAL 266d J exit=1 out=''
+shown 266d K exit=1
+EQUAL 267-LOG10 r exit=1 out=''
+EQUAL 267-LOG10 c exit=1 out=''
+EQUAL 267-LOG10 J exit=1 out=''
+shown 267-LOG10 K exit=1
+shown 267-LOG10 G exit=0
+EQUAL 267-LOG10-measured r exit=1 out=''
+EQUAL 267-LOG10-measured c exit=1 out=''
+EQUAL 267-LOG10-measured J exit=1 out=''
+EQUAL 267-LOG10-ung r exit=0 out='     2.0000\n'
+EQUAL 267-LOG10-ung c exit=0 out='     2.0000\n'
+EQUAL 267-LOG10-ung J exit=0 out='     2.0000\n'
+shown 267-LOG10-ung K exit=0
+EQUAL 267-EXP10 r exit=1 out=''
+EQUAL 267-EXP10 c exit=1 out=''
+EQUAL 267-EXP10 J exit=1 out=''
+shown 267-EXP10 K exit=1
+shown 267-EXP10 G exit=0
+EQUAL 267-EXP10-measured r exit=1 out=''
+EQUAL 267-EXP10-measured c exit=1 out=''
+EQUAL 267-EXP10-measured J exit=1 out=''
+EQUAL 267-EXP10-ung r exit=0 out='   100.0000\n'
+EQUAL 267-EXP10-ung c exit=0 out='   100.0000\n'
+EQUAL 267-EXP10-ung J exit=0 out='   100.0000\n'
+shown 267-EXP10-ung K exit=0
+EQUAL 267-LOG r exit=1 out=''
+EQUAL 267-LOG c exit=1 out=''
+EQUAL 267-LOG J exit=1 out=''
+shown 267-LOG K exit=1
+shown 267-LOG G exit=0
+EQUAL 267-LOG-measured r exit=1 out=''
+EQUAL 267-LOG-measured c exit=1 out=''
+EQUAL 267-LOG-measured J exit=1 out=''
+EQUAL 267-LOG-ung r exit=0 out='     0.6931\n'
+EQUAL 267-LOG-ung c exit=0 out='     0.6931\n'
+EQUAL 267-LOG-ung J exit=0 out='     0.6931\n'
+shown 267-LOG-ung K exit=0
+EQUAL 267-EXP r exit=1 out=''
+EQUAL 267-EXP c exit=1 out=''
+EQUAL 267-EXP J exit=1 out=''
+shown 267-EXP K exit=1
+shown 267-EXP G exit=0
+EQUAL 267-EXP-measured r exit=1 out=''
+EQUAL 267-EXP-measured c exit=1 out=''
+EQUAL 267-EXP-measured J exit=1 out=''
+EQUAL 267-EXP-ung r exit=0 out='     2.7182\n'
+EQUAL 267-EXP-ung c exit=0 out='     2.7182\n'
+EQUAL 267-EXP-ung J exit=0 out='     2.7182\n'
+shown 267-EXP-ung K exit=0
+EQUAL 267-LOG10X r exit=0 out='78\n'
+EQUAL 267-LOG10X c exit=0 out='78\n'
+EQUAL 267-LOG10X J exit=0 out='78\n'
+EQUAL 274a r exit=1 out=''
+EQUAL 274a c exit=1 out=''
+EQUAL 274a J exit=1 out=''
+shown 274a K exit=1
+EQUAL 274b r exit=1 out=''
+EQUAL 274b c exit=1 out=''
+EQUAL 274b J exit=1 out=''
+shown 274b K exit=1
+EQUAL 274d r exit=1 out=''
+EQUAL 274d c exit=1 out=''
+EQUAL 274d J exit=1 out=''
+shown 274d K exit=1
+EQUAL 274a-ung r exit=1 out=''
+EQUAL 274a-ung c exit=1 out=''
+EQUAL 274a-ung J exit=1 out=''
+shown 274a-ung K exit=1
+EQUAL 274b-ung r exit=1 out=''
+EQUAL 274b-ung c exit=1 out=''
+EQUAL 274b-ung J exit=1 out=''
+shown 274b-ung K exit=1
+EQUAL 274d-ung r exit=1 out=''
+EQUAL 274d-ung c exit=1 out=''
+EQUAL 274d-ung J exit=1 out=''
+shown 274d-ung K exit=1
+EQUAL 274c r exit=1 out=''
+EQUAL 274c c exit=1 out=''
+EQUAL 274c J exit=1 out=''
+shown 274c K exit=1
+EQUAL 274c-ung r exit=0 out='     1.4142\n'
+EQUAL 274c-ung c exit=0 out='     1.4142\n'
+EQUAL 274c-ung J exit=0 out='     1.4142\n'
+shown 274c-ung K exit=0
+EQUAL 274c-sin r exit=1 out=''
+EQUAL 274c-sin c exit=1 out=''
+EQUAL 274c-sin J exit=1 out=''
+shown 274c-sin K exit=1
+EQUAL 274c-mean r exit=0 out='     2.3333\n'
+EQUAL 274c-mean c exit=0 out='     2.3333\n'
+EQUAL 274c-mean J exit=0 out='     2.3333\n'
+EQUAL 280-MEAN-HITACHI r exit=1 out=''
+EQUAL 280-MEAN-HITACHI c exit=1 out=''
+EQUAL 280-MEAN-HITACHI J exit=1 out=''
+shown 280-MEAN-HITACHI K exit=1
+EQUAL 280-MEAN-HITACHI-ung r exit=1 out=''
+EQUAL 280-MEAN-HITACHI64 r exit=1 out=''
+EQUAL 280-SQRT-HITACHI r exit=1 out=''
+EQUAL 280-SQRT-HITACHI c exit=1 out=''
+EQUAL 280-SQRT-HITACHI J exit=1 out=''
+shown 280-SQRT-HITACHI K exit=1
+EQUAL 280-SQRT-HITACHI-ung r exit=1 out=''
+EQUAL 280-SQRT-HITACHI64 r exit=1 out=''
+EQUAL 280-SIN-HITACHI r exit=1 out=''
+EQUAL 280-SIN-HITACHI c exit=1 out=''
+EQUAL 280-SIN-HITACHI J exit=1 out=''
+shown 280-SIN-HITACHI K exit=1
+EQUAL 280-SIN-HITACHI-ung r exit=1 out=''
+EQUAL 280-SIN-HITACHI64 r exit=1 out=''
+EQUAL 280-MAX-HITACHI r exit=1 out=''
+EQUAL 280-MAX-HITACHI c exit=1 out=''
+EQUAL 280-MAX-HITACHI J exit=1 out=''
+shown 280-MAX-HITACHI K exit=1
+EQUAL 280-MAX-HITACHI-ung r exit=1 out=''
+EQUAL 280-MAX-HITACHI64 r exit=1 out=''
+EQUAL 280-MF-max r exit=0 out='     2.0000\n'
+EQUAL 280-MF-max c exit=0 out='     2.0000\n'
+EQUAL 280-MF-max J exit=0 out='     2.0000\n'
+EQUAL 282a-fn-first r exit=1 out=''
+EQUAL 282a-fn-first c exit=1 out=''
+EQUAL 282a-fn-first J exit=1 out=''
+shown 282a-fn-first K exit=1
+EQUAL 282a-fn-first k exit=0
+EQUAL 282a-fn-first-ung r exit=1 out=''
+EQUAL 282a-fn-first-ung c exit=1 out=''
+EQUAL 282a-fn-first-ung J exit=1 out=''
+EQUAL 282a-fn-first-ung K exit=1
+EQUAL 282a-fn-first-ung k exit=0
+EQUAL 282a-chain-first r exit=1 out=''
+EQUAL 282a-chain-first c exit=1 out=''
+EQUAL 282a-chain-first J exit=1 out=''
+shown 282a-chain-first K exit=1
+EQUAL 282a-chain-first k exit=0
+EQUAL 282a-chain-first-ung r exit=1 out=''
+EQUAL 282a-chain-first-ung c exit=1 out=''
+EQUAL 282a-chain-first-ung J exit=1 out=''
+EQUAL 282a-chain-first-ung K exit=1
+EQUAL 282a-chain-first-ung k exit=0
+EQUAL 282b r exit=1 out=''
+EQUAL 282b c exit=1 out=''
+EQUAL 282b J exit=1 out=''
+EQUAL 282b K exit=1
+EQUAL 268 r exit=3 out='+0007\n+0000000001 21000 [W] +0000000003 +0001+0002+0003\n+0008\n'
+EQUAL 268 c exit=3 out='+0007\n+0000000001 21000 [W] +0000000003 +0001+0002+0003\n+0008\n'
+EQUAL 268 J exit=3 out='+0007\n+0000000001 21000 [W] +0000000003 +0001+0002+0003\n+0008\n'
+shown 268 K exit=0
+EQUAL 268-ung r exit=0 out='+0007\n+0000000001 21000 [W] +0000000003 +0001+0002+0003\n+0008\n+0000000000 00000 [ ] +0000000002 +0001+0002+0000\n'
+EQUAL 268-ung c exit=0 out='+0007\n+0000000001 21000 [W] +0000000003 +0001+0002+0003\n+0008\n+0000000000 00000 [ ] +0000000002 +0001+0002+0000\n'
+EQUAL 268-ung J exit=0 out='+0007\n+0000000001 21000 [W] +0000000003 +0001+0002+0003\n+0008\n+0000000000 00000 [ ] +0000000002 +0001+0002+0000\n'
+EQUAL 270-select r exit=1 out=''
+EQUAL 270-select c exit=1 out=''
+EQUAL 270-select J exit=1 out=''
+EQUAL 270-select K exit=1
+EQUAL 270-select-ung r exit=1 out=''
+EQUAL 270-select-ung c exit=1 out=''
+EQUAL 270-select-ung J exit=1 out=''
+EQUAL 270-execsp r exit=1 out=''
+EQUAL 270-execsp c exit=1 out=''
+EQUAL 270-execsp J exit=1 out=''
+EQUAL 270-execsp K exit=1
+EQUAL 270-execsp-ung r exit=1 out=''
+EQUAL 270-execsp-ung c exit=1 out=''
+EQUAL 270-execsp-ung J exit=1 out=''
+EQUAL 270-group r exit=1 out=''
+EQUAL 270-group c exit=1 out=''
+EQUAL 270-group J exit=1 out=''
+EQUAL 270-group K exit=1
+EQUAL 270-group-ung r exit=1 out=''
+EQUAL 270-group-ung c exit=1 out=''
+EQUAL 270-group-ung J exit=1 out=''
+EQUAL 270-table r exit=1 out=''
+EQUAL 270-table c exit=1 out=''
+EQUAL 270-table J exit=1 out=''
+EQUAL 270-table K exit=1
+EQUAL 270-table-ung r exit=1 out=''
+EQUAL 270-table-ung c exit=1 out=''
+EQUAL 270-table-ung J exit=1 out=''
+EQUAL 271-select r exit=1 out=''
+EQUAL 271-select c exit=1 out=''
+EQUAL 271-select J exit=1 out=''
+EQUAL 271-select K exit=1
+shown 271-select G exit=0
+EQUAL 271-select-contained r exit=1 out=''
+EQUAL 271-select-contained c exit=1 out=''
+EQUAL 271-select-contained J exit=1 out=''
+EQUAL 271-select-contained K exit=1
+shown 271-select-contained G exit=0
+EQUAL 271-select-ung r exit=1 out=''
+EQUAL 271-select-ung c exit=1 out=''
+EQUAL 271-select-ung J exit=1 out=''
+EQUAL 271-execsp r exit=1 out=''
+EQUAL 271-execsp c exit=1 out=''
+EQUAL 271-execsp J exit=1 out=''
+EQUAL 271-execsp K exit=1
+shown 271-execsp G exit=0
+EQUAL 271-execsp-contained r exit=1 out=''
+EQUAL 271-execsp-contained c exit=1 out=''
+EQUAL 271-execsp-contained J exit=1 out=''
+EQUAL 271-execsp-contained K exit=1
+shown 271-execsp-contained G exit=0
+EQUAL 271-execsp-ung r exit=1 out=''
+EQUAL 271-execsp-ung c exit=1 out=''
+EQUAL 271-execsp-ung J exit=1 out=''
+EQUAL 271-call r exit=1 out=''
+EQUAL 271-call c exit=1 out=''
+EQUAL 271-call J exit=1 out=''
+EQUAL 271-call K exit=1
+shown 271-call G exit=0
+EQUAL 271-call-contained r exit=1 out=''
+EQUAL 271-call-contained c exit=1 out=''
+EQUAL 271-call-contained J exit=1 out=''
+EQUAL 271-call-contained K exit=1
+shown 271-call-contained G exit=0
+EQUAL 271-call-ung r exit=1 out=''
+EQUAL 271-call-ung c exit=1 out=''
+EQUAL 271-call-ung J exit=1 out=''
+EQUAL 271-section-ref r exit=1 out=''
+EQUAL 271-section-ref c exit=1 out=''
+EQUAL 271-section-ref J exit=1 out=''
+shown 271-section-ref K exit=1
+EQUAL 271-section-val r exit=0 out='<abc>\n'
+EQUAL 271-section-val c exit=0 out='<abc>\n'
+EQUAL 271-section-val J exit=1 out=''
+EQUAL 271-passed r exit=1 out=''
+EQUAL 271-passed c exit=1 out=''
+EQUAL 271-passed J exit=1 out=''
+shown 271-passed K exit=1
+EQUAL 272ab r exit=0 out='T\nS\n'
+EQUAL 272ab c exit=0 out='T\nS\n'
+EQUAL 272ab J exit=0 out='T\nS\n'
+shown 272ab K exit=0
+shown 272ab G exit=0
+EQUAL 272ab-any r exit=0 out='T\nS\n[abc]\n'
+EQUAL 272ab-any c exit=0 out='T\nS\n[abc]\n'
+EQUAL 272ab-any J exit=1 out=''
+EQUAL 272c r exit=1 out=''
+EQUAL 272c c exit=1 out=''
+EQUAL 272c J exit=1 out=''
+shown 272c K exit=1
+EQUAL 272c-if r exit=1 out=''
+EQUAL 272c-if c exit=1 out=''
+EQUAL 272c-if J exit=1 out=''
+shown 272c-if K exit=1
+EQUAL 272d r exit=0 out='T\n'
+EQUAL 272d c exit=0 out='T\n'
+EQUAL 272d J exit=1 out=''
+shown 272d K exit=1
+EQUAL 272d2 r exit=0 out='O\n'
+EQUAL 272d2 c exit=0 out='O\n'
+EQUAL 272d2 J exit=1 out=''
+EQUAL 272e r exit=1 out=''
+EQUAL 272e c exit=1 out=''
+EQUAL 272e J exit=1 out=''
+shown 272e K exit=1
+EQUAL 273a r exit=0 out='length 0007: [1234567]\n0007\nlength 0003: [abc]\n0003\n'
+EQUAL 273a c exit=0 out='length 0007: [1234567]\n0007\nlength 0003: [abc]\n0003\n'
+EQUAL 273a J exit=1 out=''
+shown 273a K exit=1
+EQUAL 273b r exit=0 out='[ab]\n'
+EQUAL 273b c exit=0 out='[ab]\n'
+EQUAL 273b J exit=1 out=''
+EQUAL 273c-LENGTH r exit=1 out=''
+EQUAL 273c-LENGTH c exit=1 out=''
+EQUAL 273c-LENGTH J exit=1 out=''
+shown 273c-LENGTH K exit=1
+EQUAL 273c-SUM r exit=1 out=''
+EQUAL 273c-SUM c exit=1 out=''
+EQUAL 273c-SUM J exit=1 out=''
+shown 273c-SUM K exit=1
+EQUAL 273c-TRIM r exit=1 out=''
+EQUAL 273c-TRIM c exit=1 out=''
+EQUAL 273c-TRIM J exit=1 out=''
+shown 273c-TRIM K exit=1
+EQUAL 273d r exit=0 out='length 0010: [+1.250E+02]\n0010\n'
+EQUAL 273d c exit=0 out='length 0010: [+1.250E+02]\n0010\n'
+EQUAL 273d J exit=1 out=''
+shown 273d K exit=1
+EQUAL 275-MF r exit=0 out='+1.250E+01\n00012500\n'
+EQUAL 275-MF c exit=0 out='+1.250E+01\n00012500\n'
+EQUAL 275-MF J exit=0 out='+1.250E+01\n00012500\n'
+shown 275-MF K exit=0
+EQUAL 275-HITACHI r exit=1 out=''
+EQUAL 275-HITACHI c exit=1 out=''
+EQUAL 275-HITACHI J exit=1 out=''
+shown 275-HITACHI K exit=1
+EQUAL 275-HITACHI64 r exit=1 out=''
+EQUAL 275-HITACHI64 c exit=1 out=''
+EQUAL 275-HITACHI64 J exit=1 out=''
+shown 275-HITACHI64 K exit=1
+EQUAL 275-IBM r exit=1 out=''
+EQUAL 275-IBM c exit=1 out=''
+EQUAL 275-IBM J exit=1 out=''
+shown 275-IBM K exit=1
+EQUAL 275-comp1-HITACHI r exit=0 out='a\n'
+EQUAL 275-comp1-HITACHI c exit=0 out='a\n'
+EQUAL 275-comp1-HITACHI J exit=0 out='a\n'
+EQUAL 275-comp1-HITACHI64 r exit=0 out='a\n'
+EQUAL 275-comp1-HITACHI64 c exit=0 out='a\n'
+EQUAL 275-comp1-HITACHI64 J exit=0 out='a\n'
+EQUAL 275-file r exit=1 out=''
+EQUAL 275-file c exit=1 out=''
+EQUAL 275-file J exit=1 out=''
+shown 275-file K exit=1
+EQUAL 276a-MF r exit=1 out=''
+EQUAL 276a-MF c exit=1 out=''
+EQUAL 276a-MF J exit=1 out=''
+shown 276a-MF K exit=1
+EQUAL 276b-MF r exit=1 out=''
+EQUAL 276b-MF c exit=1 out=''
+EQUAL 276b-MF J exit=1 out=''
+shown 276b-MF K exit=1
+EQUAL 276a-IBM r exit=1 out=''
+EQUAL 276a-IBM c exit=1 out=''
+EQUAL 276a-IBM J exit=1 out=''
+EQUAL 276c-MF r exit=3 out=''
+EQUAL 276c-MF c exit=3 out=''
+EQUAL 276c-MF J exit=3 out=''
+shown 276c-MF K exit=0
+shown 276c-MF L exit=0
+shown 276c-MF G exit=0
+EQUAL 276c-IBM r exit=3 out=''
+EQUAL 276c-IBM c exit=3 out=''
+EQUAL 276c-IBM J exit=3 out=''
+shown 276c-IBM K exit=0
+shown 276c-IBM L exit=0
+shown 276c-IBM G exit=0
+EQUAL 293-HITACHI r exit=0 out=' 4 0\n'
+EQUAL 293-HITACHI c exit=0 out=' 4 0\n'
+EQUAL 293-HITACHI J exit=0 out=' 4 0\n'
+shown 293-HITACHI K exit=0
+shown 293-HITACHI L exit=0
+shown 293-HITACHI G exit=0
+EQUAL 293-HITACHI-as-written r exit=0 out='40\n'
+EQUAL 293-HITACHI-as-written c exit=0 out='40\n'
+EQUAL 293-HITACHI-as-written J exit=0 out='40\n'
+EQUAL 293-HITACHI64 r exit=0 out=' 4 0\n'
+EQUAL 293-HITACHI64 c exit=0 out=' 4 0\n'
+EQUAL 293-HITACHI64 J exit=0 out=' 4 0\n'
+shown 293-HITACHI64 K exit=0
+shown 293-HITACHI64 L exit=0
+shown 293-HITACHI64 G exit=0
+EQUAL 293-HITACHI64-as-written r exit=0 out='40\n'
+EQUAL 293-HITACHI64-as-written c exit=0 out='40\n'
+EQUAL 293-HITACHI64-as-written J exit=0 out='40\n'
+EQUAL 293-IBM-item r exit=3 out=''
+EQUAL 293-IBM-item c exit=3 out=''
+EQUAL 293-IBM-item J exit=3 out=''
+shown 293-IBM-item K exit=0
+EQUAL 293-MF-item r exit=0 out='40\n'
+EQUAL 293-MF-item c exit=0 out='40\n'
+EQUAL 293-MF-item J exit=0 out='40\n'
+shown 293-MF-item K exit=0
+EQUAL 276a-MF-ung r exit=1 out=''
+EQUAL 276a-MF-ung c exit=1 out=''
+EQUAL 276a-MF-ung J exit=1 out=''
+shown 276a-MF-ung K exit=1
+EQUAL 276b-MF-ung r exit=1 out=''
+EQUAL 276b-MF-ung c exit=1 out=''
+EQUAL 276b-MF-ung J exit=1 out=''
+shown 276b-MF-ung K exit=1
+EQUAL 276a-IBM-ung r exit=1 out=''
+EQUAL 276a-IBM-ung c exit=1 out=''
+EQUAL 276a-IBM-ung J exit=1 out=''
+EQUAL 276c-MF-ung r exit=0 out='40\n'
+EQUAL 276c-MF-ung c exit=0 out='40\n'
+EQUAL 276c-MF-ung J exit=0 out='40\n'
+shown 276c-MF-ung K exit=0
+shown 276c-MF-ung L exit=0
+shown 276c-MF-ung G exit=0
+EQUAL 276c-IBM-ung r exit=0 out='40\n'
+EQUAL 276c-IBM-ung c exit=0 out='40\n'
+EQUAL 276c-IBM-ung J exit=0 out='40\n'
+shown 276c-IBM-ung K exit=0
+shown 276c-IBM-ung L exit=0
+shown 276c-IBM-ung G exit=0
+EQUAL 293-HITACHI-ung r exit=0 out=' 4 0\n'
+EQUAL 293-HITACHI-ung c exit=0 out=' 4 0\n'
+EQUAL 293-HITACHI-ung J exit=0 out=' 4 0\n'
+shown 293-HITACHI-ung K exit=0
+shown 293-HITACHI-ung L exit=0
+shown 293-HITACHI-ung G exit=0
+EQUAL 293-HITACHI-as-written-ung r exit=0 out='40\n'
+EQUAL 293-HITACHI-as-written-ung c exit=0 out='40\n'
+EQUAL 293-HITACHI-as-written-ung J exit=0 out='40\n'
+EQUAL 293-HITACHI64-ung r exit=0 out=' 4 0\n'
+EQUAL 293-HITACHI64-ung c exit=0 out=' 4 0\n'
+EQUAL 293-HITACHI64-ung J exit=0 out=' 4 0\n'
+shown 293-HITACHI64-ung K exit=0
+shown 293-HITACHI64-ung L exit=0
+shown 293-HITACHI64-ung G exit=0
+EQUAL 293-HITACHI64-as-written-ung r exit=0 out='40\n'
+EQUAL 293-HITACHI64-as-written-ung c exit=0 out='40\n'
+EQUAL 293-HITACHI64-as-written-ung J exit=0 out='40\n'
+EQUAL 293-IBM-item-ung r exit=0 out='40\n'
+EQUAL 293-IBM-item-ung c exit=0 out='40\n'
+EQUAL 293-IBM-item-ung J exit=0 out='40\n'
+shown 293-IBM-item-ung K exit=0
+EQUAL 293-MF-item-ung r exit=0 out='40\n'
+EQUAL 293-MF-item-ung c exit=0 out='40\n'
+EQUAL 293-MF-item-ung J exit=0 out='40\n'
+shown 293-MF-item-ung K exit=0
+EQUAL 277b r exit=0 out='dd: 00\nONE\nlist: 00\nTWO\nmade\nnone: 35\next: 00\nDOL\n'
+EQUAL 277b c exit=0 out='dd: 00\nONE\nlist: 00\nTWO\nmade\nnone: 35\next: 00\nDOL\n'
+EQUAL 277b J exit=0 out='dd: 00\nONE\nlist: 00\nTWO\nmade\nnone: 35\next: 00\nDOL\n'
+EQUAL 277a-dollar-seq r exit=0 out='00\n'
+EQUAL 277a-dollar-seq c exit=0 out='00\n'
+EQUAL 277a-dollar-seq J exit=0 out='00\n'
+EQUAL 277a-dollar-line r exit=1 out=''
+EQUAL 277a-dollar-line c exit=1 out=''
+EQUAL 277a-dollar-line J exit=1 out=''
+EQUAL 277a-space-seq r exit=0 out='00\n'
+EQUAL 277a-space-seq c exit=0 out='00\n'
+EQUAL 277a-space-seq J exit=0 out='00\n'
+EQUAL 277a-space-line r exit=1 out=''
+EQUAL 277a-space-line c exit=1 out=''
+EQUAL 277a-space-line J exit=1 out=''
+EQUAL 277a-item-seq r exit=0 out='00\n'
+EQUAL 277a-item-seq c exit=0 out='00\n'
+EQUAL 277a-item-seq J exit=0 out='00\n'
+EQUAL 277a-item-line r exit=1 out=''
+EQUAL 277a-item-line c exit=1 out=''
+EQUAL 277a-item-line J exit=1 out=''
+EQUAL 277a-nul-seq r exit=0 out='00\n'
+EQUAL 277a-nul-seq c exit=0 out='00\n'
+EQUAL 277a-nul-seq J exit=0 out='00\n'
+EQUAL 277a-nul-line r exit=1 out=''
+EQUAL 277a-nul-line c exit=1 out=''
+EQUAL 277a-nul-line J exit=1 out=''
+EQUAL 277a-STDOUT-seq r exit=0 out='00\n'
+EQUAL 277a-STDOUT-seq c exit=0 out='00\n'
+EQUAL 277a-STDOUT-seq J exit=0 out='00\n'
+EQUAL 277a-STDOUT-line r exit=1 out=''
+EQUAL 277a-STDOUT-line c exit=1 out=''
+EQUAL 277a-STDOUT-line J exit=1 out=''
+EQUAL 277a-stdout-seq r exit=0 out='00\n'
+EQUAL 277a-stdout-seq c exit=0 out='00\n'
+EQUAL 277a-stdout-seq J exit=0 out='00\n'
+EQUAL 277a-stdout-line r exit=1 out=''
+EQUAL 277a-stdout-line c exit=1 out=''
+EQUAL 277a-stdout-line J exit=1 out=''
+shown 277a-ext r exit=0 out='00\n'
+      err: What the program does may depend on rules which are only assumed: run.data-without-value
+           
+shown 277a-ext c exit=0 out='00\n'
+      err: What the program does may depend on rules which are only assumed: run.data-without-value
+           
+shown 277a-ext J exit=0 out='00\n'
+      err: What the program does may depend on rules which are only assumed: run.data-without-value
+           
+EQUAL 277a-norules r exit=1 out=''
+EQUAL 277a-norules c exit=1 out=''
+EQUAL 277a-norules J exit=1 out=''
+EQUAL 289-F-only r exit=3 out='before\n'
+EQUAL 289-F-only c exit=3 out='before\n'
+EQUAL 289-F-only J exit=3 out='before\n'
+EQUAL 289-alone r exit=3 out='before\n'
+EQUAL 289-alone c exit=3 out='before\n'
+EQUAL 289-alone J exit=3 out='before\n'
+EQUAL 289-list r exit=3 out='before\n'
+EQUAL 289-list c exit=3 out='before\n'
+EQUAL 289-list J exit=3 out='before\n'
+EQUAL 289-cobdata r exit=3 out='before\n'
+EQUAL 289-cobdata c exit=3 out='before\n'
+EQUAL 289-cobdata J exit=3 out='before\n'
+EQUAL 289-empty r exit=3 out='before\n'
+EQUAL 289-empty c exit=3 out='before\n'
+EQUAL 289-empty J exit=3 out='before\n'
+EQUAL 278a-MF-USING r exit=0 out='[abc]\n'
+EQUAL 278a-MF-USING c exit=0 out='[abc]\n'
+EQUAL 278a-MF-USING J exit=1 out=''
+shown 278a-MF-USING K exit=1
+shown 278a-MF-USING G exit=0
+EQUAL 278a-HITACHI-USING r exit=1 out=''
+EQUAL 278a-HITACHI-USING c exit=1 out=''
+EQUAL 278a-HITACHI-USING J exit=1 out=''
+shown 278a-HITACHI-USING K exit=1
+shown 278a-HITACHI-USING G exit=0
+EQUAL 278a-HITACHI64-USING r exit=1 out=''
+EQUAL 278a-HITACHI64-USING c exit=1 out=''
+EQUAL 278a-HITACHI64-USING J exit=1 out=''
+shown 278a-HITACHI64-USING K exit=1
+shown 278a-HITACHI64-USING G exit=0
+EQUAL 278a-HITACHI-USING-alone r exit=1 out=''
+EQUAL 278a-HITACHI-USING-alone c exit=1 out=''
+EQUAL 278a-HITACHI-USING-alone J exit=1 out=''
+EQUAL 278a-MF-CHAINING r exit=0 out='[abc]\n'
+EQUAL 278a-MF-CHAINING c exit=0 out='[abc]\n'
+EQUAL 278a-MF-CHAINING J exit=1 out=''
+shown 278a-MF-CHAINING K exit=1
+shown 278a-MF-CHAINING G exit=0
+EQUAL 278a-HITACHI-CHAINING r exit=1 out=''
+EQUAL 278a-HITACHI-CHAINING c exit=1 out=''
+EQUAL 278a-HITACHI-CHAINING J exit=1 out=''
+shown 278a-HITACHI-CHAINING K exit=1
+shown 278a-HITACHI-CHAINING G exit=0
+EQUAL 278a-HITACHI64-CHAINING r exit=1 out=''
+EQUAL 278a-HITACHI64-CHAINING c exit=1 out=''
+EQUAL 278a-HITACHI64-CHAINING J exit=1 out=''
+shown 278a-HITACHI64-CHAINING K exit=1
+shown 278a-HITACHI64-CHAINING G exit=0
+EQUAL 278a-HITACHI-CHAINING-alone r exit=1 out=''
+EQUAL 278a-HITACHI-CHAINING-alone c exit=1 out=''
+EQUAL 278a-HITACHI-CHAINING-alone J exit=1 out=''
+EQUAL 278b-MF r exit=0 out='operator\n'
+EQUAL 278b-MF c exit=0 out='operator\n'
+EQUAL 278b-MF J exit=1 out=''
+shown 278b-MF K exit=1
+EQUAL 278b-HITACHI r exit=0 out='not >= is the operator\nnot <> is logical\n'
+EQUAL 278b-HITACHI c exit=0 out='not >= is the operator\nnot <> is logical\n'
+EQUAL 278b-HITACHI J exit=0 out='not >= is the operator\nnot <> is logical\n'
+shown 278b-HITACHI K exit=0
+EQUAL 278c-VC-4.0 r exit=1 out=''
+EQUAL 278c-VC-4.0 c exit=1 out=''
+EQUAL 278c-VC-4.0 J exit=1 out=''
+shown 278c-VC-4.0 K exit=1
+EQUAL 278c-VC-5.0 r exit=0 out='[abc]\n'
+EQUAL 278c-VC-5.0 c exit=0 out='[abc]\n'
+EQUAL 278c-VC-5.0 J exit=1 out=''
+shown 278c-VC-5.0 K exit=1
+EQUAL 278c-VC-4.0-contained r exit=0 out='[abc]\n'
+EQUAL 278c-VC-4.0-contained c exit=0 out='[abc]\n'
+EQUAL 278c-VC-4.0-contained J exit=1 out=''
+shown 278c-VC-4.0-contained K exit=1
+EQUAL 279-HITACHI r exit=0 out='not >= is the operator\nnot <> is logical\nxPROGFUNCPROC\n'
+EQUAL 279-HITACHI c exit=0 out='not >= is the operator\nnot <> is logical\nxPROGFUNCPROC\n'
+EQUAL 279-HITACHI J exit=0 out='not >= is the operator\nnot <> is logical\nxPROGFUNCPROC\n'
+shown 279-HITACHI K exit=0
+EQUAL 279-HITACHI k exit=0
+shown 279-HITACHI L exit=0
+shown 279-HITACHI G exit=0
+shown 279-HITACHI F exit=0
+EQUAL 279-HITACHI64 r exit=0 out='not >= is the operator\nnot <> is logical\nxPROGFUNCPROC\n'
+EQUAL 279-HITACHI64 c exit=0 out='not >= is the operator\nnot <> is logical\nxPROGFUNCPROC\n'
+EQUAL 279-HITACHI64 J exit=0 out='not >= is the operator\nnot <> is logical\nxPROGFUNCPROC\n'
+shown 279-HITACHI64 K exit=0
+EQUAL 279-HITACHI64 k exit=0
+shown 279-HITACHI64 L exit=0
+shown 279-HITACHI64 G exit=0
+shown 279-HITACHI64 F exit=0
+EQUAL 279-entry r exit=0 out='1\nE2\nF1\nG2\n'
+EQUAL 279-entry c exit=0 out='1\nE2\nF1\nG2\n'
+EQUAL 279-entry J exit=1 out=''
+shown 279-entry K exit=1
+EQUAL 279-entry k exit=0
+shown 279-entry L exit=0
+shown 279-entry G exit=0
+EQUAL 281-HITACHI r exit=1 out=''
+EQUAL 281-HITACHI c exit=1 out=''
+EQUAL 281-HITACHI J exit=1 out=''
+shown 281-HITACHI K exit=1
+EQUAL 281-HITACHI64 r exit=1 out=''
+EQUAL 281-HITACHI64 c exit=1 out=''
+EQUAL 281-HITACHI64 J exit=1 out=''
+shown 281-HITACHI64 K exit=1
+EQUAL 281-signed r exit=0 out='-012 +012 012-\n'
+EQUAL 281-signed c exit=0 out='-012 +012 012-\n'
+EQUAL 281-signed J exit=1 out=''
+EQUAL 283-present r exit=0 out='M ABC after\n'
+EQUAL 283-present c exit=0 out='M ABC after\n'
+EQUAL 283-present J exit=1 out=''
+shown 283-present K exit=1
+EQUAL 283-present k exit=0
+EQUAL 283-present L exit=0
+shown 283-present G exit=0
+EQUAL 283-present F exit=0
+EQUAL 283-missing r exit=1 out=''
+EQUAL 283-missing c exit=1 out=''
+EQUAL 283-missing J exit=1 out=''
+shown 283-missing K exit=1
+shown 283-missing k exit=0
+shown 283-missing L exit=0
+shown 283-missing G exit=0
+EQUAL 283-nopid r exit=0 out='M ABC after\n'
+EQUAL 283-nopid c exit=0 out='M ABC after\n'
+EQUAL 283-nopid J exit=1 out=''
+shown 283-nopid K exit=1
+EQUAL 283-nopid k exit=0
+EQUAL 283-contained r exit=1 out=''
+EQUAL 283-contained c exit=1 out=''
+EQUAL 283-contained J exit=1 out=''
+shown 283-contained K exit=1
+EQUAL 284-names r exit=0 out='PROG\nPROC\nFUNC\nUNDE\nsame\n'
+EQUAL 284-names c exit=0 out='PROG\nPROC\nFUNC\nUNDE\nsame\n'
+EQUAL 284-names J exit=0 out='PROG\nPROC\nFUNC\nUNDE\nsame\n'
+shown 284-names K exit=0
+EQUAL 284-names k exit=0
+shown 284-names L exit=0
+shown 284-names G exit=0
+EQUAL 284-names F exit=0
+EQUAL 284-names-missing r exit=1 out=''
+EQUAL 284-names-missing c exit=1 out=''
+EQUAL 284-names-missing J exit=1 out=''
+shown 284-names-missing K exit=1
+shown 284-names-missing k exit=0
+shown 284-names-missing L exit=0
+EQUAL 284-names-copy-inside r exit=0 out='PROG\nPROC\nFUNC\nUNDE\nsame\n'
+EQUAL 284-names-copy-inside c exit=0 out='PROG\nPROC\nFUNC\nUNDE\nsame\n'
+EQUAL 284-names-copy-inside J exit=0 out='PROG\nPROC\nFUNC\nUNDE\nsame\n'
+EQUAL 284-entry r exit=0 out='1\nE2\nF1\nG2\n'
+EQUAL 284-entry c exit=0 out='1\nE2\nF1\nG2\n'
+EQUAL 284-entry J exit=1 out=''
+shown 284-entry K exit=1
+EQUAL 284-entry k exit=0
+shown 284-entry L exit=0
+shown 284-entry G exit=0
+EQUAL 284-entry F exit=0
+EQUAL 284-entry-none r exit=0 out='S\nE\nF\nG\n'
+EQUAL 284-entry-none c exit=0 out='S\nE\nF\nG\n'
+EQUAL 284-entry-none J exit=0 out='S\nE\nF\nG\n'
+EQUAL 285-float r exit=1 out=''
+EQUAL 285-float c exit=1 out=''
+EQUAL 285-float J exit=1 out=''
+EQUAL 285-float K exit=1
+EQUAL 285-none r exit=0 out='Q \n'
+EQUAL 285-none c exit=0 out='Q \n'
+EQUAL 285-none J exit=0 out='Q \n'
+shown 285-none K exit=0
+EQUAL 285-float-repl r exit=1 out=''
+EQUAL 285-float-repl c exit=1 out=''
+EQUAL 285-float-repl J exit=1 out=''
+EQUAL 285-float-repl K exit=1
+EQUAL 285-none-repl r exit=0 out='QW\n'
+EQUAL 285-none-repl c exit=0 out='QW\n'
+EQUAL 285-none-repl J exit=0 out='QW\n'
+shown 285-none-repl K exit=0
+EQUAL 285-g2 r exit=1 out=''
+EQUAL 285-g2 c exit=1 out=''
+EQUAL 285-g2 J exit=1 out=''
+EQUAL 285-g2 K exit=1
+EQUAL 290 r exit=0 out='Q \nT\neq\nS\n'
+EQUAL 290 c exit=0 out='Q \nT\neq\nS\n'
+EQUAL 290 J exit=0 out='Q \nT\neq\nS\n'
+shown 290 K exit=0
+shown 290 G exit=0
+EQUAL 294 r exit=0 out='00000\n00000 HELLO     \n00125000\n00125000\n00002500\n00000\n'
+EQUAL 294 c exit=0 out='00000\n00000 HELLO     \n00125000\n00125000\n00002500\n00000\n'
+EQUAL 294 J exit=3 out=''
+shown 294 K exit=0
+EQUAL 294-group r exit=0 out='00000\n00000 HELLO     \n00125000\n00000\n'
+EQUAL 294-group c exit=0 out='00000\n00000 HELLO     \n00125000\n00000\n'
+EQUAL 294-group J exit=3 out=''
+EQUAL 294-item r exit=3 out=''
+EQUAL 294-item c exit=3 out=''
+EQUAL 294-item J exit=3 out=''
+EQUAL 295 r exit=3 out='00000\n'
+EQUAL 295 c exit=3 out=''
+EQUAL 295 J exit=1 out=''
+shown 295 K exit=1
+shown 295 L exit=0
+shown 295 G exit=0
+EQUAL 295-cobol r exit=0 out='IN\n'
+EQUAL 295-cobol c exit=0 out='IN\n'
+EQUAL 295-cobol J exit=1 out=''
+EQUAL 295-HITACHI r exit=1 out=''
+EQUAL 295-HITACHI c exit=1 out=''
+EQUAL 295-HITACHI J exit=1 out=''
+shown 295-HITACHI K exit=1
+EQUAL 296-pointer r exit=3 out='set\n'
+EQUAL 296-pointer c exit=3 out='set\n'
+EQUAL 296-pointer J exit=3 out=''
+shown 296-pointer K exit=0
+EQUAL 296-name r exit=0 out='00000\nT\nS\n'
+EQUAL 296-name c exit=0 out='00000\nT\nS\n'
+EQUAL 296-name J exit=3 out=''
+shown 296-name K exit=0
+shown 296-address r exit=3 out=''
+      err: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+           M.cbl:18:1: not supported: ADDRESS OF PROGRAM "CBLDCRPC", a routine of the run-time system, which no pointer can call in Cobaltite. So there is no address to give
+           
+shown 296-address c exit=3 out=''
+      err: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+           M.cbl:18:1: not supported: ADDRESS OF PROGRAM "CBLDCRPC", a routine of the run-time system, which no pointer can call in Cobaltite. So there is no address to give
+           
+shown 296-address J exit=3 out=''
+      err: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+           M.cbl:20:1: note: CALL of CBLDCRPC, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it
+           in.toml, line 2: opentp1 is not taken by a program translated to Java: the programs of OpenTP1 (CALL 'CBLDCRPC' and the others) are executed by cobaltite run and, for its single-process base, by compiled programs, not yet by Java; nothing was executed
+           
+EQUAL 297 r exit=0 out='M 00 hi \nT 00 hi \n'
+EQUAL 297 c exit=0 out='M 00 hi \nT 00 hi \n'
+EQUAL 297 J exit=1 out=''
+shown 297 K exit=1
+EQUAL 297-open r exit=0 out='M 00 hi \n00\nT 00 hi \n'
+EQUAL 297-open c exit=0 out='M 00 hi \n00\nT 00 hi \n'
+EQUAL 297-open J exit=1 out=''
+EQUAL 297-list r exit=0 out='00\nT 00 NEW\n'
+EQUAL 297-list c exit=0 out='00\nT 00 NEW\n'
+EQUAL 297-list J exit=1 out=''
+EQUAL 297-none r exit=0 out='35\n'
+EQUAL 297-none c exit=0 out='35\n'
+EQUAL 297-none J exit=1 out=''
+EQUAL 298 r exit=0 out='00\n00\n00[abc]\nabcbehind.\n'
+EQUAL 298 c exit=0 out='00\n00\n00[abc]\nabcbehind.\n'
+EQUAL 298 J exit=1 out=''
+shown 298 K exit=1
+EQUAL 298-list r exit=0 out='00\n00\n00[abc]\nabcbehind.\n'
+EQUAL 298-list c exit=0 out='00\n00\n00[abc]\nabcbehind.\n'
+EQUAL 298-list J exit=1 out=''
+EQUAL 298-none r exit=0 out='35\n'
+EQUAL 298-none c exit=0 out='35\n'
+EQUAL 298-none J exit=0 out='35\n'
+shown g265a G exit=0
+shown g265b G exit=0
+shown g265c G exit=0
+shown g267-LOG10 G exit=0
+shown g267-EXP G exit=0
+shown g271-select G exit=0
+shown g272ab G exit=0
+shown g276c-MF G exit=0
+shown g276c-IBM G exit=0
+shown g293-HITACHI G exit=0
+shown g278a-MF-USING G exit=0
+shown g278a-HITACHI-USING G exit=0
+shown g279-HITACHI G exit=0
+shown g279-entry G exit=0
+shown g283-present G exit=0
+shown g283-missing G exit=0
+shown g284-names G exit=0
+shown g284-entry G exit=0
+shown g290 G exit=0
+shown g295 G exit=0
+shown f279-HITACHI F exit=0
+shown f279-HITACHI64 F exit=0
+shown f283-present F exit=0
+shown f284-names F exit=0
+shown f284-entry F exit=0
+EQUAL 275x-comp1-HITACHI r exit=1 out=''
+EQUAL 275x-comp1-HITACHI c exit=1 out=''
+EQUAL 275x-comp1-HITACHI J exit=1 out=''
+shown 275x-comp1-HITACHI K exit=1
+EQUAL 275x-comp1-HITACHI64 r exit=1 out=''
+EQUAL 275x-comp1-HITACHI64 c exit=1 out=''
+EQUAL 275x-comp1-HITACHI64 J exit=1 out=''
+shown 275x-comp1-HITACHI64 K exit=1
+DIFF  301 r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '7\neq\n'
+      err: M.cbl:9:12: not supported: TYPE T2, as Micro Focus has USAGE T2 for a type of TYPEDEF, and TYPE for a type of .NET or JVM in managed COBOL
+           M.cbl:14:11: not supported: TYPE T2, as Micro Focus has USAGE T2 for a type of TYPEDEF, and TYPE for a type of .NET or JVM in managed COBOL
+           M.cbl:16:11: B OF G2 is not defined
+           M.cbl:20:9: B OF L is not defined
+           
+DIFF  301 c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '7\neq\n'
+      err: [compile] M.cbl:9:12: not supported: TYPE T2, as Micro Focus has USAGE T2 for a type of TYPEDEF, and TYPE for a type of .NET or JVM in managed COBOL
+           M.cbl:14:11: not supported: TYPE T2, as Micro Focus has USAGE T2 for a type of TYPEDEF, and TYPE for a type of .NET or JVM in managed COBOL
+           M.cbl:16:11: B OF G2 is not defined
+           M.cbl:20:9: B OF L is not defined
+           
+DIFF  301 J exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '7\neq\n'
+      err: [java] M.cbl:9:12: not supported: TYPE T2, as Micro Focus has USAGE T2 for a type of TYPEDEF, and TYPE for a type of .NET or JVM in managed COBOL
+           M.cbl:14:11: not supported: TYPE T2, as Micro Focus has USAGE T2 for a type of TYPEDEF, and TYPE for a type of .NET or JVM in managed COBOL
+           M.cbl:16:11: B OF G2 is not defined
+           M.cbl:20:9: B OF L is not defined
+           
+DIFF  301 K exit=1
+      ! exit 1, expected 0
+      err: 
+DIFF  301 k exit=1
+      ! exit 1, expected 0
+      err: 
+DIFF  301 L exit=1
+      ! exit 1, expected 0
+      err: 
+shown 301 G exit=0
+shown 301-no-as r exit=1 out=''
+      err: M.cbl:9:12: not supported: TYPE T2, as Micro Focus has USAGE T2 for a type of TYPEDEF, and TYPE for a type of .NET or JVM in managed COBOL
+           M.cbl:14:11: not supported: TYPE T2, as Micro Focus has USAGE T2 for a type of TYPEDEF, and TYPE for a type of .NET or JVM in managed COBOL
+           M.cbl:16:11: B OF G2 is not defined
+           M.cbl:18:1: SET P1 TO P2 OF G: P1 is a pointer to T1, and P2 OF G is of T2: the types must match, which AS can make them (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0)
+           M.cbl:20:9: B OF L is not defined
+           
+shown 301-no-as c exit=1 out=''
+      err: [compile] M.cbl:9:12: not supported: TYPE T2, as Micro Focus has USAGE T2 for a type of TYPEDEF, and TYPE for a type of .NET or JVM in managed COBOL
+           M.cbl:14:11: not supported: TYPE T2, as Micro Focus has USAGE T2 for a type of TYPEDEF, and TYPE for a type of .NET or JVM in managed COBOL
+           M.cbl:16:11: B OF G2 is not defined
+           M.cbl:18:1: SET P1 TO P2 OF G: P1 is a pointer to T1, and P2 OF G is of T2: the types must match, which AS can make them (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0)
+           M.cbl:20:9: B OF L is not defined
+           
+shown 301-no-as J exit=1 out=''
+      err: [java] M.cbl:9:12: not supported: TYPE T2, as Micro Focus has USAGE T2 for a type of TYPEDEF, and TYPE for a type of .NET or JVM in managed COBOL
+           M.cbl:14:11: not supported: TYPE T2, as Micro Focus has USAGE T2 for a type of TYPEDEF, and TYPE for a type of .NET or JVM in managed COBOL
+           M.cbl:16:11: B OF G2 is not defined
+           M.cbl:18:1: SET P1 TO P2 OF G: P1 is a pointer to T1, and P2 OF G is of T2: the types must match, which AS can make them (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0)
+           M.cbl:20:9: B OF L is not defined
+           
+EQUAL 301-no-as K exit=1
+EQUAL 301-no-as k exit=1
+EQUAL 301-no-as L exit=1
+DIFF  301-program1 r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'item\n'
+      err: M.cbl:9:18: not supported: TYPE T1, as Micro Focus has USAGE T1 for a type of TYPEDEF, and TYPE for a type of .NET or JVM in managed COBOL
+           
+DIFF  301-program1 c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'item\n'
+      err: [compile] M.cbl:9:18: not supported: TYPE T1, as Micro Focus has USAGE T1 for a type of TYPEDEF, and TYPE for a type of .NET or JVM in managed COBOL
+           
+DIFF  301-program1 J exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'item\n'
+      err: [java] M.cbl:9:18: not supported: TYPE T1, as Micro Focus has USAGE T1 for a type of TYPEDEF, and TYPE for a type of .NET or JVM in managed COBOL
+           
+shown 301-program1 K exit=1
+DIFF  301-program1 k exit=1
+      ! exit 1, expected 0
+      err: 
+shown 301-program1 L exit=1
+shown 301-program1 G exit=0
+shown 301-cics-ptr r exit=3 out=''
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           M.cbl:14:1: EXEC CICS is only executed with a description of the input, which has what it gives
+           
+shown 301-cics-ptr c exit=3 out=''
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           M.cbl:14:1: EXEC CICS is only executed with a description of the input, which has what it gives
+           
+shown 301-cics-ptr J exit=1 out=''
+      err: [java] M.cbl:1:1: not supported in Java: EXEC CICS
+           
+shown 301-cics-ptr K exit=1
+EQUAL 301-cics-ptr k exit=0
+shown 301-cics-ptr L exit=0
+shown 301-cics-ptr G exit=0
+shown 301-cics-ptr-no-as r exit=3 out=''
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           M.cbl:14:1: EXEC CICS is only executed with a description of the input, which has what it gives
+           
+shown 301-cics-ptr-no-as c exit=3 out=''
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           M.cbl:14:1: EXEC CICS is only executed with a description of the input, which has what it gives
+           
+shown 301-cics-ptr-no-as J exit=1 out=''
+      err: [java] M.cbl:1:1: not supported in Java: EXEC CICS
+           
+shown 301-cics-ptr-no-as K exit=1
+shown 301-cics-ptr-no-as k exit=0
+shown 301-cics-ptr-no-as L exit=0
+shown 301-cics-ptr-no-as G exit=0
+shown 301-cics-addr r exit=3 out=''
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           M.cbl:14:1: EXEC CICS is only executed with a description of the input, which has what it gives
+           
+shown 301-cics-addr c exit=3 out=''
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           M.cbl:14:1: EXEC CICS is only executed with a description of the input, which has what it gives
+           
+shown 301-cics-addr J exit=1 out=''
+      err: [java] M.cbl:1:1: not supported in Java: EXEC CICS
+           
+shown 301-cics-addr K exit=1
+EQUAL 301-cics-addr k exit=0
+shown 301-cics-addr L exit=0
+shown 301-cics-addr G exit=0
+shown 301-cics-addr-as r exit=1 out=''
+      err: M.cbl:15:5: not supported: EIBP, which has the address of the EIB from ADDRESS EIB, or is part of what has it or redefines it, used other than in SET ADDRESS OF a record TO it, as which fields of the EIB are read through it cannot be told here, and the description of the input gives only some (ADDRESS EIB, CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39)
+           
+shown 301-cics-addr-as c exit=1 out=''
+      err: [compile] M.cbl:15:5: not supported: EIBP, which has the address of the EIB from ADDRESS EIB, or is part of what has it or redefines it, used other than in SET ADDRESS OF a record TO it, as which fields of the EIB are read through it cannot be told here, and the description of the input gives only some (ADDRESS EIB, CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39)
+           
+shown 301-cics-addr-as J exit=1 out=''
+      err: [java] M.cbl:15:5: not supported: EIBP, which has the address of the EIB from ADDRESS EIB, or is part of what has it or redefines it, used other than in SET ADDRESS OF a record TO it, as which fields of the EIB are read through it cannot be told here, and the description of the input gives only some (ADDRESS EIB, CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39)
+           
+shown 301-cics-addr-as K exit=1
+EQUAL 301-cics-addr-as k exit=0
+shown 301-cics-addr-as L exit=0
+shown 301-cics-addr-as G exit=0
+EQUAL 302-all r exit=1 out=''
+EQUAL 302-all c exit=1 out=''
+EQUAL 302-all J exit=1 out=''
+EQUAL 302-all K exit=1
+EQUAL 302-all-ung r exit=1 out=''
+EQUAL 302-all-ung c exit=1 out=''
+EQUAL 302-all-ung J exit=1 out=''
+EQUAL 302-all-ung K exit=1
+EQUAL 302-leading r exit=1 out=''
+EQUAL 302-leading c exit=1 out=''
+EQUAL 302-leading J exit=1 out=''
+EQUAL 302-leading K exit=1
+EQUAL 302-leading-ung r exit=1 out=''
+EQUAL 302-leading-ung c exit=1 out=''
+EQUAL 302-leading-ung J exit=1 out=''
+EQUAL 302-leading-ung K exit=1
+EQUAL 302-before r exit=1 out=''
+EQUAL 302-before c exit=1 out=''
+EQUAL 302-before J exit=1 out=''
+EQUAL 302-before K exit=1
+EQUAL 302-before-ung r exit=1 out=''
+EQUAL 302-before-ung c exit=1 out=''
+EQUAL 302-before-ung J exit=1 out=''
+EQUAL 302-before-ung K exit=1
+EQUAL 302-repl-by-x r exit=1 out=''
+EQUAL 302-repl-by-x c exit=1 out=''
+EQUAL 302-repl-by-x J exit=1 out=''
+DIFF  302-repl-by-x K exit=1
+      ! not told: not yet: INSPECT with the external floating-point item A: the page allows it (HRLHLHPDF90C)
+      err: 
+EQUAL 302-repl-by-x-ung r exit=1 out=''
+EQUAL 302-repl-by-x-ung c exit=1 out=''
+EQUAL 302-repl-by-x-ung J exit=1 out=''
+DIFF  302-repl-by-x-ung K exit=1
+      ! not told: not yet: INSPECT with the external floating-point item A: the page allows it (HRLHLHPDF90C)
+      err: 
+EQUAL 302-repl-by-a r exit=1 out=''
+EQUAL 302-repl-by-a c exit=1 out=''
+EQUAL 302-repl-by-a J exit=1 out=''
+DIFF  302-repl-by-a K exit=1
+      ! not told: not yet: INSPECT with the external floating-point item A: the page allows it (HRLHLHPDF90C)
+      err: 
+EQUAL 302-repl-by-a-ung r exit=1 out=''
+EQUAL 302-repl-by-a-ung c exit=1 out=''
+EQUAL 302-repl-by-a-ung J exit=1 out=''
+DIFF  302-repl-by-a-ung K exit=1
+      ! not told: not yet: INSPECT with the external floating-point item A: the page allows it (HRLHLHPDF90C)
+      err: 
+EQUAL 302-conv r exit=1 out=''
+EQUAL 302-conv c exit=1 out=''
+EQUAL 302-conv J exit=1 out=''
+EQUAL 302-conv K exit=1
+EQUAL 302-conv-ung r exit=1 out=''
+EQUAL 302-conv-ung c exit=1 out=''
+EQUAL 302-conv-ung J exit=1 out=''
+EQUAL 302-conv-ung K exit=1
+EQUAL k276a-MF K exit=1
+EQUAL k276b-MF K exit=1
+EQUAL k276b-MF-ung K exit=1
+shown g278b-MF G exit=0
+shown g278b-HITACHI G exit=0
+TOTAL 903 runs, judged 673, equal 659, different 14
+WAYS_EXIT=0
+==END==
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde v1.0.230
+   Compiling aho-corasick v1.1.5
+   Compiling odbc-sys v0.31.3
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling syn v3.0.10
+   Compiling regex v1.13.2
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+    Finished `test` profile [optimized] target(s) in 23.16s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-description/c91e68d4601982db/out/cobaltite_description-c91e68d4601982db)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-description/c91e68d4601982db/out/cobaltite_description-c91e68d4601982db)
+
+running 37 tests
+test sql::database::tests::a_unit_through_odbc_goes_as_it_is ... ok
+test sql::odbc::driver::tests::attributes_read_back_through_odbc_vrs1742952484075 ... ok
+test sql::odbc::driver::tests::lengths_of_sqlgetdata_of_binary_columns ... ok
+test sql::database::tests::a_description_with_a_database_through_odbc_bcj1764777205979 ... ok
+test sql::odbc::driver::tests::lengths_of_sqlgetdata_with_sql_no_total ... ok
+test sql::odbc::driver::tests::parameters_which_come_back_through_odbc_iaq1742951816041 ... ok
+test sql::odbc::driver::tests::set_option_not_taken_by_the_driver_zao1742952516965 ... ok
+test sql::odbc::tests::application_and_host_of_set_option_zao1742952516965 ... ok
+test sql::odbc::tests::calls_and_routines_of_postgresql_iaq1742951816041 ... ok
+test sql::odbc::tests::calls_for_postgresql_iaq1742951816041 ... ok
+test sql::odbc::tests::calls_of_dynamic_sql_odbc_cdz1742952471651 ... ok
+test sql::odbc::tests::errors_of_a_statement_which_is_described_hqm1742952528237 ... ok
+test sql::odbc::tests::first_error_message_of_sqlerror_hqm1742952528237 ... ok
+test sql::odbc::tests::calls_of_stored_procedures_iaq1742951816041_gmc1742952483983 ... ok
+test sql::odbc::tests::forms_of_disconnect_iij1742952484981 ... ok
+test sql::odbc::tests::forms_of_connect_bcj1764777205979 ... ok
+test sql::odbc::tests::markers_which_give_back_cdz1742952471651 ... ok
+test sql::odbc::tests::markers_for_the_driver ... ok
+test sql::odbc::tests::names_of_connections_as_written_dvh1742952516867 ... ok
+test sql::odbc::tests::names_of_set_connection_yfj1742952516683 ... ok
+test sql::odbc::tests::precision_of_a_numeric_through_odbc_bkdbdbdatas022 ... ok
+test sql::odbc::tests::row_of_a_record_of_host_tables_ykl1742952515265 ... ok
+test sql::odbc::tests::sqlcode_of_sqlstate_fne1742952527671 ... ok
+test sql::odbc::tests::sqlvars_of_odbc_types_hrdbrhesql18 ... ok
+test sql::odbc::tests::routines_which_postgresql_chooses_iaq1742951816041_uie1742952528511 ... ok
+test sql::odbc::tests::texts_of_dynamic_sql_jmt1742952515913_ezh1742952515167 ... ok
+test sql::odbc::tests::types_of_dates_xcz1742952523748 ... ok
+test sql::odbc::tests::types_of_parameters_in_a_call_of_postgresql_iaq1742951816041 ... ok
+test sql::odbc::tests::uncommitted_of_the_connections_odbc_usq055 ... ok
+test sql::odbc::tests::user_and_password_in_braces_bcj1764777205979 ... ok
+test sql::odbc::tests::warning_of_success_with_info_fne1742952527671 ... ok
+test sql::odbc::tests::words_behind_markers_cdz1742952471651 ... ok
+test sql::to_odbc::tests::cells_of_the_driver_hrdbrhesql13 ... ok
+test sql::to_odbc::tests::sqlcode_of_a_diagnostic_record_ykl1742952515265 ... ok
+test sql::to_odbc::tests::the_calls_among_the_queries_of_cursors_vrs1742952484075 ... ok
+test sql::to_odbc::tests::whenever_after_get_diagnostics_hrdbrhesql12 ... ok
+test sql::to_odbc::tests::scroll_and_optimistic_options_through_odbc_vrs1742952484075 ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 80 filtered out; finished in 0.01s
+
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 1m 33s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/eb68d7967ab131f3/out/sql-eb68d7967ab131f3)
+    Finished `test` profile [optimized] target(s) in 0.17s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/eb68d7967ab131f3/out/sql-eb68d7967ab131f3)
+
+running 99 tests
+test commit_at_another_connection_through_odbc_vky1742952484548_yfj1742952516683 ... ok
+test dates_by_set_option_and_row_numbers_through_odbc_zao1742952516965_ykl1742952515265 ... ok
+test cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882 ... ok
+test application_of_connect_through_odbc_zao1742952516965 ... ok
+test connect_through_odbc_bcj1764777205979 ... ok
+test disconnect_all_after_init_through_odbc_iij1742952484981_ibk1742952485065 ... ok
+test cursor_whose_second_open_failed_after_disconnect_through_odbc_iij1742952484981_pih1742952490398 ... ok
+test describe_cursor_which_is_not_open_through_odbc_elf1742952514882_bcj1764777205979_hrdbrhsqlo06 ... ok
+test a_failed_run_rolls_back_through_odbc_ibk1742952485065 ... ok
+test describe_through_odbc_hrdbrhesql0c ... ok
+test describe_bind_variables_through_odbc_hrdbrhesql0c ... ok
+test a_run_which_ends_in_a_transaction_through_odbc_usq055 ... ok
+test autocommit_through_odbc_hrdbrhsqlo06 ... ok
+test connect_reset_with_changes_through_odbc_usq058 ... ok
+test calls_with_host_tables_through_odbc_yiw1742952217328 ... ok
+test calls_in_dynamic_sql_through_odbc_cdz1742952471651 ... ok
+test directions_of_parameters_of_postgresql_through_odbc_iaq1742951816041_gmc1742952483983 ... ok
+test definitions_commit_with_mysql_through_odbc_usq055 ... ok
+test fetch_without_into_through_odbc_hrdbrhesql0i ... ok
+test dates_from_routines_through_odbc_guid_e8bbd698_iaq1742951816041 ... ok
+test execute_of_a_query_through_odbc_usq063 ... ok
+test execute_immediate_discards_parameters_through_odbc_ezh1742952515167 ... ok
+test disconnect_after_what_may_be_a_change_through_odbc_usq058_iij1742952484981 ... ok
+test guide_of_calls_in_dynamic_sql_through_odbc_cdz1742952471651 ... ok
+test close_and_next_result_set_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_qez1742952484255 ... ok
+test fraction_of_a_record_through_odbc_usq135_rkz1742952528124 ... ok
+test binary_parameters_through_odbc_tvg1742952540748_guid_4c913416 ... ok
+test execute_with_host_tables_through_odbc_xhp1742952515067 ... ok
+test binary_columns_through_odbc_guid_54084bf1 ... ok
+test for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002 ... ok
+test hexadecimal_floating_point_through_odbc_uie1742952528511 ... ok
+test close_of_a_call_with_other_than_one_row_through_odbc_usq114_hrdbrhesql0l ... ok
+test floating_point_through_odbc_uie1742952528511 ... ok
+test calls_through_odbc_iaq1742951816041 ... ok
+test fetch_into_host_tables_through_odbc_hrdbrhesql0i ... ok
+test calls_in_dynamic_sql_with_tables_through_odbc_cdz1742952471651 ... ok
+test dynamic_sql_through_odbc_jmt1742952515913 ... ok
+test cursors_of_calls_in_dynamic_sql_through_odbc_esh1742952471732_hrdbrhesql0l ... ok
+test integers_for_routines_of_postgresql_through_odbc_uie1742952528511_jaa1742952539433_kpz1742952539497_ocn1742952539566 ... ok
+test dynamic_sql_through_odbc_usq064 ... ok
+test null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157 ... ok
+test numbers_for_routines_of_postgresql_through_odbc_iaq1742951816041 ... ok
+test init_through_odbc_hqm1742952528237 ... ok
+test cursors_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_pih1742952490398 ... ok
+test mysql_definitions_through_odbc_on_cursor_and_connection_paths_usq055 ... ok
+test open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a ... ok
+test nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13 ... ok
+test calls_of_postgresql_through_odbc_iaq1742951816041 ... ok
+test cursors_through_odbc_by_behavior_hrdbrhsqlo08 ... ok
+test disconnect_through_odbc_iij1742952484981_hqm1742952528237 ... ok
+test get_diagnostics_through_odbc_ykl1742952515265 ... ok
+test disconnect_without_changes_through_odbc_iij1742952484981_fim1742952483467 ... ok
+test level_49_text_into_binary_columns_through_odbc_tvg1742952540748 ... ok
+test prepared_cursor_for_read_only_through_odbc_vrs1742952484075 ... ok
+test detectdate_server_through_odbc_xcz1742952523748 ... ok
+test prepared_before_disconnect_through_odbc_usq131_iij1742952484981 ... ok
+test changes_of_procedures_through_odbc_hrdbrhsqlo06 ... ok
+test order_of_bytes_behind_an_sqlda_through_odbc_cck1742952470485_ocn1742952539566 ... ok
+test one_item_for_two_parameters_through_odbc_cdz1742952471651_iaq1742951816041 ... ok
+test open_esql_through_odbc_without_a_driver_bcj1764777205979 ... ok
+test select_into_and_cursors_through_odbc_hrdbrhsqlo0b ... ok
+test operands_of_disconnect_through_odbc_iij1742952484981 ... ok
+test positioned_update_through_odbc_bmh1742952517431 ... ok
+test level_49_group_through_odbc_tvg1742952540748 ... ok
+test a_group_in_every_statement_through_odbc_iwu1742952492283_iaq1742951816041 ... ok
+test prepared_at_another_connection_through_odbc_usq065 ... ok
+test sqlcode_of_the_driver_through_odbc_fne1742952527671 ... ok
+test picxbinding_through_odbc_ski1742952487030 ... ok
+test describe_cursor_through_odbc_elf1742952514882_hrdbrhesql18 ... ok
+test warnings_of_select_into_through_odbc_fne1742952527671 ... ok
+test varbinary_through_odbc_tvg1742952540748 ... ok
+test describe_through_odbc_usq074_usq075 ... ok
+test result_sets_of_calls_in_dynamic_sql_through_odbc_ezh1742952515167_usq112 ... ok
+test set_connection_through_odbc_yfj1742952516683 ... ok
+test not_done_through_odbc_yet_hrdbrhsqlo0b ... ok
+test texts_of_minus_19701_and_19702_through_odbc_usq059 ... ok
+test what_a_run_may_have_changed_through_odbc_usq055 ... ok
+test sql_types_through_odbc_vae1742952543366_nlr1742952543465_ick1742952543825_rkz1742952528124 ... ok
+test set_host_variable_to_option_through_odbc_dvh1742952516867 ... ok
+test cursor_types_and_concurrencies_through_odbc_bkdbdbesql08f004 ... ok
+test storage_of_a_call_in_dynamic_sql_which_is_gone_through_odbc_hrdbrhesql0l ... ok
+test get_diagnostics_without_a_connection_through_odbc_ykl1742952515265 ... ok
+test what_a_run_changed_through_odbc_usq055 ... ok
+test disconnect_with_changes_through_odbc_usq058_iij1742952484981_sbt1742952477048 ... ok
+test scrollable_cursors_through_odbc_wyi1742952484157 ... ok
+test result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l ... ok
+test texts_cut_through_odbc_iaf1742952518103 ... ok
+test errors_of_the_server_for_level_49_text_through_odbc_hqm1742952528237 ... ok
+test statements_which_need_no_connection_through_odbc_zao1742952516965 ... ok
+test level_49_text_of_unknown_type_through_odbc_usq113_xmk1742952487196 ... ok
+test host_tables_through_odbc_hrdbrhesql0k ... ok
+test routines_not_known_before_the_call_through_odbc_iaq1742951816041 ... ok
+test positioned_in_dynamic_sql_through_odbc_bmh1742952517431_fut1742952514698 ... ok
+test options_and_information_through_odbc_zao1742952516965_dvh1742952516867 ... ok
+test statements_without_a_connection_through_odbc_hqm1742952528237 ... ok
+test overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511 ... ok
+test describe_cursor_of_a_numeric_through_odbc_usq074_bkdbdbdatas022 ... ok
+test refused_calls_in_dynamic_sql_through_odbc_cdz1742952471651 ... ok
+test one_item_for_two_uses_in_every_statement_through_odbc_iaq1742951816041_cdz1742952471651_hrdbrhesql0l ... ok
+
+test result: ok. 99 passed; 0 failed; 0 ignored; 0 measured; 416 filtered out; finished in 10.11s
+
+ODBC_EXIT=0
+COV 287-ung: EQUAL told 9 of 10 (0: 0, 1: 9), wrong []; run exit 0 java exit 0 same output True; said 'M: not known: 1 statement. They have no Java code.\n'
+COV 287-default: EQUAL told 8 of 10 (0: 0, 1: 8), wrong []; run exit 3 java exit 3 same output True; said 'M: not known: 1 statement. An exception left their paragraph.\nM: not known: 1 statement. They have no Java code.\n'
+COV 288-AVERAGE: EQUAL told 2 of 3 (0: 0, 1: 2), wrong []; run exit 0 java exit 0 same output True; said 'M: not known: 1 statement. They have no Java code.\n'
+COV 288-ROOT-ung: EQUAL told 2 of 3 (0: 0, 1: 2), wrong []; run exit 0 java exit 0 same output True; said 'M.cbl: warning: UAR012 unspecified.arithmetic.approximate-functions-mf, unknown: how many of the 39 digits of an approximate numeric function with ARITHMETIC"MF" are right (SQRT, LOG, VARIANCE, ANNUITY, ...), and which numbers RANDOM gives: 39-digits is used, which no manual guarantees (computed in '
+COV 288-ROOT: no class: M.cbl:8:13: not supported: SQRT, as no page tells how many of its 39 digits are right for Micro Focus (UAR012 unspecified.arithmetic.approximate-functions-mf, unknown: how many of the 39 digits of an approximate numeric function with ARITHMETIC"MF" are right (SQRT, LOG, VARIANCE, ANNUITY, ...), and 
+COV 288-SINE: no class: M.cbl:8:13: not supported: SIN, whose result for Micro Focus is COMP-2 (pzm1742953020927, HRLHLHCLANU038), which is not implemented yet
+
+COV 289: EQUAL told 30 of 35 (0: 0, 1: 30), wrong []; run exit 0 java exit 0 same output True; said 'MFNAMES: not known: 1 statement. They have no Java code.\nMFNAMES: not known: 4 edges. No line of Java tells whether these edges were taken.\n'
+COV 289-F-only: EQUAL told 2 of 5 (0: 0, 1: 2), wrong []; run exit 3 java exit 3 same output True; said 'M: not known: 2 statements. An exception left their paragraph.\nM: not known: 1 statement. They have no Java code.\n'
+COV 289-alone: EQUAL told 2 of 5 (0: 0, 1: 2), wrong []; run exit 3 java exit 3 same output True; said 'M: not known: 2 statements. An exception left their paragraph.\nM: not known: 1 statement. They have no Java code.\n'
+COV 289-cobdata: EQUAL told 2 of 5 (0: 0, 1: 2), wrong []; run exit 3 java exit 3 same output True; said 'M: not known: 2 statements. An exception left their paragraph.\nM: not known: 1 statement. They have no Java code.\n'
+COV 290: EQUAL told 16 of 18 (0: 4, 1: 12), wrong []; run exit 0 java exit 0 same output True; said 'M: not known: 1 statement. They have no Java code.\nS: not known: 1 statement. They have no Java code.\n'
+COV 290-NM: no class: M.cbl:12:29: not supported in Java: ADDRESS OF PROGRAM with a name in an item, in a condition
+
+ODBC 268: EQUAL exit 3 out '+0007\n+0000000001 21000 [W] +0000000003 +0001+0002+0003\n+0008\n' err 'What the program does may depend on rules which are only assumed: run.byte-order, run.display-numbers\nM.cbl:47:1: not supported: a SELECT INTO which finds 2 rows for the 3 elements of its host tables which it is for, as no page gives its SQLCODE then (SELECT INTO, HRDBRHESQL0T of Visual COBOL 11.0): SELECT K INTO :NUM FROM CBL_IT_T WHERE K <= 2 ORDER BY K (USQ086 unspecified.sql.openesql-select-into-tables-fewer-rows, unknown: the SQLCODE and SQLSTATE of SELECT INTO host tables of OpenESQL which'
+ODBC 268-ung: EQUAL exit 0 out '+0007\n+0000000001 21000 [W] +0000000003 +0001+0002+0003\n+0008\n+0000000000 00000 [ ] +0000000002 +0001+0002+0000\n' err 'What the program does may depend on rules which are only assumed: run.byte-order, run.display-numbers\nwarning: USQ086 unspecified.sql.openesql-select-into-tables-fewer-rows, unknown: the SQLCODE and SQLSTATE of SELECT INTO host tables of OpenESQL which finds some rows, but fewer than the elements it is for: 0-00000 is used, which no manual guarantees (no page gives the SQLCODE of a SELECT INTO host tables of OpenESQL which finds some rows, fewer than the elements it is for (SELECT INTO HRDBRHESQ'
+ODBC 270-select: EQUAL exit 1 out '' err 'M.cbl:37:24: not yet: EXEC SQL with the external floating-point host variable A\n'
+ODBC 270-execsp: EQUAL exit 1 out '' err 'M.cbl:37:30: not yet: EXEC SQL with the external floating-point host variable A\n'
+ODBC 270-table: EQUAL exit 1 out '' err 'M.cbl:37:24: not yet: EXEC SQL with the external floating-point host variable FE\n'
+ODBC 271: EQUAL exit 1 out '' err 'M.cbl:41:25: not supported: P, ANY LENGTH, in EXEC SQL, which Cobaltite does not take yet\n'
+COV_EXIT=0
+pool-run: sccache: Compile requests 334 Cache hits 231 Cache misses 17 Non-cacheable calls 75 
+POOL_EXIT=0

@@ -499,7 +499,7 @@ fn conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l() {
             if linkage.is_empty() { "" } else { " USING L" }
         );
         // The rules of GnuCOBOL for executing programs where the dialect has none, so that the program comes to its
-        // condition: otherwise HITACHI is refused as a whole (HITACHI-run.toml).
+        // condition.
         let mut rules = (*readable(cobaltite_semantics::Rules::of(dialect))).clone();
         rules.run = rules.run.or(&cobaltite_semantics::Rules::of(Dialect::GnuCobol).run);
         lowered_with(&source, rules.into()).map(|_| ()).unwrap_err()

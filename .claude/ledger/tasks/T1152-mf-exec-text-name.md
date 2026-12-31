@@ -2,7 +2,7 @@
 id: T1152
 title: Micro Focus: EXEC of a text-name (STR-197, 198)
 short: MF：EXEC 文本名
-state: doing
+state: todo
 priority: high
 size: S
 estimate_h: 3
@@ -41,3 +41,4 @@ Evidence search (2026-12-31): record in docs/evidence/README.md#mf-exec-text-nam
 ## Notes for others
 - For the PM: send manual-researcher first (browser, en/ja/zh) for spaces in literals, buffer end/length, comments/continuations, case; register row ids (STR 289+); create a task for the format-1 fallback (EXEC SQL/CICS/DLI without directive); decide D1-D6.
 - 2026-12-31 13:00 pm: study PM decisions: full search (manual-researcher) first; space-collapse candidate pending search; buffer = compressed text, fix Java constant-shorter argument; MF only; format-1 fallback a later task; rows STR 289-330 registered; estimate 3 h (+1-2 if a registered point is needed).
+- 2026-12-31 15:18 pm: decision on the 4 points no page settles (searched, docs/evidence b5d504c4e): the policy of the project, refused by default as registered unspecified points, with what was looked up in the message. Next: design, after the carry-over of 303/304.

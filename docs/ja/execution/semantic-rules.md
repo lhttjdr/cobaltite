@@ -570,13 +570,14 @@ Micro Focus では、ソース外の指令がソースの指令より先に来�
 - 残りの規則はわかっておらず、ファイルにその理由があります。一部しかわかっていない `display-numbers` についても、ファイルに理由があります。これらに依存するプログラムはわずかです。そのようなプログラムは規則の名前とともに拒否され、それ以外はすべて実行されます。
 - わかっているかどうかにかかわらず、どの規則もテストで固定されています：`crates/cobaltite-rules/probe` のプログラムをこれらの規則で実行し、その値を出すか、わかっていないものなら拒否されなければなりません。`crates/cobaltite-interp/tests/micro_focus_probes.rs` の `every_rule_of_micro_focus_is_tested` は、プローブもテストもない規則があると失敗し、それぞれに記載ページか調べた内容があります。
 
-Fujitsu と Hitachi にはそのような規則はありません。
+Fujitsu にはそのような規則はありません。Hitachi COBOL2002 には[後述](#hitachi-cobol2002)の規則があります。
 
 ここにあるすべてのマニュアルを調べても、Micro Focus についてまだわからないもの：
 
 - 別のプログラムの中のプログラムが自分の `SORT-RETURN` を持つかどうか（`sort.sort-return`）。最も外側のプログラムで `GLOBAL` とされるのは `JSON-CODE` と `JSON-STATUS` だけです（HRLHLHCLANU020）。
 - 符号付きの、`COMP"UNPACKED"` での `COMP` と `COMP2"DECIMAL"` での `COMP-2` について `DISPLAY` が何を表示するか：分離した符号を持つことしか述べられていません（HRLHLHPDF80D）。
-- `COMP-1` と `COMP-2` が 40 桁の演算にどう加わるか、整数でない指数を含めて、また `SQRT` のような関数の精度。これらは 6 から 7 桁、15 から 16 桁の IEEE の数で（Object COBOL 4.1 の Programmer's Guide 1.4、HP MPE/iX の User Guide）、指数は 2 桁だけです（Server Express 2.0 の Programmer's Guide 1.3）、浮動小数点の演算の結果は常に丸められます（Net Express 4.0 の lrpdf6）が、どの精度で演算するかは述べられていません。これは登録済みの点 `UAR001` で、受け取り側項目では[違いが出る場合](../unspecified-behaviour.md)だけ問題になります：`--unspecified UAR001=unguaranteed` では 40 桁のレジスタを使い、項目は正確な値で入り、浮動小数点の受取り側は最も近い数に丸めます（[根拠](../evidence/micro-focus.md#mf-floating-items)）。
+- `COMP-1` と `COMP-2` が 40 桁の演算にどう加わるか、整数でない指数を含めて。これらは 6 から 7 桁、15 から 16 桁の IEEE の数で（Object COBOL 4.1 の Programmer's Guide 1.4、HP MPE/iX の User Guide）、指数は 2 桁だけです（Server Express 2.0 の Programmer's Guide 1.3）、浮動小数点の演算の結果は常に丸められます（Net Express 4.0 の lrpdf6）が、どの精度で演算するかは述べられていません。これは登録済みの点 `UAR001` で、受け取り側項目では[違いが出る場合](../unspecified-behaviour.md)だけ問題になります：`--unspecified UAR001=unguaranteed` では 40 桁のレジスタを使い、項目は正確な値で入り、浮動小数点の受取り側は最も近い数に丸めます（[根拠](../evidence/micro-focus.md#mf-floating-items)）。
+- 数値関数の桁はその表現で定まっており、Micro Focus では `PIC SV9(39)ES9(4)` です（HRLHLHCLANU038、pzm1742953020927）。十の近似関数は点 `UAR012` です（[ガイド](../using/strings-functions.md)）。
 
 これらに依存するプログラムは拒否されます。USAGE `DISPLAY` の正の数の末尾に `+` が付くことは、分離した符号から推論したもので、そのとおりに行います。
 
@@ -628,6 +629,11 @@ Fujitsu と Hitachi にはそのような規則はありません。
   - `"any-end-comes-back"`：それに加えて、有効などの `PERFORM` の範囲の終わりでも戻ります（GnuCOBOL の `-std=ibm` と `-std=mvs`、実測）。
   - `"end-when-repeated"`：同じ `PERFORM` をもう一度実行すると、それとその後のすべてが終わります（IBM と RM/COBOL。マニュアルには記述がありません）。
 - `moved-floats`：`COMP-1` や `COMP-2` の項目が正確に持てない数を `MOVE` や `VALUE` で受けるときの値：`"nearest"` は最も近い数（Micro Focus、[ガイド](../using/floating-moves.md)。IBM では仮定）、`"toward-zero"` はゼロの方向の数（GnuCOBOL）。
+- `types.any-length`：プログラムの仮引数が `ANY LENGTH` を持てる場所。持てるとき、その長さは各 `CALL` の引数の長さになります（5.0 以降の HRLHLHPDF403、Net Express 4.0 の lrpdf4、[ガイド](../using/any-length.md)）。
+  - `"contained"`：ほかのプログラムに含まれるプログラムだけ（Visual COBOL と Enterprise Developer 2.1 から 4.0）。
+  - `"programs"`：最外部プログラムも（Visual COBOL と Enterprise Developer 5.0 以降、版のない Micro Focus）。
+  - `"not-taken"`：不可（ほかの方言）。
+- `types.chain`：`CHAIN` 文と `PROCEDURE DIVISION CHAINING` の見出しがどの規則に従うか：`"micro-focus"`（HRLHLHPDF806、[ガイド](../using/calls.md#chain)）または `"refused"`（ほかの方言）。
 - `types.unbounded-receiver`：`OCCURS UNBOUNDED` のある集団項目が受取り側で、その反復回数が集団の中にあるときの長さ。
   - `"actual-length"`：その回数による長さ（Enterprise COBOL 6.5 Language Reference、p. 210）。
   - `"not-told"`：このとき受取り側は最大の長さになりますが、このような集団にはそれがありません（Micro Focus、HRLHLHPDF40F。ほかの方言も同じ）。`URR069` の点を受け入れないかぎり、それとして拒否します。
@@ -740,19 +746,25 @@ display-comp-5 = "as-described"
 
 ### Hitachi COBOL2002
 
-**Hitachi COBOL2002 のプログラムはまだ実行できません**。`HITACHI-run.toml` に値のある規則は少なく、`run`、`compile`、`java` は全体を拒否します（[使い方](../using/hitachi.md)）。次は、他の方言と異なることになる規則、または合う値のない規則です。値のない規則に依存するものは、規則の名前、ページ、代わりの書き方を示して拒否することになります。
+`HITACHI` と `HITACHI64` は `HITACHI-run.toml` と `HITACHI.toml` の値でプログラムを実行します。値は使用の手引 手引編（3021-3-602-50）、言語 拡張仕様編（3021-3-605-60）、およびマニュアルが挙げる規格（ISO/IEC FCD 1989:2001）によります。`[evidence]` が各値の種類を示します：
 
-- `binary-byte-order = "big-endian"`：`BINARY`、`COMP`、`COMP-4` は最上位バイトが先で、IBM、Micro Focus、RM/COBOL、GnuCOBOL 用です。`byte-order` は `COMP-5` のものです。Hitachi COBOL2002 は Linux と Windows で最下位バイトが先で（3021-3-602-50、824 ページ）、これを表す値はありません。規則ファイルの `"big-endian"` は `-BigEndian,Bin` でコンパイルするプログラム用です。
-- `stop-with-text = "shown"`：定数を持つ `STOP` は、それを標準出力に表示し、標準入力の 1 行を待ちます。Hitachi COBOL2002 では定数はメッセージとともに標準エラー出力に出ます（3021-3-602-50、225 ページ）。これを表す値はありません。
-- `sign-of-zero`：負の数の桁が切り捨てられてゼロになるとき、`USAGE DISPLAY` または `COMP-3` の符号付き項目が負号を保つかどうか。数としてはいつもゼロです。
-  - `"kept"`：どの文でも保ちます。Micro Focus 用です（HRLHLHDPF60RS005）。
-  - `"dropped"`：IBM、RM/COBOL、GnuCOBOL 用です。GnuCOBOL では `USAGE DISPLAY` の項目どうしの `MOVE` は `zoned-moves = "by-characters"` により異なります。cobc 3.2 は、先頭の桁が切り捨てられるもっと多くの場合に符号を保ちます（実測）。
-  - `"kept-by-move"`：`MOVE` は符号を保ち、編集項目はゼロを正として受け取り、算術文は [URR071](../unspecified-behaviour.md#登録済みの点) の点です。Hitachi COBOL2002 用です（3021-3-602-50、837、838 ページ）。オプション `-MinusZero` は `"dropped"` にあたります。
-  - 1 回の実行に二つの方言のプログラムがあるときは、文のあるプログラムの規則に従います。
+- `manual`：`storage.embedded-sign = "ascii"`、`storage.after-variable-table = "moves"`、`run.division-by-zero = "error"`、`run.remainder = "stored-quotient"`、`run.max-digits = 18`、`run.return-code = "s9(9)-comp-5"`、`run.binary = "bytes"`、`run.comp-5-moves = "as-others"`、`run.size-error-decimal = "cut"`、`run.size-error-binary = "cut"`、`run.size-error-bytes = "cut"`、`run.not-on-size-error-alone = "keep"`、`run.independent-segments = "as-left"`、`run.inspect = "by-position"`、`run.occurs-count = "in-range"`、`run.external-records = "same-length"`、`run.byte-order = "little-endian"`、`run.quote = "apostrophe"`、`run.screens = "not-supported"`、`run.sign-of-zero = "kept-by-move"`、`run.abbreviated-not = "before-any-but-unequal"`、`run.files.variable-contents = "not-used"`、`run.files.missing-for-update = "error"`、`run.files.too-large-length = "error"`、`run.sort.missing-files = "error"`、`run.sort.file-status = "set"`、`run.sort.return-after-end = "error"`、`run.communication = "none"`。
+- `standard`：`run.invalid-zoned = "error"`、`run.whole-groups = "if-changed"`、`run.search-varying = "by-one"`、`run.set-condition = "as-value"`、`run.collating-sequence = "inherited"`、`run.fractional-position = "not-supported"`、`run.unstring = "display-and-functions"`、`run.numval-comma = "exchanged"`、`run.string-operands = "no-parts-of-target"`、`run.string-subscripts = "once"`、`run.ord-and-char = "by-sequence"`、`run.initialize-depending = "as-receiver"`、`run.integer-dates = "ansi"`、`run.files.external-after-cancel = "open"`、`run.sort.records = "as-released"`、`run.sort.tables = "by-sequence"`。
+- `open`：`run.separate-signs-without-value = "as-others"`、`run.zoned-moves = "by-value"`、`run.length-digits = "as-needed"`、`run.performs-left = "end-when-repeated"`、`run.configuration = "none"`。
+- `assumed`：`run.data-without-value = "low-values"`。VALUE のない項目は各バイトが X'00' で、`run` はこの規則を出力の前に一度告げます。バイトがすべて X'00' の数には ` (X'00' is what an item without a VALUE has here: 3021-3-602-50, p. 358, does not tell its content)` を加えます。
+
+ほかの方言と異なる規則：
+
+- `binary-byte-order = "big-endian"` は IBM、Micro Focus、RM/COBOL、GnuCOBOL の規則ファイル用です：`BINARY`、`COMP`、`COMP-4` は最上位バイトが先です。Hitachi COBOL2002 は Linux と Windows で最下位バイトが先で（3021-3-602-50、824 ページ）、それを表す値はありません。`-BigEndian,Bin` でコンパイルしたプログラムには規則ファイルで `"big-endian"` を書きます。`byte-order` は `COMP-5` のものです。
+- `stop-with-text = "shown"` はほかの方言用です：定数付きの `STOP` はそれを標準出力に表示し、標準入力の 1 行を待ちます。Hitachi COBOL2002 では定数はメッセージとともに標準エラー出力に出て（3021-3-602-50、225 ページ）、それを表す値はありません。
+- Hitachi の `sign-of-zero = "kept-by-move"`：`MOVE` は負の数の桁が切り捨てられてゼロになっても負号を保ち、編集項目はゼロを正として受け取り、算術文は [URR071](../unspecified-behaviour.md#登録済みの点) の点です（3021-3-602-50、837、838 ページ）。`"kept"` は Micro Focus（HRLHLHDPF60RS005）、`"dropped"` は IBM、RM/COBOL、GnuCOBOL です（GnuCOBOL の `USAGE DISPLAY` 項目どうしの `MOVE` は `zoned-moves = "by-characters"` によります。cobc 3.2 はもっと多くの場合に符号を保ちます、実測）。1 回の実行に二つの方言のプログラムがあるときは、文のあるプログラムの規則に従います。Hitachi の `-MinusZero` は `"dropped"` にあたります。
 - `string-operands = "no-parts-of-target"`：`"no-parts"` と同じですが、`UNSTRING S(4:)` のように `UNSTRING` は項目の一部を分解できます。`STRING` の送り先には引き続き部分参照を付けられません（ISO/IEC FCD 1989:2001、542、551 ページ）。
-- `abbreviated-not` には値がありません。`>=` と `<=` の前の `NOT` が、後の作用対象が引き継ぐ演算子に属するかどうかは、資料に二通りの記述があり、`<>` について述べる Hitachi のページはありません。`A NOT >= C AND D` と `A NOT >= (B OR C)` は拒否します。`A NOT >= D` と `NOT A >= C OR D` はどちらでも同じです。
+- `abbreviated-not` には三つの値があります。`"before-any-operator"` はすべての演算子に NOT を与え（RM/COBOL、GnuCOBOL）、`"before-simple-operators"` は `GREATER`、`>`、`LESS`、`<`、`EQUAL`、`=` にだけ与え（IBM、Micro Focus）、`"before-any-but-unequal"` は `<>` と `UNEQUAL TO` を除くすべてに与えます（Hitachi COBOL2002；3021-3-605-60、455、456、564 ページの第 4 項）。Hitachi では `A NOT >= C AND D` と `A NOT >= (B OR C)` の NOT は演算子の一部で、`A > B AND NOT <> C OR D` の `<>` の前の NOT は論理演算子です。
 - `display-numbers` には値がありません。`DISPLAY` が数をどう表示するかは [URR070](../unspecified-behaviour.md#登録済みの点) の点です。
-- `files.write-without-advancing` と `files.lines-of-page`：依存するのは `ADVANCING`、`LINAGE`、`END-OF-PAGE` だけなので、これらのない規則ファイルでも他のプログラムはすべて実行できます。
+- `files.variable-contents = "not-used"`：ファイル名は書いたとおりに取り、最初の空白または X'00' で切ります（3021-3-602-50、124、129 ページ）。環境変数は読みません。
+- ファイルはまだ実装していません：`run.files.assigned-name`、`run.files.length-of-record`、`run.files.rest-of-area`、`run.files.status`、`run.files.record-contains` に値がないため、ファイルを持つプログラムは実行前に拒否されます。
+
+値のない規則は、プログラムがそれに依存する場所で、名前とページの説明とともに拒否されます：`run.arithmetic`、`run.binary-byte-order`、`run.comp-5`、`run.program-names`、`run.finding-programs`、`run.by-value`、`run.accept`、`run.floating-point`、`run.recursion`、`run.stop-with-text`、`run.pointers`、`run.objects`、`run.debug-item`、`run.debug-subjects`、`run.sort.sort-return`、`run.reports`、`run.files.external-names`、`run.external-record-names`、`run.files.line-sequential`、`run.files.length-of-record`、`run.files.write-without-advancing`、`run.files.lines-of-page`。`run.display-numbers` は URR070 の点で、`run.sign-of-zero` は算術文について URR071 の点です。`files.write-without-advancing` と `files.lines-of-page` は `ADVANCING`、`LINAGE`、`END-OF-PAGE` だけが必要とします。
 
 ### Micro Focus の 2 バイト環境
 

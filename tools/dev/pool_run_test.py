@@ -1,5 +1,6 @@
 """python3 tools/dev/pool_run_test.py: the records which pool-run.sh leaves of its runs, and that no run is changed by them.
 With a pool.sh and an ssh which only pretend: no machine is used."""
+import fcntl
 import json
 import os
 import signal
@@ -44,7 +45,7 @@ class Records(unittest.TestCase):
         return subprocess.run(["git", *words], cwd=at or self.tree, check=True, capture_output=True, text=True).stdout.strip()
 
     def environment(self, **more):
-        return {**os.environ, "FAKE": str(self.top), "COBALTITE_POOL": str(self.top / "keys"), "TMPDIR": str(self.top),
+        return {**os.environ, "FAKE": str(self.top), "COBALTITE_POOL": str(self.top / "keys"), "COBALTITE_POOL_LOCKS": str(self.top), "COBALTITE_POOL_LOAD": str(self.top / "load.tsv"),
                 "PATH": f"{self.top / 'bin'}:{os.environ['PATH']}", "COBALTITE_PM_SPOOL": str(self.spool), **more}
 
     def run_it(self, *words, before=(), **more):
@@ -60,6 +61,55 @@ class Records(unittest.TestCase):
             self.assertEqual(path.name, f"{record['request']}-{record['event']}.json")
             found[record["event"]] = record
         return found
+
+    def two_machines(self):
+        path = self.top / "keys/pool.sh"
+        path.write_text("#!/bin/sh\nprintf 'i-1 c7a.8xlarge running x 10.0.0.1\\ni-2 c7a.8xlarge running x 10.0.0.2\\n'\n")
+
+    def test_a_named_machine_is_a_wish(self):
+        self.two_machines()
+        self.assertEqual(self.run_it("i-2", str(self.tree), COMMAND)[0], 0)
+        self.assertEqual((self.records()["ended"]["machine"], self.records()["ended"]["wanted"]), ("i-2", "i-2"))
+        full = [open(self.top / f"pool-run-place-i-2-{n}.lock", "w") for n in range(1, 9)]
+        for place in full:
+            self.addCleanup(place.close)
+            fcntl.flock(place, fcntl.LOCK_EX)
+        for path in self.spool.glob("*"):
+            path.unlink()
+        self.assertEqual(self.run_it("i-2", str(self.tree), COMMAND)[0], 0)
+        self.assertEqual(self.records()["ended"]["machine"], "i-1")
+
+    def test_the_measured_load_counts(self):
+        self.two_machines()
+        (self.top / "load.tsv").write_text("2026-12-31 19:00:00\ni-1 2026-12-31T10:00:00+00:00 99 225.11 56 20\ni-2 2026-12-31T10:00:00+00:00 40 12.00 56 20\n")
+        self.assertEqual(self.run_it("any", str(self.tree), COMMAND)[0], 0)
+        self.assertEqual(self.records()["ended"]["machine"], "i-2")
+
+    def test_a_reserved_machine_is_for_its_delivery(self):
+        self.two_machines()
+        (self.top / "keys/reserved").write_text("i-1 b307\n")
+        for wish in ("any", "i-1"):
+            self.assertEqual(self.run_it(wish, str(self.tree), COMMAND)[0], 0)
+            self.assertEqual(self.records()["ended"]["machine"], "i-2")
+            for path in self.spool.glob("*"):
+                path.unlink()
+        self.tree = self.tree.rename(self.top / "koopa-rs-b307-x")
+        self.assertEqual(self.run_it("i-1", str(self.tree), COMMAND)[0], 0)
+        self.assertEqual(self.records()["ended"]["machine"], "i-1")
+
+    def test_a_place_is_held_whatever_tmpdir_is(self):
+        # As pool-merge.sh holds all places of a machine of the full test.
+        held = [open(self.top / f"pool-run-place-i-1-{i}.lock", "a") for i in range(1, 6)]
+        for f in held:
+            fcntl.flock(f, fcntl.LOCK_EX)
+        (self.top / "other").mkdir()
+        run = subprocess.Popen([str(SCRIPT), "any", str(self.tree), COMMAND], env=self.environment(TMPDIR=str(self.top / "other")), stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE, text=True)
+        said = run.stderr.readline()
+        for f in held:
+            f.close()
+        self.assertEqual(run.communicate(timeout=60)[0], "out\n")
+        self.assertIn("no place for a run on any machine", said)
 
     def test_a_run_has_three_records_and_the_last_has_all(self):
         before = time.time()

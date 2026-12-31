@@ -12,6 +12,8 @@ call-conventions = false
 omitted-arguments = "refused"
 # Which item in a table DEPENDING ON can name: "not-told", "refused" (none), "without-subscripts" (one which needs none) or "fixed-place".
 elements-as-numbers = "not-told"
+# ANY LENGTH on a parameter of a program: "not-taken", "contained" (only in an inner program) or "programs" (also in an outer one).
+any-length = "not-taken"
 # The release can have the omitted-argument and the instance-of condition: whether they are executed is told elsewhere.
 omitted-and-instance-conditions = true
 # The release can have ADDRESS OF PROGRAM: whether it is executed is told elsewhere.
@@ -92,6 +94,8 @@ most-parameters = "not-told"
 # CALL PROGRAM, which is refused in each dialect, is CHAIN ("chain"), that of Data General ("data-general"), "not-in-format", or
 # "refused" by the compiler.
 call-program = "chain"
+# CHAIN and the CHAINING header: "refused", or "micro-focus".
+chain = "refused"
 # FUNCTION-ID defines functions which are executed as those of Micro Focus.
 user-functions = false
 # DIALECT"ENTCOBOL" takes them, and a reference with the word FUNCTION needs no REPOSITORY.

@@ -1,30 +1,40 @@
-# Lines with NOT RUN YET, and the counts of the first pool run, are renewed after the run of tests, controls and mq
 reader	P1, P14: every place which looks before a statement: check_all, check_known, check_places, check_known_places, condition, calls_routine, given_back (run); check_used, check_known, if_there, is_routine_called, check_known_given, before_condition, forget (compiled); turns_of (Java)	crates/cobaltite-interp/src/files.rs crates/cobaltite-interp/src/unknown.rs crates/cobaltite-llvm/src/emit/undefined.rs crates/cobaltite-llvm/src/emit/library.rs crates/cobaltite-java/src/looks.rs
 reader	P21: each operation and end which takes marks away, and where: the table "Where marks are taken away"; at the store in run and compiled programs (put_converted, accept, accept_from_file, put_address, put_object; cbl_accept*, put_outside, cbl_set_object, cbl_set_class, Ctx::put), in Java point_to, and before the statement for ACCEPT and SET of objects with the reason	crates/cobaltite-ir/src/undefined.rs crates/cobaltite-interp/src/functions.rs crates/cobaltite-native/src/lib.rs crates/cobaltite-java/src/undefined.rs design/checks-of-operations.md
 reader	P11: one function first_at_turn, and receivers beside it, asked by run, compiled and Java; Late of shared.rs held to it by a unit test	crates/cobaltite-ir/src/when.rs (first_at_turn, a_pair_does_not_wait_longer_than_the_looks_hrlhlhpdfa02)
 reader	T1127, T1141 in batch302: if_there, range_if_there, cbl_ask, cbl_asked are used, no second form; sent.rs of batch 301 is merged	crates/cobaltite-java/src/sent.rs ; 55d83e377
-valid	Rows which run today still run: 32 of the 104 programs were right before the change and stay so	selfcheck/T1125-logs/code-old-run.txt ; selfcheck/T1125-logs/code-run1.log
+valid	Only looks_at_new_memory of the programs of batch306 has another result with run, told in Changed-results; the results step of precheck passes	selfcheck/T1125-logs/precheck.log
 valid	CALL ... RETURNING E(K) ON EXCEPTION, K = 0, behind a shorter record goes on today: my first correction of forget_called stopped it; now a row	design/cases/checks-of-operations.tsv ; CHK-138
-refusal	No refusal is added. TN of the new K stops with the words of today; the remedies move 0 to tn(2) and UCA072=unguaranteed are run by the_guide	NOT RUN YET: tomorrow/tests.sh, looks.rs::the_guide
-claim	P2, P3, P4, P5, P6, P7, P13: rows CHK-029 to 098 in run, compiled and Java	selfcheck/T1125-logs/code-run1.log ; 119 of 120 programs as the rows say; the other, CHK-073, is Java with other words, marked wrong
-claim	P9: the recorder needs no new line in unlisted.tsv	selfcheck/T1125-logs/code-run1.log ; flow_trace 48 of 48
-claim	P12: CALL NOSUCH ... ON EXCEPTION: CHK-070; a program which is there: CHK-073	selfcheck/T1125-logs/code-run1.log
-claim	P20: CALL CBLDCRPC without such bytes gives 00302; behind CBL_ALLOC_MEM it stops	selfcheck/T1125-logs/code-run1.log ; opentp1 1 of 1
-claim	P17: SET ADDRESS OF: CHK-118 to 125	selfcheck/T1125-logs/code-run1.log
+refusal	No refusal is added. TN of the new K stops with the words of today; the remedies move 0 to tn(2) and UCA072=unguaranteed are run by the_guide	crates/cobaltite-java/tests/looks.rs the_guide, selfcheck/T1125-logs/tests.log
+claim	P2, P3, P4, P5, P6, P7, P13: rows CHK-029 to 163 in run, compiled and Java; defects are marked in the table	selfcheck/T1125-logs/tests.log ; design/cases/checks-of-operations.tsv
+claim	P9: the recorder needs no new line in unlisted.tsv	selfcheck/T1125-logs/former-reds.log ; flow_trace 48 of 48 on batch306 with the change
+claim	P12: CALL NOSUCH ... ON EXCEPTION: CHK-070; a program which is there: CHK-073	selfcheck/T1125-logs/tests.log
+claim	P20: CALL CBLDCRPC without such bytes gives 00302; behind CBL_ALLOC_MEM it stops	selfcheck/T1125-logs/tests.log ; opentp1 1 of 1
+claim	P17: SET ADDRESS OF: CHK-118 to 125	selfcheck/T1125-logs/tests.log
 when	P15: RETURNING is T1215, not touched. P16, P18: GnuCOBOL in-turn statements keep the look of today (passes_over), T1246. P19: EXEC CICS keeps it, CHK-132	crates/cobaltite-ir/src/checks.rs (passes_over, end_passes_over)
 told	P8, P10: guide other-results.md and calls.md in en, zh, ja; design/calls.md, checks-of-operations.md, three-ways.md; rows CALLS-1220 to 1249, 1364, 1365; line looks_at_new_memory out of differences.tsv	searched: Java goes on, where-run-stops, first phase, the row ids
-control	noB (no turn): CHK-030 to 034, 047, 082, 118, 119	NOT RUN YET: tomorrow/controls.sh
-control	noA (look ends the run): CHK-029, 051, 062, 070, 078, 086	NOT RUN YET: tomorrow/controls.sh
-control	allA (CICS and ALLOCATE pass over): CHK-122, 132	NOT RUN YET: tomorrow/controls.sh
-control	noQ2 (pointer question left out): CHK-118, 119, 121	NOT RUN YET: tomorrow/controls.sh
-control	noRem (remainder no receiver): CHK-040, 041	NOT RUN YET: tomorrow/controls.sh
-control	random not put back: CHK-087	NOT RUN YET: tomorrow/controls.sh
-control	name of the CALL as before: CHK-075	NOT RUN YET: tomorrow/controls.sh
-control	Compute inline in spite of a turn: CHK-031 compiled	NOT RUN YET: tomorrow/controls.sh
-control	mqNever: CHK-137; mqAlways: CHK-136	NOT RUN YET: tomorrow/controls.sh
+control	noB (no turn): CHK-030 to 034, 047, 082, 118, 119	red: selfcheck/T1125-logs/controls.log
+control	noA (look ends the run): CHK-029, 051, 062, 070, 078, 086	red: selfcheck/T1125-logs/controls.log
+control	allA (CICS and ALLOCATE pass over): CHK-122, 132	red: selfcheck/T1125-logs/controls.log
+control	noQ2 (pointer question left out): CHK-118, 119, 121	red: selfcheck/T1125-logs/controls.log
+control	noRem (remainder no receiver): CHK-040, 041	red: selfcheck/T1125-logs/controls.log
+control	random not put back: CHK-087	red: selfcheck/T1125-logs/controls.log
+control	name of the CALL as before: CHK-075	red: selfcheck/T1125-logs/controls.log
+control	Compute inline in spite of a turn: CHK-033, CHK-043 compiled	red: selfcheck/T1125-logs/controls2.log
+control	mqNever: CHK-137; mqAlways: CHK-136	red: selfcheck/T1125-logs/controls.log
 question	A mark taken away before a statement: is it taken where the statement stores, and what if it stores nothing	design/cases/checks-of-operations.tsv ; CHK-141 to 147
-control	forget (all marks go for a place which is not there): CHK-142; noPut (a stored pointer keeps its mark): CHK-143, 145; before (marks go before SET): CHK-145	NOT RUN YET: tomorrow/controls.sh
+control	forget (all marks go for a place which is not there): CHK-144; noPut (a stored pointer keeps its mark): CHK-143, 145; before (marks go before SET): CHK-145	red: selfcheck/T1125-logs/controls.log ; selfcheck/T1125-logs/controls2.log
 cause	Return 1 of the code: a rule was corrected for one kind of place (not there) and not asked for its neighbour (there, but gets nothing). Now every operation which takes marks is in one table with the place where it does	design/checks-of-operations.md ; search: each arm of stored_into, call_forgotten and end_forgotten, each defines( and knows( in interp, native, llvm and Java
 refusal	The way out for SET ADDRESS OF: a value before the statement does not help; three statements do. the_guide runs MOVED and the three steps	docs/using/other-results.md ; run and Java of the old build go on for the three steps (tried)
 reader	A place found again after its store: SET P(M(2)) in Java (point_to, corrected), INITIALIZE G(M(2)) in compiled programs (after_operation, corrected; the old build stops with a subscript of 0). MOVE, arithmetic and ACCEPT tried in the three ways, right; a MOVE which carries marks keeps the area in Java and the pointer in compiled programs	crates/cobaltite-java/src/pointers.rs crates/cobaltite-llvm/src/emit/undefined.rs ; CHK-150, 151
 reader	Every None of stored_into and end_forgotten is in the table of the design, from the arms; SET UP BY told by stored_into now	crates/cobaltite-ir/src/undefined.rs design/checks-of-operations.md ; CHK-152 to 155
+claim	Each difference of compiled or Java among the probe programs has a line with its cause; those which are in messages only are on next too, the others are where run changed or defects of next	apps/cobaltite-cli/tests/three_ways/differences.tsv ; selfcheck/T1125-logs/base-three-ways.log
+claim	CHK-057 (division by zero in compiled and Java) and CHK-126b (TN or E) are so on next too	selfcheck/T1125-logs/base-trials.log
+control	PointBy told by stored_into: without it (batch306) CHK-156 stops at the MOVE	selfcheck/T1125-logs/c156-base.log
+reader	What stored_into of SET UP BY changes: carries_marks (MOVE takes the marks, run, compiled, Java) and no forgetting at the SET; Micro Focus only, as IBM pointers do not go up	crates/cobaltite-ir/src/undefined.rs ; crates/cobaltite-rules/src/run.rs:279 ; CHK-155, 156
+claim	FUNCTION LENGTH of a bad part and DIVIDE BY 0 with a missing item go on in Java: CHK-157, 158	apps/cobaltite-cli/tests/checks_cases.txt ; selfcheck/T1125-logs/tests.log
+cause	Returns 1 and 2: sentences about what the earlier and the present Cobaltite does were written from the code, not from a run. Every such sentence of the guide section, the design table and Affected was now run on the base 5d88baf43 and on the commit, for each source of the bytes	selfcheck/T1125-logs/claims/claims-base.log selfcheck/T1125-logs/claims/claims2-base.log selfcheck/T1125-logs/claims/cases-on-base.txt ; selfcheck/T1125-logs/claims/claims-final.log
+claim	The table of the section: an item which cannot be found stopped only where it is in the storage with the marks, or for bytes not known; a receiver moved by an earlier one for every source	selfcheck/T1125-logs/claims/claims-base.log ; selfcheck/T1125-logs/claims/claims2-base.log
+claim	The MOVE goes on only in a program without CALL, INSPECT, STRING, UNSTRING, ACCEPT FROM ENVIRONMENT, JSON and XML; a group goes too	selfcheck/T1125-logs/claims/claims-head.log
+valid	CALL and INVOKE which give a value into an ACCEPT item or a HOSTFD record item go on: run, compiled, Java (CHK-163)	selfcheck/T1125-logs/claims/claims5.log
+control	Invoke in call_forgotten_before: without it IBM INVOKE of a missing method shows the unread bytes (CHK-162)	selfcheck/T1125-logs/claims/claims4-base.log ; selfcheck/T1125-logs/claims/claims4-fix.log
+control	holds_marks and accepted in call_forgotten_before: without them CHK-160, 161 go on	selfcheck/T1125-logs/claims/claims2-base.log

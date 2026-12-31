@@ -125,6 +125,8 @@ class CobolFile {
     private final Kind kind;
     final String name;
     private String assigned;
+    /** The name as written, cut at the first space or X'00' (Mapping.AsWritten, 3021-3-602-50, pp. 124 and 129). */
+    private boolean asWritten;
     /** What {@link #nameNow} says, or null. */
     private java.util.function.Supplier<String> nameNow;
     /** Where the description of the input places the file at the last OPEN (Cobol.describedFile), or null. */
@@ -361,8 +363,21 @@ class CobolFile {
      * in the encoding of the source already, by {@link Cobol#fileName}.
      */
     CobolFile named(String name) {
-        assigned = name;
+        assigned = asWritten ? cutAsWritten(name) : name;
         return this;
+    }
+
+    /** The name as written, cut at the first space or X'00' (3021-3-602-50, pp. 124 and 129). */
+    CobolFile asWritten() {
+        asWritten = true;
+        assigned = cutAsWritten(assigned);
+        return this;
+    }
+
+    private static String cutAsWritten(String name) {
+        int space = name.indexOf(' '), nul = name.indexOf('\0');
+        int at = space < 0 ? nul : nul < 0 ? space : Math.min(space, nul);
+        return at < 0 ? name : name.substring(0, at);
     }
 
     /**
@@ -1990,10 +2005,14 @@ class CobolFile {
         if (described == null && (assigned.isEmpty() || literalName().isEmpty())) {
             throw new IllegalStateException("not supported: deleting " + name + ", as its name is only spaces, and it is not known what the compiler does then");
         }
-        if (isOnDevice()) {
-            throw new IllegalStateException("not supported: DELETE FILE of the file " + name + ", which is a device or a process and no file on disk");
+        try {
+            if (isOnDevice()) {
+                throw new IllegalStateException("not supported: DELETE FILE of the file " + name + ", which is a device or a process and no file on disk");
+            }
+            done("deleting", isOpen() ? DELETES_OPEN : isLocked ? "38" : deleted());
+        } catch (MappingStatus e) {
+            done("deleting", e.status);
         }
-        done("deleting", isOpen() ? DELETES_OPEN : isLocked ? "38" : deleted());
     }
 
     private boolean isOnDevice() {
@@ -2090,9 +2109,13 @@ class CobolFile {
             done("opening", "38");
         } else {
             Declarative[] all = declaratives;
-            if (!openedOnDevice(newMode)) {
-                refuseOpen();
-                open.run();
+            try {
+                if (!openedOnDevice(newMode)) {
+                    refuseOpen();
+                    open.run();
+                }
+            } catch (MappingStatus e) {
+                done("opening", e.status);
             }
             if (given != null && status.startsWith("0")) {
                 declaratives = all;
@@ -3207,6 +3230,8 @@ class CobolFile {
             warnWithoutRecords();
         } catch (NotAllocated e) {
             result = "98";
+        } catch (MappingStatus e) {
+            result = e.status;
         } catch (NoSuchFileException e) {
             // The directory is missing if the file is to be created.
             result = !(isNew || wasMissing) ? "35" : microFocus ? NO_FOLDER : "30";
@@ -3538,6 +3563,9 @@ class CobolFile {
         if (described != null || !(assigned.isEmpty() || microFocus && literalName().isEmpty())) {
             return false;
         }
+        if (asWritten) {
+            throw new IllegalStateException("not supported: opening " + name + ", as its name is empty: it ends at the first space or X'00' (3021-3-602-50, p. 124)");
+        }
         if (!asGnuCobol) {
             throw new IllegalStateException("not supported: opening " + name + ", as its name is only spaces, and it is not known what the compiler does then");
         }
@@ -3557,6 +3585,21 @@ class CobolFile {
 
         NotAllocated(String name) {
             super(name);
+        }
+    }
+
+    /**
+     * The status which the mapping of a name of Micro Focus gives (2.3.5 of fhname, MFN-007): file not found, 35, and
+     * no file is opened or made. It is a RuntimeException so that the code paths which catch IOException do not turn it
+     * into 30 or ignore it.
+     */
+    static final class MappingStatus extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+        final String status;
+
+        MappingStatus(String status) {
+            super("status " + status);
+            this.status = status;
         }
     }
 
@@ -3732,18 +3775,21 @@ class CobolFile {
     private String listedPath(Mapped mapped) {
         String refused = "not supported: the file " + literalName() + ", ";
         String paths = mapped.shown();
+        String pages = mappingVersion == MappingVersion.ObjectCobol
+                ? "2.3.1, 2.3.7 of fhname (Object COBOL 4.1); BKFHFHNAMES009, HRENRHENVV01"
+                : "BKFHFHNAMES009, HRENRHENVV01";
         if (setVariable("COBDATA") != null) {
             if (cobdataSubpaths) {
                 throw new IllegalStateException(refused + "whose environment variable has several paths, " + paths + ", while COBDATA is set and the"
                         + " program is compiled with DIALECT\"ACU\", which looks for a sub-path in the locations of COBDATA too: the pages do not"
-                        + " tell whether COBDATA applies to the paths of a list (BKFHFHNAMES009, HRENRHENVV01)");
+                        + " tell whether COBDATA applies to the paths of a list (" + pages + ")");
             }
             for (String path : mapped.paths()) {
                 boolean separated = onWindows == null ? path.contains("\\") || path.contains("/") : path.contains(onWindows ? "\\" : "/");
                 if (!separated) {
                     throw new IllegalStateException(refused + "whose environment variable has several paths, " + paths + ", of which " + path
                             + " has no separator, while COBDATA is set: the pages do not tell whether COBDATA applies to the paths of a list"
-                            + " (BKFHFHNAMES009, HRENRHENVV01)");
+                            + " (" + pages + ")");
                 }
             }
         }
@@ -3770,9 +3816,12 @@ class CobolFile {
                     + ", which tells it");
         }
         if (unlisted) {
+            String page = mappingVersion == MappingVersion.ObjectCobol
+                    ? "2.3.1 of fhname, Object COBOL 4.1; BKFHFHNAMES009"
+                    : "BKFHFHNAMES009";
             throw new IllegalStateException(refused + "which is in none of the paths " + paths + ", but is " + mapped.unlisted() + ": the list ends"
                     + " with an empty entry, as \"dd_dir=/a/b;/c/d;\" does, and the page does not tell whether it stands for the current directory"
-                    + " (BKFHFHNAMES009)");
+                    + " (" + page + ")");
         }
         if (there == null || !searched && Boolean.FALSE.equals(outputSearched)) {
             return first;
@@ -3797,7 +3846,7 @@ class CobolFile {
      */
     private static Boolean outputSearched(MappingVersion version) {
         return switch (version) {
-            case NetExpress, ServerExpress, Level11 -> Boolean.TRUE;
+            case NetExpress, ServerExpress, Level11, ObjectCobol -> Boolean.TRUE;
             case EveryElement, ReservedCobdata -> Boolean.FALSE;
             default -> null;
         };
@@ -4016,7 +4065,7 @@ class CobolFile {
      * As `listed_values` of cobaltite-runtime: the paths of a value, apart by `;` (BKFHFHNAMES009), and whether it ends
      * with an empty entry, which is left out; an empty entry before the last and a library (BKFHFHNAMES010) are refused.
      */
-    private static java.util.List<String> listedValues(String name, String element, String value, boolean[] trailing) {
+    private static java.util.List<String> listedValues(String name, String element, String value, boolean[] trailing, boolean objectCobol) {
         String refused = "not supported: the file " + name + ", ";
         trailing[0] = false;
         if (!value.contains(";")) {
@@ -4029,8 +4078,11 @@ class CobolFile {
         }
         for (String entry : entries) {
             if (entry.isEmpty()) {
-                throw new IllegalStateException(refused + "whose environment variable for " + element + " has several paths, " + value + ", with an"
-                        + " empty one before the last, of which the page does not tell (BKFHFHNAMES009)");
+                throw new IllegalStateException(refused + (objectCobol
+                        ? "whose environment variable for " + element + " has several paths, " + value + ", with an empty one before the last:"
+                                + " Object COBOL 4.1 gives the current folder there (2.3.1 of fhname), which is not done here"
+                        : "whose environment variable for " + element + " has several paths, " + value + ", with an empty one before the last, of"
+                                + " which the page does not tell (BKFHFHNAMES009)"));
             }
         }
         for (String entry : entries) {
@@ -4042,12 +4094,19 @@ class CobolFile {
         return entries;
     }
 
-    /** As `mapping_value` of cobaltite-runtime. */
+    /** As `forced_value` of cobaltite-runtime: the value of $<variable> is one file name (2.3.5 of fhname). */
+    private static String forcedValue(String name, String which, String value) {
+        if (value.contains(";") || startsProcess(value) || value.startsWith("&")) {
+            throw new IllegalStateException("not supported: the file " + name + ", whose environment variable " + which + " is " + value
+                    + ": forcing the mapping with $ \"is supported only when mapping is to a file-name. It is not supported to a directory"
+                    + " path list, pipes or to split index and data-names\" (2.3.5 of fhname, Object COBOL 4.1)");
+        }
+        return value;
+    }
+
+    /** As `mapping_value` of cobaltite-runtime: no pipe. */
     private static String mappingValue(String name, String element, String value) {
         String refused = "not supported: the file " + name + ", ";
-        if (value.contains(";")) {
-            throw new IllegalStateException(refused + "whose environment variable for " + element + " has several paths, " + value + " (BKFHFHNAMES009)");
-        }
         if (startsProcess(value)) {
             throw new IllegalStateException(refused + "whose environment variable for " + element + " sets up a pipe, " + value + ", which is not done"
                     + " here for Object COBOL 4.1: its page does not have it with several records or RECORDING MODE (2.3.6.1 of fhname), which are"
@@ -4056,8 +4115,102 @@ class CobolFile {
         return value;
     }
 
-    /** As `object_cobol_mapped` of cobaltite-runtime: an external name by what follows its final hyphen (2.3.2 of fhname). */
-    private String objectCobolMapped(String name, char separator) {
+    /**
+     * As `object_cobol_mapped` of cobaltite-runtime: Object COBOL 4.1 (2.3, 2.3.1, 2.3.2, 2.3.5 of fhname): `$` first
+     * forces the mapping by dd_, DD_ or $variable; otherwise the first element, by dd_ or DD_ with `.` written `_`, and
+     * for ASSIGN TO EXTERNAL by $variable before variable; a value with `;` is a list. An external name is mapped by
+     * what follows its final hyphen (2.3.2 of fhname).
+     */
+    private Mapped objectCobolMapped(String name, char separator) {
+        String refused = "not supported: the file " + name + ", ";
+        if (!name.isEmpty() && (name.charAt(0) == separator || name.charAt(0) == '-')) {
+            return Mapped.one(asGiven(name));
+        }
+        if (name.startsWith("$")) {
+            String bare = name.substring(1);
+            if (bare.isEmpty() || bare.indexOf('/') >= 0 || bare.indexOf('\\') >= 0) {
+                throw new IllegalStateException(refused + "with $ before what is no one file name: 2.3.5 of fhname (Object COBOL 4.1) tells of $"
+                        + " before a file name, as \"$file1\", which 2.3 takes as one element, and no page tells what $ before a separator or"
+                        + " alone does");
+            }
+            String variable = bare.replace('.', '_');
+            String which;
+            String value;
+            String lower = setVariable("dd_" + variable);
+            String upper = setVariable("DD_" + variable);
+            if (lower != null && upper != null && !lower.equals(upper)) {
+                throw new IllegalStateException(refused + "as dd_" + variable + " and DD_" + variable + " are both set, to different paths,"
+                        + " and Object COBOL 4.1 recognizes both without telling which wins (2.3 of fhname)");
+            }
+            if (lower != null) {
+                which = "dd_" + variable;
+                value = lower;
+            } else if (upper != null) {
+                which = "DD_" + variable;
+                value = upper;
+            } else {
+                String dollar = "$" + variable;
+                String seen = setVariable(dollar);
+                if (seen != null) {
+                    which = dollar;
+                    value = seen;
+                } else if (setVariable(variable) != null) {
+                    throw new IllegalStateException(refused + "with $, as " + variable + " is set: 2.3.5 of fhname (Object COBOL 4.1) searches for"
+                            + " the environment variable dd_" + variable + " then \"$" + variable + "\" and does not search for " + variable
+                            + ", while later pages look for " + variable + " (HHFLCHNAME06, mgfile)");
+                } else {
+                    throw new MappingStatus("35");
+                }
+            }
+            return Mapped.one(forcedValue(name, which, value));
+        }
+        boolean hyphen = mappedExternally && name.contains("-");
+        String key = hyphen ? name.substring(name.lastIndexOf('-') + 1) : name;
+        int at = key.indexOf(separator);
+        String first = at < 0 ? key : key.substring(0, at);
+        String rest = at < 0 ? null : key.substring(at + 1);
+        String variable = first.replace('.', '_');
+        String value = null;
+        if (!variable.isEmpty() && !(key.charAt(0) >= '0' && key.charAt(0) <= '9')) {
+            String lower = setVariable("dd_" + variable);
+            String upper = setVariable("DD_" + variable);
+            if (lower != null && upper != null && !lower.equals(upper)) {
+                throw new IllegalStateException(refused + "as dd_" + variable + " and DD_" + variable + " are both set, to different paths,"
+                        + " and Object COBOL 4.1 recognizes both without telling which wins (2.3 of fhname)");
+            }
+            value = lower != null ? lower : upper;
+            if (value == null && hyphen) {
+                value = setVariable("$" + variable);
+            }
+            if (value == null && mappedExternally) {
+                value = setVariable(variable);
+            }
+        }
+        if (value == null) {
+            if (hyphen) {
+                throw new IllegalStateException(refused + "assigned to EXTERNAL with a hyphen, and no variable of " + variable + " maps it: of"
+                        + " such a name \"only the last element of the filename following the final hyphen is significant\" in Object COBOL"
+                        + " 4.1 (2.3.2 of fhname), which does not tell which file is opened then");
+            }
+            return Mapped.one(asGiven(name));
+        }
+        value = mappingValue(name, first, value);
+        boolean[] trailing = {false};
+        java.util.List<String> entries = listedValues(name, first, value, trailing, true);
+        String tail = rest == null ? null : asGiven(rest);
+        java.util.function.UnaryOperator<String> withRest = entry -> tail == null ? entry : entry + separator + tail;
+        if (entries.size() == 1 && !trailing[0]) {
+            return Mapped.one(withRest.apply(entries.get(0)));
+        }
+        java.util.List<String> paths = entries.stream().map(withRest).toList();
+        return new Mapped(paths, trailing[0] ? tail : null, false);
+    }
+
+    /**
+     * As `object_cobol_mapped_older` of cobaltite-runtime: Object COBOL 4.1 as levels 1 to 9 have it (MFN-050 to
+     * MFN-053): any `$` in a name refused, no list, and external names by the plain variable only.
+     */
+    private String objectCobolMappedOlder(String name, char separator) {
         String refused = "not supported: the file " + name + ", ";
         if (!name.isEmpty() && (name.charAt(0) == separator || name.charAt(0) == '-')) {
             return asGiven(name);
@@ -4093,6 +4246,9 @@ class CobolFile {
             }
             return asGiven(name);
         }
+        if (value.contains(";")) {
+            throw new IllegalStateException(refused + "whose environment variable for " + first + " has several paths, " + value + " (BKFHFHNAMES009)");
+        }
         value = mappingValue(name, first, value);
         return at < 0 ? value : value + separator + asGiven(key.substring(at + 1));
     }
@@ -4100,7 +4256,9 @@ class CobolFile {
     /** As `mapped_by` of cobaltite-runtime. */
     private Mapped mappedBy(String name, char separator, Procedure procedure) {
         if (procedure.objectCobol()) {
-            return Mapped.one(objectCobolMapped(name, separator));
+            return mappingVersion == MappingVersion.Older
+                    ? Mapped.one(objectCobolMappedOlder(name, separator))
+                    : objectCobolMapped(name, separator);
         }
         String refused = "not supported: the file " + name + ", ";
         if (name.startsWith("$$")) {
@@ -4146,7 +4304,7 @@ class CobolFile {
             }
             if (value != null) {
                 boolean[] trailing = {false};
-                java.util.List<String> entries = listedValues(name, bare, value, trailing);
+                java.util.List<String> entries = listedValues(name, bare, value, trailing, false);
                 if (entries.size() == 1 && !trailing[0]) {
                     String part = entries.get(0) + after;
                     paths.forEach(p -> p.append(part));
@@ -4190,6 +4348,12 @@ class CobolFile {
         if (at != null) {
             return at;
         }
+        if (asWritten) {
+            if (assigned.equals("stdin") || assigned.equals("stdout") || assigned.equals("stderr")) {
+                throw new IllegalStateException("not supported: the file " + name + " is assigned to " + assigned + ", which is a standard file of the process (3021-3-602-50, p. 125) and not done yet");
+            }
+            return at(asGiven(assigned));
+        }
         if (microFocus) {
             // As `later_path` of cobaltite-runtime: a path of a list, to which COBDATA does not apply here.
             Mapped mapped = microFocusMappedPlace();
@@ -4225,7 +4389,7 @@ class CobolFile {
     final String placeOrName() {
         try {
             return place();
-        } catch (NotAllocated e) {
+        } catch (NotAllocated | MappingStatus e) {
             return assigned;
         }
     }
@@ -7418,7 +7582,7 @@ class CobolFile {
 
     final void fail(String what) {
         if (nameNow != null) {
-            assigned = nameNow.get();
+            assigned = asWritten ? cutAsWritten(nameNow.get()) : nameNow.get();
         }
         // [MF] With FILETYPE"21" the second character of 93, 98 and 99 is told as the number of its byte: 9/051 is 93 (BKCGCGRMSCS003).
         String rm = hasRmStatuses ? rmStatusOf(status) : null;

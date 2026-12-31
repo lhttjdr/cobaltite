@@ -54,6 +54,10 @@ fn data_program(items: &[&str], body: &str) -> String {
 fn start_of_a_thread_sets_its_status_fku0q6e4gsbdnxs7loaihg() {
     let source = data_program(&["01 A PIC X.", "01 H USAGE POINTER.", "01 S PIC S9(9) COMP-5."], "START \"SUB\" USING A RETURNING H STATUS S. DISPLAY S. IF H = NULL DISPLAY 'N' END-IF.");
     assert_eq!(lines_as("MF", &source, NEVER_SET), [9]);
+    // THR-007 (defect): WAIT has no role in uses today, so T is reported as never referenced; HRLHLHPDFC0D has WAIT
+    // read and invalidate the thread handle (no DAT010 once corrected).
+    let wait = data_program(&["01 T USAGE THREAD-POINTER."], "WAIT T.");
+    assert_eq!(lines_as("MF", &wait, UNREFERENCED), [5], "THR-007: WAIT has no role yet, and HRLHLHPDFC0D reads T");
 }
 
 /// FML-049: MAX-VALUE OF and COUNT OF tell of the description of an item, not of its value (RM/COBOL Language Reference

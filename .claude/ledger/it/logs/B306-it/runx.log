@@ -1,0 +1,62 @@
+pool-run: took i-01475d74fb4609826 (0 other runs there)
+EQUAL 301x r exit=0 out='7\neq\n'
+EQUAL 301x c exit=0 out='7\neq\n'
+EQUAL 301x J exit=0 out='7\neq\n'
+EQUAL 301x K exit=0
+EQUAL 301x k exit=0
+EQUAL 301x L exit=0
+shown 301x G exit=0
+shown 301x-no-as r exit=1 out=''
+      err: M.cbl:18:1: SET P1 TO P2 OF G: P1 is a pointer to T1, and P2 OF G is of T2: the types must match, which AS can make them (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0)
+           M.cbl:19:1: SET ADDRESS OF L TO P1: ADDRESS OF L is a pointer to T2, and P1 is of T1: the types must match, which AS can make them (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0)
+           M.cbl:21:1: SET P1 TO ADDRESS OF G2: P1 is a pointer to T1, and ADDRESS OF G2 is of T2: the types must match, which AS can make them (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0)
+           
+shown 301x-no-as c exit=1 out=''
+      err: [compile] M.cbl:18:1: SET P1 TO P2 OF G: P1 is a pointer to T1, and P2 OF G is of T2: the types must match, which AS can make them (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0)
+           M.cbl:19:1: SET ADDRESS OF L TO P1: ADDRESS OF L is a pointer to T2, and P1 is of T1: the types must match, which AS can make them (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0)
+           M.cbl:21:1: SET P1 TO ADDRESS OF G2: P1 is a pointer to T1, and ADDRESS OF G2 is of T2: the types must match, which AS can make them (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0)
+           
+shown 301x-no-as J exit=1 out=''
+      err: [java] M.cbl:18:1: SET P1 TO P2 OF G: P1 is a pointer to T1, and P2 OF G is of T2: the types must match, which AS can make them (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0)
+           M.cbl:19:1: SET ADDRESS OF L TO P1: ADDRESS OF L is a pointer to T2, and P1 is of T1: the types must match, which AS can make them (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0)
+           M.cbl:21:1: SET P1 TO ADDRESS OF G2: P1 is a pointer to T1, and ADDRESS OF G2 is of T2: the types must match, which AS can make them (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0)
+           
+EQUAL 301x-no-as K exit=1
+EQUAL 301x-no-as k exit=1
+EQUAL 301x-no-as L exit=1
+EQUAL 301x-program1 r exit=0 out='item\n'
+EQUAL 301x-program1 c exit=0 out='item\n'
+EQUAL 301x-program1 J exit=0 out='item\n'
+shown 301x-program1 K exit=0
+EQUAL 301x-program1 k exit=0
+shown 301x-program1 L exit=0
+shown 301x-program1 G exit=0
+EQUAL 302x-repl-by-x r exit=1 out=''
+EQUAL 302x-repl-by-x c exit=1 out=''
+EQUAL 302x-repl-by-x J exit=1 out=''
+EQUAL 302x-repl-by-x K exit=1
+EQUAL 302x-repl-by-x-ung r exit=1 out=''
+EQUAL 302x-repl-by-x-ung c exit=1 out=''
+EQUAL 302x-repl-by-x-ung J exit=1 out=''
+EQUAL 302x-repl-by-x-ung K exit=1
+EQUAL 302x-repl-by-a r exit=1 out=''
+EQUAL 302x-repl-by-a c exit=1 out=''
+EQUAL 302x-repl-by-a J exit=1 out=''
+EQUAL 302x-repl-by-a K exit=1
+EQUAL 302x-repl-by-a-ung r exit=1 out=''
+EQUAL 302x-repl-by-a-ung c exit=1 out=''
+EQUAL 302x-repl-by-a-ung J exit=1 out=''
+EQUAL 302x-repl-by-a-ung K exit=1
+EQUAL 301x-cics-as r exit=0 out='ABCD\n'
+EQUAL 301x-cics-as c exit=0 out='ABCD\n'
+EQUAL 301x-cics-as J exit=1 out=''
+EQUAL 301x-cics-no-as r exit=0 out='ABCD\n'
+EQUAL 301x-cics-no-as c exit=0 out='ABCD\n'
+EQUAL 301x-cics-no-as J exit=1 out=''
+EQUAL 301x-cics-addr r exit=0 out='ABCD\n'
+EQUAL 301x-cics-addr c exit=0 out='ABCD\n'
+EQUAL 301x-cics-addr J exit=1 out=''
+TOTAL 45 runs, judged 38, equal 38, different 0
+WAYS_EXIT=0
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
+POOL_EXIT=0

@@ -371,6 +371,7 @@ pub(crate) fn register(program: &Rc<Tree>, name: &str) -> DataItem {
         type_of: None,
         points_to: None,
         copy_of: None,
+        keeps_constant: false,
         incomplete: false,
         lacks_clauses: false,
         after_gap: false,

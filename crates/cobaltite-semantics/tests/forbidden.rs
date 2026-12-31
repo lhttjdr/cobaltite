@@ -164,6 +164,8 @@ fn an_item_with_the_name_constant_hrlhlhares01u005() {
     for data in ["01 CONSTANT PIC X.", "01 CONSTANT PIC X VALUE \"A\".", "01 G.\n 05 CONSTANT PIC X.", "77 CONSTANT PIC X.", "01 A PIC X.\n01 CONSTANT REDEFINES A PIC X."] {
         nothing(&working(data, "MOVE \"B\" TO CONSTANT\nDISPLAY CONSTANT"));
     }
+    // At level 21 on, 05 CONSTANT has no name in the parse, yet is no constant and INITIALIZE WITH FILLER treats it as FILLER.
+    nothing(&working("01 G.\n 05 CONSTANT PIC X VALUE \"Q\".", "INITIALIZE G WITH FILLER"));
 }
 
 /// "An elementary item with the same attributes as the programmer-defined usage", and for a group type "an identical structure"
@@ -204,10 +206,13 @@ fn items_which_are_constant_by_their_type_hrlhlhpdf40q() {
     ] {
         nothing(&of(&data, procedure));
     }
-    // INITIALIZE leaves out what cannot be a receiving operand of a MOVE (HRLHLHPDF90B), which is not carried out.
-    for statement in ["INITIALIZE V", "INITIALIZE V REPLACING ALPHANUMERIC DATA BY \"Z\""] {
-        one(&of(v, statement), "not yet: INITIALIZE of V, in which V1 would have to keep its value, as its type T is described with CONSTANT (HRLHLHPDF90B, HRLHLHPDF40Q): initialize the other items of V");
+    // INITIALIZE leaves out what cannot be a receiving operand of a MOVE (HRLHLHPDF90B), but not what lies on it.
+    for statement in ["INITIALIZE V", "INITIALIZE V REPLACING ALPHANUMERIC DATA BY \"Z\"", "INITIALIZE V ALL TO VALUE THEN TO DEFAULT", "INITIALIZE V WITH FILLER"] {
+        nothing(&of(v, statement));
     }
+    let shared = "01 V.\n 05 V0 PIC X(3).\n 05 V1 REDEFINES V0 USAGE T.\n 05 V2 PIC X(2).\n";
+    one(&of(shared, "INITIALIZE V"), "V0 cannot be given a value, as V1, which shares its storage and whose type T is described with CONSTANT, would change");
+    one(&of(shared, "INITIALIZE V REPLACING ALPHANUMERIC DATA BY \"Z\""), "V0 cannot be given a value, as V1, which shares its storage");
     // Only the group has a VALUE.
     nothing(&of("01 V VALUE \"ABCDE\".\n 05 V1 USAGE T.\n 05 V2 PIC X(2).", "INITIALIZE V ALL TO VALUE"));
     nothing(&of(v, "INITIALIZE V2"));

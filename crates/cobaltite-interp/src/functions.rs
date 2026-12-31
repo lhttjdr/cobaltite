@@ -316,7 +316,7 @@ impl Machine<'_> {
         // [MF] COMP without a value: ACCEPT FROM DATE into a binary item too small for it (HRCDRHCDIR1Z).
         self.comp_fits(to, &range, source)?;
         self.unknown.knows(range.clone());
-        move_to(&to.kind, &mut self.memory[range], source)?;
+        cobaltite_runtime::external_float::with_names("", &to.name, || move_to(&to.kind, &mut self.memory[range], source))?;
         Ok(())
     }
 }

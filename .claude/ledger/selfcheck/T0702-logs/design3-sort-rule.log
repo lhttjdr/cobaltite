@@ -1,0 +1,30 @@
+   IBM:6.4 rt-branch FO FW1old FW2old FW3old FC ['FO0 00', 'FW1 00 0001old', 'FW2 00 0002old', 'FW3 00 0003old', 'FC0 00 0003'] 0 
+   IBM:6.4 rt-branch GI GC ['GI0 39', 'GC0 42'] 0 
+   IBM:6.4 rt-branch FU GS FC ['FU0 00', 'GS0 00', 'FC0 00'] 0 
+   IBM:6.4 rt-branch FI GT FC ['FI0 00', 'GT0 00', 'FC0 00'] 0 
+   IBM:6.4 rt-branch GI GR1 GC ['GI0 00', 'GR1 00 0003old', 'GC0 00 0003'] 0 
+   IBM:6.4 rt-rule2 FO FW1old FW2old FW3old FC ['FO0 00', 'FW1 00 0001old', 'FW2 00 0002old', 'FW3 00 0003old', 'FC0 00 0003'] 0 
+   IBM:6.4 rt-rule2 GI GC ['GI0 39', 'GC0 42'] 0 
+   IBM:6.4 rt-rule2 FU GS FC ['FU0 00'] 3 sj-IBM/s/OPS.cbl:46:20: opening G for SORT failed with the status 39
+   IBM:6.4 rt-rule2 FI GT FC ['FI0 00', 'GT0 00', 'FC0 00'] 0 
+   IBM:6.4 rt-rule2 GI GR1 GC ['GI0 00', 'GR1 00 0003old', 'GC0 00 0003'] 0 
+   ISO:1985 rt-branch FO FW1old FW2old FW3old FC ['FO0 00', 'FW1 00 0001old', 'FW2 00 0002old', 'FW3 00 0003old', 'FC0 00 0003'] 0 
+   ISO:1985 rt-branch GI GC ['GI0 39', 'GC0 42'] 0 
+   ISO:1985 rt-branch FU GS FC ['FU0 00', 'GS0 00', 'FC0 00'] 0 
+   ISO:1985 rt-branch FI GT FC ['FI0 00', 'GT0 00', 'FC0 00'] 0 
+   ISO:1985 rt-branch GI GR1 GC ['GI0 00', 'GR1 00 0003old', 'GC0 00 0003'] 0 
+   ISO:1985 rt-rule2 FO FW1old FW2old FW3old FC ['FO0 00', 'FW1 00 0001old', 'FW2 00 0002old', 'FW3 00 0003old', 'FC0 00 0003'] 0 
+   ISO:1985 rt-rule2 GI GC ['GI0 39', 'GC0 42'] 0 
+   ISO:1985 rt-rule2 FU GS FC ['FU0 00'] 3 sj-ISO/s/OPS.cbl:46:20: opening G for SORT failed with the status 39
+   ISO:1985 rt-rule2 FI GT FC ['FI0 00', 'GT0 00', 'FC0 00'] 0 
+   ISO:1985 rt-rule2 GI GR1 GC ['GI0 00', 'GR1 00 0003old', 'GC0 00 0003'] 0 
+   GC rt-branch FO FW1old FW2old FW3old FC ['FO0 00', 'FW1 00 0001old', 'FW2 00 0002old', 'FW3 00 0003old', 'FC0 00 0003'] 0 
+   GC rt-branch GI GC ['GI0 39', 'GC0 42'] 0 
+   GC rt-branch FU GS FC ['FU0 00', 'GS0', 'FC0 00'] 0 
+   GC rt-branch FI GT FC ['FI0 00', 'GT0', 'FC0 00'] 0 
+   GC rt-branch GI GR1 GC ['GI0 00', 'GR1 00 0003old', 'GC0 00 0003'] 0 
+   GC rt-rule2 FO FW1old FW2old FW3old FC ['FO0 00', 'FW1 00 0001old', 'FW2 00 0002old', 'FW3 00 0003old', 'FC0 00 0003'] 0 
+   GC rt-rule2 GI GC ['GI0 39', 'GC0 42'] 0 
+   GC rt-rule2 FU GS FC ['FU0 00'] 3 sj-GC/s/OPS.cbl:46:20: not supported: OPEN INPUT of the file OPS.dat, LENGTHREFUSAL
+   GC rt-rule2 FI GT FC ['FI0 00', 'GT0', 'FC0 00'] 0 
+   GC rt-rule2 GI GR1 GC ['GI0 00', 'GR1 00 0003old', 'GC0 00 0003'] 0 

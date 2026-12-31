@@ -152,7 +152,12 @@ final class CobolWholeFiles {
     /** The place of the file with this name; `creating` as OPEN OUTPUT. */
     private Place file(String name, boolean creating) {
         withoutWildcard(name);
-        String place = call.names.placeOfRoutine(name, creating);
+        String place;
+        try {
+            place = call.names.placeOfRoutine(name, creating);
+        } catch (CobolFile.MappingStatus e) {
+            throw call.refusal("of a name which the mapping of file names gives no place, which is no file");
+        }
         if (place == null) {
             throw call.refusal("of a device or a command, which is no file");
         }

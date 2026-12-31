@@ -166,6 +166,7 @@ not by the text.
 | `check.data.currency-case` | two currency symbols which differ only in case |
 | `check.data.bwz-star` | BLANK WHEN ZERO of a picture with * under NOBWZSTAR |
 | `check.data.blank-when-zero` | BLANK WHEN ZERO of a group, but not of one on the screen of Micro Focus, or of an item which is not an unsigned number of USAGE DISPLAY nor numeric-edited |
+| `check.data.justified` | JUSTIFIED of an external floating-point item |
 | `check.data.external-name` | two EXTERNAL entries of a program with the same external name |
 | `check.types.typedef-level` | TYPEDEF of an item which is not of level 01 or 77 |
 | `check.types.typedef-filler` | TYPEDEF without a name |
@@ -192,7 +193,7 @@ not by the text.
 | `check.moves.literal` | a literal which cannot be moved to the item |
 | `check.moves.not-integer` | a text literal which does not represent an integer, moved to a number, which gets zero |
 | `check.moves.decimals` | a number with decimals moved where decimals are not taken |
-| `check.storage.shared` | a statement which reads one item and changes another one that shares storage with it, for Micro Focus and IBM ([operands which share storage](overlapping-operands.md)) |
+| `check.storage.shared` | a statement which reads one item and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares storage with a text after `BEFORE` or `AFTER` (identifier-4), even though neither is changed (Enterprise COBOL 6.4 Language Reference, PDF p. 387); for Micro Focus and IBM ([operands which share storage](overlapping-operands.md)) |
 | `check.arithmetic.not-numeric` | what is not a number in arithmetic |
 | `check.arithmetic.not-integer` | what is not an integer where one is needed |
 | `check.compare.kinds` | a comparison of kinds of items which cannot be compared |

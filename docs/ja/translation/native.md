@@ -39,6 +39,7 @@
 - 通信モジュールのメッセージ（`communication`）
 - 最初のプログラムを呼び出すときの引数（`parm` と `parameters`）
 - 存在しないプログラムが何をするか（`calls`）
+- `opentp1` があれば、OpenTP1 の単一プロセス部分を実行します（下記参照）。
 
 `--input` と同じく、その場合には引数も `COBALTITE_DEBUGGING` も使えず、記述にあったのに使われなかったものは最後に報告されます。
 
@@ -136,6 +137,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
   - 表のホスト変数については、ランタイムが出現番号を与え、それが最も内側の添字になります。16 進浮動小数点のホスト変数については、関数はインタプリタと同じく、プログラムの算術が計算するとおりの値を与えます。
   - `SQLDA` が指す場所は、インタプリタと同じく `cobaltite_runtime::pointer` のアドレスで求め、16 進浮動小数点の場所の値は、メタデータがその算術のために指定する数値で求めます。
   - `WHENEVER` は直前の文がどう終わったかを問い合わせます（`cbl_sql_ended`）。
+- **OpenTP1。** OpenTP1 のプログラムの `CALL`（`cbl_opentp1_call`）は、インタプリタも使う `cobaltite_description::opentp1::execute` を、`Around`、`Session`、`Files` とともに使います。記述は単一プロセスのもの（`OpenTp1::is_single_process`：`requests`、RPC か XATMI のサービスプログラム、MCF、DAM/TAM ファイルがない）でなければならず、範囲外の記述はプログラムの開始前に `not supported: [opentp1] in the description of a compiled program`（`OPENTP1_NOT_YET`）で、`texts_in_ebcdic` より前に終了します。コンパイラは拒否するプログラムのリテラル `CALL` を `Meta::opentp1_refused` に格納します（`Meta::VERSION` は 56）。開始時は、mq の拒否、単一プロセスの記述では opentp1 の拒否（EBCDIC、次にリテラル）と `Files::new`（S1 にはファイルがない）、mq クライアントのオープン、次に単一プロセス範囲外の記述についてだけ D2 の拒否（`texts_in_ebcdic` より前）の順です。単一プロセスの記述は D2 で拒否されず、ファイルも読みません。フックは `emit/opentp1.rs` と `native/opentp1.rs` にあり、引数は `native/args.rs` の共有の `Argument` と `Args` を使います。実行の終わりには `cbl_stop` で `opentp1_ends` を呼び出します。
 - **EXEC CICS。** ランタイムは、インタプリタも使う `cobaltite_description::cics::exec` でコマンドを実行します（`cbl_cics`）：コマンドは `cobaltite_runtime::cics::Command` で、オプションが持つものについて汎用であり、共有コードはその `Executes` トレイトを通じて記憶域、EIB、記述に到達します。
   - `EXEC SQL` と同じく、メタデータは各コマンドをそのオプションとともに場所の表へのインデックスとして持ち、コードはそれとともに独自の関数 `@cics<n>` を与えます。この関数はランタイムが場所を使うときにそれを求めます：その場所、そのレコードがそこからどこまで続くか（長さ `EIBCALEN` の `COMMAREA` の場合など）、プログラムがそれについて計算する数値、またはそのアドレスです。
   - リテラルまたは表意定数である名前はプログラムのコンパイル時に分かり、`SEND MAP FROM` のレコードのフィールドも同様です。
@@ -260,6 +262,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_get_address`、`cbl_outermost_address`、`cbl_put_address`、`cbl_address_of`、`cbl_based`、`cbl_based_address`、`cbl_moved_address`、`cbl_allocate`、`cbl_free`、`cbl_forget_copy`、`cbl_beyond_address`、`cbl_storage_gone`、`cbl_program_address`、`cbl_called` | ポインタ。上記を参照してください。 |
 | `cbl_caller`、`cbl_caller_back` | `CALL` と外側のプログラムの `GLOBAL` 宣言手続きの前後：インタプリタと同じ呼び出し元のスタック。`MODULE-CALLER-ID` のためのものです。 |
 | `cbl_described`、`cbl_described_call` | 入力の記述が述べている、存在しないプログラムの `CALL`。`cbl_described` は `CALL` が返されるものをどう受け取るか（`RETURNS_NONE` など）を受け取り、`cbl_described_call` は `RETURNING` のデータ項目を受け取ります（ない場合はヌルポインタ）。 |
+| `cbl_opentp1_call_kind`、`cbl_opentp1_refused_call`、`cbl_opentp1_call` | OpenTP1 のプログラムの `CALL`：そのどれか（`0` なし、`1` 実行、`2` 呼び出しの時点で拒否）、CALL の位置での拒否プログラムのメッセージ、および引数配列を伴う呼び出し（`cobaltite_native::opentp1`、`native/args.rs` の共有の `Arguments`）。`cbl_mq_call` と同じです。 |
 | `cbl_sql`、`cbl_sql_ended` | `EXEC SQL`：メタデータの文 `n`。その場所を求める関数（`cobaltite_native::sql::SqlLocate`）と、その関数が呼び出しから受け取るものを伴います。また `WHENEVER` のために、直前の文が `NOT FOUND`（0）、`SQLERROR`（1）、`SQLWARNING`（2）のどれで終わったか。 |
 | `cbl_cics`、`cbl_cics_called` | `EXEC CICS`：メタデータのコマンド `n`。その場所を求める関数（`cobaltite_native::cics::CicsLocate`）と、その関数が呼び出しから受け取るものを伴います。プログラムが続行するか（`GOES_ON`）、抜けるか（`LEAVES`）、`LINK` が開始するプログラムを呼び出すか（`CALLS` からそのプログラムの番号を引いたもの。`cobaltite_native::cics::CALLS` を参照）を返します。また CICS 用のプログラムの `CALL`：それが EIB の何を使うかが分かっていなければならず、ソースの最初のプログラムはまず EIB と DFHCOMMAREA を受け取ります。 |
 | `cbl_cics_linked`、`cbl_cics_main`、`cbl_cics_arguments`、`cbl_unwinding`、`cbl_alters`、`cbl_stop_task` | リンクレベルとタスク（上記参照）：レベルのプログラムが戻った後に、`LINK` の箇所と、次のタスクが開始する `main` で呼ばれるもの。そのプログラムを呼び出すときの引数。プログラムが呼び出しの後に抜けるか、`HANDLE ABEND` のラベルに行くか。`ALTER` が変更する `GO TO` の行き先。タスクがこの後に続く場合の `STOP RUN`。 |

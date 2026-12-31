@@ -644,7 +644,7 @@ Berta,Berta
 
 | 方言 | 原因 | 消息 |
 | --- | --- | --- |
-| Micro Focus | 该写法属于 Data General Interactive COBOL，需要指令 `DG`（HRLHLHDDGI01U914、HRCDRHCDIR2O）。有 `DG` 时它就是 `CHAIN`，而 `CHAIN` 不执行 | `PROGRAM after CALL is syntax of Data General Interactive COBOL` |
+| Micro Focus | 该写法属于 Data General Interactive COBOL，需要指令 `DG`（HRLHLHDDGI01U914、HRCDRHCDIR2O）。有 `DG` 时它就是 `CHAIN`，但 `CALL PROGRAM` 同样被拒绝：请写 [`CHAIN`](#chain)，`run` 和编译后的程序会执行它 | `PROGRAM after CALL is syntax of Data General Interactive COBOL` |
 | IBM | `CALL` 的格式中没有该词（Enterprise COBOL 6.4 Language Reference，p. 318） | `the CALL statement does not have PROGRAM` |
 | GnuCOBOL | cobc 3.2 拒绝它 | `cobc 3.2 does not take PROGRAM after CALL` |
 
@@ -763,3 +763,53 @@ the size of the system area of STOCK is not known, as that of addresses is not
 - 早期版本在 Java 中对 GnuCOBOL 和 ISO 1985 执行了该 `CALL`，对 IBM 则以 `RTNCODE-SIZE` 停止。
 - **怎么办：** 没有任何方式能一起执行这两者。请给两个程序同一种方言。
 - 反过来，其他方言的程序调用 Micro Focus 的程序，可以运行，但在 Java 中得不到 `GIVING` 给出的数：`RETURN-CODE` 或 `RETURNING` 后的数据项（[见上文](#return-code-of-a-program-of-another-dialect)）。
+
+<a id="chain"></a>
+## CHAIN 语句
+
+**Micro Focus 的 `CHAIN` 在 `cobaltite run` 和编译后的程序中执行。**它把控制权交给同一个运行中的另一个程序，使其成为新运行单元的主程序，并且不返回。Java 拒绝含 `CHAIN` 的程序（`not supported in Java: CHAIN is not executed yet`）；其他方言保持 `not supported: chain …`。该语句只属于 Micro Focus。
+
+- **目标**是字面量或字母数字数据项，其值为一个独立 `PROGRAM-ID` 的名字。转向发出 `CHAIN` 的程序自身、在另一个程序内部的程序，或 `ENTRY` 点名字，都会被拒绝（`HRLHLHPDF806`）。数据项中的名字在语句执行时查找，规则与 `CALL` 的 `CASE`、`FOLD-CALL-NAME`、`MAPNAME` 和 `TRUNCCALLNAME` 相同。
+- **`USING` 传递值。**`CHAIN "S" USING X` 用发出 `CHAIN` 的程序的 COBOL `MOVE` 规则，把每个标识符的值移入 `S` 头部的对应参数：按 PICTURE 和 USAGE 转换、截断与填充。手册页之间存在矛盾：`HRLHLHPDF806` 说该操作移动值，而 `HRLHLHPDF804` 按 `BY REFERENCE` 共享存储；以语句所在的页 `HRLHLHPDF806` 为准。值进入新运行单元的存储，而不是发出 `CHAIN` 的程序或其调用者的存储，所以以后再次调用这些程序不会改变它。
+- **所有程序都被取消。**发出 `CHAIN` 的程序以及它调用过的每个程序都被取消（`HRLHLHPDF805`、`HRLHLHPDF806`）：文件被关闭，`CBL_ALLOC_MEM` 得到的存储被释放，程序再次运行时数据回到初始值。与 `CANCEL` 不同，正在活动的程序也会被取消。
+- **`EXIT PROGRAM` 在作为新主程序的程序中没有效果**：程序在它之后继续执行，`GOBACK` 或程序结束以它的 `RETURN-CODE` 或 `GOBACK GIVING` 的数据项结束运行。
+- **`ON EXCEPTION` 与 `ON OVERFLOW`** 在没有该名字的程序时执行短语，随后在 `END-CHAIN` 之后继续，此时不取消任何程序。没有短语时，运行以 `CHAIN: there is no program NAME` 停止。即使写了短语，其他任何拒绝都会结束运行。
+- **`PROCEDURE DIVISION CHAINING`** 等价于 `USING`（`HRLHLHDPF602`），只对 Micro Focus 接受（规则 [`types.chain`](../execution/semantic-rules.md)）。
+
+尚未执行，在运行前或在语句处被拒绝（消息以 `not supported: …` 开头）：标识符 `BY REFERENCE` 以外的 `USING` 形式（BY CONTENT、BY VALUE、字面量、`OMITTED`、`ADDRESS OF`、指针数据项），数据项中的名字加 `USING`，操作数个数与头部参数个数不同，在用于 CICS 的程序中、在含 `EXTERNAL` 记录或文件或 `EXEC SQL` 的运行中、在 `cobaltite test` 中、在另一个程序内部的程序中执行 `CHAIN`。头部带 `RETURNING` 的目标按头部所在页被拒绝，不是因为该形式尚未实现。
+
+下面的例子用 `cobaltite run --dialect MF --format FREE chain.cbl` 运行，编译后运行也一样，输出 `M ABC after`：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(5) VALUE "ABCDE".
+PROCEDURE DIVISION.
+DISPLAY "M " NO ADVANCING
+CHAIN "S" USING X
+DISPLAY "not run"
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(3).
+PROCEDURE DIVISION USING P.
+DISPLAY P NO ADVANCING
+EXIT PROGRAM.
+DISPLAY " after"
+GOBACK.
+END PROGRAM S.
+```
+
+拒绝时的消息（运行打印的原话）：
+
+- 在程序 `M` 中 `CHAIN "M"`：`CHAIN of M: the program which CHAIN passes control to can be any program except itself (HRLHLHPDF806)`。
+- `CHAIN "S" USING BY CONTENT X`：`not supported: CHAIN USING BY CONTENT is not yet executed: CHAIN USING takes identifiers BY REFERENCE here`。
+- `CHAIN N USING X`，其中 `N` 是数据项：`not supported: CHAIN of a name in an item with USING is not yet executed`。
+- 运行中有 `EXTERNAL` 记录或文件：`not supported: CHAIN in a run with EXTERNAL data or files is not yet executed: HRLHLHPDF805 and HRLHLHPDF806 do not tell whether EXTERNAL data is kept and EXTERNAL files stay open`。
+- 运行的输入描述中有 `[opentp1]`（[OpenTP1](input/README.md#opentp1)）：`not supported: CHAIN in a run with [opentp1] is not yet executed: no page tells what CHAIN does with the open RPC, transaction and files of the OpenTP1 process`。
+- `CHAIN "S"`，而 `S` 的头带 `RETURNING`：`S gives back R with RETURNING, so it has to be called by another program`。
+- Java：`not supported in Java: CHAIN is not executed yet`。

@@ -1,0 +1,311 @@
+## rel-GC: 8 and 12, FBR-193, 208
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FU GU => FU0 00  3 
+       38:42: not supported: OPEN I-O of the file G (OPS.dat) with a longest record of 12 characters, while the run has it open by the file F with a longest record of 8 characters: cobc 3.2 opens it too, and each of the two then reads and writes parts of the records of the other one. The file was not opened. Give both files the longest record with which the data file was made. To use another one, copy the records into a new file first
+   GI FI => GI0 39  | FI0 00  0 
+   FO GU => FO0 00  3 
+       38:42: not supported: OPEN I-O of the file G (OPS.dat) with a longest record of 12 characters, while the run has it open, made anew by the file F with a longest record of 8 characters: cobc 3.2 opens it too, and each of the two then reads and writes parts of the records of the other one. The file was not opened. Open it by a description with the longest record of the file F
+## rel-GC: H as F, made anew by G; then the remedy: H as G. FBR-212
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FI GO GW1two GC HU => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 3 
+       56:42: not supported: OPEN I-O of the file H (OPS.dat) with a longest record of 8 characters, while the run has it open, made anew by the file G with a longest record of 12 characters: cobc 3.2 opens it too, and each of the two then reads and writes parts of the records of the other one. The file was not opened. Open it by a description with the longest record of the file G
+   FI GO GW1two GC HU HX1new HC FC GI GR1 GC => FI0 39  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 00  | HX1 00 0001new | HC0 00 0001 | FC0 42  | GI0 00 0001 | GR1 00 0001new | GC0 00 0001 0 
+## rel-GC: F again beside G; remedy: G alone reads. FBR-212
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FI GO GW1two FC FI => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  3 
+       32:20: not supported: OPEN INPUT of the file F (OPS.dat) with a longest record of 8 characters, while the run has it open, made anew by the file G with a longest record of 12 characters: cobc 3.2 opens it too, and each of the two then reads and writes parts of the records of the other one. The file was not opened. Open it by a description with the longest record of the file G
+   FI FC => FI0 39  | FC0 42  0 
+## rel-GC: remedy, both 8 on the file of 8; copy into a new file; both 12 on that
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FU GU FX1one GX2two GC FC FI FR1 FR2 FR3 FC GI GR1 GC => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two | GC0 00 0002 | FC0 00 0001 | FI0 00 0001 | FR1 00 0001one | FR2 00 0002two | FR3 00 0003old | FC0 00 0003 | GI0 00 0002 | GR1 00 0001one | GC0 00 0001 0 
+   FI GO FR1 GW1old FR2 GW2old FR3 GW3old GC FC => FI0 00  | GO0 00  | FR1 00 0001one | GW1 00 0001old zzzz | FR2 00 0002two | GW2 00 0002old zzzz | FR3 00 0003old | GW3 00 0003old zzzz | GC0 00 0003 | FC0 00 0003 0 
+   FU GU FX1one GX2two GC FC FI FR1 FR2 FR3 FC => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 | FI0 00 0001 | FR1 00 0001one | FR2 00 0002two zzzz | FR3 00 0003old zzzz | FC0 00 0003 0 
+   FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002two | FR3 00 0003old | FC0 00 0003 0 
+## rel-GC: 12 and up to 12, made with 12; remedy: 12 in both. FBR-219
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FU GU => FU0 00  | GU0 00  0 
+   FU GU GX2two GC FC FI FR1 FR2 FC => FU0 00  | GU0 00  | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00  | FI0 00  | FR1 00 0001old | FR2 00 0002two zzzz | FC0 00 0002 0 
+## rel-GC: up to 12 and 12, made with up to 12. FBR-219
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FI GI => FI0 00  | GI0 00  0 
+## rel-GC: today (run main), G alone, 8 read by 12, 1 records
+   FO FW1old FC => FO0 00  | FW1 00 0001old | FC0 00 0001 0 
+   GU GR1 GX1new GC => GU0 00  | GR1 00 0001old | GX1 00 0001new zzzz | GC0 00 0001 0 
+   FI FR1 FR2 FC => FI0 39  | FR1 47 0001 | FR2 47 0002 | FC0 42 0002 0 
+## rel-GC: today (run main), G alone, 8 read by 12, 2 records
+   FO FW1old FW2old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FC0 00 0002 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new zzzz | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FC0 00 0002 0 
+## rel-GC: today (run main), G alone, 8 read by 12, 3 records
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new zzzz | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FC0 00 0002 0 
+## rel-GC: today (run main), G alone, 12 read by 8, 1 records
+   FO FW1old FC => FO0 00  | FW1 00 0001old | FC0 00 0001 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FC0 00 0002 0 
+## rel-GC: today (run main), G alone, 12 read by 8, 2 records
+   FO FW1old FW2old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FC0 00 0002 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FC0 00 0002 0 
+## rel-GC: today (run main), G alone, 12 read by 8, 3 records
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FC0 00 0002 0 
+## rel-IBM: 8 and 12, FBR-193, 208
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FU GU => FU0 00  | GU0 39  0 
+   GI FI => GI0 39  | FI0 00  0 
+   FO GU => FO0 00  | GU0 39  0 
+## rel-IBM: H as F, made anew by G; then the remedy: H as G. FBR-212
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FI GO GW1two GC HU => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 39  0 
+   FI GO GW1two GC HU HX1new HC FC GI GR1 GC => FI0 39  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 00  | HX1 00 0001new | HC0 00 0001 | FC0 42  | GI0 00 0001 | GR1 00 0001new | GC0 00 0001 0 
+## rel-IBM: F again beside G; remedy: G alone reads. FBR-212
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FI GO GW1two FC FI => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  | FI0 39  0 
+   FI FC => FI0 39  | FC0 42  0 
+## rel-IBM: remedy, both 8 on the file of 8; copy into a new file; both 12 on that
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FU GU FX1one GX2two GC FC FI FR1 FR2 FR3 FC GI GR1 GC => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two | GC0 00 0002 | FC0 00 0001 | FI0 00 0001 | FR1 00 0001one | FR2 00 0002two | FR3 00 0003old | FC0 00 0003 | GI0 00 0002 | GR1 00 0001one | GC0 00 0001 0 
+   FI GO FR1 GW1old FR2 GW2old FR3 GW3old GC FC => FI0 00  | GO0 00  | FR1 00 0001one | GW1 00 0001old zzzz | FR2 00 0002two | GW2 00 0002old zzzz | FR3 00 0003old | GW3 00 0003old zzzz | GC0 00 0003 | FC0 00 0003 0 
+   FU GU FX1one GX2two GC FC FI FR1 FR2 FR3 FC => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 | FI0 00 0001 | FR1 00 0001one | FR2 00 0002two zzzz | FR3 00 0003old zzzz | FC0 00 0003 0 
+   FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002two | FR3 00 0003old | FC0 00 0003 0 
+## rel-IBM: 12 and up to 12, made with 12; remedy: 12 in both. FBR-219
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FU GU => FU0 00  | GU0 00  0 
+   FU GU GX2two GC FC FI FR1 FR2 FC => FU0 00  | GU0 00  | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00  | FI0 00  | FR1 00 0001old | FR2 00 0002two zzzz | FC0 00 0002 0 
+## rel-IBM: up to 12 and 12, made with up to 12. FBR-219
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FI GI => FI0 00  | GI0 00  0 
+## rel-IBM: today (run main), G alone, 8 read by 12, 1 records
+   FO FW1old FC => FO0 00  | FW1 00 0001old | FC0 00 0001 0 
+   GU GR1 GX1new GC => GU0 00  | GR1 04 0001old | GX1 00 0001new zzzz | GC0 00 0001 0 
+   FI FR1 FR2 FC => FI0 39  | FR1 47 0001 | FR2 47 0002 | FC0 42 0002 0 
+## rel-IBM: today (run main), G alone, 8 read by 12, 2 records
+   FO FW1old FW2old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FC0 00 0002 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new zzzz | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FC0 00 0002 0 
+## rel-IBM: today (run main), G alone, 8 read by 12, 3 records
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new zzzz | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FC0 00 0002 0 
+## rel-IBM: today (run main), G alone, 12 read by 8, 1 records
+   FO FW1old FC => FO0 00  | FW1 00 0001old | FC0 00 0001 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FC0 00 0002 0 
+## rel-IBM: today (run main), G alone, 12 read by 8, 2 records
+   FO FW1old FW2old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FC0 00 0002 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FC0 00 0002 0 
+## rel-IBM: today (run main), G alone, 12 read by 8, 3 records
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FC0 00 0002 0 
+## rel-ISO: 8 and 12, FBR-193, 208
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FU GU => FU0 00  | GU0 39  0 
+   GI FI => GI0 39  | FI0 00  0 
+   FO GU => FO0 00  | GU0 39  0 
+## rel-ISO: H as F, made anew by G; then the remedy: H as G. FBR-212
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FI GO GW1two GC HU => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 39  0 
+   FI GO GW1two GC HU HX1new HC FC GI GR1 GC => FI0 39  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 00  | HX1 00 0001new | HC0 00 0001 | FC0 42  | GI0 00 0001 | GR1 00 0001new | GC0 00 0001 0 
+## rel-ISO: F again beside G; remedy: G alone reads. FBR-212
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FI GO GW1two FC FI => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  | FI0 39  0 
+   FI FC => FI0 39  | FC0 42  0 
+## rel-ISO: remedy, both 8 on the file of 8; copy into a new file; both 12 on that
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FU GU FX1one GX2two GC FC FI FR1 FR2 FR3 FC GI GR1 GC => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two | GC0 00 0002 | FC0 00 0001 | FI0 00 0001 | FR1 00 0001one | FR2 00 0002two | FR3 00 0003old | FC0 00 0003 | GI0 00 0002 | GR1 00 0001one | GC0 00 0001 0 
+   FI GO FR1 GW1old FR2 GW2old FR3 GW3old GC FC => FI0 00  | GO0 00  | FR1 00 0001one | GW1 00 0001old zzzz | FR2 00 0002two | GW2 00 0002old zzzz | FR3 00 0003old | GW3 00 0003old zzzz | GC0 00 0003 | FC0 00 0003 0 
+   FU GU FX1one GX2two GC FC FI FR1 FR2 FR3 FC => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 | FI0 00 0001 | FR1 00 0001one | FR2 00 0002two zzzz | FR3 00 0003old zzzz | FC0 00 0003 0 
+   FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002two | FR3 00 0003old | FC0 00 0003 0 
+## rel-ISO: 12 and up to 12, made with 12; remedy: 12 in both. FBR-219
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FU GU => FU0 00  | GU0 00  0 
+   FU GU GX2two GC FC FI FR1 FR2 FC => FU0 00  | GU0 00  | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00  | FI0 00  | FR1 00 0001old | FR2 00 0002two zzzz | FC0 00 0002 0 
+## rel-ISO: up to 12 and 12, made with up to 12. FBR-219
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FI GI => FI0 00  | GI0 00  0 
+## rel-ISO: today (run main), G alone, 8 read by 12, 1 records
+   FO FW1old FC => FO0 00  | FW1 00 0001old | FC0 00 0001 0 
+   GU GR1 GX1new GC => GU0 00  | GR1 00 0001old | GX1 00 0001new zzzz | GC0 00 0001 0 
+   FI FR1 FR2 FC => FI0 39  | FR1 47 0001 | FR2 47 0002 | FC0 42 0002 0 
+## rel-ISO: today (run main), G alone, 8 read by 12, 2 records
+   FO FW1old FW2old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FC0 00 0002 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new zzzz | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FC0 00 0002 0 
+## rel-ISO: today (run main), G alone, 8 read by 12, 3 records
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new zzzz | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FC0 00 0002 0 
+## rel-ISO: today (run main), G alone, 12 read by 8, 1 records
+   FO FW1old FC => FO0 00  | FW1 00 0001old | FC0 00 0001 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FC0 00 0002 0 
+## rel-ISO: today (run main), G alone, 12 read by 8, 2 records
+   FO FW1old FW2old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FC0 00 0002 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FC0 00 0002 0 
+## rel-ISO: today (run main), G alone, 12 read by 8, 3 records
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FC0 00 0002 0 
+## idx-GC: 8 and 12, FBR-193, 208
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FU GU => FU0 00  3 
+       38:42: not supported: OPEN I-O of the file G (OPS.dat) with records of 12 characters, while the run has it open by the file F with records of 8 characters: cobc 3.2 opens it too, as its file has the length of each record, which the file here does not have for records of one length. The file was not opened. Give both files the records with which the data file was made. To use others, copy the records into a new file first
+   GI FI => GI0 00  3 
+       27:20: not supported: OPEN INPUT of the file F (OPS.dat) with records of 8 characters, while the run has it open by the file G with records of 12 characters: cobc 3.2 opens it too, as its file has the length of each record, which the file here does not have for records of one length. The file was not opened. Give both files the records with which the data file was made. To use others, copy the records into a new file first
+   FO GU => FO0 00  3 
+       38:42: not supported: OPEN I-O of the file G (OPS.dat) with records of 12 characters, while the run has it open, made anew by the file F with records of 8 characters: cobc 3.2 opens it too, as its file has the length of each record, which the file here does not have for records of one length. The file was not opened. Open it by a description with the records of the file F
+## idx-GC: H as F, made anew by G; then the remedy: H as G. FBR-212
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FI GO GW1two GC HU => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 3 
+       56:42: not supported: OPEN I-O of the file H (OPS.dat) with records of 8 characters, while the run has it open, made anew by the file G with records of 12 characters: cobc 3.2 opens it too, as its file has the length of each record, which the file here does not have for records of one length. The file was not opened. Open it by a description with the records of the file G
+   FI GO GW1two GC HU HX1new HC FC GI GR1 GC => FI0 39  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 00  | HX1 00 0001new | HC0 00 0001 | FC0 42  | GI0 00 0001 | GR1 00 0001new | GC0 00 0001 0 
+## idx-GC: F again beside G; remedy: G alone reads. FBR-212
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FI GO GW1two FC FI => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  3 
+       32:20: not supported: OPEN INPUT of the file F (OPS.dat) with records of 8 characters, while the run has it open, made anew by the file G with records of 12 characters: cobc 3.2 opens it too, as its file has the length of each record, which the file here does not have for records of one length. The file was not opened. Open it by a description with the records of the file G
+   FI FC => FI0 39  | FC0 42  0 
+## idx-GC: remedy, both 8 on the file of 8; copy into a new file; both 12 on that
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FU GU FX1one GX2two GC FC FI FR1 FR2 FR3 FC GI GR1 GC => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two | GC0 00 0002 | FC0 00 0001 | FI0 00 0001 | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003 | GI0 00 0002 | GR1 00 0001one | GC0 00 0001 0 
+   FI GO FR1 GW1old FR2 GW2old FR3 GW3old GC FC => FI0 00  | GO0 00  | FR1 00 0001one | GW1 00 0001old zzzz | FR2 00 0002old | GW2 00 0002old zzzz | FR3 00 0003old | GW3 00 0003old zzzz | GC0 00 0003 | FC0 00 0003 0 
+   FU GU FX1one GX2two GC FC FI FR1 FR2 FR3 FC => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 | FI0 00 0001 | FR1 00 0001one | FR2 00 0002old zzzz | FR3 00 0003old zzzz | FC0 00 0003 0 
+   FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003 0 
+## idx-GC: 12 and up to 12, made with 12; remedy: 12 in both. FBR-219
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FU GU => FU0 00  3 
+       38:42: not supported: OPEN I-O of the file G (OPS.dat) with records of several lengths, up to 12 characters, while the run has it open by the file F with records of 12 characters: cobc 3.2 opens it too, as its file has the length of each record, which the file here does not have for records of one length. The file was not opened. Give both files the records with which the data file was made. To use others, copy the records into a new file first
+   FU GU GX2two GC FC FI FR1 FR2 FC => FU0 00  | GU0 00  | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00  | FI0 00  | FR1 00 0001old | FR2 00 0002two zzzz | FC0 00 0002 0 
+## idx-GC: up to 12 and 12, made with up to 12. FBR-219
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FI GI => FI0 00  3 
+       38:20: not supported: OPEN INPUT of the file G (OPS.dat) with records of 12 characters, while the run has it open by the file F with records of several lengths, up to 12 characters: cobc 3.2 opens it too, as its file has the length of each record, which the file here does not have for records of one length. The file was not opened. Give both files the records with which the data file was made. To use others, copy the records into a new file first
+## idx-GC: today (run main), G alone, 8 read by 12, 1 records
+   FO FW1old FC => FO0 00  | FW1 00 0001old | FC0 00 0001 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new zzzz | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FC0 00 0002 0 
+## idx-GC: today (run main), G alone, 8 read by 12, 2 records
+   FO FW1old FW2old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FC0 00 0002 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new zzzz | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FC0 00 0002 0 
+## idx-GC: today (run main), G alone, 8 read by 12, 3 records
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   GU GR1 GX1new GC => GU0 00  | GR1 00 0001old 0002 | GX1 00 0001new zzzz | GC0 00 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001new | FR2 23 0002 | FC0 00 0002 0 
+## idx-GC: today (run main), G alone, 12 read by 8, 1 records
+   FO FW1old FC => FO0 00  | FW1 00 0001old | FC0 00 0001 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FC0 00 0002 0 
+## idx-GC: today (run main), G alone, 12 read by 8, 2 records
+   FO FW1old FW2old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FC0 00 0002 0 
+   GU GR1 GX1new GC => GU0 00  | GR1 00 0001old | GX1 00 0001new | GC0 00 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 23 0001 | FR2 23 0002 | FC0 00 0002 0 
+## idx-GC: today (run main), G alone, 12 read by 8, 3 records
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FC0 00 0002 0 
+## idx-IBM: 8 and 12, FBR-193, 208
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FU GU => FU0 00  | GU0 39  0 
+   GI FI => GI0 00  | FI0 39  0 
+   FO GU => FO0 00  | GU0 39  0 
+## idx-IBM: H as F, made anew by G; then the remedy: H as G. FBR-212
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FI GO GW1two GC HU => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 39  0 
+   FI GO GW1two GC HU HX1new HC FC GI GR1 GC => FI0 39  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 00  | HX1 00 0001new | HC0 00 0001 | FC0 42  | GI0 00 0001 | GR1 00 0001new | GC0 00 0001 0 
+## idx-IBM: F again beside G; remedy: G alone reads. FBR-212
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FI GO GW1two FC FI => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  | FI0 39  0 
+   FI FC => FI0 39  | FC0 42  0 
+## idx-IBM: remedy, both 8 on the file of 8; copy into a new file; both 12 on that
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FU GU FX1one GX2two GC FC FI FR1 FR2 FR3 FC GI GR1 GC => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two | GC0 00 0002 | FC0 00 0001 | FI0 00 0001 | FR1 00 0001one | FR2 00 0002two | FR3 00 0003old | FC0 00 0003 | GI0 00 0002 | GR1 00 0001one | GC0 00 0001 0 
+   FI GO FR1 GW1old FR2 GW2old FR3 GW3old GC FC => FI0 00  | GO0 00  | FR1 00 0001one | GW1 00 0001old zzzz | FR2 00 0002two | GW2 00 0002old zzzz | FR3 00 0003old | GW3 00 0003old zzzz | GC0 00 0003 | FC0 00 0003 0 
+   FU GU FX1one GX2two GC FC FI FR1 FR2 FR3 FC => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 | FI0 00 0001 | FR1 00 0001one | FR2 00 0002two zzzz | FR3 00 0003old zzzz | FC0 00 0003 0 
+   FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002two | FR3 00 0003old | FC0 00 0003 0 
+## idx-IBM: 12 and up to 12, made with 12; remedy: 12 in both. FBR-219
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FU GU => FU0 00  | GU0 39  0 
+   FU GU GX2two GC FC FI FR1 FR2 FC => FU0 00  | GU0 00  | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00  | FI0 00  | FR1 00 0001old | FR2 00 0002two zzzz | FC0 00 0002 0 
+## idx-IBM: up to 12 and 12, made with up to 12. FBR-219
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FI GI => FI0 00  | GI0 39  0 
+## idx-IBM: today (run main), G alone, 8 read by 12, 1 records
+   FO FW1old FC => FO0 00  | FW1 00 0001old | FC0 00 0001 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new zzzz | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FC0 00 0002 0 
+## idx-IBM: today (run main), G alone, 8 read by 12, 2 records
+   FO FW1old FW2old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FC0 00 0002 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new zzzz | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FC0 00 0002 0 
+## idx-IBM: today (run main), G alone, 8 read by 12, 3 records
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   GU GR1 GX1new GC => GU0 00  | GR1 00 0001old 0002 | GX1 00 0001new zzzz | GC0 00 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001new | FR2 23 0002 | FC0 00 0002 0 
+## idx-IBM: today (run main), G alone, 12 read by 8, 1 records
+   FO FW1old FC => FO0 00  | FW1 00 0001old | FC0 00 0001 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FC0 00 0002 0 
+## idx-IBM: today (run main), G alone, 12 read by 8, 2 records
+   FO FW1old FW2old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FC0 00 0002 0 
+   GU GR1 GX1new GC => GU0 00  | GR1 00 0001old | GX1 00 0001new | GC0 00 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 23 0001 | FR2 23 0002 | FC0 00 0002 0 
+## idx-IBM: today (run main), G alone, 12 read by 8, 3 records
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FC0 00 0002 0 
+## idx-ISO: 8 and 12, FBR-193, 208
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FU GU => FU0 00  | GU0 39  0 
+   GI FI => GI0 00  | FI0 39  0 
+   FO GU => FO0 00  | GU0 39  0 
+## idx-ISO: H as F, made anew by G; then the remedy: H as G. FBR-212
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FI GO GW1two GC HU => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 39  0 
+   FI GO GW1two GC HU HX1new HC FC GI GR1 GC => FI0 39  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 00  | HX1 00 0001new | HC0 00 0001 | FC0 42  | GI0 00 0001 | GR1 00 0001new | GC0 00 0001 0 
+## idx-ISO: F again beside G; remedy: G alone reads. FBR-212
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FI GO GW1two FC FI => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  | FI0 39  0 
+   FI FC => FI0 39  | FC0 42  0 
+## idx-ISO: remedy, both 8 on the file of 8; copy into a new file; both 12 on that
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FU GU FX1one GX2two GC FC FI FR1 FR2 FR3 FC GI GR1 GC => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two | GC0 00 0002 | FC0 00 0001 | FI0 00 0001 | FR1 00 0001one | FR2 00 0002two | FR3 00 0003old | FC0 00 0003 | GI0 00 0002 | GR1 00 0001one | GC0 00 0001 0 
+   FI GO FR1 GW1old FR2 GW2old FR3 GW3old GC FC => FI0 00  | GO0 00  | FR1 00 0001one | GW1 00 0001old zzzz | FR2 00 0002two | GW2 00 0002old zzzz | FR3 00 0003old | GW3 00 0003old zzzz | GC0 00 0003 | FC0 00 0003 0 
+   FU GU FX1one GX2two GC FC FI FR1 FR2 FR3 FC => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 | FI0 00 0001 | FR1 00 0001one | FR2 00 0002two zzzz | FR3 00 0003old zzzz | FC0 00 0003 0 
+   FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002two | FR3 00 0003old | FC0 00 0003 0 
+## idx-ISO: 12 and up to 12, made with 12; remedy: 12 in both. FBR-219
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FU GU => FU0 00  | GU0 39  0 
+   FU GU GX2two GC FC FI FR1 FR2 FC => FU0 00  | GU0 00  | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00  | FI0 00  | FR1 00 0001old | FR2 00 0002two zzzz | FC0 00 0002 0 
+## idx-ISO: up to 12 and 12, made with up to 12. FBR-219
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   FI GI => FI0 00  | GI0 39  0 
+## idx-ISO: today (run main), G alone, 8 read by 12, 1 records
+   FO FW1old FC => FO0 00  | FW1 00 0001old | FC0 00 0001 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new zzzz | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FC0 00 0002 0 
+## idx-ISO: today (run main), G alone, 8 read by 12, 2 records
+   FO FW1old FW2old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FC0 00 0002 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new zzzz | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FC0 00 0002 0 
+## idx-ISO: today (run main), G alone, 8 read by 12, 3 records
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   GU GR1 GX1new GC => GU0 00  | GR1 00 0001old 0002 | GX1 00 0001new zzzz | GC0 00 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001new | FR2 23 0002 | FC0 00 0002 0 
+## idx-ISO: today (run main), G alone, 12 read by 8, 1 records
+   FO FW1old FC => FO0 00  | FW1 00 0001old | FC0 00 0001 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FC0 00 0002 0 
+## idx-ISO: today (run main), G alone, 12 read by 8, 2 records
+   FO FW1old FW2old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FC0 00 0002 0 
+   GU GR1 GX1new GC => GU0 00  | GR1 00 0001old | GX1 00 0001new | GC0 00 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 23 0001 | FR2 23 0002 | FC0 00 0002 0 
+## idx-ISO: today (run main), G alone, 12 read by 8, 3 records
+   FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003 0 
+   GU GR1 GX1new GC => GU0 39  | GR1 47 0001 | GX1 49 0001new | GC0 42 0001 0 
+   FI FR1 FR2 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FC0 00 0002 0 

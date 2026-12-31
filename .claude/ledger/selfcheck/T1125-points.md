@@ -38,3 +38,7 @@ P20 A CALL of OpenTP1 without any undefined or unknown byte does what it does to
 Added by code-reviewer, 2026-12-30 (could have been named before):
 
 P21 Marks are taken only where a statement stores. The old place is found but gets nothing: `SET Q1 TP(N + 1) TO NULL`, N = 1 redefines Q1, then TP(2) (a1.cbl); `CALL "NOSUCH" RETURNING E(1) ON EXCEPTION`, then E(1) (c1.cbl); RETURNING E(K) where the program called changes K (b2.cbl). Each later use has to stop in run, compiled and Java.
+
+Added by code-reviewer, 2026-12-31, round 2 (could have been named before):
+
+P22 A sentence "an earlier Cobaltite went on" is run on the base, for each kind of mark it names. `forget_reads` keeps the marks of HOSTFD (`Cause::Rest`, `Cause::Opened`): with HOSTFD a use behind SET ... UP BY stopped before too; only that of ACCEPT ... FROM ENVIRONMENT went on. And for which programs does a MOVE carry (`carries_marks`: not with CALL, INSPECT, STRING, UNSTRING, ACCEPT ... FROM ENVIRONMENT)?

@@ -143,3 +143,7 @@ java	, and the CALL gives them two storages, 	refused by run too, before its fir
 java	 to a parameter whose address is used, as it is not known which storage it is in	an item of a file as the argument of a parameter with OCCURS UNBOUNDED, or whose address the program called takes
 java	, which a shorter record can leave undefined, with an OCCURS DEPENDING ON	a record with OCCURS DEPENDING ON of a file whose records can be shorter
 java	not supported in Java: DISPLAY F-STOCK	a screen item shown alone, not the screen group
+java	by the rule run.display-numbers = "sign-in-front"	Java has no sign in front yet; CBL DISPSIGN(SEP) in crates/cobaltite-java/tests/programs.rs::options
+java	CHAIN is not executed yet	CHAIN is not executed in Java yet
+java	whose length is that of the argument (ANY LENGTH); run and compile have it	Java has no ANY LENGTH yet (design/mf-any-length.md)
+java	no class has a main and none can start a run	every program of the run is called, the first one too, so that Java has no class to start it with

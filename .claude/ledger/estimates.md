@@ -1032,3 +1032,30 @@ Median of |factor - 1|: 0.19. Passed at the first review: design 0 of 3, code 0 
 - The full merge test took six runs: 1 red of 13 (join faults, fixed in the merge), 1 real red (Java KeyedFile length fallback from T1227's base), and 3 lost to Spot reclaims or the 900 s per-binary watchdog. `pool-merge.sh` now starts a new machine for a lost one and forwards PM_LIMIT (not needed in the green run 6, used later).
 - Returns: 106 return events recorded on the day across tasks of 303/304/305/306; T1271 alone had 7 code returns and T1187 7 design returns (large tasks cut too late, reviews each time finding one more untrue row or sentence).
 - Lesson for briefs: design and code checks must name the statement lists outside the slice (T1146), the shared name helper (T1134 CHAIN item), and the level-88 rule (T1253 COMP-5) before coding starts.
+
+
+### Batch 306, pushed 2026-12-31 18:01 (73113778d; 13 tasks and T1296)
+
+| Task | Estimate h | Actual min | Factor | Returns |
+| --- | --- | --- | --- | --- |
+| T1193 | 6.5 | n/a | n/a | design 4, code 5 |
+| T0683 | 0.5 | 121 | 4.03 | design 3 |
+| T1287 | 4.5 | 131 | 0.49 | design 2 |
+| T0613 | 3 | 173 | 0.96 | design 2 |
+| T1290 | 3 | 142 | 0.79 | design 3, code 1 |
+| T1155 | 4 | 340 | 1.42 | study 1, design 3, code 1 |
+| T1251 | 7 | 209 | 0.50 | design 4, code 1 |
+| T1289 | 2.5 | 219 | 1.46 | design 2, code 1 |
+| T1145 | 2 | 304 | 2.53 | design 1, code 2 |
+| T0504 | 7 | 257 | 0.61 | study 1, design 2, code 1 |
+| T1221 | 3 | 478 | 2.66 | design 4, code 2 |
+| T1146 | 6 | 406 | 1.13 | study 1, design 2, code 2 |
+| T1134 | 6 | 228 | 0.63 | study 1, design 3, code 1, unit 1 |
+
+## Retrospective of batch 306 (2026-12-31 18:10)
+
+- Median distance of the factor from 1 (12 tasks with numbers): 0.44. Tasks passed without any return: 0 of 13.
+- Three full tests. The first two were red with faults which a quick check of the joined areas finds in minutes: now a join check after each merge and a quick check before the full test.
+- From the green full test (17:36) to the push (18:01): 25 minutes, all for a precheck begun after the full test and lost twice (Spot, full disk). For 307 the precheck of the joined tree ends before the full test starts, and the PM takes only what comes after it (results.tsv, docs) as reason for another run.
+- A finding of the text check was called harmless by the PM and by the test review, and was real (one sentence of three languages). A finding of a check is read to its end in all three languages.
+- The Windows run on GitHub had failed at the checkout since 305 (a file named con.cbl) and nobody read it: the run is read after each push, and precheck knows the names now.

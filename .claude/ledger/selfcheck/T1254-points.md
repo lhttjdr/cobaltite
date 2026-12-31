@@ -39,3 +39,10 @@ P26 (cause: claim) The table says of Java "Ran, if no number was too large for J
 
 Read and right: move_one in place of copies; the two readers `written` and `overlaps`; URR061 behind the temporary; status 48 and the order with HOST-NUMMOVE; the remedies; the table by dialect; all kinds of cells of the matrix have a row.
 E3 holds: identifier-1 alone in Enterprise COBOL 6.5 LR pp. 313, 443, 445, 486, 487 and in X3.23-1985 for RELEASE, REWRITE and WRITE (text of the pages searched). REWRITE of a collection with KEY takes a literal (Micro Focus): the mark does not touch that branch.
+
+## Code review, round 2 (2026-12-31), 3661c70a5: RETURN. All were visible in round 1 ("missed before")
+
+P27 (claim) Each sentence of "Who is affected" in write-from.md holds against every row of its own table and against FILES rows: "a program whose FROM a MOVE allows has no other result" (TRUNC"ACU": MOVE allows it, the result changes); NOIOCONV "none of this is asked" (object reference: FILES-1257b). What was there before: status 48 of a file which is not open with HOST-NUMMOVE; Java with TRUNC"ACU" refused.
+P28 (reader) NOIOCONV: `is_group_from` asks the node `identifier`, which a constant of level 78 is too: `WRITE R FROM C78` with C78 VALUE "AB" and R PIC 9(4): run goes the way of MOVE, check says nothing. MOVE of it is told.
+P29 (refusal) `--strict`, IBM and ISO:1985: FROM SPACES and FROM ZERO are refused by the same mark as a literal: a row for each statement, and the word in the guide.
+P30 (control) A row whose test exists names it (FILES-1259: `dbcs_literals_after_from_hrlhlhpdfc0e`).

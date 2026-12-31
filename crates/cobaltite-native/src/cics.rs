@@ -1018,6 +1018,10 @@ pub unsafe extern "C" fn cbl_cics_linked(ctx: *mut Ctx, index: u32, locate: Cics
 /// too, as XCTL, RETURN or an abend want, or the block of its label of HANDLE ABEND.
 #[no_mangle]
 pub extern "C" fn cbl_unwinding(ctx: &mut Ctx) -> i32 {
+    // [MF] CHAIN makes every program which called the chaining program leave.
+    if ctx.chain_next.is_some() {
+        return LEAVES;
+    }
     match ctx.cics.unwinding {
         None => GOES_ON,
         Some(Unwinding { then: Then::Label(depth, to), .. }) if depth == ctx.callers.len() => {

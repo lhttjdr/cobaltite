@@ -71,10 +71,12 @@ impl<T: Named> Named for &T {
 }
 
 /// What names a program.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum By {
     Call,
     Cancel,
+    /// CHAIN, whose name is looked up as CALL's (HRLHLHPDF806, HRCDRHCDIR3F).
+    Chain,
     /// SET ... TO ENTRY, whose name FOLD-CALL-NAME of Micro Focus does not affect (HRCDRHCDIR3F).
     Entry,
     /// ADDRESS OF PROGRAM, which finds outermost programs alone (HRLHLHCLANU045F012); the page of FOLD-CALL-NAME does not name it.
@@ -85,7 +87,7 @@ impl By {
     /// The names which one in the statement is, by the rules `names` of the program with the statement.
     fn wanted(self, names: ProgramNames, name: &str, is_outer: bool, is_dynamic: bool) -> Vec<Pointed> {
         match self {
-            By::Call | By::Cancel => vec![Pointed { name: names.referenced(name, is_outer, is_dynamic), folds_program: false }],
+            By::Call | By::Cancel | By::Chain => vec![Pointed { name: names.referenced(name, is_outer, is_dynamic), folds_program: false }],
             By::Entry | By::Address => names.pointed(name, is_outer, is_dynamic),
         }
     }

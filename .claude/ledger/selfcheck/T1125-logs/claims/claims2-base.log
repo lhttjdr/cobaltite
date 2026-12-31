@@ -1,0 +1,233 @@
+pool-run: took i-01708e42b0b4ba351 (2 other runs there)
+    Finished `dev` profile [optimized] target(s) in 0.19s
+bin /home/ubuntu/t/debug/cobaltite /home/ubuntu/t/debug/libcobaltite_native.a
+5d88baf43 tests-for: lines for the new files of delivery 306
+=== a1-accept.mf
+-- run
+in
+m.cbl:20:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- compiled
+in
+m.cbl:20:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- java
+/tmp/tmp.QQ7GvLQ0LU/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== a1-hostfd.mf
+-- run
+in
+m.cbl:29:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- compiled
+in
+m.cbl:29:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- java
+in
+1
+after
+=== a1-ibm.ibm
+-- run
+in
+m.cbl:28:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- compiled
+in
+m.cbl:28:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- java
+in
+1
+after
+=== a10-accept.mf
+-- run
+in
+exc
+ 
+after
+-- compiled
+in
+exc
+ 
+after
+-- java
+/tmp/tmp.xYU0kYbvp2/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== a10-hostfd.mf
+-- run
+in
+exc
+ 
+after
+-- compiled
+in
+exc
+ 
+after
+-- java
+in
+exc
+ 
+after
+=== a10-ibm.ibm
+-- run
+in
+exc
+m.cbl:28:81: E2 is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBO
+-- compiled
+in
+exc
+m.cbl:28:81: E2 is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBO
+-- java
+in
+exc
+ 
+after
+=== a2-accept.mf
+-- run
+in
+m.cbl:20:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- compiled
+in
+m.cbl:20:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- java
+/tmp/tmp.IFmaGfFwR9/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== a2-hostfd.mf
+-- run
+in
+m.cbl:29:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- compiled
+in
+m.cbl:29:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- java
+in
+se
+after
+=== a2-ibm.ibm
+-- run
+in
+m.cbl:28:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- compiled
+in
+m.cbl:28:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- java
+in
+se
+after
+=== a3-accept.mf
+-- run
+in
+m.cbl:20:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- compiled
+in
+m.cbl:20:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- java
+/tmp/tmp.oSf5VR4Tbj/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== a3-hostfd.mf
+-- run
+in
+m.cbl:29:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- compiled
+in
+m.cbl:29:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- java
+in
+/tmp/tmp.9cOupe4YyG/m.cbl:29:31: not supported: division by zero without ON SIZE ERROR, whose result is undefined with this CHECKDIV or NOCHECKDIV of Micro Focus (Z6vC1BSsRIsd7rmAXRBZ4A, HRCDRHCDIR1U)
+=== a3-ibm.ibm
+-- run
+in
+m.cbl:28:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- compiled
+in
+m.cbl:28:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- java
+in
+/tmp/tmp.CpdiqIf142/m.cbl:28:31: division by zero
+=== a4-accept.mf
+-- run
+in
+m.cbl:20:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- compiled
+in
+m.cbl:20:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- java
+/tmp/tmp.rEj2JyQJIq/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== a4-hostfd.mf
+-- run
+m.cbl:29:31: not supported: E2 is passed BY REFERENCE, whose record area is there only while the file UF is open (HOSTFD, HRCDRHCDIR8S), as the program called can change part of it; --unspecified UFI0
+-- compiled
+m.cbl:29:31: not supported: E2 is passed BY REFERENCE, whose record area is there only while the file UF is open (HOSTFD, HRCDRHCDIR8S), as the program called can change part of it; --unspecified UFI0
+-- java
+/tmp/tmp.olKmseEUTI/m.cbl:29:31: not supported: E2 is passed BY REFERENCE, whose record area is there only while the file UF is open (HOSTFD, HRCDRHCDIR8S), as the program called can change part of it
+=== a4-ibm.ibm
+-- run
+in
+m.cbl:28:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- compiled
+in
+m.cbl:28:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- java
+in
+/tmp/tmp.3AiPADXP74/m.cbl:28:31: UF is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 198
+=== a5-accept.mf
+-- run
+in
+m.cbl:20:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- compiled
+in
+m.cbl:20:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- java
+/tmp/tmp.ATrAcHc1oY/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== a5-hostfd.mf
+-- run
+in
+m.cbl:29:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- compiled
+in
+m.cbl:29:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- java
+in
+abc
+after
+=== a5-ibm.ibm
+-- run
+in
+m.cbl:28:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- compiled
+in
+m.cbl:28:31: a subscript of E2 is 0, and has to be from 1 to 3
+-- java
+in
+abc
+after
+=== a9-accept.mf
+-- run
+in
+exc
+  
+after
+-- compiled
+in
+m.cbl:20:14: a subscript of E2 is 0, and has to be from 1 to 3
+-- java
+/tmp/tmp.EIQrykbYtK/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== a9-hostfd.mf
+-- run
+in
+exc
+m.cbl:29:81: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a 
+-- compiled
+in
+m.cbl:29:14: a subscript of E2 is 0, and has to be from 1 to 3
+-- java
+in
+exc
+/tmp/tmp.zBNnR9IQsE/m.cbl:29:81: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what t
+=== a9-ibm.ibm
+-- run
+in
+exc
+m.cbl:28:81: UB is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBO
+-- compiled
+in
+exc
+m.cbl:28:81: UB is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBO
+-- java
+in
+exc
+  
+after
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

@@ -1,0 +1,17 @@
+disk from w                          check 0 [] run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'} 
+line advancing file disk from w      check 1 ['/home/demo/tmp/T1298-d/w/p.cbl:7:1: problem: select f assign to line advancing file disk from w. is not known '] run 1 {} ['p.cbl:7:1: not understood: select f assign to line advancing file disk from w']
+disk from line advancing file w      check 1 ['/home/demo/tmp/T1298-d/w/p.cbl:7:1: problem: select f assign to disk from line advancing file w. is not known '] run 1 {} ['p.cbl:7:1: not understood: select f assign to disk from line advancing file w']
+line advancing file from w           check 1 ['/home/demo/tmp/T1298-d/w/p.cbl:7:1: problem: select f assign to line advancing file from w. is not known in th'] run 1 {} ['p.cbl:7:1: not understood: select f assign to line advancing file from w']
+disk w                               check 0 [] run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'} 
+reel "o.dat"                         check 0 [] run 1 {} ['p.cbl:7:10: not supported: assign to reel "o.dat"']
+multiple reel "o.dat"                check 0 [] run 1 {} ['p.cbl:7:10: not supported: assign to multiple reel "o.dat"']
+unit file "o.dat"                    check 0 [] run 1 {} ['p.cbl:7:10: not supported: assign to unit file "o.dat"']
+dynamic w of g                       check 0 [] run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'} 
+external w of g                      check 0 [] run 1 {} ['p.cbl:7:29: ASSIGN TO EXTERNAL W2 OF G, where a COBOL word names the file, not a data item with a qualifier (HRLHLHPDF209, BKFHFHNAMES006)']
+"o.dat" "p.dat"                      check 0 [] run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'} 
+sort-work "o.dat"                    check 0 [] run 1 {} ['p.cbl:7:20: not supported: a file assigned to sort-work, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if sort-work ']
+card-punch "o.dat"                   check 0 [] run 1 {} ['p.cbl:7:20: not supported: a file assigned to card-punch, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if card-punc']
+line advancing file dynamic w        check 1 ['/home/demo/tmp/T1298-d/w/p.cbl:7:1: problem: select f assign to line advancing file dynamic w. is not known in'] run 1 {} ['p.cbl:7:1: not understood: select f assign to line advancing file dynamic w']
+w line advancing file                check 1 ['/home/demo/tmp/T1298-d/w/p.cbl:7:1: problem: select f assign to w line advancing file. is not known in the INP'] run 1 {} ['p.cbl:7:1: not understood: select f assign to w line advancing file']
+line advancing file w2 of g 0 {'o.dat': b'\r\nAA\r\nBB\r\nCC\r'} 
+dynamic line advancing file w2 of g 0 {'o.dat': b'\r\nAA\r\nBB\r\nCC\r'} 

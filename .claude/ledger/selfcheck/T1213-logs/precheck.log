@@ -1,23 +1,26 @@
+pool-run: took i-0cf5d474bea9efec0 (0 other runs there)
 commit   ok        1 s
-text     ok       12 s
-check    ok       64 s
-clippy   ok      117 s
-rules    ok       43 s
-results  ok      396 s
-tests    ok      515 s
+text     FAILED    0 s
+  docs/zh/using/other-results.md: not changed, but docs/using/other-results.md
+  docs/ja/using/other-results.md: not changed, but docs/using/other-results.md
+check    ok       41 s
+clippy   ok       23 s
+rules    ok       11 s
+results  ok      144 s
+tests    ok       40 s
 
-precheck of 9e041c978 against 118f80ca7: ok (1150 s)
-  commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
+precheck of c85ef87b9 against 228a7863c: FAILED: text (262 s)
+  commit ok, text FAILED, check ok, clippy ok, rules ok, results ok, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
-  run results: 54352 programs, 49525 of them in the list, 1643 changed, 1 vary by the list, in 366 s
-  run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 62 GC, 3 HITACHI, 1 HITACHI64, 3812 IBM, 1123 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 8 RM
+  run results: 54690 programs, 49525 of them in the list, 1643 changed, 1 vary by the list, in 127 s
+  run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 66 GC, 3 HITACHI, 1 HITACHI64, 3816 IBM, 6 ISO:1985, 1127 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 9 RM
   run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
-  run results: left out, a dialect without rules: 165 ISO, 118 ISO:2002, 70 ISO:2014, 12 ISO:2023
+  run results: left out, a dialect without rules: 168 ISO, 320 ISO:2002, 70 ISO:2014, 12 ISO:2023
   run results: left out, a version whose storage rules are not known: 5 FUJITSU:11, 18 FUJITSU:11.1, 8 FUJITSU:12, 5 IBM:4.2, 1 IBM:5.1, 2 IBM:5.2, 5 IBM:6.1, 6 IBM:6.2, 3 IBM:6.3, 689 MF:COBOL-3.2, 14 MF:LEVEL-1, 682 MF:LEVEL-10, 111 MF:LEVEL-11, 317 MF:LEVEL-12, 48 MF:LEVEL-13, 31 MF:LEVEL-14, 65 MF:LEVEL-15, 166 MF:LEVEL-19, 8 MF:LEVEL-2, 68 MF:LEVEL-20, 57 MF:LEVEL-21, 47 MF:LEVEL-22, 21 MF:LEVEL-23, 7 MF:LEVEL-3, 2 MF:LEVEL-4, 2 MF:LEVEL-5, 12 MF:LEVEL-6, 50 MF:LEVEL-7, 37 MF:LEVEL-8, 644 MF:LEVEL-9, 50 MF:NE-3.0, 94 MF:NE-3.1, 38 MF:NE-4.0, 42 MF:NE-5.0, 67 MF:NE-5.1, 205 MF:OC-4.1, 167 MF:SX-2.0, 193 MF:SX-2.2, 29 MF:SX-4.0-SP1, 202 MF:SX-4.0-SP2, 133 MF:SX-5.0, 114 MF:VC-10.0, 275 MF:VC-3.0, 172 MF:VC-4.0, 177 MF:VC-5.0, 75 MF:VC-6.0, 8 MF:VC-7.0, 15 MF:VC-8.0, 141 MF:VC-9.0
   run results: 117 programs of the list are in no test any more
   run results: apps/cobaltite-cli/tests/graph_cases.rs::two_copies_of_a_variable_table_hrlhlhpdf40f: 11 gone, 78 new, 693 programs before and 760 now: other texts
   run results: crates/cobaltite-interp/tests/micro_focus_dialects.rs::signs_with_dispsign_guid_d16c5a95: 10 gone, 6 new, 158 programs before and 151 now: FEWER
-  run results: apps/cobaltite-cli/tests/arithmetic_cases.rs::the_guide_on_other_results: 9 gone, 57 new, 102 programs before and 162 now: other texts
+  run results: apps/cobaltite-cli/tests/arithmetic_cases.rs::the_guide_on_other_results: 9 gone, 63 new, 102 programs before and 168 now: other texts
   run results: apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc: 9 gone, 9 new, 476 programs before and 476 now: other texts
   run results: apps/cobaltite-cli/tests/guide_directives.rs::fp_rounding_by_version_hrcdrhcdir8r: 9 gone, 9 new, 224 programs before and 224 now: other texts
   run results: apps/cobaltite-cli/tests/guide_program_names.rs::a_contained_program_which_calls_its_own_name_hrlhlhclanu008: 9 gone, 26 new, 84 programs before and 102 now: other texts
@@ -32,7 +35,7 @@ precheck of 9e041c978 against 118f80ca7: ok (1150 s)
   run results: apps/cobaltite-cli/tests/data_cases.rs::a_sum_in_a_copybook_is_named_hrlhlhrwri10: 3 gone, 0 new, 3 programs before and 3 now: other texts
   run results: apps/cobaltite-cli/tests/data_cases.rs::guide_on_data_descriptions: 3 gone, 7 new, 7 programs before and 11 now: other texts
   run results: apps/cobaltite-cli/tests/data_cases.rs::guide_on_letters_of_external_names_hrlhlhclanu005: 3 gone, 3 new, 3 programs before and 3 now: other texts
-  run results: apps/cobaltite-cli/tests/data_cases.rs::the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501: 3 gone, 17 new, 21 programs before and 39 now: other texts
+  run results: apps/cobaltite-cli/tests/data_cases.rs::the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501: 3 gone, 19 new, 21 programs before and 41 now: other texts
   run results: apps/cobaltite-cli/tests/data_cases.rs::the_guide_on_reports_in_copybooks_hrlhlhrwri10: 3 gone, 0 new, 3 programs before and 3 now: other texts
   run results: apps/cobaltite-cli/tests/data_cases.txt: 3 gone, 63 new, 693 programs before and 760 now: other texts
   run results: apps/cobaltite-cli/tests/guide_directives.rs::alphabets_and_classes_with_native_ebcdic_hrlhlhpdf205_hrlhlhpdfc04_hrlhlhpdf406: 3 gone, 3 new, 74 programs before and 74 now: other texts
@@ -1101,7 +1104,8 @@ precheck of 9e041c978 against 118f80ca7: ok (1150 s)
     apps/cobaltite-cli/tests/user_function_cases.rs::statements_of_a_function (MF), 3 programs
     apps/cobaltite-cli/tests/user_function_cases.rs::statements_of_a_function (MF:VC-12.0), 3 programs
     apps/cobaltite-cli/tests/user_function_cases.rs::statements_of_a_function (MF:VC-2.3-U2), 3 programs
-  run gives another result, as told: 1 programs of crates/cobaltite-interp/tests/debugging.rs::debugging_lines (9e041c978)
+  run gives another result, as told: 1 programs of crates/cobaltite-interp/tests/debugging.rs::debugging_lines (9e041c978, before this branch)
+    crates/cobaltite-interp/tests/debugging.rs::debugging_lines (IBM)
   run gives another result, as told: 4 programs of crates/cobaltite-interp/tests/micro_focus_conventions.rs::routines_of_the_run_time_system_with_1024_uca021_iik1742952253329 (dea7b8fc6, before this branch)
     crates/cobaltite-interp/tests/micro_focus_conventions.rs::routines_of_the_run_time_system_with_1024_uca021_iik1742952253329 (MF), 4 programs
   run gives another result, as told: 1 programs of crates/cobaltite-interp/tests/rm_cobol.rs::binary_items_by_their_digits (019565217, before this branch)
@@ -1143,20 +1147,7 @@ precheck of 9e041c978 against 118f80ca7: ok (1150 s)
     apps/cobaltite-cli/tests/library_memory_cases.txt::mlm-010-1024 (MF)
   run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/library_text_cases.txt::mlt-068 (dea7b8fc6, before this branch)
     apps/cobaltite-cli/tests/library_text_cases.txt::mlt-068 (MF)
-  cargo test -p cobaltite-backend --lib --test backend: 36 passed, 0 failed, 0 ignored (2 binaries)
-  cargo test -p cobaltite-cli --lib --test debugging_lines --test source_cases: 43 passed, 0 failed, 0 ignored (3 binaries)
-  cargo test -p cobaltite-cobol --lib: 19 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-grammars --lib: 13 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-interp --test debugging: 11 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-ir --lib: 24 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-lsp --test server: 33 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-parser --lib --test debugging: 18 passed, 0 failed, 0 ignored (2 binaries)
-  cargo test -p cobaltite-semantics --lib: 46 passed, 0 failed, 0 ignored (1 binaries)
-look at again:
-  debugging-lines.tsv DBL-070: check `yes`, but flow_uses_and_layout_hrlhlhpdf203 shows no call of it: call it, or write `read`
-  debugging-lines.tsv DBL-071: check `yes`, but unknown_words shows no call of it: call it, or write `read`
-  debugging-lines.tsv DBL-072: check `yes`, but the_source_as_it_is_written shows no call of it: call it, or write `read`
-  debugging-lines.tsv DBL-075: check `yes`, but debugging_lines_follow_the_clause_hrlhlhpdf203 shows no call of it: call it, or write `read`
-  debugging-lines.tsv DBL-076: check `yes`, but lint_comment_on_a_debugging_line shows no call of it: call it, or write `read`
-  debugging-lines.tsv DBL-082: compiled, java `yes`, but exec_sql_on_debugging_lines shows no call of it: call it, or write `read`
-pool-run: sccache: Compile requests 1049 Cache hits 496 Cache misses 19 Non-cacheable calls 523 
+  cargo test -p cobaltite-cli --test debugging_lines: 17 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-core --lib: 80 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-parser --lib: 13 passed, 0 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 419 Cache hits 0 Cache misses 25 Non-cacheable calls 394 

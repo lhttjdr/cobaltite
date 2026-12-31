@@ -1,0 +1,480 @@
+## GC rel H as F was, after G made the file anew; F still reads
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two GC HU HX1new HC FC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 00  | HX1 00 0001new | HC0 00 0001 | FC0 00 
+       GI GR1 GC => GI0 39  | GR1 47 0001 | GC0 42 0001
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two GC HU HX1new HC FC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 00  | HX1 00 0001new | HC0 00 0001 | FC0 00 
+       GI GR1 GC => GI0 39  | GR1 47 0001 | GC0 42 0001
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two GC HU HX1new HC FC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 rc=3 h8-rel-GC/s/OPS.cbl:56:42: not supported: OPEN I-O of the file OPS.dat, LENGTHREFUSAL
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+## GC rel F again beside G
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two FC FI FC GC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  | FI0 00  | FC0 00  | GC0 00 0001
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two FC FI FC GC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  | FI0 00  | FC0 00  | GC0 00 0001
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two FC FI FC GC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  rc=3 h8-rel-GC/s/OPS.cbl:32:20: not supported: OPEN INPUT of the file OPS.dat, LENGTHREFUSAL
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+## GC rel a change before the second OPEN
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FX1one GU FC => FU0 00  | FX1 00 0001one | GU0 00  | FC0 00 0001
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FX1one GU FC => FU0 00  | FX1 00 0001one | GU0 00  | FC0 00 0001
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FX1one GU FC => FU0 00  | FX1 00 0001one rc=3 h8-rel-GC/s/OPS.cbl:43:42: not supported: OPEN I-O of the file OPS.dat, LENGTHREFUSAL
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+## GC rel DELETE and WRITE before it
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FD2 FW4new GU FC => FU0 00  | FD2 00 0002 | FW4 00 0004new | GU0 00  | FC0 00 0004
+       FI FR1 FR2 FR3 FR4 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 00 0003old | FR4 00 0004new | FC0 00 0004
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FD2 FW4new GU FC => FU0 00  | FD2 00 0002 | FW4 00 0004new | GU0 00  | FC0 00 0004
+       FI FR1 FR2 FR3 FR4 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 00 0003old | FR4 00 0004new | FC0 00 0004
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FD2 FW4new GU FC => FU0 00  | FD2 00 0002 | FW4 00 0004new rc=3 h8-rel-GC/s/OPS.cbl:43:42: not supported: OPEN I-O of the file OPS.dat, LENGTHREFUSAL
+       FI FR1 FR2 FR3 FR4 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 00 0003old | FR4 00 0004new | FC0 00 0004
+## GC rel EXTEND longer beside INPUT
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI HE FC => FI0 00  | HE0 00  | FC0 00 
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI HE FC => FI0 00  | HE0 00  | FC0 00 
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI HE FC => FI0 00  rc=3 h12-rel-GC/s/OPS.cbl:57:43: not supported: OPEN EXTEND of the file OPS.dat, LENGTHREFUSAL
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+## GC rel INPUT beside EXTEND longer, new file
+   run-main
+       HO HW1two HC => HO0 00  | HW1 00 0001two | HC0 00 0001
+       HE FI HW2new HC => HE0 00  | FI0 00  | HW2 00 0002new | HC0 00 0002
+       GI GR1 GR2 GC => GI0 00  | GR1 00 0001two | GR2 00 0002new | GC0 00 0002
+   java-branch
+       HO HW1two HC => HO0 00  | HW1 00 0001two | HC0 00 0001
+       HE FI HW2new HC => HE0 00  | FI0 00  | HW2 00 0002new | HC0 00 0002
+       GI GR1 GR2 GC => GI0 00  | GR1 00 0001two | GR2 00 0002new | GC0 00 0002
+   java-rule
+       HO HW1two HC => HO0 00  | HW1 00 0001two | HC0 00 0001
+       HE FI HW2new HC => HE0 00  rc=3 h12-rel-GC/s/OPS.cbl:32:20: not supported: OPEN INPUT of the file OPS.dat, LENGTHREFUSAL
+       GI GR1 GR2 GC => GI0 00  | GR1 00 0001two | GR2 23 0002 | GC0 00 0002
+## IBM:6.4 rel H as F was, after G made the file anew; F still reads
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two GC HU HX1new HC FC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 00  | HX1 00 0001new | HC0 00 0001 | FC0 00 
+       GI GR1 GC => GI0 00  | GR1 04 0001new | GC0 00 0001
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two GC HU HX1new HC FC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 00  | HX1 00 0001new | HC0 00 0001 | FC0 00 
+       GI GR1 GC => GI0 00  | GR1 04 0001new | GC0 00 0001
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two GC HU HX1new HC FC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 39  | HX1 49 new | HC0 42  | FC0 00 
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+## IBM:6.4 rel F again beside G
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two FC FI FC GC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  | FI0 00  | FC0 00  | GC0 00 0001
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two FC FI FC GC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  | FI0 00  | FC0 00  | GC0 00 0001
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two FC FI FC GC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  | FI0 39  | FC0 42  | GC0 00 0001
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+## IBM:6.4 rel a change before the second OPEN
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FX1one GU FC => FU0 00  | FX1 00 0001one | GU0 00  | FC0 00 0001
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FX1one GU FC => FU0 00  | FX1 00 0001one | GU0 00  | FC0 00 0001
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FX1one GU FC => FU0 00  | FX1 00 0001one | GU0 39  | FC0 00 0001
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+## IBM:6.4 rel DELETE and WRITE before it
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FD2 FW4new GU FC => FU0 00  | FD2 00 0002 | FW4 00 0004new | GU0 00  | FC0 00 0004
+       FI FR1 FR2 FR3 FR4 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 00 0003old | FR4 00 0004new | FC0 00 0004
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FD2 FW4new GU FC => FU0 00  | FD2 00 0002 | FW4 00 0004new | GU0 00  | FC0 00 0004
+       FI FR1 FR2 FR3 FR4 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 00 0003old | FR4 00 0004new | FC0 00 0004
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FD2 FW4new GU FC => FU0 00  | FD2 00 0002 | FW4 00 0004new | GU0 39  | FC0 00 0004
+       FI FR1 FR2 FR3 FR4 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 00 0003old | FR4 00 0004new | FC0 00 0004
+## IBM:6.4 rel EXTEND longer beside INPUT
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI HE FC => FI0 00  | HE0 00  | FC0 00 
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI HE FC => FI0 00  | HE0 00  | FC0 00 
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI HE FC => FI0 00  | HE0 39  | FC0 00 
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+## IBM:6.4 rel INPUT beside EXTEND longer, new file
+   run-main
+       HO HW1two HC => HO0 00  | HW1 00 0001two | HC0 00 0001
+       HE FI HW2new HC => HE0 00  | FI0 00  | HW2 00 0002new | HC0 00 0002
+       GI GR1 GR2 GC => GI0 00  | GR1 00 0001two | GR2 00 0002new | GC0 00 0002
+   java-branch
+       HO HW1two HC => HO0 00  | HW1 00 0001two | HC0 00 0001
+       HE FI HW2new HC => HE0 00  | FI0 00  | HW2 00 0002new | HC0 00 0002
+       GI GR1 GR2 GC => GI0 00  | GR1 00 0001two | GR2 00 0002new | GC0 00 0002
+   java-rule
+       HO HW1two HC => HO0 00  | HW1 00 0001two | HC0 00 0001
+       HE FI HW2new HC => HE0 00  | FI0 39  | HW2 00 0002new | HC0 00 0002
+       GI GR1 GR2 GC => GI0 00  | GR1 00 0001two | GR2 00 0002new | GC0 00 0002
+## ISO:1985 rel H as F was, after G made the file anew; F still reads
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two GC HU HX1new HC FC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 00  | HX1 00 0001new | HC0 00 0001 | FC0 00 
+       GI GR1 GC => GI0 39  | GR1 47 0001 | GC0 42 0001
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two GC HU HX1new HC FC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 00  | HX1 00 0001new | HC0 00 0001 | FC0 00 
+       GI GR1 GC => GI0 39  | GR1 47 0001 | GC0 42 0001
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two GC HU HX1new HC FC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 39  | HX1 49 new | HC0 42  | FC0 00 
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+## ISO:1985 rel F again beside G
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two FC FI FC GC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  | FI0 00  | FC0 00  | GC0 00 0001
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two FC FI FC GC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  | FI0 00  | FC0 00  | GC0 00 0001
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two FC FI FC GC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  | FI0 39  | FC0 42  | GC0 00 0001
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+## ISO:1985 rel a change before the second OPEN
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FX1one GU FC => FU0 00  | FX1 00 0001one | GU0 00  | FC0 00 0001
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FX1one GU FC => FU0 00  | FX1 00 0001one | GU0 00  | FC0 00 0001
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FX1one GU FC => FU0 00  | FX1 00 0001one | GU0 39  | FC0 00 0001
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+## ISO:1985 rel DELETE and WRITE before it
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FD2 FW4new GU FC => FU0 00  | FD2 00 0002 | FW4 00 0004new | GU0 00  | FC0 00 0004
+       FI FR1 FR2 FR3 FR4 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 00 0003old | FR4 00 0004new | FC0 00 0004
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FD2 FW4new GU FC => FU0 00  | FD2 00 0002 | FW4 00 0004new | GU0 00  | FC0 00 0004
+       FI FR1 FR2 FR3 FR4 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 00 0003old | FR4 00 0004new | FC0 00 0004
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FD2 FW4new GU FC => FU0 00  | FD2 00 0002 | FW4 00 0004new | GU0 39  | FC0 00 0004
+       FI FR1 FR2 FR3 FR4 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 00 0003old | FR4 00 0004new | FC0 00 0004
+## ISO:1985 rel EXTEND longer beside INPUT
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI HE FC => FI0 00  | HE0 00  | FC0 00 
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI HE FC => FI0 00  | HE0 00  | FC0 00 
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI HE FC => FI0 00  | HE0 39  | FC0 00 
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+## ISO:1985 rel INPUT beside EXTEND longer, new file
+   run-main
+       HO HW1two HC => HO0 00  | HW1 00 0001two | HC0 00 0001
+       HE FI HW2new HC => HE0 00  | FI0 00  | HW2 00 0002new | HC0 00 0002
+       GI GR1 GR2 GC => GI0 00  | GR1 00 0001two | GR2 00 0002new | GC0 00 0002
+   java-branch
+       HO HW1two HC => HO0 00  | HW1 00 0001two | HC0 00 0001
+       HE FI HW2new HC => HE0 00  | FI0 00  | HW2 00 0002new | HC0 00 0002
+       GI GR1 GR2 GC => GI0 00  | GR1 00 0001two | GR2 00 0002new | GC0 00 0002
+   java-rule
+       HO HW1two HC => HO0 00  | HW1 00 0001two | HC0 00 0001
+       HE FI HW2new HC => HE0 00  | FI0 39  | HW2 00 0002new | HC0 00 0002
+       GI GR1 GR2 GC => GI0 00  | GR1 00 0001two | GR2 00 0002new | GC0 00 0002
+## GC idx H as F was, after G made the file anew; F still reads
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two GC HU HX1new HC FC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 39  | HX1 49 new | HC0 42  | FC0 00 
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two GC HU HX1new HC FC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 39  | HX1 49 new | HC0 42  | FC0 00 
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two GC HU HX1new HC FC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 rc=3 h8-idx-GC/s/OPS.cbl:56:42: not supported: OPEN I-O of the file OPS.dat, LENGTHREFUSAL
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+## GC idx F again beside G
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two FC FI FC GC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  | FI0 00  | FC0 00  | GC0 00 0001
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two FC FI FC GC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  | FI0 00  | FC0 00  | GC0 00 0001
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two FC FI FC GC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  rc=3 h8-idx-GC/s/OPS.cbl:32:20: not supported: OPEN INPUT of the file OPS.dat, LENGTHREFUSAL
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+## GC idx a change before the second OPEN
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FX1one GU FC => FU0 00  | FX1 00 0001one | GU0 00  | FC0 00 0001
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FX1one GU FC => FU0 00  | FX1 00 0001one | GU0 00  | FC0 00 0001
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FX1one GU FC => FU0 00  | FX1 00 0001one rc=3 h8-idx-GC/s/OPS.cbl:43:42: not supported: OPEN I-O of the file OPS.dat, LENGTHREFUSAL
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+## GC idx DELETE and WRITE before it
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FD2 FW4new GU FC => FU0 00  | FD2 00 0002 | FW4 00 0004new | GU0 00  | FC0 00 0004
+       FI FR1 FR2 FR3 FR4 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 00 0003old | FR4 00 0004new | FC0 00 0004
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FD2 FW4new GU FC => FU0 00  | FD2 00 0002 | FW4 00 0004new | GU0 00  | FC0 00 0004
+       FI FR1 FR2 FR3 FR4 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 00 0003old | FR4 00 0004new | FC0 00 0004
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FD2 FW4new GU FC => FU0 00  | FD2 00 0002 | FW4 00 0004new rc=3 h8-idx-GC/s/OPS.cbl:43:42: not supported: OPEN I-O of the file OPS.dat, LENGTHREFUSAL
+       FI FR1 FR2 FR3 FR4 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 00 0003old | FR4 00 0004new | FC0 00 0004
+## GC idx EXTEND longer beside INPUT
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI HE FC => FI0 00  | HE0 00  | FC0 00 
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI HE FC => FI0 00  | HE0 00  | FC0 00 
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI HE FC => FI0 00  rc=3 h12-idx-GC/s/OPS.cbl:57:43: not supported: OPEN EXTEND of the file OPS.dat, LENGTHREFUSAL
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+## GC idx INPUT beside EXTEND longer, new file
+   run-main
+       HO HW1two HC => HO0 00  | HW1 00 0001two | HC0 00 0001
+       HE FI HW2new HC => HE0 00  | FI0 39  | HW2 00 0002new | HC0 00 0002
+       GI GR1 GR2 GC => GI0 00  | GR1 00 0001two | GR2 00 0002new | GC0 00 0002
+   java-branch
+       HO HW1two HC => HO0 00  | HW1 00 0001two | HC0 00 0001
+       HE FI HW2new HC => HE0 00  | FI0 39  | HW2 00 0002new | HC0 00 0002
+       GI GR1 GR2 GC => GI0 00  | GR1 00 0001two | GR2 00 0002new | GC0 00 0002
+   java-rule
+       HO HW1two HC => HO0 00  | HW1 00 0001two | HC0 00 0001
+       HE FI HW2new HC => HE0 00  rc=3 h12-idx-GC/s/OPS.cbl:32:20: not supported: OPEN INPUT of the file OPS.dat, LENGTHREFUSAL
+       GI GR1 GR2 GC => GI0 00  | GR1 00 0001two | GR2 23 0002 | GC0 00 0002
+## IBM:6.4 idx H as F was, after G made the file anew; F still reads
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two GC HU HX1new HC FC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 39  | HX1 49 new | HC0 42  | FC0 00 
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two GC HU HX1new HC FC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 39  | HX1 49 new | HC0 42  | FC0 00 
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two GC HU HX1new HC FC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 39  | HX1 49 new | HC0 42  | FC0 00 
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+## IBM:6.4 idx F again beside G
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two FC FI FC GC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  | FI0 00  | FC0 00  | GC0 00 0001
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two FC FI FC GC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  | FI0 39  | FC0 42  | GC0 00 0001
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two FC FI FC GC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  | FI0 39  | FC0 42  | GC0 00 0001
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+## IBM:6.4 idx a change before the second OPEN
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FX1one GU FC => FU0 00  | FX1 00 0001one | GU0 00  | FC0 00 0001
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FX1one GU FC => FU0 00  | FX1 00 0001one | GU0 39  | FC0 00 0001
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FX1one GU FC => FU0 00  | FX1 00 0001one | GU0 39  | FC0 00 0001
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+## IBM:6.4 idx DELETE and WRITE before it
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FD2 FW4new GU FC => FU0 00  | FD2 00 0002 | FW4 00 0004new | GU0 00  | FC0 00 0004
+       FI FR1 FR2 FR3 FR4 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 00 0003old | FR4 00 0004new | FC0 00 0004
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FD2 FW4new GU FC => FU0 00  | FD2 00 0002 | FW4 00 0004new | GU0 39  | FC0 00 0004
+       FI FR1 FR2 FR3 FR4 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 00 0003old | FR4 00 0004new | FC0 00 0004
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FD2 FW4new GU FC => FU0 00  | FD2 00 0002 | FW4 00 0004new | GU0 39  | FC0 00 0004
+       FI FR1 FR2 FR3 FR4 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 00 0003old | FR4 00 0004new | FC0 00 0004
+## IBM:6.4 idx EXTEND longer beside INPUT
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI HE FC => FI0 00  | HE0 00  | FC0 00 
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI HE FC => FI0 00  | HE0 39  | FC0 00 
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI HE FC => FI0 00  | HE0 39  | FC0 00 
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+## IBM:6.4 idx INPUT beside EXTEND longer, new file
+   run-main
+       HO HW1two HC => HO0 00  | HW1 00 0001two | HC0 00 0001
+       HE FI HW2new HC => HE0 00  | FI0 39  | HW2 00 0002new | HC0 00 0002
+       GI GR1 GR2 GC => GI0 00  | GR1 00 0001two | GR2 00 0002new | GC0 00 0002
+   java-branch
+       HO HW1two HC => HO0 00  | HW1 00 0001two | HC0 00 0001
+       HE FI HW2new HC => HE0 00  | FI0 39  | HW2 00 0002new | HC0 00 0002
+       GI GR1 GR2 GC => GI0 00  | GR1 00 0001two | GR2 00 0002new | GC0 00 0002
+   java-rule
+       HO HW1two HC => HO0 00  | HW1 00 0001two | HC0 00 0001
+       HE FI HW2new HC => HE0 00  | FI0 39  | HW2 00 0002new | HC0 00 0002
+       GI GR1 GR2 GC => GI0 00  | GR1 00 0001two | GR2 00 0002new | GC0 00 0002
+## ISO:1985 idx H as F was, after G made the file anew; F still reads
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two GC HU HX1new HC FC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 39  | HX1 49 new | HC0 42  | FC0 00 
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two GC HU HX1new HC FC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 39  | HX1 49 new | HC0 42  | FC0 00 
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two GC HU HX1new HC FC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | GC0 00 0001 | HU0 39  | HX1 49 new | HC0 42  | FC0 00 
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+## ISO:1985 idx F again beside G
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two FC FI FC GC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  | FI0 00  | FC0 00  | GC0 00 0001
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two FC FI FC GC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  | FI0 39  | FC0 42  | GC0 00 0001
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI GO GW1two FC FI FC GC => FI0 00  | GO0 00  | GW1 00 0001two zzzz | FC0 00  | FI0 39  | FC0 42  | GC0 00 0001
+       GI GR1 GC => GI0 00  | GR1 00 0001two zzzz | GC0 00 0001
+## ISO:1985 idx a change before the second OPEN
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FX1one GU FC => FU0 00  | FX1 00 0001one | GU0 00  | FC0 00 0001
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FX1one GU FC => FU0 00  | FX1 00 0001one | GU0 39  | FC0 00 0001
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FX1one GU FC => FU0 00  | FX1 00 0001one | GU0 39  | FC0 00 0001
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+## ISO:1985 idx DELETE and WRITE before it
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FD2 FW4new GU FC => FU0 00  | FD2 00 0002 | FW4 00 0004new | GU0 00  | FC0 00 0004
+       FI FR1 FR2 FR3 FR4 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 00 0003old | FR4 00 0004new | FC0 00 0004
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FD2 FW4new GU FC => FU0 00  | FD2 00 0002 | FW4 00 0004new | GU0 39  | FC0 00 0004
+       FI FR1 FR2 FR3 FR4 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 00 0003old | FR4 00 0004new | FC0 00 0004
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FU FD2 FW4new GU FC => FU0 00  | FD2 00 0002 | FW4 00 0004new | GU0 39  | FC0 00 0004
+       FI FR1 FR2 FR3 FR4 FC => FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 00 0003old | FR4 00 0004new | FC0 00 0004
+## ISO:1985 idx EXTEND longer beside INPUT
+   run-main
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI HE FC => FI0 00  | HE0 00  | FC0 00 
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-branch
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI HE FC => FI0 00  | HE0 39  | FC0 00 
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+   java-rule
+       FO FW1old FW2old FW3old FC => FO0 00  | FW1 00 0001old | FW2 00 0002old | FW3 00 0003old | FC0 00 0003
+       FI HE FC => FI0 00  | HE0 39  | FC0 00 
+       FI FR1 FR2 FR3 FC => FI0 00  | FR1 00 0001old | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+## ISO:1985 idx INPUT beside EXTEND longer, new file
+   run-main
+       HO HW1two HC => HO0 00  | HW1 00 0001two | HC0 00 0001
+       HE FI HW2new HC => HE0 00  | FI0 39  | HW2 00 0002new | HC0 00 0002
+       GI GR1 GR2 GC => GI0 00  | GR1 00 0001two | GR2 00 0002new | GC0 00 0002
+   java-branch
+       HO HW1two HC => HO0 00  | HW1 00 0001two | HC0 00 0001
+       HE FI HW2new HC => HE0 00  | FI0 39  | HW2 00 0002new | HC0 00 0002
+       GI GR1 GR2 GC => GI0 00  | GR1 00 0001two | GR2 00 0002new | GC0 00 0002
+   java-rule
+       HO HW1two HC => HO0 00  | HW1 00 0001two | HC0 00 0001
+       HE FI HW2new HC => HE0 00  | FI0 39  | HW2 00 0002new | HC0 00 0002
+       GI GR1 GR2 GC => GI0 00  | GR1 00 0001two | GR2 00 0002new | GC0 00 0002
+## two runs GC rel java-branch G beside F INPUT: ['GI0 39 \x00\x00\x00\x00', 'GR1 47 0001', 'GC0 42 0001'] 0 | I-O: ['GU0 61 \x00\x00\x00\x00', 'GC0 42 \x00\x00\x00\x00'] 0  | F then ['FR1 00 0001old ', 'FC0 00 0001    ', ''] | G alone: ['GI0 39 \x00\x00\x00\x00', 'GR1 47 0001', 'GC0 42 0001'] size 48
+## two runs GC rel java-rule G beside F INPUT: ['GI0 39 \x00\x00\x00\x00', 'GR1 47 0001', 'GC0 42 0001'] 0 | I-O: ['GU0 61 \x00\x00\x00\x00', 'GC0 42 \x00\x00\x00\x00'] 0  | F then ['FR1 00 0001old ', 'FC0 00 0001    ', ''] | G alone: ['GI0 39 \x00\x00\x00\x00', 'GR1 47 0001', 'GC0 42 0001'] size 48
+## two runs IBM:6.4 rel java-branch G beside F INPUT: ['GI0 39 \x00\x00\x00\x00', 'GR1 47 0001', 'GC0 42 0001'] 0 | I-O: ['GU0 93 \x00\x00\x00\x00', 'GC0 42 \x00\x00\x00\x00'] 0  | F then ['FR1 00 0001old ', 'FC0 00 0001    ', ''] | G alone: ['GI0 39 \x00\x00\x00\x00', 'GR1 47 0001', 'GC0 42 0001'] size 48
+## two runs IBM:6.4 rel java-rule G beside F INPUT: ['GI0 39 \x00\x00\x00\x00', 'GR1 47 0001', 'GC0 42 0001'] 0 | I-O: ['GU0 93 \x00\x00\x00\x00', 'GC0 42 \x00\x00\x00\x00'] 0  | F then ['FR1 00 0001old ', 'FC0 00 0001    ', ''] | G alone: ['GI0 39 \x00\x00\x00\x00', 'GR1 47 0001', 'GC0 42 0001'] size 48
+## two runs ISO:1985 rel java-branch G beside F INPUT: ['GI0 39 \x00\x00\x00\x00', 'GR1 47 0001', 'GC0 42 0001'] 0 | I-O: [] 3 m-rel-ISO-8-12-OPS./s/OPS.cbl:38:42: not supported: OPEN I-O of the file G (OPS.dat), which another run has open: X3.23- | F then ['FR1 00 0001old ', 'FC0 00 0001    ', ''] | G alone: ['GI0 39 \x00\x00\x00\x00', 'GR1 47 0001', 'GC0 42 0001'] size 48
+## two runs ISO:1985 rel java-rule G beside F INPUT: ['GI0 39 \x00\x00\x00\x00', 'GR1 47 0001', 'GC0 42 0001'] 0 | I-O: [] 3 m-rel-ISO-8-12-OPS./s/OPS.cbl:38:42: not supported: OPEN I-O of the file G (OPS.dat), which another run has open: X3.23- | F then ['FR1 00 0001old ', 'FC0 00 0001    ', ''] | G alone: ['GI0 39 \x00\x00\x00\x00', 'GR1 47 0001', 'GC0 42 0001'] size 48
+## two runs GC idx java-branch G beside F INPUT: ['GI0 00 \x00\x00\x00\x00', 'GR1 00 0001old 0002', 'GC0 00 0001'] 0 | I-O: ['GU0 61 \x00\x00\x00\x00', 'GC0 42 \x00\x00\x00\x00'] 0  | F then ['FR1 00 0001old ', 'FC0 00 0001    ', ''] | G alone: ['GI0 00 \x00\x00\x00\x00', 'GR1 00 0001old 0002', 'GC0 00 0001'] size 24
+## two runs GC idx java-rule G beside F INPUT: ['GI0 00 \x00\x00\x00\x00', 'GR1 00 0001old 0002', 'GC0 00 0001'] 0 | I-O: ['GU0 61 \x00\x00\x00\x00', 'GC0 42 \x00\x00\x00\x00'] 0  | F then ['FR1 00 0001old ', 'FC0 00 0001    ', ''] | G alone: ['GI0 00 \x00\x00\x00\x00', 'GR1 00 0001old 0002', 'GC0 00 0001'] size 24
+## two runs IBM:6.4 idx java-branch G beside F INPUT: ['GI0 00 \x00\x00\x00\x00', 'GR1 00 0001old 0002', 'GC0 00 0001'] 0 | I-O: ['GU0 93 \x00\x00\x00\x00', 'GC0 42 \x00\x00\x00\x00'] 0  | F then ['FR1 00 0001old ', 'FC0 00 0001    ', ''] | G alone: ['GI0 00 \x00\x00\x00\x00', 'GR1 00 0001old 0002', 'GC0 00 0001'] size 24
+## two runs IBM:6.4 idx java-rule G beside F INPUT: ['GI0 00 \x00\x00\x00\x00', 'GR1 00 0001old 0002', 'GC0 00 0001'] 0 | I-O: ['GU0 93 \x00\x00\x00\x00', 'GC0 42 \x00\x00\x00\x00'] 0  | F then ['FR1 00 0001old ', 'FC0 00 0001    ', ''] | G alone: ['GI0 00 \x00\x00\x00\x00', 'GR1 00 0001old 0002', 'GC0 00 0001'] size 24
+## two runs ISO:1985 idx java-branch G beside F INPUT: ['GI0 00 \x00\x00\x00\x00', 'GR1 00 0001old 0002', 'GC0 00 0001'] 0 | I-O: [] 3 m-idx-ISO-8-12-OPS./s/OPS.cbl:38:42: not supported: OPEN I-O of the file G (OPS.dat), which another run has open: X3.23- | F then ['FR1 00 0001old ', 'FC0 00 0001    ', ''] | G alone: ['GI0 00 \x00\x00\x00\x00', 'GR1 00 0001old 0002', 'GC0 00 0001'] size 24
+## two runs ISO:1985 idx java-rule G beside F INPUT: ['GI0 00 \x00\x00\x00\x00', 'GR1 00 0001old 0002', 'GC0 00 0001'] 0 | I-O: [] 3 m-idx-ISO-8-12-OPS./s/OPS.cbl:38:42: not supported: OPEN I-O of the file G (OPS.dat), which another run has open: X3.23- | F then ['FR1 00 0001old ', 'FC0 00 0001    ', ''] | G alone: ['GI0 00 \x00\x00\x00\x00', 'GR1 00 0001old 0002', 'GC0 00 0001'] size 24

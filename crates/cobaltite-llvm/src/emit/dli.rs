@@ -146,7 +146,8 @@ impl Gen<'_> {
                 let item = self.place(&a.place);
                 (item.ptr, item.len)
             } else {
-                self.argument_range(a)
+                let (p, l, _) = self.argument_range(a);
+                (p, l)
             };
             let text = self.text(&a.place.name).to_string();
             for (array, ty, value) in [(&ptrs, "ptr", &ptr), (&lens, "i64", &len), (&names, "i32", &text)] {
