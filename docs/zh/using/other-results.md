@@ -73,6 +73,7 @@
 | Micro Focus：一个运行正以 deny-mode 3 读某文件，再次用 [`CBL_OPEN_FILE`](library-routines.md) 打开它来写，而另一个运行也在读它 | `run` 和编译后的程序：每种情况下运行都停止。Java：每种情况下都是 14657 | 另一个运行拒绝写入时为 14657。双方都可以使用该文件时运行停止，Java 也是如此，因为这里不支持 | 先在另一个运行中关闭该文件，或检查 `RETURN-CODE` 是否为 14657，稍后再试 |
 | Micro Focus：用 `CBL_OPEN_FILE` 读取另一个运行正在读的文件，而那个运行用来写的句柄未能打开或已经关闭 | 被拒绝，或运行停止 | 可以打开 | 无需改动 |
 | IBM 和 ISO 1985：同时打开着的[同一运行的两个 `SELECT` 使用一个索引文件](#一个索引文件的两个-select)，其中一个写入 | 先关闭的一方的修改无提示地丢失，另一方读到旧记录 | 两项修改都保留，各自能读到对方写入的内容。两者的键或记录长度不同时，第二个得到 39 | 两者使用相同的键和记录长度 |
+| GnuCOBOL、IBM 和 ISO 1985：[同一运行的两个 `SELECT` 以不同的记录长度使用一个相对文件或索引文件](#记录长度不同的两个-select) | 双方都只读取时为 00；否则为 00 而文件可能损坏，或者按文件大小为 39 | 第二个为 39；使用 GnuCOBOL 时运行停止，双方都只读取时也是如此 | 两者都使用建立文件时的记录 |
 | IBM 和 Micro Focus：[自己的数据项与程序重新得到它的形参或地址之间的语句](overlapping-operands.md#自己的数据项作为形参返回)，例如 `CALL "AGAIN" USING KEPT` 之后的 `MOVE GIVEN(3:6) TO KEPT(1:6)` | 没有消息地运行，`KEPT` 为 `CDEFGHGH` | 运行在该处停止（`URR061`） | 先把形参移到单独的项；`--unspecified URR061=unguaranteed` 保留原来的结果，并给出警告 |
 | IBM 和 Micro Focus：[没有地址或下标超出范围、而语句不会用到的操作数](overlapping-operands.md#不存在的操作数)，例如除以零的 `DIVIDE` 的 `REMAINDER` | 如果另一个操作数可能与它共用存储，运行在该语句之前停止 | 继续运行；语句有别的错误时，报告先遇到的那个 | 无需处理 |
 | Micro Focus：比较 `run` 或 `compile` 的错误输出，或 `--json` 中 `run.rules.assumed` 信息的脚本 | 每次运行都有 "What the program does may depend on rules which are only assumed"，并列出同样的七条规则 | 只列出[程序用到的规则](../execution/semantic-rules.md#micro-focus-的假定规则)中手册没有说明的，没有时就没有这条消息 | 比较时去掉这一行 |
@@ -1188,9 +1189,10 @@ STOCK is in use, start this program again later
 | 程序中 | 早期 Cobaltite | 现在 |
 | --- | --- | --- |
 | 双方都写入同一个键的记录 | 双方都是 00 | 第二个为 22 |
-| 两者对文件的描述有不同的备用键或记录长度，且其中一个可以写 | 双方都是 00 | 第二个的 `OPEN` 为 39（Enterprise COBOL 6.5 Programming Guide，第 207 页；X3.23-1985，IX-11、XVII-75） |
-| 同上，但双方都以 `INPUT` 打开，或其中一个已关闭 | 00 | 00；描述与记录不符时为 39（例如定长记录的索引文件配上更长的记录），只有这一个 `SELECT` 的运行得到的也是 39 |
-| 同上，但一个以 `INPUT` 打开，另一个 `OPEN OUTPUT`：转换文件的程序 | 00 | 00：读取方保留它原有的记录 |
+| 两者对文件的描述有不同的备用键，且其中一个可以写 | 双方都是 00 | 第二个的 `OPEN` 为 39（Enterprise COBOL 6.5 Programming Guide，第 207 页；X3.23-1985，IX-11、XVII-76） |
+| 同上，但双方都以 `INPUT` 打开，或其中一个已关闭 | 00 | 00：各自按自己的键读取记录 |
+| 两者对文件的描述有不同的记录长度，无论以何种方式打开 | 双方都是 00，或者按文件大小为 39 | 第二个的 `OPEN` 为 39，见[下文](#记录长度不同的两个-select) |
+| 同上，或记录长度不同，但一个以 `INPUT` 打开，另一个 `OPEN OUTPUT`：转换文件的程序 | 00 | 00：读取方保留它原有的记录 |
 | 一方 `OPEN OUTPUT`，而另一方以 `I-O`、`OUTPUT` 或 `EXTEND` 打开着 | 另一方的 `CLOSE` 把旧记录写回 | 文件对双方都清空 |
 | 一方 `OPEN OUTPUT`，而另一方以 `INPUT` 打开着 | 读取方保留它原有的记录 | 相同：程序可以用一个 `SELECT` 读文件，用另一个重新写入 |
 | 对另一方在 `READ` 之后删除的记录进行顺序存取的 `REWRITE` 或 `DELETE` | 00，修改丢失 | 运行停止（[`UFI028`](input/README.md#被本运行的另一个文件删除的记录)） |
@@ -1198,7 +1200,78 @@ STOCK is in use, start this program again later
 - **备用键的次序和 `WITH DUPLICATES` 可以不同**：这不算不同的描述。每个 `WRITE` 依照它所用的 `SELECT`。
 - **同一文件的两个名称算作一个文件**，符号链接和硬链接都是如此。有些网络驱动器不说明一个名称指向哪个文件：在那里两个硬链接各有自己的记录，最后的 `CLOSE` 生效。在 Windows 上，`CLOSE` 修改过的文件之后也是如此：`CLOSE` 为该名称建立新文件，另一个硬链接保留旧记录。请在两者中使用同一个名称。
 - **39 总是给第二个 `OPEN`，即使错的是第一个。** 数据文件不说明自己的键。键不同的 `SELECT` 单独打开时像以前一样得到 00，此时正确的那个得到 39。请在两者中写相同的键和相同的记录长度。
-- **GnuCOBOL 保持不变**，与使用 Berkeley DB 的 cobc 3.2 相同：各自使用 `OPEN` 时的文件内容，最后的 `CLOSE` 生效。请在第二个写入之前 `CLOSE` 第一个。
+- **GnuCOBOL 保持不变**，与使用 Berkeley DB 的 cobc 3.2 相同：各自使用 `OPEN` 时的文件内容，最后的 `CLOSE` 生效。请在第二个写入之前 `CLOSE` 第一个。 记录长度不同时运行停止，见[下文](#记录长度不同的两个-select)。
+
+## 记录长度不同的两个 SELECT
+
+**运行已经打开的相对文件或索引文件，不会再由记录长度不同的 `SELECT` 打开第二次。** 使用 IBM 和 ISO 1985 时，第二个 `OPEN` 为 39（Enterprise COBOL 6.5 Programming Guide，第 207 页；X3.23-1985，XVII-75）。使用 GnuCOBOL 时，运行以退出码 3 停止。文件保持原样。
+
+```text
+not supported: OPEN I-O of the file G (stock.dat) with a longest record of 12 characters, while the run has it open by the file F with a longest record of 8 characters: cobc 3.2 opens it too, and each of the two then reads and writes parts of the records of the other one. The file was not opened. Give both files the longest record with which the data file was made. To use another one, copy the records into a new file first
+```
+
+| 同一运行中的程序 | 早期 Cobaltite | 现在 |
+| --- | --- | --- |
+| 相对文件，双方都只读取，或者只有记录与文件相符的一方写入 | 运行正确（IBM：用较长的描述 `READ` 较短的记录时为 04） | 第二个为 39；GnuCOBOL：运行停止。请让双方都使用该文件的记录长度 |
+| 相对文件，另一方写入，或双方都写入 | 00，`CLOSE` 之后其中一个或两个都无法再打开文件 | 相同 |
+| 索引文件，IBM 和 ISO 1985 | 第二个按文件大小为 39 或 00；为 00 时读到的是两条记录的片段 | 总是 39 |
+| 索引文件，GnuCOBOL | 相同 | 运行停止，即使程序在 `FILE STATUS` 中检查 39 |
+
+- **让两个文件都使用建立数据文件时的记录**，而不只是彼此相同：双方都用错误的长度时，索引文件可能以 00 打开并丢失记录。以 `OPEN OUTPUT` 建立文件的程序中有正确的记录。比数据文件中记录短的记录描述，在末尾加上例如 `02 FILLER PIC X(4)`；比它长的要截短到相同长度。
+- **要加长文件的记录，请把记录复制到新文件**，如下面的程序所示。不要一边读取一边重新写入相对文件：`OPEN OUTPUT` 对读取方也会清空它。
+- **消息中的 `made anew by the file G`**：本运行在另一个文件读取时，由 `G` 以 `OUTPUT` 打开了该文件。从那时起文件中是 `G` 的记录，因此请用与 `G` 相同的描述打开它。
+- **一种长度的记录和多种长度的记录**（`RECORD VARYING`，或长度不同的多个记录描述）对索引文件是两种类型，即使最长的记录相同。在 GnuCOBOL 中，两个都有多种长度的描述可以同时打开，与 cobc 3.2 相同。
+- **文件只被读取时，允许同时 `OPEN OUTPUT`**：它会重新建立文件。索引文件的读取方保留它原有的记录。
+- **以下情况没有区别：** 用两个硬链接指定文件，或者两者在同一运行的两个程序中。
+- **单独打开的 `SELECT` 不做这项检查。** 更长或更短的记录可能得到 00，之后的 `REWRITE` 会损坏文件。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. LONGER.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT OLD-FILE ASSIGN TO "stock.dat"
+               ORGANIZATION IS RELATIVE ACCESS MODE IS SEQUENTIAL
+               RELATIVE KEY IS RECORD-NUMBER FILE STATUS IS OLD-STATE.
+           SELECT NEW-FILE ASSIGN TO "stock.new"
+               ORGANIZATION IS RELATIVE ACCESS MODE IS RANDOM
+               RELATIVE KEY IS RECORD-NUMBER FILE STATUS IS NEW-STATE.
+       DATA DIVISION.
+       FILE SECTION.
+       FD OLD-FILE.
+       01 OLD-RECORD.
+          02 OLD-KEY PIC 9(4).
+          02 OLD-TEXT PIC X(4).
+       FD NEW-FILE.
+       01 NEW-RECORD.
+          02 NEW-KEY PIC 9(4).
+          02 NEW-TEXT PIC X(8).
+       WORKING-STORAGE SECTION.
+       01 RECORD-NUMBER PIC 9(4).
+       01 OLD-STATE PIC XX.
+       01 NEW-STATE PIC XX.
+       PROCEDURE DIVISION.
+           OPEN INPUT OLD-FILE.
+           OPEN OUTPUT NEW-FILE.
+           IF OLD-STATE NOT = "00" OR NEW-STATE NOT = "00"
+               DISPLAY "NOT OPENED " OLD-STATE " " NEW-STATE
+               STOP RUN.
+           READ OLD-FILE NEXT RECORD.
+           PERFORM UNTIL OLD-STATE NOT = "00"
+               MOVE OLD-KEY TO NEW-KEY
+               MOVE OLD-TEXT TO NEW-TEXT
+               WRITE NEW-RECORD
+               IF NEW-STATE NOT = "00"
+                   DISPLAY "NOT WRITTEN " NEW-KEY " " NEW-STATE
+               END-IF
+               READ OLD-FILE NEXT RECORD
+           END-PERFORM.
+           DISPLAY "END " OLD-STATE.
+           CLOSE OLD-FILE.
+           CLOSE NEW-FILE.
+           STOP RUN.
+```
 
 ## GnuCOBOL 字面量中的制表符
 

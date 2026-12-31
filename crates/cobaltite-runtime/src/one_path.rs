@@ -314,6 +314,18 @@ pub(crate) const OF_NAMES: &str = "/var/tmp";
 /// How often it is waited for. It is given back at once, unless the system stops the run which has it; then the others go on without it.
 const TRIES_OF_GATE: usize = 100;
 
+/// What the run knows of the length of a relative or indexed file which it has open: that of the description which opened it first, or made it anew last.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct FileLength {
+    pub(crate) largest: usize,
+    /// Records of several lengths, which only an indexed file tells apart.
+    pub(crate) is_varying: bool,
+    /// The name of the file of the program whose description that is.
+    pub(crate) by: String,
+    /// That one was opened OUTPUT.
+    pub(crate) is_made: bool,
+}
+
 struct Holder {
     id: u64,
     /// The run unit which opened it, [`run_unit`].
@@ -326,6 +338,8 @@ struct Holder {
     is_told: bool,
     /// Where a relative or indexed file has its records, and the locks for them. None for a sequential one.
     records: Option<Records>,
+    /// None for a sequential one.
+    length: Option<FileLength>,
     /// None for a relative or indexed one.
     layout: Option<Layout>,
     together: Rc<Together>,
@@ -354,6 +368,56 @@ impl Holder {
         let is_unknown = |mode, locks: &[RecordLocks]| mode == OpenMode::Both && locks.iter().any(|l| l.by == Locks::Unknown);
         (is_unknown(self.mode, &self.locks) || is_unknown(mode, locks)).then_some(Unsettled::NoLockMode)
     }
+}
+
+/// The length by which the run has the file at `path` open, if the description `new` of another OPEN of it, in `mode`, has another one, whatever the two modes are, but for
+/// OPEN OUTPUT beside files which only read, which makes the file anew (Enterprise COBOL 6.5 Programming Guide, p. 207: "Maximum record size", "Record type"; X3.23-1985,
+/// VIII-4, IX-5, XVII-75). Of GnuCOBOL two indexed files which both have records of several lengths go on, as with cobc 3.2.
+pub(crate) fn described_otherwise(path: &Path, new: &Records, mode: OpenMode, is_gnucobol: bool) -> Option<FileLength> {
+    OPEN.with_borrow(|open| {
+        let same = || open.all.iter().filter(|h| h.records.is_some_and(|r| r.is_relative == new.is_relative) && is_same(&h.path, path) == Some(true));
+        if mode == OpenMode::Output && same().all(|h| h.mode == OpenMode::Input) {
+            return None;
+        }
+        let differs = |l: &&FileLength| {
+            let is_other_type = !new.is_relative && l.is_varying != new.is_varying;
+            let goes_on = is_gnucobol && !new.is_relative && l.is_varying && new.is_varying;
+            (l.largest != new.largest || is_other_type) && !goes_on
+        };
+        same().filter_map(|h| h.length.as_ref()).filter(differs).next_back().cloned()
+    })
+}
+
+/// The message of GnuCOBOL for [`described_otherwise`]: `theirs` is what the file has, `new` the description of the file `name` whose OPEN ends the run.
+pub(crate) fn other_length_text(name: &str, path: &Path, mode: OpenMode, new: &Records, theirs: &FileLength) -> String {
+    let is_relative = new.is_relative;
+    let with = |largest: usize, is_varying: bool| match () {
+        _ if is_relative => format!("with a longest record of {largest} characters"),
+        _ if is_varying => format!("with records of several lengths, up to {largest} characters"),
+        _ => format!("with records of {largest} characters"),
+    };
+    let by = &theirs.by;
+    let has = if theirs.is_made { format!("made anew by the file {by}") } else { format!("by the file {by}") };
+    let has = if theirs.is_made { format!(", {has}") } else { format!(" {has}") };
+    let what = match is_relative {
+        true => "cobc 3.2 opens it too, and each of the two then reads and writes parts of the records of the other one",
+        false => "cobc 3.2 opens it too, as its file has the length of each record, which the file here does not have for records of one length",
+    };
+    let records = if is_relative { "longest record" } else { "records" };
+    let remedy = match () {
+        _ if theirs.is_made => format!("Open it by a description with the {records} of the file {by}"),
+        _ => {
+            let another = if is_relative { "another one" } else { "others" };
+            format!("Give both files the {records} with which the data file was made. To use {another}, copy the records into a new file first")
+        }
+    };
+    format!(
+        "not supported: OPEN {} of the file {name} ({}) {}, while the run has it open{has} {}: {what}. The file was not opened. {remedy}",
+        shown(mode),
+        path.display(),
+        with(new.largest, new.is_varying),
+        with(theirs.largest, theirs.is_varying)
+    )
 }
 
 /// Why it is not known what a file locks.
@@ -1520,6 +1584,12 @@ impl OnePath {
             let together = other.map(|h| h.together.clone()).unwrap_or_else(|| Rc::new(Together { is_keyed: layout.is_none(), ..Together::default() }));
             together.runs.borrow_mut().extend(runs.clone());
             let held = Held(open.last, together.clone(), runs);
+            let length = records.map(|r| FileLength { largest: r.largest, is_varying: r.is_varying, by: name.into(), is_made: mode == OpenMode::Output });
+            // The file which was made anew has this length from now on, also for those which still read it.
+            if let (OpenMode::Output, Some(made), Some(r)) = (mode, &length, records) {
+                let same = |h: &&mut Holder| h.records.is_some_and(|theirs| theirs.is_relative == r.is_relative) && is_same(&h.path, &path) == Some(true);
+                open.all.iter_mut().filter(same).for_each(|h| h.length = Some(made.clone()));
+            }
             open.all.push(Holder {
                 id: open.last,
                 unit: run_unit(),
@@ -1530,6 +1600,7 @@ impl OnePath {
                 locks: self.locks(locking),
                 is_told: self.is_told,
                 records,
+                length,
                 layout,
                 together,
                 lease,

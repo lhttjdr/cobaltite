@@ -513,6 +513,9 @@ pub(crate) struct Records {
     /// None for a file which is not open and would have its records for itself.
     store: Option<u64>,
     pub(crate) is_relative: bool,
+    /// The longest record of the file as the run has it, and whether an indexed one has records of several lengths, see [`crate::one_path::FileLength`].
+    pub(crate) largest: usize,
+    pub(crate) is_varying: bool,
 }
 
 impl Records {
@@ -1188,16 +1191,24 @@ impl KeyedFile {
         let is_relative = self.keys.is_empty();
         let now = if is_relative { None } else { stamp(&real) };
         match self.store_at(&real, mode, now) {
-            Found::None => Some(Records { store: None, is_relative }),
-            Found::Store(s) => Some(Records { store: Some(s.id), is_relative }),
+            Found::None => Some(self.records_of(None, None)),
+            Found::Store(s) => Some(self.records_of(Some(s.id), Some(s.largest.get()))),
             Found::Differs => None,
         }
     }
 
+    /// What [`crate::one_path`] is told of this file, whose records are in `store`, whose longest record is `stored`. A relative file has the length of its store, as a reader
+    /// of Micro Focus can have another one than the file.
+    fn records_of(&self, store: Option<u64>, stored: Option<usize>) -> Records {
+        let is_relative = self.keys.is_empty();
+        let largest = stored.filter(|_| is_relative).unwrap_or(self.largest);
+        Records { store, is_relative, largest, is_varying: !is_relative && self.organization != Organization::Fixed }
+    }
+
     /// [MF] Where the open file has its records.
     pub(crate) fn records(&self) -> Records {
-        let store = self.open.as_ref().and_then(|o| o.store.as_ref()).map(|s| s.id);
-        Records { store, is_relative: self.keys.is_empty() }
+        let store = self.open.as_ref().and_then(|o| o.store.as_ref());
+        self.records_of(store.map(|s| s.id), store.map(|s| s.largest.get()))
     }
 
     /// [MF] For the next OPEN: how it locks its records, if it does so.
@@ -1985,6 +1996,17 @@ impl KeyedFile {
         let mut is_uncreated = false;
         let is_kept = self.is_unlocked && mode == OpenMode::Output;
         let real = crate::run_lock::resolved(path);
+        // Of another dialect than Micro Focus: a file which the run has open by another record length is not opened a second time. Before anything is made, emptied or read.
+        if !self.rules.has_micro_focus_statuses {
+            let new = self.records_of(None, None);
+            if let Some(theirs) = crate::one_path::described_otherwise(&real, &new, mode, self.rules.has_gnucobol_statuses) {
+                if !self.rules.has_gnucobol_statuses {
+                    return DOES_NOT_FIT;
+                }
+                let name = self.called.as_ref().map_or("the file", |(name, _)| name);
+                return self.not_fitted(Look::Refused(crate::one_path::other_length_text(name, path, mode, &new, &theirs)));
+            }
+        }
         let is_stored = (self.keys.is_empty() || self.has_one_store) && !is_missing && !is_directory;
         // Before the file is read, so that a change after that is seen.
         let looks = is_stored && !self.keys.is_empty();

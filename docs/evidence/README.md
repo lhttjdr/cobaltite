@@ -2013,6 +2013,9 @@ The manuals settle it for every version: without `SHARING`, `LOCK MODE` and the 
 - One run with two `SELECT`s of one file: both 00. A relative file has the changes of both. Of an indexed one the change of the file closed first is lost, and the other `SELECT` reads the old record until that `CLOSE`. The first `CLOSE` gives back the lock of the run.
 - One run which reads a file by one `SELECT` and writes it anew by the other, `OPEN OUTPUT`: an indexed file has all records afterwards, a relative one is empty for the reader.
 - Two `SELECT`s of an indexed file with the same alternate keys in another order: `READ` by an alternate key of the second gives 23.
+- One run with two `SELECT`s whose records have other lengths, 8 and 12 characters: both have 00, in every order.
+  - Relative: each reads and writes at the places of its own length. In a file with 3 records of 8, the longer one gets record 1, parts of records 2 and 3 for record 2, and 30 for record 3; its `REWRITE` of record 2 writes over the end of record 2 and the length of record 3 of the other one. `OPEN OUTPUT` of the longer one beside `INPUT` of the shorter one: 00, and all of its records are in the file.
+  - Indexed: each reads whole records, whether they have one length or several. The `CLOSE` which comes last wins. A file which got a longer record gives the shorter `SELECT` 39 at `OPEN`, or 43 at `READ`.
 
 **IBM.**
 
@@ -2022,7 +2025,7 @@ The manuals settle it for every version: without `SHARING`, `LOCK MODE` and the 
 - Enterprise COBOL Programming Guide 4.2, 6.2, 6.4 and 6.5 (p. 9), and COBOL for OS/390 & VM 2.2: two files should not use the same ddname; "otherwise, results could be unpredictable".
 - Not found in these books: which `MACRF` the COBOL run time uses, and what two ddnames for one data set give in one run.
 
-**X3.23-1985.** 9x is for a condition of the implementor (VII-5, VIII-5, IX-6). There is no word on another run unit or on two file connectors for one file (searched: file connector, shared, run unit, same file). `REWRITE` replaces a record in the mass storage file (IX-33). The fixed file attributes, set when the file is created, are listed on XVII-75 and XVII-76: for an indexed file also the prime record key, the alternate record keys and the collating sequence; IX-11 has the number of the alternate keys.
+**X3.23-1985.** 9x is for a condition of the implementor (VII-5, VIII-5, IX-6). There is no word on another run unit or on two file connectors for one file (searched: file connector, shared, run unit, same file). `REWRITE` replaces a record in the mass storage file (IX-33). The fixed file attributes, set when the file is created, are listed on XVII-75 and XVII-76: for an indexed file also the prime record key, the alternate record keys and the collating sequence; IX-11 has the number of the alternate keys. Status 39 is on VIII-4 and IX-5. The fixed file attributes include the minimum and maximum record size and the record type, for every organization (XVII-75).
 
 Examples: the JCL of the two methods on p. 194 of SC23-6855-02. The Programming Guides have none with two files for one data set.
 

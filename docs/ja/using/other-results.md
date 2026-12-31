@@ -73,6 +73,7 @@
 | Micro Focus：ある実行が deny-mode 3 で読んでいるファイルを、書くためにもう一度 [`CBL_OPEN_FILE`](library-routines.md) で開き、別の実行もそのファイルを読んでいる | `run` とコンパイルしたプログラム：どの場合も実行が止まった。Java：どの場合も 14657 | 別の実行が書き込みを拒否していれば 14657。両方がファイルを使える場合は、ここでは対応していないので、Java でも実行が止まる | 先に別の実行でファイルを閉じるか、`RETURN-CODE` が 14657 かどうかを調べて後でやり直す |
 | Micro Focus：別の実行が読んでいるファイルを `CBL_OPEN_FILE` で読む。その実行の書くためのハンドルは、開けなかったか、閉じられている | 拒否されるか、実行が止まった | 開ける | なし |
 | IBM と ISO 1985：同時に開いている、[1 つの実行の 2 つの `SELECT` が同じ索引ファイルを使い](#1-つの索引ファイルの-2-つの-select)、一方が書く | 先に閉じた側の変更が何も知らされずに失われ、もう一方は古いレコードを読んだ | どちらの変更も残り、互いの書いたものを読める。キーかレコード長が違えば、2 つ目は 39 | 両方に同じキーと同じレコード長を書く |
+| GnuCOBOL、IBM、ISO 1985：[1 つの実行の 2 つの `SELECT` が、違うレコード長で同じ相対ファイルか索引ファイルを使う](#レコード長の違う-2-つの-select) | 両方が読むだけなら 00。ほかは 00 でファイルが壊れることがあるか、ファイルの大きさによって 39 | 2 つ目は 39。GnuCOBOL では実行が止まる。両方が読むだけでも同じ | 両方に、ファイルを作ったときのレコードを書く |
 | IBM と Micro Focus：[自分の項目と、それが戻ってくるパラメータまたはアドレスとの間の文](overlapping-operands.md#自分の項目がパラメータとして戻る場合)。例えば `CALL "AGAIN" USING KEPT` の後の `MOVE GIVEN(3:6) TO KEPT(1:6)` | メッセージなしで続き、`KEPT` は `CDEFGHGH` になった | そこで実行が止まる（`URR061`） | 先にパラメータを別の項目へ転記する。`--unspecified URR061=unguaranteed` で、警告付きで元の結果になる |
 | IBM と Micro Focus：[アドレスがないか添字が範囲外で、文が使わない作用対象](overlapping-operands.md#存在しない作用対象)。例えばゼロで割る `DIVIDE` の `REMAINDER` | 別の作用対象と記憶域を共有する可能性があれば、文の前で実行が止まった | 続く。文に別の誤りがあれば、先に達する方が表示される | 何もしない |
 | Micro Focus：`run` や `compile` のエラー出力、または `--json` の `run.rules.assumed` を比べるスクリプト | どの実行にも "What the program does may depend on rules which are only assumed" と同じ 7 つの規則が出た | マニュアルが述べていない部分を[プログラムが使う規則](../execution/semantic-rules.md#micro-focus-の仮定の規則)だけ。なければメッセージも出ない | この行を除いて比べる |
@@ -1188,9 +1189,10 @@ STOCK is in use, start this program again later
 | プログラムで | 以前の Cobaltite | 現在 |
 | --- | --- | --- |
 | 両方が同じキーのレコードを書く | どちらも 00 | 2 つ目は 22 |
-| 2 つの記述で副レコードキーかレコード長が違い、一方が書ける | どちらも 00 | 2 つ目の `OPEN` は 39（Enterprise COBOL 6.5 Programming Guide、207 ページ。X3.23-1985、IX-11、XVII-75） |
-| 同じ場合で、両方が `INPUT` で開いているか、一方が閉じている | 00 | 00。記述がレコードに合わないとき（固定長の索引ファイルに長いレコードを指定するなど）は 39 で、この `SELECT` だけを持つ実行も 39 です |
-| 同じ場合で、一方が `INPUT` で開いていて、もう一方が `OPEN OUTPUT`：ファイルを変換するプログラム | 00 | 00。読む側は持っていたレコードを保つ |
+| 2 つの記述で副レコードキーが違い、一方が書ける | どちらも 00 | 2 つ目の `OPEN` は 39（Enterprise COBOL 6.5 Programming Guide、207 ページ。X3.23-1985、IX-11、XVII-76） |
+| 同じ場合で、両方が `INPUT` で開いているか、一方が閉じている | 00 | 00。それぞれが自分のキーでレコードを読む |
+| 2 つの記述でレコード長が違う。開き方は問わない | どちらも 00、またはファイルの大きさによって 39 | 2 つ目の `OPEN` は 39。[下の節](#レコード長の違う-2-つの-select)を参照 |
+| 同じ場合、またはレコード長が違う場合で、一方が `INPUT` で開いていて、もう一方が `OPEN OUTPUT`：ファイルを変換するプログラム | 00 | 00。読む側は持っていたレコードを保つ |
 | 一方が `I-O`、`OUTPUT`、`EXTEND` で開いている間の、もう一方の `OPEN OUTPUT` | 開いていた側の `CLOSE` が古いレコードを書き戻した | 両方にとってファイルは空になる |
 | 一方が `INPUT` で開いている間の、もう一方の `OPEN OUTPUT` | 読む側は持っていたレコードを保つ | 同じ。一方の `SELECT` で読み、もう一方で書き直せる |
 | もう一方が `READ` の後に削除したレコードに対する、順アクセスの `REWRITE` か `DELETE` | 00 で、変更は失われた | 実行が止まる（[`UFI028`](input/README.md#同じ実行の別のファイルが削除したレコード)） |
@@ -1198,7 +1200,78 @@ STOCK is in use, start this program again later
 - **副レコードキーの順序と `WITH DUPLICATES` は違ってもかまいません。** 別の記述とはみなしません。それぞれの `WRITE` は、使っている `SELECT` に従います。
 - **1 つのファイルの 2 つの名前は 1 つのファイルとして扱います。** シンボリックリンクもハードリンクも同じです。ネットワークのドライブには、名前がどのファイルを指すかを示さないものがあります。そこでは 2 つのハードリンクがそれぞれ自分のレコードを持ち、最後の `CLOSE` が残ります。Windows でも、変更したファイルを `CLOSE` した後は同じです。`CLOSE` はその名前に新しいファイルを作り、もう一方のハードリンクには古いレコードが残ります。両方に同じ名前を使ってください。
 - **39 は、間違っているのが 1 つ目でも、2 つ目の `OPEN` に返ります。** データファイルは自分のキーを示しません。キーの違う `SELECT` を単独で開くと以前と同じく 00 で、そのときは正しいほうが 39 になります。両方に同じキーと同じレコード長を書いてください。
-- **GnuCOBOL は変わりません。** Berkeley DB を使う cobc 3.2 と同じく、それぞれが自分の `OPEN` のときの内容を持ち、最後の `CLOSE` が残ります。2 つ目が書く前に 1 つ目を `CLOSE` してください。
+- **GnuCOBOL は変わりません。** Berkeley DB を使う cobc 3.2 と同じく、それぞれが自分の `OPEN` のときの内容を持ち、最後の `CLOSE` が残ります。2 つ目が書く前に 1 つ目を `CLOSE` してください。 レコード長が違うと実行は止まります。[下の節](#レコード長の違う-2-つの-select)を参照してください。
+
+## レコード長の違う 2 つの SELECT
+
+**実行が開いている相対ファイルや索引ファイルを、レコード長の違う `SELECT` でもう一度開くことはできません。** IBM と ISO 1985 では 2 つ目の `OPEN` が 39 になります（Enterprise COBOL 6.5 Programming Guide、207 ページ。X3.23-1985、XVII-75）。GnuCOBOL では実行が終了コード 3 で止まります。ファイルはそのままです。
+
+```text
+not supported: OPEN I-O of the file G (stock.dat) with a longest record of 12 characters, while the run has it open by the file F with a longest record of 8 characters: cobc 3.2 opens it too, and each of the two then reads and writes parts of the records of the other one. The file was not opened. Give both files the longest record with which the data file was made. To use another one, copy the records into a new file first
+```
+
+| 1 つの実行のプログラム | 以前の Cobaltite | 現在 |
+| --- | --- | --- |
+| 相対ファイル。両方が読むだけか、レコードがファイルに合うほうだけが書く | 正しく動いた（IBM では、長い記述で短いレコードを `READ` すると 04） | 2 つ目は 39。GnuCOBOL では実行が止まる。両方にファイルのレコード長を使う |
+| 相対ファイル。もう一方が書くか、両方が書く | 00 で、`CLOSE` の後に一方または両方がファイルを開けなくなった | 同じ |
+| 索引ファイル、IBM と ISO 1985 | 2 つ目はファイルの大きさによって 39 か 00。00 のときは 2 つのレコードの断片を読んだ | 常に 39 |
+| 索引ファイル、GnuCOBOL | 同じ | 実行が止まる。プログラムが `FILE STATUS` で 39 を調べていても止まる |
+
+- **両方のファイルに、データファイルを作ったときのレコードを使ってください。** 互いに同じにするだけでは足りません。両方が間違った長さだと、索引ファイルは 00 で開き、レコードを失うことがあります。正しいレコードは、`OPEN OUTPUT` でファイルを作るプログラムにあります。データファイルのレコードより短い記述には、最後に `02 FILLER PIC X(4)` などを加え、長い記述はその長さに切り詰めます。
+- **ファイルのレコードを長くするには、新しいファイルにレコードをコピーします。** 下のプログラムがその例です。相対ファイルを読みながら書き直してはいけません。`OPEN OUTPUT` は読む側にとってもファイルを空にします。
+- **メッセージの `made anew by the file G`** は、別のファイルが読んでいる間に、この実行が `G` で `OUTPUT` として開いたことを表します。それ以後ファイルには `G` のレコードがあるので、`G` と同じ記述で開いてください。
+- **1 つの長さのレコードと、複数の長さのレコード**（`RECORD VARYING`、または長さの違う複数のレコード記述）は、索引ファイルでは別の種類です。最長のレコードが同じでも変わりません。GnuCOBOL では、どちらも複数の長さを持つ 2 つの記述は、cobc 3.2 と同じく一緒に開けます。
+- **読むだけのファイルと同時の `OPEN OUTPUT` は使えます。** ファイルを新しく作るからです。索引ファイルを読む側は持っていたレコードを保ちます。
+- **次の場合も同じです。** 2 つのハードリンクでファイルを指定している、2 つが同じ実行の別のプログラムにある。
+- **単独で開く `SELECT` には、この検査はありません。** 長いレコードや短いレコードでも 00 になることがあり、その後の `REWRITE` はファイルを壊します。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. LONGER.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT OLD-FILE ASSIGN TO "stock.dat"
+               ORGANIZATION IS RELATIVE ACCESS MODE IS SEQUENTIAL
+               RELATIVE KEY IS RECORD-NUMBER FILE STATUS IS OLD-STATE.
+           SELECT NEW-FILE ASSIGN TO "stock.new"
+               ORGANIZATION IS RELATIVE ACCESS MODE IS RANDOM
+               RELATIVE KEY IS RECORD-NUMBER FILE STATUS IS NEW-STATE.
+       DATA DIVISION.
+       FILE SECTION.
+       FD OLD-FILE.
+       01 OLD-RECORD.
+          02 OLD-KEY PIC 9(4).
+          02 OLD-TEXT PIC X(4).
+       FD NEW-FILE.
+       01 NEW-RECORD.
+          02 NEW-KEY PIC 9(4).
+          02 NEW-TEXT PIC X(8).
+       WORKING-STORAGE SECTION.
+       01 RECORD-NUMBER PIC 9(4).
+       01 OLD-STATE PIC XX.
+       01 NEW-STATE PIC XX.
+       PROCEDURE DIVISION.
+           OPEN INPUT OLD-FILE.
+           OPEN OUTPUT NEW-FILE.
+           IF OLD-STATE NOT = "00" OR NEW-STATE NOT = "00"
+               DISPLAY "NOT OPENED " OLD-STATE " " NEW-STATE
+               STOP RUN.
+           READ OLD-FILE NEXT RECORD.
+           PERFORM UNTIL OLD-STATE NOT = "00"
+               MOVE OLD-KEY TO NEW-KEY
+               MOVE OLD-TEXT TO NEW-TEXT
+               WRITE NEW-RECORD
+               IF NEW-STATE NOT = "00"
+                   DISPLAY "NOT WRITTEN " NEW-KEY " " NEW-STATE
+               END-IF
+               READ OLD-FILE NEXT RECORD
+           END-PERFORM.
+           DISPLAY "END " OLD-STATE.
+           CLOSE OLD-FILE.
+           CLOSE NEW-FILE.
+           STOP RUN.
+```
 
 ## GnuCOBOL の定数の中のタブ
 

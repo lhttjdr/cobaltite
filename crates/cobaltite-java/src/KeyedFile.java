@@ -219,6 +219,10 @@ final class KeyedFile extends CobolFile {
     private long largestNumber = LARGEST_NUMBER;
 
     private Mode mode;
+    /** What the run knows of the length of the file while it has it open, as `FileLength` of cobaltite-runtime. */
+    private FileLength length;
+
+    private record FileLength(int largest, boolean isVarying, String by, boolean isMade) { }
     /** Where it was when it was opened. */
     private Path path;
     /** The same without symbolic links. */
@@ -1803,6 +1807,7 @@ final class KeyedFile extends CobolFile {
             }
             if (result.equals("00") || result.equals("05")) {
                 mode = newMode;
+                takeLength(newMode);
                 OPEN.add(this);
                 staysAlone();
                 // One who only reads undoes nothing of what others write.
@@ -1881,6 +1886,14 @@ final class KeyedFile extends CobolFile {
             isMissing = wasMissing && newMode == Mode.INPUT;
             isInDirectory = isGnuCobol && isRelative && newMode == Mode.INPUT && Files.isDirectory(path);
             realPath = RunLock.resolved(path);
+            // Of another dialect than Micro Focus: a file which the run has open by another record length is not opened a second time.
+            FileLength theirs = isForOneWriter ? describedOtherwise(newMode) : null;
+            if (theirs != null) {
+                if (isGnuCobol) {
+                    throw new IllegalStateException(otherLengthText(newMode, theirs));
+                }
+                return "39";
+            }
             // Before the file is read, so that a change after that is seen.
             now = hasOneStore ? Stamp.of(realPath) : null;
             if (hasOneStore() && !isMissing && !isInDirectory) {
@@ -2057,6 +2070,64 @@ final class KeyedFile extends CobolFile {
 
     /** What an OPEN finds, as `Found` of cobaltite-runtime: the file whose records it joins, or null; or it is open with other keys or lengths, and one of the two can change it. */
     private record Found(KeyedFile file, boolean differs) { }
+
+    /** The open files of the run on the same file, relative with relative and indexed with indexed. */
+    private Stream<KeyedFile> sameFile() {
+        return OPEN.stream().filter(file -> file != this && file instanceof KeyedFile other && other.isRelative == isRelative && !other.isMissing
+                && isSame(other.path)).map(file -> (KeyedFile) file);
+    }
+
+    private FileLength ownLengthOfFile(Mode newMode) {
+        return new FileLength(isRelative && kept != null ? kept.size : size, !isRelative && kindOfRecords() != 1, name, newMode == Mode.OUTPUT);
+    }
+
+    /** Once it is open. A file which was made anew has this length from now on, also for those which still read it. */
+    private void takeLength(Mode newMode) {
+        length = ownLengthOfFile(newMode);
+        if (newMode == Mode.OUTPUT) {
+            sameFile().forEach(other -> other.length = length);
+        }
+    }
+
+    /** As `described_otherwise` of cobaltite-runtime: the length by which the run has the file open, if the description of this OPEN has another one, or null. */
+    private FileLength describedOtherwise(Mode newMode) {
+        List<KeyedFile> same = sameFile().toList();
+        if (newMode == Mode.OUTPUT && same.stream().allMatch(file -> file.mode == Mode.INPUT)) {
+            return null;
+        }
+        boolean isVaryingHere = !isRelative && kindOfRecords() != 1;
+        FileLength found = null;
+        for (KeyedFile file : same) {
+            FileLength theirs = file.length;
+            boolean isOtherType = !isRelative && theirs.isVarying != isVaryingHere;
+            boolean goesOn = isGnuCobol && !isRelative && theirs.isVarying && isVaryingHere;
+            if ((theirs.largest != size || isOtherType) && !goesOn) {
+                found = theirs;
+            }
+        }
+        return found;
+    }
+
+    private String withLength(int largest, boolean isVaryingThere) {
+        if (isRelative) {
+            return "with a longest record of " + largest + " characters";
+        }
+        return isVaryingThere ? "with records of several lengths, up to " + largest + " characters" : "with records of " + largest + " characters";
+    }
+
+    /** As `other_length_text` of cobaltite-runtime. */
+    private String otherLengthText(Mode newMode, FileLength theirs) {
+        String has = theirs.isMade ? ", made anew by the file " + theirs.by : " by the file " + theirs.by;
+        String what = isRelative ? "cobc 3.2 opens it too, and each of the two then reads and writes parts of the records of the other one"
+                : "cobc 3.2 opens it too, as its file has the length of each record, which the file here does not have for records of one length";
+        String records = isRelative ? "longest record" : "records";
+        String remedy = theirs.isMade ? "Open it by a description with the " + records + " of the file " + theirs.by
+                : "Give both files the " + records + " with which the data file was made. To use " + (isRelative ? "another one" : "others")
+                        + ", copy the records into a new file first";
+        return "not supported: OPEN " + CobolFile.shown(OpenMode.valueOf(newMode.name())) + " of the file " + name + " (" + path + ") "
+                + withLength(size, !isRelative && kindOfRecords() != 1) + ", while the run has it open" + has + " " + withLength(theirs.largest, theirs.isVarying) + ": " + what
+                + ". The file was not opened. " + remedy;
+    }
 
     /** [MF] As `store_at` of cobaltite-runtime, for the file at {@link #realPath}, whose stamp is `now`. */
     private Found found(Stamp now, Mode newMode) {
