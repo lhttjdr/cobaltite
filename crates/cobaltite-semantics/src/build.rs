@@ -202,7 +202,7 @@ pub(crate) fn letters_by_file(p: &Program) -> Option<String> {
 /// design/probes/record-clause/cobc-3.2.txt).
 pub fn integer_value(settings: &Settings, text: &str) -> Option<u64> {
     let text = text.trim();
-    let is_known = || (settings.rules.dialect().z_and_h_literals || cobaltite_rules::options::is_gnucobol(&settings.rules)) && !settings.acu;
+    let is_known = || settings.rules.has_hexadecimal_constants() && !settings.acu;
     text.parse().ok().or_else(|| is_known().then(|| hexadecimal(text))?)
 }
 

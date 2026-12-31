@@ -422,7 +422,7 @@ Rows `FILES-1400` to `FILES-1459`, `FILES-1490` and `FILES-1491`. In every diale
    - it has an `integerConstant`: `resolved` gives the target. Of a constant of this program or one around it (`around`), the value is asked with `integer_value`, below. A constant without a value (`Constant::unknown`) has the refusal of its own point; `has_value` in `operands.rs` tells it, for `named` too;
    - everything else is refused, see the words below. A name which is not defined, has two definitions or is described later is told by semantics, which ends the run before the lowering; the function returns `N is not defined` for it, and nobody sees a second message.
 4. `integer_value(settings, text) -> Option<u64>` is one function of cobaltite-semantics: digits with or without `+`, or `H"nn"`. `Builder::number` (`build.rs`) calls it for `OCCURS` and `PICTURE`. No second rule for the text of a value is written in ir. The settings are those of the program which describes the constant.
-   - `H"nn"` counts where the dialect has it (`z_and_h_literals`, not ACU), and in the value of a constant with GnuCOBOL (`is_gnucobol`): cobc 3.2 takes `78 KK VALUE H"04"` in `RECORD CONTAINS` and in `OCCURS`. Without that a program would stop which runs right today. `OCCURS KK` with it, refused today with GnuCOBOL, runs then.
+   - `H"nn"` counts where the dialect has it (`z_and_h_literals`, not ACU), and in the value of a constant with GnuCOBOL (`Rules::has_hexadecimal_constants`): cobc 3.2 takes `78 KK VALUE H"04"` in `RECORD CONTAINS` and in `OCCURS`. Without that a program would stop which runs right today. `OCCURS KK` with it, refused today with GnuCOBOL, runs then.
 
 **Who asks it**
 
@@ -460,7 +460,7 @@ The same holds for a report. With `VARYING FROM 2` the line was compared with 2,
 | `-4` | `..., and -4 is none: write the number of characters` |
 | more digits than a number of 64 bits has | `there is too much data`, as for every other record which is too long |
 
-- Only Micro Focus (`is_micro_focus`) has pages which name constants. In the other dialects the text is `the RECORD clause of F needs an integer, and ...: write the number`.
+- Only Micro Focus has pages which name constants (`Rules::pages_name_constants_for_integers`). In the other dialects the text is `the RECORD clause of F needs an integer, and ...: write the number`.
 - "Integer must be a numeric literal which is an integer, and must be neither signed nor zero unless explicitly allowed" (HRLHLHNOTN, ED 2.1 en). LENGTH OF "can be used wherever a numeric data item can be used" (HRLHLHCLANU020, ED 2.1 en), and the clause takes no data item for a length. cobc 3.2 reports each of these too: "unsigned integer value expected" for `"4"`, `4.0`, `x"04"` and `-4`, a syntax error for LENGTH OF and an item.
 - 0 is taken as before, as a literal and as a constant. So is `+4`, though the page has integers without a sign: it means nothing else, and it runs today.
 - `$SET CONSTANT LK(4)` is a number and `LK"4"` characters (HRCDRHCDIR24, ED 11.0 ja), so the second is refused.

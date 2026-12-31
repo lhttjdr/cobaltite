@@ -1067,13 +1067,13 @@ impl Lowerer<'_> {
     /// a format requires an integer" (HRLHLHCLANU014F005). `what`: the clause, as a refusal names it, `the RECORD clause of F`. `before`: what
     /// a constant has to be described in front of.
     pub(crate) fn integer_in_clause(&self, node: &Rc<Tree>, what: &str, before: &str) -> Result<usize> {
-        let is_micro_focus = cobaltite_rules::options::is_micro_focus(&self.program.settings.rules);
+        let names_constants = self.program.settings.rules.pages_name_constants_for_integers();
         let refused = |why: String, remedy: String| {
-            let needs = match is_micro_focus {
+            let needs = match names_constants {
                 true => "an integer or a constant-name with an integer for its value (HRLHLHNOTN, HRLHLHCLANU014F005)",
                 false => "an integer",
             };
-            let remedy = if is_micro_focus { remedy } else { "write the number".to_string() };
+            let remedy = if names_constants { remedy } else { "write the number".to_string() };
             error(node, format!("{what} needs {needs}, and {why}: {remedy}"))
         };
         let written = text_of(node);

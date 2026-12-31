@@ -879,6 +879,18 @@ impl Rules {
         options::is_micro_focus(self)
     }
 
+    /// [MF] Whether the pages name constants where a format requires an integer (HRLHLHCLANU014F005, HRLHLHNOTN), which the refusal of
+    /// something else there then tells.
+    pub fn pages_name_constants_for_integers(&self) -> bool {
+        options::is_micro_focus(self)
+    }
+
+    /// Whether H"nn" in the value of a constant is an integer: where a literal is (HRLHLHCLANU014F002), and with GnuCOBOL, which takes it in
+    /// RECORD CONTAINS and OCCURS by the constant (cobc 3.2, design/probes/record-clause/cobc-3.2.txt).
+    pub fn has_hexadecimal_constants(&self) -> bool {
+        self.dialect().z_and_h_literals || options::is_gnucobol(self)
+    }
+
     /// [MF] Whether an entry whose word behind the level-number is CONSTANT has no name, as the word is a reserved word from level 21 on
     /// (fac1742952204520 of Visual COBOL 10.0 to 12.0). The source is Micro Focus: its words decide the parse, also with `--rules` of
     /// an older release.
