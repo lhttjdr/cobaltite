@@ -1949,7 +1949,7 @@ fn a_mistake_in_a_part_of_an_entry_is_an_error_hrlhlhcomp02() {
             f.write("p/cobaltite.toml", &project(dialect));
             for command in ["check", "lint"] {
                 let done = f.command(&[command, "--project", "p", "p/src"]);
-                assert!(done.status == Some(1) && done.out.contains(&format!("copy/PART.cpy:{place}: problem: not understood: {text}\n")) && done.out.matches("not understood: ").count() == 1, "{row} {command}: {done:?}");
+                assert!(done.status == Some(1) && done.out.replace('\\', "/").contains(&format!("copy/PART.cpy:{place}: problem: not understood: {text}\n")) && done.out.matches("not understood: ").count() == 1, "{row} {command}: {done:?}");
             }
             // The copybook is not read.
             for command in ["check", "lint"] {

@@ -96,10 +96,10 @@ fn the_copybook_of_the_guide_which_is_a_part_hrlhlhcomp02() {
     std::fs::write(f.0.join("src/NAMEPIC.cpy"), format!("           {}\n", quoted("VALU"))).unwrap();
     for check in ["check", "lint"] {
         let (status, out, err) = f.command(&[&[check], &args[1..]].concat(), "");
-        assert!((status, &*err) == (Some(1), "") && out.lines().next().is_some_and(|l| l.ends_with(&**error)) && out.lines().count() == 2 && out.ends_with(&format!("uncertain: {}\n", quoted("the length of"))), "{out}{err}");
+        assert!((status, &*err) == (Some(1), "") && out.lines().next().is_some_and(|l| l.replace('\\', "/").ends_with(&**error)) && out.lines().count() == 2 && out.ends_with(&format!("uncertain: {}\n", quoted("the length of"))), "{out}{err}");
     }
     let (status, _, err) = f.command(&["run", "--dialect", "MF", "--preprocess", "src/CUST.cbl"], "");
-    assert!(status == Some(1) && err.contains(&error.replacen("problem: ", "", 1)), "{err}");
+    assert!(status == Some(1) && err.replace('\\', "/").contains(&error.replacen("problem: ", "", 1)), "{err}");
     // A form which is not taken yet, and what a COPY which was not done leaves open: the ID and the statuses of the next two bullets.
     let sorted = |mut all: Vec<String>| {
         all.sort();
