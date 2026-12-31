@@ -5,7 +5,7 @@ short: "短记录后面写出未赋值的字节，没有提示"
 state: doing
 priority: high
 size: M
-estimate_h: 4
+estimate_h: 3.5
 depends: [T1217, T1125]
 claims: []
 progress: 15
@@ -22,8 +22,11 @@ it/B303-review-1.md point 1, case 143. Places: record_bytes in interp/src/files.
 ## Log
 
 - 2026-12-31 22:06 task-investigator: study written, studies/T1273.md; trials on main in ~/.cobaltite/scratch-moved/T1273, 308 read only. No code. Progress 15 %: study of four loops.
+- 2026-12-31 22:21 feasibility-checker: study passed for slice 1, with corrections and four rules for the design in studies/T1273.md section 9. run and Java tried, compiled read only.
 
 ## Time
 
 - 2026-12-31 21:41 → 22:08 task-investigator (study)
 - 2026-12-31 22:08 pm: decisions on studies/T1273.md: D1 only the bytes marked undefined today; D2 `unspecified::tell`, once per file, no point with a level (the page settles it: "meaningless data"); D3, D4 as recommended. Code on a tree with T1125.
+- 2026-12-31 22:06 → 22:21 feasibility-checker (study)
+- 2026-12-31 22:26 pm: study passed; slice 1 also corrects the order of points and told warnings in Java (fc/order); the text names program and file and says in one general sentence where the bytes come from.

@@ -1,0 +1,592 @@
+# How: cases.txt with trial.py. Model of the rule for the valid rows: the text without the clause inside the SQL, and MOVE "AB" TO A-T written as "   AB", as the lowering takes RightText as Text.
+# program: main of 2026-12-30 12:41 with its native library, so that compiled programs run too; it is older than PCB-00214 (T1190), so the remedy programs were run with the main of 12-31 21:52 too, by run and Java: today.log
+##### model, three dialects, one release each
+## 443-text INTO, "AB" and "ABCDE" | oracle:1.8 MF model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 443-text INTO, "AB" and "ABCDE" | oracle:1.8 IBM model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 443-text INTO, "AB" and "ABCDE" | oracle:1.8 GC model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 443-null INTO, NULL with an indicator, no row, an error, NULL without an indicator | oracle:1.8 MF model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 443-null INTO, NULL with an indicator, no row, an error, NULL without an indicator | oracle:1.8 IBM model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 443-null INTO, NULL with an indicator, no row, an error, NULL without an indicator | oracle:1.8 GC model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 443-cut a longer text with an indicator | oracle:12.1 MF model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 443-cut a longer text with an indicator | oracle:12.1 IBM model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 443-cut a longer text with an indicator | oracle:12.1 GC model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 443-fetch FETCH in a loop | oracle:12.1 MF model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 443-fetch FETCH in a loop | oracle:12.1 IBM model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 443-fetch FETCH in a loop | oracle:12.1 GC model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 444-where read in WHERE, the length 5 and 2 | oracle:12.1 MF model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 444-where read in WHERE, the length 5 and 2 | oracle:12.1 IBM model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 444-where read in WHERE, the length 5 and 2 | oracle:12.1 GC model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 444-values VALUES, USING, PREPARE FROM, the query of a cursor | oracle:12.1 MF model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 444-values VALUES, USING, PREPARE FROM, the query of a cursor | oracle:12.1 IBM model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 444-values VALUES, USING, PREPARE FROM, the query of a cursor | oracle:12.1 GC model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 444-block a block and CALL which fill it | oracle:12.1 MF model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 444-block a block and CALL which fill it | oracle:12.1 IBM model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 444-block a block and CALL which fill it | oracle:12.1 GC model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 445-table a table of them, and FOR | oracle:12.1 MF model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 445-table a table of them, and FOR | oracle:12.1 IBM model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 445-table a table of them, and FOR | oracle:12.1 GC model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 446-group :G with N and such an A, INTO and VALUES | oracle:12.1 MF model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 446-group :G with N and such an A, INTO and VALUES | oracle:12.1 IBM model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 446-group :G with N and such an A, INTO and VALUES | oracle:12.1 GC model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 451-type A of a type with such a text, 11.2 | oracle:12.1 MF model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 451-type A of a type with such a text, 11.2 | oracle:12.1 GC model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 451-same-as A SAME AS B | oracle:12.1 MF model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 451-same-as A SAME AS B | oracle:12.1 GC model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 452-whole VAR G IS CHARF(10), G holds such an A: one value | oracle:12.1 MF model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 452-whole VAR G IS CHARF(10), G holds such an A: one value | oracle:12.1 IBM model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 452-whole VAR G IS CHARF(10), G holds such an A: one value | oracle:12.1 GC model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 450-item :A-T itself, VARCHAR=YES | oracle:12.1 MF model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 450-item :A-T itself, VARCHAR=YES | oracle:12.1 IBM model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 450-item :A-T itself, VARCHAR=YES | oracle:12.1 GC model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-into remedy: a second group, INTO: text, NULL with an indicator, no row, an error, NULL without | oracle:26 MF model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-into remedy: a second group, INTO: text, NULL with an indicator, no row, an error, NULL without | oracle:26 IBM model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-into remedy: a second group, INTO: text, NULL with an indicator, no row, an error, NULL without | oracle:26 GC model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-first the first statement of the program, nothing moved to A before | oracle:11.2 MF model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-first the first statement of the program, nothing moved to A before | oracle:11.2 IBM model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-first the first statement of the program, nothing moved to A before | oracle:11.2 GC model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-read remedy: what is read, WHERE, a cursor, a block IN OUT | oracle:26 MF model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-read remedy: what is read, WHERE, a cursor, a block IN OUT | oracle:26 IBM model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-read remedy: what is read, WHERE, a cursor, a block IN OUT | oracle:26 GC model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-group remedy: the group around it, with a table | oracle:26 MF model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-group remedy: the group around it, with a table | oracle:26 IBM model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-group remedy: the group around it, with a table | oracle:26 GC model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+##### model, further
+## 446-group :G with N and such an A, INTO and VALUES | oracle:12.1 MF model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 446-group :G with N and such an A, INTO and VALUES | oracle:12.1 IBM model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 446-group :G with N and such an A, INTO and VALUES | oracle:12.1 GC model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-a PIC A | oracle:12.1 MF model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-a PIC A | oracle:12.1 IBM model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-a PIC A | oracle:12.1 GC model
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+##### model, the releases of PHV-443
+## 443-null INTO, NULL with an indicator, no row, an error, NULL without an indicator | oracle:12.1 MF model
+  run: - exit 0 [ZZZZZ]  1403 /      3 / [ZZZZZ]  -942 /      3 / [ZZZZZ] -1405 /      3 / [ZZZZZ]     0 /      3 /     -1
+  compiled: - exit 0 [ZZZZZ]  1403 /      3 / [ZZZZZ]  -942 /      3 / [ZZZZZ] -1405 /      3 / [ZZZZZ]     0 /      3 /     -1
+  java: - exit 0 [ZZZZZ]  1403 /      3 / [ZZZZZ]  -942 /      3 / [ZZZZZ] -1405 /      3 / [ZZZZZ]     0 /      3 /     -1
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 443-null INTO, NULL with an indicator, no row, an error, NULL without an indicator | oracle:26 MF model
+  run: - exit 0 [ZZZZZ]  1403 /      3 / [ZZZZZ]  -942 /      3 / [ZZZZZ] -1405 /      3 / [ZZZZZ]     0 /      3 /     -1
+  compiled: - exit 0 [ZZZZZ]  1403 /      3 / [ZZZZZ]  -942 /      3 / [ZZZZZ] -1405 /      3 / [ZZZZZ]     0 /      3 /     -1
+  java: - exit 0 [ZZZZZ]  1403 /      3 / [ZZZZZ]  -942 /      3 / [ZZZZZ] -1405 /      3 / [ZZZZZ]     0 /      3 /     -1
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 443-null INTO, NULL with an indicator, no row, an error, NULL without an indicator | oracle MF model
+  run: - exit 0 [ZZZZZ]  1403 /      3 / [ZZZZZ]  -942 /      3 / [ZZZZZ] -1405 /      3 / [ZZZZZ]     0 /      3 /     -1
+  compiled: - exit 0 [ZZZZZ]  1403 /      3 / [ZZZZZ]  -942 /      3 / [ZZZZZ] -1405 /      3 / [ZZZZZ]     0 /      3 /     -1
+  java: - exit 0 [ZZZZZ]  1403 /      3 / [ZZZZZ]  -942 /      3 / [ZZZZZ] -1405 /      3 / [ZZZZZ]     0 /      3 /     -1
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 443-null INTO, NULL with an indicator, no row, an error, NULL without an indicator | oracle:1.8 MF model
+  run: - exit 0 [ZZZZZ]  1403 /      3 / [ZZZZZ]  -942 /      3 / [ZZZZZ] -1405 /      3 / [ZZZZZ]     0 /      3 /     -1
+  compiled: - exit 0 [ZZZZZ]  1403 /      3 / [ZZZZZ]  -942 /      3 / [ZZZZZ] -1405 /      3 / [ZZZZZ]     0 /      3 /     -1
+  java: - exit 0 [ZZZZZ]  1403 /      3 / [ZZZZZ]  -942 /      3 / [ZZZZZ] -1405 /      3 / [ZZZZZ]     0 /      3 /     -1
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+##### PHV-456, real programs (A with JUST, A-SQL without)
+## 456-into remedy: a second group, INTO: text, NULL with an indicator, no row, an error, NULL without | oracle:26 MF today
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-into remedy: a second group, INTO: text, NULL with an indicator, no row, an error, NULL without | oracle:26 IBM today
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-into remedy: a second group, INTO: text, NULL with an indicator, no row, an error, NULL without | oracle:26 GC today
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-first the first statement of the program, nothing moved to A before | oracle:11.2 MF today
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-first the first statement of the program, nothing moved to A before | oracle:11.2 IBM today
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-first the first statement of the program, nothing moved to A before | oracle:11.2 GC today
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-read remedy: what is read, WHERE, a cursor, a block IN OUT | oracle:26 MF today
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-read remedy: what is read, WHERE, a cursor, a block IN OUT | oracle:26 IBM today
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-read remedy: what is read, WHERE, a cursor, a block IN OUT | oracle:26 GC today
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-group remedy: the group around it, with a table | oracle:26 MF today
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-group remedy: the group around it, with a table | oracle:26 IBM today
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-group remedy: the group around it, with a table | oracle:26 GC today
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-literal what T1190's words say, followed as they stand | oracle:11.2 MF today
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 0 no refusal
+## 456-guide the example of the guide | oracle:11.2 MF today
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-guide the example of the guide | oracle:11.2 IBM today
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-guide the example of the guide | oracle:11.2 GC today
+  run: ok exit 0 
+  compiled: ok exit 0 
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+##### the refusals (PHV-447 to 449, 454, 455, 457) cannot be run without code: rule.py is the rule as a model over the entries of the programs
+443-text               oracle:12.1   semantics: -                                                ir: A: VARCHAR
+443-text               oracle:26     semantics: -                                                ir: A: VARCHAR
+443-text               oracle        semantics: -                                                ir: A: VARCHAR
+443-text               oracle:1.8    semantics: -                                                ir: A: VARCHAR
+443-null               oracle:12.1   semantics: -                                                ir: A: VARCHAR
+443-null               oracle:26     semantics: -                                                ir: A: VARCHAR
+443-null               oracle        semantics: -                                                ir: A: VARCHAR
+443-null               oracle:1.8    semantics: -                                                ir: A: VARCHAR
+443-cut                oracle:12.1   semantics: -                                                ir: A: VARCHAR
+443-fetch              oracle:12.1   semantics: -                                                ir: A: VARCHAR
+444-where              oracle:12.1   semantics: -                                                ir: A: VARCHAR
+444-values             oracle:12.1   semantics: -                                                ir: A: VARCHAR
+444-block              oracle:12.1   semantics: -                                                ir: A: VARCHAR
+445-table              oracle:12.1   semantics: -                                                ir: A: VARCHAR
+446-group              oracle:12.1   semantics: -                                                ir: A: VARCHAR
+452-charf-in-group     oracle:11.2   semantics: -                                                ir: A: not supported
+452-charf-in-group     oracle:12.1   semantics: -                                                ir: A: not supported
+452-charf              oracle:11.2   semantics: -                                                ir: A: not supported
+452-charf              oracle:12.1   semantics: -                                                ir: A: not supported
+452-varchar            oracle:11.2   semantics: -                                                ir: A: not supported
+452-varchar            oracle:12.1   semantics: -                                                ir: A: not supported
+451-type               oracle:11.2   semantics: -                                                ir: A: VARCHAR
+451-type               oracle:12.1   semantics: -                                                ir: A: VARCHAR
+451-same-as            oracle:11.2   semantics: -                                                ir: A: VARCHAR
+451-same-as            oracle:12.1   semantics: -                                                ir: A: VARCHAR
+452-whole              oracle:11.2   semantics: -                                                ir: no VARCHAR
+452-whole              oracle:12.1   semantics: -                                                ir: no VARCHAR
+453-other              db2           semantics: -                                                ir: A: not supported
+453-other              openesql      semantics: -                                                ir: A: not supported
+453-other              hirdb         semantics: -                                                ir: A: not supported
+454-n                  oracle:11.2   semantics: -                                                ir: A: not supported: PIC N or G
+454-n                  oracle:12.1   semantics: -                                                ir: A: not supported: PIC N or G
+454-g                  oracle:11.2   semantics: -                                                ir: A: not supported: PIC N or G
+454-g                  oracle:12.1   semantics: -                                                ir: A: not supported: PIC N or G
+454-a                  oracle:12.1   semantics: -                                                ir: A: VARCHAR
+455-no                 oracle:11.2   semantics: A-T OF A [group]                                 ir: not reached
+455-no                 oracle:12.1   semantics: -                                                ir: no VARCHAR
+450-item               oracle:11.2   semantics: A-T OF A [item]                                  ir: not reached
+450-item               oracle:12.1   semantics: -                                                ir: no VARCHAR
+447-into               oracle:8.0.5  semantics: A-T OF A [varchar, MOVE A]                       ir: not reached
+447-into               oracle:11.2   semantics: A-T OF A [varchar, MOVE A]                       ir: not reached
+448-where              oracle:11.2   semantics: A-T OF A [varchar, MOVE A]                       ir: not reached
+448-table              oracle:11.2   semantics: A-T OF A [varchar, MOVE T]                       ir: not reached
+449-group              oracle:11.2   semantics: A-T OF A [varchar, MOVE G]                       ir: not reached
+457-copy               oracle:11.2   semantics: A-T OF A [varchar, MOVE A]                       ir: not reached
+456-into               oracle:8.0.5  semantics: -                                                ir: A-SQL: VARCHAR
+456-into               oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
+456-into               oracle:26     semantics: -                                                ir: A-SQL: VARCHAR
+456-first              oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
+456-read               oracle:8.0.5  semantics: -                                                ir: A-SQL: VARCHAR
+456-read               oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
+456-read               oracle:26     semantics: -                                                ir: A-SQL: VARCHAR
+456-group              oracle:8.1.7  semantics: -                                                ir: A: VARCHAR; B-SQL: VARCHAR
+456-group              oracle:11.2   semantics: -                                                ir: A: VARCHAR; B-SQL: VARCHAR
+456-group              oracle:26     semantics: -                                                ir: A: VARCHAR; B-SQL: VARCHAR
+456-literal            oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
+448-block              oracle:11.2   semantics: A-T OF A [varchar, MOVE A]                       ir: not reached
+457-replace            oracle:11.2   semantics: -                                                ir: A: VARCHAR
+456-guide              oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
+##### PHV-459 needs the database: not run, no machine; its statements are those of PHV-443 and 444

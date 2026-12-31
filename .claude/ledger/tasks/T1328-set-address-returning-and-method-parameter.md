@@ -30,3 +30,4 @@ Then Java for methods (cut out of T1135): the matrix STICKY-LINKAGE (none, "1", 
 ## Result
 
 ## Notes for others
+- 2026-12-31 22:17 pm: also S2 of studies/T1321.md: IBM method with SET ADDRESS OF a BY VALUE parameter writes over another item, status 0 (wrong data, first).

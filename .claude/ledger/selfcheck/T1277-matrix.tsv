@@ -22,7 +22,8 @@ two items of level 49, no VARCHAR=YES	own entry	INTO	11.2	PCB-00214, A-T OF A, a
 two items of level 49, no VARCHAR=YES	own entry	WHERE	12.1	PCB-00204, write the items	PCB-00204, VARCHAR=YES	PHV-455
 PIC X(5) VARYING	own entry	INTO	11.2; 12.1	PCB-00214, A; runs	the same	PHV-429, PHV-421
 two items of level 49, VARCHAR=YES	none	INTO	11.2	runs	the same	PHV-429
-the same, text PIC N or PIC G	own entry	INTO	11.2, 12.1	not supported: PIC N or PIC G	the same	PHV-454
+the same, text PIC N or PIC G	own entry	INTO	IBM, 11.2 and 12.1	not supported: a VARCHAR of PIC N; the item PIC G JUST itself	the same	PHV-454
+the same, text PIC N	own entry	INTO	MF without a platform, GC	the item itself is refused	the same	none: no program comes to the host variable (today.log 454-n); MF with DBCS set is as IBM
 the same, text PIC A	own entry	INTO	12.1	not supported: A	runs as PIC X	PHV-454
 two items of level 49	own entry	INTO	OpenESQL, Db2, HiRDB	not supported: A	the same	PHV-453
 the same	in a copybook of COPY, by REPLACE	INTO	11.2	one message, COPY or USR013	the same	PHV-457

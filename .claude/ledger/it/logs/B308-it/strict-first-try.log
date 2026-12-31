@@ -1,0 +1,501 @@
+pool-run: waiting, place 1: 1 machine drained, 2 machines full
+pool-run: took i-00c948de407cf26f3: emptiest of 1: load 47 of 96, 4 runs
+    Finished `dev` profile [optimized] target(s) in 27.34s
+EQUAL 343-debug r exit=0 out='END\n'
+EQUAL 343-debug c exit=0 out='END\n'
+EQUAL 343-debug J exit=0 out='END\n'
+EQUAL 343-debug K exit=0
+EQUAL 343-debug k exit=0
+EQUAL 343-debug L exit=1
+EQUAL 343-debug G exit=0
+EQUAL 343-format r exit=0 out='END\n'
+DIFF  343-format F exit=0
+      ! told besides on the standard error: 1 files, 1 changed, 0 not formatted
+      err: 1 files, 1 changed, 0 not formatted
+           
+EQUAL 343-plain r exit=0 out='END\n'
+EQUAL 343-plain c exit=0 out='END\n'
+EQUAL 343-plain J exit=0 out='END\n'
+EQUAL 343-plain K exit=0
+EQUAL 343-plain k exit=0
+EQUAL 343-plain L exit=0
+EQUAL 343-plain G exit=0
+EQUAL 344-mixed r exit=0 out='END\n'
+EQUAL 344-mixed c exit=0 out='END\n'
+DIFF  344-mixed J exit=0 out='END\n'
+      ! told besides on the standard error: M.cbl:18:12: note: R has no sign, so a negative number loses it here
+      err: M.cbl:18:12: note: R has no sign, so a negative number loses it here
+           
+EQUAL 344-mixed k exit=0
+EQUAL 344-plain r exit=0 out='END\n'
+EQUAL 344-plain c exit=0 out='END\n'
+DIFF  344-plain J exit=0 out='END\n'
+      ! told besides on the standard error: M.cbl:18:12: note: R has no sign, so a negative number loses it here
+      err: M.cbl:18:12: note: R has no sign, so a negative number loses it here
+           
+EQUAL 344-plain k exit=0
+DIFF  345-fixed r exit=0 out='END\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  345-fixed c exit=0 out='END\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  345-fixed J exit=0 out='END\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+EQUAL 345-fixed K exit=0
+EQUAL 345-fixed k exit=0
+EQUAL 345-fixed G exit=0
+DIFF  345-varying r exit=3 out=''
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:13:27: not supported: writing without ADVANCING to the EXTERNAL file F, which another program writes with ADVANCING (UFI052 unspecified.files.external-advancing-in-one-program, unknown: what a WRITE without ADVANCING puts into an EXTERNAL record sequential file which another program of the run unit writes with ADVANCING, where not each of them describes it with fixed format or it is on no file on disk is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-external-advancing: HRLHLHPDFC0E of Enterprise Developer 7.0 tells what a WRITE without the phrase does to a line sequential file, t
+DIFF  345-varying c exit=3 out=''
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:13:27: not supported: writing without ADVANCING to the EXTERNAL file F, which another program writes with ADVANCING (UFI052 unspecified.files.external-advancing-in-one-program, unknown: what a WRITE without ADVANCING puts into an EXTERNAL record sequential file which another program of the run unit writes with ADVANCING, where not each of them describes it with fixed format or it is on no file on disk is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-external-advancing: HRLHLHPDFC0E of Enterprise Developer 7.0 tells what a WRITE without the phrase does to a line sequential file, t
+EQUAL 345-varying J exit=1 out=''
+EQUAL 345-varying k exit=0
+DIFF  346 r exit=0 out='END\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  346 c exit=0 out='END\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+EQUAL 346 J exit=1 out=''
+DIFF  346 K exit=1
+      ! told besides: "KeyError('message')"
+      err: 
+EQUAL 346 k exit=0
+DIFF  347 r exit=0 out='AABB\nLF\nend\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  347 c exit=0 out='AABB\nLF\nend\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+EQUAL 347 J exit=1 out=''
+EQUAL 348-checked r exit=3 out=''
+EQUAL 348-checked c exit=3 out=''
+EQUAL 348-checked J exit=3 out=''
+EQUAL 348-unchecked r exit=0 out='END\n'
+EQUAL 348-unchecked c exit=0 out='END\n'
+EQUAL 348-unchecked J exit=0 out='END\n'
+DIFF  349-gc r exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  349-gc c exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  349-gc J exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  349-iso1985 r exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  349-iso1985 c exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  349-iso1985 J exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  349-ibm r exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  349-ibm J exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+EQUAL 350-IBM r exit=0 out='POST 00\n1new\n2new\n'
+EQUAL 350-IBM c exit=0 out='POST 00\n1new\n2new\n'
+EQUAL 350-IBM J exit=0 out='POST 00\n1new\n2new\n'
+EQUAL 350-IBM K exit=0
+EQUAL 350-GC r exit=0 out='POST 00\n1one\n2new\n'
+EQUAL 350-GC c exit=0 out='POST 00\n1one\n2new\n'
+EQUAL 350-GC J exit=0 out='POST 00\n1one\n2new\n'
+EQUAL 350-GC K exit=0
+EQUAL 350-GC B exit=0 out='POST 00\n1one\n2new\n'
+DIFF  350-MF r exit=0 out='POST 9\n1one\n2new\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  350-MF c exit=0 out='POST 9\n1one\n2new\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+EQUAL 350-MF J exit=1 out=''
+DIFF  350-MF K exit=1
+      ! told besides: "KeyError('message')"
+      err: 
+EQUAL 350-IBM-length r exit=0 out='POST 39\n1one\n2new\n'
+EQUAL 350-IBM-length c exit=0 out='POST 39\n1one\n2new\n'
+EQUAL 350-IBM-length J exit=0 out='POST 39\n1one\n2new\n'
+EQUAL 350-GC-length r exit=3 out=''
+EQUAL 350-GC-length c exit=3 out=''
+EQUAL 350-GC-length J exit=3 out=''
+EQUAL 351 r exit=0 out='00\n23 65535\n00 new\nnew\nNEW\n'
+EQUAL 351 c exit=0 out='00\n23 65535\n00 new\nnew\nNEW\n'
+EQUAL 351 J exit=0 out='00\n23 65535\n00 new\nnew\nNEW\n'
+EQUAL 351 K exit=0
+EQUAL 351 B exit=0 out='00\n23 65535\n00 new\nnew\nNEW\n'
+DIFF  352-parameter r exit=0 out='new \nabcd WXYZ\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+      err: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+           
+DIFF  352-parameter c exit=0 out='new \nabcd WXYZ\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+      err: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+           
+DIFF  352-parameter J exit=0 out='new \nabcd WXYZ\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+      err: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+           
+EQUAL 352-parameter K exit=0
+EQUAL 352-parameter G exit=0
+EQUAL 352-returning r exit=1 out=''
+EQUAL 352-returning c exit=1 out=''
+EQUAL 352-returning J exit=1 out=''
+DIFF  352-returning K exit=1
+      ! told besides: "KeyError('message')"
+      err: 
+DIFF  353 r exit=3 out='WXYZ\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           ORDERS.cbl:12:12: B is used, but it has no address
+           
+DIFF  353 c exit=3 out='WXYZ\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           ORDERS.cbl:12:12: B is used, but it has no address
+           
+EQUAL 353 J exit=1 out=''
+DIFF  353 K exit=1
+      ! told besides: "KeyError('message')"
+      err: 
+DIFF  353-sticky r exit=0 out='WXYZ\nWXYZ\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  353-sticky c exit=0 out='WXYZ\nWXYZ\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  353-sticky J exit=0 out='WXYZ\nWXYZ\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+EQUAL 353-sticky K exit=0
+DIFF  354-MF r exit=0 out='a\n3\n4x3Zb9 111111\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  354-MF c exit=0 out='a\n3\n4x3Zb9 111111\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+EQUAL 354-MF J exit=1 out=''
+DIFF  354-MF K exit=1
+      ! told besides: "KeyError('message')"
+      err: 
+EQUAL 354-IBM r exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 354-IBM c exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 354-IBM J exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 354-IBM K exit=0
+EQUAL 354-GC r exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 354-GC c exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 354-GC J exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 354-GC K exit=0
+EQUAL 354-GC B exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 355-MF r exit=0 out="EXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY1') FROM('one  ')\none  \nEXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY2') FROM('twe  ')\n"
+EQUAL 355-MF c exit=0 out="EXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY1') FROM('one  ')\none  \nEXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY2') FROM('twe  ')\n"
+EQUAL 355-MF J exit=1 out=''
+DIFF  355-MF K exit=1
+      ! told besides: "KeyError('message')"
+      err: 
+EQUAL 355-IBM r exit=0 out="EXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY1') FROM('one  ')\none  \nEXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY2') FROM('twe  ')\n"
+EQUAL 355-IBM c exit=0 out="EXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY1') FROM('one  ')\none  \nEXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY2') FROM('twe  ')\n"
+EQUAL 355-IBM J exit=1 out=''
+DIFF  355-IBM K exit=1
+      ! told besides: "KeyError('message')"
+      err: 
+DIFF  356-checked r exit=3 out='B\neV\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:27:12: a subscript of E is 5, and has to be from 1 to 3
+           
+DIFF  356-checked c exit=3 out='B\neV\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:27:12: a subscript of E is 5, and has to be from 1 to 3
+           
+DIFF  356-checked J exit=3 out='B\neV\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           M.cbl:27:12: a subscript of E is 5, and has to be from 1 to 3
+           
+DIFF  356-unchecked r exit=0 out='B\neV\nV\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  356-unchecked c exit=0 out='B\neV\nV\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  356-unchecked J exit=0 out='B\neV\nV\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  357-MF r exit=0 out='new \nabcdnew \n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  357-MF c exit=0 out='new \nabcdnew \n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  357-MF J exit=0 out='new \nabcdnew \n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+EQUAL 357-MF G exit=0
+EQUAL 357-IBM r exit=0 out='new \nabcdnew \n'
+EQUAL 357-IBM c exit=0 out='new \nabcdnew \n'
+EQUAL 357-IBM J exit=0 out='new \nabcdnew \n'
+EQUAL 357-IBM G exit=0
+EQUAL 357-base r exit=0 out='new \nnew 1234\n'
+EQUAL 357-base c exit=0 out='new \nnew 1234\n'
+EQUAL 357-base J exit=0 out='new \nnew 1234\n'
+EQUAL 357-base I exit=0
+DIFF  358-parts r exit=0 out='M\nYES\nNO\n0003 0003\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           
+DIFF  358-parts c exit=0 out='M\nYES\nNO\n0003 0003\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           
+EQUAL 358-parts J exit=1 out=''
+DIFF  358-parts K exit=1
+      ! told besides: "KeyError('message')"
+      err: 
+EQUAL 358-beside r exit=1 out=''
+EQUAL 358-beside c exit=1 out=''
+EQUAL 358-beside J exit=1 out=''
+DIFF  358-before r exit=0 out='M\nNO\n0003 0003\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           
+DIFF  358-before c exit=0 out='M\nNO\n0003 0003\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           
+EQUAL 358-before J exit=1 out=''
+EQUAL 358-argument r exit=1 out=''
+EQUAL 358-argument c exit=1 out=''
+EQUAL 358-argument J exit=1 out=''
+DIFF  358-argument K exit=1
+      ! told besides: "KeyError('message')"
+      err: 
+DIFF  358-copied r exit=0 out='M\nYES\n0005 0005\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           
+DIFF  358-copied c exit=0 out='M\nYES\n0005 0005\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           
+EQUAL 358-copied J exit=1 out=''
+DIFF  359 r exit=0 out='00024 00024\n00001\n00024 00024\n00001\n0012 00000\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+      err: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+           
+DIFF  359 c exit=0 out='00024 00024\n00001\n00024 00024\n00001\n0012 00000\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+      err: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+           
+EQUAL 359 J exit=1 out=''
+DIFF  360-checked r exit=3 out='NO\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           M.cbl:29:25: a subscript of T is 4, and has to be from 1 to 3
+           
+DIFF  360-checked c exit=3 out='NO\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           M.cbl:29:25: a subscript of T is 4, and has to be from 1 to 3
+           
+EQUAL 360-checked J exit=1 out=''
+EQUAL 360-unchecked r exit=1 out=''
+EQUAL 360-unchecked c exit=1 out=''
+EQUAL 360-unchecked J exit=1 out=''
+DIFF  361-debug r exit=0 out='M\nACTIVATED 0005\nACTIVATED 0005\nYES\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           
+DIFF  361-debug c exit=0 out='M\nACTIVATED 0005\nACTIVATED 0005\nYES\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           
+EQUAL 361-debug J exit=1 out=''
+DIFF  361-debug K exit=1
+      ! told besides: "KeyError('message')"
+      err: 
+EQUAL 361-debug L exit=0
+EQUAL 361-debug G exit=0
+DIFF  361-format r exit=0 out='M\nACTIVATED 0005\nACTIVATED 0005\nYES\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           
+DIFF  361-format F exit=0
+      ! RUNS OTHERWISE (0, 'M\nACTIVATED 0005\nACTIVATED 0005\nYES\n', 'What the program does may depend on rules which are only assumed: run.byte-order\n')
+      ! told besides on the standard error: 1 files, 1 changed, 0 not formatted
+      err: 1 files, 1 changed, 0 not formatted
+           
+DIFF  361-plain r exit=0 out='M\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           
+DIFF  361-plain c exit=0 out='M\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           
+EQUAL 361-plain J exit=1 out=''
+EQUAL 361-plain G exit=0
+DIFF  362 r exit=0 out='ACTIVATED 0005\nYES\nTHREE\nAT 0003\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           
+DIFF  362 c exit=0 out='ACTIVATED 0005\nYES\nTHREE\nAT 0003\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           
+DIFF  362 J exit=1 out=''
+      ! told besides on the standard error: M.cbl:13:8: not supported yet: the user function ADDUP in Java
+      err: [java] M.cbl:2:8: not supported yet: the user function SHOW in Java
+           M.cbl:13:8: not supported yet: the user function ADDUP in Java
+           
+DIFF  363 r exit=0 out='YES\nNO\n-01\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           
+DIFF  363 c exit=0 out='YES\nNO\n-01\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           
+EQUAL 363 J exit=1 out=''
+DIFF  364 r exit=0 out='NO\nO1 0005\nO2 0005\nYES\nO3 0005\nFIVE\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+      err: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+           
+DIFF  364 c exit=0 out='NO\nO1 0005\nO2 0005\nYES\nO3 0005\nFIVE\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+      err: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+           
+EQUAL 364 J exit=1 out=''
+EQUAL 364 G exit=0
+DIFF  365 r exit=0 out='0003\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           
+DIFF  365 c exit=0 out='0003\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order
+      err: What the program does may depend on rules which are only assumed: run.byte-order
+           
+EQUAL 365 J exit=1 out=''
+EQUAL 365 k exit=0
+EQUAL 365 L exit=1
+DIFF  365-inside r exit=1 out=''
+      ! told besides on the standard error: M.cbl:15:12: not supported yet: the function LOGGED has OPEN; do it in the program
+      ! told besides on the standard error: M.cbl:16:24: not supported yet: the function LOGGED has WRITE; do it in the program
+      ! told besides on the standard error: M.cbl:17:12: not supported yet: the function LOGGED has CLOSE; do it in the program
+      err: M.cbl:6:12: not supported yet: the function LOGGED has a file; read and write it in the program
+           M.cbl:15:12: not supported yet: the function LOGGED has OPEN; do it in the program
+           M.cbl:16:24: not supported yet: the function LOGGED has WRITE; do it in the program
+           M.cbl:17:12: not supported yet: the function LOGGED has CLOSE; do it in the program
+           
+DIFF  365-inside c exit=1 out=''
+      ! told besides on the standard error: M.cbl:15:12: not supported yet: the function LOGGED has OPEN; do it in the program
+      ! told besides on the standard error: M.cbl:16:24: not supported yet: the function LOGGED has WRITE; do it in the program
+      ! told besides on the standard error: M.cbl:17:12: not supported yet: the function LOGGED has CLOSE; do it in the program
+      err: [compile] M.cbl:6:12: not supported yet: the function LOGGED has a file; read and write it in the program
+           M.cbl:15:12: not supported yet: the function LOGGED has OPEN; do it in the program
+           M.cbl:16:24: not supported yet: the function LOGGED has WRITE; do it in the program
+           M.cbl:17:12: not supported yet: the function LOGGED has CLOSE; do it in the program
+           
+DIFF  365-inside J exit=1 out=''
+      ! told besides on the standard error: M.cbl:15:12: not supported yet: the function LOGGED has OPEN; do it in the program
+      ! told besides on the standard error: M.cbl:16:24: not supported yet: the function LOGGED has WRITE; do it in the program
+      ! told besides on the standard error: M.cbl:17:12: not supported yet: the function LOGGED has CLOSE; do it in the program
+      err: [java] M.cbl:6:12: not supported yet: the function LOGGED has a file; read and write it in the program
+           M.cbl:15:12: not supported yet: the function LOGGED has OPEN; do it in the program
+           M.cbl:16:24: not supported yet: the function LOGGED has WRITE; do it in the program
+           M.cbl:17:12: not supported yet: the function LOGGED has CLOSE; do it in the program
+           
+DIFF  366 r exit=0 out='READ\n9 065\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+      err: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+           
+DIFF  366 c exit=0 out='READ\n9 065\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+      err: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+           
+EQUAL 366 J exit=1 out=''
+DIFF  367 r exit=0 out='1\n0\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+      err: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+           
+DIFF  367 c exit=0 out='1\n0\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+      err: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+           
+EQUAL 367 J exit=1 out=''
+EQUAL 367 G exit=0
+DIFF  368 r exit=0 out='0500\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  368 c exit=0 out='0500\n'
+      ! told besides on the standard error: What the program does may depend on rules which are only assumed: run.program-names
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+EQUAL 368 J exit=1 out=''
+DIFF  368 K exit=1
+      ! told besides: "KeyError('message')"
+      err: 
+EQUAL 368 k exit=0
+EQUAL 369 r exit=0 out='00 4new\n1one 2two 3old 4sum 10\n23\n1one 2two 4sum 10\n'
+EQUAL 369 c exit=0 out='00 4new\n1one 2two 3old 4sum 10\n23\n1one 2two 4sum 10\n'
+EQUAL 369 J exit=0 out='00 4new\n1one 2two 3old 4sum 10\n23\n1one 2two 4sum 10\n'
+EQUAL 369 K exit=0
+TOTAL 208 runs, judged 208, equal 122, different 86
+RUNS 370: EQUAL 216 runs beside 9, expected 216, 0 wrong
+COV 343-debug: debugging lines as expected; EQUAL told 9 of 10, executed 9, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\n'
+COV 343-plain: debugging lines as expected; EQUAL told 7 of 8, executed 7, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\n'
+COV 344-mixed: debugging lines as expected; EQUAL told 9 of 10, executed 9, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\n'
+COV 348-unchecked: debugging lines as expected; EQUAL told 6 of 7, executed 6, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\n'
+COV 350-IBM: debugging lines as expected; EQUAL told 31 of 33, executed 27, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nPOST: not known: 1 statement. They have no Java code.\n'
+COV 350-GC: debugging lines as expected; EQUAL told 31 of 33, executed 27, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nPOST: not known: 1 statement. They have no Java code.\n'
+COV 352-parameter: debugging lines as expected; EQUAL told 6 of 8, executed 6, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nM/C: not known: 1 statement. They have no Java code.\n'
+COV 353-sticky: debugging lines as expected; EQUAL told 7 of 10, executed 7, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nTAKE-ORDER: not known: 1 statement. They have no Java code.\nTAKE-ORDER: not known: 1 edge. No line of Java tells whether these edges were taken.\n'
+COV 354-IBM: debugging lines as expected; EQUAL told 7 of 9, executed 7, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nS: not known: 1 statement. They have no Java code.\n'
+COV 356-unchecked: debugging lines as expected; EQUAL told 5 of 7, executed 5, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nS: not known: 1 statement. They have no Java code.\n'
+COV 361-debug: EQUAL 1 '' M.cbl:24:15: not supported yet: the function SHOW with coverage; run it without coverage
+
+COV TOTAL 11 of 11 equal
+LSP 372: EQUAL with the clause [15, 18], expected [15, 18]; without []; again [15, 18]; all with ADVANCING []
+GO: FAILED
+EXIT=1
+pool-run: sccache: Compile requests 189 Cache hits 142 Cache misses 0 Non-cacheable calls 42 

@@ -45,3 +45,4 @@ Slices 3 and 4 of studies/T1143.md, which no task had. `F (X)` is refused today 
 ## Result
 
 ## Notes for others
+- 2026-12-31 22:26 pm: argument BY REFERENCE with OCCURS DEPENDING ON: the greatest length counts (docs/evidence/README.md#mf-argument-depending-length in evid-1231), for CALL ... AS too. Replaces the earlier decision.

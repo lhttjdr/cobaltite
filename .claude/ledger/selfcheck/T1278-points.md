@@ -1,0 +1,16 @@
+# T1278: points of the review (feasibility-checker, part A of the study and its section Checked)
+
+P1 `CALL "P1" USING x10 RETURNING results` beside `P1 IS PROTOTYPE`, as in article 27962: does it run in run, compiled and Java without a message, P1 in a second file and in the same source?
+P2 The second CALL of the article (an argument too many): UCA030 before anything runs, and do the words say program prototype, not "call prototype"?
+P3 STR-043 (`structure_cases.txt`): is its output still 0012 in all ways?
+P4 D2: the program in the same source, an argument too many, runs today: does it stop with UCA030, does the guide (en, zh, ja) say who is affected, and was `UCA030=unguaranteed` tried?
+P5 D4: which rows have a CALL whose result depends on the prototype for BY VALUE, for the call convention 1024, DELIMITED, a numeric literal and RETURNING? `Prototyped` takes all five; each has to stay UCA037.
+P6 D4 the other way round: BY VALUE written in the CALL and in the prototype: does it run?
+P7 `PX AS 'P1'`: is `CALL "P1"` checked, and `CALL "PX"` one without a prototype (D5)? With CASE and with NOCASE?
+P8 `$SET PROTOTYPE"REQUIRED"` and only IS PROTOTYPE: is COBCH1956 still told, and by which words of HRCDRHCDIR7K?
+P9 A contained program P1 beside `P1 IS PROTOTYPE`, `CALL "P1"`: is it left unchecked, as the CALL reaches the contained one?
+P10 IS EXTERNAL and IS PROTOTYPE of one name which differ, and two program prototypes with one AS: UCA032?
+P11 A name in an item: still no check, remark CAL002?
+P12 UCA037 stays for D4 only: are its `what`, `why` and value right then, in calls.toml, Unspecified.java, the inventory and unspecified-behaviour in three languages? `unchecked` was wrong.
+P13 `compatibility/README.md:165` and `execution.md:190`: do they say that a level below 12 reads the form and only `--strict` tells it?
+P14 Is article 27962 in `reference/` with its line in SHA256SUMS, and is it cited by a test?

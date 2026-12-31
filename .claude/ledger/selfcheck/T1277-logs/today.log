@@ -1,0 +1,518 @@
+# main, binary of 2026-12-31 21:52, trial.py today. compiled: only what is refused; the native library here is older, so a program which runs ends with 'Serde Deserialization Error' (the pair of 12-30 runs them: rule-against-rows.log)
+## 443-text INTO, "AB" and "ABCDE" | oracle:12.1 MF today
+  run: DIFF exit 1  / a.cbl:13:40: not supported: A / a.cbl:15:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:13:40: not supported: A / a.cbl:15:40: not supported: A
+  java: DIFF exit 1  / a.cbl:13:40: not supported: A / a.cbl:15:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 443-text INTO, "AB" and "ABCDE" | oracle:26 MF today
+  run: DIFF exit 1  / a.cbl:13:40: not supported: A / a.cbl:15:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:13:40: not supported: A / a.cbl:15:40: not supported: A
+  java: DIFF exit 1  / a.cbl:13:40: not supported: A / a.cbl:15:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 443-text INTO, "AB" and "ABCDE" | oracle MF today
+  run: DIFF exit 1  / a.cbl:13:40: not supported: A / a.cbl:15:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:13:40: not supported: A / a.cbl:15:40: not supported: A
+  java: DIFF exit 1  / a.cbl:13:40: not supported: A / a.cbl:15:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 443-text INTO, "AB" and "ABCDE" | oracle:1.8 MF today
+  run: DIFF exit 1  / a.cbl:13:40: not supported: A / a.cbl:15:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:13:40: not supported: A / a.cbl:15:40: not supported: A
+  java: DIFF exit 1  / a.cbl:13:40: not supported: A / a.cbl:15:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 443-null INTO, NULL with an indicator, no row, an error, NULL without an indicator | oracle:12.1 MF today
+  run: DIFF exit 1  / a.cbl:14:40: not supported: A / a.cbl:16:40: not supported: A / a.cbl:18:40: not supported: A / a.cbl:20:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:14:40: not supported: A / a.cbl:16:40: not supported: A / a.cbl:18:40: not supported: A / a.cbl:20:40: not supported: A
+  java: DIFF exit 1  / a.cbl:14:40: not supported: A / a.cbl:16:40: not supported: A / a.cbl:18:40: not supported: A / a.cbl:20:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 443-null INTO, NULL with an indicator, no row, an error, NULL without an indicator | oracle:26 MF today
+  run: DIFF exit 1  / a.cbl:14:40: not supported: A / a.cbl:16:40: not supported: A / a.cbl:18:40: not supported: A / a.cbl:20:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:14:40: not supported: A / a.cbl:16:40: not supported: A / a.cbl:18:40: not supported: A / a.cbl:20:40: not supported: A
+  java: DIFF exit 1  / a.cbl:14:40: not supported: A / a.cbl:16:40: not supported: A / a.cbl:18:40: not supported: A / a.cbl:20:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 443-null INTO, NULL with an indicator, no row, an error, NULL without an indicator | oracle MF today
+  run: DIFF exit 1  / a.cbl:14:40: not supported: A / a.cbl:16:40: not supported: A / a.cbl:18:40: not supported: A / a.cbl:20:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:14:40: not supported: A / a.cbl:16:40: not supported: A / a.cbl:18:40: not supported: A / a.cbl:20:40: not supported: A
+  java: DIFF exit 1  / a.cbl:14:40: not supported: A / a.cbl:16:40: not supported: A / a.cbl:18:40: not supported: A / a.cbl:20:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 443-null INTO, NULL with an indicator, no row, an error, NULL without an indicator | oracle:1.8 MF today
+  run: DIFF exit 1  / a.cbl:14:40: not supported: A / a.cbl:16:40: not supported: A / a.cbl:18:40: not supported: A / a.cbl:20:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:14:40: not supported: A / a.cbl:16:40: not supported: A / a.cbl:18:40: not supported: A / a.cbl:20:40: not supported: A
+  java: DIFF exit 1  / a.cbl:14:40: not supported: A / a.cbl:16:40: not supported: A / a.cbl:18:40: not supported: A / a.cbl:20:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 443-cut a longer text with an indicator | oracle:12.1 MF today
+  run: DIFF exit 1  / a.cbl:12:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:12:40: not supported: A
+  java: DIFF exit 1  / a.cbl:12:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 443-fetch FETCH in a loop | oracle:12.1 MF today
+  run: DIFF exit 1  / a.cbl:15:39: not supported: A
+  compiled: DIFF exit 1  / a.cbl:15:39: not supported: A
+  java: DIFF exit 1  / a.cbl:15:39: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 444-where read in WHERE, the length 5 and 2 | oracle:12.1 MF today
+  run: DIFF exit 1  / a.cbl:15:31: not supported: A / a.cbl:19:31: not supported: A
+  compiled: DIFF exit 1  / a.cbl:15:31: not supported: A / a.cbl:19:31: not supported: A
+  java: DIFF exit 1  / a.cbl:15:31: not supported: A / a.cbl:19:31: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 444-values VALUES, USING, PREPARE FROM, the query of a cursor | oracle:12.1 MF today
+  run: DIFF exit 1  / a.cbl:20:31: not supported: A / a.cbl:14:37: not supported: A / a.cbl:17:38: not supported: A / a.cbl:18:46: not supported: A / a.cbl:21:26: there is no DECLARE for the cursor C in this source / a.cbl:22:27: there is no DECLARE for the cursor C in this source
+  compiled: DIFF exit 1  / a.cbl:20:31: not supported: A / a.cbl:14:37: not supported: A / a.cbl:17:38: not supported: A / a.cbl:18:46: not supported: A / a.cbl:21:26: there is no DECLARE for the cursor C in this source / a.cbl:22:27: there is no DECLARE for the cursor C in this source
+  java: DIFF exit 1  / a.cbl:20:31: not supported: A / a.cbl:14:37: not supported: A / a.cbl:17:38: not supported: A / a.cbl:18:46: not supported: A / a.cbl:21:26: there is no DECLARE for the cursor C in this source / a.cbl:22:27: there is no DECLARE for the cursor C in this source
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 444-block a block and CALL which fill it | oracle:12.1 MF today
+  run: DIFF exit 1  / a.cbl:14:22: not supported: A / a.cbl:19:29: not supported: A
+  compiled: DIFF exit 1  / a.cbl:14:22: not supported: A / a.cbl:19:29: not supported: A
+  java: DIFF exit 1  / a.cbl:14:22: not supported: A / a.cbl:19:29: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 445-table a table of them, and FOR | oracle:12.1 MF today
+  run: DIFF exit 1  / a.cbl:12:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:12:40: not supported: A
+  java: DIFF exit 1  / a.cbl:12:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 446-group :G with N and such an A, INTO and VALUES | oracle:12.1 MF today
+  run: DIFF exit 1  / a.cbl:13:45: not supported: G / a.cbl:16:46: not supported: G
+  compiled: DIFF exit 1  / a.cbl:13:45: not supported: G / a.cbl:16:46: not supported: G
+  java: DIFF exit 1  / a.cbl:13:45: not supported: G / a.cbl:16:46: not supported: G
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 452-charf-in-group A of :G has a type: one value of 7 bytes, 11.2 | oracle:11.2 MF today
+  run: ok exit 1  / a.cbl:14:45: not supported: G
+  compiled: ok exit 1  / a.cbl:14:45: not supported: G
+  java: ok exit 1  / a.cbl:14:45: not supported: G
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 452-charf-in-group A of :G has a type: one value of 7 bytes, 11.2 | oracle:12.1 MF today
+  run: ok exit 1  / a.cbl:14:45: not supported: G
+  compiled: ok exit 1  / a.cbl:14:45: not supported: G
+  java: ok exit 1  / a.cbl:14:45: not supported: G
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 452-charf VAR A IS CHARF(7), 11.2 | oracle:11.2 MF today
+  run: ok exit 1  / a.cbl:12:40: not supported: A
+  compiled: ok exit 1  / a.cbl:12:40: not supported: A
+  java: ok exit 1  / a.cbl:12:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 452-charf VAR A IS CHARF(7), 11.2 | oracle:12.1 MF today
+  run: ok exit 1  / a.cbl:12:40: not supported: A
+  compiled: ok exit 1  / a.cbl:12:40: not supported: A
+  java: ok exit 1  / a.cbl:12:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 452-varchar VAR A IS VARCHAR(5) | oracle:11.2 MF today
+  run: DIFF exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  compiled: DIFF exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  java: DIFF exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 452-varchar VAR A IS VARCHAR(5) | oracle:12.1 MF today
+  run: DIFF exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  compiled: DIFF exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  java: DIFF exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 451-type A of a type with such a text, 11.2 | oracle:11.2 MF today
+  run: DIFF exit 1  / a.cbl:12:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:12:40: not supported: A
+  java: DIFF exit 1  / a.cbl:12:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 451-type A of a type with such a text, 11.2 | oracle:12.1 MF today
+  run: DIFF exit 1  / a.cbl:12:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:12:40: not supported: A
+  java: DIFF exit 1  / a.cbl:12:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 451-same-as A SAME AS B | oracle:11.2 MF today
+  run: DIFF exit 1  / a.cbl:12:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:12:40: not supported: A
+  java: DIFF exit 1  / a.cbl:12:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 451-same-as A SAME AS B | oracle:12.1 MF today
+  run: DIFF exit 1  / a.cbl:12:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:12:40: not supported: A
+  java: DIFF exit 1  / a.cbl:12:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 452-whole VAR G IS CHARF(10), G holds such an A: one value | oracle:11.2 MF today
+  run: ok exit 0 
+  compiled: DIFF exit 3  / the program cannot be started: Serde Deserialization Error
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 452-whole VAR G IS CHARF(10), G holds such an A: one value | oracle:12.1 MF today
+  run: ok exit 0 
+  compiled: DIFF exit 3  / the program cannot be started: Serde Deserialization Error
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 453-other Db2, OpenESQL and HiRDB | db2 MF today
+  run: ok exit 1  / a.cbl:11:40: not supported: A
+  compiled: ok exit 1  / a.cbl:11:40: not supported: A
+  java: ok exit 1  / a.cbl:11:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 453-other Db2, OpenESQL and HiRDB | openesql MF today
+  run: ok exit 1  / a.cbl:11:40: not supported: A
+  compiled: ok exit 1  / a.cbl:11:40: not supported: A
+  java: ok exit 1  / a.cbl:11:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 453-other Db2, OpenESQL and HiRDB | hirdb MF today
+  run: ok exit 1  / a.cbl:11:40: not supported: A
+  compiled: ok exit 1  / a.cbl:11:40: not supported: A
+  java: ok exit 1  / a.cbl:11:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-n PIC N | oracle:11.2 MF today
+  run: DIFF exit 1  / a.cbl:9:10: not supported: A-T has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+  compiled: DIFF exit 1  / a.cbl:9:10: not supported: A-T has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+  java: DIFF exit 1  / a.cbl:9:10: not supported: A-T has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-n PIC N | oracle:12.1 MF today
+  run: DIFF exit 1  / a.cbl:9:10: not supported: A-T has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+  compiled: DIFF exit 1  / a.cbl:9:10: not supported: A-T has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+  java: DIFF exit 1  / a.cbl:9:10: not supported: A-T has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-g PIC G | oracle:11.2 MF today
+  run: DIFF exit 1  / a.cbl:9:10: not supported: A-T has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+  compiled: DIFF exit 1  / a.cbl:9:10: not supported: A-T has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+  java: DIFF exit 1  / a.cbl:9:10: not supported: A-T has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-g PIC G | oracle:12.1 MF today
+  run: DIFF exit 1  / a.cbl:9:10: not supported: A-T has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+  compiled: DIFF exit 1  / a.cbl:9:10: not supported: A-T has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+  java: DIFF exit 1  / a.cbl:9:10: not supported: A-T has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-a PIC A | oracle:12.1 MF today
+  run: DIFF exit 1  / a.cbl:11:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:11:40: not supported: A
+  java: DIFF exit 1  / a.cbl:11:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 455-no VARCHAR=NO, :A in WHERE | oracle:11.2 MF today
+  run: DIFF exit 1  / a.cbl:14:31: A-T OF A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use a second group, whose item in the place of A-T has no clause, in the SQL statement; MOVE A-T to it before a statement which reads it, and after one which fills it MOVE its text to A-T, if there is a row and no NULL (docs/using/input/sqlca.
+  compiled: DIFF exit 1  / a.cbl:14:31: A-T OF A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use a second group, whose item in the place of A-T has no clause, in the SQL statement; MOVE A-T to it before a statement which reads it, and after one which fills it MOVE its text to A-T, if there is a row and no NULL (docs/using/input/sqlca.
+  java: DIFF exit 1  / a.cbl:14:31: A-T OF A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use a second group, whose item in the place of A-T has no clause, in the SQL statement; MOVE A-T to it before a statement which reads it, and after one which fills it MOVE its text to A-T, if there is a row and no NULL (docs/using/input/sqlca.
+  check: exit 0 /tmp/claude-1000/-home-demo-Workspaces-koopa-rs/215b6b09-ba77-41d6-92c1-1048233cb3b0/scratchpad/T1277/work/today/455-no-oracle-11.2-MF/a.cbl:14:31: uncertain: A-T OF A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PC
+  check-run: exit 2 no refusal
+  lint: exit 1 /tmp/claude-1000/-home-demo-Workspaces-koopa-rs/215b6b09-ba77-41d6-92c1-1048233cb3b0/scratchpad/T1277/work/today/455-no-oracle-11.2-MF/a.cbl:14:31: uncertain: A-T OF A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PC
+## 455-no VARCHAR=NO, :A in WHERE | oracle:12.1 MF today
+  run: DIFF exit 1  / a.cbl:14:30: not allowed: :A, as a group is a host variable only in INTO of SELECT and FETCH and in VALUES of INSERT (Pro*COBOL Programmer's Guide 10.2, 4-17; PCB-00204 of Database Error Messages 8.0.5 to 11.2); write :A.A-L, :A.A-T
+  compiled: DIFF exit 1  / a.cbl:14:30: not allowed: :A, as a group is a host variable only in INTO of SELECT and FETCH and in VALUES of INSERT (Pro*COBOL Programmer's Guide 10.2, 4-17; PCB-00204 of Database Error Messages 8.0.5 to 11.2); write :A.A-L, :A.A-T
+  java: DIFF exit 1  / a.cbl:14:30: not allowed: :A, as a group is a host variable only in INTO of SELECT and FETCH and in VALUES of INSERT (Pro*COBOL Programmer's Guide 10.2, 4-17; PCB-00204 of Database Error Messages 8.0.5 to 11.2); write :A.A-L, :A.A-T
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 450-item :A-T itself, VARCHAR=YES | oracle:11.2 MF today
+  run: DIFF exit 1  / a.cbl:11:42: A-T OF A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use an item of its own without the clause in the SQL statement; MOVE A-T to it before a statement which reads it, and after one which fills it MOVE its text to A-T, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variab
+  compiled: DIFF exit 1  / a.cbl:11:42: A-T OF A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use an item of its own without the clause in the SQL statement; MOVE A-T to it before a statement which reads it, and after one which fills it MOVE its text to A-T, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variab
+  java: DIFF exit 1  / a.cbl:11:42: A-T OF A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use an item of its own without the clause in the SQL statement; MOVE A-T to it before a statement which reads it, and after one which fills it MOVE its text to A-T, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variab
+  check: exit 0 /tmp/claude-1000/-home-demo-Workspaces-koopa-rs/215b6b09-ba77-41d6-92c1-1048233cb3b0/scratchpad/T1277/work/today/450-item-oracle-11.2-MF/a.cbl:11:42: uncertain: A-T OF A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (
+  check-run: exit 2 no refusal
+  lint: exit 1 /tmp/claude-1000/-home-demo-Workspaces-koopa-rs/215b6b09-ba77-41d6-92c1-1048233cb3b0/scratchpad/T1277/work/today/450-item-oracle-11.2-MF/a.cbl:11:42: uncertain: A-T OF A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (
+## 450-item :A-T itself, VARCHAR=YES | oracle:12.1 MF today
+  run: ok exit 0 
+  compiled: DIFF exit 3  / the program cannot be started: Serde Deserialization Error
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 447-into 11.2, :A | oracle:8.0.5 MF today
+  run: DIFF exit 1  / a.cbl:12:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:12:40: not supported: A
+  java: DIFF exit 1  / a.cbl:12:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 447-into 11.2, :A | oracle:11.2 MF today
+  run: DIFF exit 1  / a.cbl:12:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:12:40: not supported: A
+  java: DIFF exit 1  / a.cbl:12:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 448-where 11.2, WHERE and VALUES and a cursor: once | oracle:11.2 MF today
+  run: DIFF exit 1  / a.cbl:14:31: not supported: A / a.cbl:15:26: there is no DECLARE for the cursor C in this source / a.cbl:16:46: not supported: A
+  compiled: DIFF exit 1  / a.cbl:14:31: not supported: A / a.cbl:15:26: there is no DECLARE for the cursor C in this source / a.cbl:16:46: not supported: A
+  java: DIFF exit 1  / a.cbl:14:31: not supported: A / a.cbl:15:26: there is no DECLARE for the cursor C in this source / a.cbl:16:46: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 448-table 11.2, a table of them | oracle:11.2 MF today
+  run: DIFF exit 1  / a.cbl:13:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:13:40: not supported: A
+  java: DIFF exit 1  / a.cbl:13:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 449-group 11.2, :G which holds A | oracle:11.2 MF today
+  run: DIFF exit 1  / a.cbl:14:45: not supported: G
+  compiled: DIFF exit 1  / a.cbl:14:45: not supported: G
+  java: DIFF exit 1  / a.cbl:14:45: not supported: G
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 457-copy the group in a copybook of COPY, 11.2 | oracle:11.2 MF today
+  run: ok exit 1  / a.cbl:9:40: not supported: the host variable A, declared in a copybook of COPY (/tmp/claude-1000/-home-demo-Workspaces-koopa-rs/215b6b09-ba77-41d6-92c1-1048233cb3b0/scratchpad/T1277/work/today/457-copy-oracle-11.2-MF/TJ.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables" (Programme
+  compiled: ok exit 1  / a.cbl:9:40: not supported: the host variable A, declared in a copybook of COPY (/tmp/claude-1000/-home-demo-Workspaces-koopa-rs/215b6b09-ba77-41d6-92c1-1048233cb3b0/scratchpad/T1277/work/today/457-copy-oracle-11.2-MF/TJ.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables" (Programme
+  java: ok exit 1  / a.cbl:9:40: not supported: the host variable A, declared in a copybook of COPY (/tmp/claude-1000/-home-demo-Workspaces-koopa-rs/215b6b09-ba77-41d6-92c1-1048233cb3b0/scratchpad/T1277/work/today/457-copy-oracle-11.2-MF/TJ.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables" (Programme
+  check: exit 0 /tmp/claude-1000/-home-demo-Workspaces-koopa-rs/215b6b09-ba77-41d6-92c1-1048233cb3b0/scratchpad/T1277/work/today/457-copy-oracle-11.2-MF/a.cbl:9:40: uncertain: not supported: the host variable A, declared in a copybook of COPY (/tmp/claude-1000/-home-demo-Work
+  check-run: exit 2 no refusal
+  lint: exit 1 /tmp/claude-1000/-home-demo-Workspaces-koopa-rs/215b6b09-ba77-41d6-92c1-1048233cb3b0/scratchpad/T1277/work/today/457-copy-oracle-11.2-MF/a.cbl:9:40: uncertain: not supported: the host variable A, declared in a copybook of COPY (/tmp/claude-1000/-home-demo-Work
+## 456-into remedy: a second group, INTO: text, NULL with an indicator, no row, an error, NULL without | oracle:8.0.5 MF today
+  run: ok exit 0 
+  compiled: DIFF exit 3  / the program cannot be started: Serde Deserialization Error
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 456-into remedy: a second group, INTO: text, NULL with an indicator, no row, an error, NULL without | oracle:11.2 MF today
+  run: ok exit 0 
+  compiled: DIFF exit 3  / the program cannot be started: Serde Deserialization Error
+  java: ok exit 0 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-demo-Workspaces-koopa-rs/215b6b09-ba77-41d6-92c1-1048233cb3b0/scratchpad/T1277/trial.py", line 47, in <module>
+    for t,s,d,out,S,bad in ex.map(one,jobs):
+                           ~~~~~~^^^^^^^^^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 645, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 312, in _result_or_cancel
+    return fut.result(timeout)
+           ~~~~~~~~~~^^^^^^^^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 454, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 396, in __get_result
+    raise self._exception
+  File "/usr/lib/python3.14/concurrent/futures/thread.py", line 86, in run
+    result = ctx.run(self.task)
+  File "/usr/lib/python3.14/concurrent/futures/thread.py", line 73, in run
+    return fn(*args, **kwargs)
+  File "/tmp/claude-1000/-home-demo-Workspaces-koopa-rs/215b6b09-ba77-41d6-92c1-1048233cb3b0/scratchpad/T1277/trial.py", line 42, in one
+    c=ask('compile',*NAT,'-o','made'); out['compiled']=r('./made') if c[0]==0 else c
+                                                       ~^^^^^^^^^^
+  File "/tmp/claude-1000/-home-demo-Workspaces-koopa-rs/215b6b09-ba77-41d6-92c1-1048233cb3b0/scratchpad/T1277/trial.py", line 32, in r
+    p=subprocess.run(c,cwd=f,env=env,capture_output=True,text=True,stdin=subprocess.DEVNULL); return p.returncode,p.stdout.rstrip()+('' if p.returncode==0 and p.stdout else '\n'+p.stderr.rstrip())
+  File "/usr/lib/python3.14/subprocess.py", line 555, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 1039, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 1990, in _execute_child
+    raise child_exception_type(errno_num, err_msg, err_filename)
+FileNotFoundError: [Errno 2] No such file or directory: './made'
+##### all dialects, corrected programs
+## 452-varchar VAR A IS VARCHAR(5) | oracle:11.2 MF today
+  run: ok exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  compiled: ok exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  java: ok exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 452-varchar VAR A IS VARCHAR(5) | oracle:11.2 IBM today
+  run: ok exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  compiled: ok exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  java: ok exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 452-varchar VAR A IS VARCHAR(5) | oracle:11.2 GC today
+  run: ok exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  compiled: ok exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  java: ok exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 452-varchar VAR A IS VARCHAR(5) | oracle:12.1 MF today
+  run: ok exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  compiled: ok exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  java: ok exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 452-varchar VAR A IS VARCHAR(5) | oracle:12.1 IBM today
+  run: ok exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  compiled: ok exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  java: ok exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 452-varchar VAR A IS VARCHAR(5) | oracle:12.1 GC today
+  run: ok exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  compiled: ok exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  java: ok exit 1  / a.cbl:12:40: not supported: :A, as VAR gives it VARCHAR, and it is not a group of a binary length item of 2 bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes (USQ054 unspecified.sql.var-varying-group-shape, unknown: a group host variable of EXEC SQL VAR ... IS 
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 453-other Db2, OpenESQL and HiRDB | db2 MF today
+  run: ok exit 1  / a.cbl:11:40: not supported: A
+  compiled: ok exit 1  / a.cbl:11:40: not supported: A
+  java: ok exit 1  / a.cbl:11:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 453-other Db2, OpenESQL and HiRDB | db2 IBM today
+  run: ok exit 1  / a.cbl:11:40: not supported: A
+  compiled: ok exit 1  / a.cbl:11:40: not supported: A
+  java: ok exit 1  / a.cbl:11:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 453-other Db2, OpenESQL and HiRDB | openesql MF today
+  run: ok exit 1  / a.cbl:11:40: not supported: A
+  compiled: ok exit 1  / a.cbl:11:40: not supported: A
+  java: ok exit 1  / a.cbl:11:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 453-other Db2, OpenESQL and HiRDB | openesql IBM today
+  run: ok exit 1  / a.cbl:11:40: not supported: A
+  compiled: ok exit 1  / a.cbl:11:40: not supported: A
+  java: ok exit 1  / a.cbl:11:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 453-other Db2, OpenESQL and HiRDB | hirdb MF today
+  run: ok exit 1  / a.cbl:11:40: not supported: A
+  compiled: ok exit 1  / a.cbl:11:40: not supported: A
+  java: ok exit 1  / a.cbl:11:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 453-other Db2, OpenESQL and HiRDB | hirdb IBM today
+  run: ok exit 1  / a.cbl:11:40: not supported: A
+  compiled: ok exit 1  / a.cbl:11:40: not supported: A
+  java: ok exit 1  / a.cbl:11:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-n PIC N | oracle:11.2 IBM today
+  run: ok exit 1  / a.cbl:11:40: not supported: A, as a VARCHAR of PIC N or PIC G (Pro*COBOL Programmer's Guide 10.2, 4-21)
+  compiled: ok exit 1  / a.cbl:11:40: not supported: A, as a VARCHAR of PIC N or PIC G (Pro*COBOL Programmer's Guide 10.2, 4-21)
+  java: ok exit 1  / a.cbl:11:40: not supported: A, as a VARCHAR of PIC N or PIC G (Pro*COBOL Programmer's Guide 10.2, 4-21)
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-n PIC N | oracle:11.2 GC today
+  run: DIFF exit 1  / a.cbl:9:10: not supported: A-T, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: cobc 3.2 has not finished them
+  compiled: DIFF exit 1  / a.cbl:9:10: not supported: A-T, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: cobc 3.2 has not finished them
+  java: DIFF exit 1  / a.cbl:9:10: not supported: A-T, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: cobc 3.2 has not finished them
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-n PIC N | oracle:12.1 IBM today
+  run: ok exit 1  / a.cbl:11:40: not supported: A, as a VARCHAR of PIC N or PIC G (Pro*COBOL Programmer's Guide 10.2, 4-21)
+  compiled: ok exit 1  / a.cbl:11:40: not supported: A, as a VARCHAR of PIC N or PIC G (Pro*COBOL Programmer's Guide 10.2, 4-21)
+  java: ok exit 1  / a.cbl:11:40: not supported: A, as a VARCHAR of PIC N or PIC G (Pro*COBOL Programmer's Guide 10.2, 4-21)
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-n PIC N | oracle:12.1 GC today
+  run: DIFF exit 1  / a.cbl:9:10: not supported: A-T, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: cobc 3.2 has not finished them
+  compiled: DIFF exit 1  / a.cbl:9:10: not supported: A-T, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: cobc 3.2 has not finished them
+  java: DIFF exit 1  / a.cbl:9:10: not supported: A-T, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: cobc 3.2 has not finished them
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-g PIC G | oracle:11.2 IBM today
+  run: DIFF exit 1  / a.cbl:9:10: not supported: A-T has USAGE DISPLAY-1, and is justified or edited
+  compiled: DIFF exit 1  / a.cbl:9:10: not supported: A-T has USAGE DISPLAY-1, and is justified or edited
+  java: DIFF exit 1  / a.cbl:9:10: not supported: A-T has USAGE DISPLAY-1, and is justified or edited
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-g PIC G | oracle:12.1 IBM today
+  run: DIFF exit 1  / a.cbl:9:10: not supported: A-T has USAGE DISPLAY-1, and is justified or edited
+  compiled: DIFF exit 1  / a.cbl:9:10: not supported: A-T has USAGE DISPLAY-1, and is justified or edited
+  java: DIFF exit 1  / a.cbl:9:10: not supported: A-T has USAGE DISPLAY-1, and is justified or edited
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-a PIC A | oracle:12.1 MF today
+  run: DIFF exit 1  / a.cbl:11:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:11:40: not supported: A
+  java: DIFF exit 1  / a.cbl:11:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-a PIC A | oracle:12.1 IBM today
+  run: DIFF exit 1  / a.cbl:11:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:11:40: not supported: A
+  java: DIFF exit 1  / a.cbl:11:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-a PIC A | oracle:12.1 GC today
+  run: DIFF exit 1  / a.cbl:11:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:11:40: not supported: A
+  java: DIFF exit 1  / a.cbl:11:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal

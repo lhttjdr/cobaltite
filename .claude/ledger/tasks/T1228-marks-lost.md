@@ -19,3 +19,7 @@ phases: [study, design, code, unit]
 Found by T0048 slice 1 (task file, Notes for others). Undefined bytes are then shown in silence. Beside it: a GLOBAL file stops every CALL, also of a program that is not contained; a record with OCCURS DEPENDING ON passed BY REFERENCE stops after a shorter record (LR p. 206).
 - From T1125 (2026-12-30): before SORT, MERGE, RETURN, screen, message and report statements, FREE, SET pointer UP BY and CANCEL all marks of the program go, so a later use is silent. Rule: a mark goes only where and when a value is stored (design/checks-of-operations.md, section 5). CALL RETURNING after ACCEPT … FROM ENVIRONMENT (Micro Focus) and INVOKE: not covered by T0048.
 - Also (T1125, review 6): XML PARSE (End::XmlEvent; XP.cbl) and PERFORM of a section with parameters (SaveFrame, RestoreFrame; PS1.cbl) let all marks go; programs in ~/.cobaltite/scratch-moved/T1125.
+
+## Log
+- 2026-12-31 22:15 task-investigator: study written: studies/T1228.md (after T1125: RETURNING and SET UP BY done; open are 22 operations and 2 ends which forget all marks, INITIALIZE with FILLER, and Java which forgets unknown bytes too: wrong result with Pro*COBOL and HOSTFD, q_cancel). GLOBAL and OCCURS DEPENDING ON proposed for T1184. Programs in ~/.cobaltite/scratch-moved/T1228/p.
+- 2026-12-31 22:15 pm: decisions: refusals of GLOBAL and OCCURS DEPENDING ON go to T1184; the loss in Java (Pro*COBOL, EXEC SQL marks after CANCEL) in slice A; slice B in this task; 4 h, after T1125, before T1263 and T1340.

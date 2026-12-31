@@ -21,8 +21,11 @@ On main too (found with delivery 307): cargo test -p cobaltite-java --test rando
 
 ## Log
 
+- 2026-12-31 22:14 task-investigator: study in studies/T1334.md: run is right in both by cobc 3.2; two roots: KeyedFile.java:3576 (REWRITE without a record, alternate key taken: 22), and the minus sign of a zero (HIT-176, HIT-177). The one pool run tested nothing (wrong path of the test binary in my script); seeds tried here with a copy of the generators.
+
 ## Time
 
 ## Result
 
 ## Notes for others
+- 2026-12-31 22:15 pm: decisions: root (Z) is T1371 (cobc's rule in all ways); T1291 for Hitachi, IBM and Micro Focus; (K), T1336 and T1291 on one branch with three commits; the random tests take new first numbers for each delivery (COBALTITE_SEED), noted in the delivery's it file.

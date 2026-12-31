@@ -1,5 +1,5 @@
-pool-run: took i-0836dfa850d0363d1: held for it: load 46 of 96, 2 runs
-    Finished `dev` profile [optimized] target(s) in 1m 32s
+pool-run: took i-0836dfa850d0363d1: held for it: load 11 of 96, 1 runs
+    Finished `dev` profile [optimized] target(s) in 11.22s
 EQUAL 343-debug r exit=0 out='END\n'
 EQUAL 343-debug c exit=0 out='END\n'
 EQUAL 343-debug J exit=0 out='END\n'
@@ -7,7 +7,8 @@ EQUAL 343-debug K exit=0
 EQUAL 343-debug k exit=0
 EQUAL 343-debug L exit=1
 EQUAL 343-debug G exit=0
-EQUAL 343-debug F exit=0
+EQUAL 343-format r exit=0 out='END\n'
+EQUAL 343-format F exit=0
 EQUAL 343-plain r exit=0 out='END\n'
 EQUAL 343-plain c exit=0 out='END\n'
 EQUAL 343-plain J exit=0 out='END\n'
@@ -167,7 +168,8 @@ EQUAL 361-debug J exit=1 out=''
 EQUAL 361-debug K exit=1
 EQUAL 361-debug L exit=0
 EQUAL 361-debug G exit=0
-EQUAL 361-debug F exit=0
+EQUAL 361-format r exit=0 out='M\nACTIVATED 0005\nACTIVATED 0005\nYES\n'
+EQUAL 361-format F exit=0
 EQUAL 361-plain r exit=0 out='M\n'
 EQUAL 361-plain c exit=0 out='M\n'
 EQUAL 361-plain J exit=1 out=''
@@ -206,8 +208,8 @@ EQUAL 369 r exit=0 out='00 4new\n1one 2two 3old 4sum 10\n23\n1one 2two 4sum 10\n
 EQUAL 369 c exit=0 out='00 4new\n1one 2two 3old 4sum 10\n23\n1one 2two 4sum 10\n'
 EQUAL 369 J exit=0 out='00 4new\n1one 2two 3old 4sum 10\n23\n1one 2two 4sum 10\n'
 EQUAL 369 K exit=0
-TOTAL 206 runs, judged 206, equal 206, different 0
-RUNS 370: EQUAL 216 runs beside 9, 0 wrong
+TOTAL 208 runs, judged 208, equal 208, different 0
+RUNS 370: EQUAL 216 runs beside 9, 216 different ones, expected 216, 0 wrong
 COV 343-debug: debugging lines as expected; EQUAL told 9 of 10, executed 9, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\n'
 COV 343-plain: debugging lines as expected; EQUAL told 7 of 8, executed 7, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\n'
 COV 344-mixed: debugging lines as expected; EQUAL told 9 of 10, executed 9, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\n'
@@ -220,5 +222,8 @@ COV 354-IBM: debugging lines as expected; EQUAL told 7 of 9, executed 7, wrong [
 COV 356-unchecked: debugging lines as expected; EQUAL told 5 of 7, executed 5, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nS: not known: 1 statement. They have no Java code.\n'
 COV 361-debug: EQUAL 1 '' M.cbl:24:15: not supported yet: the function SHOW with coverage; run it without coverage
 
+COV TOTAL 11 of 11 equal
 LSP 372: EQUAL with the clause [15, 18], expected [15, 18]; without []; again [15, 18]; all with ADVANCING []
-pool-run: sccache: Compile requests 7 Cache hits 0 Cache misses 6 Non-cacheable calls 1 
+GO: all equal
+EXIT=0
+pool-run: sccache: Compile requests 7 Cache hits 6 Cache misses 0 Non-cacheable calls 1 

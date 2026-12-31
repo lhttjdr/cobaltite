@@ -5,7 +5,7 @@ short: GO TO. 没有 ALTER 设置目标时悄悄继续
 state: doing
 priority: medium
 size: S
-estimate_h: 2
+estimate_h: 2.5
 owner: -
 worktree: /home/demo/Workspaces/koopa-rs-t1333
 branch: t1333
@@ -22,6 +22,7 @@ Found by the design of T1279 (selfcheck/T1279-logs/today-fatal.log): MF emrunt 2
 ## Log
 
 - 2026-12-31 22:08 task-investigator: study written, studies/T1333.md: MF and IBM pages say CONTINUE (HRLHLHPDF909; LR 6.5 p. 382), cobc 3.2 goes on; only RM/COBOL must stop (LR 12 PDF p. 345, error 209). Compiled not tried (old runtime library beside the binary).
+- 2026-12-31 22:25 feasibility-checker: feasibility: PASS; compiled proved; Java belongs to the slice (RM with a rule file of ASCII signs is translated); NIST does not run RM; estimate 2.5 h; "Checked" in studies/T1333.md
 
 ## Time
 
