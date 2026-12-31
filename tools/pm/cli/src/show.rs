@@ -1,6 +1,7 @@
 //! Answers of the service as lines for a terminal.
 
 use serde_json::Value;
+use std::cell::Cell;
 use std::io::Write;
 
 /// Where agents call this program.
@@ -44,10 +45,63 @@ pub fn out(line: &str) {
     let _ = writeln!(std::io::stdout(), "{line}");
 }
 
-pub fn print(lines: &[String], most: usize) {
-    lines.iter().take(most).for_each(|l| out(l));
-    if lines.len() > most {
-        out(&format!("… {} more lines: --all", lines.len() - most));
+/// What a view leaves out, so that no text is cut without a word on how to read the rest. Nothing else here cuts one.
+pub struct Cut {
+    all: bool,
+    how: String,
+    used: Cell<bool>,
+}
+
+impl Cut {
+    /// `how`: the command which shows everything. `all`: this is it.
+    pub fn new(all: bool, how: &str) -> Cut {
+        Cut {
+            all,
+            how: how.to_owned(),
+            used: Cell::new(false),
+        }
+    }
+
+    /// The first line of a text, cut to a length; the whole text when all is wanted.
+    fn text(&self, text: &str, most: usize) -> String {
+        let mut lines = text.lines().map(str::trim).filter(|l| !l.is_empty());
+        if self.all {
+            return lines.collect::<Vec<_>>().join("\n      ");
+        }
+        let line = lines.next().unwrap_or_default();
+        if line.chars().count() <= most && lines.next().is_none() {
+            return line.to_owned();
+        }
+        self.used.set(true);
+        format!("{}…", line.chars().take(most).collect::<String>())
+    }
+
+    /// How many of so many rows are shown.
+    fn rows(&self, count: usize, most: usize) -> usize {
+        if self.all || count <= most {
+            return count;
+        }
+        self.used.set(true);
+        most
+    }
+
+    /// A line in the place of rows which were not even asked for.
+    pub fn left_out(&self, what: &str) -> String {
+        self.used.set(true);
+        format!("… {what} are left out")
+    }
+
+    /// The lines as they are shown: at most so many, and the way to the rest when anything is missing.
+    pub fn lines(&self, mut lines: Vec<String>, most: usize) -> Vec<String> {
+        let shown = self.rows(lines.len(), most);
+        let more = lines.len() - shown;
+        lines.truncate(shown);
+        if more > 0 {
+            lines.push(format!("… {more} more lines: {}", self.how));
+        } else if self.used.get() {
+            lines.push(format!("… more of what ends with … : {}", self.how));
+        }
+        lines
     }
 }
 
@@ -60,17 +114,6 @@ fn array<'v>(value: &'v Value, name: &str) -> &'v [Value] {
         .as_array()
         .map(Vec::as_slice)
         .unwrap_or_default()
-}
-
-/// The first line of a text, cut to a length; a sign tells that there is more.
-fn short(text: &str, most: usize) -> String {
-    let mut lines = text.lines().map(str::trim).filter(|l| !l.is_empty());
-    let line = lines.next().unwrap_or_default();
-    if line.chars().count() <= most && lines.next().is_none() {
-        line.to_owned()
-    } else {
-        format!("{}…", line.chars().take(most).collect::<String>())
-    }
 }
 
 pub fn number(value: &Value) -> String {
@@ -133,7 +176,7 @@ pub fn list(found: &Value) -> Vec<String> {
     lines
 }
 
-pub fn item(i: &Value, clock: Clock) -> Vec<String> {
+pub fn item(i: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
     let mut lines = vec![format!(
         "{} {} · {} · version {}",
         word(i, "id"),
@@ -248,29 +291,33 @@ pub fn item(i: &Value, clock: Clock) -> Vec<String> {
                 word(r, "item"),
                 word(r, "verdict"),
                 word(r, "user"),
-                short(word(r, "text"), 140)
+                cut.text(word(r, "text"), 140)
             )
         })
         .collect();
     for (head, rows) in [
-        ("## Reviews", reviews),
-        ("## Comments", last(array(i, "comments"), clock)),
-        ("## Log", last(array(i, "log"), clock)),
+        ("## Reviews".into(), reviews),
+        last("## Comments", array(i, "comments"), clock, cut),
+        last("## Log", array(i, "log"), clock, cut),
     ] {
         if !rows.is_empty() {
-            lines.push(head.into());
+            lines.push(head);
             lines.extend(rows);
         }
     }
     lines
 }
 
-/// The last ten, the oldest of them first.
-fn last(entries: &[Value], clock: Clock) -> Vec<String> {
-    entries[entries.len().saturating_sub(10)..]
-        .iter()
-        .map(|e| entry(e, clock, 200))
-        .collect()
+/// A heading, and the last ten under it, the oldest of them first.
+fn last(head: &str, entries: &[Value], clock: Clock, cut: &Cut) -> (String, Vec<String>) {
+    let shown = cut.rows(entries.len(), 10);
+    let head = if shown < entries.len() {
+        format!("{head}, the last {shown} of {}", entries.len())
+    } else {
+        head.to_owned()
+    };
+    let rows = entries[entries.len() - shown..].iter();
+    (head, rows.map(|e| entry(e, clock, cut, 200)).collect())
 }
 
 /// The human is marked as such: its words are those of the user.
@@ -278,7 +325,7 @@ fn name(user: &str) -> &str {
     if user == "human" { "用户" } else { user }
 }
 
-fn entry(e: &Value, clock: Clock, most: usize) -> String {
+fn entry(e: &Value, clock: Clock, cut: &Cut, most: usize) -> String {
     let who = e["user"]
         .as_str()
         .map(|u| format!("{}: ", name(u)))
@@ -286,7 +333,7 @@ fn entry(e: &Value, clock: Clock, most: usize) -> String {
     format!(
         "  {} {who}{}",
         clock.day(&e["at"]),
-        short(word(e, "text"), most)
+        cut.text(word(e, "text"), most)
     )
 }
 
@@ -308,7 +355,7 @@ pub fn comments(i: &Value, clock: Clock) -> Vec<String> {
 }
 
 /// One line a change: `48213 12-31 14:50 pm set_state T1213 (why): state: doing → blocked`
-pub fn history(found: &Value, clock: Clock) -> Vec<String> {
+pub fn history(found: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
     const COUNTERS: [&str; 10] = [
         "version",
         "field_versions",
@@ -322,7 +369,7 @@ pub fn history(found: &Value, clock: Clock) -> Vec<String> {
         "duty",
     ];
     let value = |v: &Value| match v {
-        Value::String(s) => short(s, 50),
+        Value::String(s) => cut.text(s, 50),
         Value::Null => "–".into(),
         // Every number of this size is a time.
         Value::Number(n) if n.as_i64().is_some_and(|n| n > 1_000_000_000) => clock.day(v),
@@ -354,7 +401,7 @@ pub fn history(found: &Value, clock: Clock) -> Vec<String> {
                 let words = ["text", "target", "pattern", "on_item", "title", "rule"]
                     .iter()
                     .find_map(|n| after.get(*n)?.as_str())
-                    .map(|t| format!(" {}", short(t, 80)))
+                    .map(|t| format!(" {}", cut.text(t, 80)))
                     .unwrap_or_default();
                 vec![format!("+ {}{words}", word(row, "table"))]
             }
@@ -369,7 +416,7 @@ pub fn history(found: &Value, clock: Clock) -> Vec<String> {
             .unwrap_or_default();
         let why = c["reason"]
             .as_str()
-            .map(|r| format!(" ({})", short(r, 80)))
+            .map(|r| format!(" ({})", cut.text(r, 80)))
             .unwrap_or_default();
         let parts: Vec<_> = array(c, "fields").iter().flat_map(|r| row(r, of)).collect();
         format!(
@@ -378,7 +425,7 @@ pub fn history(found: &Value, clock: Clock) -> Vec<String> {
             clock.day(&c["at"]),
             name(word(c, "user")),
             word(c, "verb"),
-            short(&parts.join("; "), 160)
+            cut.text(&parts.join("; "), 160)
         )
     };
     let lines: Vec<_> = array(found, "changes").iter().map(line).collect();
@@ -465,7 +512,7 @@ fn warnings(value: &Value) -> impl Iterator<Item = String> {
         .map(|w| format!("  ! {w}"))
 }
 
-pub fn wake(w: &Value, clock: Clock) -> Vec<String> {
+pub fn wake(w: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
     let load = &w["load"];
     let reviews: Vec<_> = load["reviews"]
         .as_object()
@@ -498,14 +545,14 @@ pub fn wake(w: &Value, clock: Clock) -> Vec<String> {
             "{:<9} {:<18} {since:<11}  {}",
             word(l, "kind"),
             what.trim(),
-            short(word(l, "text"), 200)
+            cut.text(word(l, "text"), 200)
         )
     }));
     lines
 }
 
-/// `all`: every task. Else each kind has its share of the 40 lines.
-pub fn next(n: &Value, points: bool, all: bool) -> Vec<String> {
+/// Each kind has its share of the 40 lines.
+pub fn next(n: &Value, points: bool, cut: &Cut) -> Vec<String> {
     let line = |t: &Value| {
         let first = if t["first"].is_null() {
             ""
@@ -537,22 +584,22 @@ pub fn next(n: &Value, points: bool, all: bool) -> Vec<String> {
             "  {:<6} {:>5}{parts}  {first}{} · {}",
             word(t, "id"),
             number(&t["points"]),
-            short(word(t, "action"), 150),
-            short(title(t), 60)
+            cut.text(word(t, "action"), 150),
+            cut.text(title(t), 60)
         )
     };
     let mut lines = Vec::new();
     let alone = array(n, "ready").is_empty() && array(n, "refused").is_empty();
     for (name, head, most) in [
-        ("in_work", "in work", if alone { 36 } else { 16 }),
+        ("in_work", "in work", if alone { 36 } else { 15 }),
         ("ready", "can be begun", 12),
         ("refused", "a dispatch would be refused", 8),
     ] {
         let tasks = array(n, name);
-        let most = if all { usize::MAX } else { most };
         if !tasks.is_empty() {
+            let most = cut.rows(tasks.len(), most);
             let shown = if tasks.len() > most {
-                format!(", the first {most} (--all)")
+                format!(", the first {most}")
             } else {
                 String::new()
             };
@@ -567,7 +614,7 @@ pub fn next(n: &Value, points: bool, all: bool) -> Vec<String> {
     lines
 }
 
-pub fn sprint(s: &Value, clock: Clock) -> Vec<String> {
+pub fn sprint(s: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
     let f = &s["figures"];
     let reached = match s["reached"].as_i64() {
         Some(1) => " (reached)",
@@ -609,14 +656,14 @@ pub fn sprint(s: &Value, clock: Clock) -> Vec<String> {
     lines.extend(array(s, "tasks").iter().map(|t| {
         let red = t["red"]
             .as_str()
-            .map(|r| format!(" · red: {}", short(r, 80)))
+            .map(|r| format!(" · red: {}", cut.text(r, 80)))
             .unwrap_or_default();
         format!(
             "  {:<6} {:<6} {:<11} {}{red}",
             word(t, "task"),
             word(t, "chosen"),
             t["outcome"].as_str().unwrap_or(word(t, "state")),
-            short(title(t), 60)
+            cut.text(title(t), 60)
         )
     }));
     lines.extend(warnings(s));
@@ -642,7 +689,7 @@ pub fn sprint(s: &Value, clock: Clock) -> Vec<String> {
     lines
 }
 
-pub fn delivery(d: &Value, clock: Clock) -> Vec<String> {
+pub fn delivery(d: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
     let when = if d["pushed"].is_null() {
         format!("hard stop {}", clock.day(&d["stop_at"]))
     } else {
@@ -665,21 +712,28 @@ pub fn delivery(d: &Value, clock: Clock) -> Vec<String> {
     lines.extend(array(d, "tasks").iter().map(|t| {
         let red = t["red"]
             .as_str()
-            .map(|r| format!(" · {} ({})", short(r, 80), short(word(t, "cause"), 60)))
+            .map(|r| {
+                format!(
+                    " · {} ({})",
+                    cut.text(r, 80),
+                    cut.text(word(t, "cause"), 60)
+                )
+            })
             .unwrap_or_default();
         format!(
             "  {:<6} {:<11} {:<9} {}{red}",
             word(t, "task"),
             word(t, "state"),
             state(t["outcome"].as_str().unwrap_or("in it")),
-            short(title(t), 60)
+            cut.text(title(t), 60)
         )
     }));
     lines
 }
 
-/// Everything a new agent needs, in the order in which it needs it (DESIGN.md, 2.3). Each part has its share of the 80 lines.
-pub fn brief(b: &Value, clock: Clock, token: &str) -> Vec<String> {
+/// Everything a new agent needs, in the order in which it needs it (DESIGN.md, 2.3). What the user said and the last return
+/// stand there whole, however long; each other part has its share of the 80 lines.
+pub fn brief(b: &Value, clock: Clock, token: &str, cut: &Cut) -> Vec<String> {
     let mut lines = vec![
         format!(
             "You are {} ({}, {}), run {}.",
@@ -710,18 +764,20 @@ pub fn brief(b: &Value, clock: Clock, token: &str) -> Vec<String> {
         word(item, "state"),
         number(&item["estimate_h"])
     ));
+    for (name, words) in [("first", "First"), ("priority_told", "Priority")] {
+        if let Some(told) = item[name].as_str() {
+            lines.push(format!("{words}, in the words of the user: {told}"));
+        }
+    }
     let mut part = |head: String, words: &str, most: usize| {
         let all = inside(words);
+        let shown = cut.rows(all.len(), most);
         if !all.is_empty() {
             lines.push(head);
-            lines.extend(all.iter().take(most).cloned());
+            lines.extend(all.iter().take(shown).cloned());
         }
-        if all.len() > most {
-            lines.push(format!(
-                "  … {} more lines: pm show {} --all",
-                all.len() - most,
-                word(item, "id")
-            ));
+        if all.len() > shown {
+            lines.push(format!("  … {} more lines", all.len() - shown));
         }
     };
     let last = &b["last_return"];
@@ -730,6 +786,17 @@ pub fn brief(b: &Value, clock: Clock, token: &str) -> Vec<String> {
         word(&b["brief"], "text"),
         16,
     );
+    let (user, others): (Vec<_>, Vec<_>) = array(b, "comments")
+        .iter()
+        .partition(|c| c["user"] == "human");
+    for comment in user {
+        let head = format!(
+            "## The user, {} (comment {})",
+            clock.day(&comment["at"]),
+            comment["number"]
+        );
+        part(head, word(comment, "text"), usize::MAX);
+    }
     part(
         format!("## Where it stands (version {})", b["stands"]["version"]),
         word(&b["stands"], "text"),
@@ -742,12 +809,12 @@ pub fn brief(b: &Value, clock: Clock, token: &str) -> Vec<String> {
             clock.day(&last["at"])
         ),
         word(last, "text"),
-        8,
+        usize::MAX,
     );
     part(
         "## The common cause of the returns".into(),
         word(last, "cause"),
-        3,
+        usize::MAX,
     );
     let tree = &b["tree"];
     if tree["there"] == true {
@@ -755,7 +822,7 @@ pub fn brief(b: &Value, clock: Clock, token: &str) -> Vec<String> {
         lines.push(format!(
             "  branch {} · {} · {} files uncommitted",
             word(tree, "branch"),
-            short(word(tree, "commit"), 80),
+            cut.text(word(tree, "commit"), 80),
             tree["uncommitted"]
         ));
     } else if !tree.is_null() {
@@ -774,16 +841,17 @@ pub fn brief(b: &Value, clock: Clock, token: &str) -> Vec<String> {
         ("## Links", list("links", "target")),
     ] {
         if !words.is_empty() {
-            lines.push(format!("{head}: {}", short(&words, 600)));
+            lines.push(format!("{head}: {}", cut.text(&words, 600)));
         }
     }
-    // The words of the user stand first.
-    let mut comments: Vec<_> = array(b, "comments").iter().collect();
-    comments.sort_by_key(|c| c["user"] != "human");
-    let comments: Vec<_> = comments.iter().map(|c| entry(c, clock, 300)).collect();
+    let left_out = b["comments_left_out"].as_i64().unwrap_or(0);
+    if left_out > 0 {
+        cut.used.set(true);
+    }
+    let comments: Vec<_> = others.iter().map(|c| entry(c, clock, cut, 300)).collect();
     let log: Vec<_> = array(b, "log")
         .iter()
-        .map(|e| entry(e, clock, 160))
+        .map(|e| entry(e, clock, cut, 160))
         .collect();
     let test = |t: &Value| {
         let code = t["exit_code"]
@@ -798,13 +866,26 @@ pub fn brief(b: &Value, clock: Clock, token: &str) -> Vec<String> {
             "  {} {}{code}{on}: {}",
             clock.day(&t["asked"]),
             word(t, "state"),
-            short(word(t, "command"), 100)
+            cut.text(word(t, "command"), 100)
         )
     };
-    let tests: Vec<_> = array(b, "tests").iter().take(3).map(test).collect();
+    let tests = array(b, "tests");
+    let shown = cut.rows(tests.len(), 3);
+    let tests: Vec<_> = tests.iter().take(shown).map(test).collect();
+    let comments_head = if left_out > 0 {
+        format!("## Comments of the others, {left_out} older ones left out")
+    } else {
+        "## Comments of the others".into()
+    };
+    let log_head = if b["log_left_out"].as_i64().unwrap_or(0) > 0 {
+        cut.used.set(true);
+        "## Log, the last lines"
+    } else {
+        "## Log"
+    };
     for (head, rows) in [
-        ("## Comments", comments),
-        ("## Log, the last lines", log),
+        (comments_head.as_str(), comments),
+        (log_head, log),
         ("## Test runs", tests),
     ] {
         if !rows.is_empty() {
@@ -854,27 +935,146 @@ mod tests {
                 .collect()
         };
         let found = json!({ "in_work": many(46), "ready": many(20), "refused": many(9), "not_through": 30 });
-        let lines = next(&found, false, false);
+        let shown = |all: bool, found: &Value| {
+            let cut = Cut::new(all, "pm next --all");
+            cut.lines(next(found, false, &cut), 40)
+        };
+        let lines = shown(false, &found);
         assert_eq!(lines.len(), 40);
-        for head in [
-            "in work: 46, the first 16 (--all)",
-            "can be begun: 20, the first 12 (--all)",
-            "a dispatch would be refused: 9, the first 8 (--all)",
+        for line in [
+            "in work: 46, the first 15",
+            "can be begun: 20, the first 12",
+            "a dispatch would be refused: 9, the first 8",
+            "… more of what ends with … : pm next --all",
         ] {
-            assert!(lines.iter().any(|l| l == head), "{lines:#?}");
+            assert!(lines.iter().any(|l| l == line), "{lines:#?}");
         }
-        assert_eq!(next(&found, false, true).len(), 46 + 20 + 9 + 4);
-        assert_eq!(
-            next(&json!({ "in_work": many(46) }), false, false).len(),
-            38
-        );
+        assert_eq!(shown(true, &found).len(), 46 + 20 + 9 + 4);
+        assert_eq!(shown(false, &json!({ "in_work": many(46) })).len(), 39);
+    }
+
+    /// Puts a long text of several lines, each with another end, into every field of a value which is a text.
+    fn lengthen(value: &mut Value, ends: &mut Vec<String>) {
+        match value {
+            Value::String(text) if text.starts_with('?') => {
+                let end = format!("END{}.", ends.len());
+                *text = format!("{}\nsecond line\n{end}", "long words ".repeat(80));
+                ends.push(end);
+            }
+            Value::Array(all) => all.iter_mut().for_each(|v| lengthen(v, ends)),
+            Value::Object(all) => all.values_mut().for_each(|v| lengthen(v, ends)),
+            _ => {}
+        }
+    }
+
+    /// Every view: a text which is not there to its end is told, with the command; that command shows every text to its end.
+    #[test]
+    fn no_text_is_cut_without_the_way_to_the_rest() {
+        let clock = Clock(0);
+        let entries = |user: &str, n: usize| {
+            vec![json!({ "user": user, "text": "?", "at": 1, "number": 1 }); n]
+        };
+        let change = |fields: Value| json!({ "seq": 1, "at": 1, "user": "pm", "verb": "x", "item": "T0001", "reason": "?", "fields": [fields] });
+        type View = Box<dyn Fn(&Value, &Cut) -> Vec<String>>;
+        let views: Vec<(&str, Value, View)> = vec![
+            (
+                "item",
+                json!({ "sections": [{ "name": "Brief", "text": "?" }], "reviews": [{ "kind": "step", "text": "?" }], "comments": entries("pm", 12), "log": entries("pm", 12) }),
+                Box::new(move |v, c| item(v, clock, c)),
+            ),
+            (
+                "history",
+                json!({ "changes": [
+                    change(json!({ "table": "task", "key": { "item": "T0001" }, "before": { "a": "?" }, "after": { "a": "?" } })),
+                    change(json!({ "table": "entry", "before": null, "after": { "text": "?" } })),
+                ] }),
+                Box::new(move |v, c| history(v, clock, c)),
+            ),
+            (
+                "wake",
+                json!({ "lines": [{ "kind": "RED", "text": "?" }] }),
+                Box::new(move |v, c| wake(v, clock, c)),
+            ),
+            (
+                "next",
+                json!({ "ready": [{ "id": "T0001", "action": "?", "title": "?" }] }),
+                Box::new(|v, c| next(v, false, c)),
+            ),
+            (
+                "sprint",
+                json!({ "goal": "?", "tasks": [{ "title": "?", "red": "?" }] }),
+                Box::new(move |v, c| sprint(v, clock, c)),
+            ),
+            (
+                "delivery",
+                json!({ "tasks": [{ "title": "?", "red": "?", "cause": "?" }] }),
+                Box::new(move |v, c| delivery(v, clock, c)),
+            ),
+            (
+                "brief",
+                json!({
+                    "step": "T0001.1", "item": { "id": "T0001", "first": "?" }, "brief": { "text": "?" }, "stands": { "text": "?" },
+                    "last_return": { "text": "?", "cause": "?" }, "tree": { "there": true, "commit": "?" }, "links": [{ "target": "?" }],
+                    "comments": ([entries("pm", 1), entries("human", 7)].concat()), "log": entries("pm", 3), "tests": vec![json!({ "command": "?" }); 5],
+                }),
+                Box::new(move |v, c| brief(v, clock, "t", c)),
+            ),
+        ];
+        for (name, mut value, view) in views {
+            let mut ends = Vec::new();
+            lengthen(&mut value, &mut ends);
+            let shown = |all: bool, most: usize| {
+                let cut = Cut::new(all, "THE COMMAND");
+                cut.lines(view(&value, &cut), most).join("\n")
+            };
+            let (part, all) = (shown(false, usize::MAX), shown(true, 1));
+            assert!(
+                ends.iter().any(|e| !part.contains(e)),
+                "{name} cuts nothing here"
+            );
+            assert!(part.ends_with("THE COMMAND"), "{name}: {part}");
+            for end in &ends {
+                assert!(all.contains(end), "{name}: --all lacks {end}: {all}");
+            }
+            assert!(
+                !all.contains("THE COMMAND") && !all.contains('…'),
+                "{name}: {all}"
+            );
+            if name == "brief" {
+                let words = [
+                    &value["last_return"]["text"],
+                    &value["last_return"]["cause"],
+                    &value["item"]["first"],
+                ];
+                let user = value["comments"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|c| c["user"] == "human")
+                    .map(|c| &c["text"]);
+                for whole in words.into_iter().chain(user) {
+                    let end = whole.as_str().unwrap().lines().last().unwrap();
+                    assert!(
+                        part.contains(end),
+                        "what the user said and the last return stand whole: {end}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]
     fn long_texts_are_cut_with_a_sign() {
+        let cut = Cut::new(false, "x");
+        assert_eq!(cut.text("\n abc \n", 5), "abc");
+        assert!(cut.lines(vec!["a".into()], 1) == ["a"]);
         assert_eq!(
-            (short("a\nb", 10), short("abcdef", 3), short("\n abc \n", 5)),
-            ("a…".into(), "abc…".into(), "abc".into())
+            (cut.text("a\nb", 10), cut.text("abcdef", 3)),
+            ("a…".into(), "abc…".into())
+        );
+        assert_eq!(
+            cut.lines(vec!["a".into(); 3], 1),
+            ["a", "… 2 more lines: x"]
         );
     }
 }

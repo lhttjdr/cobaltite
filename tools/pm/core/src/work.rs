@@ -329,7 +329,11 @@ fn token_told(done: &mut Done, token: String) {
 
 // The team
 
+/// Begins the reason of a `hello` which ended the run of a PM who was at work. `pm wake` tells it for a day.
+pub(crate) const TAKEN_OVER: &str = "taken over";
+
 pub(crate) fn hello(tx: &mut Tx<'_>, who: &Actor, take_over: bool) -> Result<Done> {
+    let mut before = None;
     if let Some(run) = open_run(tx, &who.user)? {
         let last = last_activity(tx, &run)?;
         if !take_over && tx.now - last < PM_QUIET {
@@ -340,16 +344,28 @@ pub(crate) fn hello(tx: &mut Tx<'_>, who: &Actor, take_over: bool) -> Result<Don
             return refuse(
                 Code::PmActive,
                 format!(
-                    "{} is active since {since} (last act {last}). Take over: pm hello pm --take-over.",
-                    who.user
+                    "{} is active since {since} (last act {last}). There is one PM: ask it, or wait until it has been quiet for {} minutes.",
+                    who.user,
+                    PM_QUIET / 60
                 ),
             );
         }
+        let how = if tx.now - last < PM_QUIET {
+            TAKEN_OVER
+        } else {
+            "was quiet"
+        };
+        before = Some(format!(
+            "{how}: {}, last act {}",
+            text(&run, "id"),
+            tx.clock(last)?
+        ));
         end_session(tx, &who.user, true)?;
     }
     let (run, token) = new_run(tx, &who.user)?;
     let mut done = Done {
         id: who.user.clone(),
+        reason: before,
         ..Done::default()
     };
     done.more.insert("run".into(), json!(run));
@@ -1933,13 +1949,15 @@ pub(crate) fn add_claim(tx: &mut Tx<'_>, item: &str, pattern: &str) -> Result<Do
         ));
     }
     // `docs/{,zh/}a.md` are two.
-    for pattern in patterns {
+    for pattern in &patterns {
         let row = json!({ "task": item, "pattern": pattern });
         if tx.row("claim", row.clone())?.is_none() {
             tx.insert("claim", row)?;
         }
     }
-    Ok(of_item(item, None))
+    let mut done = of_item(item, None);
+    done.more.insert("patterns".into(), json!(patterns));
+    Ok(done)
 }
 
 pub(crate) fn remove_claim(tx: &mut Tx<'_>, item: &str, pattern: &str) -> Result<Done> {

@@ -1072,12 +1072,12 @@ pub(crate) fn commit(
     repository: &Path,
 ) -> Result<std::result::Result<String, String>> {
     let git = |words: &[&str]| {
-        Command::new("git")
-            .arg("-C")
-            .arg(repository)
-            .args(words)
-            .output()
-            .map_err(io)
+        crate::programs::output(
+            Command::new("git").arg("-C").arg(repository).args(words),
+            b"",
+            std::time::Duration::from_secs(60),
+        )
+        .map_err(io)
     };
     let said = |out: std::process::Output| String::from_utf8_lossy(&out.stdout).trim().to_owned();
     if let Some(open) = tx

@@ -131,15 +131,15 @@ So an ended agent does not end the run: the run stays open while the assignment 
 
 **Taking up again**: `pm resume java-b` prints the agent id of the open run, for a message. `pm resume java-b --new` ends that run and prints a token for a new one, for a new agent.
 
-A new run has no memory. Its first command, `pm brief`, tells all it needs, in this order and at most about 80 lines:
+A new run has no memory. Its first command, `pm brief`, tells all it needs, in this order. Points 4 and 7 stand whole, however long; the others have their share of about 80 lines, and `--all` gives them whole:
 
 1. Who it is: user, role, duty; task, step, round.
 2. The brief of the task and the decisions of the PM.
 3. "Where it stands": what is committed, what is not, what comes next. Every author keeps this section current.
-4. The points of the last return and the common cause, if there is one.
+4. The points of the last return and the common cause, if there is one, whole.
 5. Worktree, branch, last commit, number of uncommitted files (read from git now).
 6. Claims, number ranges, linked study, design, points and self-check, as paths.
-7. Comments that mention it or its task and are not read yet, those of the human first and marked as the user's word.
+7. Comments on its task. **What the user said stands whole, from the first one on, right behind the brief**; of the others the last 5, from slice 2a on those not read yet.
 8. The last 10 lines of its log and its last test runs.
 
 The instructions of the role come from the agent file, which Claude Code loads by itself.
@@ -150,13 +150,16 @@ The instructions of the role come from the agent file, which Claude Code loads b
 | --- | --- | --- |
 | Human | The request comes from the page: it has the header `X-PM-Request` and the page's own `Origin`, and no token | Always |
 | Specialist | Token of the dispatch, given with each call: `pm -t R0412.k7f3q9wz… log "…"` | Until the run ends |
-| PM | Its first command, `pm hello pm`, registers the session as a run of `pm` and prints a token, used in the same way. A PM active in the last 10 minutes is not replaced without `--take-over` | Until the next session registers |
+| PM | Its first command, `pm hello pm`, registers the session as a run of `pm` and prints a token, used in the same way. A PM active in the last 10 minutes is not replaced without `--take-over`; the refusal does not name this option, only the instructions of the PM do | Until the next session registers |
 | Reporter and `pool-run.sh` | The token of the program user `pool`, which the server writes at its start into `~/.cobaltite/pm/pool.token`, readable by this account only. It may send samples, requests for a machine and nothing else | Until the next start |
 | Anybody | No token: **reading only** | Always |
 
 - A call without `-t` can only read. The command line has no stored token, reads none from a file or a variable (also not that of `pool`), and never sends the header of the page.
 - The PM's token stands only in its own session. After a restart it registers again; the history shows each time.
 - The server answers only to `Host: 127.0.0.1` or `localhost`, and other pages in the browser cannot send the header `X-PM-Request`.
+
+- **Only the PM's own session registers.** `tools/pm/hooks/pm-hello.mjs`, a hook of Claude Code before each command, refuses `pm hello` to subagents, as `guard.mjs` does with the machines. A trial with a service of its own (`--server`) passes.
+- **A take-over is told**: each `hello` that ends the run of a PM at work stands with that run in the history, and for a day as `TAKEOVER` in `pm wake`.
 
 **What this does not protect**: any program under this account can register as the PM, or send what the page sends, and so act as the human; the rules stop mistakes, not intent.
 
@@ -683,6 +686,7 @@ The service records, computes and warns. It starts no agent, moves no task and s
 | `GOAL`, `RETRO`, `PROPOSAL` | The running sprint has no goal; the retrospective of the last one is missing; no proposal is taken up, or one is due for its check |
 | `MACHINE`, `COST` | The warnings of 6.3 and 6.4 |
 | `ANSWER`, `MENTION` | The user answered a question; a comment names the PM, or an agent that has not read it |
+| `TAKEOVER` | Another session became the PM while one was at work, in the last 24 hours (2.4) |
 | `FOREIGN`, `BACKUP` | An exported file was changed by hand (11.5, 11.7); a backup failed. These two are about the service itself and stand above all others |
 | `DISPATCH` | The first 8 tasks which can start |
 
@@ -1082,11 +1086,12 @@ This is the whole; which commands slice 1 has stands in section 13.
 `pm` is a small Rust program which calls the API. Agents call it by its absolute path, `/home/demo/Workspaces/koopa-rs/tools/pm/pm`, from every worktree.
 
 - Output: one line for a change, a short table for a list, at most 40 lines (`pm brief`: 80); `--all` gives everything, `--json` the answer of the API.
+- **No text is cut without a word**: a view which leaves something out ends with the command which shows it, and that command leaves out nothing. A test puts a long text into every field of every view.
 - `-` as a text reads it from the standard input, so that long texts need no quoting.
 - A step is named `T1213.3`, `T1213.code` or `T1213 code`. A token is taken only from `-t`, never from a file or a variable.
 - `tools/pm/pm` is a small script, which begins the program installed in `~/.cobaltite/pm/bin`: a merge or another branch in the main checkout never replaces a program in use.
 - `set` takes `claims=` and `depends=` too: the whole list, as it should be then.
-- Exit code: 0 done; 1 refused, with the message; 2 wrong use; 3 the server does not answer. It tries for 30 seconds, then fails. It never writes to a file instead. Without `-t` only the reading commands work.
+- Exit code: 0 done; 1 refused, with the message; 2 wrong use; 3 the server does not answer. It tries for 30 seconds, then fails. It never writes to a file instead. A change without an answer names a key: the same command with `--key` does it once, not twice. Without `-t` only the reading commands work.
 
 ```
 $ pm -t R0412.k7f3… start

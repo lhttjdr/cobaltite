@@ -102,18 +102,21 @@ impl Service {
 
     /// Keeps the token counts of the agents beside the database, before Claude Code deletes their transcripts (6.4).
     pub fn keep_usage(&self) -> pm_core::Result<()> {
-        let out = std::process::Command::new("python3")
-            .arg("-I")
-            .arg(
-                self.config
-                    .places
-                    .repository
-                    .join("tools/pm/recorders/usage.py"),
-            )
-            .arg(&self.config.agents.0)
-            .arg(self.path.with_file_name("usage"))
-            .output()
-            .map_err(|e| bad(format!("python3: {e}")))?;
+        let out = pm_core::programs::output(
+            std::process::Command::new("python3")
+                .arg("-I")
+                .arg(
+                    self.config
+                        .places
+                        .repository
+                        .join("tools/pm/recorders/usage.py"),
+                )
+                .arg(&self.config.agents.0)
+                .arg(self.path.with_file_name("usage")),
+            b"",
+            std::time::Duration::from_secs(300),
+        )
+        .map_err(|e| bad(format!("python3: {e}")))?;
         if out.status.success() {
             return Ok(());
         }
@@ -373,6 +376,14 @@ struct ItemsQuestion {
 struct ItemQuestion {
     #[serde(default)]
     with: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BriefQuestion {
+    /// The whole log and all comments.
+    #[serde(default)]
+    all: bool,
 }
 
 #[derive(Deserialize)]
@@ -847,6 +858,7 @@ async fn me(service: Data<Service>, http: HttpRequest) -> Answered {
 
 /// What a new run needs to know: from the database, from git and from the report files of its tests.
 async fn brief(service: Data<Service>, http: HttpRequest) -> Answered {
+    let BriefQuestion { all } = question(&http)?;
     let who = service.open(&http)?;
     let (repository, spool, now) = (
         service.config.places.repository.clone(),
@@ -855,7 +867,7 @@ async fn brief(service: Data<Service>, http: HttpRequest) -> Answered {
     );
     service
         .read(move |r| {
-            let mut brief = r.brief(&who.user, who.run.as_deref())?;
+            let mut brief = r.brief(&who.user, who.run.as_deref(), all)?;
             brief["tree"] = worktree(&repository, brief["item"]["worktree"].as_str().unwrap_or_default());
             let task = brief["task"].as_str().unwrap_or_default().to_owned();
             let runs = spool.last_runs(now).remove(&task).unwrap_or_default();
@@ -881,13 +893,16 @@ fn worktree(repository: &std::path::Path, name: &str) -> Value {
         beside
     };
     let git = |words: &[&str]| {
-        let out = std::process::Command::new("git")
-            .arg("--no-optional-locks")
-            .arg("-C")
-            .arg(&folder)
-            .args(words)
-            .output()
-            .ok()?;
+        let out = pm_core::programs::output(
+            std::process::Command::new("git")
+                .arg("--no-optional-locks")
+                .arg("-C")
+                .arg(&folder)
+                .args(words),
+            b"",
+            std::time::Duration::from_secs(10),
+        )
+        .ok()?;
         out.status
             .success()
             .then(|| String::from_utf8_lossy(&out.stdout).trim_end().to_owned())

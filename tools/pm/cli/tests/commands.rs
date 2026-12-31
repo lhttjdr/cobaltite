@@ -286,7 +286,8 @@ fn same_each_time(text: &str, folder: &Path) -> String {
 }
 
 /// `commands.txt` is a session: each command with what it prints. `{R0002}` stands for the token of this run, `<<<` gives
-/// the standard input, `human T0004 through` is what the human does on the screen, `[1]` is the exit code when it is not 0. `# run <task> <command>` leaves the report of a test run
+/// the standard input, `human T0004 through` and
+/// `human says T0001 …` are what the human does on the screen, `[1]` is the exit code when it is not 0. `# run <task> <command>` leaves the report of a test run
 /// which ended with 101.
 ///
 /// Each command with a token is given without it first, where tokens lie about: it changes nothing.
@@ -317,6 +318,17 @@ fn a_session_of_each_command() {
             .and_then(|l| l.strip_suffix(" through"))
         {
             world.through(task);
+            continue;
+        }
+        if let Some((task, said)) = line
+            .strip_prefix("human says ")
+            .and_then(|l| l.split_once(' '))
+        {
+            world.human(
+                "POST",
+                &format!("/api/items/{task}/comments"),
+                json!({ "text": said.replace("\\n", "\n") }),
+            );
             continue;
         }
         let (words, input) = line.split_once(" <<< ").unwrap_or((line, ""));
@@ -510,6 +522,7 @@ fn wrong_use_ends_with_2() {
     for line in [
         "",
         "nothing",
+        "first T0001",
         "log",
         "hello java-a",
         "set T0001 size",
@@ -519,4 +532,96 @@ fn wrong_use_ends_with_2() {
         let (code, _, err) = world.pm(&split(&format!("-t {token} {line}")), "");
         assert_eq!((code, err.is_empty()), (2, false), "{line}: {err}");
     }
+}
+
+/// Stands between the program and the service: hands each request on. `answers`: how many of the first answers are lost.
+fn losing(world: &World, answers: usize) -> String {
+    let socket = TcpListener::bind("127.0.0.1:0").unwrap();
+    let (address, to) = (
+        socket.local_addr().unwrap().to_string(),
+        world.address.clone(),
+    );
+    std::thread::spawn(move || {
+        for (n, from) in socket.incoming().flatten().enumerate() {
+            let mut from = from;
+            from.set_read_timeout(Some(Duration::from_millis(200)))
+                .unwrap();
+            let mut request = Vec::new();
+            let _ = from.read_to_end(&mut request); // the program sends all and waits
+            let mut service = std::net::TcpStream::connect(&to).unwrap();
+            service.write_all(&request).unwrap();
+            let mut answer = Vec::new();
+            service.read_to_end(&mut answer).unwrap();
+            if n >= answers {
+                from.write_all(&answer).unwrap();
+            }
+        }
+    });
+    address
+}
+
+#[test]
+fn a_lost_answer_is_told_and_nothing_is_done_twice() {
+    let world = World::new();
+    let at = |address: String, line: &str| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_pm"));
+        command.args(["--server", &address]).args(split(line));
+        world.run(command, "")
+    };
+    // The program asks again by itself; the token was in the answer which was lost.
+    let (code, out, err) = at(losing(&world, 1), "hello pm");
+    assert_eq!((code, out.as_str()), (1, ""), "{err}");
+    assert_eq!(
+        err,
+        "You are registered as run R0001, but the answer with its token was lost, and it is given only once. Register again, in the place of R0001: pm hello pm --take-over\n"
+    );
+    let hello = world.done("hello pm --take-over");
+    let pm = hello.split_whitespace().last().unwrap();
+    // It gives up, and is given again by hand with the key it named.
+    for (line, count) in [
+        ("new Threads --template tool", "find Threads"),
+        ("comment T0001 seen", "comments T0001"),
+    ] {
+        let line = format!("-t {pm} --patience 0 {line}");
+        let (code, _, err) = at(losing(&world, 9), &line);
+        assert_eq!(code, 3, "{err}");
+        let key = err
+            .split_once("--key ")
+            .unwrap()
+            .1
+            .split(':')
+            .next()
+            .unwrap();
+        let before = world.last_change();
+        world.done(&format!("{line} --key {key}"));
+        assert_eq!(before, world.last_change(), "{line}");
+        let lines = world.done(count);
+        assert_eq!(
+            lines
+                .lines()
+                .filter(|l| l.contains("Threads") || l.contains("seen"))
+                .count(),
+            1,
+            "{lines}"
+        );
+    }
+    let (code, _, err) = world.pm(&split("--key a-b wake"), "");
+    assert_eq!(
+        (code, err.as_str()),
+        (2, "a-b is no key which a command named.\n")
+    );
+}
+
+#[test]
+fn a_service_which_says_nothing_is_away() {
+    let mut world = World::silent();
+    let socket = TcpListener::bind("127.0.0.1:0").unwrap(); // takes connections and never answers
+    world.address = socket.local_addr().unwrap().to_string();
+    let begun = std::time::Instant::now();
+    let (code, _, err) = world.pm(&split("--patience 1 wake"), "");
+    assert_eq!(code, 3, "{err}");
+    assert!(
+        err.contains("Try again.") && begun.elapsed() < Duration::from_secs(20),
+        "{err}"
+    );
 }

@@ -2,14 +2,16 @@
 
 use pm_api::Refusal;
 use serde_json::Value;
+use std::cell::Cell;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::{Error, Read, Result, Write};
 use std::net::TcpStream;
 use std::time::{Duration, Instant};
 
 /// So long it is tried again when the service does not answer.
 const PATIENCE: Duration = Duration::from_secs(30);
-/// A check of a hand-over may take 30 seconds for each program.
-const LONGEST_ANSWER: Duration = Duration::from_secs(180);
+/// A check of a hand-over may take 30 seconds for each program; everything else is there at once.
+const CHECKS: Duration = Duration::from_secs(180);
 
 pub enum Failed {
     /// The service said no.
@@ -23,15 +25,45 @@ pub struct Client {
     pub server: String,
     pub token: Option<String>,
     pub patience: Duration,
+    /// The key of each change begins with it.
+    key: String,
+    changed: Cell<bool>,
 }
 
 impl Client {
-    pub fn new(server: String, token: Option<String>, patience: Option<u64>) -> Client {
-        Client {
+    pub fn new(
+        server: String,
+        token: Option<String>,
+        patience: Option<u64>,
+        key: Option<String>,
+    ) -> std::result::Result<Client, String> {
+        let key = match key {
+            Some(key)
+                if key.is_empty()
+                    || key.len() > 100
+                    || !key.bytes().all(|b| b.is_ascii_alphanumeric()) =>
+            {
+                return Err(format!("{key} is no key which a command named."));
+            }
+            Some(key) => key,
+            None => {
+                let mut random = [0_u8; 16];
+                getrandom::fill(&mut random).map_err(|e| e.to_string())?;
+                random.iter().map(|b| format!("{b:02x}")).collect()
+            }
+        };
+        Ok(Client {
             server,
             token,
             patience: patience.map_or(PATIENCE, Duration::from_secs),
-        }
+            key,
+            changed: Cell::new(false),
+        })
+    }
+
+    /// The key of this command, when it asked for a change.
+    pub fn asked_for_a_change(&self) -> Option<&str> {
+        self.changed.get().then_some(self.key.as_str())
     }
 
     pub fn get(&self, path: &str) -> std::result::Result<Value, Failed> {
@@ -57,15 +89,26 @@ impl Client {
         }
         let body = body.map(|b| b.to_string()).unwrap_or_default();
         if method != "GET" {
-            let mut random = [0_u8; 16];
-            getrandom::fill(&mut random).map_err(|e| Failed::Away(e.to_string()))?;
-            let key: String = random.iter().map(|b| format!("{b:02x}")).collect();
+            // The same request of the same command has the same key, also when the command is given again.
+            let mut what = DefaultHasher::new();
+            (method, path, &body).hash(&mut what);
+            let key = format!("{}-{:x}", self.key, what.finish());
+            self.changed.set(true);
             head.push_str(&format!("Idempotency-Key: {key}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n", body.len()));
         }
         let request = format!("{head}\r\n{body}");
         let begun = Instant::now();
         loop {
-            match self.once(&request) {
+            // Not longer than the patience: a service which takes the connection and says nothing is away too.
+            let checks = ["/submit", "/submit/try", "/pass"]
+                .iter()
+                .any(|end| path.ends_with(end));
+            let longest = if checks {
+                CHECKS
+            } else {
+                self.patience.max(Duration::from_secs(1))
+            };
+            match self.once(&request, longest) {
                 Ok((status, answer)) if status < 400 => return Ok(answer),
                 Ok((status, answer)) => {
                     let words = format!("the service answered {status}: {answer}");
@@ -80,9 +123,10 @@ impl Client {
         }
     }
 
-    fn once(&self, request: &str) -> Result<(u16, Value)> {
+    fn once(&self, request: &str, longest: Duration) -> Result<(u16, Value)> {
         let mut stream = TcpStream::connect(&self.server)?;
-        stream.set_read_timeout(Some(LONGEST_ANSWER))?;
+        stream.set_read_timeout(Some(longest))?;
+        stream.set_write_timeout(Some(longest))?;
         stream.write_all(request.as_bytes())?;
         let mut answer = Vec::new();
         stream.read_to_end(&mut answer)?;

@@ -29,6 +29,9 @@ pub struct Cli {
     /// So many seconds an answer is waited for; 30.
     #[arg(long, global = true, value_name = "SECONDS", hide = true)]
     pub patience: Option<u64>,
+    /// Only when a command got no answer: the key it named, so that nothing is done twice.
+    #[arg(long, global = true, hide = true)]
+    pub key: Option<String>,
     #[command(subcommand)]
     pub command: Command,
 }
@@ -274,8 +277,14 @@ pub enum Command {
         u: i64,
         ground: String,
     },
-    /// Before all others, with the words of the user; without words back into its order
-    First { id: String, words: Option<String> },
+    /// Before all others, with the words of the user; with --told back into its order
+    First {
+        id: String,
+        words: Option<String>,
+        /// The words with which the user took it back
+        #[arg(long, conflicts_with = "words", required_unless_present = "words")]
+        told: Option<String>,
+    },
     /// A task which is through was joined into `next`
     Joined { id: String, commit: String },
     /// Workers
@@ -293,7 +302,7 @@ pub enum Command {
     /// The first command of a session of the PM: pm hello pm
     Hello {
         who: String,
-        #[arg(long)]
+        #[arg(long, hide = true)]
         take_over: bool,
     },
     /// Files of the service

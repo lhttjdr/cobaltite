@@ -97,10 +97,8 @@ impl Snapshot {
 
     /// Adds when each task took which state, from the commits of the ledger.
     pub fn with_history(mut self, repository: &Path) -> Result<Snapshot> {
-        let out = Command::new("git")
-            .arg("-C")
-            .arg(repository)
-            .args([
+        let out = crate::programs::output(
+            Command::new("git").arg("-C").arg(repository).args([
                 "log",
                 "--reverse",
                 "--format=C %h %ct",
@@ -113,8 +111,10 @@ impl Snapshot {
                 "HEAD",
                 "--",
                 ".claude/ledger/tasks",
-            ])
-            .output()?;
+            ]),
+            b"",
+            std::time::Duration::from_secs(120),
+        )?;
         if !out.status.success() {
             return Err(std::io::Error::other(
                 String::from_utf8_lossy(&out.stderr).trim().to_owned(),

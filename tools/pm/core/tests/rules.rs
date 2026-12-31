@@ -126,7 +126,7 @@ fn cases() -> Vec<Case> {
             PmActive,
             "pm",
             Request::Hello { take_over: false },
-            "pm is active since ? (last act ?). Take over: pm hello pm --take-over.",
+            "pm is active since ? (last act ?). There is one PM: ask it, or wait until it has been quiet for 10 minutes.",
             |t| t.later(599),
             |t| {
                 t.later(1);

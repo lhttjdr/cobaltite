@@ -203,18 +203,18 @@ pub fn restore(backup: &Path, database: &Path, repository: &Path, now: &str) -> 
             );
         }
     }
-    let tree = Command::new("git")
-        .arg("-C")
-        .arg(repository)
-        .args([
+    let tree = crate::programs::output(
+        Command::new("git").arg("-C").arg(repository).args([
             "ls-tree",
             "-r",
             "--name-only",
             "HEAD",
             "--",
             ".claude/ledger",
-        ])
-        .output();
+        ]),
+        b"",
+        std::time::Duration::from_secs(30),
+    );
     for path in tree
         .map(|t| String::from_utf8_lossy(&t.stdout).into_owned())
         .unwrap_or_default()
@@ -304,11 +304,12 @@ pub fn copy_away(command: &[String], files: &[PathBuf]) -> std::result::Result<(
     let Some((program, words)) = command.split_first() else {
         return Err("no command for the copy is set".into());
     };
-    let done = Command::new(program)
-        .args(words)
-        .args(files)
-        .output()
-        .map_err(|e| format!("{program}: {e}"))?;
+    let done = crate::programs::output(
+        Command::new(program).args(words).args(files),
+        b"",
+        std::time::Duration::from_secs(900),
+    )
+    .map_err(|e| format!("{program}: {e}"))?;
     if done.status.success() {
         Ok(())
     } else {

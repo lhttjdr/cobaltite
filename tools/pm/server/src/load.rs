@@ -13,12 +13,12 @@ fn git(repository: &Path, words: &[&str]) -> Result<String, Refusal> {
             format!("git {} in {}: {why}", words.join(" "), repository.display()),
         )
     };
-    let out = Command::new("git")
-        .arg("-C")
-        .arg(repository)
-        .args(words)
-        .output()
-        .map_err(|e| failed(e.to_string()))?;
+    let out = pm_core::programs::output(
+        Command::new("git").arg("-C").arg(repository).args(words),
+        b"",
+        std::time::Duration::from_secs(30),
+    )
+    .map_err(|e| failed(e.to_string()))?;
     if !out.status.success() {
         return Err(failed(
             String::from_utf8_lossy(&out.stderr).trim().to_owned(),

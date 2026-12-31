@@ -194,7 +194,7 @@ impl Reader {
     }
 
     /// All that a new run has to know of the work of a user (DESIGN.md, 2.3), but for what git and the disk say.
-    pub fn brief(&self, user: &str, run: Option<&str>) -> Result<Value> {
+    pub fn brief(&self, user: &str, run: Option<&str>, all: bool) -> Result<Value> {
         let _moment = self.0.unchecked_transaction().map_err(internal)?;
         let mut brief = self.me(user, run)?;
         let Some(task) = brief["task"].as_str().map(str::to_owned) else {
@@ -237,24 +237,40 @@ impl Reader {
                     &task
                 )?),
             ),
-            // The last ones, the oldest of them first.
             (
                 "comments",
                 json!(rows(
-                    "SELECT * FROM (SELECT * FROM entry WHERE kind = 'comment' AND user IS NOT NULL AND (item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step')) ORDER BY number DESC LIMIT 5) ORDER BY number",
+                    "SELECT * FROM entry WHERE kind = 'comment' AND user IS NOT NULL AND (item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step')) ORDER BY number",
                     &task
                 )?),
             ),
             (
                 "log",
                 json!(rows(
-                    "SELECT * FROM (SELECT * FROM entry WHERE kind = 'log' AND (item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step')) ORDER BY number DESC LIMIT 10) ORDER BY number",
+                    "SELECT * FROM entry WHERE kind = 'log' AND (item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step')) ORDER BY number",
                     &task
                 )?),
             ),
         ];
         for (name, value) in parts {
             brief[name] = value;
+        }
+        // Of the log and of the comments of the others the last ones. What the user said stands there from the first one on.
+        for (name, most) in [("comments", 5), ("log", 10)] {
+            let of_user = |e: &Value| name == "comments" && e["user"] == json!("human");
+            let Some(entries) = brief[name].as_array_mut() else {
+                continue;
+            };
+            let others = entries.iter().filter(|e| !of_user(e)).count();
+            let mut left_out = if all { 0 } else { others.saturating_sub(most) };
+            brief[format!("{name}_left_out")] = json!(left_out);
+            if let Some(entries) = brief[name].as_array_mut() {
+                entries.retain(|e| {
+                    let out = left_out > 0 && !of_user(e);
+                    left_out -= usize::from(out);
+                    !out
+                });
+            }
         }
         Ok(brief)
     }
@@ -265,7 +281,7 @@ impl Reader {
             AND (?4 IS NULL OR instr(lower(title), lower(?4)) > 0 OR instr(lower(coalesce(short, '')), lower(?4)) > 0)
             AND (?5 IS NULL OR (length(id), id) > (length(?5), ?5)) AND (?7 IS NULL OR EXISTS (SELECT 1 FROM assignment a JOIN item s ON s.id = a.step WHERE a.user = ?7 AND a.until IS NULL AND item.id IN (s.id, s.parent)))
             AND (?8 IS NULL OR id IN (SELECT task FROM sprint_task WHERE sprint = ?8))
-            AND (?9 IS NULL OR id IN (SELECT task FROM delivery_task WHERE delivery = ?9)) ORDER BY length(id), id LIMIT ?6";
+            AND (?9 IS NULL OR id IN (SELECT task FROM delivery_task WHERE delivery = ?9 AND outcome IS NOT 'taken_out')) ORDER BY length(id), id LIMIT ?6";
         let _moment = self.0.unchecked_transaction().map_err(internal)?;
         let ItemFilter {
             kind,

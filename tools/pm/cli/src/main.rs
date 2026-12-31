@@ -10,7 +10,7 @@ use args::{Cli, Command, Delivery, Run, Sprint, Step, Template, User};
 use clap::Parser;
 use client::{Client, Failed, part};
 use serde_json::{Map, Value, json};
-use show::{Clock, PATH, word};
+use show::{Clock, Cut, PATH, word};
 use std::io::Read;
 use std::process::ExitCode;
 
@@ -19,6 +19,8 @@ enum End {
     Failed(Failed),
     /// It was used wrongly.
     Wrong(String),
+    /// Done, but what it gave is lost.
+    Lost(String),
     /// Not done, and that has been said.
     No,
 }
@@ -33,7 +35,13 @@ type Done<T = ()> = Result<T, End>;
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
-    let client = Client::new(cli.server.clone(), cli.token.clone(), cli.patience);
+    let client = match Client::new(cli.server, cli.token, cli.patience, cli.key) {
+        Ok(client) => client,
+        Err(why) => {
+            eprintln!("{why}");
+            return ExitCode::from(2);
+        }
+    };
     let pm = Pm {
         client,
         json: cli.json,
@@ -54,13 +62,23 @@ fn main() -> ExitCode {
             }
             ExitCode::from(1)
         }
+        Err(End::Lost(words)) => {
+            eprintln!("{words}");
+            ExitCode::from(1)
+        }
         Err(End::Wrong(words)) => {
             eprintln!("{words}");
             ExitCode::from(2)
         }
         Err(End::Failed(Failed::Away(why))) => {
             eprintln!(
-                "The service does not answer ({why}). It is not known whether anything was done; try again, and write nothing to a file instead."
+                "The service does not answer ({why}). {} Write nothing to a file instead.",
+                match pm.client.asked_for_a_change() {
+                    Some(key) => format!(
+                        "It is not known whether anything was done. Give the same command again with --key {key}: what was done is not done twice."
+                    ),
+                    None => "Try again.".into(),
+                }
             );
             ExitCode::from(3)
         }
@@ -146,18 +164,73 @@ impl Pm {
         &self,
         path: &str,
         most: usize,
-        lines: impl FnOnce(&Value, Clock) -> Vec<String>,
+        how: &str,
+        lines: impl FnOnce(&Value, Clock, &Cut) -> Vec<String>,
     ) -> Done<Value> {
         let answer = self.client.get(path)?;
+        self.shown(&answer, most, how, lines)?;
+        Ok(answer)
+    }
+
+    /// `how`: the command which was given; with `--all` it leaves out nothing.
+    fn shown(
+        &self,
+        answer: &Value,
+        most: usize,
+        how: &str,
+        lines: impl FnOnce(&Value, Clock, &Cut) -> Vec<String>,
+    ) -> Done {
         if self.json {
             show::out(&answer.to_string());
-        } else {
-            show::print(
-                &lines(&answer, self.clock()?),
-                if self.all { usize::MAX } else { most },
-            );
+            return Ok(());
         }
-        Ok(answer)
+        let cut = Cut::new(self.all, &format!("pm {how} --all"));
+        let lines = lines(answer, self.clock()?, &cut);
+        cut.lines(lines, most).iter().for_each(|l| show::out(l));
+        Ok(())
+    }
+
+    /// Of a history the last 40 changes, or from the first one on.
+    fn history(&self, of: &str) -> Done {
+        // Users have small letters: java-b. Items do not: T1213, B307, 2027-01-01.
+        let of_item = of.starts_with(|c: char| c.is_ascii_uppercase() || c.is_ascii_digit());
+        let path = format!(
+            "/api/changes?{}={}",
+            if of_item { "item" } else { "user" },
+            part(of)
+        );
+        // One more than is shown tells whether there are older ones.
+        let mut found = self.client.get(&if self.all {
+            path.clone()
+        } else {
+            format!("{path}&last=41")
+        })?;
+        while let Some(since) = found["next"].as_i64() {
+            let mut more = self.client.get(&format!("{path}&since={since}"))?;
+            if let (Some(all), Some(new)) = (
+                found["changes"].as_array_mut(),
+                more["changes"].as_array_mut(),
+            ) {
+                all.append(new);
+            }
+            found["next"] = more["next"].take();
+        }
+        let older = !self.all && found["changes"].as_array().is_some_and(|c| c.len() > 40);
+        if older && let Some(changes) = found["changes"].as_array_mut() {
+            changes.remove(0);
+        }
+        self.shown(
+            &found,
+            usize::MAX,
+            &format!("history {of}"),
+            |f, clock, cut| {
+                let mut lines = show::history(f, clock, cut);
+                if older {
+                    lines.insert(0, cut.left_out("older changes"));
+                }
+                lines
+            },
+        )
     }
 
     /// `T1213.3` for `T1213.3`, `T1213.code` and `T1213 code`.
@@ -220,7 +293,11 @@ impl Pm {
 
     fn run(&self, command: Command) -> Done {
         match command {
-            Command::Brief => self.read("/api/brief", 80, |b, clock| show::brief(b, clock, self.client.token.as_deref().unwrap_or_default())).map(drop),
+            Command::Brief => {
+                let token = self.client.token.as_deref().unwrap_or_default();
+                let path = if self.all { "/api/brief?all=true" } else { "/api/brief" };
+                self.read(path, usize::MAX, &format!("-t {token} brief"), |b, clock, cut| show::brief(b, clock, token, cut)).map(drop)
+            },
             Command::Start => {
                 let step = self.my_step(None)?;
                 let me = self.client.get("/api/me")?;
@@ -236,7 +313,7 @@ impl Pm {
             }
             Command::Block { reason } => {
                 let step = self.my_step(None)?;
-                self.post(&format!("/api/steps/{step}/block"), json!({ "why": reason }), |_| format!("{step} is blocked. The PM decides; you keep it."))
+                self.post(&format!("/api/steps/{step}/block"), json!({ "why": text(reason)? }), |_| format!("{step} is blocked. The PM decides; you keep it."))
             }
             Command::Submit { what, commit, confirm, only_try, for_user, step } => {
                 let step = self.my_step(step)?;
@@ -299,21 +376,17 @@ impl Pm {
                 self.list(&[("state", state), ("user", user), ("sprint", sprint), ("delivery", delivery), ("kind", Some(kind)), ("parent", parent)])
             }
             Command::Find { words } => self.list(&[("q", Some(words)), ("kind", Some("task".into()))]),
-            Command::History { of } => {
-                // Users have small letters: java-b. Items do not: T1213, B307, 2027-01-01.
-                let of_item = of.starts_with(|c: char| c.is_ascii_uppercase() || c.is_ascii_digit());
-                let path = format!("/api/changes?{}={}&last={}", if of_item { "item" } else { "user" }, part(&of), if self.all { 200 } else { 40 });
-                self.read(&path, 40, show::history).map(drop)
-            }
-            Command::Comments { id } => self.read(&format!("/api/items/{}?with=comments", part(&id)), 40, show::comments).map(drop),
+            Command::History { of } => self.history(&of),
+            Command::Comments { id } => self.read(&format!("/api/items/{}?with=comments", part(&id)), 40, &format!("comments {id}"), |i, clock, _| show::comments(i, clock)).map(drop),
             Command::Team { role, retired } => {
                 let path = role.map_or("/api/users".into(), |r| format!("/api/users?role={}", part(&r)));
-                self.read(&path, 40, |t, clock| show::team(t, clock, retired)).map(drop)
+                self.read(&path, 40, if retired { "team --retired" } else { "team" }, |t, clock, _| show::team(t, clock, retired)).map(drop)
             }
-            Command::Wake => self.read("/api/wake", 40, show::wake).map(drop),
+            Command::Wake => self.read("/api/wake", 40, "wake", show::wake).map(drop),
             Command::Next { delivery, points } => {
-                let path = delivery.map_or("/api/next".into(), |d| format!("/api/next?delivery={}", part(&d)));
-                self.read(&path, 40, |n, _| show::next(n, points, self.all)).map(drop)
+                let path = delivery.as_ref().map_or("/api/next".into(), |d| format!("/api/next?delivery={}", part(d)));
+                let how = format!("next{}{}", delivery.map(|d| format!(" {d}")).unwrap_or_default(), if points { " --points" } else { "" });
+                self.read(&path, 40, &how, |n, _, cut| show::next(n, points, cut)).map(drop)
             }
             Command::Check { delivery, push, confirm } => self.check(&delivery, push, &confirm),
             Command::New { title, template, short, parent, brief, small } => {
@@ -368,9 +441,10 @@ impl Pm {
                 let body = json!({ "c": c, "m": m, "r": r, "g": g, "u": u, "ground": ground });
                 self.post(&format!("/api/items/{}/marks", part(&id)), body, |a| format!("{id}: {} points", show::number(&a["points"])))
             }
-            Command::First { id, words } => {
+            Command::First { id, words, told } => {
+                // Nothing is put into the mouth of the user: who takes it back says with which words.
                 let line = format!("{id} {}", if words.is_some() { "is first" } else { "is back in its order" });
-                let told = words.clone().unwrap_or_else(|| "no longer first".into());
+                let told = told.or_else(|| words.clone());
                 self.post(&format!("/api/items/{}/first", part(&id)), json!({ "words": words, "told": told }), |_| line)
             }
             Command::Joined { id, commit } => self.post(&format!("/api/items/{}/join", part(&id)), json!({ "commit": commit }), |_| format!("{id} is joined into next: {commit}")),
@@ -382,7 +456,14 @@ impl Pm {
                 if who != "pm" {
                     return Err(End::Wrong("Only the PM registers itself: pm hello pm. Others get their token from the PM.".into()));
                 }
-                self.post("/api/hello", json!({ "take_over": take_over }), |a| format!("pm, run {}. Give this with every command:\n{PATH} -t {}", word(a, "run"), word(a, "token")))
+                let answer = self.client.send("POST", "/api/hello", Some(json!({ "take_over": take_over })))?;
+                let run = word(&answer, "run");
+                // The first answer was lost, and a token is given only once.
+                let Some(token) = answer["token"].as_str() else {
+                    return Err(End::Lost(format!("You are registered as run {run}, but the answer with its token was lost, and it is given only once. Register again, in the place of {run}: pm hello pm --take-over")));
+                };
+                show::out(&if self.json { answer.to_string() } else { format!("pm, run {run}. Give this with every command:\n{PATH} -t {token}") });
+                Ok(())
             }
             Command::Template(Template::Load) => self.post("/api/templates/load", json!({}), |a| format!("from main: {}", strings(a, "loaded").join(", "))),
         }
@@ -416,19 +497,30 @@ impl Pm {
         // A sprint is called by its day.
         if id.len() == 10 && id.as_bytes()[0].is_ascii_digit() {
             return self
-                .read(&format!("/api/sprints/{}", part(id)), 40, show::sprint)
+                .read(
+                    &format!("/api/sprints/{}", part(id)),
+                    40,
+                    &format!("show {id}"),
+                    show::sprint,
+                )
                 .map(drop);
         }
         if id.starts_with('B') && !id.contains('.') {
             return self
-                .read(&format!("/api/deliveries/{}", part(id)), 40, show::delivery)
+                .read(
+                    &format!("/api/deliveries/{}", part(id)),
+                    40,
+                    &format!("show {id}"),
+                    show::delivery,
+                )
                 .map(drop);
         }
         let path = format!(
             "/api/items/{}?with=sections,steps,users,depends,claims,links,log,comments,reviews,waivers",
             part(id)
         );
-        self.read(&path, 40, show::item).map(drop)
+        self.read(&path, 40, &format!("show {id}"), show::item)
+            .map(drop)
     }
 
     fn list(&self, filters: &[(&str, Option<String>)]) -> Done {
@@ -438,12 +530,14 @@ impl Pm {
             .collect();
         let path = format!("/api/items?{}", words.join("&"));
         if !self.all || self.json {
-            return self.read(&path, 40, |found, _| show::list(found)).map(drop);
+            return self
+                .read(&path, 40, "list …", |found, _, _| show::list(found))
+                .map(drop);
         }
         let mut after = String::new();
         loop {
             let found = self.client.get(&format!("{path}{after}"))?;
-            show::print(&show::rows(&found), usize::MAX);
+            show::rows(&found).iter().for_each(|l| show::out(l));
             match found["next"].as_str() {
                 Some(next) => after = format!("&after={}", part(next)),
                 None => return Ok(()),
@@ -456,7 +550,8 @@ impl Pm {
             let found = self.read(
                 &format!("/api/next?delivery={}", part(delivery)),
                 40,
-                |n, _| show::next(n, false, self.all),
+                &format!("check {delivery}"),
+                |n, _, cut| show::next(n, false, cut),
             )?;
             return if found["not_through"] == 0 {
                 Ok(())
@@ -565,9 +660,15 @@ impl Pm {
                 .filter(|r| claims || r["kind"] == "finish")
                 .map(|r| word(r, if claims { "pattern" } else { "on_item" }))
                 .collect();
-            // First what comes, so that a refusal leaves what was there.
-            for new in wanted.iter().filter(|w| !have.contains(&w.as_str())) {
-                self.client.send(
+            // First what comes, so that a refusal leaves what was there. `docs/{a,b}.md` stands there as two claims: the
+            // answer says which.
+            let mut stays: Vec<String> = Vec::new();
+            for new in &wanted {
+                if !claims && have.contains(&new.as_str()) {
+                    stays.push(new.clone());
+                    continue;
+                }
+                let answer = self.client.send(
                     "POST",
                     &format!("{path}/{list}"),
                     Some(if claims {
@@ -576,8 +677,14 @@ impl Pm {
                         json!({ "on": new, "kind": "finish" })
                     }),
                 )?;
+                match answer["patterns"].as_array() {
+                    Some(all) => {
+                        stays.extend(all.iter().filter_map(Value::as_str).map(str::to_owned))
+                    }
+                    None => stays.push(new.clone()),
+                }
             }
-            for old in have.iter().filter(|h| !wanted.iter().any(|w| w == *h)) {
+            for old in have.iter().filter(|h| !stays.iter().any(|s| s == *h)) {
                 self.client.send(
                     "DELETE",
                     &format!("{path}/{list}"),
@@ -631,7 +738,9 @@ impl Pm {
                 if self.json {
                     show::out(&found.to_string());
                 } else {
-                    show::print(&show::user(&found, self.clock()?), 40);
+                    show::user(&found, self.clock()?)
+                        .iter()
+                        .for_each(|l| show::out(l));
                 }
                 Ok(())
             }

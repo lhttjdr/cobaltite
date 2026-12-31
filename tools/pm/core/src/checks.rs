@@ -1,15 +1,15 @@
 //! The checks of a template (DESIGN.md, section 5): run before the change, without holding up others.
 
+use crate::programs::output;
 use crate::rows::Tx;
 use crate::templates::{At, Check};
 use crate::work::{Place, returns_of};
 use crate::{Result, permissions::waived};
 use pm_api::{Code, Refusal, Request};
 use serde_json::{Value, json};
-use std::io::{Read, Write};
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::process::Command;
+use std::time::Duration;
 
 const LONGEST: Duration = Duration::from_secs(30);
 
@@ -134,11 +134,14 @@ impl Checks {
     /// The folder with `checks/` of `main`. It is written once for each state of these files.
     fn programs(&self) -> std::io::Result<PathBuf> {
         let git = |words: &[&str]| {
-            let out = Command::new("git")
-                .arg("-C")
-                .arg(&self.places.repository)
-                .args(words)
-                .output()?;
+            let out = output(
+                Command::new("git")
+                    .arg("-C")
+                    .arg(&self.places.repository)
+                    .args(words),
+                b"",
+                std::time::Duration::from_secs(30),
+            )?;
             if out.status.success() {
                 return Ok(out.stdout);
             }
@@ -184,48 +187,16 @@ impl Checks {
         let (program, rest) = words
             .split_first()
             .ok_or_else(|| std::io::Error::other("no program"))?;
-        let mut child = Command::new(program)
-            .args(rest)
-            .current_dir(self.programs()?)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()?;
-        // A program which does not read its input is no fault.
-        if let Some(mut input) = child.stdin.take() {
-            let _ = input.write_all(self.input.to_string().as_bytes());
-        }
-        let read = |from: Option<Box<dyn Read + Send>>| {
-            std::thread::spawn(move || {
-                let mut bytes = Vec::new();
-                if let Some(mut from) = from {
-                    let _ = from.read_to_end(&mut bytes);
-                }
-                String::from_utf8_lossy(&bytes).into_owned()
-            })
-        };
-        let out = read(child.stdout.take().map(|o| Box::new(o) as _));
-        let err = read(child.stderr.take().map(|o| Box::new(o) as _));
-        let begun = Instant::now();
-        let status = loop {
-            if let Some(status) = child.try_wait()? {
-                break status;
-            }
-            if begun.elapsed() > LONGEST {
-                child.kill()?;
-                child.wait()?;
-                return Err(std::io::Error::other("it took more than 30 seconds"));
-            }
-            std::thread::sleep(Duration::from_millis(20));
-        };
-        let lines = |t: std::thread::JoinHandle<String>| {
-            t.join()
-                .unwrap_or_default()
+        let mut command = Command::new(program);
+        command.args(rest).current_dir(self.programs()?);
+        let done = output(&mut command, self.input.to_string().as_bytes(), LONGEST)?;
+        let lines = |b: &[u8]| {
+            String::from_utf8_lossy(b)
                 .lines()
                 .map(str::to_owned)
                 .collect::<Vec<_>>()
         };
-        let (out, err) = (lines(out), lines(err));
+        let (status, out, err) = (done.status, lines(&done.stdout), lines(&done.stderr));
         Ok(match status.code() {
             Some(0) => Vec::new(),
             Some(1) if !out.is_empty() => out,

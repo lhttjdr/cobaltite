@@ -13,6 +13,7 @@ mod ledger;
 mod names;
 mod permissions;
 mod points;
+pub mod programs;
 mod read;
 mod requests;
 mod rows;

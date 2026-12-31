@@ -744,6 +744,12 @@ fn while_the_files_rule_only_the_team_and_the_goals_are_changed_here() {
             text: "a".into(),
         },
     ] {
+        let who = Actor {
+            user: "human".into(),
+            run: None,
+        };
+        let would = test.store.would(&who, &request).unwrap_err();
+        assert_eq!(would.error, Code::Mirror, "asking first says the same");
         assert_eq!(test.refused("human", request).error, Code::Mirror);
     }
     let java = test

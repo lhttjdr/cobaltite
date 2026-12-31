@@ -300,6 +300,7 @@ impl Store {
         let roles = roles_of(&tx, request)?;
         permissions::check(&tx, &roles, &user, request)?;
         words::check(&tx, request)?;
+        crate::ledger::may_change(&tx, request)?;
         requests::apply(&mut tx, &roles, &user, who, request)?;
         Ok(()) // the transaction is given up here
     }
