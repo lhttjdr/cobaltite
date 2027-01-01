@@ -163,6 +163,8 @@ impl World {
         }
         std::fs::remove_file(repository.join("src/delete.txt")).unwrap();
         git(&repository, &["mv", "src/rename.txt", "src/renamed.txt"]);
+        // A secret path renamed to a non-secret one stays hidden: the entry's `was` is secret (C35).
+        git(&repository, &["mv", "certs/key.pem", "certs/moved.txt"]);
         git(&repository, &["add", "-A"]);
         git_env(&repository, &["commit", "-qm", "words of the Bunny Hill"], Some(&date(1600)));
         let b = git(&repository, &["rev-parse", "HEAD"]);
@@ -799,10 +801,19 @@ fn diff_path_match() {
     // Secret paths are refused with the file words.
     let secret = world.diff(&world.a, &world.b, Some(".env")).unwrap_err();
     assert_eq!(secret.message, "没有这个文件。");
-    // Secret files are left out of the list; a file whose text names .env keeps it.
+    // A secret path renamed to a non-secret one is not matched by its old name either (C35).
+    let old_secret = world.diff(&world.a, &world.b, Some("certs/key.pem")).unwrap_err();
+    assert_eq!(old_secret.error, Code::NotFound);
+    assert_eq!(old_secret.message, "没有这个文件。");
+    let renamed_secret = world.diff(&world.a, &world.b, Some("certs/moved.txt")).unwrap_err();
+    assert_eq!(renamed_secret.error, Code::NotFound);
+    assert_eq!(renamed_secret.message, "这两个提交之间没有改这个文件。");
+    // Secret files are left out of the list, also when only their old name (was) is secret;
+    // a file whose text names .env keeps it.
     let list = world.diff(&world.a, &world.b, None).unwrap();
     let files = list["files"].as_array().unwrap();
     assert!(!files.iter().any(|f| f["path"] == ".env"));
+    assert!(!files.iter().any(|f| f["path"] == "certs/moved.txt" || f["was"] == "certs/key.pem"));
     assert!(files.iter().any(|f| f["path"] == "src/mention.env.txt"));
     let mentioning = world.diff(&world.a, &world.b, Some("src/mention.env.txt")).unwrap();
     assert!(mentioning["diff"].as_str().unwrap().contains(".env"));
