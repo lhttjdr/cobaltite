@@ -1,5 +1,36 @@
+diff --git a/crates/cobaltite-interp/src/files.rs b/crates/cobaltite-interp/src/files.rs
+index a18cef33eb..69461ba972 100644
+--- a/crates/cobaltite-interp/src/files.rs
++++ b/crates/cobaltite-interp/src/files.rs
+@@ -864,6 +864,26 @@ impl<'a> Machine<'a> {
+         self.undefined.check(range.clone(), name, &self.programs[self.current.program].unspecified).map_err(Problem::Text)
+     }
+ 
++    /// For a place which a statement fills: a mark of LOCAL-STORAGE without a VALUE in it is no use ([`undefined::unset_filled`]).
++    pub(crate) fn check_defined_without_unset(&self, range: &Range<usize>, name: &str) -> Result1<()> {
++        self.undefined.check_without_unset(range.clone(), name, &self.programs[self.current.program].unspecified).map_err(Problem::Text)
++    }
++
++    /// The bytes of these places are used, except that the `unset` bytes of those in `filled` are not.
++    pub(crate) fn check_used(&self, used: &[std::borrow::Cow<'_, Place>], filled: &[&Place], passes_over: bool) -> Result1<()> {
++        let program = &self.programs[self.current.program];
++        for p in used.iter().filter(|p| undefined::is_watched(program, p)) {
++            if let Some(range) = self.range_to_look_at(p, passes_over)? {
++                if filled.iter().any(|f| std::ptr::eq(*f, &**p)) {
++                    self.check_defined_without_unset(&range, &p.name)?;
++                } else {
++                    self.check_defined(&range, &p.name)?;
++                }
++            }
++        }
++        Ok(())
++    }
++
+     /// [MF] HOSTFD (HRCDRHCDIR8S): the files whose record area is there only while they are open,
+     /// and which these places reach, must be open: UFI039.
+     fn check_hostfd(&self, reached: Vec<(FileId, String)>) -> Result1<()> {
 diff --git a/crates/cobaltite-interp/src/lib.rs b/crates/cobaltite-interp/src/lib.rs
-index 83e2544cca..1c3b149b75 100644
+index 83e2544cca..2c27688f4e 100644
 --- a/crates/cobaltite-interp/src/lib.rs
 +++ b/crates/cobaltite-interp/src/lib.rs
 @@ -416,7 +416,7 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
@@ -132,7 +163,44 @@ index 83e2544cca..1c3b149b75 100644
              match lasting {
                  Some(lasting) => {
                      let used = looks.defined.get_or_init(|| {
-@@ -3363,7 +3384,7 @@ impl<'a> Machine<'a> {
+@@ -2870,15 +2891,21 @@ impl<'a> Machine<'a> {
+                         used.retain(|p| undefined::is_watched(program, p));
+                         used
+                     });
++                    let filled = undefined::unset_filled(program, lasting);
+                     for p in used {
+                         if let Some(range) = self.range_to_look_at(p, looks.passes_over)? {
+-                            self.check_defined(&range, &p.name)?;
++                            if filled.iter().any(|f| std::ptr::eq(*f, &**p)) {
++                                self.check_defined_without_unset(&range, &p.name)?;
++                            } else {
++                                self.check_defined(&range, &p.name)?;
++                            }
+                         }
+                     }
+                 }
+                 None => {
+                     let used = undefined::used_at(program, operation, looks.first, Moment::Before);
+-                    self.check_places(&used.iter().map(|p| &**p).collect::<Vec<_>>(), looks.passes_over)?;
++                    let filled = undefined::unset_filled(program, operation);
++                    self.check_used(&used, &filled, looks.passes_over)?;
+                 }
+             }
+         }
+@@ -2920,8 +2947,10 @@ impl<'a> Machine<'a> {
+     #[inline(never)]
+     fn look_in_turn(&self, turns: Turns, n: usize) -> Result1<()> {
+         if !self.undefined.is_empty() {
+-            let used = undefined::used_at(&self.programs[self.current.program], turns.operation, turns.first, Moment::Turn(n));
+-            self.check_all(&used.iter().map(|p| &**p).collect::<Vec<_>>())?;
++            let program = &self.programs[self.current.program];
++            let used = undefined::used_at(program, turns.operation, turns.first, Moment::Turn(n));
++            let filled = undefined::unset_filled(program, turns.operation);
++            self.check_used(&used, &filled, true)?;
+         }
+         self.check_known_in(turns, Moment::Turn(n))
+     }
+@@ -3363,7 +3392,7 @@ impl<'a> Machine<'a> {
          // [MF] HOSTFD (HRCDRHCDIR8S): files whose record area is there only while they are open.
          self.check_hostfd_condition(c)?;
          self.memory.listed(self.callers.len(), c, || [undefined::condition_uses(c), undefined::condition_uses(c)]);
@@ -157,25 +225,32 @@ index 38b1420e82..aa90ec4774 100644
      pub carries_undefined: bool,
      /// The records of its own storage which other programs use too: GLOBAL ones, and EXTERNAL ones
 diff --git a/crates/cobaltite-ir/src/lower.rs b/crates/cobaltite-ir/src/lower.rs
-index 015d550687..439bb7d5de 100644
+index 015d550687..c870839af3 100644
 --- a/crates/cobaltite-ir/src/lower.rs
 +++ b/crates/cobaltite-ir/src/lower.rs
-@@ -952,10 +952,14 @@ fn program<'a>(
+@@ -952,7 +952,9 @@ fn program<'a>(
      l.static_in_copies(model);
      let shared = l.shared_by_objects(&unit);
      let mut values = l.markup_registers(model);
-+    let mut given: Vec<Range<usize>> = values.iter().map(|(a, b)| *a..*a + b.len()).collect();
++    let markup = values.len();
      values.extend(l.cleared());
 +    let first_given = values.len();
      values.extend(l.initial_values());
      values.extend(std::mem::take(&mut l.any_length_values));
      values.extend(std::mem::take(&mut l.sqlca_values));
+@@ -964,6 +966,11 @@ fn program<'a>(
+         None
+     }));
+     values.extend(l.describe_screens());
++    // Every value the lowering gives, after `cleared`: the markup registers, VALUE clauses, ANY LENGTH, the SQLCA,
++    // the DEBUGGING items and the screen items. The bytes after `cleared` are not "given" (DEFAULTBYTE does not count).
++    let mut given: Vec<Range<usize>> = values[..markup].iter().map(|(a, b)| *a..*a + b.len()).collect();
 +    given.extend(values[first_given..].iter().map(|(a, b)| *a..*a + b.len()));
 +    let unset = if matches!(unit, Unit::Program) && std::env::var("MUT").as_deref() != Ok("off") { l.unset(given) } else { Vec::new() };
-     l.describe_files();
-     l.check_wide_currency();
-     l.describe_communications();
-@@ -1228,6 +1232,8 @@ fn program<'a>(
+     l.describe_outer_files();
+     l.statements_at(model);
+     // VAR and ARRAYLEN first, which the hosts of the query of a cursor have too (G 4-34).
+@@ -1228,6 +1235,8 @@ fn program<'a>(
          oracle: l.oracle,
          unspecified: l.program.settings.rules.unspecified.clone(),
          watched: Vec::new(),
@@ -184,7 +259,7 @@ index 015d550687..439bb7d5de 100644
          carries_undefined: false,
          global_storage: Vec::new(),
          given_storage: Vec::new(),
-@@ -1254,17 +1260,21 @@ fn program<'a>(
+@@ -1254,17 +1263,21 @@ fn program<'a>(
      // Each record of a storage which is given away begins where that does.
      let given = &l.unknown.addresses.given_away[l.id];
      program.given_storage = (l.records.iter()).filter(|(&i, r)| r.0 == Area::Own && given.contains(&cobaltite_semantics::first_there(p, i))).map(|(&i, r)| r.1..r.1 + size(i)).collect();
@@ -207,7 +282,7 @@ index 015d550687..439bb7d5de 100644
      Ok(program)
  }
  
-@@ -2276,6 +2286,41 @@ impl<'a> Lowerer<'a> {
+@@ -2276,6 +2289,41 @@ impl<'a> Lowerer<'a> {
          Number { repr: Repr::Native { is_little: self.rules.is_little_endian }, ..Number::counter(digits) }
      }
  
@@ -250,10 +325,10 @@ index 015d550687..439bb7d5de 100644
      /// do not count, nor do the records of files, but for Micro Focus.
      fn cleared(&mut self) -> Vec<(usize, Vec<u8>)> {
 diff --git a/crates/cobaltite-ir/src/undefined.rs b/crates/cobaltite-ir/src/undefined.rs
-index eaf57c5acb..4328555d8f 100644
+index 79c7b33556..655d34bae7 100644
 --- a/crates/cobaltite-ir/src/undefined.rs
 +++ b/crates/cobaltite-ir/src/undefined.rs
-@@ -315,7 +315,147 @@ pub use cobaltite_runtime::undefined::text as message;
+@@ -314,7 +314,147 @@ pub use cobaltite_runtime::undefined::text as message;
  
  /// Whether a place can have undefined bytes: one with bytes of [`watched`].
  pub fn is_watched(program: &Program, place: &Place) -> bool {
@@ -402,24 +477,25 @@ index eaf57c5acb..4328555d8f 100644
  }
  
  /// Whether all which an operation changes in storage is followed, so that marks stay.
-@@ -382,8 +522,15 @@ fn without_filled<'a>(program: &'a Program, operation: &'a Operation, mut out: V
-         let filled: Vec<&Place> = into.iter().flat_map(|x| std::iter::once(&x.to).chain(&x.delimiter).chain(&x.count)).filter(|p| is_whole(p)).collect();
-         out.retain(|p| !filled.iter().any(|f| std::ptr::eq(*f, *p)));
-     }
-+    if let Operation::Unstring { into, .. } = operation {
-+        if !has_tracked(program) {
-+            out.retain(|p| !into.iter().flat_map(|x| std::iter::once(&x.to).chain(&x.delimiter).chain(&x.count)).any(|f| std::ptr::eq(f, *p) && is_unset(program, f)));
-+        }
-+    }
-     if let Operation::String { into, .. } = operation {
--        out.retain(|p| !(std::ptr::eq(*p, into) && is_returning(program, into)));
-+        // [MF] Nor are those of LOCAL-STORAGE used which have no value: STRING stores some and leaves the others.
-+        let is_only_told = is_unset(program, into) && !has_tracked(program);
-+        out.retain(|p| !(std::ptr::eq(*p, into) && (is_only_told || is_returning(program, into))));
-     }
+@@ -387,6 +527,17 @@ fn without_filled<'a>(program: &'a Program, operation: &'a Operation, mut out: V
      out
  }
-@@ -620,7 +767,7 @@ pub fn call_forgotten<'a>(program: &Program, end: &'a End) -> Vec<&'a Place> {
+ 
++/// [MF] The places an operation fills whose bytes include bytes of [`Program::unset`]: the item INTO of STRING, and the
++/// receivers, DELIMITER and COUNT of UNSTRING. Their unset bytes are no use of the place, in a program with other marks too;
++/// the other marks they have are still asked. The bytes which STRING writes are defined, those it leaves keep the mark.
++pub fn unset_filled<'a>(program: &'a Program, operation: &'a Operation) -> Vec<&'a Place> {
++    match operation {
++        Operation::String { into, .. } if is_unset(program, into) => vec![into],
++        Operation::Unstring { into, .. } => into.iter().flat_map(|x| std::iter::once(&x.to).chain(&x.delimiter).chain(&x.count)).filter(|p| is_unset(program, p)).collect(),
++        _ => Vec::new(),
++    }
++}
++
+ /// What a WRITE uses beside [`uses`] where it goes to the next page of a file with LINAGE: the values of LINAGE
+ /// ([`crate::checks`]).
+ pub fn page_uses(file: &File) -> Vec<&Place> {
+@@ -619,7 +770,7 @@ pub fn call_forgotten<'a>(program: &Program, end: &'a End) -> Vec<&'a Place> {
  /// the Language Reference of 6.4), so it loses its marks where it gets the value, and what is after an argument can be it.
  pub fn call_forgotten_before<'a>(program: &Program, end: &'a End) -> Vec<&'a Place> {
      let mut out = call_forgotten(program, end);
@@ -428,7 +504,7 @@ index eaf57c5acb..4328555d8f 100644
      if matches!(end, End::Call { .. } | End::Invoke(_)) && can_be_undefined() {
          let returning = called(end).and_then(|c| c.returning);
          out.retain(|p| !returning.is_some_and(|r| std::ptr::eq(*p, r)));
-@@ -742,9 +889,8 @@ fn as_moved<'a>(program: &'a Program, operation: &'a Operation, uses: Vec<&'a Pl
+@@ -741,9 +892,8 @@ fn as_moved<'a>(program: &'a Program, operation: &'a Operation, uses: Vec<&'a Pl
              out.retain(|p| !std::ptr::eq(&**p, from));
          } else if let Some(n) = moved_bytes(from, to) {
              if let Some(i) = out.iter().position(|p| std::ptr::eq(&**p, from)) {
@@ -556,10 +632,17 @@ index 4063697410..0ab80108d0 100644
              let wraps = matches!(n.repr, Repr::Wrapped { .. });
              // Without a sign it is the absolute value.
 diff --git a/crates/cobaltite-llvm/src/emit/undefined.rs b/crates/cobaltite-llvm/src/emit/undefined.rs
-index 7dd4a418e8..a2a913ce9e 100644
+index 7dd4a418e8..7ec8087ac4 100644
 --- a/crates/cobaltite-llvm/src/emit/undefined.rs
 +++ b/crates/cobaltite-llvm/src/emit/undefined.rs
-@@ -22,6 +22,9 @@ declare void @cbl_used_by_answer(ptr, ptr, i64, ptr, i64, i32)
+@@ -16,12 +16,16 @@ use super::{is_always_there, Address, Gen};
+ /// The functions of the runtime for it.
+ pub(super) const DECLARATIONS: &str = "\
+ declare void @cbl_used(ptr, ptr, i64, i32, i32)
++declare void @cbl_used_marks(ptr, ptr, i64, i32, i32)
+ declare void @cbl_used_behind(ptr, ptr, i64, i64, i32, i32, i32)
+ declare zeroext i1 @cbl_answered(ptr, i32, ptr, i64)
+ declare void @cbl_used_by_answer(ptr, ptr, i64, ptr, i64, i32)
  declare void @cbl_used_with_zero(ptr, ptr, i64, i32, i32)
  declare void @cbl_passes(ptr, ptr, i64, ptr, i64)
  declare void @cbl_defines(ptr, ptr, i64)
@@ -569,7 +652,7 @@ index 7dd4a418e8..a2a913ce9e 100644
  declare void @cbl_passed_over(ptr, ptr, i64, i32)
  declare void @cbl_no_value(ptr, ptr, i64, i32)
  declare void @cbl_writing(ptr, i32, i32)
-@@ -43,7 +46,7 @@ declare void @cbl_not_known_put(ptr, ptr, i64, i1)
+@@ -43,24 +47,41 @@ declare void @cbl_not_known_put(ptr, ptr, i64, i1)
  
  impl Gen<'_> {
      pub(super) fn program_tracks(&self) -> bool {
@@ -578,12 +661,22 @@ index 7dd4a418e8..a2a913ce9e 100644
      }
  
      /// Checks the places which are used, of those which can have undefined bytes. They are only found if there are such bytes, as in
-@@ -57,6 +60,20 @@ impl Gen<'_> {
+     /// the interpreter: a place which is not valid is told by the statement itself, if it gets there.
+     pub(super) fn check_used(&mut self, places: &[&Place]) {
+-        self.check_used_places(places, true);
++        self.check_used_places(places, &[], true);
+     }
+ 
+     /// The same; without `passes_over` a place which cannot be found ends the run (`checks::passes_over`).
+-    fn check_used_places(&mut self, places: &[&Place], passes_over: bool) {
++    /// `filled`: places of `unset_filled`, whose `unset` bytes are no use (other marks are still asked).
++    fn check_used_places(&mut self, places: &[&Place], filled: &[&Place], passes_over: bool) {
          let program = &self.programs[self.program];
          let watched: Vec<&Place> = places.iter().copied().filter(|p| undefined::is_watched(program, p)).collect();
          let which = self.program as u32;
++        let is_filled = |p: &Place| filled.iter().any(|f| std::ptr::eq(*f, p));
 +        if !undefined::has_tracked(program) {
-+            for p in watched {
++            for p in watched.iter().copied().filter(|p| !is_filled(p)) {
 +                let (flag, on) = self.if_flagged(p);
 +                self.look_at(p, passes_over, |g, a| {
 +                    let name = g.text(&p.name);
@@ -599,7 +692,23 @@ index 7dd4a418e8..a2a913ce9e 100644
          self.if_some_undefined(&watched, |g, p| {
              g.look_at(p, passes_over, |g, a| {
                  let name = g.text(&p.name);
-@@ -246,6 +263,8 @@ impl Gen<'_> {
+-                g.line(format!("call void @cbl_used(ptr %ctx, ptr {}, i64 {}, i32 {name}, i32 {which})", a.ptr, a.len));
++                let call = if is_filled(p) { "cbl_used_marks" } else { "cbl_used" };
++                g.line(format!("call void @{call}(ptr %ctx, ptr {}, i64 {}, i32 {name}, i32 {which})", a.ptr, a.len));
+             });
+         });
+     }
+@@ -182,7 +203,8 @@ impl Gen<'_> {
+         }
+         let passes_over = checks::passes_over(operation, self.rules());
+         let used = undefined::used_at(&self.programs[self.program], operation, first_at_turn(operation), Moment::Before);
+-        self.check_used_places(&used.iter().map(|p| &**p).collect::<Vec<_>>(), passes_over);
++        let filled = undefined::unset_filled(&self.programs[self.program], operation);
++        self.check_used_places(&used.iter().map(|p| &**p).collect::<Vec<_>>(), &filled, passes_over);
+         // [MF] A locked record leaves in doubt what the RELATIVE KEY has: UFI037.
+         let keeps_addresses = || self.programs.iter().any(undefined::keeps_addresses);
+         if matches!(operation, Operation::Read { file, by: Reading::Next | Reading::Previous, .. } if undefined::follows_number(&self.programs[self.program], *file, keeps_addresses())) {
+@@ -246,6 +268,8 @@ impl Gen<'_> {
                      self.line("call void @cbl_read_marks(ptr %ctx)");
                  }
              }
@@ -608,7 +717,7 @@ index 7dd4a418e8..a2a913ce9e 100644
              _ => {}
          }
      }
-@@ -264,6 +283,7 @@ impl Gen<'_> {
+@@ -264,6 +288,7 @@ impl Gen<'_> {
              return;
          }
          if let Some(is_routine) = self.is_routine_called(end) {
@@ -616,7 +725,7 @@ index 7dd4a418e8..a2a913ce9e 100644
              // [MF] A routine which is executed asks itself for the bytes which it reads, and forgets only the marks of those which it puts.
              let (routine, program, on) = (self.label(), self.label(), self.label());
              self.line(format!("br i1 {is_routine}, label %{routine}, label %{program}"));
-@@ -271,12 +291,14 @@ impl Gen<'_> {
+@@ -271,13 +296,15 @@ impl Gen<'_> {
              self.check_used(&undefined::end_uses_of_routine(&self.programs[self.program], end));
              self.line(format!("br label %{on}"));
              self.start(&program);
@@ -627,11 +736,24 @@ index 7dd4a418e8..a2a913ce9e 100644
              self.start(&on);
              return;
          }
+-        self.check_used_places(&undefined::end_uses_before_call(&self.programs[self.program], end), checks::end_passes_over(end));
 +        self.passes_on(end);
-         self.check_used_places(&undefined::end_uses_before_call(&self.programs[self.program], end), checks::end_passes_over(end));
++        self.check_used_places(&undefined::end_uses_before_call(&self.programs[self.program], end), &[], checks::end_passes_over(end));
          if undefined::called(end).is_some() {
              self.forget_called(end);
-@@ -422,6 +444,62 @@ impl Gen<'_> {
+         }
+@@ -376,7 +403,9 @@ impl Gen<'_> {
+         if self.program_tracks() {
+             let programs = self.programs;
+             let used = undefined::used_at(&programs[self.program], operation, first_at_turn(operation), Moment::Turn(n));
+-            self.check_used(&used.iter().map(|p| &**p).collect::<Vec<_>>());
++            let filled = undefined::unset_filled(&programs[self.program], operation);
++            let places: Vec<&Place> = used.iter().map(|p| &**p).collect();
++            self.check_used_places(&places, &filled, true);
+         }
+         self.check_known_in(operation, Moment::Turn(n));
+     }
+@@ -422,6 +451,62 @@ impl Gen<'_> {
          }
      }
  
@@ -708,10 +830,35 @@ index 9b28835f28..f0aa68f42d 100644
      // Those of the programs which were loaded before their places were known: the one which runs first.
      for (p, _) in ctx.meta.programs.iter().zip(&ctx.loaded).filter(|(_, is_loaded)| **is_loaded) {
          for (g, _, size, start) in &p.externals {
+diff --git a/crates/cobaltite-native/src/lib.rs b/crates/cobaltite-native/src/lib.rs
+index 995453b16f..83c124cd47 100644
+--- a/crates/cobaltite-native/src/lib.rs
++++ b/crates/cobaltite-native/src/lib.rs
+@@ -3396,8 +3396,8 @@ mod tests {
+     /// OTP-124: the version of a compiled program, and why a program compiled for the one before does not start.
+     #[test]
+     fn old_meta_version_is_refused() {
+-        assert_eq!(VERSION, 60);
+-        assert_eq!(check_meta_version(59), Err("the program was compiled for version 59 of the runtime, which is 60".to_string()));
+-        assert_eq!(check_meta_version(60), Ok(()));
++        assert_eq!(VERSION, 61);
++        assert_eq!(check_meta_version(60), Err("the program was compiled for version 60 of the runtime, which is 61".to_string()));
++        assert_eq!(check_meta_version(61), Ok(()));
+     }
+ }
 diff --git a/crates/cobaltite-native/src/meta.rs b/crates/cobaltite-native/src/meta.rs
-index 7bbe5a569b..6d8c464e01 100644
+index 7bbe5a569b..7fce92d0ff 100644
 --- a/crates/cobaltite-native/src/meta.rs
 +++ b/crates/cobaltite-native/src/meta.rs
+@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
+ 
+ /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
+ /// were compiled before cannot go with.
+-pub const VERSION: u32 = 60;
++pub const VERSION: u32 = 61;
+ 
+ #[derive(Clone, Debug, Default, Serialize, Deserialize)]
+ pub struct Meta {
 @@ -195,6 +195,8 @@ pub struct ProgramMeta {
      /// The parts of its memory which are as at first in every call, and which each call has of
      /// its own, as `cobaltite_ir::Program::local`.
@@ -734,7 +881,7 @@ index 933c081c19..4f7736a897 100644
  }
  
 diff --git a/crates/cobaltite-native/src/undefined.rs b/crates/cobaltite-native/src/undefined.rs
-index 69b74df4e9..65e035acd5 100644
+index 69b74df4e9..6adaa8bf52 100644
 --- a/crates/cobaltite-native/src/undefined.rs
 +++ b/crates/cobaltite-native/src/undefined.rs
 @@ -21,7 +21,7 @@ use crate::Ctx;
@@ -746,10 +893,36 @@ index 69b74df4e9..65e035acd5 100644
      /// What the last READ which gave a record read: where the record area is, its length, the
      /// length of the record, and the file.
      pub(crate) read: Option<(usize, usize, usize, u32)>,
-@@ -379,6 +379,31 @@ pub unsafe extern "C" fn cbl_defines(ctx: *mut Ctx, ptr: *const u8, len: u64) {
+@@ -281,6 +281,17 @@ impl Ctx {
+         }
+     }
+ 
++    /// The marks of other causes only: the place is filled by the statement, so `unset` is no use ([`undefined::unset_filled`]).
++    fn check_marks(&mut self, start: usize, len: usize, name: u32, program: u32) {
++        let result: Result<(), String> = {
++            let policy = &self.meta.programs[program as usize].unspecified;
++            self.undefined.marks.check_without_unset(start..start + len, self.text(name), policy)
++        };
++        if let Err(text) = result {
++            self.fail(&text);
++        }
++    }
++
+     /// For the record of WRITE and REWRITE, which writes `written` bytes of it.
+     pub(crate) fn check_written(&mut self, from: *const u8, length: u64, written: Option<usize>) {
+         if let (Some((name, program)), Some(w)) = (self.undefined.writing.take(), written) {
+@@ -379,6 +390,39 @@ pub unsafe extern "C" fn cbl_defines(ctx: *mut Ctx, ptr: *const u8, len: u64) {
      (*ctx).undefined.defines(ptr, len);
  }
  
++/// [MF] As [`cbl_used`], for a place which the statement fills: its marks of other causes are asked, those of LOCAL-STORAGE
++/// without a VALUE are not a use ([`undefined::unset_filled`]).
++#[no_mangle]
++pub unsafe extern "C" fn cbl_used_marks(ctx: *mut Ctx, ptr: *const u8, len: u64, name: u32, program: u32) {
++    let ctx = &mut *ctx;
++    ctx.check_marks(ptr as usize, len as usize, name, program);
++}
++
 +/// [MF] The bytes of the item `name` are used, in a program with no marks but those of LOCAL-STORAGE. Gives whether one of the `whole_len` bytes at
 +/// `whole`, where the item can be, still has no value.
 +#[no_mangle]
@@ -779,7 +952,7 @@ index 69b74df4e9..65e035acd5 100644
  #[no_mangle]
  pub unsafe extern "C" fn cbl_passed_over(ctx: *mut Ctx, ptr: *const u8, len: u64, name: u32) {
 diff --git a/crates/cobaltite-runtime/src/undefined.rs b/crates/cobaltite-runtime/src/undefined.rs
-index 3f087c9a9b..ca70bce4c8 100644
+index 3f087c9a9b..c36f17e82f 100644
 --- a/crates/cobaltite-runtime/src/undefined.rs
 +++ b/crates/cobaltite-runtime/src/undefined.rs
 @@ -33,6 +33,8 @@ enum Cause {
@@ -917,11 +1090,13 @@ index 3f087c9a9b..ca70bce4c8 100644
      }
  
      /// The marks of the bytes of `range`, the sending item `name`, from its start, which a MOVE of
-@@ -222,15 +304,22 @@ impl Marks {
+@@ -222,15 +304,24 @@ impl Marks {
          if self.marks.iter().any(|(r, cause)| matches!(cause, Cause::Accept) && r.start < range.end && range.start < r.end) {
              return Err(accepted_text(name));
          }
 -        Ok(self.kept(&range))
++        // `is_set` tells for the sender and takes its `unset` out BEFORE `kept`, so `kept` has no Cause::Unset here and
++        // `carry` does not give the receiver a mark of LOCAL-STORAGE without a VALUE: the MOVE stores into the receiver.
 +        if self.is_set(&range) {
 +            cobaltite_rules::unspecified::tell(UNDEFINED_BYTES, unset_text(name));
 +        }
@@ -941,7 +1116,7 @@ index 3f087c9a9b..ca70bce4c8 100644
              .collect();
          Taken { len: range.len(), marks }
      }
-@@ -244,7 +333,10 @@ impl Marks {
+@@ -244,7 +335,10 @@ impl Marks {
          for (r, cause) in &taken.marks {
              let start = (r.start as isize + shift).max(0) as usize;
              let end = (r.end as isize + shift).clamp(0, to.len() as isize) as usize;
@@ -953,7 +1128,7 @@ index 3f087c9a9b..ca70bce4c8 100644
                  self.marks.push((to.start + start..to.start + end, cause.clone()));
              }
          }
-@@ -252,7 +344,7 @@ impl Marks {
+@@ -252,7 +346,7 @@ impl Marks {
  
      /// Where the first byte of `range` is, from its start, which has a mark, whatever a level says of it; not one which INITIALIZE passed over.
      pub fn first(&self, range: &Range<usize>) -> Option<usize> {
@@ -962,7 +1137,24 @@ index 3f087c9a9b..ca70bce4c8 100644
          there.map(|(r, _)| r.start.max(range.start) - range.start).min()
      }
  
-@@ -283,6 +375,7 @@ impl Marks {
+@@ -273,6 +367,16 @@ impl Marks {
+ 
+     /// The same; `with_zero`: they are only compared with 0, for which a status whose number is not told is enough.
+     pub fn check_as(&self, range: Range<usize>, name: &str, policy: &Policy, with_zero: bool) -> Result<(), String> {
++        self.check_causes(range, name, policy, with_zero, true)
++    }
++
++    /// The same for a place which a statement fills: a mark of LOCAL-STORAGE without a VALUE in it is no use of the place
++    /// (STRING INTO writes part of it and leaves the rest; UNSTRING fills its receivers). Other marks are asked as by [`Marks::check`].
++    pub fn check_without_unset(&self, range: Range<usize>, name: &str, policy: &Policy) -> Result<(), String> {
++        self.check_causes(range, name, policy, false, false)
++    }
++
++    fn check_causes(&self, range: Range<usize>, name: &str, policy: &Policy, with_zero: bool, with_unset: bool) -> Result<(), String> {
+         let mut passed = None;
+         for (r, cause) in &self.marks {
+             if r.start >= range.end || range.start >= r.end {
+@@ -283,6 +387,7 @@ impl Marks {
                  Cause::Accept => return Err(accepted_text(name)),
                  Cause::Untold(text) => return Err(text.clone()),
                  Cause::Passed(item) => passed = Some(item),
@@ -970,11 +1162,11 @@ index 3f087c9a9b..ca70bce4c8 100644
                  Cause::Point { is_failure: true, .. } if with_zero => {}
                  Cause::Point { code, place, .. } => registry().decide(code, policy).noted().map(|_| ()).map_err(|r| r.with(place))?,
                  Cause::Opened(file) => {
-@@ -303,6 +396,9 @@ impl Marks {
+@@ -303,6 +408,9 @@ impl Marks {
              }
          }
          // Once for the look, and only where nothing stops the run.
-+        if self.is_set(&range) {
++        if with_unset && self.is_set(&range) {
 +            cobaltite_rules::unspecified::tell(UNDEFINED_BYTES, unset_text(name));
 +        }
          if let Some(item) = passed {

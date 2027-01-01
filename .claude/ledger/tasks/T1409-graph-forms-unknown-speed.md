@@ -50,3 +50,4 @@ actual_min: 31
 ## Notes for others
 
 - 2027-01-01 11:15 runtime-engineer: starting speed fix; local check + pool build/measure planned
+- 2027-01-01 11:47 pm: the attribution timing of T1409 (pool4.log, optional) was ended with the machine (daily budget): the fix is measured (22.25 s, +1.9 % vs 308).
