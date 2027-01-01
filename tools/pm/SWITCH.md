@@ -8,7 +8,7 @@ Each block can be given in a new shell. When a command does not show what stands
 
 **1.1 A 推送 is just done**, and the files say so. As long as an issue is joined and not pushed, the service writes the files and does not commit them.
 
-- The delivery has its line in `batches.tsv`, and in `it/B###.md` the lines of its `## Tasks`; its issues are `merged`.
+- `it/B###.md` has the lines of the delivery under `## Tasks`, `gates.tsv` its passes; each of its issues has `batch: ###` and `state: merged`.
 - Nothing is joined for the next one yet; `git status` shows no change in `.claude/ledger` which is not committed.
 - The machine is quiet: `uptime` shows a load below 8. The PM gives out nothing new, and as few agents as possible are at work. Meanwhile the pages say 服务没有回应 or stay as they are, `pm` waits for the service, and a run which asks for a test machine waits too. Nothing is lost.
 
@@ -51,12 +51,12 @@ rm -rf /tmp/switch && mkdir -m 700 /tmp/switch &&
 | --- | --- |
 | `over` | Nothing: the past |
 | `todo`, `doing`, `returned`, `review` | The member who goes on, where an agent is at work now; else `nobody`, and a dispatch follows. One task for each member (`tools/pm/people.toml`), and only a role which the type names. The last column is what a dispatch would refuse. A task which was begun stays 进行中 with `nobody` too, but the first page does not name it under 正在做, and the time line ends there: give each running agent its member |
-| `through` | `commit`: by which the issue was joined, in the branch of the newest open delivery. Empty: not joined yet, or a review is still open |
+| `through` | `commit`: by which the issue was joined, in `main`. Empty: not there yet, or a review is still open |
 
-The commits of all branches which are joined as they are. `N` is the branch of the newest open delivery; when there is none, right after a push, `main`:
+The commits of all branches which are joined as they are. `N` is `main`. An issue which is joined for the next delivery keeps an empty commit: else the service would not commit the ledger until that one is pushed. The PM says `pm joined` for it when that merge is final:
 
 ```
-T=/tmp/switch/table.tsv; N=batch310
+T=/tmp/switch/table.tsv; N=main
 for i in $(awk -F'\t' '$5=="through"{print $1}' $T); do
   b=$(sed -n 's/^branch: *//p' .claude/ledger/tasks/$i-*.md)
   c=$(git rev-parse -q --verify "${b:-none}^{commit}") && git merge-base --is-ancestor $c $N &&
@@ -71,7 +71,7 @@ awk -F'\t' '$5!="over" && $5!="through" && $6=="" {print "who goes on? " $1, $2,
 ## 3. The moment
 
 ```
-T=/tmp/switch/table.tsv; N=batch310
+T=/tmp/switch/table.tsv; N=main
 systemctl --user stop pm-server
 ~/.cobaltite/pm/bin/pm-server switch --from $T --next $N > /tmp/switch/tokens; grep -v '"token"' /tmp/switch/tokens
 ```
@@ -112,7 +112,7 @@ git revert --no-edit $(git log -1 --format=%h --grep "$W") && git diff --stat .c
 - **Else**: a conflict: `git revert --abort`, and put the texts in by hand from the parent of that commit; the service does not wait for it. Another issue differs: look at it with `git diff`, before anything is committed.
 
 1. Each running agent gets its line of `/tmp/switch/tokens`, as `tools/pm/pm -t <token> brief`. Then `rm -r /tmp/switch`: the tokens stand in it.
-2. The day gets its Sprint, since the files have none: `tools/pm/pm -t <token of the PM> sprint goal <day> "<goal>"`, `sprint choose` for each issue; the user or the PM starts it on the page 待办清单. Until then the board shows all issues in work.
+2. The Sprint of the day goes on with its issues, from `sprint: <day>` in their files. Its goal is not taken from `sprints/<day>.md`: `tools/pm/pm -t <token of the PM> sprint goal <day> "<goal>"`.
 3. The user gets the screens on the real service, at the address he knows: `tools/pm/web/dev/release.sh` (after `npm ci` in `tools/pm/web`) makes them, the trial at 8774 is ended, then `python3 /home/demo/tmp/pm-screens/live/web/dev/real.py --port 8774 --api 8766 --told ""`.
 4. The board of 8765, `gate.py list`, `json`, `check`, `push`, `wake.py`, `progress.py` go on, on the export. `gate.py submit`, `pass`, `return`, `new-task.py`, `review.py` and `batches.py` refuse and name `pm`.
 5. A new version is put in place by `install.sh` as before; it keeps `--write-ledger yes`.
