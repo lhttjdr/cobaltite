@@ -349,7 +349,7 @@ unix
 | `STOP RUN GIVING` の後の項目（3.0） | 4 バイト | `RETURN-CODE` の大きさ、つまり `RTNCODE-SIZE` が決める大きさ：`platform = "unix"` では 8 バイトで、`$SET P64` なしでもそう（そこでは `P64` が既定）；`platform = "windows"` では 4 バイトで、そこでは `$SET P64` は拒否される | HRLHLHPDFC06、HRCDRHCDIR5S、[実行の状態](status.md) |
 | ないファイルへの `OPEN EXTEND` | ファイルを作り、状態 05 | 同じ | HRLHLHPDF209、[ファイル](files.md) |
 
-**9.0 でプラットフォームの規則がないとき、Cobaltite はまだ `RTNCODE-SIZE` から `STOP RUN GIVING` の後の項目の大きさを決めません。** `$SET P64` がなければ、その項目を 4 バイトとして扱うので、4 バイトの項目は実行され（その値が終了状態です）、8 バイトの項目は `RC after GIVING has to have the 4 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)` で拒否されます。`$SET P64` のあるプログラムは上の表の `$SET P64` の行のとおり拒否されます。規則ファイルに `platform = "unix"` か `platform = "windows"` を書いてください。
+**9.0 でプラットフォームの規則がないとき、Cobaltite は `STOP RUN GIVING` の後の項目の大きさを `RTNCODE-SIZE` から決めますが、まだ `P64` のプラットフォームの既定値（UNIX では 8 バイト、Windows では 4 バイト）を当てず、プラットフォームがわからないときに拒否もしません：`RTNCODE-SIZE` の既定の 4 バイトをとりますが、`LENGTH OF RETURN-CODE` はわからないとして拒否されます。** `$SET P64` も `RTNCODE-SIZE` もなければ、4 バイトの項目は実行され（その値が終了状態です）、8 バイトの項目は `RC after GIVING has to have the 4 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)` で拒否されます。`$SET RTNCODE-SIZE"2"` は 4 バイトの項目を `RC after GIVING has to have the 2 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)` で拒否し 2 バイトの項目は実行され、`$SET RTNCODE-SIZE"8"` は 8 バイトの項目を実行します。`$SET P64` のあるプログラムは上の表の `$SET P64` の行のとおり拒否されます。規則ファイルに `platform = "unix"` か `platform = "windows"` を書いてください。
 
 ## Cobaltite が示さないもの
 

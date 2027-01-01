@@ -347,7 +347,8 @@ fn the_rows_of_the_tables() {
 
     // The item after STOP RUN GIVING: 4 bytes at 2.3 Update 2; at 9.0 the size of RETURN-CODE, which is 8 with
     // platform unix (P64 is the default there, also without $SET P64) and 4 with platform windows, where $SET P64 is refused.
-    // Without a platform rule at 9.0 Cobaltite does not yet take the size from RTNCODE-SIZE: it takes 4 bytes.
+    // Without a platform rule at 9.0 Cobaltite takes the size from RTNCODE-SIZE (its default 4 bytes), but does not yet
+    // apply the platform default of P64 (8 on UNIX, 4 on Windows) or refuse when the platform is not known.
     f.write("windows.toml", "format = 1\nname = \"windows\"\nextends = [\"MF\"]\nplatform = \"windows\"\n");
     let giving = |kind: &str| {
         format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 RC {kind} VALUE 4.\n       PROCEDURE DIVISION.\n           DISPLAY \"done\"\n           STOP RUN GIVING RC.\n")

@@ -349,7 +349,7 @@ unix
 | `STOP RUN GIVING` 后的数据项（3.0） | 4 字节 | `RETURN-CODE` 的大小，即 `RTNCODE-SIZE` 给出的大小：`platform = "unix"` 时 8 字节，不写 `$SET P64` 也是（那里 `P64` 是默认值）；`platform = "windows"` 时 4 字节，那里 `$SET P64` 被拒绝 | HRLHLHPDFC06、HRCDRHCDIR5S、[运行的状态](status.md) |
 | 对不存在的文件做 `OPEN EXTEND` | 建立文件，状态 05 | 相同 | HRLHLHPDF209、[文件](files.md) |
 
-**在 9.0 中没有平台规则时，Cobaltite 尚未从 `RTNCODE-SIZE` 取得 `STOP RUN GIVING` 后数据项的大小。** 不写 `$SET P64` 时，它把该项当作 4 字节，所以 4 字节的数据项可以运行（其值是退出状态），8 字节的数据项被拒绝，消息为 `RC after GIVING has to have the 4 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)`；带 `$SET P64` 的程序如上表 `$SET P64` 的行所说被拒绝。请在规则文件中写 `platform = "unix"` 或 `platform = "windows"`。
+**在 9.0 中没有平台规则时，Cobaltite 从 `RTNCODE-SIZE` 取得 `STOP RUN GIVING` 后数据项的大小，但尚未应用 `P64` 的平台默认值（UNIX 上 8 字节，Windows 上 4 字节），也不在平台未知时拒绝：它取 `RTNCODE-SIZE` 的 4 字节默认值，而 `LENGTH OF RETURN-CODE` 以平台未知被拒绝。** 不写 `$SET P64` 也不写 `RTNCODE-SIZE` 时，4 字节的数据项可以运行（其值是退出状态），8 字节的数据项被拒绝，消息为 `RC after GIVING has to have the 4 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)`；`$SET RTNCODE-SIZE"2"` 拒绝 4 字节的数据项，消息为 `RC after GIVING has to have the 2 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)`，2 字节的数据项可以运行，`$SET RTNCODE-SIZE"8"` 运行 8 字节的数据项。带 `$SET P64` 的程序如上表 `$SET P64` 的行所说被拒绝。请在规则文件中写 `platform = "unix"` 或 `platform = "windows"`。
 
 ## Cobaltite 不显示的内容
 
