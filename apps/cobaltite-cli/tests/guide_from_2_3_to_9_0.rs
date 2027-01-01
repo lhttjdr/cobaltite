@@ -348,6 +348,7 @@ fn the_remedies_of_the_page() {
     f.write("PLACE.cbl", &place);
     let out = f.run("cobaltite run --dialect MF:VC-9.0 PLACE.cbl");
     assert!(told(&out, "not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles …"), "{}", shown(&out));
+    assert_eq!(out.status.code(), Some(1), "{}", shown(&out));
     let out = f.run("cobaltite run --dialect MF:VC-9.0 --define __windows PLACE.cbl");
     assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "windows\n"), "{}", shown(&out));
     let out = f.run("cobaltite run --dialect MF:VC-9.0 --rules unix.toml PLACE.cbl");
@@ -418,6 +419,7 @@ fn the_removed_directives_and_renamed_values() {
                 assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "ok\n"), "{set} {dialect}: {}", shown(&out));
             } else {
                 assert!(told(&out, &format!("not supported: {message}")), "{set} {dialect}: {}", shown(&out));
+                assert_eq!(out.status.code(), Some(1), "{set} {dialect}: {}", shown(&out));
             }
         }
     }
@@ -448,6 +450,7 @@ fn the_rows_of_the_tables() {
     assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "[000000000000000012  ]\n"), "{}", shown(&out));
     let out = f.run("cobaltite run --dialect MF:VC-9.0 M.cbl");
     assert!(told(&out, "not supported: A, PIC X(8) COMP-X or COMP-5, moved to characters, … (UAR021 …)"), "{}", shown(&out));
+    assert_eq!(out.status.code(), Some(1), "{}", shown(&out));
 
     // RECORD DELIMITER IS LINE-SEQUENTIAL: does nothing at 2.3 Update 2 and makes the file, refused at 9.0 before OPEN.
     let delim = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n           SELECT F ASSIGN TO \"delim.dat\"\n             RECORD DELIMITER IS LINE-SEQUENTIAL.\n       DATA DIVISION.\n       FILE SECTION.\n       FD F.\n       01 R PIC X(4).\n       PROCEDURE DIVISION.\n           OPEN OUTPUT F\n           MOVE \"ab\" TO R\n           WRITE R\n           CLOSE F\n           DISPLAY \"done\"\n           GOBACK.\n";
@@ -754,6 +757,7 @@ fn releases_8_0_9_0_and_10_0() {
     // 3.0 to 7.0 ask for the rules.
     let out = f.run("cobaltite run --dialect MF:VC-7.0 FAST.cbl");
     assert!(told(&out, "The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: …"), "{}", shown(&out));
+    assert_eq!(out.status.code(), Some(2), "{}", shown(&out));
 }
 
 /// The links of the three pages resolve: every relative target is a file, every #anchor exists in its target
