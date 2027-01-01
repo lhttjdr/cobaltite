@@ -118,7 +118,7 @@ cobaltite check --dialect MF --preprocess src
 ```
 
 - **页面：** 头“可以从 B 区开始”（HRLHLHCPRO01U984）；程序名之后的注释只属于 `PROGID-COMMENT` 选择的格式（HRLHLHPDFX02、HRCDRHCDIR94）。IBM 和 ISO 1985 要求头写在第 8 到 11 列：这样的程序照样运行，`--strict` 会报告。
-- **有什么变化：** 写在那里的 `LOCAL-STORAGE SECTION` 中的计数器，每次 `CALL` 都重新开始；写在那里的 `SPECIAL-NAMES. DECIMAL-POINT IS COMMA.` 生效。写在那里的 `OPTIONS.` 及其子句，在语言有 OPTIONS 段的 GnuCOBOL 和 ISO 2002 及以后中会被读取；在 Micro Focus、IBM 和 ISO 1985 中仍是注释。写在那里的 `COPY` 如果找不到 copybook，不加 `--preprocess` 也会报告。
+- **有什么变化：** 写在那里的 `LOCAL-STORAGE SECTION` 中的计数器，每次 `CALL` 都重新开始；写在那里的 `SPECIAL-NAMES. DECIMAL-POINT IS COMMA.` 生效。写在那里的 `OPTIONS.` 及其子句，在语言有 OPTIONS 段的 GnuCOBOL 和 ISO 2002 及以后中会被读取；在 Micro Focus、IBM、ISO 1985、RM/COBOL、ACUCOBOL-GT、NonStop 和 ILE 中仍是注释；Fujitsu 和 Hitachi 没有页面说明，也仍是注释。写在那里的 `COPY` 如果找不到 copybook，不加 `--preprocess` 也会报告。
 - **仍然是注释：** 不具备头的完整形式的文字，如 `PROCEDURE DIVISION OF THE OLD PROGRAM.` 或 `THIS IS A COMMENT.`；以及下方第 8 到 11 列还有同一个部、节或段的头，因为程序中每个头只有一次。
 
 **写在 `AUTHOR.` 等段之后、从第 12 列开始的内容是注释，头也不例外。** 下面的程序与以前一样什么都不做，但现在会说明；对 Micro Focus，状态仍为 0：
@@ -210,8 +210,8 @@ SHOW.cbl:3:8: this line begins in area A, so it ends the comment-entry of AUTHOR
 ```
 
 - 使用 Micro Focus 的 `OSVS` 和 `DOSVS` 时，这样的行仍是注释；Hitachi 和 Fujitsu 也是如此，因为读过的页面没有别的说法。在这些情况下，头同样结束注释。
-- 如果语言有 OPTIONS 段，`OPTIONS.` 及其子句就是头：GnuCOBOL（按 cobc 3.2 实测）和 ISO 2002 及以后。在那里，这一行结束注释，并读取该段；不是 OPTIONS 子句的词会使程序在那个词处停止。Micro Focus、IBM 和 ISO 1985 没有 OPTIONS 段：对它们给出上面的消息，与任何不是头的行一样。`SPECIAL-NAMES`、`SOURCE-COMPUTER`、`OBJECT-COMPUTER` 和 `REPOSITORY` 在所有方言中都是头：它们按独立一行解析，其子句生效（`SPECIAL-NAMES. DECIMAL-POINT IS COMMA.`、`SOURCE-COMPUTER. PC WITH DEBUGGING MODE.`），不是其子句的词会被拒绝（`SPECIAL-NAMES. NONE.`）。
-- 自由格式中，注释与以前一样到行尾结束；现在的消息说明原因：`in free format the comment-entry of AUTHOR ends with its line`。下一行上的 `OPTIONS.` 及其子句，在 GnuCOBOL 和 ISO 2002 及以后会被读取；在 Micro Focus、IBM 和 ISO 1985 中给出上面针对自由格式的消息。固定格式中开始的注释之后，自由格式的行也是如此；这种情况以前能运行。
+- 如果语言有 OPTIONS 段，`OPTIONS.` 及其子句就是头：GnuCOBOL（按 cobc 3.2 实测；INTERMEDIATE ROUNDING 仅按其手册）和 ISO 2002 及以后。在那里，这一行结束注释，并读取该段；不是 OPTIONS 子句的词，或子句之后缺少的句点，会使程序由语法分析在那个词处停止，而不是给出这条消息。Micro Focus、IBM、ISO 1985、RM/COBOL、ACUCOBOL-GT、NonStop 和 ILE 没有 OPTIONS 段：对它们给出上面的消息，与任何不是头的行一样。Fujitsu 和 Hitachi 没有页面说明该段是否存在：它和带子句时一样会被读取，`PROGRAM-ID.` 之后单独一行的 `OPTIONS.` 也是如此，`--strict` 什么都不说。`SPECIAL-NAMES`、`SOURCE-COMPUTER`、`OBJECT-COMPUTER` 和 `REPOSITORY` 在所有方言中都是头：它们按独立一行解析，其子句生效（`SPECIAL-NAMES. DECIMAL-POINT IS COMMA.`、`SOURCE-COMPUTER. PC WITH DEBUGGING MODE.`），不是其子句的词会被拒绝（`SPECIAL-NAMES. NONE.`）。
+- 自由格式中，注释与以前一样到行尾结束；现在的消息说明原因：`in free format the comment-entry of AUTHOR ends with its line`。下一行上的 `OPTIONS.` 及其子句，在 GnuCOBOL 和 ISO 2002 及以后会被读取；在 Micro Focus、IBM、ISO 1985、RM/COBOL、ACUCOBOL-GT、NonStop 和 ILE 中给出上面针对自由格式的消息。固定格式中开始的注释之后，自由格式的行也是如此；这种情况以前能运行。
 - **办法：** 让这一行从第 12 列开始：
 
 ```cobol

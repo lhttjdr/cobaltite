@@ -118,7 +118,7 @@ cobaltite check --dialect MF --preprocess src
 ```
 
 - **ページ：** 見出しは「B 領域から始めてもよい」（HRLHLHCPRO01U984）。プログラム名の後ろの注記は、`PROGID-COMMENT` が選ぶ書き方にだけあります（HRLHLHPDFX02、HRCDRHCDIR94）。IBM と ISO 1985 は見出しを 8 から 11 桁目に求めます。このようなプログラムは実行され、`--strict` が知らせます。
-- **変わること：** そこにある `LOCAL-STORAGE SECTION` のカウンターは、`CALL` のたびに最初から始まります。そこにある `SPECIAL-NAMES. DECIMAL-POINT IS COMMA.` は有効です。そこにある `OPTIONS.` とその句は、OPTIONS 段落がある言語である GnuCOBOL と ISO 2002 以降では読まれます。Micro Focus、IBM、ISO 1985 では今も注記です。そこにある `COPY` の copybook が見つからないときは、`--preprocess` がなくても知らせます。
+- **変わること：** そこにある `LOCAL-STORAGE SECTION` のカウンターは、`CALL` のたびに最初から始まります。そこにある `SPECIAL-NAMES. DECIMAL-POINT IS COMMA.` は有効です。そこにある `OPTIONS.` とその句は、OPTIONS 段落がある言語である GnuCOBOL と ISO 2002 以降では読まれます。Micro Focus、IBM、ISO 1985、RM/COBOL、ACUCOBOL-GT、NonStop、ILE では今も注記です。Fujitsu と Hitachi にはページがなく、そこでも今も注記です。そこにある `COPY` の copybook が見つからないときは、`--preprocess` がなくても知らせます。
 - **今も注記であるもの：** 見出しの完全な形をしていない語、たとえば `PROCEDURE DIVISION OF THE OLD PROGRAM.` や `THIS IS A COMMENT.`。また、同じ部、節、段落が下の 8 から 11 桁目で始まる見出し。プログラムにはそれぞれ一つしかないためです。
 
 **`AUTHOR.` などの後ろの 12 桁目以降にあるものは、見出しも含めて注記です。** 次のプログラムは以前と同じく何もせず、今はそのことを知らせます。Micro Focus では状態は 0 のままです：
@@ -210,8 +210,8 @@ SHOW.cbl:3:8: this line begins in area A, so it ends the comment-entry of AUTHOR
 ```
 
 - Micro Focus の `OSVS` と `DOSVS` では、このような行は今も注記です。Hitachi と Fujitsu でも同じです。読んだページに別の記述がないためです。そこでも見出しは注記を終わらせます。
-- 言語に OPTIONS 段落があるときは、`OPTIONS.` とその句が見出しです：GnuCOBOL（cobc 3.2 での実測）と ISO 2002 以降です。そこでは行が注記を終わらせ、段落が読まれます。OPTIONS の句でない語では、その語のところでプログラムが止まります。Micro Focus、IBM、ISO 1985 には OPTIONS 段落がないので、見出しでないほかの行と同じく上のメッセージが出ます。`SPECIAL-NAMES`、`SOURCE-COMPUTER`、`OBJECT-COMPUTER`、`REPOSITORY` はどの方言でも見出しです：独立した行と同じく解析され、句は有効になり（`SPECIAL-NAMES. DECIMAL-POINT IS COMMA.`、`SOURCE-COMPUTER. PC WITH DEBUGGING MODE.`）、その句でない語は拒否されます（`SPECIAL-NAMES. NONE.`）。
-- 自由形式では、注記は以前と同じくその行で終わります。メッセージは今は理由を示します：`in free format the comment-entry of AUTHOR ends with its line`。次の行の `OPTIONS.` とその句は、GnuCOBOL と ISO 2002 以降では読まれます。Micro Focus、IBM、ISO 1985 では、自由形式についての上のメッセージが出ます。固定形式で始まった注記の後ろにある自由形式の行も同じで、これは以前は実行されました。
+- 言語に OPTIONS 段落があるときは、`OPTIONS.` とその句が見出しです：GnuCOBOL（cobc 3.2 での実測。INTERMEDIATE ROUNDING は手引のみ）と ISO 2002 以降です。そこでは行が注記を終わらせ、段落が読まれます。OPTIONS の句でない語、または句の終わりの句点がなければ、その語のところで構文解析が止め、上のメッセージではありません。Micro Focus、IBM、ISO 1985、RM/COBOL、ACUCOBOL-GT、NonStop、ILE には OPTIONS 段落がないので、見出しでないほかの行と同じく上のメッセージが出ます。Fujitsu と Hitachi には、その段落があるかを示すページがありません：句があるときと同じく読まれ、`PROGRAM-ID.` の後ろの独立した行の `OPTIONS.` も同じで、`--strict` は何も言いません。`SPECIAL-NAMES`、`SOURCE-COMPUTER`、`OBJECT-COMPUTER`、`REPOSITORY` はどの方言でも見出しです：独立した行と同じく解析され、句は有効になり（`SPECIAL-NAMES. DECIMAL-POINT IS COMMA.`、`SOURCE-COMPUTER. PC WITH DEBUGGING MODE.`）、その句でない語は拒否されます（`SPECIAL-NAMES. NONE.`）。
+- 自由形式では、注記は以前と同じくその行で終わります。メッセージは今は理由を示します：`in free format the comment-entry of AUTHOR ends with its line`。次の行の `OPTIONS.` とその句は、GnuCOBOL と ISO 2002 以降では読まれます。Micro Focus、IBM、ISO 1985、RM/COBOL、ACUCOBOL-GT、NonStop、ILE では、自由形式についての上のメッセージが出ます。固定形式で始まった注記の後ろにある自由形式の行も同じで、これは以前は実行されました。
 - **すること：** その行を 12 桁目から始めます：
 
 ```cobol
