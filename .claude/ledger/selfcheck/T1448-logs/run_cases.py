@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""T1448 case rows SN-001..SN-120, run against the model of DESIGN 18."""
+"""T1448 case rows SN-001..SN-167, run against the model of DESIGN 18."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from model import *
@@ -511,8 +511,8 @@ check('SN-117', 'migration takes the next free number of main (0006 today) and s
 
 tw = open(repo + '/.claude/skills/task-work/SKILL.md').read()
 tf = open(repo + '/.claude/skills/task-flow/SKILL.md').read()
-check('SN-118', 'skills today have no Public surface block or notices line (to add in this task)',
-      ('Public surface:' in tw, 'pm notices' in tf, 'Public surface' in tf), (False, False, False))
+check('SN-118', 'skills on main: task-work has the Public surface section (design 9ffc1cec23); task-flow has no notices line yet (added in this code task)',
+      ('Public surface:' in tw, 'pm notices' in tf, 'Public surface' in tf), (True, False, False))
 
 pm = world(claims=('tools/pm/**',))
 seed(pm, 'T1447-2', 'T1447', 'files: tools/pm/core/src/a.rs | fronts: run | dialects: MF')
@@ -741,6 +741,12 @@ side_rs = open(repo + '/tools/pm/core/src/ledger/side.rs').read()
 check('SN-165', 'side.rs elsewhere: today neither table is written to the ledger files; DESIGN 18.2/18.8 add both names with the reason',
       ('surface_submit' in side_rs, 'elsewhere' in sec18, 'surface_notice' in sec18, 'each_table_of_an_item_is_written' in sec18, 'core/tests/changes.rs::the_list_of_tables_is_that_of_the_database' in sec18),
       (False, True, True, True, True))
+_, _, err = one_item('files: crates/x | fronts: run | dialects: MF | oops')
+check('SN-166', 'item part without field: value: refused naming the part',
+      (err.code, err.details), ('surface_invalid', ['Public surface, item 1: expected field: value, got "oops".']))
+_, _, err = one_item('files: crates/x | fronts: run | dialects: MF, 9bad')
+check('SN-167', 'dialect 9bad: refused naming the dialect and the remedy',
+      (err.code, err.details), ('surface_invalid', ['Public surface, item 1: dialects has "9bad": write all, none, or a name such as MF, IBM, MF:VC-9.0.']))
 
 print(f"\nSUMMARY: {len(PASS) + len(FAIL)} rows, {len(PASS)} MODEL PASS, {len(FAIL)} MODEL FAIL")
 if FAIL:

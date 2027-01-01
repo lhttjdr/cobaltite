@@ -1,0 +1,27 @@
+=== control MUT: surface.rs sprint branch adds AND chosen <> 'not'
+=== cargo test --locked -j 2 -p pm-server --test notices item_notices_kinds
+   Compiling pm-core v0.1.0 (/home/demo/Workspaces/koopa-rs-t1448/tools/pm/core)
+   Compiling pm-server v0.1.0 (/home/demo/Workspaces/koopa-rs-t1448/tools/pm/server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.95s
+     Running tests/notices.rs (target/debug/build/pm-server/cbeb0a2c469333c5/out/notices-cbeb0a2c469333c5)
+
+running 1 test
+test item_notices_kinds ... FAILED
+
+failures:
+
+---- item_notices_kinds stdout ----
+
+thread 'item_notices_kinds' (1345098) panicked at server/tests/notices.rs:821:5:
+assertion `left == right` failed: {"from":4102444800,"goal":"a","id":"2100-01-01","kind":"sprint","notices":[{"accepted":1798839796,"codes":[],"commits":["1a2b3c4d5e"],"consumers":[],"dialects":["MF"],"files":["tools/pm/core/a.rs"],"fronts":["run"],"issue":"T0001","number":1,"round":1,"state":"accepted","submitted":1798839796,"surface":"","task":"T0001-2","text":"- files: tools/pm/core/a.rs | fronts: run | dialects: MF","user":{"id":"runtime-a","name":"运行时工程师甲"}}],"parent":null,"position":1,"reached":null,"reason":null,"short":null,"state":"planned","title":"Sprint 2100-01-01","to":4102531200,"version":1}
+  left: ["T0001-2"]
+ right: ["T0002-2", "T0001-2"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    item_notices_kinds
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.22s
+
+error: test failed, to rerun pass `-p pm-server --test notices`

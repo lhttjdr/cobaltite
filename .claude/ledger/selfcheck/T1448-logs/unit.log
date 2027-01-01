@@ -1,0 +1,91 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/build/pm-api/fec9c59ac2a66cdd/out/pm_api-fec9c59ac2a66cdd)
+
+running 3 tests
+test charts::tests::the_types_of_the_charts ... ok
+test reports::tests::the_types_of_the_reports ... ok
+test board::tests::the_types_of_the_screens ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/notices.rs (target/debug/build/pm-core/2ae7b7c94b9d36b5/out/notices-2ae7b7c94b9d36b5)
+
+running 36 tests
+test sn_001_none_hand_over_makes_no_notice_but_one_submit ... ok
+test set_item_of_another_field_keeps_the_pending_submit ... ok
+test sn_002_missing_block_is_refused_with_nothing_written ... ok
+test sn_003_surface_catalog_files_consumers_and_fields ... ok
+test fault_order_is_that_of_the_design_table ... ok
+test sn_005_sn_046_surface_and_explicit_files_union_without_repeat ... ok
+test sn_004_files_only_all_fronts_all_dialects ... ok
+test sn_010_none_pair_codes_none_and_ir_place_size ... ok
+test sn_006_sn_007_sn_008_sn_009_sn_013_normalisation_and_order ... ok
+test sn_018_to_sn_020_no_catalog_and_catalog_in_force ... ok
+test sn_028_sn_032_sn_044_all_faults_listed_in_item_order ... ok
+test sn_045_no_result_is_refused_missing ... ok
+test sn_051_sn_062_sn_063_return_supersedes_and_new_block_accepted ... ok
+test sn_052_sn_070_no_reviewer_accepts_at_once_and_still_checks_the_block ... ok
+test sn_033_sn_034_sn_154_sn_155_sn_156_limits ... ok
+test sn_056_to_sn_058_non_written_tasks_are_never_read ... ok
+test sn_059_sn_060_sn_153_reuse_of_another_tasks_block ... ok
+test sn_035_to_sn_043_block_boundaries_and_top_level ... ok
+test sn_061_resubmit_same ... ok
+test sn_064_pass_own_only ... ok
+test sn_062_sn_068_sn_069_skip_drop_reopen_and_accept ... ok
+test sn_070_sn_119_a_notice_never_refuses ... ok
+test sn_065_sn_066_author_and_commits ... ok
+test sn_071_to_sn_085_sn_123_to_sn_125_sn_148_to_sn_150_query ... ok
+test sn_082_sn_148_order_by_number_and_paging ... ok
+test sn_097_to_sn_105_wake_lines_and_kinds ... ok
+test sn_087_to_sn_092_sn_095_relevance_and_cap ... ok
+test sn_108_catalog_id ... ok
+test sn_117_migration_and_counts ... ok
+test sn_109_catalog_all_faults ... ok
+test sn_115_no_work_export ... ok
+test sn_162_catalog_extra_columns ... ok
+test sn_141_sn_142_catalog_load_and_removal_keeps_the_one_before ... ok
+test sn_166_expected_field ... ok
+test sn_167_bad_dialect ... ok
+test sn_011_to_sn_050_each_fault_line_with_its_remedy ... ok
+
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.61s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running unittests src/lib.rs (target/debug/build/pm-core/ace9abaf3b8c513c/out/pm_core-ace9abaf3b8c513c)
+
+running 1 test
+test ledger::side::tests::each_table_of_an_item_is_written ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 58 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/ledger.rs (target/debug/build/pm-core/1013d9e50b0fb573/out/ledger-1013d9e50b0fb573)
+
+running 23 tests
+test a_backup_of_another_form ... ok
+test a_damaged_copy_is_no_backup ... ok
+test a_ledger_is_taken_over_only_into_an_empty_database ... ok
+test a_file_which_is_just_being_written_is_left_for_the_next_pass ... ok
+test a_file_which_somebody_else_changed_is_not_written_over ... ok
+test a_move_on_the_board_stands_in_the_files ... ok
+test an_export_into_the_ledger_itself_is_refused ... ok
+test a_number_which_is_taken_is_given_anew ... ok
+test everything_is_taken_over ... ok
+test a_pass_writes_only_what_differs ... ok
+test files_which_change_all_the_time ... ok
+test files_which_were_changed_after_the_way_back_rule ... ok
+test headings_and_lists_within_a_text_stay_within_it ... ok
+test a_backup_and_the_way_back_to_it ... ok
+test the_export_is_committed_on_main_and_not_during_a_delivery ... ok
+test the_progress_follows_each_pass ... ok
+test every_column_comes_back_from_the_files ... ok
+test what_was_not_changed_is_written_back_byte_for_byte ... ok
+test the_versions_of_the_templates_come_back ... ok
+test who_stands_in_the_old_files ... ok
+test what_was_done_here_stands_in_the_files ... ok
+test while_the_files_rule_only_the_team_and_the_goals_are_changed_here ... ok
+test what_would_break_the_form_of_a_file_is_refused ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.77s
+
