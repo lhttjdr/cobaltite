@@ -2,14 +2,14 @@
 id: T1228
 title: "Marks of undefined bytes are lost: CANCEL forgets all of them; RETURNING after ON EXCEPTION or ACCEPT ... FROM ENVIRONMENT (Micro Focus)"
 short: "未定义字节的标记丢失：CANCEL 后、RETURNING 后"
-state: doing
+state: merge-queue
 priority: high
 size: M
 estimate_h: 4.5
 batch: 311
 depends: [T0048]
 claims: []
-progress: 45
+progress: 100
 updated: 2027-01-01 06:43
 kind: code
 phases: [study, design, code, unit]
