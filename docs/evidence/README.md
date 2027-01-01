@@ -3162,7 +3162,7 @@ Result: the pages give `NOCASE` up to level 14 (cyadir of Object COBOL 4.1 and S
 
 ## Pro*COBOL: the name cut of Method 4 and DESCRIBE above WITH MAX (`USQ030`, `USQ160`, `USQ161`) (2027-01-01)
 
-Questions: whether the truncation of a name longer than `MAX-VNAMEL` of the Pro*C/C++ guide holds for Pro*COBOL; whether `CUR-VNAMEL` of a cut name is the cut or the whole length; what `COUNT` `DESCRIBE INPUT` or `DESCRIBE OUTPUT` leaves when the statement has more items than `WITH MAX`, and what SQLCODE and SQLSTATE come with it.
+Questions: whether the truncation of a name longer than `MAX-VNAMEL` of the Pro*C/C++ guide holds for Pro*COBOL; what `CUR-VNAMEL` counts for a name that fits (characters, 15.3.9 and 11-10); whether `CUR-VNAMEL` of a cut name is the cut or the whole length; what `COUNT` `DESCRIBE INPUT` or `DESCRIBE OUTPUT` leaves when the statement has more items than `WITH MAX`, what SQLCODE and SQLSTATE come with it, and what a `FETCH ... INTO DESCRIPTOR` does with a negative `COUNT`.
 
 Local `reference/oracle/`:
 
@@ -3170,11 +3170,12 @@ Local `reference/oracle/`:
 - Pro*COBOL Programmer's Guide 10.2, 19 and 26 (11-9, 11-10, 11-11; PDFs and the 19 Japanese HTML): the maximum and the actual lengths of the name buffers, "the number of characters in each select-list or place-holder name"; no truncation sentence in any of them.
 - Pro*COBOL Programmer's Guide 10.2 and 19, 10-22 to 10-23: Sample Program 12, `GET COUNT` and `IF BNDCNT < 0` and `IF SELCNT < 0`, with `WHENEVER SQLERROR GOTO` in force.
 - Database Error Messages 19 (`database-error-messages-19.pdf`), 154-7: SQL-02149 for more output items (or columns) than were allocated; nothing of place-holders (input).
-- Pro*COBOL Programmer's Guide 10.2 and 19, 11-6: `SQLDFND` is `-11` when SQLDNUM is 10 and DESCRIBE finds 11; 10-10: `WITH MAX` 0 to 64K, default 100; 10-11: `GET DESCRIPTOR ... = COUNT`.
+- Pro*COBOL Programmer's Guide 10.2 and 19, 11-6: `SQLDFND` is `-11` when SQLDNUM is 10 and DESCRIBE finds 11; 10-10: `WITH MAX` 0 to 64K, default 100; 10-11: `GET DESCRIPTOR ... = COUNT` and `VALUE item_number` above COUNT is "no data found"; 10-19: `FETCH [FOR array_size] cursor INTO [SQL] DESCRIPTOR`, `FOR` at most the array size of `ALLOCATE`, no sentence on a negative `COUNT`; 10-22 to 10-25: Sample Program 12 gives the descriptor up at `COUNT < 0`.
+- Programs: `pro-cobol-10.2` `procobol-samples/sample12.cbl` (read: `IF SELCNT < 0` and `GO TO END-SQL`, no FETCH with negative COUNT).
 - Programs: `procobol-samples/sample12.cbl`; `procobol-samples/sample10.cbl` (README addendum: declares CUR-VNAMEL, does not read it; MAX-VNAMEL 80); Pro*COBOL 1.8 Supplement chapter 4 (`ch4.htm`: the Method 4 example with MAX-VNAMEL 5 and names of at most 5 characters, so it shows neither the cut nor its result).
 
 The web, with the Playwright browser, 2027-01-01:
 
 - Google: HTTP 429; DuckDuckGo: the challenge page; Bing (English, cc=us): unrelated results; Yahoo! JAPAN (English, Japanese, Chinese): the Oracle guides above and no result on the length of a cut name or on COUNT below 0. Opened `https://docs.oracle.com/cd/A97630_01/appdev.920/a96109/pco11ody.htm` (Pro*COBOL 9.2.0.1, Method 4): the same CUR-VNAMEL wording, no truncation sentence.
 
-What is left: the cut rests on the Pro*C page for the same SQLDA (a reading); the length of a cut name is USQ160; `COUNT = -n` and the ending of a DESCRIBE above WITH MAX are USQ161, with SQL-02149 against Sample Program 12. See [sql.md](sql.md).
+What is left: the cut rests on the Pro*C page for the same SQLDA (a reading); the length table counts characters (15.3.9, 11-10); the length of a cut name is USQ160; `COUNT = -n`, the ending of a DESCRIBE above WITH MAX and a FETCH into a descriptor with a negative COUNT are USQ161, with SQL-02149 against Sample Program 12. See [sql.md](sql.md).
