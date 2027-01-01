@@ -108,7 +108,7 @@ Write each text with `Dialect::full_title()` in place of `{title}`, `full_title`
 
 ### 4. `::` on pointers
 
-- `dereference_level` in `crates/cobaltite-semantics/src/resolve.rs` keeps its condition (`Colons::None | Colons::Names`), its callers (`qualified_by_colons` for `P1::C1`, `screen_dereference` for `AT`, `high_low` for a pointer with subscripts) and its id `ids::DEREFERENCE_LEVEL`; it replaces only the `format!` text with text 5. One issue is reported at each reference; `check --json` gives `check.dereference.level` with severity error; `run`, `check`, `lint` and Java exit 1. The sibling `QUALIFICATION_LEVEL` text for `x0(2)::x1(2)` and `DEREFERENCE_FLAG` are unchanged, as are `DATA AT P1` (it runs at 9.0 today) and `::` between data names (`qualification_with_colons` runs at 9.0).
+- `dereference_level` in `crates/cobaltite-semantics/src/resolve.rs` keeps its condition (`Colons::None | Colons::Names`), its callers (`dereferences` for `P1::C1`, `screen_dereference` for `AT`, `high_low` for a pointer with subscripts) and its id `ids::DEREFERENCE_LEVEL`; it replaces only the `format!` text with text 5. One issue is reported at each reference; `check --json` gives `check.dereference.level` with severity error; `run`, `check`, `lint` and Java exit 1. The sibling `QUALIFICATION_LEVEL` text for `x0(2)::x1(2)` and `DEREFERENCE_FLAG` are unchanged, as are `DATA AT P1` (it runs at 9.0 today) and `::` between data names (`qualification_with_colons` runs at 9.0).
 
 ## Refusals
 
