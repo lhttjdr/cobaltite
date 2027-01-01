@@ -305,7 +305,7 @@ fn is_level_number(text: &str) -> bool {
         return false;
     }
     match text.parse::<i32>() {
-        Ok(v) => (v > 0 && v <= 49) || v == 77,
+        Ok(v) => (v > 0 && v <= 49) || v == 77 || v == 78,
         Err(_) => false,
     }
 }
@@ -557,7 +557,7 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
             let behind = parse.peek();
             parse.rewind();
             let is_word = |d: &Data| d.as_token().is_some_and(|t| t.has_tag(Tag::PROGRAM_TEXT_AREA) && is_cobol_word_part(t));
-            number.is_some_and(|t| t.has_tag(Tag::NUMBER) && is_level_number(t.text()) && !matches!(t.text(), "1" | "01" | "77")) && !behind.is_some_and(|d| is_word(&d))
+            number.is_some_and(|t| t.has_tag(Tag::NUMBER) && is_level_number(t.text()) && !matches!(t.text(), "1" | "01" | "77" | "78")) && !behind.is_some_and(|d| is_word(&d))
         }),
     );
     // A comment entry after the program name (HRLHLHPDFX02 of Enterprise Developer 11.0): to the

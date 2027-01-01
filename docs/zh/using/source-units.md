@@ -18,7 +18,7 @@ Micro Focus 的程序以前以状态 0 结束却没有任何输出，现在被�
 | 程序 `SHOW` 没有过程部，却包含另一个程序 | Micro Focus | 状态 0，什么都没有执行 | 同上，并有警告：`SHOW has no PROCEDURE DIVISION, so it does nothing, and … in it is not executed` | 在被包含的程序之前写上它的 `PROCEDURE DIVISION` |
 | 固定格式或可变格式中，程序名之后的头，写在同一行，或写在下一行第 12 列及以后：`PROGRAM-ID. SHOW. PROCEDURE DIVISION.` | 全部 | 这个头是注释。Micro Focus：状态 0，什么都没有执行；其他方言拒绝：`SHOW has no PROCEDURE DIVISION`。写在那里的 `LOCAL-STORAGE SECTION` 或 `LINKAGE SECTION` 的数据项属于 WORKING-STORAGE SECTION | 这个头有效，程序运行 | 无需修改：[程序名之后的头](#a-header-behind-the-program-name-or-in-a-comment) |
 | 注释中的头：`AUTHOR. ME. PROCEDURE DIVISION.`，或程序名之后没有头的语句 | 全部 | Micro Focus：状态 0，什么都没有执行，也不报告；其他方言拒绝：`SHOW has no PROCEDURE DIVISION` | 同上，并有消息指出位置；对 Micro Focus 是警告 | [让头独占一行](#a-header-behind-the-program-name-or-in-a-comment) |
-| 上一行是 `AUTHOR. ME.`，第 8 到 11 列有节，或层号为 01 或 77 的数据项，而没有写所属部的头 | 全部 | 是注释：`X is not defined` | 有效，程序运行 | 无需修改 |
+| 上一行是 `AUTHOR. ME.`，第 8 到 11 列有节，或层号为 01、77 或 78 的数据项，而没有写所属部的头 | 全部 | 是注释：`X is not defined` | 有效，程序运行 | 无需修改 |
 | 程序名之后写成头的形式的注释；`AUTHOR. ME.` 之后第 8 到 11 列开始、但不是头的行；程序名之后的 `LINKAGE SECTION`，其数据项不是参数 | 全部；第二种不包括 Micro Focus 的 `OSVS` 或 `DOSVS`，也不包括 Hitachi 和 Fujitsu | 能运行 | 被拒绝，状态 1 | [被拒绝的三种程序](#three-kinds-of-programs-which-are-refused) |
 | 只有环境部或数据部，或者它带有自己的 `END PROGRAM` | Micro Focus | 状态 0，什么都没有执行 | 同上，并有警告：`a program without PROGRAM-ID and PROCEDURE DIVISION, which does nothing (HRLHLHPDF601)` | 如果是 copybook，无需修改；否则给程序写上 `PROGRAM-ID` 和 `PROCEDURE DIVISION` |
 | 最后一个 `END PROGRAM` 之后还有语句，或者另一个程序的文本没有 `PROGRAM-ID` | 全部 | `run` 拒绝；`check` 和 `lint` 什么都不说 | `check`、`lint` 和 `analyze` 也会报告 | 给程序写上 `PROGRAM-ID`，或删除这段文本 |

@@ -1416,3 +1416,25 @@ STOP RUN.
        SECURITY. NONE.
 --- out
 RAN
+=== STR-404 a constant of level 78
+--- dialects mf gc rm
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       78 X VALUE 5.
+       PROCEDURE DIVISION.
+           DISPLAY X.
+           STOP RUN.
+--- out
+5
+=== STR-404 a constant of level 78 in ACUCOBOL-GT, with the storage rules of GnuCOBOL
+--- dialects acu
+--- options --rules GC
+--- ways run
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       78 X VALUE 5.
+       PROCEDURE DIVISION.
+           DISPLAY X.
+           STOP RUN.
+--- out
+5
