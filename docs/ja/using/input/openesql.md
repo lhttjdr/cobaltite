@@ -314,7 +314,7 @@ sqlcode = -501
 | コンパイルして、標識変数なしに NULL を取り出す | `FETCH` で実行が終わる："not supported in a compiled program" | 表の値。項目を使うところで実行が終わり、それまでに表示したものと書いたものは残る | 項目の前に `SQLSTATE` を見るか、標識変数を加える |
 | -19425 の後に `SQLERRMC` か `MFSQLMESSAGETEXT` を読む、またはそのテキストを探す `ERRORMAP` がある | 見るところで実行が終わる。レコードは合わない | 上のテキスト。探すものがテキストにあればレコードが合う | エラーマップの、どの SQLCODE にも合うレコードを確かめる |
 | `run` で、最初のプログラムが、そのような NULL を受け取った項目の `GOBACK RETURNING` か `GIVING` で終わる | 項目の前の値が終了状態になり、何も表示されない | そこで実行が終わり、メッセージは "is used, but what is in it is not known"、状態は 3 | `SQLSTATE` が `22002` のときに項目へ値を入れるか、標識変数を加える |
-| `run` で、`RETURNING` のある `CALL` で RETURN-CODE を渡し、相手がそこに NULL を受け取った後、項目なしで終わるか戻る | RETURN-CODE の前の値が返り、何も表示されない | そこで同じメッセージとともに実行が終わる | `CALL` の後に RETURN-CODE へ値を入れる |
+| `run` で、またはシステム領域を持たない方言でコンパイルしたとき、`RETURNING` のある `CALL` で RETURN-CODE を渡し、相手がそこに NULL を受け取った後、項目なしで終わるか戻る | RETURN-CODE の前の値が返り、何も表示されない | そこで同じメッセージとともに実行が終わる | `CALL` の後に RETURN-CODE へ値を入れる |
 | 答えを使い、`EXECUTE IMMEDIATE` で問い合わせを実行する | 実行が止まる："has rows" | +1 | 何もしない |
 | `CHECKDUPCURSOR` の -19516 の後で `SQLERRMC` を読む | 空白 | "Cursor is duplicated" | 何もしない |
 | 答えを使い、2 回目の `OPEN` が失敗した後でカーソルを読む、または閉じる | 最初の `OPEN` の行と 0 | 実行が止まる："the failed OPEN closed the cursor" | `OPEN` の後で SQLCODE を調べるか、`FETCH` か `CLOSE` に答えを書く |
