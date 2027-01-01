@@ -3,6 +3,7 @@ name: task-investigator
 description: "Investigates a Cobaltite task before its design (先行調査): what the pages say, what the code does today and where, who else meets the question, which programs are affected, how large it is and how to cut it. Writes no design and no code. First step of every task that changes behaviour."
 tools: Read, Grep, Glob, Bash, Skill, Edit, Write, mcp__playwright__*
 skills:
+  - pm-service
   - task-work
   - evidence-search
 ---

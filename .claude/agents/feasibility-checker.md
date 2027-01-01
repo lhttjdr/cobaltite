@@ -3,6 +3,7 @@ name: feasibility-checker
 description: "Checks before the design whether a Cobaltite task can be done as cut (フィージビリティ検証): proves or refutes the assumptions of the investigation by reading the code, trying programs and throwaway trials. Verdict PASS (go) or RETURN. Never the investigator or the designer of the same task."
 tools: Read, Grep, Glob, Bash, Skill, Edit, Write
 skills:
+  - pm-service
   - task-work
   - ec2
 ---
