@@ -2,8 +2,9 @@
 id: T1317
 title: Micro Focus: RECORD CONTAINS with a level 78 constant gives the file variable length
 short: MF：RECORD CONTAINS 写常量名时文件格式错，数据多出头部
-state: running
-updated: 2027-01-01 06:33
+state: blocked
+wait_reason: "等空出人手：单元评审（T1272、T1317）或补测试行（T1262）"
+updated: 2027-01-01 11:31
 priority: high
 size: S
 estimate_h: 2

@@ -18,15 +18,15 @@
 | Use | What you see |
 | --- | --- |
 | `SEARCH`, and a subscript outside of the table | the run stops with the message below |
-| any other use, as `SET N TO X`, `IF X > 5`, `PERFORM UNTIL X > 5`, `SET X UP BY 1` | a warning with the same text, `run.data.undefined-bytes`, once for each place; the run goes on with a number which no program can count on |
+| any other use, as `SET N TO X`, `IF X > 5`, `PERFORM UNTIL X > 5`, `SET X UP BY 1` | a warning `run.data.undefined-bytes` with the index and the remedy (`the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start`), once for each place; the run goes on with a number which no program can count on |
 
-Example 1, a program which goes on where the last CALL ended (CTL-387): the source, then the output `1`, the warning for `SET X UP BY 1`, and the message for `T(X)`:
+Example 1, a program which goes on where the last CALL ended (CTL-387): the source, then the output `1`, the warning for `SET X UP BY 1` (`warning: <place>: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)`), and the message for `T(X)`:
 
     the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start
 
-The way out keeps the number in WORKING-STORAGE: `01 KEPT PIC 9(5) VALUE 1.`, `SET X TO KEPT` at the start and `SET KEPT TO X` before GOBACK. It shows 1, 2, 3.
+The way out keeps the number in WORKING-STORAGE: `01 KEPT PIC 9(5) VALUE 1.`, `SET X TO KEPT` at the start and `SET KEPT TO X` before GOBACK. It shows 1, 2, 3. And `SET X TO 1` at the start of each CALL, as the messages say, runs with status 0 and tells nothing.
 
-Example 2, `SEARCH` without a `SET` before it (CTL-392): the source, the message at `SEARCH`, and the changed line `SET X TO 1` before it, with the output.
+Example 2, `SEARCH` without a `SET` before it (CTL-392): the source, the message at `SEARCH`, and the changed line `SET X TO 1` before it, with the output: status 0, nothing told.
 
 | Who is affected | An earlier Cobaltite | Now | What to do |
 | --- | --- | --- | --- |

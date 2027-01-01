@@ -1,0 +1,196 @@
+## MF never-used-ix.cbl
+None DAT010 19 info data item XC is never referenced
+None DAT010 21 info data item W is never referenced
+## MF never-used-sq.cbl
+None DAT010 14 info data item KA is never referenced
+None DAT010 17 info data item RC is never referenced
+None DAT010 21 info data item W is never referenced
+## MF only-one-ix.cbl
+None SCP001 26 info WRITE is not ended by END-WRITE
+None DAT010 19 info data item XC is never referenced
+None DAT010 21 info data item W is never referenced
+## MF only-one-sq.cbl
+None SCP001 26 info WRITE is not ended by END-WRITE
+None DAT010 17 info data item RC is never referenced
+None DAT010 21 info data item W is never referenced
+## MF open-other-ix.cbl
+None SCP001 26 info WRITE is not ended by END-WRITE
+None DAT010 21 info data item W is never referenced
+## MF open-other-sq.cbl
+None SCP001 26 info WRITE is not ended by END-WRITE
+None DAT010 14 info data item KA is never referenced
+None DAT010 21 info data item W is never referenced
+## MF read-other-ix.cbl
+None DAT010 15 info data item XA is never referenced
+None DAT010 21 info data item W is never referenced
+## MF read-other-sq.cbl
+None DAT010 13 info data item RA is never referenced
+None DAT010 18 info data item KC is never referenced
+None DAT010 21 info data item W is never referenced
+## MF set-other-ix.cbl
+None DAT010 21 info data item W is never referenced
+## MF set-other-sq.cbl
+None DAT010 14 info data item KA is never referenced
+None DAT010 18 info data item KC is never referenced
+None DAT010 21 info data item W is never referenced
+## MF unnamed-ix.cbl
+None SCP001 25 info WRITE is not ended by END-WRITE
+None DAT010 15 info data item XA is never referenced
+None DAT010 21 info data item W is never referenced
+## MF unnamed-sq.cbl
+None SCP001 25 info WRITE is not ended by END-WRITE
+None DAT010 13 info data item RA is never referenced
+None DAT010 21 info data item W is never referenced
+## MF used-other-ix.cbl
+None DAT010 21 info data item W is never referenced
+## MF used-other-sq.cbl
+None DAT010 14 info data item KA is never referenced
+None DAT010 18 info data item KC is never referenced
+None DAT010 21 info data item W is never referenced
+## IBM never-used-ix.cbl
+None DAT010 19 info data item XC is never referenced
+None DAT010 21 info data item W is never referenced
+## IBM never-used-sq.cbl
+None DAT010 14 info data item KA is never referenced
+None DAT010 17 info data item RC is never referenced
+None DAT010 21 info data item W is never referenced
+## IBM only-one-ix.cbl
+None SCP001 26 info WRITE is not ended by END-WRITE
+None DAT010 19 info data item XC is never referenced
+None DAT010 21 info data item W is never referenced
+## IBM only-one-sq.cbl
+None SCP001 26 info WRITE is not ended by END-WRITE
+None DAT010 17 info data item RC is never referenced
+None DAT010 21 info data item W is never referenced
+## IBM open-other-ix.cbl
+None SCP001 26 info WRITE is not ended by END-WRITE
+None DAT010 21 info data item W is never referenced
+## IBM open-other-sq.cbl
+None SCP001 26 info WRITE is not ended by END-WRITE
+None DAT010 14 info data item KA is never referenced
+None DAT010 21 info data item W is never referenced
+## IBM read-other-ix.cbl
+None DAT010 15 info data item XA is never referenced
+None DAT010 21 info data item W is never referenced
+## IBM read-other-sq.cbl
+None DAT010 13 info data item RA is never referenced
+None DAT010 18 info data item KC is never referenced
+None DAT010 21 info data item W is never referenced
+## IBM set-other-ix.cbl
+None DAT010 21 info data item W is never referenced
+## IBM set-other-sq.cbl
+None DAT010 14 info data item KA is never referenced
+None DAT010 18 info data item KC is never referenced
+None DAT010 21 info data item W is never referenced
+## IBM unnamed-ix.cbl
+None SCP001 25 info WRITE is not ended by END-WRITE
+None DAT010 15 info data item XA is never referenced
+None DAT010 21 info data item W is never referenced
+## IBM unnamed-sq.cbl
+None SCP001 25 info WRITE is not ended by END-WRITE
+None DAT010 13 info data item RA is never referenced
+None DAT010 21 info data item W is never referenced
+## IBM used-other-ix.cbl
+None DAT010 21 info data item W is never referenced
+## IBM used-other-sq.cbl
+None DAT010 14 info data item KA is never referenced
+None DAT010 18 info data item KC is never referenced
+None DAT010 21 info data item W is never referenced
+## RM never-used-ix.cbl
+None DAT010 19 info data item XC is never referenced
+None DAT010 21 info data item W is never referenced
+## RM never-used-sq.cbl
+None DAT010 14 info data item KA is never referenced
+None DAT010 17 info data item RC is never referenced
+None DAT010 21 info data item W is never referenced
+## RM only-one-ix.cbl
+None SCP001 26 info WRITE is not ended by END-WRITE
+None DAT010 19 info data item XC is never referenced
+None DAT010 21 info data item W is never referenced
+## RM only-one-sq.cbl
+None SCP001 26 info WRITE is not ended by END-WRITE
+None DAT010 17 info data item RC is never referenced
+None DAT010 21 info data item W is never referenced
+## RM open-other-ix.cbl
+None SCP001 26 info WRITE is not ended by END-WRITE
+None DAT010 21 info data item W is never referenced
+## RM open-other-sq.cbl
+None SCP001 26 info WRITE is not ended by END-WRITE
+None DAT010 14 info data item KA is never referenced
+None DAT010 21 info data item W is never referenced
+## RM read-other-ix.cbl
+None DAT010 15 info data item XA is never referenced
+None DAT010 21 info data item W is never referenced
+## RM read-other-sq.cbl
+None DAT010 13 info data item RA is never referenced
+None DAT010 18 info data item KC is never referenced
+None DAT010 21 info data item W is never referenced
+## RM set-other-ix.cbl
+None DAT010 21 info data item W is never referenced
+## RM set-other-sq.cbl
+None DAT010 14 info data item KA is never referenced
+None DAT010 18 info data item KC is never referenced
+None DAT010 21 info data item W is never referenced
+## RM unnamed-ix.cbl
+None SCP001 25 info WRITE is not ended by END-WRITE
+None DAT010 15 info data item XA is never referenced
+None DAT010 21 info data item W is never referenced
+## RM unnamed-sq.cbl
+None SCP001 25 info WRITE is not ended by END-WRITE
+None DAT010 13 info data item RA is never referenced
+None DAT010 21 info data item W is never referenced
+## RM used-other-ix.cbl
+None DAT010 21 info data item W is never referenced
+## RM used-other-sq.cbl
+None DAT010 14 info data item KA is never referenced
+None DAT010 18 info data item KC is never referenced
+None DAT010 21 info data item W is never referenced
+## GC never-used-ix.cbl
+None DAT010 19 info data item XC is never referenced
+None DAT010 21 info data item W is never referenced
+## GC never-used-sq.cbl
+None DAT010 14 info data item KA is never referenced
+None DAT010 17 info data item RC is never referenced
+None DAT010 21 info data item W is never referenced
+## GC only-one-ix.cbl
+None SCP001 26 info WRITE is not ended by END-WRITE
+None DAT010 19 info data item XC is never referenced
+None DAT010 21 info data item W is never referenced
+## GC only-one-sq.cbl
+None SCP001 26 info WRITE is not ended by END-WRITE
+None DAT010 17 info data item RC is never referenced
+None DAT010 21 info data item W is never referenced
+## GC open-other-ix.cbl
+None SCP001 26 info WRITE is not ended by END-WRITE
+None DAT010 21 info data item W is never referenced
+## GC open-other-sq.cbl
+None SCP001 26 info WRITE is not ended by END-WRITE
+None DAT010 14 info data item KA is never referenced
+None DAT010 21 info data item W is never referenced
+## GC read-other-ix.cbl
+None DAT010 15 info data item XA is never referenced
+None DAT010 21 info data item W is never referenced
+## GC read-other-sq.cbl
+None DAT010 13 info data item RA is never referenced
+None DAT010 18 info data item KC is never referenced
+None DAT010 21 info data item W is never referenced
+## GC set-other-ix.cbl
+None DAT010 21 info data item W is never referenced
+## GC set-other-sq.cbl
+None DAT010 14 info data item KA is never referenced
+None DAT010 18 info data item KC is never referenced
+None DAT010 21 info data item W is never referenced
+## GC unnamed-ix.cbl
+None SCP001 25 info WRITE is not ended by END-WRITE
+None DAT010 15 info data item XA is never referenced
+None DAT010 21 info data item W is never referenced
+## GC unnamed-sq.cbl
+None SCP001 25 info WRITE is not ended by END-WRITE
+None DAT010 13 info data item RA is never referenced
+None DAT010 21 info data item W is never referenced
+## GC used-other-ix.cbl
+None DAT010 21 info data item W is never referenced
+## GC used-other-sq.cbl
+None DAT010 14 info data item KA is never referenced
+None DAT010 18 info data item KC is never referenced
+None DAT010 21 info data item W is never referenced

@@ -1,0 +1,160 @@
+pool-run: took i-080b1e9fad9866f98: held for it: load 6 of 96, 2 runs
+   Compiling serde v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 11.97s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/257ec50385bf2e49/out/call_cases-257ec50385bf2e49)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/257ec50385bf2e49/out/call_cases-257ec50385bf2e49)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test chain_values_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 9.71s
+
+== chain 0
+    Finished `test` profile [optimized] target(s) in 0.12s
+
+running 1 test
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/257ec50385bf2e49/out/call_cases-257ec50385bf2e49)
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test short_record_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 8.17s
+
+== short 0
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/257ec50385bf2e49/out/call_cases-257ec50385bf2e49)
+
+running 1 test
+test table_and_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 0.06s
+
+== table 0
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.80s
+  Executable tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4b56ed2d1146eea6/out/source_cases-4b56ed2d1146eea6)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4b56ed2d1146eea6/out/source_cases-4b56ed2d1146eea6)
+
+running 21 tests
+test selection::selection_for_several_tables ... ok
+test selection::selection_of_cases ... ok
+test every_row_has_its_program ... ok
+test selection::ids_of_the_tables_of_the_repository ... ok
+    Finished `dev` profile [optimized] target(s) in 0.54s
+test a_copybook_with_lob_copy_alone_13_4_4 ... ok
+test a_missing_copybook_is_no_entry_partly_in_it_guid_0499c071 ... ok
+test an_sqlda_with_a_colon_which_is_not_described_is_told_twice_elf1742952514882 ... ok
+test a_constant_partly_in_a_copybook_is_told_for_both_guid_0499c071_bfc1742953038379 ... ok
+test words_of_blocks_are_no_statements_13_4_4 ... ok
+test blocks_and_entries_in_each_dialect_guid_0499c071 ... ok
+test a_copy_in_a_block_is_told_at_its_own_line_hrlhlhcomp02 ... ok
+test conditions_on_the_platform_in_check_lint_and_the_graph_hrlhlhcomp0n ... ok
+test a_host_variable_partly_in_a_copybook_is_told_once_guid_0499c071 ... ok
+test whenever_do_call_settles_the_letters_8_12_hrcdrhcdir1r ... ok
+test source_cases ... ok
+test the_guide_of_blocks_in_replacing_guid_0499c071 ... ok
+test the_guide_of_entries_partly_in_a_copybook_guid_0499c071 ... ok
+test old_copy_in_check_lint_and_the_graph_hrcdrhcdir90 ... ok
+test an_sqlda_from_a_copybook_with_and_without_a_colon_elf1742952514882_guid_0499c071 ... ok
+test copy_in_a_block_without_preprocessing_guid_0499c071 ... ok
+test old_copy_compiled_and_in_java_hrcdrhcdir90 ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 50.47s
+
+== source_cases 0
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 3.33s
+  Executable tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5495c28e204fdd9/out/arithmetic_cases-d5495c28e204fdd9)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5495c28e204fdd9/out/arithmetic_cases-d5495c28e204fdd9)
+
+running 26 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_for_several_tables ... ok
+test selection::selection_of_cases ... ok
+test the_table_has_the_cases ... ok
+test selection::ids_of_the_tables_of_the_repository ... ok
+    Finished `dev` profile [optimized] target(s) in 0.13s
+test edited_quotients_with_p_accepted_uar025_uar026 ... ok
+test check_and_graph_external_float_slice1a ... ok
+test eight_bytes_by_version_hrlhlhpdf40q ... ok
+test check_tells_what_run_does_hrlhlhpdfa02_hrlhlhpdf40r ... ok
+test data_inaccuracies_prwrit ... ok
+test binary_types_are_only_moved_to_numbers_hrlhlhpdfa02 ... ok
+test floating_moves ... ok
+test the_guide_on_below_zero_of_gnucobol ... ok
+test external_float_refusals ... ok
+test the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b ... ok
+test the_guide_on_floating_moves_hrlhlhpdfa02 ... ok
+test a_described_parameter_under_a_longer_record_hrlhlhdpf602 ... ok
+test the_guide_on_unknown_parameters ... ok
+test the_guide_on_external_floating ... ok
+test a_parameter_which_is_no_record_in_the_program_which_is_started ... ok
+test the_guide_on_a_call_with_a_part_of_a_shorter_record ... ok
+test the_guide_on_overlapping_operands_hrlhlhdpf60ru031 ... ok
+test the_guide_on_bitwise_operators_hrlhlpdf603s002 ... ok
+test arithmetic_cases has been running for over 60 seconds
+test the_guide_on_numbers_hrlhlhpdfa02 has been running for over 60 seconds
+test the_guide_on_other_results has been running for over 60 seconds
+test arithmetic_cases ... ok
+test the_guide_on_other_results ... ok
+test the_guide_on_numbers_hrlhlhpdfa02 ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 129.99s
+
+== arithmetic 0
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Finished `test` profile [optimized] target(s) in 3.91s
+  Executable tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+  Executable tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.29s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.49s
+
+== docs 0
+pool-run: sccache: Compile requests 40 Cache hits 29 Cache misses 0 Non-cacheable calls 10 

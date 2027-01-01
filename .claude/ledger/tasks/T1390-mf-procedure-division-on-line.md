@@ -2,14 +2,15 @@
 id: T1390
 title: "Micro Focus: PROCEDURE DIVISION behind PROGRAM-ID (or REPLACE behind AUTHOR) on one line: the program runs, does nothing and says nothing"
 short: "Micro Focus：PROCEDURE DIVISION 与 PROGRAM-ID 写在同一行时整段程序悄悄不执行"
-state: running
+state: blocked
+updated: 2027-01-01 10:46
 owner: runtime-engineer
 worktree: koopa-rs-t1390
 branch: t1390
 priority: high
 size: S
 estimate_h: 5
-batch: 311
+batch: 312
 depends: [T1323, T1306]
 claims: [crates/cobaltite-cobol/, crates/cobaltite-semantics/]
 sprint: 2027-01-01
@@ -21,6 +22,16 @@ sprint: 2027-01-01
 - Wanted: by the page (area A, what may stand on a line in Micro Focus fixed and free format) it runs or is refused; never silent. Ask the same for the other division and section headers and the other dialects (GnuCOBOL runs it by measurement).
 
 ## Log
+
+- 2027-01-01 11:45 design-reviewer: return of design P23 (22cf1b5034). Findings: (1) the new rule `OPTIONS . [ [clauses] . ]` backtracks when a clause word is bad and matches bare `OPTIONS.`; behind AUTHOR in GC/ISO 2002+ the rest (`ARITHMETIC IS NONSENSE.`) then becomes `textBehindComment` at ARITHMETIC in area B with the false message 'this line begins in area A ... begin it in column 12', not `Incomplete parse` at NONSENSE as STR-419/421 state; make the bare form not fall back once a clause starts, and row the bad clause and the missing closing period. (2) The GnuCOBOL table says cobc 3.2 was measured compiling 'each clause': INTERMEDIATE ROUNDING is refused by cobc 3.2 for all four values (p23.log; evidence#the-options-paragraph); p. 55 of the GnuCOBOL grammar manual lists it, so keep it valid by the manual and correct the measurement claim and the evidence of STR-419. (3) The guide names only Micro Focus, IBM and ISO 1985 as refusing OPTIONS, but STR-420 also refuses RM/COBOL, ACUCOBOL-GT, NonStop and ILE; the guide's free-format OPTIONS claim (read in GC/ISO 2002+, the free-format message in MF/IBM/ISO 1985) has no row in STR-419 to 425 (fixed format only). (4) Bare `OPTIONS.` on its own line after PROGRAM-ID newly runs in every dialect, Fujitsu and Hitachi included, where no page gives the paragraph and strict tells nothing (unknown passes without a word).
+
+- 2027-01-01 11:16 internal-designer: P23 rows are in 22cf1b5034 on t1390 (design only: design/program-structure.md, design/cases/program-structure.tsv STR-419 to STR-425, guide source-units.md en/zh/ja, evidence README#the-options-paragraph; docs tests green, selfcheck/T1390-logs/docs-p23.log; proof whole). OPTIONS is a header only in GnuCOBOL (grammar manual 5.3 p. 55; cobc 3.2 measured) and ISO 2002+: behind AUTHOR in area A the comment ends and the paragraph is read; MF, IBM, ISO 1985, RM/ACU/NonStop/ILE have no OPTIONS paragraph and refuse with the page as today. Bare OPTIONS. takes one period; behind the program name the same; SPECIAL-NAMES/SOURCE-COMPUTER/OBJECT-COMPUTER/REPOSITORY with clauses run as on a line of its own; REPORT. refused, REPORT SECTION. runs. Trials in selfcheck/T1390-logs/p23.log. For a4fd7f30 (grammar-engineer): the rows are there.
+
+- 2027-01-01 10:42 grammar-engineer: P22 corrected and submitted for code review. 371dbddf04 on t1390: is_level_number takes 78, lowerLevel excludes 01, 1, 77, 78, so typeBodyStart/levelNumber match 78 in metadata anyPart; the two omitted...SectionHeader marks use levelNumber. Cases STR-404 for MF, GnuCOBOL, RM/COBOL and ACUCOBOL-GT with --rules GC show 5; 12 HIGH STREET and 77 HILL ROAD stay as STR-413. Row STR-404 and guide source-units.md (en, zh, ja) name level 78. Tests 756 passed 0 failed (44 binaries), golden full 3 passed, precheck 371dbddf0 against ade2e3756 ok (275 s, --no-tests); logs in selfcheck/T1390-logs/. P23 waits for the fresh internal-designer's rows (none in design/ at 371dbddf04); PM asked.
+
+- 2027-01-01 10:13 grammar-engineer: correcting the code review points: P22 (level 78 behind AUTHOR is a part of the program, not text) and P23 when the design rows are there; WIP of the previous session read (`| 78` in metadata anyPart, case STR-404, row, docs), root cause in base.rs to finish; then precheck log and tests.
+
+- 2027-01-01 09:14 runtime-engineer: about 90 %. Code, rows STR-371 to 418, guide, controls (45 rules switched off; 14 had no red row: 4 conditions without effect taken out, rows added for the others) done; t1306 joined at 4b57c47f28; EXEC SQL INCLUDE in area A behind AUTHOR is a statement, a missing one is refused as a COPY is. Golden full: cobol85 459 and 510 files, 0 differ; koopa_free 1 differs (free.CBL has text behind AUTHOR on a line of its own, which has its own node now): its row is being renewed. NIST 5/5. Left: the related tests in the pool (queue place 6), precheck, commit. 09:30 is not sure.
 
 - 2027-01-01 07:58 runtime-engineer: t1306 joined (9a8c027ded); rule, messages, guide in three languages, rows STR-371 to 418 and the sweep of 72 kinds as tests are written; program_headers and guide_source_units green, uncommitted. Changed against the design: the table has every section of the grammar; REPLACE and further paragraphs may follow text or REPLACE in area A (metadata), found by the sweep; with PROGID-COMMENT only a lost PROCEDURE DIVISION is told; flow, layout and uses tell the text.
 
@@ -42,6 +53,10 @@ sprint: 2027-01-01
 
 ## Time
 
+- 2027-01-01 10:44 → 2027-01-01 11:16 internal-designer (32 min, design P23)
+
+- 2027-01-01 10:13 → 2027-01-01 10:48 grammar-engineer (35 min, code P22)
+
 - 2027-01-01 07:04 → (open) runtime-engineer (code)
 
 - 2027-01-01 06:15 → 2027-01-01 06:19 internal-designer (design, return 3)
@@ -58,4 +73,8 @@ sprint: 2027-01-01
 
 ## Result
 
+- P22 corrected in 371dbddf04 on t1390 (on ade2e37569; not batch311's tip): `is_level_number` takes 78; `lowerLevel` excludes 01, 1, 77 and 78; `typeBodyStart`/`levelNumber` matches 78 in `metadata` `anyPart`; `omittedWorkingStorageSectionHeader` and `omittedMethodWorkingStorageSectionHeader` use `levelNumber`. Cases STR-404 for MF, GnuCOBOL, RM/COBOL and ACUCOBOL-GT (with `--rules GC`) show 5; `12 HIGH STREET` is still text and `77 HILL ROAD` unchanged (STR-413). Design row STR-404 and guide `docs/using/source-units.md` (en, zh, ja) name level 78. Tests: 3346 passed, 0 failed, 7 ignored (131 binaries), golden full 3 passed (cobaltite-grammars, cobaltite-parser, cobaltite-cli selected tests, cobaltite-rules docs, cobaltite-semantics, cobaltite-interp); precheck 371dbddf0 against ade2e3756: ok (275 s, `--no-tests`). Logs: `selfcheck/T1390-logs/tests.log`, `precheck.log`, `probe-78.log`, `tests-for.log`. Submitted for code review; P23 waits for the fresh internal-designer's rows.
+
 ## Notes for others
+
+- P23 (OPTIONS behind AUTHOR): the rows are in 22cf1b5034 on t1390 (design/program-structure.md "What is a header there", STR-419 to STR-425). For a4fd7f30 (grammar-engineer): implement from them; also update the six sweep cells of kind OPTIONS named in the design (`every_kind_of_line_behind_the_name_and_a_comment_entry_hrlhlhcpro01u984_hrlhlhpdfx01`), and flip the rows to ok with their cases in program_headers_cases.txt and the new strict test.

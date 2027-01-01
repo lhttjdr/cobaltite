@@ -12,7 +12,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1297
 branch: t1297-pm-service
 depends: []
 claims: []
-progress: 0
+progress: 75
 sprint: 2027-01-01
 ---
 
@@ -232,6 +232,14 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
   (4) **Another PM finds old words of the user again.** `words_of_the_user` asks what the member did who is PM now. Tried: the PM acted at the issue, `USER` was gone; the PM leaves and a new one comes: "USER #3 the user says: yes" is there again. So it will be with every comment the user ever wrote where the new one has done nothing. Count what a PM of that time did: decide it when it is done, or ask for the role in the run of the change.
   **Looked at and good**: an agent can neither pass on nor answer nor use `--told`, whatever it writes. With the user, the PM is refused without `--told`. An answer with `--told` has the PM as its writer and `told` beside it, in the list of questions, in the comment and in the command line ("told to the PM"), never `of_user`; the user cannot set it. An answered or withdrawn question takes no second answer and no withdrawal, and there is no way to change an answer. Who asked hears of it. The PM who answers from what is decided turns the question into one to himself, and the history has it. `USER` stays when the PM has only read, and when an agent answers.
   **Points, no return**: (a) 2.6 lets only the user and the PM withdraw a question; the code also lets the one who asked: sensible, so write it there. (b) `--for #n` takes any comment: one which asks nothing never ends. (c) `pm give` of a comment which names one role and somebody who left gives the role, also to a member who has not got it.
+- 2027-01-01 09:09 general-purpose (board, author of A): 2a on t1297-2a: mentions (d0d9622b2a), USER (d9dc22a34e), questions (dafdb153fe), joined with t1297-next (aca800679f), edit and withdraw a comment (720be149c1), the four points of 08:47 (0273634fa9, migration 0009). Tests 378 of 378 on the devbox, clippy clean; web 88 of 88, tsc clean. Not tried in a browser; no form 8 or older database migrated to form 9 by hand.
+- 2027-01-01 09:29 design-reviewer, as code reviewer: t1297-2a, 720be149c1 and 0273634fa9 (tried in a copy of 0273634fa9): **RETURN**, 3 points. The four points of the round before are answered, each with a test. Tests of the workspace 378 of 378.
+  (1) **After the update the old comments of the user stand in `USER` again.** `heard` of migration 0009 is empty for every comment which is there, and only what a PM does from then on fills it. Tried with a copy of the newest backup, set to the time after the switch: a comment of the user, 200 s later the answer of 沈砚; after the migration `pm wake` says "USER #10095 the user says: …". This part joins after the switch, so there will be such comments. Fill `heard` in the migration from what a PM wrote or changed at the issue after it, or for all which are there. A row with a database of form 5.
+  (2) **The PM can take away a question of the user.** `withdraw` lets the role `pm` withdraw every question. Tried: the user asks the PM "为什么这么慢？", `pm ask --withdraw` is taken, and both the question and its line `USER` are gone from `pm wake`. Of a question of the user the PM can only answer; he himself withdraws it.
+  (3) **What the PM entered as the word of the user can be worded anew.** An answer with `--told` is the PM's own comment, so `edit` takes it. Tried: "no" becomes "yes, push", `told` stays 1, and the question now has that answer as what the user said. It is marked as edited and the earlier text is in the history, but the page shows only the new one. Refuse the edit of an answer with `told`: withdraw it, and enter it again.
+  **Looked at and good**: each edit and withdrawal is a change with who, when and the text before; the place stays, and the page says edited or withdrawn. A comment of another one cannot be edited, neither by the PM nor by an agent, also not that of the user; one which came with a report stays. What an agent changes of a question or a comment which the user was given goes back to the PM, and the words of the PM for it go with it. Two who edit at once: the second is told. 受阻 ends with its question or item, and `RESUME` stands until somebody goes on there.
+  **Migrations 0006 to 0009** on a copy of the newest backup of the live database (form 5, mirror mode, 8,394 changes, 2,296 users, 35 members): form 9 in 0.7 s, no reference lost, `integrity_check` ok, the same number of rows in the seven tables counted, a copy `.before-6` beside it, and it opens a second time. Not tried: the server itself running on that copy.
+  **Note, no return**: when the answer of a question is withdrawn, the question is open again, but the 受阻 which ended with it stays ended.
 
 ## Time
 
@@ -257,6 +265,7 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 - 2027-01-01 03:24 → 04:59 runtime-engineer, code of slice 1g-1, the points of 7a, links to files
 - 2027-01-01 02:24 → 07:41 general-purpose (board, author of A; about 4 h 20 min of work: stopped by the usage limit from about 04:57 to 05:51)
 - 2027-01-01 05:53 → 08:15 runtime-engineer, code of the switch (points 1 to 7), corrections of 1g-1, joins of t1297-all
+- 2027-01-01 07:41 → 09:09 general-purpose (board, author of A; slice 2a)
 
 ## Result
 

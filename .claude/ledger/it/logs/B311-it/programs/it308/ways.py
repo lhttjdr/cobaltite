@@ -18,6 +18,10 @@ NUMBER = {343: 16, 344: 8, 345: 10, 346: 5, 347: 3, 348: 6, 349: 8, 350: 19, 351
           383: 6, 384: 6, 385: 4, 386: 3}
 NEEDS = {380: 'T1125', 381: 'T1125', 382: 'T1125', 383: 'T1125', 384: 'T1125', 385: 'T1135', 386: 'T1135'}
 assert HAS <= {'T1135', 'T1125'}, HAS
+RELEASE = os.environ.get('IT_RELEASE')
+if RELEASE:  # as above, of the cases which are asked as another release
+    NUMBER = {343: 16, 344: 8, 345: 10, 346: 5, 347: 3, 348: 6, 350: 4, 352: 9, 353: 8, 354: 4, 355: 4, 356: 6, 357: 4, 358: 17, 359: 3, 360: 6, 361: 12, 362: 3, 363: 3, 364: 4, 365: 8, 366: 3, 367: 4, 368: 5, 380: 6, 381: 6, 382: 6, 384: 6, 385: 4, 386: 3}
+    NEEDS = {k: v for k, v in NEEDS.items() if k in NUMBER}
 def ok(out=None, err=(), no=(), files=None, absent=()): return dict(ok=True, code=0, out=out, err=err, no=no, files=files or {}, absent=absent)
 def bad(err=(), out='', no=(), files=None, absent=(), code=1): return dict(ok=False, out=out, err=err if isinstance(err, (list, tuple)) else [err], no=no, files=files or {}, absent=absent, code=code)
 # T1279 of delivery 310 (docs/using/status.md): the table of it310/ways.py. An error of the program in Micro Focus ends with 255, with the rules of Windows 32; what is not done or not known stays 3
@@ -34,6 +38,10 @@ def case(id, src, opts='--dialect MF', ways='rcJ', exp=None, env=None, toml=None
     assumed: the rules which the line about assumed rules has to name in each way which is not refused before the run (docs/using/rule-files.md, Rules which are only assumed).
     notes: what the translation to Java says of a number which a statement can cut: K+ the first digits of K, K- its sign, in the order of the source."""
     if needs and needs not in HAS: return
+    if RELEASE:  # case 460 of B311: each case with --dialect MF or MF:VC-2.3-U2 as another release: the same results
+        o = opts.split()
+        if proj or o[0] != '--dialect' or o[1] not in ('MF', 'MF:VC-2.3-U2'): return
+        opts = ' '.join(['--dialect', RELEASE, *o[2:]])
     files = dict(files or {})
     srcs = src if isinstance(src, dict) else {'M.cbl': src}
     files.update(srcs)

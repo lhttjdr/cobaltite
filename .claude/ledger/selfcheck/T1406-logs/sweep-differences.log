@@ -1,0 +1,189 @@
+IBM	initialize__08
+BASE	initialize	EXTERNAL described twice	initialize__08	0	44 000400000                    00
+BRANCH	EXTERNAL described twice	initialize__08	0	44 400000000                    00
+IBM	initialize__12
+BASE	initialize	EXTERNAL file described twice	initialize__12	0	44 000400000                    00
+BRANCH	EXTERNAL file described twice	initialize__12	0	44 400000000                    00
+IBM	movesendergroup__08
+BASE	movesendergroup	EXTERNAL described twice	movesendergroup__08	3	p/movesendergroup__08.cbl:31:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	EXTERNAL described twice	movesendergroup__08	0	00 000000000                    00
+IBM	movesendergroup__12
+BASE	movesendergroup	EXTERNAL file described twice	movesendergroup__12	3	p/movesendergroup__12.cbl:42:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	EXTERNAL file described twice	movesendergroup__12	0	00 000000000                    00
+IBM	sum2__08
+BASE	sum2	EXTERNAL described twice	sum2__08	0	11 000000000                    00
+BRANCH	EXTERNAL described twice	sum2__08	3	p/sum2__08.cbl:31:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares storage with a text after `BEFORE` or `AFTER` (identifier-4), even though neither is changed (Enterprise COBOL 6.4 Language Reference, PDF p. 387) is not settled by the manuals (searched: docs/evidence/micro-focus.md#overlapping-operands: HRLHLHDPF60RU031 of Enterprise Developer 2.1 (the result is undefined when the operands share a part of their storage and are not defined by the same data description entry) and the pages of STRING, UNSTRING, INSPECT, INITIALIZE, READ, RETURN and WRITE; pp. 326, 327, 387, 429, 453, 458, 459, 461, 468, 487 and 501 of the Language Reference of Enterprise COBOL 6.4 (undefined, or unpredictable); none tells the result); [unspecified] in cobaltite.toml or --unspecified URR061=<level> accepts it with unguaranteed)
+IBM	sum2__12
+BASE	sum2	EXTERNAL file described twice	sum2__12	0	11 000000000                    00
+BRANCH	EXTERNAL file described twice	sum2__12	3	p/sum2__12.cbl:42:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares storage with a text after `BEFORE` or `AFTER` (identifier-4), even though neither is changed (Enterprise COBOL 6.4 Language Reference, PDF p. 387) is not settled by the manuals (searched: docs/evidence/micro-focus.md#overlapping-operands: HRLHLHDPF60RU031 of Enterprise Developer 2.1 (the result is undefined when the operands share a part of their storage and are not defined by the same data description entry) and the pages of STRING, UNSTRING, INSPECT, INITIALIZE, READ, RETURN and WRITE; pp. 326, 327, 387, 429, 453, 458, 459, 461, 468, 487 and 501 of the Language Reference of Enterprise COBOL 6.4 (undefined, or unpredictable); none tells the result); [unspecified] in cobaltite.toml or --unspecified URR061=<level> accepts it with unguaranteed)
+IBM	sum__08
+BASE	sum	EXTERNAL described twice	sum__08	0	22 000000000                    00
+BRANCH	EXTERNAL described twice	sum__08	3	p/sum__08.cbl:31:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares storage with a text after `BEFORE` or `AFTER` (identifier-4), even though neither is changed (Enterprise COBOL 6.4 Language Reference, PDF p. 387) is not settled by the manuals (searched: docs/evidence/micro-focus.md#overlapping-operands: HRLHLHDPF60RU031 of Enterprise Developer 2.1 (the result is undefined when the operands share a part of their storage and are not defined by the same data description entry) and the pages of STRING, UNSTRING, INSPECT, INITIALIZE, READ, RETURN and WRITE; pp. 326, 327, 387, 429, 453, 458, 459, 461, 468, 487 and 501 of the Language Reference of Enterprise COBOL 6.4 (undefined, or unpredictable); none tells the result); [unspecified] in cobaltite.toml or --unspecified URR061=<level> accepts it with unguaranteed)
+IBM	sum__12
+BASE	sum	EXTERNAL file described twice	sum__12	0	22 000000000                    00
+BRANCH	EXTERNAL file described twice	sum__12	3	p/sum__12.cbl:42:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares storage with a text after `BEFORE` or `AFTER` (identifier-4), even though neither is changed (Enterprise COBOL 6.4 Language Reference, PDF p. 387) is not settled by the manuals (searched: docs/evidence/micro-focus.md#overlapping-operands: HRLHLHDPF60RU031 of Enterprise Developer 2.1 (the result is undefined when the operands share a part of their storage and are not defined by the same data description entry) and the pages of STRING, UNSTRING, INSPECT, INITIALIZE, READ, RETURN and WRITE; pp. 326, 327, 387, 429, 453, 458, 459, 461, 468, 487 and 501 of the Language Reference of Enterprise COBOL 6.4 (undefined, or unpredictable); none tells the result); [unspecified] in cobaltite.toml or --unspecified URR061=<level> accepts it with unguaranteed)
+IBM	unstring__08
+BASE	unstring	EXTERNAL described twice	unstring__08	0	33 004000000                    00
+BRANCH	EXTERNAL described twice	unstring__08	0	33 400000000                    00
+IBM	unstring__12
+BASE	unstring	EXTERNAL file described twice	unstring__12	0	33 004000000                    00
+BRANCH	EXTERNAL file described twice	unstring__12	0	33 400000000                    00
+ISO:1985	initialize__08
+BASE	initialize	EXTERNAL described twice	initialize__08	0	44 000400000                    00
+BRANCH	EXTERNAL described twice	initialize__08	0	44 400000000                    00
+ISO:1985	initialize__12
+BASE	initialize	EXTERNAL file described twice	initialize__12	0	44 000400000                    00
+BRANCH	EXTERNAL file described twice	initialize__12	0	44 400000000                    00
+ISO:1985	movesendergroup__08
+BASE	movesendergroup	EXTERNAL described twice	movesendergroup__08	3	p/movesendergroup__08.cbl:31:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	EXTERNAL described twice	movesendergroup__08	0	00 000000000                    00
+ISO:1985	movesendergroup__12
+BASE	movesendergroup	EXTERNAL file described twice	movesendergroup__12	3	p/movesendergroup__12.cbl:42:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	EXTERNAL file described twice	movesendergroup__12	0	00 000000000                    00
+ISO:1985	unstring__08
+BASE	unstring	EXTERNAL described twice	unstring__08	0	33 004000000                    00
+BRANCH	EXTERNAL described twice	unstring__08	0	33 400000000                    00
+ISO:1985	unstring__12
+BASE	unstring	EXTERNAL file described twice	unstring__12	0	33 004000000                    00
+BRANCH	EXTERNAL file described twice	unstring__12	0	33 400000000                    00
+MF	initialize__08
+BASE	initialize	EXTERNAL described twice	initialize__08	0	44 000400000                    00|What the program does may depend on rules which are only assumed: run.program-names
+BRANCH	EXTERNAL described twice	initialize__08	0	44 400000000                    00|What the program does may depend on rules which are only assumed: run.program-names
+MF	initialize__12
+BASE	initialize	EXTERNAL file described twice	initialize__12	0	44 000400000                    00|What the program does may depend on rules which are only assumed: run.program-names
+BRANCH	EXTERNAL file described twice	initialize__12	0	44 400000000                    00|What the program does may depend on rules which are only assumed: run.program-names
+MF	movesendergroup__08
+BASE	movesendergroup	EXTERNAL described twice	movesendergroup__08	3	What the program does may depend on rules which are only assumed: run.program-names|p/movesendergroup__08.cbl:31:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	EXTERNAL described twice	movesendergroup__08	0	00 000000000                    00|What the program does may depend on rules which are only assumed: run.program-names
+MF	movesendergroup__12
+BASE	movesendergroup	EXTERNAL file described twice	movesendergroup__12	3	What the program does may depend on rules which are only assumed: run.program-names|p/movesendergroup__12.cbl:42:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	EXTERNAL file described twice	movesendergroup__12	0	00 000000000                    00|What the program does may depend on rules which are only assumed: run.program-names
+MF	movesendertable__00
+BASE	movesendertable	same name	movesendertable__00	3	p/movesendertable__00.cbl:22:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	same name	movesendertable__00	255	p/movesendertable__00.cbl:22:5: a subscript of T is 0, and has to be from 1 to 9
+MF	movesendertable__01
+BASE	movesendertable	REDEFINES	movesendertable__01	3	p/movesendertable__01.cbl:23:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	REDEFINES	movesendertable__01	255	p/movesendertable__01.cbl:23:5: a subscript of T is 0, and has to be from 1 to 9
+MF	movesendertable__02
+BASE	movesendertable	group and item in it	movesendertable__02	3	p/movesendertable__02.cbl:25:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	group and item in it	movesendertable__02	255	p/movesendertable__02.cbl:25:5: a subscript of T is 0, and has to be from 1 to 9
+MF	movesendertable__03
+BASE	movesendertable	RENAMES	movesendertable__03	3	p/movesendertable__03.cbl:25:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	RENAMES	movesendertable__03	255	p/movesendertable__03.cbl:25:5: a subscript of T is 0, and has to be from 1 to 9
+MF	movesendertable__04
+BASE	movesendertable	two records of an FD	movesendertable__04	3	p/movesendertable__04.cbl:31:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	two records of an FD	movesendertable__04	255	p/movesendertable__04.cbl:31:5: a subscript of T is 0, and has to be from 1 to 9
+MF	movesendertable__05
+BASE	movesendertable	SAME RECORD AREA	movesendertable__05	3	p/movesendertable__05.cbl:33:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	SAME RECORD AREA	movesendertable__05	255	p/movesendertable__05.cbl:33:5: a subscript of T is 0, and has to be from 1 to 9
+MF	movesendertable__06
+BASE	movesendertable	SAME AREA	movesendertable__06	3	p/movesendertable__06.cbl:33:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	SAME AREA	movesendertable__06	255	p/movesendertable__06.cbl:33:5: a subscript of T is 0, and has to be from 1 to 9
+MF	movesendertable__07
+BASE	movesendertable	two records of an SD	movesendertable__07	3	p/movesendertable__07.cbl:28:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	two records of an SD	movesendertable__07	255	p/movesendertable__07.cbl:28:5: a subscript of T is 0, and has to be from 1 to 9
+MF	movesendertable__08
+BASE	movesendertable	EXTERNAL described twice	movesendertable__08	3	What the program does may depend on rules which are only assumed: run.program-names|p/movesendertable__08.cbl:31:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	EXTERNAL described twice	movesendertable__08	255	What the program does may depend on rules which are only assumed: run.program-names|p/movesendertable__08.cbl:31:5: a subscript of T is 0, and has to be from 1 to 9
+MF	movesendertable__12
+BASE	movesendertable	EXTERNAL file described twice	movesendertable__12	3	What the program does may depend on rules which are only assumed: run.program-names|p/movesendertable__12.cbl:42:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	EXTERNAL file described twice	movesendertable__12	255	What the program does may depend on rules which are only assumed: run.program-names|p/movesendertable__12.cbl:42:5: a subscript of T is 0, and has to be from 1 to 9
+MF	movesendertable__13
+BASE	movesendertable	GLOBAL and its redefinition, in a contained unit	movesendertable__13	3	What the program does may depend on rules which are only assumed: run.program-names|p/movesendertable__13.cbl:30:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	GLOBAL and its redefinition, in a contained unit	movesendertable__13	255	What the program does may depend on rules which are only assumed: run.program-names|p/movesendertable__13.cbl:30:5: a subscript of T is 0, and has to be from 1 to 9
+MF	movesendertable__14
+BASE	movesendertable	GLOBAL and a parameter which got it	movesendertable__14	3	What the program does may depend on rules which are only assumed: run.program-names|p/movesendertable__14.cbl:30:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	GLOBAL and a parameter which got it	movesendertable__14	255	What the program does may depend on rules which are only assumed: run.program-names|p/movesendertable__14.cbl:30:5: a subscript of T is 0, and has to be from 1 to 9
+MF	movesendertable__15
+BASE	movesendertable	EXTERNAL and a parameter which got it	movesendertable__15	3	What the program does may depend on rules which are only assumed: run.program-names|p/movesendertable__15.cbl:32:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	EXTERNAL and a parameter which got it	movesendertable__15	255	What the program does may depend on rules which are only assumed: run.program-names|p/movesendertable__15.cbl:32:5: a subscript of T is 0, and has to be from 1 to 9
+MF	movesendertable__16
+BASE	movesendertable	two parameters which got one item	movesendertable__16	3	What the program does may depend on rules which are only assumed: run.program-names|p/movesendertable__16.cbl:32:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	two parameters which got one item	movesendertable__16	255	What the program does may depend on rules which are only assumed: run.program-names|p/movesendertable__16.cbl:32:5: a subscript of T is 0, and has to be from 1 to 9
+MF	movesendertable__17
+BASE	movesendertable	a parameter and its redefinition	movesendertable__17	3	What the program does may depend on rules which are only assumed: run.program-names|p/movesendertable__17.cbl:32:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	a parameter and its redefinition	movesendertable__17	255	What the program does may depend on rules which are only assumed: run.program-names|p/movesendertable__17.cbl:32:5: a subscript of T is 0, and has to be from 1 to 9
+MF	movesendertable__18
+BASE	movesendertable	SAME RECORD AREA, LINKAGE with the address of the other record	movesendertable__18	3	p/movesendertable__18.cbl:36:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	SAME RECORD AREA, LINKAGE with the address of the other record	movesendertable__18	255	p/movesendertable__18.cbl:36:5: a subscript of T is 0, and has to be from 1 to 9
+MF	movesendertable__19
+BASE	movesendertable	SAME AREA, LINKAGE with the address of the other record	movesendertable__19	3	p/movesendertable__19.cbl:36:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	SAME AREA, LINKAGE with the address of the other record	movesendertable__19	255	p/movesendertable__19.cbl:36:5: a subscript of T is 0, and has to be from 1 to 9
+MF	movesendertable__20
+BASE	movesendertable	an item and LINKAGE with its address	movesendertable__20	3	p/movesendertable__20.cbl:25:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	an item and LINKAGE with its address	movesendertable__20	255	p/movesendertable__20.cbl:25:5: a subscript of T is 0, and has to be from 1 to 9
+MF	subtract__00
+BASE	subtract	same name	subtract__00	3	p/subtract__00.cbl:22:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	same name	subtract__00	255	p/subtract__00.cbl:22:5: a subscript of T is 0, and has to be from 1 to 9
+MF	subtract__01
+BASE	subtract	REDEFINES	subtract__01	3	p/subtract__01.cbl:23:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	REDEFINES	subtract__01	255	p/subtract__01.cbl:23:5: a subscript of T is 0, and has to be from 1 to 9
+MF	subtract__02
+BASE	subtract	group and item in it	subtract__02	3	p/subtract__02.cbl:25:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	group and item in it	subtract__02	255	p/subtract__02.cbl:25:5: a subscript of T is 0, and has to be from 1 to 9
+MF	subtract__03
+BASE	subtract	RENAMES	subtract__03	3	p/subtract__03.cbl:25:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	RENAMES	subtract__03	255	p/subtract__03.cbl:25:5: a subscript of T is 0, and has to be from 1 to 9
+MF	subtract__04
+BASE	subtract	two records of an FD	subtract__04	3	p/subtract__04.cbl:31:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	two records of an FD	subtract__04	255	p/subtract__04.cbl:31:5: a subscript of T is 0, and has to be from 1 to 9
+MF	subtract__05
+BASE	subtract	SAME RECORD AREA	subtract__05	3	p/subtract__05.cbl:33:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	SAME RECORD AREA	subtract__05	255	p/subtract__05.cbl:33:5: a subscript of T is 0, and has to be from 1 to 9
+MF	subtract__06
+BASE	subtract	SAME AREA	subtract__06	3	p/subtract__06.cbl:33:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	SAME AREA	subtract__06	255	p/subtract__06.cbl:33:5: a subscript of T is 0, and has to be from 1 to 9
+MF	subtract__07
+BASE	subtract	two records of an SD	subtract__07	3	p/subtract__07.cbl:28:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	two records of an SD	subtract__07	255	p/subtract__07.cbl:28:5: a subscript of T is 0, and has to be from 1 to 9
+MF	subtract__08
+BASE	subtract	EXTERNAL described twice	subtract__08	3	What the program does may depend on rules which are only assumed: run.program-names|p/subtract__08.cbl:31:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	EXTERNAL described twice	subtract__08	255	What the program does may depend on rules which are only assumed: run.program-names|p/subtract__08.cbl:31:5: a subscript of T is 0, and has to be from 1 to 9
+MF	subtract__12
+BASE	subtract	EXTERNAL file described twice	subtract__12	3	What the program does may depend on rules which are only assumed: run.program-names|p/subtract__12.cbl:42:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	EXTERNAL file described twice	subtract__12	255	What the program does may depend on rules which are only assumed: run.program-names|p/subtract__12.cbl:42:5: a subscript of T is 0, and has to be from 1 to 9
+MF	subtract__13
+BASE	subtract	GLOBAL and its redefinition, in a contained unit	subtract__13	3	What the program does may depend on rules which are only assumed: run.program-names|p/subtract__13.cbl:30:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	GLOBAL and its redefinition, in a contained unit	subtract__13	255	What the program does may depend on rules which are only assumed: run.program-names|p/subtract__13.cbl:30:5: a subscript of T is 0, and has to be from 1 to 9
+MF	subtract__14
+BASE	subtract	GLOBAL and a parameter which got it	subtract__14	3	What the program does may depend on rules which are only assumed: run.program-names|p/subtract__14.cbl:30:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	GLOBAL and a parameter which got it	subtract__14	255	What the program does may depend on rules which are only assumed: run.program-names|p/subtract__14.cbl:30:5: a subscript of T is 0, and has to be from 1 to 9
+MF	subtract__15
+BASE	subtract	EXTERNAL and a parameter which got it	subtract__15	3	What the program does may depend on rules which are only assumed: run.program-names|p/subtract__15.cbl:32:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	EXTERNAL and a parameter which got it	subtract__15	255	What the program does may depend on rules which are only assumed: run.program-names|p/subtract__15.cbl:32:5: a subscript of T is 0, and has to be from 1 to 9
+MF	subtract__16
+BASE	subtract	two parameters which got one item	subtract__16	3	What the program does may depend on rules which are only assumed: run.program-names|p/subtract__16.cbl:32:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	two parameters which got one item	subtract__16	255	What the program does may depend on rules which are only assumed: run.program-names|p/subtract__16.cbl:32:5: a subscript of T is 0, and has to be from 1 to 9
+MF	subtract__17
+BASE	subtract	a parameter and its redefinition	subtract__17	3	What the program does may depend on rules which are only assumed: run.program-names|p/subtract__17.cbl:32:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	a parameter and its redefinition	subtract__17	255	What the program does may depend on rules which are only assumed: run.program-names|p/subtract__17.cbl:32:5: a subscript of T is 0, and has to be from 1 to 9
+MF	subtract__18
+BASE	subtract	SAME RECORD AREA, LINKAGE with the address of the other record	subtract__18	3	p/subtract__18.cbl:36:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	SAME RECORD AREA, LINKAGE with the address of the other record	subtract__18	255	p/subtract__18.cbl:36:5: a subscript of T is 0, and has to be from 1 to 9
+MF	subtract__19
+BASE	subtract	SAME AREA, LINKAGE with the address of the other record	subtract__19	3	p/subtract__19.cbl:36:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	SAME AREA, LINKAGE with the address of the other record	subtract__19	255	p/subtract__19.cbl:36:5: a subscript of T is 0, and has to be from 1 to 9
+MF	subtract__20
+BASE	subtract	an item and LINKAGE with its address	subtract__20	3	p/subtract__20.cbl:25:5: a subscript of T is 0, and has to be from 1 to 9
+BRANCH	an item and LINKAGE with its address	subtract__20	255	p/subtract__20.cbl:25:5: a subscript of T is 0, and has to be from 1 to 9
+MF	sum2__08
+BASE	sum2	EXTERNAL described twice	sum2__08	0	11 000000000                    00|What the program does may depend on rules which are only assumed: run.program-names
+BRANCH	EXTERNAL described twice	sum2__08	3	What the program does may depend on rules which are only assumed: run.program-names|p/sum2__08.cbl:31:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares storage with a text after `BEFORE` or `AFTER` (identifier-4), even though neither is changed (Enterprise COBOL 6.4 Language Reference, PDF p. 387) is not settled by the manuals (searched: docs/evidence/micro-focus.md#overlapping-operands: HRLHLHDPF60RU031 of Enterprise Developer 2.1 (the result is undefined when the operands share a part of their storage and are not defined by the same data description entry) and the pages of STRING, UNSTRING, INSPECT, INITIALIZE, READ, RETURN and WRITE; pp. 326, 327, 387, 429, 453, 458, 459, 461, 468, 487 and 501 of the Language Reference of Enterprise COBOL 6.4 (undefined, or unpredictable); none tells the result); [unspecified] in cobaltite.toml or --unspecified URR061=<level> accepts it with unguaranteed)
+MF	sum2__12
+BASE	sum2	EXTERNAL file described twice	sum2__12	0	11 000000000                    00|What the program does may depend on rules which are only assumed: run.program-names
+BRANCH	EXTERNAL file described twice	sum2__12	3	What the program does may depend on rules which are only assumed: run.program-names|p/sum2__12.cbl:42:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares storage with a text after `BEFORE` or `AFTER` (identifier-4), even though neither is changed (Enterprise COBOL 6.4 Language Reference, PDF p. 387) is not settled by the manuals (searched: docs/evidence/micro-focus.md#overlapping-operands: HRLHLHDPF60RU031 of Enterprise Developer 2.1 (the result is undefined when the operands share a part of their storage and are not defined by the same data description entry) and the pages of STRING, UNSTRING, INSPECT, INITIALIZE, READ, RETURN and WRITE; pp. 326, 327, 387, 429, 453, 458, 459, 461, 468, 487 and 501 of the Language Reference of Enterprise COBOL 6.4 (undefined, or unpredictable); none tells the result); [unspecified] in cobaltite.toml or --unspecified URR061=<level> accepts it with unguaranteed)
+MF	sum__08
+BASE	sum	EXTERNAL described twice	sum__08	0	22 000000000                    00|What the program does may depend on rules which are only assumed: run.program-names
+BRANCH	EXTERNAL described twice	sum__08	3	What the program does may depend on rules which are only assumed: run.program-names|p/sum__08.cbl:31:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares storage with a text after `BEFORE` or `AFTER` (identifier-4), even though neither is changed (Enterprise COBOL 6.4 Language Reference, PDF p. 387) is not settled by the manuals (searched: docs/evidence/micro-focus.md#overlapping-operands: HRLHLHDPF60RU031 of Enterprise Developer 2.1 (the result is undefined when the operands share a part of their storage and are not defined by the same data description entry) and the pages of STRING, UNSTRING, INSPECT, INITIALIZE, READ, RETURN and WRITE; pp. 326, 327, 387, 429, 453, 458, 459, 461, 468, 487 and 501 of the Language Reference of Enterprise COBOL 6.4 (undefined, or unpredictable); none tells the result); [unspecified] in cobaltite.toml or --unspecified URR061=<level> accepts it with unguaranteed)
+MF	sum__12
+BASE	sum	EXTERNAL file described twice	sum__12	0	22 000000000                    00|What the program does may depend on rules which are only assumed: run.program-names
+BRANCH	EXTERNAL file described twice	sum__12	3	What the program does may depend on rules which are only assumed: run.program-names|p/sum__12.cbl:42:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares storage with a text after `BEFORE` or `AFTER` (identifier-4), even though neither is changed (Enterprise COBOL 6.4 Language Reference, PDF p. 387) is not settled by the manuals (searched: docs/evidence/micro-focus.md#overlapping-operands: HRLHLHDPF60RU031 of Enterprise Developer 2.1 (the result is undefined when the operands share a part of their storage and are not defined by the same data description entry) and the pages of STRING, UNSTRING, INSPECT, INITIALIZE, READ, RETURN and WRITE; pp. 326, 327, 387, 429, 453, 458, 459, 461, 468, 487 and 501 of the Language Reference of Enterprise COBOL 6.4 (undefined, or unpredictable); none tells the result); [unspecified] in cobaltite.toml or --unspecified URR061=<level> accepts it with unguaranteed)
+MF	unstring__08
+BASE	unstring	EXTERNAL described twice	unstring__08	0	33 004000000                    00|What the program does may depend on rules which are only assumed: run.program-names
+BRANCH	EXTERNAL described twice	unstring__08	0	33 400000000                    00|What the program does may depend on rules which are only assumed: run.program-names
+MF	unstring__12
+BASE	unstring	EXTERNAL file described twice	unstring__12	0	33 004000000                    00|What the program does may depend on rules which are only assumed: run.program-names
+BRANCH	EXTERNAL file described twice	unstring__12	0	33 400000000                    00|What the program does may depend on rules which are only assumed: run.program-names
+RM	unstring__12
+BASE	unstring	EXTERNAL file described twice	unstring__12	1	p/unstring__12.cbl:6:12: it is not known how RM executes the file FF: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains|p/unstring__12.cbl:14:5: it is not known how RM executes this: there is no rule for run.program-names (URR042 unspecified.run.program-names-rm, unknown: whether the case of the letters counts when CALL and CANCEL match the name of a program, for RM/COBOL (run.program-names) is not settled by the manuals (searched: RM-run.toml, program-names: UG p. 240 says CALL matches the name, LRM p. 21 gives a program-name which is a word in upper case, neither tells the case of a literal; the manuals of 7.5, 8.0 and 9 too (docs/evidence/README.md#rm-run-rules)); no level accepts it)|p/unstring__12.cbl:21:12: it is not known how RM executes the file FF: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains
+BRANCH	EXTERNAL file described twice	unstring__12	1	p/unstring__12.cbl:6:12: it is not known how RM executes the file FF: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains|p/unstring__12.cbl:14:5: it is not known how RM executes this: there is no rule for run.program-names (URR042 unspecified.run.program-names-rm, unknown: whether the case of the letters counts when CALL and CANCEL match the name of a program, for RM/COBOL (run.program-names) is not settled by the manuals (searched: RM-run.toml, program-names: UG p. 240 says CALL matches the name, LRM p. 21 gives a program-name which is a word in upper case, neither tells the case of a literal; the manuals of 7.5, 8.0 and 9 too (docs/evidence/README.md#rm-run-rules)); no level accepts it)|p/unstring__12.cbl:21:12: it is not known how RM executes the file FF: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains|p/unstring__12.cbl:42:5: it is not known how RM executes this: there is no rule for run.string-subscripts

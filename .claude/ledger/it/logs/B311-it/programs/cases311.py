@@ -34,10 +34,30 @@ if not RELEASE:
     case('465-unused', UNUSED(PASS), IBM, notes='L+ NOTTHERE?', exp=stop(BEHIND, out='KEY ABC\nNOT THERE\n'), ways='rcJ')
     case('465-unused-cancel', UNUSED(CAN), IBM, notes='L+ OTHER~ NOTTHERE?', needs='T1228', exp=stop(BEHIND, out='KEY ABC\nNOT THERE\n'), ways='rcJ')
     case('465-unused-given', UNUSED(GIV), IBM, notes='L+ OTHER~ NOTTHERE?', needs='T1228', exp=ok('KEY ABC\nNOT THERE\nALL\n'), ways='rcJ')
+    # ---- 464 T1228 x T1232: INITIALIZE passes over a FILLER which READ left undefined: what is behind the argument has marks which are only told, so the CALL goes on; without it, and with the other items filled one by one, it stops
+    SH = '    SELECT F ASSIGN TO "f.dat".\n'
+    def c464(b): return F(P('M', '01 L PIC 9 VALUE 3.\n', '    OPEN OUTPUT F\n    MOVE "ABC" TO RK WRITE RK\n    CLOSE F\n    OPEN INPUT F\n    READ F\n' + b + '    CALL "TAKES" USING K\n    DISPLAY "BACK " K\n    GOBACK.\n', env=SH, fs='FD F RECORD VARYING FROM 3 TO 8 DEPENDING ON L.\n01 R.\n   05 K PIC X(3).\n   05 FILLER PIC X(2).\n   05 Z PIC X(3).\n01 RK PIC X(3).\n') + P('TAKES', '', '    DISPLAY "TAKEN"\n    GOBACK.\n', link='01 B PIC X(8).\n', using=' USING B'))
+    for n, b in (('passed', '    INITIALIZE R\n'), ('spaces', '    MOVE SPACES TO R\n')): case('464-' + n, c464(b + '    MOVE "ABC" TO K\n'), IBM, needs='T1228', exp=ok('TAKEN\nBACK ABC\n'), notes='L+', ways='rcJ')
+    for n, b in (('read', ''), ('items', '    MOVE SPACES TO Z\n')): case('464-' + n, c464(b), IBM, needs='T1228', exp=stop('what is after K in its record is used by TAKES, whose parameter B is longer, but READ left it undefined'), notes='L+', ways='rcJ')
     # ---- 466 T1228 x T1369 T1391: CHAIN USING an item which ACCEPT left undefined: it is never shown without a word, at the CHAIN or in the program chained
     def c466(b): return F(P('M', '01 VN PIC X(8) VALUE "NOPE_311".\n01 G PIC X(4) VALUE "OLD ".\n', '    ACCEPT G FROM ENVIRONMENT VN\n    CANCEL "OTHER"\n' + b + '    CHAIN "S" USING G.\n') + P('S', '', '    DISPLAY "[" L "]"\n    GOBACK.\n', link='01 L PIC X(4).\n', using=' USING L'))
     case('466', c466(''), exp=stop('FROM ENVIRONMENT left it undefined'), J=CHJ, assumed=PN, ways='rcJ')
     case('466-given', c466('    MOVE "new" TO G\n'), exp=ok('[new ]\n'), J=CHJ, assumed=PN, ways='rcJ')
+    # a group whose FILLER ACCEPT left undefined and INITIALIZE passed over: it is moved, and that is told
+    def c466f(b): return F(P('M', '01 VN PIC X(8) VALUE "NOPE_311".\n01 G.\n   05 A PIC X(2) VALUE "OL".\n   05 FILLER PIC X(2) VALUE "D!".\n', '    ACCEPT G FROM ENVIRONMENT VN\n' + b + '    CHAIN "S" USING G.\n') + P('S', '', '    DISPLAY "[" L "]"\n    GOBACK.\n', link='01 L PIC X(4).\n', using=' USING L'))
+    case('466-filler', c466f('    INITIALIZE G\n'), needs='T1228', exp=ok('[  D!]\n', err='G is used, with bytes which INITIALIZE of G left as they were'), J=CHJ, assumed=PN, ways='rcJ')
+    case('466-items', c466f('    MOVE SPACES TO A\n'), exp=stop('FROM ENVIRONMENT left it undefined'), J=CHJ, assumed=PN, ways='rcJ')
+    # ---- 474 T1402: from 2.3 Update 2 to 9.0: FASTINIT is the default from 3.0 on: INITIALIZE copies the first element with its FILLER; before, each FILLER stays
+    def c474(ws, b=''): return F(P('M', ws + '   05 E OCCURS 3.\n      10 FILLER PIC X.\n      10 V PIC X.\n', b + '    INITIALIZE G\n    DISPLAY "[" G "]"\n    GOBACK.\n'))
+    for o, n, t in ((C2, '2.3', '[a c e ]\n'), (C9, '9.0', '[a a a ]\n')):
+        case('474-' + n, c474('01 G.\n', '    MOVE "aBcDeF" TO G\n'), o, needs='T1402', exp=ok(t), ways='rcJ')
+        # with T1228: over what ACCEPT left undefined: no FILLER gets a value of its own, so the use is told, at both
+        case('474-undefined-' + n, c474('01 VN PIC X(8) VALUE "NOPE_311".\n01 G1 PIC X(6) VALUE "aBcDeF".\n01 G REDEFINES G1.\n', '    ACCEPT G1 FROM ENVIRONMENT VN\n'), o, needs='T1402 T1228', exp=ok(t, err='G is used, with bytes which INITIALIZE of G left as they were'), J=ENVJ, ways='rcJ')
+        # only the named items are used, which INITIALIZE has set: nothing to tell
+        case('474-named-' + n, F(P('M', '01 VN PIC X(8) VALUE "NOPE_311".\n01 G1 PIC X(6) VALUE "aBcDeF".\n01 G REDEFINES G1.\n   05 E OCCURS 3.\n      10 FILLER PIC X.\n      10 V PIC X.\n', '    ACCEPT G1 FROM ENVIRONMENT VN\n    INITIALIZE G\n    DISPLAY "[" V(1) V(2) V(3) "]"\n    GOBACK.\n')), o, needs='T1402 T1228', exp=ok('[   ]\n'), J=ENVJ, ways='rcJ')
+    # ---- 475 T1402: DISPLAY of a negative number with a dialect of the mainframe: the sign behind it, from 4.0 on (DISPSIGN) in its last digit
+    S475 = F('$SET DIALECT"ENTCOBOL" NOINDD NOOUTDD\n' + P('M', '01 AMOUNT PIC S9(5) VALUE -120.\n', '    DISPLAY "AMOUNT " AMOUNT\n    GOBACK.\n'))
+    for o, n, t in ((C2, '2.3', 'AMOUNT 00120-\n'), (C9, '9.0', 'AMOUNT 0012}\n')): case('475-' + n, S475, o, needs='T1402', exp=ok(t), assumed='run.display-numbers' if o is C2 else '', J=bad('not supported in Java'), ways='rcJ')
 # ---- 467 T1391 x T1276 T1279: CHAIN USING the longer item, whose end is behind its first description, to a parameter which a longer record redefines: as far as the operand is long
 def c467(n): return F(P('M', LONG, '    CHAIN "S" USING LONGER.\n') + P('S', '', f'    DISPLAY "[" L "]"\n    DISPLAY "[" Q(1:{n}) "]"\n    GOBACK.\n', link='01 L PIC X(3).\n01 Q REDEFINES L PIC X(10).\n', using=' USING L'))
 case('467-reach', c467(6), exp=ok('[AB1]\n[AB12  ]\n'), J=CHJ, assumed=PN, ways='rcJ')

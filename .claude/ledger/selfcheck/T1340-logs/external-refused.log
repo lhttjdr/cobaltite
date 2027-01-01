@@ -1,0 +1,2 @@
+EX.cbl:5:22: U cannot be EXTERNAL, as it is in the LOCAL-STORAGE SECTION (HRLHLHPDF306, HRLHLHPDF402): describe it in the WORKING-STORAGE SECTION, or leave EXTERNAL out
+rc=1

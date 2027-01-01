@@ -23,3 +23,8 @@ P18 (design review 3) Free format: `AUTHOR. ME.` and `JOHN SMITH OF LONDON.` on 
 P19 (for the coder, small) `12 HIGH STREET, LONDON.` in area A behind AUTHOR: it ran; now `level 12 item without a level 01 item`. Can that message name the comment-entry before it, where no DATA DIVISION and no 01 stands between?
 P20 (for the coder) STR-382 waits for T1306, with DOSVS too: `has_no_copy_in_comment_entries` asks OSVS alone, and with DOSVS nothing is told today.
 P21 (design review 4, words, for the coder) `1 MAIN STREET.` and `77 HILL ROAD.` in area A behind AUTHOR stay items with a message of the item, by the design: let the row STR-413 have one of them, so that it is known and not a surprise. The page for the columns 2 to 5 of TANDEM format: cite the one which has the words on area A beside the figure.
+
+Added by the code review of 8eae5ebdc0:
+
+P22 `AUTHOR. ME.` and `78 X VALUE 5.` in area A of the next line, without DATA DIVISION: the design says that 01, 77 and 78 begin a part there. The code refuses it as text ("it is no header"), as `levelNumber` of `typeBodyStart` and `is_level_number` have no 78; without AUTHOR it runs (5). Row in each dialect which has 78.
+P23 `AUTHOR. ME.` and `OPTIONS.` with its clauses in area A of the next line: it ran, and is refused as "no header" with the advice to make it a comment line. cobc 3.2 takes it, against "cobc 3.2 refuses each" in kind 3 of the design. Which dialects have the paragraph behind AUTHOR, is it then read, and what is told in the others?

@@ -1,6 +1,6 @@
 # T1402: what the coder changes, file by file
 
-Design: `design/rules-as-data.md`, "Storage rules by release"; rows RAD-076 to 087, DAT-979 to 981, GRF-174 and 175. The rows get their test and `ok` (RAD-078, 086, 087: `refused`) with the code. `yes` only for the ways in which the named test runs the program.
+Design: `design/rules-as-data.md`, "Storage rules by release"; rows RAD-076 to 087, DAT-982 to 981, GRF-174 and 175. The rows get their test and `ok` (RAD-078, 086, 087: `refused`) with the code. `yes` only for the ways in which the named test runs the program.
 
 ## 1. Code
 
@@ -32,9 +32,9 @@ Nothing for LEVEL-22 and LEVEL-23 (an entry there is an error of the file: "L st
 | RAD-084 | `apps/cobaltite-lsp/tests/server.rs::hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q` | three lines more in its list |
 | GRF-174 | `apps/cobaltite-cli/tests/graph.rs::storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q` | the known part as a loop over 8.0, 9.0, 10.0, LEVEL-22, 11.0; the refused one stays 3.0 |
 | GRF-175 | `apps/cobaltite-cli/tests/graph.rs`, new: `known_storage_rules_give_the_units_new_ids` | the project of the test above with MF:VC-7.0, `analyze`; then `dialect = "MF:VC-9.0"`, `analyze --base`; it reads changes.json, delete.jsonl and the upsert |
-| DAT-979 to 981 | `apps/cobaltite-cli/tests/data_cases.rs::data_cases`, programs in `data_cases.txt` | DAT-979a, b, c and 980a, b, c: `--- options --dialect MF:VC-8.0`, `9.0`, `10.0`; DAT-981a at 2.3-U2, b, c, d at the three. No `--rules`. `run yes compiled yes java yes check yes graph yes`, `--- items` with the lengths of the row |
+| DAT-982 to 981 | `apps/cobaltite-cli/tests/data_cases.rs::data_cases`, programs in `data_cases.txt` | DAT-982a, b, c and 983a, b, c: `--- options --dialect MF:VC-8.0`, `9.0`, `10.0`; DAT-984a at 2.3-U2, b, c, d at the three. No `--rules`. `run yes compiled yes java yes check yes graph yes`, `--- items` with the lengths of the row |
 
-In DAT-979 the record is that of `kinds.cbl` in the scratch folder, where `J` is X(4): Java refuses PIC N. N(2) is in RAD-085 (`procptr2.cbl`).
+In DAT-982 the record is that of `kinds.cbl` in the scratch folder, where `J` is X(4): Java refuses PIC N. N(2) is in RAD-085 (`procptr2.cbl`).
 
 The programs are in the scratch folder `~/.cobaltite/scratch-moved/T1402-design/m/`: `kinds`, `linkp`, `initodo`, `procptr`, `usagesize`, `later`.
 

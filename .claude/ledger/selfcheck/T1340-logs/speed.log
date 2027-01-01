@@ -1,0 +1,33 @@
+/usr/bin/valgrind
+warning: unused import: `Decimal`
+  --> crates/cobaltite-ir/src/undefined.rs:57:25
+   |
+57 | use cobaltite_runtime::{Decimal, Kind};
+   |                         ^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `Part`
+  --> crates/cobaltite-ir/src/undefined.rs:64:98
+   |
+64 | use crate::{Area, Condition, End, Expression, File, FileId, Markup, Operand, Operation, Outside, Part, Place, Position, Program, Rea...
+   |                                                                                                  ^^^^
+
+-rwxr-xr-x 2 ubuntu ubuntu 393840712 Jan  1 02:39 /home/ubuntu/t/release/cobaltite
+ws      run       off    6636.1M  on +0.0%  nofirst +0.0%  noquiet +0.0% told 0
+ws      compiled  off    3295.8M  on -0.0%  nofirst -0.0%  noquiet -0.0% told 0
+ls      run       off    6645.4M  on +0.3%  nofirst +0.9%  noquiet +0.2% told 0
+ls      compiled  off    3296.0M  on +0.1%  nofirst +0.1%  noquiet +0.1% told 0
+left    run       off    6790.3M  on +1.7%  nofirst +3.1%  noquiet +22.4% told 0
+left    compiled  off    3296.1M  on +2.8%  nofirst +2.9%  noquiet +2.8% told 0
+calls   run       off    2432.6M  on +0.0%  nofirst +1.1%  noquiet +0.0% told 0
+calls   compiled  off     956.0M  on -0.0%  nofirst +3.9%  noquiet -0.0% told 0
+callc   run       off    2537.3M  on +1.0%  nofirst +1.0%  noquiet +7.1% told 0
+callc   compiled  off     958.1M  on +3.8%  nofirst +3.8%  noquiet +3.8% told 0
+filler  run       off    1361.0M  on +0.7%  nofirst +0.7%  noquiet +0.2% told 1
+filler  compiled  off     422.3M  on +0.2%  nofirst +0.2%  noquiet +0.2% told 1
+wide    run       off    8686.4M  on +0.5%  nofirst +1.1%  noquiet +16.5% told 0
+wide    compiled  off    3296.5M  on +1.7%  nofirst +1.8%  noquiet +1.7% told 0
+== llvm of a program without the section, MUT=off against on
+ws.ll identical for MUT off/on; the program has no bytes of unset (its @meta has the empty field in both)
+== done

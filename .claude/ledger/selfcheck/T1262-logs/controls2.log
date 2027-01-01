@@ -1,0 +1,37 @@
+pool-run: waiting, place 2: 3 machines full, 1 machine held for b310, 1 machine held for b310speed; before it: b311-passed
+pool-run: waiting, place 1: 3 machines full, 1 machine held for b310speed, 1 machine held for b311
+pool-run: took i-080b1e9fad9866f98: emptiest of 1: load 33 of 96, 4 runs
+pool-run: t1262 starts from the build of none
+== MUT=none
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 46 filtered out; finished in 7.05s
+== MUT=share
+DFL-1011, a group read by name check: ["TAIL DAT003"], not ["H DAT003", "TAIL DAT003"]
+DFL-1011, a group read by name lint: ["TAIL DAT003"], not ["H DAT003", "TAIL DAT003"]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 46 filtered out; finished in 7.16s
+error: test failed, to rerun pass `-p cobaltite-cli --test check_for`
+== MUT=own-cover
+DFL-1096, a MOVE of all of the item in a loop check: [], not ["R DAT003", "W DAT001"]
+DFL-1096, a MOVE of all of the item in a loop lint: [], not ["R DAT003", "W DAT001"]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 46 filtered out; finished in 7.17s
+error: test failed, to rerun pass `-p cobaltite-cli --test check_for`
+== MUT=owner
+DFL-1099 check: ["T1 DAT001", "TAIL1 DAT003"], not ["T1 DAT001", "T2 DAT001", "TAIL1 DAT003", "TAIL2 DAT003"]
+DFL-1099 lint: ["T1 DAT001", "TAIL1 DAT003"], not ["T1 DAT001", "T2 DAT001", "TAIL1 DAT003", "TAIL2 DAT003"]
+DFL-1099, a count of the outer program check: [], not ["T2 DAT001", "TAIL2 DAT003"]
+DFL-1099, a count of the outer program lint: [], not ["T2 DAT001", "TAIL2 DAT003"]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 46 filtered out; finished in 7.10s
+error: test failed, to rerun pass `-p cobaltite-cli --test check_for`
+== MUT=element
+DFL-1087, the first element check: [], not ["A DAT003", "C DAT001"]
+DFL-1087, the first element lint: [], not ["A DAT003", "C DAT001"]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 46 filtered out; finished in 6.98s
+error: test failed, to rerun pass `-p cobaltite-cli --test check_for`
+== MUT=refmod
+DFL-1089, a write beside the count check: [], not ["T DAT001"]
+DFL-1089, a write beside the count lint: [], not ["T DAT001"]
+DFL-1088, a part of a group with a table check: [], not ["B DAT003", "G1 DAT001"]
+DFL-1088, a part of a group with a table lint: [], not ["B DAT003", "G1 DAT001"]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 46 filtered out; finished in 7.16s
+error: test failed, to rerun pass `-p cobaltite-cli --test check_for`
+ALL done
+pool-run: sccache: Compile requests 160 Cache hits 110 Cache misses 9 Non-cacheable calls 35 
