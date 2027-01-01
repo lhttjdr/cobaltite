@@ -1,0 +1,87 @@
+date: 2027-01-01 12:31
+Rule of design/openesql-null.md, row 'RETURN-CODE, without an item and without RETURNING in the header':
+  at End::Leave, in the path where the program leaves, when given is None and returning is None, every dialect without a system area:
+  cbl_some_not_known(ctx) -> cbl_known(ctx, @m{program} + offset of RETURN-CODE, its size, name RETURN-CODE)
+Model: the LLVM IR emitted by the existing binary (--emit-llvm, target/debug/cobaltite of 2026-12-31 21:52,
+  whose End::Leave code is that of branch t1379) with that block inserted by hand; linked with clang to the native runtime library.
+Not built from the Rust change: the pool machines are busy with the full test of delivery 311 and the budget is nearly used (PM).
+Offset 0, 2 bytes (IBM S9(4) BINARY) or 4 bytes (GnuCOBOL S9(9) COMP-5), name index 0 = RETURN-CODE, as in the IR.
+
+What was inserted (mid-IBM.ll, function p1, after cbl_at of GOBACK):
+431a432,438
+>   %vck = call i1 @cbl_some_not_known(ptr %ctx)
+>   br i1 %vck, label %lck1, label %lck2
+> lck1:
+>   %vrc = getelementptr i8, ptr @m1, i64 0
+>   call void @cbl_known(ptr %ctx, ptr %vrc, i64 2, i32 0)
+>   br label %lck2
+> lck2:
+
+### IBM mid-IBM.ll (function p1, m1, 2 bytes, expected status 3)
+$ COBALTITE_INPUT=in.toml ./patched/IBM-mid-IBM.out
+BEFORE
+IN MID
+/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1379-logs/non-system-area/mid.cbl:26:12: RETURN-CODE is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+status=3
+### IBM midibm_exit-IBM.ll (function p1, m1, 2 bytes, expected status 3)
+$ COBALTITE_INPUT=in.toml ./patched/IBM-midibm_exit-IBM.out
+BEFORE
+IN MID
+/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1379-logs/non-system-area/midibm_exit.cbl:26:12: RETURN-CODE is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+status=3
+### IBM firstibm-IBM.ll (function p0, m0, 2 bytes, expected status 3)
+$ COBALTITE_INPUT=in.toml ./patched/IBM-firstibm-IBM.out
+BEFORE
+AFTER
+/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1379-logs/non-system-area/firstibm.cbl:12:12: RETURN-CODE is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+status=3
+### IBM firstibm_given-IBM.ll (function p0, m0, 2 bytes, expected status 0)
+$ COBALTITE_INPUT=in.toml ./patched/IBM-firstibm_given-IBM.out
+BEFORE
+AFTER
+status=0
+### IBM midibm_given-IBM.ll (function p1, m1, 2 bytes, expected status 0)
+$ COBALTITE_INPUT=in.toml ./patched/IBM-midibm_given-IBM.out
+BEFORE
+IN MID
+BACK
+RC         0
+status=0
+### IBM firstibm_exit-IBM.ll (function p0, m0, 2 bytes, expected status 0)
+$ COBALTITE_INPUT=in.toml ./patched/IBM-firstibm_exit-IBM.out
+BEFORE
+GOES ON
+status=0
+### GC midgc-GC.ll (function p1, m1, 4 bytes, expected status 3)
+$ COBALTITE_INPUT=in.toml ./patched/GC-midgc-GC.out
+BEFORE
+IN MID
+/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1379-logs/non-system-area/midgc.cbl:26:12: RETURN-CODE is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+status=3
+### GC midgc_exit-GC.ll (function p1, m1, 4 bytes, expected status 3)
+$ COBALTITE_INPUT=in.toml ./patched/GC-midgc_exit-GC.out
+BEFORE
+IN MID
+/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1379-logs/non-system-area/midgc_exit.cbl:26:12: RETURN-CODE is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+status=3
+### GC gc-GC.ll (function p0, m0, 4 bytes, expected status 3)
+$ COBALTITE_INPUT=in.toml ./patched/GC-gc-GC.out
+BEFORE
+AFTER
+/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1379-logs/non-system-area/gc.cbl:12:12: RETURN-CODE is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+status=3
+### GC midgc_given-GC.ll (function p1, m1, 4 bytes, expected status 0)
+$ COBALTITE_INPUT=in.toml ./patched/GC-midgc_given-GC.out
+BEFORE
+IN MID
+BACK
+RC         0
+status=0
+### control: the look before the branch of EXIT PROGRAM in the first program (wrong placement): firstibm_exit-IBM.ll
+BEFORE
+/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1379-logs/non-system-area/firstibm_exit.cbl:11:12: RETURN-CODE is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+status=3
+### control: the look dropped (today's compiled code): firstibm_exit-IBM.ll, unpatched
+BEFORE
+GOES ON
+status=0

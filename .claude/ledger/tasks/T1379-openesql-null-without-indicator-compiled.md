@@ -40,6 +40,8 @@ Found by T1314 (2026-12-31). First what the page says of a NULL without an indic
 - 2027-01-01 12:20 rules-reviewer: code returned (see gates.tsv for the full reason): (1) compiled IBM/GC (no system area) check nothing at GOBACK without an item when the program has no header RETURNING: emit.rs:3743 check_known(return_code) is inside if has_area, checks.rs:776 adds nothing, so a called program whose RETURN-CODE is not known (Pro*COBOL UNSAFE_NULL=YES) stops in run (given_back) but continues compiled with the old value silently; the design table needs the non-system-area row and a case row. (2) selfcheck/T1379-code.tsv:12 cites oracle.log which does not exist. (3) docs/using/input/openesql.md:314 (zh/ja too) still says run/Java stop with "has NULL for". Minor: status.md:14 not limited to run/compiled (Java rest=unknown ONI-063); ONI-063 compiled n/a; 223 vs 224 programs.
 
 
+- 2027-01-01 12:34 internal-designer: code return answered (design gap): design/openesql-null.md row RETURN-CODE now names each dialect (MF where @sa is filled; IBM/GnuCOBOL/RM/Hitachi before the program returns, End::Leave in the leave path, not behind has_area, not a first program's EXIT PROGRAM which goes on); Decision bullet added; Known limits and ONI-063 say compiled refuses rest=unknown (described.rs:331, status 3); cases ONI-064 (IBM), ONI-065 (GnuCOBOL) and ONI-066 (valid look-alikes) added; ONI-063 compiled n/a -> yes. Commit 04f29cbcd4 on t1379. Proof: model on the emitted LLVM IR changed by hand (rule-against-rows-non-system-area.log: called GOBACK/EXIT PROGRAM stop status 3 as run, first program 3, MOVE 0 first and EXIT PROGRAM in first program 0, control before %main stops 3); today with the existing binary in non-system-area-today.log; docs tests green (design-docs.log). Matrix, proof and task log updated.
+
 ## Time
 
 - 2027-01-01 05:01 → 05:03 task-investigator (study), stopped by the usage limit
@@ -48,6 +50,7 @@ Found by T1314 (2026-12-31). First what the page says of a NULL without an indic
 - 2027-01-01 07:18 → 07:50 internal-designer (design, return 1), 32 min
 - 2027-01-01 07:55 → 08:46 procobol-engineer (code), 51 min, stopped before the run
 - 2027-01-01 10:01 → 12:07 procobol-engineer (code continuation): join delivery 311, tests, precheck, oracle, submit, 126 min
+- 2027-01-01 12:23 → 12:34 internal-designer (design, return of code 1), 11 min
 
 ## Result (procobol-engineer, 2027-01-01)
 
