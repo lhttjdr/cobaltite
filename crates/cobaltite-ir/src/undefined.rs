@@ -54,14 +54,14 @@ use std::ops::Range;
 
 use cobaltite_runtime::cics::CicsCommand;
 use cobaltite_runtime::files::Organization;
-use cobaltite_runtime::{Decimal, Kind};
+use cobaltite_runtime::Kind;
 
 use cobaltite_rules::Surroundings;
 
 use cobaltite_runtime::markup::AtNull;
 
 use crate::checks::{self, expression, inside, operand, Check, Moment};
-use crate::{Area, Condition, End, Expression, File, FileId, Markup, Operand, Operation, Outside, Part, Place, Position, Program, Reading, Relation, RestOfArea, Rules, Unit};
+use crate::{Area, Condition, End, Expression, File, FileId, Markup, Operand, Operation, Outside, Place, Position, Program, Reading, Relation, RestOfArea, Rules, Unit};
 
 /// Whether READ can leave bytes of the record area of this file undefined: by the rule
 /// [`RestOfArea::Undefined`], except for lines, which are always followed by spaces
@@ -314,7 +314,159 @@ pub use cobaltite_runtime::undefined::text as message;
 
 /// Whether a place can have undefined bytes: one with bytes of [`watched`].
 pub fn is_watched(program: &Program, place: &Place) -> bool {
-    overlaps(&program.watched, place)
+    overlaps(&program.watched, place) || is_unset(program, place)
+}
+
+/// [MF] The bytes of [`Program::unset`] which the operations of a block can use, one list for each, and its end: `None` for an end which calls.
+#[derive(Clone, Debug, Default)]
+pub struct UnsetUses {
+    pub operations: Vec<Box<[Range<usize>]>>,
+    pub end: Option<Box<[Range<usize>]>>,
+}
+
+#[allow(clippy::wildcard_enum_match_arm, reason = "every other condition leaves places through condition_uses")]
+fn leaves<'a>(c: &'a Condition, out: &mut Vec<&'a Place>) {
+    match c {
+        Condition::Not(c) | Condition::Observed { inner: c, .. } => leaves(c, out),
+        Condition::And(a, b) | Condition::Or(a, b) => {
+            leaves(a, out);
+            leaves(b, out);
+        }
+        _ => out.extend(condition_uses(c)),
+    }
+}
+
+/// [MF] The bytes of [`Program::unset`] which each activation stores before anything else can use them: what the first statements of the program store
+/// one after another, along PERFORMs and GO TOs, up to the first which decides or calls. An activation which begins at an ENTRY has not come there.
+#[allow(clippy::wildcard_enum_match_arm, reason = "every other operation stores nothing at once")]
+fn set_at_first(program: &Program) -> Vec<Range<usize>> {
+    let (mut set, mut used): (Vec<Range<usize>>, Vec<Range<usize>>) = (Vec::new(), Vec::new());
+    if !program.entries.is_empty() {
+        return set;
+    }
+    let is_whole = |p: &Place| p.subscripts.is_empty() && p.part.is_none() && p.cut.is_none() && p.slides.is_none();
+    let (mut at, mut performed, mut seen) = (program.entry, Vec::new(), 0);
+    'blocks: while seen < 1000 {
+        seen += 1;
+        let block = &program.blocks[at];
+        for (o, _) in &block.operations {
+            if tells_later(o) {
+                break 'blocks;
+            }
+            used.extend(uses(program, o).into_iter().filter(|p| is_unset(program, p)).map(|p| p.extent()));
+            let stored: Vec<Range<usize>> = match o {
+                Operation::Move { to, .. } => to.iter().filter(|t| is_whole(t) && is_unset(program, t)).map(|t| t.address..t.address + t.size).collect(),
+                Operation::Fill { to, pieces } if is_whole(to) && is_unset(program, to) => pieces.iter().map(|(n, b)| to.address + n..to.address + n + b.len()).collect(),
+                _ => Vec::new(),
+            };
+            set.extend(stored.into_iter().filter(|r| !used.iter().any(|u| u.start < r.end && r.start < u.end)));
+        }
+        at = match &block.end {
+            End::Jump(to) => *to,
+            End::Perform { first, last, then, .. } => {
+                performed.push((*last, *then));
+                *first
+            }
+            End::Return { procedure, next } => match performed.last() {
+                Some((last, then)) if last == procedure => {
+                    let then = *then;
+                    performed.pop();
+                    then
+                }
+                _ => *next,
+            },
+            _ => break,
+        };
+    }
+    set
+}
+
+fn tells_later(o: &Operation) -> bool {
+    matches!(o, Operation::Sql(_) | Operation::Markup(_) | Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) | Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } | Operation::SwitchPaths { .. } | Operation::MessageCount { .. } | Operation::Outside(_))
+}
+
+/// These bytes without those.
+pub fn without(all: &[Range<usize>], gone: &[Range<usize>]) -> Vec<Range<usize>> {
+    let mut out = all.to_vec();
+    for g in gone {
+        out = out.iter().flat_map(|u| [u.start..u.end.min(g.start), u.start.max(g.end)..u.end]).filter(|r| r.start < r.end).collect();
+    }
+    out
+}
+
+/// [MF] Of [`Program::unset`] the bytes which some statement can read: the others need no mark. All, if a statement tells only while it runs what it reads.
+pub fn unset_which_is_read(program: &Program) -> Vec<Range<usize>> {
+    if program.unset.is_empty() {
+        return Vec::new();
+    }
+    let left = without(&program.unset, &set_at_first(program));
+    if left.is_empty() {
+        return left;
+    }
+    let end_tells_later = |e: &End| matches!(e, End::Cics { .. } | End::Dli { .. } | End::Invoke(_) | End::XmlEvent(_));
+    if program.blocks.iter().any(|b| end_tells_later(&b.end) || b.operations.iter().any(|(o, _)| tells_later(o))) {
+        return left;
+    }
+    let mut read: Vec<Range<usize>> = Vec::new();
+    let mut add = |places: Vec<&Place>| read.extend(places.into_iter().filter(|p| is_unset(program, p)).map(|p| p.extent()));
+    for b in &program.blocks {
+        b.operations.iter().for_each(|(o, _)| add(uses(program, o)));
+        add(end_uses(program, &b.end));
+        if let End::Branch { condition, .. } = &b.end {
+            let mut all = Vec::new();
+            leaves(condition, &mut all);
+            add(all);
+        }
+    }
+    program.files.iter().for_each(|f| add(page_uses(f)));
+    read.sort_by_key(|r| r.start);
+    let mut joined: Vec<Range<usize>> = Vec::new();
+    for r in read {
+        match joined.last_mut().filter(|l| r.start <= l.end) {
+            Some(l) => l.end = l.end.max(r.end),
+            None => joined.push(r),
+        }
+    }
+    let part = |u: &Range<usize>, r: &Range<usize>| u.start.max(r.start)..u.end.min(r.end);
+    left.iter().flat_map(|u| joined.iter().map(|r| part(u, r)).filter(|p| p.start < p.end).collect::<Vec<_>>()).collect()
+}
+
+pub fn unset_uses(program: &Program) -> Vec<UnsetUses> {
+    if program.unset.is_empty() {
+        return Vec::new();
+    }
+    let of = |places: Vec<&Place>| -> Box<[Range<usize>]> {
+        let mut out: Vec<Range<usize>> = places.into_iter().filter(|p| is_unset(program, p)).map(|p| p.extent()).collect();
+        out.sort_by_key(|r| (r.start, r.end));
+        out.dedup();
+        out.into()
+    };
+    program.blocks.iter().map(|b| UnsetUses {
+        // A place which the operation fills (`unset_filled`) is no use of `unset` there either: when it is the only one,
+        // `is_quiet_for` stays true and `look_before` is not called at each turn (a buffer behind a STRING in a loop).
+        operations: b
+            .operations
+            .iter()
+            .map(|(o, _)| {
+                let filled = unset_filled(program, o);
+                let uses = uses(program, o);
+                of(uses.into_iter().filter(|p| !filled.iter().any(|f| std::ptr::eq(*f, *p))).collect())
+            })
+            .collect(),
+        end: called(&b.end).is_none().then(|| {
+            let mut all = end_uses(program, &b.end);
+            if let End::Branch { condition, .. } = &b.end {
+                leaves(condition, &mut all);
+            }
+            of(all)
+        }),
+    }).collect()
+}
+
+/// [MF] Whether a place has bytes of [`Program::unset`].
+pub fn is_unset(program: &Program, place: &Place) -> bool {
+    let e = place.extent();
+    place.area == Area::Own && program.unset.iter().any(|r| r.start < e.end && e.start < r.end)
 }
 
 /// Whether all which an operation changes in storage is followed, so that marks stay.
@@ -385,6 +537,18 @@ fn without_filled<'a>(program: &'a Program, operation: &'a Operation, mut out: V
         out.retain(|p| !(std::ptr::eq(*p, into) && is_returning(program, into)));
     }
     out
+}
+
+/// [MF] The places an operation fills whose bytes include bytes of [`Program::unset`]: the item INTO of STRING, and the
+/// receivers, DELIMITER and COUNT of UNSTRING. Their unset bytes are no use of the place, in a program with other marks too;
+/// the other marks they have are still asked. The bytes which STRING writes are defined, those it leaves keep the mark.
+#[allow(clippy::wildcard_enum_match_arm, reason = "only STRING and UNSTRING fill a place which holds no value")]
+pub fn unset_filled<'a>(program: &'a Program, operation: &'a Operation) -> Vec<&'a Place> {
+    match operation {
+        Operation::String { into, .. } if is_unset(program, into) => vec![into],
+        Operation::Unstring { into, .. } => into.iter().flat_map(|x| std::iter::once(&x.to).chain(&x.delimiter).chain(&x.count)).filter(|p| is_unset(program, p)).collect(),
+        _ => Vec::new(),
+    }
 }
 
 /// What a WRITE uses beside [`uses`] where it goes to the next page of a file with LINAGE: the values of LINAGE
@@ -619,7 +783,7 @@ pub fn call_forgotten<'a>(program: &Program, end: &'a End) -> Vec<&'a Place> {
 /// the Language Reference of 6.4), so it loses its marks where it gets the value, and what is after an argument can be it.
 pub fn call_forgotten_before<'a>(program: &Program, end: &'a End) -> Vec<&'a Place> {
     let mut out = call_forgotten(program, end);
-    let can_be_undefined = || program.files.iter().any(|f| tracks(&program.rules, f) || holds_marks(f)) || accepted(program).next().is_some();
+    let can_be_undefined = || program.files.iter().any(|f| tracks(&program.rules, f) || holds_marks(f)) || accepted(program).next().is_some() || !program.unset.is_empty();
     if matches!(end, End::Call { .. } | End::Invoke(_)) && can_be_undefined() {
         let returning = called(end).and_then(|c| c.returning);
         out.retain(|p| !returning.is_some_and(|r| std::ptr::eq(*p, r)));
@@ -741,9 +905,8 @@ fn as_moved<'a>(program: &'a Program, operation: &'a Operation, uses: Vec<&'a Pl
             out.retain(|p| !std::ptr::eq(&**p, from));
         } else if let Some(n) = moved_bytes(from, to) {
             if let Some(i) = out.iter().position(|p| std::ptr::eq(&**p, from)) {
-                let number = |n: usize| Expression::Number(Decimal::new(n as i128, 0));
-                let part = Part { start: number(1), length: Some(number(n)), width: 1, may_be_empty: false, can_leave_item: false };
-                out[i] = Cow::Owned(Place { part: Some(Box::new(part)), ..from.clone() });
+                // The first bytes of it, at the same place.
+                out[i] = Cow::Owned(Place { size: n, ..from.clone() });
             }
         }
     }

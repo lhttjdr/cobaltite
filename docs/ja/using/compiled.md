@@ -1,6 +1,6 @@
 # コンパイルしたプログラムが以前と違うとき（`cobaltite compile`）
 
-`cobaltite compile` で作ったプログラムが止まるか、以前の Cobaltite で作ったものと違うものを表示するときに知っておくことです。次のどの場合も `cobaltite run` は以前と同じで、コンパイルしたプログラムがそれと同じになりました。
+`cobaltite compile` で作ったプログラムが止まるか、以前の Cobaltite で作ったものと違うものを表示するときに知っておくことです。最後の行を除き、次のどの場合も `cobaltite run` は以前と同じで、コンパイルしたプログラムがそれと同じになりました。
 
 関連：[コンパイルしたプログラム](../translation/native.md) · [プログラムの入力](input/README.md) · [文書の目次](../README.md#文書の目次)
 
@@ -10,6 +10,7 @@
 | IBM と、Micro Focus の可変形式のファイル、装置、プロセス：レコード順の `EXTERNAL` のファイルを、あるプログラムは `ADVANCING` 付きで、別のプログラムはなしで書く | ファイルに書いた | `ADVANCING` のない `WRITE` で終わる。終了コードは 3 | [すべてのプログラムで `ADVANCING` を書く](#external-のファイルと-advancing) |
 | 再帰するプログラムで、パラメーターが前の呼び出しの `LOCAL-STORAGE SECTION` にある | 内側の呼び出しが戻った後、パラメーターの値が `X'00'` になった | パラメーターの値は変わらない | 不要 |
 | GnuCOBOL：アドレスのないレコードを引数にする | 終わった：`L is used, but it has no address` | cobc 3.2 と同じく、プログラムはアドレス `NULL` を受け取る | 不要 |
+| 以前の Cobaltite でコンパイルしたプログラム（ランタイムのバージョン 60） | 動いた | 何も実行する前に終わる。終了状態は 3：`the program was compiled for version 60 of the runtime, which is 61`。`LOCAL-STORAGE SECTION` のないプログラムも同じ | [コンパイルし直す](#compiled-by-an-earlier-cobaltite) |
 
 ## 入力の記述のない CICS や DL/I
 
@@ -102,3 +103,8 @@ Micro Focus では、拒否されるプログラムを変えないこともで�
 ```
 cobaltite compile --dialect MF --unspecified UFI052=unguaranteed program.cbl -o program
 ```
+
+<a id="compiled-by-an-earlier-cobaltite"></a>
+## 以前の Cobaltite でコンパイルしたプログラム
+
+**以前の Cobaltite の `cobaltite compile` で作ったプログラムは、何も実行する前に終わり、終了状態は 3、メッセージは `the program was compiled for version 60 of the runtime, which is 61`**（バイナリーとそのランタイムのバージョン）。すべての方言が影響を受け、`LOCAL-STORAGE SECTION` のないプログラムも同じです：すべてのコンパイル済みプログラムに書かれるメタデータにバージョンと新しい `unset` の一覧があります。プログラムをコンパイルし直してください。

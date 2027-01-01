@@ -864,6 +864,26 @@ impl<'a> Machine<'a> {
         self.undefined.check(range.clone(), name, &self.programs[self.current.program].unspecified).map_err(Problem::Text)
     }
 
+    /// For a place which a statement fills: a mark of LOCAL-STORAGE without a VALUE in it is no use ([`undefined::unset_filled`]).
+    pub(crate) fn check_defined_without_unset(&self, range: &Range<usize>, name: &str) -> Result1<()> {
+        self.undefined.check_without_unset(range.clone(), name, &self.programs[self.current.program].unspecified).map_err(Problem::Text)
+    }
+
+    /// The bytes of these places are used, except that the `unset` bytes of those in `filled` are not.
+    pub(crate) fn check_used(&self, used: &[std::borrow::Cow<'_, Place>], filled: &[&Place], passes_over: bool) -> Result1<()> {
+        let program = &self.programs[self.current.program];
+        for p in used.iter().filter(|p| undefined::is_watched(program, p)) {
+            if let Some(range) = self.range_to_look_at(p, passes_over)? {
+                if filled.iter().any(|f| std::ptr::eq(*f, &**p)) {
+                    self.check_defined_without_unset(&range, &p.name)?;
+                } else {
+                    self.check_defined(&range, &p.name)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// [MF] HOSTFD (HRCDRHCDIR8S): the files whose record area is there only while they are open,
     /// and which these places reach, must be open: UFI039.
     fn check_hostfd(&self, reached: Vec<(FileId, String)>) -> Result1<()> {

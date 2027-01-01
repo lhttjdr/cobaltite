@@ -454,6 +454,9 @@ pub extern "C" fn cbl_parameter_lengths(ctx: &mut Ctx) -> *mut u64 {
 pub unsafe extern "C" fn cbl_memories(ctx: &mut Ctx, programs: *const *mut u8, externals: *const *mut u8, count: u64) {
     ctx.memories = std::slice::from_raw_parts(programs, ctx.meta.programs.len()).to_vec();
     ctx.externals = if count == 0 { Vec::new() } else { std::slice::from_raw_parts(externals, count as usize).to_vec() };
+    if let Some(first) = ctx.meta.programs.first() {
+        ctx.undefined.marks.mark_unset(ctx.memories[0] as usize, first.unset.iter().map(|&(a, b)| a as usize..b as usize));
+    }
     // Those of the programs which were loaded before their places were known: the one which runs first.
     for (p, _) in ctx.meta.programs.iter().zip(&ctx.loaded).filter(|(_, is_loaded)| **is_loaded) {
         for (g, _, size, start) in &p.externals {

@@ -278,13 +278,19 @@ pub struct Ctx {
 #[no_mangle]
 pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     let bytes = std::slice::from_raw_parts(meta, length);
+    // The version is the first field of the metadata: it is asked before the rest is read, as a program of an earlier
+    // Cobaltite has other fields behind it than this one reads.
+    let version: u32 = match postcard::take_from_bytes(bytes) {
+        Ok((version, _)) => version,
+        Err(e) => end_before(&format!("the program cannot be started: {e}")),
+    };
+    if let Err(text) = check_meta_version(version) {
+        end_before(&text);
+    }
     let meta: Meta = match postcard::from_bytes(bytes) {
         Ok(m) => m,
         Err(e) => end_before(&format!("the program cannot be started: {e}")),
     };
-    if let Err(text) = check_meta_version(meta.version) {
-        end_before(&text);
-    }
     // The calling and the called program have the same CHARSET (prnals 8.11 of Server Express 2.0).
     if let Some(p) = meta.programs.iter().find(|p| p.ebcdic != meta.programs[0].ebcdic) {
         end_before(&format!("{} and {} have different characters, CHARSET\"EBCDIC\" and CHARSET\"ASCII\", which programs of the same run cannot", meta.programs[0].name, p.name));
@@ -3394,10 +3400,31 @@ mod tests {
     use super::*;
 
     /// OTP-124: the version of a compiled program, and why a program compiled for the one before does not start.
+    /// A program which asks the runtime with the metadata of version 60 ends before anything runs, with status 3 and
+    /// these words (docs/using/compiled.md, "Compiled by an earlier Cobaltite").
     #[test]
     fn old_meta_version_is_refused() {
-        assert_eq!(VERSION, 60);
-        assert_eq!(check_meta_version(59), Err("the program was compiled for version 59 of the runtime, which is 60".to_string()));
-        assert_eq!(check_meta_version(60), Ok(()));
+        assert_eq!(VERSION, 61);
+        assert_eq!(check_meta_version(60), Err("the program was compiled for version 60 of the runtime, which is 61".to_string()));
+        assert_eq!(check_meta_version(61), Ok(()));
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "tests::start_of_an_old_program", "--ignored", "--nocapture"])
+            .env("COBALTITE_OLD_META", "60")
+            .output()
+            .unwrap();
+        let errors = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(3), "{errors}");
+        assert!(errors.contains("the program was compiled for version 60 of the runtime, which is 61"), "{errors}");
+    }
+
+    /// The other process of [`old_meta_version_is_refused`]: [`cbl_start`] ends it before anything runs.
+    #[test]
+    #[ignore = "run by old_meta_version_is_refused in a process of its own, as cbl_start ends the process"]
+    fn start_of_an_old_program() {
+        let version: u32 = std::env::var("COBALTITE_OLD_META").unwrap().parse().unwrap();
+        let bytes = postcard::to_allocvec(&Meta { version, ..Default::default() }).unwrap();
+        // SAFETY: the metadata is the bytes which `cbl_start` reads.
+        unsafe { cbl_start(bytes.as_ptr(), bytes.len()) };
+        unreachable!("cbl_start ends the process for another version");
     }
 }

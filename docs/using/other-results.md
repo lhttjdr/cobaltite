@@ -175,6 +175,8 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | `[mq]` in the description: [a call of the MQI with bytes which have no value](../execution/communication.md#the-bytes-which-a-call-uses), such as a buffer which is filled in part, or an MQMD for MQGET with only the fields which select | The run stopped at the `CALL` | The call is made if it does not use these bytes | Nothing |
 | `[mq]` in the description: [Hconn after a failed MQCONN or MQCONNX](../execution/communication.md#the-bytes-which-a-call-uses); DataLength after a failed MQGET and Hobj after a failed MQOPEN | The handle which the client left, and 0 | A use of Hconn stops the run; DataLength and Hobj keep what they had | Look at CompCode before you use them |
 | Micro Focus: `lint` of a program which uses the buffer of `CALL "CBL_READ_FILE"` with flags `X"80"` without having given it a value ([byte-stream files](library-routines.md)) | Exit status 0, no remark | Warning `DAT003`, exit status 1 (`check`: info, status 0) | Give the buffer a value, as `VALUE SPACES` |
+| Micro Focus: a program with a `LOCAL-STORAGE SECTION` which [uses an item before it has a value](#local-storage-without-a-value) | The program went on without a word | The same result, and a warning | Give the item a `VALUE`, or store into it before it is used |
+| Compiled programs built by an earlier Cobaltite | Ran | Refused before anything runs, with exit status 3: `the program was compiled for version 60 of the runtime, which is 61` | Compile the program again |
 
 ## More than 30 digits on the way
 
@@ -2657,3 +2659,48 @@ end-accept
 ```
 
 **Not yet so:** `ACCEPT G AT 0101` shows the undefined bytes in its field before something is typed. A `CALL` in a program with a `GLOBAL` file, or with a record which has `OCCURS DEPENDING ON`, asks for the whole record.
+
+<a id="local-storage-without-a-value"></a>
+## LOCAL-STORAGE without a value
+
+**An item of the `LOCAL-STORAGE SECTION` without a `VALUE` is undefined each time the program is called, until a statement stores something there (HRLHLHCPRO01U052, HRLHLHPDF306).** A program of Micro Focus which uses such bytes goes on, with the output and the exit status it had, and `run` and a compiled program tell it at the end of the messages.
+
+Who is affected: each program of Micro Focus with this section, compiled or with `run`, which uses an item, or a group with one byte, which has no value yet. For example a counter which is only added to, a switch which is tested before it is set, or a print line with a `FILLER`. Java does not tell it yet. Functions of the user and methods are not looked at.
+
+This program shows `[     TOTAL]` and `+08225`, with `cobaltite run --dialect MF TOTALS.cbl`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TOTALS.
+       DATA DIVISION.
+       LOCAL-STORAGE SECTION.
+       01 LINE-OUT.
+          05 FILLER PIC X(5).
+          05 TEXT-OUT PIC X(5).
+       01 COUNTER PIC S9(4) COMP-5.
+       PROCEDURE DIVISION.
+           MOVE "TOTAL" TO TEXT-OUT
+           DISPLAY "[" LINE-OUT "]"
+           ADD 1 TO COUNTER
+           DISPLAY COUNTER
+           GOBACK.
+```
+
+It tells this for `LINE-OUT`, whose `FILLER` nothing sets, and for `COUNTER`:
+
+`warning: COUNTER is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)`
+
+What to do, any of these:
+
+- Give the item a `VALUE`: `05 FILLER PIC X(5) VALUE SPACES.` and `01 COUNTER PIC S9(4) COMP-5 VALUE 0.` The program then shows `+00001` and tells nothing.
+- Store into it first. `INITIALIZE LINE-OUT` leaves the `FILLER` as it was, so the group is still told; `INITIALIZE LINE-OUT WITH FILLER` and `MOVE SPACES TO LINE-OUT` fill it. `INITIALIZE COUNTER` or `MOVE 0 TO COUNTER` gives the counter a value.
+
+What else to know:
+
+- The directive `DEFAULTBYTE` does not apply to the section by its page. The bytes which Cobaltite has there are still those it fills: spaces (X"20") in Micro Focus with its ASCII encoding, null for object references, the byte of `DEFAULTBYTE` with the directive; no program can count on them.
+- The warning is told once for the same bytes in each call of the program, and `(reached N times)` at its end says how often. A part of an item and the whole are told separately.
+- `STRING ... INTO` an item without a value tells nothing at the statement: it defines the characters it writes, and the rest of the item is told when it is used. `UNSTRING` into it fills it wholly and tells nothing.
+- Passing the item `BY REFERENCE` is no use, and after that nothing is told of it. A program which reads its parameter is not told either. `BY CONTENT` and `BY VALUE` are uses.
+- Not looked at: a `GLOBAL` record, and one whose address the program takes. An `EXTERNAL` item cannot be in the section (HRLHLHPDF402).
+- A zoned (`DISPLAY`) or packed (`COMP-3`) number in a calculation stops the run with error 163, as before.
+- Compiled programs with the section take up to 4 % more instructions, more where a short program is called very often. Items which the first statements of the program set cost nothing.

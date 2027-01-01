@@ -243,7 +243,7 @@
 | `run.program.not-given` | `ADDRESS OF PROGRAM` 所指的程序没有给出，因此其值为 `NULL`（[program-names.md](program-names.md#address-of-program)）；由 `run`、`test` 以及带 `--for run` 或 `compile` 的 `check` 给出；`compile` 和 `java` 给出相同的文字 |
 | `run.program.routine-address` | 对运行时系统的例程（例如 `MQCONN`）执行 `SET ... TO ENTRY`：指针不能调用该例程，因此 `CALL` 该地址会使运行结束（[program-names.md](program-names.md#set-to-entry-of-a-routine)）；由 `run`、`test` 以及带 `--for run` 或 `compile` 的 `check` 给出；`compile` 和 `java` 给出相同的文字 |
 | `run.input.unused` | 输入描述里有、但程序没用到的内容 |
-| `run.data.undefined-bytes` | 使用了由较短记录的 `READ` 或 `ACCEPT ... FROM ENVIRONMENT` 留下的、`INITIALIZE` 又没有改变的未定义字节（[other-results.md](other-results.md#undefined-bytes-after-sort-cancel-initialize-and-other-statements)）；由 `run` 和 `test` 给出，编译后的程序和 Java 给出相同的文字 |
+| `run.data.undefined-bytes` | 使用了由较短记录的 `READ` 或 `ACCEPT ... FROM ENVIRONMENT` 留下的、`INITIALIZE` 又没有改变的未定义字节（[other-results.md](other-results.md#undefined-bytes-after-sort-cancel-initialize-and-other-statements)），或使用了本次调用中没有值的 `LOCAL-STORAGE`（[other-results.md](other-results.md#local-storage-without-a-value)）；由 `run` 和 `test` 给出；编译后的程序给出相同的文字（Java 对 `LOCAL-STORAGE` 还不给出） |
 | `run.sql.sqlda-order` | OpenESQL 或 Db2 的 SQLDA 所指的数据项或指示变量，因 SQLTYPE 对应另一种 `USAGE` 而按另一种字节顺序读取（[openesql.md](input/openesql.md#sqlda-order-of-bytes)）；由 `run` 和 `test` 给出 |
 | `run.sql.not-done` | SQL 语句在结果之外要求、但没有执行的内容，如跟踪 |
 

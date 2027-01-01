@@ -447,6 +447,10 @@ pub struct Program {
     pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
     /// The storage which can have undefined bytes, see [`undefined::watched`].
     pub watched: Vec<(Area, Range<usize>)>,
+    /// [MF] The bytes of the LOCAL-STORAGE SECTION which no VALUE gives a value: undefined in each activation until something is stored there.
+    pub unset: Vec<Range<usize>>,
+    /// [MF] Where each operation and the end of each block use bytes of `unset`, for `run` ([`undefined::unset_uses`]).
+    pub unset_uses: Vec<undefined::UnsetUses>,
     /// Whether MOVE carries the marks of undefined bytes, see [`undefined::carries_marks`].
     pub carries_undefined: bool,
     /// The records of its own storage which other programs use too: GLOBAL ones, and EXTERNAL ones

@@ -584,6 +584,7 @@ impl Gen<'_> {
         let a = self.place(to);
         // Nothing is written inline in a program with undefined bytes (`inlines`).
         self.knows(&a.ptr, &a.len);
+        self.takes_unset(to, &a);
         if is_binary(n) {
             let wraps = matches!(n.repr, Repr::Wrapped { .. });
             // Without a sign it is the absolute value.

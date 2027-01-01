@@ -1,6 +1,6 @@
 # When a compiled program differs from an earlier one (`cobaltite compile`)
 
-What to know when a program made with `cobaltite compile` stops or shows something else than one made with an earlier Cobaltite. `cobaltite run` does the same as before in all these cases; compiled programs now do what it does.
+What to know when a program made with `cobaltite compile` stops or shows something else than one made with an earlier Cobaltite. Except for the last row, `cobaltite run` does the same as before in all these cases; compiled programs now do what it does.
 
 Related: [compiled programs](../translation/native.md) · [the input of a program](input/README.md) · [all docs](../README.md)
 
@@ -10,6 +10,7 @@ Related: [compiled programs](../translation/native.md) · [the input of a progra
 | IBM, and Micro Focus with a file of variable format, a device or a process: a record sequential `EXTERNAL` file which one program writes with `ADVANCING` and another without | wrote the file | ends at the `WRITE` without `ADVANCING`, with exit code 3 | [Write `ADVANCING` in all programs](#an-external-file-with-and-without-advancing) |
 | A recursive program whose parameter is in the `LOCAL-STORAGE SECTION` of the call before | after a call inside it came back, the parameter had the value `X'00'` | the parameter keeps its value | nothing |
 | GnuCOBOL: a record without an address as an argument | ended: `L is used, but it has no address` | the program gets the address `NULL`, as with cobc 3.2 | nothing |
+| Compiled by an earlier Cobaltite (version 60 of the runtime) | ran | ends before anything runs, with exit status 3: `the program was compiled for version 60 of the runtime, which is 61`, also without a `LOCAL-STORAGE SECTION` | [Compile the program again](#compiled-by-an-earlier-cobaltite) |
 
 ## CICS or DL/I without a description
 
@@ -102,3 +103,8 @@ For Micro Focus the programs which are refused can also stay as they are. The fi
 ```
 cobaltite compile --dialect MF --unspecified UFI052=unguaranteed program.cbl -o program
 ```
+
+<a id="compiled-by-an-earlier-cobaltite"></a>
+## Compiled by an earlier Cobaltite
+
+**A program made with `cobaltite compile` by an earlier Cobaltite stops before anything runs, with exit status 3 and the message `the program was compiled for version 60 of the runtime, which is 61`** (the version of the binary and its runtime). Every dialect is affected, and also a program without a `LOCAL-STORAGE SECTION`: the metadata written into every compiled program has a version and the new `unset` list. Compile the program again.

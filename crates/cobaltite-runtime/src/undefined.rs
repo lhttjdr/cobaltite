@@ -33,6 +33,8 @@ enum Cause {
     Point { code: &'static str, place: String, is_failure: bool },
     /// READ or ACCEPT ... FROM ENVIRONMENT left them, and INITIALIZE of the item of this name passed over them: their use goes on, and is told ([`passed_text`]).
     Passed(String),
+    /// [MF] LOCAL-STORAGE without a VALUE, since this activation (HRLHLHCPRO01U052).
+    Unset,
 }
 
 /// The ID of that warning (`cobaltite_semantics::ids::RUN_UNDEFINED_BYTES`).
@@ -42,16 +44,92 @@ pub const UNDEFINED_BYTES: &str = "run.data.undefined-bytes";
 #[derive(Default)]
 pub struct Marks {
     marks: Vec<(Range<usize>, Cause)>,
+    /// [MF] LOCAL-STORAGE without a value in its activation, in the order of the addresses, none next to another.
+    unset: std::cell::RefCell<Vec<Range<usize>>>,
+}
+
+/// Takes these bytes out of ranges in order. Whether one was there.
+fn take_from(all: &mut Vec<Range<usize>>, range: &Range<usize>) -> bool {
+    let mut i = all.partition_point(|u| u.end <= range.start);
+    let mut found = false;
+    while let Some(u) = all.get_mut(i).filter(|u| u.start < range.end) {
+        found = true;
+        match (u.start < range.start, range.end < u.end) {
+            (false, false) => {
+                all.remove(i);
+            }
+            (true, false) => {
+                u.end = range.start;
+                i += 1;
+            }
+            (false, true) => {
+                u.start = range.end;
+                break;
+            }
+            (true, true) => {
+                let rest = range.end..std::mem::replace(&mut u.end, range.start);
+                all.insert(i + 1, rest);
+                break;
+            }
+        }
+    }
+    found
+}
+
+/// [MF] What is told where `name` is used with bytes of LOCAL-STORAGE which nothing has given a value.
+pub fn unset_text(name: &str) -> String {
+    format!("{name} is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md)")
 }
 
 impl Marks {
-    pub fn is_empty(&self) -> bool {
+    /// [MF] An activation begins, whose storage is at `base`: these bytes of its LOCAL-STORAGE have no value.
+    pub fn mark_unset(&mut self, base: usize, ranges: impl Iterator<Item = Range<usize>>) {
+        let all = self.unset.get_mut();
+        let mut at = usize::MAX;
+        for r in ranges {
+            let r = base + r.start..base + r.end;
+            if all.get(all.partition_point(|u| u.end <= r.start)).is_some_and(|u| u.start < r.end) {
+                take_from(all, &r);
+                at = usize::MAX;
+            }
+            if at == usize::MAX {
+                at = all.partition_point(|u| u.start < r.start);
+            }
+            all.insert(at, r);
+            at += 1;
+        }
+    }
+
+    /// [MF] Whether one of these bytes has no value in its activation.
+    pub fn is_unset(&self, range: &Range<usize>) -> bool {
+        let all = self.unset.borrow();
+        let i = all.partition_point(|u| u.end <= range.start);
+        all.get(i).is_some_and(|u| u.start < range.end)
+    }
+
+    /// [MF] These bytes have a value, or it was told that they have none: it is told once in an activation. Whether one had none.
+    fn is_set(&self, range: &Range<usize>) -> bool {
+        take_from(&mut self.unset.borrow_mut(), range)
+    }
+
+    /// [MF] A CALL passes these bytes BY REFERENCE, which is no use of them.
+    pub fn passed_on(&mut self, range: Range<usize>) {
+        self.is_set(&range);
+    }
+
+    /// Whether there is no mark but those of LOCAL-STORAGE.
+    pub fn has_only_unset(&self) -> bool {
         self.marks.is_empty()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.marks.is_empty() && self.unset.borrow().is_empty()
     }
 
     /// All are forgotten.
     pub fn clear(&mut self) {
         self.marks.clear();
+        self.unset.get_mut().clear();
     }
 
     pub fn mark(&mut self, range: Range<usize>, file: &str) {
@@ -163,7 +241,11 @@ impl Marks {
 
     /// What is put there is not undefined any more.
     pub fn defines(&mut self, range: Range<usize>) {
+        take_from(self.unset.get_mut(), &range);
         if self.marks.is_empty() {
+            return;
+        }
+        if !self.marks.iter().any(|(r, _)| r.start < range.end && range.start < r.end) {
             return;
         }
         let mut rest = Vec::new();
@@ -183,7 +265,7 @@ impl Marks {
     /// is still what was left there. So INSPECT, a routine of the library and the MQI do not make bytes defined to which they give nothing: a use
     /// before does not mean that there is no mark, as it can be one which is only told ([`Marks::check`]).
     pub fn put_back(&mut self, start: usize, was: &[u8], now: &[u8]) {
-        if self.marks.is_empty() {
+        if self.is_empty() {
             return;
         }
         let mut at = 0;
@@ -211,7 +293,7 @@ impl Marks {
 
     /// Whether a byte of `range` has a mark, also one which INITIALIZE passed over.
     pub fn has_any(&self, range: &Range<usize>) -> bool {
-        self.marks.iter().any(|(r, _)| r.start < range.end && range.start < r.end)
+        self.is_unset(range) || self.marks.iter().any(|(r, _)| r.start < range.end && range.start < r.end)
     }
 
     /// The marks of the bytes of `range`, the sending item `name`, from its start, which a MOVE of
@@ -222,15 +304,24 @@ impl Marks {
         if self.marks.iter().any(|(r, cause)| matches!(cause, Cause::Accept) && r.start < range.end && range.start < r.end) {
             return Err(accepted_text(name));
         }
-        Ok(self.kept(&range))
+        // `is_set` tells for the sender and takes its `unset` out BEFORE `kept`, so `kept` has no Cause::Unset here and
+        // `carry` does not give the receiver a mark of LOCAL-STORAGE without a VALUE: the MOVE stores into the receiver.
+        if self.is_set(&range) {
+            cobaltite_rules::unspecified::tell(UNDEFINED_BYTES, unset_text(name));
+        }
+        let kept = self.kept(&range);
+        Ok(kept)
     }
 
     /// The marks of these bytes, from their start, with those of ACCEPT ... FROM ENVIRONMENT: for what keeps the bytes and gives them back
     /// ([`crate::performs::KeptMarks`]), which is no use of them.
     pub fn kept(&self, range: &Range<usize>) -> Taken {
+        let unset = self.unset.borrow();
+        let unset = unset.iter().filter(|r| r.start < range.end && range.start < r.end).map(|r| (r.start.max(range.start) - range.start..r.end.min(range.end) - range.start, Cause::Unset));
         let marks = (self.marks.iter())
             .filter(|(r, _)| r.start < range.end && range.start < r.end)
             .map(|(r, cause)| (r.start.max(range.start) - range.start..r.end.min(range.end) - range.start, cause.clone()))
+            .chain(unset)
             .collect();
         Taken { len: range.len(), marks }
     }
@@ -244,7 +335,10 @@ impl Marks {
         for (r, cause) in &taken.marks {
             let start = (r.start as isize + shift).max(0) as usize;
             let end = (r.end as isize + shift).clamp(0, to.len() as isize) as usize;
-            if start < end {
+            if start < end && matches!(cause, Cause::Unset) {
+                self.is_set(&(to.start + start..to.start + end));
+                self.mark_unset(to.start, std::iter::once(start..end));
+            } else if start < end {
                 self.marks.push((to.start + start..to.start + end, cause.clone()));
             }
         }
@@ -252,7 +346,7 @@ impl Marks {
 
     /// Where the first byte of `range` is, from its start, which has a mark, whatever a level says of it; not one which INITIALIZE passed over.
     pub fn first(&self, range: &Range<usize>) -> Option<usize> {
-        let there = self.marks.iter().filter(|(r, c)| r.start < range.end && range.start < r.end && !matches!(c, Cause::Passed(_)));
+        let there = self.marks.iter().filter(|(r, c)| r.start < range.end && range.start < r.end && !matches!(c, Cause::Passed(_) | Cause::Unset));
         there.map(|(r, _)| r.start.max(range.start) - range.start).min()
     }
 
@@ -273,6 +367,16 @@ impl Marks {
 
     /// The same; `with_zero`: they are only compared with 0, for which a status whose number is not told is enough.
     pub fn check_as(&self, range: Range<usize>, name: &str, policy: &Policy, with_zero: bool) -> Result<(), String> {
+        self.check_causes(range, name, policy, with_zero, true)
+    }
+
+    /// The same for a place which a statement fills: a mark of LOCAL-STORAGE without a VALUE in it is no use of the place
+    /// (STRING INTO writes part of it and leaves the rest; UNSTRING fills its receivers). Other marks are asked as by [`Marks::check`].
+    pub fn check_without_unset(&self, range: Range<usize>, name: &str, policy: &Policy) -> Result<(), String> {
+        self.check_causes(range, name, policy, false, false)
+    }
+
+    fn check_causes(&self, range: Range<usize>, name: &str, policy: &Policy, with_zero: bool, with_unset: bool) -> Result<(), String> {
         let mut passed = None;
         for (r, cause) in &self.marks {
             if r.start >= range.end || range.start >= r.end {
@@ -283,6 +387,7 @@ impl Marks {
                 Cause::Accept => return Err(accepted_text(name)),
                 Cause::Untold(text) => return Err(text.clone()),
                 Cause::Passed(item) => passed = Some(item),
+                Cause::Unset => {}
                 Cause::Point { is_failure: true, .. } if with_zero => {}
                 Cause::Point { code, place, .. } => registry().decide(code, policy).noted().map(|_| ()).map_err(|r| r.with(place))?,
                 Cause::Opened(file) => {
@@ -303,6 +408,9 @@ impl Marks {
             }
         }
         // Once for the look, and only where nothing stops the run.
+        if with_unset && self.is_set(&range) {
+            cobaltite_rules::unspecified::tell(UNDEFINED_BYTES, unset_text(name));
+        }
         if let Some(item) = passed {
             cobaltite_rules::unspecified::tell(UNDEFINED_BYTES, passed_text(name, item));
         }

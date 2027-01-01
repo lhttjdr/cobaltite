@@ -398,7 +398,8 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
                     errors.extend(syntax::error::<()>(&heading, format!("not supported yet: the user function {} in Java", p.name)).err());
                 }
             }
-            Ok(programs) => {
+            Ok(mut programs) => {
+                programs.iter_mut().for_each(|p| p.unset.clear());
                 let file = options.files.get(k).cloned().unwrap_or_default();
                 for notice in programs.iter().flat_map(|p| &p.unspecified_notices) {
                     if !accepted.iter().any(|(f, a)| *f == file && a.code == notice.code) {

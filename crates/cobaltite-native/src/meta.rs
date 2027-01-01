@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 60;
+pub const VERSION: u32 = 61;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -195,6 +195,8 @@ pub struct ProgramMeta {
     /// The parts of its memory which are as at first in every call, and which each call has of
     /// its own, as `cobaltite_ir::Program::local`.
     pub local: Vec<(u64, u64)>,
+    /// [MF] Those of LOCAL-STORAGE which have no value when a call begins.
+    pub unset: Vec<(u64, u64)>,
     /// What a PERFORM of a parameterized section keeps, as `cobaltite_ir::Program::frames`.
     #[serde(default)]
     pub frames: Vec<Vec<(u64, u64)>>,

@@ -416,7 +416,7 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let addresses: RefCell<pointers::Addresses> = Default::default();
     addresses.borrow_mut().set_pointer_size(cobaltite_ir::pointer_size(programs.iter()));
-    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, there_by, files: Vec::new(), externals: Vec::new(), current, callers, looks: Default::default(), had_undefined: false, chain_buffer, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses, follows_not_known: OnceCell::new(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), letters: Cell::new(None), has_open_names: cobaltite_runtime::letters::has_open_names(programs), undefined: Default::default(), unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), pending_lengths: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
+    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, there_by, files: Vec::new(), externals: Vec::new(), current, callers, looks: Default::default(), had_undefined: false, chain_buffer, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses, follows_not_known: OnceCell::new(), is_quiet: false, cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), letters: Cell::new(None), has_open_names: cobaltite_runtime::letters::has_open_names(programs), undefined: Default::default(), unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), pending_lengths: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
 }
 
 impl Machine<'_> {
@@ -653,6 +653,7 @@ struct Machine<'a> {
     had_undefined: bool,
     /// Whether compiled programs would follow what is not known (`cobaltite_ir::unknown::can_arise`), found when it is asked for.
     follows_not_known: OnceCell<bool>,
+    is_quiet: bool,
     cics: cics::Session<'a>,
     dli: crate::description::dli::exec::Session,
     /// The C client of IBM MQ, for the mode "ibm-mq" of `[mq]`.
@@ -800,10 +801,13 @@ impl<'a> Machine<'a> {
             let repeats = std::mem::take(&mut self.repeats);
             // [MF] SPZERO is compiled into each statement (HRCDRHCDIR64: Phase Both, $SET Any), so it is set again
             // after anything which can run other statements.
-            for (operation, position) in block.operations.iter().filter(|_| !repeats) {
+            let unset = self.programs[id].unset_uses.get(at);
+            for (n, (operation, position)) in block.operations.iter().enumerate().filter(|_| !repeats) {
+                self.is_quiet = unset.is_some_and(|u| self.is_quiet_for(&u.operations[n]));
                 cobaltite_runtime::set_spaces_zero(block.spaces_zero);
                 self.memory.at(id, self.callers.len(), position);
                 let done = self.operation(operation, Some(operation), position);
+                self.is_quiet = false;
                 // The points it reached and accepted, before a failure too.
                 unspecified::place(id, position);
                 done.map_err(|p| p.at(id, position))?;
@@ -812,10 +816,12 @@ impl<'a> Machine<'a> {
             self.memory.at(id, self.callers.len(), &block.end_position);
             self.block = at;
             ended_at = block.end_position.clone();
+            self.is_quiet = unset.and_then(|u| u.end.as_ref()).is_some_and(|u| self.is_quiet_for(u));
             let next = match &block.end {
                 End::Invoke(invoke) if repeats => self.invoke_again(invoke).and_then(|then| self.after_invoke(then)),
                 end => self.next(at, end),
             };
+            self.is_quiet = false;
             unspecified::place(id, &block.end_position);
             match next.map_err(|p| self.failed_inside.take().unwrap_or_else(|| p.at(id, &block.end_position)))? {
                 Some(next) => {
@@ -914,6 +920,7 @@ impl<'a> Machine<'a> {
                     for part in &p.local {
                         self.memory.renewed(base + part.start..base + part.end).copy_from_slice(&p.memory[part.clone()]);
                     }
+                    self.undefined.mark_unset(base, p.unset.iter().cloned());
                 }
                 Ok(base)
             }
@@ -924,6 +931,7 @@ impl<'a> Machine<'a> {
                 let files = p.files.iter().map(|f| self.connector(id, f)).collect::<Result1<_>>()?;
                 let externals = p.externals.iter().map(|e| self.external(p, e)).collect::<Result1<_>>()?;
                 self.loaded[id] = Some(Loaded { base, files, externals, altered: HashMap::new(), is_cancelled: false, spare: Vec::new(), sticky: Vec::new(), switches: first_switches });
+                self.undefined.mark_unset(base, p.unset.iter().cloned());
                 Ok(base)
             }
         }
@@ -1040,6 +1048,12 @@ impl<'a> Machine<'a> {
         Ok(true)
     }
 
+    /// [MF] Whether what comes next uses nothing which is undefined: there are no marks but those of LOCAL-STORAGE, and none where it looks.
+    fn is_quiet_for(&self, uses: &[Range<usize>]) -> bool {
+        let local = self.current.local;
+        self.undefined.has_only_unset() && !uses.iter().any(|r| self.undefined.is_unset(&(local + r.start..local + r.end)))
+    }
+
     /// The storage of a call of a program which was called again before it came back: where
     /// it has what each call has of its own, as at first.
     fn activation(&mut self, id: usize) -> usize {
@@ -1058,6 +1072,7 @@ impl<'a> Machine<'a> {
         for part in &p.local {
             self.memory.renewed(start + part.start..start + part.end).copy_from_slice(&p.memory[part.clone()]);
         }
+        self.undefined.mark_unset(start, p.unset.iter().cloned());
         start
     }
 
@@ -2269,13 +2284,17 @@ impl<'a> Machine<'a> {
         // [MF] A routine which is executed asks itself for the bytes which it reads, and forgets only the marks of those which it puts.
         let mut is_routine = false;
         // The marks can be forgotten before the CALL is executed.
-        self.had_undefined = !self.undefined.is_empty();
+        self.had_undefined = !self.is_quiet && !self.undefined.is_empty();
         if self.had_undefined {
             let program = &self.programs[self.current.program];
             if let End::Call { program: Operand::Item(name), .. } = end {
                 self.check_all(&cobaltite_ir::unknown::place_uses(name))?;
             }
             is_routine = self.calls_routine(end);
+            if !is_routine && !self.programs[self.current.program].unset.is_empty() {
+                let passed: Vec<Range<usize>> = undefined::called(end).into_iter().flat_map(|c| c.arguments).filter(|(_, r)| *r).filter_map(|(p, _)| self.range_if_there(p).ok().flatten()).collect();
+                passed.into_iter().for_each(|r| self.undefined.passed_on(r));
+            }
             let used = if is_routine { undefined::end_uses_of_routine(program, end) } else { undefined::end_uses_before_call(program, end) };
             self.check_places(&used, checks::end_passes_over(end))?;
         }
@@ -2427,7 +2446,8 @@ impl<'a> Machine<'a> {
             [undefined::uses(program, operation), cobaltite_ir::unknown::places(operation, Some(program)).unwrap_or_default()]
         });
         // None can come up later in the operation: a MOVE only moves on what is there.
-        let has_bytes = !self.undefined.is_empty() || !self.unknown.is_empty();
+        let looks = !self.is_quiet && !self.undefined.is_empty();
+        let has_bytes = looks || !self.unknown.is_empty();
         let first = if has_bytes { self.look_before(operation, lasting)? } else { usize::MAX };
         let turns = Turns { operation, first };
         match operation {
@@ -2492,7 +2512,7 @@ impl<'a> Machine<'a> {
                 let fast_copy = !self.undefined.is_empty() && undefined::first_element_copy(operation).is_some();
                 let mut carried = match from {
                     Operand::Item(p) if fast_copy => Some(self.undefined.kept(&self.range(p)?)),
-                    Operand::Item(p) if !self.undefined.is_empty() && undefined::carries(&self.programs[self.current.program], p, to) => {
+                    Operand::Item(p) if looks && undefined::carries(&self.programs[self.current.program], p, to) => {
                         Some(self.undefined.take(self.range(p)?, &p.name).map_err(Problem::Text)?)
                     }
                     _ => None,
@@ -2866,7 +2886,7 @@ impl<'a> Machine<'a> {
         let looks = self.looks_of(operation, lasting);
         let programs = self.programs;
         let program = &programs[self.current.program];
-        if !self.undefined.is_empty() {
+        if !self.is_quiet && !self.undefined.is_empty() {
             match lasting {
                 Some(lasting) => {
                     let used = looks.defined.get_or_init(|| {
@@ -2874,15 +2894,21 @@ impl<'a> Machine<'a> {
                         used.retain(|p| undefined::is_watched(program, p));
                         used
                     });
+                    let filled = undefined::unset_filled(program, lasting);
                     for p in used {
                         if let Some(range) = self.range_to_look_at(p, looks.passes_over)? {
-                            self.check_defined(&range, &p.name)?;
+                            if filled.iter().any(|f| std::ptr::eq(*f, &**p)) {
+                                self.check_defined_without_unset(&range, &p.name)?;
+                            } else {
+                                self.check_defined(&range, &p.name)?;
+                            }
                         }
                     }
                 }
                 None => {
                     let used = undefined::used_at(program, operation, looks.first, Moment::Before);
-                    self.check_places(&used.iter().map(|p| &**p).collect::<Vec<_>>(), looks.passes_over)?;
+                    let filled = undefined::unset_filled(program, operation);
+                    self.check_used(&used, &filled, looks.passes_over)?;
                 }
             }
         }
@@ -2924,8 +2950,10 @@ impl<'a> Machine<'a> {
     #[inline(never)]
     fn look_in_turn(&self, turns: Turns, n: usize) -> Result1<()> {
         if !self.undefined.is_empty() {
-            let used = undefined::used_at(&self.programs[self.current.program], turns.operation, turns.first, Moment::Turn(n));
-            self.check_all(&used.iter().map(|p| &**p).collect::<Vec<_>>())?;
+            let program = &self.programs[self.current.program];
+            let used = undefined::used_at(program, turns.operation, turns.first, Moment::Turn(n));
+            let filled = undefined::unset_filled(program, turns.operation);
+            self.check_used(&used, &filled, true)?;
         }
         self.check_known_in(turns, Moment::Turn(n))
     }
@@ -3367,7 +3395,7 @@ impl<'a> Machine<'a> {
         // [MF] HOSTFD (HRCDRHCDIR8S): files whose record area is there only while they are open.
         self.check_hostfd_condition(c)?;
         self.memory.listed(self.callers.len(), c, || [undefined::condition_uses(c), undefined::condition_uses(c)]);
-        if !self.undefined.is_empty() {
+        if !self.is_quiet && !self.undefined.is_empty() {
             // [MF] Of a status which is not 0 this is known without its number (UCA053).
             match undefined::compared_with_zero(c).filter(|p| undefined::is_watched(&self.programs[self.current.program], p)) {
                 Some(p) => {
