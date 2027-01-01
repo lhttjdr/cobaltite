@@ -31,8 +31,16 @@ impl World {
         ] {
             std::fs::write(ledger.join(name), text).unwrap();
         }
-        git(&ledger, &["init", "-q", "-b", "main"], "2026-12-23T00:00:00Z");
-        git(&ledger, &["commit", "--allow-empty", "-qm", "init"], "2026-12-23T00:00:00Z");
+        git(
+            &ledger,
+            &["init", "-q", "-b", "main"],
+            "2026-12-23T00:00:00Z",
+        );
+        git(
+            &ledger,
+            &["commit", "--allow-empty", "-qm", "init"],
+            "2026-12-23T00:00:00Z",
+        );
         let history = History::new(test.path.clone(), ledger.clone());
         let mut test = test;
         let clock = test.now.clone();
@@ -44,9 +52,10 @@ impl World {
             },
             agents: Agents(test.folder.path().join("projects")),
         };
-        test.store = Store::open_with_clock(&test.path, Box::new(move || clock.load(Ordering::SeqCst)))
-            .unwrap()
-            .with(config);
+        test.store =
+            Store::open_with_clock(&test.path, Box::new(move || clock.load(Ordering::SeqCst)))
+                .unwrap()
+                .with(config);
         World {
             test,
             ledger,
@@ -313,7 +322,10 @@ fn a_sprint_begins_at_nine_with_what_was_chosen_for_it() {
         "# Sprint\n\n## 目标\n\n推送 309\n",
     ] {
         std::fs::write(w.ledger.join("sprints/2027-01-04.md"), text).unwrap();
-        assert_eq!(w.burn(at(&w, "12:00")).sprint.goal.as_deref(), Some("推送 309"));
+        assert_eq!(
+            w.burn(at(&w, "12:00")).sprint.goal.as_deref(),
+            Some("推送 309")
+        );
     }
     // It goes on until nine; the first of all had none before it.
     assert_eq!(w.burn(at(&w, "08:30") + 86400).sprint.id, "2027-01-04");
@@ -774,7 +786,11 @@ fn the_history_of_the_old_files_is_kept_once() {
         file_of("T0001", "todo", "4", "50"),
     )
     .unwrap();
-    git(&ledger, &["init", "-q", "-b", "main"], "2026-12-23T00:00:00Z");
+    git(
+        &ledger,
+        &["init", "-q", "-b", "main"],
+        "2026-12-23T00:00:00Z",
+    );
     git(&ledger, &["add", "-A"], "2026-12-23T00:00:00Z");
     git(&ledger, &["commit", "-qm", "a"], "2026-12-23T01:05:00Z");
     std::fs::write(
@@ -801,9 +817,10 @@ fn the_history_of_the_old_files_is_kept_once() {
             },
             agents: Agents(test.folder.path().join("projects")),
         };
-        test.store = Store::open_with_clock(&test.path, Box::new(move || clock.load(Ordering::SeqCst)))
-            .unwrap()
-            .with(config);
+        test.store =
+            Store::open_with_clock(&test.path, Box::new(move || clock.load(Ordering::SeqCst)))
+                .unwrap()
+                .with(config);
     }
     test.now.store(now, Ordering::SeqCst);
     test.store.mirror().unwrap();
@@ -820,7 +837,11 @@ fn the_history_of_the_old_files_is_kept_once() {
             tests: Default::default(),
             now,
         };
-        test.store.reader().unwrap().burn(&history, &around).unwrap()
+        test.store
+            .reader()
+            .unwrap()
+            .burn(&history, &around)
+            .unwrap()
     };
     // Two points of git, and the files as they were.
     assert_eq!(burn.points.len(), 3);
@@ -866,7 +887,11 @@ fn the_history_of_the_old_files_is_kept_once() {
             tests: Default::default(),
             now,
         };
-        test.store.reader().unwrap().burn(&history, &around).unwrap()
+        test.store
+            .reader()
+            .unwrap()
+            .burn(&history, &around)
+            .unwrap()
     };
     assert_eq!(burn.points.len(), 3);
     assert_eq!(burn.points[0].all.hours.left, 2.0);
@@ -876,7 +901,12 @@ fn the_history_of_the_old_files_is_kept_once() {
     // A change after the backfill: the estimate 6 keeps the progress of the file (50 %), so 3 h are left.
     let later = unix(&test, "2026-12-23 13:00");
     test.now.store(later, Ordering::SeqCst);
-    test.done("human", pm_api::Request::SetMode { mode: pm_api::Mode::Service });
+    test.done(
+        "human",
+        pm_api::Request::SetMode {
+            mode: pm_api::Mode::Service,
+        },
+    );
     let version = test.item("T0001", &[])["version"].clone();
     test.done(
         "pm",
@@ -898,7 +928,11 @@ fn the_history_of_the_old_files_is_kept_once() {
             tests: Default::default(),
             now: ask,
         };
-        test.store.reader().unwrap().burn(&history, &around).unwrap()
+        test.store
+            .reader()
+            .unwrap()
+            .burn(&history, &around)
+            .unwrap()
     };
     let last = burn.points.last().unwrap();
     assert_eq!(last.at, ask);
@@ -907,4 +941,291 @@ fn the_history_of_the_old_files_is_kept_once() {
     assert_eq!(burn.points.len(), 4);
     assert_eq!(burn.points[2].at, later);
     assert_eq!(burn.points[2].all.hours.left, 8.0);
+
+    // A task passed after the backfill is worked out again from its template (study is 10 % of the estimate),
+    // not left at the progress of the file.
+    let passed = unix(&test, "2026-12-23 14:30");
+    test.now.store(passed, Ordering::SeqCst);
+    let author = test
+        .done("pm", dispatch_as("T0001-1", "task-investigator"))
+        .more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&author, start("T0001-1"));
+    test.done(&author, submit("T0001-1"));
+    let reviewer = test.done("pm", dispatch("T0001-1")).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&reviewer, pass("T0001-1"));
+    let asked = unix(&test, "2026-12-23 15:00");
+    let burn = {
+        let agents = Agents(test.folder.path().join("projects"));
+        let epics = Epics::default();
+        let around = Around {
+            agents: &agents,
+            epics: &epics,
+            workflow_fault: None,
+            ledger: &ledger,
+            repository: &ledger,
+            tests: Default::default(),
+            now: asked,
+        };
+        test.store
+            .reader()
+            .unwrap()
+            .burn(&history, &around)
+            .unwrap()
+    };
+    assert_eq!(burn.points.len(), 5);
+    assert_eq!(burn.points[3].at, passed);
+    assert!(
+        (burn.points[3].all.hours.left - 10.4).abs() < 1e-9,
+        "{:?}",
+        burn.points[3]
+    );
+    assert!((burn.points[4].all.hours.left - 10.4).abs() < 1e-9);
+}
+
+/// Unlike the old file, the database at the last exported change is the base: every change after it, also one made
+/// before the backfill and absent from the files, is replayed once on top.
+#[test]
+fn changes_after_the_last_export_are_replayed_by_the_backfill() {
+    let mut test = Test::new();
+    let ledger = test.folder.path().join("ledger");
+    std::fs::create_dir_all(ledger.join("tasks/done")).unwrap();
+    for (name, text) in [
+        ("gates.tsv", "time\ttask\tverb\tgate\twho\twhat\tback to\n"),
+        ("returns.tsv", "batch\ttask\tfirst review\tcause\n"),
+        ("scores.tsv", "task\tC\tM\tR\tG\tU\tground\n"),
+        ("batches.tsv", "task\tbatch\tground\n"),
+    ] {
+        std::fs::write(ledger.join(name), text).unwrap();
+    }
+    let file =
+        file_of("T0001", "todo", "4", "50").replace("priority: high", "priority: high (note)");
+    std::fs::write(ledger.join("tasks/T0001-a.md"), file).unwrap();
+    git(
+        &ledger,
+        &["init", "-q", "-b", "main"],
+        "2026-12-23T00:00:00Z",
+    );
+    git(&ledger, &["add", "-A"], "2026-12-23T00:00:00Z");
+    git(&ledger, &["commit", "-qm", "a"], "2026-12-23T01:05:00Z");
+    let imported = unix(&test, "2026-12-23 12:00");
+    let changed = unix(&test, "2026-12-23 12:10");
+    let ask = unix(&test, "2026-12-23 14:00");
+    let clock = test.now.clone();
+    let config = Config {
+        places: Places {
+            ledger: ledger.clone(),
+            repository: ledger.clone(),
+            programs: test.folder.path().join("checks"),
+        },
+        agents: Agents(test.folder.path().join("projects")),
+    };
+    test.store = Store::open_with_clock(&test.path, Box::new(move || clock.load(Ordering::SeqCst)))
+        .unwrap()
+        .with(config);
+    test.now.store(imported, Ordering::SeqCst);
+    test.store.mirror().unwrap();
+    test.done(
+        "human",
+        pm_api::Request::SetMode {
+            mode: pm_api::Mode::Service,
+        },
+    );
+    test.store.export().unwrap();
+    // After the last export: the estimate changes and a new issue comes, neither written to the files.
+    test.now.store(changed, Ordering::SeqCst);
+    let version = test.item("T0001", &[])["version"].clone();
+    test.done(
+        "pm",
+        set(
+            "T0001",
+            serde_json::json!({ "version": version, "estimate_h": 8.0 }),
+        ),
+    );
+    let id = test
+        .done(
+            "human",
+            issue(serde_json::json!({ "title": "After the export", "template": "software", "brief": "b" })),
+        )
+        .id;
+    let version = test.item(&id, &[])["version"].clone();
+    test.done(
+        "pm",
+        set(
+            &id,
+            serde_json::json!({ "version": version, "estimate_h": 5.0, "priority": "high" }),
+        ),
+    );
+
+    let history = History::new(test.path.clone(), ledger.clone());
+    let agents = Agents(test.folder.path().join("projects"));
+    let epics = Epics::default();
+    let around = Around {
+        agents: &agents,
+        epics: &epics,
+        workflow_fault: None,
+        ledger: &ledger,
+        repository: &ledger,
+        tests: Default::default(),
+        now: ask,
+    };
+    let burn = test
+        .store
+        .reader()
+        .unwrap()
+        .burn(&history, &around)
+        .unwrap();
+    let last = burn.points.last().unwrap();
+    assert_eq!(last.at, ask);
+    // T0001: 8 h at 50 % from the file = 4 h; T0002: 5 h with no task done = 5 h. Both are high in the database.
+    assert!((last.all.hours.left - 9.0).abs() < 1e-9, "{:?}", last);
+    assert!((last.high.hours.left - 9.0).abs() < 1e-9, "{:?}", last);
+    assert_eq!(last.all.count.left, 2.0);
+    let path = test
+        .store
+        .reader()
+        .unwrap()
+        .path(&history, &around)
+        .unwrap();
+    assert!(
+        path.items.iter().any(|i| i.id == id),
+        "the new issue is in the path: {:?}",
+        path.items.iter().map(|i| i.id.as_str()).collect::<Vec<_>>()
+    );
+    // The point of the hour of the changes after the export is kept too.
+    assert_eq!(burn.points.len(), 3);
+    assert_eq!(burn.points[1].at, changed);
+}
+
+/// A taken-over database whose old task files or their git history cannot be read is not backfilled from the database
+/// alone, since the figures before the switch would differ: the charts refuse and the database says it was not backfilled.
+#[test]
+fn missing_old_files_or_git_refuse_rather_than_change_the_figures() {
+    let mut test = Test::new();
+    let ledger = test.folder.path().join("ledger");
+    std::fs::create_dir_all(ledger.join("tasks/done")).unwrap();
+    for (name, text) in [
+        ("gates.tsv", "time\ttask\tverb\tgate\twho\twhat\tback to\n"),
+        ("returns.tsv", "batch\ttask\tfirst review\tcause\n"),
+        ("scores.tsv", "task\tC\tM\tR\tG\tU\tground\n"),
+        ("batches.tsv", "task\tbatch\tground\n"),
+    ] {
+        std::fs::write(ledger.join(name), text).unwrap();
+    }
+    std::fs::write(
+        ledger.join("tasks/T0001-a.md"),
+        file_of("T0001", "todo", "4", "50"),
+    )
+    .unwrap();
+    git(
+        &ledger,
+        &["init", "-q", "-b", "main"],
+        "2026-12-23T00:00:00Z",
+    );
+    git(&ledger, &["add", "-A"], "2026-12-23T00:00:00Z");
+    git(&ledger, &["commit", "-qm", "a"], "2026-12-23T01:05:00Z");
+    let now = unix(&test, "2026-12-23 12:00");
+    let clock = test.now.clone();
+    let config = Config {
+        places: Places {
+            ledger: ledger.clone(),
+            repository: ledger.clone(),
+            programs: test.folder.path().join("checks"),
+        },
+        agents: Agents(test.folder.path().join("projects")),
+    };
+    test.store = Store::open_with_clock(&test.path, Box::new(move || clock.load(Ordering::SeqCst)))
+        .unwrap()
+        .with(config);
+    test.now.store(now, Ordering::SeqCst);
+    test.store.mirror().unwrap();
+    std::fs::remove_dir_all(ledger.join("tasks")).unwrap();
+    let history = History::new(test.path.clone(), ledger.clone());
+    let refused = history.warm(now).unwrap_err();
+    assert!(
+        refused.message.contains("not backfilled") && refused.message.contains("task files"),
+        "{refused}"
+    );
+    let reader = test.store.reader().unwrap();
+    let stored: String = reader
+        .connection()
+        .query_row(
+            "SELECT text FROM setting WHERE name = 'chart-history' ORDER BY version DESC LIMIT 1",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(stored.contains("unavailable"), "{stored}");
+    // Marked: a second read does not try the files again, even when they are put back.
+    std::fs::create_dir_all(ledger.join("tasks/done")).unwrap();
+    std::fs::write(
+        ledger.join("tasks/T0001-a.md"),
+        file_of("T0001", "todo", "4", "50"),
+    )
+    .unwrap();
+    let again = history.warm(now).unwrap_err();
+    assert_eq!(again.message, refused.message);
+
+    // A git history which cannot be read refuses the same way.
+    let mut test = Test::new();
+    let ledger = test.folder.path().join("ledger");
+    std::fs::create_dir_all(ledger.join("tasks/done")).unwrap();
+    for (name, text) in [
+        ("gates.tsv", "time\ttask\tverb\tgate\twho\twhat\tback to\n"),
+        ("returns.tsv", "batch\ttask\tfirst review\tcause\n"),
+        ("scores.tsv", "task\tC\tM\tR\tG\tU\tground\n"),
+        ("batches.tsv", "task\tbatch\tground\n"),
+    ] {
+        std::fs::write(ledger.join(name), text).unwrap();
+    }
+    std::fs::write(
+        ledger.join("tasks/T0002-a.md"),
+        file_of("T0002", "todo", "4", "50"),
+    )
+    .unwrap();
+    git(
+        &ledger,
+        &["init", "-q", "-b", "main"],
+        "2026-12-23T00:00:00Z",
+    );
+    git(&ledger, &["add", "-A"], "2026-12-23T00:00:00Z");
+    git(&ledger, &["commit", "-qm", "a"], "2026-12-23T01:05:00Z");
+    let now = unix(&test, "2026-12-23 12:00");
+    let clock = test.now.clone();
+    let config = Config {
+        places: Places {
+            ledger: ledger.clone(),
+            repository: ledger.clone(),
+            programs: test.folder.path().join("checks"),
+        },
+        agents: Agents(test.folder.path().join("projects")),
+    };
+    test.store = Store::open_with_clock(&test.path, Box::new(move || clock.load(Ordering::SeqCst)))
+        .unwrap()
+        .with(config);
+    test.now.store(now, Ordering::SeqCst);
+    test.store.mirror().unwrap();
+    std::fs::rename(ledger.join(".git"), ledger.join("git-gone")).unwrap();
+    let history = History::new(test.path.clone(), ledger.clone());
+    let refused = history.warm(now).unwrap_err();
+    assert!(
+        refused.message.contains("not backfilled")
+            && refused.message.contains("history of the ledger"),
+        "{refused}"
+    );
+    let reader = test.store.reader().unwrap();
+    let stored: String = reader
+        .connection()
+        .query_row(
+            "SELECT text FROM setting WHERE name = 'chart-history' ORDER BY version DESC LIMIT 1",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(stored.contains("unavailable"), "{stored}");
 }

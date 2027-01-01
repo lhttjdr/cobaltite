@@ -1,4 +1,5 @@
-//! The switch from the files to the service and the way back (DESIGN.md, 11.5, 11.8, 12), on a repository of its own, while
+//! The switch from the files to the service, the recovery of a switch killed on its way, and the closed way back
+//! (DESIGN.md, 11.5, 11.8, 12), on a repository of its own, while
 //! others go on writing.
 
 use pm_api::{Actor, IssueState, Request};
@@ -433,38 +434,28 @@ fn there_and_back() {
         "{refused}"
     );
 
-    // Back: a file changed by hand stops it.
-    fs::set_permissions(&new, fs::Permissions::from_mode(0o644)).unwrap();
-    let text = fs::read_to_string(&new).unwrap();
-    fs::write(&new, "by hand").unwrap();
+    // The way back to the old ledger is closed: the service stays in place, and the files stay closed.
     let refused = world.service.switch_back().unwrap_err();
-    assert_eq!(refused.details, ["tasks/T0006-a-new-one.md"]);
-    fs::write(&new, text).unwrap();
-    world.service.switch_back().unwrap();
-    assert!(!world.ledger().join("pm/switched").exists());
-    assert!(world.state().iter().all(|(_, mode, _)| mode & 0o200 != 0));
     assert!(
-        world
+        refused
+            .message
+            .starts_with("The way back to the old ledger is closed"),
+        "{refused}"
+    );
+    assert!(world.ledger().join("pm/switched").exists());
+    for path in [&new, &world.ledger().join("tasks/T0001-a.md")] {
+        assert_eq!(
+            fs::metadata(path).unwrap().permissions().mode() & 0o200,
+            0,
+            "{}",
+            path.display()
+        );
+    }
+    assert!(
+        !world
             .read("tasks/T0001-a.md")
             .contains(": not written yet\n")
     );
-    // The files rule: what is written there is taken, and nothing of before is lost.
-    let path = world.ledger().join("tasks/T0001-a.md");
-    fs::write(
-        &path,
-        world.read("tasks/T0001-a.md") + "- 2027-01-01 10:00 pm: in the file again\n",
-    )
-    .unwrap();
-    world.service.follow_the_files(false).unwrap().unwrap();
-    let log = world.reader().item("T0001", &["log"]).unwrap()["log"].to_string();
-    for words in [
-        "begun",
-        "by the service",
-        "not written yet",
-        "in the file again",
-    ] {
-        assert_eq!(log.matches(words).count(), 1, "{words}: {log}");
-    }
     let refused = world.service.request(
         &Actor {
             user: "human".into(),
@@ -472,26 +463,10 @@ fn there_and_back() {
         },
         &Request::Log {
             item: "T0001".into(),
-            text: "a".into(),
+            text: "after the way back was closed".into(),
         },
     );
-    assert_eq!(refused.unwrap_err().error, pm_api::Code::Mirror);
-    // And there once more.
-    let table = world.service.switch_table().unwrap();
-    let table: String = table
-        .lines()
-        .map(|l| {
-            if l.contains("\t\t") && !l.contains("through") && !l.ends_with("commit") {
-                l.trim_end_matches('\t').to_owned() + "\tnobody\t\n"
-            } else {
-                format!("{l}\n")
-            }
-        })
-        .collect();
-    let _ = world
-        .service
-        .switch(&table, "next")
-        .map_err(|r| panic!("{} {:?}", r.message, r.details));
+    assert!(refused.is_ok(), "{refused:?}");
 }
 
 fn filled_again(world: &World) -> String {
@@ -785,8 +760,8 @@ fn the_program_says_what_does_not_fit() {
     );
 }
 
-/// Killed at any place of the switch or of the way back: `switch_back` opens the files and lets them rule, and after it
-/// everything goes as if nothing had been.
+/// Killed on the way of the switch: a switch killed while the files still rule is put right by `switch_back`, which opens
+/// the files and lets them rule; a switch killed after it ruled stays, and `switch_back` refuses the way back.
 #[test]
 fn killed_on_the_way() {
     use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -805,19 +780,13 @@ fn killed_on_the_way() {
         "the service rules",
         "the first export",
     ];
-    let back = ["the files rule", "some files", "all files"];
-    for (n, at) in there.into_iter().chain(back).enumerate() {
+    for (n, at) in there.into_iter().enumerate() {
         let world = World::new();
         let table = filled(&world);
-        if n < there.len() {
-            killed(at, &|task| {
-                drop(world.service.switch_by_tasks(&table, "next", task))
-            });
-        } else {
-            world.service.switch(&table, "next").unwrap();
-            killed(at, &|task| drop(world.service.switch_back_by_tasks(task)));
-        }
-        let mirror = n < 3 || n >= there.len();
+        killed(at, &|task| {
+            drop(world.service.switch_by_tasks(&table, "next", task))
+        });
+        let mirror = n < 3;
         assert!(
             world.ledger().join("pm/switched").exists(),
             "{n} {at}: the mark stands as long as anything is closed"
@@ -829,7 +798,17 @@ fn killed_on_the_way() {
             mirror,
             "{n} {at}"
         );
-        assert_eq!(world.service.switch_back().unwrap(), !mirror, "{n} {at}");
+        if !mirror {
+            let refused = world.service.switch_back().unwrap_err();
+            assert!(
+                refused
+                    .message
+                    .starts_with("The way back to the old ledger is closed"),
+                "{n} {at}: {refused}"
+            );
+            continue;
+        }
+        assert_eq!(world.service.switch_back().unwrap(), false, "{n} {at}");
         assert!(
             world.state().iter().all(|(_, mode, _)| mode & 0o200 != 0),
             "{n} {at}"
@@ -853,13 +832,11 @@ fn killed_on_the_way() {
             world.service.switch_back().unwrap_err().message,
             "The files rule already."
         );
-        if n < 3 {
-            assert_eq!(
-                world.service.switch(&table, "next").unwrap().len(),
-                2,
-                "{n} {at}"
-            );
-        }
+        assert_eq!(
+            world.service.switch(&table, "next").unwrap().len(),
+            2,
+            "{n} {at}"
+        );
     }
 }
 
@@ -1193,36 +1170,15 @@ fn the_switch_loses_nothing_of_the_files() {
         "{file}"
     );
     assert!(!file.contains("等您回答"), "{file}");
-    // And back: the files and what they had no place for.
-    world.service.switch_back().unwrap();
+    // The way back is closed: the service stays, and its state is what it was.
+    let refused = world.service.switch_back().unwrap_err();
+    assert!(
+        refused
+            .message
+            .starts_with("The way back to the old ledger is closed"),
+        "{refused}"
+    );
     assert_eq!(told_of(&world, "T0001"), before[0].1);
-    // A second evening writes nothing twice.
-    let (again, count) = (all(&world), rows_of_people(&world));
-    let table = world.table(&[
-        ("T0001 design author ", "nobody", ""),
-        ("T0002 code author  review", "nobody", ""),
-        ("T0002 code reviewer  review", "nobody", ""),
-        ("T0006 study author  ", "nobody", ""),
-        ("T0007 study author  ", "nobody", ""),
-        ("T0004 study author  ", "nobody", ""),
-    ]);
-    world.service.switch(&table, "next").unwrap();
-    assert_eq!(all(&world), again);
-    assert_eq!(rows_of_people(&world), count);
-}
-
-fn rows_of_people(world: &World) -> Vec<i64> {
-    let reader = world.reader();
-    let count = |table: &str| {
-        let sql = format!("SELECT count(*) FROM {table}");
-        reader
-            .connection()
-            .query_row(&sql, [], |r| r.get(0))
-            .unwrap()
-    };
-    ["entry", "review", "assignment", "flag"]
-        .map(count)
-        .to_vec()
 }
 
 /// 受阻 marked on the board is `blocked` with its reason in the ledger, for the scripts which read it; taken away it is gone.
@@ -1284,66 +1240,74 @@ fn a_mark_on_the_board_reaches_the_files() {
         head("T0001"),
         ["state: blocked", "wait_reason: \"needs a person\""]
     );
-    // The files rule again, and say the same.
-    world.service.switch_back().unwrap();
     assert_eq!(page(&world, "T0001")["flag"]["reason"], "needs a person");
 }
 
-/// After the way back an issue is taken up in its file: neither the flag of the first switch nor one of the board outlives that, and
-/// a second switch says what the file says. What stops a task alone stays.
+/// The program refuses the way back to the old ledger when the service rules.
 #[test]
-fn a_mark_ends_with_the_word_of_the_file() {
+fn the_program_refuses_the_way_back() {
     let world = World::new();
-    write_into(&world, "T0004", "wait_reason: \"one\"\n", "");
-    world.service.follow_the_files(false).unwrap();
     world.service.switch(&filled(&world), "next").unwrap();
-    for (item, why) in [("T0001", "等测试机"), ("T0002-3", "等一个人")] {
-        let set = serde_json::from_value(serde_json::json!({ "why": why })).unwrap();
-        world.human(&Request::SetFlag {
-            item: item.into(),
-            set,
-        });
-    }
-    world.service.write_the_files().unwrap();
-    world.service.switch_back().unwrap();
-    let reasons =
-        |world: &World| ["T0001", "T0004"].map(|id| page(world, id)["flag"]["reason"].clone());
-    assert_eq!(reasons(&world), ["等测试机", "one"]);
-    for (id, why) in [("T0001", "等测试机"), ("T0004", "one"), ("T0002", "")] {
-        let path = format!("tasks/{id}-a.md");
-        let file = world.read(&path);
-        let file = file.replace("state: blocked", "state: doing");
-        let file = file.replace(&format!("wait_reason: \"{why}\""), "wait_reason:");
-        fs::write(world.ledger().join(path), file + "\nmore\n").unwrap();
-    }
-    world.service.follow_the_files(false).unwrap();
-    assert_eq!(
-        reasons(&world),
-        [serde_json::Value::Null, serde_json::Value::Null]
+    let World { folder, service } = world;
+    drop(service);
+    let done = Command::new(env!("CARGO_BIN_EXE_pm-server"))
+        .args(["switch-back", "--revision", "main"])
+        .args(["--db", folder.path().join("pm.db").to_str().unwrap()])
+        .args([
+            "--repository",
+            folder.path().join("repository").to_str().unwrap(),
+        ])
+        .args(["--pool", folder.path().join("pool").to_str().unwrap()])
+        .args(["--spool", folder.path().join("spool").to_str().unwrap()])
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&done.stderr);
+    assert_eq!(done.status.code(), Some(1), "{said}");
+    assert!(
+        said.contains("The way back to the old ledger is closed")
+            && said.contains("tools/pm/DESIGN.md, 11.8"),
+        "{said}"
     );
-    let nobody = |world: &World| -> String {
-        let table = world.service.switch_table().unwrap();
-        let line = |line: &str| {
-            let mut cells: Vec<_> = line.split('\t').collect();
-            if cells[0] != "issue" && !["over", "through"].contains(&cells[4]) {
-                cells[5] = "nobody";
-            }
-            cells.join("\t") + "\n"
-        };
-        table.lines().map(line).collect()
-    };
-    let table = nobody(&world);
-    world.service.switch(&table, "next").unwrap();
-    assert_eq!(
-        reasons(&world),
-        [serde_json::Value::Null, serde_json::Value::Null]
+}
+
+/// The program opens the files of a switch killed on its way, and lets the files rule again.
+#[test]
+fn the_program_opens_the_files_of_a_switch_stopped_on_its_way() {
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+    let world = World::new();
+    let table = filled(&world);
+    let done = catch_unwind(AssertUnwindSafe(|| {
+        drop(world.service.switch_by_tasks(&table, "next", &|place| {
+            assert_ne!(place, "all files", "killed here")
+        }));
+    }));
+    assert!(done.is_err());
+    let ledger = world.ledger();
+    assert!(ledger.join("pm/switched").exists());
+    let World { folder, service } = world;
+    drop(service);
+    let done = Command::new(env!("CARGO_BIN_EXE_pm-server"))
+        .args(["switch-back", "--revision", "main"])
+        .args(["--db", folder.path().join("pm.db").to_str().unwrap()])
+        .args([
+            "--repository",
+            folder.path().join("repository").to_str().unwrap(),
+        ])
+        .args(["--pool", folder.path().join("pool").to_str().unwrap()])
+        .args(["--spool", folder.path().join("spool").to_str().unwrap()])
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&done.stdout);
+    assert!(
+        done.status.success(),
+        "{said} {}",
+        String::from_utf8_lossy(&done.stderr)
     );
-    let task = page(&world, "T0002")["tasks"][2]["flag"]["reason"].clone();
-    assert_eq!(task, "等一个人");
-    world.human(&Request::Log {
-        item: "T0004".into(),
-        text: "touched".into(),
-    });
-    world.service.write_the_files().unwrap();
-    assert!(world.read("tasks/T0004-a.md").contains("\nstate: doing\n"));
+    assert!(said.contains("the switch was stopped on its way"), "{said}");
+    assert!(!ledger.join("pm/switched").exists());
+    let mode = fs::metadata(ledger.join("tasks/T0001-a.md"))
+        .unwrap()
+        .permissions()
+        .mode();
+    assert_ne!(mode & 0o200, 0, "{mode:o}");
 }

@@ -1,7 +1,8 @@
 //! The charts of the PM, from the history of the database (`change`): the last state of each hour in which an issue or a
 //! task changed, and the state as it is now (DESIGN.md, 7.8). A database which was taken over from the old ledger keeps the
-//! history of the task files once, in the setting `chart-history`, so that the figures before the switch are the same; after
-//! that the history is played from `change`.
+//! history of the task files once, in the setting `chart-history`, with the database state at the last exported change and
+//! the files' progress, so that the figures before the switch are the same; every change after it is played once from
+//! `change`.
 
 use crate::board::{Around, DAY, Desk, Line, Whole};
 use crate::reports::rounded;
@@ -100,13 +101,23 @@ pub(crate) struct One {
 
 pub(crate) type Issues = HashMap<String, One>;
 
-/// The state of the old files which the backfill kept: the points before the switch, and the state the files had then.
+/// The history of the old task files which the backfill kept: the points before the switch, and the state of the
+/// database at the last change the old files reflected, with the progress of the files that stood there.
 #[derive(Clone)]
 struct Backfill {
     points: Vec<(i64, Arc<Issues>)>,
     base: Arc<Issues>,
-    /// The last change which the backfill covers.
+    /// The last change which the old files reflect; every change after it is replayed from `change`.
     base_seq: i64,
+}
+
+/// What the setting `chart-history` says of the backfill.
+enum Stored {
+    Backfill(Backfill),
+    /// The backfill could not be made: the charts refuse with this reason.
+    Unavailable(String),
+    /// There is no git history of old task files: the database history alone is used.
+    WithoutGit,
 }
 
 struct Cached {
@@ -248,6 +259,19 @@ fn decode_backfill(value: &Value) -> Option<Backfill> {
     })
 }
 
+fn decode_stored(value: &Value) -> Option<Stored> {
+    if let Some(found) = decode_backfill(value) {
+        return Some(Stored::Backfill(found));
+    }
+    if let Some(reason) = value.get("unavailable").and_then(Value::as_str) {
+        return Some(Stored::Unavailable(reason.to_owned()));
+    }
+    value
+        .get("without_git")
+        .and_then(Value::as_str)
+        .map(|_| Stored::WithoutGit)
+}
+
 fn encode_backfill(points: &[(i64, Issues)], base: &Issues, base_seq: i64) -> String {
     let points: Vec<Value> = points
         .iter()
@@ -262,9 +286,13 @@ fn encode_backfill(points: &[(i64, Issues)], base: &Issues, base_seq: i64) -> St
 }
 
 fn templates_of(reader: &Reader) -> Result<HashMap<(String, i64), Template>> {
+    templates_in(reader.connection())
+}
+
+fn templates_in(connection: &rusqlite::Connection) -> Result<HashMap<(String, i64), Template>> {
     let mut found = HashMap::new();
     for row in query(
-        reader.connection(),
+        connection,
         "SELECT name, version, text FROM template ORDER BY version",
         &[],
     )? {
@@ -475,13 +503,35 @@ impl History {
             .filter(|t| !t.is_empty()))
     }
 
-    /// Keeps the history of the old files in the database, once, before it is deleted there.
-    fn write_backfill(
-        &self,
-        now: i64,
-        points: &[(i64, Issues)],
-        base: &Issues,
-    ) -> Result<Backfill> {
+    fn not_backfilled(reason: &str) -> crate::Refusal {
+        internal(format!(
+            "The chart history was not backfilled: {reason}. The charts were not built from the database alone, since their figures before the switch would differ."
+        ))
+    }
+
+    /// The last change which the old files reflect: the change recorded by the last export, else the last pass over
+    /// the files or the switch itself.
+    fn reflected_seq(tx: &Tx<'_>) -> Result<i64> {
+        if let Some(row) = tx.row("import_file", json!({ "path": "(exported)" }))?
+            && let Ok(seq) = text(&row, "sha256").parse::<i64>()
+            && seq >= 0
+            && seq < tx.seq
+        {
+            return Ok(seq);
+        }
+        let rows = tx.query(
+            "SELECT max(seq) AS seq FROM change WHERE verb IN ('mirror_files', 'set_mode')",
+            &[],
+        )?;
+        let found = rows
+            .first()
+            .and_then(|r| r["seq"].as_i64())
+            .filter(|s| *s > 0);
+        Ok(found.map_or(tx.seq - 1, |s| s.min(tx.seq - 1)))
+    }
+
+    /// Marks the database as not backfilled, so that later reads do not try again.
+    fn remember(&self, now: i64, value: Value) -> Result<()> {
         let mut connection = rusqlite::Connection::open(&self.database).map_err(internal)?;
         connection
             .busy_timeout(Duration::from_secs(10))
@@ -491,7 +541,6 @@ impl History {
             .map_err(internal)?;
         let outside = Outside::default();
         let mut tx = Tx::begin(&mut connection, &outside, now)?;
-        let base_seq = tx.seq - 1;
         let have = tx
             .query(
                 "SELECT text FROM setting WHERE name = ?1 ORDER BY version DESC LIMIT 1",
@@ -499,12 +548,81 @@ impl History {
             )?
             .pop();
         if let Some(row) = have
-            && let Ok(value) = serde_json::from_str(text(&row, "text"))
-            && let Some(found) = decode_backfill(&value)
+            && let Ok(stored) = serde_json::from_str::<Value>(text(&row, "text"))
+            && decode_stored(&stored).is_some()
         {
-            return Ok(found);
+            return Ok(());
         }
-        let encoded = encode_backfill(points, base, base_seq);
+        let encoded = value.to_string();
+        let server = pm_api::Actor {
+            user: "server".into(),
+            run: None,
+        };
+        crate::requests::keep_version(&mut tx, &server, "setting", CHART_HISTORY, &encoded)?;
+        tx.commit(crate::rows::fields(json!({
+            "user": "server", "verb": "chart_history", "fingerprint": "", "answer": "{}",
+        })))?;
+        Ok(())
+    }
+
+    /// Keeps the history of the old files in the database, once, before it is deleted there.
+    fn write_backfill(
+        &self,
+        now: i64,
+        points: &[(i64, Issues)],
+        present: &Issues,
+    ) -> Result<Option<Backfill>> {
+        let mut connection = rusqlite::Connection::open(&self.database).map_err(internal)?;
+        connection
+            .busy_timeout(Duration::from_secs(10))
+            .map_err(internal)?;
+        connection
+            .pragma_update(None, "foreign_keys", true)
+            .map_err(internal)?;
+        let outside = Outside::default();
+        let mut tx = Tx::begin(&mut connection, &outside, now)?;
+        let have = tx
+            .query(
+                "SELECT text FROM setting WHERE name = ?1 ORDER BY version DESC LIMIT 1",
+                &[&CHART_HISTORY],
+            )?
+            .pop();
+        if let Some(row) = have
+            && let Ok(value) = serde_json::from_str::<Value>(text(&row, "text"))
+        {
+            match decode_stored(&value) {
+                Some(Stored::Backfill(found)) => return Ok(Some(found)),
+                Some(Stored::Unavailable(reason)) => return Err(Self::not_backfilled(&reason)),
+                Some(Stored::WithoutGit) => return Ok(None),
+                None => {}
+            }
+        }
+        let base_seq = Self::reflected_seq(&tx)?;
+        // The fields come from the database at the change the old files reflect; only the progress of an issue
+        // which is still open comes from its old file, since old issues have no template to work it out from.
+        let mut items = Rows::new();
+        let mut issues = Rows::new();
+        let mut tasks = Rows::new();
+        for change in query(
+            tx.connection(),
+            "SELECT fields FROM change WHERE seq <= ?1 ORDER BY seq",
+            &[&base_seq],
+        )? {
+            let Ok(fields) = serde_json::from_str::<Vec<Value>>(text(&change, "fields")) else {
+                continue;
+            };
+            apply_rows(&mut items, &mut issues, &mut tasks, &fields);
+        }
+        let templates = templates_in(tx.connection())?;
+        let mut base = snapshot_of(&items, &issues, &tasks, &templates);
+        for (id, file) in present {
+            if let Some(one) = base.get_mut(id)
+                && !one.state.is_over()
+            {
+                one.left = file.left;
+            }
+        }
+        let encoded = encode_backfill(points, &base, base_seq);
         let server = pm_api::Actor {
             user: "server".into(),
             run: None,
@@ -514,31 +632,50 @@ impl History {
             "user": "server", "verb": "chart_history", "fingerprint": "", "answer": "{}",
         })))?;
         let value: Value = serde_json::from_str(&encoded).map_err(internal)?;
-        decode_backfill(&value).ok_or_else(|| internal("the chart history could not be read back"))
+        decode_backfill(&value)
+            .map(Some)
+            .ok_or_else(|| internal("the chart history could not be read back"))
     }
 
     fn backfill(&self, reader: &Reader, now: i64) -> Result<Option<Backfill>> {
         if let Some(text) = Self::read_setting(reader)?
-            && let Ok(value) = serde_json::from_str(&text)
-            && let Some(found) = decode_backfill(&value)
+            && let Ok(value) = serde_json::from_str::<Value>(&text)
         {
-            return Ok(Some(found));
+            match decode_stored(&value) {
+                Some(Stored::Backfill(found)) => return Ok(Some(found)),
+                Some(Stored::Unavailable(reason)) => return Err(Self::not_backfilled(&reason)),
+                Some(Stored::WithoutGit) => return Ok(None),
+                None => {}
+            }
         }
         let has_issues: i64 = reader
             .connection()
-            .query_row("SELECT count(*) FROM item WHERE kind = 'issue'", [], |r| r.get(0))
+            .query_row("SELECT count(*) FROM item WHERE kind = 'issue'", [], |r| {
+                r.get(0)
+            })
             .map_err(internal)?;
         if has_issues == 0 {
             return Ok(None);
         }
         let (points, present) = match self.git_points() {
             Ok(found) => found,
-            Err(_) => return Ok(None),
+            Err(error) => {
+                let why = error.message;
+                let _ = self.remember(now, json!({ "unavailable": why, "at": now }));
+                return Err(Self::not_backfilled(&why));
+            }
         };
-        if points.is_empty() || present.is_empty() {
+        if present.is_empty() {
+            let why = "the old task files are no longer in the working tree (.claude/ledger/tasks)";
+            let _ = self.remember(now, json!({ "unavailable": why, "at": now }));
+            return Err(Self::not_backfilled(why));
+        }
+        if points.is_empty() {
+            let why = "there is no git history of the old task files";
+            let _ = self.remember(now, json!({ "without_git": why, "at": now }));
             return Ok(None);
         }
-        Ok(Some(self.write_backfill(now, &points, &present)?))
+        self.write_backfill(now, &points, &present)
     }
 
     fn rebuild(&self, reader: &Reader, now: i64) -> Result<Cached> {
@@ -695,8 +832,11 @@ impl History {
                     progress.remove(&id);
                     continue;
                 };
-                let state =
-                    State::of(item.get("state").and_then(Value::as_str).unwrap_or_default());
+                let state = State::of(
+                    item.get("state")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default(),
+                );
                 let row = issues.get(&id).cloned().unwrap_or_default();
                 let mine = tokens
                     .iter()

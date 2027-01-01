@@ -10,7 +10,8 @@
 //!   switch    takes over from the files, with the table `--from`; `--next`: the branch in which joined issues are;
 //!             `--explained "<words>"`: why the last comparison with the files (`compare.tsv`) is not clean
 //!   index     builds the index of the search, and with `--new` all of it anew
-//!   switch-back   refused: the way back to the old ledger is closed (DESIGN.md, 11.8)
+//!   switch-back   a switch killed on its way: opens the files and lets them rule; the way back to the old ledger
+//!                 is closed (DESIGN.md, 11.8)
 //!
 //! `--write-ledger yes`: accepted and inert; the old export of the files is no longer written or committed (DESIGN.md, 11.7).
 //! `--copy-command "<words>"`: gets each day the newest backup as its last word (copy-to-s3.sh).
@@ -195,9 +196,15 @@ async fn run() -> Result<()> {
             return Ok(());
         }
         "switch-back" => {
-            return Err(Error::other(
-                "The way back to the old ledger is closed: the old files and tools are retired (tools/pm/DESIGN.md, 11.8).",
-            ));
+            let recovered = service.switch_back().map_err(refused)?;
+            if recovered {
+                println!("the files rule the ledger again");
+            } else {
+                println!(
+                    "the switch was stopped on its way; the files rule again, and may be written"
+                );
+            }
+            return Ok(());
         }
         "index" => {
             let begun = std::time::Instant::now();

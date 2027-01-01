@@ -1,10 +1,11 @@
-//! The switch from the files of the ledger to this service, and the way back (DESIGN.md, 11.5, 11.8): what is done to the files.
+//! The switch from the files of the ledger to this service, and the recovery of a switch killed on its way; the way back is
+//! closed (DESIGN.md, 11.5, 11.8): what is done to the files.
 //! No server works with the database meanwhile.
 
 use crate::{Service, bad};
-use pm_api::{Code, Mode, Refusal, Request};
+use pm_api::Refusal;
 use pm_core::board::{Around, Epics};
-use pm_core::{Given, Kept, MARK, Reader, Result, send};
+use pm_core::{Given, Kept, MARK, Reader, Result};
 use serde_json::json;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -266,9 +267,8 @@ impl Service {
         }
     }
 
-    /// The way back: the files have everything, may be written, and rule. What they have no place for stays in the database
-    /// and in `pm/`.
-    /// Gives false when only a switch was undone which had been killed.
+    /// A switch killed on its way is put right: the files open again, rule, and are followed. Otherwise the way back
+    /// to the old ledger is closed (DESIGN.md, 11.8): only a half-switched switch can be undone, never the switch itself.
     pub fn switch_back(&self) -> Result<bool> {
         self.switch_back_by_tasks(&|_| {})
     }
@@ -283,28 +283,9 @@ impl Service {
         if self.lock().mirrors()? {
             return Err(bad("The files rule already."));
         }
-        self.write_the_files()?;
-        let foreign = self.lock().foreign()?;
-        if !foreign.is_empty() {
-            return Err(Refusal {
-                details: foreign,
-                ..Refusal::new(
-                    Code::BadRequest,
-                    "Changed by hand, and not written over: take these over or throw them away first. Nothing was switched back:",
-                )
-            });
-        }
-        let who = crate::server();
-        send(
-            &self.store,
-            &who,
-            None,
-            &Request::SetMode { mode: Mode::Mirror },
-        )?;
-        at("the files rule");
-        self.unguard(&self.ledger(), at)?;
-        self.follow_the_files(false)?;
-        Ok(true)
+        Err(bad(
+            "The way back to the old ledger is closed: the old files and tools are retired (tools/pm/DESIGN.md, 11.8).",
+        ))
     }
 
     /// The agents get these with the first message after the switch.

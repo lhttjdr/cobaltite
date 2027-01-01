@@ -131,6 +131,27 @@ class Ways(unittest.TestCase):
         measures, words = self.ran(2)[1]
         self.assertEqual((words, self.alive(measures), self.alive(tells), kept.exists()), ("measures 45", True, False, True))
 
+    def test_leftover_compare_units_are_removed_by_install(self):
+        units = self.top / ".config/systemd/user"
+        units.mkdir(parents=True)
+        for name in ("pm-compare.service", "pm-compare.timer"):
+            (units / name).write_text("[Unit]\n")
+        code, said = self.script("install.sh")
+        self.assertEqual(code, 0, said)
+        self.assertEqual(sorted(p.name for p in units.iterdir()), ["pm-pool-report.service", "pm-server.service"])
+        self.assertEqual((self.top / "asked").read_text().splitlines().count("daemon-reload"), 2)
+
+    def test_leftover_compare_units_are_removed_by_uninstall(self):
+        self.in_use()
+        units = self.top / ".config/systemd/user"
+        for name in ("pm-compare.service", "pm-compare.timer"):
+            (units / name).write_text("[Unit]\n")
+        (self.top / "asked").unlink()
+        code, said = self.script("uninstall.sh")
+        self.assertEqual(code, 0, said)
+        self.assertFalse((units / "pm-compare.service").exists() or (units / "pm-compare.timer").exists())
+        self.assertIn("daemon-reload", (self.top / "asked").read_text().splitlines())
+
     def fill(self, path, whose, issues=3):
         subprocess.run([self.top / "bin/fill", path, whose, str(issues)], check=True)
 

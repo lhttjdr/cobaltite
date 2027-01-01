@@ -46,6 +46,11 @@ mkdir -p "$home"
 exec 9> "$home/install.lock"
 flock -n 9 || { echo "install: another install.sh is at work. Nothing was done." >&2; exit 1; }
 mkdir -p "$bin" "$units"
+# Left from the comparison with the files before the switch; no longer run by anything.
+leftover=; for unit in pm-compare.service pm-compare.timer; do
+  if [ -z "$suffix" ] && [ -e "$units/$unit" ]; then rm -f "$units/$unit"; leftover=1; fi
+done
+[ -z "$leftover" ] || systemctl --user daemon-reload
 target=${CARGO_TARGET_DIR:-$home/target}
 own=("$reporter.service" "$server.service")
 databases=(pm.db pm.db-wal pm.db-shm machines.db machines.db-wal machines.db-shm pm-steps.db pm-steps.db-wal pm-steps.db-shm)

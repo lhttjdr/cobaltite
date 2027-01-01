@@ -304,7 +304,7 @@ impl Service {
     }
 
     fn own_lines(&self) -> Vec<(&'static str, String)> {
-        let half = self.is_half_switched().unwrap_or(false).then(|| ("SWITCH", "a switch was stopped on its way: the files rule, and nobody can write them. Stop the server; the way back is closed".to_owned()));
+        let half = self.is_half_switched().unwrap_or(false).then(|| ("SWITCH", "a switch was stopped on its way: the files rule, and nobody can write them. Stop the server; run pm-server switch-back to open them again".to_owned()));
         let nowhere_else = self.no_copy_elsewhere();
         let lines = self.machine_lines().unwrap_or_else(|r| vec![r.message]);
         let of_machines = lines.into_iter().map(|l| ("MACHINE", l));
