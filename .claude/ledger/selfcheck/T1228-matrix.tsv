@@ -227,3 +227,24 @@ ON SIZE ERROR	READ with HOSTFD, MF	java	CHK-201
 ON SIZE ERROR	a NULL with UNSAFE_NULL=YES (not known)	run	none: a store without a value keeps not known bytes, CHK-059
 ON SIZE ERROR	a NULL with UNSAFE_NULL=YES (not known)	compiled	none: a store without a value keeps not known bytes, CHK-059
 ON SIZE ERROR	a NULL with UNSAFE_NULL=YES (not known)	java	none: a store without a value keeps not known bytes, CHK-059
+FASTINIT INITIALIZE of a table; location: WORKING-STORAGE or FILE record (own)	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-267a, CHK-268a, CHK-270b, CHK-271a
+FASTINIT INITIALIZE of a table; location: WORKING-STORAGE or FILE record (own)	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-267a, CHK-268a, CHK-270b, CHK-271a
+FASTINIT INITIALIZE of a table; location: WORKING-STORAGE or FILE record (own)	ACCEPT ... FROM ENVIRONMENT, MF	java	none: Java refuses ACCEPT ... FROM ENVIRONMENT (CHK-267a, CHK-268a, CHK-270b, CHK-271a); the rule is CHK-267b, CHK-268b, CHK-271b
+FASTINIT INITIALIZE of a table; location: WORKING-STORAGE or FILE record (own)	READ shorter, HOSTFD or run.files.rest-of-area = "undefined"	run	CHK-267b, CHK-268b, CHK-269a, CHK-269b, CHK-270a, CHK-271b, CHK-277
+FASTINIT INITIALIZE of a table; location: WORKING-STORAGE or FILE record (own)	READ shorter, HOSTFD or run.files.rest-of-area = "undefined"	compiled	CHK-267b, CHK-268b, CHK-269a, CHK-269b, CHK-270a, CHK-271b, CHK-277
+FASTINIT INITIALIZE of a table; location: WORKING-STORAGE or FILE record (own)	READ shorter, HOSTFD or run.files.rest-of-area = "undefined"	java	CHK-267b, CHK-268b, CHK-269a, CHK-269b, CHK-270a, CHK-271b, CHK-277
+FASTINIT INITIALIZE of a table; location: LINKAGE USING parameter	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-272
+FASTINIT INITIALIZE of a table; location: LINKAGE USING parameter	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-272
+FASTINIT INITIALIZE of a table; location: LINKAGE USING parameter	ACCEPT ... FROM ENVIRONMENT, MF	java	none: Java refuses ACCEPT ... FROM ENVIRONMENT (CHK-272)
+FASTINIT INITIALIZE of a table; location: GLOBAL of the outer program	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-273
+FASTINIT INITIALIZE of a table; location: GLOBAL of the outer program	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-273
+FASTINIT INITIALIZE of a table; location: GLOBAL of the outer program	ACCEPT ... FROM ENVIRONMENT, MF	java	none: Java refuses ACCEPT ... FROM ENVIRONMENT (CHK-273)
+FASTINIT INITIALIZE of a table; location: EXTERNAL	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-274
+FASTINIT INITIALIZE of a table; location: EXTERNAL	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-274
+FASTINIT INITIALIZE of a table; location: EXTERNAL	ACCEPT ... FROM ENVIRONMENT, MF	java	none: Java refuses ACCEPT ... FROM ENVIRONMENT (CHK-274)
+FASTINIT INITIALIZE of a table; location: BASED	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-275
+FASTINIT INITIALIZE of a table; location: BASED	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-275
+FASTINIT INITIALIZE of a table; location: BASED	ACCEPT ... FROM ENVIRONMENT, MF	java	none: Java refuses ACCEPT ... FROM ENVIRONMENT (CHK-275)
+FASTINIT INITIALIZE of a table; location: SQL host variable group (bytes not known)	a NULL with UNSAFE_NULL=YES, Pro*COBOL	run	CHK-276
+FASTINIT INITIALIZE of a table; location: SQL host variable group (bytes not known)	a NULL with UNSAFE_NULL=YES, Pro*COBOL	compiled	CHK-276
+FASTINIT INITIALIZE of a table; location: SQL host variable group (bytes not known)	a NULL with UNSAFE_NULL=YES, Pro*COBOL	java	CHK-276

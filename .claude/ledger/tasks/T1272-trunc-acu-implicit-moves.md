@@ -2,7 +2,8 @@
 id: T1272
 title: "TRUNC"ACU" and HOST-NUMMOVE do not reach the implicit moves of INITIALIZE REPLACING, UNSTRING INTO, PERFORM VARYING FROM, ACCEPT FROM DATE"
 short: "Micro Focus：TRUNC"ACU"、HOST-NUMMOVE 对隐式传送不生效"
-state: running
+state: blocked
+wait_reason: "等空出人手：单元评审（T1272、T1317）或补测试行（T1262）"
 priority: high
 size: M
 estimate_h: 3.5
@@ -10,7 +11,7 @@ depends: [T1254]
 worktree: koopa-rs-t1272
 claims: []
 progress: 45
-updated: 2027-01-01 09:31
+updated: 2027-01-01 11:31
 kind: code
 phases: [study, design, code, unit]
 sprint: 2027-01-01

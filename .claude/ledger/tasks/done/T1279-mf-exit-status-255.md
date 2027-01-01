@@ -2,7 +2,7 @@
 id: T1279
 title: "Exit status of a program which the run-time system ends: 255 (Server Express, UNIX), ours 3"
 short: "Micro Focus：运行错误后的退出状态应为 255"
-state: ready-to-merge
+state: merged
 batch: 310
 priority: high
 size: S
@@ -11,7 +11,7 @@ depends: []
 claims: []
 progress: 100
 actual_min: 309
-updated: 2027-01-01 02:36
+updated: 2027-01-01 12:00
 kind: code
 phases: [study, design, code, unit]
 sprint: 2027-01-01

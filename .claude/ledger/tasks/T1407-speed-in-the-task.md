@@ -3,7 +3,7 @@ id: T1407
 title: "Tool: speed is measured in the task, by instruction counts, not first in the delivery"
 short: "工具：速度在任务里就测，不等到交付才发现变慢"
 state: running
-updated: 2027-01-01 09:08
+updated: 2027-01-01 11:14
 priority: high
 size: S
 estimate_h: 2

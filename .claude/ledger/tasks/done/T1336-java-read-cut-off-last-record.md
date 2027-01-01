@@ -2,8 +2,8 @@
 id: T1336
 title: Java ends with an error where READ of a cut-off last record gives 04
 short: Java：读到被截断的最后一条记录时报错退出
-state: ready-to-merge
-updated: 2027-01-01 01:33
+state: merged
+updated: 2027-01-01 12:00
 priority: high
 size: S
 estimate_h: 2.5

@@ -221,6 +221,8 @@ The model counted 15 more as right. Their pages do not draw the phrase, so they 
 
 Not inside of EXEC SQL, CICS and HTML: `embedded.rs`, `cics_options.tsv` and `sql.rs` have reasons of their own. `check` and `lint` go on taking `Any` as a use and as a value, and say nothing of `form`.
 
+`forms_unknown` walks `Program::references` once: each reference is grouped under its nearest enclosing `statement` wrapper, with the embedded and not-a-place rules decided in the same walk, and each step looks its answer up by that wrapper's pointer. The work is linear in the references, not statements × references: `analyze` of a 45,505-line program with 15,000 statements and about 46,000 references takes 22.3 s, against 21.8 s before `form` existed (debug build, same machine).
+
 **`form` is a new word of `unknown`, so the format of the graph rises with it**: a graph of an older format which does not tell it would look complete. It is 29: format 28, which has the `PASSES` of RETURNING, does not tell `form`. `FORMAT`, the guide in three languages (title, list of `unknown`, table of older graphs), `units.md` and the test of a refused base have the same number (RDS-027).
 
 **It is no noise.** Of the 15,595 statements in the 1,590 programs of `tests/compile`, `tests/flow/programs` and `tests/graph/cases`, 278 outside of EXEC SQL have a place which the first 311 statements of `forms.tsv` do not show: 61 INVOKE, 35 SET, 34 EXEC DLI, 31 PERFORM, 17 GOBACK, 15 WRITE, 14 ACCEPT, 11 JSON PARSE and 60 others, at about 60 different places. These places get lines too, and all of them have an answer today or by the table below. So no program of the tests has `form`, but those which are about it (RDS-021), and none outside of EXEC SQL has skipped text.

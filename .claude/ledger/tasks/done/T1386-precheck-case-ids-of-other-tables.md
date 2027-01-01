@@ -2,7 +2,7 @@
 id: T1386
 title: Tool: precheck and tests-for give the changed case ids to every table; a table without one of them ends red
 short: 工具：precheck 把用例编号发给没有它们的表，误报红
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 1
@@ -14,7 +14,7 @@ claims: [tools/dev/precheck.sh, tools/dev/tests-for.py, apps/cobaltite-cli/tests
 progress: 100
 commits: [5d6985896b, 8e376a2594]
 actual_min: 28
-batch: -
+batch: 310
 sprint: 2027-01-01
 ---
 

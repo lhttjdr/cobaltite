@@ -2,7 +2,7 @@
 id: T1265
 title: "Micro Focus: which programs are loaded: AA.cbl holding BB beside BB.cbl holding AA calls the wrong program; a copy of a file with the same PROGRAM-ID ends the run"
 short: "Micro Focus：多文件时调用到错误的程序"
-state: ready-to-merge
+state: merged
 batch: 310
 priority: high
 size: M
@@ -12,7 +12,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1265-code
 branch: t1265-code
 claims: []
 progress: 100
-updated: 2027-01-01 02:12
+updated: 2027-01-01 12:00
 parent: T1223
 kind: code
 phases: [study, design, code, unit]

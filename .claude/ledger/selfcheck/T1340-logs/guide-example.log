@@ -32,6 +32,16 @@ What the program does may depend on rules which are only assumed: run.byte-order
 [     TOTAL]
 +00001
 rc=0
+== TOTMOVE run
+What the program does may depend on rules which are only assumed: run.byte-order
+[     TOTAL]
++00001
+rc=0
+== TOTMOVE compiled
+What the program does may depend on rules which are only assumed: run.byte-order
+[     TOTAL]
++00001
+rc=0
 == json
 {"command":"run","diagnostics":[{"id":"run.rules.assumed","kind":"assumed","position":null,"severity":"info","text":"What the program does may depend on rules which are only assumed: run.byte-order"},{"id":"run.data.undefined-bytes","kind":"uncertain","position":{"column":12,"copy":[],"file":"TOTALS.cbl","line":11},"severity":"warning","text":"LINE-OUT is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md)"},{"id":"run.data.undefined-bytes","kind":"uncertain","position":{"column":12,"copy":[],"file":"TOTALS.cbl","line":12},"severity":"warning","text":"COUNTER is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md)"}],"end":"returned","errors":"","exit":0,"failure":null,"files":["TOTALS.cbl"],"output":"[     TOTAL]\n+08225\n","return_code":0,"sql":null,"unspecified":[],"version":1}
 rc=0

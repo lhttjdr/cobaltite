@@ -61,3 +61,24 @@ State at 10:52, tip 12c03f7067: clean, compiles (per 09:41 note). T1228 FASTINIT
 - T1228 correction check before testing: no Cargo.toml/Cargo.lock change; docs other-results.md in en, zh, ja together; rows CHK-267 to 271 in design/cases/checks-of-operations.tsv (highest CHK-271; no row twice against b311); design/checks-of-operations.md updated; no compatibility README change.
 - Machines: i-02c2adf9610d80acd reserved b311 (mine); i-0b0ad6ef0ef50a495 reserved b310speed, i-0b67e7eb23d279fbb and i-080b1e9fad9866f98 in use by other tasks (2 places free of 7 at 10:52). Spend to 10:xx: 40.07 USD of 45; after midnight a new day.
 - To come: docs writer on the final tree, beside311.sh (needs a free machine, not the speed one), speed311.sh on the quiet i-02c2adf9610d80acd once b310speed ends (12:55; already reserved b311), full311.sh (needs 4 free places by default, or NEED=3). Ask PM: a second 32-core machine for the full test, since only 2 places are free now.
+
+### 10:56 update
+
+- **T1228 FASTINIT correction `4bf6445d69`: RETURNED by rules-reviewer at 10:54** (5 points: first_element_copy needs Area::Own, not LINKAGE/GLOBAL/EXTERNAL; Java all_uses should use as_moved; Java copyMarks clears unknown marks; translation/java docs in 3 languages miss copyMarks; selfcheck lines wrong). **Not joined.** Author must correct and resubmit; I merge when `gates.tsv` has T1228 pass code for the new commit.
+- **main merged into batch311**: 35f35d44c1 "Join main, with the PM service and the ledger, into delivery 311" (from 12c03f7067; main at 4acb87fb6e). `git log batch311..main --name-only | grep -v '^.claude/' | grep -v '^tools/pm/'` is empty.
+- T1402: no new submit yet (last gate 10:08 return; author running suites on t1402).
+- Waiting on: T1228 pass + join, T1402 resubmit + pass, docs writer on final tree, beside311.sh machine, speed311.sh on quiet b311 machine, full311.sh (needs 4 free places by default / NEED=3; 2 free at 10:52). Ask PM for a second 32-core machine for the full test.
+
+### 11:43 update: T1228 joined
+
+- **T1228 joined**: `f785dda7dc` "Join T1228: FASTINIT copies the FILLER items of a table with the marks of undefined bytes" (parents 35f35d44c1 + 3b7fd24343). Code passed 11:34 and unit passed 11:40 on 3b7fd24343. No conflict; no Cargo.toml/Cargo.lock change; docs other-results.md and translation/java.md in en/zh/ja; rows CHK-267..277 once each (highest CHK-277; rows.py shows no TWICE). batch311 tip f785dda7dc, clean.
+- **T1402 verified**: of 0e0776ebf8's 35 files, no source code file differs in batch311; the 10 differing are shared tests/docs/design (data_cases.txt, graph.rs, differences.tsv, data-descriptions.tsv, graph-export README and compatibility README in en/zh/ja) differing by other members' additions; T1402's compatibility rows (8.0/9.0/10.0) are present.
+- **b311-docs** exists at /home/demo/Workspaces/koopa-rs-b311-docs, branch b311-docs, at f785dda7dc, clean: docs-writer not committed yet. Join it when it reports.
+- **Blocked on a machine**: pool has only i-0b0ad6ef0ef50a495 up (reserved b310speed; used now by T1340x and T1379 pool-runs). Nothing free for the joined tree's compile + tests (file_cases, CHK-267..277, interp/java initialize, table_cases, cobaltite-llvm) nor for precheck --no-tests --batch main. Spend 42.335 USD of 45 (Tokyo day, 11:40): a new day is 00:00 JST.
+- **Machines needed for the full test (full311.sh)**: 4 free places (NEED=4 default) or 3 machines with NEED=3; plus one machine for beside311.sh beside it, and a quiet machine for speed311.sh (i-0b0ad6ef0ef50a495 after 12:55 or T1409 done, if the PM frees it). At least one 32-core machine now for the joined-tree tests and precheck.
+
+### 11:55 docs check
+
+- **docs check done: `1b8cf9a463`** on `b311-docs` (cut from f785dda7dc), join it. 18 doc files, en/zh/ja together; local-run docs green (design_cases 5, docs_contents 3, manual_pages 3); precheck.py text clean against f785dda7dc. No cargo/precheck on the pool (not run).
+- Corrected: graph-export README en/zh/ja new "Format 30: the storage rules of Micro Focus 8.0 to 10.0, and flags 128 of CBL_READ_FILE" (T1402, T1285, new base layer once, outside ids anew); other-results "as the cell above says" wrong reference replaced (T1228 note); DOSVS row for COPY in a comment-entry; translation/java.md says Cobol.forget gone (passedOver before INITIALIZE, marks stay); calls.md line for CHAIN USING of undefined bytes; dialect-versions tests sentence (3.0 not known, 8.0-11.0 known); zh README/units/ai-loop/other-results/program-names 底层, ja README 下層 (基础层 / 基礎の層 gone).
+- Open for the PM: CHAIN USING of undefined bytes (it/B311.md found 2, case 466) has the guide line now but no design/cases row beside CALLS-2064 and no cargo test (integration 466 only); ja units.md still has one 基礎の層 (pre-existing, ja-only correction not made).

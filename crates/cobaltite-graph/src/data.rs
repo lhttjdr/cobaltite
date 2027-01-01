@@ -401,36 +401,6 @@ pub(crate) fn files_unknown(programs: &[Program], q: usize) -> HashMap<*const Tr
     files_by_step(programs, q).into_iter().filter_map(of_statement).collect()
 }
 
-/// Whether `node` is inside the statement `wrapper`, not in a statement nested in it.
-fn inside_statement(node: &Rc<Tree>, wrapper: &Rc<Tree>) -> bool {
-    let mut at = node.parent();
-    while let Some(n) = at {
-        if Rc::ptr_eq(&n, wrapper) {
-            return true;
-        }
-        if n.is_node_named("statement") {
-            return false;
-        }
-        at = n.parent();
-    }
-    false
-}
-
-/// Whether a node is inside an embedded statement, whose reasons are its own.
-fn inside_embedded(node: &Rc<Tree>, wrapper: &Rc<Tree>) -> bool {
-    let mut at = Some(node.clone());
-    while let Some(n) = at {
-        if Rc::ptr_eq(&n, wrapper) {
-            return false;
-        }
-        if ["execSQLStatement", "execCICSStatement", "execHTMLStatement"].iter().any(|e| n.is_node_named(e)) {
-            return true;
-        }
-        at = n.parent();
-    }
-    false
-}
-
 /// Whether the grammar skipped text with a word or a number in the node: a node `unknown` which has one.
 /// An empty group has none.
 fn skipped_with_text(node: &Rc<Tree>) -> bool {
@@ -454,6 +424,37 @@ fn skipped_with_text(node: &Rc<Tree>) -> bool {
 /// The statements with a name no place has decided, with skipped text, or a WRITE or REWRITE FILE
 /// whose record the name of the file does not tell: `form` in `unknown` (design/reads.md, "`form`").
 pub(crate) fn forms_unknown(p: &Program) -> HashMap<*const Tree, Vec<&'static str>> {
+    // The statements with a reference of a place which nobody has decided, grouped by their nearest enclosing
+    // `statement` wrapper in one walk of `p.references` (linear, not statements × references).
+    let mut decided_form: HashSet<*const Tree> = HashSet::new();
+    for r in &p.references {
+        let Some(wrapper) = std::iter::successors(r.node.parent(), |n| n.parent()).find(|n| n.is_node_named("statement")) else {
+            continue;
+        };
+        // A reference inside an embedded statement has reasons of its own; a name which is no place of the
+        // grammar (a file, a screen, a communication description) is not one which the walk asks `by_place` for.
+        let mut embedded = false;
+        let mut is_place = false;
+        let mut at = Some(r.node.clone());
+        while let Some(n) = at {
+            if Rc::ptr_eq(&n, &wrapper) {
+                break;
+            }
+            if ["execSQLStatement", "execCICSStatement", "execHTMLStatement"].iter().any(|e| n.is_node_named(e)) {
+                embedded = true;
+            }
+            if n.name().is_some_and(cobaltite_semantics::is_name_kind) {
+                is_place = true;
+            }
+            at = n.parent();
+        }
+        if embedded || !is_place {
+            continue;
+        }
+        if cobaltite_semantics::by_place(&cobaltite_semantics::place(&r.node)).is_none() {
+            decided_form.insert(Rc::as_ptr(&wrapper));
+        }
+    }
     let mut out = HashMap::new();
     for s in &p.flow.steps {
         let StepKind::Statement(t) = &s.kind else { continue };
@@ -463,24 +464,7 @@ pub(crate) fn forms_unknown(p: &Program) -> HashMap<*const Tree, Vec<&'static st
         if ["execSQLStatement", "execCICSStatement", "execHTMLStatement"].contains(&kname.as_str()) {
             continue;
         }
-        let mut form = false;
-        for r in &p.references {
-            if !inside_statement(&r.node, t) || inside_embedded(&r.node, t) {
-                continue;
-            }
-            // A name which is no place of the grammar (a file, a screen, a communication
-            // description) is not one which the walk asks `by_place` for.
-            let is_place = std::iter::successors(Some(r.node.clone()), |n| n.parent())
-                .take_while(|n| !Rc::ptr_eq(n, t))
-                .any(|n| n.name().is_some_and(cobaltite_semantics::is_name_kind));
-            if !is_place {
-                continue;
-            }
-            if cobaltite_semantics::by_place(&cobaltite_semantics::place(&r.node)).is_none() {
-                form = true;
-                break;
-            }
-        }
+        let mut form = decided_form.contains(&Rc::as_ptr(t));
         if !form && skipped_with_text(&kind) {
             form = true;
         }
