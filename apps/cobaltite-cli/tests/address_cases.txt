@@ -8737,7 +8737,7 @@ end class K.
 A 000000007
 --- told
 B goes up to byte 6, but there are only 4 bytes from the address of its record on
-=== calls-2108 The value is turned round for a COMP-5 parameter of a method whose address is used (Enterprise COBOL 6.4 Language Reference, p. 262)
+=== calls-2108 A COMP-5 parameter of a method whose address is used has the bytes of its argument (Enterprise COBOL 6.4 Language Reference, p. 262)
 --- status 0 dialect IBM compiled no java no
 --- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
 --- not yet (java) not supported in Java: classes and methods

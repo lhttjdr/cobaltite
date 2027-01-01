@@ -807,7 +807,7 @@ With `SET ADDRESS OF A TO ADDRESS OF W` in place of the whole `IF` it shows `A 0
 
 | Who is affected (IBM, a method with `ADDRESS OF` a parameter, or of an item with its storage) | An earlier Cobaltite | Now | What to do |
 | --- | --- | --- | --- |
-| Any use of `ADDRESS OF` it | The value of the argument was written over the first item of the `LOCAL-STORAGE` or `WORKING-STORAGE` of the method, without a message; or the run stopped with `A is used, but it has no address` | The item keeps its value, and A has the argument | Nothing; check the data which such a run wrote |
+| Any use of `ADDRESS OF` it | The value of the argument was written over the first item of the storage of the method, without a message; or the run stopped with `A is used, but it has no address` | The item keeps its value, and A has the argument | Nothing; check the data which such a run wrote |
 | `IF ADDRESS OF A = NULL SET ADDRESS OF A TO ADDRESS OF W` | True: A was W | Not true: A is the argument | If A is to be W, write the `SET` without the `IF` |
 | The parameter B redefines A, and A, or D which redefines A too, is used as data behind `IF ADDRESS OF D = NULL … ELSE` | True, so the use was never reached; or the run stopped there | Refused before the run: `not supported: D, as it does not have storage of its own, nor is it a parameter; the parameter B has its storage: use B, or write SET ADDRESS OF D TO ADDRESS OF B before it` (p. 264) | What the message says |
 | `SET ADDRESS OF` B which redefines the parameter A, or of an item beside the parameter which redefines it | Refused: `not supported yet: setting the address of B, …` | Runs | Nothing |

@@ -819,7 +819,7 @@ Z 000000055 W 000000042
 
 | 影響を受けるもの（IBM、メソッドがパラメーター、または同じ記憶域の項目の `ADDRESS OF` を使う） | 以前の Cobaltite | 現在 | 対処 |
 | --- | --- | --- | --- |
-| その `ADDRESS OF` のあらゆる使用 | 引数の値が、メソッドの `LOCAL-STORAGE` か `WORKING-STORAGE` の最初の項目に、メッセージなしで上書きされた。または `A is used, but it has no address` で実行が止まった | その項目は値を保ち、A は引数を持つ | 不要。そのような実行が書いたデータを確認する |
+| その `ADDRESS OF` のあらゆる使用 | 引数の値が、メソッドの記憶域の最初の項目に、メッセージなしで上書きされた。または `A is used, but it has no address` で実行が止まった | その項目は値を保ち、A は引数を持つ | 不要。そのような実行が書いたデータを確認する |
 | `IF ADDRESS OF A = NULL SET ADDRESS OF A TO ADDRESS OF W` | 真：A は W だった | 真ではない：A は引数 | A を W にするなら、`IF` なしで `SET` を書く |
 | パラメーター B が A を再定義し、A、または同じく A を再定義する D を、`IF ADDRESS OF D = NULL … ELSE` の後でデータとして使う | 真なので、その使用には来なかった。または、そこで実行が止まった | 実行の前に拒否：`not supported: D, as it does not have storage of its own, nor is it a parameter; the parameter B has its storage: use B, or write SET ADDRESS OF D TO ADDRESS OF B before it`（p. 264） | メッセージのとおりにする |
 | パラメーター A を再定義する B、または `REDEFINES` のあるパラメーターと同じ記憶域の項目への `SET ADDRESS OF` | 拒否：`not supported yet: setting the address of B, …` | 実行する | 不要 |

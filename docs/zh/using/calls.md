@@ -819,7 +819,7 @@ Z 000000055 W 000000042
 
 | 受影响者（IBM，方法使用参数的 `ADDRESS OF`，或使用与它同一存储的数据项的 `ADDRESS OF`） | 早先的 Cobaltite | 现在 | 处理方法 |
 | --- | --- | --- | --- |
-| 任何对其 `ADDRESS OF` 的使用 | 实参的值写到该方法 `LOCAL-STORAGE` 或 `WORKING-STORAGE` 的第一个数据项上，没有消息；或者运行停止并提示 `A is used, but it has no address` | 该数据项保持原值，A 持有实参 | 无需处理；请检查这种运行写出的数据 |
+| 任何对其 `ADDRESS OF` 的使用 | 实参的值写到该方法存储的第一个数据项上，没有消息；或者运行停止并提示 `A is used, but it has no address` | 该数据项保持原值，A 持有实参 | 无需处理；请检查这种运行写出的数据 |
 | `IF ADDRESS OF A = NULL SET ADDRESS OF A TO ADDRESS OF W` | 条件为真：A 就是 W | 条件不为真：A 是实参 | 如果 A 应当是 W，请去掉 `IF`，只写 `SET` |
 | 参数 B 重定义 A，而 A，或同样重定义 A 的 D，在 `IF ADDRESS OF D = NULL … ELSE` 之后当作数据使用 | 条件为真，所以从未执行到该使用；或者运行在该处停止 | 在运行之前被拒绝：`not supported: D, as it does not have storage of its own, nor is it a parameter; the parameter B has its storage: use B, or write SET ADDRESS OF D TO ADDRESS OF B before it`（p. 264） | 按消息处理 |
 | 对重定义参数 A 的 B，或对与带 `REDEFINES` 的参数同一存储的数据项使用 `SET ADDRESS OF` | 被拒绝：`not supported yet: setting the address of B, …` | 可以运行 | 无需处理 |
