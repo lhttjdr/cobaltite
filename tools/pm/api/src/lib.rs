@@ -3,6 +3,7 @@
 pub mod board;
 pub mod change;
 pub mod charts;
+pub mod notices;
 pub mod people;
 pub mod reports;
 
@@ -47,6 +48,8 @@ requests! {
 
     /// `workflow.toml`, whole.
     LoadWorkflow "load_workflow" { text: String }
+    /// `design/interfaces.tsv`, whole: the catalog of public surfaces.
+    LoadSurfaces "load_surfaces" { text: String }
         /// `mirror`: the files of the ledger rule, and only they change issues. `service`: this service does.
     SetMode "set_mode" { mode: Mode }
 
@@ -339,6 +342,7 @@ words!(
         DeliveryOpen "delivery_open", CarriedAlready "carried_already", NotThrough "not_through", DeliveryUnfinished "delivery_unfinished",
         ConfirmMissing "confirm_missing", RedMissing "red_missing", VersionMissing "version_missing",
         VersionConflict "version_conflict", PrivateText "private_text", Mirror "mirror",
+        SurfaceInvalid "surface_invalid",
     }
 );
 
@@ -359,6 +363,7 @@ impl Code {
             | Code::RedMissing
             | Code::SprintScope
             | Code::CheckFailed
+            | Code::SurfaceInvalid
             | Code::PrivateText => 422,
             Code::Mirror => 423,
             Code::Internal => 500,

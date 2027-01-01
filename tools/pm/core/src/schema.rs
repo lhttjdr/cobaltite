@@ -5,10 +5,11 @@ use rusqlite::Connection;
 use std::path::Path;
 
 /// A new one adds tables and columns. A table can be made anew with more columns; none gets another name or goes: the history names them, and is played again from the start.
-const MIGRATIONS: [&str; 3] = [
+const MIGRATIONS: [&str; 4] = [
     include_str!("../migrations/0003.sql"),
     include_str!("../migrations/0004.sql"),
     include_str!("../migrations/0005.sql"),
+    include_str!("../migrations/0006.sql"),
 ];
 /// The number of the first of them. The forms before it had steps in the place of tasks: such a database is not converted but filled
 /// anew (DESIGN.md, 11.4).
@@ -31,7 +32,7 @@ const fn table(
 }
 
 /// All tables but `change`, which is the history itself. A test compares this list with the database.
-pub const TABLES: [Table; 25] = [
+pub const TABLES: [Table; 27] = [
     table("role", &["name"], None),
     table("user", &["id"], None),
     table("run", &["id"], None),
@@ -57,6 +58,8 @@ pub const TABLES: [Table; 25] = [
     table("import_key", &["source", "key"], None),
     table("machine_action", &["number"], None),
     table("flag", &["number"], Some("item")),
+    table("surface_submit", &["number"], Some("task")),
+    table("surface_notice", &["number"], Some("task")),
 ];
 
 pub(crate) fn find(name: &str) -> Result<&'static Table> {

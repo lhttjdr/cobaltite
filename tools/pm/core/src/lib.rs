@@ -37,6 +37,7 @@ mod secrets;
 mod spool;
 mod sprint;
 mod store;
+pub mod surface;
 mod switch;
 mod templates;
 mod times;

@@ -188,6 +188,24 @@ pub enum Command {
     },
     /// What waits for the PM now
     Wake,
+    /// What changed for what you claim: a path, a glob, a surface id or a code
+    Notices {
+        /// A path, a glob, a surface id or a message/UCA code; all have to match
+        #[arg(value_name = "TERM")]
+        terms: Vec<String>,
+        /// accepted (default), pending, superseded or all
+        #[arg(long)]
+        state: Option<String>,
+        #[arg(long)]
+        task: Option<String>,
+        #[arg(long)]
+        issue: Option<String>,
+        #[arg(long)]
+        after: Option<String>,
+        /// 1 to 200, default 50
+        #[arg(long)]
+        limit: Option<String>,
+    },
     /// What comes next: at the issues in work, and which can be begun
     Next {
         delivery: Option<String>,

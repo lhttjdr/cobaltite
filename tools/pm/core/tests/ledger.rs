@@ -1198,7 +1198,7 @@ const NOT_BACK: [(&str, &str); 12] = [
     ("mark.finding", "comes with slice 3"),
 ];
 /// Tables which do not come back, each with its reason.
-const NO_WORK: [(&str, &str); 6] = [
+const NO_WORK: [(&str, &str); 8] = [
     (
         "machine_action",
         "about the test machines, of which no file of the ledger tells",
@@ -1214,6 +1214,8 @@ const NO_WORK: [(&str, &str); 6] = [
         "change",
         "the history stays in the database and its backups; the files have the last state, and git what they were",
     ),
+    ("surface_submit", "surface notices live in the service only"),
+    ("surface_notice", "surface notices live in the service only"),
 ];
 
 /// The template as it is on `main` later.

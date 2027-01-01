@@ -587,6 +587,11 @@ pub(crate) fn dispatch(tx: &mut Tx<'_>, roles: &Roles, wanted: &Dispatch) -> Res
         ),
     );
     done.more.insert("load".into(), load.to_json());
+    let (notices, more) = crate::surface::relevant(tx, place.id())?;
+    let term = crate::surface::term_of_issue(tx.connection(), place.issue_id())?;
+    done.more.insert("notices".into(), json!(notices));
+    done.more.insert("notices_more".into(), json!(more));
+    done.more.insert("notices_term".into(), json!(term));
     token_told(&mut done, token);
     Ok(done)
 }
@@ -1270,11 +1275,20 @@ pub(crate) fn submit(
     if place.is("delivery") {
         crate::delivery::confirm(tx, place.issue_id(), &definition.confirm, &submit.confirm)?;
     }
+    let parsed = crate::surface::check(tx, task)?;
     end_session(tx, &author.user, submit.for_user.is_some())?;
     let reviewed = !place.definition(place.at)?.reviewer.is_empty();
     tx.set_item(
         task,
         json!({ "state": if reviewed { "review" } else { "done" }, "submitted_by": author.user }),
+    )?;
+    let notices = crate::surface::record(
+        tx,
+        task,
+        &parsed,
+        &author.user,
+        &submit.commits,
+        reviewed,
     )?;
     open_after(tx, roles, &place, place.at)?;
     crate::delivery::issue_changed(tx, roles, &place)?;
@@ -1303,6 +1317,7 @@ pub(crate) fn submit(
     );
     done.more
         .insert("round".into(), place.tasks[place.at]["round"].clone());
+    done.more.insert("notices".into(), json!(notices));
     Ok(done)
 }
 
@@ -1364,11 +1379,13 @@ pub(crate) fn pass(
     may_judge(tx, roles, user, &place)?;
     not_empty("what", what)?;
     add_review(tx, &place.tasks[place.at], who, "pass", what, None)?;
+    let accepted = crate::surface::accept(tx, task, tx.now)?;
     tx.set_item(task, json!({ "state": "done" }))?;
     release_all(tx, roles, task, "passed")?;
     let mut done = of_item(task, None);
     done.more
         .insert("round".into(), place.tasks[place.at]["round"].clone());
+    done.more.insert("notices".into(), json!(accepted));
     Ok(done)
 }
 
@@ -1960,6 +1977,9 @@ pub(crate) fn set_state(
         new.insert("finished".into(), Value::Null);
     }
     tx.set_item(id, new.into())?;
+    if to == S::Dropped {
+        crate::surface::settle_issue(tx, id)?;
+    }
     // A flag which the switch made of the old state ends with it.
     if from == S::Blocked {
         let flag = crate::change::the_flag(tx)?.id;

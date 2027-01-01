@@ -131,6 +131,13 @@ impl Store {
         checks::of(&tx, request, &self.places)
     }
 
+    /// The lines of the public-surface check which `submit --try` adds; changes nothing.
+    pub fn surface_faults(&mut self, task: &str) -> Result<Vec<String>> {
+        let now = (self.clock)();
+        let tx = Tx::look(&self.connection, &self.outside, now)?;
+        crate::surface::fault_lines(&tx, task)
+    }
+
     /// A connection which only reads, also while a change is under way.
     pub fn reader(&self) -> Result<Reader> {
         Reader::open(&self.path)

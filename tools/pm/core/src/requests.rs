@@ -43,6 +43,10 @@ pub(crate) fn apply(
             crate::workflow::move_along(tx, before.as_ref())?;
             Ok(done)
         }
+        Request::LoadSurfaces { text } => {
+            crate::surface::load(text)?;
+            keep_version(tx, who, "setting", crate::surface::SETTING, text)
+        }
         Request::SetMode { mode } => {
             // The next pass over the files would undo what they do not have.
             if *mode == Mode::Mirror && crate::ledger::waits(tx)? {

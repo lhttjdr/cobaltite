@@ -416,6 +416,7 @@ impl<'a> Tx<'a> {
         let item = self
             .row("item", json!({ "id": id }))?
             .ok_or_else(|| internal(format!("no item {id}")))?;
+        let new_state = new.get("state").and_then(Value::as_str).map(str::to_owned);
         let own = item["kind"]
             .as_str()
             .filter(|k| *k != "group")
@@ -445,6 +446,7 @@ impl<'a> Tx<'a> {
             Ok(all)
         };
         let before = current(self)?;
+        let was_review = own == Some("task") && before.get("state") == Some(&json!("review"));
         let mut changed = false;
         if !in_item.is_empty() {
             changed |=
@@ -459,6 +461,10 @@ impl<'a> Tx<'a> {
             let after = current(self)?;
             let changed = names.into_iter().filter(|n| before.get(n) != after.get(n));
             self.raise(&item, changed.collect())?;
+        }
+        // A task which leaves review without a pass supersedes its pending hand-over (DESIGN.md, 18.4).
+        if was_review && changed && new_state.as_deref() != Some("review") {
+            crate::surface::settle(self, id)?;
         }
         Ok(changed)
     }

@@ -600,6 +600,7 @@ impl Reader {
             version: number(s, "version").unwrap_or(1),
             text: text(s, "text").into(),
         };
+        let item_kind = if id.starts_with('B') { "delivery" } else { "issue" };
         Ok(Issue {
             head: desk.head(std::slice::from_ref(&whole))?,
             links: self.links_of(&desk, id)?,
@@ -635,6 +636,8 @@ impl Reader {
             delivery: whole.delivery,
             flag: whole.flag,
             notices,
+            surface_notices: crate::surface::for_item(self.connection(), item_kind, id)?,
+            relevant_notices: crate::surface::relevant_issue(self.connection(), id)?,
             ..Issue::default()
         })
     }

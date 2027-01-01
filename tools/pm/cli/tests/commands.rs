@@ -270,8 +270,9 @@ fn all_commands(world: &World) -> BTreeSet<String> {
 }
 
 /// Those which only read, and the one with which a session of the PM begins.
-const WITHOUT_TOKEN: [&str; 21] = [
+const WITHOUT_TOKEN: [&str; 22] = [
     "named",
+    "notices",
     "page",
     "tests",
     "machines",

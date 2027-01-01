@@ -321,6 +321,10 @@ types! {
         /// A closed issue from before there were gates: 没有作业记录.
         without_record: bool,
         notices: Vec<Notice>,
+        /// The public-surface notices of its tasks, every state, newest by number first.
+        surface_notices: Vec<crate::notices::SurfaceNotice>,
+        /// Accepted public-surface notices of other issues matching its claims, newest by number, at most 20.
+        relevant_notices: Vec<crate::notices::SurfaceNotice>,
     }
     IssueLink {
         kind: LinkKind,
@@ -427,6 +431,8 @@ mod tests {
         }
         write!(Category LinkKind Direction Source NoticeCode Need Head Notice Named Board Scope Column Card Flag WaitsFor Holder TaskRow);
         write!(Backlog Sprint BacklogList IssueRow Issue IssueLink Reference Text Task Event Transition Entry WorkflowAnswer StateRow ColumnRow WorkflowRow TransitionRow);
+        use crate::notices::{SurfaceNotice, SurfaceNoticeState, SurfaceNoticesAnswer, SurfaceNoticesQuestion, SurfaceUser};
+        write!(SurfaceNoticeState SurfaceUser SurfaceNotice SurfaceNoticesAnswer SurfaceNoticesQuestion);
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../web/src/api/types.ts");
         let before = std::fs::read_to_string(path).unwrap_or_default();
         if before != all {

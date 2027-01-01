@@ -38,9 +38,25 @@ pub fn limits(repository: &Path, revision: &str) -> Result<Option<Limits>, Refus
     Limits::parse(&git(repository, &["show", &format!("{revision}:{path}")])?).map(Some)
 }
 
-/// Changes with every file of the folder on `main`.
+/// Changes with every file of the folder on `main`, and with `design/interfaces.tsv`.
 pub fn state(repository: &Path, revision: &str) -> Result<String, Refusal> {
-    git(repository, &["rev-parse", &format!("{revision}:{FOLDER}")])
+    let tree = git(repository, &["rev-parse", &format!("{revision}:{FOLDER}")])?;
+    let path = "design/interfaces.tsv";
+    let blob = if git(repository, &["ls-tree", "--name-only", revision, path])?.is_empty() {
+        "absent".to_owned()
+    } else {
+        git(repository, &["rev-parse", &format!("{revision}:{path}")])?
+    };
+    Ok(format!("{} {}", tree.trim(), blob.trim()))
+}
+
+/// The catalog of public surfaces, whole; None when `main` has no such file yet.
+pub fn surfaces(repository: &Path, revision: &str) -> Result<Option<String>, Refusal> {
+    let path = "design/interfaces.tsv";
+    if git(repository, &["ls-tree", "--name-only", revision, path])?.is_empty() {
+        return Ok(None);
+    }
+    git(repository, &["show", &format!("{revision}:{path}")]).map(Some)
 }
 
 /// 大目标 and the issues of each, as text; None when `main` has no such file yet.

@@ -281,6 +281,7 @@ pub fn item(i: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
         ));
         lines.extend(inside(word(section, "text")));
     }
+    lines.extend(notices_block(i, clock));
     let reviews: Vec<_> = array(i, "reviews")
         .iter()
         .filter(|r| r["kind"] == "task")
@@ -736,7 +737,92 @@ pub fn delivery(d: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
             cut.text(title(t), 60)
         )
     }));
+    lines.extend(notices_block(d, clock));
     lines
+}
+
+/// The block `Public-surface notices: {n}` and the two lines of each notice; nothing when there is none.
+fn notices_block(item: &Value, clock: Clock) -> Vec<String> {
+    let list = array(item, "notices");
+    if list.is_empty() {
+        return Vec::new();
+    }
+    let mut lines = vec![format!("Public-surface notices: {}", list.len())];
+    for n in list {
+        lines.push(notice_line(n, clock));
+        lines.push(notice_line2(n));
+    }
+    lines
+}
+
+/// `#3 T1447-2 accepted ir.reports · run, java · MF, IBM · 1a2b3c4d5e · zhang-heng · 01-02 04:40`
+pub fn notice_line(n: &Value, clock: Clock) -> String {
+    let label = if !word(n, "surface").is_empty() {
+        word(n, "surface").to_owned()
+    } else if let Some(first) = array(n, "files").first().and_then(Value::as_str) {
+        first.to_owned()
+    } else {
+        array(n, "codes")
+            .first()
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let joined = |name: &str| {
+        let all: Vec<&str> = array(n, name).iter().filter_map(Value::as_str).collect();
+        if all.is_empty() {
+            "none".to_owned()
+        } else {
+            all.join(", ")
+        }
+    };
+    let commit = array(n, "commits")
+        .first()
+        .and_then(Value::as_str)
+        .map(|c| c.chars().take(10).collect::<String>())
+        .unwrap_or_else(|| "no commit".into());
+    let at = if n["accepted"].is_null() {
+        &n["submitted"]
+    } else {
+        &n["accepted"]
+    };
+    format!(
+        "#{} {} {} {} · {} · {} · {} · {} · {}",
+        n["number"],
+        word(n, "task"),
+        word(n, "state"),
+        label,
+        joined("fronts"),
+        joined("dialects"),
+        commit,
+        word(&n["user"], "id"),
+        clock.day(at)
+    )
+}
+
+/// `  files: … · codes: … · consumers: …`
+pub fn notice_line2(n: &Value) -> String {
+    let all = |name: &str| {
+        array(n, name)
+            .iter()
+            .filter_map(Value::as_str)
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let files = all("files");
+    let mut parts = vec![format!(
+        "files: {}",
+        if files.is_empty() { "none".into() } else { files }
+    )];
+    let codes = all("codes");
+    if !codes.is_empty() {
+        parts.push(format!("codes: {codes}"));
+    }
+    let consumers = all("consumers");
+    if !consumers.is_empty() {
+        parts.push(format!("consumers: {consumers}"));
+    }
+    format!("  {}", parts.join(" · "))
 }
 
 /// `1 b307 ...`: a problem with its one action.
@@ -912,6 +998,24 @@ pub fn brief(b: &Value, clock: Clock, token: &str, cut: &Cut) -> Vec<String> {
     for (name, words) in [("first", "First"), ("priority_told", "Priority")] {
         if let Some(told) = item[name].as_str() {
             lines.push(format!("{words}, in the words of the user: {told}"));
+        }
+    }
+    let notices = array(b, "notices");
+    let more = b["notices_more"].as_i64().unwrap_or(0);
+    if !notices.is_empty() || more > 0 {
+        lines.push(format!(
+            "## Public-surface notices ({})",
+            notices.len() as i64 + more
+        ));
+        for n in notices {
+            lines.push(format!("  {}", notice_line(n, clock)));
+            lines.push(format!("    {}", notice_line2(n).trim_start()));
+        }
+        if more > 0 {
+            lines.push(format!(
+                "  … {more} more: pm notices {}",
+                word(b, "notices_term")
+            ));
         }
     }
     let mut part = |head: String, words: &str, most: usize| {

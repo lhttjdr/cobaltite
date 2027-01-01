@@ -46,6 +46,7 @@ pub(crate) fn may_change(tx: &Tx<'_>, request: &Request) -> Result<()> {
             | Request::LoadTemplate { .. }
             | Request::LoadWords { .. }
             | Request::LoadWorkflow { .. }
+            | Request::LoadSurfaces { .. }
             | Request::SetMode { .. }
             | Request::Hello { .. }
             | Request::LoadPeople { .. }

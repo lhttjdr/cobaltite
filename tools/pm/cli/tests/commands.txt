@@ -53,6 +53,12 @@ can be begun: 1
 a dispatch would be refused: 1
   T0002      - [no marks, own -, order 0, 3 h]  T0002 has no estimate: pm set T0002 estimate_h=… · Java parity
 in work and not through all tasks: 0
+$ pm notices
+No surface notices yet.
+$ pm notices nope
+No surface notice matches nope.
+$ pm notices --state pending
+No surface notice matches.
 $ pm list --state todo
 T0001      todo               0 %     4 h  线程
 T0002      todo               0 %     - h  Java parity
