@@ -188,6 +188,10 @@ EPICS = [dict(id="mf", label="Micro Focus"), dict(id="java", label="Java")]
 CHANGES = {}
 
 
+def role_row(r):
+    return dict(r, at_work=[], agent=dict(type=r["id"], builtin=False, path=f".claude/agents/{r['id']}.md", description="试用：编的角色", tools=None, model=None, skills=[]))
+
+
 def people():
     """The members of the sample, with what the tasks say of them."""
     l = []
@@ -230,8 +234,8 @@ def change(method, path, b):
 
 def read(path):
     if path == "/api/workflow": return dict(FLOW, head=head())
-    if path == "/api/users": return dict(users=USERS)
-    if path == "/api/people": return dict(head=head(), people=people(), roles=[dict(r, at_work=[]) for r in FLOW["roles"] if r["id"] != "human"], epics=EPICS)
+    if path == "/api/users": return dict(users=[dict(u, role_label=next((r["label"] for r in FLOW["roles"] if r["id"] == u["role"]), None)) for u in USERS])
+    if path == "/api/people": return dict(head=head(), people=people(), roles=[role_row(r) for r in FLOW["roles"] if r["id"] != "human"], epics=EPICS)
     if m := re.fullmatch(r"/api/people/([a-z0-9-]+)", path):
         one = next((p for p in people() if p["id"] == m[1]), None)
         if not one: raise Refused(404, "not_found", f"没有成员 {m[1]}。")

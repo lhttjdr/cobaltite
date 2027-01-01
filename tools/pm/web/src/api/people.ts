@@ -78,7 +78,7 @@ export const usePeople = () => useQuery(people);
 
 /** All who can be named, for the names on the screens and the list at an @: the members, also those who left, and the user himself. */
 export function teamOf({ people }: Pick<People, "people">): User[] {
-  const members = people.map((m): User => ({ id: m.id, name: m.name, role: m.role.id, kind: "agent", free: m.state === "free", active: Number(m.active), state: m.state ?? undefined, task: m.task }));
+  const members = people.map((m): User => ({ id: m.id, name: m.name, role: m.role.id, roleLabel: m.role.label, kind: "agent", free: m.state === "free", active: Number(m.active), state: m.state ?? undefined, task: m.task }));
   return [...members, { id: "human", name: "用户", role: null, kind: "human", free: false, active: 1 }];
 }
 /** Names seldom change, so a page with names does not ask for them again and again. */

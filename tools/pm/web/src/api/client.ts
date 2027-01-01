@@ -65,7 +65,10 @@ export const useIssue = (id: string) => {
 
 /** GET /api/users. The types of the server do not have it yet. */
 export type User = {
-  id: string; name: string; role: string | null; role_agent?: string | null; role_builtin?: boolean; free: boolean; active?: number; kind?: "human" | "agent" | "system";
+  id: string; name: string; role: string | null; role_agent?: string | null; role_builtin?: boolean;
+  /** The role label beside the role id in the answer: `role_label` from /api/users, `roleLabel` set by teamOf from /api/people. */
+  role_label?: string | null; roleLabel?: string | null;
+  free: boolean; active?: number; kind?: "human" | "agent" | "system";
   /** `waiting`: the own task is under review. Left out where only the ledger is read. */
   state?: "free" | "working" | "waiting" | "retired"; task?: string | null;
 };

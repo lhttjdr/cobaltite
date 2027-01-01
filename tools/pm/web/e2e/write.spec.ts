@@ -35,10 +35,32 @@ test("who begins a task names a free user", async ({ page }) => {
   await page.goto("/board");
   await card(page, "T0001-3").dragTo(cell(page, "T0001", "进行中"));
   await dialog(page).getByPlaceholder("选一个成员").click();
-  await expect(page.getByRole("option", { name: "运行时工程师乙" })).toHaveAttribute("data-combobox-disabled", "true");
-  await page.getByRole("option", { name: "运行时工程师甲" }).click();
+  await expect(page.getByRole("option", { name: "运行时工程师乙 · 运行时工程师" })).toHaveAttribute("data-combobox-disabled", "true");
+  await expect(page.getByRole("option", { name: "运行时工程师甲 · 运行时工程师" }).locator(".role-badge")).toHaveText("运行时工程师");
+  await page.getByRole("option", { name: "运行时工程师甲 · 运行时工程师" }).click();
   await button(page, "开始").click();
   await expect(cell(page, "T0001", "进行中")).toContainText("运行时工程师甲");
+});
+
+// C12, C22 (DESIGN 9.13): the badge on a card, in a 交给谁 option and on a member row; in a narrow card it wraps inside the card.
+test("a member carries the role badge on a card and on a member row, and a narrow card wraps it inside", async ({ page }) => {
+  await page.goto("/board");
+  const mine = card(page, "T0001-3");
+  await expect(mine.locator(".member-name a")).toHaveText("运行时工程师甲");
+  await expect(mine.locator(".role-badge")).toHaveText("运行时工程师");
+  await page.setViewportSize({ width: 720, height: 1000 });
+  const box = await mine.boundingBox();
+  const name = await mine.locator(".member-name a").boundingBox();
+  const badge = await mine.locator(".role-badge").boundingBox();
+  expect(box && name && badge).toBeTruthy();
+  expect(badge!.y).toBeGreaterThanOrEqual(name!.y + name!.height - 1);
+  expect(badge!.x).toBeGreaterThanOrEqual(box!.x - 1);
+  expect(badge!.x + badge!.width).toBeLessThanOrEqual(box!.x + box!.width + 1);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+
+  await page.goto("/people");
+  await expect(page.getByRole("listitem", { name: "运行时工程师甲" }).locator(".role-badge")).toHaveText("运行时工程师");
+  await expect(page.getByRole("group", { name: "角色图例" }).getByRole("link", { name: "运行时工程师" }).locator(".role-badge")).toBeVisible();
 });
 
 test("the menu of a task has the same transitions; one which a rule stops is grey and says why", async ({ page }) => {
@@ -184,7 +206,7 @@ test("@ opens the list of the members; the arrows and Enter choose, and the comm
   const sent = page.waitForRequest((r) => r.method() === "POST");
   await page.getByRole("button", { name: "发送" }).click();
   expect((await sent).postDataJSON()).toEqual({ text: "请 @runtime-b 看一下，@java-a 也看" });
-  await expect(page.locator(".of-user .mention")).toHaveText(["@运行时工程师乙", "@Java 工程师甲"]);
+  await expect(page.locator(".of-user .mention a")).toHaveText(["@运行时工程师乙", "@Java 工程师甲"]);
 });
 
 test("a member is added with an id from the name, changed, sent away and brought back, each with a reason", async ({ page }) => {
@@ -215,7 +237,8 @@ test("a member is added with an id from the name, changed, sent away and brought
   await expect(row).toHaveCount(0);
   await page.getByRole("button", { name: /^已离开/ }).click();
   await row.getByRole("link", { name: "魏澜" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("魏澜");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("魏澜Java 工程师");
+  await expect(page.getByRole("heading", { level: 1 }).locator(".role-badge")).toHaveText("Java 工程师");
   await expect(page.locator(".history li")).toHaveCount(3);
   await page.getByRole("button", { name: "回来 魏澜" }).click();
   await dialog(page).getByLabel("原因").fill("又要用");
@@ -277,7 +300,8 @@ test("a card which was dragged stands in its new column at once, while the lists
   await page.goto("/board");
   await card(page, "T0003-1").dragTo(cell(page, "T0003", "进行中"));
   await dialog(page).getByPlaceholder("选一个成员").click();
-  await page.getByRole("option", { name: "Java 工程师甲" }).click();
+  await expect(page.getByRole("option", { name: "Java 工程师甲 · Java 工程师" }).locator(".role-badge")).toHaveText("Java 工程师");
+  await page.getByRole("option", { name: "Java 工程师甲 · Java 工程师" }).click();
   let slow = 0;
   await page.route(/\/api\/(board|backlog|issues)/, async (r) => {
     slow += 1;

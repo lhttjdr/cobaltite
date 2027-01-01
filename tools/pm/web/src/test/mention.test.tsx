@@ -10,7 +10,8 @@ import { Comments } from "../comments";
 import { asked, choicesOf, matching, workedAt, written } from "../mention";
 import { delivery, workflow } from "./fixture";
 
-const agent = (id: string, name: string, role: string, more: Partial<User> = {}): User => ({ id, name, role, kind: "agent", free: true, active: 1, state: "free", ...more });
+const LABEL: Record<string, string> = { "internal-designer": "内部设计师", "design-reviewer": "设计审查员", "runtime-engineer": "运行时工程师", "java-engineer": "Java 工程师", pm: "项目经理" };
+const agent = (id: string, name: string, role: string, more: Partial<User> = {}): User => ({ id, name, role, roleLabel: LABEL[role], kind: "agent", free: true, active: 1, state: "free", ...more });
 const USERS: User[] = [
   { id: "human", name: "用户", role: null, kind: "human", free: false, active: 1 },
   { id: "pool", name: "测试机池", role: null, kind: "system", free: false, active: 1 },
@@ -21,13 +22,11 @@ const USERS: User[] = [
   agent("shen-yan", "沈砚", "pm"),
   agent("old", "旧人", "java-engineer", { active: 0 }),
 ];
-const LABEL: Record<string, string> = { "internal-designer": "内部设计师", "design-reviewer": "设计审查员", "runtime-engineer": "运行时工程师", "java-engineer": "Java 工程师", pm: "项目经理" };
-const roleOf = (id: string) => LABEL[id] ?? id;
 const nobody = { users: new Set<string>(), roles: new Map() };
 const names = (l: { name: string }[]) => l.map((c) => c.name);
 
 test("the project manager comes first, the user last, then the roles; systems and former members are not named", () => {
-  const all = choicesOf(USERS, nobody, roleOf);
+  const all = choicesOf(USERS, nobody);
   expect(names(all)).toEqual(["沈砚", "梁思", "石磊", "林舟", "叶青", "用户", "项目经理", "内部设计师", "设计审查员", "运行时工程师", "Java 工程师"]);
   expect(all.map((c) => c.about).slice(3, 5)).toEqual(["在做 T1268-3", "T1318-3 等评审"]);
   expect([all[0]!.sign, all[5]!.sign]).toEqual(["项目经理", "您"]);
@@ -35,7 +34,7 @@ test("the project manager comes first, the user last, then the roles; systems an
 
 test("who worked at the issue stands before the others; where only a role is known, its members come next and the role tells it", () => {
   const worked = { users: new Set(["ye-qing"]), roles: new Map([["java-engineer", { label: "Java 工程师", kinds: new Set(["实装"]) }], ["design-reviewer", { label: "设计审查员", kinds: new Set(["设计"]) }]]) };
-  const all = choicesOf(USERS, worked, roleOf);
+  const all = choicesOf(USERS, worked);
   expect(names(all.filter((c) => c.group === "做过这个事项"))).toEqual(["叶青"]);
   expect(names(all).slice(0, 5)).toEqual(["叶青", "沈砚", "石磊", "梁思", "林舟"]);
   expect(all.filter((c) => c.id === "design-reviewer").map((c) => [c.group, c.about])).toEqual([["角色", "做过设计"]]);
@@ -43,7 +42,7 @@ test("who worked at the issue stands before the others; where only a role is kno
 });
 
 test("found by name, pinyin, initials and role", () => {
-  const find = (q: string) => names(matching(choicesOf(USERS, nobody, roleOf), q));
+  const find = (q: string) => names(matching(choicesOf(USERS, nobody), q));
   for (const q of ["林", "lin-zhou", "linzhou", "zhou", "lz", "LZ"]) expect(find(q), q).toContain("林舟");
   expect(find("运行时")).toEqual(["林舟", "运行时工程师"]);
   expect(find("java")).toEqual(["叶青", "Java 工程师"]);
@@ -53,7 +52,7 @@ test("found by name, pinyin, initials and role", () => {
 
 test("where an @ asks, and what the server gets", () => {
   expect([asked("请 @lin", 6), asked("请@", 2), asked("a@b", 3), asked("@林舟，看", 5), asked("无", 1)]).toEqual([{ from: 2, query: "lin" }, { from: 1, query: "" }, null, null, null]);
-  expect(written("@林舟 和 @Java 工程师：a@林舟", choicesOf(USERS, nobody, roleOf))).toBe("@lin-zhou 和 @java-engineer：a@林舟");
+  expect(written("@林舟 和 @Java 工程师：a@林舟", choicesOf(USERS, nobody))).toBe("@lin-zhou 和 @java-engineer：a@林舟");
 });
 
 test("the names come from the list of the members: also who left, and the user himself", () => {

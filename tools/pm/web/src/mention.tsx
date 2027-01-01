@@ -4,7 +4,7 @@ import type { User } from "./api/client";
 import { useTeam } from "./api/people";
 import type { Issue, Named, Task } from "./api/types";
 import { MemberName, RoleName } from "./member";
-import { useLabels } from "./ui";
+import { RoleBadge } from "./role-badge";
 
 /** Who worked at an issue: users as far as the server names them, and the roles with what they did. */
 export interface Worked {
@@ -37,6 +37,7 @@ export function workedAt(issue: Pick<Issue, "tasks">): Worked {
 export interface Choice {
   id: string;
   name: string;
+  roleId: string | null;
   role: string | null;
   about: string;
   sign: string | null;
@@ -47,18 +48,19 @@ const GROUPS = ["做过这个事项", "成员", "角色"] as const;
 const doing = (u: User) => (u.state === "free" ? "空闲" : u.state === "working" ? `在做 ${u.task}` : u.state === "waiting" ? `${u.task} 等评审` : "");
 
 /** First who worked here, then the project manager, those of the roles which worked here, and the others, then the roles. Work without a name is told only at its role. */
-export function choicesOf(users: User[], worked: Worked, roleOf: (id: string) => string): Choice[] {
+export function choicesOf(users: User[], worked: Worked): Choice[] {
   const team = users.filter((u) => u.active !== 0 && u.kind !== "system");
   const here = (u: User) => worked.users.has(u.id) || worked.users.has(u.name);
   const order = [...new Set(["pm", ...worked.roles.keys(), ...team.map((u) => u.role ?? "")])];
   const rank = (u: User) => (u.kind === "human" ? order.length : order.indexOf(u.role ?? ""));
   const member = (u: User): Choice => ({
-    id: u.id, name: u.name, role: u.role && roleOf(u.role), about: doing(u), sign: u.kind === "human" ? "您" : u.role === "pm" ? "项目经理" : null, group: here(u) ? "做过这个事项" : "成员",
+    id: u.id, name: u.name, roleId: u.role, role: u.role ? u.roleLabel || u.role : null, about: doing(u), sign: u.kind === "human" ? "您" : u.role === "pm" ? "项目经理" : null, group: here(u) ? "做过这个事项" : "成员",
   });
   const members = team.toSorted((a, b) => Number(here(b)) - Number(here(a)) || rank(a) - rank(b)).map(member);
   const roles = order.filter((r) => team.some((u) => u.role === r)).map((id): Choice => {
     const did = worked.roles.get(id);
-    return { id, name: roleOf(id), role: null, about: did ? `做过${[...did.kinds].join("、")}` : `${team.filter((u) => u.role === id).length} 人`, sign: null, group: "角色" };
+    const label = team.find((u) => u.role === id && u.roleLabel)?.roleLabel || id;
+    return { id, name: label, roleId: null, role: null, about: did ? `做过${[...did.kinds].join("、")}` : `${team.filter((u) => u.role === id).length} 人`, sign: null, group: "角色" };
   });
   const all = [...members, ...roles];
   return GROUPS.flatMap((g) => all.filter((c) => c.group === g));
@@ -91,8 +93,7 @@ export function written(text: string, all: Choice[]) {
 
 export function useChoices(worked: Worked) {
   const team = useTeam();
-  const { role } = useLabels();
-  return { all: useMemo(() => choicesOf(team.data ?? [], worked, role), [team.data, worked, role]), empty: team.data ? null : team.isError ? "读不到成员" : "正在读取成员" };
+  return { all: useMemo(() => choicesOf(team.data ?? [], worked), [team.data, worked]), empty: team.data ? null : team.isError ? "读不到成员" : "正在读取成员" };
 }
 
 const step = (box: ComboboxStore, key: string) => (key === "ArrowDown" ? box.selectNextOption() : box.selectPreviousOption());
@@ -167,7 +168,7 @@ export function MentionArea({ all, empty, value, onText, ...rest }: Omit<Textare
                 <Combobox.Option key={c.id} value={c.id} className="choice-row">
                   <span>
                     {c.name}
-                    {c.role && <span className="muted"> · {c.role}</span>}
+                    {c.roleId && <> <span className="muted">·</span> <RoleBadge id={c.roleId} label={c.role ?? undefined} /></>}
                     {c.sign && c.sign !== c.role && <b className="sign">{c.sign}</b>}
                   </span>
                   <span className="muted">{c.about}</span>
@@ -184,7 +185,10 @@ export function MentionArea({ all, empty, value, onText, ...rest }: Omit<Textare
 /** `@lin-zhou` in a text, by the name of the member or role; what nobody is called stays as it is. */
 export function Mention({ id }: { id: string }) {
   const { data: team } = useTeam();
-  const { role } = useLabels();
   if (team?.some((u) => u.id === id)) return <span className="mention"><MemberName id={id} at="@" /></span>;
-  return team?.some((u) => u.role === id) ? <span className="mention"><RoleName id={id}>{`@${role(id)}`}</RoleName></span> : `@${id}`;
+  if (team?.some((u) => u.role === id)) {
+    const label = team.find((u) => u.role === id && u.roleLabel)?.roleLabel || id;
+    return <span className="mention"><RoleName id={id}>{`@${label}`}</RoleName></span>;
+  }
+  return `@${id}`;
 }
