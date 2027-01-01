@@ -6,7 +6,8 @@
 set -euo pipefail
 # The one switch for a member which stays out: MEMBERS=T1402,T1228 leaves out the cases, the faults and the results of T1390 (470 to 472).
 MEMBERS=${MEMBERS:-T1402,T1390,T1228}; RULE=; [[ ,$MEMBERS, != *,T1390,* ]] || RULE=T1390=t1390
-OLD310=${OLD310:-$HOME/.cobaltite/logs/b310-results.log}; [ -s "$OLD310" ] || { echo "beside311: $OLD310, the results of 310, is not there"; exit 1; }
+# The results of run of 310: of its first tip, and of its last one, with 255 for UNSTRING.
+OLD310=${OLD310:-$HOME/.cobaltite/logs/b310-results.log,$HOME/.cobaltite/logs/b310-after.log}; for f in ${OLD310//,/ }; do [ -s "$f" ] || { echo "beside311: $f, results of 310, is not there"; exit 1; }; done
 [ $# = 1 ] && [ "$1" != any ] || { echo "usage: beside311.sh <machine>, not that of speed311.sh"; exit 2; }
 R=/home/demo/Workspaces/koopa-rs; I=$R/.claude/ledger/it/logs; P=$I/B311-it/programs; W=$R-b311beside; LOG=$HOME/.cobaltite/logs/b311-beside.log
 if [ -d "$W" ]; then git -C "$W" checkout -q --detach batch311; else git -C "$R" worktree add -q --detach "$W" batch311; fi
@@ -32,7 +33,7 @@ env -u TMPDIR POOL_THIS=1 "$R/tools/dev/pool-run.sh" "$1" "$W" "$cmd" > "$LOG" 2
 echo "tip=$(git -C "$W" rev-parse --short=10 HEAD) tree=$(git -C "$W" rev-parse 'HEAD^{tree}') exit=$code log=$LOG"
 grep -E '^== step|^TOTAL|^GO:|^test result|FAILED|panicked|^error|but in Java|Skipped|has overflowed|signal:|^run results: [0-9]+ programs, ' "$LOG" | cut -c1-240 || true
 ran=$(grep -c '^== step' "$LOG" || true); red=$(grep '^== step' "$LOG" | grep -vc 'exit 0$' || true); skipped=$(grep -c '^Skipped: the tests through ODBC' "$LOG" || true)
-cd "$R"; verdict=0; python3 -I "$P/by_rule.py" "$LOG" "$OLD310" $RULE > "$HOME/.cobaltite/logs/b311-explained.log" || verdict=1
+cd "$W"; verdict=0; python3 -I "$P/by_rule.py" "$LOG" "$OLD310" $RULE > "$HOME/.cobaltite/logs/b311-explained.log" || verdict=1
 head -20 "$HOME/.cobaltite/logs/b311-explained.log" | cut -c1-240
 echo "beside311: results $([ $verdict = 0 ] && echo explained || echo NOT EXPLAINED); $ran of $STEPS steps ended, $red red, $skipped skipped"
 [ "$code" = 0 ] && [ "$ran" = "$STEPS" ] && [ "$red" = 0 ] && [ "$skipped" = 0 ] && [ "$verdict" = 0 ]

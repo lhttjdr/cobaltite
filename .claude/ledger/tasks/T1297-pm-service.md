@@ -232,6 +232,7 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
   (4) **Another PM finds old words of the user again.** `words_of_the_user` asks what the member did who is PM now. Tried: the PM acted at the issue, `USER` was gone; the PM leaves and a new one comes: "USER #3 the user says: yes" is there again. So it will be with every comment the user ever wrote where the new one has done nothing. Count what a PM of that time did: decide it when it is done, or ask for the role in the run of the change.
   **Looked at and good**: an agent can neither pass on nor answer nor use `--told`, whatever it writes. With the user, the PM is refused without `--told`. An answer with `--told` has the PM as its writer and `told` beside it, in the list of questions, in the comment and in the command line ("told to the PM"), never `of_user`; the user cannot set it. An answered or withdrawn question takes no second answer and no withdrawal, and there is no way to change an answer. Who asked hears of it. The PM who answers from what is decided turns the question into one to himself, and the history has it. `USER` stays when the PM has only read, and when an agent answers.
   **Points, no return**: (a) 2.6 lets only the user and the PM withdraw a question; the code also lets the one who asked: sensible, so write it there. (b) `--for #n` takes any comment: one which asks nothing never ends. (c) `pm give` of a comment which names one role and somebody who left gives the role, also to a member who has not got it.
+- 2027-01-01 09:09 general-purpose (board, author of A): 2a on t1297-2a: mentions (d0d9622b2a), USER (d9dc22a34e), questions (dafdb153fe), joined with t1297-next (aca800679f), edit and withdraw a comment (720be149c1), the four points of 08:47 (0273634fa9, migration 0009). Tests 378 of 378 on the devbox, clippy clean; web 88 of 88, tsc clean. Not tried in a browser; no form 8 or older database migrated to form 9 by hand.
 
 ## Time
 
@@ -257,6 +258,7 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 - 2027-01-01 03:24 → 04:59 runtime-engineer, code of slice 1g-1, the points of 7a, links to files
 - 2027-01-01 02:24 → 07:41 general-purpose (board, author of A; about 4 h 20 min of work: stopped by the usage limit from about 04:57 to 05:51)
 - 2027-01-01 05:53 → 08:15 runtime-engineer, code of the switch (points 1 to 7), corrections of 1g-1, joins of t1297-all
+- 2027-01-01 07:41 → 09:09 general-purpose (board, author of A; slice 2a)
 
 ## Result
 
