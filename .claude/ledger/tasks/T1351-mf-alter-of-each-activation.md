@@ -22,7 +22,7 @@ claims:
   - design/cases/control-flow.tsv
   - apps/cobaltite-cli/tests/control_cases.rs
   - apps/cobaltite-cli/tests/control_cases.txt
-progress: 0
+progress: 80
 batch: -
 kind: code
 phases: [study, design, code, unit]
@@ -40,6 +40,8 @@ Root 1 of studies/T1047.md (assumption A4): each activation begins with GO TO as
 
 ## Log
 
+- 2027-01-01 12:53 runtime-engineer: code loop: ALTER per call: interp frames/map/leave/cics unwind/segment depth; compiled enter stack/alters table/method reset; Java saveFrame ALTER+segment; IBM ALTER refusal in RECURSIVE/method; cases CTL-402..414 (12 control + alter_cics test); guide/evidence en/zh/ja; docs tests 11/11 green locally; compile check of changed crates + cli tests green locally. Tests/precheck NOT run: pool has no machine. commits 62435e5818, 5ce6f4523a; blocked on the pool for loop 3 (needs a machine: tests and precheck in the pool).
+
 - 2027-01-01 05:57 task-investigator: study in studies/T1350.md (both tasks). The page names programs too (lyz1742953030681, HRLHLHCPRO01U958). ALTER shared in run, compiled and Java, also in an independent segment. Not the root of T1350, and no common cause with T1333 (D5). Pages contradict for a program called again after it came back (D2). 4 h stays.
 
 - 2027-01-01 06:00 pm: study: studies/T1350.md. D2 (a) a program called again after it came back keeps the change, as today; the contradiction of the pages goes to the evidence, searched on the web before it becomes a point; D4 (b) IBM: ALTER in a RECURSIVE program is refused, as its page does (LR 6.4 p. 345), with its test and the guide; D5 only the order for the shared files.
@@ -50,6 +52,8 @@ Root 1 of studies/T1047.md (assumption A4): each activation begins with GO TO as
 
 ## Time
 
+- 2027-01-01 12:40 → 2027-01-01 12:53 runtime-engineer (14 min)
+
 - 2027-01-01 05:58 → 2027-01-01 07:11 feasibility-checker (counted in T1350)
 
 - 2027-01-01 04:51 → 2027-01-01 05:57 task-investigator (study, both tasks together: 21 min of work, stopped by the usage limit about 05:05 to 05:50)
@@ -59,3 +63,4 @@ Root 1 of studies/T1047.md (assumption A4): each activation begins with GO TO as
 ## Result
 
 ## Notes for others
+- Needs a pool machine for loop 3: rows T1351 cases, three_ways subset, precheck.sh; no machine is running (12:49 JST, budget note says new machines after 00:00 JST). Branch t1350 has commits 62435e5818, 5ce6f4523a; worktree clean.

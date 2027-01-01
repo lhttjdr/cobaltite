@@ -3,7 +3,7 @@ id: T1406
 title: "One storage, one answer: SAME AREA of Micro Focus and an EXTERNAL record described again are the same storage for every caller"
 short: "SAME AREA 和重复描述的 EXTERNAL 记录：认不出是同一块存储，结果取决于先后顺序"
 state: running
-updated: 2027-01-01 10:16
+updated: 2027-01-01 12:53
 priority: high
 size: S
 estimate_h: 3

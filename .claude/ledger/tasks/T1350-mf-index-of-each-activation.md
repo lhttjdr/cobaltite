@@ -20,7 +20,7 @@ claims:
   - design/cases/control-flow.tsv
   - apps/cobaltite-cli/tests/control_cases.rs
   - apps/cobaltite-cli/tests/control_cases.txt
-progress: 10
+progress: 80
 batch: -
 kind: code
 phases: [study, design, code, unit]
@@ -37,6 +37,8 @@ Root 3 of studies/T1047.md (assumption A10): the counter of an index is never in
 - Ground: main after delivery 308. Guide in three languages.
 
 ## Log
+
+- 2027-01-01 12:53 runtime-engineer: code loop: Lifetime Statement/Call/Program; unset index flags/tell/SEARCH/subscript; own span; frames; Java; graph; cases CTL-373..401,415..425 (39+graph+json); guide en/zh/ja; docs tests 11/11 green locally; compile check of all changed crates + cli tests green locally. Tests/precheck NOT run: pool has no machine (12:49 JST, i-0c931adf3c7be009b reserved b311 and now list empty). commits c9a535f5d3, 5ce6f4523a; blocked on the pool for loop 3 (needs a machine: tests and precheck in the pool).
 
 - 2027-01-01 12:05 runtime-engineer: started code loop; joined main cd1acc9869 into t1350 (clean); reading design/control-flow.md sections and rows CTL-373..401,415..425; feasibility patch at ~/.cobaltite/scratch-moved/T1350-feas as reference.
 
@@ -63,7 +65,7 @@ Root 3 of studies/T1047.md (assumption A10): the counter of an index is never in
 
 ## Time
 
-- 2027-01-01 12:05 → (open) runtime-engineer
+- 2027-01-01 12:05 → 2027-01-01 12:53 runtime-engineer (49 min)
 
 
 - 2027-01-01 11:50 → 2027-01-01 11:57 internal-designer, design return 1 P11 to P13
@@ -79,3 +81,4 @@ Root 3 of studies/T1047.md (assumption A10): the counter of an index is never in
 ## Result
 
 ## Notes for others
+- Needs a pool machine for loop 3: rows T1350 cases, three_ways subset, precheck.sh; no machine is running (12:49 JST, budget note says new machines after 00:00 JST). Branch t1350 has commits c9a535f5d3, 5ce6f4523a; worktree clean.
