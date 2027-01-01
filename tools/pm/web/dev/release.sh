@@ -1,7 +1,7 @@
 #!/bin/bash
 # release.sh: a finished copy of the committed screens for the ports which the user looks at, /home/demo/tmp/pm-screens/<commit>.
 # `live` there is a link which is renamed over the old one only when the copy is complete, so a build or a merge here is never seen.
-# The servers run from live/web/dev; new pages show with a reload, a changed ledger.py or trial.py needs them started again.
+# The servers run from live/web/dev; new pages show with a reload, a changed trial.py needs them started again.
 set -euo pipefail
 web=$(cd "$(dirname "$0")/.." && pwd)
 root=$(git -C "$web" rev-parse --show-toplevel)

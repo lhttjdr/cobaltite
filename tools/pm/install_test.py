@@ -109,15 +109,15 @@ class Ways(unittest.TestCase):
         self.assertEqual(self.running(), [], "it starts nothing")
         self.watch.write_text(TELLS)
         subprocess.Popen(["bash", str(self.watch), "45"], start_new_session=True)
-        subprocess.run([self.top / "bin/systemctl", "--user", "enable", "--now", "pm-server", "pm-pool-report", "pm-compare.timer"], env=self.env, check=True)
-        self.assertEqual(self.running(), ["pm-compare.timer", "pm-pool-report", "pm-server"])
+        subprocess.run([self.top / "bin/systemctl", "--user", "enable", "--now", "pm-server", "pm-pool-report"], env=self.env, check=True)
+        self.assertEqual(self.running(), ["pm-pool-report", "pm-server"])
         return self.ran(1)[0][0]
 
     def test_there_and_back(self):
         tells = self.in_use()
         self.assertEqual(subprocess.run([self.pool / "pm/bin/pm"], capture_output=True, text=True).stdout, "pm 1\n")
         units = self.top / ".config/systemd/user"
-        self.assertEqual(sorted(p.name for p in units.iterdir()), ["pm-compare.service", "pm-compare.timer", "pm-pool-report.service", "pm-server.service"])
+        self.assertEqual(sorted(p.name for p in units.iterdir()), ["pm-pool-report.service", "pm-server.service"])
         self.assertEqual(self.before.read_text(), MEASURES)
         self.fill(self.pool / "pm/pm.db", "old")
         # Installed again, the one for the way back is still the one which measures.
@@ -172,7 +172,7 @@ class Ways(unittest.TestCase):
         for program in ("pm", "pm-server"):
             self.assertNotIn("new", (self.pool / "pm/bin" / program).read_text())
         self.assertIn("the one of before answers again", said)
-        self.assertEqual(self.running(), ["pm-compare.timer", "pm-pool-report", "pm-server"])
+        self.assertEqual(self.running(), ["pm-pool-report", "pm-server"])
 
     def test_a_new_version_which_does_not_answer_is_taken_back(self):
         code, said, asked = self.goes_over("# new\nexit 3\n")
@@ -229,7 +229,7 @@ class Ways(unittest.TestCase):
         self.assertEqual((code, said), (1, "install: another install.sh is at work. Nothing was done.\n"))
         self.assertIn("the one of before answers again", first.communicate(timeout=60)[0])
         self.assertEqual(self.whose(self.pool / "pm/pm.db"), "old")
-        self.assertEqual(self.running(), ["pm-compare.timer", "pm-pool-report", "pm-server"])
+        self.assertEqual(self.running(), ["pm-pool-report", "pm-server"])
 
     def test_nobody_reads_it_any_more(self):
         self.in_use()
@@ -258,7 +258,7 @@ class Ways(unittest.TestCase):
         self.addCleanup(database.close)
         return database.execute("SELECT count(*) FROM item WHERE title = ?", (words,)).fetchone()[0] == 1
 
-    ALL = ["pm-compare.timer", "pm-pool-report", "pm-server"]
+    ALL = ["pm-pool-report", "pm-server"]
 
     def killed_while_it_waits(self, more="# new\n"):
         self.in_use()
@@ -367,7 +367,7 @@ exec {real} "$@"
                     if answers:
                         kept = [self.pool / "pm" / d for d in ("pm.db", "pm-steps.db")]
                         self.assertTrue(any(b"entered since" in d.read_bytes() for d in kept if d.exists()), said)
-        self.assertGreater(len(steps), 35, steps)
+        self.assertGreaterEqual(len(steps), 34, steps)
         words = " ".join(steps)
         for step in ("stop pm-server", "start pm-server", "databases.new", "daemon-reload", "failed-install", "databases.back", "going"):
             self.assertIn(step, words)
@@ -386,13 +386,17 @@ exec {real} "$@"
         self.fill(self.pool / "pm/pm.db", "old")
         unit = self.top / ".config/systemd/user/pm-server.service"
         plain = unit.read_text()
-        for more in (" --write-ledger yes", ' --copy-command "/x/copy to.sh"', " --write-ledger yes --copy-command %h/copy.sh"):
+        for more in (' --copy-command "/x/copy to.sh"', " --copy-command %h/copy.sh"):
             with self.subTest(more):
                 text = plain.replace("bin/pm-server\nEnv", f"bin/pm-server{more}\nEnv")
                 self.assertNotEqual(text, plain)
                 unit.write_text(text)
                 self.assertEqual(self.script("install.sh")[0], 0)
                 self.assertEqual(unit.read_text(), text)
+        # The old option is inert: an installed unit which has it gets the plain one.
+        unit.write_text(plain.replace("bin/pm-server\nEnv", "bin/pm-server --write-ledger yes\nEnv"))
+        self.assertEqual(self.script("install.sh")[0], 0)
+        self.assertEqual(unit.read_text(), plain)
 
     def test_nothing_is_done_before_the_merge(self):
         """The server reads its types from `main`: with those of another version it does not start."""
@@ -434,7 +438,7 @@ exec {real} "$@"
         self.assertIn("was not put in place whole", said)
         self.assertEqual(self.whose(self.database), "old")
         self.assertNotIn("new", (self.pool / "pm/bin/pm-server").read_text())
-        self.assertEqual(self.running(), ["pm-compare.timer", "pm-pool-report", "pm-server"])
+        self.assertEqual(self.running(), ["pm-pool-report", "pm-server"])
 
     def test_a_rehearsal_touches_nothing_of_the_service_in_use(self):
         self.in_use()
@@ -470,7 +474,7 @@ exec {real} "$@"
             asked = [line.split() for line in (self.top / "asked").read_text().splitlines()]
             self.assertEqual({line[-1] for line in asked if len(line) > 1}, {"pm-try-server", "pm-try-pool-report"} if not code else {"pm-try-server"})
         self.assertEqual(self.script("uninstall.sh"), (0, "the service and the reporter of the rehearsal are ended\n"))
-        self.assertEqual(self.running(), ["pm-compare.timer", "pm-pool-report", "pm-server"])
+        self.assertEqual(self.running(), ["pm-pool-report", "pm-server"])
         self.assertEqual(rest(), before)
 
     def test_a_rehearsal_has_a_port_and_a_name_of_its_own(self):

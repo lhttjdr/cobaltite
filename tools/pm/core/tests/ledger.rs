@@ -4,7 +4,7 @@ mod support;
 
 use pm_api::*;
 use pm_core::{Agents, Config, Places, Snapshot, Store, backup, dump, replay};
-use serde_json::{Value, json};
+use serde_json::json;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use support::*;
@@ -898,27 +898,7 @@ fn what_was_not_changed_is_written_back_byte_for_byte() {
     }
 }
 
-/// Runs a script of the ledger, as it is in this repository, on a folder with its files.
-fn script(folder: &Path, name: &str, words: &[&str]) -> String {
-    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../.claude/ledger")
-        .join(name);
-    std::fs::copy(source, folder.join(name)).unwrap();
-    let out = Command::new("python3")
-        .args(["-I", "-B"])
-        .arg(folder.join(name))
-        .args(words)
-        .output()
-        .unwrap();
-    assert!(
-        out.status.success(),
-        "{name}: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    String::from_utf8_lossy(&out.stdout).into_owned()
-}
-
-/// A day of work here; then the files say it, the old scripts read them, and a new import gives the same issues.
+/// A day of work here; then the files say it, and a new import gives the same issues.
 #[test]
 fn what_was_done_here_stands_in_the_files() {
     let ledger = Ledger::new();
@@ -1074,36 +1054,26 @@ fn what_was_done_here_stands_in_the_files() {
             && !ledger.path().join("tasks/T0104-small.md").exists()
     );
 
-    // gate.py sees the same states as this service.
-    let gates: Value = serde_json::from_str(&script(&ledger.path(), "gate.py", &["json"])).unwrap();
-    for id in ["T0101", "T0103", new.as_str()] {
-        let words = |s: &Value| {
-            ["study", "design", "code", "unit"]
-                .map(|g| s[g].as_str().unwrap().to_owned())
-                .join(" ")
-        };
-        let here = test
-            .states(id)
-            .replace("skipped", "passed")
-            .replace("done", "passed")
-            .replace("todo", "open")
-            .replace("review", "submitted");
-        assert_eq!(
-            words(&gates["tasks"][id]["gates"]),
-            here,
-            "{id}\n{}",
-            ledger.read("gates.tsv")
-        );
+    // The gates and the points of the old words stand in the files which the service wrote.
+    let gates = ledger.read("gates.tsv");
+    for line in [
+        "\tT0101\tsubmit\tcode\t",
+        "\tT0101\tpass\tcode\t",
+        "\tT0101\treturn\tcode\t",
+        "\tT0101\tsubmit\tdesign\t",
+        "\tT0101\treturn\tdesign\t",
+        "\tT0101\treturn\tunit\tpm\topened again: a page says otherwise",
+        &format!("\t{new}\tsubmit\tdesign\t"),
+    ] {
+        assert!(gates.lines().any(|l| l.contains(line)), "no {line:?} in\n{gates}");
     }
-    let scores = script(&ledger.path(), "score.py", &["50"]);
     assert!(
-        scores.lines().any(|l| l.contains(&new))
-            && ledger
-                .read("scores.tsv")
-                .contains("T0104\t1\t1\t1\t1\t1\tother\n"),
-        "{scores}"
+        ledger
+            .read("scores.tsv")
+            .contains("T0104\t1\t1\t1\t1\t1\tother\n")
     );
-    script(&ledger.path(), "wake.py", &[]);
+    assert!(ledger.read("tasks/T0101-in-work.md").contains("state: doing\n"));
+    assert!(ledger.path().join("tasks/done/T0104-small.md").exists());
 
     // A new import of these files gives the same issues, tasks and texts.
     let fresh = ledger.taken_over();
@@ -2331,6 +2301,8 @@ fn a_backup_and_the_way_back_to_it() {
         .id;
     assert_eq!(last, "T0106");
     std::fs::write(ledger.path().join("it/B311.md"), "").unwrap();
+    // The old export files are gone: the floor and the newer issues come from the database and the git history.
+    std::fs::remove_dir_all(ledger.path().join("tasks")).unwrap();
 
     let (path, repository) = (test.path.clone(), ledger.folder.path().to_owned());
     let guard = backup::lock(&path).unwrap();
@@ -2352,7 +2324,7 @@ fn a_backup_and_the_way_back_to_it() {
     );
     assert!(
         restored.newer.contains(&"T0105".to_owned())
-            && restored.newer.contains(&"T0101".to_owned()),
+            && restored.newer.contains(&"T0106".to_owned()),
         "{:?}",
         restored.newer
     );
@@ -2393,6 +2365,29 @@ fn a_backup_and_the_way_back_to_it() {
         .more["run"]
         .clone();
     assert_eq!(run, "R0003", "R0002 was given after the backup");
+}
+
+/// The floor of a restore counts the task files which git history has, also those deleted before the backup.
+#[test]
+fn a_restore_finds_ids_of_deleted_task_files_in_git_history() {
+    let ledger = Ledger::new();
+    ledger.write("tasks/T0999-gone.md", "x");
+    ledger.commit("2026-12-31T09:00:00Z");
+    std::fs::remove_file(ledger.path().join("tasks/T0999-gone.md")).unwrap();
+    ledger.commit("2026-12-31T09:10:00Z");
+    let mut test = ledger.switched();
+    let folder = test.folder.path().join("backup");
+    let first = test.store.backup(&folder).unwrap().unwrap();
+    let (path, repository) = (test.path.clone(), ledger.folder.path().to_owned());
+    let last = test.last_change();
+    drop(test.store);
+    std::fs::remove_dir_all(ledger.path().join("tasks")).unwrap();
+    let restored = backup::restore(&first, &path, &repository, "2026-12-31-1700").unwrap();
+    assert_eq!(restored.last_change, last);
+    test.store = Store::open(&path).unwrap();
+    ledger.attach(&mut test);
+    let next = test.done("human", issue(json!({}))).id;
+    assert_eq!(next, "T1000");
 }
 
 #[test]

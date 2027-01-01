@@ -38,7 +38,7 @@ export type SprintBurn = { id: string, begin: number, end: number, goal: string 
 points: Array<SprintPoint>, };
 
 /**
- * `GET /api/burn`: a point for each hour in which the ledger was committed, and one for now.
+ * `GET /api/burn`: a point for each hour in which an issue or a task changed, and one for now.
  */
 export type Burn = { head: Head, points: Array<BurnPoint>, without_estimate: WithoutEstimate, sprint: SprintBurn, };
 

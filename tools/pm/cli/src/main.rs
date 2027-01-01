@@ -6,7 +6,7 @@ mod args;
 mod client;
 mod show;
 
-use args::{Cli, Command, Delivery, Ground, Machine, Person, Run, Sprint, Task, Template};
+use args::{Cli, Command, Delivery, Ground, Machine, Person, Run, Sprint, Stats, Task, Template};
 use clap::Parser;
 use client::{Client, Failed, part};
 use serde_json::{Map, Value, json};
@@ -315,6 +315,43 @@ impl Pm {
             .ok_or_else(|| End::Wrong(format!("{} has no work now. {instead}.", word(&me, "user"))))
     }
 
+    /// Ages, waits and load in one view: `/api/ages` and `/api/load`.
+    fn flow(&self) -> Done {
+        let ages = self.client.get("/api/ages")?;
+        let load = self.client.get("/api/load")?;
+        if self.json {
+            show::out(&json!({ "ages": ages, "load": load }).to_string());
+            return Ok(());
+        }
+        let clock = self.clock()?;
+        let cut = Cut::new(self.all, "pm stats flow --all");
+        let mut lines = show::ages(&ages, clock, &cut);
+        lines.extend(show::load(&load, clock, &cut));
+        cut.lines(lines, 40).iter().for_each(|l| show::out(l));
+        Ok(())
+    }
+
+    /// A progress report: `/api/burn` and `/api/wake`; with a delivery, its next figures.
+    fn report(&self, delivery: Option<&str>) -> Done {
+        let burn = self.client.get("/api/burn")?;
+        let wake = self.client.get("/api/wake")?;
+        let next = match delivery {
+            Some(id) => Some(self.client.get(&format!("/api/next?delivery={}", part(id)))?),
+            None => None,
+        };
+        if self.json {
+            show::out(
+                &json!({ "burn": burn, "wake": wake, "next": next }).to_string(),
+            );
+            return Ok(());
+        }
+        let clock = self.clock()?;
+        let cut = Cut::new(self.all, "pm report --all");
+        let lines = show::report(&burn, &wake, next.as_ref(), clock, &cut);
+        cut.lines(lines, 40).iter().for_each(|l| show::out(l));
+        Ok(())
+    }
+
     fn run(&self, command: Command) -> Done {
         match command {
             Command::Brief => {
@@ -425,6 +462,26 @@ impl Pm {
                 self.read(&path, 40, if retired { "team --retired" } else { "team" }, |t, clock, _| show::team(t, clock, retired)).map(drop)
             }
             Command::Wake => self.read("/api/wake", 40, "wake", show::wake).map(drop),
+            Command::Report { delivery } => self.report(delivery.as_deref()),
+            Command::Stats(Stats::Burn) => {
+                self.read("/api/burn", 40, "stats burn", show::burn).map(drop)
+            }
+            Command::Stats(Stats::Flow) => self.flow(),
+            Command::Stats(Stats::Returns) => {
+                self.read("/api/returns", 40, "stats returns", show::returns).map(drop)
+            }
+            Command::Stats(Stats::Cost { day }) => {
+                let path = question("/api/cost", &[("day", day)]);
+                self.read(&path, 40, "stats cost", show::cost).map(drop)
+            }
+            Command::Path => self.read("/api/path", 40, "path", show::path).map(drop),
+            Command::Tree { id } => self.read(
+                "/api/wbs",
+                40,
+                "tree",
+                |a, clock, cut| show::wbs(a, clock, cut, id.as_deref()),
+            )
+            .map(drop),
             Command::Next { delivery, points } => {
                 let path = delivery.as_ref().map_or("/api/next".into(), |d| format!("/api/next?delivery={}", part(d)));
                 let how = format!("next{}{}", delivery.map(|d| format!(" {d}")).unwrap_or_default(), if points { " --points" } else { "" });

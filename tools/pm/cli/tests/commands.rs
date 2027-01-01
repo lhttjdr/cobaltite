@@ -243,7 +243,7 @@ fn split(line: &str) -> Vec<String> {
     words.iter().map(|w| w.replace("\\n", "\n")).collect()
 }
 
-const GROUPS: [&str; 6] = ["person", "run", "sprint", "delivery", "template", "machine"];
+const GROUPS: [&str; 7] = ["person", "run", "sprint", "delivery", "template", "machine", "stats"];
 
 /// Every command of the program, as its help names them: `start`, `person add`.
 fn all_commands(world: &World) -> BTreeSet<String> {
@@ -270,7 +270,7 @@ fn all_commands(world: &World) -> BTreeSet<String> {
 }
 
 /// Those which only read, and the one with which a session of the PM begins.
-const WITHOUT_TOKEN: [&str; 21] = [
+const WITHOUT_TOKEN: [&str; 28] = [
     "named",
     "page",
     "tests",
@@ -292,6 +292,13 @@ const WITHOUT_TOKEN: [&str; 21] = [
     "wake",
     "brief",
     "resume",
+    "report",
+    "path",
+    "tree",
+    "stats burn",
+    "stats flow",
+    "stats returns",
+    "stats cost",
 ];
 
 /// Times, tokens and folders are different each time.
@@ -333,7 +340,9 @@ fn same_each_time(text: &str, folder: &Path) -> String {
     };
     let (mut out, mut at) = (String::new(), 0);
     while at < chars.len() {
-        let (length, words) = if form(at, "00-00 00:00") {
+        let (length, words) = if form(at, "0000-00-00") {
+            (10, "<date>".to_owned())
+        } else if form(at, "00-00 00:00") {
             (11, "<day>".to_owned())
         } else if form(at, "00:00") {
             (5, "<time>".into())

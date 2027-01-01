@@ -1,8 +1,0 @@
-[Unit]
-Description=Compares the PM service with the files of the ledger (tools/pm/DESIGN.md, 11.5)
-
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/python3 %h/Workspaces/koopa-rs/tools/pm/compare.py --live
-Nice=10
-Environment=PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin

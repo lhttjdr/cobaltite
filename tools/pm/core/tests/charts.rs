@@ -1,4 +1,4 @@
-//! 燃尽图, 新增与完成 and 累积流量图 (DESIGN.md, 7.8): a small ledger with a history.
+//! 燃尽图, 新增与完成 and 累积流量图 (DESIGN.md, 7.8): a small ledger whose history is in the database `change`.
 
 mod support;
 
@@ -23,28 +23,38 @@ impl World {
         let test = Test::new();
         let ledger = test.folder.path().join("ledger");
         std::fs::create_dir_all(ledger.join("tasks/done")).unwrap();
-        let world = World {
-            history: History::new(ledger.clone()),
+        for (name, text) in [
+            ("gates.tsv", "time\ttask\tverb\tgate\twho\twhat\tback to\n"),
+            ("returns.tsv", "batch\ttask\tfirst review\tcause\n"),
+            ("scores.tsv", "task\tC\tM\tR\tG\tU\tground\n"),
+            ("batches.tsv", "task\tbatch\tground\n"),
+        ] {
+            std::fs::write(ledger.join(name), text).unwrap();
+        }
+        git(&ledger, &["init", "-q", "-b", "main"], "2026-12-23T00:00:00Z");
+        git(&ledger, &["commit", "--allow-empty", "-qm", "init"], "2026-12-23T00:00:00Z");
+        let history = History::new(test.path.clone(), ledger.clone());
+        let mut test = test;
+        let clock = test.now.clone();
+        let config = Config {
+            places: Places {
+                ledger: ledger.clone(),
+                repository: ledger.clone(),
+                programs: test.folder.path().join("checks"),
+            },
+            agents: Agents(test.folder.path().join("projects")),
+        };
+        test.store = Store::open_with_clock(&test.path, Box::new(move || clock.load(Ordering::SeqCst)))
+            .unwrap()
+            .with(config);
+        World {
             test,
             ledger,
-        };
-        world.git(&["init", "-q", "-b", "main"], None);
-        world
-    }
-
-    fn git(&self, words: &[&str], at: Option<&str>) {
-        let mut git = Command::new("git");
-        git.arg("-C")
-            .arg(&self.ledger)
-            .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
-            .args(words);
-        if let Some(at) = at {
-            git.env("GIT_COMMITTER_DATE", at).env("GIT_AUTHOR_DATE", at);
+            history,
         }
-        assert!(git.status().unwrap().success(), "{words:?}");
     }
 
-    /// `T0001 todo 4 50 high`, the last ones may be left out; `-`: no estimate. Then more lines of the head.
+    /// `T0001 todo 4 50`, the last ones may be left out; `-`: no estimate. Then more lines of the head.
     fn file(&self, words: &str, more: &str) {
         let w: Vec<&str> = words.split(' ').collect();
         let get = |n: usize, or: &'static str| w.get(n).copied().unwrap_or(or).replace('-', "");
@@ -64,9 +74,9 @@ impl World {
         std::fs::write(self.ledger.join(format!("tasks/{}-a.md", w[0])), text).unwrap();
     }
 
-    fn commit(&self, at: i64) {
-        self.git(&["add", "-A"], None);
-        self.git(&["commit", "-qm", "a"], Some(&format!("{at} +0000")));
+    /// Imports the files as they are now into the database, at this time.
+    fn commit(&mut self, at: i64) {
+        self.mirror(at, &[]);
     }
 
     fn local(&self, at: &str) -> i64 {
@@ -97,20 +107,7 @@ impl World {
             std::fs::write(self.ledger.join(name), text).unwrap();
         }
         self.test.now.store(now, Ordering::SeqCst);
-        let clock = self.test.now.clone();
-        let config = Config {
-            places: Places {
-                ledger: self.ledger.clone(),
-                repository: self.ledger.clone(),
-                programs: self.test.folder.path().join("checks"),
-            },
-            agents: Agents::default(),
-        };
-        let clock = Box::new(move || clock.load(Ordering::SeqCst));
-        self.test.store = Store::open_with_clock(&self.test.path, clock)
-            .unwrap()
-            .with(config);
-        self.test.store.mirror().unwrap().unwrap();
+        self.test.store.mirror().unwrap();
     }
 
     fn ask<T>(
@@ -186,24 +183,25 @@ fn row(s: &Sums) -> [f64; 4] {
 
 #[test]
 fn left_is_what_was_added_less_what_is_over() {
-    let w = World::new();
+    let mut w = World::new();
     let at = w.local("2026-12-23 10:05");
     w.file("T0001 todo 4", "");
     w.file("T0002 running 2 50", "");
     w.file("T0003 planned - 0 low", "");
     w.commit(at);
     // Not the last one of its hour.
-    w.file("T0009 todo 99", "");
+    w.file("T0003 planned 50 0 low", "");
     w.commit(at + 3600);
-    std::fs::remove_file(w.ledger.join("tasks/T0009-a.md")).unwrap();
     w.file("T0001 todo 6 50", "");
     w.file("T0002 merged 2 100", "");
+    w.file("T0003 planned - 0 low", "");
     w.file("T0004 todo 3", "");
     w.commit(at + 3600 + 1800);
-    // Not committed.
+    // The files of the hour of now: they are the point of now.
     w.file("T0001 dropped 6 50", "");
     w.file("T0003 blocked 5 0 low", "");
     w.file("T0005 merge_queue 1 90 low", "");
+    w.commit(at + 7200);
     let burn = w.burn(at + 7200);
     let times: Vec<_> = burn.points.iter().map(|p| p.at).collect();
     assert_eq!(times, [at, at + 5400, at + 7200]);
@@ -216,14 +214,14 @@ fn left_is_what_was_added_less_what_is_over() {
             [3.0, 2.0, 1.0, 1.0]
         ]
     );
-    // 4 to 6 is 2 more, and half of 6 is done; the hour which was left of T0002; 3 new. Then 3 are left out, 5 were not known, 1 is new.
+    // The progress is that of the tasks: none is done, so the file's 50 and 90 count for nothing.
     let hours: Vec<_> = burn.points.iter().map(|p| row(&p.all.hours)).collect();
     assert_eq!(
         hours,
         [
-            [5.0, 0.0, 0.0, 0.0],
-            [6.0, 5.0, 4.0, 0.0],
-            [8.1, 11.0, 4.9, 3.0]
+            [6.0, 0.0, 0.0, 0.0],
+            [9.0, 5.0, 2.0, 0.0],
+            [9.0, 11.0, 2.0, 6.0]
         ]
     );
     let high: Vec<_> = burn.points.iter().map(|p| p.high.count.left).collect();
@@ -238,8 +236,9 @@ fn left_is_what_was_added_less_what_is_over() {
         (0, 0)
     );
 
-    // The answer holds for a minute; then the files are looked at again.
+    // The answer holds for a minute; then the database is looked at again.
     w.file("T0006 todo -", "");
+    w.commit(at + 7200);
     assert_eq!(w.burn(at + 7230).points[2].all.count.left, 3.0);
     let later = w.burn(at + 7260);
     assert_eq!(
@@ -250,7 +249,7 @@ fn left_is_what_was_added_less_what_is_over() {
 
 #[test]
 fn another_priority_is_added_or_goes_and_what_is_opened_again_is_new() {
-    let w = World::new();
+    let mut w = World::new();
     let at = w.local("2026-12-23 10:05");
     w.file("T0001 todo 4 0 low", "");
     w.file("T0002 done 2 100", "");
@@ -259,6 +258,7 @@ fn another_priority_is_added_or_goes_and_what_is_opened_again_is_new() {
     w.file("T0002 todo 2", "");
     w.commit(at + 3600);
     w.file("T0001 todo 4 0 low", "");
+    w.commit(at + 7200);
     let high: Vec<_> = w
         .burn(at + 7200)
         .points
@@ -270,23 +270,24 @@ fn another_priority_is_added_or_goes_and_what_is_opened_again_is_new() {
 
 #[test]
 fn a_sprint_begins_at_nine_with_what_was_chosen_for_it() {
-    let w = World::new();
-    let at = |hour: &str| w.local(&format!("2027-01-04 {hour}"));
+    let mut w = World::new();
+    let at = |w: &World, hour: &str| w.local(&format!("2027-01-04 {hour}"));
     let day = "sprint: 2027-01-04\n";
     w.file("T0001 todo 4", "");
     w.file("T0002 todo 2", "sprint: 306\n");
     w.file("T0003 todo 9", "");
-    w.commit(at("08:00"));
+    w.commit(at(&w, "08:00"));
     w.file("T0001 todo 4", day);
     w.file("T0002 todo 2", day);
-    w.commit(at("10:00"));
+    w.commit(at(&w, "10:00"));
     w.file("T0001 done 4 100", day);
     w.file("T0002 doing 2 50", day);
     w.file("T0003 todo -", day);
-    let sprint = w.burn(at("12:00")).sprint;
+    w.commit(at(&w, "12:00"));
+    let sprint = w.burn(at(&w, "12:00")).sprint;
     assert_eq!(
         (sprint.id.as_str(), sprint.begin, sprint.end),
-        ("2027-01-04", at("09:00"), at("09:00") + 86400)
+        ("2027-01-04", at(&w, "09:00"), at(&w, "09:00") + 86400)
     );
     assert_eq!(
         (sprint.issues, sprint.without_estimate, sprint.goal),
@@ -300,9 +301,9 @@ fn a_sprint_begins_at_nine_with_what_was_chosen_for_it() {
     assert_eq!(
         points,
         [
-            (at("09:00"), 2, 6.0),
-            (at("10:00"), 2, 6.0),
-            (at("12:00"), 2, 1.0)
+            (at(&w, "09:00"), 3, 15.0),
+            (at(&w, "10:00"), 3, 15.0),
+            (at(&w, "12:00"), 2, 2.0)
         ]
     );
 
@@ -312,24 +313,25 @@ fn a_sprint_begins_at_nine_with_what_was_chosen_for_it() {
         "# Sprint\n\n## 目标\n\n推送 309\n",
     ] {
         std::fs::write(w.ledger.join("sprints/2027-01-04.md"), text).unwrap();
-        assert_eq!(w.burn(at("12:00")).sprint.goal.as_deref(), Some("推送 309"));
+        assert_eq!(w.burn(at(&w, "12:00")).sprint.goal.as_deref(), Some("推送 309"));
     }
     // It goes on until nine; the first of all had none before it.
-    assert_eq!(w.burn(at("08:30") + 86400).sprint.id, "2027-01-04");
+    assert_eq!(w.burn(at(&w, "08:30") + 86400).sprint.id, "2027-01-04");
     let first = w.burn(w.local("2027-01-01 05:00")).sprint;
     assert_eq!((first.id.as_str(), first.points.len()), ("2027-01-01", 0));
 }
 
 #[test]
 fn the_issues_of_a_sprint_of_the_service_go_before_those_of_the_files() {
-    let w = World::new();
-    let at = |hour: &str| w.local(&format!("2027-01-04 {hour}"));
+    let mut w = World::new();
+    let at = |w: &World, hour: &str| w.local(&format!("2027-01-04 {hour}"));
     w.file("T0001 todo 4", "");
     w.file("T0002 todo 2", "sprint: 2027-01-04\n");
-    w.commit(at("08:00"));
+    w.commit(at(&w, "08:00"));
     let own = rusqlite::Connection::open(&w.test.path).unwrap();
-    own.execute_batch("PRAGMA foreign_keys = OFF; INSERT INTO sprint (item, goal, \"from\", \"to\") VALUES ('2027-01-04', '推送 310', 0, 1); INSERT INTO sprint_issue (sprint, issue, chosen) VALUES ('2027-01-04', 'T0001', 'start'), ('2027-01-04', 'T0003', 'not');").unwrap();
-    let sprint = w.burn(at("12:00")).sprint;
+    own.execute_batch("PRAGMA foreign_keys = OFF; UPDATE sprint SET goal = '推送 310' WHERE item = '2027-01-04'; UPDATE sprint_issue SET chosen = 'not' WHERE issue = 'T0002'; INSERT INTO sprint_issue (sprint, issue, chosen) VALUES ('2027-01-04', 'T0001', 'start');").unwrap();
+    drop(own);
+    let sprint = w.burn(at(&w, "12:00")).sprint;
     assert_eq!(
         (sprint.issues, sprint.goal.as_deref()),
         (1, Some("推送 310"))
@@ -341,9 +343,13 @@ fn the_issues_of_a_sprint_of_the_service_go_before_those_of_the_files() {
 }
 
 #[test]
-fn a_ledger_which_cannot_be_read_is_told() {
-    let w = World::new(); // no commit, so there is no main
-    let refused = w.history.warm(0).unwrap_err();
+fn a_history_which_cannot_be_read_is_told() {
+    let ledger = tempfile::tempdir().unwrap();
+    let history = History::new(
+        PathBuf::from("/nonexistent/folder/no-pm.db"),
+        ledger.path().to_owned(),
+    );
+    let refused = history.warm(0).unwrap_err();
     assert!(
         refused.message.contains("the history of the ledger"),
         "{refused}"
@@ -600,7 +606,7 @@ fn the_critical_path() {
     w.commit(now - 3600);
     w.mirror(now, &[]);
     let path = w.path(now);
-    // T0004 is neither high nor waited for.
+    // T0004 is neither high nor waited for; the file's progress 50 counts for nothing without a done task.
     let rows: Vec<_> = path
         .items
         .iter()
@@ -611,11 +617,11 @@ fn the_critical_path() {
         [
             ("T0003", 0.0, 1.0, 0.0, true, 0),
             ("T0001", 1.0, 3.0, 0.0, true, 1),
-            ("T0002", 3.0, 7.0, 0.0, true, 2),
-            ("T0005", 1.0, 1.0, 6.0, false, 1),
+            ("T0002", 3.0, 11.0, 0.0, true, 2),
+            ("T0005", 1.0, 1.0, 10.0, false, 1),
         ]
     );
-    assert_eq!((path.hours, path.left), (Some(7.0), 7.0));
+    assert_eq!((path.hours, path.left), (Some(11.0), 11.0));
     assert_eq!(
         (&path.items[1].waits, &path.items[2].after),
         (&vec!["T0003".to_owned()], &vec!["T0001".to_owned()])
@@ -653,7 +659,8 @@ fn an_issue_which_has_passed_waits_for_the_push_on_the_path() {
     }
     w.mirror(now, &gates.iter().map(String::as_str).collect::<Vec<_>>());
     let one = &w.path(now).items[0];
-    assert_eq!((one.state.as_str(), one.left), ("ready", 0.0));
+    // The tasks are all done: the template gives 95 % for a unit task, and the push closes the rest.
+    assert_eq!((one.state.as_str(), one.left), ("ready", 0.1));
 }
 
 #[test]
@@ -710,7 +717,7 @@ fn the_tree_of_the_work() {
     assert_eq!(
         items,
         [
-            ("T0001", Some("D.3"), None, Some(2.0)),
+            ("T0001", Some("D.3"), None, Some(4.0)),
             ("T0003", None, Some("T0001"), None)
         ]
     );
@@ -718,4 +725,186 @@ fn the_tree_of_the_work() {
         (wbs.items[0].tasks.len(), wbs.items[0].tasks[0].id.as_str()),
         (4, "T0001-1")
     );
+}
+
+fn unix(test: &Test, s: &str) -> i64 {
+    let reader = test.store.reader().unwrap();
+    reader
+        .connection()
+        .query_row("SELECT unixepoch(?1, 'utc')", [s], |r| r.get::<_, i64>(0))
+        .unwrap()
+}
+
+fn git(at: &std::path::Path, words: &[&str], when: &str) {
+    let done = Command::new("git")
+        .arg("-C")
+        .arg(at)
+        .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+        .args(words)
+        .env("GIT_COMMITTER_DATE", when)
+        .env("GIT_AUTHOR_DATE", when)
+        .status()
+        .unwrap();
+    assert!(done.success(), "{words:?}");
+}
+
+fn file_of(id: &str, state: &str, estimate: &str, progress: &str) -> String {
+    format!(
+        "---\nid: {id}\ntitle: Title\nstate: {state}\npriority: high\nestimate_h: {estimate}\ndepends: []\nclaims: []\nprogress: {progress}\n---\n"
+    )
+}
+
+/// The history of the old task files is kept once in the database; after that the database alone answers, also when the
+/// files and git are gone, and changes after the backfill reach new points.
+#[test]
+fn the_history_of_the_old_files_is_kept_once() {
+    let mut test = Test::new();
+    let ledger = test.folder.path().join("ledger");
+    std::fs::create_dir_all(ledger.join("tasks/done")).unwrap();
+    for (name, text) in [
+        ("gates.tsv", "time\ttask\tverb\tgate\twho\twhat\tback to\n"),
+        ("returns.tsv", "batch\ttask\tfirst review\tcause\n"),
+        ("scores.tsv", "task\tC\tM\tR\tG\tU\tground\n"),
+        ("batches.tsv", "task\tbatch\tground\n"),
+    ] {
+        std::fs::write(ledger.join(name), text).unwrap();
+    }
+    std::fs::write(
+        ledger.join("tasks/T0001-a.md"),
+        file_of("T0001", "todo", "4", "50"),
+    )
+    .unwrap();
+    git(&ledger, &["init", "-q", "-b", "main"], "2026-12-23T00:00:00Z");
+    git(&ledger, &["add", "-A"], "2026-12-23T00:00:00Z");
+    git(&ledger, &["commit", "-qm", "a"], "2026-12-23T01:05:00Z");
+    std::fs::write(
+        ledger.join("tasks/T0002-a.md"),
+        file_of("T0002", "todo", "2", "0"),
+    )
+    .unwrap();
+    git(&ledger, &["add", "-A"], "2026-12-23T00:00:00Z");
+    git(&ledger, &["commit", "-qm", "b"], "2026-12-23T02:05:00Z");
+    // Not committed: it stands in the present state of the files.
+    std::fs::write(
+        ledger.join("tasks/T0003-a.md"),
+        file_of("T0003", "todo", "3", "0"),
+    )
+    .unwrap();
+    let now = unix(&test, "2026-12-23 12:00");
+    {
+        let clock = test.now.clone();
+        let config = Config {
+            places: Places {
+                ledger: ledger.clone(),
+                repository: ledger.clone(),
+                programs: test.folder.path().join("checks"),
+            },
+            agents: Agents(test.folder.path().join("projects")),
+        };
+        test.store = Store::open_with_clock(&test.path, Box::new(move || clock.load(Ordering::SeqCst)))
+            .unwrap()
+            .with(config);
+    }
+    test.now.store(now, Ordering::SeqCst);
+    test.store.mirror().unwrap();
+    let history = History::new(test.path.clone(), ledger.clone());
+    let burn = {
+        let agents = Agents(test.folder.path().join("projects"));
+        let epics = Epics::default();
+        let around = Around {
+            agents: &agents,
+            epics: &epics,
+            workflow_fault: None,
+            ledger: &ledger,
+            repository: &ledger,
+            tests: Default::default(),
+            now,
+        };
+        test.store.reader().unwrap().burn(&history, &around).unwrap()
+    };
+    // Two points of git, and the files as they were.
+    assert_eq!(burn.points.len(), 3);
+    assert_eq!(burn.points[0].at, unix(&test, "2026-12-23 10:05"));
+    assert_eq!(burn.points[0].all.hours.left, 2.0, "T0001 has 4 h and 50 %");
+    assert_eq!(burn.points[1].at, unix(&test, "2026-12-23 11:05"));
+    assert_eq!(burn.points[1].all.count.left, 2.0);
+    assert_eq!(burn.points[2].all.count.left, 3.0, "the uncommitted T0003");
+    // The backfill stands in a setting, as one change of the history.
+    let reader = test.store.reader().unwrap();
+    let rows: Vec<_> = reader
+        .connection()
+        .prepare("SELECT text FROM setting WHERE name = 'chart-history'")
+        .unwrap()
+        .query_map([], |r| r.get::<_, String>(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    assert_eq!(rows.len(), 1);
+    let verbs: Vec<String> = reader
+        .connection()
+        .prepare("SELECT verb FROM change WHERE verb = 'chart_history'")
+        .unwrap()
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    assert_eq!(verbs.len(), 1);
+    drop(reader);
+
+    // The files and git are gone: the database alone gives the same points.
+    std::fs::rename(&ledger, test.folder.path().join("ledger-gone")).unwrap();
+    let history = History::new(test.path.clone(), ledger.clone());
+    let burn = {
+        let agents = Agents(test.folder.path().join("projects"));
+        let epics = Epics::default();
+        let around = Around {
+            agents: &agents,
+            epics: &epics,
+            workflow_fault: None,
+            ledger: &ledger,
+            repository: &ledger,
+            tests: Default::default(),
+            now,
+        };
+        test.store.reader().unwrap().burn(&history, &around).unwrap()
+    };
+    assert_eq!(burn.points.len(), 3);
+    assert_eq!(burn.points[0].all.hours.left, 2.0);
+    assert_eq!(burn.points[1].all.count.left, 2.0);
+    assert_eq!(burn.points[2].all.count.left, 3.0);
+
+    // A change after the backfill: the estimate 6 keeps the progress of the file (50 %), so 3 h are left.
+    let later = unix(&test, "2026-12-23 13:00");
+    test.now.store(later, Ordering::SeqCst);
+    test.done("human", pm_api::Request::SetMode { mode: pm_api::Mode::Service });
+    let version = test.item("T0001", &[])["version"].clone();
+    test.done(
+        "pm",
+        set(
+            "T0001",
+            serde_json::json!({ "version": version, "estimate_h": 6.0 }),
+        ),
+    );
+    let ask = unix(&test, "2026-12-23 14:00");
+    let burn = {
+        let agents = Agents(test.folder.path().join("projects"));
+        let epics = Epics::default();
+        let around = Around {
+            agents: &agents,
+            epics: &epics,
+            workflow_fault: None,
+            ledger: &ledger,
+            repository: &ledger,
+            tests: Default::default(),
+            now: ask,
+        };
+        test.store.reader().unwrap().burn(&history, &around).unwrap()
+    };
+    let last = burn.points.last().unwrap();
+    assert_eq!(last.at, ask);
+    assert_eq!(last.all.hours.left, 3.0 + 2.0 + 3.0);
+    // The new hour is a point of the history too.
+    assert_eq!(burn.points.len(), 4);
+    assert_eq!(burn.points[2].at, later);
+    assert_eq!(burn.points[2].all.hours.left, 8.0);
 }

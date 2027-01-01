@@ -109,7 +109,7 @@ pub struct Restored {
     /// Where the database went which was there.
     pub aside: Option<PathBuf>,
     pub last_change: i64,
-    /// Issues whose file is newer than the backup.
+    /// Issues changed in this database after the last change of the backup.
     pub newer: Vec<String>,
 }
 
@@ -163,12 +163,39 @@ pub fn restore(backup: &Path, database: &Path, repository: &Path, now: &str) -> 
     let mut floor: BTreeMap<char, i64> = BTreeMap::new();
     let ids = "SELECT id FROM item WHERE kind IN ('issue', 'delivery') UNION SELECT id FROM run";
     let ledger = repository.join(".claude/ledger");
+    let backup_at: i64 = Connection::open_with_flags(backup, OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .ok()
+        .and_then(|c| {
+            c.query_row("SELECT coalesce(max(at), 0) FROM change", [], |r| r.get(0))
+                .ok()
+        })
+        .unwrap_or(0);
+    let mut newer: Vec<String> = Vec::new();
+    let mut read_db = false;
     let mut aside = None;
     if database.exists() {
         if let Ok(old) = Connection::open_with_flags(database, OpenFlags::SQLITE_OPEN_READ_WRITE) {
+            read_db = true;
             let _ = old.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()));
             for row in query(&old, ids, &[]).unwrap_or_default() {
                 highest(text(&row, "id"), &mut floor);
+            }
+            // Every id which the history of this database ever touched, and those changed after the backup.
+            for row in query(&old, "SELECT item, items, at FROM change", &[]).unwrap_or_default() {
+                let touched = format!(
+                    "{} {}",
+                    text(&row, "item"),
+                    text(&row, "items")
+                );
+                highest(&touched, &mut floor);
+                if row["at"].as_i64().unwrap_or(0) > backup_at {
+                    for word in touched.split_whitespace() {
+                        let id = crate::names::owner_of(word);
+                        if crate::ledger::is_issue(id) {
+                            newer.push(id.to_owned());
+                        }
+                    }
+                }
             }
         }
         let to = database.with_file_name(format!(
@@ -212,24 +239,60 @@ pub fn restore(backup: &Path, database: &Path, repository: &Path, now: &str) -> 
             );
         }
     }
-    let tree = crate::programs::output(
+    // The ids of task and integration files ever committed, also those which were deleted since.
+    let log = crate::programs::output(
         Command::new("git").arg("-C").arg(repository).args([
-            "ls-tree",
-            "-r",
+            "log",
+            "--all",
+            "--format=",
             "--name-only",
-            "HEAD",
+            "--diff-filter=A",
             "--",
-            ".claude/ledger",
+            ".claude/ledger/tasks",
+            ".claude/ledger/it",
         ]),
         b"",
         std::time::Duration::from_secs(30),
     );
-    for path in tree
+    for path in log
         .map(|t| String::from_utf8_lossy(&t.stdout).into_owned())
         .unwrap_or_default()
         .lines()
     {
         highest(path.rsplit('/').next().unwrap_or(path), &mut floor);
+    }
+    // Without a database to look at: the commits after the backup name the issues changed since.
+    if !read_db {
+        let log = crate::programs::output(
+            Command::new("git").arg("-C").arg(repository).args([
+                "log",
+                "--all",
+                "--format=%ct",
+                "--name-only",
+                "--",
+                ".claude/ledger/tasks",
+            ]),
+            b"",
+            std::time::Duration::from_secs(30),
+        );
+        let mut after = false;
+        for line in log
+            .map(|t| String::from_utf8_lossy(&t.stdout).into_owned())
+            .unwrap_or_default()
+            .lines()
+        {
+            if let Ok(at) = line.trim().parse::<i64>() {
+                after = at > backup_at;
+                continue;
+            }
+            if after
+                && let Some(name) = line.rsplit('/').next()
+                && let Some(id) = name.split('-').next()
+                && crate::ledger::is_issue(id)
+            {
+                newer.push(id.to_owned());
+            }
+        }
     }
     fs::copy(backup, database).map_err(failed)?;
 
@@ -242,31 +305,8 @@ pub fn restore(backup: &Path, database: &Path, repository: &Path, now: &str) -> 
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs() as i64);
     let mut tx = Tx::begin(&mut connection, &outside, seconds)?;
-    // What was written after the backup: its files are newer than its last change.
-    let at = tx.query("SELECT max(at) AS at FROM change", &[])?[0]["at"]
-        .as_i64()
-        .unwrap_or(0);
-    let mut newer = Vec::new();
-    for folder in ["tasks", "tasks/done"] {
-        for entry in fs::read_dir(ledger.join(folder))
-            .into_iter()
-            .flatten()
-            .flatten()
-        {
-            let name = entry.file_name().to_string_lossy().into_owned();
-            let written = entry
-                .metadata()
-                .and_then(|m| m.modified())
-                .ok()
-                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-                .map_or(0, |d| d.as_secs() as i64);
-            let id = name.split('-').next().unwrap_or_default();
-            if written > at && crate::ledger::is_issue(id) && name.ends_with(".md") {
-                newer.push(id.to_owned());
-            }
-        }
-    }
     newer.sort();
+    newer.dedup();
     let words = json!(
         floor
             .iter()

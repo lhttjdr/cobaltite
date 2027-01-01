@@ -1225,6 +1225,333 @@ pub fn page(p: &Value, clock: Clock) -> Vec<String> {
     lines
 }
 
+fn counts(c: &Value) -> String {
+    format!(
+        "todo {} doing {} review {} ready {} done {} dropped {}",
+        c["states"]["todo"],
+        c["states"]["doing"],
+        c["states"]["review"],
+        c["states"]["ready"],
+        c["states"]["done"],
+        c["states"]["dropped"]
+    )
+}
+
+pub fn burn(b: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
+    let points = array(b, "points");
+    let last = points.last().unwrap_or(&Value::Null);
+    let mut lines = vec![format!(
+        "burn: {} points, open {} of which {} without estimate ({} high), {} h left",
+        points.len(),
+        number(&last["all"]["count"]["left"]),
+        b["without_estimate"]["all"],
+        b["without_estimate"]["high"],
+        number(&last["all"]["hours"]["left"])
+    )];
+    let sprint = &b["sprint"];
+    lines.push(format!(
+        "sprint {} {} to {}: {} issues, {} without estimate, goal {}",
+        word(sprint, "id"),
+        clock.day(&sprint["begin"]),
+        clock.time(&sprint["end"]),
+        sprint["issues"],
+        sprint["without_estimate"],
+        sprint["goal"]
+            .as_str()
+            .map_or("-".into(), |g| cut.text(g, 100))
+    ));
+    for p in points.iter().rev() {
+        lines.push(format!(
+            "  {}  open {:>4}  {:>7} h  {}  | high {:>4} {:>7} h",
+            clock.day(&p["at"]),
+            number(&p["all"]["count"]["left"]),
+            number(&p["all"]["hours"]["left"]),
+            counts(&p["all"]),
+            number(&p["high"]["count"]["left"]),
+            number(&p["high"]["hours"]["left"])
+        ));
+    }
+    lines
+}
+
+pub fn ages(a: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
+    let took = if a["took"].is_null() {
+        "took: too few finished".to_owned()
+    } else {
+        format!(
+            "took: {} finished, median {} h, 85 % within {} h",
+            a["took"]["count"],
+            number(&a["took"]["median"]),
+            number(&a["took"]["most"])
+        )
+    };
+    let mut lines = vec![format!("ages since {}: {took}", clock.day(&a["begin"]))];
+    for item in array(a, "items") {
+        let since = if item["at_least"] == true {
+            "at least since begin".to_owned()
+        } else {
+            format!("since {}", clock.day(&item["since"]))
+        };
+        let reason = item["reason"]
+            .as_str()
+            .filter(|r| !r.is_empty())
+            .map(|r| format!("  ({})", cut.text(r, 60)))
+            .unwrap_or_default();
+        lines.push(format!(
+            "  {:<6} {:<8} {:<11} {:<7} {}{reason}",
+            word(item, "id"),
+            word(item, "state"),
+            since,
+            if item["high"] == true { "high" } else { "" },
+            cut.text(word(item, "title"), 70)
+        ));
+    }
+    lines
+}
+
+pub fn load(l: &Value, clock: Clock, _cut: &Cut) -> Vec<String> {
+    let mut lines = vec![format!("load since {}:", clock.day(&l["since"]))];
+    for s in array(l, "stations") {
+        lines.push(format!(
+            "  station {:<12} {:>7} h  now {}",
+            word(s, "label"),
+            number(&s["hours"]),
+            s["now"]
+        ));
+    }
+    for r in array(l, "roles") {
+        let at_work: Vec<_> = array(r, "at_work")
+            .iter()
+            .map(|t| word(t, "id"))
+            .collect();
+        let review: Vec<_> = array(r, "review")
+            .iter()
+            .map(|t| word(t, "id"))
+            .collect();
+        lines.push(format!(
+            "  {:<22} at work {:<26} write {} ({} high)  review {}",
+            word(r, "label"),
+            if at_work.is_empty() { "-".into() } else { at_work.join(" ") },
+            r["write"],
+            r["write_high"],
+            if review.is_empty() { "-".into() } else { review.join(" ") }
+        ));
+    }
+    lines
+}
+
+pub fn returns(r: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
+    let begin = if r["begin"].is_null() {
+        "-".into()
+    } else {
+        clock.day(&r["begin"])
+    };
+    let mut lines = vec![format!(
+        "returns since {begin}: {} kinds, {} days, {} returns whose cause is named, {} unnamed",
+        array(r, "kinds").len(),
+        array(r, "days").len(),
+        array(r, "items")
+            .iter()
+            .filter(|i| !array(i, "causes").is_empty())
+            .count(),
+        r["unnamed"]
+    )];
+    for k in array(r, "kinds") {
+        lines.push(format!(
+            "  {:<24} reviewed {:>4}  first pass {:>4}  returned {:>4}",
+            word(k, "label"),
+            k["reviewed"],
+            k["first"],
+            k["returned"]
+        ));
+    }
+    let causes: Vec<_> = array(r, "causes")
+        .iter()
+        .filter(|c| c["count"].as_i64().unwrap_or(0) > 0)
+        .map(|c| format!("{} {}", word(c, "label"), c["count"]))
+        .collect();
+    if !causes.is_empty() {
+        lines.push(format!("  causes: {}", causes.join(", ")));
+    }
+    for item in array(r, "items") {
+        let of = word(item, "task");
+        lines.push(format!(
+            "  {}  {:<6} {}  {}  {}{}",
+            clock.day(&item["at"]),
+            word(item, "issue"),
+            word(item, "kind"),
+            of,
+            if array(item, "causes").is_empty() {
+                String::new()
+            } else {
+                format!("[{}] ", array(item, "causes").iter().filter_map(Value::as_str).collect::<Vec<_>>().join(","))
+            },
+            cut.text(word(item, "text"), 160)
+        ));
+    }
+    lines
+}
+
+pub fn path(p: &Value, _clock: Clock, _cut: &Cut) -> Vec<String> {
+    let circle: Vec<_> = array(p, "circle")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    if !circle.is_empty() {
+        return vec![format!("the path: a circle through {}", circle.join(", "))];
+    }
+    let mut lines = vec![format!(
+        "path: {} issues, {} h left, {} h to the end",
+        array(p, "items").len(),
+        number(&p["left"]),
+        number(&p["hours"])
+    )];
+    for item in array(p, "items") {
+        let waits: Vec<String> = array(item, "waits")
+            .iter()
+            .chain(array(item, "after").iter())
+            .filter_map(Value::as_str)
+            .map(str::to_owned)
+            .collect();
+        lines.push(format!(
+            "  {:<6} {:<8}{} {:>6} h  begin {:>5} end {:>5} slack {:>5}  {}{}",
+            word(item, "id"),
+            word(item, "state"),
+            if item["critical"] == true { " *" } else { "  " },
+            number(&item["left"]),
+            number(&item["begin"]),
+            number(&item["end"]),
+            number(&item["slack"]),
+            if item["without_estimate"] == true { "no estimate  " } else { "" },
+            if waits.is_empty() { String::new() } else { format!("waits for {}", waits.join(" ")) }
+        ));
+    }
+    lines
+}
+
+pub fn wbs(w: &Value, clock: Clock, cut: &Cut, id: Option<&str>) -> Vec<String> {
+    let mut lines = Vec::new();
+    if w["made"].is_null() {
+        lines.push("wbs.md: no time of making".into());
+    } else {
+        lines.push(format!("wbs.md of {}", clock.day(&w["made"])));
+    }
+    let groups = array(w, "groups");
+    for g in groups {
+        lines.push(format!(
+            "  {:<8} {:<40} listed {:>4}  finished {:>4}",
+            word(g, "id"),
+            cut.text(word(g, "title"), 50),
+            g["listed"],
+            g["finished"]
+        ));
+    }
+    let mut items: Vec<&Value> = array(w, "items").iter().collect();
+    if let Some(id) = id {
+        let chosen: Vec<&Value> = items
+            .iter()
+            .copied()
+            .filter(|i| word(i, "id") == id || word(i, "parent") == id)
+            .collect();
+        if !chosen.is_empty() {
+            items = chosen;
+        } else {
+            lines.push(format!("  no issue {id} in the tree"));
+        }
+    }
+    for i in items {
+        let tasks: Vec<_> = array(i, "tasks")
+            .iter()
+            .map(|t| format!("{}({})", word(t, "key"), word(t, "state")))
+            .collect();
+        lines.push(format!(
+            "  {:<6} {:<9} {:<10}{} {} h left  {:<8} {}{}  [{}]",
+            word(i, "id"),
+            word(i, "state"),
+            match i["group"].as_str() {
+                Some(g) => g,
+                None => "-",
+            },
+            if i["high"] == true { " high" } else { "     " },
+            number(&i["left"]),
+            i["parent"].as_str().unwrap_or("-"),
+            cut.text(word(i, "title"), 60),
+            if i["blocked"] == true { " blocked" } else { "" },
+            tasks.join(" ")
+        ));
+    }
+    lines
+}
+
+pub fn cost(c: &Value, _clock: Clock, cut: &Cut) -> Vec<String> {
+    let mut lines = vec![format!(
+        "cost {}: {:.2} USD of {:.0}, {} h of runs, {} agents; output {}, input {}, cache read {}, cache write {}, {} tool uses{}",
+        word(c, "day"),
+        c["usd"].as_f64().unwrap_or(0.0),
+        c["limit"].as_f64().unwrap_or(0.0),
+        number(&c["hours"]),
+        c["agents"],
+        number(&c["output"]),
+        number(&c["input"]),
+        number(&c["cache_read"]),
+        number(&c["cache_write"]),
+        c["tool_uses"],
+        if c["unknown"].as_i64().unwrap_or(0) > 0 {
+            format!(", {} unknown", c["unknown"])
+        } else {
+            String::new()
+        }
+    )];
+    for item in array(c, "items") {
+        lines.push(format!(
+            "  {:<10} {:<10} {:>6} h  {:>7} USD  {}",
+            word(item, "id"),
+            word(item, "issue"),
+            number(&item["hours"]),
+            item["usd"].as_f64().unwrap_or(0.0),
+            cut.text(word(item, "title"), 60)
+        ));
+    }
+    lines
+}
+
+pub fn report(burn: &Value, wake: &Value, next: Option<&Value>, clock: Clock, cut: &Cut) -> Vec<String> {
+    let points = array(burn, "points");
+    let last = points.last().unwrap_or(&Value::Null);
+    let load = &wake["load"];
+    let mut lines = vec![format!(
+        "report {}: open {} ({} h left), in work {}, through, not pushed {}; sprint {} goal {}",
+        clock.day(&wake["at"]),
+        number(&last["all"]["count"]["left"]),
+        number(&last["all"]["hours"]["left"]),
+        load["in_work"],
+        load["through"],
+        word(&burn["sprint"], "id"),
+        burn["sprint"]["goal"]
+            .as_str()
+            .map_or("-".into(), |g| cut.text(g, 100))
+    )];
+    lines.extend(warnings(wake));
+    lines.extend(array(wake, "lines").iter().map(|l| {
+        format!(
+            "  {:<9} {:<18} {}",
+            word(l, "kind"),
+            format!("{} {}", word(l, "item"), word(l, "key")).trim(),
+            cut.text(word(l, "text"), 160)
+        )
+    }));
+    if let Some(n) = next {
+        lines.push(format!(
+            "next: in work {}, can be begun {}, refused {}, not through all tasks {}",
+            array(n, "in_work").len(),
+            array(n, "ready").len(),
+            array(n, "refused").len(),
+            n["not_through"]
+        ));
+    }
+    lines
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

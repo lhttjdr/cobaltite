@@ -53,8 +53,6 @@ pub struct Service {
     /// When the database was copied to another place.
     copied: Arc<Mutex<Option<i64>>>,
     goes_away: Arc<AtomicBool>,
-    /// `--write-ledger yes`
-    writes: Arc<AtomicBool>,
     epics: Arc<Mutex<Arc<pm_core::board::Epics>>>,
     usage: Arc<pm_core::reports::Usage>,
     history: Arc<pm_core::charts::History>,
@@ -128,7 +126,7 @@ impl Service {
         let usage = pm_core::reports::Usage::new(paths.database.with_file_name("usage"));
         Ok(Service {
             usage: Arc::new(usage),
-            history: Arc::new(pm_core::charts::History::new(config.places.ledger.clone())),
+            history: Arc::new(pm_core::charts::History::new(paths.database.clone(), config.places.ledger.clone())),
             store: Arc::new(Mutex::new(store)),
             path: Arc::new(paths.database),
             config: Arc::new(config),
@@ -142,7 +140,6 @@ impl Service {
             own: Arc::default(),
             copied: Arc::default(),
             goes_away: Arc::default(),
-            writes: Arc::default(),
             epics: Arc::default(),
             started: SystemTime::now(),
             loaded: Arc::default(),
@@ -307,8 +304,7 @@ impl Service {
     }
 
     fn own_lines(&self) -> Vec<(&'static str, String)> {
-        let half = self.is_half_switched().unwrap_or(false).then(|| ("SWITCH", "a switch was stopped on its way: the files rule, and nobody can write them. Stop the server, then pm-server switch-back".to_owned()));
-        let unwritten = self.rules_and_writes_nothing().then(|| ("SWITCH", "the service rules the ledger and writes none of its files: `--write-ledger yes` is missing in the unit of pm-server (tools/pm/SWITCH.md)".to_owned()));
+        let half = self.is_half_switched().unwrap_or(false).then(|| ("SWITCH", "a switch was stopped on its way: the files rule, and nobody can write them. Stop the server; the way back is closed".to_owned()));
         let nowhere_else = self.no_copy_elsewhere();
         let lines = self.machine_lines().unwrap_or_else(|r| vec![r.message]);
         let of_machines = lines.into_iter().map(|l| ("MACHINE", l));
@@ -319,7 +315,6 @@ impl Service {
             .map(|(kind, words)| (*kind, words.clone()))
             .chain(of_machines)
             .chain(half)
-            .chain(unwritten)
             .chain(nowhere_else)
             .chain(self.search.line_for_wake().map(|l| ("SEARCH", l)))
             .collect()
@@ -330,15 +325,6 @@ impl Service {
         self.goes_away.store(true, Ordering::Relaxed);
     }
 
-    /// This server writes the files of the ledger, once the service rules it.
-    pub fn writes_the_ledger(&self) {
-        self.writes.store(true, Ordering::Relaxed);
-    }
-
-    /// After a switch, or a way back which was refused: what is done here would stand in no file.
-    fn rules_and_writes_nothing(&self) -> bool {
-        !self.writes.load(Ordering::Relaxed) && self.lock().rules().unwrap_or(false)
-    }
 
     fn no_copy_elsewhere(&self) -> Option<(&'static str, String)> {
         let zone = Reader::open(&self.path).and_then(|r| r.zone()).ok()?;

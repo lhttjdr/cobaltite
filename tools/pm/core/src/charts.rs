@@ -1,14 +1,18 @@
-//! The charts of the PM, from the task files as each hour of the history of the ledger has them, and as they stand now
-//! (DESIGN.md, 7.8). After the switch the service writes and commits these files, so the history goes on.
+//! The charts of the PM, from the history of the database (`change`): the last state of each hour in which an issue or a
+//! task changed, and the state as it is now (DESIGN.md, 7.8). A database which was taken over from the old ledger keeps the
+//! history of the task files once, in the setting `chart-history`, so that the figures before the switch are the same; after
+//! that the history is played from `change`.
 
 use crate::board::{Around, DAY, Desk, Line, Whole};
 use crate::reports::rounded;
-use crate::rows::query;
+use crate::rows::{Fields as Row, Outside, Tx, query};
+use crate::templates::Template;
 use crate::work::text;
 use crate::{Reader, Result, internal};
 use pm_api::board::Category;
 use pm_api::charts::*;
 use regex::Regex;
+use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;
 use std::process::Command;
@@ -19,9 +23,14 @@ use std::time::Duration;
 const SINCE: &str = "2026-12-22 00:00";
 /// Before it there were no sprints of a day.
 const FIRST_SPRINT: &str = "2027-01-01";
+/// The setting in which the history of the old task files is kept once, for the points before the service took over.
+const CHART_HISTORY: &str = "chart-history";
+/// What `git grep` of the old task files looked for.
 const FIELDS: &str = "^(id|state|estimate_h|progress|priority|sprint):";
 /// Seconds for which an answer holds.
 const HOLDS: i64 = 60;
+
+type Rows = HashMap<String, Row>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum State {
@@ -51,9 +60,33 @@ impl State {
     pub(crate) fn is_over(self) -> bool {
         matches!(self, State::Done | State::Dropped)
     }
+
+    fn code(self) -> u8 {
+        match self {
+            State::Todo => 0,
+            State::Blocked => 1,
+            State::Doing => 2,
+            State::Review => 3,
+            State::Ready => 4,
+            State::Done => 5,
+            State::Dropped => 6,
+        }
+    }
+
+    fn from_code(code: u64) -> State {
+        match code {
+            1 => State::Blocked,
+            2 => State::Doing,
+            3 => State::Review,
+            4 => State::Ready,
+            5 => State::Done,
+            6 => State::Dropped,
+            _ => State::Todo,
+        }
+    }
 }
 
-/// An issue as its file has it.
+/// An issue as the history has it.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct One {
     pub state: State,
@@ -67,10 +100,38 @@ pub(crate) struct One {
 
 pub(crate) type Issues = HashMap<String, One>;
 
+/// The state of the old files which the backfill kept: the points before the switch, and the state the files had then.
+#[derive(Clone)]
+struct Backfill {
+    points: Vec<(i64, Arc<Issues>)>,
+    base: Arc<Issues>,
+    /// The last change which the backfill covers.
+    base_seq: i64,
+}
+
+struct Cached {
+    /// The last change which `historical` and `current` include.
+    seq: i64,
+    /// The hour of the clock at which the points were made.
+    hour: i64,
+    historical: Vec<(i64, Arc<Issues>)>,
+    current: Arc<Issues>,
+}
+
+impl Clone for Cached {
+    fn clone(&self) -> Cached {
+        Cached {
+            seq: self.seq,
+            hour: self.hour,
+            historical: self.historical.clone(),
+            current: self.current.clone(),
+        }
+    }
+}
+
 #[derive(Default)]
 struct Kept {
-    /// A commit never changes, so each is read once.
-    commits: HashMap<String, Arc<Issues>>,
+    cached: Option<Cached>,
     burn: Option<(i64, Vec<BurnPoint>, WithoutEstimate, Arc<Points>)>,
 }
 
@@ -78,6 +139,8 @@ pub(crate) type Points = Vec<(i64, Arc<Issues>)>;
 
 /// The history of the ledger.
 pub struct History {
+    database: PathBuf,
+    /// The ledger folder of the old files, read once by the backfill only; the history itself is in the database.
     ledger: PathBuf,
     kept: Mutex<Kept>,
 }
@@ -122,9 +185,239 @@ fn issues_of(lines: &str, skip: usize) -> Issues {
     found
 }
 
+fn encode_issues(issues: &Issues) -> Value {
+    let mut ids: Vec<&String> = issues.keys().collect();
+    ids.sort();
+    Value::Array(
+        ids.into_iter()
+            .map(|id| {
+                let one = &issues[id];
+                json!([
+                    id,
+                    one.state.code(),
+                    one.estimate,
+                    one.left,
+                    if one.high { 1 } else { 0 },
+                    one.sprint,
+                ])
+            })
+            .collect(),
+    )
+}
+
+fn decode_issues(value: &Value) -> Issues {
+    let mut found = Issues::new();
+    for row in value.as_array().into_iter().flatten() {
+        let Some(id) = row.get(0).and_then(Value::as_str) else {
+            continue;
+        };
+        let state = State::from_code(row.get(1).and_then(Value::as_u64).unwrap_or(0));
+        let one = One {
+            state,
+            estimate: row.get(2).and_then(Value::as_f64),
+            left: row.get(3).and_then(Value::as_f64).unwrap_or(0.0),
+            high: row.get(4).and_then(Value::as_u64).unwrap_or(0) != 0,
+            sprint: row
+                .get(5)
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned(),
+        };
+        found.insert(id.to_owned(), one);
+    }
+    found
+}
+
+fn decode_backfill(value: &Value) -> Option<Backfill> {
+    let base_seq = value.get("base_seq")?.as_i64()?;
+    let base = Arc::new(decode_issues(value.get("base")?));
+    let points = value
+        .get("points")?
+        .as_array()?
+        .iter()
+        .filter_map(|p| {
+            let at = p.get(0)?.as_i64()?;
+            let issues = Arc::new(decode_issues(p.get(1)?));
+            Some((at, issues))
+        })
+        .collect();
+    Some(Backfill {
+        points,
+        base,
+        base_seq,
+    })
+}
+
+fn encode_backfill(points: &[(i64, Issues)], base: &Issues, base_seq: i64) -> String {
+    let points: Vec<Value> = points
+        .iter()
+        .map(|(at, issues)| json!([at, encode_issues(issues)]))
+        .collect();
+    json!({
+        "base_seq": base_seq,
+        "base": encode_issues(base),
+        "points": points,
+    })
+    .to_string()
+}
+
+fn templates_of(reader: &Reader) -> Result<HashMap<(String, i64), Template>> {
+    let mut found = HashMap::new();
+    for row in query(
+        reader.connection(),
+        "SELECT name, version, text FROM template ORDER BY version",
+        &[],
+    )? {
+        if let Ok(template) = Template::parse(text(&row, "text")) {
+            found.insert(
+                (
+                    text(&row, "name").to_owned(),
+                    row["version"].as_i64().unwrap_or(0),
+                ),
+                template,
+            );
+        }
+    }
+    Ok(found)
+}
+
+/// The progress in % of an issue from its tasks and its template: that of the last task which is done; 100 when done.
+fn progress_of(
+    state: State,
+    issue: &Row,
+    tasks: &[(String, String)],
+    templates: &HashMap<(String, i64), Template>,
+) -> f64 {
+    if state == State::Done {
+        return 100.0;
+    }
+    let name = issue.get("template").and_then(Value::as_str);
+    let version = issue.get("template_version").and_then(Value::as_i64);
+    let Some(template) = name
+        .zip(version)
+        .and_then(|(n, v)| templates.get(&(n.to_owned(), v)))
+    else {
+        return 0.0;
+    };
+    tasks
+        .iter()
+        .filter(|(_, state)| state == "done")
+        .filter_map(|(key, _)| template.task(key).map(|k| k.progress))
+        .max()
+        .map_or(0.0, |p| p as f64)
+}
+
+fn apply_rows(items: &mut Rows, issues: &mut Rows, tasks: &mut Rows, rows: &[Value]) {
+    for row in rows {
+        let table = row["table"].as_str().unwrap_or_default();
+        let target = match table {
+            "item" => &mut *items,
+            "issue" => &mut *issues,
+            "task" => &mut *tasks,
+            _ => continue,
+        };
+        let key = row["key"]
+            .as_object()
+            .and_then(|k| {
+                k.get("id")
+                    .or_else(|| k.get("item"))
+                    .and_then(Value::as_str)
+            })
+            .unwrap_or_default();
+        if key.is_empty() {
+            continue;
+        }
+        let after = &row["after"];
+        if after.is_null() {
+            target.remove(key);
+        } else if let Some(after) = after.as_object() {
+            target
+                .entry(key.to_owned())
+                .or_default()
+                .extend(after.clone().into_iter());
+        }
+    }
+}
+
+fn touches(rows: &[Value]) -> bool {
+    rows.iter()
+        .any(|r| matches!(r["table"].as_str(), Some("item" | "issue" | "task")))
+}
+
+fn tasks_by_parent(items: &Rows, tasks: &Rows) -> HashMap<String, Vec<(String, String)>> {
+    let mut by_parent: HashMap<String, Vec<(String, String)>> = HashMap::new();
+    for (id, item) in items {
+        if item.get("kind").and_then(Value::as_str) != Some("task") {
+            continue;
+        }
+        let Some(parent) = item.get("parent").and_then(Value::as_str) else {
+            continue;
+        };
+        let key = tasks
+            .get(id)
+            .and_then(|t| t.get("key"))
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        let state = item
+            .get("state")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        by_parent
+            .entry(parent.to_owned())
+            .or_default()
+            .push((key, state));
+    }
+    by_parent
+}
+
+fn snapshot_of(
+    items: &Rows,
+    issues: &Rows,
+    tasks: &Rows,
+    templates: &HashMap<(String, i64), Template>,
+) -> Issues {
+    let by_parent = tasks_by_parent(items, tasks);
+    let mut found = Issues::new();
+    for (id, item) in items {
+        if item.get("kind").and_then(Value::as_str) != Some("issue") || !id.starts_with('T') {
+            continue;
+        }
+        let row = issues.get(id).cloned().unwrap_or_default();
+        let state = State::of(
+            item.get("state")
+                .and_then(Value::as_str)
+                .unwrap_or_default(),
+        );
+        let own = by_parent.get(id).map(Vec::as_slice).unwrap_or_default();
+        let progress = progress_of(state, &row, own, templates);
+        found.insert(
+            id.clone(),
+            One {
+                state,
+                estimate: row.get("estimate_h").and_then(Value::as_f64),
+                left: if state.is_over() {
+                    0.0
+                } else {
+                    1.0 - progress / 100.0
+                },
+                high: row.get("priority").and_then(Value::as_str) == Some("high"),
+                sprint: row
+                    .get("sprint")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_owned(),
+            },
+        );
+    }
+    found
+}
+
 impl History {
-    pub fn new(ledger: PathBuf) -> History {
+    pub fn new(database: PathBuf, ledger: PathBuf) -> History {
         History {
+            database,
             ledger,
             kept: Mutex::default(),
         }
@@ -145,8 +438,8 @@ impl History {
         )))
     }
 
-    /// The last commit of each hour, and the files as they are now.
-    fn points(&self, kept: &mut Kept, now: i64) -> Result<Points> {
+    /// The points of the old task files: the last commit of each hour, and the files as they are now.
+    fn git_points(&self) -> Result<(Vec<(i64, Issues)>, Issues)> {
         let since = format!("--since={SINCE}");
         let log = ["log", "main", &since, "--format=%H %ct", "--", "tasks"];
         let mut hours: BTreeMap<i64, (i64, String)> = BTreeMap::new();
@@ -159,23 +452,330 @@ impl History {
                     .or_insert((at, commit.to_owned()));
             }
         }
-        let mut points = Points::new();
+        let mut points = Vec::new();
         for (at, commit) in hours.into_values() {
-            let issues = match kept.commits.get(&commit) {
-                Some(issues) => issues.clone(),
-                None => {
-                    let words = ["grep", "-E", "-e", FIELDS, &commit, "--", "tasks"];
-                    let issues = Arc::new(issues_of(&self.git(&words, true)?, 1));
-                    kept.commits.insert(commit, issues.clone());
-                    issues
-                }
-            };
+            let words = ["grep", "-E", "-e", FIELDS, &commit, "--", "tasks"];
+            let issues = issues_of(&self.git(&words, true)?, 1);
             points.push((at, issues));
         }
         let words = ["grep", "--untracked", "-E", "-e", FIELDS, "--", "tasks"];
         let present = issues_of(&self.git(&words, true)?, 0);
-        points.push((now, Arc::new(present)));
-        Ok(points)
+        Ok((points, present))
+    }
+
+    fn read_setting(reader: &Reader) -> Result<Option<String>> {
+        let mut rows = query(
+            reader.connection(),
+            "SELECT text FROM setting WHERE name = ?1 ORDER BY version DESC LIMIT 1",
+            &[&CHART_HISTORY],
+        )?;
+        Ok(rows
+            .pop()
+            .map(|r| text(&r, "text").to_owned())
+            .filter(|t| !t.is_empty()))
+    }
+
+    /// Keeps the history of the old files in the database, once, before it is deleted there.
+    fn write_backfill(
+        &self,
+        now: i64,
+        points: &[(i64, Issues)],
+        base: &Issues,
+    ) -> Result<Backfill> {
+        let mut connection = rusqlite::Connection::open(&self.database).map_err(internal)?;
+        connection
+            .busy_timeout(Duration::from_secs(10))
+            .map_err(internal)?;
+        connection
+            .pragma_update(None, "foreign_keys", true)
+            .map_err(internal)?;
+        let outside = Outside::default();
+        let mut tx = Tx::begin(&mut connection, &outside, now)?;
+        let base_seq = tx.seq - 1;
+        let have = tx
+            .query(
+                "SELECT text FROM setting WHERE name = ?1 ORDER BY version DESC LIMIT 1",
+                &[&CHART_HISTORY],
+            )?
+            .pop();
+        if let Some(row) = have
+            && let Ok(value) = serde_json::from_str(text(&row, "text"))
+            && let Some(found) = decode_backfill(&value)
+        {
+            return Ok(found);
+        }
+        let encoded = encode_backfill(points, base, base_seq);
+        let server = pm_api::Actor {
+            user: "server".into(),
+            run: None,
+        };
+        crate::requests::keep_version(&mut tx, &server, "setting", CHART_HISTORY, &encoded)?;
+        tx.commit(crate::rows::fields(json!({
+            "user": "server", "verb": "chart_history", "fingerprint": "", "answer": "{}",
+        })))?;
+        let value: Value = serde_json::from_str(&encoded).map_err(internal)?;
+        decode_backfill(&value).ok_or_else(|| internal("the chart history could not be read back"))
+    }
+
+    fn backfill(&self, reader: &Reader, now: i64) -> Result<Option<Backfill>> {
+        if let Some(text) = Self::read_setting(reader)?
+            && let Ok(value) = serde_json::from_str(&text)
+            && let Some(found) = decode_backfill(&value)
+        {
+            return Ok(Some(found));
+        }
+        let has_issues: i64 = reader
+            .connection()
+            .query_row("SELECT count(*) FROM item WHERE kind = 'issue'", [], |r| r.get(0))
+            .map_err(internal)?;
+        if has_issues == 0 {
+            return Ok(None);
+        }
+        let (points, present) = match self.git_points() {
+            Ok(found) => found,
+            Err(_) => return Ok(None),
+        };
+        if points.is_empty() || present.is_empty() {
+            return Ok(None);
+        }
+        Ok(Some(self.write_backfill(now, &points, &present)?))
+    }
+
+    fn rebuild(&self, reader: &Reader, now: i64) -> Result<Cached> {
+        let templates = templates_of(reader)?;
+        let since: i64 = reader
+            .connection()
+            .query_row("SELECT unixepoch(?1, 'utc')", [SINCE], |r| r.get(0))
+            .map_err(internal)?;
+        if let Some(backfill) = self.backfill(reader, now)? {
+            return self.rebuild_backfill(reader, &templates, &backfill, now);
+        }
+        let mut items = Rows::new();
+        let mut issues = Rows::new();
+        let mut tasks = Rows::new();
+        let mut historical: Vec<(i64, Arc<Issues>)> = Vec::new();
+        let mut hour: Option<i64> = None;
+        let mut last_at = 0;
+        let rows = query(
+            reader.connection(),
+            "SELECT seq, at, fields FROM change ORDER BY at, seq",
+            &[],
+        )?;
+        for change in rows {
+            let Ok(fields) = serde_json::from_str::<Vec<Value>>(text(&change, "fields")) else {
+                continue;
+            };
+            if !touches(&fields) {
+                continue;
+            }
+            let at = change["at"].as_i64().unwrap_or(0);
+            if at >= since {
+                let of_hour = at.div_euclid(3600);
+                if hour != Some(of_hour) {
+                    if hour.is_some() {
+                        let snap = snapshot_of(&items, &issues, &tasks, &templates);
+                        historical.push((last_at, Arc::new(snap)));
+                    }
+                    hour = Some(of_hour);
+                }
+                last_at = at;
+            }
+            apply_rows(&mut items, &mut issues, &mut tasks, &fields);
+        }
+        if hour.is_some() {
+            let snap = snapshot_of(&items, &issues, &tasks, &templates);
+            historical.push((last_at, Arc::new(snap)));
+        }
+        let current = Arc::new(snapshot_of(&items, &issues, &tasks, &templates));
+        let seq: i64 = reader
+            .connection()
+            .query_row("SELECT coalesce(max(seq), 0) FROM change", [], |r| r.get(0))
+            .map_err(internal)?;
+        let hour_now = now.div_euclid(3600);
+        historical.retain(|(at, _)| at.div_euclid(3600) < hour_now);
+        Ok(Cached {
+            seq,
+            hour: hour_now,
+            historical,
+            current,
+        })
+    }
+
+    fn rebuild_backfill(
+        &self,
+        reader: &Reader,
+        templates: &HashMap<(String, i64), Template>,
+        backfill: &Backfill,
+        now: i64,
+    ) -> Result<Cached> {
+        // The rows at the backfill, for the progress of changes after it.
+        let mut items = Rows::new();
+        let mut issues = Rows::new();
+        let mut tasks = Rows::new();
+        for change in query(
+            reader.connection(),
+            "SELECT fields FROM change WHERE seq <= ?1 ORDER BY seq",
+            &[&backfill.base_seq],
+        )? {
+            let Ok(fields) = serde_json::from_str::<Vec<Value>>(text(&change, "fields")) else {
+                continue;
+            };
+            apply_rows(&mut items, &mut issues, &mut tasks, &fields);
+        }
+        let mut one: Issues = (*backfill.base).clone();
+        let mut progress: HashMap<String, f64> = one
+            .iter()
+            .map(|(id, o)| {
+                let p = if o.state.is_over() {
+                    100.0
+                } else {
+                    ((1.0 - o.left) * 100.0).clamp(0.0, 100.0)
+                };
+                (id.clone(), p)
+            })
+            .collect();
+        let mut historical = backfill.points.clone();
+        let mut hour: Option<i64> = None;
+        let mut last_at = 0;
+        let changes = query(
+            reader.connection(),
+            "SELECT seq, at, items, fields FROM change WHERE seq > ?1 AND fields <> '[]' ORDER BY seq",
+            &[&backfill.base_seq],
+        )?;
+        for change in changes {
+            let Ok(fields) = serde_json::from_str::<Vec<Value>>(text(&change, "fields")) else {
+                continue;
+            };
+            if !touches(&fields) {
+                continue;
+            }
+            let at = change["at"].as_i64().unwrap_or(0);
+            let of_hour = at.div_euclid(3600);
+            if hour != Some(of_hour) {
+                if hour.is_some() {
+                    historical.push((last_at, Arc::new(one.clone())));
+                }
+                hour = Some(of_hour);
+            }
+            apply_rows(&mut items, &mut issues, &mut tasks, &fields);
+            let raw = text(&change, "fields");
+            let tokens: Vec<&str> = text(&change, "items").split_whitespace().collect();
+            let any_task_row = raw.contains("\"table\":\"task\"");
+            let key_id = raw.contains("\"key\":{\"id\":\"");
+            let mut affected: HashSet<String> = HashSet::new();
+            for row in &fields {
+                match row["table"].as_str() {
+                    Some("item") => {
+                        if let Some(id) = row["key"]["id"].as_str() {
+                            let owner = crate::names::owner_of(id);
+                            if crate::ledger::is_issue(owner) {
+                                affected.insert(owner.to_owned());
+                            }
+                        }
+                    }
+                    Some("issue") | Some("task") => {
+                        if let Some(id) = row["key"]["item"].as_str() {
+                            let owner = crate::names::owner_of(id);
+                            if crate::ledger::is_issue(owner) {
+                                affected.insert(owner.to_owned());
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            let by_parent = if affected.is_empty() {
+                HashMap::new()
+            } else {
+                tasks_by_parent(&items, &tasks)
+            };
+            for id in affected {
+                let Some(item) = items.get(&id) else {
+                    one.remove(&id);
+                    progress.remove(&id);
+                    continue;
+                };
+                let state =
+                    State::of(item.get("state").and_then(Value::as_str).unwrap_or_default());
+                let row = issues.get(&id).cloned().unwrap_or_default();
+                let mine = tokens
+                    .iter()
+                    .any(|i| crate::names::owner_of(i) == id.as_str());
+                let task_touched = tokens
+                    .iter()
+                    .any(|i| *i != id.as_str() && crate::names::owner_of(i) == id.as_str());
+                let trigger = mine && (any_task_row || key_id && task_touched);
+                let have_template = row
+                    .get("template_version")
+                    .map(|v| !v.is_null())
+                    .unwrap_or(false);
+                let own_tasks = by_parent.get(&id).map(Vec::as_slice).unwrap_or_default();
+                let computed = progress_of(state, &row, own_tasks, templates);
+                let p = if trigger && have_template {
+                    computed
+                } else {
+                    *progress.get(&id).unwrap_or(&computed)
+                };
+                progress.insert(id.clone(), p);
+                one.insert(
+                    id.clone(),
+                    One {
+                        state,
+                        estimate: row.get("estimate_h").and_then(Value::as_f64),
+                        left: if state.is_over() {
+                            0.0
+                        } else {
+                            1.0 - p / 100.0
+                        },
+                        high: row.get("priority").and_then(Value::as_str) == Some("high"),
+                        sprint: row
+                            .get("sprint")
+                            .and_then(Value::as_str)
+                            .unwrap_or_default()
+                            .to_owned(),
+                    },
+                );
+            }
+            last_at = at;
+        }
+        if hour.is_some() {
+            historical.push((last_at, Arc::new(one.clone())));
+        }
+        let seq: i64 = reader
+            .connection()
+            .query_row("SELECT coalesce(max(seq), 0) FROM change", [], |r| r.get(0))
+            .map_err(internal)?;
+        let hour_now = now.div_euclid(3600);
+        historical.retain(|(at, _)| at.div_euclid(3600) < hour_now);
+        Ok(Cached {
+            seq,
+            hour: hour_now,
+            historical,
+            current: Arc::new(one),
+        })
+    }
+
+    fn state_points(
+        &self,
+        kept: &mut Kept,
+        now: i64,
+    ) -> Result<(Vec<(i64, Arc<Issues>)>, Arc<Issues>)> {
+        let reader = Reader::open(&self.database)
+            .map_err(|e| internal(format!("the history of the ledger: {}", e.message)))?;
+        let seq: i64 = reader
+            .connection()
+            .query_row("SELECT coalesce(max(seq), 0) FROM change", [], |r| r.get(0))
+            .map_err(|e| internal(format!("the history of the ledger: {e}")))?;
+        if let Some(cached) = &kept.cached
+            && cached.seq == seq
+            && cached.hour == now.div_euclid(3600)
+        {
+            return Ok((cached.historical.clone(), cached.current.clone()));
+        }
+        let built = self.rebuild(&reader, now)?;
+        let result = (built.historical.clone(), built.current.clone());
+        kept.cached = Some(built);
+        Ok(result)
     }
 
     /// Reads what is not read yet: the first time it takes long.
@@ -195,7 +795,9 @@ impl History {
         {
             return Ok((burn.clone(), without.clone(), points.clone()));
         }
-        let points = self.points(&mut kept, now)?;
+        let (mut historical, current) = self.state_points(&mut kept, now)?;
+        historical.push((now, current));
+        let points: Points = historical;
         let (all, high) = (counts(&points, |_| true), counts(&points, |i| i.high));
         let times = points.iter().map(|p| p.0);
         let burn: Vec<BurnPoint> = times
@@ -341,7 +943,7 @@ impl Reader {
             let Some(issue) = present.get(id).filter(|i| !i.state.is_over()) else {
                 continue;
             };
-            // The reviews know of work which the file does not say yet.
+            // The reviews know of work which the history does not say yet.
             let events = || lines.get(id).into_iter().flatten().map(|l| l.at);
             let start = begun
                 .get(id)
@@ -542,7 +1144,7 @@ impl Reader {
         };
         for row in desk.rows(sql, &[])? {
             let id = text(&row, "id");
-            // Only the files know when it was done; one of this minute is not in them yet.
+            // Only the history knows when it was done; one not in it yet is left out.
             let Some(over) = over.get(id) else { continue };
             answer.finished += 1;
             let worked = row["worked"].as_f64().unwrap_or(0.0) / 60.0;
@@ -1159,7 +1761,7 @@ impl Reader {
     }
 
     /// The sprint of today from 09:00 on, before that hour the one which goes on or comes first. Its issues are those of the
-    /// service when it has them, else those whose file names the day.
+    /// service when they have them, else those whose `sprint` names the day.
     fn sprint_burn(&self, points: &Points, around: &Around<'_>) -> Result<SprintBurn> {
         let now = around.now;
         let sql = "WITH t AS (SELECT date(?1, 'unixepoch', 'localtime') AS day, strftime('%H', ?1, 'unixepoch', 'localtime') AS hour),

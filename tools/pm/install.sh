@@ -48,7 +48,6 @@ flock -n 9 || { echo "install: another install.sh is at work. Nothing was done."
 mkdir -p "$bin" "$units"
 target=${CARGO_TARGET_DIR:-$home/target}
 own=("$reporter.service" "$server.service")
-[ -n "$suffix" ] || own+=(pm-compare.service pm-compare.timer)
 databases=(pm.db pm.db-wal pm.db-shm machines.db machines.db-wal machines.db-shm pm-steps.db pm-steps.db-wal pm-steps.db-shm)
 is_up() { [[ $(state "$1") =~ ^(active|activating|reloading)$ ]]; }
 say() { echo "$@" 2> /dev/null || true; } # whoever read it may be gone
@@ -63,10 +62,10 @@ unit() { # <name>: its text, for a rehearsal with folders and port of its own
     # A word which was not replaced would lead to the service in use.
     if grep -E '%h/(\.cobaltite|Workspaces)/|8766' <<< "$text" >&2; then echo "install: this line of $1 is of the service in use" >&2; return 1; fi
   fi
-  # What was added to the one in use stays: `--write-ledger yes` since the switch (11.5), `--copy-command` with the right to copy.
+  # What was added to the one in use stays: `--copy-command` with the right to copy.
   local now="$units/$1" option more=
   if [ "$1" = "$server.service" ] && [ -e "$now" ]; then
-    for option in '--write-ledger yes' '--copy-command ("[^"]*"|[^ ]+)'; do
+    for option in '--copy-command ("[^"]*"|[^ ]+)'; do
       if [[ $(grep '^ExecStart=' "$now") =~ (\ $option)(\ |$) ]]; then more+=${BASH_REMATCH[1]}; fi
     done
     text=$(awk -v more="$more" '/^ExecStart=/ { $0 = $0 more } { print }' <<< "$text")
@@ -180,8 +179,7 @@ for name in "${own[@]}"; do install -m 644 "$home/units.new/$name" "$units/$name
 systemctl --user daemon-reload
 say "installed in $bin: $("$bin/pm" --version), $(git -C "$here" rev-parse --short HEAD)"
 if [ -z "$goes_on" ]; then
-  timer=pm-compare.timer; [ -z "$suffix" ] || timer=
-  say "first time: systemctl --user enable --now $server $reporter $timer    later: this script does it"
+  say "first time: systemctl --user enable --now $server $reporter    later: this script does it"
   say "the way back: $here/uninstall.sh"; exit 0
 fi
 steps=; [ -e "$home/pm-steps.db" ] && steps=1

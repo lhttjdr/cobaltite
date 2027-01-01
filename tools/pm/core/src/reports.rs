@@ -1,6 +1,6 @@
 //! The page 成本, and what it has in common with 测试机: to what a run or an agent belongs (DESIGN.md, 6.4, 9.10).
 //!
-//! The money of a day is laid on the runs by their minutes, as `.claude/ledger/cost.py` does it. The rule of 6.4, by the minutes of
+//! The money of a day is laid on the runs by their minutes. The rule of 6.4, by the minutes of
 //! each machine and with idle time apart, comes with the cost of a report.
 
 use crate::agents::seconds;

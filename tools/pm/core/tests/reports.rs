@@ -14,7 +14,6 @@ use std::sync::atomic::Ordering;
 use support::*;
 
 const MIN: i64 = 60;
-const HEAD: &str = "| 任务 | 名称 | 状态 | 剩余 | 最早开始 | 最早完成 | 最迟开始 | 最迟完成 | 余量 | 等待 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n";
 
 /// A ledger of files which a service follows, with a database of the machines and the counts of the agents.
 struct World {
@@ -550,7 +549,7 @@ fn what_is_recorded_of_an_issue() {
     // The line names its kind of work.
     assert_eq!(bars(3), [(work, at("13:00"), Some(at("13:30")))]);
     assert_eq!(one.tasks[2].passed, None);
-    assert_eq!(times.forecast, None, "there is no network.md");
+    assert_eq!(times.forecast, None, "no forecast until slice 4");
 }
 
 /// After the switch the hours stand in their table, by issue or by task.
@@ -577,36 +576,14 @@ fn hours_of_the_service() {
 }
 
 #[test]
-fn the_forecast_of_the_network() {
+fn the_forecast_is_null_until_slice_4() {
     let w = World::new(&[file("T0001", "state: todo\n", "")], &[]);
-    let row = |id: &str, begin: &str, end: &str, slack: &str, waits: &str| {
-        format!(
-            "| [{id}](tasks/{id}-a.md) | Name {id} | todo | 2.5 h | {begin} h | {end} h | 0 h | 0 h | {slack} | {waits} |\n"
-        )
-    };
-    let text = format!(
-        "# AOV 和 AOE（2026-12-31 14:30）\n\n| [T0009](x) | no table of it |\n\n{HEAD}{}{}\n## 独立的任务\n\n{HEAD}{}| broken |\n",
-        row("T0002", "2.5", "5", "**0** ", "T0001、T0007（排队）"),
-        row("T0001", "0", "2.5", "**0** ", ""),
-        row("T0003", "0", "1", "4 h", "")
-    );
-    std::fs::write(w.repository.join(".claude/ledger/network.md"), text).unwrap();
-    let forecast = w.times().forecast.unwrap();
-    assert_eq!(forecast.at, local(&w.test, "2026-12-31 14:30"));
-    let rows: Vec<_> = forecast
-        .items
-        .iter()
-        .map(|i| (i.id.as_str(), i.title.as_str(), i.begin, i.end, i.slack))
-        .collect();
-    assert_eq!(
-        rows,
-        [
-            ("T0001", "标题 T0001", 0.0, 2.5, 0.0),
-            ("T0002", "Name T0002", 2.5, 5.0, 0.0),
-            ("T0003", "Name T0003", 0.0, 1.0, 4.0),
-        ]
-    );
-    assert_eq!(forecast.items[1].waits, ["T0001", "T0007"]);
+    std::fs::write(
+        w.repository.join(".claude/ledger/network.md"),
+        "# AOV 和 AOE（2026-12-31 14:30）\n",
+    )
+    .unwrap();
+    assert_eq!(w.times().forecast, None);
 }
 
 /// Just after midnight `pool.sh spend` still names the day before.

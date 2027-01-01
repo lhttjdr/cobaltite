@@ -74,7 +74,7 @@ fn guard(ledger: &Path, on: bool, at: At) -> Result<()> {
     Ok(())
 }
 
-/// The newest comparison of the service with the files (`compare.py --live`), a line of `compare.tsv` beside the database, has
+/// The newest comparison of the service with the files, a line of `compare.tsv` beside the database, has
 /// nothing unexplained and is of the last hour; or the PM says why not.
 pub fn compared(database: &Path, now: i64, explained: Option<&str>) -> Result<String> {
     let path = database.with_file_name("compare.tsv");
@@ -98,7 +98,7 @@ pub fn compared(database: &Path, now: i64, explained: Option<&str>) -> Result<St
             "the comparison with the files: {problem}. The PM: {words}"
         )),
         None => Err(bad(format!(
-            "The comparison with the files ({}): {problem}. Run tools/pm/compare.py --live; when you know the cause, say it: --explained \"…\". Nothing was switched.",
+            "The comparison with the files ({}): {problem}. When you know the cause, say it: --explained \"…\". Nothing was switched.",
             path.display()
         ))),
     }

@@ -141,7 +141,7 @@ async fn wbs(service: Data<Service>, http: HttpRequest) -> Answered {
 }
 
 impl Service {
-    /// The charts read each hour of the history of the ledger once: before somebody asks for them.
+    /// The charts read the history in the database once: before somebody asks for them.
     pub fn read_the_history(&self) -> pm_core::Result<()> {
         self.history.warm(self.now())
     }

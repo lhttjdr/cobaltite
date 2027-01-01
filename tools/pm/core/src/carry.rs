@@ -56,7 +56,7 @@ pub fn renew(database: &Path, ready: &dyn Fn() -> Result<()>) -> Result<Option<R
             .is_some_and(|m| text(m, "text") != "mirror")
         {
             return Err(bad(
-                "This database rules the ledger and has steps in the place of tasks: go back to the files with the program of before (pm-server switch-back), then start this one.",
+                "This database rules the ledger and has steps in the place of tasks: it is not converted. Start this program with a new database, or with the program which made it.",
             ));
         }
         if aside.exists() {

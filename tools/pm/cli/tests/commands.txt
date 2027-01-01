@@ -7,6 +7,27 @@ pm, run R0001. Give this with every command:
 $ pm wake
 wake <time>: 1 lines · in work 0 · through, not pushed 0 · reviews waiting: none
 PEOPLE                       <day>  55 added (<commit> The first commit)
+$ pm report
+report <day>: open 0 (0 h left), in work 0, through, not pushed 0; sprint <date> goal -
+  PEOPLE                       55 added (<commit> The first commit)
+$ pm stats burn
+burn: 1 points, open 0 of which 0 without estimate (0 high), 0 h left
+sprint <date> <day> to <time>: 0 issues, 0 without estimate, goal -
+  <day>  open    0        0 h  todo 0 doing 0 review 0 ready 0 done 0 dropped 0  | high    0       0 h
+$ pm stats flow
+ages since <day>: took: too few finished
+load since <day>:
+  station 测试机                0 h  now 0
+  station 推送                 0 h  now 0
+  station 您的回答               0 h  now 0
+$ pm stats returns
+returns since -: 0 kinds, 0 days, 0 returns whose cause is named, 0 unnamed
+$ pm stats cost 2026-12-30
+cost <date>: 0.00 USD of 45, - h of runs, 0 agents; output 0, input 0, cache read 0, cache write 0, 0 tool uses
+$ pm path
+path: 0 issues, 0 h left, 0 h to the end
+$ pm tree
+wbs.md: no time of making
 $ pm -t {R0001} brief
 You are 项目经理 (chief, pm), run R0001.
 Give this with every command: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0001.…
@@ -555,14 +576,14 @@ T0003 has no task none. Its tasks: study, design, code, unit.
 
 # A sprint
 $ pm -t {R0001} sprint goal 2100-01-01 "Threads run"
-2100-01-01: the goal is written
+<date>: the goal is written
 $ pm -t {R0001} sprint choose 2100-01-01 T0001 T0003 --why "both small"
-2100-01-01: with T0001
-2100-01-01: with T0003
+<date>: with T0001
+<date>: with T0003
 $ pm -t {R0001} sprint remove 2100-01-01 T0003 --why "too much"
-2100-01-01: without T0003
+<date>: without T0003
 $ pm sprint show 2100-01-01
-2100-01-01 · planned · <day> to <day>
+<date> · planned · <day> to <day>
   goal: Threads run
   chosen 1 · done of them 0 (0 %) · added 0 · done, not chosen 0 · back 0 · dropped 0
   T0001  start  doing       线程
@@ -572,15 +593,15 @@ $ pm sprint show 2100-01-01
 $ pm list --sprint 2100-01-01
 T0001      doing              0 %     4 h  线程
 $ pm -t {R0001} sprint reached 2100-01-01 yes
-The sprint 2100-01-01 is planned: whether its goal was reached is said after its end.
+The sprint <date> is planned: whether its goal was reached is said after its end.
 [1]
 $ pm -t {R0001} sprint cancel 2100-01-01 --why "holiday"
 chief (pm) does this only as the user told: --told "<words of the user>".
 [1]
 $ pm -t {R0001} sprint cancel 2100-01-01 --why "holiday" --told "no work that day"
-2100-01-01 is cancelled, its issues are back in the backlog
+<date> is cancelled, its issues are back in the backlog
 $ pm show 2100-01-01
-2100-01-01 · cancelled · <day> to <day>
+<date> · cancelled · <day> to <day>
   goal: Threads run
   chosen 1 · done of them 0 (0 %) · added 0 · done, not chosen 0 · back 1 · dropped 0
   T0001  start  back        线程 · red: row 6 too
@@ -786,11 +807,11 @@ $ pm history pm
 82 <day> chief set_state T0002 (later): - after T0001; + waits_for T0001; state: doing → blocked; + entry blocked: later
 83 <day> chief set_fields T0002: small: 0 → 1
 84 <day> chief new_issue T0003: + item Small one; + issue; + item 调查; + task; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section a
-85 <day> chief set_goal 2100-01-01: + item Sprint 2100-01-01; + sprint
+85 <day> chief set_goal <date>: + item Sprint <date>; + sprint
 86 <day> chief choose_issue T0001 (both small): + sprint_issue
 87 <day> chief choose_issue T0003 (both small): + sprint_issue
 88 <day> chief unchoose_issue T0003 (too much): - sprint_issue
-89 <day> chief cancel_sprint 2100-01-01 (holiday (told to the PM: no work that day)): cause: – → rows were not compared with the pages; outcome: – → back; red: – → row 6 too; state: planned → cancelled; + item Sprint 01-01 收尾; + issue; + item 报告;…
+89 <day> chief cancel_sprint <date> (holiday (told to the PM: no work that day)): cause: – → rows were not compared with the pages; outcome: – → back; red: – → row 6 too; state: planned → cancelled; + item Sprint 01-01 收尾; + issue; + item 报告;…
 90 <day> chief new_issue T0005: + item Joined; + issue; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section a
 96 <day> chief join T0005: joined_commit: – → abc1234
 97 <day> chief open_delivery B001: + item Delivery 1; + delivery; + item 集成用例; + task; + item 合并; + task; + item 集成测试; + task; + item 文档检查; + task; + item 推送; + task; + contains T0005; T0005 deli…
