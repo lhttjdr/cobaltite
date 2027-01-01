@@ -1,0 +1,7 @@
+v2star: RAN 
+v2set: RAN 
+v16col: RAN 
+h2ws: ABCD RAN 
+a4own: RAN 
+d7own: ONE 
+both: /home/demo/.cobaltite/scratch-moved/T1390-des/r/both.cbl:1:8: warning: E has neither a PROCEDURE DIVISION nor END PROGRAM before PROGRAM-ID M, so it does nothing: a source unit before another one has 

@@ -1,0 +1,250 @@
+statement	marks made by	way	rows
+SORT with procedures, RETURN gives a record	READ of a shorter record, IBM	run	CHK-169, CHK-174, CHK-175
+SORT with procedures, RETURN gives a record	READ of a shorter record, IBM	compiled	CHK-169, CHK-174, CHK-175
+SORT with procedures, RETURN gives a record	READ of a shorter record, IBM	java	CHK-169, CHK-174, CHK-175
+SORT with procedures, RETURN gives a record	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-169 (one rule, the marks differ only in who made them)
+SORT with procedures, RETURN gives a record	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-169 (one rule, the marks differ only in who made them)
+SORT with procedures, RETURN gives a record	ACCEPT ... FROM ENVIRONMENT, MF	java	none: Java refuses ACCEPT ... FROM ENVIRONMENT (CHK-169 (one rule, the marks differ only in who made them))
+SORT with procedures, RETURN gives a record	READ with HOSTFD, MF	run	CHK-181
+SORT with procedures, RETURN gives a record	READ with HOSTFD, MF	compiled	CHK-181
+SORT with procedures, RETURN gives a record	READ with HOSTFD, MF	java	CHK-181
+SORT with procedures, RETURN gives a record	a NULL with UNSAFE_NULL=YES (not known)	run	CHK-181
+SORT with procedures, RETURN gives a record	a NULL with UNSAFE_NULL=YES (not known)	compiled	CHK-181
+SORT with procedures, RETURN gives a record	a NULL with UNSAFE_NULL=YES (not known)	java	CHK-181
+RETURN at the end	READ of a shorter record, IBM	run	CHK-176
+RETURN at the end	READ of a shorter record, IBM	compiled	CHK-176
+RETURN at the end	READ of a shorter record, IBM	java	CHK-176
+RETURN at the end	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-176
+RETURN at the end	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-176
+RETURN at the end	ACCEPT ... FROM ENVIRONMENT, MF	java	none: Java refuses ACCEPT ... FROM ENVIRONMENT (CHK-176)
+RETURN at the end	READ with HOSTFD, MF	run	CHK-176
+RETURN at the end	READ with HOSTFD, MF	compiled	CHK-176
+RETURN at the end	READ with HOSTFD, MF	java	CHK-176
+RETURN at the end	a NULL with UNSAFE_NULL=YES (not known)	run	CHK-181
+RETURN at the end	a NULL with UNSAFE_NULL=YES (not known)	compiled	CHK-181
+RETURN at the end	a NULL with UNSAFE_NULL=YES (not known)	java	CHK-181
+SORT USING GIVING, MERGE, SORT-RETURN	READ of a shorter record, IBM	run	CHK-170
+SORT USING GIVING, MERGE, SORT-RETURN	READ of a shorter record, IBM	compiled	CHK-170
+SORT USING GIVING, MERGE, SORT-RETURN	READ of a shorter record, IBM	java	CHK-170
+SORT USING GIVING, MERGE, SORT-RETURN	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-170
+SORT USING GIVING, MERGE, SORT-RETURN	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-170
+SORT USING GIVING, MERGE, SORT-RETURN	ACCEPT ... FROM ENVIRONMENT, MF	java	none: Java refuses ACCEPT ... FROM ENVIRONMENT (CHK-170)
+SORT USING GIVING, MERGE, SORT-RETURN	READ with HOSTFD, MF	run	CHK-181
+SORT USING GIVING, MERGE, SORT-RETURN	READ with HOSTFD, MF	compiled	CHK-181
+SORT USING GIVING, MERGE, SORT-RETURN	READ with HOSTFD, MF	java	CHK-181
+SORT USING GIVING, MERGE, SORT-RETURN	a NULL with UNSAFE_NULL=YES (not known)	run	CHK-181
+SORT USING GIVING, MERGE, SORT-RETURN	a NULL with UNSAFE_NULL=YES (not known)	compiled	CHK-181
+SORT USING GIVING, MERGE, SORT-RETURN	a NULL with UNSAFE_NULL=YES (not known)	java	CHK-181
+SORT of a table	READ of a shorter record, IBM	run	CHK-171
+SORT of a table	READ of a shorter record, IBM	compiled	CHK-171
+SORT of a table	READ of a shorter record, IBM	java	none: refused in Java: SORT of a table (CHK-171 has java no or says so)
+SORT of a table	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-171
+SORT of a table	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-171
+SORT of a table	ACCEPT ... FROM ENVIRONMENT, MF	java	none: refused in Java: SORT of a table (CHK-171 has java no or says so)
+SORT of a table	READ with HOSTFD, MF	run	CHK-171
+SORT of a table	READ with HOSTFD, MF	compiled	CHK-171
+SORT of a table	READ with HOSTFD, MF	java	none: refused in Java: SORT of a table (CHK-171 has java no or says so)
+SORT of a table	a NULL with UNSAFE_NULL=YES (not known)	run	CHK-181 (CANCEL: the same empty list)
+SORT of a table	a NULL with UNSAFE_NULL=YES (not known)	compiled	CHK-181 (CANCEL: the same empty list)
+SORT of a table	a NULL with UNSAFE_NULL=YES (not known)	java	none: refused in Java: SORT of a table (CHK-181 (CANCEL: the same empty list) has java no or says so)
+RELEASE FROM	READ of a shorter record, IBM	run	CHK-177
+RELEASE FROM	READ of a shorter record, IBM	compiled	CHK-177
+RELEASE FROM	READ of a shorter record, IBM	java	CHK-177
+RELEASE FROM	ACCEPT ... FROM ENVIRONMENT, MF	run	none: a MOVE uses the item of ACCEPT, HRLHLHPDF801
+RELEASE FROM	ACCEPT ... FROM ENVIRONMENT, MF	compiled	none: a MOVE uses the item of ACCEPT, HRLHLHPDF801
+RELEASE FROM	ACCEPT ... FROM ENVIRONMENT, MF	java	none: a MOVE uses the item of ACCEPT, HRLHLHPDF801
+RELEASE FROM	READ with HOSTFD, MF	run	CHK-177
+RELEASE FROM	READ with HOSTFD, MF	compiled	CHK-177
+RELEASE FROM	READ with HOSTFD, MF	java	CHK-177
+RELEASE FROM	a NULL with UNSAFE_NULL=YES (not known)	run	none: a MOVE takes not known bytes with it as today, CHK-091
+RELEASE FROM	a NULL with UNSAFE_NULL=YES (not known)	compiled	none: a MOVE takes not known bytes with it as today, CHK-091
+RELEASE FROM	a NULL with UNSAFE_NULL=YES (not known)	java	none: a MOVE takes not known bytes with it as today, CHK-091
+FREE, ALLOCATE	READ of a shorter record, IBM	run	CHK-171
+FREE, ALLOCATE	READ of a shorter record, IBM	compiled	CHK-171
+FREE, ALLOCATE	READ of a shorter record, IBM	java	CHK-171
+FREE, ALLOCATE	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-179
+FREE, ALLOCATE	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-179
+FREE, ALLOCATE	ACCEPT ... FROM ENVIRONMENT, MF	java	none: Java refuses ACCEPT ... FROM ENVIRONMENT (CHK-179)
+FREE, ALLOCATE	READ with HOSTFD, MF	run	CHK-181
+FREE, ALLOCATE	READ with HOSTFD, MF	compiled	CHK-181
+FREE, ALLOCATE	READ with HOSTFD, MF	java	CHK-181
+FREE, ALLOCATE	a NULL with UNSAFE_NULL=YES (not known)	run	CHK-181, CHK-097
+FREE, ALLOCATE	a NULL with UNSAFE_NULL=YES (not known)	compiled	CHK-181, CHK-097
+FREE, ALLOCATE	a NULL with UNSAFE_NULL=YES (not known)	java	CHK-181, CHK-097
+CANCEL	READ of a shorter record, IBM	run	CHK-154, CHK-173, CHK-202
+CANCEL	READ of a shorter record, IBM	compiled	CHK-154, CHK-173, CHK-202
+CANCEL	READ of a shorter record, IBM	java	CHK-154, CHK-173, CHK-202
+CANCEL	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-154, CHK-178
+CANCEL	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-154, CHK-178
+CANCEL	ACCEPT ... FROM ENVIRONMENT, MF	java	none: Java refuses ACCEPT ... FROM ENVIRONMENT (CHK-154, CHK-178)
+CANCEL	READ with HOSTFD, MF	run	CHK-181
+CANCEL	READ with HOSTFD, MF	compiled	CHK-181
+CANCEL	READ with HOSTFD, MF	java	CHK-181
+CANCEL	a NULL with UNSAFE_NULL=YES (not known)	run	CHK-181
+CANCEL	a NULL with UNSAFE_NULL=YES (not known)	compiled	CHK-181
+CANCEL	a NULL with UNSAFE_NULL=YES (not known)	java	CHK-181
+end of a call with LOCAL-STORAGE	READ of a shorter record, IBM	run	none: a program which can go back carries no marks (can_return), so none is there
+end of a call with LOCAL-STORAGE	READ of a shorter record, IBM	compiled	none: a program which can go back carries no marks (can_return), so none is there
+end of a call with LOCAL-STORAGE	READ of a shorter record, IBM	java	none: a program which can go back carries no marks (can_return), so none is there
+end of a call with LOCAL-STORAGE	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-178
+end of a call with LOCAL-STORAGE	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-178
+end of a call with LOCAL-STORAGE	ACCEPT ... FROM ENVIRONMENT, MF	java	none: Java refuses ACCEPT ... FROM ENVIRONMENT (CHK-178)
+end of a call with LOCAL-STORAGE	READ with HOSTFD, MF	run	none: a record area is not in LOCAL-STORAGE
+end of a call with LOCAL-STORAGE	READ with HOSTFD, MF	compiled	none: a record area is not in LOCAL-STORAGE
+end of a call with LOCAL-STORAGE	READ with HOSTFD, MF	java	none: a record area is not in LOCAL-STORAGE
+end of a call with LOCAL-STORAGE	a NULL with UNSAFE_NULL=YES (not known)	run	none: known again at the end of the call today (forget)
+end of a call with LOCAL-STORAGE	a NULL with UNSAFE_NULL=YES (not known)	compiled	none: known again at the end of the call today (forget)
+end of a call with LOCAL-STORAGE	a NULL with UNSAFE_NULL=YES (not known)	java	none: known again at the end of the call today (forget)
+report	READ of a shorter record, IBM	run	CHK-172
+report	READ of a shorter record, IBM	compiled	CHK-172
+report	READ of a shorter record, IBM	java	CHK-172
+report	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-172
+report	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-172
+report	ACCEPT ... FROM ENVIRONMENT, MF	java	none: Java refuses ACCEPT ... FROM ENVIRONMENT (CHK-172)
+report	READ with HOSTFD, MF	run	CHK-172
+report	READ with HOSTFD, MF	compiled	CHK-172
+report	READ with HOSTFD, MF	java	CHK-172
+report	a NULL with UNSAFE_NULL=YES (not known)	run	CHK-172 (Print stores nothing)
+report	a NULL with UNSAFE_NULL=YES (not known)	compiled	CHK-172 (Print stores nothing)
+report	a NULL with UNSAFE_NULL=YES (not known)	java	CHK-172 (Print stores nothing)
+XML PARSE	READ of a shorter record, IBM	run	CHK-152
+XML PARSE	READ of a shorter record, IBM	compiled	CHK-152
+XML PARSE	READ of a shorter record, IBM	java	none: refused in Java: XML PARSE (CHK-152 has java no or says so)
+XML PARSE	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-180
+XML PARSE	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-180
+XML PARSE	ACCEPT ... FROM ENVIRONMENT, MF	java	none: refused in Java: XML PARSE (CHK-180 has java no or says so)
+XML PARSE	READ with HOSTFD, MF	run	CHK-180
+XML PARSE	READ with HOSTFD, MF	compiled	CHK-180
+XML PARSE	READ with HOSTFD, MF	java	none: refused in Java: XML PARSE (CHK-180 has java no or says so)
+XML PARSE	a NULL with UNSAFE_NULL=YES (not known)	run	CHK-180
+XML PARSE	a NULL with UNSAFE_NULL=YES (not known)	compiled	CHK-180
+XML PARSE	a NULL with UNSAFE_NULL=YES (not known)	java	none: refused in Java: XML PARSE (CHK-180 has java no or says so)
+PERFORM with parameters	READ of a shorter record, IBM	run	none: only Micro Focus has it (HRLHLHPDFB01)
+PERFORM with parameters	READ of a shorter record, IBM	compiled	none: only Micro Focus has it (HRLHLHPDFB01)
+PERFORM with parameters	READ of a shorter record, IBM	java	none: only Micro Focus has it (HRLHLHPDFB01)
+PERFORM with parameters	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-153, CHK-184, CHK-185, CHK-187
+PERFORM with parameters	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-153, CHK-184, CHK-185, CHK-187
+PERFORM with parameters	ACCEPT ... FROM ENVIRONMENT, MF	java	none: Java refuses ACCEPT ... FROM ENVIRONMENT (CHK-153, CHK-184, CHK-185, CHK-187)
+PERFORM with parameters	READ with HOSTFD, MF	run	CHK-186
+PERFORM with parameters	READ with HOSTFD, MF	compiled	CHK-186
+PERFORM with parameters	READ with HOSTFD, MF	java	CHK-186
+PERFORM with parameters	a NULL with UNSAFE_NULL=YES (not known)	run	CHK-184 (one list for both kinds)
+PERFORM with parameters	a NULL with UNSAFE_NULL=YES (not known)	compiled	CHK-184 (one list for both kinds)
+PERFORM with parameters	a NULL with UNSAFE_NULL=YES (not known)	java	CHK-184 (one list for both kinds)
+DISPLAY at a position	READ of a shorter record, IBM	run	none: IBM has no screen
+DISPLAY at a position	READ of a shorter record, IBM	compiled	none: IBM has no screen
+DISPLAY at a position	READ of a shorter record, IBM	java	none: IBM has no screen
+DISPLAY at a position	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-182
+DISPLAY at a position	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-182
+DISPLAY at a position	ACCEPT ... FROM ENVIRONMENT, MF	java	none: refused in Java: DISPLAY at a position (CHK-182 has java no or says so)
+DISPLAY at a position	READ with HOSTFD, MF	run	CHK-183 (the record itself is refused, UFI039)
+DISPLAY at a position	READ with HOSTFD, MF	compiled	CHK-183 (the record itself is refused, UFI039)
+DISPLAY at a position	READ with HOSTFD, MF	java	none: refused in Java: DISPLAY at a position (CHK-183 (the record itself is refused, UFI039) has java no or says so)
+DISPLAY at a position	a NULL with UNSAFE_NULL=YES (not known)	run	none: asks today (check_known)
+DISPLAY at a position	a NULL with UNSAFE_NULL=YES (not known)	compiled	none: asks today (check_known)
+DISPLAY at a position	a NULL with UNSAFE_NULL=YES (not known)	java	none: asks today (check_known)
+ACCEPT at a position	READ of a shorter record, IBM	run	none: IBM has no screen
+ACCEPT at a position	READ of a shorter record, IBM	compiled	none: IBM has no screen
+ACCEPT at a position	READ of a shorter record, IBM	java	none: IBM has no screen
+ACCEPT at a position	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-188, CHK-189
+ACCEPT at a position	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-188, CHK-189
+ACCEPT at a position	ACCEPT ... FROM ENVIRONMENT, MF	java	none: refused in Java: ACCEPT at a position (CHK-188, CHK-189 has java no or says so)
+ACCEPT at a position	READ with HOSTFD, MF	run	CHK-183
+ACCEPT at a position	READ with HOSTFD, MF	compiled	CHK-183
+ACCEPT at a position	READ with HOSTFD, MF	java	none: refused in Java: ACCEPT at a position (CHK-183 has java no or says so)
+ACCEPT at a position	a NULL with UNSAFE_NULL=YES (not known)	run	none: asks today (check_known)
+ACCEPT at a position	a NULL with UNSAFE_NULL=YES (not known)	compiled	none: asks today (check_known)
+ACCEPT at a position	a NULL with UNSAFE_NULL=YES (not known)	java	none: asks today (check_known)
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	READ of a shorter record, IBM	run	none: IBM has no screen
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	READ of a shorter record, IBM	compiled	none: IBM has no screen
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	READ of a shorter record, IBM	java	none: IBM has no screen
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-203, CHK-205, CHK-207, CHK-208
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-203, CHK-205, CHK-207, CHK-208
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	ACCEPT ... FROM ENVIRONMENT, MF	java	none: refused in Java: item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON) (CHK-203, CHK-205, CHK-207, CHK-208 has java no or says so)
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	READ with HOSTFD, MF	run	CHK-204
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	READ with HOSTFD, MF	compiled	CHK-204
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	READ with HOSTFD, MF	java	none: refused in Java: item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON) (CHK-204 has java no or says so)
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	a NULL with UNSAFE_NULL=YES (not known)	run	CHK-206
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	a NULL with UNSAFE_NULL=YES (not known)	compiled	CHK-206
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	a NULL with UNSAFE_NULL=YES (not known)	java	none: refused in Java: item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON) (CHK-206 has java no or says so)
+messages (CD)	READ of a shorter record, IBM	run	none: communication = "none", IBM-run.toml
+messages (CD)	READ of a shorter record, IBM	compiled	none: communication = "none", IBM-run.toml
+messages (CD)	READ of a shorter record, IBM	java	none: communication = "none", IBM-run.toml
+messages (CD)	ACCEPT ... FROM ENVIRONMENT, MF	run	none: communication = "none", MF-run.toml
+messages (CD)	ACCEPT ... FROM ENVIRONMENT, MF	compiled	none: communication = "none", MF-run.toml
+messages (CD)	ACCEPT ... FROM ENVIRONMENT, MF	java	none: communication = "none", MF-run.toml
+messages (CD)	READ with HOSTFD, MF	run	none: the same
+messages (CD)	READ with HOSTFD, MF	compiled	none: the same
+messages (CD)	READ with HOSTFD, MF	java	none: the same
+messages (CD)	a NULL with UNSAFE_NULL=YES (not known)	run	none: defines without a row, no dialect has both
+messages (CD)	a NULL with UNSAFE_NULL=YES (not known)	compiled	none: defines without a row, no dialect has both
+messages (CD)	a NULL with UNSAFE_NULL=YES (not known)	java	none: defines without a row, no dialect has both
+INITIALIZE, FILLER	READ of a shorter record, IBM	run	CHK-190, CHK-193, CHK-195, CHK-196, CHK-198
+INITIALIZE, FILLER	READ of a shorter record, IBM	compiled	CHK-190, CHK-193, CHK-195, CHK-196, CHK-198
+INITIALIZE, FILLER	READ of a shorter record, IBM	java	CHK-190, CHK-193, CHK-195, CHK-196, CHK-198
+INITIALIZE, FILLER	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-192, CHK-194
+INITIALIZE, FILLER	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-192, CHK-194
+INITIALIZE, FILLER	ACCEPT ... FROM ENVIRONMENT, MF	java	none: Java refuses ACCEPT ... FROM ENVIRONMENT (CHK-192, CHK-194)
+INITIALIZE, FILLER	READ with HOSTFD, MF	run	UKC-009, CHK-197
+INITIALIZE, FILLER	READ with HOSTFD, MF	compiled	UKC-009, CHK-197
+INITIALIZE, FILLER	READ with HOSTFD, MF	java	UKC-009, CHK-197
+INITIALIZE, FILLER	a NULL with UNSAFE_NULL=YES (not known)	run	CHK-199
+INITIALIZE, FILLER	a NULL with UNSAFE_NULL=YES (not known)	compiled	CHK-199
+INITIALIZE, FILLER	a NULL with UNSAFE_NULL=YES (not known)	java	CHK-199
+INITIALIZE REPLACING	READ of a shorter record, IBM	run	CHK-191
+INITIALIZE REPLACING	READ of a shorter record, IBM	compiled	CHK-191
+INITIALIZE REPLACING	READ of a shorter record, IBM	java	CHK-191
+INITIALIZE REPLACING	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-191 (Fill is one operation)
+INITIALIZE REPLACING	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-191 (Fill is one operation)
+INITIALIZE REPLACING	ACCEPT ... FROM ENVIRONMENT, MF	java	none: Java refuses ACCEPT ... FROM ENVIRONMENT (CHK-191 (Fill is one operation))
+INITIALIZE REPLACING	READ with HOSTFD, MF	run	CHK-191
+INITIALIZE REPLACING	READ with HOSTFD, MF	compiled	CHK-191
+INITIALIZE REPLACING	READ with HOSTFD, MF	java	CHK-191
+INITIALIZE REPLACING	a NULL with UNSAFE_NULL=YES (not known)	run	CHK-199
+INITIALIZE REPLACING	a NULL with UNSAFE_NULL=YES (not known)	compiled	CHK-199
+INITIALIZE REPLACING	a NULL with UNSAFE_NULL=YES (not known)	java	CHK-199
+CALL, INVOKE, LINK, function	READ of a shorter record, IBM	run	CHK-200, CHK-202, MLM-147
+CALL, INVOKE, LINK, function	READ of a shorter record, IBM	compiled	CHK-200, CHK-202, MLM-147
+CALL, INVOKE, LINK, function	READ of a shorter record, IBM	java	CHK-200, CHK-202, MLM-147
+CALL, INVOKE, LINK, function	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-161
+CALL, INVOKE, LINK, function	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-161
+CALL, INVOKE, LINK, function	ACCEPT ... FROM ENVIRONMENT, MF	java	none: Java refuses ACCEPT ... FROM ENVIRONMENT (CHK-161)
+CALL, INVOKE, LINK, function	READ with HOSTFD, MF	run	CHK-160, MUF-139, MUF-237
+CALL, INVOKE, LINK, function	READ with HOSTFD, MF	compiled	CHK-160, MUF-139, MUF-237
+CALL, INVOKE, LINK, function	READ with HOSTFD, MF	java	CHK-160, MUF-139, MUF-237
+CALL, INVOKE, LINK, function	a NULL with UNSAFE_NULL=YES (not known)	run	CHK-181
+CALL, INVOKE, LINK, function	a NULL with UNSAFE_NULL=YES (not known)	compiled	CHK-181
+CALL, INVOKE, LINK, function	a NULL with UNSAFE_NULL=YES (not known)	java	CHK-181
+ON SIZE ERROR	READ of a shorter record, IBM	run	CHK-201
+ON SIZE ERROR	READ of a shorter record, IBM	compiled	CHK-201
+ON SIZE ERROR	READ of a shorter record, IBM	java	CHK-201
+ON SIZE ERROR	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-201
+ON SIZE ERROR	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-201
+ON SIZE ERROR	ACCEPT ... FROM ENVIRONMENT, MF	java	none: Java refuses ACCEPT ... FROM ENVIRONMENT (CHK-201)
+ON SIZE ERROR	READ with HOSTFD, MF	run	CHK-201
+ON SIZE ERROR	READ with HOSTFD, MF	compiled	CHK-201
+ON SIZE ERROR	READ with HOSTFD, MF	java	CHK-201
+ON SIZE ERROR	a NULL with UNSAFE_NULL=YES (not known)	run	none: a store without a value keeps not known bytes, CHK-059
+ON SIZE ERROR	a NULL with UNSAFE_NULL=YES (not known)	compiled	none: a store without a value keeps not known bytes, CHK-059
+ON SIZE ERROR	a NULL with UNSAFE_NULL=YES (not known)	java	none: a store without a value keeps not known bytes, CHK-059
+FASTINIT INITIALIZE of a table; location: WORKING-STORAGE or FILE record (own)	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-267a, CHK-268a, CHK-270b, CHK-271a
+FASTINIT INITIALIZE of a table; location: WORKING-STORAGE or FILE record (own)	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-267a, CHK-268a, CHK-270b, CHK-271a
+FASTINIT INITIALIZE of a table; location: WORKING-STORAGE or FILE record (own)	ACCEPT ... FROM ENVIRONMENT, MF	java	none: Java refuses ACCEPT ... FROM ENVIRONMENT (CHK-267a, CHK-268a, CHK-270b, CHK-271a); the rule is CHK-267b, CHK-268b, CHK-271b
+FASTINIT INITIALIZE of a table; location: WORKING-STORAGE or FILE record (own)	READ shorter, HOSTFD or run.files.rest-of-area = "undefined"	run	CHK-267b, CHK-268b, CHK-269a, CHK-269b, CHK-270a, CHK-271b, CHK-277
+FASTINIT INITIALIZE of a table; location: WORKING-STORAGE or FILE record (own)	READ shorter, HOSTFD or run.files.rest-of-area = "undefined"	compiled	CHK-267b, CHK-268b, CHK-269a, CHK-269b, CHK-270a, CHK-271b, CHK-277
+FASTINIT INITIALIZE of a table; location: WORKING-STORAGE or FILE record (own)	READ shorter, HOSTFD or run.files.rest-of-area = "undefined"	java	CHK-267b, CHK-268b, CHK-269a, CHK-269b, CHK-270a, CHK-271b, CHK-277
+FASTINIT INITIALIZE of a table; location: LINKAGE USING parameter	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-272
+FASTINIT INITIALIZE of a table; location: LINKAGE USING parameter	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-272
+FASTINIT INITIALIZE of a table; location: LINKAGE USING parameter	ACCEPT ... FROM ENVIRONMENT, MF	java	none: Java refuses ACCEPT ... FROM ENVIRONMENT (CHK-272)
+FASTINIT INITIALIZE of a table; location: GLOBAL of the outer program	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-273
+FASTINIT INITIALIZE of a table; location: GLOBAL of the outer program	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-273
+FASTINIT INITIALIZE of a table; location: GLOBAL of the outer program	ACCEPT ... FROM ENVIRONMENT, MF	java	none: Java refuses ACCEPT ... FROM ENVIRONMENT (CHK-273)
+FASTINIT INITIALIZE of a table; location: EXTERNAL	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-274
+FASTINIT INITIALIZE of a table; location: EXTERNAL	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-274
+FASTINIT INITIALIZE of a table; location: EXTERNAL	ACCEPT ... FROM ENVIRONMENT, MF	java	none: Java refuses ACCEPT ... FROM ENVIRONMENT (CHK-274)
+FASTINIT INITIALIZE of a table; location: BASED	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-275
+FASTINIT INITIALIZE of a table; location: BASED	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-275
+FASTINIT INITIALIZE of a table; location: BASED	ACCEPT ... FROM ENVIRONMENT, MF	java	none: Java refuses ACCEPT ... FROM ENVIRONMENT (CHK-275)
+FASTINIT INITIALIZE of a table; location: SQL host variable group (bytes not known)	a NULL with UNSAFE_NULL=YES, Pro*COBOL	run	CHK-276
+FASTINIT INITIALIZE of a table; location: SQL host variable group (bytes not known)	a NULL with UNSAFE_NULL=YES, Pro*COBOL	compiled	CHK-276
+FASTINIT INITIALIZE of a table; location: SQL host variable group (bytes not known)	a NULL with UNSAFE_NULL=YES, Pro*COBOL	java	CHK-276

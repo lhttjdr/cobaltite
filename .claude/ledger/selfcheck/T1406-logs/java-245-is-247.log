@@ -1,0 +1,88 @@
+== a.cbl (a: SHS-245, external-file; d: SHS-247), translated with the cobaltite of delivery 307
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F EXTERNAL GLOBAL.
+01 FR.
+   05 K PIC 9.
+PROCEDURE DIVISION.
+    CALL "INNER"
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F EXTERNAL.
+01 FN.
+   05 N PIC 9.
+WORKING-STORAGE SECTION.
+01 TT.
+   05 T PIC 9 OCCURS 9.
+01 S PIC X(6) VALUE "abcdef".
+01 S2 PIC X(6) VALUE SPACES.
+01 S4 PIC X(3) VALUE "xxx".
+PROCEDURE DIVISION.
+    MOVE ALL "0" TO TT
+    MOVE 1 TO N
+    MOVE 3 TO N T (K)
+    DISPLAY "1 " TT N
+    MOVE ALL "0" TO TT
+    MOVE 1 TO N
+    ADD 2 TO N T (K)
+    DISPLAY "2 " TT N
+129:        private final Cobol.Area  = Cobol.external("F", "FD F", 1, 32, "INNER", false);
+Main.java:129: error: <identifier> expected
+        private final Cobol.Area  = Cobol.external("F", "FD F", 1, 32, "INNER", false);
+                                ^
+1 error
+== d.cbl (a: SHS-245, external-file; d: SHS-247), translated with the cobaltite of delivery 307
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F EXTERNAL GLOBAL.
+01 FR.
+   05 A PIC 9.
+PROCEDURE DIVISION.
+    CALL "INNER"
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F EXTERNAL.
+01 FN.
+   05 B PIC 9.
+WORKING-STORAGE SECTION.
+01 TT.
+   05 T PIC 9 OCCURS 3.
+PROCEDURE DIVISION.
+    MOVE "567" TO TT
+    MOVE 2 TO B
+    MOVE 3 TO A
+    DISPLAY T (B)
+    GOBACK.
+END PROGRAM INNER.
+END PROGRAM MAIN.
+127:        private final Cobol.Area  = Cobol.external("F", "FD F", 1, 32, "INNER", false);
+Main.java:127: error: <identifier> expected
+        private final Cobol.Area  = Cobol.external("F", "FD F", 1, 32, "INNER", false);
+                                ^
+1 error

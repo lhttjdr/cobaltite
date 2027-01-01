@@ -2,7 +2,8 @@
 id: T1168
 title: GnuCOBOL: a counter of INSPECT, STRING, UNSTRING which is too small
 short: GnuCOBOL：计数器位数不够时的结果
-state: todo
+state: blocked
+wait_reason: "暂停：先做更急的，按优先级轮到时接着做"
 priority: medium
 size: S
 estimate_h: 4

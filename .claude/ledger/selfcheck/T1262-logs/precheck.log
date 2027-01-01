@@ -1,0 +1,18 @@
+pool-run: waiting, place 5: 3 machines full, 1 machine held for b310, 1 machine held for b310speed; before it: b311-passed, t1228, t1273, t1340c
+pool-run: waiting, place 2: 3 machines full, 1 machine held for b310, 1 machine held for b310speed; before it: t1340c
+pool-run: waiting, place 3: 3 machines full, 1 machine held for b310, 1 machine held for b310speed; before it: b309des, t1340c
+pool-run: waiting, place 2: 3 machines full, 1 machine held for b310, 1 machine held for b310speed; before it: t1340c
+pool-run: took i-0b67e7eb23d279fbb: emptiest of 1: load 78 of 96, 4 runs
+/dev/root        96G   73G   23G  77% /
+grep: /tmp/pre1262.txt: No such file or directory
+exit 0
+commit   ok        1 s
+text     ok        6 s
+check    ok       32 s
+clippy   ok       32 s
+rules    ok       28 s
+tests    ok       25 s
+
+precheck of 566be7584 against 1af246f71: ok (124 s)
+PRE done
+pool-run: sccache: Compile requests 1034 Cache hits 492 Cache misses 0 Non-cacheable calls 531 

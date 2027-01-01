@@ -1,0 +1,8 @@
+cobc (GnuCOBOL) 3.2.0
+## FILES-1521a short-last-rewrite-gc: GC, REWRITE of the cut-off record: 44, and the file is  0 
+ out:
+00ijkDEFGH|
+44
+00DEFDEFGH| 
+ 
+39 cases, 1 differ from cobc

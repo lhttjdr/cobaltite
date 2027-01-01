@@ -1,0 +1,44 @@
+T1309: today, program of main 2026-12-31 21:52
+share2 MOVE [run] 1 ['p.cbl:19:1: not supported: the address of L1, as the parameters L1 and L2 have one storage by REDEFINES: no page tells where each of them is then (UCA078 unspecified.calls.address-beside-redefined-parameters, unknown: where the records are which have one storage by REDEFINES, when the address of one', 'p.cbl:24:1: a pointer cannot be in a MOVE, only in SET']
+share2 MOVE [check] 0 []
+share1 MOVE [run] 1 ['p.cbl:24:1: a pointer cannot be in a MOVE, only in SET']
+share1 MOVE [check] 0 ['p.cbl:9:6: remark: U has only 1 parameter, but gets 2 arguments [CAL002]', 'p.cbl:10:6: remark: U has only 1 parameter, but gets 2 arguments [CAL002]']
+const-sender MOVE [run] 1 ['p.cbl:14:1: a pointer cannot be in a MOVE, only in SET']
+const-sender MOVE [check] 0 []
+const-to-l MOVE [run] 1 ['p.cbl:14:1: a pointer cannot be in a MOVE, only in SET']
+const-to-l MOVE [check] 0 []
+const-recv MOVE [run] 1 ['p.cbl:14:33: LK cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move LK to another item and change that']
+const-recv MOVE [check] 1 ['p.cbl:14:33: problem: LK cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move LK to another item and change that']
+cics MOVE [run] 1 ['p.cbl:11:1: a pointer cannot be in a MOVE, only in SET']
+cics MOVE [check] 0 []
+eib MOVE [run] 1 ['p.cbl:8:2: something is missing here: copy dfheiblk. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)', 'p.cbl:11:6: not supported: P, which has the address of the EIB from ADDRESS EIB, or is part of what has it or redefines it, used other than in SET ADDRESS OF a record TO it, as which fields of the EIB are read through it cannot be told here, and the description of the input gives only some (ADDRESS ', 'p.cbl:7:1: the length of L is not known: no PICTURE', 'p.cbl:11:1: a pointer cannot be in a MOVE, only in SET']
+eib MOVE [check] 0 ['p.cbl:7:1: uncertain: the length of L is not known: no PICTURE', 'p.cbl: preprocessing: copy dfheiblk. in line 8 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false']
+sticky MOVE [run] 1 ['p.cbl:22:1: a pointer cannot be in a MOVE, only in SET']
+sticky MOVE [check] 1 ['p.cbl:10:6: problem: U uses its parameter L, which is not given']
+from MOVE [run] 1 ['p.cbl:20:7: R is a pointer, and cannot be used here', 'p.cbl:22:1: a pointer cannot be in a MOVE, only in SET']
+from MOVE [check] 0 ['p.cbl:20:7: remark: p is a pointer, which not all compilers can move to r, which is a pointer [PRT001]', 'p.cbl:22:13: remark: R is a pointer, which not all compilers can move to q, which is a pointer [PRT001]']
+from-of MOVE [run] 1 ['p.cbl:20:7: R is a pointer, and cannot be used here', 'p.cbl:22:8: a pointer cannot be in a MOVE, only in SET']
+from-of MOVE [check] 0 ['p.cbl:22:18: remark: r is a pointer, which not all compilers can move to q, which is a pointer [PRT001]']
+== versions
+MF:SX-5.0 MOVE 2 ['The storage rules of Micro Focus Server Express 5.0 (MFLEVEL 12) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). The built
+MF:SX-5.0 MOVE AS 2 ['The storage rules of Micro Focus Server Express 5.0 (MFLEVEL 12) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). The bu
+MF:SX-5.0 SET AS 2 ['The storage rules of Micro Focus Server Express 5.0 (MFLEVEL 12) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). The bui
+MF:NE-5.1 MOVE 2 ['The storage rules of Micro Focus Net Express 5.1 (MFLEVEL 12) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). The built-in
+MF:NE-5.1 MOVE AS 2 ['The storage rules of Micro Focus Net Express 5.1 (MFLEVEL 12) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). The built
+MF:NE-5.1 SET AS 2 ['The storage rules of Micro Focus Net Express 5.1 (MFLEVEL 12) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). The built-
+MF:LEVEL-14 MOVE 2 ['The storage rules of Micro Focus MFLEVEL 14 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). The built-in ones are known 
+MF:LEVEL-14 MOVE AS 2 ['The storage rules of Micro Focus MFLEVEL 14 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). The built-in ones are kno
+MF:LEVEL-14 SET AS 2 ['The storage rules of Micro Focus MFLEVEL 14 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). The built-in ones are know
+MF:VC-2.1 MOVE 1 ['p.cbl:9:1: a pointer cannot be in a MOVE, only in SET']
+MF:VC-2.1 MOVE AS 1 ['p.cbl:30:6: not supported: p1 as kind2']
+MF:VC-2.1 SET AS 1 ['p.cbl:30:14: set p2 to p1 as kind2: there is no TYPEDEF KIND2 in this program for AS', 'p.cbl:30:8: not supported: to p1 as kind2']
+MF:VC-9.0 MOVE 2 ['The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, 
+MF:VC-9.0 MOVE AS 2 ['The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, G
+MF:VC-9.0 SET AS 2 ['The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC
+MF:VC-12.0 MOVE 1 ['p.cbl:9:1: a pointer cannot be in a MOVE, only in SET']
+MF:VC-12.0 MOVE AS 1 ['p.cbl:30:6: not supported: p1 as kind2']
+MF:VC-12.0 SET AS 0 ['x']
+IBM MOVE 1 ['p.cbl:9:11: u is a pointer, so it cannot be moved to v, which is a pointer', 'p.cbl:9:1: a pointer cannot be in a MOVE, only in SET']
+GC MOVE 0 ['same']
+HITACHI MOVE 1 ['p.cbl:8:5: it is not known how HITACHI executes this: there is no rule for run.pointers (not done yet)', 'p.cbl:9:6: it is not known how HITACHI executes this: there is no rule for run.pointers (not done yet)']
+FUJITSU MOVE 1 ['p.cbl:0:0: it is not known how FUJITSU executes programs: there are no rules for run.division-by-zero, run.remainder and 35 others']

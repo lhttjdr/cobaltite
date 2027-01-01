@@ -1,0 +1,137 @@
+58 files differ from ade2e3756
+
+cargo test --locked --no-fail-fast -p cobaltite-backend
+    # crates/cobaltite-backend/src/parser.rs
+
+cargo test --locked --no-fail-fast -p cobaltite-cobol
+    # crates/cobaltite-cobol/src/sources/places.rs; crates/cobaltite-cobol/src/sources/source_format.rs
+
+cargo test --locked --no-fail-fast -p cobaltite-semantics
+    # crates/cobaltite-core/src/parse.rs: grammar or core; crates/cobaltite-grammars/kg/Cobol.kg: grammar or core; crates/cobaltite-semantics/src/build.rs and 3 more
+
+cargo test --locked --no-fail-fast -p cobaltite-interp
+    # crates/cobaltite-core/src/parse.rs: grammar or core; crates/cobaltite-grammars/kg/Cobol.kg: grammar or core
+
+cargo test --locked --no-fail-fast -p cobaltite-core
+    # crates/cobaltite-core/src/parse.rs
+
+cargo test --locked --no-fail-fast -p cobaltite-grammars
+    # crates/cobaltite-grammars/kg/Cobol.kg; crates/cobaltite-grammars/src/base.rs; crates/cobaltite-grammars/src/dialects.rs and 2 more
+
+cargo test --locked --no-fail-fast -p cobaltite-parser
+    # crates/cobaltite-grammars/kg/Cobol.kg; crates/cobaltite-grammars/src/base.rs; crates/cobaltite-grammars/src/dialects.rs and 3 more
+
+cargo test --locked --no-fail-fast -p cobaltite-rules
+    # crates/cobaltite-rules/directives/MF.toml; crates/cobaltite-rules/src/options/dump.rs; crates/cobaltite-rules/src/options/mf.rs and 1 more
+
+cargo test --locked --no-fail-fast -p cobaltite-cli --test help --test input --test settings --test with_data --test copybooks --test line_endings --test table_cases --test check_for --test rules --test user_rules --test directive_cases --test json --test semantics --test source_units --test guide_source_units --test data_cases --test program_headers
+    # apps/cobaltite-cli/src/main.rs; crates/cobaltite-rules/directives/MF.toml; apps/cobaltite-cli/src/run.rs and 27 more
+
+cargo test --locked --no-fail-fast -p cobaltite-java --test programs --test micro_focus --test gnucobol --test keyed_and_sorted
+    # crates/cobaltite-ir/src/lower.rs
+
+cargo test --locked --no-fail-fast -p cobaltite-cli --test conditions -- check_and_graph_of_what_stands_behind_a_statement_hrlhlhcomp03
+    # apps/cobaltite-cli/tests/source_cases.json
+
+cargo test --locked --no-fail-fast -p cobaltite-cli --test old_copy -- each_refusal_in_lint_and_the_graph
+    # apps/cobaltite-cli/tests/source_cases.json
+
+cargo test --locked --no-fail-fast -p cobaltite-cli --test source_cases -- every_row_has_its_program a_copybook_with_lob_copy_alone_13_4_4
+    # apps/cobaltite-cli/tests/source_cases.json
+
+cargo test --locked --no-fail-fast -p cobaltite-lsp --test server -- a_header_and_text_in_the_comments_of_the_identification_division_hrcdrhcdir94_hrlhlhpdfx01
+    # apps/cobaltite-lsp/tests/server.rs; STR-401; STR-409
+
+cargo test --locked --no-fail-fast -p cobaltite-cli --test graph_inclusions -- unplaced
+    # docs/ai/graph-export/units.md; docs/ja/ai/graph-export/units.md; docs/zh/ai/graph-export/units.md
+
+cargo test --locked --no-fail-fast -p cobaltite-cli --test t1268 -- rds_027_format_is_the_same_everywhere
+    # docs/ai/graph-export/units.md; docs/ja/ai/graph-export/units.md; docs/zh/ai/graph-export/units.md
+
+cargo test --locked --no-fail-fast -p cobaltite-cli --test guide_shells -- use_in_parentheses_hrcdrhcdir0x_hhbuchcomp08
+    # docs/dialects/compatibility/options.md; docs/ja/dialects/compatibility/options.md; docs/zh/dialects/compatibility/options.md
+
+COBALTITE_CASES=source_cases cargo test --locked --no-fail-fast -p cobaltite-cli --test debugging_lines -- copy_and_replace_in_check_and_the_graph_hrlhlhcomp02
+    # 1 changed cases
+
+COBALTITE_CASES=source_cases cargo test --locked --no-fail-fast -p cobaltite-cli --test graph_cases -- host_variables_behind_a_variable_table_hrlhlhpdf40f_13_4_4
+    # 1 changed cases
+
+COBALTITE_CASES=source_cases cargo test --locked --no-fail-fast -p cobaltite-cli --test graph_cases -- values_of_calls_behind_a_variable_table_hrlhlhpdf40f_cdz1742952471651
+    # 1 changed cases
+
+COBALTITE_CASES=source_cases cargo test --locked --no-fail-fast -p cobaltite-cli --test source_cases -- source_cases
+    # 1 changed cases
+
+COBALTITE_CASES=source_cases cargo test --locked --no-fail-fast -p cobaltite-cli --test source_cases -- old_copy_compiled_and_in_java_hrcdrhcdir90
+    # 1 changed cases
+
+COBALTITE_CASES=source_cases cargo test --locked --no-fail-fast -p cobaltite-cli --test source_cases -- old_copy_in_check_lint_and_the_graph_hrcdrhcdir90
+    # 1 changed cases
+
+COBALTITE_CASES=source_cases cargo test --locked --no-fail-fast -p cobaltite-cli --test source_cases -- conditions_on_the_platform_in_check_lint_and_the_graph_hrlhlhcomp0n
+    # 1 changed cases
+
+COBALTITE_CASES=source_cases cargo test --locked --no-fail-fast -p cobaltite-cli --test source_cases -- a_host_variable_partly_in_a_copybook_is_told_once_guid_0499c071
+    # 1 changed cases
+
+COBALTITE_CASES=source_cases cargo test --locked --no-fail-fast -p cobaltite-cli --test source_cases -- the_guide_of_blocks_in_replacing_guid_0499c071
+    # 1 changed cases
+
+COBALTITE_CASES=source_cases cargo test --locked --no-fail-fast -p cobaltite-cli --test source_cases -- blocks_and_entries_in_each_dialect_guid_0499c071
+    # 1 changed cases
+
+COBALTITE_CASES=source_cases cargo test --locked --no-fail-fast -p cobaltite-cli --test source_cases -- words_of_blocks_are_no_statements_13_4_4
+    # 1 changed cases
+
+COBALTITE_CASES=source_cases cargo test --locked --no-fail-fast -p cobaltite-cli --test source_cases -- copy_in_a_block_without_preprocessing_guid_0499c071
+    # 1 changed cases
+
+COBALTITE_CASES=source_cases cargo test --locked --no-fail-fast -p cobaltite-cli --test source_cases -- a_copy_in_a_block_is_told_at_its_own_line_hrlhlhcomp02
+    # 1 changed cases
+
+COBALTITE_CASES=source_cases cargo test --locked --no-fail-fast -p cobaltite-cli --test source_cases -- the_guide_of_entries_partly_in_a_copybook_guid_0499c071
+    # 1 changed cases
+
+COBALTITE_CASES=source_cases cargo test --locked --no-fail-fast -p cobaltite-cli --test source_cases -- a_constant_partly_in_a_copybook_is_told_for_both_guid_0499c071_bfc1742953038379
+    # 1 changed cases
+
+COBALTITE_CASES=source_cases cargo test --locked --no-fail-fast -p cobaltite-cli --test source_cases -- a_missing_copybook_is_no_entry_partly_in_it_guid_0499c071
+    # 1 changed cases
+
+COBALTITE_CASES=source_cases cargo test --locked --no-fail-fast -p cobaltite-cli --test source_cases -- an_sqlda_from_a_copybook_with_and_without_a_colon_elf1742952514882_guid_0499c071
+    # 1 changed cases
+
+COBALTITE_CASES=source_cases cargo test --locked --no-fail-fast -p cobaltite-cli --test source_cases -- whenever_do_call_settles_the_letters_8_12_hrcdrhcdir1r
+    # 1 changed cases
+
+COBALTITE_CASES=source_cases cargo test --locked --no-fail-fast -p cobaltite-cli --test source_cases -- an_sqlda_with_a_colon_which_is_not_described_is_told_twice_elf1742952514882
+    # 1 changed cases
+
+COBALTITE_CASES=source_cases cargo test --locked --no-fail-fast -p cobaltite-cli --test source_cases -- selection_of_cases
+    # 1 changed cases
+
+COBALTITE_CASES=source_cases cargo test --locked --no-fail-fast -p cobaltite-cli --test source_cases -- selection_for_several_tables
+    # 1 changed cases
+
+COBALTITE_CASES=source_cases cargo test --locked --no-fail-fast -p cobaltite-cli --test source_cases -- ids_of_the_tables_of_the_repository
+    # 1 changed cases
+
+cargo test --locked --no-fail-fast -p cobaltite-cli --test unit_test every_jvm
+    # apps/cobaltite-cli/tests/guide_source_units.rs; apps/cobaltite-cli/tests/program_headers.rs
+
+COBALTITE_GOLDEN=full cargo test --locked --release -p cobaltite-cli --test golden
+    # crates/cobaltite-core/src/parse.rs: grammar or core; crates/cobaltite-grammars/kg/Cobol.kg: grammar or core
+
+cargo check --locked --workspace --tests
+    # crates/cobaltite-semantics/Cargo.toml
+
+cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+    # design/program-structure.md; docs/README.md; docs/ai/graph-export/units.md and 20 more
+
+COBALTITE_THREE_WAYS=apps/cobaltite-cli/tests/guide_source_units.rs::the_copybook_of_the_guide_which_is_a_part_hrlhlhcomp02,apps/cobaltite-cli/tests/program_headers.rs::headers_and_comments_of_the_identification_division_hrlhlhpdfx01,apps/cobaltite-cli/tests/program_headers.rs::every_kind_of_line_behind_the_name_and_a_comment_entry_hrlhlhcpro01u984_hrlhlhpdfx01,apps/cobaltite-cli/tests/program_headers.rs::a_lost_header_in_every_command_hrlhlhpdfx01,apps/cobaltite-cli/tests/program_headers.rs::check_tells_what_the_other_dialects_refuse_ibm_p117,apps/cobaltite-cli/tests/program_headers.rs::nothing_is_told_of_a_lost_header_where_a_copybook_was_not_read,apps/cobaltite-cli/tests/program_headers.rs::a_called_program_in_another_source_is_told_of_once,apps/cobaltite-cli/tests/program_headers.rs::strict_mode_tells_a_header_outside_area_a_ibm_p55_iso1985_iv43_hrlhlhcpro01u984,apps/cobaltite-cli/tests/program_headers.rs::strict_mode_tells_no_header_in_free_format,apps/cobaltite-cli/tests/program_headers.rs::where_a_comment_entry_ends_for_each_dialect_acu_p23_ile_p98_tandem_p97,apps/cobaltite-cli/tests/program_headers.rs::format_puts_a_header_behind_the_name_in_area_a,apps/cobaltite-cli/tests/program_headers.rs::text_behind_a_comment_entry_in_every_command_hrlhlhpdfx01,apps/cobaltite-lsp/tests/server.rs::a_header_and_text_in_the_comments_of_the_identification_division_hrcdrhcdir94_hrlhlhpdfx01,crates/cobaltite-parser/tests/changes.rs::a_directive_which_makes_a_header_a_comment_hrcdrhcdir94 cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- three_ways
+    # the programs which changed, or whose lines did
+
+No rule for these, decide yourself:
+    crates/cobaltite-rules/tests/options_dump/hashes.tsv
+    tools/golden-parser/koopa_free.corrected.tsv

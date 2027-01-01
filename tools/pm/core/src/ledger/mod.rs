@@ -3,31 +3,39 @@
 
 mod apply;
 mod export;
-mod gates;
+pub(crate) mod gates;
 mod model;
 mod parse;
 mod side;
 mod snapshot;
 
+pub(crate) use model::state as known_state;
+pub(crate) use parse::{IssueFile, TimeLine, sessions, unquoted};
+
 pub use apply::Pass;
 pub(crate) use apply::{pass, read};
 pub use export::Export;
-pub(crate) use export::{commit, foreign, write_all, write_changed};
+pub(crate) use export::{commit, foreign, waits, write_all, write_changed};
 pub(crate) use parse::claims;
-pub use snapshot::Snapshot;
+pub use snapshot::{MARK, Snapshot};
 
 use crate::rows::Tx;
 use crate::{Result, bad};
-use pm_api::{Code, Refusal, Request};
+use pm_api::{Code, Mode, Refusal, Request};
 use serde_json::json;
 
 /// Do the files rule?
 pub(crate) fn mirrors(tx: &Tx<'_>) -> Result<bool> {
+    is_mode(tx, Mode::Mirror)
+}
+
+/// Is this the mode which was set last?
+pub(crate) fn is_mode(tx: &Tx<'_>, mode: Mode) -> Result<bool> {
     let row = tx.query(
         "SELECT text FROM setting WHERE name = 'mode' ORDER BY version DESC LIMIT 1",
         &[],
     )?;
-    Ok(row.first().is_some_and(|r| r["text"] == json!("mirror")))
+    Ok(row.first().is_some_and(|r| r["text"] == json!(mode.name())))
 }
 
 /// In mirror mode only what belongs to the service is changed by requests: the team, settings, goals and results.
@@ -37,11 +45,15 @@ pub(crate) fn may_change(tx: &Tx<'_>, request: &Request) -> Result<()> {
         Request::LoadRoles { .. }
             | Request::LoadTemplate { .. }
             | Request::LoadWords { .. }
+            | Request::LoadWorkflow { .. }
             | Request::SetMode { .. }
             | Request::Hello { .. }
-            | Request::NewUser { .. }
-            | Request::RetireUser { .. }
-            | Request::ActivateUser { .. }
+            | Request::LoadPeople { .. }
+            | Request::LoadEpics { .. }
+            | Request::AddPerson { .. }
+            | Request::SetPerson { .. }
+            | Request::RetirePerson { .. }
+            | Request::ActivatePerson { .. }
             | Request::SetGoal { .. }
             | Request::SetReached { .. }
             | Request::Machine { .. }
@@ -55,10 +67,10 @@ pub(crate) fn may_change(tx: &Tx<'_>, request: &Request) -> Result<()> {
     ))
 }
 
-/// Sections of a task file which are tables of their own here: a text of that name would take their place in the file.
+/// Sections of an issue file which are tables of their own here: a text of that name would take their place in the file.
 const TAKEN: [&str; 2] = ["Log", "Time"];
 
-/// Refuses a name of a text which the file of a task could not hold as it is.
+/// Refuses a name of a text which the file of an issue could not hold as it is.
 pub(crate) fn name_of_text(name: &str) -> Result<()> {
     if TAKEN.contains(&name) {
         return Err(bad(format!(
@@ -77,7 +89,7 @@ pub(crate) fn name_of_text(name: &str) -> Result<()> {
 }
 
 /// `T0001` to `T9999…`
-pub(crate) fn is_task(id: &str) -> bool {
+pub(crate) fn is_issue(id: &str) -> bool {
     id.strip_prefix('T')
         .is_some_and(|n| n.len() >= 4 && n.bytes().all(|b| b.is_ascii_digit()))
 }

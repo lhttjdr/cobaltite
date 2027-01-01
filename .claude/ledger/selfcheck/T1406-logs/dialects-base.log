@@ -1,0 +1,124 @@
+pool-run: took i-02bb2d3df670dd040: emptiest of 1: load 85 of 96, 3 runs
+pool-run: t1338 starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 15.53s
+gc_idx_show	run: 0003|
+gc_idx_show	check: exit 0|
+gc_idx_show	lint: 
+gc_idx_show	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+gc_idx_sum	run: 0003|
+gc_idx_sum	check: exit 0|
+gc_idx_sum	lint: 
+gc_idx_sum	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+gc_mix_show	run: 0003|
+gc_mix_show	check: exit 0|
+gc_mix_show	lint: 
+gc_mix_show	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+gc_mix_sum	run: 0003|
+gc_mix_sum	check: exit 0|
+gc_mix_sum	lint: 
+gc_mix_sum	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+gc_seq_show	run: 0003|
+gc_seq_show	check: exit 0|
+gc_seq_show	lint: 
+gc_seq_show	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+gc_seq_sum	run: 0003|
+gc_seq_sum	check: exit 0|
+gc_seq_sum	lint: 
+gc_seq_sum	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+ibm_idx_show	run: 0004|
+ibm_idx_show	check: exit 0|
+ibm_idx_show	lint: 
+ibm_idx_show	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+ibm_idx_sum	run: m.cbl:23:5: not supported: COMPUTE with KA and KC, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: |
+ibm_idx_sum	check: exit 0|
+ibm_idx_sum	lint: 
+ibm_idx_sum	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+ibm_mix_show	run: 0003|
+ibm_mix_show	check: exit 0|
+ibm_mix_show	lint: 
+ibm_mix_show	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+ibm_mix_sum	run: 0003|
+ibm_mix_sum	check: exit 0|
+ibm_mix_sum	lint: 
+ibm_mix_sum	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+ibm_seq_show	run: 0003|
+ibm_seq_show	check: exit 0|
+ibm_seq_show	lint: 
+ibm_seq_show	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+ibm_seq_sum	run: 0003|
+ibm_seq_sum	check: exit 0|
+ibm_seq_sum	lint: 
+ibm_seq_sum	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+iso1985_idx_show	run: 0003|
+iso1985_idx_show	check: exit 0|
+iso1985_idx_show	lint: 
+iso1985_idx_show	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+iso1985_idx_sum	run: 0003|
+iso1985_idx_sum	check: exit 0|
+iso1985_idx_sum	lint: 
+iso1985_idx_sum	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+iso1985_mix_show	run: 0003|
+iso1985_mix_show	check: exit 0|
+iso1985_mix_show	lint: 
+iso1985_mix_show	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+iso1985_mix_sum	run: 0003|
+iso1985_mix_sum	check: exit 0|
+iso1985_mix_sum	lint: 
+iso1985_mix_sum	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+iso1985_seq_show	run: 0003|
+iso1985_seq_show	check: exit 0|
+iso1985_seq_show	lint: 
+iso1985_seq_show	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+iso1985_seq_sum	run: 0003|
+iso1985_seq_sum	check: exit 0|
+iso1985_seq_sum	lint: 
+iso1985_seq_sum	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+mf_idx_show	run: m.cbl:6:25: not supported: a file assigned to FFA, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if FFA is the name,|m.cbl:7:25: not supported: a file assigned to FGA, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if FGA is the name,|
+mf_idx_show	check: exit 0|
+mf_idx_show	lint: 
+mf_idx_show	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+mf_idx_sum	run: m.cbl:6:25: not supported: a file assigned to FFA, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if FFA is the name,|m.cbl:7:25: not supported: a file assigned to FGA, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if FGA is the name,|
+mf_idx_sum	check: exit 0|
+mf_idx_sum	lint: 
+mf_idx_sum	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+mf_mix_show	run: m.cbl:6:25: not supported: a file assigned to FFA, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if FFA is the name,|m.cbl:7:25: not supported: a file assigned to FGA, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if FGA is the name,|
+mf_mix_show	check: exit 0|
+mf_mix_show	lint: 
+mf_mix_show	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+mf_mix_sum	run: m.cbl:6:25: not supported: a file assigned to FFA, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if FFA is the name,|m.cbl:7:25: not supported: a file assigned to FGA, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if FGA is the name,|
+mf_mix_sum	check: exit 0|
+mf_mix_sum	lint: 
+mf_mix_sum	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+mf_seq_show	run: m.cbl:6:25: not supported: a file assigned to FFA, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if FFA is the name,|m.cbl:7:25: not supported: a file assigned to FGA, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if FGA is the name,|
+mf_seq_show	check: exit 0|
+mf_seq_show	lint: 
+mf_seq_show	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+mf_seq_sum	run: m.cbl:6:25: not supported: a file assigned to FFA, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if FFA is the name,|m.cbl:7:25: not supported: a file assigned to FGA, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if FGA is the name,|
+mf_seq_sum	check: exit 0|
+mf_seq_sum	lint: 
+mf_seq_sum	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+rm_idx_show	run: m.cbl:6:12: it is not known how RM executes the file FF: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.sta|m.cbl:7:12: it is not known how RM executes the file FG: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.sta|
+rm_idx_show	check: exit 0|
+rm_idx_show	lint: 
+rm_idx_show	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+rm_idx_sum	run: m.cbl:6:12: it is not known how RM executes the file FF: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.sta|m.cbl:7:12: it is not known how RM executes the file FG: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.sta|
+rm_idx_sum	check: exit 0|
+rm_idx_sum	lint: 
+rm_idx_sum	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+rm_mix_show	run: m.cbl:6:12: it is not known how RM executes the file FF: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.sta|m.cbl:7:12: it is not known how RM executes the file FG: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.sta|
+rm_mix_show	check: exit 0|
+rm_mix_show	lint: 
+rm_mix_show	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+rm_mix_sum	run: m.cbl:6:12: it is not known how RM executes the file FF: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.sta|m.cbl:7:12: it is not known how RM executes the file FG: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.sta|
+rm_mix_sum	check: exit 0|
+rm_mix_sum	lint: 
+rm_mix_sum	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+rm_seq_show	run: m.cbl:6:12: it is not known how RM executes the file FF: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.sta|m.cbl:7:12: it is not known how RM executes the file FG: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.sta|
+rm_seq_show	check: exit 0|
+rm_seq_show	lint: 
+rm_seq_show	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+rm_seq_sum	run: m.cbl:6:12: it is not known how RM executes the file FF: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.sta|m.cbl:7:12: it is not known how RM executes the file FG: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.sta|
+rm_seq_sum	check: exit 0|
+rm_seq_sum	lint: 
+rm_seq_sum	graph: OVERLAPS [] DISPLAY<- [['MOVE 3 TO KA']]
+pool-run: sccache: Compile requests 150 Cache hits 112 Cache misses 0 Non-cacheable calls 33 

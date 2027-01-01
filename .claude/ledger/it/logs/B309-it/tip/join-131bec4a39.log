@@ -1,0 +1,217 @@
+pool-run: took i-0121b1d0f9d482502: emptiest of 5: load 28 of 96, 3 runs
+pool-run: b309 starts from the build of none
+[65] check: ok
+[446] build: ok, 368 test binaries
+[457] not run here: with_the_database_and_with_the_answers: needs a database
+[457] not run here: in_java_with_the_database: needs a database
+[457] not run here: refused_with_the_database: needs a database
+[457] not run here: defects_with_the_database: needs a database
+[457] not run here: samples_of_the_guide: needs a database
+[457] not run here: COBALTITE_GOLDEN=full cargo test --locked --release -p cobaltite-cli --test golden: left to the full test
+[457] not run here: three_ways: left to the full test
+  no test ran of cobaltite-cli oracle: refused_programs_share_no_object_with_the_others
+[1446] tests: red, 5720 passed in 293 binaries
+[1446] ended
+join_check=red (tests)
+== join 1
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling quote v1.0.47
+   Compiling serde_json v1.0.157
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 1m 12s
+  Executable tests/looks.rs (/home/ubuntu/t/debug/build/cobaltite-java/79e63d555d4274ba/out/looks-79e63d555d4274ba)
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/looks.rs (/home/ubuntu/t/debug/build/cobaltite-java/79e63d555d4274ba/out/looks-79e63d555d4274ba)
+
+running 19 tests
+test string_does_not_come_to_a_subscript_while_bytes_are_not_known ... ok
+test looks_in_loops_with_exec_sql ... ok
+test looks_at_a_turn_of_several_pointers ... ok
+test looks_at_new_memory ... ok
+test a_status_which_is_compared_with_zero ... ok
+test marks_of_initialize_at_its_operation ... ok
+test loops_which_stay_as_they_are ... ok
+test string_waits_for_what_can_end_the_run_hrlhlhpdfc07 ... ok
+test undefined_bytes_in_loops ... ok
+test marks_of_a_move_at_each_receiver ... ok
+test the_order_of_the_looks ... ok
+test looks_at_a_turn ... ok
+test operands_which_are_found_once_have_no_turn_hrlhlhpdf90c_hrlhlhpdfc0b_hrlhlhpdfc07 ... ok
+test places_which_are_not_come_to ... ok
+test looks_at_a_turn_of_several_operations ... ok
+test unknown_bytes_change_nothing_else_hrlhlhdpf60ru032_hrlhlhpdfa02 ... ok
+test looks_at_each_operation ... ok
+test the_guide ... ok
+test looks_in_loops ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.90s
+
+== looks 0
+   Compiling serde v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 15.32s
+  Executable tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5495c28e204fdd9/out/arithmetic_cases-d5495c28e204fdd9)
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/257ec50385bf2e49/out/call_cases-257ec50385bf2e49)
+  Executable tests/evaluate_when.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7587e58d76bd9247/out/evaluate_when-7587e58d76bd9247)
+  Executable tests/string_subscripts.rs (/home/ubuntu/t/debug/build/cobaltite-cli/088b17f649bb9433/out/string_subscripts-088b17f649bb9433)
+  Executable tests/strings_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d822d87a3ff2ddc1/out/strings_cases-d822d87a3ff2ddc1)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5495c28e204fdd9/out/arithmetic_cases-d5495c28e204fdd9)
+
+running 23 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test the_table_has_the_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.17s
+test edited_quotients_with_p_accepted_uar025_uar026 ... ok
+test check_and_graph_external_float_slice1a ... ok
+test eight_bytes_by_version_hrlhlhpdf40q ... ok
+test check_tells_what_run_does_hrlhlhpdfa02_hrlhlhpdf40r ... ok
+test the_guide_on_below_zero_of_gnucobol ... ok
+test data_inaccuracies_prwrit ... ok
+test floating_moves ... ok
+test binary_types_are_only_moved_to_numbers_hrlhlhpdfa02 ... ok
+test external_float_refusals ... ok
+test the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b ... ok
+test the_guide_on_floating_moves_hrlhlhpdfa02 ... ok
+test the_guide_on_unknown_parameters ... ok
+test the_guide_on_external_floating ... ok
+test the_guide_on_a_call_with_a_part_of_a_shorter_record ... ok
+test a_parameter_which_is_no_record_in_the_program_which_is_started ... ok
+test arithmetic_cases has been running for over 60 seconds
+test the_guide_on_bitwise_operators_hrlhlpdf603s002 has been running for over 60 seconds
+test the_guide_on_numbers_hrlhlhpdfa02 has been running for over 60 seconds
+test the_guide_on_other_results has been running for over 60 seconds
+test the_guide_on_overlapping_operands_hrlhlhdpf60ru031 has been running for over 60 seconds
+test the_guide_on_bitwise_operators_hrlhlpdf603s002 ... ok
+test the_guide_on_overlapping_operands_hrlhlhdpf60ru031 ... ok
+test arithmetic_cases ... ok
+test the_guide_on_other_results ... ok
+test the_guide_on_numbers_hrlhlhpdfa02 ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 170.44s
+
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/257ec50385bf2e49/out/call_cases-257ec50385bf2e49)
+
+running 17 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test the_guide_on_move_measured ... ok
+test table_and_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.13s
+test notes_of_a_set_are_those_of_what_it_sends_hrlhlhpdfc03 ... ok
+test a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602 ... ok
+test the_guide_on_return_code_of_another_dialect ... ok
+test mixed_dialects_cases ... ok
+test address_cases has been running for over 60 seconds
+test call_cases has been running for over 60 seconds
+test contained_cases has been running for over 60 seconds
+test file_name_cases has been running for over 60 seconds
+test linkage_part_cases has been running for over 60 seconds
+test name_letters_cases has been running for over 60 seconds
+test own_part_cases has been running for over 60 seconds
+test shared_storage_cases has been running for over 60 seconds
+test string_turn_cases has been running for over 60 seconds
+test contained_cases ... ok
+test own_part_cases ... ok
+test file_name_cases ... ok
+test name_letters_cases ... ok
+test linkage_part_cases ... ok
+test string_turn_cases ... ok
+test address_cases ... ok
+test shared_storage_cases ... ok
+test call_cases ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 223.42s
+
+     Running tests/evaluate_when.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7587e58d76bd9247/out/evaluate_when-7587e58d76bd9247)
+
+running 14 tests
+test selection::selection_of_cases ... ok
+test the_messages_of_the_guide ... ok
+test the_table_has_the_cases ... ok
+test the_variable_of_a_loop_is_a_field_where_a_look_reads_it_hrlhlhpdfa02_hrlhlhexam04 ... ok
+    Finished `dev` profile [optimized] target(s) in 0.17s
+test rm_cobol_finds_the_sender_once ... ok
+test initialize_of_nchar_items_finds_its_subscript_once_hrlhlhedbc0w_hrlhlhedbc0y ... ok
+test check_tells_what_is_refused_before_the_run_hrlhlhdpfa02_hrlhlhdpf60ru031 ... ok
+test no_hidden_item_is_told_hrlhlhdpfa02 ... ok
+test check_and_the_graph_of_initialize_hrlhlhpdf90b ... ok
+test a_move_which_stops_at_every_level_hrlhlhpdfa02 ... ok
+test the_debugging_section_gets_what_initialize_has_set_hrlhlhdebu0a ... ok
+test initialize_in_the_guide_hrlhlhpdf90b ... ok
+test the_guide ... ok
+test cases_in_every_way ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 57.15s
+
+     Running tests/string_subscripts.rs (/home/ubuntu/t/debug/build/cobaltite-cli/088b17f649bb9433/out/string_subscripts-088b17f649bb9433)
+
+running 16 tests
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test rm_cobol_has_no_rule ... ok
+test storage_at_an_address_is_refused_as_cobc_3_2_finds_it_once ... ok
+test inspect_trailing_as_cobc_3_2 ... ok
+test evaluated_once_through_an_address_ibm_sc27_8713_p487_mf_hrlhlhpdfc0b ... ok
+test in_turn_as_cobc_3_2 ... ok
+test positions_with_p_or_19_digits_sc27_8713_p498_iso_xvii_69_mf_hrlhlhpdfc0b ... ok
+test evaluated_once_ibm_sc27_8713_p487_iso_xvii_68_mf_hrlhlhpdfc0b ... ok
+test a_function_with_decimals_beside_linkage_items_sc27_8713_p498_mf_hrlhlhpdfc0b ... ok
+test ordinary_linkage_items_are_not_refused_sc27_8713_p487_hrlhlhpdfc0b ... ok
+test inspect_trailing_hrlhlhpdf90c_format_5 ... ok
+test inspect_tallying_and_replacing_iso_vi_99_ibm_p360_mf_hrlhlhpdf90c ... ok
+test inspect_tallying_of_a_function_hrlhlhpdf90c_ibm_p360_iso_a_18 ... ok
+test functions_and_phrases_of_several_items_sc27_8713_p487 ... ok
+test subscripts_which_are_computed_sc27_8713_p498_iso_xvii_69_mf_hrlhlhpdfc0b ... ok
+test inspect_tallying_iso_vi_96_ibm_p360_mf_hrlhlhpdf90c_rm_p6_100 ... ok
+test the_guide ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.19s
+
+     Running tests/strings_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d822d87a3ff2ddc1/out/strings_cases-d822d87a3ff2ddc1)
+
+running 6 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test the_table_has_the_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test the_guide_on_approximate_functions_uar012_pzm1742953020927_hrlhlhclanu038 ... ok
+test the_guide_on_strings_and_functions_guid_5166b535_hrlhlhpdfc07_hrlhlhpdfc0b_hrlhlhpdf71a ... ok
+test strings_cases ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.71s
+
+== cli 0
+pool-run: sccache: Compile requests 51 Cache hits 34 Cache misses 5 Non-cacheable calls 11 

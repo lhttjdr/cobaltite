@@ -1,0 +1,147 @@
+pool-run: waiting, place 1: 1 machine full, 1 machine held for b310speed
+pool-run: took i-080b1e9fad9866f98: emptiest of 1: load 89 of 96, 2 runs
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9b901ab8096d4d0b/out/file_cases-9b901ab8096d4d0b)
+
+running 46 tests
+test a_read_only_file_system_hrlhlpdf613u907_hrlhlhpdfa07 ... ok
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_for_several_tables ... ok
+test rows_of_one_path_have_their_programs ... ok
+test selection::selection_of_cases ... ok
+test rows_of_indexed_files_have_their_programs ... ok
+test rows_of_checks_have_their_programs ... ok
+test every_row_has_its_program ... ok
+test selection::ids_of_the_tables_of_the_repository ... ok
+    Finished `dev` profile [optimized] target(s) in 0.50s
+test any_length_as_the_guide_tells_hrlhlhpdf403 ... ok
+test the_page_of_other_results_has_the_message_of_files_1030 ... ok
+test read_into_of_gnucobol_as_the_guide_tells ... ok
+test changed_names_of_copy_hrlhlhcomp02 ... ok
+test suppressed_keys_as_the_guide_tells_fhmisc_hrlhlhpdf209_hrlhlpdf613u903 ... ok
+test go_to_out_of_phrases_as_the_guide_tells_hrlhlhpdfc01_hrlhlhpdf804 ... ok
+test justified_items_as_the_guide_tells_hrlhlhpdfa02_hrlhlhpdfb04_hrcdrhcdir3u ... ok
+test dev_stdout_is_a_device_however_it_is_redirected ... ok
+test read_into_as_the_guide_tells ... ok
+test return_into_of_a_short_record_as_the_guide_tells_hrlhlhpdfc04_hrlhlhpdfa01 ... ok
+test record_zero_not_optional_and_refused_statements_as_the_guide_tells_emrunt_hrlhlhpdf209 ... ok
+test from_as_the_guide_tells_hrlhlhpdfc0e_hrcdrhcdir8u_guid_04c1cff2 ... ok
+test file_statuses_as_the_guide_tells ... ok
+test read_into_of_one_description_as_the_guide_tells ... ok
+test a_report_with_both_kinds_of_write_as_the_guide_tells_hrlhlhpdfc0e ... ok
+test characters_to_numbers_of_gnucobol_as_the_guide_tells ... ok
+test sort_after_a_procedure_left_by_go_to_as_the_guide_tells_hrlhlhpdfc04 ... ok
+test groups_with_something_behind_as_the_guide_tells_hrlhlhpdf40f ... ok
+test record_delimiter_as_the_guide_tells_ufi053_hrlhlhpdf209_guid_de0af376 ... ok
+test the_new_file_of_the_guide_on_indexed_files_hrlhlhpdfc0e ... ok
+test numbers_in_a_table_as_the_guide_tells_hrlhlhpdf40f ... ok
+test sort_in_a_procedure_of_sort_as_the_guide_tells_hrlhlhpdfc04 ... ok
+test undefined_bytes_after_other_statements_as_the_guide_tells_hrlhlhpdf801_hrlhlhpdf90b ... ok
+test older_indexed_files_of_java ... ok
+test spaces_at_the_end_of_a_file_name_as_the_guide_tells ... ok
+test file_cases has been running for over 60 seconds
+test files_as_the_guide_tells has been running for over 60 seconds
+test groups_which_a_statement_fills_as_the_guide_tells_hrlhlhpdf40f has been running for over 60 seconds
+test initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9 has been running for over 60 seconds
+test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 has been running for over 60 seconds
+test numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f has been running for over 60 seconds
+test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 has been running for over 60 seconds
+test subscripts_outside_as_the_guide_tells_hrcdrhcdir1i_hrcdrhcdir6q has been running for over 60 seconds
+test the_guide_on_the_end_of_a_short_record_hrlhlhpdfc0e has been running for over 60 seconds
+test the_guide_on_the_end_of_a_short_record_hrlhlhpdfc0e ... ok
+test totals_of_a_report_as_the_guide_tells_hrlhlhrwri11 ... ok
+test unbounded_tables_as_the_guide_tells_hrlhlhpdf40f has been running for over 60 seconds
+test value_of_file_id_as_the_guide_tells_hrlhlhpdf40s ... ok
+test unbounded_tables_as_the_guide_tells_hrlhlhpdf40f ... ok
+test subscripts_outside_as_the_guide_tells_hrcdrhcdir1i_hrcdrhcdir6q ... ok
+test groups_which_a_statement_fills_as_the_guide_tells_hrlhlhpdf40f ... ok
+test initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9 ... ok
+test files_as_the_guide_tells ... ok
+test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 ... ok
+test numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f ... ok
+test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 ... ok
+test file_cases ... ok
+
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 517.84s
+
+FILE_CASES_DONE
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling quote v1.0.47
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 1m 00s
+  Executable tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-interp/c6ded1e8a0410a8e/out/micro_focus-c6ded1e8a0410a8e)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-interp/c6ded1e8a0410a8e/out/micro_focus-c6ded1e8a0410a8e)
+
+running 1 test
+test initialize_of_micro_focus ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 249 filtered out; finished in 0.17s
+
+INTERP_DONE
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 33.53s
+  Executable tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-java/8eb3f3db91c0b1b2/out/micro_focus-8eb3f3db91c0b1b2)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-java/8eb3f3db91c0b1b2/out/micro_focus-8eb3f3db91c0b1b2)
+
+running 2 tests
+test initialize_of_tables_without_fastinit_2_3_guid_4addae29 ... ok
+test initialize_of_tables_with_filler ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 165 filtered out; finished in 5.71s
+
+JAVA_DONE
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 4.06s
+  Executable tests/table_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/284a52164dd6fdec/out/table_cases-284a52164dd6fdec)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/table_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/284a52164dd6fdec/out/table_cases-284a52164dd6fdec)
+
+running 1 test
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [optimized] target(s) in 0.19s
+3 of 755 cases (COBALTITE_CASES)
+test table_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 6.67s
+
+TABLE_DONE
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+    Finished `test` profile [optimized] target(s) in 47.39s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-llvm/9fca63cbd0308466/out/cobaltite_llvm-9fca63cbd0308466)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-llvm/9fca63cbd0308466/out/cobaltite_llvm-9fca63cbd0308466)
+
+running 2 tests
+test emit::inline::tests::bounds_are_those_of_all_values ... ok
+test emit::inline::tests::bounds_of_decimals ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cobaltite_llvm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+LLVM_DONE
+pool-run: sccache: Compile requests 32 Cache hits 18 Cache misses 5 Non-cacheable calls 8 

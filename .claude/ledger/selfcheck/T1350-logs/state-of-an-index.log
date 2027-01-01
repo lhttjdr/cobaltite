@@ -1,0 +1,274 @@
+pool-run: waiting, place 2: 3 machines full, 1 machine held for b310speed, 1 machine held for b311; before it: t1407b
+pool-run: waiting, place 1: 3 machines full, 1 machine held for b310speed, 1 machine held for b311
+pool-run: took i-0b67e7eb23d279fbb: emptiest of 1: load 86 of 96, 4 runs
+pool-run: t1350u starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 1m 44s
+BIG rec [0] run 2768161885 comp 838375601
+BIG rec [ITSFMOPJW] run 2654039220 comp 908288153
+BIG rec [ITSFMOPJWV] run 2652533714 comp 908288125
+BIG flat [0] run 1582973962 comp 542587024
+BIG flat [ITSFMOPJW] run 1558091927 comp 534618429
+BIG flat [ITSFMOPJWV] run 1556546142 comp 534618401
+BIG nols [0] run 1438330890 comp 501614086
+BIG nols [ITSFMOPJW] run 1438326744 comp 501614086
+BIG nols [ITSFMOPJWV] run 1438325429 comp 501614058
+BIG unsure [0] run 1562703434 comp 582199651
+BIG unsure [ITSFMOPJW] run 1538669996 comp 574244481
+BIG unsure [ITSFMOPJWV] run 1586043970 comp 590662189
+ENDB
+U_MF_read [0] run 000000002/--/000000002/=0/
+U_MF_read [0] comp 000000002/--/000000002/=0/
+U_MF_read unsure: UNSURE X 
+U_MF_read [ITSFMOPJWV] run 000000002/--/538976288/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_MF_read [ITSFMOPJWV] comp 000000002/--/538976288/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_MF_read1 [0] run 538976288/--/538976288/=0/
+U_MF_read1 [0] comp 538976288/--/538976288/=0/
+U_MF_read1 unsure: UNSURE X 
+U_MF_read1 [ITSFMOPJWV] run 538976288/--/538976288/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 2 times)/=0/
+U_MF_read1 [ITSFMOPJWV] comp 538976288/--/538976288/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 2 times)/=0/
+U_MF_if [0] run OK/--/OK/=0/
+U_MF_if [0] comp OK/--/OK/=0/
+U_MF_if unsure: UNSURE X 
+U_MF_if [ITSFMOPJWV] run OK/--/BIG/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_MF_if [ITSFMOPJWV] comp OK/--/BIG/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_MF_ifand [0] run OK/--/OK/=0/
+U_MF_ifand [0] comp OK/--/OK/=0/
+U_MF_ifand unsure: UNSURE X 
+U_MF_ifand [ITSFMOPJWV] run OK/--/OK/=0/
+U_MF_ifand [ITSFMOPJWV] comp OK/--/OK/=0/
+U_MF_until [0] run R/R/E/--/E/=0/
+U_MF_until [0] comp R/R/E/--/E/=0/
+U_MF_until unsure: UNSURE X 
+U_MF_until [ITSFMOPJWV] run R/R/E/--/E/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_MF_until [ITSFMOPJWV] comp R/R/E/--/E/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_MF_untilx [0] run E/--/E/=0/
+U_MF_untilx [0] comp E/--/E/=0/
+U_MF_untilx unsure: UNSURE X 
+U_MF_untilx [ITSFMOPJWV] run E/--/E/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_MF_untilx [ITSFMOPJWV] comp E/--/E/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_MF_upby [0] run U/3/--/U/3/=0/
+U_MF_upby [0] comp U/3/--/U/3/=0/
+U_MF_upby unsure: UNSURE X 
+U_MF_upby [ITSFMOPJWV] run U/3/--/U/3/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_MF_upby [ITSFMOPJWV] comp U/3/--/U/3/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_MF_upbyT [0] run 3/--/4/=0/
+U_MF_upbyT [0] comp 3/--/4/=0/
+U_MF_upbyT unsure: UNSURE X 
+U_MF_upbyT [ITSFMOPJWV] run 3/--/U_MF_upbyT.cbl:27:8: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=255/
+U_MF_upbyT [ITSFMOPJWV] comp 3/--/U_MF_upbyT.cbl:27:8: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=255/
+U_MF_setxy [0] run S/000000002/--/S/000000002/=0/
+U_MF_setxy [0] comp S/000000002/--/S/000000002/=0/
+U_MF_setxy unsure: UNSURE X 
+U_MF_setxy [ITSFMOPJWV] run S/000000002/--/S/538976288/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_MF_setxy [ITSFMOPJWV] comp S/000000002/--/S/538976288/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_MF_sub [0] run 2/--/2/=0/
+U_MF_sub [0] comp 2/--/2/=0/
+U_MF_sub unsure: UNSURE X 
+U_MF_sub [ITSFMOPJWV] run 2/--/U_MF_sub.cbl:26:8: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start/=255/
+U_MF_sub [ITSFMOPJWV] comp 2/--/U_MF_sub.cbl:26:8: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start/=255/
+U_MF_subrel [0] run 3/--/3/=0/
+U_MF_subrel [0] comp 3/--/3/=0/
+U_MF_subrel unsure: UNSURE X 
+U_MF_subrel [ITSFMOPJWV] run 3/--/U_MF_subrel.cbl:26:8: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start/=255/
+U_MF_subrel [ITSFMOPJWV] comp 3/--/U_MF_subrel.cbl:26:8: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start/=255/
+U_MF_refmod [0] run Q/Y/--/Q/=0/
+U_MF_refmod [0] comp Q/Y/--/Q/=0/
+U_MF_refmod unsure: UNSURE X 
+U_MF_refmod [ITSFMOPJWV] run Q/Y/--/Q/U_MF_refmod.cbl:26:20: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start/=255/
+U_MF_refmod [ITSFMOPJWV] comp Q/Y/--/Q/U_MF_refmod.cbl:26:20: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start/=255/
+U_MF_search [0] run F/--/F/=0/
+U_MF_search [0] comp F/--/F/=0/
+U_MF_search unsure: UNSURE X 
+U_MF_search [ITSFMOPJWV] run F/--/U_MF_search.cbl:26:8: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start/=3/
+U_MF_search [ITSFMOPJWV] comp F/--/U_MF_search.cbl:26:8: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start/=3/
+U_MF_search1 [0] run END/--/END/=0/
+U_MF_search1 [0] comp END/--/END/=0/
+U_MF_search1 unsure: UNSURE X 
+U_MF_search1 [ITSFMOPJWV] run U_MF_search1.cbl:25:8: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start/=3/
+U_MF_search1 [ITSFMOPJWV] comp U_MF_search1.cbl:25:8: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start/=3/
+U_MF_searchv [0] run END/--/END/=0/
+U_MF_searchv [0] comp END/--/END/=0/
+U_MF_searchv unsure: UNSURE Y 
+U_MF_searchv [ITSFMOPJWV] run U_MF_searchv.cbl:27:8: the index Y is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET Y before T is used, such as SET Y TO 1 at the start/=3/
+U_MF_searchv [ITSFMOPJWV] comp U_MF_searchv.cbl:27:8: the index Y is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET Y before T is used, such as SET Y TO 1 at the start/=3/
+U_MF_evaluate [0] run TWO/--/TWO/=0/
+U_MF_evaluate [0] comp TWO/--/TWO/=0/
+U_MF_evaluate unsure: UNSURE X 
+U_MF_evaluate [ITSFMOPJWV] run TWO/--/OTH/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_MF_evaluate [ITSFMOPJWV] comp TWO/--/OTH/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_MF_nset [0] run F/000000003/--/F/000000003/=0/
+U_MF_nset [0] comp F/000000003/--/F/000000003/=0/
+U_MF_nset unsure: 
+U_MF_nset [ITSFMOPJWV] run F/000000003/--/F/000000003/=0/
+U_MF_nset [ITSFMOPJWV] comp F/000000003/--/F/000000003/=0/
+U_MF_nvary [0] run 1/2/--/1/2/=0/
+U_MF_nvary [0] comp 1/2/--/1/2/=0/
+U_MF_nvary unsure: 
+U_MF_nvary [ITSFMOPJWV] run 1/2/--/1/2/=0/
+U_MF_nvary [ITSFMOPJWV] comp 1/2/--/1/2/=0/
+U_MF_nvaryout [0] run 1/2/--/1/2/=0/
+U_MF_nvaryout [0] comp 1/2/--/1/2/=0/
+U_MF_nvaryout unsure: 
+U_MF_nvaryout [ITSFMOPJWV] run 1/2/--/1/2/=0/
+U_MF_nvaryout [ITSFMOPJWV] comp 1/2/--/1/2/=0/
+U_MF_nboth [0] run 1/--/2/=0/
+U_MF_nboth [0] comp 1/--/2/=0/
+U_MF_nboth unsure: 
+U_MF_nboth [ITSFMOPJWV] run 1/--/2/=0/
+U_MF_nboth [ITSFMOPJWV] comp 1/--/2/=0/
+U_MF_npara [0] run 4/4/--/4/4/=0/
+U_MF_npara [0] comp 4/4/--/4/4/=0/
+U_MF_npara unsure: 
+U_MF_npara [ITSFMOPJWV] run 4/4/--/4/4/=0/
+U_MF_npara [ITSFMOPJWV] comp 4/4/--/4/4/=0/
+U_MF_vfromx [0] run 000000002/000000003/--/000000002/000000003/=0/
+U_MF_vfromx [0] comp 000000002/000000003/--/000000002/000000003/=0/
+U_MF_vfromx unsure: UNSURE X 
+U_MF_vfromx [ITSFMOPJWV] run 000000002/000000003/--/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_MF_vfromx [ITSFMOPJWV] comp 000000002/000000003/--/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_IBM_read [0] run 000000002/--/000000002/=0/
+U_IBM_read [0] comp 000000002/--/000000002/=0/
+U_IBM_read unsure: UNSURE X 
+U_IBM_read [ITSFMOPJWV] run 000000002/--/000000000/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_IBM_read [ITSFMOPJWV] comp 000000002/--/000000000/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_IBM_read1 [0] run 000000000/--/000000000/=0/
+U_IBM_read1 [0] comp 000000000/--/000000000/=0/
+U_IBM_read1 unsure: UNSURE X 
+U_IBM_read1 [ITSFMOPJWV] run 000000000/--/000000000/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 2 times)/=0/
+U_IBM_read1 [ITSFMOPJWV] comp 000000000/--/000000000/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 2 times)/=0/
+U_IBM_if [0] run OK/--/OK/=0/
+U_IBM_if [0] comp OK/--/OK/=0/
+U_IBM_if unsure: UNSURE X 
+U_IBM_if [ITSFMOPJWV] run OK/--/OK/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_IBM_if [ITSFMOPJWV] comp OK/--/OK/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_IBM_ifand [0] run OK/--/OK/=0/
+U_IBM_ifand [0] comp OK/--/OK/=0/
+U_IBM_ifand unsure: UNSURE X 
+U_IBM_ifand [ITSFMOPJWV] run OK/--/OK/=0/
+U_IBM_ifand [ITSFMOPJWV] comp OK/--/OK/=0/
+U_IBM_until [0] run R/R/E/--/E/=0/
+U_IBM_until [0] comp R/R/E/--/E/=0/
+U_IBM_until unsure: UNSURE X 
+U_IBM_until [ITSFMOPJWV] run R/R/E/--/R/R/R/E/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 7 times)/=0/
+U_IBM_until [ITSFMOPJWV] comp R/R/E/--/R/R/R/E/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 7 times)/=0/
+U_IBM_untilx [0] run E/--/E/=0/
+U_IBM_untilx [0] comp E/--/E/=0/
+U_IBM_untilx unsure: UNSURE X 
+U_IBM_untilx [ITSFMOPJWV] run E/--/E/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_IBM_untilx [ITSFMOPJWV] comp E/--/E/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_IBM_upby [0] run U/3/--/U/3/=0/
+U_IBM_upby [0] comp U/3/--/U/3/=0/
+U_IBM_upby unsure: UNSURE X 
+U_IBM_upby [ITSFMOPJWV] run U/3/--/U/3/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_IBM_upby [ITSFMOPJWV] comp U/3/--/U/3/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_IBM_upbyT [0] run 3/--/4/=0/
+U_IBM_upbyT [0] comp 3/--/4/=0/
+U_IBM_upbyT unsure: UNSURE X 
+U_IBM_upbyT [ITSFMOPJWV] run 3/--/1/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/warning: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_IBM_upbyT [ITSFMOPJWV] comp 3/--/1/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/warning: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_IBM_setxy [0] run S/000000002/--/S/000000002/=0/
+U_IBM_setxy [0] comp S/000000002/--/S/000000002/=0/
+U_IBM_setxy unsure: UNSURE X 
+U_IBM_setxy [ITSFMOPJWV] run S/000000002/--/S/000000000/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_IBM_setxy [ITSFMOPJWV] comp S/000000002/--/S/000000000/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_IBM_sub [0] run 2/--/2/=0/
+U_IBM_sub [0] comp 2/--/2/=0/
+U_IBM_sub unsure: UNSURE X 
+U_IBM_sub [ITSFMOPJWV] run 2/--/U_IBM_sub.cbl:26:8: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start/=3/
+U_IBM_sub [ITSFMOPJWV] comp 2/--/U_IBM_sub.cbl:26:8: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start/=3/
+U_IBM_subrel [0] run 3/--/3/=0/
+U_IBM_subrel [0] comp 3/--/3/=0/
+U_IBM_subrel unsure: UNSURE X 
+U_IBM_subrel [ITSFMOPJWV] run 3/--/1/warning: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_IBM_subrel [ITSFMOPJWV] comp 3/--/1/warning: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_IBM_refmod [0] run Q/Y/--/Q/=0/
+U_IBM_refmod [0] comp Q/Y/--/Q/=0/
+U_IBM_refmod unsure: UNSURE X 
+U_IBM_refmod [ITSFMOPJWV] run Q/Y/--/Q/U_IBM_refmod.cbl:26:20: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start/=3/
+U_IBM_refmod [ITSFMOPJWV] comp Q/Y/--/Q/U_IBM_refmod.cbl:26:20: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start/=3/
+U_IBM_search [0] run F/--/F/=0/
+U_IBM_search [0] comp F/--/F/=0/
+U_IBM_search unsure: UNSURE X 
+U_IBM_search [ITSFMOPJWV] run F/--/U_IBM_search.cbl:26:8: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start/=3/
+U_IBM_search [ITSFMOPJWV] comp F/--/U_IBM_search.cbl:26:8: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start/=3/
+U_IBM_search1 [0] run U_IBM_search1.cbl:26:8: a subscript of T is 0, and has to be from 1 to 5/=3/
+U_IBM_search1 [0] comp U_IBM_search1.cbl:26:8: a subscript of T is 0, and has to be from 1 to 5/=3/
+U_IBM_search1 unsure: UNSURE X 
+U_IBM_search1 [ITSFMOPJWV] run U_IBM_search1.cbl:25:8: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start/=3/
+U_IBM_search1 [ITSFMOPJWV] comp U_IBM_search1.cbl:25:8: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start/=3/
+U_IBM_searchv [0] run U_IBM_searchv.cbl:28:8: a subscript of T is 0, and has to be from 1 to 5/=3/
+U_IBM_searchv [0] comp U_IBM_searchv.cbl:28:8: a subscript of T is 0, and has to be from 1 to 5/=3/
+U_IBM_searchv unsure: UNSURE Y 
+U_IBM_searchv [ITSFMOPJWV] run U_IBM_searchv.cbl:27:8: the index Y is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET Y before T is used, such as SET Y TO 1 at the start/=3/
+U_IBM_searchv [ITSFMOPJWV] comp U_IBM_searchv.cbl:27:8: the index Y is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET Y before T is used, such as SET Y TO 1 at the start/=3/
+U_IBM_evaluate [0] run TWO/--/TWO/=0/
+U_IBM_evaluate [0] comp TWO/--/TWO/=0/
+U_IBM_evaluate unsure: UNSURE X 
+U_IBM_evaluate [ITSFMOPJWV] run TWO/--/OTH/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_IBM_evaluate [ITSFMOPJWV] comp TWO/--/OTH/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_IBM_nset [0] run F/000000003/--/F/000000003/=0/
+U_IBM_nset [0] comp F/000000003/--/F/000000003/=0/
+U_IBM_nset unsure: 
+U_IBM_nset [ITSFMOPJWV] run F/000000003/--/F/000000003/=0/
+U_IBM_nset [ITSFMOPJWV] comp F/000000003/--/F/000000003/=0/
+U_IBM_nvary [0] run 1/2/--/1/2/=0/
+U_IBM_nvary [0] comp 1/2/--/1/2/=0/
+U_IBM_nvary unsure: 
+U_IBM_nvary [ITSFMOPJWV] run 1/2/--/1/2/=0/
+U_IBM_nvary [ITSFMOPJWV] comp 1/2/--/1/2/=0/
+U_IBM_nvaryout [0] run 1/2/--/1/2/=0/
+U_IBM_nvaryout [0] comp 1/2/--/1/2/=0/
+U_IBM_nvaryout unsure: 
+U_IBM_nvaryout [ITSFMOPJWV] run 1/2/--/1/2/=0/
+U_IBM_nvaryout [ITSFMOPJWV] comp 1/2/--/1/2/=0/
+U_IBM_nboth [0] run 1/--/2/=0/
+U_IBM_nboth [0] comp 1/--/2/=0/
+U_IBM_nboth unsure: 
+U_IBM_nboth [ITSFMOPJWV] run 1/--/2/=0/
+U_IBM_nboth [ITSFMOPJWV] comp 1/--/2/=0/
+U_IBM_npara [0] run 4/4/--/4/4/=0/
+U_IBM_npara [0] comp 4/4/--/4/4/=0/
+U_IBM_npara unsure: 
+U_IBM_npara [ITSFMOPJWV] run 4/4/--/4/4/=0/
+U_IBM_npara [ITSFMOPJWV] comp 4/4/--/4/4/=0/
+U_IBM_vfromx [0] run 000000002/000000003/--/000000002/000000003/=0/
+U_IBM_vfromx [0] comp 000000002/000000003/--/000000002/000000003/=0/
+U_IBM_vfromx unsure: UNSURE X 
+U_IBM_vfromx [ITSFMOPJWV] run 000000002/000000003/--/000000000/000000001/000000002/000000003/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_IBM_vfromx [ITSFMOPJWV] comp 000000002/000000003/--/000000000/000000001/000000002/000000003/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_MF_oldsub [0] run IN/--/IN/=0/
+U_MF_oldsub [0] comp IN/--/IN/=0/
+U_MF_oldsub unsure: UNSURE X 
+U_MF_oldsub [ITSFMOPJWV] run IN/--/IN/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_MF_oldsub [ITSFMOPJWV] comp IN/--/IN/warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)/=0/
+U_MF_oldsearch [0] run F/--/F/=0/
+U_MF_oldsearch [0] comp F/--/F/=0/
+U_MF_oldsearch unsure: UNSURE X 
+U_MF_oldsearch [ITSFMOPJWV] run F/--/U_MF_oldsearch.cbl:29:8: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start/=3/
+U_MF_oldsearch [ITSFMOPJWV] comp F/--/U_MF_oldsearch.cbl:29:8: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start/=3/
+U_MF_all [0] run F/000000003/--/F/000000003/=0/
+U_MF_all [0] comp F/000000003/--/F/000000003/=0/
+U_MF_all unsure: 
+U_MF_all [ITSFMOPJWV] run F/000000003/--/F/000000003/=0/
+U_MF_all [ITSFMOPJWV] comp F/000000003/--/F/000000003/=0/
+U_IBM_all [0] run F/000000003/--/F/000000003/=0/
+U_IBM_all [0] comp F/000000003/--/F/000000003/=0/
+U_IBM_all unsure: 
+U_IBM_all [ITSFMOPJWV] run F/000000003/--/F/000000003/=0/
+U_IBM_all [ITSFMOPJWV] comp F/000000003/--/F/000000003/=0/
+U_MF_ws [0] run 000000002/--/000000002/=0/
+U_MF_ws [0] comp 000000002/--/000000002/=0/
+U_MF_ws unsure: 
+U_MF_ws [ITSFMOPJWV] run 000000002/--/000000002/=0/
+U_MF_ws [ITSFMOPJWV] comp 000000002/--/000000002/=0/
+U_GC_ls [0] run 000000002/--/000000002/=0/
+U_GC_ls [0] comp 000000002/--/000000002/=0/
+U_GC_ls unsure: 
+U_GC_ls [ITSFMOPJWV] run 000000002/--/000000001/=0/
+U_GC_ls [ITSFMOPJWV] comp 000000002/--/000000001/=0/
+U_MF_ls [0] run 000000002/--/000000002/=0/
+U_MF_ls [0] comp 000000002/--/000000002/=0/
+U_MF_ls unsure: UNSURE LX 
+U_MF_ls [ITSFMOPJWV] run 000000002/--/538976288/warning: the index LX is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET LX before it is used, such as SET LX TO 1 at the start (reached 1 times)/=0/
+U_MF_ls [ITSFMOPJWV] comp 000000002/--/538976288/warning: the index LX is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET LX before it is used, such as SET LX TO 1 at the start (reached 1 times)/=0/
+ENDU

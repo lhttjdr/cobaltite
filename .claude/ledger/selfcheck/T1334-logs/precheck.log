@@ -1,0 +1,961 @@
+pool-run: took i-060d1ca7c3b963893: emptiest of 2: load 31 of 48, 2 runs
+pool-run: a run of t1334 is still under way on the machine; waiting
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 41.82s
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+
+running 2 tests
+test every_row_has_its_program ... ok
+    Finished `dev` profile [optimized] target(s) in 0.09s
+99 of 1772 cases (COBALTITE_CASES)
+test file_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 16.66s
+
+commit   ok        0 s
+text     ok        5 s
+check    ok       23 s
+clippy   ok       49 s
+rules    ok       27 s
+results  ok      289 s
+tests    ok      753 s
+
+precheck of f76ca7929 against 6433c349e: ok (1150 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  run results: 59689 programs, 56429 of them in the list, 11 changed, 1 vary by the list, in 238 s
+  run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 78 GC, 3 HITACHI, 1 HITACHI64, 3859 IBM, 9 ISO:1985, 1163 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 9 RM
+  run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
+  run results: left out, a dialect without rules: 170 ISO, 325 ISO:2002, 74 ISO:2014, 16 ISO:2023
+  run results: left out, a version whose storage rules are not known: 5 FUJITSU:11, 18 FUJITSU:11.1, 8 FUJITSU:12, 4 FUJITSU:13, 5 IBM:4.2, 1 IBM:5.1, 2 IBM:5.2, 5 IBM:6.1, 6 IBM:6.2, 3 IBM:6.3, 771 MF:COBOL-3.2, 14 MF:LEVEL-1, 692 MF:LEVEL-10, 113 MF:LEVEL-11, 319 MF:LEVEL-12, 48 MF:LEVEL-13, 31 MF:LEVEL-14, 65 MF:LEVEL-15, 166 MF:LEVEL-19, 8 MF:LEVEL-2, 68 MF:LEVEL-20, 57 MF:LEVEL-21, 49 MF:LEVEL-22, 23 MF:LEVEL-23, 7 MF:LEVEL-3, 2 MF:LEVEL-4, 9 MF:LEVEL-5, 12 MF:LEVEL-6, 50 MF:LEVEL-7, 37 MF:LEVEL-8, 659 MF:LEVEL-9, 51 MF:NE-3.0, 97 MF:NE-3.1, 40 MF:NE-4.0, 42 MF:NE-5.0, 137 MF:NE-5.1, 313 MF:OC-4.1, 239 MF:SX-2.0, 197 MF:SX-2.2, 29 MF:SX-4.0-SP1, 273 MF:SX-4.0-SP2, 207 MF:SX-5.0, 118 MF:VC-10.0, 279 MF:VC-3.0, 174 MF:VC-4.0, 179 MF:VC-5.0, 75 MF:VC-6.0, 8 MF:VC-7.0, 16 MF:VC-8.0, 146 MF:VC-9.0
+  run results: 124 programs of the list are in no test any more
+  run results: crates/cobaltite-java/tests/looks.rs::the_guide: 21 gone, 7 new, 21 programs before and 7 now: FEWER
+  run results: apps/cobaltite-cli/tests/data_cases.rs::the_guide_on_first_values_in_java_hrlhlhpdf40r: 18 gone, 20 new, 21 programs before and 27 now: other texts
+  run results: apps/cobaltite-cli/tests/lint.rs::the_guide_on_a_parameter_of_the_container: 12 gone, 12 new, 28 programs before and 28 now: other texts
+  run results: crates/cobaltite-interp/tests/micro_focus_prototypes.rs::examples_of_the_guide_on_calls_hrlhlhdpf602_hrlhlhpdf101_sjz1742952238557_hrlhlhpdf620s004: 10 gone, 12 new, 204 programs before and 204 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc: 9 gone, 9 new, 504 programs before and 504 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_directives.rs::fp_rounding_by_version_hrcdrhcdir8r: 9 gone, 9 new, 238 programs before and 238 now: other texts
+  run results: apps/cobaltite-cli/tests/lint.rs::the_guide_on_a_part_in_a_subscript_when_run: 9 gone, 9 new, 18 programs before and 18 now: other texts
+  run results: apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet: 8 gone, 6 new, 77 programs before and 75 now: FEWER
+  run results: apps/cobaltite-cli/tests/data_cases.rs::a_rule_file_without_external_record_names_hrlhlhclanu005: 7 gone, 5 new, 37 programs before and 34 now: FEWER
+  run results: apps/cobaltite-cli/tests/guide_directives.rs::dialects_of_the_mainframe_hrcdrhcdirb5_hrcdrhcdir4z_hrcdrhcdir3o_guid_d16c5a95: 6 gone, 6 new, 140 programs before and 140 now: other texts
+  run results: apps/cobaltite-cli/tests/data_cases.rs::a_rule_file_without_two_rules_hrlhlhclanu005_guid_ea039140: 4 gone, 2 new, 25 programs before and 21 now: FEWER
+  run results: apps/cobaltite-cli/tests/data_cases.rs::guide_on_letters_of_external_names_hrlhlhclanu005: 3 gone, 3 new, 3 programs before and 3 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_chains.rs::the_example_of_the_page: 3 gone, 4 new, 31 programs before and 31 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_directives.rs::alphabets_and_classes_with_native_ebcdic_hrlhlhpdf205_hrlhlhpdfc04_hrlhlhpdf406: 3 gone, 3 new, 78 programs before and 78 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_directives.rs::call_giving_with_eight_bytes_of_the_guide_hrlhlhpdfc06_hrlhlhpdf602: 3 gone, 3 new, 35 programs before and 35 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_directives.rs::cobdir_with_several_folders_hhbuchcomp09_guid_bc811861: 3 gone, 3 new, 71 programs before and 71 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_directives.rs::count_item_after_a_variable_table_hrlhlhpdf40f_hrcdrhcdir8z: 3 gone, 3 new, 35 programs before and 35 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_directives.rs::order_of_native_ebcdic_udi084_hrcdrhcdir4i_hrlhlhacha01: 3 gone, 3 new, 72 programs before and 72 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_directives.rs::return_code_of_eight_bytes_of_the_guide_hrcdrhcdir5s_hrcdrhcdir47: 3 gone, 3 new, 35 programs before and 35 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_directives.rs::size_of_pointers_of_the_guide_hrcdrhcdir92_wxl1742952461947: 3 gone, 3 new, 35 programs before and 35 now: other texts
+  run results: apps/cobaltite-cli/tests/hitachi_cases.rs::the_guide_on_hitachi: 3 gone, 3 new, 22 programs before and 22 now: other texts
+  run results: crates/cobaltite-interp/tests/cics.rs::the_guide_has_handle_abend_reset_sc34_7402_p315: 3 gone, 3 new, 18 programs before and 18 now: other texts
+  run results: crates/cobaltite-java/tests/micro_focus.rs::mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95: 3 gone, 2 new, 21 programs before and 20 now: FEWER
+  run results: apps/cobaltite-cli/tests/two_runs.rs::other_dialects_are_as_before: 2 gone, 0 new, 3 programs before and 0 now: LOST, it has none any more
+  run results: apps/cobaltite-cli/tests/compile/external-advancing-mf.cbl: 1 gone, 1 new, 1 programs before and 1 now: other texts
+  run results: apps/cobaltite-cli/tests/java_names.rs::the_guide_on_names_of_classes: 1 gone, 1 new, 2 programs before and 2 now: other texts
+  run results: apps/cobaltite-cli/tests/user_function_cases.rs::rows_and_tests: 1 gone, 0 new, 1 programs before and 0 now: LOST, it has none any more
+  run results: crates/cobaltite-java/tests/programs.rs::options: 1 gone, 0 new, 6 programs before and 5 now: FEWER
+  run results: 28 lines on what is gone and new, by test, are in /home/ubuntu/t/tmp/run-results-by-test.txt
+  run gives another result, as told: 1 programs of MF (9caef815d, before this branch)
+    apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet (MF)
+  run gives another result, as told: 9 programs of crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area (daa745487, before this branch)
+    crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area (GC), 3 programs
+    crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area (IBM), 3 programs
+    crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area (ISO:1985), 3 programs
+  run gives another result, as told: 1 programs of crates/cobaltite-java/tests/looks.rs::looks_at_new_memory (29859199e, before this branch)
+    crates/cobaltite-java/tests/looks.rs::looks_at_new_memory (MF)
+  cargo test -p cobaltite-cli --test compile --test display_numbers --test guide_directives --test hitachi_cases --test three_ways: 150 passed, 0 failed, 1 ignored (5 binaries)
+  cargo test -p cobaltite-java --lib --test gnucobol --test micro_focus --test programs: 262 passed, 0 failed, 0 ignored (4 binaries)
+  cargo test -p cobaltite-runtime --lib: 304 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test arithmetic_cases -- the_table_has_the_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test file_cases -- record_zero_not_optional_and_refused_statements_as_the_guide_tells_emrunt_hrlhlhpdf209 the_page_of_other_results_has_the_message_of_files_1030 every_row_has_its_program: 3 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test gc_add_below_zero -- rows_match_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test plain_write -- rows_and_programs_are_the_same: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-interp --test micro_focus_dialects -- signs_with_dispsign_guid_d16c5a95: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test file_cases -- every_row_has_its_program: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test file_cases -- file_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test directive_cases -- selection_of_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test directive_cases -- the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test directive_cases -- directive_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+look at again:
+  mf-display-numbers.tsv MDN-073: some of its programs say `no` for java
+  move-arithmetic.tsv NUM-781: options goes only run: is what the row has from it tested for compiled?
+precheck exit 0
+    Finished `test` profile [optimized] target(s) in 0.20s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.17s
+test three_ways has been running for over 60 seconds
+three_ways: 2241 of 63113 programs of the tests, in 129 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 2241 programs: 286 refused by run too, 1857 compiled, 1577 in Java, 32 differ, in 129 s
+three_ways: 1 may differ: sometimes: the program shows the time
+three_ways: 91 not compared: a version whose storage rules are not known
+three_ways: 1 nothing to compare with: run not the same twice
+three_ways: 41 tests followed only in part, as they have too many steps
+three_ways: 1261 tests in which no program is found
+three_ways: 2241 of 74740 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 129.51s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 10.51s
+  Executable tests/control_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5b7425c620142bcd/out/control_cases-5b7425c620142bcd)
+  Executable tests/flow_trace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5407821a317b87f6/out/flow_trace-5407821a317b87f6)
+  Executable tests/jacoco.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c1a6b3a3576c6984/out/jacoco-c1a6b3a3576c6984)
+  Executable tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5455ea6ffe412e23/out/java_names-5455ea6ffe412e23)
+  Executable tests/strings_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d2a2d6afbacdf5a8/out/strings_cases-d2a2d6afbacdf5a8)
+  Executable tests/two_runs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6a6e0b0fc7ceb3fa/out/two_runs-6a6e0b0fc7ceb3fa)
+  Executable tests/two_runs_sequences.rs (/home/ubuntu/t/debug/build/cobaltite-cli/fbe21ff853c8aa1c/out/two_runs_sequences-fbe21ff853c8aa1c)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/control_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5b7425c620142bcd/out/control_cases-5b7425c620142bcd)
+
+running 5 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test rows_and_programs ... ok
+test guide_on_value ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test control_cases ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 35.86s
+
+     Running tests/flow_trace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5407821a317b87f6/out/flow_trace-5407821a317b87f6)
+
+running 48 tests
+test a_known_defect_which_is_gone_is_found ... ok
+test a_rule_which_nothing_needs_is_found ... ok
+test a_run_does_not_record_flow_and_coverage ... ok
+test a_lost_read_of_a_count_is_found ... ok
+test a_lost_argument_is_found ... ok
+test a_record_behind_a_cd_is_not_the_cd ... ok
+test a_global_item_is_asked_for_below_the_call ... ok
+test an_address_is_covered_by_no_rule ... ok
+test a_call_with_the_item_as_a_subscript_does_not_count ... ok
+test an_edge_taken_out_is_found ... ok
+test a_read_without_a_check_is_found ... ok
+test a_record_with_nothing_to_compare_is_found ... ok
+test a_line_clause_is_in_its_entry ... ok
+test a_generate_does_not_reach_itself ... ok
+test a_flow_to_the_next_call_is_that_of_the_calls ... ok
+test selection::selection_of_cases ... ok
+test a_reset_tells_only_what_has_no_way ... ok
+test an_external_item_by_its_global_name_is_asked_for ... ok
+test an_entry_of_a_report_is_asked_for_at_its_statement ... ok
+test a_global_name_without_an_item_is_asked_for_below_the_call ... ok
+test each_destination_of_a_cd_is_asked_for ... ok
+test only_the_excused_side_of_a_pair_is_replaced ... ok
+test index_names_are_compared ... ok
+test the_commarea_of_xctl_is_a_copy ... ok
+test only_a_later_pair_of_a_parameter_is_that_of_the_calls ... ok
+test an_exit_program_which_is_entered_again_is_told ... ok
+test only_a_control_is_put_back_at_the_first_entry ... ok
+test only_the_area_of_the_cd_is_asked_for_by_its_fields ... ok
+test a_call_which_passes_the_item_on_is_asked ... ok
+test through_a_use_global_procedure_no_edge_is_asked_for ... ok
+test two_reports_are_told_apart ... ok
+test use_reporting_at_another_report_tells_nothing ... ok
+test an_index_name_is_of_its_name_and_program ... ok
+test through_a_use_before_reporting_procedure_no_edge_is_asked_for ... ok
+test two_sources_of_one_name_are_told_apart ... ok
+test the_record_has_the_way_to_the_statement ... ok
+test each_field_of_a_cd_is_asked_for ... ok
+test what_is_not_compared_is_counted ... ok
+test an_external_item_is_excused_only_where_it_is_not_passed ... ok
+test use_reporting_respects_the_report_after_of ... ok
+test use_reporting_is_of_the_program_of_the_report ... ok
+test what_the_graph_tells_is_counted_as_told ... ok
+test use_global_is_of_a_program_around ... ok
+test the_recorder_does_not_change_the_run ... ok
+test the_record_has_what_is_passed ... ok
+test what_lies_at_the_addresses_of_an_sqlda_is_told ... ok
+test the_innermost_statement_with_the_name_is_asked ... ok
+test the_graph_has_what_the_runs_show ... ok
+
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.77s
+
+     Running tests/jacoco.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c1a6b3a3576c6984/out/jacoco-c1a6b3a3576c6984)
+
+running 17 tests
+test a_class_with_a_suffix_keeps_its_missing_text ... ok
+test a_record_which_is_none ... ok
+test copybooks_which_are_copied_several_times ... ok
+test a_run_which_comes_to_its_end ... ok
+test counts_dumped_while_the_program_runs ... ok
+test edges_by_their_statement ... ok
+test runs_which_are_ended_from_outside ... ok
+test parameterized_sections_enter_their_section ... ok
+test a_size_error_which_the_statement_takes ... ok
+test the_example_of_the_guide ... ok
+test sections_and_paragraphs ... ok
+test a_class_with_a_static_block_starts_itself ... ok
+test the_paragraph_which_was_left ... ok
+test several_runs_in_one_report ... ok
+test classes_which_a_run_did_not_measure ... ok
+test what_leaves_a_paragraph ... ok
+test records_which_are_not_whole ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.84s
+
+     Running tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5455ea6ffe412e23/out/java_names-5455ea6ffe412e23)
+
+running 2 tests
+test the_guide_on_names_of_classes ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test programs_and_groups_named_as_classes_of_java ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.17s
+
+     Running tests/strings_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d2a2d6afbacdf5a8/out/strings_cases-d2a2d6afbacdf5a8)
+
+running 6 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test the_table_has_the_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test the_guide_on_approximate_functions_uar012_pzm1742953020927_hrlhlhclanu038 ... ok
+test the_guide_on_strings_and_functions_guid_5166b535_hrlhlhpdfc07_hrlhlhpdfc0b_hrlhlhpdf71a ... ok
+test strings_cases ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.23s
+
+     Running tests/two_runs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6a6e0b0fc7ceb3fa/out/two_runs-6a6e0b0fc7ceb3fa)
+
+running 170 tests
+    Finished `dev` profile [optimized] target(s) in 0.14s
+test a_copy_in_the_folder_of_all_follows_no_link_hrlhlhpdfa07 ... ok
+test a_file_replaced_between_two_readers_hrlhlhcpro01u019 ... ok
+test a_corrupt_index_with_statuses_of_rm_cobol_ufi061_bkcgcgrmscs003 ... ok
+test a_file_with_changes_of_a_later_version_is_not_opened_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+test a_file_which_is_made_has_its_keys_from_the_open_on_hrlhlhglos01 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+test a_file_which_another_run_made_meanwhile_hrlhlhpdfb03_hrlhlhpdfa07 ... ok
+test a_link_stays_one_in_other_dialects ... ok
+test a_full_disk_leaves_a_file_with_two_names_bkfhfhfstas008 ... ok
+test a_killed_run_keeps_nobody_out_bkfhfhshafs002 ... ok
+test a_note_of_another_user_hrlhlhpdfa07 ... ok
+test a_handle_which_failed_or_is_closed_keeps_no_reader_out_hrclrhcall3g ... ok
+test a_line_which_was_taken_back_moves_no_page_hrcdrhcdir7d ... ok
+test a_full_disk_at_close_leaves_the_changes_of_a_keyed_file_bkfhfhfstas008 ... ok
+test a_reader_finds_what_another_run_replaces_hrlhlhpdfa07_hrlhlhpdfb07 ... ok
+test a_read_waits_for_another_run_hrlhlhpdfb03_hrcdrhcdir5p_hrflrhexfh1t ... ok
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+test a_long_name_or_a_closed_lock_file_warns ... ok
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+test a_gate_which_stays_closed_keeps_no_writer_out_hrlhlhpdfa07 ... ok
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+test a_file_of_two_closed_keeps_the_lock_bkfhfhshafs012_hrcdrhcdir1f ... ok
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+test a_read_of_a_keyed_file_waits_for_another_run_hrlhlhpdfb03_hrcdrhcdir5p_hrflrhexfh1t ... ok
+test a_full_disk_with_statuses_of_rm_cobol_ufi061_bkcgcgrmscs003 ... ok
+test a_file_written_in_place_is_broken_off_hrlhlhpdfa07 ... ok
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+test a_data_file_which_has_the_changes_beside_it_already_hrlhlhpdfa07 ... ok
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+test a_reader_of_the_run_which_is_closed_last_saves_the_changes_hrlhlhcpro01u019_hrlhlhpdf209 ... ok
+warning: the file F (data) is open without the locks between runs, so a READ can give a part of a record which another run writes, or an old one: no locks for records can be had at /home/ubuntu/t/tmp/two-runs-keyed-second-first-2631061/IND-Run-without/data.cobaltite-records: Is a directory (os error 21)
+warning: the file F (data) is open without the locks between runs, so a READ can give a part of a record which another run writes, or an old one: no locks for records can be had at /home/ubuntu/t/tmp/two-runs-keyed-second-first-2631061/REL-Run-without/data.cobaltite-records: Is a directory (os error 21)
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+test a_record_of_a_keyed_file_locked_by_another_run_bkfhfhshafs010_bkfhfhshafs012_hrlhlhpdfb03_hrlhlhpdfb07 ... ok
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+warning: the file F (data) is open without the locks between runs, so a READ can give a part of a record which another run writes, or an old one: no locks for records can be had at /home/ubuntu/t/tmp/two-runs-keyed-second-first-2631061/REL-Compiled-without/data.cobaltite-records: Is a directory (os error 21)
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+test a_run_that_comes_later_reads_the_side_file_hrlhlhpdfa07 ... ok
+test a_run_which_stops_in_the_middle_keeps_others_waiting_hrlhlhpdfb03 ... ok
+warning: the file F (data) is open without the locks between runs, so a READ can give a part of a record which another run writes, or an old one: no locks for records can be had at /home/ubuntu/t/tmp/two-runs-keyed-second-first-2631061/IND-Compiled-without/data.cobaltite-records: Is a directory (os error 21)
+test a_reader_beside_runs_which_extend_finds_whole_records_hrlhlhpdfb03_hrlhlhpdf611 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+test a_second_select_does_not_free_the_lock_of_another_run_bkfhfhshafs010_hrlhlhpdfb03 ... ok
+test a_killed_run_keeps_the_changes_of_a_keyed_file_hrlhlhpdfa07 ... ok
+test a_second_select_leaves_nothing_beside_the_file_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+test a_cobdir_with_several_paths_bkfhfhcnfgu002 ... ok
+test a_second_select_whose_changes_were_removed_is_refused_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+test a_record_deleted_by_another_run_keyed_ufi028_hrlhlhpdfb07_hrlhlhpdf80b ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+test a_record_locked_by_a_third_file_is_locked_for_another_run_bkfhfhshafs010_hrlhlhpdf808_hrlhlhpdfb06_hrlhlhpdfc0a_bkfhfhshafs008 ... ok
+test a_full_disk_at_close_bkfhfhfstas008_hrerrhrerr09 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+test a_reader_which_writes_too_has_the_file_alone_ufi024_fhmusr_6_2_2 ... ok
+test a_second_run_with_other_keys_hrlhlpdf613u907_hrcdrhcdir3z ... ok
+test a_side_file_error_at_read_write_and_start_hrlhlhpdfa07 ... ok
+test a_second_handle_of_a_byte_stream_file_beside_another_run_hrclrhcall3g ... ok
+warning: the file F (data) is open without the locks between runs, so a READ can give a part of a record which another run writes, or an old one: no locks for records can be had at /home/ubuntu/t/tmp/two-runs-keyed-second-first-2631061/REL-Java-without/data.cobaltite-records: java.nio.file.FileSystemException: /home/ubuntu/t/tmp/two-runs-keyed-second-first-2631061/REL-Java-without/data.cobaltite-records: Is a directory
+test an_external_file_writes_through_by_one_program_hrcdrhcdir7d_yza1742952086742 ... ok
+warning: the file F (data) is open without the locks between runs, so a READ can give a part of a record which another run writes, or an old one: no locks for records can be had at /home/ubuntu/t/tmp/two-runs-keyed-second-first-2631061/IND-Java-without/data.cobaltite-records: java.nio.file.FileSystemException: /home/ubuntu/t/tmp/two-runs-keyed-second-first-2631061/IND-Java-without/data.cobaltite-records: Is a directory
+test a_second_select_beside_a_run_which_was_first_or_without_locks_for_records_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test cobconfig_with_several_paths_in_cobdir_hrrtrhrtcf01 ... ok
+test a_wrong_checksum_of_the_side_file_hrlhlhpdfa07 ... ok
+test a_second_select_reads_varying_records_and_alternate_keys_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test a_shared_reader_leaves_a_half_entry_uncut_hrlhlhpdfa07 ... ok
+test a_second_select_reads_the_changes_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test another_value_of_writethru_is_refused_hrflrhexfh26_hrflrhexfh0p_guid_040699e3 ... ok
+test dialects::a_device_and_an_optional_file_which_is_not_there ... ok
+test a_record_which_another_run_has_locked_bkfhfhshafs010_bkfhfhshafs012_hrlhlhpdfb03_hrlhlhpdfb07_hrlhlhpdfc0a_hrcdrhcdir2n_bkfhfhshafs011 ... ok
+test changes_whose_file_was_removed_and_made_anew_are_told_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test changes_are_in_the_file_at_once_hrcdrhcdir7d_deo1742953124871 ... ok
+test a_suppressed_key_of_two_runs_fhmisc_hrlhlhpdf209_hrlhlhpdfa07 ... ok
+test delete_file_which_another_run_has_open_ufi069_hrlhlhpdf80c ... ok
+test changes_which_cannot_be_read_refuse_the_open_hrlhlhpdfa07 ... ok
+test changes_beside_a_keyed_file_which_another_run_cannot_take_hrlhlhpdfa07 ... ok
+test converted_statuses_of_the_guide_hrcdrhcdir1w_hrflrhexfh0v ... ok
+test dialects::a_sequential_file_of_gnucobol_takes_no_lock ... ok
+test dialects::a_killed_run_keeps_nobody_out ... ok
+test a_folder_which_cannot_be_written has been running for over 60 seconds
+test dialects::a_reader_which_writes_too_beside_another_reader_sc23_6855_02 ... ok
+test dialects::a_folder_in_which_no_lock_can_be_made ... ok
+test dialects::an_open_which_fails_keeps_no_reader_out_ufi024 ... ok
+test dialects::an_older_version_keeps_the_file_alone_ufi024_fhmusr_6_2_2 ... ok
+test dialects::exception_functions_of_gnucobol_after_61 ... ok
+test a_sequential_file_on_a_full_disk_bkfhfhfstas008_hfq1742952287070_hrflrhexfh26 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+test dialects::an_external_file_sc23_6855_02 ... ok
+test dialects::one_store::a_file_which_is_read_and_written_anew ... ok
+test byte_stream_files_in_two_runs_hrclrhcall3g_hrflrhfsta02 ... ok
+test dialects::one_store::a_file_which_is_converted ... ok
+test dialects::beside_a_shared_file_of_micro_focus_hrlhlhpdfa07 ... ok
+test dialects::a_file_which_may_only_be_read ... ok
+test dialects::one_store::a_reader_in_sequence_finds_the_changes_ix_33 ... ok
+test dialects::a_file_which_is_left_open_sc23_6855_02 ... ok
+test dialects::one_store::a_reader_finds_the_new_record_sc23_6855_02_ix_33 ... ok
+test dialects::one_store::a_relative_file_which_is_read_and_written_anew ... ok
+test dialects::one_store::an_open_with_other_keys_keeps_no_reader_out_ix_11 ... ok
+test dialects::clauses_of_gnucobol_change_nothing ... ok
+test dialects::a_program_of_micro_focus_beside_a_file_of_its_run_hrlhlhpdfa07 has been running for over 60 seconds
+test dialects::a_relative_file_which_micro_focus_left_open_ix_33 has been running for over 60 seconds
+test dialects::a_shared_file_which_micro_focus_changed_and_left_open_hrlhlhpdfa07 has been running for over 60 seconds
+test a_folder_which_cannot_be_written ... ok
+test dialects::an_older_version_of_micro_focus_beside_a_file_of_its_run_ufi024 has been running for over 60 seconds
+test dialects::modes_of_two_runs_sc23_6855_02 ... ok
+test dialects::beside_a_run_of_micro_focus_hrlhlhpdfa07 has been running for over 60 seconds
+test dialects::one_store::both_changes_are_kept_sc23_6855_02_ix_33 ... ok
+test dialects::one_store::both_write_records_ix_4 ... ok
+test dialects::one_store::another_run_beside_another_record_length_sc23_6855_02 ... ok
+test dialects::one_store::a_file_made_anew_with_a_longer_record_pg_p207 has been running for over 60 seconds
+test dialects::one_store::a_file_made_anew_with_a_longer_record_pg_p207 ... ok
+test dialects::one_store::alternate_keys_in_another_order_ix_11_xvii_76 ... ok
+test dialects::one_store::a_hard_link_to_write_beside_another_reader ... ok
+test dialects::a_program_of_micro_focus_beside_a_file_of_its_run_hrlhlhpdfa07 ... ok
+test dialects::one_store::a_record_which_the_other_select_deleted_ufi028 ... ok
+test dialects::a_shared_file_which_micro_focus_changed_and_left_open_hrlhlhpdfa07 ... ok
+test dialects::one_store::only_duplicates_differ_ix_11_ix_4 ... ok
+test dialects::beside_a_run_of_micro_focus_hrlhlhpdfa07 ... ok
+test dialects::one_store::output_beside_one_which_can_write ... ok
+test dialects::one_store::other_attributes_beside_an_open_file_ix_11_xvii_75 ... ok
+test dialects::one_store::other_attributes_of_a_file_which_is_closed ... ok
+test dialects::one_store::output_twice_and_a_third_open ... ok
+test dialects::one_store::extend_with_another_record_length_pg_p207 ... ok
+test dialects::one_store::an_indexed_file_which_micro_focus_left_open_sc23_6855_02_ix_33 has been running for over 60 seconds
+test dialects::one_store::two_hard_links_in_one_run_sc23_6855_02_ix_33 ... ok
+test dialects::one_store::another_record_length_beside_a_program_of_micro_focus_pg_p207 has been running for over 60 seconds
+test dialects::one_store::another_record_type_beside_an_open_file_pg_p207 ... ok
+test dialects::sort_with_a_file_of_another_run ... ok
+test dialects::one_store::another_record_length_beside_an_open_file_pg_p207_xvii_75 has been running for over 60 seconds
+test dialects::sort_with_a_file_of_another_run_and_a_use_procedure ... ok
+test dialects::one_store::the_program_of_the_guide_for_two_selects ... ok
+test dialects::two_files_of_one_run_on_an_indexed_file_of_gnucobol ... ok
+test dialects::other_names_of_the_file ... ok
+test dialects::the_rules_tell_the_status_and_not_the_dialect ... ok
+test dialects::one_store::every_pair_of_opens_in_one_run_ix_11_xvii_75 ... ok
+test dialects::one_store::the_program_of_the_guide_for_other_record_lengths ... ok
+test exclusive_by_other_names_in_one_run_hrlhlhpdf61f_hrlhlhcpro01u019 ... ok
+test dialects::updates_of_two_runs_sc23_6855_02 ... ok
+test dialects::two_files_of_one_run_relative_ix_33 ... ok
+What the program does may depend on rules which are only assumed: run.program-names
+test extend_beside_two_readers_of_which_one_shares_with_readers_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.program-names
+test dialects::without_a_status_and_with_a_use_procedure ... ok
+test dialects::one_store::sort_and_merge_with_another_record_length_pg_p207 ... ok
+test leftover_entries_of_another_description_hrlhlhpdfa07 ... ok
+test dialects::routines_of_micro_focus_beside_a_file_of_the_run_uca060_uca056_ufi069 ... ok
+test dialects::one_store::several_lengths_of_gnucobol_go_on ... ok
+test extend_with_sharing_between_runs_ufi025_hrlhlhpdfa07 ... ok
+test dialects::the_lock_goes_with_the_last_file_of_the_run ... ok
+test many_with_autolock_at_once_hrlhlhpdfa07_hrcdrhcdir1f ... ok
+test lock_mode_and_sharing_between_runs_hrlhlhpdf209_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test no_program_with_noans85_runs_bkfhfhfstas008_hrcdrhcdir18 ... ok
+test dialects::a_relative_file_which_micro_focus_left_open_ix_33 ... ok
+test older_versions_look_at_other_runs_fhmusr_6_2_same_proc_excl_detection ... ok
+test many_runs_extend_one_sequential_file_hrlhlhpdfb03_hrlhlhpdf611_hrcdrhcdir1f ... ok
+test lost_changes_are_not_written_over_those_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test modes_of_two_runs_bkfhfhshafs002_hrlhlhpdfa07 ... ok
+test dialects::the_program_of_the_guide_for_a_file_of_another_run ... ok
+test many_runs_at_once_lose_nothing_bkfhfhshafs002 ... ok
+What the program does may depend on rules which are only assumed: run.program-names
+test files_of_one_run_in_every_order_read_the_changes_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa07_hrlhlhpdf805 ... ok
+test dialects::one_store::another_record_length_beside_an_open_file_pg_p207_xvii_75 ... ok
+What the program does may depend on rules which are only assumed: run.program-names
+test readers_of_one_indexed_file_hrlhlhcpro01u019 ... ok
+What the program does may depend on rules which are only assumed: run.program-names
+What the program does may depend on rules which are only assumed: run.program-names
+test hard_links_are_one_file_between_runs_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.program-names
+What the program does may depend on rules which are only assumed: run.program-names
+test programs_which_differ_and_cannot_be_told_hrlhlhpdf409_hrlhlhpdf209 ... ok
+test records_of_two_files_which_cannot_be_saved_hrcdrhcdir1f ... ok
+test marks_of_hard_links_which_cannot_be_used_hrlhlhpdfa07 ... ok
+test records_which_two_runs_cannot_share_hrlhlhpdfa07_hrlhlhpdf409_hrlhlhpdf209 ... ok
+test one_which_fails_keeps_no_reader_out_hrlhlhpdfa07 ... ok
+test dialects::an_older_version_of_micro_focus_beside_a_file_of_its_run_ufi024 ... ok
+test record_areas_of_the_guide_hrcdrhcdir8s ... ok
+test rm_between_runs_hrcdrhcdir5r ... ok
+test sort_using_a_file_of_another_run_hrlhlhcpro01u019 ... ok
+test something_else_with_the_name_of_the_changes_stays_hrlhlhpdfa07 ... ok
+test dialects::one_store::an_indexed_file_which_micro_focus_left_open_sc23_6855_02_ix_33 ... ok
+test shared_between_runs_open_together_hrcdrhcdir1f_hrcdrhcdir36_hrlhlhdmso01u913 ... ok
+test rm_between_runs_with_a_sequential_file_hrcdrhcdir5r_hrlhlhpdf611 ... ok
+test the_message_of_the_guide_for_an_indexed_file_hrlhlhpdfa07 ... ok
+test the_counter_of_the_guide_hrlhlhpdfb03_hrlhlhpdfa07_bkfhfhshafs008 ... ok
+test the_full_disk_of_the_guide_bkfhfhfstas008_hrcdrhcdir7d_hrerrhrerr09 ... ok
+test dialects::one_store::another_record_length_beside_a_program_of_micro_focus_pg_p207 ... ok
+test sequential_file_for_one_run_hrlhlhpdf209_hrlhlhpdfa07 ... ok
+test one_file_by_other_names_hrlhlhcpro01u019 ... ok
+test lock_mode_of_lines_is_documentary_hrlhlhpdf209_hrcdrhcdir5r_hrlhlhpdf611_hrcdrhcdir1f ... ok
+test two_descriptions_of_one_keyed_file_with_left_changes_hrcdrhcdir1f ... ok
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.program-names
+test sequential_lock_mode_between_runs_hrlhlhpdf209_hrlhlhpdfa07_hrlhlhpdf611 ... ok
+test two_names_of_a_file_in_two_runs_hrlhlhpdfa07_hrlhlhpdfb07 ... ok
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+test unknown_sharing_is_refused_hrcdrhcdir1f ... ok
+What the program does may depend on rules which are only assumed: run.program-names
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+warning: other runs are not kept from the file F (data) while it is open, so what one of them writes can be lost: no lock can be had at /home/ubuntu/t/tmp/two-runs-no-lock-2631061/data-Run/data.cobaltite-lock: the file is not empty, so it is not one of these locks
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.program-names
+test locking_is_exclusive_of_ms_between_runs_hrlhlhpdf61f_hrlhlhdmso01u913_hrlhlhdmso01u914 has been running for over 60 seconds
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+test without_a_lock_a_sequential_file_warns_hrlhlhpdfa07 ... ok
+test updates_of_two_runs_are_both_kept_hrlhlhcpro01u019_bkfhfhshafs012 ... ok
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+warning: other runs are not kept from the file F (data) while it is open, so what one of them writes can be lost: no lock can be had at /home/ubuntu/t/tmp/two-runs-no-lock-2631061/data-Compiled/data.cobaltite-lock: the file is not empty, so it is not one of these locks
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+test the_common_log_of_the_guide_hrlhlhpdf611_hrlhlhpdfb03_hrcdrhcdir1f ... ok
+test sequential_file_of_a_run_which_was_first_hrlhlhpdf209_hrlhlhpdfa07 ... ok
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+test statuses_of_rm_cobol_between_runs_bkcgcgrmscs003 ... ok
+warning: other runs are not kept from the file F (data) while it is open, so what one of them writes can be lost: no lock can be had at /home/ubuntu/t/tmp/two-runs-no-lock-2631061/data-Java/data.cobaltite-lock: java.io.IOException: the file is not empty, so it is not one of these locks
+test unlock_of_another_select_between_runs_keyed_ufi036_hrlhlhpdfc0a ... ok
+test without_a_lock_the_run_goes_on_and_warns ... ok
+test what_locks_and_frees_records_for_another_run_hrlhlhpdf808_hrlhlhpdfb06_hrlhlhpdf805_hrlhlhpdf409_hrcdrhcdir7c ... ok
+test without_locks_for_records_the_run_goes_on_and_warns_hrlhlhpdfa07 ... ok
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+test locking_is_exclusive_of_ms_between_runs_hrlhlhpdf61f_hrlhlhdmso01u913_hrlhlhdmso01u914 ... ok
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+test unsettled_locks_of_another_run_ufi033_ufi035_ufi036_hrlhlhpdfb03 ... ok
+test the_routines_for_files_beside_changes_which_cannot_be_read_hrclrhcall1s_hrclrhcall1m_hrclrhcall3r_hrclrhcall1o ... ok
+test the_routines_for_files_beside_changes_which_were_left_hrclrhcall1s_hrclrhcall1m_hrclrhcall3r_hrclrhcall1o ... ok
+test whole_files_in_two_runs_hrclrhcall1s_hrclrhcall3r_hrclrhcall1m ... ok
+test the_log_of_the_guide_hrlhlhpdfa07_hrlhlhpdf209_bkfhfhshafs012_hrcdrhcdir5r ... ok
+test writes_through_to_a_full_disk_hrcdrhcdir7d_hrflrhexfh26 ... ok
+test unsettled_locks_of_another_run_keyed_ufi033_ufi035_ufi037_hrlhlhpdfb03 ... ok
+
+test result: ok. 170 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 255.82s
+
+     Running tests/two_runs_sequences.rs (/home/ubuntu/t/debug/build/cobaltite-cli/fbe21ff853c8aa1c/out/two_runs_sequences-fbe21ff853c8aa1c)
+
+running 3 tests
+    Finished `dev` profile [optimized] target(s) in 0.13s
+test a_run_killed_before_it_marks_the_removed_file_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test a_run_killed_before_it_removes_the_file_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test every_order_of_open_change_and_close_of_three_runs_hrlhlhcpro01u019_hrlhlhpdfa07_bkfhfhshafs010 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 53.21s
+
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 4.17s
+  Executable tests/files_and_calls.rs (/home/ubuntu/t/debug/build/cobaltite-java/2c39c72b35aa13f9/out/files_and_calls-2c39c72b35aa13f9)
+  Executable tests/keyed_and_sorted.rs (/home/ubuntu/t/debug/build/cobaltite-java/90ba46eb68506743/out/keyed_and_sorted-90ba46eb68506743)
+  Executable tests/messages_in_source_encoding.rs (/home/ubuntu/t/debug/build/cobaltite-java/a6f6bf4ea3220385/out/messages_in_source_encoding-a6f6bf4ea3220385)
+  Executable tests/mf_record_locks.rs (/home/ubuntu/t/debug/build/cobaltite-java/6b7154def17ab247/out/mf_record_locks-6b7154def17ab247)
+  Executable tests/record.rs (/home/ubuntu/t/debug/build/cobaltite-java/c3d16dacbd7f48c1/out/record-c3d16dacbd7f48c1)
+  Executable tests/run_records.rs (/home/ubuntu/t/debug/build/cobaltite-java/0edb09ab2647c4d2/out/run_records-0edb09ab2647c4d2)
+  Executable tests/starting_values.rs (/home/ubuntu/t/debug/build/cobaltite-java/433c44f650d83c1a/out/starting_values-433c44f650d83c1a)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/files_and_calls.rs (/home/ubuntu/t/debug/build/cobaltite-java/2c39c72b35aa13f9/out/files_and_calls-2c39c72b35aa13f9)
+
+running 46 tests
+test addresses_kept_of_passed_records_are_refused ... ok
+test call_of_a_program_not_given_hrlhlhpdf902 ... ok
+test external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e ... ok
+test external_record_of_two_programs_with_another_defaultbyte_hrcdrhcdir2l ... ok
+test characters_of_signed_numbers_which_are_no_digits ... ok
+test externals ... ok
+test edited_item_of_returning_hrlhlhdpf602 ... ok
+test how_programs_were_called ... ok
+test declaratives ... ok
+test a_short_record_of_the_program_around_gives_its_area_hrlhlhpdfc0e ... ok
+test characters_which_are_no_digits_stay_in_a_group ... ok
+test micro_focus_entry_points_which_are_refused ... ok
+test global_declaratives ... ok
+test class_with_declaratives_is_final ... ok
+test edited_items_of_returning_for_ibm ... ok
+test calls ... ok
+test external_numbers_without_a_value_hrlhlhpdf409 ... ok
+test options_of_files ... ok
+test linage_counter_of_a_global_file_hrlhlhpdf40e_hrlhlhpdf40a ... ok
+test passed_indexes ... ok
+test other_parameters_have_all_of_their_argument_in_external_records ... ok
+test pointer_which_is_no_number_stays ... ok
+test external_records_start_with_defaultbyte_hrcdrhcdir2l ... ok
+test unbounded_tables_end_with_the_view_of_an_external_record ... ok
+test file_records_start_with_defaultbyte_hrlhlhcpro01u052 ... ok
+test placed_devices_and_unplaced_failures_docs_using_input ... ok
+test unit_test_routines_outside_a_test_suite ... ok
+test part_of_the_item_after_returning_hrlhlhpdf804 ... ok
+test files ... ok
+test undefined_global_and_external_reads ... ok
+test what_is_refused ... ok
+test what_it_looks_like ... ok
+test object_references_of_external_and_file_records_are_null_hrlhlhpdf40r ... ok
+test variables_which_allocate_files_of_ibm ... ok
+test number_of_occurrences_of_an_argument_by_reference_is_not_looked_at_hrlhlhpdf804 ... ok
+test files_which_the_description_places_docs_using_input ... ok
+test stop_run_with_open_files_of_the_caller_hrlhlhpdfc06 ... ok
+test micro_focus_entry_points ... ok
+test values_and_returning ... ok
+test undefined_passed_and_released ... ok
+test examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804 ... ok
+test subscript_of_the_item_after_returning_ansi_1985_iv_18 ... ok
+test length_of_the_part_after_returning_hrlhlhpdf804 ... ok
+test undefined_rest_of_area ... ok
+test argument_out_of_range_which_the_program_does_not_use_hrlhlhpdf804 ... ok
+test description_without_sql_files_or_stop_docs_using_input ... ok
+
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.64s
+
+     Running tests/keyed_and_sorted.rs (/home/ubuntu/t/debug/build/cobaltite-java/90ba46eb68506743/out/keyed_and_sorted-90ba46eb68506743)
+
+running 16 tests
+test what_it_looks_like ... ok
+test rules_of_the_standard ... ok
+test rewritten_lines ... ok
+test files_without_names ... ok
+test sorted_by_an_alphabet ... ok
+test same_record_area_of_a_sort_file ... ok
+test closing_as_tapes ... ok
+test records_longer_than_the_area ... ok
+test same_record_area ... ok
+test previous_and_unlock ... ok
+test sort_keys_which_are_not_numbers ... ok
+test directories ... ok
+test optional_files ... ok
+test sorted ... ok
+test indexed ... ok
+test relative ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.31s
+
+     Running tests/messages_in_source_encoding.rs (/home/ubuntu/t/debug/build/cobaltite-java/a6f6bf4ea3220385/out/messages_in_source_encoding-a6f6bf4ea3220385)
+
+running 10 tests
+test returning_names_the_item_given_back_hrlhlhpdf804 ... ok
+test external_record_described_longer_later_and_not_used_hrlhlhpdf409 ... ok
+test messages_of_the_system_area_show_japanese_names_hrlhlhpdf804 ... ok
+test argument_in_a_filler_record_without_an_address_hrlhlhpdfc03 ... ok
+test external_record_described_longer_later_hrlhlhpdf409 ... ok
+test entry_point_before_its_program_hrpgrhprog03 ... ok
+test cancel_before_the_first_call_does_not_load_the_program ... ok
+test messages_of_pointers_show_japanese_data_names_hrlhlhpdfc03 ... ok
+test messages_of_undefined_bytes_show_japanese_names ... ok
+test messages_of_unknown_parameters_show_japanese_data_names ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.72s
+
+     Running tests/mf_record_locks.rs (/home/ubuntu/t/debug/build/cobaltite-java/6b7154def17ab247/out/mf_record_locks-6b7154def17ab247)
+
+running 48 tests
+test cases::other_statements_and_a_locked_record_hrlhlhpdfb07_hrlhlhpdf80b_hrlhlhpdfc0e_hrlhlhpdfc05 ... ok
+test cases::changes_which_another_file_sees_hrlhlhcpro01u019 ... ok
+test cases::other_attributes_hrlhlhpdfa07_hrlhlpdf613u907 ... ok
+test cases::changes_which_another_sequential_file_sees_hrlhlhcpro01u019 ... ok
+test cases::directives_and_a_sequential_file_hrcdrhcdir1f_hrcdrhcdir2n_hrcdrhcdir5r_hrcdrhcdir5p ... ok
+test cases::line_sequential_files_lock_nothing_hrlhlhpdf611_bkfhfhshafs003_hrlhlhpdf209 ... ok
+test cases::read_previous_of_an_external_file_ufi038_hrlhlhpdfb03 ... ok
+test cases::a_locked_record_of_a_sequential_file_hrlhlhpdfb03_hrlhlhpdfb07_bkfhfhshafs010 ... ok
+test cases::an_indexed_file_changed_meanwhile_is_refused_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test cases::relative_beside_indexed_is_refused_hrlhlhpdfa07 ... ok
+test cases::nodetectlock_hrcdrhcdir2n ... ok
+test cases::read_previous_with_duplicates_hrlhlhpdfb03_hrlhlhpdfc05_hrlhlpdf613u904 ... ok
+test cases::locking_of_ms_hrlhlhdmso01u913_hrlhlhdmso01u914_hrlhlhdmso01u915 ... ok
+test cases::external_file_locked_in_two_ways_hrlhlhpdf409_hrlhlhpdf209 ... ok
+test cases::points_of_locks_in_a_sequential_file_ufi033_ufi035_ufi036_hrlhlhpdfb03_bkfhfhshafs008_hrlhlhpdfc0a ... ok
+test cases::directives_which_lock_hrcdrhcdir1f_hrcdrhcdir36_hrcdrhcdir5r ... ok
+test cases::read_next_after_read_previous_at_the_start_ufi038_hrlhlhpdfb03 ... ok
+test cases::reads_which_would_wait_for_ever_hrlhlhpdfb03_hrcdrhcdir5p ... ok
+test cases::read_previous_at_both_ends_hrlhlhpdfb03_hrlhlpdf613u908 ... ok
+test cases::sort_using_with_locks_is_refused_hrlhlhpdfa07 ... ok
+test cases::ignore_lock_with_automatic_ufi034_hrlhlhpdfb03 ... ok
+test cases::the_example_of_reading_backwards_ufi038_hrlhlhpdfb03_hrlhlhpdfc05 ... ok
+test cases::sequential_files_which_need_no_locks_hrlhlhpdfa07_hrlhlhpdf611_hrflrhexfh1w ... ok
+test cases::read_of_a_locked_record_bkfhfhshafs010_hrlhlhpdfb03_hrcdrhcdir2n ... ok
+test cases::relative_key_after_a_locked_record_ufi037_hrlhlhpdfb03_bkfhfhshafs010 ... ok
+test cases::read_previous_hrlhlhpdfb03_hrlhlpdf613u908 ... ok
+test cases::the_example_of_the_guide_with_a_relative_key_ufi037_hrlhlhpdfb03 ... ok
+test cases::read_previous_with_locks_hrlhlhpdfb03_bkfhfhshafs012 ... ok
+test cases::relative_key_in_doubt_passed_by_call_ufi037_hrlhlhpdfb03 ... ok
+test cases::two_programs_hrrtrhrtcf0s_hrlhlhpdf409 ... ok
+test cases::several_extend_one_sequential_file_hrlhlhpdfb03_hrlhlhpdf611_hrlhlpdf613u908 ... ok
+test cases::two_programs_and_a_sequential_file_hrrtrhrtcf0s_hrlhlhpdf409_hrlhlhpdf611 ... ok
+test cases::what_9_068_is_hrlhlhpdfb03 ... ok
+test relative_key_in_doubt_with_use_for_debugging_hrlhlhpdfb03 ... ok
+test cases::the_example_of_the_guide_hrlhlhpdf209_bkfhfhshafs012 ... ok
+test cases::relative_key_in_doubt_used_by_files_ufi037_hrlhlhpdfb03_hrlhlhpdfb07_hrlhlhpdf80b ... ok
+test cases::relative_key_whose_uses_are_not_followed_ufi037_hrlhlhpdfb03 ... ok
+test cases::unlock_and_another_select_ufi036_hrlhlhpdfc0a ... ok
+test cases::versions_which_see_the_locks_hrflrhexfh1w ... ok
+test cases::shared_without_lock_mode_ufi033_hrlhlhpdfb03_hrlhlhpdf209 ... ok
+test cases::relative_key_in_doubt_without_use_hrlhlhpdfb03 ... ok
+test cases::two_hard_links_are_refused_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test cases::lock_after_a_failed_operation_ufi035_bkfhfhshafs008_bkfhfhshafs011 ... ok
+test cases::writelock_hrcdrhcdir7c_hrcdrhcdir36 ... ok
+test cases::relative_key_in_doubt_used_by_statements_ufi037_hrlhlhpdfb03 ... ok
+test cases::retrylock_by_version_hrcdrhcdir5p ... ok
+test cases::what_frees_a_lock_of_a_sequential_file_bkfhfhshafs008_bkfhfhshafs011_hrlhlhpdf611_hrcdrhcdir7c ... ok
+test cases::what_frees_a_lock_bkfhfhshafs008_bkfhfhshafs011_hrlhlhpdf611_hrlhlhpdf209 ... ok
+
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 56.82s
+
+     Running tests/record.rs (/home/ubuntu/t/debug/build/cobaltite-java/c3d16dacbd7f48c1/out/record-c3d16dacbd7f48c1)
+
+running 5 tests
+test every_exception_without_a_trace_notes_the_stack ... ok
+test nothing_is_left_in_a_run_which_comes_back ... ok
+test the_file_and_a_run_without_the_property ... ok
+test a_trace_which_is_cut_is_told ... ok
+test lines_which_an_exception_leaves ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.44s
+
+     Running tests/run_records.rs (/home/ubuntu/t/debug/build/cobaltite-java/0edb09ab2647c4d2/out/run_records-0edb09ab2647c4d2)
+
+running 4 tests
+test a_lock_which_was_lost_and_one_which_another_run_has_too ... ok
+test a_file_made_anew_is_another_one_without_numbers_of_files_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test a_run_in_java_and_another_one_see_the_same_locks_bkfhfhshafs012 ... ok
+test a_file_which_is_not_known_is_not_taken_for_the_open_one_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.25s
+
+     Running tests/starting_values.rs (/home/ubuntu/t/debug/build/cobaltite-java/433c44f650d83c1a/out/starting_values-433c44f650d83c1a)
+
+running 11 tests
+test only_numbers_used_before_they_are_set_are_areas ... ok
+test behind_a_parameter_of_the_first_program_stays_spaces_hrcdrhcdir2l ... ok
+test only_a_value_which_is_no_number_needs_an_area_hrlhlhpdf40r ... ok
+test a_zero_with_a_minus_sign_needs_an_area_hrlhlhdpf60rs005 ... ok
+test behind_a_record_which_a_subscript_reaches_hrcdrhcdir2l ... ok
+test after_a_perform_only_what_may_be_unset_before_it ... ok
+test numbers_used_by_their_values_are_fields ... ok
+test by_value_again_after_cancel ... ok
+test occurrences_of_small_tables ... ok
+test as_in_the_interpreter ... ok
+test behind_the_first_description_hrcdrhcdir2l ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.76s
+
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/mf_organization.rs (/home/ubuntu/t/debug/build/cobaltite-interp/23e567346badda32/out/mf_organization-23e567346badda32)
+
+running 7 tests
+test record_delimiter_of_other_files_hrlhlhpdf209 ... ok
+test binary_sequential_in_a_sort_hrlhlhdrmf01u904 ... ok
+test code_set_in_the_select_with_dialect_rm_guid_b364669e ... ok
+test binary_sequential_by_version_hrlhlhdrmf01u904 ... ok
+test record_delimiter_by_version_ufi053_hrlhlhpdf209_guid_de0af376 ... ok
+test record_delimiter_with_dialect_rm_guid_c343bc7c ... ok
+test binary_sequential_with_other_clauses_hrlhlhdrmf01u904 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+
+     Running tests/mf_record_locks.rs (/home/ubuntu/t/debug/build/cobaltite-interp/3d2c729f0e2d94c1/out/mf_record_locks-3d2c729f0e2d94c1)
+
+running 47 tests
+test cases::other_statements_and_a_locked_record_hrlhlhpdfb07_hrlhlhpdf80b_hrlhlhpdfc0e_hrlhlhpdfc05 ... ok
+test cases::changes_which_another_file_sees_hrlhlhcpro01u019 ... ok
+test cases::other_attributes_hrlhlhpdfa07_hrlhlpdf613u907 ... ok
+test cases::changes_which_another_sequential_file_sees_hrlhlhcpro01u019 ... ok
+test cases::line_sequential_files_lock_nothing_hrlhlhpdf611_bkfhfhshafs003_hrlhlhpdf209 ... ok
+test cases::read_previous_of_an_external_file_ufi038_hrlhlhpdfb03 ... ok
+test cases::an_indexed_file_changed_meanwhile_is_refused_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test cases::a_locked_record_of_a_sequential_file_hrlhlhpdfb03_hrlhlhpdfb07_bkfhfhshafs010 ... ok
+test cases::nodetectlock_hrcdrhcdir2n ... ok
+test cases::directives_and_a_sequential_file_hrcdrhcdir1f_hrcdrhcdir2n_hrcdrhcdir5r_hrcdrhcdir5p ... ok
+test cases::relative_beside_indexed_is_refused_hrlhlhpdfa07 ... ok
+test cases::read_previous_with_duplicates_hrlhlhpdfb03_hrlhlhpdfc05_hrlhlpdf613u904 ... ok
+test cases::points_of_locks_in_a_sequential_file_ufi033_ufi035_ufi036_hrlhlhpdfb03_bkfhfhshafs008_hrlhlhpdfc0a ... ok
+test cases::external_file_locked_in_two_ways_hrlhlhpdf409_hrlhlhpdf209 ... ok
+test cases::locking_of_ms_hrlhlhdmso01u913_hrlhlhdmso01u914_hrlhlhdmso01u915 ... ok
+test cases::directives_which_lock_hrcdrhcdir1f_hrcdrhcdir36_hrcdrhcdir5r ... ok
+test cases::read_next_after_read_previous_at_the_start_ufi038_hrlhlhpdfb03 ... ok
+test cases::reads_which_would_wait_for_ever_hrlhlhpdfb03_hrcdrhcdir5p ... ok
+test cases::read_previous_at_both_ends_hrlhlhpdfb03_hrlhlpdf613u908 ... ok
+test cases::sort_using_with_locks_is_refused_hrlhlhpdfa07 ... ok
+test cases::ignore_lock_with_automatic_ufi034_hrlhlhpdfb03 ... ok
+test cases::read_previous_hrlhlhpdfb03_hrlhlpdf613u908 ... ok
+test cases::sequential_files_which_need_no_locks_hrlhlhpdfa07_hrlhlhpdf611_hrflrhexfh1w ... ok
+test cases::the_example_of_reading_backwards_ufi038_hrlhlhpdfb03_hrlhlhpdfc05 ... ok
+test cases::the_example_of_the_guide_with_a_relative_key_ufi037_hrlhlhpdfb03 ... ok
+test cases::relative_key_after_a_locked_record_ufi037_hrlhlhpdfb03_bkfhfhshafs010 ... ok
+test cases::read_previous_with_locks_hrlhlhpdfb03_bkfhfhshafs012 ... ok
+test cases::read_of_a_locked_record_bkfhfhshafs010_hrlhlhpdfb03_hrcdrhcdir2n ... ok
+test cases::several_extend_one_sequential_file_hrlhlhpdfb03_hrlhlhpdf611_hrlhlpdf613u908 ... ok
+test cases::two_programs_hrrtrhrtcf0s_hrlhlhpdf409 ... ok
+test cases::the_example_of_the_guide_hrlhlhpdf209_bkfhfhshafs012 ... ok
+test cases::relative_key_in_doubt_passed_by_call_ufi037_hrlhlhpdfb03 ... ok
+test cases::two_programs_and_a_sequential_file_hrrtrhrtcf0s_hrlhlhpdf409_hrlhlhpdf611 ... ok
+test cases::relative_key_in_doubt_used_by_files_ufi037_hrlhlhpdfb03_hrlhlhpdfb07_hrlhlhpdf80b ... ok
+test cases::what_9_068_is_hrlhlhpdfb03 ... ok
+test cases::two_hard_links_are_refused_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test cases::relative_key_whose_uses_are_not_followed_ufi037_hrlhlhpdfb03 ... ok
+test cases::unlock_and_another_select_ufi036_hrlhlhpdfc0a ... ok
+test cases::shared_without_lock_mode_ufi033_hrlhlhpdfb03_hrlhlhpdf209 ... ok
+test cases::versions_which_see_the_locks_hrflrhexfh1w ... ok
+test cases::relative_key_in_doubt_without_use_hrlhlhpdfb03 ... ok
+test cases::lock_after_a_failed_operation_ufi035_bkfhfhshafs008_bkfhfhshafs011 ... ok
+test cases::relative_key_in_doubt_used_by_statements_ufi037_hrlhlhpdfb03 ... ok
+test cases::writelock_hrcdrhcdir7c_hrcdrhcdir36 ... ok
+test cases::retrylock_by_version_hrcdrhcdir5p ... ok
+test cases::what_frees_a_lock_of_a_sequential_file_bkfhfhshafs008_bkfhfhshafs011_hrlhlhpdf611_hrcdrhcdir7c ... ok
+test cases::what_frees_a_lock_bkfhfhshafs008_bkfhfhshafs011_hrlhlhpdf611_hrlhlhpdf209 ... ok
+
+test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.46s
+
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6050cb3e9b535738/out/compile-6050cb3e9b535738)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test record_areas_while_open_in_compiled_programs_hrcdrhcdir8s ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 4.26s
+
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-java/54131b31aede43d5/out/cobaltite_java-54131b31aede43d5)
+
+running 2 tests
+test files::tests::points_of_objects_are_those_which_the_runtime_asks_for ... ok
+test texts::tests::long_texts_without_a_period ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/plain_write.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a728d3532a1cebc8/out/plain_write-a728d3532a1cebc8)
+
+running 1 test
+test rows_and_programs_are_the_same ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/micro_focus_dialects.rs (/home/ubuntu/t/debug/build/cobaltite-interp/c6b4d5fb99638f84/out/micro_focus_dialects-c6b4d5fb99638f84)
+
+running 1 test
+test signs_with_dispsign_guid_d16c5a95 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 1.43s
+
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/gc_add_below_zero.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3517785328d34669/out/gc_add_below_zero-3517785328d34669)
+
+running 1 test
+test rows_match_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/diagrams.rs (/home/ubuntu/t/debug/build/cobaltite-parser/c73c256a7944b1be/out/diagrams-c73c256a7944b1be)
+
+running 13 tests
+test before_accepted_from_must_precede_the_spec - should panic ... ok
+test hitachi_syntax_by_edition_gd450576_gd450588 ... ok
+test acucobol_10_1_1_and_10_2_1_add_no_syntax_ecn_4483_4540 ... ok
+test syntax_diagram_overview_is_current ... ok
+test diagrams_of_open_esql ... ok
+test diagrams_of_micro_focus_level_12 ... ok
+test diagrams_of_hitachi ... ok
+test diagrams_of_rm ... ok
+test diagrams_of_acucobol ... ok
+test diagrams_of_ibm ... ok
+test diagrams_of_micro_focus_levels_11_and_12_by_the_readings ... ok
+test diagrams_of_fujitsu ... ok
+test diagrams_of_micro_focus ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 55.36s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 6.47s
+  Executable tests/opentp1.rs (/home/ubuntu/t/debug/build/cobaltite-cli/bf3b10b74bf1273b/out/opentp1-bf3b10b74bf1273b)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/opentp1.rs (/home/ubuntu/t/debug/build/cobaltite-cli/bf3b10b74bf1273b/out/opentp1-bf3b10b74bf1273b)
+
+running 1 test
+test hitachi_programs_with_opentp1_refuse_its_calls_pcbl0124 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 123 filtered out; finished in 0.40s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.44s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test the_guide_on_return_code_of_another_dialect ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 3.40s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 3.89s
+  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d0f0d6e191a39988/out/data_cases-d0f0d6e191a39988)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d0f0d6e191a39988/out/data_cases-d0f0d6e191a39988)
+
+running 7 tests
+test the_guide_on_reports_in_copybooks_hrlhlhrwri10 ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test the_guide_on_as_with_a_typedef_orn0qz4xgkl2etab_kfgiw ... ok
+test a_sum_in_a_copybook_is_named_hrlhlhrwri10 ... ok
+test the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501 ... ok
+test the_guide_on_first_values_in_java_hrlhlhpdf40r ... ok
+test a_rule_file_without_group_bytes_hrlhlhpdf40q ... ok
+test guide_on_the_number_of_a_group_lrm_p141_hrlhlhdrmf01u909 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 7.31s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.64s
+  Executable tests/debugging_lines.rs (/home/ubuntu/t/debug/build/cobaltite-cli/569565bf0855c808/out/debugging_lines-569565bf0855c808)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/debugging_lines.rs (/home/ubuntu/t/debug/build/cobaltite-cli/569565bf0855c808/out/debugging_lines-569565bf0855c808)
+
+running 1 test
+test guide_on_debugging_lines_hrlhlhpdf203 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 1.16s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.24s
+  Executable tests/gc_comp5_characters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0e9a52b2132614b4/out/gc_comp5_characters-0e9a52b2132614b4)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/gc_comp5_characters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0e9a52b2132614b4/out/gc_comp5_characters-0e9a52b2132614b4)
+
+running 2 tests
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test the_guide_on_gc_xn_comp5_refusals ... ok
+test the_guide_on_gc_xn_comp5 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 4.17s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 0.66s
+  Executable tests/gc_tabs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b72c63e6136f698b/out/gc_tabs-b72c63e6136f698b)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/gc_tabs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b72c63e6136f698b/out/gc_tabs-b72c63e6136f698b)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test the_guide_on_a_tab_in_a_literal ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 1.29s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.99s
+  Executable tests/lint.rs (/home/ubuntu/t/debug/build/cobaltite-cli/351b2051d9327524/out/lint-351b2051d9327524)
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/lint.rs (/home/ubuntu/t/debug/build/cobaltite-cli/351b2051d9327524/out/lint-351b2051d9327524)
+
+running 2 tests
+test the_guide_on_a_part_in_a_subscript_when_run ... ok
+test the_guide_on_a_parameter_of_the_container ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.92s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.92s
+  Executable tests/usage_bytes.rs (/home/ubuntu/t/debug/build/cobaltite-cli/92edd3ae53645b59/out/usage_bytes-92edd3ae53645b59)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/usage_bytes.rs (/home/ubuntu/t/debug/build/cobaltite-cli/92edd3ae53645b59/out/usage_bytes-92edd3ae53645b59)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test guide_on_a_number_of_bytes_wsr1742952511382_guid_5ebbe48c_afs1742953264826 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 8.59s
+
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/micro_focus_probes.rs (/home/ubuntu/t/debug/build/cobaltite-interp/5e53507584e3e7b2/out/micro_focus_probes-5e53507584e3e7b2)
+
+running 1 test
+test every_rule_of_micro_focus_is_tested ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.01s
+
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 1.60s
+  Executable tests/looks.rs (/home/ubuntu/t/debug/build/cobaltite-java/e796340edf636e90/out/looks-e796340edf636e90)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/looks.rs (/home/ubuntu/t/debug/build/cobaltite-java/e796340edf636e90/out/looks-e796340edf636e90)
+
+running 1 test
+test the_guide ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 9.91s
+
+    Blocking waiting for file lock on package cache
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.66s
+  Executable tests/unit_test.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0bb6f21e28299f05/out/unit_test-0bb6f21e28299f05)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/unit_test.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0bb6f21e28299f05/out/unit_test-0bb6f21e28299f05)
+
+running 1 test
+test every_jvm_is_started_without_a_performance_file ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.06s
+
+pool-run: sccache: Compile requests 241 Cache hits 0 Cache misses 5 Non-cacheable calls 236 

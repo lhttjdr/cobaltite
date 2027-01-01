@@ -1,0 +1,4 @@
+#### model
+programs 3000 {'same': 1571, 'refused_differs': 533, 'refused_same': 896, 'other': 0, 'FAULT': 0}
+programs 1500 {'same': 813, 'refused_differs': 254, 'refused_same': 423, 'other': 0, 'FAULT': 10}
+pool-run: sccache: Compile requests 150 Cache hits 112 Cache misses 0 Non-cacheable calls 33 

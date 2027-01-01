@@ -1,0 +1,29 @@
+# kind	what	evidence
+reader	P13 every stage which reads lines before and with REPLACE: CopyInclude, SqlInclude, Replace call statement::unshift_all; the rest comes back from Unseen of the stage before, behind its counting, so Block, Places and DebuggingMode see a token once: RPL-086 (two REPLACE on a debugging line)	../../../koopa-rs-t1323/crates/cobaltite-parser/src/preprocessing/replace.rs ../../../koopa-rs-t1323/crates/cobaltite-parser/src/preprocessing/sql_include.rs ../../../koopa-rs-t1323/crates/cobaltite-parser/src/preprocessing/statement.rs
+reader	P17 begins_line on both Places, of Replace and of its Block, behind done and refused alike (end of the loop of nxt1): RPL-092 to 095 and RPL-096 (the Block); RPL-090, 091 in where_replace_ends_by_dialect	../../../koopa-rs-t1323/crates/cobaltite-parser/src/preprocessing/replace.rs selfcheck/T1323-logs/run5.log
+reader	search "replaceStatement\|\"REPLACE\"" in crates and apps: semantics, ir, format, window1, base, level_78, pro_cobol_text read the finished tree or their own tokens; none asks where a REPLACE ends or whether one counts	../../../koopa-rs-t1323/crates/cobaltite-parser/src/preprocessing/../parser.rs
+reader	T1178 changes the Missing message in sql_include.rs, T1331 the conditions before COPY: neither changes a function changed here; both add rows at the end of the table	../../../koopa-rs-t1323/design/cases/copy-replace.tsv
+valid	P1 two, three, OFF, ALSO, over several lines, one which would change the operands of the next: RPL-059 to 064	selfcheck/T1323-logs/run4.log
+valid	P2 END PROGRAM behind REPLACE: RPL-069, 070, run, compiled, Java	selfcheck/T1323-logs/run1.log
+valid	P3 EXEC SQL behind REPLACE, CREATE OR REPLACE on the next line: RPL-074	selfcheck/T1323-logs/run4.log
+valid	P4 REPLACE in columns 73 to 79: RPL-081 (MF, IBM, GC), 082; Replace asks for PROGRAM_TEXT_AREA	selfcheck/T1323-logs/run4.log
+valid	P5 a second one ending in column 72 done, past it refused: RPL-066, 067	selfcheck/T1323-logs/run4.log
+valid	P6 without a space, MF, IBM, GC: RPL-065; cobc takes it	selfcheck/T1323-logs/run4.log
+valid	P10 comment-entries behind and before REPLACE, on one line and the next, areas A and B, free format: RPL-076 to 080, 092 to 096, RPL-010	selfcheck/T1323-logs/run5.log
+valid	P12 last line without a line end, in the source and in a copybook: RPL-068	selfcheck/T1323-logs/run4.log
+valid	P16 PROGRAM-ID. T. REPLACE .... AUTHOR. ME. REPLACE OFF. runs still: RPL-092	selfcheck/T1323-logs/run5.log
+refusal	no new refusal. P7 a refused REPLACE and a valid one, both orders: one message, for the refused one: RPL-075	selfcheck/T1323-logs/run4.log
+refusal	P11 a REPLACE which REPLACE makes is still refused, with the reason in parser.rs: RPL-087, RPL-008, CPR-042	selfcheck/T1323-logs/run4.log
+refusal	new message, no refusal of its own: Could not parse EXEC SQL INCLUDE A B END-EXEC, PCS-022; the program was refused before; what to do: write one name	selfcheck/T1323-logs/run4.log
+claim	P8 P9 INCLUDE behind a missing, recursive, SQLDA or wrong one: check, graph with the member, order, COPY behind it: PCS-020 to 024	selfcheck/T1323-logs/run4.log
+claim	P14 golden at full size: 510, 459, 1 and 1 files, 0 differ	selfcheck/T1323-logs/suites.log
+claim	the guide: the example and its remedy with IBM, MF and GC run by guide_replace; each row of its table is RPL-059, 069, 070, 078, 093, 095 and 094, 081, 083	selfcheck/T1323-logs/run4.log
+claim	expected results of the RPL and CPR programs with cobc 3.2: all but 19 as the row; those are MF and IBM (end of the program), AUTHOR not at the start of its line, refusals, RPL-089	../../../koopa-rs-t1323/design/cases/copy-replace.tsv
+when	P15 each name of DIALECTS and each version of ISO, and a source without a dialect: check and graph	selfcheck/T1323-logs/run5.log
+told	replace.md, other-results.md, compatibility/README.md in en, zh, ja; searched REPLACE with "END PROGRAM", "comment-entr", "end of the source" in docs and design: nothing else tells the state before	../../../koopa-rs-t1323/docs/using/replace.md
+told	CPR-091 stays a defect, Known limits; json.md has REPLACE and INCLUDE under check.preprocessing.problem already	../../../koopa-rs-t1323/design/copy-replace.md
+control	begins_line without comment_entry = No: RPL-094, 095 give zzzz (run1.log, "== gap"); without block.begins_line: RPL-096 (controls-run5.log, control)	selfcheck/T1323-logs/run1.log selfcheck/T1323-logs/controls-run5.log
+control	by reading: PROGRAM_TEXT_AREA in Replace RPL-081; in_program_text RPL-083, false for COPY CPR-091; ends_with_unit RPL-071, 090; places for every dialect RPL-078; unshift instead of pending RPL-059, PCS-020	../../../koopa-rs-t1323/crates/cobaltite-parser/src/preprocessing/replace.rs
+question	cases.md, COPY and REPLACE: over the text of a copybook RPL-068, 089; words in pseudo-text (EXEC SQL there begins no block, as the words of a statement are not seen); nested programs RPL-073; the rest of a COPY line counted twice: before_copybook is unchanged	selfcheck/T1323-logs/run4.log
+told	P18 every form in which Micro Focus gave another result with a comment-entry: AUTHOR behind REPLACE on its line (RPL-097), REPLACE behind PROGRAM-ID on the line before (RPL-093); guide, other-results in en, zh, ja, table of the design	selfcheck/T1323-logs/run6.log
+cause	a changed result was looked for by the row, not by the state before: what stood behind a REPLACE on its line was unseen, so each thing which begins there (paragraph, program, block) can change: END PROGRAM RPL-069, EXEC SQL RPL-074, header RPL-092 to 097; the guide says it in general now	selfcheck/T1323-logs/run6.log

@@ -1,0 +1,74 @@
+same-line | fixed | {'mf': '[0]', 'ibm': '[1]  :1:8: A has no PROCEDURE DIVISION', 'gc': '[1]  :1:8: A has no PROCEDURE DIVISION'}
+same-line | variable | {'mf': '[0]', 'ibm': '[1]  :1:8: A has no PROCEDURE DIVISION', 'gc': '[1]  :1:8: A has no PROCEDURE DIVISION'}
+same-line | tandem | [1]  : error: 2:6: Incomplete parse. Last successful match: replaceStatement < programDefinition < sourceUnit < compilationGr
+same-line | free | [0] RAN
+next-B | fixed | {'mf': '[0]', 'ibm': '[1]  :1:8: A has no PROCEDURE DIVISION', 'gc': '[1]  :1:8: A has no PROCEDURE DIVISION'}
+next-B | variable | {'mf': '[0]', 'ibm': '[1]  :1:8: A has no PROCEDURE DIVISION', 'gc': '[1]  :1:8: A has no PROCEDURE DIVISION'}
+next-B | tandem | [0] RAN
+next-B | free | [0] RAN
+comment-name | fixed | [0] RAN
+comment-name | variable | [0] RAN
+comment-name | tandem | [0] RAN
+comment-name | free | [0] RAN
+form-name | fixed | [0] RAN
+form-name | variable | [0] RAN
+form-name | tandem | [0] RAN
+form-name | free | [1]  : error: 1:31: Incomplete parse. Last successful match: fileSection < body < dataDivision < programDefinition < sourceUn
+later | fixed | [0] RAN
+later | variable | [0] RAN
+later | tandem | [0] RAN
+later | free | {'mf': '[1]  :2:1: not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can ha', 'ibm': '[1]  :2:1: not supported: what starts here is not a program, as it has no PROGRAM-ID', 'gc': '[1]  :2:1: not supported: what starts here is not a program, as it has no PROGRAM-ID'}
+text-only | fixed | {'mf': '[0]', 'ibm': '[1]  :1:8: A has no PROCEDURE DIVISION', 'gc': '[1]  :1:8: A has no PROCEDURE DIVISION'}
+text-only | variable | {'mf': '[0]', 'ibm': '[1]  :1:8: A has no PROCEDURE DIVISION', 'gc': '[1]  :1:8: A has no PROCEDURE DIVISION'}
+text-only | tandem | {'mf': '[0]', 'ibm': '[1]  :1:2: A has no PROCEDURE DIVISION', 'gc': '[1]  :1:2: A has no PROCEDURE DIVISION'}
+text-only | free | {'mf': '[0]', 'ibm': '[1]  :1:1: A has no PROCEDURE DIVISION', 'gc': '[1]  :1:1: A has no PROCEDURE DIVISION'}
+author-lost | fixed | {'mf': '[0]', 'ibm': '[1]  :1:8: A has no PROCEDURE DIVISION', 'gc': '[1]  :1:8: A has no PROCEDURE DIVISION'}
+author-lost | variable | {'mf': '[0]', 'ibm': '[1]  :1:8: A has no PROCEDURE DIVISION', 'gc': '[1]  :1:8: A has no PROCEDURE DIVISION'}
+author-lost | tandem | {'mf': '[0]', 'ibm': '[1]  :1:2: A has no PROCEDURE DIVISION', 'gc': '[1]  :1:2: A has no PROCEDURE DIVISION'}
+author-lost | free | [1]  : error: 4:10: Incomplete parse. Last successful match: paragraphStart < metadata < programDefinition < sourceUnit < com
+author-text-A | fixed | [0] RAN
+author-text-A | variable | [0] RAN
+author-text-A | tandem | [0] RAN
+author-text-A | free | [1]  :3:1: not understood: JOHN SMITH OF LONDON
+author-text-B | fixed | [0] RAN
+author-text-B | variable | [0] RAN
+author-text-B | tandem | [0] RAN
+author-text-B | free | [1]  :3:5: not understood: JOHN SMITH OF LONDON
+author-alone | fixed | [0] RAN
+author-alone | variable | [0] RAN
+author-alone | tandem | [0] RAN
+author-alone | free | [1]  :3:5: not understood: JOHN SMITH
+author-header-B | fixed | {'mf': '[0]', 'ibm': '[1]  :1:8: A has no PROCEDURE DIVISION', 'gc': '[1]  :1:8: A has no PROCEDURE DIVISION'}
+author-header-B | variable | {'mf': '[0]', 'ibm': '[1]  :1:8: A has no PROCEDURE DIVISION', 'gc': '[1]  :1:8: A has no PROCEDURE DIVISION'}
+author-header-B | tandem | [0] RAN
+author-header-B | free | [0] RAN
+author-12 | fixed | [0] RAN
+author-12 | variable | [0] RAN
+author-12 | tandem | [0] RAN
+author-12 | free | [1]  :3:1: level 12 item without a level 01 item
+author-ws | fixed | [0] RAN
+author-ws | variable | [0] RAN
+author-ws | tandem | [0] RAN
+author-ws | free | [0] RAN
+name-author-text-A | fixed | [1]  : error: 2:8: Incomplete parse. Last successful match: replaceStatement < programDefinition < sourceUnit < compilationGr
+name-author-text-A | variable | [1]  : error: 2:8: Incomplete parse. Last successful match: replaceStatement < programDefinition < sourceUnit < compilationGr
+name-author-text-A | tandem | [1]  : error: 2:2: Incomplete parse. Last successful match: replaceStatement < programDefinition < sourceUnit < compilationGr
+name-author-text-A | free | [1]  :2:1: not understood: JOHN SMITH OF LONDON
+commentline | fixed | [0] RAN
+commentline | variable | [0] RAN
+commentline | tandem | [0] RAN
+commentline | free | [0] RAN
+set-free-mid | mixed | [0] RAN
+source-free-mid | mixed | [0] RAN
+source-free-header | mixed | [0] RAN
+source-free-headerB | mixed | {'mf': '[0]', 'ibm': '[1]  :1:8: A has no PROCEDURE DIVISION', 'gc': '[1]  :1:8: A has no PROCEDURE DIVISION'}
+source-fixed-mid | mixed | [1]  : error: 1:8: Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed
+name-free-mid | mixed | [1]  : error: 4:1: Incomplete parse. Last successful match: replaceStatement < programDefinition < sourceUnit < compilationGr
+source-fixed-mid from free mf: fmt/source-fixed-mid.cbl:5:12: not understood: JOHN SMITH
+source-fixed-mid from free ibm: fmt/source-fixed-mid.cbl:5:12: not understood: JOHN SMITH
+source-fixed-mid from free gc: fmt/source-fixed-mid.cbl:5:12: not understood: JOHN SMITH
+SOURCEFORMAT TERMINAL: r/sf.cbl:1:8: not supported: the option SOURCEFORMAT"TERMINAL", as only the formats FIXED, FREE and VARIABLE are read here (HRCDRHCDIR63)
+SOURCEFORMAT VARIABLE: RAN
+SOURCEFORMAT CRT: r/sf.cbl:1:8: not supported: the option SOURCEFORMAT"CRT", as only the formats FIXED, FREE and VARIABLE are read here (HRCDRHCDIR63)
+SOURCEFORMAT XOPEN: r/sf.cbl:1:8: not supported: the option SOURCEFORMAT"XOPEN", as only the formats FIXED, FREE and VARIABLE are read here (HRCDRHCDIR63)
+>>SOURCE TERMINAL gc: Could not parse r/st.cbl

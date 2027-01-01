@@ -102,6 +102,7 @@ mod tests {
         let within = Within { from: 0, to: 3, reach: Reach::Table };
         let mut all = vec![
             statements::not_a_number("N", b"1 2"),
+            statements::cannot_get("N", b"1 2"),
             statements::occurrence(Some(5), 3, "E").unwrap_err(),
             statements::occurrence_of(None, 3, "F", false).unwrap_err(),
             statements::reached(4, 1, within, 5, 3, "E").unwrap_err(),

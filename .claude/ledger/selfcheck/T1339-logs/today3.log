@@ -1,0 +1,114 @@
+pool-run: another run of t1339 is under way; waiting
+pool-run: waiting, place 8: 3 machines full, 1 machine held for b308, 3 machines under a full test; before it: b308it, t1228, t1228-mq, t1277, t1334, t1331, t1310
+pool-run: waiting, place 7: 3 machines full, 1 machine held for b308, 3 machines under a full test; before it: t1228, t1228-mq, t1277, t1334, t1331, t1310
+pool-run: waiting, place 6: 3 machines full, 1 machine held for b308, 2 machines under a full test; before it: t1228-mq, t1277, t1334, t1331, t1310
+pool-run: waiting, place 5: 3 machines full, 1 machine held for b308, 2 machines under a full test; before it: t1277, t1334, t1331, t1310
+pool-run: waiting, place 2: 4 machines full, 1 machine starting, 2 machines under a full test; before it: t1310
+pool-run: waiting, place 1: 4 machines full, 1 machine starting, 2 machines under a full test
+pool-run: took i-03a3b5b95f3c747e7: emptiest of 1: load 2 of 96, 3 runs
+pool-run: t1339 starts from the build of none
+mv: cannot overwrite '/home/ubuntu/history.git': Directory not empty
+    Finished `dev` profile [optimized] target(s) in 26.54s
+owner-sab	compiled	00143	
+owner-sab	run	00143	
+owner-sba	compiled	00144	
+owner-sba	run	00144	
+owner-ssum	compiled		owner-ssum.cbl:53:5: not supported yet: the functions PUREF and BUMP in one statement; MOVE the result of the first to an item in a statement before, and use the item
+owner-ssum	run		owner-ssum.cbl:53:5: not supported yet: the functions PUREF and BUMP in one statement; MOVE the result of the first to an item in a statement before, and use the item
+owner-uab	compiled	00143	
+owner-uab	run	00143	
+owner-uba	compiled	00144	
+owner-uba	run	00144	
+owner-usum	compiled		owner-usum.cbl:73:5: not supported yet: the functions PUREF and BUMP in one statement; MOVE the result of the first to an item in a statement before, and use the item
+owner-usum	run		owner-usum.cbl:73:5: not supported yet: the functions PUREF and BUMP in one statement; MOVE the result of the first to an item in a statement before, and use the item
+stays-01	compiled	00016 0004	
+stays-01	run	00016 0004	
+stays-02	compiled	00033 0004	
+stays-02	run	00033 0004	
+stays-03	compiled	00016 0016	
+stays-03	run	00016 0016	
+stays-04	compiled	00016 0004	
+stays-04	run	00016 0004	
+stays-05	compiled	00016 0004	
+stays-05	run	00016 0004	
+stays-06	compiled	YES/00016 0004	
+stays-06	run	YES/00016 0004	
+stays-07	compiled	YES/00016 0004	
+stays-07	run	YES/00016 0004	
+stays-08	compiled	YES/00016 0003	
+stays-08	run	YES/00016 0003	
+stays-09	compiled	YES/00016 0004	
+stays-09	run	YES/00016 0004	
+stays-10	compiled	B/00016 0004	
+stays-10	run	B/00016 0004	
+stays-11	compiled	B/00016 0004	
+stays-11	run	B/00016 0004	
+stays-12	compiled	00043 0004	
+stays-12	run	00043 0004	
+stays-13	compiled	00031 0004	
+stays-13	run	00031 0004	
+stays-14	compiled	00031 0004	
+stays-14	run	00031 0004	
+stops-01	compiled	NO/00016 0003	
+stops-01	run	NO/00016 0003	
+stops-02	compiled	NO/00016 0004	
+stops-02	run	NO/00016 0004	
+stops-03	compiled	NO/00016 0004	
+stops-03	run	NO/00016 0004	
+stops-04	compiled	NO/00016 0004	
+stops-04	run	NO/00016 0004	
+stops-05	compiled	NO/00016 0004	
+stops-05	run	NO/00016 0004	
+stops-06	compiled	NO/00016 0004	
+stops-06	run	NO/00016 0004	
+stops-07	compiled	NO/00016 0004	
+stops-07	run	NO/00016 0004	
+stops-08	compiled	NO/00016 0004	
+stops-08	run	NO/00016 0004	
+stops-09	compiled	00046 0004	
+stops-09	run	00046 0004	
+stops-10	compiled	00016 0004	
+stops-10	run	00016 0004	
+stops-11	compiled	B/00016 0004	
+stops-11	run	B/00016 0004	
+stops-12	compiled	B/00016 0004	
+stops-12	run	B/00016 0004	
+stops-13	compiled	B/00016 0004	
+stops-13	run	B/00016 0004	
+stops-14	compiled	NO/00016 0004	
+stops-14	run	NO/00016 0004	
+stops-15	compiled	00042 0006	
+stops-15	run	00042 0006	
+stops-16	compiled	00130 0006	
+stops-16	run	00130 0006	
+stops-17	compiled	00031 0006	
+stops-17	run	00031 0006	
+stops-18	compiled	00031 0006	
+stops-18	run	00031 0006	
+way-01	compiled	NO/00016 0003	
+way-01	run	NO/00016 0003	
+way-02	compiled	NO/00016 0004	
+way-02	run	NO/00016 0004	
+way-03	compiled	NO/00016 0004	
+way-03	run	NO/00016 0004	
+way-04	compiled	NO/00016 0004	
+way-04	run	NO/00016 0004	
+way-05	compiled	NO/00016 0004	
+way-05	run	NO/00016 0004	
+way-06	compiled	NO/00016 0004	
+way-06	run	NO/00016 0004	
+way-07	compiled	NO/00016 0004	
+way-07	run	NO/00016 0004	
+way-08	compiled	00046 0004	
+way-08	run	00046 0004	
+way-09	compiled	00046 0004	
+way-09	run	00046 0004	
+way-10	compiled	00016 0004	
+way-10	run	00016 0004	
+way-11	compiled	B/00016 0004	
+way-11	run	B/00016 0004	
+way-12	compiled	00106 0006	
+way-12	run	00106 0006	
+way-13	compiled	00007 0006	
+way-13	run	00007 0006	
+pool-run: sccache: Compile requests 150 Cache hits 112 Cache misses 0 Non-cacheable calls 33 

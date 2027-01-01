@@ -1,0 +1,13 @@
+  Executable tests/mf_record_locks.rs (/home/ubuntu/t/debug/build/cobaltite-java/6516560e0456e258/out/mf_record_locks-6516560e0456e258)
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/5cd33f2951ca5fa0/out/sql-5cd33f2951ca5fa0)
+== arithmetic_cases exit 0 407 s test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 406.16s 
+== file_cases exit 0 681 s test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 680.29s 
+== from_moves exit 0 672 s test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 671.64s 
+== mf_record_locks exit 101 1 s 
+== into_moves exit 101 453 s test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 452.33s 
+test into_is_the_written_move ... FAILED
+thread 'into_is_the_written_move' (3902919) panicked at apps/cobaltite-cli/tests/into_moves.rs:202:5:
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 452.33s
+== sql exit 0 298 s test result_sets_of_calls_in_dynamic_sql_through_odbc_ezh1742952515167_usq112 ... ok test result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l ... ok test result_sets_of_open_esql ... ok test result: ok. 560 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 242.17s 
+ 23:27:13 up  2:34,  5 users,  load average: 64.35, 65.02, 78.07
+pool-run: sccache: Compile requests 24 Cache hits 18 Cache misses 0 Non-cacheable calls 5 

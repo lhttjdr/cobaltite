@@ -39401,6 +39401,158 @@ close f stop run.
 --- out
 04ijkTUVWX|
 --- file f.dat QRSTUVWXijk
+=== FILES-1529a short-indexed-read-gc: GC, an indexed file with RECORD VARYING FROM 2 TO 8, READ, and nothing names the record (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+       identification division.
+       program-id. m.
+       environment division.
+       input-output section.
+       file-control.
+       select w assign to "k.dat" organization indexed
+           access dynamic record key wk.
+       select f assign to "k.dat" organization indexed
+           access dynamic record key fk file status st.
+       data division.
+       file section.
+       fd w record varying from 2 to 8 depending on n.
+       01 wr.
+       05 wk pic x(2).
+       05 wd pic x(6).
+       fd f record varying from 2 to 8 depending on n.
+       01 fr.
+       05 fk pic x(2).
+       05 fd1 pic x(6).
+       working-storage section.
+       01 n pic 9(4) value 8.
+       01 st pic xx value "zz".
+       procedure division.
+       open output w
+       move "AAbcdefg" to wr
+       write wr
+       move 4 to n
+       move "BBxy" to wr
+       write wr
+       close w
+       open input f
+       display st
+       perform 3 times
+          move 99 to n
+          move "zz" to st
+          read f next end-read
+          display st " " n
+       end-perform
+       close f
+       stop run.
+--- out
+00
+00 0008
+00 0004
+10 0099
+--- file k.dat \0\x08\0\0AAbcdefg\0\x04\0\0BBxy
+
+=== FILES-1529b short-indexed-read-iso-1985: ISO:1985, an indexed file with RECORD VARYING FROM 2 TO 8, READ, and nothing names the record (X3.23-1985 IX-4, VII-31)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+       identification division.
+       program-id. m.
+       environment division.
+       input-output section.
+       file-control.
+       select w assign to "k.dat" organization indexed
+           access dynamic record key wk.
+       select f assign to "k.dat" organization indexed
+           access dynamic record key fk file status st.
+       data division.
+       file section.
+       fd w record varying from 2 to 8 depending on n.
+       01 wr.
+       05 wk pic x(2).
+       05 wd pic x(6).
+       fd f record varying from 2 to 8 depending on n.
+       01 fr.
+       05 fk pic x(2).
+       05 fd1 pic x(6).
+       working-storage section.
+       01 n pic 9(4) value 8.
+       01 st pic xx value "zz".
+       procedure division.
+       open output w
+       move "AAbcdefg" to wr
+       write wr
+       move 4 to n
+       move "BBxy" to wr
+       write wr
+       close w
+       open input f
+       display st
+       perform 3 times
+          move 99 to n
+          move "zz" to st
+          read f next end-read
+          display st " " n
+       end-perform
+       close f
+       stop run.
+--- out
+00
+00 0008
+00 0004
+10 0099
+--- file k.dat \0\x08\0\0AAbcdefg\0\x04\0\0BBxy
+
+=== FILES-1529c short-indexed-open-gc: GC, an indexed file with RECORD VARYING FROM 2 TO 8, nothing names the record, no file is there (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+       identification division.
+       program-id. m.
+       environment division.
+       input-output section.
+       file-control.
+       select f assign to "k.dat" organization indexed
+           access dynamic record key fk file status st.
+       data division.
+       file section.
+       fd f record varying from 2 to 8.
+       01 fr.
+       05 fk pic x(2).
+       05 fd1 pic x(6).
+       working-storage section.
+       01 st pic xx value "zz".
+       procedure division.
+       open input f
+       display st
+       stop run.
+--- out
+35
+--- missing k.dat
+
+=== FILES-1529d short-indexed-open-iso-1985: ISO:1985, an indexed file with RECORD VARYING FROM 2 TO 8, nothing names the record, no file is there (X3.23-1985 IX-4)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+       identification division.
+       program-id. m.
+       environment division.
+       input-output section.
+       file-control.
+       select f assign to "k.dat" organization indexed
+           access dynamic record key fk file status st.
+       data division.
+       file section.
+       fd f record varying from 2 to 8.
+       01 fr.
+       05 fk pic x(2).
+       05 fd1 pic x(6).
+       working-storage section.
+       01 st pic xx value "zz".
+       procedure division.
+       open input f
+       display st
+       stop run.
+--- out
+35
+--- missing k.dat
+
 === FILES-1530 own-connectors: files of objects: two objects with a file each, open at once (opclap of Server Express 4.0 SP2)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source

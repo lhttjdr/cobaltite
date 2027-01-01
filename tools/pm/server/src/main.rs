@@ -6,9 +6,14 @@
 //!   export    writes the whole ledger, as the database has it, into the folder `--to`
 //!   backup    writes a copy of the database beside it
 //!   restore   puts the backup `--from` in the place of the database
+//!   switch-table  writes who worked at what into the file `--to`, for the PM to fill (DESIGN.md, 11.2)
+//!   switch    takes over from the files, with the table `--from`; `--next`: the branch in which joined issues are;
+//!             `--explained "<words>"`: why the last comparison with the files (`compare.tsv`) is not clean
+//!   index     builds the index of the search, and with `--new` all of it anew
+//!   switch-back   gives the ledger back to the files
 //!
 //! `--write-ledger yes`: a server which has taken over from the files also writes them, and commits them each hour.
-//! `--copy-command "<words>"`: gets each day the newest backup and the folders of the recorders as its last words.
+//! `--copy-command "<words>"`: gets each day the newest backup as its last word (copy-to-s3.sh).
 
 use actix_web::{App, HttpServer};
 use pm_core::Pass;
@@ -20,12 +25,45 @@ use std::time::Duration;
 const LOOK_EVERY: Duration = Duration::from_secs(15);
 const PER_HOUR: u64 = 240;
 
+fn all_of_it(refusal: pm_api::Refusal) -> Error {
+    let details: String = refusal.details.iter().map(|d| format!("\n  {d}")).collect();
+    Error::other(format!("{}{details}", refusal.message))
+}
+
+/// The hourly comparison with the files (`pm-compare.timer`) has a sense only while these rule. `own`: this is the database of
+/// this machine; a trial with another one leaves the timer alone. The switch stands, whatever comes of this.
+fn compares(own: bool, verb: &str) {
+    let words = ["--user", verb, "--now", "pm-compare.timer"];
+    if !own {
+        return;
+    }
+    let done = std::process::Command::new("systemctl").args(words).output();
+    if done.is_ok_and(|d| d.status.success()) {
+        println!("pm-compare.timer: {verb}d");
+    } else {
+        println!(
+            "pm-compare.timer was not {verb}d; do it by hand: systemctl {}",
+            words.join(" ")
+        );
+    }
+}
+
 fn refused(refusal: pm_api::Refusal) -> Error {
     Error::other(refusal.message)
 }
 
 #[actix_web::main]
-async fn main() -> Result<()> {
+async fn main() -> std::process::ExitCode {
+    match run().await {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("pm-server: {error}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}
+
+async fn run() -> Result<()> {
     let home = std::env::home_dir().ok_or_else(|| Error::other("no home folder"))?;
     let mut paths = Paths {
         database: home.join(".cobaltite/pm/pm.db"),
@@ -35,14 +73,22 @@ async fn main() -> Result<()> {
         revision: "main".into(),
         pool: home.join(".cobaltite"),
     };
+    let own_database = paths.database.clone();
+    let mut explained = None;
     let mut port = 8766;
     let mut every_notice = false;
+    let mut next = "next".to_owned();
+    let mut anew = false;
     let (mut to, mut from, mut writes, mut away) = (None, None, false, Vec::new());
     let mut words = std::env::args().skip(1).peekable();
     let command = words
         .next_if(|w| !w.starts_with("--"))
         .unwrap_or_else(|| "serve".into());
     while let Some(word) = words.next() {
+        if word == "--new" {
+            anew = true;
+            continue;
+        }
         let value = words
             .next()
             .ok_or_else(|| Error::other(format!("{word} needs a value")))?;
@@ -55,6 +101,8 @@ async fn main() -> Result<()> {
             "--notices" => every_notice = value == "all",
             "--to" => to = Some(PathBuf::from(value)),
             "--from" => from = Some(PathBuf::from(value)),
+            "--next" => next = value,
+            "--explained" => explained = Some(value),
             "--write-ledger" => writes = value == "yes",
             "--copy-command" => {
                 away = value
@@ -93,7 +141,7 @@ async fn main() -> Result<()> {
                 .map_or("nothing".into(), |p| p.display().to_string())
         );
         println!(
-            "tasks whose file is newer: {}",
+            "issues whose file is newer: {}",
             if done.newer.is_empty() {
                 "none".into()
             } else {
@@ -102,6 +150,8 @@ async fn main() -> Result<()> {
         );
         return Ok(());
     }
+    let database = paths.database.clone();
+    let own = database == own_database;
     let service = Service::start(paths).map_err(refused)?;
     // With a fault in a file on main the service goes on with what it has.
     match service.load(&server()) {
@@ -132,12 +182,63 @@ async fn main() -> Result<()> {
             return Ok(());
         }
         "backup" => {
-            let file = service.back_up(None).map_err(refused)?;
+            let file = service.back_up().map_err(refused)?;
             println!(
                 "{}",
                 file.map_or("nothing was changed since the last one".into(), |f| f
                     .display()
                     .to_string())
+            );
+            return Ok(());
+        }
+        "switch-table" => {
+            let to = to.ok_or_else(|| Error::other("where to? --to <file>"))?;
+            std::fs::write(&to, service.switch_table().map_err(refused)?)?;
+            println!(
+                "{}: fill the column user (a member, nobody or old), and commit for the issues which are joined",
+                to.display()
+            );
+            return Ok(());
+        }
+        "switch" => {
+            let from = from.ok_or_else(|| Error::other("which table? --from <file>"))?;
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_secs() as i64);
+            let compared = pm_server::compared(&database, now, explained.as_deref());
+            println!("{}", compared.map_err(refused)?);
+            let given = service
+                .switch(&std::fs::read_to_string(&from)?, &next)
+                .map_err(all_of_it)?;
+            println!("the service rules the ledger now: start the server with --write-ledger yes");
+            Service::told(&given).iter().for_each(|l| println!("{l}"));
+            compares(own, "disable");
+            return Ok(());
+        }
+        "switch-back" => {
+            if service.switch_back().map_err(all_of_it)? {
+                compares(own, "enable");
+                println!("the files rule again: start the server without --write-ledger");
+            } else {
+                println!(
+                    "a switch had been stopped on its way: the files are open again, and rule as before"
+                );
+            }
+            return Ok(());
+        }
+        "index" => {
+            let begun = std::time::Instant::now();
+            let done = if anew {
+                service.new_index()
+            } else {
+                service.renew_index(true)
+            };
+            let done = done.map_err(refused)?;
+            println!(
+                "{} texts taken in, {} taken away, in {:.1} s",
+                done.taken,
+                done.gone,
+                begun.elapsed().as_secs_f64()
             );
             return Ok(());
         }
@@ -147,10 +248,25 @@ async fn main() -> Result<()> {
         }
         _ => {
             return Err(Error::other(format!(
-                "{command} is not known: mirror, figures, export, backup, restore"
+                "{command} is not known: mirror, figures, index, export, backup, restore, switch-table, switch, switch-back"
             )));
         }
     }
+    if !away.is_empty() {
+        service.copies_go_away();
+    }
+    let warming = service.clone();
+    std::thread::spawn(move || warming.warm());
+    service.keep_the_index();
+    if writes {
+        service.writes_the_ledger();
+    }
+    let reading = service.clone();
+    std::thread::spawn(move || {
+        if let Err(refusal) = reading.read_the_history() {
+            eprintln!("pm-server: history: {}", refusal.message);
+        }
+    });
     let looking = service.clone();
     std::thread::spawn(move || {
         let say = |what: &str, done: pm_core::Result<()>| {
@@ -172,12 +288,10 @@ async fn main() -> Result<()> {
                 say("measurements", looking.tidy_the_measurements());
             }
             if hourly {
-                say(
-                    "backup",
-                    looking
-                        .back_up((daily && !away.is_empty()).then_some(&away))
-                        .map(drop),
-                );
+                say("backup", looking.back_up().map(drop));
+                if !away.is_empty() {
+                    say("copy", looking.copy_away(&away).map(drop));
+                }
             }
             if round % (PER_HOUR / 4) == 2 {
                 say("usage", looking.keep_usage());
@@ -187,6 +301,7 @@ async fn main() -> Result<()> {
                 .map(|p| p.iter().for_each(|p| tell(p, false)));
             for (what, done) in [
                 ("ledger", followed),
+                ("main", looking.look_at_main()),
                 ("agents", looking.link_agents().map(drop)),
                 ("clock", looking.look_at_the_clock()),
                 ("machines", looking.look_at_the_machines()),

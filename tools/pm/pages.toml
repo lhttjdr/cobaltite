@@ -1,0 +1,129 @@
+# The spaces of 知识 and what of git and the ledger stands in them (DESIGN.md, 15.2 and 15.3).
+# space   id, label, and its nodes in their order.
+# node    label; paths: patterns from the root of the repository on, or below the ledger with "ledger:". A text belongs to the first node
+#         which has it. "tree": folders below the path are nodes too. "epic": by the 大目标 of the issue in the name of the file.
+#         newest: the last name first. closed: past records, which a search gives last.
+# label   the names of texts and folders which have none of their own in Chinese.
+[[space]]
+id = "project"
+label = "项目管理"
+[[space.node]]
+label = "规则"
+paths = [".claude/rules/*.md"]
+[[space.node]]
+label = "方法"
+paths = [".claude/skills/*/SKILL.md", ".claude/ledger/README.md", ".claude/ledger/priority.md"]
+[[space.node]]
+label = "案例"
+paths = [".claude/skills/task-work/cases.md"]
+[[space.node]]
+label = "集成测试的用例"
+paths = ["ledger:it/B[0-9][0-9][0-9].md", "ledger:it/B[0-9][0-9][0-9]-draft.md"]
+newest = true
+[[space.node]]
+label = "报告"
+paths = ["ledger:it/*.md"]
+newest = true
+[[space.node]]
+label = "旧记录"
+paths = ["ledger:estimates.md", "ledger:ec2.md", "ledger:pool-*.md", "ledger:resume-*.md"]
+newest = true
+closed = true
+
+[[space]]
+id = "research"
+label = "研究"
+[[space.node]]
+label = "调查"
+paths = ["ledger:studies/*.md"]
+by = "epic"
+[[space.node]]
+label = "证据"
+paths = ["docs/evidence/*.md"]
+
+[[space]]
+id = "design"
+label = "设计"
+[[space.node]]
+label = "Micro Focus"
+paths = ["design/mf-*.md"]
+[[space.node]]
+label = "Pro*COBOL 和 SQL"
+paths = ["design/procobol*.md", "design/plsql*.md", "design/sql*.md", "design/oracle*.md", "design/openesql*.md"]
+[[space.node]]
+label = "CICS 和 DL/I"
+paths = ["design/cics*.md", "design/dli*.md"]
+[[space.node]]
+label = "Java"
+paths = ["design/java*.md"]
+[[space.node]]
+label = "其他方言"
+paths = ["design/gc-*.md", "design/hitachi*.md", "design/ibm*.md", "design/rm-*.md", "design/fujitsu*.md", "design/unisys*.md"]
+[[space.node]]
+label = "通用"
+paths = ["design/*.md"]
+[[space.node]]
+label = "用例表"
+paths = ["design/cases/*.tsv"]
+
+[[space]]
+id = "manual"
+label = "手册"
+[[space.node]]
+label = ""
+paths = ["README.md", "docs/README.md", "docs/*.md"]
+[[space.node]]
+label = "入门"
+paths = ["docs/start/*.md"]
+[[space.node]]
+label = "使用"
+paths = ["docs/using/**"]
+by = "tree"
+[[space.node]]
+label = "执行"
+paths = ["docs/execution/**"]
+by = "tree"
+[[space.node]]
+label = "方言"
+paths = ["docs/dialects/**"]
+by = "tree"
+[[space.node]]
+label = "翻译成 Java 和本机代码"
+paths = ["docs/translation/**"]
+by = "tree"
+[[space.node]]
+label = "AI 开发 COBOL"
+paths = ["docs/ai/**"]
+by = "tree"
+
+[label]
+".claude/rules/build-ec2.md" = "编译：测试机池"
+".claude/rules/design.md" = "设计原则"
+".claude/rules/docs.md" = "文档"
+".claude/rules/evidence.md" = "依据"
+".claude/rules/git-and-merging.md" = "提交、合并、推送"
+".claude/rules/handoffs.md" = "成员之间的交接"
+".claude/rules/priorities.md" = "优先级"
+".claude/rules/testing.md" = "测试"
+".claude/rules/workflow.md" = "工作方式"
+".claude/skills/ec2/SKILL.md" = "在测试机池里编译和测试"
+".claude/skills/ec2-round/SKILL.md" = "测试机池和一次交付"
+".claude/skills/evidence-search/SKILL.md" = "查手册"
+".claude/skills/pm-methods/SKILL.md" = "项目管理的方法"
+".claude/skills/progress/SKILL.md" = "进度报告"
+".claude/skills/schedule/SKILL.md" = "计划和控制"
+".claude/skills/task-flow/SKILL.md" = "一个事项的流程"
+".claude/skills/task-work/SKILL.md" = "成员怎样做一个事项"
+".claude/skills/task-work/cases.md" = "以前漏掉的情况"
+".claude/skills/triage/SKILL.md" = "判断新发现的问题"
+".claude/ledger/README.md" = "台账的规则"
+".claude/ledger/priority.md" = "优先分的算法"
+".claude/ledger/estimates.md" = "估算和实际时间"
+".claude/ledger/ec2.md" = "测试机的记录"
+".claude/ledger/pool-queue.md" = "谁在哪台测试机上"
+"README.md" = "README"
+"docs/using/input" = "输入和 SQL"
+"docs/dialects/compatibility" = "兼容性"
+"docs/dialects/compatibility-notes" = "兼容性的说明"
+"docs/dialects/syntax-diagrams" = "语法图"
+"docs/ai/graph-export" = "图的导出"

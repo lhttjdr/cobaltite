@@ -1,0 +1,277 @@
+pool-run: took i-05d8e7c61401a68db: it ran there last, and it is at most half full: load 36 of 96, 2 runs
+1064de477 Join batch308: the looks of an operation are worked out once, compiled programs look where the run can end
+##functions
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 6.27s
+  Executable tests/user_function_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/dbc3c34c047e4d18/out/user_function_cases-dbc3c34c047e4d18)
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/user_function_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/dbc3c34c047e4d18/out/user_function_cases-dbc3c34c047e4d18)
+
+running 42 tests
+test every_statement_is_decided ... ok
+    Finished `dev` profile [optimized] target(s) in 0.25s
+test definition_in_a_copy_file ... ok
+test analyses_of_a_group ... ok
+test analyses_of_a_call_in_a_function ... ok
+test rows_and_tests ... ok
+test a_function_calls_a_program_of_another_source ... ok
+test check_tells_errors_of_the_source ... ok
+test graph_and_lint ... ok
+test unit_test_and_coverage ... ok
+test a_program_with_redefined_parameters_beside_a_function ... ok
+test parameters_and_results_not_yet ... ok
+test java_refuses_functions ... ok
+test a_packed_parameter_with_a_digit_in_its_half_byte_hrlhlhclanu942_hrlhlhdpf60ru033 ... ok
+test definitions_not_yet ... ok
+test a_function_is_no_program ... ok
+test numbers_not_taken ... ok
+test header_and_end ... ok
+test a_function_reached_again ... ok
+test groups_in_statements ... ok
+test places_not_yet ... ok
+test beyond_a_parameter ... ok
+test definitions_and_names ... ok
+test analyses_of_numbers ... ok
+test unknown_bytes_of_an_argument ... ok
+test results ... ok
+test a_function_calls_a_program ... ok
+test state ... ok
+test statements_of_a_function ... ok
+test registers_beside_a_function ... ok
+test what_a_function_cannot_have_yet ... ok
+test groups_as_results ... ok
+test arguments ... ok
+test numbers_as_parameters ... ok
+test numbers_as_results ... ok
+test return_code_behind_a_function_which_calls ... ok
+test dialects_and_releases ... ok
+test guide_on_functions ... ok
+test what_a_called_program_can_change ... ok
+test beside_each_other ... ok
+test beside_a_link ... ok
+test conditions_and_order ... ok
+test evaluate_without_points ... ok
+
+test result: ok. 42 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 47.87s
+
+##java
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 3.90s
+  Executable tests/files_and_calls.rs (/home/ubuntu/t/debug/build/cobaltite-java/2c39c72b35aa13f9/out/files_and_calls-2c39c72b35aa13f9)
+  Executable tests/nested_and_shared.rs (/home/ubuntu/t/debug/build/cobaltite-java/0d4fe37b02236826/out/nested_and_shared-0d4fe37b02236826)
+  Executable tests/recursion.rs (/home/ubuntu/t/debug/build/cobaltite-java/2489b05702d2343c/out/recursion-2489b05702d2343c)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/files_and_calls.rs (/home/ubuntu/t/debug/build/cobaltite-java/2c39c72b35aa13f9/out/files_and_calls-2c39c72b35aa13f9)
+
+running 46 tests
+test how_programs_were_called ... ok
+test addresses_kept_of_passed_records_are_refused ... ok
+test micro_focus_entry_points_which_are_refused ... ok
+test call_of_a_program_not_given_hrlhlhpdf902 ... ok
+test options_of_files ... ok
+test external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e ... ok
+test external_record_of_two_programs_with_another_defaultbyte_hrcdrhcdir2l ... ok
+test externals ... ok
+test declaratives ... ok
+test placed_devices_and_unplaced_failures_docs_using_input ... ok
+test unit_test_routines_outside_a_test_suite ... ok
+test unbounded_tables_end_with_the_view_of_an_external_record ... ok
+test class_with_declaratives_is_final ... ok
+test characters_of_signed_numbers_which_are_no_digits ... ok
+test undefined_global_and_external_reads ... ok
+test what_it_looks_like ... ok
+test what_is_refused ... ok
+test edited_item_of_returning_hrlhlhdpf602 ... ok
+test other_parameters_have_all_of_their_argument_in_external_records ... ok
+test pointer_which_is_no_number_stays ... ok
+test edited_items_of_returning_for_ibm ... ok
+test external_numbers_without_a_value_hrlhlhpdf409 ... ok
+test characters_which_are_no_digits_stay_in_a_group ... ok
+test global_declaratives ... ok
+test passed_indexes ... ok
+test part_of_the_item_after_returning_hrlhlhpdf804 ... ok
+test linage_counter_of_a_global_file_hrlhlhpdf40e_hrlhlhpdf40a ... ok
+test a_short_record_of_the_program_around_gives_its_area_hrlhlhpdfc0e ... ok
+test variables_which_allocate_files_of_ibm ... ok
+test calls ... ok
+test object_references_of_external_and_file_records_are_null_hrlhlhpdf40r ... ok
+test files ... ok
+test stop_run_with_open_files_of_the_caller_hrlhlhpdfc06 ... ok
+test files_which_the_description_places_docs_using_input ... ok
+test values_and_returning ... ok
+test micro_focus_entry_points ... ok
+test external_records_start_with_defaultbyte_hrcdrhcdir2l ... ok
+test number_of_occurrences_of_an_argument_by_reference_is_not_looked_at_hrlhlhpdf804 ... ok
+test file_records_start_with_defaultbyte_hrlhlhcpro01u052 ... ok
+test undefined_passed_and_released ... ok
+test subscript_of_the_item_after_returning_ansi_1985_iv_18 ... ok
+test examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804 ... ok
+test undefined_rest_of_area ... ok
+test length_of_the_part_after_returning_hrlhlhpdf804 ... ok
+test argument_out_of_range_which_the_program_does_not_use_hrlhlhpdf804 ... ok
+test description_without_sql_files_or_stop_docs_using_input ... ok
+
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.66s
+
+     Running tests/nested_and_shared.rs (/home/ubuntu/t/debug/build/cobaltite-java/0d4fe37b02236826/out/nested_and_shared-0d4fe37b02236826)
+
+running 5 tests
+test what_is_taken_only_once ... ok
+test initialize_global_table_by_item ... ok
+test files ... ok
+test shared ... ok
+test nested ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.87s
+
+     Running tests/recursion.rs (/home/ubuntu/t/debug/build/cobaltite-java/2489b05702d2343c/out/recursion-2489b05702d2343c)
+
+running 4 tests
+test programs_which_call_each_other ... ok
+test recursive_program_with_parameterized_sections ... ok
+test recursive ... ok
+test recursive_program_with_others_in_it ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.41s
+
+##interp
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 3.41s
+  Executable tests/gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-interp/122c7c25b166a3c4/out/gnucobol-122c7c25b166a3c4)
+
+running 81 tests
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-interp/122c7c25b166a3c4/out/gnucobol-122c7c25b166a3c4)
+test binaries_without_a_picture ... ok
+test constant_expressions ... ok
+test files ... ok
+test calls ... ok
+test data_without_values_as_spaces ... ok
+test data_without_values ... ok
+test declaratives_of_closed_files ... ok
+test areas_of_relative_files_and_sort ... ok
+test bytes_of_indexes ... ok
+test accepting_numbers ... ok
+test files_without_names_and_longer_records ... ok
+test displayed_numbers ... ok
+test exceptions ... ok
+test empty_parentheses ... ok
+test approximations ... ok
+test control_characters_in_lines ... ok
+test functions_without_parts ... ok
+test independent_segments ... ok
+test groups_with_their_own_count ... ok
+test inspecting_one_phrase_after_the_other ... ok
+test letters_with_spaces ... ok
+test integers ... ok
+test literals_of_add ... ok
+test classes_of_characters ... ok
+test console_is_crt_of_gc_acu ... ok
+test first_values ... ok
+test numeric_sign ... ok
+test functions_of_floats ... ok
+test literals_continued_on_the_next_line ... ok
+test moving_groups_and_floating_point ... ok
+test corresponding ... ok
+test binaries_with_more_than_their_picture ... ok
+test directories_and_missing_ones ... ok
+test floating_point ... ok
+test altered_paragraphs ... ok
+test intermediate_results ... ok
+test moving_groups ... ok
+test reading_backwards ... ok
+test external_data ... ok
+test initialize_by_items ... ok
+test arithmetic_expression_compared_with_characters_by_dialect_vi_55 ... ok
+test time_of_the_module ... ok
+test quotients_in_arguments ... ok
+test stop_with_a_literal ... ok
+test relative_numbers_without_records ... ok
+test global_files ... ok
+test rewritten_lines ... ok
+test returning ... ok
+test closing_for_good_and_tapes ... ok
+test examples_of_the_user_guide_by_the_rules_of_ibm_and_mvs ... ok
+test numbers_from_edited_items ... ok
+test sorting_without_files ... ok
+test currency_signs_for_functions ... ok
+test zoned_moves_to_characters ... ok
+test inspect_with_signs ... ok
+test what_files_cannot_do ... ok
+test numbers_which_are_not_digits ... ok
+test words_which_are_not_understood ... ok
+test records_at_the_same_place ... ok
+test what_is_undefined_by_value ... ok
+test switches ... ok
+test what_floating_point_cannot_do ... ok
+test zoned_moves_refused ... ok
+test numbers_by_value ... ok
+test names_for_devices ... ok
+test only_for_gnucobol ... ok
+test searching_with_another_item ... ok
+test two_descriptions_of_one_file ... ok
+test items_after_variable_tables ... ok
+test external_files ... ok
+test relative_records_which_are_missing ... ok
+test clauses_of_files_which_do_little ... ok
+test zoned_moves ... ok
+test lengths_by_record_contains ... ok
+test orders_of_characters ... ok
+test comparing_floating_point ... ok
+test exponents ... ok
+test logical_pages ... ok
+test optional_files ... ok
+test displaying_functions ... ok
+test displaying_more_functions ... ok
+
+test result: ok. 81 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.54s
+
+##ir
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+    Finished `test` profile [optimized] target(s) in 48.48s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-ir/aa3f748dabc5068d/out/cobaltite_ir-aa3f748dabc5068d)
+    Finished `test` profile [optimized] target(s) in 0.08s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-ir/aa3f748dabc5068d/out/cobaltite_ir-aa3f748dabc5068d)
+
+running 27 tests
+test checks::tests::nothing_is_left_out_of_a_pattern ... ok
+test sql::tests::a_chosen_refuse_reaches_the_run ... ok
+test when::tests::each_statement_has_an_answer ... ok
+test sections::tests::ways_are_followed_once ... ok
+test error_tests::refused_point_keeps_its_code_hrcdrhcdir2j ... ok
+test when::tests::a_plain_sender_of_gnucobol_is_known_at_the_turn_of_each_receiver ... ok
+test when::tests::an_implied_move_has_one_receiver ... ok
+test when::tests::a_receiver_of_unstring_is_known_when_its_subscript_is_filled_hrlhlhpdfc0b ... ok
+test when::tests::a_held_subscript_is_known_when_it_is_filled_hrlhlhpdfa02 ... ok
+test when::tests::a_receiver_is_known_at_its_turn_hrlhlhpdfa02 ... ok
+test when::tests::parameters_which_could_be_one_item_hrlhlhpdfa02 ... ok
+test when::tests::nothing_is_kept_without_a_dependency_hrlhlhpdfa02 ... ok
+test when::tests::looks_keep_the_order_of_the_operands_hrlhlhpdfa02 ... ok
+test when::tests::an_item_of_set_is_known_at_its_turn ... ok
+test when::tests::what_is_found_again_is_an_internal_error_hrlhlhpdfa02 ... ok
+test when::tests::a_pair_of_corresponding_is_known_at_its_turn_or_when_filled ... ok
+test when::tests::what_a_pair_of_corresponding_sends_is_known_at_its_turn_or_when_filled ... ok
+test shared::tests::the_commarea_of_link_is_asked_for ... ok
+test when::tests::what_initialize_finds_again_is_an_internal_error_hrlhlhpdf90b ... ok
+test any_length::tests::copies_do_not_take_the_greatest_length ... ok
+test when::tests::initialize_has_an_answer_but_for_gnucobol_hrlhlhpdf90b ... ok
+test when::tests::initialize_holds_each_subscript_once_hrlhlhpdf90b ... ok
+test shared::tests::only_storage_given_away_is_asked_for_hrlhlhdpf60ru031 ... ok
+test when::tests::the_first_receiver_with_a_turn_hrlhlhdpf60ru032_hrlhlhpdfc03 ... ok
+test when::tests::a_receiver_of_arithmetic_is_known_at_its_turn ... ok
+test when::tests::a_pair_does_not_wait_longer_than_the_looks_hrlhlhpdfa02 ... ok
+test when::tests::initialize_keeps_nothing_which_is_not_needed_hrlhlhpdf90b ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+##probe
+    Finished `dev` profile [optimized] target(s) in 0.09s
+== mod
+/tmp/tmp.5Jq0nXHySZ/mod.cbl:29:24: not supported yet: the function BUMPX beside K, as the argument for Q of BUMPX is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+status 1
+== out
+What the program does may depend on rules which are only assumed: run.byte-order
+C
+status 0
+##end
+pool-run: sccache: Compile requests 6 Cache hits 0 Cache misses 0 Non-cacheable calls 6 

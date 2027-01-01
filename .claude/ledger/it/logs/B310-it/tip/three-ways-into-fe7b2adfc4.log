@@ -1,0 +1,31 @@
+pool-run: took i-02c2adf9610d80acd: held for it: load 12 of 96, 0 runs
+    Finished `test` profile [optimized] target(s) in 0.08s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a7fb709f3b91c639/out/three_ways-a7fb709f3b91c639)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+three_ways: 5 of 69834 programs of the tests, in 7 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 5 programs: 2 refused by run too, 2 compiled, 2 in Java, 1 differ, in 8 s
+three_ways: 42 tests followed only in part, as they have too many steps
+three_ways: 1281 tests in which no program is found
+three_ways: 5 of 81461 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 8.13s
+
+    Finished `test` profile [optimized] target(s) in 0.08s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a7fb709f3b91c639/out/three_ways-a7fb709f3b91c639)
+
+running 6 tests
+test results::a_program_which_does_not_run_any_more_is_told ... ok
+test results::what_is_gone_is_told_by_test ... ok
+test results::a_slow_machine_is_no_change ... ok
+test results::changed_results_are_told ... ok
+test results::a_program_varies_only_by_hand ... ok
+test differences_of_the_probe_have_whole_names ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.05s
+
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

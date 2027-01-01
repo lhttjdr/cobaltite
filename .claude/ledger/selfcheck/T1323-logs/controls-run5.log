@@ -1,0 +1,139 @@
+pool-run: took i-0ef38328fb203593d: emptiest of 4: load 26 of 96, 2 runs
+== as it is
+    Finished `test` profile [optimized] target(s) in 0.17s
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e20bf5fd32870e3d/out/source_cases-e20bf5fd32870e3d)
+
+running 1 test
+12 of 926 cases (COBALTITE_CASES)
+test source_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.19s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.48s
+  Executable tests/conditions.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6c7d472b084f276c/out/conditions-6c7d472b084f276c)
+    Finished `test` profile [optimized] target(s) in 0.17s
+     Running tests/conditions.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6c7d472b084f276c/out/conditions-6c7d472b084f276c)
+
+running 15 tests
+test a_condition_not_worked_out_is_refused_in_other_dialects ... ok
+test a_block_behind_a_replace_on_its_line_rpl_074 ... ok
+test the_text_of_display_hrlhlhcomp0k ... ok
+test else_and_end_without_if_are_ignored_ngz1742953186086 ... ok
+test a_hexadecimal_literal_with_spaces_hrlhlhcpro01u070 ... ok
+test parts_of_words_with_colons_of_rm ... ok
+test a_second_else_usr011_hrlhlhcomp0l ... ok
+test a_boolean_condition_by_release_yg_klqcp4_rj44fxtt1gug ... ok
+test check_tells_what_run_refuses ... ok
+test parts_of_a_block_hrlhlhcomp0m_guid_fa468bc8_guid_6af0f900 ... ok
+test an_odd_hexadecimal_literal_hrlhlhclanu014f001_icfmdn2pcnidsx2dqfx_6w ... ok
+test text_words_of_gnucobol_and_ibm_measured ... ok
+test a_quotient_which_is_no_integer_usr014_guid_1b6133f8 ... ok
+test where_replace_ends_by_dialect_hrlhlhcomp03 ... FAILED
+test check_and_graph_of_what_stands_behind_a_statement_hrlhlhcomp03 ... ok
+
+failures:
+
+---- where_replace_ends_by_dialect_hrlhlhcomp03 stdout ----
+
+thread 'where_replace_ends_by_dialect_hrlhlhcomp03' (785193) panicked at apps/cobaltite-cli/tests/conditions.rs:338:13:
+assertion `left == right` failed: -0: 
+  left: false
+ right: true
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    where_replace_ends_by_dialect_hrlhlhcomp03
+
+test result: FAILED. 14 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.83s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test conditions`
+error: 1 target failed:
+    `-p cobaltite-cli --test conditions`
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test defects_of_host_variables_have_their_programs ... ok
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.20s
+
+== control, without block.begins_line
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+warning: method `begins_line` is never used
+   --> crates/cobaltite-parser/src/preprocessing/statement.rs:159:19
+    |
+157 | impl Block {
+    | ---------- method in this implementation
+158 |     /// What comes next is read as a line of its own ([`Places::begins_line`]).
+159 |     pub(crate) fn begins_line(&mut self) {
+    |                   ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cobaltite-parser` (lib) generated 1 warning
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 35s
+  Executable tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e20bf5fd32870e3d/out/source_cases-e20bf5fd32870e3d)
+warning: method `begins_line` is never used
+   --> crates/cobaltite-parser/src/preprocessing/statement.rs:159:19
+    |
+157 | impl Block {
+    | ---------- method in this implementation
+158 |     /// What comes next is read as a line of its own ([`Places::begins_line`]).
+159 |     pub(crate) fn begins_line(&mut self) {
+    |                   ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cobaltite-parser` (lib) generated 1 warning
+    Finished `test` profile [optimized] target(s) in 0.17s
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e20bf5fd32870e3d/out/source_cases-e20bf5fd32870e3d)
+
+running 1 test
+12 of 926 cases (COBALTITE_CASES)
+test source_cases ... FAILED
+
+failures:
+
+---- source_cases stdout ----
+
+thread 'source_cases' (855081) panicked at apps/cobaltite-cli/tests/source_cases.rs:120:5:
+3 rows:
+RPL-096a (HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; ours: cobc 3.2 takes no AUTHOR which does not begin its line; it runs today): Some(1)
+a.cbl: error: not supported: REPLACE ==QQ== BY ==X(4)==., at a.cbl:5:8, is not done: the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement (HRLHLHCOMP02, HRLHLHCOMP03)
+Could not parse a.cbl
+
+
+RPL-096b (HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; ours: cobc 3.2 takes no AUTHOR which does not begin its line; it runs today): Some(1)
+a.cbl: error: not supported: REPLACE ==QQ== BY ==X(4)==., at a.cbl:5:8, is not done: it is in text which COPY REPLACING or REPLACE makes, or in another place where it is not looked for
+Could not parse a.cbl
+
+
+RPL-096c (HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; ours: cobc 3.2 takes no AUTHOR which does not begin its line; it runs today): Some(1)
+a.cbl: error: not supported: REPLACE ==QQ== BY ==X(4)==., at a.cbl:5:8, is not done: it is in text which COPY REPLACING or REPLACE makes, or in another place where it is not looked for
+Could not parse a.cbl
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.20s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test source_cases`
+pool-run: sccache: Compile requests 13 Cache hits 0 Cache misses 10 Non-cacheable calls 3 

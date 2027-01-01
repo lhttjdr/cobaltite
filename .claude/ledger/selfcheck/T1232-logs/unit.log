@@ -1,0 +1,189 @@
+pool-run: waiting, place 1: 3 machines full, 1 machine held for b310, 1 machine held for b310speed
+pool-run: took i-02bb2d3df670dd040: emptiest of 1: load 53 of 96, 4 runs
+pool-run: b311-passed starts from the build of none
+   Compiling proc-macro2 v1.0.107
+   Compiling cfg-if v1.0.5
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling rustversion v1.0.23
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.230
+   Compiling simdutf8 v0.1.5
+   Compiling multiversion_no_op v1.0.0
+   Compiling core_detect v1.0.0
+   Compiling serde v1.0.230
+   Compiling winnow v1.0.5
+   Compiling libc v0.2.191
+   Compiling autocfg v1.5.1
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling memchr v2.8.4
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling zmij v1.0.23
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling iana-time-zone v0.1.65
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling itoa v1.0.19
+   Compiling regex-syntax v0.8.12
+   Compiling log v0.4.35
+   Compiling libm v0.2.16
+   Compiling signal-hook v0.3.18
+   Compiling tinyvec v1.13.3
+   Compiling unicode-segmentation v1.14.0
+   Compiling parking_lot_core v0.9.12
+   Compiling version_check v0.9.5
+   Compiling pxfm v0.1.30
+   Compiling smallvec v1.16.6
+   Compiling thiserror v2.0.21
+   Compiling rustix v1.1.6
+   Compiling lock_api v0.4.14
+   Compiling bitflags v2.13.2
+   Compiling litrs v1.1.0
+   Compiling num-traits v0.2.19
+   Compiling typenum v1.20.1
+   Compiling linux-raw-sys v0.12.1
+   Compiling crc32fast v1.5.6
+   Compiling generic-array v0.14.7
+   Compiling utf8parse v0.2.2
+   Compiling adler2 v2.0.1
+   Compiling simd-adler32 v0.3.10
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling unicode-normalization v0.1.26
+   Compiling aho-corasick v1.1.5
+   Compiling indexmap v2.14.2
+   Compiling convert_case v0.10.0
+   Compiling bstr v1.14.0
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling anstyle-query v1.1.6
+   Compiling anstyle-parse v1.0.1
+   Compiling document-features v0.2.12
+   Compiling cpufeatures v0.2.17
+   Compiling anstyle v1.0.15
+   Compiling colorchoice v1.0.6
+   Compiling same-file v1.0.6
+   Compiling miniz_oxide v0.9.1
+   Compiling anstream v1.0.1
+   Compiling regex-automata v0.4.19
+   Compiling flate2 v1.1.11
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling chrono v0.4.46
+   Compiling num-integer v0.1.47
+   Compiling encoding_rs v0.8.44
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling digest v0.10.7
+   Compiling num-bigint v0.4.8
+   Compiling sha2 v0.10.9
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling signal-hook-registry v1.4.9
+   Compiling parking_lot v0.12.5
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling derive_more-impl v2.1.1
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling signal-hook-mio v0.2.5
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling derive_more v2.1.1
+   Compiling crossterm v0.29.0
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobs v0.3.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 15.22s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/257ec50385bf2e49/out/call_cases-257ec50385bf2e49)
+
+running 25 tests
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/257ec50385bf2e49/out/call_cases-257ec50385bf2e49)
+test selection::selection_for_several_tables ... ok
+test selection::selection_of_cases ... ok
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test the_guide_on_move_measured ... ok
+test selection::ids_of_the_tables_of_the_repository ... ok
+test table_and_cases ... ok
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling regex v1.13.2
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+test notes_of_a_set_are_those_of_what_it_sends_hrlhlhpdfc03 ... ok
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 5.55s
+test level_66_cases ... ok
+test a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602 has been running for over 60 seconds
+test address_cases has been running for over 60 seconds
+test call_cases has been running for over 60 seconds
+test chain_values_cases has been running for over 60 seconds
+test contained_cases has been running for over 60 seconds
+test exit_status_cases has been running for over 60 seconds
+test file_name_cases has been running for over 60 seconds
+test linkage_part_cases has been running for over 60 seconds
+test mixed_dialects_cases has been running for over 60 seconds
+test name_letters_cases has been running for over 60 seconds
+test own_part_cases has been running for over 60 seconds
+test program_prototype_cases has been running for over 60 seconds
+test program_prototypes_in_check_lint_and_graph has been running for over 60 seconds
+test shared_storage_cases has been running for over 60 seconds
+test short_record_cases has been running for over 60 seconds
+test string_turn_cases has been running for over 60 seconds
+test the_guide_on_return_code_of_another_dialect has been running for over 60 seconds
+test mixed_dialects_cases ... ok
+test short_record_cases ... ok
+test chain_values_cases ... ok
+test a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602 ... ok
+test contained_cases ... ok
+test exit_status_cases ... ok
+test own_part_cases ... ok
+test the_guide_on_return_code_of_another_dialect ... ok
+test program_prototype_cases ... ok
+test program_prototypes_in_check_lint_and_graph ... ok
+test linkage_part_cases ... ok
+test name_letters_cases ... ok
+test string_turn_cases ... ok
+test file_name_cases ... ok
+test address_cases ... ok
+test shared_storage_cases ... ok
+test call_cases ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 212.19s
+
+pool-run: sccache: Compile requests 177 Cache hits 135 Cache misses 0 Non-cacheable calls 36 

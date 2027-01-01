@@ -1,0 +1,76 @@
+chain-9-long | 0 [000]~[0000000123]~ | same
+ws-9-long | 0 [123]~[123\x00\x00\x00\x00\x00\x00\x00]~ | same
+chain-9-plain | 0 [123]~ | same
+ws-9-plain | 0 [123]~ | same
+chain-s9-long | 0 [000+]~[000000001r]~ | same
+ws-s9-long | 0 [012-]~[01r\x00\x00\x00\x00\x00\x00\x00]~ | same
+chain-s9-plain | 0 [012-]~ | same
+ws-s9-plain | 0 [012-]~ | same
+chain-sep-long | 3  chain-sep-long.cbl:18:1: P does not have a valid number in it, but X"30303030" (error 163, COBRT163: the chara | same
+ws-sep-long | 0 [012-]~[012-\x00\x00\x00\x00\x00\x00]~ | same
+chain-sep-plain | 0 [012-]~ | same
+ws-sep-plain | 0 [012-]~ | same
+chain-pack-long | 3  chain-pack-long.cbl:18:1: P does not have a valid number in it, but X"0000" (error 163, COBRT163: the characte | same
+ws-pack-long | 0 [-012]~[\x01-\x00\x00\x00\x00\x00\x00\x00\x00]~ | same
+chain-pack-plain | 0 [-012]~ | same
+ws-pack-plain | 0 [-012]~ | same
+chain-comp-long | 0 [-0001]~[ÿÿÿÿÿÿÿÿÿô]~ | same
+ws-comp-long | 0 [-0012]~[ÿô\x00\x00\x00\x00\x00\x00\x00\x00]~ | same
+chain-comp-plain | 0 [-0012]~ | same
+ws-comp-plain | 0 [-0012]~ | same
+chain-comp5-long | 0 [-00012]~[ôÿÿÿÿÿÿÿÿÿ]~ | same
+ws-comp5-long | 0 [-00012]~[ôÿ\x00\x00\x00\x00\x00\x00\x00\x00]~ | same
+chain-comp5-plain | 0 [-00012]~ | same
+ws-comp5-plain | 0 [-00012]~ | same
+chain-compx-long | 0 [00000]~[\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0c]~ | same
+ws-compx-long | 0 [00012]~[\x00\x0c\x00\x00\x00\x00\x00\x00\x00\x00]~ | same
+chain-compx-plain | 0 [00012]~ | same
+ws-compx-plain | 0 [00012]~ | same
+chain-long-long | 0 [-0000000012]~[ôÿÿÿÿÿÿÿÿÿ]~ | same
+ws-long-long | 0 [-0000000012]~[ôÿÿÿ\x00\x00\x00\x00\x00\x00]~ | same
+chain-long-plain | 0 [-0000000012]~ | same
+ws-long-plain | 0 [-0000000012]~ | same
+chain-c1-long | 101  copy_from_slice: source slice length (4) does not match destination slice length (10) | -6  copy_from_slice: source slice length (4) does not match destination slice length (10)
+ws-c1-long | 0 [-.12000000E 02]~[\x00\x00@Á\x00\x00\x00\x00\x00\x00]~ | same
+chain-c1-plain | 0 [-.12000000E 02]~ | same
+ws-c1-plain | 0 [-.12000000E 02]~ | same
+chain-c2-long | 101  copy_from_slice: source slice length (8) does not match destination slice length (10) | -6  copy_from_slice: source slice length (8) does not match destination slice length (10)
+ws-c2-long | 0 [-.120000000000000000E 02]~[\x00\x00\x00\x00\x00\x00(À\x00\x00]~ | same
+chain-c2-plain | 0 [-.120000000000000000E 02]~ | same
+ws-c2-plain | 0 [-.120000000000000000E 02]~ | same
+chain-ef-long | 101  copy_from_slice: source slice length (8) does not match destination slice length (10) | -6  copy_from_slice: source slice length (8) does not match destination slice length (10)
+ws-ef-long | 0 [-1.2E+01]~[-1.2E+01\x00\x00]~ | same
+chain-ef-plain | 0 [-1.2E+01]~ | same
+ws-ef-plain | 0 [-1.2E+01]~ | same
+chain-ed-long | 101  copy_from_slice: source slice length (3) does not match destination slice length (10) | -6  copy_from_slice: source slice length (3) does not match destination slice length (10)
+ws-ed-long | 0 [ 12]~[ 12\x00\x00\x00\x00\x00\x00\x00]~ | same
+chain-ed-plain | 0 [ 12]~ | same
+ws-ed-plain | 0 [ 12]~ | same
+chain-xbx-long | 101  copy_from_slice: source slice length (3) does not match destination slice length (10) | -6  copy_from_slice: source slice length (3) does not match destination slice length (10)
+ws-xbx-long | 0 [a b]~[a b\x00\x00\x00\x00\x00\x00\x00]~ | same
+chain-xbx-plain | 0 [a b]~ | same
+ws-xbx-plain | 0 [a b]~ | same
+chain-x-long | 0 [abc]~[abcde     ]~ | same
+ws-x-long | 0 [abc]~[abc\x00\x00\x00\x00\x00\x00\x00]~ | same
+chain-x-plain | 0 [abc]~ | same
+ws-x-plain | 0 [abc]~ | same
+chain-xs-long | 0 [a  ]~[a         ]~ | same
+ws-xs-long | 0 [a  ]~[a  \x00\x00\x00\x00\x00\x00\x00]~ | same
+chain-xs-plain | 0 [a  ]~ | same
+ws-xs-plain | 0 [a  ]~ | same
+chain-just-long | 0 [   ]~[        ab]~ | same
+ws-just-long | 0 [ ab]~[ ab\x00\x00\x00\x00\x00\x00\x00]~ | same
+chain-just-plain | 0 [ ab]~ | same
+ws-just-plain | 0 [ ab]~ | same
+chain-a-long | 0 [ab ]~[ab        ]~ | same
+ws-a-long | 0 [ab ]~[ab \x00\x00\x00\x00\x00\x00\x00]~ | same
+chain-a-plain | 0 [ab ]~ | same
+ws-a-plain | 0 [ab ]~ | same
+chain-grp-long | 0 [abc]~[abcde     ]~ | same
+ws-grp-long | 0 [abc]~[abc\x00\x00\x00\x00\x00\x00\x00]~ | same
+chain-grp-plain | 0 [abc]~ | same
+ws-grp-plain | 0 [abc]~ | same
+chain-grpn-long | 0 [012+]~[012       ]~ | same
+ws-grpn-long | 0 [012+]~[012\x00\x00\x00\x00\x00\x00\x00]~ | same
+chain-grpn-plain | 0 [012+]~ | same
+ws-grpn-plain | 0 [012+]~ | same

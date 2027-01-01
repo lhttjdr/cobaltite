@@ -1,0 +1,11 @@
+endp: /home/demo/.cobaltite/scratch-moved/T1390-des/r/endp.cbl:1:8: warning: A has neither a PROCEDURE DIVISION nor END PROGRAM before PROGRAM-ID B, so it does nothing: a source unit before another one has its end marker (HRLHLHPDF102)~
+f2: p/f2.cbl: error: 4:6: Incomplete parse. Last successful match: paragraphStart < metadata < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 4:9.~Could not parse p/f2.cbl~
+two: 
+envb2: r/envb2.cbl: preprocessing: COPY ENVB: the platform is not known (platform in the rules), and Micro Focus takes r/envb.cbl on Windows, where names match without case, and r/ENVB.cpy on UNIX, where they match in their case (HRCDRHC
+c1b: 
+v2set: RAN~
+a1 fixed: p/a1.cbl:1:8: A has no PROCEDURE DIVISION / rule: RAN
+a1 variable: p/a1.cbl:1:8: A has no PROCEDURE DIVISION / rule: RAN
+envbk: RAN~
+RM a1: p/a1.cbl:1:8: A has no PROCEDURE DIVISION rule: RAN
+HITACHI a1: p/a1.cbl:1:8: A has no PROCEDURE DIVISION rule: RAN

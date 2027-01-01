@@ -15,3 +15,16 @@ P10 SPZERO with HOST-NUMMOVE in each of the three statements: the second refusal
 P11 ACCEPT of a screen with ACCEPTREFRESH and USING takes `move_to_screen` too: is it driven with 1a2b?
 P12 The guide (en, zh, ja) names who stops: ENTCOBOL, OS390 and COBOL370, alphanumeric receivers; not "reports over blank numeric fields", which stopped before in 9 and Z. Its example runs. `option-effects.md:771, 863` and `other-results.md` say the same, and PERFORM VARYING FROM is told as not cut, after the web search.
 P13 `results_of_run`: which programs change, each with its line? The trial had 11 IBM programs with COPY go from "refused" to "stopped" (`~/.cobaltite/scratch-moved/T1272/fc/mine.txt`): explained, not left out.
+
+Added by the design review (2027-01-01):
+
+P14 (return; could have been named before) No program that Java compiles today under HOST-NUMMOVE may end with "code too large". Two programs: a group `T OCCURS 1200` with `X PIC X(4)` and `Z PIC 9(4)`, `INITIALIZE G REPLACING ALPHANUMERIC BY S NUMERIC BY N`; and `X PIC X(4) OCCURS 2500` in LINKAGE, `REPLACING ALPHANUMERIC BY S`, S in WORKING-STORAGE. Rows for both, in three ways. (`~/.cobaltite/scratch-moved/T1272/review/`: `u.py`, `l.py`, `guards.log`)
+P15 (return) The page of `TRUNC"ACU"` in the sentence of the design and in MDR-700 to 709 is one that says what it does.
+P16 For the coder: whatever remembers that a sender was asked forgets it at a receiver that can be the same storage; MDR-715, 715c, and two parameters which the CALL gives the same item.
+P17 For the coder: `moved.rs` with T1369: `is_comp_5` and `packed_number` exist once, `Traits` and `cut_number` ask them; `check_moved` keeps its name, `add_steps` and `move_to_screen` call only it.
+P18 For the coder: HRLHLHPDF50C says "moves data", not MOVE; ACCEPTREFRESH (HRCDRHCDIR10) says "implicit MOVE" for USING. Name both pages for the screen.
+
+Second round (81e9f26926): P14 and P15 answered; for the coder:
+
+P19 The rule "once for each sender" was tried only with guards written into the Java of today by hand (`guards-once.log`), not in the IR. MDR-715 (all three), 716, 726, 727 and 728 are run first, in three ways; 728 in Java shows that `has_aliases` is asked, 727 that it does not ask too much.
+P20 Every step takes senders out of `asked`, not only `Step::Move`: `Fill`, `Constant`, `Copy`, `Bits`, `Point`, `Object`; in Java the same operations.

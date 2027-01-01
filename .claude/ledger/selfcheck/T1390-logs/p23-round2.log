@@ -1,0 +1,7 @@
+cobc: cobc (GnuCOBOL) 3.2.0
+INTERMEDIATE ROUNDING IS TRUNCATION: rc=1 o_TRUNCATION.cbl:4: error: syntax error, unexpected Identifier, expecting NEAREST-AWAY-FROM-ZERO or NEAREST-EVEN or PROHIBITED or TRUNCATION
+INTERMEDIATE ROUNDING IS NEAREST-AWAY-FROM-ZERO: rc=1 o_NEAREST-AWAY-FROM-ZERO.cbl:4: error: syntax error, unexpected Identifier, expecting NEAREST-AWAY-FROM-ZERO or NEAREST-EVEN or PROHIBITED or TRUNCATION
+INTERMEDIATE ROUNDING IS NEAREST-EVEN: rc=1 o_NEAREST-EVEN.cbl:4: error: syntax error, unexpected Identifier, expecting NEAREST-AWAY-FROM-ZERO or NEAREST-EVEN or PROHIBITED or TRUNCATION
+INTERMEDIATE ROUNDING IS PROHIBITED: rc=1 o_PROHIBITED.cbl:4: error: syntax error, unexpected Identifier, expecting NEAREST-AWAY-FROM-ZERO or NEAREST-EVEN or PROHIBITED or TRUNCATION
+bad clause rc=1 bad_arith.cbl:4: error: syntax error, unexpected Identifier, expecting NATIVE or STANDARD or STANDARD-BINARY or STANDARD-DECIMAL
+missing closing period rc=0 nofinal.cbl:5: warning: optional period used [-Wdialect]|

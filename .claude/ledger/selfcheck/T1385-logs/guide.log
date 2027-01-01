@@ -1,0 +1,248 @@
+pool-run: another run of t1385 is under way; waiting
+pool-run: took i-0803bfba8d499862e: it ran there last, and it is at most half full: load 21 of 96, 2 runs
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/control_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4f87bddb916f47cc/out/control_cases-4f87bddb916f47cc)
+
+running 6 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test rows_and_programs ... ok
+test guide_on_after ... ok
+test guide_on_value ... ok
+    Finished `dev` profile [optimized] target(s) in 0.13s
+1 of 315 cases (COBALTITE_CASES)
+test control_cases ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.65s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 11.92s
+  Executable tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5495c28e204fdd9/out/arithmetic_cases-d5495c28e204fdd9)
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/257ec50385bf2e49/out/call_cases-257ec50385bf2e49)
+  Executable tests/copied_text.rs (/home/ubuntu/t/debug/build/cobaltite-cli/071b677fe5d80b49/out/copied_text-071b677fe5d80b49)
+  Executable tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a37ad8c1ea0d8bf0/out/coverage-a37ad8c1ea0d8bf0)
+  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f76b9c168b5c65a7/out/data_cases-f76b9c168b5c65a7)
+  Executable tests/debugging_lines.rs (/home/ubuntu/t/debug/build/cobaltite-cli/adfedd7b26d0fef3/out/debugging_lines-adfedd7b26d0fef3)
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9b901ab8096d4d0b/out/file_cases-9b901ab8096d4d0b)
+  Executable tests/gc_comp5_characters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0c7d6ae6c7ce4ce0/out/gc_comp5_characters-0c7d6ae6c7ce4ce0)
+  Executable tests/gc_tabs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b6c2c7deba8646d7/out/gc_tabs-b6c2c7deba8646d7)
+  Executable tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0effe31322121870/out/hitachi_cases-0effe31322121870)
+  Executable tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3353c9624b74527f/out/java_names-3353c9624b74527f)
+  Executable tests/lint.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a7d784652cee79bf/out/lint-a7d784652cee79bf)
+  Executable tests/mq_mode.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2a14c08b2b1b615a/out/mq_mode-2a14c08b2b1b615a)
+  Executable tests/two_runs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ca033a84b298608/out/two_runs-7ca033a84b298608)
+  Executable tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0d0c2f309f44de25/out/unspecified-0d0c2f309f44de25)
+  Executable tests/usage_bytes.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a90a5d4dfc190da5/out/usage_bytes-a90a5d4dfc190da5)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5495c28e204fdd9/out/arithmetic_cases-d5495c28e204fdd9)
+
+running 11 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test the_guide_on_below_zero_of_gnucobol ... ok
+test the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b ... ok
+test the_guide_on_floating_moves_hrlhlhpdfa02 ... ok
+test the_guide_on_unknown_parameters ... ok
+test the_guide_on_a_call_with_a_part_of_a_shorter_record ... ok
+test the_guide_on_external_floating ... ok
+test the_guide_on_other_results ... FAILED
+test the_guide_on_overlapping_operands_hrlhlhdpf60ru031 ... ok
+test the_guide_on_bitwise_operators_hrlhlpdf603s002 ... ok
+test the_guide_on_numbers_hrlhlhpdfa02 has been running for over 60 seconds
+test the_guide_on_numbers_hrlhlhpdfa02 ... ok
+
+failures:
+
+---- the_guide_on_other_results stdout ----
+
+thread 'the_guide_on_other_results' (3803602) panicked at apps/cobaltite-cli/tests/arithmetic_cases.rs:1467:13:
+Some(1)
+/home/ubuntu/t/tmp/guide-results-3803593/ways/m.cbl:1:1: not supported: what starts here is not a program, as it has no PROGRAM-ID
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_guide_on_other_results
+
+test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 86.45s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test arithmetic_cases`
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/257ec50385bf2e49/out/call_cases-257ec50385bf2e49)
+
+running 3 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test the_guide_on_move_measured ... ok
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test the_guide_on_return_code_of_another_dialect ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 3.25s
+
+     Running tests/copied_text.rs (/home/ubuntu/t/debug/build/cobaltite-cli/071b677fe5d80b49/out/copied_text-071b677fe5d80b49)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test the_guide_on_included_files ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 3.41s
+
+     Running tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a37ad8c1ea0d8bf0/out/coverage-a37ad8c1ea0d8bf0)
+
+running 1 test
+test the_example_of_search_all_runs ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.14s
+
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f76b9c168b5c65a7/out/data_cases-f76b9c168b5c65a7)
+
+running 9 tests
+test guide_on_suppress_of_everything_guid_ea039140 ... ok
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test the_guide_on_reports_in_copybooks_hrlhlhrwri10 ... ok
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test guide_on_letters_of_external_names_hrlhlhclanu005 ... ok
+test the_guide_on_as_with_a_typedef_orn0qz4xgkl2etab_kfgiw ... ok
+test the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501 ... ok
+test the_guide_on_first_values_in_java_hrlhlhpdf40r ... ok
+test guide_on_the_number_of_a_group_lrm_p141_hrlhlhdrmf01u909 ... ok
+test guide_on_data_descriptions ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out; finished in 21.45s
+
+     Running tests/debugging_lines.rs (/home/ubuntu/t/debug/build/cobaltite-cli/adfedd7b26d0fef3/out/debugging_lines-adfedd7b26d0fef3)
+
+running 1 test
+test guide_on_debugging_lines_hrlhlhpdf203 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 1.48s
+
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9b901ab8096d4d0b/out/file_cases-9b901ab8096d4d0b)
+
+running 33 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test the_page_of_other_results_has_the_message_of_files_1030 ... ok
+    Finished `dev` profile [optimized] target(s) in 0.25s
+test any_length_as_the_guide_tells_hrlhlhpdf403 ... ok
+test go_to_out_of_phrases_as_the_guide_tells_hrlhlhpdfc01_hrlhlhpdf804 ... ok
+test suppressed_keys_as_the_guide_tells_fhmisc_hrlhlhpdf209_hrlhlpdf613u903 ... ok
+test read_into_of_gnucobol_as_the_guide_tells ... ok
+test justified_items_as_the_guide_tells_hrlhlhpdfa02_hrlhlhpdfb04_hrcdrhcdir3u ... ok
+test read_into_as_the_guide_tells ... ok
+test record_zero_not_optional_and_refused_statements_as_the_guide_tells_emrunt_hrlhlhpdf209 ... ok
+test return_into_of_a_short_record_as_the_guide_tells_hrlhlhpdfc04_hrlhlhpdfa01 ... ok
+test read_into_of_one_description_as_the_guide_tells ... ok
+test file_statuses_as_the_guide_tells ... ok
+test from_as_the_guide_tells_hrlhlhpdfc0e_hrcdrhcdir8u_guid_04c1cff2 ... ok
+test a_report_with_both_kinds_of_write_as_the_guide_tells_hrlhlhpdfc0e ... ok
+test characters_to_numbers_of_gnucobol_as_the_guide_tells ... ok
+test groups_with_something_behind_as_the_guide_tells_hrlhlhpdf40f ... ok
+test sort_after_a_procedure_left_by_go_to_as_the_guide_tells_hrlhlhpdfc04 ... ok
+test record_delimiter_as_the_guide_tells_ufi053_hrlhlhpdf209_guid_de0af376 ... ok
+test the_new_file_of_the_guide_on_indexed_files_hrlhlhpdfc0e ... ok
+test numbers_in_a_table_as_the_guide_tells_hrlhlhpdf40f ... ok
+test sort_in_a_procedure_of_sort_as_the_guide_tells_hrlhlhpdfc04 ... ok
+test value_of_file_id_as_the_guide_tells_hrlhlhpdf40s ... ok
+test spaces_at_the_end_of_a_file_name_as_the_guide_tells ... ok
+test the_guide_on_the_end_of_a_short_record_hrlhlhpdfc0e ... ok
+test totals_of_a_report_as_the_guide_tells_hrlhlhrwri11 ... ok
+test unbounded_tables_as_the_guide_tells_hrlhlhpdf40f ... ok
+test subscripts_outside_as_the_guide_tells_hrcdrhcdir1i_hrcdrhcdir6q ... ok
+test groups_which_a_statement_fills_as_the_guide_tells_hrlhlhpdf40f ... ok
+test initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9 ... ok
+test files_as_the_guide_tells ... ok
+test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 ... ok
+test numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f ... ok
+test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 has been running for over 60 seconds
+test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 102.45s
+
+     Running tests/gc_comp5_characters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0c7d6ae6c7ce4ce0/out/gc_comp5_characters-0c7d6ae6c7ce4ce0)
+
+running 2 tests
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test the_guide_on_gc_xn_comp5_refusals ... ok
+test the_guide_on_gc_xn_comp5 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 3.83s
+
+     Running tests/gc_tabs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b6c2c7deba8646d7/out/gc_tabs-b6c2c7deba8646d7)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test the_guide_on_a_tab_in_a_literal ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 3.34s
+
+     Running tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0effe31322121870/out/hitachi_cases-0effe31322121870)
+
+running 3 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test the_guide_on_rule_files_which_leave_rules_out ... ok
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test the_guide_on_hitachi ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 6.26s
+
+     Running tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3353c9624b74527f/out/java_names-3353c9624b74527f)
+
+running 1 test
+test the_guide_on_names_of_classes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.46s
+
+     Running tests/lint.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a7d784652cee79bf/out/lint-a7d784652cee79bf)
+
+running 5 tests
+test the_guide_on_a_part_in_a_subscript_when_checked ... ok
+test the_guide_on_a_part_in_a_subscript_when_run ... ok
+test the_example_of_the_guide_on_names_and_functions ... ok
+test the_guide_on_a_parameter_of_the_container ... ok
+test the_guide_on_names_of_programs_in_items_hrlhlhpdf804 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 1.84s
+
+     Running tests/mq_mode.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2a14c08b2b1b615a/out/mq_mode-2a14c08b2b1b615a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+     Running tests/two_runs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ca033a84b298608/out/two_runs-7ca033a84b298608)
+
+running 11 tests
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test the_counter_of_the_guide_hrlhlhpdfb03_hrlhlhpdfa07_bkfhfhshafs008 ... ok
+test the_full_disk_of_the_guide_bkfhfhfstas008_hrcdrhcdir7d_hrerrhrerr09 ... ok
+test a_line_which_was_taken_back_moves_no_page_hrcdrhcdir7d ... ok
+test the_message_of_the_guide_for_an_indexed_file_hrlhlhpdfa07 ... ok
+test dialects::one_store::the_program_of_the_guide_for_two_selects ... ok
+test record_areas_of_the_guide_hrcdrhcdir8s ... ok
+test dialects::one_store::the_program_of_the_guide_for_other_record_lengths ... ok
+test converted_statuses_of_the_guide_hrcdrhcdir1w_hrflrhexfh0v ... ok
+test the_common_log_of_the_guide_hrlhlhpdf611_hrlhlhpdfb03_hrcdrhcdir1f ... ok
+test dialects::the_program_of_the_guide_for_a_file_of_another_run ... ok
+test the_log_of_the_guide_hrlhlhpdfa07_hrlhlhpdf209_bkfhfhshafs012_hrcdrhcdir5r ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 159 filtered out; finished in 11.61s
+
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0d0c2f309f44de25/out/unspecified-0d0c2f309f44de25)
+
+running 3 tests
+test check_refuses_directives_no_page_tells_udi032_hrcdrhcdir8k_udi009_sc27_8714_03 ... ok
+test settings_and_commands_of_the_guide_on_calls_hrcdrhcdir7k_hrlhlhdpf602 ... ok
+test examples_of_the_guide_on_assign_hrcdrhcdir1d_hrlhlhpdf209_bkfhfhnames005 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.97s
+
+     Running tests/usage_bytes.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a90a5d4dfc190da5/out/usage_bytes-a90a5d4dfc190da5)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test guide_on_a_number_of_bytes_wsr1742952511382_guid_5ebbe48c_afs1742953264826 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 7.60s
+
+error: 1 target failed:
+    `-p cobaltite-cli --test arithmetic_cases`
+pool-run: sccache: Compile requests 16 Cache hits 0 Cache misses 0 Non-cacheable calls 16 

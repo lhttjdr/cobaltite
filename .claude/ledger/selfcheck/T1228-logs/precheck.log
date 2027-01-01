@@ -1,0 +1,82 @@
+pool-run: waiting, place 2: 1 machine full, 1 machine held for b310speed; before it: b311-fastinit
+pool-run: took i-080b1e9fad9866f98: emptiest of 1: load 89 of 96, 2 runs
+pool-run: b311-pr starts from the build of none
+commit   ok        1 s
+text     ok        9 s
+check    ok       62 s
+clippy   ok       53 s
+rules    ok       34 s
+results  ok      317 s
+
+precheck of 3b7fd2434 against 12c03f706: ok (483 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, results ok
+  without the tests of the changed crates (--no-tests)
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  run results: 65789 programs, 64520 of them in the list, 62 changed, 1 vary by the list, in 255 s
+  run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 2 FUJITSU, 85 GC, 5 HITACHI, 1 HITACHI64, 3955 IBM, 13 ISO:1985, 1196 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 2 MF:VC-9.0, 12 RM
+  run results: left out, a dialect which is not known: 1 IBM:6.5, 11 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2, MF:VC-8.0, MF:VC-9.0, MF:VC-10.0, MF:VC-11.0, MF:VC-12.0,, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF, 1 MF:VC-9.0-PU3, 1 MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0
+  run results: left out, a dialect without rules: 715 ISO, 876 ISO:2002, 74 ISO:2014, 16 ISO:2023
+  run results: left out, a version whose storage rules are not known: 5 FUJITSU:11, 18 FUJITSU:11.1, 8 FUJITSU:12, 4 FUJITSU:13, 5 IBM:4.2, 1 IBM:5.1, 2 IBM:5.2, 5 IBM:6.1, 6 IBM:6.2, 5 IBM:6.3, 771 MF:COBOL-3.2, 14 MF:LEVEL-1, 704 MF:LEVEL-10, 115 MF:LEVEL-11, 321 MF:LEVEL-12, 48 MF:LEVEL-13, 31 MF:LEVEL-14, 126 MF:LEVEL-15, 167 MF:LEVEL-19, 8 MF:LEVEL-2, 69 MF:LEVEL-20, 58 MF:LEVEL-21, 7 MF:LEVEL-3, 2 MF:LEVEL-4, 9 MF:LEVEL-5, 12 MF:LEVEL-6, 50 MF:LEVEL-7, 37 MF:LEVEL-8, 659 MF:LEVEL-9, 51 MF:NE-3.0, 97 MF:NE-3.1, 40 MF:NE-4.0, 42 MF:NE-5.0, 137 MF:NE-5.1, 313 MF:OC-4.1, 239 MF:SX-2.0, 201 MF:SX-2.2, 29 MF:SX-4.0-SP1, 371 MF:SX-4.0-SP2, 211 MF:SX-5.0, 284 MF:VC-3.0, 177 MF:VC-4.0, 182 MF:VC-5.0, 76 MF:VC-6.0, 14 MF:VC-7.0
+  run results: 112 programs of the list are in no test any more
+  run results: apps/cobaltite-cli/tests/data_cases.rs::the_guide_on_first_values_in_java_hrlhlhpdf40r: 21 gone, 21 new, 31 programs before and 34 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc: 9 gone, 167 new, 518 programs before and 532 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_directives.rs::fp_rounding_by_version_hrcdrhcdir8r: 9 gone, 12 new, 245 programs before and 252 now: other texts
+  run results: apps/cobaltite-cli/tests/lint.rs::the_guide_on_a_part_in_a_subscript_when_run: 9 gone, 9 new, 18 programs before and 18 now: other texts
+  run results: crates/cobaltite-interp/tests/micro_focus.rs::initialize_of_micro_focus: 9 gone, 14 new, 9 programs before and 14 now: other texts
+  run results: crates/cobaltite-interp/tests/micro_focus_prototypes.rs::examples_of_the_guide_on_calls_hrlhlhdpf602_hrlhlhpdf101_sjz1742952238557_hrlhlhpdf620s004: 9 gone, 18 new, 240 programs before and 252 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_chains.rs::the_example_of_the_page: 6 gone, 9 new, 40 programs before and 43 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_copybooks.rs::oldcopy_and_each_of_its_messages_hrcdrhcdir90_zzo1742953059363: 6 gone, 12 new, 13 programs before and 19 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_directives.rs::dialects_of_the_mainframe_hrcdrhcdirb5_hrcdrhcdir4z_hrcdrhcdir3o_guid_d16c5a95: 6 gone, 10 new, 144 programs before and 148 now: other texts
+  run results: apps/cobaltite-cli/tests/call_cases.rs::chain_values_cases: 4 gone, 4 new, 10 programs before and 10 now: other texts
+  run results: apps/cobaltite-cli/tests/data_cases.rs::a_rule_file_without_external_record_names_hrlhlhclanu005: 4 gone, 7 new, 40 programs before and 43 now: other texts
+  run results: apps/cobaltite-cli/tests/address_beside_parameters.rs::the_guide_on_an_address_beside_parameters_hrlhlhpdfc03: 3 gone, 12 new, 24 programs before and 33 now: other texts
+  run results: apps/cobaltite-cli/tests/call_cases.rs::the_guide_on_return_code_of_another_dialect: 3 gone, 3 new, 10 programs before and 9 now: FEWER
+  run results: apps/cobaltite-cli/tests/data_cases.rs::guide_on_letters_of_external_names_hrlhlhclanu005: 3 gone, 3 new, 3 programs before and 3 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_copybooks.rs::a_copy_which_is_not_done_stops_the_program_hrlhlhcomp02_hrlhlhcomp03_hrcdrhcdir93: 3 gone, 6 new, 5 programs before and 8 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_copybooks.rs::a_name_with_a_folder_hhbuchcomp0d: 3 gone, 6 new, 6 programs before and 9 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_copybooks.rs::copydir_in_the_source_nge1742953117033: 3 gone, 6 new, 6 programs before and 9 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_copybooks.rs::extensions_and_the_complete_project_hrcdrhcdir27: 3 gone, 6 new, 7 programs before and 10 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_copybooks.rs::foldcopyname_for_some_folders_hrcdrhcdir3g: 3 gone, 6 new, 7 programs before and 10 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_copybooks.rs::foldcopyname_in_each_place_hrcdrhcdir3g_hrcdrhcdirb7: 3 gone, 6 new, 6 programs before and 9 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_copybooks.rs::the_messages_of_the_table_hrlhlhcomp02_hrcdrhcdir3g_hhbuchcomp0d: 3 gone, 9 new, 17 programs before and 23 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_directives.rs::alphabets_and_classes_with_native_ebcdic_hrlhlhpdf205_hrlhlhpdfc04_hrlhlhpdf406: 3 gone, 5 new, 80 programs before and 82 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_directives.rs::call_giving_with_eight_bytes_of_the_guide_hrlhlhpdfc06_hrlhlhpdf602: 3 gone, 4 new, 36 programs before and 37 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_directives.rs::cobdir_with_several_folders_hhbuchcomp09_guid_bc811861: 3 gone, 5 new, 73 programs before and 75 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_directives.rs::count_item_after_a_variable_table_hrlhlhpdf40f_hrcdrhcdir8z: 3 gone, 4 new, 36 programs before and 37 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_directives.rs::order_of_native_ebcdic_udi084_hrcdrhcdir4i_hrlhlhacha01: 3 gone, 5 new, 74 programs before and 76 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_directives.rs::return_code_of_eight_bytes_of_the_guide_hrcdrhcdir5s_hrcdrhcdir47: 3 gone, 4 new, 36 programs before and 37 now: other texts
+  run results: apps/cobaltite-cli/tests/guide_directives.rs::size_of_pointers_of_the_guide_hrcdrhcdir92_wxl1742952461947: 3 gone, 4 new, 36 programs before and 37 now: other texts
+  run results: apps/cobaltite-cli/tests/user_function_cases.rs::conditions_and_order: 3 gone, 3 new, 239 programs before and 239 now: other texts
+  run results: apps/cobaltite-cli/tests/user_function_cases.rs::groups_as_results: 3 gone, 12 new, 208 programs before and 217 now: other texts
+  run results: apps/cobaltite-cli/tests/user_function_cases.rs::guide_on_functions: 3 gone, 12 new, 51 programs before and 60 now: other texts
+  run results: crates/cobaltite-java/tests/files_and_calls.rs::undefined_passed_and_released: 2 gone, 1 new, 25 programs before and 24 now: FEWER
+  run results: apps/cobaltite-cli/tests/compile/undefined-released-ibm.cbl: 1 gone, 1 new, 1 programs before and 1 now: other texts
+  run results: apps/cobaltite-cli/tests/data_cases.rs::a_rule_file_without_two_rules_hrlhlhclanu005_guid_ea039140: 1 gone, 4 new, 23 programs before and 26 now: other texts
+  run results: apps/cobaltite-cli/tests/directive_cases.txt: 1 gone, 40 new, 1022 programs before and 1066 now: other texts
+  run results: apps/cobaltite-cli/tests/java_names.rs::the_guide_on_names_of_classes: 1 gone, 1 new, 2 programs before and 2 now: other texts
+  run results: 36 lines on what is gone and new, by test, are in /home/ubuntu/t/tmp/run-results-by-test.txt
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/compile.rs::locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf409 (15c334856, before this branch)
+    apps/cobaltite-cli/tests/compile.rs::locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf409 (MF)
+  run gives another result, as told: 54 programs of apps/cobaltite-cli/tests/user_function_cases.rs (15c334856, before this branch)
+    apps/cobaltite-cli/tests/user_function_cases.rs::conditions_and_order (MF), 5 programs
+    apps/cobaltite-cli/tests/user_function_cases.rs::conditions_and_order (MF:VC-12.0), 5 programs
+    apps/cobaltite-cli/tests/user_function_cases.rs::conditions_and_order (MF:VC-2.3-U2), 5 programs
+    apps/cobaltite-cli/tests/user_function_cases.rs::evaluate_without_points (MF), 4 programs
+    apps/cobaltite-cli/tests/user_function_cases.rs::evaluate_without_points (MF:VC-12.0), 4 programs
+    apps/cobaltite-cli/tests/user_function_cases.rs::evaluate_without_points (MF:VC-2.3-U2), 4 programs
+    apps/cobaltite-cli/tests/user_function_cases.rs::groups_as_results (MF)
+    apps/cobaltite-cli/tests/user_function_cases.rs::groups_as_results (MF:VC-12.0)
+    apps/cobaltite-cli/tests/user_function_cases.rs::groups_as_results (MF:VC-2.3-U2)
+    apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet (MF), 19 programs
+    apps/cobaltite-cli/tests/user_function_cases.rs::what_a_called_program_can_change (MF), 5 programs
+  run gives another result, as told: 1 programs of crates/cobaltite-interp/tests/options.rs::ibm_rest_of_area_released (5e29308fb, before this branch)
+    crates/cobaltite-interp/tests/options.rs::ibm_rest_of_area_released (IBM)
+  run gives another result, as told: 3 programs of crates/cobaltite-java/tests/files_and_calls.rs::undefined_passed_and_released (5e29308fb, before this branch)
+    crates/cobaltite-java/tests/files_and_calls.rs::undefined_passed_and_released (IBM), 3 programs
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/checks_cases.txt::CHK-152 (50afee04b, before this branch)
+    apps/cobaltite-cli/tests/checks_cases.txt::CHK-152 (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/checks_cases.txt::CHK-153 (50afee04b, before this branch)
+    apps/cobaltite-cli/tests/checks_cases.txt::CHK-153 (MF)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/checks_cases.txt::CHK-154 (50afee04b, before this branch)
+    apps/cobaltite-cli/tests/checks_cases.txt::CHK-154 (IBM)
+pool-run: sccache: Compile requests 1184 Cache hits 597 Cache misses 5 Non-cacheable calls 565 

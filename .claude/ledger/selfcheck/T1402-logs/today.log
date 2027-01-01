@@ -1,0 +1,482 @@
+===== kinds
+  run MF:VC-7.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23
+      1 '["check.dialect.storage-unchecked", "check.names.undefined"]' 
+  run MF:VC-8.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-8.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-8.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-8.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  run MF:VC-9.0,MF:LEVEL-22
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-9.0,MF:LEVEL-22
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-9.0,MF:LEVEL-22
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-9.0,MF:LEVEL-22
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  run MF:VC-9.0-PU3
+      2 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  compiled MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  java MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  layout MF:VC-9.0-PU3
+      2 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  check MF:VC-9.0-PU3
+      1 '["check.dialect.patch-unlisted", "check.dialect.storage-unchecked", "check.names.undefined"]' 
+  run MF:VC-10.0,MF:LEVEL-23
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  compiled MF:VC-10.0,MF:LEVEL-23
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  java MF:VC-10.0,MF:LEVEL-23
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  layout MF:VC-10.0,MF:LEVEL-23
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+===== linkage
+  run MF:VC-7.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23
+      1 '["check.syntax.error", "check.syntax.unparsable"]' 
+  run MF:VC-8.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-8.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-8.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-8.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  run MF:VC-9.0,MF:LEVEL-22
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-9.0,MF:LEVEL-22
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-9.0,MF:LEVEL-22
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-9.0,MF:LEVEL-22
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  run MF:VC-9.0-PU3
+      2 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  compiled MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  java MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  layout MF:VC-9.0-PU3
+      2 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  check MF:VC-9.0-PU3
+      1 '["check.dialect.patch-unlisted", "check.syntax.error", "check.syntax.unparsable"]' 
+  run MF:VC-10.0,MF:LEVEL-23
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  compiled MF:VC-10.0,MF:LEVEL-23
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  java MF:VC-10.0,MF:LEVEL-23
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  layout MF:VC-10.0,MF:LEVEL-23
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+===== fastinit
+  run MF:VC-7.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23
+      0 '["check.dialect.storage-unchecked"]' 
+  run MF:VC-8.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-8.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-8.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-8.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  run MF:VC-9.0,MF:LEVEL-22
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-9.0,MF:LEVEL-22
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-9.0,MF:LEVEL-22
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-9.0,MF:LEVEL-22
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  run MF:VC-9.0-PU3
+      2 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  compiled MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  java MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  layout MF:VC-9.0-PU3
+      2 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted", "check.dialect.storage-unchecked"]' 
+  run MF:VC-10.0,MF:LEVEL-23
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  compiled MF:VC-10.0,MF:LEVEL-23
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  java MF:VC-10.0,MF:LEVEL-23
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  layout MF:VC-10.0,MF:LEVEL-23
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+===== initodo
+  run MF:VC-7.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23
+      0 '["check.dialect.storage-unchecked"]' 
+  run MF:VC-8.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-8.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-8.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-8.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  run MF:VC-9.0,MF:LEVEL-22
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-9.0,MF:LEVEL-22
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-9.0,MF:LEVEL-22
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-9.0,MF:LEVEL-22
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  run MF:VC-9.0-PU3
+      2 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  compiled MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  java MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  layout MF:VC-9.0-PU3
+      2 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted", "check.dialect.storage-unchecked"]' 
+  run MF:VC-10.0,MF:LEVEL-23
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  compiled MF:VC-10.0,MF:LEVEL-23
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  java MF:VC-10.0,MF:LEVEL-23
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  layout MF:VC-10.0,MF:LEVEL-23
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+===== native
+  run MF:VC-7.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23
+      0 '["check.dialect.storage-unchecked", "check.syntax.warning"]' 
+  run MF:VC-8.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-8.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-8.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-8.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  run MF:VC-9.0,MF:LEVEL-22
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-9.0,MF:LEVEL-22
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-9.0,MF:LEVEL-22
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-9.0,MF:LEVEL-22
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  run MF:VC-9.0-PU3
+      2 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  compiled MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  java MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  layout MF:VC-9.0-PU3
+      2 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted", "check.dialect.storage-unchecked", "check.syntax.warning"]' 
+  run MF:VC-10.0,MF:LEVEL-23
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  compiled MF:VC-10.0,MF:LEVEL-23
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  java MF:VC-10.0,MF:LEVEL-23
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  layout MF:VC-10.0,MF:LEVEL-23
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+===== dispsign
+  run MF:VC-7.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23
+      0 '["check.dialect.storage-unchecked"]' 
+  run MF:VC-8.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-8.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-8.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-8.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  run MF:VC-9.0,MF:LEVEL-22
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-9.0,MF:LEVEL-22
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-9.0,MF:LEVEL-22
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-9.0,MF:LEVEL-22
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  run MF:VC-9.0-PU3
+      2 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  compiled MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  java MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  layout MF:VC-9.0-PU3
+      2 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted", "check.dialect.storage-unchecked"]' 
+  run MF:VC-10.0,MF:LEVEL-23
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  compiled MF:VC-10.0,MF:LEVEL-23
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  java MF:VC-10.0,MF:LEVEL-23
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  layout MF:VC-10.0,MF:LEVEL-23
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+===== later
+  run MF:VC-7.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23
+      0 '["check.dialect.storage-unchecked", "check.unsupported.feature"]' 
+  run MF:VC-8.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-8.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-8.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-8.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  run MF:VC-9.0,MF:LEVEL-22
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-9.0,MF:LEVEL-22
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-9.0,MF:LEVEL-22
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-9.0,MF:LEVEL-22
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  run MF:VC-9.0-PU3
+      2 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  compiled MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  java MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  layout MF:VC-9.0-PU3
+      2 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted", "check.dialect.storage-unchecked", "check.unsupported.feature"]' 
+  run MF:VC-10.0,MF:LEVEL-23
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  compiled MF:VC-10.0,MF:LEVEL-23
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  java MF:VC-10.0,MF:LEVEL-23
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  layout MF:VC-10.0,MF:LEVEL-23
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+===== ptr32
+  run MF:VC-7.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23
+      0 '["check.dialect.storage-unchecked"]' 
+  run MF:VC-8.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-8.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-8.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-8.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  run MF:VC-9.0,MF:LEVEL-22
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-9.0,MF:LEVEL-22
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-9.0,MF:LEVEL-22
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-9.0,MF:LEVEL-22
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  run MF:VC-9.0-PU3
+      2 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  compiled MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  java MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  layout MF:VC-9.0-PU3
+      2 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted", "check.dialect.storage-unchecked"]' 
+  run MF:VC-10.0,MF:LEVEL-23
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  compiled MF:VC-10.0,MF:LEVEL-23
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  java MF:VC-10.0,MF:LEVEL-23
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  layout MF:VC-10.0,MF:LEVEL-23
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+===== usagesize
+  run MF:VC-7.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23
+      0 '["check.dialect.storage-unchecked", "check.layout.length"]' 
+  run MF:VC-8.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-8.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-8.0
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-8.0
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  run MF:VC-9.0,MF:LEVEL-22
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-9.0,MF:LEVEL-22
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-9.0,MF:LEVEL-22
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-9.0,MF:LEVEL-22
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  run MF:VC-9.0-PU3
+      2 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  compiled MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  java MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  layout MF:VC-9.0-PU3
+      2 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted", "check.dialect.storage-unchecked", "check.layout.length"]' 
+  run MF:VC-10.0,MF:LEVEL-23
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  compiled MF:VC-10.0,MF:LEVEL-23
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  java MF:VC-10.0,MF:LEVEL-23
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+  layout MF:VC-10.0,MF:LEVEL-23
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+===== graph, project
+  MF:VC-7.0
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G?)'] storage_unknown 4
+    items {'LD': (None, None, ['storage-rules']), 'LD.LE': (None, None, ['storage-rules']), 'LD.LF': (None, None, ['storage-rules']), 'R': (None, None, ['storage-rules']), 'R.A': (None, None, ['storage-rules']), 'R.B': (None, None, ['storage-rules']), 'R.C': (None, None, ['storage-rules']), 'R.D': (None, None, ['storage-rules']), 'R.E': (None, None, ['storage-rules']), 'R.F': (None, None, ['storage-rules']), 'R.G': (None, None, ['storage-rules']), 'R.H': (None, None, ['storage-rules']), 'R.I': (None, None, ['storage-rules']), 'R.J': (None, None, ['storage-rules']), 'R.T': (None, None, ['storage-rules']), 'R.T.U': (None, None, ['storage-rules']), 'R.T.V': (None, None, ['storage-rules']), 'S': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.C': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.D': (None, None, ['storage-rules'])}
+  MF:VC-8.0
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G?)'] storage_unknown 4
+    items {'LD': (None, None, ['storage-rules']), 'LD.LE': (None, None, ['storage-rules']), 'LD.LF': (None, None, ['storage-rules']), 'R': (None, None, ['storage-rules']), 'R.A': (None, None, ['storage-rules']), 'R.B': (None, None, ['storage-rules']), 'R.C': (None, None, ['storage-rules']), 'R.D': (None, None, ['storage-rules']), 'R.E': (None, None, ['storage-rules']), 'R.F': (None, None, ['storage-rules']), 'R.G': (None, None, ['storage-rules']), 'R.H': (None, None, ['storage-rules']), 'R.I': (None, None, ['storage-rules']), 'R.J': (None, None, ['storage-rules']), 'R.T': (None, None, ['storage-rules']), 'R.T.U': (None, None, ['storage-rules']), 'R.T.V': (None, None, ['storage-rules']), 'S': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.C': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.D': (None, None, ['storage-rules'])}
+  MF:VC-9.0
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G?)'] storage_unknown 4
+    items {'LD': (None, None, ['storage-rules']), 'LD.LE': (None, None, ['storage-rules']), 'LD.LF': (None, None, ['storage-rules']), 'R': (None, None, ['storage-rules']), 'R.A': (None, None, ['storage-rules']), 'R.B': (None, None, ['storage-rules']), 'R.C': (None, None, ['storage-rules']), 'R.D': (None, None, ['storage-rules']), 'R.E': (None, None, ['storage-rules']), 'R.F': (None, None, ['storage-rules']), 'R.G': (None, None, ['storage-rules']), 'R.H': (None, None, ['storage-rules']), 'R.I': (None, None, ['storage-rules']), 'R.J': (None, None, ['storage-rules']), 'R.T': (None, None, ['storage-rules']), 'R.T.U': (None, None, ['storage-rules']), 'R.T.V': (None, None, ['storage-rules']), 'S': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.C': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.D': (None, None, ['storage-rules'])}
+  MF:VC-9.0-PU3
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G?)'] storage_unknown 4
+    items {'LD': (None, None, ['storage-rules']), 'LD.LE': (None, None, ['storage-rules']), 'LD.LF': (None, None, ['storage-rules']), 'R': (None, None, ['storage-rules']), 'R.A': (None, None, ['storage-rules']), 'R.B': (None, None, ['storage-rules']), 'R.C': (None, None, ['storage-rules']), 'R.D': (None, None, ['storage-rules']), 'R.E': (None, None, ['storage-rules']), 'R.F': (None, None, ['storage-rules']), 'R.G': (None, None, ['storage-rules']), 'R.H': (None, None, ['storage-rules']), 'R.I': (None, None, ['storage-rules']), 'R.J': (None, None, ['storage-rules']), 'R.T': (None, None, ['storage-rules']), 'R.T.U': (None, None, ['storage-rules']), 'R.T.V': (None, None, ['storage-rules']), 'S': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.C': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.D': (None, None, ['storage-rules'])}
+  MF:LEVEL-22
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G?)'] storage_unknown 4
+    items {'LD': (None, None, ['storage-rules']), 'LD.LE': (None, None, ['storage-rules']), 'LD.LF': (None, None, ['storage-rules']), 'R': (None, None, ['storage-rules']), 'R.A': (None, None, ['storage-rules']), 'R.B': (None, None, ['storage-rules']), 'R.C': (None, None, ['storage-rules']), 'R.D': (None, None, ['storage-rules']), 'R.E': (None, None, ['storage-rules']), 'R.F': (None, None, ['storage-rules']), 'R.G': (None, None, ['storage-rules']), 'R.H': (None, None, ['storage-rules']), 'R.I': (None, None, ['storage-rules']), 'R.J': (None, None, ['storage-rules']), 'R.T': (None, None, ['storage-rules']), 'R.T.U': (None, None, ['storage-rules']), 'R.T.V': (None, None, ['storage-rules']), 'S': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.C': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.D': (None, None, ['storage-rules'])}
+  MF:VC-10.0
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G?)'] storage_unknown 4
+    items {'LD': (None, None, ['storage-rules']), 'LD.LE': (None, None, ['storage-rules']), 'LD.LF': (None, None, ['storage-rules']), 'R': (None, None, ['storage-rules']), 'R.A': (None, None, ['storage-rules']), 'R.B': (None, None, ['storage-rules']), 'R.C': (None, None, ['storage-rules']), 'R.D': (None, None, ['storage-rules']), 'R.E': (None, None, ['storage-rules']), 'R.F': (None, None, ['storage-rules']), 'R.G': (None, None, ['storage-rules']), 'R.H': (None, None, ['storage-rules']), 'R.I': (None, None, ['storage-rules']), 'R.J': (None, None, ['storage-rules']), 'R.T': (None, None, ['storage-rules']), 'R.T.U': (None, None, ['storage-rules']), 'R.T.V': (None, None, ['storage-rules']), 'S': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.C': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.D': (None, None, ['storage-rules'])}
+  MF:LEVEL-23
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G?)'] storage_unknown 4
+    items {'LD': (None, None, ['storage-rules']), 'LD.LE': (None, None, ['storage-rules']), 'LD.LF': (None, None, ['storage-rules']), 'R': (None, None, ['storage-rules']), 'R.A': (None, None, ['storage-rules']), 'R.B': (None, None, ['storage-rules']), 'R.C': (None, None, ['storage-rules']), 'R.D': (None, None, ['storage-rules']), 'R.E': (None, None, ['storage-rules']), 'R.F': (None, None, ['storage-rules']), 'R.G': (None, None, ['storage-rules']), 'R.H': (None, None, ['storage-rules']), 'R.I': (None, None, ['storage-rules']), 'R.J': (None, None, ['storage-rules']), 'R.T': (None, None, ['storage-rules']), 'R.T.U': (None, None, ['storage-rules']), 'R.T.V': (None, None, ['storage-rules']), 'S': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.C': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.D': (None, None, ['storage-rules'])}
+===== incremental: base at a release without the entry (rule: MF:VC-7.0), then the same project at MF:VC-9.0
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G?)'] storage_unknown 4
+    items {'LD': (None, None, ['storage-rules']), 'LD.LE': (None, None, ['storage-rules']), 'LD.LF': (None, None, ['storage-rules']), 'R': (None, None, ['storage-rules']), 'R.A': (None, None, ['storage-rules']), 'R.B': (None, None, ['storage-rules']), 'R.C': (None, None, ['storage-rules']), 'R.D': (None, None, ['storage-rules']), 'R.E': (None, None, ['storage-rules']), 'R.F': (None, None, ['storage-rules']), 'R.G': (None, None, ['storage-rules']), 'R.H': (None, None, ['storage-rules']), 'R.I': (None, None, ['storage-rules']), 'R.J': (None, None, ['storage-rules']), 'R.T': (None, None, ['storage-rules']), 'R.T.U': (None, None, ['storage-rules']), 'R.T.V': (None, None, ['storage-rules']), 'S': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.C': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.D': (None, None, ['storage-rules'])}
+{
+  "added": [],
+  "changed": [
+    {
+      "programs": [
+        "program:SHOWS",
+        "program:SHOWS/OBJECT",
+        "program:SHOWS/OBJECT/show(G?)"
+      ],
+      "unit": "shows.cbl"
+    },
+    {
+      "programs": [
+        "program:KINDS"
+      ],
+      "unit": "t.cbl"
+    }
+  ],
+  "removed": []
+}
+
+{"type":"delete","unit":"shows.cbl"}
+{"type":"delete","unit":"t.cbl"}
+
+0.1.0+5b2cb0c48dd8b7ad9c0b39eda038b709b50e5a8c9a241974b437711517872cb4
+===== project run
+   MF:VC-7.0 (2, '', 'native.cbl: The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with `rules` in cobaltite.toml, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). The built-in ones are known to hold only at MF:VC-2.1, MF:VC-2.2, MF:VC-2.2-U1, MF:VC-2.2-U2, MF:VC-2.3, MF:VC-2.3-U1, MF:VC-2.3-U2, MF:VC-11.0, MF:VC-12.0, IBM:6.4, FUJITSU:10.2, whose storage pages were read.\n')
+   MF:VC-8.0 (2, '', 'native.cbl: The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with `rules` in cobaltite.toml, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). The built-in ones are known to hold only at MF:VC-2.1, MF:VC-2.2, MF:VC-2.2-U1, MF:VC-2.2-U2, MF:VC-2.3, MF:VC-2.3-U1, MF:VC-2.3-U2, MF:VC-11.0, MF:VC-12.0, IBM:6.4, FUJITSU:10.2, whose storage pages were read.\n')
+   MF:VC-9.0 (2, '', 'native.cbl: The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with `rules` in cobaltite.toml, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). The built-in ones are known to hold only at MF:VC-2.1, MF:VC-2.2, MF:VC-2.2-U1, MF:VC-2.2-U2, MF:VC-2.3, MF:VC-2.3-U1, MF:VC-2.3-U2, MF:VC-11.0, MF:VC-12.0, IBM:6.4, FUJITSU:10.2, whose storage pages were read.\n')
+   MF:VC-9.0-PU3 (2, '', 'native.cbl: The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with `rules` in cobaltite.toml, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). The built-in ones are known to hold only at MF:VC-2.1, MF:VC-2.2, MF:VC-2.2-U1, MF:VC-2.2-U2, MF:VC-2.3, MF:VC-2.3-U1, MF:VC-2.3-U2, MF:VC-11.0, MF:VC-12.0, IBM:6.4, FUJITSU:10.2, whose storage pages were read.\n')
+   MF:LEVEL-22 (2, '', 'native.cbl: The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with `rules` in cobaltite.toml, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). The built-in ones are known to hold only at MF:VC-2.1, MF:VC-2.2, MF:VC-2.2-U1, MF:VC-2.2-U2, MF:VC-2.3, MF:VC-2.3-U1, MF:VC-2.3-U2, MF:VC-11.0, MF:VC-12.0, IBM:6.4, FUJITSU:10.2, whose storage pages were read.\n')
+   MF:VC-10.0 (2, '', 'native.cbl: The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with `rules` in cobaltite.toml, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). The built-in ones are known to hold only at MF:VC-2.1, MF:VC-2.2, MF:VC-2.2-U1, MF:VC-2.2-U2, MF:VC-2.3, MF:VC-2.3-U1, MF:VC-2.3-U2, MF:VC-11.0, MF:VC-12.0, IBM:6.4, FUJITSU:10.2, whose storage pages were read.\n')
+   MF:LEVEL-23 (2, '', 'native.cbl: The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with `rules` in cobaltite.toml, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). The built-in ones are known to hold only at MF:VC-2.1, MF:VC-2.2, MF:VC-2.2-U1, MF:VC-2.2-U2, MF:VC-2.3, MF:VC-2.3-U1, MF:VC-2.3-U2, MF:VC-11.0, MF:VC-12.0, IBM:6.4, FUJITSU:10.2, whose storage pages were read.\n')
+===== rules, names
+   MF:VC-7.0 2 The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+     why 2 The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+   MF:VC-8.0 2 The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+     why 2 The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+   MF:VC-9.0 2 The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+     why 2 The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+   MF:VC-9.0-PU3 2 warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+     why 2 warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. The storage rules of Micro Focus Vis
+   MF:LEVEL-22 2 The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+     why 2 The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+   MF:VC-10.0 2 The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+     why 2 The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+   MF:LEVEL-23 2 The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+     why 2 The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJ
+   MF:9.0 2 Unknown dialect: MF:9.0. It is now called MF:VC-9.0. Usage: cobaltite <command> [options] <arguments> Commands: parse <source>... [-o <target>] Parse COBOL files or folders to XML (like Java's ToXml).
+     why 2 Unknown dialect: MF:9.0. It is now called MF:VC-9.0. Usage: cobaltite <command> [options] <arguments> Commands: parse <source>... [-o <target>] Parse COBOL files or folders to XML (like Java's ToXml).
+   MF:22 2 Unknown dialect: MF:22. It is now called MF:LEVEL-22. Usage: cobaltite <command> [options] <arguments> Commands: parse <source>... [-o <target>] Parse COBOL files or folders to XML (like Java's ToXml)
+     why 2 Unknown dialect: MF:22. It is now called MF:LEVEL-22. Usage: cobaltite <command> [options] <arguments> Commands: parse <source>... [-o <target>] Parse COBOL files or folders to XML (like Java's ToXml)

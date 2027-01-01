@@ -1,0 +1,1561 @@
+pool-run: waiting, place 16: 1 machine held for b308, 1 machine with a full disk; before it: t1277, t1268-2, t1276, t1135, t1265-code, fc1328, koopa-rs, t1334, t1265-2, t1318, t1314, t1316, t1369, t1331, feas1338
+pool-run: waiting, place 16: 1 machine held for b308, 1 machine starting, 1 machine with a full disk; before it: t1277, t1268-2, t1276, t1135, t1265-code, fc1328, koopa-rs, t1334, t1265-2, t1318, t1314, t1316, t1369, t1331, feas1338
+pool-run: waiting, place 16: 1 machine held for b308, 2 machines starting, 1 machine with a full disk; before it: t1277, t1268-2, t1276, t1135, t1265-code, fc1328, koopa-rs, t1334, t1265-2, t1318, t1314, t1316, t1369, t1331, feas1338
+pool-run: waiting, place 11: 2 machines full, 1 machine held for b308, 1 machine starting; before it: fc1328, koopa-rs, t1334, t1265-2, t1318, t1314, t1316, t1369, t1331, feas1338
+pool-run: waiting, place 11: 2 machines full, 1 machine held for b308, 1 machine under a full test; before it: fc1328, koopa-rs, t1334, t1265-2, t1318, t1314, t1316, t1369, t1331, feas1338
+pool-run: waiting, place 9: 2 machines full, 1 machine held for b308, 1 machine under a full test; before it: t1334, t1265-2, t1318, t1314, t1316, t1369, t1331, feas1338
+pool-run: waiting, place 7: 2 machines full, 1 machine held for b308, 1 machine starting, 1 machine under a full test; before it: t1318, t1314, t1316, t1369, t1331, feas1338
+pool-run: waiting, place 4: 2 machines full, 1 machine held for b308, 3 machines starting, 1 machine under a full test; before it: t1369, t1331, feas1338
+pool-run: waiting, place 3: 2 machines full, 1 machine held for b308, 2 machines starting, 2 machines under a full test; before it: t1331, feas1338
+pool-run: waiting, place 2: 2 machines full, 1 machine held for b308, 4 machines under a full test; before it: feas1338
+pool-run: waiting, place 1: 2 machines full, 1 machine held for b308, 4 machines under a full test
+pool-run: took i-0121b1d0f9d482502: emptiest of 1: load 41 of 96, 4 runs
+pool-run: t1323 starts from the build of none
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling cfg-if v1.0.5
+   Compiling rustversion v1.0.23
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.230
+   Compiling simdutf8 v0.1.5
+   Compiling multiversion_no_op v1.0.0
+   Compiling core_detect v1.0.0
+   Compiling serde v1.0.230
+   Compiling hashbrown v0.17.2
+   Compiling winnow v1.0.5
+   Compiling libc v0.2.191
+   Compiling autocfg v1.5.1
+   Compiling equivalent v1.0.3
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling memchr v2.8.4
+   Compiling iana-time-zone v0.1.65
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling regex-syntax v0.8.12
+   Compiling log v0.4.35
+   Compiling libm v0.2.16
+   Compiling zmij v1.0.23
+   Compiling version_check v0.9.5
+   Compiling signal-hook v0.3.18
+   Compiling unicode-segmentation v1.14.0
+   Compiling serde_json v1.0.157
+   Compiling parking_lot_core v0.9.12
+   Compiling tinyvec v1.13.3
+   Compiling itoa v1.0.19
+   Compiling thiserror v2.0.21
+   Compiling rustix v1.1.6
+   Compiling pxfm v0.1.30
+   Compiling smallvec v1.16.6
+   Compiling lock_api v0.4.14
+   Compiling linux-raw-sys v0.12.1
+   Compiling typenum v1.20.1
+   Compiling generic-array v0.14.7
+   Compiling bitflags v2.13.2
+   Compiling litrs v1.1.0
+   Compiling num-traits v0.2.19
+   Compiling crc32fast v1.5.6
+   Compiling simd-adler32 v0.3.10
+   Compiling utf8parse v0.2.2
+   Compiling adler2 v2.0.1
+   Compiling indexmap v2.14.2
+   Compiling unicode-normalization v0.1.26
+   Compiling aho-corasick v1.1.5
+   Compiling bstr v1.14.0
+   Compiling cpufeatures v0.2.17
+   Compiling convert_case v0.10.0
+   Compiling anstyle v1.0.15
+   Compiling anstyle-parse v1.0.1
+   Compiling document-features v0.2.12
+   Compiling miniz_oxide v0.9.1
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle-query v1.1.6
+   Compiling colorchoice v1.0.6
+   Compiling same-file v1.0.6
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling anstream v1.0.1
+   Compiling regex-automata v0.4.19
+   Compiling flate2 v1.1.11
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling encoding_rs v0.8.44
+   Compiling chrono v0.4.46
+   Compiling num-integer v0.1.47
+   Compiling digest v0.10.7
+   Compiling syn v2.0.119
+   Compiling num-bigint v0.4.8
+   Compiling syn v3.0.10
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling sha2 v0.10.9
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling signal-hook-registry v1.4.9
+   Compiling derive_more-impl v2.1.1
+   Compiling parking_lot v0.12.5
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling signal-hook-mio v0.2.5
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling derive_more v2.1.1
+   Compiling crossterm v0.29.0
+   Compiling cobs v0.3.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 18s
+  Executable tests/conditions.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6c7d472b084f276c/out/conditions-6c7d472b084f276c)
+  Executable tests/copy_left.rs (/home/ubuntu/t/debug/build/cobaltite-cli/95089b6db7d873fc/out/copy_left-95089b6db7d873fc)
+  Executable tests/debugging_lines.rs (/home/ubuntu/t/debug/build/cobaltite-cli/569565bf0855c808/out/debugging_lines-569565bf0855c808)
+  Executable tests/guide_replace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2850bb54960d65f6/out/guide_replace-2850bb54960d65f6)
+  Executable tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e20bf5fd32870e3d/out/source_cases-e20bf5fd32870e3d)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/conditions.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6c7d472b084f276c/out/conditions-6c7d472b084f276c)
+
+running 15 tests
+
+thread 'where_replace_ends_by_dialect_hrlhlhcomp03' (169443) panicked at apps/cobaltite-cli/tests/conditions.rs:253:5:
+MF-0: --dialect cannot be used together with --project, which tells how to read the sources.
+
+Usage: cobaltite <command> [options] <arguments>
+
+Commands:
+  parse <source>... [-o <target>]  Parse COBOL files or folders to XML (like
+                                   Java's ToXml). Without -o, a single file's
+                                   XML goes to standard output.
+  query <xpath> <source>...        Parse, then evaluate an XPath expression
+                                   on each syntax tree.
+  batch <source>...                Parse, and print statistics per file as
+                                   tab separated values.
+  layout <source>...               Print the offset and length of every data
+                                   item. ~ marks offsets which vary with
+                                   an OCCURS DEPENDING ON, ? what cannot
+                                   be told, and ! what depends on rules which
+                                   are only assumed.
+  flow <source>...                 Print what each section and paragraph
+                                   performs, goes to and falls through to.
+  uses <source>...                 Print the lines where each data item is
+                                   given a value, and where that is used.
+  check <source>...                Report names which are not defined or
+                                   ambiguous, wrong data descriptions, code
+                                   which is never executed, values which are
+                                   never used, items without a value, and
+                                   items and constants of the wrong type or
+                                   length for what is done with them;
+                                   also calls between the given files with
+                                   arguments which do not fit.
+                                   Uncertain ones may be due to missing
+                                   copybooks or unsupported syntax.
+                                   With --json --for run,compile,java (or some
+                                   of them) also everything which these
+                                   commands refuse, without executing anything
+                                   (docs/using/json.md).
+  lint <source>...                 Report what check reports, and what is legal
+                                   but doubtful, each with the ID of its rule
+                                   (docs/using/lint.md). --rule <id>=<severity> sets
+                                   one to error, warning, info or off; comments
+                                   cobaltite-lint: allow ... turn rules off in
+                                   the sources. --list-rules lists the rules.
+  format <source>...               Lay out the sources, without changing what
+                                   they say (docs/using/formatter.md). Files which
+                                   cannot be parsed, or whose text the parser
+                                   did not understand, are left as they are.
+                                   With --project, each file is read with the
+                                   settings of the project for it (dialect,
+                                   format, encoding, SQL), never preprocessed.
+  unknown <source>...              List the text which the parser had to skip
+                                   because the grammar does not know it, and
+                                   how much of the sources that is.
+  dialects <source>...             List the syntax which not all dialects have,
+                                   and tell how much of it each lacks.
+  detect <source>...               Tell for which compiler the sources were
+                                   written, for which versions, by which
+                                   standard, and what tells it. A folder gets
+                                   one answer. The format of each file is found
+                                   out, unless one is given.
+  run <source>...                  Execute the first program, which can call the
+                                   others. Files are found by environment
+                                   variables with the name after ASSIGN, with or
+                                   without DD_ before it, or else by that name.
+                                   Indexed files are kept in a format of
+                                   Cobaltite's own (docs/using/indexed-files.md).
+                                   ACCEPT reads the standard input. With --input
+                                   all this comes from a file, and what
+                                   EXEC SQL gives. The rules are
+                                   those of --dialect, which can be IBM, MF, GC,
+                                   ISO:1985 for the standard, or RM, HITACHI or
+                                   HITACHI64, of which only some rules are known,
+                                   except that characters are not EBCDIC.
+                                   Whatever is not supported is reported, and
+                                   nothing is executed then. Gives the
+                                   RETURN-CODE.
+  ir <source>...                   Print the operations which run executes.
+  test [-<runner option>]... <source>...
+                                   Run the test cases of the Micro Focus Unit
+                                   Testing Framework in the first program: its
+                                   entry points MFUT_, with MFUS_ and MFUE_.
+                                   Takes -testcase:, -verbose:, -report:,
+                                   -reportfile:, -outdir:, -junit-packname: and
+                                   -ignore-return-code: of mfurun. Without
+                                   --project it adds --dialect MF and
+                                   --preprocess. With --compiled it compiles
+                                   the suite, as compile does, and runs each
+                                   test case as a process of its own; with
+                                   --java it translates the suite to Java and
+                                   runs each test case in a JVM of its own.
+                                   With --json the outcome is one JSON
+                                   document (docs/using/json.md).
+                                   See docs/execution/mfunit.md.
+  compile <source>... -o <program>
+                                   Compile programs to a native program, with
+                                   clang of LLVM, which is found as --clang or
+                                   COBALTITE_CLANG tell, or on the PATH. It
+                                   does what run does, with less: whatever is
+                                   not supported yet is reported, and nothing
+                                   is written then. See docs/translation/native.md.
+  mcs --config <file.toml>         Exchange messages between programs which run at
+                                   the same time. mcs send and mcs receive are
+                                   terminals for it; mcs help tells more.
+  sql <source>...                  Print the SQL which the programs put
+                                   together, and the tables in it. Executes the
+                                   first program as run does, once for each
+                                   --input, without showing what it displays.
+                                   This does not find what other inputs lead to.
+                                   With -o <file.json> it also writes the SQL
+                                   which was found to a file, for programs.
+  coverage merge|report|dump|jacoco ...
+                                   Add up, report and dump the counts of run --coverage
+                                   or COBALTITE_COVERAGE: text, LCOV, JaCoCo
+                                   XML, Cobertura and HTML; jacoco maps the
+                                   JaCoCo report of the Java translation to
+                                   the COBOL, with --record <file> also what
+                                   was not executed.
+                                   See docs/execution/coverage.md.
+  java <source>... [-o <folder>]   Translate programs to Java which is meant to
+                                   be read and maintained. Writes a class for
+                                   each, and the classes which they need, such
+                                   as Cobol and CobolFile;
+                                   without -o, the classes go to standard
+                                   output. Notes tell where to look, such as
+                                   where digits can get lost. Programs with
+                                   something which is not supported are
+                                   reported, and not translated. There is less
+                                   than for run: see
+                                   docs/dialects/compatibility/README.md.
+                                   Programs which call each other have to be
+                                   given together.
+                                   With --classes, javac compiles them to class
+                                   files in <folder> too, each with an SMAP of
+                                   JSR-45 which maps its lines to COBOL, for JaCoCo
+                                   and debuggers.
+  probe -o <folder>                Write programs which find the storage rules of
+                                   a compiler: compile each with it, execute
+                                   it, and keep what it displays. Some may not
+                                   compile, if the compiler lacks what they use.
+  probe <output>...                Make a rule file from what the programs
+                                   displayed, with what is different from
+                                   --dialect or --rules. Use -o <file.toml> to
+                                   write it to a file.
+  export -o <folder>               Write what the index of the project of
+                                   --project (or of the current folder) knows
+                                   as CSV files: calls.csv, call-graph.csv,
+                                   external.csv, missing-copybooks.csv and
+                                   copybooks.csv. It is the index of the
+                                   desktop application.
+  find callers <program>           Print as CSV the calls to a program, those
+  find callees <program>           of a program, the shortest chain of calls
+  find path <program> <program>    from one to another, the programs which
+  find table <table> [<operation>] use a table in EXEC SQL, with SELECT,
+  find copies <copybook>           INSERT and so on, where a copybook is
+  find copybooks <program>         copied, the copybooks of a program, or the
+  find unresolved                  calls whose programs are not all known, in
+                                   the project of --project. OUTER/INNER is
+                                   the program INNER in OUTER: all programs
+                                   around it are named.
+  analyze -o <folder>              Write the graph of the programs of the
+                                   project of --project (or of the current
+                                   folder), control flow and data flow, as JSON
+                                   lines for a graph database: one file for each
+                                   source in units, all in graph.ndjson,
+                                   schema.sql and manifest.json. With --base
+                                   <manifest> only what differs from that base.
+                                   The folder is absent, empty or an earlier
+                                   output of analyze; any other is refused.
+                                   See docs/ai/graph-export/README.md.
+  analyze --base <manifest> -o <folder> [--whole-callers] [--apply-sql]
+                                   Write an upper layer: changes.json,
+                                   delete.jsonl, upsert.jsonl, manifest.json
+                                   and, with --apply-sql, apply.sql.
+  analyze --units-plain            Write units/ as plain JSON lines, not binary.
+  analyze --compress gzip          Write graph.ndjson.gz, which ArcadeDB imports
+                                   with IMPORT DATABASE (the default).
+  analyze --stats                  Print the lines and bytes of the graph by vertex
+                                   and edge type, largest first.
+  analyze --level control          All but the reaching definitions (Definitions,
+                                   DEFINES_INTO, REACHES); statements, blocks, data flow
+                                   otherwise, for a repository scan.
+  analyze --program <name>         Write the base layer of one program only: the unit of
+                                   its source file at the full level, the shared
+                                   vertices it uses and its calls within the unit.
+  analyze --level summary          Write only programs, copybooks, files, tables,
+                                   columns, sections, paragraphs and calls, not
+                                   each statement or its data flow (default: full).
+  analyze --compress none          Write graph.ndjson and upsert.jsonl plain, not
+                                   gzip (gzip is the default; ArcadeDB imports it).
+  rules [<source>...]              Show the rules of --dialect or --rules: the
+                                   value of each, how it is known, and the file
+                                   it is from. With --sql oracle also the
+                                   options of Pro*COBOL in force, with the file
+                                   and line or the option each is from, and the
+                                   EXEC ORACLE OPTION of the sources. With
+                                   --project only these options, for each source.
+  rules --why <key>                Where the value of a rule is from: the file,
+                                   the line, the release from which on it holds,
+                                   its evidence, and what it is in place of. The
+                                   key is a rule, a section of rules (storage)
+                                   or a directive of Micro Focus (CHECKDIV).
+  help                             Show this text.
+
+Options for layout, flow, uses, check, lint and analyze:
+  -j, --jobs <n>                   Files looked at together, each on a thread
+                                   of its own (default: one for each CPU). The
+                                   output is the same with any number.
+
+Options for check, lint, format, run, test, ir, sql, java, compile, export, find, analyze and rules:
+  --project <folder>               Read the sources as the cobaltite.toml in the
+                                   folder says, also where it has other settings
+                                   for some of the files. Without one, settings
+                                   are found by a look at the files. Not together
+                                   with the options which tell the same.
+
+Options for check, run, test, ir, java and compile:
+  --unspecified <level>|<key>=<level>
+                                   What to do where no manual settles what a
+                                   program does: refuse (the default), measured
+                                   or unguaranteed; for all points, or for a
+                                   code, prefix, name or class. Wins over the
+                                   [unspecified] of a project. Can be given
+                                   more than once
+                                   (docs/unspecified-behaviour.md).
+
+Options for export and find:
+  --index <file>                   Where the index is kept between runs, so that
+                                   only what changed is indexed again; by
+                                   default .cobaltite/index.json in the project.
+  --no-cache                       Index all files, and keep nothing.
+
+Options for all commands:
+  --format <format>                Source format: FIXED (default), FREE,
+                                   VARIABLE or TANDEM (HP NonStop). Also
+                                   --fixed-format, --free-format,
+                                   --variable-format.
+  --preprocess                     Expand COPY, REPLACE and EXEC SQL INCLUDE.
+                                   Copybooks of CICS, IBM MQ, Language
+                                   Environment and OpenTP1 which are not found
+                                   are replaced by built-in ones.
+  -I, --copybook-path <folder>     Where to look for copybooks (repeatable).
+  --cobcpy <folders>               The value of COBCPY, folders parted as in PATH
+                                   (repeatable): Micro Focus and GnuCOBOL look
+                                   in them after the copybook paths. COBCPY of
+                                   the environment is not read. A line
+                                   `set COBCPY=...` in cobopt or COBOPT of Micro
+                                   Focus on UNIX counts in place of these, with a
+                                   warning.
+  --sql <precompiler>              The SQL precompiler of the sources: none (the
+                                   default), oracle, db2, hirdb or openesql, as
+                                   `sql` in a cobaltite.toml. Its SQLCA and the
+                                   like are then built in as well. oracle:8.0.5
+                                   and the like choose a version of Pro*COBOL,
+                                   whose later SQL --strict reports: 1.8, 8.0.5,
+                                   8.1.5 to 8.1.7, 9.0, 9.2, 10.1 to 12.2, 18 to
+                                   21, 23 and 26 (the default); `pro-cobol` in a
+                                   cobaltite.toml.
+  --precompiler-option <option>    An option of Pro*COBOL, as on its command line:
+                                   MODE=ANSI, END_OF_FETCH=100. Only with --sql
+                                   oracle. Repeatable; with --project these come
+                                   after its precompiler-options. CONFIG=<file>
+                                   reads a configuration file of Pro*COBOL; the
+                                   system one, precomp/admin/pcbcfg.cfg below
+                                   ORACLE_HOME, is read before it if it is there.
+                                   The command rules lists what is in force.
+  --dialog-system <mode>           Whose DS-CNTRL.MF of Micro Focus to use if there is
+                                   none: graphical, character, or by-names (the
+                                   default), which is by the names in the program.
+  --transaction <id>=<program>     The program which a transaction of CICS starts,
+                                   so that it is checked what it gets
+                                   (repeatable).
+  -D, --define <name>[=<value>]    Define a variable for conditional compilation,
+                                   i.e. >>IF and $IF (repeatable).
+  --tab-length <n>                 Distance between tab stops (default 8). With
+                                   --dialect MF that of SOURCETABSTOP; another
+                                   one, and --tab-stops, are refused.
+  --tab-stops <csv>                Tab stops, as the number of columns before
+                                   each, e.g. 7,11,15 to go to columns 8, 12
+                                   and 16. --tab-length applies after the last.
+  --encoding <name>                Encoding of the sources, e.g. GBK, Shift_JIS
+                                   or windows-1252 (default UTF-8, or what
+                                   COBALTITE_ENCODING says). Alphanumeric
+                                   literals have the bytes which they have
+                                   there.
+  --word-length <n>                Maximum length of a COBOL word for the parser
+                                   (default and 0: none, as the dialect has its
+                                   own, which is checked after parsing).
+  --grammars <folder>              Load grammar files (Cobol.kg, ...) from the
+                                   folder instead of the built-in ones.
+  -r, --recursive                  Also look in subfolders of folders.
+
+  --dialect <name>                 The compiler: IBM (Enterprise COBOL, the
+                                   default), MF (Micro Focus), FUJITSU,
+                                   FUJITSU64 (NetCOBOL), HITACHI, HITACHI64
+                                   (COBOL2002), GC (GnuCOBOL, 64-bit) or RM
+                                   (RM/COBOL). Layout and check follow its
+                                   storage rules. ISO:1985 is the COBOL 85
+                                   standard, with the storage of GnuCOBOL. Also,
+                                   but not for layout, ILE, ACU (ACUCOBOL-GT),
+                                   TANDEM (HP NonStop) and ISO.
+                                   Some have versions, the latest being the
+                                   default: ISO:1985, :2002, :2014, :2023,
+                                   IBM:4.2 to IBM:6.4, FUJITSU:10.2 to FUJITSU:13,
+                                   the products of Micro Focus, MF:COBOL-3.2 to
+                                   MF:VC-12.0, and the levels of its MFLEVEL,
+                                   MF:LEVEL-1 to MF:LEVEL-24.
+                                   A version has the storage rules of its
+                                   dialect only where its storage pages were
+                                   read (MF:VC-2.1 to MF:VC-2.3-U2, MF:VC-11.0,
+                                   MF:VC-12.0, IBM:6.4, FUJITSU:10.2); others
+                                   need --rules, and check warns.
+                                   The message for an unknown name lists them.
+  --rules <names>                  Rules to use instead of those of the
+                                   dialect, separated by commas: rule files
+                                   (.toml), or built-in ones such as GC and
+                                   GC+MF. Later ones win.
+  --strict                         Warn about syntax which the dialect does not
+                                   have, and names which are its reserved
+                                   words, as far as known. For check these are
+                                   problems.
+  --json                           For check, lint, run, test and rules: the outcome as one JSON
+                                   document on standard output (docs/using/json.md).
+  --directives <text>              Directives of Micro Focus, as after $SET,
+                                   which come before the $SET of the source and
+                                   after cobol.dir of the current folder or of
+                                   COBDIR (in its etc or itself, by version).
+                                   Files which DIRECTIVES and USE name are read.
+                                   Can be given more than once.
+
+Options for parse:
+  -o, --output <path>              Output file, or folder for many files.
+  --positions                      Add position attributes (Java's
+                                   koopa.xml.include_positioning).
+  --invalid                        Also write XML for files which fail.
+
+Options for query:
+  --java-compat                    Evaluate like the Java implementation
+                                   (Jaxen), quirks included. Default is
+                                   standard XPath 1.0.
+  --count                          Only print the number of matches per file.
+
+Options for format:
+  --check                          Change no file; list those which would
+                                   change, and fail if there are any.
+  --renumber[=STEP]                Number the lines which have numbers
+                                  000010, 000020, ... (STEP is 10 by
+                                  default). Lines without numbers stay
+                                  without.
+  --indent N                       Columns of one level of nesting of
+                                  statements (default 3).
+  --one-statement-per-line         Each statement on a line of its own
+                                  (the default).
+  --no-one-statement-per-line      Keep the statements on the lines of the
+                                  source.
+  --case upper|lower|keep         Reserved words in upper or lower case, or
+                                  as written (default keep). User-defined
+                                  names are never changed.
+  --width N                        Right margin of free format, in columns
+                                   (none by default).
+Options for compile and test --compiled:
+  --clang <file>                   The clang to use.
+  --native-lib <file>              The runtime of compiled programs, which is
+                                   by default next to cobaltite.
+  --emit-llvm                      Only write the LLVM IR, to <program>.ll.
+  --optimize <level>               For clang: 0, 1, 2, 3, s, z or fast (default 2).
+
+Options for run, sql and lint:
+  --input <file.toml>              A description of what the program gets: ACCEPT,
+                                   files, parameters, date and time, what SQL
+                                   gives, and what programs do which are not
+                                   there. What it does not tell is an error when
+                                   it is needed. See docs/using/input/README.md. Repeatable
+                                   for sql, which needs at least one.
+                                   For lint, where [database] connect is for
+                                   lint.sql.host-length, with COBALTITE_DATABASE_USER
+                                   and COBALTITE_DATABASE_PASSWORD in the environment.
+  --switches <0s and 1s>           For run, compile and java: what UPSI-0 (or
+                                   SWITCH-0) and those after it are at first,
+                                   such as 101. Without it they are off.
+  -- <arguments>                   For run: what comes after this is what the
+                                   program is called with, for ACCEPT from
+                                   ARGUMENT-VALUE and COMMAND-LINE.
+  --mcs <address or file.toml>     For run: the message control system for the
+                                   communication module (CD, RECEIVE, SEND): the
+                                   address of one which runs, such as
+                                   127.0.0.1:7585, or what queues, terminals and
+                                   destinations there are for this run only. With
+                                   --input this can be in that file, which can
+                                   also have the messages. See
+                                   docs/execution/communication.md.
+  --started-by <names>             With --mcs: the queue with the message which
+                                   the program was started for, such as
+                                   ORDERS/EAST, for a CD with INITIAL.
+  --started-by-terminal <name>     The same for a CD with INITIAL I-O.
+  --debugging                      For run: the switch for USE FOR DEBUGGING is
+                                   on, as with COB_SET_DEBUG=1 for GnuCOBOL and
+                                   the run-time option DEBUG for IBM.
+  --coverage[=<file>]              For run: count which statements, procedures
+                                   and branches are executed, and add the counts
+                                   to the file (cobaltite-coverage.json if not
+                                   given), as the agent of JaCoCo does.
+                                   For test: the same for each test case, in a
+                                   session of its name.
+                                   For compile: put the counts into the program,
+                                   which COBALTITE_COVERAGE makes write them.
+                                   See docs/execution/coverage.md.
+  --all                            For sql: also print every SQL statement which
+                                   was executed, with the values of its host
+                                   variables. For detect: everything which
+                                   was found.
+
+Options for batch:
+  --expected <tsv>                 Compare with expected statistics (as made
+                                   by tools/golden-parser) and report
+                                   differences.
+  --no-hash                        Skip the XML hash column (faster).
+
+Exit status: 0 if all files parsed, 1 if some failed (or check found certain
+problems), 2 for bad usage, 3 for I/O errors.
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test where_replace_ends_by_dialect_hrlhlhcomp03 ... FAILED
+
+thread 'check_and_graph_of_what_stands_behind_a_statement_hrlhlhcomp03' (169424) panicked at apps/cobaltite-cli/tests/conditions.rs:253:5:
+RPL-059: --dialect cannot be used together with --project, which tells how to read the sources.
+
+Usage: cobaltite <command> [options] <arguments>
+
+Commands:
+  parse <source>... [-o <target>]  Parse COBOL files or folders to XML (like
+                                   Java's ToXml). Without -o, a single file's
+                                   XML goes to standard output.
+  query <xpath> <source>...        Parse, then evaluate an XPath expression
+                                   on each syntax tree.
+  batch <source>...                Parse, and print statistics per file as
+                                   tab separated values.
+  layout <source>...               Print the offset and length of every data
+                                   item. ~ marks offsets which vary with
+                                   an OCCURS DEPENDING ON, ? what cannot
+                                   be told, and ! what depends on rules which
+                                   are only assumed.
+  flow <source>...                 Print what each section and paragraph
+                                   performs, goes to and falls through to.
+  uses <source>...                 Print the lines where each data item is
+                                   given a value, and where that is used.
+  check <source>...                Report names which are not defined or
+                                   ambiguous, wrong data descriptions, code
+                                   which is never executed, values which are
+                                   never used, items without a value, and
+                                   items and constants of the wrong type or
+                                   length for what is done with them;
+                                   also calls between the given files with
+                                   arguments which do not fit.
+                                   Uncertain ones may be due to missing
+                                   copybooks or unsupported syntax.
+                                   With --json --for run,compile,java (or some
+                                   of them) also everything which these
+                                   commands refuse, without executing anything
+                                   (docs/using/json.md).
+  lint <source>...                 Report what check reports, and what is legal
+                                   but doubtful, each with the ID of its rule
+                                   (docs/using/lint.md). --rule <id>=<severity> sets
+                                   one to error, warning, info or off; comments
+                                   cobaltite-lint: allow ... turn rules off in
+                                   the sources. --list-rules lists the rules.
+  format <source>...               Lay out the sources, without changing what
+                                   they say (docs/using/formatter.md). Files which
+                                   cannot be parsed, or whose text the parser
+                                   did not understand, are left as they are.
+                                   With --project, each file is read with the
+                                   settings of the project for it (dialect,
+                                   format, encoding, SQL), never preprocessed.
+  unknown <source>...              List the text which the parser had to skip
+                                   because the grammar does not know it, and
+                                   how much of the sources that is.
+  dialects <source>...             List the syntax which not all dialects have,
+                                   and tell how much of it each lacks.
+  detect <source>...               Tell for which compiler the sources were
+                                   written, for which versions, by which
+                                   standard, and what tells it. A folder gets
+                                   one answer. The format of each file is found
+                                   out, unless one is given.
+  run <source>...                  Execute the first program, which can call the
+                                   others. Files are found by environment
+                                   variables with the name after ASSIGN, with or
+                                   without DD_ before it, or else by that name.
+                                   Indexed files are kept in a format of
+                                   Cobaltite's own (docs/using/indexed-files.md).
+                                   ACCEPT reads the standard input. With --input
+                                   all this comes from a file, and what
+                                   EXEC SQL gives. The rules are
+                                   those of --dialect, which can be IBM, MF, GC,
+                                   ISO:1985 for the standard, or RM, HITACHI or
+                                   HITACHI64, of which only some rules are known,
+                                   except that characters are not EBCDIC.
+                                   Whatever is not supported is reported, and
+                                   nothing is executed then. Gives the
+                                   RETURN-CODE.
+  ir <source>...                   Print the operations which run executes.
+  test [-<runner option>]... <source>...
+                                   Run the test cases of the Micro Focus Unit
+                                   Testing Framework in the first program: its
+                                   entry points MFUT_, with MFUS_ and MFUE_.
+                                   Takes -testcase:, -verbose:, -report:,
+                                   -reportfile:, -outdir:, -junit-packname: and
+                                   -ignore-return-code: of mfurun. Without
+                                   --project it adds --dialect MF and
+                                   --preprocess. With --compiled it compiles
+                                   the suite, as compile does, and runs each
+                                   test case as a process of its own; with
+                                   --java it translates the suite to Java and
+                                   runs each test case in a JVM of its own.
+                                   With --json the outcome is one JSON
+                                   document (docs/using/json.md).
+                                   See docs/execution/mfunit.md.
+  compile <source>... -o <program>
+                                   Compile programs to a native program, with
+                                   clang of LLVM, which is found as --clang or
+                                   COBALTITE_CLANG tell, or on the PATH. It
+                                   does what run does, with less: whatever is
+                                   not supported yet is reported, and nothing
+                                   is written then. See docs/translation/native.md.
+  mcs --config <file.toml>         Exchange messages between programs which run at
+                                   the same time. mcs send and mcs receive are
+                                   terminals for it; mcs help tells more.
+  sql <source>...                  Print the SQL which the programs put
+                                   together, and the tables in it. Executes the
+                                   first program as run does, once for each
+                                   --input, without showing what it displays.
+                                   This does not find what other inputs lead to.
+                                   With -o <file.json> it also writes the SQL
+                                   which was found to a file, for programs.
+  coverage merge|report|dump|jacoco ...
+                                   Add up, report and dump the counts of run --coverage
+                                   or COBALTITE_COVERAGE: text, LCOV, JaCoCo
+                                   XML, Cobertura and HTML; jacoco maps the
+                                   JaCoCo report of the Java translation to
+                                   the COBOL, with --record <file> also what
+                                   was not executed.
+                                   See docs/execution/coverage.md.
+  java <source>... [-o <folder>]   Translate programs to Java which is meant to
+                                   be read and maintained. Writes a class for
+                                   each, and the classes which they need, such
+                                   as Cobol and CobolFile;
+                                   without -o, the classes go to standard
+                                   output. Notes tell where to look, such as
+                                   where digits can get lost. Programs with
+                                   something which is not supported are
+                                   reported, and not translated. There is less
+                                   than for run: see
+                                   docs/dialects/compatibility/README.md.
+                                   Programs which call each other have to be
+                                   given together.
+                                   With --classes, javac compiles them to class
+                                   files in <folder> too, each with an SMAP of
+                                   JSR-45 which maps its lines to COBOL, for JaCoCo
+                                   and debuggers.
+  probe -o <folder>                Write programs which find the storage rules of
+                                   a compiler: compile each with it, execute
+                                   it, and keep what it displays. Some may not
+                                   compile, if the compiler lacks what they use.
+  probe <output>...                Make a rule file from what the programs
+                                   displayed, with what is different from
+                                   --dialect or --rules. Use -o <file.toml> to
+                                   write it to a file.
+  export -o <folder>               Write what the index of the project of
+                                   --project (or of the current folder) knows
+                                   as CSV files: calls.csv, call-graph.csv,
+                                   external.csv, missing-copybooks.csv and
+                                   copybooks.csv. It is the index of the
+                                   desktop application.
+  find callers <program>           Print as CSV the calls to a program, those
+  find callees <program>           of a program, the shortest chain of calls
+  find path <program> <program>    from one to another, the programs which
+  find table <table> [<operation>] use a table in EXEC SQL, with SELECT,
+  find copies <copybook>           INSERT and so on, where a copybook is
+  find copybooks <program>         copied, the copybooks of a program, or the
+  find unresolved                  calls whose programs are not all known, in
+                                   the project of --project. OUTER/INNER is
+                                   the program INNER in OUTER: all programs
+                                   around it are named.
+  analyze -o <folder>              Write the graph of the programs of the
+                                   project of --project (or of the current
+                                   folder), control flow and data flow, as JSON
+                                   lines for a graph database: one file for each
+                                   source in units, all in graph.ndjson,
+                                   schema.sql and manifest.json. With --base
+                                   <manifest> only what differs from that base.
+                                   The folder is absent, empty or an earlier
+                                   output of analyze; any other is refused.
+                                   See docs/ai/graph-export/README.md.
+  analyze --base <manifest> -o <folder> [--whole-callers] [--apply-sql]
+                                   Write an upper layer: changes.json,
+                                   delete.jsonl, upsert.jsonl, manifest.json
+                                   and, with --apply-sql, apply.sql.
+  analyze --units-plain            Write units/ as plain JSON lines, not binary.
+  analyze --compress gzip          Write graph.ndjson.gz, which ArcadeDB imports
+                                   with IMPORT DATABASE (the default).
+  analyze --stats                  Print the lines and bytes of the graph by vertex
+                                   and edge type, largest first.
+  analyze --level control          All but the reaching definitions (Definitions,
+                                   DEFINES_INTO, REACHES); statements, blocks, data flow
+                                   otherwise, for a repository scan.
+  analyze --program <name>         Write the base layer of one program only: the unit of
+                                   its source file at the full level, the shared
+                                   vertices it uses and its calls within the unit.
+  analyze --level summary          Write only programs, copybooks, files, tables,
+                                   columns, sections, paragraphs and calls, not
+                                   each statement or its data flow (default: full).
+  analyze --compress none          Write graph.ndjson and upsert.jsonl plain, not
+                                   gzip (gzip is the default; ArcadeDB imports it).
+  rules [<source>...]              Show the rules of --dialect or --rules: the
+                                   value of each, how it is known, and the file
+                                   it is from. With --sql oracle also the
+                                   options of Pro*COBOL in force, with the file
+                                   and line or the option each is from, and the
+                                   EXEC ORACLE OPTION of the sources. With
+                                   --project only these options, for each source.
+  rules --why <key>                Where the value of a rule is from: the file,
+                                   the line, the release from which on it holds,
+                                   its evidence, and what it is in place of. The
+                                   key is a rule, a section of rules (storage)
+                                   or a directive of Micro Focus (CHECKDIV).
+  help                             Show this text.
+
+Options for layout, flow, uses, check, lint and analyze:
+  -j, --jobs <n>                   Files looked at together, each on a thread
+                                   of its own (default: one for each CPU). The
+                                   output is the same with any number.
+
+Options for check, lint, format, run, test, ir, sql, java, compile, export, find, analyze and rules:
+  --project <folder>               Read the sources as the cobaltite.toml in the
+                                   folder says, also where it has other settings
+                                   for some of the files. Without one, settings
+                                   are found by a look at the files. Not together
+                                   with the options which tell the same.
+
+Options for check, run, test, ir, java and compile:
+  --unspecified <level>|<key>=<level>
+                                   What to do where no manual settles what a
+                                   program does: refuse (the default), measured
+                                   or unguaranteed; for all points, or for a
+                                   code, prefix, name or class. Wins over the
+                                   [unspecified] of a project. Can be given
+                                   more than once
+                                   (docs/unspecified-behaviour.md).
+
+Options for export and find:
+  --index <file>                   Where the index is kept between runs, so that
+                                   only what changed is indexed again; by
+                                   default .cobaltite/index.json in the project.
+  --no-cache                       Index all files, and keep nothing.
+
+Options for all commands:
+  --format <format>                Source format: FIXED (default), FREE,
+                                   VARIABLE or TANDEM (HP NonStop). Also
+                                   --fixed-format, --free-format,
+                                   --variable-format.
+  --preprocess                     Expand COPY, REPLACE and EXEC SQL INCLUDE.
+                                   Copybooks of CICS, IBM MQ, Language
+                                   Environment and OpenTP1 which are not found
+                                   are replaced by built-in ones.
+  -I, --copybook-path <folder>     Where to look for copybooks (repeatable).
+  --cobcpy <folders>               The value of COBCPY, folders parted as in PATH
+                                   (repeatable): Micro Focus and GnuCOBOL look
+                                   in them after the copybook paths. COBCPY of
+                                   the environment is not read. A line
+                                   `set COBCPY=...` in cobopt or COBOPT of Micro
+                                   Focus on UNIX counts in place of these, with a
+                                   warning.
+  --sql <precompiler>              The SQL precompiler of the sources: none (the
+                                   default), oracle, db2, hirdb or openesql, as
+                                   `sql` in a cobaltite.toml. Its SQLCA and the
+                                   like are then built in as well. oracle:8.0.5
+                                   and the like choose a version of Pro*COBOL,
+                                   whose later SQL --strict reports: 1.8, 8.0.5,
+                                   8.1.5 to 8.1.7, 9.0, 9.2, 10.1 to 12.2, 18 to
+                                   21, 23 and 26 (the default); `pro-cobol` in a
+                                   cobaltite.toml.
+  --precompiler-option <option>    An option of Pro*COBOL, as on its command line:
+                                   MODE=ANSI, END_OF_FETCH=100. Only with --sql
+                                   oracle. Repeatable; with --project these come
+                                   after its precompiler-options. CONFIG=<file>
+                                   reads a configuration file of Pro*COBOL; the
+                                   system one, precomp/admin/pcbcfg.cfg below
+                                   ORACLE_HOME, is read before it if it is there.
+                                   The command rules lists what is in force.
+  --dialog-system <mode>           Whose DS-CNTRL.MF of Micro Focus to use if there is
+                                   none: graphical, character, or by-names (the
+                                   default), which is by the names in the program.
+  --transaction <id>=<program>     The program which a transaction of CICS starts,
+                                   so that it is checked what it gets
+                                   (repeatable).
+  -D, --define <name>[=<value>]    Define a variable for conditional compilation,
+                                   i.e. >>IF and $IF (repeatable).
+  --tab-length <n>                 Distance between tab stops (default 8). With
+                                   --dialect MF that of SOURCETABSTOP; another
+                                   one, and --tab-stops, are refused.
+  --tab-stops <csv>                Tab stops, as the number of columns before
+                                   each, e.g. 7,11,15 to go to columns 8, 12
+                                   and 16. --tab-length applies after the last.
+  --encoding <name>                Encoding of the sources, e.g. GBK, Shift_JIS
+                                   or windows-1252 (default UTF-8, or what
+                                   COBALTITE_ENCODING says). Alphanumeric
+                                   literals have the bytes which they have
+                                   there.
+  --word-length <n>                Maximum length of a COBOL word for the parser
+                                   (default and 0: none, as the dialect has its
+                                   own, which is checked after parsing).
+  --grammars <folder>              Load grammar files (Cobol.kg, ...) from the
+                                   folder instead of the built-in ones.
+  -r, --recursive                  Also look in subfolders of folders.
+
+  --dialect <name>                 The compiler: IBM (Enterprise COBOL, the
+                                   default), MF (Micro Focus), FUJITSU,
+                                   FUJITSU64 (NetCOBOL), HITACHI, HITACHI64
+                                   (COBOL2002), GC (GnuCOBOL, 64-bit) or RM
+                                   (RM/COBOL). Layout and check follow its
+                                   storage rules. ISO:1985 is the COBOL 85
+                                   standard, with the storage of GnuCOBOL. Also,
+                                   but not for layout, ILE, ACU (ACUCOBOL-GT),
+                                   TANDEM (HP NonStop) and ISO.
+                                   Some have versions, the latest being the
+                                   default: ISO:1985, :2002, :2014, :2023,
+                                   IBM:4.2 to IBM:6.4, FUJITSU:10.2 to FUJITSU:13,
+                                   the products of Micro Focus, MF:COBOL-3.2 to
+                                   MF:VC-12.0, and the levels of its MFLEVEL,
+                                   MF:LEVEL-1 to MF:LEVEL-24.
+                                   A version has the storage rules of its
+                                   dialect only where its storage pages were
+                                   read (MF:VC-2.1 to MF:VC-2.3-U2, MF:VC-11.0,
+                                   MF:VC-12.0, IBM:6.4, FUJITSU:10.2); others
+                                   need --rules, and check warns.
+                                   The message for an unknown name lists them.
+  --rules <names>                  Rules to use instead of those of the
+                                   dialect, separated by commas: rule files
+                                   (.toml), or built-in ones such as GC and
+                                   GC+MF. Later ones win.
+  --strict                         Warn about syntax which the dialect does not
+                                   have, and names which are its reserved
+                                   words, as far as known. For check these are
+                                   problems.
+  --json                           For check, lint, run, test and rules: the outcome as one JSON
+                                   document on standard output (docs/using/json.md).
+  --directives <text>              Directives of Micro Focus, as after $SET,
+                                   which come before the $SET of the source and
+                                   after cobol.dir of the current folder or of
+                                   COBDIR (in its etc or itself, by version).
+                                   Files which DIRECTIVES and USE name are read.
+                                   Can be given more than once.
+
+Options for parse:
+  -o, --output <path>              Output file, or folder for many files.
+  --positions                      Add position attributes (Java's
+                                   koopa.xml.include_positioning).
+  --invalid                        Also write XML for files which fail.
+
+Options for query:
+  --java-compat                    Evaluate like the Java implementation
+                                   (Jaxen), quirks included. Default is
+                                   standard XPath 1.0.
+  --count                          Only print the number of matches per file.
+
+Options for format:
+  --check                          Change no file; list those which would
+                                   change, and fail if there are any.
+  --renumber[=STEP]                Number the lines which have numbers
+                                  000010, 000020, ... (STEP is 10 by
+                                  default). Lines without numbers stay
+                                  without.
+  --indent N                       Columns of one level of nesting of
+                                  statements (default 3).
+  --one-statement-per-line         Each statement on a line of its own
+                                  (the default).
+  --no-one-statement-per-line      Keep the statements on the lines of the
+                                  source.
+  --case upper|lower|keep         Reserved words in upper or lower case, or
+                                  as written (default keep). User-defined
+                                  names are never changed.
+  --width N                        Right margin of free format, in columns
+                                   (none by default).
+Options for compile and test --compiled:
+  --clang <file>                   The clang to use.
+  --native-lib <file>              The runtime of compiled programs, which is
+                                   by default next to cobaltite.
+  --emit-llvm                      Only write the LLVM IR, to <program>.ll.
+  --optimize <level>               For clang: 0, 1, 2, 3, s, z or fast (default 2).
+
+Options for run, sql and lint:
+  --input <file.toml>              A description of what the program gets: ACCEPT,
+                                   files, parameters, date and time, what SQL
+                                   gives, and what programs do which are not
+                                   there. What it does not tell is an error when
+                                   it is needed. See docs/using/input/README.md. Repeatable
+                                   for sql, which needs at least one.
+                                   For lint, where [database] connect is for
+                                   lint.sql.host-length, with COBALTITE_DATABASE_USER
+                                   and COBALTITE_DATABASE_PASSWORD in the environment.
+  --switches <0s and 1s>           For run, compile and java: what UPSI-0 (or
+                                   SWITCH-0) and those after it are at first,
+                                   such as 101. Without it they are off.
+  -- <arguments>                   For run: what comes after this is what the
+                                   program is called with, for ACCEPT from
+                                   ARGUMENT-VALUE and COMMAND-LINE.
+  --mcs <address or file.toml>     For run: the message control system for the
+                                   communication module (CD, RECEIVE, SEND): the
+                                   address of one which runs, such as
+                                   127.0.0.1:7585, or what queues, terminals and
+                                   destinations there are for this run only. With
+                                   --input this can be in that file, which can
+                                   also have the messages. See
+                                   docs/execution/communication.md.
+  --started-by <names>             With --mcs: the queue with the message which
+                                   the program was started for, such as
+                                   ORDERS/EAST, for a CD with INITIAL.
+  --started-by-terminal <name>     The same for a CD with INITIAL I-O.
+  --debugging                      For run: the switch for USE FOR DEBUGGING is
+                                   on, as with COB_SET_DEBUG=1 for GnuCOBOL and
+                                   the run-time option DEBUG for IBM.
+  --coverage[=<file>]              For run: count which statements, procedures
+                                   and branches are executed, and add the counts
+                                   to the file (cobaltite-coverage.json if not
+                                   given), as the agent of JaCoCo does.
+                                   For test: the same for each test case, in a
+                                   session of its name.
+                                   For compile: put the counts into the program,
+                                   which COBALTITE_COVERAGE makes write them.
+                                   See docs/execution/coverage.md.
+  --all                            For sql: also print every SQL statement which
+                                   was executed, with the values of its host
+                                   variables. For detect: everything which
+                                   was found.
+
+Options for batch:
+  --expected <tsv>                 Compare with expected statistics (as made
+                                   by tools/golden-parser) and report
+                                   differences.
+  --no-hash                        Skip the XML hash column (faster).
+
+Exit status: 0 if all files parsed, 1 if some failed (or check found certain
+problems), 2 for bad usage, 3 for I/O errors.
+
+
+test check_and_graph_of_what_stands_behind_a_statement_hrlhlhcomp03 ... FAILED
+
+thread 'a_block_behind_a_replace_on_its_line_rpl_074' (169415) panicked at apps/cobaltite-cli/tests/conditions.rs:253:5:
+block: --sql cannot be used together with --project, which tells how to read the sources.
+
+Usage: cobaltite <command> [options] <arguments>
+
+Commands:
+  parse <source>... [-o <target>]  Parse COBOL files or folders to XML (like
+                                   Java's ToXml). Without -o, a single file's
+                                   XML goes to standard output.
+  query <xpath> <source>...        Parse, then evaluate an XPath expression
+                                   on each syntax tree.
+  batch <source>...                Parse, and print statistics per file as
+                                   tab separated values.
+  layout <source>...               Print the offset and length of every data
+                                   item. ~ marks offsets which vary with
+                                   an OCCURS DEPENDING ON, ? what cannot
+                                   be told, and ! what depends on rules which
+                                   are only assumed.
+  flow <source>...                 Print what each section and paragraph
+                                   performs, goes to and falls through to.
+  uses <source>...                 Print the lines where each data item is
+                                   given a value, and where that is used.
+  check <source>...                Report names which are not defined or
+                                   ambiguous, wrong data descriptions, code
+                                   which is never executed, values which are
+                                   never used, items without a value, and
+                                   items and constants of the wrong type or
+                                   length for what is done with them;
+                                   also calls between the given files with
+                                   arguments which do not fit.
+                                   Uncertain ones may be due to missing
+                                   copybooks or unsupported syntax.
+                                   With --json --for run,compile,java (or some
+                                   of them) also everything which these
+                                   commands refuse, without executing anything
+                                   (docs/using/json.md).
+  lint <source>...                 Report what check reports, and what is legal
+                                   but doubtful, each with the ID of its rule
+                                   (docs/using/lint.md). --rule <id>=<severity> sets
+                                   one to error, warning, info or off; comments
+                                   cobaltite-lint: allow ... turn rules off in
+                                   the sources. --list-rules lists the rules.
+  format <source>...               Lay out the sources, without changing what
+                                   they say (docs/using/formatter.md). Files which
+                                   cannot be parsed, or whose text the parser
+                                   did not understand, are left as they are.
+                                   With --project, each file is read with the
+                                   settings of the project for it (dialect,
+                                   format, encoding, SQL), never preprocessed.
+  unknown <source>...              List the text which the parser had to skip
+                                   because the grammar does not know it, and
+                                   how much of the sources that is.
+  dialects <source>...             List the syntax which not all dialects have,
+                                   and tell how much of it each lacks.
+  detect <source>...               Tell for which compiler the sources were
+                                   written, for which versions, by which
+                                   standard, and what tells it. A folder gets
+                                   one answer. The format of each file is found
+                                   out, unless one is given.
+  run <source>...                  Execute the first program, which can call the
+                                   others. Files are found by environment
+                                   variables with the name after ASSIGN, with or
+                                   without DD_ before it, or else by that name.
+                                   Indexed files are kept in a format of
+                                   Cobaltite's own (docs/using/indexed-files.md).
+                                   ACCEPT reads the standard input. With --input
+                                   all this comes from a file, and what
+                                   EXEC SQL gives. The rules are
+                                   those of --dialect, which can be IBM, MF, GC,
+                                   ISO:1985 for the standard, or RM, HITACHI or
+                                   HITACHI64, of which only some rules are known,
+                                   except that characters are not EBCDIC.
+                                   Whatever is not supported is reported, and
+                                   nothing is executed then. Gives the
+                                   RETURN-CODE.
+  ir <source>...                   Print the operations which run executes.
+  test [-<runner option>]... <source>...
+                                   Run the test cases of the Micro Focus Unit
+                                   Testing Framework in the first program: its
+                                   entry points MFUT_, with MFUS_ and MFUE_.
+                                   Takes -testcase:, -verbose:, -report:,
+                                   -reportfile:, -outdir:, -junit-packname: and
+                                   -ignore-return-code: of mfurun. Without
+                                   --project it adds --dialect MF and
+                                   --preprocess. With --compiled it compiles
+                                   the suite, as compile does, and runs each
+                                   test case as a process of its own; with
+                                   --java it translates the suite to Java and
+                                   runs each test case in a JVM of its own.
+                                   With --json the outcome is one JSON
+                                   document (docs/using/json.md).
+                                   See docs/execution/mfunit.md.
+  compile <source>... -o <program>
+                                   Compile programs to a native program, with
+                                   clang of LLVM, which is found as --clang or
+                                   COBALTITE_CLANG tell, or on the PATH. It
+                                   does what run does, with less: whatever is
+                                   not supported yet is reported, and nothing
+                                   is written then. See docs/translation/native.md.
+  mcs --config <file.toml>         Exchange messages between programs which run at
+                                   the same time. mcs send and mcs receive are
+                                   terminals for it; mcs help tells more.
+  sql <source>...                  Print the SQL which the programs put
+                                   together, and the tables in it. Executes the
+                                   first program as run does, once for each
+                                   --input, without showing what it displays.
+                                   This does not find what other inputs lead to.
+                                   With -o <file.json> it also writes the SQL
+                                   which was found to a file, for programs.
+  coverage merge|report|dump|jacoco ...
+                                   Add up, report and dump the counts of run --coverage
+                                   or COBALTITE_COVERAGE: text, LCOV, JaCoCo
+                                   XML, Cobertura and HTML; jacoco maps the
+                                   JaCoCo report of the Java translation to
+                                   the COBOL, with --record <file> also what
+                                   was not executed.
+                                   See docs/execution/coverage.md.
+  java <source>... [-o <folder>]   Translate programs to Java which is meant to
+                                   be read and maintained. Writes a class for
+                                   each, and the classes which they need, such
+                                   as Cobol and CobolFile;
+                                   without -o, the classes go to standard
+                                   output. Notes tell where to look, such as
+                                   where digits can get lost. Programs with
+                                   something which is not supported are
+                                   reported, and not translated. There is less
+                                   than for run: see
+                                   docs/dialects/compatibility/README.md.
+                                   Programs which call each other have to be
+                                   given together.
+                                   With --classes, javac compiles them to class
+                                   files in <folder> too, each with an SMAP of
+                                   JSR-45 which maps its lines to COBOL, for JaCoCo
+                                   and debuggers.
+  probe -o <folder>                Write programs which find the storage rules of
+                                   a compiler: compile each with it, execute
+                                   it, and keep what it displays. Some may not
+                                   compile, if the compiler lacks what they use.
+  probe <output>...                Make a rule file from what the programs
+                                   displayed, with what is different from
+                                   --dialect or --rules. Use -o <file.toml> to
+                                   write it to a file.
+  export -o <folder>               Write what the index of the project of
+                                   --project (or of the current folder) knows
+                                   as CSV files: calls.csv, call-graph.csv,
+                                   external.csv, missing-copybooks.csv and
+                                   copybooks.csv. It is the index of the
+                                   desktop application.
+  find callers <program>           Print as CSV the calls to a program, those
+  find callees <program>           of a program, the shortest chain of calls
+  find path <program> <program>    from one to another, the programs which
+  find table <table> [<operation>] use a table in EXEC SQL, with SELECT,
+  find copies <copybook>           INSERT and so on, where a copybook is
+  find copybooks <program>         copied, the copybooks of a program, or the
+  find unresolved                  calls whose programs are not all known, in
+                                   the project of --project. OUTER/INNER is
+                                   the program INNER in OUTER: all programs
+                                   around it are named.
+  analyze -o <folder>              Write the graph of the programs of the
+                                   project of --project (or of the current
+                                   folder), control flow and data flow, as JSON
+                                   lines for a graph database: one file for each
+                                   source in units, all in graph.ndjson,
+                                   schema.sql and manifest.json. With --base
+                                   <manifest> only what differs from that base.
+                                   The folder is absent, empty or an earlier
+                                   output of analyze; any other is refused.
+                                   See docs/ai/graph-export/README.md.
+  analyze --base <manifest> -o <folder> [--whole-callers] [--apply-sql]
+                                   Write an upper layer: changes.json,
+                                   delete.jsonl, upsert.jsonl, manifest.json
+                                   and, with --apply-sql, apply.sql.
+  analyze --units-plain            Write units/ as plain JSON lines, not binary.
+  analyze --compress gzip          Write graph.ndjson.gz, which ArcadeDB imports
+                                   with IMPORT DATABASE (the default).
+  analyze --stats                  Print the lines and bytes of the graph by vertex
+                                   and edge type, largest first.
+  analyze --level control          All but the reaching definitions (Definitions,
+                                   DEFINES_INTO, REACHES); statements, blocks, data flow
+                                   otherwise, for a repository scan.
+  analyze --program <name>         Write the base layer of one program only: the unit of
+                                   its source file at the full level, the shared
+                                   vertices it uses and its calls within the unit.
+  analyze --level summary          Write only programs, copybooks, files, tables,
+                                   columns, sections, paragraphs and calls, not
+                                   each statement or its data flow (default: full).
+  analyze --compress none          Write graph.ndjson and upsert.jsonl plain, not
+                                   gzip (gzip is the default; ArcadeDB imports it).
+  rules [<source>...]              Show the rules of --dialect or --rules: the
+                                   value of each, how it is known, and the file
+                                   it is from. With --sql oracle also the
+                                   options of Pro*COBOL in force, with the file
+                                   and line or the option each is from, and the
+                                   EXEC ORACLE OPTION of the sources. With
+                                   --project only these options, for each source.
+  rules --why <key>                Where the value of a rule is from: the file,
+                                   the line, the release from which on it holds,
+                                   its evidence, and what it is in place of. The
+                                   key is a rule, a section of rules (storage)
+                                   or a directive of Micro Focus (CHECKDIV).
+  help                             Show this text.
+
+Options for layout, flow, uses, check, lint and analyze:
+  -j, --jobs <n>                   Files looked at together, each on a thread
+                                   of its own (default: one for each CPU). The
+                                   output is the same with any number.
+
+Options for check, lint, format, run, test, ir, sql, java, compile, export, find, analyze and rules:
+  --project <folder>               Read the sources as the cobaltite.toml in the
+                                   folder says, also where it has other settings
+                                   for some of the files. Without one, settings
+                                   are found by a look at the files. Not together
+                                   with the options which tell the same.
+
+Options for check, run, test, ir, java and compile:
+  --unspecified <level>|<key>=<level>
+                                   What to do where no manual settles what a
+                                   program does: refuse (the default), measured
+                                   or unguaranteed; for all points, or for a
+                                   code, prefix, name or class. Wins over the
+                                   [unspecified] of a project. Can be given
+                                   more than once
+                                   (docs/unspecified-behaviour.md).
+
+Options for export and find:
+  --index <file>                   Where the index is kept between runs, so that
+                                   only what changed is indexed again; by
+                                   default .cobaltite/index.json in the project.
+  --no-cache                       Index all files, and keep nothing.
+
+Options for all commands:
+  --format <format>                Source format: FIXED (default), FREE,
+                                   VARIABLE or TANDEM (HP NonStop). Also
+                                   --fixed-format, --free-format,
+                                   --variable-format.
+  --preprocess                     Expand COPY, REPLACE and EXEC SQL INCLUDE.
+                                   Copybooks of CICS, IBM MQ, Language
+                                   Environment and OpenTP1 which are not found
+                                   are replaced by built-in ones.
+  -I, --copybook-path <folder>     Where to look for copybooks (repeatable).
+  --cobcpy <folders>               The value of COBCPY, folders parted as in PATH
+                                   (repeatable): Micro Focus and GnuCOBOL look
+                                   in them after the copybook paths. COBCPY of
+                                   the environment is not read. A line
+                                   `set COBCPY=...` in cobopt or COBOPT of Micro
+                                   Focus on UNIX counts in place of these, with a
+                                   warning.
+  --sql <precompiler>              The SQL precompiler of the sources: none (the
+                                   default), oracle, db2, hirdb or openesql, as
+                                   `sql` in a cobaltite.toml. Its SQLCA and the
+                                   like are then built in as well. oracle:8.0.5
+                                   and the like choose a version of Pro*COBOL,
+                                   whose later SQL --strict reports: 1.8, 8.0.5,
+                                   8.1.5 to 8.1.7, 9.0, 9.2, 10.1 to 12.2, 18 to
+                                   21, 23 and 26 (the default); `pro-cobol` in a
+                                   cobaltite.toml.
+  --precompiler-option <option>    An option of Pro*COBOL, as on its command line:
+                                   MODE=ANSI, END_OF_FETCH=100. Only with --sql
+                                   oracle. Repeatable; with --project these come
+                                   after its precompiler-options. CONFIG=<file>
+                                   reads a configuration file of Pro*COBOL; the
+                                   system one, precomp/admin/pcbcfg.cfg below
+                                   ORACLE_HOME, is read before it if it is there.
+                                   The command rules lists what is in force.
+  --dialog-system <mode>           Whose DS-CNTRL.MF of Micro Focus to use if there is
+                                   none: graphical, character, or by-names (the
+                                   default), which is by the names in the program.
+  --transaction <id>=<program>     The program which a transaction of CICS starts,
+                                   so that it is checked what it gets
+                                   (repeatable).
+  -D, --define <name>[=<value>]    Define a variable for conditional compilation,
+                                   i.e. >>IF and $IF (repeatable).
+  --tab-length <n>                 Distance between tab stops (default 8). With
+                                   --dialect MF that of SOURCETABSTOP; another
+                                   one, and --tab-stops, are refused.
+  --tab-stops <csv>                Tab stops, as the number of columns before
+                                   each, e.g. 7,11,15 to go to columns 8, 12
+                                   and 16. --tab-length applies after the last.
+  --encoding <name>                Encoding of the sources, e.g. GBK, Shift_JIS
+                                   or windows-1252 (default UTF-8, or what
+                                   COBALTITE_ENCODING says). Alphanumeric
+                                   literals have the bytes which they have
+                                   there.
+  --word-length <n>                Maximum length of a COBOL word for the parser
+                                   (default and 0: none, as the dialect has its
+                                   own, which is checked after parsing).
+  --grammars <folder>              Load grammar files (Cobol.kg, ...) from the
+                                   folder instead of the built-in ones.
+  -r, --recursive                  Also look in subfolders of folders.
+
+  --dialect <name>                 The compiler: IBM (Enterprise COBOL, the
+                                   default), MF (Micro Focus), FUJITSU,
+                                   FUJITSU64 (NetCOBOL), HITACHI, HITACHI64
+                                   (COBOL2002), GC (GnuCOBOL, 64-bit) or RM
+                                   (RM/COBOL). Layout and check follow its
+                                   storage rules. ISO:1985 is the COBOL 85
+                                   standard, with the storage of GnuCOBOL. Also,
+                                   but not for layout, ILE, ACU (ACUCOBOL-GT),
+                                   TANDEM (HP NonStop) and ISO.
+                                   Some have versions, the latest being the
+                                   default: ISO:1985, :2002, :2014, :2023,
+                                   IBM:4.2 to IBM:6.4, FUJITSU:10.2 to FUJITSU:13,
+                                   the products of Micro Focus, MF:COBOL-3.2 to
+                                   MF:VC-12.0, and the levels of its MFLEVEL,
+                                   MF:LEVEL-1 to MF:LEVEL-24.
+                                   A version has the storage rules of its
+                                   dialect only where its storage pages were
+                                   read (MF:VC-2.1 to MF:VC-2.3-U2, MF:VC-11.0,
+                                   MF:VC-12.0, IBM:6.4, FUJITSU:10.2); others
+                                   need --rules, and check warns.
+                                   The message for an unknown name lists them.
+  --rules <names>                  Rules to use instead of those of the
+                                   dialect, separated by commas: rule files
+                                   (.toml), or built-in ones such as GC and
+                                   GC+MF. Later ones win.
+  --strict                         Warn about syntax which the dialect does not
+                                   have, and names which are its reserved
+                                   words, as far as known. For check these are
+                                   problems.
+  --json                           For check, lint, run, test and rules: the outcome as one JSON
+                                   document on standard output (docs/using/json.md).
+  --directives <text>              Directives of Micro Focus, as after $SET,
+                                   which come before the $SET of the source and
+                                   after cobol.dir of the current folder or of
+                                   COBDIR (in its etc or itself, by version).
+                                   Files which DIRECTIVES and USE name are read.
+                                   Can be given more than once.
+
+Options for parse:
+  -o, --output <path>              Output file, or folder for many files.
+  --positions                      Add position attributes (Java's
+                                   koopa.xml.include_positioning).
+  --invalid                        Also write XML for files which fail.
+
+Options for query:
+  --java-compat                    Evaluate like the Java implementation
+                                   (Jaxen), quirks included. Default is
+                                   standard XPath 1.0.
+  --count                          Only print the number of matches per file.
+
+Options for format:
+  --check                          Change no file; list those which would
+                                   change, and fail if there are any.
+  --renumber[=STEP]                Number the lines which have numbers
+                                  000010, 000020, ... (STEP is 10 by
+                                  default). Lines without numbers stay
+                                  without.
+  --indent N                       Columns of one level of nesting of
+                                  statements (default 3).
+  --one-statement-per-line         Each statement on a line of its own
+                                  (the default).
+  --no-one-statement-per-line      Keep the statements on the lines of the
+                                  source.
+  --case upper|lower|keep         Reserved words in upper or lower case, or
+                                  as written (default keep). User-defined
+                                  names are never changed.
+  --width N                        Right margin of free format, in columns
+                                   (none by default).
+Options for compile and test --compiled:
+  --clang <file>                   The clang to use.
+  --native-lib <file>              The runtime of compiled programs, which is
+                                   by default next to cobaltite.
+  --emit-llvm                      Only write the LLVM IR, to <program>.ll.
+  --optimize <level>               For clang: 0, 1, 2, 3, s, z or fast (default 2).
+
+Options for run, sql and lint:
+  --input <file.toml>              A description of what the program gets: ACCEPT,
+                                   files, parameters, date and time, what SQL
+                                   gives, and what programs do which are not
+                                   there. What it does not tell is an error when
+                                   it is needed. See docs/using/input/README.md. Repeatable
+                                   for sql, which needs at least one.
+                                   For lint, where [database] connect is for
+                                   lint.sql.host-length, with COBALTITE_DATABASE_USER
+                                   and COBALTITE_DATABASE_PASSWORD in the environment.
+  --switches <0s and 1s>           For run, compile and java: what UPSI-0 (or
+                                   SWITCH-0) and those after it are at first,
+                                   such as 101. Without it they are off.
+  -- <arguments>                   For run: what comes after this is what the
+                                   program is called with, for ACCEPT from
+                                   ARGUMENT-VALUE and COMMAND-LINE.
+  --mcs <address or file.toml>     For run: the message control system for the
+                                   communication module (CD, RECEIVE, SEND): the
+                                   address of one which runs, such as
+                                   127.0.0.1:7585, or what queues, terminals and
+                                   destinations there are for this run only. With
+                                   --input this can be in that file, which can
+                                   also have the messages. See
+                                   docs/execution/communication.md.
+  --started-by <names>             With --mcs: the queue with the message which
+                                   the program was started for, such as
+                                   ORDERS/EAST, for a CD with INITIAL.
+  --started-by-terminal <name>     The same for a CD with INITIAL I-O.
+  --debugging                      For run: the switch for USE FOR DEBUGGING is
+                                   on, as with COB_SET_DEBUG=1 for GnuCOBOL and
+                                   the run-time option DEBUG for IBM.
+  --coverage[=<file>]              For run: count which statements, procedures
+                                   and branches are executed, and add the counts
+                                   to the file (cobaltite-coverage.json if not
+                                   given), as the agent of JaCoCo does.
+                                   For test: the same for each test case, in a
+                                   session of its name.
+                                   For compile: put the counts into the program,
+                                   which COBALTITE_COVERAGE makes write them.
+                                   See docs/execution/coverage.md.
+  --all                            For sql: also print every SQL statement which
+                                   was executed, with the values of its host
+                                   variables. For detect: everything which
+                                   was found.
+
+Options for batch:
+  --expected <tsv>                 Compare with expected statistics (as made
+                                   by tools/golden-parser) and report
+                                   differences.
+  --no-hash                        Skip the XML hash column (faster).
+
+Exit status: 0 if all files parsed, 1 if some failed (or check found certain
+problems), 2 for bad usage, 3 for I/O errors.
+
+
+test a_block_behind_a_replace_on_its_line_rpl_074 ... FAILED
+test a_condition_not_worked_out_is_refused_in_other_dialects ... ok
+test the_text_of_display_hrlhlhcomp0k ... ok
+test a_hexadecimal_literal_with_spaces_hrlhlhcpro01u070 ... ok
+test else_and_end_without_if_are_ignored_ngz1742953186086 ... ok
+test parts_of_words_with_colons_of_rm ... ok
+test a_second_else_usr011_hrlhlhcomp0l ... ok
+test a_boolean_condition_by_release_yg_klqcp4_rj44fxtt1gug ... ok
+test parts_of_a_block_hrlhlhcomp0m_guid_fa468bc8_guid_6af0f900 ... ok
+test check_tells_what_run_refuses ... ok
+test an_odd_hexadecimal_literal_hrlhlhclanu014f001_icfmdn2pcnidsx2dqfx_6w ... ok
+test text_words_of_gnucobol_and_ibm_measured ... ok
+test a_quotient_which_is_no_integer_usr014_guid_1b6133f8 ... ok
+
+failures:
+
+failures:
+    a_block_behind_a_replace_on_its_line_rpl_074
+    check_and_graph_of_what_stands_behind_a_statement_hrlhlhcomp03
+    where_replace_ends_by_dialect_hrlhlhcomp03
+
+test result: FAILED. 12 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.75s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test conditions`
+     Running tests/copy_left.rs (/home/ubuntu/t/debug/build/cobaltite-cli/95089b6db7d873fc/out/copy_left-95089b6db7d873fc)
+
+running 11 tests
+test selection::selection_of_cases ... ok
+test every_row_has_its_programs ... ok
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+test a_suite_with_a_copy_left_hrlhlhcomp02 ... ok
+test check_for_refuses_at_the_copy_hrlhlhcomp02 ... ok
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+test the_graph_tells_of_the_copy ... ok
+test an_include_which_is_a_comment_guid_bd48a3b0 ... ok
+test several_statements_have_one_message ... ok
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling regex v1.13.2
+test an_item_with_a_copy_has_no_length ... ok
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+test the_word_copy_in_an_exec_block ... ok
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 5.23s
+test what_stays_certain ... ok
+test programs_with_a_copy_left ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.56s
+
+     Running tests/debugging_lines.rs (/home/ubuntu/t/debug/build/cobaltite-cli/569565bf0855c808/out/debugging_lines-569565bf0855c808)
+
+running 17 tests
+test selection::selection_of_cases ... ok
+test rows_and_programs ... ok
+test format_leaves_debugging_lines ... ok
+test unknown_words ... ok
+test not_yet_as_gnucobol ... ok
+test check_for_each_way_hrlhlhpdf203 ... ok
+    Finished `dev` profile [optimized] target(s) in 0.40s
+test lint_comment_on_a_debugging_line ... ok
+test flow_uses_and_layout_hrlhlhpdf203 ... ok
+test coverage_of_debugging_lines_hrlhlhpdf203 ... ok
+test the_source_as_it_is_written ... ok
+test a_base_of_another_version ... ok
+test guide_on_debugging_lines_hrlhlhpdf203 ... ok
+test sql_comments_in_column_8 ... ok
+test copy_and_replace_in_check_and_the_graph_hrlhlhcomp02 ... ok
+test replace_and_include_in_column_8_hrlhlhcomp03 ... ok
+test exec_sql_on_debugging_lines ... ok
+test debugging_lines_cases ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 44.98s
+
+     Running tests/guide_replace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2850bb54960d65f6/out/guide_replace-2850bb54960d65f6)
+
+running 15 tests
+test replace_ends_at_end_program_within_a_line_hrlhlhcomp03 ... ok
+test a_tag_between_colons_hrlhlhclanu904 ... ok
+test replace_goes_on_after_a_nested_program_hrlhlhcomp03 ... ok
+test what_replace_changes_hrlhlhcomp03_hrlhlhglos01_hrlhlhcpro01u070 ... ok
+test copy_in_a_comment_entry_with_osvs_hrlhlhcomp02 ... ok
+
+thread 'where_replace_ends_by_dialect_hrlhlhcomp03' (189427) panicked at apps/cobaltite-cli/tests/guide_replace.rs:370:9:
+assertion `left == right` failed: MF: net
+EUR
+tax
+
+  left: (Some(0), "What the program does may depend on rules which are only assumed: run.program-names\n")
+ right: (Some(0), "")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test where_replace_ends_by_dialect_hrlhlhcomp03 ... FAILED
+test signs_of_a_word_hrlhlhclanu005_maifin4xy6ipjgwv_m5oza ... ok
+test a_comma_alone_is_refused_hrlhlhcomp03 ... ok
+test replace_in_exec_sql_usr013_guid_0499c071_hrpprhprep0f ... ok
+test a_part_of_a_tag_hrlhlhclanu904_hrlhlhcomp03 ... ok
+test a_long_line_of_free_format_is_refused_hrlhlhintr01u008 ... ok
+test replace_in_the_entry_of_a_host_variable_usr013_guid_0499c071 ... ok
+test lengths_hrlhlhcomp03_hrlhlhintr01u008 ... ok
+test underscores_in_other_dialects_measured ... ok
+test forms_refused_hrlhlhcomp02_hrlhlhcomp03_hrlhlhcpro01u070_hrlhlhintr01u008 ... ok
+
+failures:
+
+failures:
+    where_replace_ends_by_dialect_hrlhlhcomp03
+
+test result: FAILED. 14 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test guide_replace`
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e20bf5fd32870e3d/out/source_cases-e20bf5fd32870e3d)
+
+running 18 tests
+test selection::selection_of_cases ... ok
+test every_row_has_its_program ... ok
+    Finished `dev` profile [optimized] target(s) in 0.77s
+test a_copybook_with_lob_copy_alone_13_4_4 ... ok
+test a_missing_copybook_is_no_entry_partly_in_it_guid_0499c071 ... ok
+test words_of_blocks_are_no_statements_13_4_4 ... ok
+test an_sqlda_with_a_colon_which_is_not_described_is_told_twice_elf1742952514882 ... ok
+test a_constant_partly_in_a_copybook_is_told_for_both_guid_0499c071_bfc1742953038379 ... ok
+test blocks_and_entries_in_each_dialect_guid_0499c071 ... ok
+test a_copy_in_a_block_is_told_at_its_own_line_hrlhlhcomp02 ... ok
+test a_host_variable_partly_in_a_copybook_is_told_once_guid_0499c071 ... ok
+test source_cases ... ok
+test whenever_do_call_settles_the_letters_8_12_hrcdrhcdir1r ... ok
+test the_guide_of_blocks_in_replacing_guid_0499c071 ... ok
+test the_guide_of_entries_partly_in_a_copybook_guid_0499c071 ... ok
+test old_copy_in_check_lint_and_the_graph_hrcdrhcdir90 ... ok
+test an_sqlda_from_a_copybook_with_and_without_a_colon_elf1742952514882_guid_0499c071 ... ok
+test copy_in_a_block_without_preprocessing_guid_0499c071 ... ok
+test old_copy_compiled_and_in_java_hrcdrhcdir90 has been running for over 60 seconds
+test old_copy_compiled_and_in_java_hrcdrhcdir90 ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 66.19s
+
+error: 2 targets failed:
+    `-p cobaltite-cli --test conditions`
+    `-p cobaltite-cli --test guide_replace`
+== gap
+MF g1 zzzz
+MF g2 zzzz
+IBM g1 zzzz
+IBM g2 zzzz
+GC g1 zzzz
+GC g2 zzzz
+pool-run: sccache: Compile requests 181 Cache hits 122 Cache misses 13 Non-cacheable calls 40 

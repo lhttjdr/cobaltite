@@ -272,6 +272,8 @@ fn put_text(kind: &Kind, to: &mut [u8], text: &[u16], national: bool, name: &str
     }
     move_to(kind, to, source).map_err(|fault| match fault {
         crate::Fault::NotMoved => Wrong::Text(crate::characters_moved::NOT_MOVED.to_string()),
+        // [MF] Error 163 (emrunt), as in a MOVE of these characters. Other faults, as those of NCHAR and bit items, are refusals.
+        crate::Fault::NotNumeric => Wrong::Text(crate::statements::cannot_get(name, text)),
         _ => Wrong::Text(format!("{name} cannot get {:?}, which is not a number", String::from_utf8_lossy(text))),
     })
 }

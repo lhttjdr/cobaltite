@@ -1,0 +1,69 @@
+pool-run: waiting, place 1: 3 machines full, 1 machine held for b310, 1 machine under a full test
+pool-run: waiting, place 1: 2 machines full, 1 machine held for b310, 1 machine under a full test, 1 machine without a free place
+pool-run: took i-05d8e7c61401a68db: emptiest of 1: load 58 of 96, 4 runs
+    Finished `test` profile [optimized] target(s) in 0.17s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.14s
+5 of 1779 cases (COBALTITE_CASES)
+
+thread 'file_cases' (2696856) panicked at apps/cobaltite-cli/tests/file_cases.rs:301:5:
+3 of 5 cases differ:
+CHK-197b initialize-depending-as-receiver: the same with initialize-depending = "as-receiver", E(3) is left undefined (HRLHLHPDF90B, HRLHLHPDFB02)
+run: Some(0)
+in
+[  ]
+after
+
+compiled: Some(0)
+in
+[  ]
+after
+
+java: Some(0)
+in
+[  ]
+after
+
+
+CHK-197c initialize-depending-of-a-version: the same as in a with MF:VC-2.3-U2, whose INITIALIZE sets T(1) and T(2) alone (HRLHLHPDF40F, HRLHLHPDFB02)
+run: Some(0)
+in
+[  ]
+after
+
+compiled: Some(0)
+in
+[  ]
+after
+
+java: Some(0)
+in
+[  ]
+after
+
+
+CHK-197e accepted-depending-of-a-version: ACCEPT left R undefined, INITIALIZE R with T(1) to T(2), then E(3), with MF:VC-2.3-U2 (HRLHLHPDF40F, HRLHLHPDF801)
+run: Some(0)
+in
+[LD]
+after
+
+compiled: Some(0)
+in
+[LD]
+after
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test file_cases ... FAILED
+
+failures:
+
+failures:
+    file_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 41 filtered out; finished in 9.56s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

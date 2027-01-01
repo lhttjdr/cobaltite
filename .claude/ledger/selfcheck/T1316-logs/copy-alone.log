@@ -1,0 +1,132 @@
+pool-run: waiting, place 15: 1 machine drained, 1 machine full, 1 machine held for b308; before it: t1276, fc1309, t1318, feas1338, t1144, t1156, fc1272, t1228-fc, t1135, t1268-2, t1178, t1297-1a, t1279, koopa-rs
+pool-run: waiting, place 14: 1 machine drained, 1 machine full, 1 machine held for b308; before it: t1276, fc1309, feas1338, t1144, t1156, fc1272, t1228-fc, t1135, t1268-2, t1178, t1297-1a, t1279, koopa-rs
+pool-run: waiting, place 13: 1 machine drained, 1 machine full, 1 machine held for b308; before it: t1276, fc1309, feas1338, t1144, t1156, fc1272, t1228-fc, t1135, t1268-2, t1178, t1297-1a, koopa-rs
+pool-run: waiting, place 12: 1 machine drained, 1 machine full, 1 machine held for b308; before it: t1276, fc1309, feas1338, t1144, t1156, fc1272, t1228-fc, t1135, t1268-2, t1178, t1297-1a
+pool-run: waiting, place 11: 1 machine drained, 1 machine full, 1 machine held for b308; before it: fc1309, feas1338, t1144, t1156, fc1272, t1228-fc, t1135, t1268-2, t1178, t1297-1a
+pool-run: waiting, place 9: 1 machine drained, 1 machine full, 1 machine held for b308; before it: t1144, t1156, fc1272, t1228-fc, t1135, t1268-2, t1178, t1297-1a
+pool-run: waiting, place 4: 2 machines full, 1 machine held for b308; before it: t1268-2, t1178, t1297-1a
+pool-run: waiting, place 3: 2 machines full, 1 machine held for b308; before it: t1268-2, t1297-1a
+pool-run: waiting, place 3: 1 machine ending too soon for a run of 20 minutes, 1 machine full, 1 machine held for b308; before it: t1268-2, t1297-1a
+pool-run: waiting, place 2: 1 machine ending too soon for a run of 20 minutes, 1 machine full, 1 machine held for b308; before it: t1297-1a
+pool-run: waiting, place 1: 1 machine ending too soon for a run of 20 minutes, 1 machine full, 1 machine held for b308
+pool-run: took i-0aba33eb7d78b652b: emptiest of 1: load 26 of 48, 2 runs
+3b51166e50
+    Finished `dev` profile [optimized] target(s) in 0.21s
+    Finished `dev` profile [optimized] target(s) in 3m 38s
+apps/cobaltite-cli/tests/compile free mf: rc 0 0  lines 10170, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/compile free ibm: rc 0 0  lines 10098, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/compile free gc: rc 0 0  lines 10087, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/compile fixed mf: rc 0 0  lines 113803, with copy 0, COPIES 4: SAME
+apps/cobaltite-cli/tests/compile fixed ibm: rc 0 0  lines 112262, with copy 0, COPIES 4: SAME
+apps/cobaltite-cli/tests/compile fixed gc: rc 0 0  lines 112069, with copy 0, COPIES 4: SAME
+apps/cobaltite-cli/tests/graph/cases/mf free mf: rc 0 0  lines 29099, with copy 1, COPIES 1: SAME
+apps/cobaltite-cli/tests/graph/cases/mf free ibm: rc 0 0  lines 28922, with copy 0, COPIES 1: SAME
+apps/cobaltite-cli/tests/graph/cases/mf free gc: rc 0 0  lines 28900, with copy 0, COPIES 1: SAME
+apps/cobaltite-cli/tests/graph/cases/mf fixed mf: rc 0 0  lines 0, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/graph/cases/mf fixed ibm: rc 0 0  lines 0, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/graph/cases/mf fixed gc: rc 0 0  lines 0, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/graph/cases/ibm free mf: rc 0 0  lines 8111, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/graph/cases/ibm free ibm: rc 0 0  lines 8213, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/graph/cases/ibm free gc: rc 0 0  lines 8181, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/graph/cases/ibm fixed mf: rc 0 0  lines 0, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/graph/cases/ibm fixed ibm: rc 0 0  lines 0, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/graph/cases/ibm fixed gc: rc 0 0  lines 0, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/graph/cases/gc free mf: rc 0 0  lines 338, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/graph/cases/gc free ibm: rc 0 0  lines 339, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/graph/cases/gc free gc: rc 0 0  lines 339, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/graph/cases/gc fixed mf: rc 0 0  lines 0, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/graph/cases/gc fixed ibm: rc 0 0  lines 0, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/graph/cases/gc fixed gc: rc 0 0  lines 0, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/graph/cases/ora free mf: rc 0 0  lines 124, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/graph/cases/ora free ibm: rc 0 0  lines 124, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/graph/cases/ora free gc: rc 0 0  lines 124, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/graph/cases/ora fixed mf: rc 0 0  lines 0, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/graph/cases/ora fixed ibm: rc 0 0  lines 0, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/graph/cases/ora fixed gc: rc 0 0  lines 0, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/flow/programs free mf: rc 0 0  lines 24, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/flow/programs free ibm: rc 0 0  lines 24, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/flow/programs free gc: rc 0 0  lines 24, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/flow/programs fixed mf: rc 0 0  lines 1865, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/flow/programs fixed ibm: rc 0 0  lines 1870, with copy 0, COPIES 0: SAME
+apps/cobaltite-cli/tests/flow/programs fixed gc: rc 0 0  lines 1870, with copy 0, COPIES 0: SAME
+tools/ai-loop/sample free mf: rc 0 0  lines 3, with copy 0, COPIES 0: SAME
+tools/ai-loop/sample free ibm: rc 0 0  lines 3, with copy 0, COPIES 0: SAME
+tools/ai-loop/sample free gc: rc 0 0  lines 3, with copy 0, COPIES 0: SAME
+tools/ai-loop/sample fixed mf: rc 0 0  lines 3095, with copy 208, COPIES 28: SAME
+tools/ai-loop/sample fixed ibm: rc 0 0  lines 3095, with copy 208, COPIES 28: SAME
+tools/ai-loop/sample fixed gc: rc 0 0  lines 3095, with copy 208, COPIES 28: SAME
+testdata/koopa free mf: rc 0 0  lines 0, with copy 0, COPIES 0: SAME
+testdata/koopa free ibm: rc 0 0  lines 0, with copy 0, COPIES 0: SAME
+testdata/koopa free gc: rc 0 0  lines 0, with copy 0, COPIES 0: SAME
+testdata/koopa fixed mf: rc 0 0  lines 0, with copy 0, COPIES 0: SAME
+testdata/koopa fixed ibm: rc 0 0  lines 0, with copy 0, COPIES 0: SAME
+testdata/koopa fixed gc: rc 0 0  lines 0, with copy 0, COPIES 0: SAME
+crates/cobaltite-parser/tests free mf: rc 0 0  lines 810, with copy 0, COPIES 0: SAME
+crates/cobaltite-parser/tests free ibm: rc 0 0  lines 770, with copy 0, COPIES 0: SAME
+crates/cobaltite-parser/tests free gc: rc 0 0  lines 770, with copy 0, COPIES 0: SAME
+crates/cobaltite-parser/tests fixed mf: rc 0 0  lines 13, with copy 0, COPIES 0: SAME
+crates/cobaltite-parser/tests fixed ibm: rc 0 0  lines 13, with copy 0, COPIES 0: SAME
+crates/cobaltite-parser/tests fixed gc: rc 0 0  lines 13, with copy 0, COPIES 0: SAME
+== the programs of the review with COPY alone: graph, coverage
+CMTS.cbl: /home/ubuntu/t/tmp/basecmp/r/CMTS.cbl: could not be parsed
+CMTS.cbl:7:21: error: Incomplete parse. Last successful match: procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 9:12.
+CMTS.cbl: /home/ubuntu/t/tmp/basecmp/r/CMTS.cbl: could not be parsed
+CMTS.cbl:7:21: error: Incomplete parse. Last successful match: procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 9:12.
+graph SAME
+cp: cannot stat 'CMTS.json': No such file or directory
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+  File "<string>", line 3, in <genexpr>
+FileNotFoundError: [Errno 2] No such file or directory: 'CMTS.o'
+COND2 old alone = new alone: True | added to the old file: 1 record
+CONT old alone = new alone: True | added to the old file: 1 record
+CONW22 old alone = new alone: True | added to the old file: 1 record
+LEAD old alone = new alone: True | added to the old file: 1 record
+TRAIL old alone = new alone: True | added to the old file: 1 record
+WHENS2 old alone = new alone: True | added to the old file: 1 record
+== each token: the statement which copied it in by its chain, and by the nodes before it (the rule of before)
+tests passed 1 failed 0
+tests passed 388 failed 0
+tests passed 3534 failed 0
+167335 programs, 3355 with text of COPY; tokens of copied text told alike: 7292083; of text by another statement: 643387 in 2242 programs
+tokens of COPY alone which are told otherwise: 53
+      1 DIFF "\n" ("/tmp//DIFF.cpy", 4, 22) old=[] new=[("", 10, 12)]
+      1 DIFF "\n" ("/tmp//DIFF.cpy", 3, 39) old=[] new=[("", 10, 12)]
+      1 DIFF "\n" ("/tmp//DIFF.cpy", 2, 22) old=[] new=[("", 10, 12)]
+      1 DIFF "\n" ("/tmp//DIFF.cpy", 1, 38) old=[] new=[("", 10, 12)]
+      1 DIFF "WS-" ("/tmp//DIFF.cpy", 3, 24) old=[] new=[("", 10, 12)]
+      1 DIFF "DISPLAY" ("/tmp//DIFF.cpy", 4, 12) old=[] new=[("", 10, 12)]
+      1 DIFF "DISPLAY" ("/tmp//DIFF.cpy", 2, 12) old=[] new=[("", 10, 12)]
+      1 DIFF "COMPUTE" ("/tmp//DIFF.cpy", 3, 12) old=[] new=[("", 10, 12)]
+      1 DIFF "COMPUTE" ("/tmp//DIFF.cpy", 1, 12) old=[] new=[("", 10, 12)]
+      1 DIFF "C" ("/tmp//DIFF.cpy", 4, 20) old=[] new=[("", 10, 12)]
+      1 DIFF "C" ("/tmp//DIFF.cpy", 3, 20) old=[] new=[("", 10, 12)]
+      1 DIFF "C" ("/tmp//DIFF.cpy", 2, 20) old=[] new=[("", 10, 12)]
+      1 DIFF "C" ("/tmp//DIFF.cpy", 1, 20) old=[] new=[("", 10, 12)]
+      1 DIFF "B" ("/tmp//DIFF.cpy", 3, 36) old=[] new=[("", 10, 12)]
+      1 DIFF "B" ("/tmp//DIFF.cpy", 1, 36) old=[] new=[("", 10, 12)]
+      1 DIFF "B" ("/tmp//DIFF.cpy", 1, 33) old=[] new=[("", 10, 12)]
+      1 DIFF "A" ("/tmp//DIFF.cpy", 3, 33) old=[] new=[("", 10, 12)]
+      1 DIFF "A" ("/tmp//DIFF.cpy", 1, 30) old=[] new=[("", 10, 12)]
+      1 DIFF "=" ("/tmp//DIFF.cpy", 3, 22) old=[] new=[("", 10, 12)]
+      1 DIFF "=" ("/tmp//DIFF.cpy", 1, 22) old=[] new=[("", 10, 12)]
+      1 DIFF "." ("/tmp//DIFF.cpy", 4, 21) old=[] new=[("", 10, 12)]
+      1 DIFF "." ("/tmp//DIFF.cpy", 3, 38) old=[] new=[("", 10, 12)]
+      1 DIFF "." ("/tmp//DIFF.cpy", 2, 21) old=[] new=[("", 10, 12)]
+      1 DIFF "." ("/tmp//DIFF.cpy", 1, 37) old=[] new=[("", 10, 12)]
+      1 DIFF "-" ("/tmp//DIFF.cpy", 3, 34) old=[] new=[("", 10, 12)]
+      1 DIFF "-" ("/tmp//DIFF.cpy", 3, 32) old=[] new=[("", 10, 12)]
+      1 DIFF "-" ("/tmp//DIFF.cpy", 1, 35) old=[] new=[("", 10, 12)]
+      1 DIFF "-" ("/tmp//DIFF.cpy", 1, 31) old=[] new=[("", 10, 12)]
+      1 DIFF "-" ("/tmp//DIFF.cpy", 1, 29) old=[] new=[("", 10, 12)]
+      1 DIFF ")" ("/tmp//DIFF.cpy", 3, 37) old=[] new=[("", 10, 12)]
+      1 DIFF ")" ("/tmp//DIFF.cpy", 1, 34) old=[] new=[("", 10, 12)]
+      1 DIFF "(" ("/tmp//DIFF.cpy", 3, 35) old=[] new=[("", 10, 12)]
+      1 DIFF "(" ("/tmp//DIFF.cpy", 1, 32) old=[] new=[("", 10, 12)]
+      1 DIFF " " ("/tmp//DIFF.cpy", 4, 7) old=[] new=[("", 10, 12)]
+      1 DIFF " " ("/tmp//DIFF.cpy", 4, 19) old=[] new=[("", 10, 12)]
+      1 DIFF " " ("/tmp//DIFF.cpy", 3, 7) old=[] new=[("", 10, 12)]
+      1 DIFF " " ("/tmp//DIFF.cpy", 3, 23) old=[] new=[("", 10, 12)]
+      1 DIFF " " ("/tmp//DIFF.cpy", 3, 21) old=[] new=[("", 10, 12)]
+      1 DIFF " " ("/tmp//DIFF.cpy", 3, 19) old=[] new=[("", 10, 12)]
+      1 DIFF " " ("/tmp//DIFF.cpy", 2, 7) old=[] new=[("", 10, 12)]

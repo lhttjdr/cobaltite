@@ -1,0 +1,78 @@
+pool-run: waiting, place 9: 2 machines full, 1 machine held for b310, 1 machine with a full disk; before it: t1340try, t1395f, t1297-2a, t1272-controls, t1232ctl, t1328-base, t1272, t1272-base
+pool-run: waiting, place 8: 2 machines full, 1 machine held for b310, 1 machine with a full disk; before it: t1340try, t1395f, t1297-2a, t1272-controls, t1232ctl, t1272, t1272-base
+pool-run: waiting, place 9: 3 machines full, 1 machine held for b310, 1 machine starting; before it: b309des, t1340try, t1395f, t1297-2a, t1272-controls, t1232ctl, t1272, t1272-base
+pool-run: waiting, place 7: 3 machines full, 1 machine held for b310, 1 machine starting; before it: t1340try, t1395f, t1272-controls, t1232ctl, t1272, t1272-base
+pool-run: waiting, place 5: 3 machines full, 1 machine held for b310, 1 machine starting; before it: t1272-controls, t1232ctl, t1272, t1272-base
+pool-run: waiting, place 5: 2 machines full, 1 machine held for b310, 1 machine starting, 1 machine with a full disk; before it: t1272-controls, t1232ctl, t1272, t1272-base
+pool-run: waiting, place 4: 3 machines full, 2 machines held for b310; before it: b309des, t1272, t1272-base
+pool-run: waiting, place 2: 3 machines full, 2 machines held for b310; before it: t1272-base
+pool-run: took i-05d8e7c61401a68db: emptiest of 1: load 82 of 96, 2 runs
+pool-run: a run of t1317 is still under way on the machine; waiting
+test a_read_only_file_system_hrlhlpdf613u907_hrlhlhpdfa07 ... ok
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test rows_of_indexed_files_have_their_programs ... ok
+test rows_of_one_path_have_their_programs ... ok
+test rows_of_checks_have_their_programs ... ok
+test selection::selection_for_several_tables ... ok
+test selection::selection_of_cases ... ok
+test every_row_has_its_program ... ok
+test selection::ids_of_the_tables_of_the_repository ... ok
+test record_clause_and_debugging_hrlhlhpdf40i ... ok
+test any_length_as_the_guide_tells_hrlhlhpdf403 ... ok
+test read_into_of_gnucobol_as_the_guide_tells ... ok
+test changed_names_of_copy_hrlhlhcomp02 ... ok
+test go_to_out_of_phrases_as_the_guide_tells_hrlhlhpdfc01_hrlhlhpdf804 ... ok
+test the_page_of_other_results_has_the_message_of_files_1030 ... ok
+test characters_to_numbers_of_gnucobol_as_the_guide_tells ... ok
+test suppressed_keys_as_the_guide_tells_fhmisc_hrlhlhpdf209_hrlhlpdf613u903 ... ok
+test check_tells_what_the_record_clause_needs_hrlhlhnotn ... ok
+test an_indexed_file_with_its_name_as_written_3021_3_602_50_p124 ... ok
+test groups_with_something_behind_as_the_guide_tells_hrlhlhpdf40f ... ok
+test justified_items_as_the_guide_tells_hrlhlhpdfa02_hrlhlhpdfb04_hrcdrhcdir3u ... ok
+test numbers_in_a_table_as_the_guide_tells_hrlhlhpdf40f ... ok
+test read_into_as_the_guide_tells ... ok
+test dev_stdout_is_a_device_however_it_is_redirected ... ok
+test return_into_of_a_short_record_as_the_guide_tells_hrlhlhpdfc04_hrlhlhpdfa01 ... ok
+test read_into_of_one_description_as_the_guide_tells ... ok
+test from_as_the_guide_tells_hrlhlhpdfc0e_hrcdrhcdir8u_guid_04c1cff2 ... ok
+test record_zero_not_optional_and_refused_statements_as_the_guide_tells_emrunt_hrlhlhpdf209 ... ok
+test a_report_with_both_kinds_of_write_as_the_guide_tells_hrlhlhpdfc0e ... ok
+test file_statuses_as_the_guide_tells ... ok
+test sort_after_a_procedure_left_by_go_to_as_the_guide_tells_hrlhlhpdfc04 ... ok
+test the_new_file_of_the_guide_on_indexed_files_hrlhlhpdfc0e ... ok
+test record_delimiter_as_the_guide_tells_ufi053_hrlhlhpdf209_guid_de0af376 ... ok
+test sort_in_a_procedure_of_sort_as_the_guide_tells_hrlhlhpdfc04 ... ok
+test a_constant_in_the_record_clause_as_the_guide_tells_hrlhlhclanu014f005 has been running for over 60 seconds
+test file_cases has been running for over 60 seconds
+test files_as_the_guide_tells has been running for over 60 seconds
+test groups_which_a_statement_fills_as_the_guide_tells_hrlhlhpdf40f has been running for over 60 seconds
+test initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9 has been running for over 60 seconds
+test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 has been running for over 60 seconds
+test numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f has been running for over 60 seconds
+test older_indexed_files_of_java has been running for over 60 seconds
+test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 has been running for over 60 seconds
+test spaces_at_the_end_of_a_file_name_as_the_guide_tells has been running for over 60 seconds
+test subscripts_outside_as_the_guide_tells_hrcdrhcdir1i_hrcdrhcdir6q has been running for over 60 seconds
+test the_guide_on_the_end_of_a_short_record_hrlhlhpdfc0e has been running for over 60 seconds
+test totals_of_a_report_as_the_guide_tells_hrlhlhrwri11 has been running for over 60 seconds
+test older_indexed_files_of_java ... ok
+test value_of_file_id_as_the_guide_tells_hrlhlhpdf40s ... ok
+test unbounded_tables_as_the_guide_tells_hrlhlhpdf40f has been running for over 60 seconds
+test subscripts_outside_as_the_guide_tells_hrcdrhcdir1i_hrcdrhcdir6q ... ok
+test spaces_at_the_end_of_a_file_name_as_the_guide_tells ... ok
+test totals_of_a_report_as_the_guide_tells_hrlhlhrwri11 ... ok
+test the_guide_on_the_end_of_a_short_record_hrlhlhpdfc0e ... ok
+test unbounded_tables_as_the_guide_tells_hrlhlhpdf40f ... ok
+test a_constant_in_the_record_clause_as_the_guide_tells_hrlhlhclanu014f005 ... ok
+test initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9 ... ok
+test groups_which_a_statement_fills_as_the_guide_tells_hrlhlhpdf40f ... ok
+test files_as_the_guide_tells ... ok
+test numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f ... ok
+test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 ... ok
+test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 ... ok
+test file_cases ... ok
+test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 340.05s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.36s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
+pool-run: sccache: Compile requests 4 Cache hits 0 Cache misses 2 Non-cacheable calls 2 

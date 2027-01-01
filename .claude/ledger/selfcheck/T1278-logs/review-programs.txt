@@ -1,0 +1,802 @@
+=== rp-function probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 x pic x(10).
+procedure division using x.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 n pic 9(4) value 3.
+01 e pic zz9 value 5.
+01 g.
+ 02 a pic x(5) value "abcde".
+ 02 b pic x(5) value "fghij".
+01 p pointer.
+01 t.
+ 02 r pic x(10) occurs 3 indexed by i.
+01 s5 pic s9(4) comp-5 value 3.
+01 c5 pic 9(9) comp-5 value 3.
+procedure division.
+call "P1" using function upper-case(x10)
+display "end"
+stop run.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 x pic x(10).
+procedure division using x.
+display "in"
+goback.
+end program P1.
+--- out
+GUESS
+=== rp-length-long probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 x pic x(10).
+procedure division using x.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 n pic 9(4) value 3.
+01 e pic zz9 value 5.
+01 g.
+ 02 a pic x(5) value "abcde".
+ 02 b pic x(5) value "fghij".
+01 p pointer.
+01 t.
+ 02 r pic x(10) occurs 3 indexed by i.
+01 s5 pic s9(4) comp-5 value 3.
+01 c5 pic 9(9) comp-5 value 3.
+procedure division.
+call "P1" using x10(1:3)
+display "end"
+stop run.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 x pic x(10).
+procedure division using x.
+display "in"
+goback.
+end program P1.
+--- out
+GUESS
+=== rp-content probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 x pic x(10).
+procedure division using x.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 n pic 9(4) value 3.
+01 e pic zz9 value 5.
+01 g.
+ 02 a pic x(5) value "abcde".
+ 02 b pic x(5) value "fghij".
+01 p pointer.
+01 t.
+ 02 r pic x(10) occurs 3 indexed by i.
+01 s5 pic s9(4) comp-5 value 3.
+01 c5 pic 9(9) comp-5 value 3.
+procedure division.
+call "P1" using by content x10
+display "end"
+stop run.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 x pic x(10).
+procedure division using x.
+display "in"
+goback.
+end program P1.
+--- out
+GUESS
+=== rp-group probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 x pic x(10).
+procedure division using x.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 n pic 9(4) value 3.
+01 e pic zz9 value 5.
+01 g.
+ 02 a pic x(5) value "abcde".
+ 02 b pic x(5) value "fghij".
+01 p pointer.
+01 t.
+ 02 r pic x(10) occurs 3 indexed by i.
+01 s5 pic s9(4) comp-5 value 3.
+01 c5 pic 9(9) comp-5 value 3.
+procedure division.
+call "P1" using g
+display "end"
+stop run.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 x pic x(10).
+procedure division using x.
+display "in"
+goback.
+end program P1.
+--- out
+GUESS
+=== rp-edited probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 x pic x(3).
+procedure division using x.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 n pic 9(4) value 3.
+01 e pic zz9 value 5.
+01 g.
+ 02 a pic x(5) value "abcde".
+ 02 b pic x(5) value "fghij".
+01 p pointer.
+01 t.
+ 02 r pic x(10) occurs 3 indexed by i.
+01 s5 pic s9(4) comp-5 value 3.
+01 c5 pic 9(9) comp-5 value 3.
+procedure division.
+call "P1" using e
+display "end"
+stop run.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 x pic x(3).
+procedure division using x.
+display "in"
+goback.
+end program P1.
+--- out
+GUESS
+=== rp-element probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 x pic x(10).
+procedure division using x.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 n pic 9(4) value 3.
+01 e pic zz9 value 5.
+01 g.
+ 02 a pic x(5) value "abcde".
+ 02 b pic x(5) value "fghij".
+01 p pointer.
+01 t.
+ 02 r pic x(10) occurs 3 indexed by i.
+01 s5 pic s9(4) comp-5 value 3.
+01 c5 pic 9(9) comp-5 value 3.
+procedure division.
+call "P1" using r(n)
+display "end"
+stop run.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 x pic x(10).
+procedure division using x.
+display "in"
+goback.
+end program P1.
+--- out
+GUESS
+=== rp-long-literal probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 x pic x(10).
+procedure division using x.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 n pic 9(4) value 3.
+01 e pic zz9 value 5.
+01 g.
+ 02 a pic x(5) value "abcde".
+ 02 b pic x(5) value "fghij".
+01 p pointer.
+01 t.
+ 02 r pic x(10) occurs 3 indexed by i.
+01 s5 pic s9(4) comp-5 value 3.
+01 c5 pic 9(9) comp-5 value 3.
+procedure division.
+call "P1" using "abcdefghijkl"
+display "end"
+stop run.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 x pic x(10).
+procedure division using x.
+display "in"
+goback.
+end program P1.
+--- out
+GUESS
+=== rp-short-literal probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 x pic x(10).
+procedure division using x.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 n pic 9(4) value 3.
+01 e pic zz9 value 5.
+01 g.
+ 02 a pic x(5) value "abcde".
+ 02 b pic x(5) value "fghij".
+01 p pointer.
+01 t.
+ 02 r pic x(10) occurs 3 indexed by i.
+01 s5 pic s9(4) comp-5 value 3.
+01 c5 pic 9(9) comp-5 value 3.
+procedure division.
+call "P1" using "abc"
+display "end"
+stop run.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 x pic x(10).
+procedure division using x.
+display "in"
+goback.
+end program P1.
+--- out
+GUESS
+=== rp-spaces probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 x pic x(10).
+procedure division using x.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 n pic 9(4) value 3.
+01 e pic zz9 value 5.
+01 g.
+ 02 a pic x(5) value "abcde".
+ 02 b pic x(5) value "fghij".
+01 p pointer.
+01 t.
+ 02 r pic x(10) occurs 3 indexed by i.
+01 s5 pic s9(4) comp-5 value 3.
+01 c5 pic 9(9) comp-5 value 3.
+procedure division.
+call "P1" using spaces
+display "end"
+stop run.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 x pic x(10).
+procedure division using x.
+display "in"
+goback.
+end program P1.
+--- out
+GUESS
+=== rp-pointer probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 q pointer.
+procedure division using q.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 n pic 9(4) value 3.
+01 e pic zz9 value 5.
+01 g.
+ 02 a pic x(5) value "abcde".
+ 02 b pic x(5) value "fghij".
+01 p pointer.
+01 t.
+ 02 r pic x(10) occurs 3 indexed by i.
+01 s5 pic s9(4) comp-5 value 3.
+01 c5 pic 9(9) comp-5 value 3.
+procedure division.
+call "P1" using p
+display "end"
+stop run.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 q pointer.
+procedure division using q.
+display "in"
+goback.
+end program P1.
+--- out
+GUESS
+=== rp-address probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 q pointer.
+procedure division using by value q.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 n pic 9(4) value 3.
+01 e pic zz9 value 5.
+01 g.
+ 02 a pic x(5) value "abcde".
+ 02 b pic x(5) value "fghij".
+01 p pointer.
+01 t.
+ 02 r pic x(10) occurs 3 indexed by i.
+01 s5 pic s9(4) comp-5 value 3.
+01 c5 pic 9(9) comp-5 value 3.
+procedure division.
+call "P1" using by value address of x10
+display "end"
+stop run.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 q pointer.
+procedure division using by value q.
+display "in"
+goback.
+end program P1.
+--- out
+GUESS
+=== rp-address-taken probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 q pointer.
+procedure division using by value q.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 n pic 9(4) value 3.
+01 e pic zz9 value 5.
+01 g.
+ 02 a pic x(5) value "abcde".
+ 02 b pic x(5) value "fghij".
+01 p pointer.
+01 t.
+ 02 r pic x(10) occurs 3 indexed by i.
+01 s5 pic s9(4) comp-5 value 3.
+01 c5 pic 9(9) comp-5 value 3.
+procedure division.
+call "P1" using address of x10
+display "end"
+stop run.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 q pointer.
+procedure division using by value q.
+display "in"
+goback.
+end program P1.
+--- out
+GUESS
+=== rp-pointer-text probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 x pic x(10).
+procedure division using x.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 n pic 9(4) value 3.
+01 e pic zz9 value 5.
+01 g.
+ 02 a pic x(5) value "abcde".
+ 02 b pic x(5) value "fghij".
+01 p pointer.
+01 t.
+ 02 r pic x(10) occurs 3 indexed by i.
+01 s5 pic s9(4) comp-5 value 3.
+01 c5 pic 9(9) comp-5 value 3.
+procedure division.
+call "P1" using p
+display "end"
+stop run.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 x pic x(10).
+procedure division using x.
+display "in"
+goback.
+end program P1.
+--- out
+GUESS
+=== rp-two-both probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 v pic 9(4) comp-5.
+procedure division using by value v.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 n pic 9(4) value 3.
+01 e pic zz9 value 5.
+01 g.
+ 02 a pic x(5) value "abcde".
+ 02 b pic x(5) value "fghij".
+01 p pointer.
+01 t.
+ 02 r pic x(10) occurs 3 indexed by i.
+01 s5 pic s9(4) comp-5 value 3.
+01 c5 pic 9(9) comp-5 value 3.
+procedure division.
+call "P1" using n n
+display "end"
+stop run.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 v pic 9(4) comp-5.
+procedure division using by value v.
+display "in"
+goback.
+end program P1.
+--- out
+GUESS
+=== rp-warn-value probe (ours)
+--- status 0 dialect MF compiled yes java yes
+$set prototype"warning"
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 v pic s9(4) comp-5.
+procedure division using by value v.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 n pic 9(4) value 3.
+01 e pic zz9 value 5.
+01 g.
+ 02 a pic x(5) value "abcde".
+ 02 b pic x(5) value "fghij".
+01 p pointer.
+01 t.
+ 02 r pic x(10) occurs 3 indexed by i.
+01 s5 pic s9(4) comp-5 value 3.
+01 c5 pic 9(9) comp-5 value 3.
+procedure division.
+call "P1" using s5 s5
+display "end"
+stop run.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 v pic s9(4) comp-5.
+procedure division using by value v.
+display "in"
+goback.
+end program P1.
+--- out
+GUESS
+=== rp-varying-group probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 x.
+ 02 xx pic x(10).
+procedure division using x.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 n pic 9(4) value 3.
+01 e pic zz9 value 5.
+01 g.
+ 02 a pic x(5) value "abcde".
+ 02 b pic x(5) value "fghij".
+01 p pointer.
+01 t.
+ 02 r pic x(10) occurs 3 indexed by i.
+01 s5 pic s9(4) comp-5 value 3.
+01 c5 pic 9(9) comp-5 value 3.
+procedure division.
+call "P1" using x10
+display "end"
+stop run.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 x.
+ 02 xx pic x(10).
+procedure division using x.
+display "in"
+goback.
+end program P1.
+--- out
+GUESS
+=== rp-numeric-same probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 v pic 9(4).
+procedure division using v.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 n pic 9(4) value 3.
+01 e pic zz9 value 5.
+01 g.
+ 02 a pic x(5) value "abcde".
+ 02 b pic x(5) value "fghij".
+01 p pointer.
+01 t.
+ 02 r pic x(10) occurs 3 indexed by i.
+01 s5 pic s9(4) comp-5 value 3.
+01 c5 pic 9(9) comp-5 value 3.
+procedure division.
+call "P1" using n
+display "end"
+stop run.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 v pic 9(4).
+procedure division using v.
+display "in"
+goback.
+end program P1.
+--- out
+GUESS
+=== rp-content-number probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 v pic 9(4).
+procedure division using v.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 n pic 9(4) value 3.
+01 e pic zz9 value 5.
+01 g.
+ 02 a pic x(5) value "abcde".
+ 02 b pic x(5) value "fghij".
+01 p pointer.
+01 t.
+ 02 r pic x(10) occurs 3 indexed by i.
+01 s5 pic s9(4) comp-5 value 3.
+01 c5 pic 9(9) comp-5 value 3.
+procedure division.
+call "P1" using by content n
+display "end"
+stop run.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 v pic 9(4).
+procedure division using v.
+display "in"
+goback.
+end program P1.
+--- out
+GUESS
+=== rp-value-content probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 v pic s9(4) comp-5.
+procedure division using by value v.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 n pic 9(4) value 3.
+01 e pic zz9 value 5.
+01 g.
+ 02 a pic x(5) value "abcde".
+ 02 b pic x(5) value "fghij".
+01 p pointer.
+01 t.
+ 02 r pic x(10) occurs 3 indexed by i.
+01 s5 pic s9(4) comp-5 value 3.
+01 c5 pic 9(9) comp-5 value 3.
+procedure division.
+call "P1" using by content s5
+display "end"
+stop run.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 v pic s9(4) comp-5.
+procedure division using by value v.
+display "in"
+goback.
+end program P1.
+--- out
+GUESS
+=== rp-linkage-length probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 x pic x(10).
+procedure division using x.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 n pic 9(4) value 3.
+01 e pic zz9 value 5.
+01 g.
+ 02 a pic x(5) value "abcde".
+ 02 b pic x(5) value "fghij".
+01 p pointer.
+01 t.
+ 02 r pic x(10) occurs 3 indexed by i.
+01 s5 pic s9(4) comp-5 value 3.
+01 c5 pic 9(9) comp-5 value 3.
+procedure division.
+move 12 to n
+call "P1" using x10(n:)
+display "end"
+stop run.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 x pic x(10).
+procedure division using x.
+display "in"
+goback.
+end program P1.
+--- out
+GUESS
+=== rp-exception probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 x pic x(10).
+procedure division using x.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 n pic 9(4) value 3.
+01 e pic zz9 value 5.
+01 g.
+ 02 a pic x(5) value "abcde".
+ 02 b pic x(5) value "fghij".
+01 p pointer.
+01 t.
+ 02 r pic x(10) occurs 3 indexed by i.
+01 s5 pic s9(4) comp-5 value 3.
+01 c5 pic 9(9) comp-5 value 3.
+procedure division.
+call "P1" using x10 on exception display "no" end-call
+display "end"
+stop run.
+end program M.
+--- out
+GUESS
+=== rp-exception-misfit probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 x pic x(10).
+procedure division using x.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 n pic 9(4) value 3.
+01 e pic zz9 value 5.
+01 g.
+ 02 a pic x(5) value "abcde".
+ 02 b pic x(5) value "fghij".
+01 p pointer.
+01 t.
+ 02 r pic x(10) occurs 3 indexed by i.
+01 s5 pic s9(4) comp-5 value 3.
+01 c5 pic 9(9) comp-5 value 3.
+procedure division.
+call "P1" using x10 x10 on exception display "no" end-call
+display "end"
+stop run.
+end program M.
+--- out
+GUESS

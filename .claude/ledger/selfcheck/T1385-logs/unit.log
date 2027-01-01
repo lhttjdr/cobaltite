@@ -1,0 +1,407 @@
+pool-run: took i-0803bfba8d499862e: it ran there last, and it is at most half full: load 22 of 96, 2 runs
+4c985b031 PERFORM VARYING: an expression in FROM or BY is told as ours, which no page has
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/control_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4f87bddb916f47cc/out/control_cases-4f87bddb916f47cc)
+
+running 6 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test guide_on_after ... ok
+test rows_and_programs ... ok
+test guide_on_value ... ok
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test control_cases ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.05s
+
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a7fb709f3b91c639/out/three_ways-a7fb709f3b91c639)
+
+running 36 tests
+
+thread 'results::a_program_varies_only_by_hand' (161317) panicked at apps/cobaltite-cli/tests/three_ways/results.rs:33:35:
+apps/cobaltite-cli/tests/three_ways/results.tsv: 01 varies, and the line has to say why
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test differences_need_a_line ... ok
+test results::a_program_which_does_not_run_any_more_is_told ... ok
+test results::what_is_gone_is_told_by_test ... ok
+test results::a_slow_machine_is_no_change ... ok
+test three_ways_worker ... ignored, a process of three_ways
+test the_program_which_nobody_calls_starts ... ok
+test selection::what_a_case_tells_is_no_finding ... ok
+test results_of_run ... ok
+test selection::names_of_a_selection ... ok
+test ways::tests::a_refused_source_is_split ... ok
+test selection::a_name_without_a_program_is_an_error ... ok
+test ways::tests::a_panic_is_always_a_difference ... ok
+test ways::tests::a_result_has_all_that_is_seen ... ok
+test results::a_program_varies_only_by_hand ... ok
+test results::changed_results_are_told ... ok
+test folders_of_ended_runs_are_removed ... ok
+test ways::tests::each_end_with_1_of_a_command_is_told ... ok
+test ways::tests::what_does_not_end_or_is_not_the_same_twice_is_a_difference ... ok
+test ways::tests::a_result_is_that_of_two_runs ... ok
+test ways::tests::the_real_commands_decide ... ok
+test ways::tests::a_way_which_shows_nothing_before_its_error_is_silent ... ok
+test ways::tests::each_dialect_which_runs_has_its_rules ... ok
+test a_worker_has_one_processor ... ok
+test ways::tests::no_process_stays_behind ... ok
+test programs_are_found_in_the_text_of_tests ... ok
+    Finished `dev` profile [optimized] target(s) in 0.17s
+test differences_of_the_probe_have_whole_names ... ok
+test selection::programs_of_the_case_tables ... ok
+test a_turn_asks_for_the_new_place_hrlhlhdpf60ru032_hrlhlhpdfa02_hrlhlhpdfc03 ... ok
+test marks_change_nothing ... ok
+test no_other_program_of_the_tests_has_text_before_it ... ok
+test long_lines_of_programs_are_parted_hrlhlhintr01u008 ... ok
+test a_class_which_cannot_start_is_not_yet ... ok
+ids of the graphs of 1229 programs
+test ids_of_the_graphs_of_the_case_tables ... ok
+test coverage_of_java_is_that_of_run has been running for over 60 seconds
+test ids_of_coverage_are_those_of_the_graph has been running for over 60 seconds
+test three_ways has been running for over 60 seconds
+coverage of Java: 323 of 930 programs; told 0: 332, told 1: 2011; not known:
+  112 An exception left their paragraph.
+  21 No line of Java tells whether control came to the start of these sections and paragraphs.
+  92 No line of Java tells whether these edges were taken.
+  75 Their class is not in <classes>, or they have no Java code.
+  443 They have no Java code.
+not compared:
+  111 EXEC SQL, CICS or DL/I, which needs a description of the input
+  7 a dialect without rules
+  279 a program which Java does not take
+  2 a program which does not do the same twice, or not the same in Java
+  85 a program which run does not take
+  2 a program which run refuses before it starts
+  17 a program whose run and Java end with different messages
+  104 a version whose storage rules are not known
+test coverage_of_java_is_that_of_run ... ok
+ids of coverage: 2184 statements of 329 programs, of 632; with EXEC, WHENEVER, INVOKE, declaratives: [28, 0, 7, 3]
+test ids_of_coverage_are_those_of_the_graph ... ok
+three_ways: 8 of 63802 programs of the tests, in 17 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 8 programs: 0 refused by run too, 8 compiled, 8 in Java, 0 differ, in 17 s
+three_ways: 41 tests followed only in part, as they have too many steps
+three_ways: 1263 tests in which no program is found
+three_ways: 8 of 75429 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+
+test result: ok. 35 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 99.33s
+
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 10.68s
+  Executable tests/gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-java/c5356b3075a55cd0/out/gnucobol-c5356b3075a55cd0)
+  Executable tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-java/8eb3f3db91c0b1b2/out/micro_focus-8eb3f3db91c0b1b2)
+  Executable tests/programs.rs (/home/ubuntu/t/debug/build/cobaltite-java/42ddf6f8ed550a11/out/programs-42ddf6f8ed550a11)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-java/c5356b3075a55cd0/out/gnucobol-c5356b3075a55cd0)
+
+running 40 tests
+test floating_point_as_text ... ok
+test rules_of_both_compilers ... ok
+test how_functions_look ... ok
+test pages_and_lengths_of_files ... ok
+test names_for_devices ... ok
+test data_and_texts ... ok
+test keyed_files ... ok
+test what_is_refused ... ok
+test names_in_items ... ok
+test files_which_do_not_fit ... ok
+test debugging_lines ... ok
+test passing_floating_point ... ok
+test unsigned_comp_5_of_8_bytes ... ok
+test shown_arguments_of_random ... ok
+test native_numbers ... ok
+test a_minus_sign_after_a_closing_quote ... ok
+test comparing_floating_point ... ok
+test pointers ... ok
+test lines_of_a_printer ... ok
+test records ... ok
+test inspected_signed_numbers ... ok
+test a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation ... ok
+test floating_point ... ok
+test passing_values ... ok
+test lengths_by_record_contains ... ok
+test sorted ... ok
+test control_characters_in_lines ... ok
+test arithmetic ... ok
+test corresponding ... ok
+test functions_without_exact_result ... ok
+test programs ... ok
+test functions_and_division_by_zero ... ok
+test shown_arguments_and_checked_powers ... ok
+test records_of_different_lengths ... ok
+test a_plain_sender_is_read_again_for_each_item ... ok
+test pages ... ok
+test zoned_moves ... ok
+test tables_powers_and_shown_numbers ... ok
+test accept ... ok
+test numbers_which_are_not_digits ... ok
+
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.21s
+
+     Running tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-java/8eb3f3db91c0b1b2/out/micro_focus-8eb3f3db91c0b1b2)
+
+running 167 tests
+test bit_items_are_refused_hrlhlhpdf40q ... ok
+test chain_refusal_keeps_lowering_errors_of_other_sources ... ok
+test binary_with_fewer_bytes_than_its_picture_is_refused_as_by_run_udt046_hrlhlhpdf40q ... ok
+test comp_unpacked_is_refused_t0603_zms1742952256573 ... ok
+test constants_with_offsets_outside_linkage_and_lengths_of_tables_are_refused_as_by_run_udt047_udt048_hrlhlhpdf40r ... ok
+test comp_5_keeps_its_bytes ... ok
+test data_without_value ... ok
+test an_undeclared_word_of_assign_is_an_item_hrlhlhpdf209_bkfhfhnames005 ... ok
+test constants_of_level_78 ... ok
+test date_compiled_in_a_constant_hrlhlhpdf40r ... ok
+test command_line_linkage ... ok
+test arithmetic_with_all_the_bytes_of_comp_5_hrlhlhclanu943 ... ok
+test currency_strings ... ok
+test assign_to_dynamic ... ok
+test dialect_rm_refused_guid_ffb75d4d_sjz1742952238557 ... ok
+test arguments_of_numval ... ok
+test assign_printer_unspecified_ufi016_hrcdrhcdir1e ... ok
+test a_name_after_a_device_in_assign_hrlhlhpdf209 ... ok
+test comp_1_group_with_dialect_acu_guid_45c29e5b ... ok
+test addresses_of_parameters_and_copies ... ok
+test dbcs_length_unc020_hrlhlhpdf70o ... ok
+test declare ... ok
+test declare_directive ... ok
+test accept_with_indd_hrcdrhcdir3o ... ok
+test assign_printer_default_is_lpt1_on_unix_bkcgcgrmcis002f004 ... ok
+test assign_printer_names_the_file_hrcdrhcdir1e_hrcdrhcdir58 ... ok
+test call_convention_1024_refused_hhmxchmixl19_hrcdrhcdir2m ... ok
+test display_of_numbers ... ok
+test division_by_zero_of_acos ... ok
+test external_indexes ... ok
+test default_byte ... ok
+test configuration_of_jvm_cobol ... ok
+test display_of_numbers_with_p_hrlhlhpdf80d_hrlhlhpdf40g ... ok
+test display_with_outdd_hrcdrhcdir4z_hrlhlhpdf80d ... ok
+test assign_printer_with_a_name_and_several_names_hrcdrhcdir1e_hrlhlhpdf209 ... ok
+test a_word_which_only_assign_has_ufi027_hrcdrhcdir1d_hrlhlhpdf209 ... ok
+test fewer_arguments_refused_where_nothing_checks_hrlhlhpdf620s001 ... ok
+test dialect_ans85_with_coms85_hrcdrhcdirb0 ... ok
+test accept_with_indd_hrcdrhcdir3o_udi078 ... ok
+test binary_of_bytes_and_comp_x ... ok
+test filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51 ... ok
+test alphabet_numbers_from_alphastart_hrcdrhcdir15 ... ok
+test dialect_rm_storage_sjz1742952238557 ... ok
+test empty_else_and_when_other_and_then_for_than_hrerrhserrn6_hrlhlhpdf60a ... ok
+test devices ... ok
+test division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a ... ok
+test call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030 ... ok
+test filename_mapping ... ok
+test exit_program_gives_a_qualified_item_hrlhlhpdf907 ... ok
+test dbspace_mixed_hrcdrhcdir2j ... ok
+test cobdata_subpaths ... ok
+test display_with_outdd_hrcdrhcdir4z_udi079_udi030 ... ok
+test assign_to_printer_1_prdevc_hrlhlhpdf209_ufi023_hrcdrhcdir1e ... ok
+test fewer_arguments_refused_beside_callbacks_hrlhlhpdf620s001_clentr09 ... ok
+test floating_items_unguaranteed_uar001_hrlhlpdf603s005 ... ok
+test examples_of_the_guide_on_values_given_back_hrlhlhpdf804 ... ok
+test forty_digits ... ok
+test invoked_outside_a_method_of_an_external_class_is_refused_as_by_run_hrlhlhooxt08 ... ok
+test invoked_in_a_call_prototype_is_refused_as_by_run_uca017_hrlhlhooxt08 ... ok
+test fewer_arguments_tested_first_hrlhlhpdf620s001_hrlhlhpdf804 ... ok
+test giving ... ok
+test files_with_headers ... ok
+test initialize_of_tables_with_filler ... ok
+test call_as_hrlhlhpdf804_hrlhlhpdfx02_hrlhlhpdf620s001_hrlhlhpdf620s005 ... ok
+test exit_program_giving_without_a_caller_hrlhlhpdf907 ... ok
+test initialize_of_tables_without_fastinit_2_3_guid_4addae29 ... ok
+test floating_point ... ok
+test filename_mapping_by_version ... ok
+test levels_of_micro_focus_hrcdrhcdir4e ... ok
+test length_of_an_item_in_a_picture_hrlhlhpdf40r ... ok
+test keyboard_and_display_with_a_name_ufi029_prdevc_lhpdf209 ... ok
+test exit_program_giving_evaluates_nothing_without_a_caller_hrlhlhpdf907 ... ok
+test nchar_items_refused_hrlhlhedbc0o ... ok
+test literals_8kfo6_dgq24rhrnihkkfrg_hrlhlhclanu014f001_fhfsha ... ok
+test lines_of_micro_focus ... ok
+test omitted_argument_condition_is_not_translated_hrlhlhpdf60l ... ok
+test literals_without_a_character_son1742953227627 ... ok
+test omitted_parameter_passed_on_is_not_translated_hrlhlhpdf60l ... ok
+test level_78_in_normal_order_chq1747658133654 ... ok
+test filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003 ... ok
+test host_nummove_and_host_numcompare_hrcdrhcdir8u_8t ... ok
+test an_unended_line_before_an_error_hrcdrhcdir4z_udi079 ... ok
+test parameter_count_check_off_hrcdrhcdir51 ... ok
+test examples_of_the_guide_on_the_status_hrlhlhpdfc06_hrcdrhcdir5s ... ok
+test numeric_class_of_binary_udt068_hrlhlhpdf60h ... ok
+test giving_other_items ... ok
+test nonnumeric_items_of_headers_hrlhlhpdf804_hrlhlhpdf620s007_uca022 ... ok
+test os_vs_arithmetic ... ok
+test moves_to_comp_5_with_trunc_acu_guid_04c1cff2 ... ok
+test lines_without_platform_refused_bkfhfhorgss005 ... ok
+test nchar_in_groups ... ok
+test parameterized_section_of_a_nested_program ... ok
+test parameterized_section_with_its_argument_by_name ... ok
+test exit_program_goes_back_guid_4c982429 ... ok
+test pic_n_and_call_prototypes_hrcdrhcdir8a_hrlhlhdbcs01s014 ... ok
+test platform_named_in_refusals ... ok
+test perform_type_left_within_another_hrcdrhcdir53 ... ok
+test pipes_of_sort_bkfhfhnames013_bkfhfhnames014 ... ok
+test packed_without_value ... ok
+test giving_a_part_of_an_item_without_a_caller_hrlhlhpdfc06 ... ok
+test pointer_dereferencing ... ok
+test powers_of_forty_digits ... ok
+test parameterized_sections ... ok
+test line_ends_by_the_platform_bkfhfhorgss005 ... ok
+test mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95 ... ok
+test external_files_shared_in_two_ways_hrcdrhcdir1f_hrlhlhdmso01u913 ... ok
+test record_contains_more_than_the_records_hrcdrhcdir5h_hrlhlhpdf40j ... ok
+test refused_with_indd_and_outdd_hrcdrhcdir3o_hrcdrhcdir4z ... ok
+test longer_records_of_indd_and_outdd_by_release_cyadir_hrlhlhpdf80d ... ok
+test recursion_by_local_storage ... ok
+test qualification_with_colons_and_subscripts ... ok
+test dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7 ... ok
+test recursive_programs_keep_what_a_shared_parameter_changed_hrlhlhpdf307_hrlhlhpdfx02 ... ok
+test given_back_to_return_code_hrlhlhpdf804_hrlhlhpdf907 ... ok
+test giving_a_part_of_an_item_hrlhlhpdf907_hrlhlhpdf908 ... ok
+test record_cleared_after_write_with_keys ... ok
+test recursive_programs_pass_their_parameters_on_in_other_places_hrlhlhdpf602_hrlhlhpdfx02 ... ok
+test record_cleared_after_write ... ok
+test rm ... ok
+test path_lists_bkfhfhnames009 ... ok
+test remainders ... ok
+test sequential_advancing ... ok
+test sign_discard ... ok
+test spzero_refused_hrcdrhcdir64 ... ok
+test file_status_conversion_hrcdrhcdir1w_bkfhfhfstas007 ... ok
+test run_time_directives_t0216 ... ok
+test return_codes_of_other_sizes_hrcdrhcdir5s ... ok
+test quote_with_dialect_mf_of_level_11_cyadir ... ok
+test rm_file_errors ... ok
+test only_spaces_name_no_file_with_cobdata_hrenrhenvv01_bkfhfhnames005 ... ok
+test return_code_of_eight_bytes_hrcdrhcdir5s ... ok
+test switches_of_each_program ... ok
+test the_first_name_of_assign_counts_hrlhlhpdf209 ... ok
+test other_files_and_names_with_outdd_hrcdrhcdir4z_hrlhlhpdf409_bkfhfhshafs012_bkfhfhnameu002 ... ok
+test the_size_of_the_item_of_assign_before_level_10_ufi032_b2433_90044_fhname ... ok
+test the_item_of_returning_is_that_of_the_call_hrlhlhdpf602_hrlhlhpdf307 ... ok
+test pipes_bkfhfhnames013_bkfhfhnames014_bkfhfhnames015_hrerrhrerr18 ... ok
+test perform_varying_return_code_of_a_size_not_told_hrcdrhcdir5s ... ok
+test typedef ... ok
+test typedef_at_level_77_hrlhlhexam02 ... ok
+test return_code_of_a_size_not_told_hrcdrhcdir5s ... ok
+test the_occurrence_and_the_storage_of_returning_hrlhlhdpf602_hrlhlhpdf307 ... ok
+test lock_mode_and_sharing_hrlhlhpdf209_hrlhlhpdfa07_hrlhlhpdfb03_ufi025 ... ok
+test return_code_given_to_a_contained_program_hrlhlhpdf804_hrlhlhclanu020 ... ok
+test fewer_arguments_end_the_run_hrlhlhpdf620s001_hrlhlhpdf804 ... ok
+test path_lists_refused_bkfhfhnames009 ... ok
+test two_files_on_one_path_hrlhlhcpro01u019_hrlhlhpdfa07_bkfhfhshafs012 ... ok
+test records_and_other_files_with_indd_hrcdrhcdir3o_hrlhlhpdf409_bkfhfhshafs012_bkfhfhnameu002 ... ok
+test pipes_refused_ufi019_ufi020_ufi021_ufi022_bkfhfhnames012_bkfhfhnames015 ... ok
+test change_of_a_deleted_record_ufi028_ufi030_hrlhlhpdfb07_hrlhlhpdf80b ... ok
+test two_runs_at_once_with_indd_and_outdd_bkfhfhshafs012_hrcdrhcdir82 ... ok
+test external_names_of_object_cobol_4_1 ... ok
+test where_the_handler_file_is_bkfhfhcnfgu002 ... ok
+test close_puts_changes_beside_a_file_into_it_hrlhlhpdf209_hrlhlhpdfa07_bkfhfhshafs008 ... ok
+test giving_to_the_system ... ok
+test trace_and_enter_on_a_line_of_their_own_hrlhlhdebu08_hrlhlhdebu09_hrlhlhpdf901_hrcdrhcdir71 ... ok
+test status_of_the_run_size_by_release_hrlhlhpdfc06 ... ok
+test two_files_on_one_path_refused_ufi024_hrcdrhcdir1f_hrcdrhcdir36 ... ok
+test status_of_the_run_has_the_size_of_rtncode_size_hrlhlhpdfc06_hrcdrhcdir5s ... ok
+test file_status_conversion_without_main_hrcdrhcdir1w ... ok
+test status_of_the_run_not_comp_5_uca041_hrlhlhpdfc06 ... ok
+test perform_type_hrcdrhcdir53 ... ok
+test size_error_undefined_yagifm ... ok
+test handler_file_without_main_hrflrhexfh15_hrflrhexfh1c ... ok
+test stop_run_giving_hrlhlhpdfc06 ... ok
+test given_back_without_giving_of_the_call_hrlhlhpdf804 ... ok
+test pipes_wait_for_their_command_fhname_bkfhfhnames015 ... ok
+
+test result: ok. 167 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.13s
+
+     Running tests/programs.rs (/home/ubuntu/t/debug/build/cobaltite-java/42ddf6f8ed550a11/out/programs-42ddf6f8ed550a11)
+
+running 45 tests
+test initialize_replacing_by_item_with_occurs_depending_on ... ok
+test copybooks ... ok
+test comments_are_kept ... ok
+test fastinit_without_a_group_to_copy_in ... ok
+test notes ... ok
+test test_after_varying ... ok
+test each_main_tells_its_rule_of_the_unused_half_byte ... ok
+test ibm_not_on_size_error_alone_keeps_nistir_5510 ... ok
+test options ... ok
+test concatenation_of_literals ... ok
+test same_copybook_several_times_hrlhlhcomp02 ... ok
+test what_is_refused ... ok
+test what_scaled_pictures_look_like ... ok
+test what_it_looks_like ... ok
+test functions_of_gnucobol ... ok
+test renamed_edited_item ... ok
+test initialize_of_a_part_of_a_national_item ... ok
+test literals_with_items_between_them_longer_than_a_constant_of_java ... ok
+test switches ... ok
+test classes_of_characters ... ok
+test scaled_pictures ... ok
+test pointers_which_get_too_small ... ok
+test initialize_of_variable_groups_of_gnucobol ... ok
+test texts_longer_than_a_constant_of_java ... ok
+test initialize_replacing_by_item_after_a_variable_table ... ok
+test collating_sequence ... ok
+test initialize_replacing_tables_by_item ... ok
+test ibm_parts_of_length_0 ... ok
+test trim_of_a_character_for_acu ... ok
+test editing_by_symbol_codes_hrlhlhpdf40g ... ok
+test use_for_debugging_without_the_switch ... ok
+test initialize_replacing ... ok
+test a_hyphen_before_a_parenthesis_is_the_minus_sign_8_3_1_1 ... ok
+test single_statements ... ok
+test pointers_of_twelve_digits ... ok
+test alter_and_independent_segments ... ok
+test size_errors ... ok
+test whole_tables ... ok
+test search ... ok
+test de_editing ... ok
+test initialize_replacing_of_items_which_are_bytes_hrlhlhpdf90b ... ok
+test numbers_are_read_before_a_division_by_zero_hrrtrhrtsw0e ... ok
+test programs ... ok
+test unused_half_byte_without_main_uar020_uar027 ... ok
+test stop_with_a_literal ... ok
+
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.57s
+
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.68s
+
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.51s
+
+pool-run: sccache: Compile requests 13 Cache hits 10 Cache misses 0 Non-cacheable calls 3 

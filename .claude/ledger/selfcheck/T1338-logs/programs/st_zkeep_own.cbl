@@ -1,0 +1,30 @@
+      $SET STICKY-LINKAGE"2"
+       IDENTIFICATION DIVISION.
+       FUNCTION-ID. KEEP.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       LINKAGE SECTION.
+       01 P PIC 9(4).
+       01 Q PIC 9(4).
+       01 R PIC 9(5).
+       PROCEDURE DIVISION USING P Q RETURNING R.
+           ADD 1 TO Q.
+           MOVE 0 TO R.
+           GOBACK.
+       END FUNCTION KEEP.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       REPOSITORY.
+           FUNCTION KEEP.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC 9(4) VALUE 1.
+       01 K PIC 9(4) VALUE 5.
+       01 Z PIC 9(5).
+       PROCEDURE DIVISION.
+           COMPUTE Z = KEEP (X K).
+           COMPUTE Z = K + KEEP (X). DISPLAY 'Z ' Z ' K ' K.
+           STOP RUN.
+       END PROGRAM MAIN.

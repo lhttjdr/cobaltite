@@ -1,0 +1,18 @@
+pool-run: another run of t1285 is under way; waiting
+pool-run: waiting, place 10: 1 machine full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311, 1 machine with a full disk; before it: t1317, t1262, t1272, t1407, t1273, t1340b, t1338, t1390ctl, t1402
+pool-run: waiting, place 9: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: t1262, t1272, t1407, t1273, t1340b, t1338, t1390ctl, t1402
+ t1338, t1328-base
+pool-run: waiting, place 2: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: t1328-base
+pool-run: waiting, place 2: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: b309des
+pool-run: took i-0b67e7eb23d279fbb: emptiest of 1: load 79 of 96, 3 runs
+exit 0
+commit   ok        1 s
+text     ok        5 s
+check    ok       29 s
+clippy   ok       47 s
+rules    ok       42 s
+tests    ok      332 s
+
+precheck of 7e8003c3d against 67a61fee4: ok (457 s)
+PRE done
+pool-run: sccache: Compile requests 1185 Cache hits 602 Cache misses 0 Non-cacheable calls 566 

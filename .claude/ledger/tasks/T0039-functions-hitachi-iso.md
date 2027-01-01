@@ -1,8 +1,10 @@
 ---
 id: T0039
 title: "Intrinsic functions of Hitachi COBOL2002 and ISO 2023/1985/2002/2014"
+short: "内部函数：日立 COBOL2002 与 ISO 2023"
 owner: manual-researcher
 state: blocked
+wait_reason: "日立和 ISO 2023 的手册找不到"
 priority: low
 size:
 estimate_h:

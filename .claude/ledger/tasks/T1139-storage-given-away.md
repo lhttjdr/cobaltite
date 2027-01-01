@@ -3,6 +3,7 @@ id: T1139
 title: Lint and graph follow storage given away (CALL, PERFORM, INVOKE, ADDRESS OF) exactly
 short: 分析：交出去的存储跟踪到底
 state: blocked
+wait_reason: "309 已推送；排在 T1285、T1262 之后，由同一人写代码"
 priority: high
 size: M
 estimate_h: 6

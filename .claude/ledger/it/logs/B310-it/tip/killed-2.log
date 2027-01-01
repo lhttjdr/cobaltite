@@ -1,0 +1,9 @@
+pool-run: no place for a run on i-02bb2d3df670dd040; waiting
+pool-run: running now
+pool-run: b310beside starts from the build of none
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/2eac0b381f708b24/out/sql-2eac0b381f708b24)
+  Executable tests/into_moves.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1570983b379060b7/out/into_moves-1570983b379060b7)
+== mf_record_locks exit 0 183 s test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 182.33s 
+== sql exit 0 229 s test result_sets_of_calls_in_dynamic_sql_through_odbc_ezh1742952515167_usq112 ... ok test result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l ... ok test result_sets_of_open_esql ... ok test result: ok. 560 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 227.97s 
+ 23:18:34 up  1:10,  5 users,  load average: 167.80, 140.10, 105.80
+pool-run: sccache: Compile requests 193 Cache hits 143 Cache misses 0 Non-cacheable calls 43 

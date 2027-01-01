@@ -1,0 +1,90 @@
+item of LOCAL-STORAGE without a value	what is done with it	activation	other marks (has_tracked)	dialect, directive	way	rows
+alphanumeric	DISPLAY, MOVE, IF, class, EVALUATE, part, function, EXHIBIT	first program	no	MF	run	LCS-001
+alphanumeric	DISPLAY, MOVE, IF, class, EVALUATE, part, function, EXHIBIT	first program	no	MF	compiled	LCS-001
+alphanumeric	sender or item of STRING, UNSTRING, INSPECT	first program	no	MF	run	LCS-002
+alphanumeric	sender or item of STRING, UNSTRING, INSPECT	first program	no	MF	compiled	LCS-002
+alphanumeric	no use: LENGTH OF, not reached, set first	first program	no	MF	run	LCS-003 LCS-005
+alphanumeric	no use: LENGTH OF, not reached, set first	first program	no	MF	compiled	LCS-003 LCS-005
+alphanumeric	STRING INTO, UNSTRING INTO	first program	no	MF	run	LCS-004 LCS-016
+alphanumeric	STRING INTO, UNSTRING INTO	first program	no	MF	compiled	LCS-004 LCS-016
+binary	arithmetic, IF, MOVE, TIMES, GO TO, POINTER, length	first program	no	MF	run	LCS-006
+binary	arithmetic, IF, MOVE, TIMES, GO TO, POINTER, length	first program	no	MF	compiled	LCS-006
+zoned, packed	arithmetic, DISPLAY	first program	no	MF	run	LCS-007
+zoned, packed	arithmetic, DISPLAY	first program	no	MF	compiled	LCS-007
+numbers	receiver of COMPUTE, DIVIDE, VARYING; size error	first program	no	MF	run	LCS-008
+numbers	receiver of COMPUTE, DIVIDE, VARYING; size error	first program	no	MF	compiled	LCS-008
+number	subscript in a branch not taken	first program	no	MF	run	LCS-009
+number	subscript in a branch not taken	first program	no	MF	compiled	LCS-009
+group, one byte without a value	DISPLAY, MOVE, IF, CORRESPONDING	first program	no	MF	run	LCS-010
+group, one byte without a value	DISPLAY, MOVE, IF, CORRESPONDING	first program	no	MF	compiled	LCS-010
+group with FILLER	INITIALIZE and its forms, MOVE	first program	no	MF	run	LCS-011
+group with FILLER	INITIALIZE and its forms, MOVE	first program	no	MF	compiled	LCS-011
+REDEFINES, RENAMES, group with VALUE	DISPLAY	first program	no	MF	run	LCS-012
+REDEFINES, RENAMES, group with VALUE	DISPLAY	first program	no	MF	compiled	LCS-012
+table, DEPENDING ON	element, whole, SEARCH, SORT	first program	no	MF	run	LCS-013
+table, DEPENDING ON	element, whole, SEARCH, SORT	first program	no	MF	compiled	LCS-013
+pointer, index data item, slack byte	compare, SET, ALLOCATE	first program	no	MF	run	LCS-014
+pointer, index data item, slack byte	compare, SET, ALLOCATE	first program	no	MF	compiled	LCS-014
+record whose address is taken	store through the address	first program	no	MF	run	LCS-015
+record whose address is taken	store through the address	first program	no	MF	compiled	LCS-015
+any	receiver of ACCEPT, INITIALIZE, MOVE CORRESPONDING	first program	no	MF	run	LCS-016
+any	receiver of ACCEPT, INITIALIZE, MOVE CORRESPONDING	first program	no	MF	compiled	LCS-016
+any	CALL BY REFERENCE	first program	no	MF	run	LCS-017
+any	CALL BY REFERENCE	first program	no	MF	compiled	LCS-017
+any	CALL BY CONTENT, VALUE, name, RETURNING, CANCEL	first program	no	MF	run	LCS-018
+any	CALL BY CONTENT, VALUE, name, RETURNING, CANCEL	first program	no	MF	compiled	LCS-018
+any	library routine reads, fills	first program	no	MF	run	LCS-019
+any	library routine reads, fills	first program	no	MF	compiled	LCS-019
+number	exit status, RETURN-CODE	first program	no	MF	run	LCS-020
+number	exit status, RETURN-CODE	first program	no	MF	compiled	LCS-020
+any	files, keys, lengths, ASSIGN, LINAGE, SORT, SORT-RETURN, report	first program	no	MF	run	LCS-026
+any	files, keys, lengths, ASSIGN, LINAGE, SORT, SORT-RETURN, report	first program	no	MF	compiled	LCS-026
+any	EXEC SQL	first program	no	MF	run	LCS-027
+any	EXEC SQL	first program	no	MF	compiled	LCS-027
+any	JSON, XML	first program	no	MF	run	LCS-028
+any	JSON, XML	first program	no	MF	compiled	LCS-028
+any	screen, EXEC CICS SEND, EXEC CICS RETRIEVE INTO	first program	no	MF	run	LCS-029
+any	screen, EXEC CICS SEND, EXEC CICS RETRIEVE INTO	first program	no	MF	compiled	LCS-029
+alphanumeric	DISPLAY, MOVE	recursion, three deep	no	MF	run	LCS-021
+alphanumeric	DISPLAY, MOVE	recursion, three deep	no	MF	compiled	LCS-021
+alphanumeric	DISPLAY, MOVE	second CALL, after CANCEL, INITIAL	no	MF	run	LCS-022
+alphanumeric	DISPLAY, MOVE	second CALL, after CANCEL, INITIAL	no	MF	compiled	LCS-022
+alphanumeric	DISPLAY, MOVE	first program calls itself; outer after inner	no	MF	run	LCS-023
+alphanumeric	DISPLAY, MOVE	first program calls itself; outer after inner	no	MF	compiled	LCS-023
+alphanumeric	DISPLAY, MOVE	contained program, ENTRY, GLOBAL	no	MF	run	LCS-024
+alphanumeric	DISPLAY, MOVE	contained program, ENTRY, GLOBAL	no	MF	compiled	LCS-024
+alphanumeric	DISPLAY, MOVE	paragraphs performed, first statements	no	MF	run	LCS-025
+alphanumeric	DISPLAY, MOVE	paragraphs performed, first statements	no	MF	compiled	LCS-025
+any	DISPLAY	first program	no	MF, DEFAULTBYTE"48", INIT-BY-TYPE	run	LCS-030
+any	DISPLAY	first program	no	MF, DEFAULTBYTE"48", INIT-BY-TYPE	compiled	LCS-030
+any	DISPLAY	first program	no	IBM, GC, HITACHI	run	LCS-031
+any	DISPLAY	first program	no	IBM, GC, HITACHI	compiled	LCS-031
+index of a table	SET, subscript	each	no	MF	run	none: it is no item of the section; design/control-flow.md, what each call has of its own
+index of a table	SET, subscript	each	no	MF	compiled	none: it is no item of the section; design/control-flow.md, what each call has of its own
+any	any	function of the user, method	no	MF	run	none: not in this slice; Program::unset is empty there
+any	any	function of the user, method	no	MF	compiled	none: not in this slice; Program::unset is empty there
+any	other commands of EXEC CICS, EXEC DLI, messages of a CD, parameters of a section	first program	no	MF	run	none: read, not tried: CICS and DLI commands and message areas ask for their bytes where they take them (design/unknown-contents.md, Statements that send or receive an area); a parameter of a section is kept by KeptMarks (design/mf-local-storage.md, Known limits)
+any	other commands of EXEC CICS, EXEC DLI, messages of a CD, parameters of a section	first program	no	MF	compiled	none: read, not tried: CICS and DLI commands and message areas ask for their bytes where they take them (design/unknown-contents.md, Statements that send or receive an area); a parameter of a section is kept by KeptMarks (design/mf-local-storage.md, Known limits)
+any	speed: section or not, set first, left over, called often, STRING into a buffer without a value in a loop	each	no	MF	run	LCS-032
+any	speed: section or not, set first, left over, called often, STRING into a buffer without a value in a loop	each	no	MF	compiled	LCS-032
+any	run --json, cobaltite test	test case	no	MF	run	LCS-033
+any	any	each	no	MF	java	LCS-034
+any	example of the guide	first program	no	MF	run	LCS-035
+any	example of the guide	first program	no	MF	compiled	LCS-035
+any	any	-	no	MF	check	none: check, lint and graph do not run the program; DAT002 and DAT003 stay as they are
+any	any	-	no	MF	lint	none: check, lint and graph do not run the program; DAT002 and DAT003 stay as they are
+any	any	-	no	MF	graph	none: check, lint and graph do not run the program; DAT002 and DAT003 stay as they are
+alphanumeric	MOVE to another item of the section and to WORKING-STORAGE, in a program which carries other marks (HOSTFD)	first program	yes (HOSTFD)	MF	run	LCS-036
+alphanumeric	MOVE to another item of the section and to WORKING-STORAGE, in a program which carries other marks (HOSTFD)	first program	yes (HOSTFD)	MF	compiled	LCS-036
+number	subscript evaluated (DISPLAY E(C), MOVE x TO E(C))	first program	no	MF	run	LCS-038
+number	subscript evaluated (DISPLAY E(C), MOVE x TO E(C))	first program	no	MF	compiled	LCS-038
+alphanumeric	DISPLAY, MOVE, group, subscript, STRING INTO, UNSTRING INTO	first program	yes (HOSTFD)	MF	run	LCS-036 LCS-037
+number	subscript evaluated	first program	yes (HOSTFD)	MF	run	LCS-037
+alphanumeric	DISPLAY, MOVE, group, subscript, STRING INTO, UNSTRING INTO	first program	yes (HOSTFD)	MF	compiled	LCS-036 LCS-037
+number	subscript evaluated	first program	yes (HOSTFD)	MF	compiled	LCS-037
+any	CALL BY REFERENCE, BY CONTENT, BY VALUE, name, RETURNING (failed CALL too), INVOKE BY REFERENCE, BY CONTENT, BY VALUE	first program	no	MF	run	LCS-017 LCS-018
+any	CALL BY REFERENCE, BY CONTENT, BY VALUE, RETURNING in a program with other marks	first program	yes (HOSTFD)	MF	run	LCS-017 LCS-018 LCS-037
+any	CALL BY REFERENCE, BY CONTENT, BY VALUE, name, RETURNING (failed CALL too), INVOKE BY REFERENCE, BY CONTENT, BY VALUE	first program	no	MF	compiled	LCS-017 LCS-018
+any	CALL BY REFERENCE, BY CONTENT, BY VALUE, RETURNING in a program with other marks	first program	yes (HOSTFD)	MF	compiled	LCS-017 LCS-018 LCS-037
+any	other statements (SQL, JSON, XML, screen, files, report, library routines, exit status, SORT) in a program with other marks	first program	yes (HOSTFD)	MF	run	none: read: the path does not ask has_tracked; the rule is the same as LCS-019, 020, 026 to 029
+any	other statements (SQL, JSON, XML, screen, files, report, library routines, exit status, SORT) in a program with other marks	first program	yes (HOSTFD)	MF	compiled	none: read: the path does not ask has_tracked; the rule is the same as LCS-019, 020, 026 to 029

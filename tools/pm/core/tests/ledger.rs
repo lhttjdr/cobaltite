@@ -14,7 +14,7 @@ struct Ledger {
     folder: tempfile::TempDir,
 }
 
-const TASKS: [(&str, &str); 8] = [
+const ISSUES: [(&str, &str); 8] = [
     // In work: study and design by the rules of today, a return, a session, claims with words and braces.
     (
         "tasks/T0101-in-work.md",
@@ -99,7 +99,7 @@ impl Ledger {
         for folder in ["tasks/done", "selfcheck", "it"] {
             std::fs::create_dir_all(ledger.path().join(folder)).unwrap();
         }
-        for (path, text) in TASKS {
+        for (path, text) in ISSUES {
             ledger.write(path, text);
         }
         std::fs::write(
@@ -248,7 +248,7 @@ fn everything_is_taken_over() {
     assert_eq!(
         table(
             &test,
-            "SELECT id, state, title FROM item WHERE kind = 'task' ORDER BY id"
+            "SELECT id, state, title FROM item WHERE kind = 'issue' ORDER BY id"
         ),
         [
             "T0001 | done | Old",
@@ -263,7 +263,7 @@ fn everything_is_taken_over() {
     assert_eq!(
         table(
             &test,
-            "SELECT item, priority, priority_told, size, estimate_h, imported_min, template, small, role_wanted, branch FROM task WHERE item > 'T0' ORDER BY item"
+            "SELECT item, priority, priority_told, size, estimate_h, imported_min, template, small, role_wanted, branch FROM issue WHERE item > 'T0' ORDER BY item"
         ),
         [
             "T0001 | high | - | L | 2 | 99 | - | 0 | - | b",
@@ -275,59 +275,59 @@ fn everything_is_taken_over() {
             "T0104 | low | - | S | 1 | - | software | 1 | - | -",
         ]
     );
-    // Steps by the rules of gate.py; one that has no pass in a closed task is not made up.
-    let steps = |id: &str| test.states(id);
+    // Tasks by the rules of gate.py; one that has no pass in a closed issue is not made up.
+    let tasks = |id: &str| test.states(id);
     assert_eq!(
-        (steps("T0101"), steps("T0102")),
+        (tasks("T0101"), tasks("T0102")),
         ("done done todo todo".into(), "todo todo todo".into())
     );
     assert_eq!(
-        (steps("T0103"), steps("T0104")),
+        (tasks("T0103"), tasks("T0104")),
         (
             "done done done done".into(),
             "skipped review todo todo".into()
         )
     );
     assert_eq!(
-        (steps("T0001"), steps("T0002")),
+        (tasks("T0001"), tasks("T0002")),
         (String::new(), "skipped done unrecorded unrecorded".into())
     );
     assert_eq!(
         table(
             &test,
-            "SELECT item, round, submitted_by FROM step WHERE item IN ('T0101.2', 'T0103.3', 'T0103.4') ORDER BY item"
+            "SELECT item, round, submitted_by FROM task WHERE item IN ('T0101-2', 'T0103-3', 'T0103-4') ORDER BY item"
         ),
         [
-            "T0101.2 | 2 | internal-designer@T0101",
-            "T0103.3 | 2 | runtime-engineer@T0103",
-            "T0103.4 | 2 | runtime-engineer@T0103",
+            "T0101-2 | 2 | internal-designer@T0101",
+            "T0103-3 | 2 | runtime-engineer@T0103",
+            "T0103-4 | 2 | runtime-engineer@T0103",
         ]
     );
     // Reviews: those of the gates, and the lines of returns.tsv, which have neither round nor time.
     assert_eq!(
         table(
             &test,
-            "SELECT item, delivery, round, verdict, text, fault_step FROM review WHERE verdict = 'return' OR kind = 'first' ORDER BY item"
+            "SELECT item, delivery, round, verdict, text, fault_task FROM review WHERE verdict = 'return' OR kind = 'first' ORDER BY item"
         ),
         [
             "B300 | B300 | - | return | join: the merge | -",
             "T0001 | B300 | - | pass | (2nd) | -",
             "T0002 | B300 | - | return | case missed | -",
-            "T0101.2 | - | 1 | return | row 3 | -",
-            "T0103.4 | - | 1 | return | red | T0103.3",
+            "T0101-2 | - | 1 | return | row 3 | -",
+            "T0103-4 | - | 1 | return | red | T0103-3",
         ]
     );
     // Deliveries: pushed, and the one under way, for which `sprint: 306` was meant.
     assert_eq!(
         table(
             &test,
-            "SELECT i.id, i.state, t.task, t.outcome FROM item i LEFT JOIN delivery_task t ON t.delivery = i.id WHERE i.kind = 'delivery' ORDER BY i.id, t.task"
+            "SELECT i.id, i.state, t.\"to\", t.planned, t.until FROM item i LEFT JOIN issue_link t ON t.\"from\" = i.id WHERE i.kind = 'delivery' ORDER BY i.id, t.\"to\""
         ),
         [
-            "B187 | pushed | T0001 | delivered",
-            "B300 | pushed | T0002 | delivered",
-            "B306 | open | T0101 | planned",
-            "B306 | open | T0103 | -",
+            "B187 | pushed | T0001 | 0 | -",
+            "B300 | pushed | T0002 | 0 | -",
+            "B306 | open | T0101 | 1 | -",
+            "B306 | open | T0103 | 0 | -",
         ]
     );
     assert_eq!(
@@ -335,7 +335,7 @@ fn everything_is_taken_over() {
             test.states("B306"),
             table(&test, "SELECT count(*) FROM sprint")
         ),
-        ("done todo".into(), vec!["0".to_owned()])
+        ("done todo todo todo todo".into(), vec!["0".to_owned()])
     );
 
     // Texts, log and times.
@@ -373,7 +373,7 @@ fn everything_is_taken_over() {
     assert_eq!(
         log,
         [
-            (Some("pm"), "created."),
+            (Some("chief"), "created."),
             (Some("task-investigator@T0101"), "studied\n  in two lines"),
             (None, "entered without a date")
         ]
@@ -414,7 +414,7 @@ fn everything_is_taken_over() {
     assert_eq!(
         table(
             &test,
-            "SELECT s.\"to\" - s.\"from\", minutes FROM session s WHERE step = 'T0001'"
+            "SELECT s.\"to\" - s.\"from\", minutes FROM session s WHERE task = 'T0001'"
         ),
         ["3600 | 60"],
         "over with the last line of the log"
@@ -444,7 +444,7 @@ fn everything_is_taken_over() {
         ["4 bytes"]
     );
 
-    let handed = test.item("T0101.2", &["log"])["log"]
+    let handed = test.item("T0101-2", &["log"])["log"]
         .as_array()
         .unwrap()
         .iter()
@@ -452,7 +452,7 @@ fn everything_is_taken_over() {
         .collect::<Vec<_>>();
     assert_eq!(handed, ["Submitted: rows", "Submitted: rows again"]);
 
-    // The history of the states is that of git, and that of the steps the one of gates.tsv, each at its time.
+    // The history of the states is that of git, and that of the tasks the one of gates.tsv, each at its time.
     let changes = first["changes"]
         .as_array()
         .unwrap()
@@ -505,7 +505,7 @@ fn everything_is_taken_over() {
         "log line without date and time",
         "time line of another form",
         "actual_min is not the sum of the sessions",
-        "session left open in a closed task",
+        "session left open in a closed issue",
         "gate line out of its order in time",
         "dependency with words",
     ];
@@ -557,7 +557,7 @@ fn a_pass_writes_only_what_differs() {
         "one row, and no text twice"
     );
 
-    // A gate, a state, a text; a task which is moved to done/, one which is new.
+    // A gate, a state, a text; an issue which is moved to done/, one which is new.
     let add = |line: &str| ledger.write("gates.tsv", &(ledger.read("gates.tsv") + line));
     add("2026-12-31 11:10\tT0101\tsubmit\tcode\truntime-engineer\t9e041c978\t\n");
     ledger.change("tasks/T0102-blocked.md", "state: blocked", "state: todo");
@@ -568,11 +568,11 @@ fn a_pass_writes_only_what_differs() {
     std::fs::remove_file(ledger.path().join("tasks/T0103-through.md")).unwrap();
     ledger.write("tasks/T0105-new.md", "---\nid: T0105\ntitle: New\nstate: todo\npriority: low\nsize: S\nestimate_h: 1\ndepends: []\n---\n\n## Brief\n\nx\n");
     let pass = test.store.mirror().unwrap().unwrap();
-    // Between the two steps of a move the task is nowhere: it stays as it was, and that is told.
+    // Between the two tasks of a move the issue is nowhere: it stays as it was, and that is told.
     assert!(
         pass.notices
             .iter()
-            .any(|n| (n.0, n.1.as_str()) == ("task whose file is gone", "T0103")),
+            .any(|n| (n.0, n.1.as_str()) == ("issue whose file is gone", "T0103")),
         "{:?}",
         pass.notices
     );
@@ -611,9 +611,9 @@ fn a_pass_writes_only_what_differs() {
     // Back to the files as they were: the tables are the same again, but for the counters.
     let mut fresh = ledger.taken_over();
     let (now, new) = (test.tables(), fresh.tables());
-    let of_tasks = "SELECT item, template, priority, priority_told, size, estimate_h, small, delivery, branch, finished IS NULL FROM task ORDER BY item";
-    assert_eq!(table(&test, of_tasks), table(&fresh, of_tasks));
-    for name in ["depends", "claim", "link", "delivery_task", "step"] {
+    let of_issues = "SELECT item, template, priority, priority_told, size, estimate_h, small, delivery, branch, finished IS NULL FROM issue ORDER BY item";
+    assert_eq!(table(&test, of_issues), table(&fresh, of_issues));
+    for name in ["claim", "link", "issue_link", "task"] {
         assert_eq!(now[name], new[name], "{name}: a new import gives the same");
     }
     assert_eq!(tables["item"].len() + 5, now["item"].len());
@@ -704,11 +704,11 @@ fn files_which_change_all_the_time() {
             // Whatever moment it was: the state is what the lines say.
             let returns = table(
                 &test,
-                "SELECT count(*) FROM review WHERE item = 'T0104.2' AND verdict = 'return'",
+                "SELECT count(*) FROM review WHERE item = 'T0104-2' AND verdict = 'return'",
             )[0]
             .parse::<i64>()
             .unwrap();
-            assert_eq!(test.item("T0104.2", &[])["round"], returns + 1);
+            assert_eq!(test.item("T0104-2", &[])["round"], returns + 1);
             if passes > 4 {
                 break;
             }
@@ -754,10 +754,10 @@ fn while_the_files_rule_only_the_team_and_the_goals_are_changed_here() {
     let refused = test.refused("human", set("T0101", json!({ "version": 1, "title": "x" })));
     assert_eq!((refused.error, refused.error.status()), (Code::Mirror, 423));
     for request in [
-        state("T0101", TaskState::Dropped, Some("a")),
-        dispatch("T0101.3"),
+        state("T0101", IssueState::Dropped, Some("a")),
+        dispatch("T0101-3"),
         log("T0101", "a"),
-        task(json!({})),
+        issue(json!({})),
         claim("T0101", "x"),
         Request::Comment {
             item: "T0101".into(),
@@ -772,24 +772,18 @@ fn while_the_files_rule_only_the_team_and_the_goals_are_changed_here() {
         assert_eq!(would.error, Code::Mirror, "asking first says the same");
         assert_eq!(test.refused("human", request).error, Code::Mirror);
     }
-    let java = test
-        .done(
-            "human",
-            Request::NewUser {
-                role: "java-engineer".into(),
-            },
-        )
-        .id;
+    let java = test.member("java-engineer");
     test.done(
-        "human",
+        "pm",
         Request::SetGoal {
             sprint: "2027-01-02".into(),
             goal: "All ways the same".into(),
             told: None,
+            version: None,
         },
     );
 
-    // A task of that sprint is added in the files, and taken away.
+    // An issue of that sprint is added in the files, and taken away.
     for (from, to) in [
         ("sprint: 306", "sprint: 2027-01-02"),
         ("sprint: 2027-01-02", "sprint: 2027-01-03"),
@@ -801,7 +795,7 @@ fn while_the_files_rule_only_the_team_and_the_goals_are_changed_here() {
         assert_eq!(
             table(
                 &test,
-                "SELECT sprint, chosen, outcome FROM sprint_task WHERE task = 'T0101'"
+                "SELECT sprint, chosen, outcome FROM sprint_issue WHERE issue = 'T0101'"
             ),
             day.map(|d| format!("{d} | start | -"))
                 .into_iter()
@@ -815,7 +809,7 @@ fn while_the_files_rule_only_the_team_and_the_goals_are_changed_here() {
     assert_eq!(
         table(
             &test,
-            "SELECT count(*) FROM delivery_task WHERE task = 'T0101'"
+            "SELECT count(*) FROM issue_link WHERE kind = 'contains' AND \"to\" = 'T0101'"
         ),
         ["0"]
     );
@@ -829,7 +823,7 @@ fn while_the_files_rule_only_the_team_and_the_goals_are_changed_here() {
     assert_eq!(
         table(
             &test,
-            "SELECT sprint, outcome FROM sprint_task WHERE task = 'T0101'"
+            "SELECT sprint, outcome FROM sprint_issue WHERE issue = 'T0101'"
         ),
         ["2027-01-02 | back"]
     );
@@ -860,14 +854,14 @@ fn while_the_files_rule_only_the_team_and_the_goals_are_changed_here() {
 #[test]
 fn a_ledger_is_taken_over_only_into_an_empty_database() {
     let ledger = Ledger::new();
-    let mut test = Test::with_task();
+    let mut test = Test::with_issue();
     ledger.attach(&mut test);
     assert!(
         test.store
             .mirror()
             .unwrap_err()
             .message
-            .starts_with("This database has tasks of its own")
+            .starts_with("This database has issues of its own")
     );
 }
 
@@ -924,7 +918,7 @@ fn script(folder: &Path, name: &str, words: &[&str]) -> String {
     String::from_utf8_lossy(&out.stdout).into_owned()
 }
 
-/// A day of work here; then the files say it, the old scripts read them, and a new import gives the same tasks.
+/// A day of work here; then the files say it, the old scripts read them, and a new import gives the same issues.
 #[test]
 fn what_was_done_here_stands_in_the_files() {
     let ledger = Ledger::new();
@@ -940,12 +934,12 @@ fn what_was_done_here_stands_in_the_files() {
         },
     );
     let author = test
-        .done("pm", dispatch_as("T0101.3", "runtime-engineer"))
+        .done("pm", dispatch_as("T0101-3", "runtime-engineer"))
         .more["user"]
         .as_str()
         .unwrap()
         .to_owned();
-    test.done(&author, start("T0101.3"));
+    test.done(&author, start("T0101-3"));
     test.later(25 * 60);
     test.done(&author, log("T0101", "two\nlines"));
     test.done(
@@ -956,39 +950,39 @@ fn what_was_done_here_stands_in_the_files() {
             text: "Done: all.".into(),
         },
     );
-    test.done(&author, submit("T0101.3"));
-    let reviewer = test.done("pm", dispatch("T0101.3")).more["user"]
+    test.done(&author, submit("T0101-3"));
+    let reviewer = test.done("pm", dispatch("T0101-3")).more["user"]
         .as_str()
         .unwrap()
         .to_owned();
-    test.done(&reviewer, give_back("T0101.3", None));
+    test.done(&reviewer, give_back("T0101-3", None));
     test.later(60);
-    test.done(&author, start("T0101.3"));
-    test.done(&author, submit("T0101.3"));
-    test.review("T0101.3");
+    test.done(&author, start("T0101-3"));
+    test.done(&author, submit("T0101-3"));
+    test.review("T0101-3");
     test.done(
         "pm",
         Request::Reopen {
-            step: "T0101.2".into(),
+            task: "T0101-2".into(),
             why: "a page says otherwise".into(),
         },
     );
-    // Other fields; a state; a new task, which is small; marks; one that ends.
+    // Other fields; a state; a new issue, which is small; marks; one that ends.
     test.done("pm", set("T0101", json!({ "version": test.item("T0101", &[])["version"], "title": "New \"title\"", "estimate_h": 6.5, "priority": "medium" })));
     test.done("pm", claim("T0101", "tools/a"));
-    test.done("pm", state("T0102", TaskState::Todo, None));
-    let new = test.done("pm", task(json!({ "title": "A new one, small", "short": "新", "brief": "Do.", "small": true }))).id;
+    test.done("pm", state("T0102", IssueState::Todo, None));
+    let new = test.done("pm", issue(json!({ "title": "A new one, small", "short": "新", "brief": "Do.", "small": true }))).id;
     test.done(
         "pm",
         set(&new, json!({ "version": 1, "estimate_h": 1, "size": "S" })),
     );
-    test.done("pm", dispatch_as(&format!("{new}.2"), "internal-designer"));
+    test.done("pm", dispatch_as(&format!("{new}-2"), "internal-designer"));
     let designer = test.item(&new, &["users"])["users"][0]["user"]
         .as_str()
         .unwrap()
         .to_owned();
-    test.done(&designer, start(&format!("{new}.2")));
-    test.done(&designer, submit(&format!("{new}.2")));
+    test.done(&designer, start(&format!("{new}-2")));
+    test.done(&designer, submit(&format!("{new}-2")));
     test.done(
         "pm",
         Request::SetMark {
@@ -1017,7 +1011,10 @@ fn what_was_done_here_stands_in_the_files() {
             },
         },
     );
-    test.done("pm", state("T0104", TaskState::Dropped, Some("not needed")));
+    test.done(
+        "pm",
+        state("T0104", IssueState::Dropped, Some("not needed")),
+    );
 
     let done = test.store.export().unwrap();
     assert_eq!(done.foreign, Vec::<String>::new());
@@ -1037,7 +1034,7 @@ fn what_was_done_here_stands_in_the_files() {
 
     // Lines were added, and the others stayed.
     let file = ledger.read("tasks/T0101-in-work.md");
-    let before = TASKS[0].1;
+    let before = ISSUES[0].1;
     for line in before.lines().filter(|l| {
         ![
             "title:",
@@ -1108,17 +1105,17 @@ fn what_was_done_here_stands_in_the_files() {
     );
     script(&ledger.path(), "wake.py", &[]);
 
-    // A new import of these files gives the same tasks, steps and texts.
+    // A new import of these files gives the same issues, tasks and texts.
     let fresh = ledger.taken_over();
     for sql in [
-        "SELECT i.id, i.state, i.title, i.short, i.parent, t.priority, t.size, t.estimate_h, t.small, t.delivery FROM item i JOIN task t ON t.item = i.id ORDER BY i.id",
-        "SELECT i.id, CASE i.state WHEN 'skipped' THEN 'done' ELSE i.state END, s.key FROM item i JOIN step s ON s.item = i.id WHERE i.parent <> 'T0104' ORDER BY i.id",
+        "SELECT i.id, i.state, i.title, i.short, i.parent, t.priority, t.size, t.estimate_h, t.small, t.delivery FROM item i JOIN issue t ON t.item = i.id ORDER BY i.id",
+        "SELECT i.id, CASE i.state WHEN 'skipped' THEN 'done' ELSE i.state END, s.key FROM item i JOIN task s ON s.item = i.id WHERE i.parent <> 'T0104' ORDER BY i.id",
         "SELECT item, name, text FROM section ORDER BY item, position",
-        "SELECT * FROM depends ORDER BY item, on_item",
-        "SELECT * FROM claim ORDER BY task, pattern",
+        "SELECT * FROM issue_link ORDER BY kind, \"from\", \"to\"",
+        "SELECT * FROM claim ORDER BY issue, pattern",
         "SELECT item, c, m, r, g, u, ground FROM mark ORDER BY item",
-        "SELECT CASE WHEN instr(step, '.') THEN substr(step, 1, instr(step, '.') - 1) ELSE step END, sum(minutes) FROM session GROUP BY 1 ORDER BY 1",
-        "SELECT i.parent, s.key, r.verdict, count(*) FROM review r JOIN step s ON s.item = r.item JOIN item i ON i.id = r.item WHERE r.verdict = 'pass' GROUP BY 1, 2 ORDER BY 1, 2",
+        "SELECT CASE WHEN instr(task, '.') THEN substr(task, 1, instr(task, '.') - 1) ELSE task END, sum(minutes) FROM session GROUP BY 1 ORDER BY 1",
+        "SELECT i.parent, s.key, r.verdict, count(*) FROM review r JOIN task s ON s.item = r.item JOIN item i ON i.id = r.item WHERE r.verdict = 'pass' GROUP BY 1, 2 ORDER BY 1, 2",
     ] {
         assert_eq!(table(&test, sql), table(&fresh, sql), "{sql}");
     }
@@ -1151,7 +1148,7 @@ fn headings_and_lists_within_a_text_stay_within_it() {
     test.done(
         "pm",
         Request::Reopen {
-            step: "T0103.3".into(),
+            task: "T0103-3".into(),
             why: "a".into(),
         },
     );
@@ -1183,7 +1180,7 @@ fn headings_and_lists_within_a_text_stay_within_it() {
 }
 
 /// Columns whose value does not come back, each with its reason. A new column is compared until it stands here.
-const NOT_BACK: [(&str, &str); 11] = [
+const NOT_BACK: [(&str, &str); 12] = [
     ("item.version", "counts the changes of this database"),
     ("item.field_versions", "names changes of this database"),
     ("section.version", "counts the changes of this database"),
@@ -1196,6 +1193,7 @@ const NOT_BACK: [(&str, &str); 11] = [
     ("review.number", "given anew"),
     ("assignment.number", "given anew"),
     ("waiver.number", "given anew"),
+    ("flag.number", "given anew"),
     ("mark.number", "given anew"),
     ("mark.finding", "comes with slice 3"),
 ];
@@ -1229,7 +1227,7 @@ fn docs_later() -> String {
 fn work_of_every_kind(test: &mut Test) {
     let words = |t: &str| t.to_owned();
     test.at("2027-01-01 08:00");
-    let first = test.done("pm", task(json!({ "title": "Of every kind", "short": "全", "brief": "Do.", "parent": "T0101.2" }))).id;
+    let first = test.done("pm", issue(json!({ "title": "Of every kind", "short": "全", "brief": "Do.", "parent": "T0101-2" }))).id;
     test.done("pm", set(&first, json!({
         "version": 1, "size": "L", "estimate_h": 6.5, "estimate_raw_h": 4, "estimate_low_h": 3, "estimate_high_h": 9, "worktree": "../koopa-rs-x", "branch": "x", "role_wanted": "java-engineer",
         "priority": "high", "told": "this is high",
@@ -1258,12 +1256,12 @@ fn work_of_every_kind(test: &mut Test) {
         },
     );
     let small = test
-        .done("pm", task(json!({ "title": "Small", "small": true })))
+        .done("pm", issue(json!({ "title": "Small", "small": true })))
         .id;
     let docs = test
         .done(
             "pm",
-            task(json!({ "title": "Of docs", "template": "docs" })),
+            issue(json!({ "title": "Of docs", "template": "docs" })),
         )
         .id;
     // Another one, begun with a later version of the same template.
@@ -1271,7 +1269,7 @@ fn work_of_every_kind(test: &mut Test) {
     let later = test
         .done(
             "pm",
-            task(json!({ "title": "Of later docs", "template": "docs" })),
+            issue(json!({ "title": "Of later docs", "template": "docs" })),
         )
         .id;
     for id in [&small, &docs, &later] {
@@ -1288,7 +1286,7 @@ fn work_of_every_kind(test: &mut Test) {
     test.done(
         "pm",
         Request::AddDepend {
-            item: format!("{first}.4"),
+            item: format!("{first}-4"),
             on: docs.clone(),
             kind: DependKind::Finish,
         },
@@ -1308,29 +1306,32 @@ fn work_of_every_kind(test: &mut Test) {
             sprint: words("2027-01-01"),
             goal: words("All ways the same"),
             told: None,
+            version: None,
         },
     );
     test.done(
         "pm",
-        Request::ChooseTask {
+        Request::ChooseIssue {
             sprint: words("2027-01-01"),
-            task: first.clone(),
+            issue: first.clone(),
             why: None,
+            version: None,
         },
     );
     test.at("2027-01-01 09:00");
     test.done(
         "pm",
-        Request::ChooseTask {
+        Request::ChooseIssue {
             sprint: words("2027-01-01"),
-            task: words("T0103"),
+            issue: words("T0103"),
             why: Some(words("it is through")),
+            version: None,
         },
     );
     // The study of docs is written and done without a review; the first one is written, returned twice with a cause, passed.
-    let writer = test.write(&format!("{docs}.1"), "helper");
-    let step = format!("{first}.1");
-    let author = test.done("pm", dispatch(&step)).more["user"]
+    let writer = test.write(&format!("{docs}-1"), "helper");
+    let task = format!("{first}-1");
+    let author = test.done("pm", dispatch(&task)).more["user"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -1343,40 +1344,47 @@ fn work_of_every_kind(test: &mut Test) {
         },
     );
     for round in 1..=3 {
-        test.done(&author, start(&step));
+        test.done(&author, start(&task));
         test.later(125);
-        test.done(&author, submit(&step));
-        let reviewer = test.done("pm", dispatch(&step)).more["user"]
+        test.done(&author, submit(&task));
+        let reviewer = test.done("pm", dispatch(&task)).more["user"]
             .as_str()
             .unwrap()
             .to_owned();
         test.later(65);
         if round == 3 {
-            test.done(&reviewer, pass(&step));
+            test.done(&reviewer, pass(&task));
         } else {
-            test.done(&reviewer, give_back(&step, None));
+            test.done(&reviewer, give_back(&task, None));
         }
         if round == 2 {
             test.done(
                 "pm",
                 Request::Cause {
-                    step: step.clone(),
+                    task: task.clone(),
                     text: words("not read to the end"),
                 },
             );
         }
     }
     // The design finds the study wrong.
-    let designer = test.write(&format!("{first}.2"), "internal-designer");
-    let reviewer = test.done("pm", dispatch(&format!("{first}.2"))).more["user"]
+    let designer = test.write(&format!("{first}-2"), "internal-designer");
+    let reviewer = test.done("pm", dispatch(&format!("{first}-2"))).more["user"]
         .as_str()
         .unwrap()
         .to_owned();
-    test.done(&reviewer, give_back(&format!("{first}.2"), Some("study")));
+    test.done(&reviewer, give_back(&format!("{first}-2"), Some("study")));
+    test.done(
+        "pm",
+        Request::Cause {
+            task: task.clone(),
+            text: words("the study was not asked"),
+        },
+    );
     test.done(
         "human",
         Request::Skip {
-            step: format!("{first}.4"),
+            task: format!("{first}-4"),
             why: words("no test"),
         },
     );
@@ -1398,10 +1406,31 @@ fn work_of_every_kind(test: &mut Test) {
     test.done(
         "pm",
         Request::Comment {
-            item: step.clone(),
+            item: task.clone(),
             text: words("seen"),
         },
     );
+    // 受阻 of each kind; only the last one stands.
+    let asked = test
+        .done(
+            "human",
+            Request::Comment {
+                item: small.clone(),
+                text: words("Which one?"),
+            },
+        )
+        .number;
+    let comment = format!("#{}", asked.unwrap());
+    for on in ["T0103", comment.as_str(), "pm", "a right"] {
+        test.later(60);
+        test.done(
+            "human",
+            Request::SetFlag {
+                item: small.clone(),
+                set: from(json!({ "why": "it waits", "for": on })),
+            },
+        );
+    }
     for (kind, target) in [
         ("file", "studies/a.md"),
         ("branch", "x"),
@@ -1417,17 +1446,17 @@ fn work_of_every_kind(test: &mut Test) {
         );
     }
     test.done("pm", log(&first, "one\n  more"));
-    test.done("pm", state(&small, TaskState::Doing, None));
+    test.done("pm", state(&small, IssueState::Doing, None));
     test.done(
         "pm",
-        state(&small, TaskState::Blocked, Some("waits: for the user")),
+        state(&small, IssueState::Blocked, Some("waits: for the user")),
     );
-    test.done("pm", state(&docs, TaskState::Dropped, Some("not wanted")));
-    // A delivery which was given up, and one which is pushed; a task taken out of it red.
+    test.done("pm", state(&docs, IssueState::Dropped, Some("not wanted")));
+    // A delivery which was given up, and one which is pushed; an issue taken out of it red.
     test.done(
         "pm",
         Request::Join {
-            task: words("T0103"),
+            issue: words("T0103"),
             commit: words("abc"),
         },
     );
@@ -1445,18 +1474,19 @@ fn work_of_every_kind(test: &mut Test) {
         },
     );
     std::fs::write(test.ledger_of().join("it/B307.md"), "").unwrap();
-    test.write("B307.1", "integration-designer");
-    let reviewer = test.done("pm", dispatch("B307.1")).more["user"]
+    test.write("B307-1", "integration-designer");
+    let reviewer = test.done("pm", dispatch("B307-1")).more["user"]
         .as_str()
         .unwrap()
         .to_owned();
-    test.done(&reviewer, pass("B307.1"));
-    let tester = test.done("pm", dispatch("B307.2")).more["user"]
+    test.done(&reviewer, pass("B307-1"));
+    test.write("B307-2", "merge-tester");
+    let tester = test.done("pm", dispatch("B307-3")).more["user"]
         .as_str()
         .unwrap()
         .to_owned();
     let handed = || Request::Submit {
-        step: words("B307.2"),
+        task: words("B307-3"),
         submit: Submit {
             what: words("green"),
             commits: vec![],
@@ -1471,21 +1501,22 @@ fn work_of_every_kind(test: &mut Test) {
             .to_vec(),
         },
     };
-    test.done(&tester, start("B307.2"));
+    test.done(&tester, start("B307-3"));
     test.done(&tester, handed());
-    let reviewer = test.done("pm", dispatch("B307.2")).more["user"]
+    let reviewer = test.done("pm", dispatch("B307-3")).more["user"]
         .as_str()
         .unwrap()
         .to_owned();
-    test.done(&reviewer, give_back("B307.2", Some("join")));
-    test.done(&tester, start("B307.2"));
+    test.done(&reviewer, give_back("B307-3", Some("join")));
+    test.done(&tester, start("B307-3"));
     test.done(&tester, handed());
-    test.review("B307.2");
+    test.review("B307-3");
+    test.write("B307-4", "docs-writer");
     let (one, other) = (words("T0002"), words("T0103"));
     test.done(
         "pm",
         Request::Reopen {
-            step: format!("{one}.2"),
+            task: format!("{one}-2"),
             why: words("again"),
         },
     );
@@ -1500,20 +1531,20 @@ fn work_of_every_kind(test: &mut Test) {
     test.done(
         "pm",
         Request::Reopen {
-            step: format!("{other}.3"),
+            task: format!("{other}-3"),
             why: words("it came back"),
         },
     );
     std::fs::write(test.ledger_of().join("selfcheck/T0103-code.tsv"), "").unwrap();
     for n in [3, 4] {
-        test.write(&format!("{other}.{n}"), "runtime-engineer");
-        test.review(&format!("{other}.{n}"));
+        test.write(&format!("{other}-{n}"), "runtime-engineer");
+        test.review(&format!("{other}-{n}"));
     }
-    test.done("pm", state(&other, TaskState::MergeQueue, None));
+    test.done("pm", state(&other, IssueState::MergeQueue, None));
     test.done(
         "pm",
         Request::Join {
-            task: other.clone(),
+            issue: other.clone(),
             commit: words("fed"),
         },
     );
@@ -1521,7 +1552,7 @@ fn work_of_every_kind(test: &mut Test) {
         "pm",
         Request::OpenDelivery {
             open: OpenDelivery {
-                tasks: vec![other.clone()],
+                issues: vec![other.clone()],
                 hours: Some(4),
             },
         },
@@ -1530,7 +1561,7 @@ fn work_of_every_kind(test: &mut Test) {
         "pm",
         Request::TakeOutOfDelivery {
             delivery: words("B308"),
-            task: other.clone(),
+            issue: other.clone(),
             taken: TakenOut {
                 red: words("x_test"),
                 cause: words("a fraction"),
@@ -1541,7 +1572,7 @@ fn work_of_every_kind(test: &mut Test) {
     test.done(
         "pm",
         Request::Join {
-            task: other,
+            issue: other,
             commit: words("fee"),
         },
     );
@@ -1554,7 +1585,11 @@ fn work_of_every_kind(test: &mut Test) {
             why: None,
         },
     );
-    test.done("pm", start("2027-01-01.1"));
+    // The report is a task of the issue which was made at the end.
+    let closing =
+        "SELECT \"from\" FROM issue_link WHERE \"to\" = '2027-01-01' AND kind = 'relates'";
+    let closing = table(test, closing).remove(0);
+    test.done("pm", start(&format!("{closing}-1")));
     test.done(
         "pm",
         Request::AppendSection {
@@ -1573,33 +1608,35 @@ fn work_of_every_kind(test: &mut Test) {
     );
     test.done(
         "pm",
-        Request::RetireUser {
-            user: writer,
+        Request::RetirePerson {
+            person: writer,
+            version: None,
             why: words("enough"),
         },
     );
-    // The day after: a delivery is pushed while a sprint runs, in which the first task is.
+    // The day after: a delivery is pushed while a sprint runs, in which the first issue is.
     test.at("2027-01-03 09:00");
     test.done(
         "pm",
-        Request::ChooseTask {
+        Request::ChooseIssue {
             sprint: words("2027-01-03"),
-            task: first.clone(),
+            issue: first.clone(),
             why: None,
+            version: None,
         },
     );
     test.done(
         "pm",
         Request::AddToDelivery {
             delivery: words("B308"),
-            task: words("T0103"),
+            issue: words("T0103"),
         },
     );
-    for n in [1, 2] {
+    for n in 1..5 {
         test.done(
             "human",
             Request::Skip {
-                step: format!("B308.{n}"),
+                task: format!("B308-{n}"),
                 why: words("a trial"),
             },
         );
@@ -1616,15 +1653,21 @@ fn work_of_every_kind(test: &mut Test) {
     test.done(
         "pm",
         Request::Cause {
-            step: step.clone(),
+            task: task.clone(),
             text: words("another page"),
         },
     );
-    let coder = test.done("pm", dispatch(&step)).more["user"]
+    let coder = test.done("pm", dispatch(&task)).more["user"]
         .as_str()
         .unwrap()
         .to_owned();
-    test.done(&coder, start(&step));
+    test.done(&coder, start(&task));
+    // In a state which only the workflow knows.
+    test.all_types();
+    let text = with_to_test();
+    test.done("server", Request::LoadWorkflow { text });
+    let by = from(json!({ "transition": "built" }));
+    test.done(&coder, Request::Move { task, by });
     assert!([designer, author].iter().all(|u| !u.is_empty()));
 }
 
@@ -1633,12 +1676,13 @@ fn work_of_every_kind(test: &mut Test) {
 fn every_column_comes_back_from_the_files() {
     let ledger = Ledger::new();
     let mut test = ledger.switched();
-    test.done("pm", state("T0002", TaskState::Todo, Some("it came back")));
-    test.done("pm", state("T0002", TaskState::Doing, None));
+    test.done("pm", state("T0002", IssueState::Todo, Some("it came back")));
+    test.done("pm", state("T0002", IssueState::Doing, None));
     work_of_every_kind(&mut test);
     test.store.export().unwrap();
     let mut back = Test::empty();
     back.done("server", Request::LoadRoles { text: ROLES.into() });
+    back.done("server", load_people());
     for text in [TEMPLATE, PLAIN, &docs_later(), DELIVERY, SPRINT] {
         back.done("server", Request::LoadTemplate { text: text.into() });
     }
@@ -1757,7 +1801,7 @@ fn every_column_comes_back_from_the_files() {
     }
 }
 
-/// A task goes on with the version of the template it began with, also in a database which was empty, and which has only the
+/// An issue goes on with the version of the template it began with, also in a database which was empty, and which has only the
 /// text that is on `main` now.
 #[test]
 fn the_versions_of_the_templates_come_back() {
@@ -1767,11 +1811,11 @@ fn the_versions_of_the_templates_come_back() {
     let docs = test
         .done(
             "pm",
-            task(json!({ "title": "Of docs", "template": "docs" })),
+            issue(json!({ "title": "Of docs", "template": "docs" })),
         )
         .id;
     test.done("pm", set(&docs, json!({ "version": 1, "estimate_h": 1 })));
-    test.write(&format!("{docs}.1"), "helper");
+    test.write(&format!("{docs}-1"), "helper");
     test.store.export().unwrap();
 
     let versions = "SELECT version, text FROM template WHERE name = 'docs' ORDER BY version";
@@ -1779,17 +1823,19 @@ fn the_versions_of_the_templates_come_back() {
     for (on_main, more) in [(DOCS, true), (&docs_later(), false), (&newest, true)] {
         let mut back = Test::empty();
         back.done("server", Request::LoadRoles { text: ROLES.into() });
+        back.done("server", load_people());
         for text in [TEMPLATE, PLAIN, on_main, DELIVERY, SPRINT] {
             back.done("server", Request::LoadTemplate { text: text.into() });
         }
         ledger.attach(&mut back);
         assert!(back.store.mirror().unwrap().unwrap().first);
-        let of_task = format!("SELECT template, template_version FROM task WHERE item = '{docs}'");
-        assert_eq!(table(&back, &of_task), ["docs | 2"]);
+        let of_issue =
+            format!("SELECT template, template_version FROM issue WHERE item = '{docs}'");
+        assert_eq!(table(&back, &of_issue), ["docs | 2"]);
         assert_eq!(back.states(&docs), test.states(&docs));
         let mut expected = rows(&test, versions);
         if more {
-            expected.push(vec!["3".into(), on_main.into()]); // what is on `main` rules for new tasks
+            expected.push(vec!["3".into(), on_main.into()]); // what is on `main` rules for new issues
         }
         assert_eq!(rows(&back, versions), expected);
         assert!(back.store.mirror().unwrap().is_none(), "nothing is new");
@@ -1823,7 +1869,7 @@ fn a_number_which_is_taken_is_given_anew() {
     comment(&mut real, "T0101", "a");
     real.store.export().unwrap();
     trial.store.mirror().unwrap().unwrap();
-    // By hand a line of the log of another task; the trial gives it the next number, and so does the real one to a comment.
+    // By hand a line of the log of another issue; the trial gives it the next number, and so does the real one to a comment.
     ledger.change(
         "tasks/T0104-small.md",
         "## Brief\n\nx\n",
@@ -1877,7 +1923,7 @@ fn files_which_were_changed_after_the_way_back_rule() {
     test.done(
         "human",
         Request::Comment {
-            item: "T0101.3".into(),
+            item: "T0101-3".into(),
             text: "Row 5 too.".into(),
         },
     );
@@ -1892,11 +1938,11 @@ fn files_which_were_changed_after_the_way_back_rule() {
     let docs = test
         .done(
             "pm",
-            task(json!({ "title": "Of docs", "template": "docs" })),
+            issue(json!({ "title": "Of docs", "template": "docs" })),
         )
         .id;
     test.done("pm", set(&docs, json!({ "version": 1, "estimate_h": 1 })));
-    test.write(&format!("{docs}.1"), "helper");
+    test.write(&format!("{docs}-1"), "helper");
     test.store.export().unwrap();
     ledger.change("tasks/T0101-in-work.md", "estimate_h: 4", "estimate_h: 5");
     ledger.change(
@@ -1915,7 +1961,7 @@ fn files_which_were_changed_after_the_way_back_rule() {
     assert_eq!(
         table(
             &back,
-            "SELECT estimate_h, estimate_low_h, first, priority_told FROM task WHERE item = 'T0101'"
+            "SELECT estimate_h, estimate_low_h, first, priority_told FROM issue WHERE item = 'T0101'"
         ),
         ["5 | 3 | before all others | high"]
     );
@@ -1942,7 +1988,7 @@ fn files_which_were_changed_after_the_way_back_rule() {
             back.states(&docs),
             table(
                 &back,
-                &format!("SELECT template, estimate_h FROM task WHERE item = '{docs}'")
+                &format!("SELECT template, estimate_h FROM issue WHERE item = '{docs}'")
             )
         ),
         ("done todo todo".into(), vec!["docs | 2".to_owned()])
@@ -2004,7 +2050,7 @@ fn what_would_break_the_form_of_a_file_is_refused() {
         );
     }
     assert_eq!(
-        test.refused("pm", task(json!({ "title": "a\nstate: dropped" })))
+        test.refused("pm", issue(json!({ "title": "a\nstate: dropped" })))
             .message,
         "title is one line."
     );
@@ -2072,12 +2118,12 @@ fn an_export_into_the_ledger_itself_is_refused() {
 fn a_file_which_somebody_else_changed_is_not_written_over() {
     let ledger = Ledger::new();
     let mut test = ledger.switched();
-    test.done("pm", state("T0102", TaskState::Todo, None));
+    test.done("pm", state("T0102", IssueState::Todo, None));
     test.store.export().unwrap();
     assert_eq!(test.store.foreign().unwrap(), Vec::<String>::new());
     ledger.change("tasks/T0102-blocked.md", "title: Blocked", "title: By hand");
     assert_eq!(test.store.foreign().unwrap(), ["tasks/T0102-blocked.md"]);
-    test.done("pm", state("T0102", TaskState::Dropped, Some("a")));
+    test.done("pm", state("T0102", IssueState::Dropped, Some("a")));
     test.done("pm", log("T0101", "here"));
     let done = test.store.export().unwrap();
     assert_eq!(done.foreign, ["tasks/T0102-blocked.md"]);
@@ -2116,7 +2162,7 @@ fn a_file_which_somebody_else_changed_is_not_written_over() {
     test.done(
         "pm",
         Request::Reopen {
-            step: "T0101.2".into(),
+            task: "T0101-2".into(),
             why: "a".into(),
         },
     );
@@ -2181,7 +2227,15 @@ fn the_export_is_committed_on_main_and_not_during_a_delivery() {
     // Somebody else's work stays out of it.
     std::fs::write(repository.join("other.txt"), "x").unwrap();
     git(&repository, &["add", "other.txt"]);
+    // A member who was changed on the page goes with it.
+    let people = repository.join("tools/pm/people.toml");
+    std::fs::create_dir_all(people.parent().unwrap()).unwrap();
+    std::fs::write(&people, PEOPLE).unwrap();
+    test.member("helper");
+    assert!(test.store.write_people().unwrap());
     assert!(test.store.commit_export().unwrap().is_ok());
+    let on_main = git(&repository, &["show", "main:tools/pm/people.toml"]);
+    assert!(on_main.contains("id = \"helper-d\""), "{on_main}");
     let changed = git(&repository, &["show", "--name-only", "--format=", "HEAD"]);
     assert!(
         changed.contains("T0101-in-work.md") && !changed.contains("other.txt"),
@@ -2200,6 +2254,55 @@ fn the_export_is_committed_on_main_and_not_during_a_delivery() {
     );
 }
 
+/// Also when a pass changes nothing but the state of a task: score.py reads the figure.
+#[test]
+fn the_progress_follows_each_pass() {
+    let ledger = Ledger::new();
+    let mut test = ledger.switched();
+    let id = test.add_issue(json!({ "title": "New" }));
+    let progress = |test: &mut Test| {
+        test.later(60);
+        test.store.export().unwrap();
+        let file = ledger.read(&format!("tasks/{id}-new.md"));
+        let line = file.lines().find(|l| l.starts_with("progress:"));
+        line.unwrap().to_owned()
+    };
+    assert_eq!(progress(&mut test), "progress: 0");
+    for (n, role, wanted) in [
+        (1, "task-investigator", "progress: 10"),
+        (2, "internal-designer", "progress: 40"),
+    ] {
+        let before = progress(&mut test);
+        test.write(&format!("{id}-{n}"), role);
+        assert_eq!(progress(&mut test), before, "handed over is not passed");
+        test.review(&format!("{id}-{n}"));
+        assert_eq!(progress(&mut test), wanted);
+    }
+}
+
+/// One which this program cannot open is refused before the good one is moved.
+#[test]
+fn a_backup_of_another_form() {
+    let folder = tempfile::tempdir().unwrap();
+    let (path, old) = (folder.path().join("pm.db"), folder.path().join("old.db"));
+    drop(Store::open(&path).unwrap());
+    for (form, words) in [
+        (2, "Its issues have no tasks yet"),
+        (99, "Use the newer program"),
+    ] {
+        let c = rusqlite::Connection::open(&old).unwrap();
+        c.execute_batch("CREATE TABLE IF NOT EXISTS change (seq INTEGER)")
+            .unwrap();
+        c.pragma_update(None, "user_version", form).unwrap();
+        drop(c);
+        let before = std::fs::read(&path).unwrap();
+        let refused = backup::restore(&old, &path, folder.path(), "1").unwrap_err();
+        assert!(refused.message.contains(words), "{refused}");
+        assert_eq!(std::fs::read(&path).unwrap(), before);
+        Store::open(&path).unwrap();
+    }
+}
+
 #[test]
 fn a_backup_and_the_way_back_to_it() {
     let ledger = Ledger::new();
@@ -2214,9 +2317,9 @@ fn a_backup_and_the_way_back_to_it() {
     );
     let (then, before) = (test.last_change(), test.tables());
 
-    // After it: a task, a delivery and a run, which stand in the export, and one more task which does not.
+    // After it: an issue, a delivery and a run, which stand in the export, and one more issue which does not.
     test.later(3600);
-    let given = test.done("pm", task(json!({ "title": "After it" }))).id;
+    let given = test.done("pm", issue(json!({ "title": "After it" }))).id;
     assert_eq!(
         test.done("pm", Request::NewRun { user: "wbs".into() }).more["run"],
         "R0002"
@@ -2224,7 +2327,7 @@ fn a_backup_and_the_way_back_to_it() {
     test.store.export().unwrap();
     assert_eq!(given, "T0105");
     let last = test
-        .done("pm", task(json!({ "title": "Only in the database" })))
+        .done("pm", issue(json!({ "title": "Only in the database" })))
         .id;
     assert_eq!(last, "T0106");
     std::fs::write(ledger.path().join("it/B311.md"), "").unwrap();
@@ -2261,9 +2364,9 @@ fn a_backup_and_the_way_back_to_it() {
         assert_eq!(rows, &after[name], "{name}");
     }
     // No number is given twice, not even those which only the other database had.
-    let next = test.done("human", task(json!({}))).id;
+    let next = test.done("human", issue(json!({}))).id;
     assert_eq!(next, "T0107");
-    test.done("human", state("T0103", TaskState::Dropped, Some("a")));
+    test.done("human", state("T0103", IssueState::Dropped, Some("a")));
     test.done(
         "human",
         Request::GiveUpDelivery {
@@ -2277,7 +2380,7 @@ fn a_backup_and_the_way_back_to_it() {
             "human",
             Request::OpenDelivery {
                 open: OpenDelivery {
-                    tasks: vec![next],
+                    issues: vec![next],
                     hours: None
                 }
             }
@@ -2294,7 +2397,7 @@ fn a_backup_and_the_way_back_to_it() {
 
 #[test]
 fn a_damaged_copy_is_no_backup() {
-    let mut test = Test::with_task();
+    let mut test = Test::with_issue();
     let folder = test.folder.path().join("backup");
     let file = test.store.backup(&folder).unwrap().unwrap();
     let mut bytes = std::fs::read(&file).unwrap();
@@ -2341,26 +2444,121 @@ impl Test {
         self.done("server", Request::Clock {});
     }
 
-    /// Through without its steps, for a test which is about something else.
-    fn ready_for_delivery(&mut self, task: &str) {
+    /// Through without its tasks, for a test which is about something else.
+    fn ready_for_delivery(&mut self, issue: &str) {
         for n in 1..=4 {
             self.done(
                 "human",
                 Request::Skip {
-                    step: format!("{task}.{n}"),
+                    task: format!("{issue}-{n}"),
                     why: "a".into(),
                 },
             );
         }
-        for to in [TaskState::Doing, TaskState::MergeQueue] {
-            self.done("human", state(task, to, None));
+        for to in [IssueState::Doing, IssueState::MergeQueue] {
+            self.done("human", state(issue, to, None));
         }
         self.done(
             "human",
             Request::Join {
-                task: task.into(),
+                issue: issue.into(),
                 commit: "abc".into(),
             },
         );
     }
+}
+
+/// What the user does on the board stands in `gates.tsv` as what an agent does with its verbs.
+#[test]
+fn a_move_on_the_board_stands_in_the_files() {
+    let ledger = Ledger::new();
+    let mut test = ledger.switched();
+    std::fs::write(ledger.path().join("selfcheck/T0101-code.tsv"), "").unwrap();
+    // It waited for this one.
+    test.done(
+        "human",
+        state("T0102", IssueState::Dropped, Some("not needed")),
+    );
+    let user = test.member("runtime-engineer");
+    let step = |task: &str, by: serde_json::Value| Request::Move {
+        task: task.into(),
+        by: from(by),
+    };
+    for by in [
+        json!({ "transition": "start", "user": user }),
+        json!({ "transition": "submit", "what": "all rows" }),
+        json!({ "transition": "return", "why": "row 3" }),
+        json!({ "transition": "submit", "what": "row 3 too" }),
+        json!({ "transition": "pass" }),
+        json!({ "transition": "reopen", "why": "a page" }),
+    ] {
+        test.done("human", step("T0101-3", by));
+    }
+    let left_out = json!({ "transition": "leave_out", "why": "by hand" });
+    test.done("human", step("T0101-4", left_out));
+    test.store.export().unwrap();
+    let file = ledger.read("gates.tsv");
+    let new: Vec<_> = file.strip_prefix(GATES).unwrap().lines().collect();
+    let words: Vec<_> = new
+        .iter()
+        .map(|l| l.split_once("\tT0101\t").unwrap().1.replace(&user, "x"))
+        .collect();
+    assert_eq!(
+        words,
+        [
+            "submit\tcode\tx\tall rows\t",
+            "return\tcode\thuman\trow 3\t",
+            "submit\tcode\tx\trow 3 too\t",
+            "pass\tcode\thuman\t\t",
+            // Only a return of the last gate opens a passed one, by gate.py.
+            "return\tunit\thuman\topened again: a page\tcode",
+            "pass\tunit\thuman\tleft out: by hand\t",
+        ]
+    );
+}
+
+/// Names of the old ledger are no members; the role of an agent stands in the file which `usage.py` keeps of it. What the PM did is of
+/// its member, also when that one comes later.
+#[test]
+fn who_stands_in_the_old_files() {
+    let ledger = Ledger::new();
+    let mut test = Test::empty();
+    test.done("server", Request::LoadRoles { text: ROLES.into() });
+    for text in [TEMPLATE, PLAIN, DOCS, DELIVERY, SPRINT] {
+        test.done("server", Request::LoadTemplate { text: text.into() });
+    }
+    ledger.attach(&mut test);
+    let usage = test.folder.path().join("usage");
+    std::fs::create_dir_all(&usage).unwrap();
+    let head = "{\"role\":\"general-purpose\",\"tasks\":[]}\n";
+    let agent = "a5cee3df765e500a6";
+    test.store.mirror().unwrap().unwrap();
+    let of = |test: &Test, id: &str| {
+        table(
+            test,
+            &format!("SELECT kind, role, active FROM user WHERE id = '{id}'"),
+        )
+    };
+    let id = format!("{agent}@T0103");
+    assert_eq!(of(&test, &id), ["old | - | 0"]);
+    assert_eq!(of(&test, "pm"), ["old | pm | 0"]);
+    assert_eq!(
+        of(&test, "design-reviewer@T0103"),
+        ["old | design-reviewer | 0"]
+    );
+    let members = "SELECT count(*) FROM user WHERE kind = 'agent'";
+    assert_eq!(table(&test, members), ["0"], "an import makes no member");
+    let by_pm = "SELECT DISTINCT user FROM entry WHERE user IN ('pm', 'chief')";
+    assert_eq!(table(&test, by_pm), ["pm"]);
+
+    std::fs::write(usage.join(format!("{agent}.jsonl")), head).unwrap();
+    test.done("server", load_people());
+    assert_eq!(table(&test, by_pm), ["chief"]);
+    // The next pass finds the role, and undoes nothing.
+    ledger.write("tasks/T0109-new.md", "---\nid: T0109\ntitle: New\nstate: todo\npriority: low\nsize: S\nestimate_h: 1\ndepends: []\n---\n\n## Brief\n\nx\n");
+    test.store.mirror().unwrap().unwrap();
+    assert_eq!(of(&test, &id), ["old | helper | 0"]);
+    assert_eq!(table(&test, by_pm), ["chief"]);
+    assert!(test.team(&id).is_null() && test.team("chief")["active"] == 1);
+    test.tables();
 }

@@ -12,3 +12,4 @@ P9 REWRITE of the short record: 44 in run, compiled and Java (`wa`); the last li
 P10 READ REVERSED of such a file: Java must still do what UFI066 decides, now that the stop is gone.
 P11 Told: `onlyWhole` in `java/tests/gnucobol.rs:247` and the comment at `CobolFile.java:534`; is the word "ends" gone everywhere, and does no sentence claim that ISO defines the rest (VII-47, rule 13: undefined)?
 P12 SORT USING of the short file stays `EF` and spaces (`sr/SG`); files with several lengths keep their `over` as it is.
+P13 Two records of one file, one of text named only by FROM (it goes past the program), the other a number or JUSTIFIED and so with a field: REWRITE A FROM X, then a short READ: does the kept area have X?

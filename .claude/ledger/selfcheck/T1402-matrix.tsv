@@ -1,0 +1,131 @@
+release of Micro Focus	who asks	answered by
+closed: COBOL-3.2 to LEVEL-15	run	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: rules.rs, SX-4.0-SP2 and LEVEL-12
+closed: COBOL-3.2 to LEVEL-15	compiled	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: rules.rs, SX-4.0-SP2 and LEVEL-12
+closed: COBOL-3.2 to LEVEL-15	Java	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: rules.rs, SX-4.0-SP2 and LEVEL-12
+closed: COBOL-3.2 to LEVEL-15	layout	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: rules.rs, SX-4.0-SP2 and LEVEL-12
+closed: COBOL-3.2 to LEVEL-15	rules, --why	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: rules.rs, SX-4.0-SP2 and LEVEL-12
+closed: COBOL-3.2 to LEVEL-15	check	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: rules.rs, SX-4.0-SP2
+closed: COBOL-3.2 to LEVEL-15	graph	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: graph.rs, 3.0
+closed: COBOL-3.2 to LEVEL-15	graph, --base	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: rules.rs, SX-4.0-SP2 and LEVEL-12
+closed: COBOL-3.2 to LEVEL-15	project: run	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: rules.rs, SX-4.0-SP2 and LEVEL-12
+closed: COBOL-3.2 to LEVEL-15	desktop	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: rules.rs, SX-4.0-SP2 and LEVEL-12
+closed: COBOL-3.2 to LEVEL-15	language server	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: rules.rs, SX-4.0-SP2 and LEVEL-12
+closed: COBOL-3.2 to LEVEL-15	three_ways	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: rules.rs, SX-4.0-SP2 and LEVEL-12
+closed: COBOL-3.2 to LEVEL-15	--rules MF given	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: rules.rs, SX-4.0-SP2 and LEVEL-12
+closed: 3.0 to 7.0, LEVEL-19 to 21	run	RAD-078
+closed: 3.0 to 7.0, LEVEL-19 to 21	compiled	RAD-078
+closed: 3.0 to 7.0, LEVEL-19 to 21	Java	RAD-078
+closed: 3.0 to 7.0, LEVEL-19 to 21	layout	RAD-078
+closed: 3.0 to 7.0, LEVEL-19 to 21	rules, --why	RAD-078; RAD-080
+closed: 3.0 to 7.0, LEVEL-19 to 21	check	RAD-078
+closed: 3.0 to 7.0, LEVEL-19 to 21	graph	GRF-035 (3.0)
+closed: 3.0 to 7.0, LEVEL-19 to 21	graph, --base	GRF-175 (its base)
+closed: 3.0 to 7.0, LEVEL-19 to 21	project: run	RAD-078; RAD-076 (words of the project)
+closed: 3.0 to 7.0, LEVEL-19 to 21	desktop	RAD-083 (3.0)
+closed: 3.0 to 7.0, LEVEL-19 to 21	language server	RAD-084 (3.0)
+closed: 3.0 to 7.0, LEVEL-19 to 21	three_ways	none: left out as today, ways.rs asks storage_checked
+closed: 3.0 to 7.0, LEVEL-19 to 21	--rules MF given	RAD-078
+open before: 2.1 to 2.3-U2, LEVEL-16 to 18	run	DAT-984
+open before: 2.1 to 2.3-U2, LEVEL-16 to 18	compiled	DAT-984
+open before: 2.1 to 2.3-U2, LEVEL-16 to 18	Java	DAT-984
+open before: 2.1 to 2.3-U2, LEVEL-16 to 18	layout	RAD-085
+open before: 2.1 to 2.3-U2, LEVEL-16 to 18	rules, --why	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: rules.rs, VC-2.1, 2.3-U1, 2.3-U2, LEVEL-18
+open before: 2.1 to 2.3-U2, LEVEL-16 to 18	check	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: rules.rs, VC-2.1, 2.3-U1, 2.3-U2, LEVEL-18
+open before: 2.1 to 2.3-U2, LEVEL-16 to 18	graph	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: rules.rs, VC-2.1, 2.3-U1, 2.3-U2, LEVEL-18
+open before: 2.1 to 2.3-U2, LEVEL-16 to 18	graph, --base	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: rules.rs, VC-2.1, 2.3-U1, 2.3-U2, LEVEL-18
+open before: 2.1 to 2.3-U2, LEVEL-16 to 18	project: run	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: rules.rs, VC-2.1, 2.3-U1, 2.3-U2, LEVEL-18
+open before: 2.1 to 2.3-U2, LEVEL-16 to 18	desktop	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: rules.rs, VC-2.1, 2.3-U1, 2.3-U2, LEVEL-18
+open before: 2.1 to 2.3-U2, LEVEL-16 to 18	language server	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: rules.rs, VC-2.1, 2.3-U1, 2.3-U2, LEVEL-18
+open before: 2.1 to 2.3-U2, LEVEL-16 to 18	three_ways	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: rules.rs, VC-2.1, 2.3-U1, 2.3-U2, LEVEL-18
+open before: 2.1 to 2.3-U2, LEVEL-16 to 18	--rules MF given	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: rules.rs, VC-2.1, 2.3-U1, 2.3-U2, LEVEL-18
+VC-8.0	run	RAD-077; DAT-982; DAT-983; DAT-984; RAD-088
+VC-8.0	compiled	DAT-982; DAT-983; DAT-984; RAD-079
+VC-8.0	Java	DAT-982; DAT-983; DAT-984; RAD-079; RAD-088
+VC-8.0	layout	RAD-077; RAD-085
+VC-8.0	rules, --why	RAD-077; RAD-080
+VC-8.0	check	RAD-077; DAT-982
+VC-8.0	graph	GRF-174; DAT-982
+VC-8.0	graph, --base	GRF-175
+VC-8.0	project: run	RAD-077
+VC-8.0	desktop	RAD-083
+VC-8.0	language server	RAD-084
+VC-8.0	three_ways	RAD-088
+VC-8.0	--rules MF given	RAD-079
+VC-9.0	run	RAD-077; DAT-982; DAT-983; DAT-984; RAD-088
+VC-9.0	compiled	DAT-982; DAT-983; DAT-984; RAD-079
+VC-9.0	Java	DAT-982; DAT-983; DAT-984; RAD-079; RAD-088
+VC-9.0	layout	RAD-077; RAD-085
+VC-9.0	rules, --why	RAD-077; RAD-080
+VC-9.0	check	RAD-077; DAT-982
+VC-9.0	graph	GRF-174; DAT-982
+VC-9.0	graph, --base	GRF-175
+VC-9.0	project: run	RAD-077
+VC-9.0	desktop	RAD-083
+VC-9.0	language server	RAD-084
+VC-9.0	three_ways	RAD-088
+VC-9.0	--rules MF given	RAD-079
+VC-9.0-PU3 (patch not listed)	run	RAD-077
+VC-9.0-PU3 (patch not listed)	compiled	none: the name is replaced by VC-9.0 where --dialect or syntax is read, before anything asks; seen in every way in rule-against-rows.log; RAD-077 holds it
+VC-9.0-PU3 (patch not listed)	Java	none: the name is replaced by VC-9.0 where --dialect or syntax is read, before anything asks; seen in every way in rule-against-rows.log; RAD-077 holds it
+VC-9.0-PU3 (patch not listed)	layout	RAD-077
+VC-9.0-PU3 (patch not listed)	rules, --why	RAD-077
+VC-9.0-PU3 (patch not listed)	check	RAD-077
+VC-9.0-PU3 (patch not listed)	graph	none: the name is replaced by VC-9.0 where --dialect or syntax is read, before anything asks; seen in every way in rule-against-rows.log; RAD-077 holds it
+VC-9.0-PU3 (patch not listed)	graph, --base	none: the name is replaced by VC-9.0 where --dialect or syntax is read, before anything asks; seen in every way in rule-against-rows.log; RAD-077 holds it
+VC-9.0-PU3 (patch not listed)	project: run	none: the name is replaced by VC-9.0 where --dialect or syntax is read, before anything asks; seen in every way in rule-against-rows.log; RAD-077 holds it
+VC-9.0-PU3 (patch not listed)	desktop	none: the name is replaced by VC-9.0 where --dialect or syntax is read, before anything asks; seen in every way in rule-against-rows.log; RAD-077 holds it
+VC-9.0-PU3 (patch not listed)	language server	none: the name is replaced by VC-9.0 where --dialect or syntax is read, before anything asks; seen in every way in rule-against-rows.log; RAD-077 holds it
+VC-9.0-PU3 (patch not listed)	three_ways	none: the name is replaced by VC-9.0 where --dialect or syntax is read, before anything asks; seen in every way in rule-against-rows.log; RAD-077 holds it
+VC-9.0-PU3 (patch not listed)	--rules MF given	none: the name is replaced by VC-9.0 where --dialect or syntax is read, before anything asks; seen in every way in rule-against-rows.log; RAD-077 holds it
+VC-10.0	run	RAD-077; DAT-982; DAT-983; DAT-984; RAD-088
+VC-10.0	compiled	DAT-982; DAT-983; DAT-984; RAD-079
+VC-10.0	Java	DAT-982; DAT-983; DAT-984; RAD-079; RAD-088
+VC-10.0	layout	RAD-077; RAD-085
+VC-10.0	rules, --why	RAD-077; RAD-080
+VC-10.0	check	RAD-077; DAT-982
+VC-10.0	graph	GRF-174; DAT-982
+VC-10.0	graph, --base	GRF-175
+VC-10.0	project: run	RAD-077
+VC-10.0	desktop	RAD-083
+VC-10.0	language server	RAD-084
+VC-10.0	three_ways	RAD-088
+VC-10.0	--rules MF given	RAD-079
+LEVEL-22, LEVEL-23	run	RAD-077
+LEVEL-22, LEVEL-23	compiled	none: stands-for makes it VC-9.0 or VC-10.0 before anything asks; seen in every way in rule-against-rows.log; RAD-077 holds it
+LEVEL-22, LEVEL-23	Java	none: stands-for makes it VC-9.0 or VC-10.0 before anything asks; seen in every way in rule-against-rows.log; RAD-077 holds it
+LEVEL-22, LEVEL-23	layout	RAD-077
+LEVEL-22, LEVEL-23	rules, --why	RAD-077
+LEVEL-22, LEVEL-23	check	RAD-077
+LEVEL-22, LEVEL-23	graph	GRF-174 (LEVEL-22)
+LEVEL-22, LEVEL-23	graph, --base	none: stands-for makes it VC-9.0 or VC-10.0 before anything asks; seen in every way in rule-against-rows.log; RAD-077 holds it
+LEVEL-22, LEVEL-23	project: run	none: stands-for makes it VC-9.0 or VC-10.0 before anything asks; seen in every way in rule-against-rows.log; RAD-077 holds it
+LEVEL-22, LEVEL-23	desktop	RAD-083 (LEVEL-22)
+LEVEL-22, LEVEL-23	language server	none: stands-for makes it VC-9.0 or VC-10.0 before anything asks; seen in every way in rule-against-rows.log; RAD-077 holds it
+LEVEL-22, LEVEL-23	three_ways	none: stands-for makes it VC-9.0 or VC-10.0 before anything asks; seen in every way in rule-against-rows.log; RAD-077 holds it
+LEVEL-22, LEVEL-23	--rules MF given	none: stands-for makes it VC-9.0 or VC-10.0 before anything asks; seen in every way in rule-against-rows.log; RAD-077 holds it
+11.0, 12.0, LEVEL-24, MF alone	run	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: guide_strict.rs, 11.0, 12.0, MF
+11.0, 12.0, LEVEL-24, MF alone	compiled	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: guide_strict.rs, 11.0, 12.0, MF
+11.0, 12.0, LEVEL-24, MF alone	Java	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: guide_strict.rs, 11.0, 12.0, MF
+11.0, 12.0, LEVEL-24, MF alone	layout	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: guide_strict.rs, 11.0, 12.0, MF
+11.0, 12.0, LEVEL-24, MF alone	rules, --why	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: guide_strict.rs, 11.0, 12.0, MF
+11.0, 12.0, LEVEL-24, MF alone	check	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: guide_strict.rs, 11.0, 12.0, MF
+11.0, 12.0, LEVEL-24, MF alone	graph	RAD-076; GRF-174 (11.0)
+11.0, 12.0, LEVEL-24, MF alone	graph, --base	RAD-076; GRF-174 (11.0)
+11.0, 12.0, LEVEL-24, MF alone	project: run	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: guide_strict.rs, 11.0, 12.0, MF
+11.0, 12.0, LEVEL-24, MF alone	desktop	RAD-076; RAD-083 (11.0)
+11.0, 12.0, LEVEL-24, MF alone	language server	RAD-076; RAD-084 (11.0)
+11.0, 12.0, LEVEL-24, MF alone	three_ways	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: guide_strict.rs, 11.0, 12.0, MF
+11.0, 12.0, LEVEL-24, MF alone	--rules MF given	RAD-076; none: unchanged, the entry of another release is not read; held by the tests of today: guide_strict.rs, 11.0, 12.0, MF
+elementary, each usage	VC-8.0, 9.0, 10.0	DAT-982
+group	VC-8.0, 9.0, 10.0	DAT-982
+table	VC-8.0, 9.0, 10.0	DAT-982; DAT-984
+redefined	VC-8.0, 9.0, 10.0	DAT-982
+LINKAGE, CALL of another program	VC-8.0, 9.0, 10.0	DAT-983
+pointer whose size the release decides	VC-2.3-U2, 8.0, 9.0, 10.0	RAD-085
+usage without a size	VC-9.0	RAD-086
+directive which came later	VC-9.0, 10.0	RAD-087
+result which differs from 2.3-U2 by a page	VC-2.3-U2, 8.0, 9.0, 10.0	DAT-984
+result which differs between 8.0 and 9.0	VC-8.0, 9.0	RAD-088
+FILLER after INITIALIZE (FASTINIT)	VC-8.0, 9.0, 10.0	none: undefined by the page (GUID-4ADDAE29), RAD-015 has the default by release
+other dialects: IBM, FUJITSU	every release	RAD-076
+a release which a rule file of the user adds	[release] with parent VC-9.0	none: it has no checked (releases.rs, `storage_checked: None`), and its rule file gives the storage rules, as today; user_rules.rs holds storage_checked false

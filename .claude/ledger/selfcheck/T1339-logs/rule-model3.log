@@ -1,0 +1,30 @@
+== third design: a reference reads a link unless it is proven not to (rule3.py)
+25000 programs, seed 1: 5691 taken, 0 whose orders differ; refused, orders differ {'two': 1060, 'alone': 831, 'operand': 668, 'item': 84, 'writes': 24}; refused, no order differs {'alone': 7256, 'two': 5007, 'item': 3352, 'operand': 982, 'writes': 45}
+25000 programs, seed 2: 5632 taken, 0 whose orders differ; refused, orders differ {'operand': 654, 'two': 1054, 'alone': 914, 'writes': 21, 'item': 76}; refused, no order differs {'alone': 7264, 'two': 4930, 'item': 3460, 'operand': 949, 'writes': 46}
+25000 programs, seed 3: 5647 taken, 0 whose orders differ; refused, orders differ {'two': 1019, 'alone': 829, 'operand': 674, 'item': 85, 'writes': 17}; refused, no order differs {'alone': 7415, 'operand': 997, 'item': 3354, 'two': 4904, 'writes': 59}
+25000 programs, seed 4: 5735 taken, 0 whose orders differ; refused, orders differ {'two': 1079, 'operand': 653, 'alone': 813, 'item': 69, 'writes': 16}; refused, no order differs {'alone': 7263, 'operand': 1008, 'item': 3391, 'two': 4917, 'writes': 56}
+-- controls: one condition left out each time, FAULT is expected
+[without: two]
+FAULT [['K', 'K'], [('SHOW', ('K',)), ('SHOW', ('Y',))], [('COND', ('Y', 'K2'))], [('COND', ('K2', 'K'))]]
+8000 programs, seed 2: 1864 taken, 6 whose orders differ; refused, orders differ {'operand': 285, 'alone': 583, 'writes': 10, 'item': 30}; refused, no order differs {'alone': 3704, 'item': 1118, 'operand': 388, 'writes': 18}
+[without: operand]
+FAULT [[('COND', ('X', 'Y')), ('CHANGE', ('Y',)), 'X'], ['K2', 'K'], [('CHANGE', ('K',))], ['K', ('IDLE', ('X', 'X'))]]
+8000 programs, seed 2: 2102 taken, 88 whose orders differ; refused, orders differ {'alone': 379, 'two': 396, 'writes': 11, 'item': 40}; refused, no order differs {'alone': 2314, 'two': 1605, 'item': 1137, 'writes': 16}
+[without: alone]
+FAULT [[('GIVER', ('K',)), 'Y', ('PUREF', ('Y',))], ['Y', ('BUMP', ('K', 'K2'))], ['U'], ['X']]
+8000 programs, seed 2: 2295 taken, 81 whose orders differ; refused, orders differ {'operand': 238, 'two': 379, 'item': 200, 'writes': 16}; refused, no order differs {'item': 2686, 'two': 1671, 'operand': 496, 'writes': 19}
+[without: item]
+FAULT [[('GIVER', ('K2',))], [('BUMP', ('X', 'K'))], ['N'], ['K', ('VIAB', ('K2',)), 'K']]
+8000 programs, seed 2: 2261 taken, 2 whose orders differ; refused, orders differ {'operand': 217, 'two': 360, 'alone': 325, 'writes': 10}; refused, no order differs {'alone': 2412, 'two': 1704, 'operand': 695, 'writes': 16}
+[without: inner]
+FAULT [[('GIVER', ('X',)), ('VIA', ('K',))], ['Y'], [('BUMP', ('Y', 'K'))], [('CHANGE', ('K2',))]]
+8000 programs, seed 2: 2257 taken, 69 whose orders differ; refused, orders differ {'operand': 227, 'two': 372, 'alone': 217, 'item': 27, 'writes': 2}; refused, no order differs {'alone': 1702, 'two': 1671, 'item': 874, 'operand': 643, 'writes': 8}
+[without: called]
+FAULT [[('BUMP', ('K', 'K2')), 'X'], ['Y', 'Y'], [('CALLR', ('Y',)), 'K2', ('ONE', ('X',))], ['S']]
+8000 programs, seed 2: 2355 taken, 4 whose orders differ; refused, orders differ {'operand': 238, 'two': 367, 'alone': 288, 'writes': 10, 'item': 7}; refused, no order differs {'alone': 1721, 'two': 1721, 'operand': 891, 'item': 384, 'writes': 18}
+[without: left out]
+FAULT [[('GIVER', ('K',)), 'Y', ('PUREF', ('Y',))], ['Y', ('BUMP', ('K', 'K2'))], ['U'], ['X']]
+8000 programs, seed 2: 2652 taken, 98 whose orders differ; refused, orders differ {'operand': 253, 'two': 383, 'item': 32, 'writes': 16, 'alone': 132}; refused, no order differs {'alone': 1099, 'two': 1759, 'item': 816, 'operand': 837, 'writes': 21}
+[without: writes]
+FAULT [[('GIVER', ('X',)), ('PUREF', ('K2', 'K2'))], [('VIA', ('K2',))], ['U'], ['N']]
+8000 programs, seed 2: 1807 taken, 2 whose orders differ; refused, orders differ {'operand': 206, 'two': 354, 'alone': 327, 'item': 25}; refused, no order differs {'alone': 2260, 'two': 1575, 'item': 1111, 'operand': 335}

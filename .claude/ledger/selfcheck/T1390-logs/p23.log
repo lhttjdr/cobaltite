@@ -1,0 +1,186 @@
+cobaltite binary: Dec 31 21:52 /home/demo/Workspaces/koopa-rs/target/debug/cobaltite
+cobc: cobc (GnuCOBOL) 3.2.0
+
+=== cobaltite run on main (before T1390), fixed format, dialects mf ibm gc iso:1985
+-- opt_bare
+   mf rc=0 :: RAN|
+   ibm rc=0 :: RAN|
+   gc rc=0 :: RAN|
+   iso:1985 rc=0 :: RAN|
+-- opt_arith
+   mf rc=0 :: RAN|
+   ibm rc=0 :: RAN|
+   gc rc=0 :: RAN|
+   iso:1985 rc=0 :: RAN|
+-- opt_arith_B
+   mf rc=0 :: RAN|
+   ibm rc=0 :: RAN|
+   gc rc=0 :: RAN|
+   iso:1985 rc=0 :: RAN|
+-- opt_default
+   mf rc=0 :: RAN|
+   ibm rc=0 :: RAN|
+   gc rc=0 :: RAN|
+   iso:1985 rc=0 :: RAN|
+-- opt_entry
+   mf rc=0 :: RAN|
+   ibm rc=0 :: RAN|
+   gc rc=0 :: RAN|
+   iso:1985 rc=0 :: RAN|
+-- opt_inter
+   mf rc=0 :: RAN|
+   ibm rc=0 :: RAN|
+   gc rc=0 :: RAN|
+   iso:1985 rc=0 :: RAN|
+-- opt_two
+   mf rc=0 :: RAN|
+   ibm rc=0 :: RAN|
+   gc rc=0 :: RAN|
+   iso:1985 rc=0 :: RAN|
+-- special_base
+   mf rc=0 :: 1,50|
+   ibm rc=0 :: 1,50|
+   gc rc=0 :: 1,50|
+   iso:1985 rc=0 :: 1,50|
+-- special_author
+   mf rc=1 :: special_author.cbl:8:29: not supported: 1,5|
+   ibm rc=1 :: special_author.cbl:8:29: not supported: 1,5|
+   gc rc=1 :: special_author.cbl:8:29: not supported: 1,5|
+   iso:1985 rc=1 :: special_author.cbl:8:29: not supported: 1,5|
+-- source_dbg_base
+   mf rc=0 :: 12|
+   ibm rc=0 :: 12|
+   gc rc=0 :: 12|
+   iso:1985 rc=0 :: 12|
+-- source_dbg_author
+   mf rc=1 :: source_dbg_author.cbl:8:8: not supported: the debugging line in line 8 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out o
+   ibm rc=1 :: source_dbg_author.cbl:8:8: not supported: the debugging line in line 8 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out o
+   gc rc=0 :: 12|
+   iso:1985 rc=1 :: source_dbg_author.cbl:8:8: not supported: the debugging line in line 8 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out o
+-- object_mem_base
+   mf rc=0 :: RAN|
+   ibm rc=0 :: RAN|
+   gc rc=0 :: RAN|
+   iso:1985 rc=0 :: RAN|
+-- object_mem_author
+   mf rc=0 :: RAN|
+   ibm rc=0 :: RAN|
+   gc rc=0 :: RAN|
+   iso:1985 rc=0 :: RAN|
+-- repo_base
+   mf rc=0 :: RAN|
+   ibm rc=0 :: RAN|
+   gc rc=0 :: RAN|
+   iso:1985 rc=0 :: RAN|
+-- repo_author
+   mf rc=0 :: RAN|
+   ibm rc=0 :: RAN|
+   gc rc=0 :: RAN|
+   iso:1985 rc=0 :: RAN|
+-- repo_none_base
+   mf rc=1 :: repo_none_base.cbl:3:20: not understood: NONE|repo_none_base.cbl:3:20: something is missing here: NONE|repo_none_base.cbl:3:20: NONE. is not known in the CONFIG
+   ibm rc=1 :: repo_none_base.cbl:3:20: not understood: NONE|repo_none_base.cbl:3:20: something is missing here: NONE|repo_none_base.cbl:3:20: NONE. is not known in the CONFIG
+   gc rc=1 :: repo_none_base.cbl:3:20: not understood: NONE|repo_none_base.cbl:3:20: something is missing here: NONE|repo_none_base.cbl:3:20: NONE. is not known in the CONFIG
+   iso:1985 rc=1 :: repo_none_base.cbl:3:20: not understood: NONE|repo_none_base.cbl:3:20: something is missing here: NONE|repo_none_base.cbl:3:20: NONE. is not known in the CONFIG
+-- repo_none_author
+   mf rc=0 :: RAN|
+   ibm rc=0 :: RAN|
+   gc rc=0 :: RAN|
+   iso:1985 rc=0 :: RAN|
+-- repo_trim_author
+   mf rc=1 :: repo_trim_author.cbl:6:20: not supported: TRIM(" A ")|
+   ibm rc=1 :: repo_trim_author.cbl:6:20: not supported: TRIM(" A ")|
+   gc rc=1 :: repo_trim_author.cbl:6:20: not supported: TRIM(" A ")|
+   iso:1985 rc=1 :: repo_trim_author.cbl:6:20: not supported: TRIM(" A ")|
+-- date_written
+   mf rc=0 :: RAN|
+   ibm rc=0 :: RAN|
+   gc rc=0 :: RAN|
+   iso:1985 rc=0 :: RAN|
+-- report_dot
+   mf rc=0 :: RAN|
+   ibm rc=0 :: RAN|
+   gc rc=0 :: RAN|
+   iso:1985 rc=0 :: RAN|
+-- report_section
+   mf rc=0 :: RAN|
+   ibm rc=0 :: RAN|
+   gc rc=0 :: RAN|
+   iso:1985 rc=0 :: RAN|
+-- file_control
+   mf rc=0 :: RAN|
+   ibm rc=0 :: RAN|
+   gc rc=0 :: RAN|
+   iso:1985 rc=0 :: RAN|
+-- name_same
+   mf rc=0 :: RAN|
+   ibm rc=0 :: RAN|
+   gc rc=0 :: RAN|
+   iso:1985 rc=0 :: RAN|
+-- name_B
+   mf rc=0 :: RAN|
+   ibm rc=0 :: RAN|
+   gc rc=0 :: RAN|
+   iso:1985 rc=0 :: RAN|
+-- name_A_bare
+   mf rc=1 :: name_A_bare.cbl: error: 4:8: Incomplete parse. Last successful match: arithmeticClause < optionsParagraph < programDefinition < sourceUnit < compilationGroup. T
+   ibm rc=1 :: name_A_bare.cbl: error: 4:8: Incomplete parse. Last successful match: arithmeticClause < optionsParagraph < programDefinition < sourceUnit < compilationGroup. T
+   gc rc=1 :: name_A_bare.cbl: error: 4:8: Incomplete parse. Last successful match: arithmeticClause < optionsParagraph < programDefinition < sourceUnit < compilationGroup. T
+   iso:1985 rc=1 :: name_A_bare.cbl: error: 4:8: Incomplete parse. Last successful match: arithmeticClause < optionsParagraph < programDefinition < sourceUnit < compilationGroup. T
+-- name_same_bad
+   mf rc=0 :: RAN|
+   ibm rc=0 :: RAN|
+   gc rc=0 :: RAN|
+   iso:1985 rc=0 :: RAN|
+
+=== cobaltite run on main, free format (--format free), dialects mf ibm gc iso:1985
+-- free_opt_next
+   mf rc=1 :: free_opt_next.cbl:3:1: not understood: OPTIONS. ARITHMETIC IS NATIVE|
+   ibm rc=1 :: free_opt_next.cbl:3:1: not understood: OPTIONS. ARITHMETIC IS NATIVE|
+   gc rc=1 :: free_opt_next.cbl:3:1: not understood: OPTIONS. ARITHMETIC IS NATIVE|
+   iso:1985 rc=1 :: free_opt_next.cbl:3:1: not understood: OPTIONS. ARITHMETIC IS NATIVE|
+-- free_opt_same
+   mf rc=0 :: RAN|
+   ibm rc=0 :: RAN|
+   gc rc=0 :: RAN|
+   iso:1985 rc=0 :: RAN|
+-- free_name_same
+   mf rc=0 :: RAN|
+   ibm rc=0 :: RAN|
+   gc rc=0 :: RAN|
+   iso:1985 rc=0 :: RAN|
+-- free_name_same_bad
+   mf rc=1 :: free_name_same_bad.cbl: error: 1:39: Incomplete parse. Last successful match: arithmeticClause < optionsParagraph < programDefinition < sourceUnit < compilation
+   ibm rc=1 :: free_name_same_bad.cbl: error: 1:39: Incomplete parse. Last successful match: arithmeticClause < optionsParagraph < programDefinition < sourceUnit < compilation
+   gc rc=1 :: free_name_same_bad.cbl: error: 1:39: Incomplete parse. Last successful match: arithmeticClause < optionsParagraph < programDefinition < sourceUnit < compilation
+   iso:1985 rc=1 :: free_name_same_bad.cbl: error: 1:39: Incomplete parse. Last successful match: arithmeticClause < optionsParagraph < programDefinition < sourceUnit < compilation
+
+=== cobc 3.2 (GC), fixed format
+opt_bare: COMPILED run=0 out=[RAN]
+opt_arith: COMPILED run=0 out=[RAN]
+opt_arith_B: COMPILED run=0 out=[RAN]
+opt_default: COMPILED run=0 out=[RAN]
+opt_entry: COMPILED run=0 out=[RAN]
+opt_inter: REFUSED rc=1: opt_inter.cbl:4: error: syntax error, unexpected Identifier, expecting NEAREST-AWAY-FROM-ZERO or NEAREST-EVEN or PROHIBITED or TRUNCATION|
+opt_two: COMPILED run=0 out=[RAN]
+special_author: REFUSED rc=1: special_author.cbl:4: error: ENVIRONMENT DIVISION header missing|special_author.cbl:4: error: CONFIGURATION SECTION header missing|
+source_dbg_author: REFUSED rc=1: source_dbg_author.cbl:4: error: ENVIRONMENT DIVISION header missing|source_dbg_author.cbl:4: error: CONFIGURATION SECTION header missing|
+object_mem_author: REFUSED rc=1: object_mem_author.cbl:4: error: ENVIRONMENT DIVISION header missing|object_mem_author.cbl:4: error: CONFIGURATION SECTION header missing|
+repo_author: REFUSED rc=1: repo_author.cbl:4: error: ENVIRONMENT DIVISION header missing|repo_author.cbl:4: error: CONFIGURATION SECTION header missing|repo_author.cbl:4: error: PROCEDURE DIVISION header missing|
+date_written: COMPILED run=0 out=[RAN]
+report_dot: REFUSED rc=1: report_dot.cbl:4: error: syntax error, unexpected ., expecting SECTION|
+report_section: COMPILED run=0 out=[RAN]
+name_same: COMPILED run=0 out=[RAN]
+name_B: COMPILED run=0 out=[RAN]
+name_A_bare: COMPILED run=0 out=[RAN]
+name_same_bad: REFUSED rc=1: name_same_bad.cbl:2: error: syntax error, unexpected Identifier, expecting NATIVE or STANDARD or STANDARD-BINARY or STANDARD-DECIMAL|
+opt_bad_arith: REFUSED rc=1: opt_bad_arith.cbl:4: error: syntax error, unexpected Identifier, expecting NATIVE or STANDARD or STANDARD-BINARY or STANDARD-DECIMAL|
+opt_none: REFUSED rc=1: opt_none.cbl:4: error: ENVIRONMENT DIVISION header missing|opt_none.cbl:4: error: CONFIGURATION SECTION header missing|opt_none.cbl:4: error: SPECIAL-NAMES header missing|
+opt_col12: COMPILED run=0 out=[RAN]
+text_areaA: rc=1 text_areaA.cbl:4: error: ENVIRONMENT DIVISION header missing|text_areaA.cbl:4: error: CONFIGURATION SECTION header missing|
+
+=== cobc 3.2 (GC), free format (-free)
+free_opt_next: COMPILED run=0 out=[RAN]
+free_opt_same: COMPILED run=0 out=[RAN]
+free_name_same: COMPILED run=0 out=[RAN]
+free_name_same_bad: REFUSED rc=1: free_name_same_bad.cbl:1: error: syntax error, unexpected Identifier, expecting NATIVE or STANDARD or STANDARD-BINARY or STANDARD-DECIMAL|

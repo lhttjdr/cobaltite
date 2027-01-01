@@ -1,0 +1,334 @@
+# Controls of T1272: a throwaway tree of d28003bc26 with the tests of 7e5035f252, each rule behind a switch (MUT=n); 0: none. Raw output follows. Java refuses what a row has as no for it.
+# 1 the guard of INITIALIZE; 2 a receiver which can be the sender takes it out of the asked ones; 3 but not its own receiver; 4 the cut BY an item; 5 the cut of a literal
+# 6 that only for COMP-5; 7 the guard of SOURCE; 8 the guard of the screen; 9 the cut of ACCEPT; 10 the place of $SET (that of the program's start in its place); 11 is_comp_5 asks the usage
+# 12 Java writes the guard; 13 has_aliases; 14 has_aliases always true; 15 one packed number for each sender; 16 forgets it; 17 the place of an operation of a report
+# 18 asks parts and groups too; 19 asks where GROUP INDICATE does not print; 20 HOST-NUMMOVE everywhere; 21 asks at each move; 23 URR061 for the item behind the number; 24 asks all senders at the start
+# 25 ACCEPT moves without ACCEPTREFRESH; 26 cuts FROM of PERFORM VARYING
+# In the first run 717, 717b and 717c expected column 22 of the entry and are red everywhere (MUT=0 too); the second run has them right.
+##### first run
+pool-run: waiting, place 7: 3 machines full, 1 machine held for b310; before it: b311, t1351sw, t1297-all, t1340try, t1395f, t1297-2a
+pool-run: waiting, place 6: 3 machines full, 1 machine held for b310; before it: b311, t1297-all, t1340try, t1395f, t1297-2a
+pool-run: waiting, place 4: 2 machines full, 1 machine held for b310, 1 machine with a full disk; before it: t1340try, t1395f, t1297-2a
+pool-run: waiting, place 5: 3 machines full, 1 machine held for b310, 1 machine starting; before it: b309des, t1340try, t1395f, t1297-2a
+pool-run: waiting, place 3: 3 machines full, 1 machine held for b310, 1 machine starting; before it: t1340try, t1395f
+pool-run: waiting, place 1: 2 machines full, 1 machine held for b310, 1 machine starting, 1 machine with a full disk
+pool-run: took i-020bc103dc1d38239: emptiest of 1: load 69 of 96, 4 runs
+pool-run: t1272-controls starts from the build of none
+    Finished `test` profile [optimized] target(s) in 1m 32s
+== MUT=0
+3 of 44 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+test a_sender_of_initialize_is_asked_once_hrlhlhpdf90b_hrcdrhcdir8u ... ok
+test moves_to_the_screen_hrlhlhpdf50c_hrcdrhcdir8u_hrcdrhcdir10 ... ok
+
+== MUT=1
+17 of 44 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-711: run compiled java
+mdr-711b: run compiled java
+mdr-711c: run compiled java
+mdr-712: run compiled java
+mdr-712b: run compiled java
+mdr-714: run compiled java
+mdr-715b: run compiled java
+mdr-715c: run compiled java
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+mdr-721: run compiled
+mdr-721b: run compiled
+mdr-721c: run compiled
+mdr-723: run
+mdr-724: run compiled java
+mdr-728: run compiled java
+== MUT=2
+5 of 44 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-715c: run compiled java
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+mdr-728: run compiled java
+test a_sender_of_initialize_is_asked_once_hrlhlhpdf90b_hrcdrhcdir8u ... FAILED
+  left: ([1, 1], [1, 1])
+ right: ([1, 1], [3, 3])
+== MUT=3
+3 of 44 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+test a_sender_of_initialize_is_asked_once_hrlhlhpdf90b_hrcdrhcdir8u ... FAILED
+  left: ([1, 0], [3, 0])
+ right: ([1, 0], [1, 0])
+== MUT=4
+10 of 44 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-700: run compiled java
+mdr-703: run compiled java
+mdr-704: run compiled java
+mdr-706: run compiled java
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+mdr-729: run compiled java
+mdr-729b: run compiled java
+mdr-730: run compiled java
+== MUT=5
+9 of 44 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-701: run compiled java
+mdr-701b: run compiled java
+mdr-702: run compiled java
+mdr-703: run compiled java
+mdr-704: run compiled java
+mdr-706: run compiled java
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+== MUT=6
+4 of 44 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-701: run compiled java
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+== MUT=7
+5 of 44 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+mdr-720b: run compiled java
+mdr-725: run
+== MUT=8
+11 faults in 9 cases:
+test moves_to_the_screen_hrlhlhpdf50c_hrcdrhcdir8u_hrcdrhcdir10 ... FAILED
+scr-300, compiled;scr-300, run;scr-300b, compiled;scr-300b, run;scr-300c, compiled;scr-300c, run;scr-302, compiled;scr-302, run;scr-304, compiled;scr-304, run;scr-306, run
+== MUT=9
+6 of 44 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-707: run compiled java
+mdr-708: run compiled java
+mdr-709: run compiled java
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+== MUT=10
+4 of 44 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+mdr-724: run compiled java
+4 faults in 9 cases:
+test moves_to_the_screen_hrlhlhpdf50c_hrcdrhcdir8u_hrcdrhcdir10 ... FAILED
+scr-302, compiled;scr-302, run;scr-303, compiled;scr-303, run
+== MUT=11
+test directive_cases has been running for over 60 seconds
+3 of 1105 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+== MUT=12
+13 of 44 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-711: java
+mdr-711b: java
+mdr-711c: java
+mdr-712: java
+mdr-712b: java
+mdr-714: java
+mdr-715b: java
+mdr-715c: java
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+mdr-724: java
+mdr-728: java
+== MUT=13
+4 of 44 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+mdr-728: java
+== MUT=14
+5 of 44 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+mdr-727b: java
+mdr-729b: java
+== MUT=15
+5 of 44 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+mdr-729: java
+mdr-729b: java
+== MUT=16
+4 of 44 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+mdr-730: java
+== MUT=17
+3 of 44 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+== MUT=18
+5 of 44 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-713: run compiled
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+mdr-718: run compiled java
+2 faults in 9 cases:
+test moves_to_the_screen_hrlhlhpdf50c_hrcdrhcdir8u_hrcdrhcdir10 ... FAILED
+scr-301, compiled;scr-301, run
+== MUT=19
+4 of 44 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+mdr-719: run compiled java
+== MUT=20
+9 of 44 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-700: java
+mdr-707: java
+mdr-708: java
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+mdr-720: run compiled java
+mdr-722: run compiled
+mdr-724: run compiled
+2 faults in 9 cases:
+test moves_to_the_screen_hrlhlhpdf50c_hrcdrhcdir8u_hrcdrhcdir10 ... FAILED
+scr-303, compiled;scr-303, run
+== MUT=21
+7 of 44 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-716: java
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+mdr-726: java
+mdr-727: java
+mdr-727b: java
+test a_sender_of_initialize_is_asked_once_hrlhlhpdf90b_hrcdrhcdir8u ... FAILED
+  left: ([3, 0], [3, 0])
+ right: ([1, 0], [1, 0])
+== MUT=23
+4 of 44 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-705: run compiled java
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+== MUT=24
+4 of 44 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-715: run compiled
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+exit 0
+##### second run
+pool-run: took i-020bc103dc1d38239: it ran there last, and it is at most half full: load 5 of 96, 0 runs
+    Finished `test` profile [optimized] target(s) in 47.34s
+== MUT=0
+test directive_cases ... ok
+
+test a_sender_of_initialize_is_asked_once_hrlhlhpdf90b_hrcdrhcdir8u ... ok
+test moves_to_the_screen_hrlhlhpdf50c_hrcdrhcdir8u_hrcdrhcdir10 ... ok
+
+== MUT=7
+5 of 45 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-717: run compiled java
+mdr-717b: run compiled java
+mdr-717c: run compiled java
+mdr-720b: run compiled java
+mdr-725: run
+== MUT=11
+1 of 45 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-700b: run compiled java
+== MUT=17
+3 of 45 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-717: java
+mdr-717b: java
+mdr-717c: java
+== MUT=25
+test directive_cases ... ok
+
+test moves_to_the_screen_hrlhlhpdf50c_hrcdrhcdir8u_hrcdrhcdir10 ... ok
+
+== MUT=26
+1 of 45 cases differ:
+test directive_cases ... FAILED
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+mdr-710: run compiled
+pool-run: sccache: Compile requests 8 Cache hits 0 Cache misses 5 Non-cacheable calls 3 
+exit 0
+##### third run: SCR-305b
+pool-run: waiting, place 4: 1 machine full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311, 1 machine starting, 2 machines without an answer; before it: t1340b, t1402, t1317
+pool-run: waiting, place 3: 1 machine full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311, 1 machine starting, 2 machines without an answer; before it: t1402, t1317
+pool-run: took i-0b67e7eb23d279fbb: emptiest of 1: load 2 of 96, 0 runs
+pool-run: t1272-controls starts from the build of none
+mv: cannot overwrite '/home/ubuntu/history.git': Directory not empty
+== MUT=0
+test moves_to_the_screen_hrlhlhpdf50c_hrcdrhcdir8u_hrcdrhcdir10 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 16.18s
+== MUT=25
+2 faults in 10 cases:
+scr-305b, run: Some(3)
+p.cbl:15:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number
+scr-305b, compiled: Some(3)
+p.cbl:15:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number
+test moves_to_the_screen_hrlhlhpdf50c_hrcdrhcdir8u_hrcdrhcdir10 ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 1.19s
+error: test failed, to rerun pass `-p cobaltite-cli --test screen_cases`
+pool-run: sccache: Compile requests 177 Cache hits 135 Cache misses 0 Non-cacheable calls 36 
+exit 0
