@@ -6270,6 +6270,8 @@ DISPLAY T(X)
 GOBACK.
 END PROGRAM S.
 ";
+    // The program of CTL-394 has nothing which one dialect alone knows: MF without LOCAL-STORAGE, IBM without RECURSIVE.
+    let ibm_shared = mf_shared;
     let check = |name: &str, dialect: &str, source: &str, kept: bool| {
         let root = project_in_dialect(name, dialect, &[("index.cbl", source)]);
         let out = root.join("out");

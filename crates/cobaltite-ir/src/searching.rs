@@ -129,7 +129,8 @@ impl Lowerer<'_> {
             let flag_place = self.flag_place(&name, flag, owner);
             let fail = self.block();
             let good = self.block();
-            let condition = Condition::Texts(Operand::Item(flag_place), Relation::Equal, Operand::Text(vec![b'0']));
+            // The byte is 0 before X is SET in this call and "1" after: it is not "1".
+            let condition = Condition::Texts(Operand::Item(flag_place), Relation::NotEqual, Operand::Text(vec![b'1']));
             self.end(End::Branch { condition, yes: fail, no: good }, s, good);
             self.current = fail;
             self.add(Operation::Fail(cobaltite_runtime::statements::index_not_set(&name, Some(&table_name))), s);

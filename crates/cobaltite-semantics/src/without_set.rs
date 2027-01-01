@@ -153,12 +153,19 @@ fn expression_begins_with(name: &str, node: &Tree) -> bool {
             Some(first) => expression_begins_with(name, first),
             None => false,
         },
-        // Only alone, without `*`, `/`, `**` or a sign, which does not begin with the index.
-        "term" | "factor" | "base" => match kids.as_slice() {
+        // Only alone, without `*`, `/` or `**`, which does not begin with the index.
+        "term" | "factor" => match kids.as_slice() {
             [one] => expression_begins_with(name, one),
             _ => false,
         },
-        "identifier" => first_word(node, &[]).is_some_and(|w| w == name),
+        // A sign is not part of the expression which the IR keeps: `+X` is `X` there, and `-X` and B-NOT are no beginning.
+        "base" => match kids.as_slice() {
+            [one] => expression_begins_with(name, one),
+            [sign, atom] if sign.is_node_named("pos") => expression_begins_with(name, atom),
+            _ => false,
+        },
+        // SET X TO X parses the value as a name.
+        "identifier" | "name" => first_word(node, &[]).is_some_and(|w| w == name),
         _ => false,
     }
 }
@@ -321,4 +328,53 @@ fn is_looked_at(model: &Model, id: ProgramId, index: usize, uses: &[&Use], flow:
         }
     }
     used
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+
+    fn parsed(statement: &str) -> Rc<Tree> {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 TB. 05 E PIC 9 OCCURS 5 INDEXED BY X.\n01 Y PIC 9.\n\
+             PROCEDURE DIVISION.\n{statement}.\nSTOP RUN.\n"
+        );
+        let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_string(&source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        results.tree.unwrap()
+    }
+
+    fn find(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
+        if node.is_node_named(name) {
+            return Some(node.clone());
+        }
+        node.children().into_iter().filter(|c| c.is_node()).find_map(|c| find(&c, name))
+    }
+
+    /// The parse shapes of SET and PERFORM VARYING begin with X as the IR expression does (T1350): `SET X TO X` is a name,
+    /// `SET X TO +X` is a base with pos, and a sign or an operator is no beginning.
+    #[test]
+    fn begins_with_as_the_ir() {
+        for statement in [
+            "SET X TO X",
+            "SET X TO +X",
+            "SET X TO X+1",
+            "SET X TO X - 1",
+            "SET X TO X + Y",
+            "PERFORM VARYING X FROM X BY 1 UNTIL X > 2 DISPLAY E(X) END-PERFORM",
+        ] {
+            let part = if statement.starts_with("PERFORM") { "from" } else { "to" };
+            let tree = parsed(statement);
+            let node = find(&tree, part).unwrap_or_else(|| panic!("no {part} in {statement}"));
+            assert!(expression_begins_with("X", &node), "{statement}");
+        }
+        for statement in ["SET X TO -X", "SET X TO Y", "SET X TO X * 2", "SET X TO 2"] {
+            let tree = parsed(statement);
+            let node = find(&tree, "to").unwrap_or_else(|| panic!("no to in {statement}"));
+            assert!(!expression_begins_with("X", &node), "{statement}");
+        }
+    }
 }

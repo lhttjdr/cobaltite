@@ -92,7 +92,7 @@ enum Did {
 /// Whether the case is one of the index of each call (T1350), whose three ways give the same words byte for byte.
 fn is_index_case(id: &str) -> bool {
     let row = id.trim_end_matches(|c: char| c.is_ascii_lowercase());
-    matches!(row.strip_prefix("CTL-").and_then(|n| n.parse::<u32>().ok()), Some(n) if (373..=401).contains(&n) || (415..=425).contains(&n))
+    matches!(row.strip_prefix("CTL-").and_then(|n| n.parse::<u32>().ok()), Some(n) if (373..=401).contains(&n) || (415..=431).contains(&n))
 }
 
 /// The files of a folder which the runtime does not have already.
@@ -381,8 +381,9 @@ fn guide_on_index() {
     if let Err(why) = &options {
         eprintln!("Skipped: compiled programs: {why}.");
     }
+    let runtime_error = if cfg!(windows) { 32 } else { 255 };
     let expected: [(&str, i32, &str, Option<&str>); 5] = [
-        ("Example 1", 255, "1", Some("both")),
+        ("Example 1", runtime_error, "1", Some("both")),
         ("the way out keeps the number in WORKING-STORAGE", 0, "1\n2\n3", None),
         ("SET X TO 1 at the start of each CALL", 0, "1\n2\n3", None),
         ("Example 2", 3, "F\n--", Some("for T")),

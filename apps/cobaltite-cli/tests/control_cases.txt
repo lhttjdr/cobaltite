@@ -8045,7 +8045,7 @@ DISPLAY " " WITH NO ADVANCING.
 END PROGRAM M.
 --- out
 1-03 1 00 1 03 2-03 2 00 2 03 /1-03 1 00 1 03 2-03 2 00 2 03 /1-03 1 00 1 03 2-03 2 00 2 03 /1-03 1 00 1 03 2-03 2 00 2 03 /
-=== CTL-373 MF, IBM (RECURSIVE), and a method of MF: R has its data in LOCAL-STORAGE and a counter D in WORKING-STORAGE, and calls itself until D is 3; SET X TO N, the call, T(X) and T(X + 1); X is the index of a table in LOCAL-STORAGE; ended by GOBACK, EXIT PROGRAM, the end of the program, STOP RUN in the second call, with a USE procedure in the third one, and with a CALL and CANCEL of another program behind each inner call (HRLHLHPDF40F (ED 7.0 en); lyz1742953030681 (VC 12.0 en); Enterprise COBOL 6.4 Language Reference, p. 203)
+=== CTL-373 MF: M calls R USING A; R has its data in LOCAL-STORAGE (N, C, E and table T with index X), a counter D in WORKING-STORAGE, a table VV with index W in WORKING-STORAGE and a table U in LINKAGE with index Y; it SETs X to N, calls itself until N is 3, shows N and T(X), and ends by GOBACK (HRLHLHPDF40F (ED 7.0 en); lyz1742953030681 (VC 12.0 en); Enterprise COBOL 6.4 Language Reference, p. 203)
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -8084,7 +8084,7 @@ END PROGRAM R.
 1 1
 END
 
-=== CTL-374 the same with PERFORM VARYING X FROM 1 BY 1 UNTIL X > 3 around the call (HRLHLHPDF40F (ED 7.0 en); lyz1742953030681 (VC 12.0 en); Enterprise COBOL 6.4 Language Reference, p. 203)
+=== CTL-374 MF: the program of CTL-373 with PERFORM VARYING X FROM 1 BY 1 UNTIL X > 2 around the call at X = 1, adding T(X) to C (HRLHLHPDF40F (ED 7.0 en); lyz1742953030681 (VC 12.0 en); Enterprise COBOL 6.4 Language Reference, p. 203)
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -8125,7 +8125,7 @@ END PROGRAM R.
 1 03
 END
 
-=== CTL-375 the same with SET X TO N before the call and SEARCH T WHEN T(X) = N behind it; and SEARCH ALL with the call in its WHEN (HRLHLHPDF40F (ED 7.0 en); lyz1742953030681 (VC 12.0 en); Enterprise COBOL 6.4 Language Reference, p. 203)
+=== CTL-375 MF: the program of CTL-373 with SET X TO N before the call and SEARCH T WHEN T(X) = N behind it (HRLHLHPDF40F (ED 7.0 en); lyz1742953030681 (VC 12.0 en); Enterprise COBOL 6.4 Language Reference, p. 203)
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -8165,7 +8165,7 @@ END PROGRAM R.
 1 F
 END
 
-=== CTL-376 the same with the index Y of a table in LINKAGE, USING U1, which the CALL passes on (HRLHLHPDF40F (ED 7.0 en); lyz1742953030681 (VC 12.0 en); Enterprise COBOL 6.4 Language Reference, p. 203)
+=== CTL-376 MF: the program of CTL-373 with the index Y of a table in LINKAGE, USING U1, which the CALL passes on (HRLHLHPDF40F (ED 7.0 en); lyz1742953030681 (VC 12.0 en); Enterprise COBOL 6.4 Language Reference, p. 203)
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -8203,7 +8203,7 @@ END PROGRAM R.
 1 1
 END
 
-=== CTL-377 the same with the index W of a table in WORKING-STORAGE (HRLHLHPDF40F (ED 7.0 en); lyz1742953030681 (VC 12.0 en); Enterprise COBOL 6.4 Language Reference, p. 203)
+=== CTL-377 MF: the program of CTL-373 with the index W of a table in WORKING-STORAGE (HRLHLHPDF40F (ED 7.0 en); lyz1742953030681 (VC 12.0 en); Enterprise COBOL 6.4 Language Reference, p. 203)
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -8328,7 +8328,7 @@ END CLASS K.
 1 1
 END
 
-=== CTL-380 MF, IBM, a method of MF: R has its data in LOCAL-STORAGE and a counter D in WORKING-STORAGE, and calls itself until D is 3; PERFORM 3 TIMES in line, and PERFORM PT 3 TIMES, with the call in the first round; ended by GOBACK, EXIT PROGRAM, the end of the program, STOP RUN in the second call, with a USE procedure in the third one, and with a CALL and CANCEL of another program behind each inner call (HRLHLHPDFB01 (ED 2.1 en); lyz1742953030681 (VC 12.0 en))
+=== CTL-380 MF: M calls R USING A; R has its data in LOCAL-STORAGE and a counter D in WORKING-STORAGE, calls itself until N is 3, and PERFORM PT 3 TIMES around the call in the first round, PT an out-of-line section (HRLHLHPDFB01 (ED 2.1 en); lyz1742953030681 (VC 12.0 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -8370,7 +8370,7 @@ END PROGRAM R.
 1 03
 END
 
-=== CTL-381 MF: COMPUTE C = F1(N) * 10 + F2(N), two sections with RETURNING, F2 calls the program; and F3(N, F2(N)) (GUID-7241BE36 (VC 9.0 ja); lyz1742953030681 (VC 12.0 en))
+=== CTL-381 MF: COMPUTE C = F1(N) * 10 + F2(N), two sections with RETURNING, F2 calls the program (GUID-7241BE36 (VC 9.0 ja); lyz1742953030681 (VC 12.0 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -8536,7 +8536,7 @@ IN 2
 IN 1
 12
 
-=== CTL-385 MF, IBM, a method of MF: EVALUATE with a condition as subject, and the call in a WHEN (ours: the flag of the subject is of the call)
+=== CTL-385 MF: EVALUATE with a condition as subject, and the call in a WHEN (ours: the flag of the subject is of the call)
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -8576,7 +8576,7 @@ END PROGRAM R.
 1 A
 END
 
-=== CTL-386 MF, IBM: a USE procedure with PERFORM 2 TIMES, for an OPEN which fails in the innermost of three calls, each in a PERFORM 3 TIMES (HRLHLHPDFB01 (ED 2.1 en))
+=== CTL-386 MF: a USE procedure with PERFORM 2 TIMES, for an OPEN which fails in the innermost of three calls, each in a PERFORM 3 TIMES (HRLHLHPDFB01 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -8664,7 +8664,7 @@ END PROGRAM S.
 --- told
 the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start
 
-=== CTL-388 MF with a LOCAL-STORAGE SECTION: X is SET in the first CALL only, then T(X), T in LINKAGE and in LOCAL-STORAGE, with DEFAULTBYTE"0", "1" and "254", INIT-BY-TYPE, OLDINDEX (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en): DEFAULTBYTE does not apply; ours: a use goes on and is told, the two others stop; the number is ours)
+=== CTL-388 MF with a LOCAL-STORAGE SECTION and $SET DEFAULTBYTE"0": S has T in LINKAGE with indexes X Y and is called twice; X is SET to 2 in the first CALL only, then T(X) (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en): DEFAULTBYTE does not apply; ours: a use goes on and is told, the two others stop; the number is ours)
 --- status 255 windows 32 dialect MF run yes compiled yes java yes
 $SET DEFAULTBYTE"0"
 IDENTIFICATION DIVISION.
@@ -8700,7 +8700,7 @@ END PROGRAM S.
 --- told
 the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start
 
-=== CTL-389 IBM with RECURSIVE: X is SET in the first CALL only, then T(X), and T(X + 1) (Enterprise COBOL 6.4 Language Reference, pp. 74, 203; ours: a use goes on and is told, the two others stop; the number is ours)
+=== CTL-389 IBM with RECURSIVE: X is SET in the first CALL only, then DISPLAY T(X + 1) (Enterprise COBOL 6.4 Language Reference, pp. 74, 203; ours: a use goes on and is told, the two others stop; the number is ours)
 --- status 0 dialect IBM run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -8737,7 +8737,7 @@ END PROGRAM S.
 --- told
 warning: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start (reached 1 times)
 
-=== CTL-390 MF with a LOCAL-STORAGE SECTION: X is SET in the first CALL only, with NOBOUND, with NOBOUND, with NOBOUND and NOBOUNDOPT, and with BOUND in a table of tables, T(Z, X) (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); HRCDRHCDIR1H, HRCDRHCDIR1I (VC 11.0 ja); ours: a use goes on and is told, the two others stop; the number is ours)
+=== CTL-390 MF with a LOCAL-STORAGE SECTION and $SET NOBOUND: the program of CTL-387 (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); HRCDRHCDIR1H, HRCDRHCDIR1I (VC 11.0 ja); ours: a use goes on and is told, the two others stop; the number is ours)
 --- status 3 dialect MF run yes compiled yes java yes
 $SET NOBOUND
 IDENTIFICATION DIVISION.
@@ -8771,7 +8771,7 @@ END PROGRAM S.
 --- told
 the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start
 
-=== CTL-391 MF: a number outside the table which is not that of an index without SET: SET X TO 9, and T(X - 1) with X = 1 (ours: the words)
+=== CTL-391 MF: a number outside the table which is not that of an index without SET: SET X TO 9 (ours: the words)
 --- status 255 windows 32 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -8798,7 +8798,7 @@ END PROGRAM S.
 --- out
 T
 
-=== CTL-392 MF, IBM: S has the table T of 5 in LINKAGE (S is recursive: MF with a LOCAL-STORAGE SECTION, IBM with RECURSIVE), is called twice, and does SET X TO 2 in the first CALL only, then SEARCH T AT END … WHEN T(X) = 3; and a program which never does SET (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); Enterprise COBOL 6.4 Language Reference, pp. 74, 203; HRLHLHPDFC01 (ED 2.1 en): it begins at the value of the index; ours: a use goes on and is told, the two others stop; the number is ours)
+=== CTL-392 MF: S has the table T of 5 in LINKAGE (S is recursive with a LOCAL-STORAGE SECTION), is called twice, and does SET X TO 2 in the first CALL only, then SEARCH T AT END … WHEN T(X) = 3 (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); Enterprise COBOL 6.4 Language Reference, pp. 74, 203; HRLHLHPDFC01 (ED 2.1 en): it begins at the value of the index; ours: a use goes on and is told, the two others stop; the number is ours)
 --- status 3 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -8871,7 +8871,7 @@ END PROGRAM S.
 warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 2 times)
 warning: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start (reached 2 times)
 
-=== CTL-394 MF without LOCAL-STORAGE, IBM without RECURSIVE: the program of CTL-387 (HRLHLHPDF40F (ED 7.0 en); lyz1742953030681 (VC 12.0 en), table 1; Enterprise COBOL 6.4 Language Reference, p. 203)
+=== CTL-394 MF without LOCAL-STORAGE: the program of CTL-387 (HRLHLHPDF40F (ED 7.0 en); lyz1742953030681 (VC 12.0 en), table 1; Enterprise COBOL 6.4 Language Reference, p. 203)
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -8906,7 +8906,7 @@ END PROGRAM S.
 2
 3
 
-=== CTL-395 IBM with RECURSIVE and no LOCAL-STORAGE; MF with a LOCAL-STORAGE of one byte: WORKING-STORAGE of 4,000,000 bytes, a table with an index in LINKAGE, 400 calls deep (prlimi (Server Express 2.0), 4.1.2: only the stack space is a limit)
+=== CTL-395 IBM with RECURSIVE and no LOCAL-STORAGE: WORKING-STORAGE of 4,000,000 bytes, a table with an index in LINKAGE, 400 calls deep (prlimi (Server Express 2.0), 4.1.2: only the stack space is a limit)
 --- status 0 dialect IBM run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -8993,7 +8993,7 @@ END PROGRAM M.
 --- told
 the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start
 
-=== CTL-398 MF: EXHIBIT CHANGED NAMED K in a program which calls itself twice, K the same in each (ours: no page tells it of a recursive program)
+=== CTL-398 MF: EXHIBIT CHANGED NAMED K in a program which calls itself once, K the same in each (ours: no page tells it of a recursive program)
 --- status 0 dialect MF run yes compiled yes java no
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -9025,7 +9025,7 @@ K = 7
 END
 --- not yet not supported in Java: EXHIBIT CHANGED, not yet
 
-=== CTL-400 MF with REENTRANT"1", a program without LOCAL-STORAGE: the program of CTL-387 (HRLHLHPDF40F (ED 7.0 en); lyz1742953030681 (VC 12.0 en), table 1)
+=== CTL-400 MF with $SET REENTRANT"1", a program without LOCAL-STORAGE: the program of CTL-387 (HRLHLHPDF40F (ED 7.0 en); lyz1742953030681 (VC 12.0 en), table 1)
 --- status 0 dialect MF run yes compiled yes java yes
 $SET REENTRANT"1"
 IDENTIFICATION DIVISION.
@@ -9061,7 +9061,7 @@ END PROGRAM S.
 2
 3
 
-=== CTL-401 MF: COMPUTE C = FUN(A) + LW(X) in a program with LOCAL-STORAGE, A in WORKING-STORAGE, LW in LOCAL-STORAGE, FUN a function of the user which CALLs a program, X the index of a table in LINKAGE, or in WORKING-STORAGE (HRLHLHPDF40F (ED 7.0 en); lyz1742953030681 (VC 12.0 en))
+=== CTL-401 MF: COMPUTE C = FUN(A) + LW(X) in a program with LOCAL-STORAGE, A in WORKING-STORAGE, LW in LOCAL-STORAGE, FUN a function of the user which CALLs a program, X the index of a table in LINKAGE (HRLHLHPDF40F (ED 7.0 en); lyz1742953030681 (VC 12.0 en))
 --- status 0 dialect MF run yes compiled yes java no
 IDENTIFICATION DIVISION.
 FUNCTION-ID. FUN.
@@ -9116,7 +9116,7 @@ OK
 0008
 --- not yet not supported yet: the user function FUN in Java
 
-=== CTL-415 MF, IBM: S has the table T of 5 in LINKAGE (S is recursive: MF with a LOCAL-STORAGE SECTION, IBM with RECURSIVE), is called twice, and does SET X TO 2 in the first CALL only, then SET N TO X, DISPLAY N; and a program which never does SET (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); Enterprise COBOL 6.4 Language Reference, pp. 74, 203; ours: a use goes on and is told, the two others stop; the number is ours)
+=== CTL-415 MF: S has the table T of 5 in LINKAGE (S is recursive with a LOCAL-STORAGE SECTION), is called twice, and does SET X TO 2 in the first CALL only, then SET N TO X, DISPLAY N (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); Enterprise COBOL 6.4 Language Reference, pp. 74, 203; ours: a use goes on and is told, the two others stop; the number is ours)
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -9154,7 +9154,7 @@ END PROGRAM S.
 --- told
 warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)
 
-=== CTL-416 MF, IBM: S has the table T of 5 in LINKAGE (S is recursive: MF with a LOCAL-STORAGE SECTION, IBM with RECURSIVE), is called twice, and does SET X TO 2 in the first CALL only, then IF X > 5, EVALUATE TRUE WHEN X = 2, IF D = 1 AND X > 5 (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); Enterprise COBOL 6.4 Language Reference, pp. 74, 203; ours: a use goes on and is told, the two others stop; the number is ours)
+=== CTL-416 MF: S as in CTL-415 (recursive with a LOCAL-STORAGE SECTION), called twice, SET X TO 2 in the first CALL only, then IF X > 5, EVALUATE TRUE WHEN X = 2, IF D = 1 AND X > 5 (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); Enterprise COBOL 6.4 Language Reference, pp. 74, 203; ours: a use goes on and is told, the two others stop; the number is ours)
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -9194,7 +9194,7 @@ O
 --- told
 warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 2 times)
 
-=== CTL-417 MF, IBM: S has the table T of 5 in LINKAGE (S is recursive: MF with a LOCAL-STORAGE SECTION, IBM with RECURSIVE), is called twice, and does SET X TO 2 in the first CALL only, then PERFORM UNTIL X > 5 with SET X UP BY 2 in it, in line and of a paragraph; PERFORM VARYING N FROM X (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); Enterprise COBOL 6.4 Language Reference, pp. 74, 203; ours: a use goes on and is told, the two others stop; the number is ours)
+=== CTL-417 MF: S as in CTL-415, called twice, SET X TO 2 in the first CALL only, then PERFORM UNTIL X > 5 with SET X UP BY 2 in it (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); Enterprise COBOL 6.4 Language Reference, pp. 74, 203; ours: a use goes on and is told, the two others stop; the number is ours)
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -9232,7 +9232,7 @@ END PROGRAM S.
 --- told
 warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)
 
-=== CTL-418 MF, IBM: S has the table T of 5 in LINKAGE (S is recursive: MF with a LOCAL-STORAGE SECTION, IBM with RECURSIVE), is called twice, and SETs X in the first CALL only; (a) SET X UP BY 1, SET X TO 3, T(X); (b) another program: SET Y TO X, DISPLAY "S", SET N TO Y (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); Enterprise COBOL 6.4 Language Reference, pp. 74, 203; ours: a use goes on and is told, the two others stop; the number is ours)
+=== CTL-418 MF: S as in CTL-415, called twice, SET X TO 2 in the first CALL only, then SET X UP BY 1, SET X TO 3, DISPLAY T(X) (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); Enterprise COBOL 6.4 Language Reference, pp. 74, 203; ours: a use goes on and is told, the two others stop; the number is ours)
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -9269,7 +9269,7 @@ END PROGRAM S.
 --- told
 warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)
 
-=== CTL-419 MF with OLDINDEX (and a LOCAL-STORAGE SECTION): X is SET in the first CALL only; the table has 9000 occurrences: MOVE to T(X); SEARCH (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); HRCDRHCDIR4P (VC 11.0 ja); ours: a use goes on and is told, the two others stop; the number is ours)
+=== CTL-419 MF with OLDINDEX (and a LOCAL-STORAGE SECTION): X is SET in the first CALL only; the table has 9000 occurrences: MOVE to T(X) (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); HRCDRHCDIR4P (VC 11.0 ja); ours: a use goes on and is told, the two others stop; the number is ours)
 --- status 0 dialect MF run yes compiled yes java yes
 $SET OLDINDEX
 IDENTIFICATION DIVISION.
@@ -9309,7 +9309,7 @@ IN
 --- told
 warning: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start (reached 1 times)
 
-=== CTL-420 MF, IBM: programs with S as in CTL-415, in which each use has a SET, a VARYING or a SEARCH ALL before it on every way: SET first; PERFORM VARYING X in line and of a paragraph; SET in both branches of an IF; SET in one paragraph, T(X) in two PERFORMs of another; SEARCH ALL, then SET N TO X; SEARCH behind SET (Enterprise COBOL 6.4 Language Reference, pp. 74, 203; HRLHLHPDFC01 (ED 2.1 en); ours: how it is known)
+=== CTL-420 MF: S as in CTL-415, called twice, SET X TO 2 in both branches of an IF, PERFORM VARYING X FROM 1 BY 1 UNTIL X > 2 around DISPLAY T(X), then SET N TO X and DISPLAY N, so that each use has a SET or a VARYING before it (Enterprise COBOL 6.4 Language Reference, pp. 74, 203; HRLHLHPDFC01 (ED 2.1 en); ours: how it is known)
 --- status 0 dialect MF run yes compiled yes java yes quiet yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -9355,7 +9355,7 @@ END PROGRAM S.
 2
 000000003
 
-=== CTL-421 MF, IBM: SEARCH T VARYING Y, Y the second index of T, with X SET and Y not; S as in CTL-415 (HRLHLHPDFC01 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, pp. 74, 203; ours: a use goes on and is told, the two others stop; the number is ours)
+=== CTL-421 MF: SEARCH T VARYING Y, Y the second index of T, with X SET and Y not; S as in CTL-415 (HRLHLHPDFC01 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, pp. 74, 203; ours: a use goes on and is told, the two others stop; the number is ours)
 --- status 3 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -9392,7 +9392,7 @@ A
 --- told
 the index Y is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET Y before T is used, such as SET Y TO 1 at the start
 
-=== CTL-422 GC: SET N TO X in a call which did not SET X, X of a table in LOCAL-STORAGE; MF: the index of a table in WORKING-STORAGE (measured with cobc 3.2; HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en))
+=== CTL-422 GC: SET N TO X in a call which did not SET X, X of a table in LOCAL-STORAGE (measured with cobc 3.2; HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en))
 --- status 0 dialect GC run yes compiled yes java yes quiet yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -9456,7 +9456,7 @@ END PROGRAM R.
 --- told
 the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start
 
-=== CTL-424 run --json of CTL-415; the same as a compiled program and in Java (ours: docs/using/json.md)
+=== CTL-424 run --json of the program of CTL-415 with SET N TO X twice (ours: docs/using/json.md)
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -9494,7 +9494,7 @@ END PROGRAM S.
 --- told
 warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 2 times)
 
-=== CTL-425 RM/COBOL and ISO:1985 (built-in rules): a program with a LOCAL-STORAGE SECTION has a table T of 5 in LOCAL-STORAGE with index X and is called twice; X is SET in the first CALL only, both CALLs do `SET N TO X DISPLAY N`; a second program does not SET X and does `SET N TO X DISPLAY N`, `T(X)` and `SEARCH T AT END`. ACUCOBOL-GT and NonStop with `--rules GC`, Hitachi with `--rules GC`, ISO:2002 and Fujitsu with their rules: only `SET N TO X DISPLAY N` without SET is asserted (status 0, nothing told) (GnuCOBOL measured with cobc 3.2 (CTL-396); HRLHLHPDF40F (ED 7.0 en) and Enterprise COBOL 6.4 Language Reference, p. 203, for the two dialects whose pages speak of an index of each call; measured on the binary today: 1 in GnuCOBOL and ISO 1985 (initial_values), 538976288 in RM/COBOL, 0 in Hitachi; for these dialects no page was read on an index before SET)
+=== CTL-425 ISO:1985 (built-in rules): a program with a LOCAL-STORAGE SECTION has a table T of 5 in LOCAL-STORAGE with index X and is called twice, with `SET N TO X DISPLAY N`, `DISPLAY T(X)` and `SEARCH T AT END` in each CALL (GnuCOBOL measured with cobc 3.2 (CTL-396); HRLHLHPDF40F (ED 7.0 en) and Enterprise COBOL 6.4 Language Reference, p. 203, for the two dialects whose pages speak of an index of each call; measured on the binary today: 1 in GnuCOBOL and ISO 1985 (initial_values), 538976288 in RM/COBOL, 0 in Hitachi; for these dialects no page was read on an index before SET)
 --- status 0 dialect ISO:1985 run yes compiled yes java yes quiet yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -10021,3 +10021,255 @@ STOP RUN.
 END PROGRAM M.
 --- out
 DONE
+
+
+=== CTL-426 MF with a LOCAL-STORAGE SECTION: S has the table E of 5 (K PIC 99, V PIC X) in LINKAGE with index X, is called twice, SETs X to 2 in the first CALL only, then JSON GENERATE OUT FROM E(X) COUNT IN N and DISPLAY OUT(1:N) (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); ours: a use goes on and is told, the two others stop; the number is ours)
+--- status 255 windows 32 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(15) VALUE "02A04B06C08D10E".
+PROCEDURE DIVISION.
+CALL "S" USING A
+DISPLAY "--"
+CALL "S" USING A
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC 9 VALUE 0.
+01 OUT PIC X(90).
+01 N PIC 99.
+LOCAL-STORAGE SECTION.
+01 L PIC X.
+LINKAGE SECTION.
+01 G.
+05 E OCCURS 5 INDEXED BY X.
+10 K PIC 99.
+10 V PIC X.
+PROCEDURE DIVISION USING G.
+ADD 1 TO D
+IF D = 1 SET X TO 2 END-IF
+JSON GENERATE OUT FROM E(X) COUNT IN N
+DISPLAY OUT(1:N) " " N
+GOBACK.
+END PROGRAM S.
+--- out
+{"E":{"K":4,"V":"B"}} 21
+--
+--- told
+the index X is used for E, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before E is used, such as SET X TO 1 at the start
+
+
+=== CTL-427 MF with a LOCAL-STORAGE SECTION: M has its own table T1 with index A1 and uses it, then calls S as in CTL-415 twice; S has its own index X in its LINKAGE table, looked at and SET in the first CALL only (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); ours: a use goes on and is told, the two others stop; the number is ours)
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(5) VALUE "12345".
+01 V. 05 T1 PIC 9 OCCURS 5 INDEXED BY A1.
+PROCEDURE DIVISION.
+MOVE "12345" TO V
+SET A1 TO 1
+DISPLAY T1(A1)
+CALL "S" USING A
+DISPLAY "--"
+CALL "S" USING A
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC 9 VALUE 0.
+01 N PIC 9(9).
+LOCAL-STORAGE SECTION.
+01 L PIC X.
+LINKAGE SECTION.
+01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X Y.
+PROCEDURE DIVISION USING G.
+ADD 1 TO D
+IF D = 1 SET X TO 2 END-IF
+SET N TO X
+DISPLAY N
+GOBACK.
+END PROGRAM S.
+--- out
+1
+000000002
+--
+538976288
+--- told
+warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)
+
+
+=== CTL-428 MF with a LOCAL-STORAGE SECTION and a USE declarative: S has the table T of 5 in LOCAL-STORAGE with index X and does PERFORM VARYING X FROM 1 BY 1 UNTIL X > 2 around DISPLAY T(X); the flow is asynchronous, so X is looked at and Java declares it in the for header (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); ours: a use goes on and is told, the two others stop; the number is ours)
+--- status 0 dialect MF run yes compiled yes java yes quiet yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(5) VALUE "12345".
+PROCEDURE DIVISION.
+CALL "S"
+DISPLAY "END"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "nofile.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 FR PIC X.
+WORKING-STORAGE SECTION.
+01 D PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 L PIC X.
+01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+PROCEDURE DIVISION.
+DECLARATIVES.
+DS SECTION.
+USE AFTER ERROR PROCEDURE ON F.
+D1.
+DISPLAY "USE".
+END DECLARATIVES.
+MM SECTION.
+M1.
+MOVE "12345" TO G
+PERFORM VARYING X FROM 1 BY 1 UNTIL X > 2
+DISPLAY T(X)
+END-PERFORM
+ADD 1 TO D
+DISPLAY D
+GOBACK.
+END PROGRAM S.
+--- out
+1
+2
+1
+END
+
+
+=== CTL-429 MF with a LOCAL-STORAGE SECTION: S has T in LINKAGE with indexes X Y, is called twice, SETs X to 2 in the first CALL only, then SET X Y TO X, SET N TO X, SET K TO Y, DISPLAY N " " K (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); ours: a use goes on and is told, the two others stop; the number is ours)
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(5) VALUE "12345".
+PROCEDURE DIVISION.
+CALL "S" USING A
+DISPLAY "--"
+CALL "S" USING A
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC 9 VALUE 0.
+01 N PIC 9(9).
+01 K PIC 9(9).
+LOCAL-STORAGE SECTION.
+01 L PIC X.
+LINKAGE SECTION.
+01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X Y.
+PROCEDURE DIVISION USING G.
+S0.
+ADD 1 TO D
+IF D = 1 SET X TO 2 END-IF
+SET X Y TO X
+SET N TO X
+SET K TO Y
+DISPLAY N " " K
+GOBACK.
+END PROGRAM S.
+--- out
+000000002 000000002
+--
+538976288 538976288
+--- told
+warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)
+
+
+=== CTL-430 MF with a LOCAL-STORAGE SECTION: S has T in LINKAGE with index X, is called once, does SET X TO X, SET X TO +X, SET X TO X+1 without spaces, then SET N TO X and DISPLAY N (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); ours: a use goes on and is told, the two others stop; the number is ours)
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(5) VALUE "12345".
+PROCEDURE DIVISION.
+CALL "S" USING A
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9(9).
+LOCAL-STORAGE SECTION.
+01 L PIC X.
+LINKAGE SECTION.
+01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+PROCEDURE DIVISION USING G.
+SET X TO X
+SET X TO +X
+SET X TO X+1
+SET N TO X
+DISPLAY N
+GOBACK.
+END PROGRAM S.
+--- out
+538976289
+--- told
+warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 4 times)
+
+
+=== CTL-431 MF with a LOCAL-STORAGE SECTION: S has the table E of 5 (K PIC 99, V PIC X) in LINKAGE with ASCENDING KEY K and indexes X Y, is called twice, does not SET X, and does SEARCH ALL E AT END … WHEN K(X) = 4, then SET N TO X and DISPLAY N (HRLHLHPDFC01 (ED 2.1 en); HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); ours: a use goes on and is told, the two others stop; the number is ours)
+--- status 0 dialect MF run yes compiled yes java yes quiet yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(15) VALUE "02A04B06C08D10E".
+PROCEDURE DIVISION.
+CALL "S" USING A
+DISPLAY "--"
+CALL "S" USING A
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC 9 VALUE 0.
+01 N PIC 9(9).
+LOCAL-STORAGE SECTION.
+01 L PIC X.
+LINKAGE SECTION.
+01 G.
+05 E OCCURS 5 ASCENDING KEY K INDEXED BY X Y.
+10 K PIC 99.
+10 V PIC X.
+PROCEDURE DIVISION USING G.
+ADD 1 TO D
+SEARCH ALL E AT END DISPLAY "END" WHEN K(X) = 4 DISPLAY "F" END-SEARCH
+SET N TO X
+DISPLAY N
+GOBACK.
+END PROGRAM S.
+--- out
+F
+000000002
+--
+F
+000000002

@@ -256,6 +256,10 @@ impl<'a> Translator<'a> {
         // branch which serial SEARCH runs first on the byte of an index of each call (T1350), which comes before its loop test.
         let is_own = |c: &Condition| !matches!(c, Condition::Or(a, _) if matches!(&**a, Condition::Numbers(Expression::Item(p), ..) if p.name == cobaltite_ir::RETURN_CODE_NUMBER));
         let is_flag = |c: &Condition| match c {
+            Condition::Texts(Operand::Item(p), Relation::NotEqual, Operand::Text(t)) if p.item.is_none() && t.len() == 1 && t[0] == b'1' => {
+                let owner = self.world.owner(self.id, p.area);
+                self.world.all[owner].1.is_unset_flag(p.address)
+            }
             Condition::Texts(Operand::Item(p), Relation::Equal, Operand::Text(t)) if p.item.is_none() && t.len() == 1 && t[0] == b'0' => {
                 let owner = self.world.owner(self.id, p.area);
                 self.world.all[owner].1.is_unset_flag(p.address)
