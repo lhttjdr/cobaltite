@@ -33,7 +33,7 @@ sprint: 2027-01-01
 - 2027-01-01 11:28 runtime-engineer: pool i-0b0ad6ef0ef50a495: three debug binaries built (unfixed 310 = HEAD data.rs, fixed = branch, 308 = 0a86b7730b). unfixed analyze big.cbl 621 s. Graph content (units, graph.ndjson, links.jsonl, shared.jsonl, schema.sql) byte-identical fixed vs unfixed vs 308; manifest.json differs only in tool hash/unit key.
 - 2027-01-01 11:32 runtime-engineer: timing (CPU s, median of 3 alternating, quiet load 0.77): 308 21.845 s, fixed 22.254 s (+1.9 %); unfixed 621 s. Same behavior.
 - 2027-01-01 11:36 runtime-engineer: tests: cobaltite-graph 44 passed; cli graph 135 passed 2 ignored, graph_cases 67 passed 1 ignored, reads 11 passed, t1268 49 passed; cargo check --locked --tests -p cobaltite-graph 0 warnings.
-- 2027-01-01 11:44 runtime-engineer: commit 4f8fb538bb on b310-analyze; attribution timing without forms_unknown still queued on pool (waiting for quiet load).
+- 2027-01-01 11:44 runtime-engineer: commit 4f8fb538bb on b310-analyze; attribution timing without forms_unknown queued on pool, then machine went away (exit 75, no result, not rerun).
 
 ## Time
 - 2027-01-01 11:14 → 2027-01-01 11:45 runtime-engineer: 31 min
@@ -43,7 +43,7 @@ actual_min: 31
 
 - Commit 4f8fb538bb on b310-analyze (worktree /home/demo/Workspaces/koopa-rs-b310speed): `forms_unknown` rewritten linearly — one walk of `Program::references` groups each reference under its nearest enclosing `statement` wrapper (embedded exec SQL/CICS/HTML and not-a-place rules decided in the same walk); each step looks its answer up by `Rc::as_ptr`. `inside_statement` and `inside_embedded` removed. design/reads.md notes the linear grouping.
 - Semantics unchanged: graph content of `analyze --project big.cbl` (units, graph.ndjson, links.jsonl, shared.jsonl, schema.sql, 93,948,355 bytes) is byte-identical fixed vs unfixed 310 vs 308; manifest.json differs only in tool hash and unit key (both hash the executable / output key).
-- Measurement (pool i-0b0ad6ef0ef50a495, debug build, same generated big.cbl as time310.py, CPU s, median of 3 alternating rounds, quiet): unfixed 310 621 s (one run) → fixed 22.254 s; 308 (0a86b7730b) 21.845 s, so +1.9 % against 308 (0.41 s; measurement of the fixed tree without the forms_unknown call was queued on the pool, log /home/demo/.cobaltite/scratch/T1409/pool4.log).
+- Measurement (pool i-0b0ad6ef0ef50a495, debug build, same generated big.cbl as time310.py, CPU s, median of 3 alternating rounds, quiet): unfixed 310 621 s (one run) → fixed 22.254 s; 308 (0a86b7730b) 21.845 s, so +1.9 % against 308 (0.41 s; the attribution run without the forms_unknown call was lost when Spot ended i-0b0ad6ef0ef50a495, exit 75, not rerun; log /home/demo/.cobaltite/scratch/T1409/pool4.log).
 - Tests: cargo test --locked --no-fail-fast -p cobaltite-graph: 44 passed, 0 failed; -p cobaltite-cli --test graph: 135 passed, 2 ignored; --test graph_cases: 67 passed, 1 ignored; --test reads: 11 passed; --test t1268: 49 passed. cargo check --locked --tests -p cobaltite-graph: 0 warnings.
 - Affected: none (output unchanged; only execution time of `analyze`).
 
