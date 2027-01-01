@@ -3,11 +3,11 @@ id: T1328
 title: SET ADDRESS OF an item whose storage is a RETURNING item or a parameter of a method
 short: "IBM 方法：用到传值参数的地址时改写了别的数据"
 state: review
-updated: 2027-01-01 13:15
+updated: 2027-01-01 13:19
 priority: high
 size: M
 estimate_h: 1.5
-actual_min: 208
+actual_min: 210
 owner: runtime-engineer
 worktree: koopa-rs-t1328
 branch: t1328
@@ -28,6 +28,7 @@ Then Java for methods (cut out of T1135): the matrix STICKY-LINKAGE (none, "1", 
 
 ## Log
 
+- 2027-01-01 13:19 runtime-engineer: return 2 (rules-reviewer) answered: MUT=4 relabelled is_not_looked_at; missing switches for the Area::Based filter and is_method/is_micro_focus_objects guard written (mut-extra.py, pending a machine); design/calls.md:317 and T1328-code.tsv:9 say argument and parameter order differ; precheck text log saved; cause line added; commit 3684a43f51 (design only); code gate submitted again.
 - 2027-01-01 01:47 pm: paused: design of slice 1 half done in koopa-rs-t1328; goes on when the new board (T1297) shows the live tasks (first priority of the user)
 
 - 2026-12-31 22:49 task-investigator: studies/T1328.md written. S1 (IBM, wrong data, 0.8 h) can be done alone now; S2 methods by the rules of programs, S3 Java, S4 RETURNING, together 7.8 h. Trials: ~/.cobaltite/scratch-moved/T1328/.
@@ -49,6 +50,7 @@ Then Java for methods (cut out of T1135): the matrix STICKY-LINKAGE (none, "1", 
 - 2027-01-01 06:21 → 2027-01-01 06:40 internal-designer, loop 1 design (goes on from a colleague's unfinished page)
 - 2027-01-01 11:15 → 11:18 runtime-engineer, loop 2 code (self-check and submit)
 - 2027-01-01 13:07 → 13:15 runtime-engineer, loop 2 code (return 1: docs, titles, controls labels; submit again)
+- 2027-01-01 13:18 → 13:19 runtime-engineer, loop 2 code (return 2: controls labels, missing switches, wording; submit again)
 
 ## Result
 

@@ -22,8 +22,10 @@ sprint: 2027-01-01
 - Retrospective of 2026-12-31, "Remove": 705 lines and 108 KB which every agent reads; first passes did not rise with its length. Single cases stay in returns.tsv. The bar of the review stays.
 
 ## Log
+- 2027-01-01 13:19 docs-writer: started; read cases.md whole (707 lines, 108 KB), review.py and references; worktree /home/demo/Workspaces/koopa-rs-t1408 on branch t1408
 
 ## Time
+- 2027-01-01 13:19 → (open) docs-writer
 
 ## Result
 

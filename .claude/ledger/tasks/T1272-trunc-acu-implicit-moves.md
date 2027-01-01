@@ -38,6 +38,8 @@ found.md, 2026-12-30 T1254: 234567 for 034567. Use the one function which T1254 
 - 2027-01-01 00:28 internal-designer: return answered (81e9f26926): the guard once for each sender, both programs of the reviewer compile, MDR-726 to 728; page of the cut corrected
 - 2027-01-01 09:03 runtime-engineer: code d28003bc26 and 7e5035f252 on the join with delivery 310 (299d04eff2); 45 programs of MDR-700 to 730, 10 of the screen; controls for 25 rules; found while coding: Java needs one packed number for each sender (MDR-729), in the design for the review. No program of the repository which both trees have gives another result with run. Progress 85%
 
+- 2027-01-01 13:19 test-reviewer: unit returned (back to code, fault test/evidence): rows, controls (25 rules red, 26 with VARYING), screen and guide tests green; missing at 7e5035f252: the tests-for.py suites (cobaltite-java --test reports/programs/micro_focus/gnucobol, cobaltite-interp micro_focus*/reports/screens*, cli strings_cases/string_subscripts/evaluate_when/table_cases/control_cases, semantics prototypes, rules unspecified_files/files, arithmetic_cases/call_cases) and results_of_run; the 64616-programs claim cites precheck.log with no results step (only precheck-first.log at d28003bc26, 64736 programs, 3367 all as told). Condition: those runs when pool machines return.
+
 ## Result
 
 - INITIALIZE REPLACING, SOURCE, FROM and USING of the screen and ACCEPT FROM DATE, DAY, DAY-OF-WEEK, TIME store by the rules of MOVE: HOST-NUMMOVE asks, TRUNC"ACU" cuts; run, compiled, Java.
