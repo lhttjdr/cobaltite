@@ -3,7 +3,7 @@ id: T1390
 title: "Micro Focus: PROCEDURE DIVISION behind PROGRAM-ID (or REPLACE behind AUTHOR) on one line: the program runs, does nothing and says nothing"
 short: "Micro Focus：PROCEDURE DIVISION 与 PROGRAM-ID 写在同一行时整段程序悄悄不执行"
 state: blocked
-updated: 2027-01-01 10:46
+updated: 2027-01-01 12:53
 owner: runtime-engineer
 worktree: koopa-rs-t1390
 branch: t1390
@@ -22,6 +22,8 @@ sprint: 2027-01-01
 - Wanted: by the page (area A, what may stand on a line in Micro Focus fixed and free format) it runs or is refused; never silent. Ask the same for the other division and section headers and the other dialects (GnuCOBOL runs it by measurement).
 
 ## Log
+
+- 2027-01-01 12:53 grammar-engineer: P23 implemented in the tree, UNCOMMITTED, because no pool machine was running after b311 ended (pool list empty 12:49-12:52; its machines had been reserved for b311). Files changed on 321bf28059: crates/cobaltite-core/src/parse.rs (Comments.options_paragraph, default false), crates/cobaltite-grammars/src/dialects.rs (comments sets GC and ISO!=1985), crates/cobaltite-grammars/src/headers.rs (OPTIONS paragraph; header_at(words, options_paragraph) + test), crates/cobaltite-grammars/src/base.rs (optionsParagraphHere native rule; next_header passes comment flag), crates/cobaltite-semantics/src/source_units.rs (header_at false), crates/cobaltite-grammars/kg/Cobol.kg (optionsParagraph mark MF, bare form gated by followers; metadata loop and anyPart use optionsParagraphHere), apps/cobaltite-cli/tests/program_headers_cases.txt (STR-419..426 cases), apps/cobaltite-cli/tests/program_headers.rs (strict test + ACU/NonStop/ILE check test), apps/cobaltite-cli/tests/program_headers_sweep.tsv (six OPTIONS cells), design/cases/program-structure.tsv (rows 419..426 test/state/ways). Local checks done: precheck.py text ok; docs_contents, manual_pages, design_cases ok; cargo check --locked --tests -p cobaltite-grammars and -p cobaltite-semantics ok (fixed anyPart choice wrapping at Cobol.kg:1221). Still to do: pool tests (program_headers, guide_source_units, parser, rules, golden, semantics/interp), adjust exact Incomplete parse columns/messages if needed, commit on t1390 (trailer), precheck --no-tests, proof, submit. Needs a pool machine.
 
 - 2027-01-01 12:04 design-reviewer: pass on 321bf28059 (read from 710e4e12b4): the bare form is gated by what may follow the OPTIONS paragraph (metadata entry with period, replace/copy/include, paragraph/section/division/typeBody starts, PROGRAM-ID, endMarker, eof); `OPTIONS. NONE.` and `OPTIONS. FOO.` behind AUTHOR are refused at that word by the parse, not as textBehindComment; STR-419/421 and guide corrected; the earlier points stay answered.
 
@@ -61,6 +63,8 @@ sprint: 2027-01-01
 
 ## Time
 
+- 2027-01-01 12:14 → 2027-01-01 12:53 grammar-engineer (39 min, P23 uncommitted; blocked: no pool machine)
+
 - 2027-01-01 11:50 → 2027-01-01 11:57 internal-designer (15 min, design return P23)
 
 - 2027-01-01 10:44 → 2027-01-01 11:16 internal-designer (32 min, design P23)
@@ -88,3 +92,4 @@ sprint: 2027-01-01
 ## Notes for others
 
 - P23 (OPTIONS behind AUTHOR): the rows are in 321bf28059 on t1390 (design/program-structure.md "What is a header there", STR-419 to STR-426). For a4fd7f30 (grammar-engineer): implement from them; also update the six sweep cells of kind OPTIONS named in the design (`every_kind_of_line_behind_the_name_and_a_comment_entry_hrlhlhcpro01u984_hrlhlhpdfx01`), and flip the rows to ok with their cases in program_headers_cases.txt and the new strict test.
+- P23 WIP is in the t1390 worktree at 12:53 (10 files modified, uncommitted; see the Log). It compiles (cargo check of cobaltite-grammars and cobaltite-semantics) and local docs/design/text checks pass; it still needs a pool machine for program_headers/parser/rules/golden/semantics/interp tests, then a commit on t1390, precheck --no-tests, proof and submit.
