@@ -3170,7 +3170,7 @@ fn an_undeclared_word_of_assign_is_an_item_hrlhlhpdf209_bkfhfhnames005() {
 }
 
 /// A word which only ASSIGN has, in Java as in the interpreter: the point UFI027 (HRCDRHCDIR1D, HRLHLHPDF209), refused before
-/// anything is translated, and the file of the word with `unguaranteed`; in 2.3 Update 2 and 6.0 that file by their page.
+/// anything is translated, and the file of the word with `unguaranteed`; in 2.3 Update 1, 2.3 Update 2 and 6.0 that file by their page.
 #[test]
 fn a_word_which_only_assign_has_ufi027_hrcdrhcdir1d_hrlhlhpdf209() {
     let program = printer_program("", &[("DATAF", "ASSIGN TO ONLY-HERE ORGANIZATION LINE SEQUENTIAL")]);
@@ -3183,7 +3183,7 @@ fn a_word_which_only_assign_has_ufi027_hrcdrhcdir1d_hrlhlhpdf209() {
         let errors = common::with_rules(of("MF:VC-12.0", level), || translated_together(&[program.clone()], Dialect::MicroFocus)).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.starts_with("not supported: a file assigned to ONLY-HERE, ") && e.contains("(UFI027 unspecified.files.assigned-word-only, unknown:")), "{errors:?}");
     }
-    for (what, rules) in [("ufi027", of("MF:VC-12.0", Some("UFI027=unguaranteed"))), ("2-3-u2", of("MF:VC-2.3-U2", None)), ("6-0", of("MF:VC-6.0", None))] {
+    for (what, rules) in [("ufi027", of("MF:VC-12.0", Some("UFI027=unguaranteed"))), ("2-3-u1", of("MF:VC-2.3-U1", None)), ("2-3-u2", of("MF:VC-2.3-U2", None)), ("6-0", of("MF:VC-6.0", None))] {
         common::with_rules(rules, || check_groups_by(&format!("mf-assign-only-{what}"), &[vec![program.clone()]], &[], Dialect::MicroFocus));
     }
     cobaltite_rules::unspecified::take_reached();
