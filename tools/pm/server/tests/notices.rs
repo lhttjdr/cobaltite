@@ -5,8 +5,11 @@ use actix_web::http::Method;
 use actix_web::{App, test};
 use pm_server::{Paths, Service, routes, server};
 use serde_json::{Value, json};
+use std::io::{Read, Write};
+use std::net::{TcpListener, TcpStream};
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 const HOST: &str = "127.0.0.1:8766";
 
@@ -95,7 +98,11 @@ impl Client {
                 .insert_header(("Origin", format!("http://{HOST}")));
         }
         if !is_get {
-            let text = if body.is_null() { String::new() } else { body.to_string() };
+            let text = if body.is_null() {
+                String::new()
+            } else {
+                body.to_string()
+            };
             request = request.set_payload(text);
         }
         let (status, bytes) = match test::try_call_service(&app, request.to_request()).await {
@@ -181,8 +188,13 @@ impl Client {
             )
             .await;
         let a = a["token"].as_str().unwrap().to_owned();
-        self.with(&a, Method::POST, &format!("/api/tasks/{design}/start"), json!({}))
-            .await;
+        self.with(
+            &a,
+            Method::POST,
+            &format!("/api/tasks/{design}/start"),
+            json!({}),
+        )
+        .await;
         self.with(
             &a,
             Method::POST,
@@ -195,9 +207,14 @@ impl Client {
             .await;
         let r = r["token"].as_str().unwrap().to_owned();
         assert_eq!(
-            self.with(&r, Method::POST, &format!("/api/tasks/{design}/pass"), json!({ "what": "ok" }))
-                .await
-                .0,
+            self.with(
+                &r,
+                Method::POST,
+                &format!("/api/tasks/{design}/pass"),
+                json!({ "what": "ok" })
+            )
+            .await
+            .0,
             200
         );
         let code = format!("{issue}-2");
@@ -210,8 +227,13 @@ impl Client {
             )
             .await;
         let a = a["token"].as_str().unwrap().to_owned();
-        self.with(&a, Method::POST, &format!("/api/tasks/{code}/start"), json!({}))
-            .await;
+        self.with(
+            &a,
+            Method::POST,
+            &format!("/api/tasks/{code}/start"),
+            json!({}),
+        )
+        .await;
         a
     }
 
@@ -228,7 +250,11 @@ impl Client {
             None => json!({ "text": text }),
         };
         let (status, refused) = self
-            .human(Method::PUT, &format!("/api/items/{issue}/sections/Result"), body)
+            .human(
+                Method::PUT,
+                &format!("/api/items/{issue}/sections/Result"),
+                body,
+            )
             .await;
         assert_eq!(status, 200, "{refused}");
     }
@@ -254,7 +280,9 @@ async fn try_submit_and_submit_lines() {
     assert_eq!(status, 200);
     assert_eq!(
         answer["missing"],
-        json!(["The Result has no Public surface block: write \"Public surface: none\", or one \"- \" line for each changed surface."])
+        json!([
+            "The Result has no Public surface block: write \"Public surface: none\", or one \"- \" line for each changed surface."
+        ])
     );
     let before = client.get("/api/health").await.1["change"].clone();
     // The submit is refused with the same lines and changes nothing.
@@ -307,7 +335,10 @@ async fn try_submit_and_submit_lines() {
     assert_eq!(n["task"], task.as_str());
     assert_eq!(n["state"], "pending");
     assert_eq!(n["user"]["id"], "runtime-a");
-    assert_eq!(n["text"], "- files: tools/pm/core/a.rs | codes: UCA040 | fronts: run, java | dialects: MF, IBM");
+    assert_eq!(
+        n["text"],
+        "- files: tools/pm/core/a.rs | codes: UCA040 | fronts: run, java | dialects: MF, IBM"
+    );
     assert_eq!(n["fronts"], json!(["run", "java"]));
     assert_eq!(n["dialects"], json!(["MF", "IBM"]));
     assert_eq!(n["codes"], json!(["UCA040"]));
@@ -336,9 +367,7 @@ async fn move_submit_refused_and_pass() {
     assert_eq!(client.get("/api/health").await.1["change"], before);
     let _ = author;
     // A valid block through Move: pending, commits [], user the open author.
-    client
-        .put_result(&issue, "Public surface: none\n")
-        .await;
+    client.put_result(&issue, "Public surface: none\n").await;
     // The author of code is runtime-a; human moves the card.
     let (status, moved) = client
         .human(
@@ -398,7 +427,10 @@ async fn move_submit_refused_and_pass() {
         )
         .await;
     assert_eq!(back["notices"], 0);
-    assert_eq!(client.get(&format!("/api/items/{t2}")).await.1["state"], "returned");
+    assert_eq!(
+        client.get(&format!("/api/items/{t2}")).await.1["state"],
+        "returned"
+    );
     let (_, answer) = client.get("/api/notices?state=superseded").await;
     assert_eq!(answer["notices"].as_array().unwrap().len(), 1);
 }
@@ -427,11 +459,15 @@ async fn notices_query_filters_and_errors() {
         .await;
     assert_eq!(answer["notices"], 2);
     // Pending only; state=all; task and issue filters.
-    let (_, all) = client.get(&format!("/api/notices?state=all&task={task}")).await;
+    let (_, all) = client
+        .get(&format!("/api/notices?state=all&task={task}"))
+        .await;
     assert_eq!(all["notices"].as_array().unwrap().len(), 2);
     assert_eq!(all["notices"][0]["number"], 2);
     assert_eq!(all["notices"][1]["number"], 1);
-    let (_, by_issue) = client.get(&format!("/api/notices?state=pending&issue={issue}")).await;
+    let (_, by_issue) = client
+        .get(&format!("/api/notices?state=pending&issue={issue}"))
+        .await;
     assert_eq!(by_issue["notices"].as_array().unwrap().len(), 2);
     // q repeatable, AND; path/glob/folder/code; case.
     for (query, count) in [
@@ -442,9 +478,7 @@ async fn notices_query_filters_and_errors() {
         ("q=uca040", 1),
         ("q=nope", 0),
     ] {
-        let (_, found) = client
-            .get(&format!("/api/notices?state=all&{query}"))
-            .await;
+        let (_, found) = client.get(&format!("/api/notices?state=all&{query}")).await;
         assert_eq!(found["notices"].as_array().unwrap().len(), count, "{query}");
     }
     // Limit and paging.
@@ -452,35 +486,54 @@ async fn notices_query_filters_and_errors() {
     assert_eq!(page["notices"].as_array().unwrap().len(), 1);
     assert_eq!(page["notices"][0]["number"], 2);
     assert_eq!(page["next"], 2);
-    let (_, next) = client.get("/api/notices?state=pending&limit=1&after=2").await;
+    let (_, next) = client
+        .get("/api/notices?state=pending&limit=1&after=2")
+        .await;
     assert_eq!(next["notices"][0]["number"], 1);
     assert!(next["next"].is_null());
     // The bad requests of 18.5.
     for (path, message) in [
-        ("/api/notices?state=foo", "state is accepted, pending, superseded or all."),
+        (
+            "/api/notices?state=foo",
+            "state is accepted, pending, superseded or all.",
+        ),
         ("/api/notices?limit=0", "limit is a number of 1 to 200."),
         ("/api/notices?limit=201", "limit is a number of 1 to 200."),
         ("/api/notices?limit=x", "limit is a number of 1 to 200."),
         ("/api/notices?after=x", "after is a number."),
-        ("/api/notices?colour=1", "colour is not known: q, task, issue, state, after, limit."),
+        (
+            "/api/notices?colour=1",
+            "colour is not known: q, task, issue, state, after, limit.",
+        ),
     ] {
         let (status, refused) = client.get(path).await;
-        assert_eq!((status, refused["error"].as_str()), (400, Some("bad_request")), "{path}");
+        assert_eq!(
+            (status, refused["error"].as_str()),
+            (400, Some("bad_request")),
+            "{path}"
+        );
         assert_eq!(refused["message"], message, "{path}");
     }
     // Items with=notices and issue page blocks.
-    let (_, item) = client
-        .get(&format!("/api/items/{task}?with=notices"))
-        .await;
+    let (_, item) = client.get(&format!("/api/items/{task}?with=notices")).await;
     assert_eq!(item["notices"].as_array().unwrap().len(), 2);
-    let (_, issue_answer) = client.get(&format!("/api/items/{issue}?with=notices")).await;
+    let (_, issue_answer) = client
+        .get(&format!("/api/items/{issue}?with=notices"))
+        .await;
     assert_eq!(issue_answer["notices"].as_array().unwrap().len(), 2);
     let (status, refused) = client.get(&format!("/api/items/{task}?with=cost")).await;
     assert_eq!(status, 400);
     assert!(refused["message"].as_str().unwrap().contains("notices"));
     let (_, page) = client.get(&format!("/api/issues/{issue}")).await;
     assert_eq!(page["surface_notices"].as_array().unwrap().len(), 2);
-    assert!(page["notices"].as_array().unwrap().iter().any(|n| n["code"] == "no_epic"), "the board warnings stay");
+    assert!(
+        page["notices"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|n| n["code"] == "no_epic"),
+        "the board warnings stay"
+    );
     assert!(page["relevant_notices"].is_array());
 }
 
@@ -541,7 +594,9 @@ async fn brief_dispatch_and_relevance() {
     assert_eq!(n["files"], json!(["tools/pm/core/changed.rs"]));
     // The brief carries the same at its top.
     let token = dispatch["token"].as_str().unwrap();
-    let (_, brief) = client.ask(Some(token), false, Method::GET, "/api/brief", Value::Null).await;
+    let (_, brief) = client
+        .ask(Some(token), false, Method::GET, "/api/brief", Value::Null)
+        .await;
     assert_eq!(brief["notices"].as_array().unwrap().len(), 1);
     assert_eq!(brief["notices_more"], 0);
     assert_eq!(brief["notices_term"], "tools/pm/**");
@@ -652,6 +707,178 @@ grammar.cobol\tcrates/a; crates/b\tx\tparser; semantics\t\t\n";
         .await;
     assert_eq!(status, 200, "{done}");
     let (_, pending) = client.get("/api/notices?state=pending").await;
-    assert_eq!(pending["notices"][0]["files"], json!(["crates/a", "crates/b"]));
-    assert_eq!(pending["notices"][0]["consumers"], json!(["parser", "semantics"]));
+    assert_eq!(
+        pending["notices"][0]["files"],
+        json!(["crates/a", "crates/b"])
+    );
+    assert_eq!(
+        pending["notices"][0]["consumers"],
+        json!(["parser", "semantics"])
+    );
+}
+
+/// An issue with one accepted notice: its code task is written, submitted and passed.
+async fn accepted_notice(
+    client: &Client,
+    pm: &str,
+    title: &str,
+    claim: &str,
+    file: &str,
+) -> String {
+    let issue = client.make_issue(pm, title, claim).await;
+    let author = client.code_author(pm, &issue).await;
+    let task = format!("{issue}-2");
+    client
+        .put_result(
+            &issue,
+            &format!("Public surface:\n- files: {file} | fronts: run | dialects: MF\n"),
+        )
+        .await;
+    let (status, done) = client
+        .with(
+            &author,
+            Method::POST,
+            &format!("/api/tasks/{task}/submit"),
+            json!({ "what": "x", "commits": ["1a2b3c4d5e"] }),
+        )
+        .await;
+    assert_eq!(status, 200, "{done}");
+    let (_, reviewer) = client
+        .with(pm, Method::POST, "/api/dispatch", json!({ "task": task }))
+        .await;
+    let reviewer = reviewer["token"].as_str().unwrap().to_owned();
+    let (status, passed) = client
+        .with(
+            &reviewer,
+            Method::POST,
+            &format!("/api/tasks/{task}/pass"),
+            json!({ "what": "ok" }),
+        )
+        .await;
+    assert_eq!(status, 200, "{passed}");
+    assert_eq!(passed["notices"], 1);
+    issue
+}
+
+#[actix_web::test]
+async fn item_notices_kinds() {
+    let client = Client::new();
+    let pm = client.pm().await;
+    let carried =
+        accepted_notice(&client, &pm, "Carried", "tools/pm/**", "tools/pm/core/a.rs").await;
+    let planned = accepted_notice(&client, &pm, "Planned", "docs/**", "docs/a.md").await;
+    // A sprint: the notices of the tasks of its issues (SN-160).
+    let day = "2100-01-01";
+    assert_eq!(
+        client
+            .with(
+                &pm,
+                Method::PATCH,
+                &format!("/api/sprints/{day}"),
+                json!({ "goal": "a" }),
+            )
+            .await
+            .0,
+        200
+    );
+    assert_eq!(
+        client
+            .with(
+                &pm,
+                Method::POST,
+                &format!("/api/sprints/{day}/choose"),
+                json!({ "issue": carried }),
+            )
+            .await
+            .0,
+        200
+    );
+    let (_, sprint) = client.get(&format!("/api/items/{day}?with=notices")).await;
+    let carried_task = format!("{carried}-2");
+    let tasks: Vec<&str> = sprint["notices"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| n["task"].as_str().unwrap())
+        .collect();
+    assert_eq!(tasks, [carried_task.as_str()], "{sprint}");
+    // A delivery: its carried issues (planned links count for nothing) and its own tasks (SN-159).
+    let db = rusqlite::Connection::open(client.folder.path().join("pm.db")).unwrap();
+    db.execute(
+        "INSERT INTO item (id, kind, position, title, state) VALUES ('B001', 'delivery', 1, 'Delivery 1', 'open')",
+        [],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO delivery (item, opened, stop_at, template_version) VALUES ('B001', 0, 0, 1)",
+        [],
+    )
+    .unwrap();
+    for (issue, planned) in [(&carried, 0), (&planned, 1)] {
+        db.execute(
+            "INSERT INTO issue_link (\"from\", \"to\", kind, planned, since) VALUES ('B001', ?1, 'contains', ?2, 0)",
+            rusqlite::params![issue, planned],
+        )
+        .unwrap();
+    }
+    drop(db);
+    let (_, item) = client.get("/api/items/B001?with=notices").await;
+    let tasks: Vec<&str> = item["notices"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| n["task"].as_str().unwrap())
+        .collect();
+    assert_eq!(tasks, [carried_task.as_str()], "{item}");
+    let (status, delivery) = client.get("/api/deliveries/B001").await;
+    assert_eq!(status, 200, "{delivery}");
+    assert_eq!(delivery["notices"], item["notices"]);
+}
+
+#[actix_web::test]
+async fn test_data_serves_health() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    drop(listener);
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let mut child = Command::new(env!("CARGO_BIN_EXE_pm-server"))
+        .args(["--test-data", "--port", &port.to_string()])
+        .current_dir(&root)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let address = format!("127.0.0.1:{port}");
+    let mut answer = String::new();
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while Instant::now() < deadline {
+        if let Ok(mut stream) = TcpStream::connect(&address) {
+            let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+            let request =
+                format!("GET /api/health HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\n\r\n");
+            stream.write_all(request.as_bytes()).unwrap();
+            stream.read_to_string(&mut answer).unwrap();
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let _ = child.kill();
+    let done = child.wait_with_output().unwrap();
+    let stdout = String::from_utf8_lossy(&done.stdout);
+    if let Some(line) = stdout
+        .lines()
+        .find(|l| l.starts_with("pm-server --test-data: "))
+        && let Some(db) = line
+            .trim_start_matches("pm-server --test-data: ")
+            .split(" at ")
+            .next()
+        && let Some(base) = Path::new(db).parent()
+    {
+        let _ = std::fs::remove_dir_all(base);
+    }
+    let stderr = String::from_utf8_lossy(&done.stderr);
+    assert!(
+        answer.lines().next().is_some_and(|l| l.contains(" 200")),
+        "answer: {answer:?}\nstdout: {stdout}\nstderr: {stderr}"
+    );
 }

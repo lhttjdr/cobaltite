@@ -631,10 +631,7 @@ impl Pm {
             return Ok(());
         }
         let clock = self.clock()?;
-        let list = answer["notices"]
-            .as_array()
-            .cloned()
-            .unwrap_or_default();
+        let list = answer["notices"].as_array().cloned().unwrap_or_default();
         if list.is_empty() {
             let line = if !terms.is_empty() {
                 format!("No surface notice matches {}.", terms.join(" "))
@@ -653,19 +650,25 @@ impl Pm {
         if let Some(next) = answer["next"].as_i64() {
             let mut words: Vec<String> = vec!["pm".into(), "notices".into()];
             words.extend(terms.iter().cloned());
-            for (name, value) in [
-                ("--state", &state),
-                ("--task", &task),
-                ("--issue", &issue),
-                ("--limit", &limit),
-            ] {
+            for (name, value) in [("--state", &state), ("--task", &task), ("--issue", &issue)] {
                 if let Some(v) = value {
                     words.push(name.to_owned());
                     words.push(v.clone());
                 }
             }
-            words.push("--after".into());
-            words.push(next.to_string());
+            // The place of an `--after` already given (the order of the options of `pm notices`).
+            if after.is_some() {
+                words.push("--after".into());
+                words.push(next.to_string());
+            }
+            if let Some(v) = &limit {
+                words.push("--limit".into());
+                words.push(v.clone());
+            }
+            if after.is_none() {
+                words.push("--after".into());
+                words.push(next.to_string());
+            }
             show::out(&format!("… more: {}", words.join(" ")));
         }
         Ok(())

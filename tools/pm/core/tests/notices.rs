@@ -3,8 +3,8 @@
 
 mod support;
 
-use pm_api::*;
 use pm_api::IssueState;
+use pm_api::*;
 use pm_core::Agents;
 use pm_core::board::{Around, Epics};
 use serde_json::{Map, Value, json};
@@ -43,6 +43,17 @@ task = [
 ]
 "#;
 
+/// Two written tasks with reviewers which can wait in review together (the second does not build on the first).
+const PAIR: &str = r#"
+name = "pair"
+label = "x"
+finish = "direct"
+task = [
+  { key = "one", label = "One", progress = 50, author = ["runtime-engineer"], reviewer = ["rules-reviewer"], written = true },
+  { key = "two", label = "Two", progress = 50, author = ["runtime-engineer"], reviewer = ["rules-reviewer"], written = true, after = [] },
+]
+"#;
+
 const CATALOG: &str = "surface\tpaths\tcontract\tconsumers\trequired\tevidence\n\
 grammar.cobol\tcrates/a; crates/b\tx\tparser; semantics\t\t\n\
 ir.reports\tcrates/cobaltite-ir/src/reports.rs\tx\tir; run; java; check\t\t\n\
@@ -66,7 +77,10 @@ fn suite(template: &str, catalog: bool) -> (Test, String) {
         );
     }
     let id = test
-        .done("pm", new_issue(json!({ "title": "Public surface", "template": template })))
+        .done(
+            "pm",
+            new_issue(json!({ "title": "Public surface", "template": template })),
+        )
         .id;
     test.done("pm", set(&id, json!({ "version": 1, "estimate_h": 4 })));
     test.done("pm", claim(&id, "tools/pm/**"));
@@ -75,7 +89,9 @@ fn suite(template: &str, catalog: bool) -> (Test, String) {
 
 fn design_passed(test: &mut Test, issue: &str) {
     let task = format!("{issue}-1");
-    let user = test.done("pm", dispatch_as(&task, "internal-designer")).more["user"]
+    let user = test
+        .done("pm", dispatch_as(&task, "internal-designer"))
+        .more["user"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -190,7 +206,9 @@ fn sn_002_missing_block_is_refused_with_nothing_written() {
     assert_eq!(refused.message, format!("{task} is not handed over:"));
     assert_eq!(
         refused.details,
-        ["The Result has no Public surface block: write \"Public surface: none\", or one \"- \" line for each changed surface."]
+        [
+            "The Result has no Public surface block: write \"Public surface: none\", or one \"- \" line for each changed surface."
+        ]
     );
     assert_eq!(test.states(&issue), "done doing todo");
     assert!(table(&test, "surface_submit").is_empty());
@@ -241,7 +259,12 @@ fn sn_003_surface_catalog_files_consumers_and_fields() {
     assert_eq!(n["task"], format!("{issue}-2"));
     assert_eq!(n["issue"], issue);
     // The notice JSON read back by the API has the shape of 18.5.
-    let page = test.store.reader().unwrap().item(&issue, &["notices"]).unwrap();
+    let page = test
+        .store
+        .reader()
+        .unwrap()
+        .item(&issue, &["notices"])
+        .unwrap();
     let one = &page["notices"][0];
     assert_eq!(one["state"], "pending");
     assert_eq!(one["user"]["id"], user.as_str());
@@ -328,7 +351,10 @@ fn sn_010_none_pair_codes_none_and_ir_place_size() {
     assert!(list(&rows[0], "dialects").is_empty());
     assert_eq!(
         list(&rows[0], "paths"),
-        vec!["crates/cobaltite-ir/src/lib.rs", "crates/cobaltite-java/src/areas.rs"]
+        vec![
+            "crates/cobaltite-ir/src/lib.rs",
+            "crates/cobaltite-java/src/areas.rs"
+        ]
     );
 }
 
@@ -451,7 +477,9 @@ fn sn_018_to_sn_020_no_catalog_and_catalog_in_force() {
     let refused = test.refused(&user, sub(&format!("{issue}-2")));
     assert_eq!(
         refused.details,
-        ["Public surface, item 1: files is missing: name files, or add the surface to design/interfaces.tsv."]
+        [
+            "Public surface, item 1: files is missing: name files, or add the surface to design/interfaces.tsv."
+        ]
     );
     put_result(
         &mut test,
@@ -650,8 +678,17 @@ fn sn_051_sn_062_sn_063_return_supersedes_and_new_block_accepted() {
     assert_eq!(table(&test, "surface_submit")[0]["state"], "superseded");
     // The query default hides it; state=superseded finds it.
     let reader = test.store.reader().unwrap();
-    assert!(reader.notices(&Default::default(), &around(&test)).unwrap().notices.is_empty());
-    let q = pm_api::notices::SurfaceNoticesQuestion { state: Some("superseded".into()), ..Default::default() };
+    assert!(
+        reader
+            .notices(&Default::default(), &around(&test))
+            .unwrap()
+            .notices
+            .is_empty()
+    );
+    let q = pm_api::notices::SurfaceNoticesQuestion {
+        state: Some("superseded".into()),
+        ..Default::default()
+    };
     assert_eq!(reader.notices(&q, &around(&test)).unwrap().notices.len(), 1);
     // Resubmit with another block, then pass: old superseded, new accepted.
     put_result(
@@ -669,7 +706,10 @@ fn sn_051_sn_062_sn_063_return_supersedes_and_new_block_accepted() {
     assert_eq!(passed.more["notices"], 1);
     let submits = table(&test, "surface_submit");
     assert_eq!(
-        submits.iter().map(|s| s["state"].as_str().unwrap()).collect::<Vec<_>>(),
+        submits
+            .iter()
+            .map(|s| s["state"].as_str().unwrap())
+            .collect::<Vec<_>>(),
         ["superseded", "accepted"]
     );
     let notices = table(&test, "surface_notice");
@@ -686,7 +726,9 @@ fn sn_059_sn_060_sn_153_reuse_of_another_tasks_block() {
     let (mut test, issue) = suite("twin", false);
     put_result(&mut test, &issue, "Public surface: none\n");
     let first = format!("{issue}-1");
-    let a1 = test.done("pm", dispatch_as(&first, "runtime-engineer")).more["user"]
+    let a1 = test
+        .done("pm", dispatch_as(&first, "runtime-engineer"))
+        .more["user"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -694,7 +736,9 @@ fn sn_059_sn_060_sn_153_reuse_of_another_tasks_block() {
     let done = test.done(&a1, sub(&first));
     assert_eq!(done.more["notices"], 0);
     let second = format!("{issue}-2");
-    let a2 = test.done("pm", dispatch_as(&second, "runtime-engineer")).more["user"]
+    let a2 = test
+        .done("pm", dispatch_as(&second, "runtime-engineer"))
+        .more["user"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -704,7 +748,9 @@ fn sn_059_sn_060_sn_153_reuse_of_another_tasks_block() {
     assert_eq!(refused.error, Code::SurfaceInvalid);
     assert_eq!(
         refused.details,
-        [format!("The Public surface block at line 1 was {first}'s in version 1 of the Result: write this task's own block, or \"Public surface: none\".")]
+        [format!(
+            "The Public surface block at line 1 was {first}'s in version 1 of the Result: write this task's own block, or \"Public surface: none\"."
+        )]
     );
     assert_eq!(test.states(&issue), "done doing");
     // Rewriting the Result makes version 2: its own none is accepted with 0 notices.
@@ -736,7 +782,13 @@ fn sn_062_sn_068_sn_069_skip_drop_reopen_and_accept() {
         .to_owned();
     test.done(&reviewer, pass(&code));
     // Accepted stays accepted when reopened.
-    test.done("pm", Request::Reopen { task: code.clone(), why: "again".into() });
+    test.done(
+        "pm",
+        Request::Reopen {
+            task: code.clone(),
+            why: "again".into(),
+        },
+    );
     assert_eq!(table(&test, "surface_submit")[0]["state"], "accepted");
     // A new round adds a new row when it passes.
     let again = test.done("pm", dispatch_as(&code, "runtime-engineer")).more["user"]
@@ -770,7 +822,12 @@ fn sn_062_sn_068_sn_069_skip_drop_reopen_and_accept() {
     test.done(&user, sub(&code));
     test.done(
         "pm",
-        Request::SetState { item: issue.clone(), to: IssueState::Dropped, why: Some("done".into()), until: None },
+        Request::SetState {
+            item: issue.clone(),
+            to: IssueState::Dropped,
+            why: Some("done".into()),
+            until: None,
+        },
     );
     assert_eq!(test.states(&issue), "done review todo");
     assert_eq!(table(&test, "surface_submit")[0]["state"], "superseded");
@@ -827,7 +884,10 @@ fn sn_070_sn_119_a_notice_never_refuses() {
     test.done(&reviewer, pass(&code));
     // Second issue with the same claim: dispatch and submit are not refused; its brief carries the notice.
     let id = test
-        .done("pm", new_issue(json!({ "title": "Next", "template": "tool" })))
+        .done(
+            "pm",
+            new_issue(json!({ "title": "Next", "template": "tool" })),
+        )
         .id;
     test.done("pm", set(&id, json!({ "version": 1, "estimate_h": 4 })));
     test.done("pm", claim(&id, "tools/pm/**"));
@@ -847,7 +907,12 @@ fn sn_070_sn_119_a_notice_never_refuses() {
     assert_eq!(second.more["notices_term"], "tools/pm/**");
     let user = second.more["user"].as_str().unwrap().to_owned();
     test.done(&user, start(&task));
-    let brief = test.store.reader().unwrap().brief(&user, None, false).unwrap();
+    let brief = test
+        .store
+        .reader()
+        .unwrap()
+        .brief(&user, None, false)
+        .unwrap();
     assert_eq!(brief["notices"].as_array().unwrap().len(), 1);
     assert_eq!(brief["notices_more"], 0);
     assert_eq!(brief["notices_term"], "tools/pm/**");
@@ -884,10 +949,24 @@ ir.reports\tcrates/cobaltite-ir/src/reports.rs\tx\tir; run; java; check\t\t\n"
     let all = |q: pm_api::notices::SurfaceNoticesQuestion| reader.notices(&q, &a).unwrap();
     // Only accepted by default: all three are pending.
     assert!(all(Default::default()).notices.is_empty());
-    let pending = all(pm_api::notices::SurfaceNoticesQuestion { state: Some("pending".into()), ..Default::default() });
-    assert_eq!(pending.notices.iter().map(|n| n.number).collect::<Vec<_>>(), vec![3, 2, 1]);
+    let pending = all(pm_api::notices::SurfaceNoticesQuestion {
+        state: Some("pending".into()),
+        ..Default::default()
+    });
+    assert_eq!(
+        pending.notices.iter().map(|n| n.number).collect::<Vec<_>>(),
+        vec![3, 2, 1]
+    );
     // Terms: exact file, folder, glob, surface, surface through catalog paths, code case-insensitive, AND.
-    let term = |t: &str| all(pm_api::notices::SurfaceNoticesQuestion { q: vec![t.into()], state: Some("pending".into()), ..Default::default() }).notices.len();
+    let term = |t: &str| {
+        all(pm_api::notices::SurfaceNoticesQuestion {
+            q: vec![t.into()],
+            state: Some("pending".into()),
+            ..Default::default()
+        })
+        .notices
+        .len()
+    };
     assert_eq!(term("tools/pm/core/src/a.rs"), 1);
     assert_eq!(term("tools/pm"), 2);
     assert_eq!(term("tools/pm/*/src"), 2);
@@ -896,7 +975,11 @@ ir.reports\tcrates/cobaltite-ir/src/reports.rs\tx\tir; run; java; check\t\t\n"
     assert_eq!(term("uca040"), 1);
     assert_eq!(term("tools/pm/**"), 2);
     assert_eq!(term("Grammar/Cobol"), 0);
-    let both = all(pm_api::notices::SurfaceNoticesQuestion { q: vec!["tools/pm/**".into(), "UCA040".into()], state: Some("pending".into()), ..Default::default() });
+    let both = all(pm_api::notices::SurfaceNoticesQuestion {
+        q: vec!["tools/pm/**".into(), "UCA040".into()],
+        state: Some("pending".into()),
+        ..Default::default()
+    });
     assert_eq!(both.notices.len(), 1);
     let _ = issue;
 }
@@ -913,29 +996,71 @@ fn sn_082_sn_148_order_by_number_and_paging() {
     test.done(&user, sub(&format!("{issue}-2")));
     let reader = test.store.reader().unwrap();
     let a = around(&test);
-    let q = pm_api::notices::SurfaceNoticesQuestion { state: Some("pending".into()), limit: Some(10), ..Default::default() };
+    let q = pm_api::notices::SurfaceNoticesQuestion {
+        state: Some("pending".into()),
+        limit: Some(10),
+        ..Default::default()
+    };
     let first = reader.notices(&q, &a).unwrap();
-    assert_eq!(first.notices.iter().map(|n| n.number).collect::<Vec<_>>(), (11..=20).rev().collect::<Vec<_>>());
+    assert_eq!(
+        first.notices.iter().map(|n| n.number).collect::<Vec<_>>(),
+        (11..=20).rev().collect::<Vec<_>>()
+    );
     assert_eq!(first.next, Some(11));
     let second = reader
         .notices(
-            &pm_api::notices::SurfaceNoticesQuestion { state: Some("pending".into()), limit: Some(10), after: first.next, ..Default::default() },
+            &pm_api::notices::SurfaceNoticesQuestion {
+                state: Some("pending".into()),
+                limit: Some(10),
+                after: first.next,
+                ..Default::default()
+            },
             &a,
         )
         .unwrap();
-    assert_eq!(second.notices.iter().map(|n| n.number).collect::<Vec<_>>(), (1..=10).rev().collect::<Vec<_>>());
+    assert_eq!(
+        second.notices.iter().map(|n| n.number).collect::<Vec<_>>(),
+        (1..=10).rev().collect::<Vec<_>>()
+    );
     assert_eq!(second.next, None);
     // Limit and state boundaries.
     assert_eq!(
-        reader.notices(&pm_api::notices::SurfaceNoticesQuestion { limit: Some(0), ..Default::default() }, &a).unwrap_err().message,
+        reader
+            .notices(
+                &pm_api::notices::SurfaceNoticesQuestion {
+                    limit: Some(0),
+                    ..Default::default()
+                },
+                &a
+            )
+            .unwrap_err()
+            .message,
         "limit is a number of 1 to 200."
     );
     assert_eq!(
-        reader.notices(&pm_api::notices::SurfaceNoticesQuestion { limit: Some(201), ..Default::default() }, &a).unwrap_err().message,
+        reader
+            .notices(
+                &pm_api::notices::SurfaceNoticesQuestion {
+                    limit: Some(201),
+                    ..Default::default()
+                },
+                &a
+            )
+            .unwrap_err()
+            .message,
         "limit is a number of 1 to 200."
     );
     assert_eq!(
-        reader.notices(&pm_api::notices::SurfaceNoticesQuestion { state: Some("foo".into()), ..Default::default() }, &a).unwrap_err().message,
+        reader
+            .notices(
+                &pm_api::notices::SurfaceNoticesQuestion {
+                    state: Some("foo".into()),
+                    ..Default::default()
+                },
+                &a
+            )
+            .unwrap_err()
+            .message,
         "state is accepted, pending, superseded or all."
     );
     assert!(pm_core::surface::parse_question(&[("after".into(), "x".into())]).is_err());
@@ -950,7 +1075,12 @@ fn sn_087_to_sn_092_sn_095_relevance_and_cap() {
     let user = code_author(&mut test, &issue);
     let code = format!("{issue}-2");
     // 22 accepted notices from another issue matching tools/pm/**.
-    let other = test.done("pm", new_issue(json!({ "title": "Other", "template": "solo" }))).id;
+    let other = test
+        .done(
+            "pm",
+            new_issue(json!({ "title": "Other", "template": "solo" })),
+        )
+        .id;
     test.done("pm", set(&other, json!({ "version": 1, "estimate_h": 4 })));
     test.done("pm", claim(&other, "tools/pm/**"));
     let solo = format!("{other}-1");
@@ -964,11 +1094,18 @@ fn sn_087_to_sn_092_sn_095_relevance_and_cap() {
         .collect();
     put_result(&mut test, &other, &format!("Public surface:\n{items}"));
     test.done(&author, sub(&solo));
-    let third = test.done("pm", new_issue(json!({ "title": "Third", "template": "solo" }))).id;
+    let third = test
+        .done(
+            "pm",
+            new_issue(json!({ "title": "Third", "template": "solo" })),
+        )
+        .id;
     test.done("pm", set(&third, json!({ "version": 1, "estimate_h": 4 })));
     test.done("pm", claim(&third, "crates/x/**"));
     let third_task = format!("{third}-1");
-    let a3 = test.done("pm", dispatch_as(&third_task, "runtime-engineer")).more["user"]
+    let a3 = test
+        .done("pm", dispatch_as(&third_task, "runtime-engineer"))
+        .more["user"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -984,18 +1121,12 @@ fn sn_087_to_sn_092_sn_095_relevance_and_cap() {
     // The task's own notice is excluded; 20 shown and more = 2.
     let joined = test.item(&issue, &["tasks"]);
     let _ = joined;
-    let (notices, more) = pm_core::surface::relevant_conn(
-        test.store.reader().unwrap().connection(),
-        &code,
-    )
-    .unwrap();
+    let (notices, more) =
+        pm_core::surface::relevant_conn(test.store.reader().unwrap().connection(), &code).unwrap();
     assert_eq!((notices.len(), more), (20, 2));
     // Own notice excluded for the task that made it.
-    let (own, _) = pm_core::surface::relevant_conn(
-        test.store.reader().unwrap().connection(),
-        &solo,
-    )
-    .unwrap();
+    let (own, _) =
+        pm_core::surface::relevant_conn(test.store.reader().unwrap().connection(), &solo).unwrap();
     assert!(own.iter().all(|n| n.task != solo));
     let _ = third;
     // The issue's relevant_notices: other issues only, at most 20.
@@ -1017,7 +1148,12 @@ fn sn_097_to_sn_105_wake_lines_and_kinds() {
     );
     test.done(&user, sub(&code));
     // An accepted notice matching the issue's claims from another issue.
-    let other = test.done("pm", new_issue(json!({ "title": "Other", "template": "solo" }))).id;
+    let other = test
+        .done(
+            "pm",
+            new_issue(json!({ "title": "Other", "template": "solo" })),
+        )
+        .id;
     test.done("pm", set(&other, json!({ "version": 1, "estimate_h": 4 })));
     test.done("pm", claim(&other, "tools/pm/**"));
     let solo = format!("{other}-1");
@@ -1038,11 +1174,20 @@ fn sn_097_to_sn_105_wake_lines_and_kinds() {
         .store
         .reader()
         .unwrap()
-        .wake(&Default::default(), &Agents(test.folder.path().join("projects")), &pm_core::Spool(test.folder.path().join("spool")), &[], now)
+        .wake(
+            &Default::default(),
+            &Agents(test.folder.path().join("projects")),
+            &pm_core::Spool(test.folder.path().join("spool")),
+            &[],
+            now,
+        )
         .unwrap();
     let lines = wake["lines"].as_array().unwrap();
     let kinds: Vec<&str> = lines.iter().map(|l| l["kind"].as_str().unwrap()).collect();
-    let surface_at = kinds.iter().position(|k| *k == "SURFACE").expect("a SURFACE line");
+    let surface_at = kinds
+        .iter()
+        .position(|k| *k == "SURFACE")
+        .expect("a SURFACE line");
     let line = &lines[surface_at];
     assert_eq!(line["item"], code.as_str());
     assert_eq!(line["key"], "code");
@@ -1081,7 +1226,6 @@ impl Test {
     fn screen<T>(&self, what: impl Fn(&pm_core::Reader, &Around<'_>) -> pm_core::Result<T>) -> T {
         what(&self.store.reader().unwrap(), &around(self)).unwrap()
     }
-
 }
 
 #[test]
@@ -1098,7 +1242,10 @@ fn sn_117_migration_and_counts() {
     assert_eq!(pm_core::TABLES.len(), 27);
     let names: Vec<&str> = pm_core::TABLES.iter().map(|t| t.name).collect();
     assert!(names.contains(&"surface_submit") && names.contains(&"surface_notice"));
-    let submit = pm_core::TABLES.iter().find(|t| t.name == "surface_submit").unwrap();
+    let submit = pm_core::TABLES
+        .iter()
+        .find(|t| t.name == "surface_submit")
+        .unwrap();
     assert_eq!(submit.item, Some("task"));
     let count = test.store.reader().unwrap().connection().query_row("SELECT count(*) FROM sqlite_schema WHERE type = 'index' AND name = 'surface_submit_pending'", [], |r| r.get::<_, i64>(0)).unwrap();
     assert_eq!(count, 1);
@@ -1134,7 +1281,10 @@ fn sn_141_sn_142_catalog_load_and_removal_keeps_the_one_before() {
         "Public surface:\n- surface: grammar.cobol | fronts: run | dialects: MF\n",
     );
     test.done(&user, sub(&format!("{issue}-2")));
-    assert_eq!(list(&table(&test, "surface_notice")[0], "paths"), vec!["crates/x"]);
+    assert_eq!(
+        list(&table(&test, "surface_notice")[0], "paths"),
+        vec!["crates/x"]
+    );
 }
 
 #[test]
@@ -1155,5 +1305,257 @@ fn sn_115_no_work_export() {
     // The rows stay in the service database; the ledger export skips both tables (NO_WORK of ledger.rs).
     assert_eq!(table(&test, "surface_submit").len(), 1);
     assert_eq!(table(&test, "surface_notice").len(), 1);
-    assert!(pm_core::TABLES.iter().all(|t| t.name != "surface_submit" || t.item == Some("task")));
+    assert!(
+        pm_core::TABLES
+            .iter()
+            .all(|t| t.name != "surface_submit" || t.item == Some("task"))
+    );
+}
+
+#[test]
+fn set_item_of_another_field_keeps_the_pending_submit() {
+    let (mut test, issue) = suite("tool", true);
+    let user = code_author(&mut test, &issue);
+    let task = format!("{issue}-2");
+    put_result(
+        &mut test,
+        &issue,
+        "Public surface:\n- files: crates/x | fronts: run | dialects: MF\n",
+    );
+    test.done(&user, sub(&task));
+    assert_eq!(table(&test, "surface_submit")[0]["state"], "pending");
+    // A task in review whose title (no `state` key) is written keeps its pending hand-over.
+    let version = test.item(&task, &[])["version"].as_i64().unwrap();
+    test.done(
+        "pm",
+        set(&task, json!({ "version": version, "title": "Renamed" })),
+    );
+    assert_eq!(table(&test, "surface_submit")[0]["state"], "pending");
+    let reviewer = test.done("pm", dispatch(&task)).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let passed = test.done(&reviewer, pass(&task));
+    assert_eq!(passed.more["notices"], 1);
+    assert_eq!(table(&test, "surface_submit")[0]["state"], "accepted");
+    let reader = test.store.reader().unwrap();
+    assert_eq!(
+        reader
+            .notices(&Default::default(), &around(&test))
+            .unwrap()
+            .notices
+            .len(),
+        1
+    );
+}
+
+#[test]
+fn sn_061_resubmit_same() {
+    let (mut test, issue) = suite("tool", true);
+    let user = code_author(&mut test, &issue);
+    let task = format!("{issue}-2");
+    put_result(
+        &mut test,
+        &issue,
+        "Public surface:\n- files: crates/x | fronts: run | dialects: MF\n",
+    );
+    test.done(&user, sub(&task));
+    let reviewer = test.done("pm", dispatch(&task)).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&reviewer, give_back(&task, None));
+    assert_eq!(table(&test, "surface_submit")[0]["state"], "superseded");
+    // The same task submits again after the return with the Result unchanged: its own block is allowed.
+    test.done(&user, start(&task));
+    let again = test.done(&user, sub(&task));
+    assert_eq!(again.more["notices"], 1);
+    let submits = table(&test, "surface_submit");
+    assert_eq!(
+        submits
+            .iter()
+            .map(|s| s["state"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        ["superseded", "pending"]
+    );
+    assert_eq!(submits[0]["result_version"], submits[1]["result_version"]);
+    assert_eq!(submits[0]["result_line"], submits[1]["result_line"]);
+}
+
+#[test]
+fn sn_064_pass_own_only() {
+    let mut test = Test::new();
+    test.done("server", Request::LoadTemplate { text: PAIR.into() });
+    let issue = test
+        .done(
+            "pm",
+            new_issue(json!({ "title": "Pair", "template": "pair" })),
+        )
+        .id;
+    test.done("pm", set(&issue, json!({ "version": 1, "estimate_h": 4 })));
+    test.done("pm", claim(&issue, "tools/pm/**"));
+    let one = format!("{issue}-1");
+    let two = format!("{issue}-2");
+    let a1 = test.done("pm", dispatch_as(&one, "runtime-engineer")).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&a1, start(&one));
+    put_result(
+        &mut test,
+        &issue,
+        "Public surface:\n- files: crates/one.rs | fronts: run | dialects: MF\n",
+    );
+    test.done(&a1, sub(&one));
+    let a2 = test.done("pm", dispatch_as(&two, "runtime-engineer")).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&a2, start(&two));
+    put_result(
+        &mut test,
+        &issue,
+        "Public surface:\n- files: crates/two.rs | fronts: check | dialects: IBM\n",
+    );
+    test.done(&a2, sub(&two));
+    let submits = table(&test, "surface_submit");
+    assert_eq!(
+        submits
+            .iter()
+            .map(|s| (s["task"].as_str().unwrap(), s["state"].as_str().unwrap()))
+            .collect::<Vec<_>>(),
+        [(one.as_str(), "pending"), (two.as_str(), "pending")]
+    );
+    let reviewer = test.done("pm", dispatch(&one)).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let passed = test.done(&reviewer, pass(&one));
+    assert_eq!(passed.more["notices"], 1);
+    let submits = table(&test, "surface_submit");
+    assert_eq!(
+        submits
+            .iter()
+            .map(|s| (s["task"].as_str().unwrap(), s["state"].as_str().unwrap()))
+            .collect::<Vec<_>>(),
+        [(one.as_str(), "accepted"), (two.as_str(), "pending")]
+    );
+    let reader = test.store.reader().unwrap();
+    let pending = reader
+        .notices(
+            &pm_api::notices::SurfaceNoticesQuestion {
+                state: Some("pending".into()),
+                ..Default::default()
+            },
+            &around(&test),
+        )
+        .unwrap();
+    assert_eq!(pending.notices.len(), 1);
+    assert_eq!(pending.notices[0].task, two);
+    let reviewer = test.done("pm", dispatch(&two)).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let passed = test.done(&reviewer, pass(&two));
+    assert_eq!(passed.more["notices"], 1);
+    assert_eq!(table(&test, "surface_submit")[1]["state"], "accepted");
+}
+
+#[test]
+fn sn_108_catalog_id() {
+    let mut test = Test::new();
+    let refused = test.refused(
+        "server",
+        Request::LoadSurfaces {
+            text: "surface\tpaths\tconsumers\nA/b\tx\tparser\n".into(),
+        },
+    );
+    assert_eq!(
+        refused.message,
+        "design/interfaces.tsv:2: surface \"A/b\" is not an id (small letters, digits, . and _, as grammar.cobol)."
+    );
+}
+
+#[test]
+fn sn_109_catalog_all_faults() {
+    let mut test = Test::new();
+    test.done(
+        "server",
+        Request::LoadSurfaces {
+            text: CATALOG.into(),
+        },
+    );
+    let before = table(&test, "setting");
+    let refused = test.refused(
+        "server",
+        Request::LoadSurfaces {
+            text: "surface\tpaths\tconsumers\ngrammar.cobol\tcrates/a\tparser\ngrammar.cobol\tcrates/b\tparser\nir.x\t\tparser\n".into(),
+        },
+    );
+    assert_eq!(
+        refused.message,
+        "design/interfaces.tsv:3: surface grammar.cobol is given twice.; design/interfaces.tsv:4: surface ir.x has no path."
+    );
+    // The catalog in force before stays.
+    assert_eq!(table(&test, "setting"), before);
+}
+
+#[test]
+fn sn_162_catalog_extra_columns() {
+    let mut test = Test::new();
+    let refused = test.refused(
+        "server",
+        Request::LoadSurfaces {
+            text: "surface\tpaths\tconsumers\tx\ngrammar.cobol\tcrates/a\tparser\n".into(),
+        },
+    );
+    assert_eq!(
+        refused.message,
+        "design/interfaces.tsv:2: 3 columns, the header has 4."
+    );
+}
+
+#[test]
+fn sn_166_expected_field() {
+    let refused =
+        refused_text("Public surface:\n- files: crates/x | fronts: run | dialects: MF | oops\n");
+    assert_eq!(
+        refused.details,
+        ["Public surface, item 1: expected field: value, got \"oops\"."]
+    );
+}
+
+#[test]
+fn sn_167_bad_dialect() {
+    let refused =
+        refused_text("Public surface:\n- files: crates/x | fronts: run | dialects: MF, 9bad\n");
+    assert_eq!(
+        refused.details,
+        [
+            "Public surface, item 1: dialects has \"9bad\": write all, none, or a name such as MF, IBM, MF:VC-9.0."
+        ]
+    );
+}
+
+#[test]
+fn fault_order_is_that_of_the_design_table() {
+    let refused = refused_text(
+        "Public surface:\n- surface: grammar.cobolx | files: /abs/x | fronts: run | dialects: MF\n",
+    );
+    assert_eq!(
+        refused.details,
+        [
+            "Public surface, item 1: surface \"grammar.cobolx\" is not in design/interfaces.tsv: see design/interfaces.md.",
+            "Public surface, item 1: files has \"/abs/x\": paths are relative to the repository root.",
+        ]
+    );
+    let refused =
+        refused_text("Public surface:\n- files: | bogus: x | fronts: run | dialects: MF\n");
+    assert_eq!(
+        refused.details,
+        [
+            "Public surface, item 1: unknown field \"bogus\": fields are surface, files, codes, fronts, dialects.",
+            "Public surface, item 1: files is empty.",
+        ]
+    );
 }

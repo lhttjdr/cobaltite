@@ -326,7 +326,9 @@ fn push(tx: &mut Tx<'_>, roles: &Roles, user: &Fields, of: &str, by: &Move) -> R
     done.more.insert("transition".into(), json!(way.id));
     done.more.insert("label".into(), json!(way.label));
     done.more.insert("state".into(), json!(way.to));
-    done.more.entry("notices".to_owned()).or_insert_with(|| json!(0));
+    done.more
+        .entry("notices".to_owned())
+        .or_insert_with(|| json!(0));
     Ok(done)
 }
 
@@ -641,7 +643,9 @@ pub(crate) fn shift(
     done.more.insert("transition".into(), json!(way.id));
     done.more.insert("label".into(), json!(way.label));
     done.more.insert("state".into(), json!(way.to));
-    done.more.entry("notices".to_owned()).or_insert_with(|| json!(0));
+    done.more
+        .entry("notices".to_owned())
+        .or_insert_with(|| json!(0));
     Ok(done)
 }
 

@@ -211,9 +211,10 @@ fn owners(connection: &Connection) -> Result<Vec<Owner>> {
 
 /// The kinds of lines, the most urgent first. What waits on purpose comes last.
 const KINDS: [&str; 30] = [
-    "SWITCH", "FOREIGN", "BACKUP", "COPY", "SEARCH", "TYPES", "WORKFLOW", "SURFACES", "PEOPLE", "AGENT",
-    "EPICS", "TAKEOVER", "MACHINE", "BLOCKED", "RESUME", "DEAD-RUN", "LOST", "STALE", "BOX", "RED",
-    "CAUSE", "RETURNED", "REVIEW", "NOBODY", "SURFACE", "CLOSE", "JOIN", "GOAL", "REPORT", "PAUSED",
+    "SWITCH", "FOREIGN", "BACKUP", "COPY", "SEARCH", "TYPES", "WORKFLOW", "SURFACES", "PEOPLE",
+    "AGENT", "EPICS", "TAKEOVER", "MACHINE", "BLOCKED", "RESUME", "DEAD-RUN", "LOST", "STALE",
+    "BOX", "RED", "CAUSE", "RETURNED", "REVIEW", "NOBODY", "SURFACE", "CLOSE", "JOIN", "GOAL",
+    "REPORT", "PAUSED",
 ];
 
 struct Lines(Vec<Value>);

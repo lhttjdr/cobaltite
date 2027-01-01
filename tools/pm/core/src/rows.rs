@@ -462,8 +462,9 @@ impl<'a> Tx<'a> {
             let changed = names.into_iter().filter(|n| before.get(n) != after.get(n));
             self.raise(&item, changed.collect())?;
         }
-        // A task which leaves review without a pass supersedes its pending hand-over (DESIGN.md, 18.4).
-        if was_review && changed && new_state.as_deref() != Some("review") {
+        // A task whose `state` field is written and changed from review to any other value
+        // leaves review without a pass and supersedes its pending hand-over (DESIGN.md, 18.4).
+        if was_review && changed && matches!(new_state.as_deref(), Some(s) if s != "review") {
             crate::surface::settle(self, id)?;
         }
         Ok(changed)

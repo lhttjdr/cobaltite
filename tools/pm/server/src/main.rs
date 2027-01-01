@@ -34,7 +34,10 @@ fn all_of_it(refusal: pm_api::Refusal) -> Error {
 /// A made repository for `--test-data`: the files of `tools/pm` and `design/interfaces.tsv` of this checkout's main, as a commit on `main`.
 fn made_repository(repository: &std::path::Path) -> Result<()> {
     let here = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-    let home_main = std::env::home_dir().map_or_else(|| PathBuf::from("/nonexistent"), |h| h.join("Workspaces/koopa-rs"));
+    let home_main = std::env::home_dir().map_or_else(
+        || PathBuf::from("/nonexistent"),
+        |h| h.join("Workspaces/koopa-rs"),
+    );
     let has = |p: &std::path::Path| p.join("tools/pm/workflow.toml").is_file();
     let source = if has(&here) {
         here
@@ -203,7 +206,8 @@ async fn run() -> Result<()> {
         let stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_millis());
-        let base = std::env::temp_dir().join(format!("pm-test-data-{}-{stamp}", std::process::id()));
+        let base =
+            std::env::temp_dir().join(format!("pm-test-data-{}-{stamp}", std::process::id()));
         paths.database = base.join("pm.db");
         paths.repository = base.join("repository");
         paths.pool = base.join("pool");

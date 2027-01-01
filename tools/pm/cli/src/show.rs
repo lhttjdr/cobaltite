@@ -812,7 +812,11 @@ pub fn notice_line2(n: &Value) -> String {
     let files = all("files");
     let mut parts = vec![format!(
         "files: {}",
-        if files.is_empty() { "none".into() } else { files }
+        if files.is_empty() {
+            "none".into()
+        } else {
+            files
+        }
     )];
     let codes = all("codes");
     if !codes.is_empty() {

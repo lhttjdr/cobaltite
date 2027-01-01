@@ -1255,9 +1255,7 @@ fn worktree(repository: &std::path::Path, name: &str) -> Value {
 async fn notices(service: Data<Service>, http: HttpRequest) -> Answered {
     let asked: Vec<(String, String)> = question(&http)?;
     let q = pm_core::surface::parse_question(&asked)?;
-    service
-        .read_around(move |r, a| r.notices(&q, a))
-        .await
+    service.read_around(move |r, a| r.notices(&q, a)).await
 }
 
 async fn wake(service: Data<Service>) -> Answered {

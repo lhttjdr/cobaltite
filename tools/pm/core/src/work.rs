@@ -1282,14 +1282,8 @@ pub(crate) fn submit(
         task,
         json!({ "state": if reviewed { "review" } else { "done" }, "submitted_by": author.user }),
     )?;
-    let notices = crate::surface::record(
-        tx,
-        task,
-        &parsed,
-        &author.user,
-        &submit.commits,
-        reviewed,
-    )?;
+    let notices =
+        crate::surface::record(tx, task, &parsed, &author.user, &submit.commits, reviewed)?;
     open_after(tx, roles, &place, place.at)?;
     crate::delivery::issue_changed(tx, roles, &place)?;
     for commit in &submit.commits {

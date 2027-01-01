@@ -75,10 +75,7 @@ pub(crate) fn parse_catalog(text: &str) -> std::result::Result<Catalog, Vec<Stri
                 .filter(|c| !cols.iter().any(|h| h == c))
                 .collect();
             if !missing.is_empty() {
-                faults.push(format!(
-                    "{HEADER}:{n}: no column {}.",
-                    missing.join(", ")
-                ));
+                faults.push(format!("{HEADER}:{n}: no column {}.", missing.join(", ")));
                 return Err(faults);
             }
             let find = |name: &str| cols.iter().position(|h| h == name).unwrap_or(0);
@@ -219,13 +216,21 @@ pub(crate) struct Parsed {
     pub items: Vec<Item>,
 }
 
-fn cut_list(value: &str, key: &str, k: usize, faults: &mut Vec<String>) -> Option<Vec<String>> {
+fn cut_list(
+    value: &str,
+    key: &str,
+    k: usize,
+    faults: &mut Vec<(usize, String)>,
+) -> Option<Vec<String>> {
     let mut out = Vec::new();
     for tok in value.split(',') {
         let tok = tok.trim();
         if tok.is_empty() {
-            faults.push(format!(
-                "Public surface, item {k}: {key} has an empty value: separate with commas."
+            faults.push((
+                12,
+                format!(
+                    "Public surface, item {k}: {key} has an empty value: separate with commas."
+                ),
             ));
             return None;
         }
@@ -252,31 +257,39 @@ fn parse_items(
         let body = text_of.get(2..).unwrap_or_default();
         let mut fields: BTreeMap<String, String> = BTreeMap::new();
         let mut given: Vec<String> = Vec::new();
-        let mut errs: Vec<String> = Vec::new();
+        // Every fault carries its row of the table of DESIGN.md 18.4; they are sorted by it below.
+        let mut errs: Vec<(usize, String)> = Vec::new();
         for part in body.split(" | ") {
             let Some((key, value)) = part.split_once(':') else {
-                errs.push(format!(
-                    "Public surface, item {k}: expected field: value, got \"{}\".",
-                    part.trim()
+                errs.push((
+                    8,
+                    format!(
+                        "Public surface, item {k}: expected field: value, got \"{}\".",
+                        part.trim()
+                    ),
                 ));
                 continue;
             };
             let (key, value) = (key.trim(), value.trim());
             if !["surface", "files", "codes", "fronts", "dialects"].contains(&key) {
-                errs.push(format!(
-                    "Public surface, item {k}: unknown field \"{key}\": fields are surface, files, codes, fronts, dialects."
+                errs.push((
+                    9,
+                    format!(
+                        "Public surface, item {k}: unknown field \"{key}\": fields are surface, files, codes, fronts, dialects."
+                    ),
                 ));
                 continue;
             }
             if given.iter().any(|g| g == key) {
-                errs.push(format!(
-                    "Public surface, item {k}: {key} is given twice."
+                errs.push((
+                    10,
+                    format!("Public surface, item {k}: {key} is given twice."),
                 ));
                 continue;
             }
             given.push(key.to_owned());
             if value.is_empty() {
-                errs.push(format!("Public surface, item {k}: {key} is empty."));
+                errs.push((11, format!("Public surface, item {k}: {key} is empty.")));
                 continue;
             }
             fields.insert(key.to_owned(), value.to_owned());
@@ -287,12 +300,18 @@ fn parse_items(
         if let Some(v) = fields.get("surface") {
             let v = v.trim();
             if v.contains(',') {
-                errs.push(format!(
-                    "Public surface, item {k}: surface takes one id; write one item for each."
+                errs.push((
+                    14,
+                    format!(
+                        "Public surface, item {k}: surface takes one id; write one item for each."
+                    ),
                 ));
             } else if !surface_id().is_match(v) {
-                errs.push(format!(
-                    "Public surface, item {k}: surface \"{v}\" is not an id of design/interfaces.tsv (small letters, digits, . and _, as grammar.cobol)."
+                errs.push((
+                    15,
+                    format!(
+                        "Public surface, item {k}: surface \"{v}\" is not an id of design/interfaces.tsv (small letters, digits, . and _, as grammar.cobol)."
+                    ),
                 ));
             } else {
                 surface = v.to_owned();
@@ -304,12 +323,18 @@ fn parse_items(
             if let Some(toks) = cut_list(value, "files", k, &mut errs) {
                 for tok in toks {
                     if tok.chars().any(char::is_whitespace) {
-                        errs.push(format!(
-                            "Public surface, item {k}: files has \"{tok}\": no spaces; separate with commas."
+                        errs.push((
+                            18,
+                            format!(
+                                "Public surface, item {k}: files has \"{tok}\": no spaces; separate with commas."
+                            ),
                         ));
                     } else if tok.starts_with('/') || tok.split('/').any(|s| s == "..") {
-                        errs.push(format!(
-                            "Public surface, item {k}: files has \"{tok}\": paths are relative to the repository root."
+                        errs.push((
+                            19,
+                            format!(
+                                "Public surface, item {k}: files has \"{tok}\": paths are relative to the repository root."
+                            ),
                         ));
                     } else {
                         let norm = tok
@@ -318,8 +343,11 @@ fn parse_items(
                             .collect::<Vec<_>>()
                             .join("/");
                         if norm.is_empty() {
-                            errs.push(format!(
-                                "Public surface, item {k}: files has \"{tok}\": paths are relative to the repository root."
+                            errs.push((
+                                19,
+                                format!(
+                                    "Public surface, item {k}: files has \"{tok}\": paths are relative to the repository root."
+                                ),
                             ));
                         } else if !files.contains(&norm) {
                             files.push(norm);
@@ -329,7 +357,10 @@ fn parse_items(
             }
         }
         if !has("surface") && !has("files") {
-            errs.push(format!("Public surface, item {k}: name surface or files."));
+            errs.push((
+                13,
+                format!("Public surface, item {k}: name surface or files."),
+            ));
         }
 
         let mut consumers: Vec<String> = Vec::new();
@@ -337,14 +368,20 @@ fn parse_items(
             match catalog {
                 None => {
                     if files.is_empty() {
-                        errs.push(format!(
-                            "Public surface, item {k}: files is missing: name files, or add the surface to design/interfaces.tsv."
+                        errs.push((
+                            17,
+                            format!(
+                                "Public surface, item {k}: files is missing: name files, or add the surface to design/interfaces.tsv."
+                            ),
                         ));
                     }
                 }
                 Some(cat) => match cat.rows.get(&surface) {
-                    None => errs.push(format!(
-                        "Public surface, item {k}: surface \"{surface}\" is not in design/interfaces.tsv: see design/interfaces.md."
+                    None => errs.push((
+                        16,
+                        format!(
+                            "Public surface, item {k}: surface \"{surface}\" is not in design/interfaces.tsv: see design/interfaces.md."
+                        ),
                     )),
                     Some(row) => {
                         for p in &row.paths {
@@ -362,20 +399,24 @@ fn parse_items(
         let mut fronts_ok = false;
         let mut fronts_none = false;
         if !has("fronts") {
-            errs.push(format!(
-                "Public surface, item {k}: fronts is missing: write run, compiled, java, check, lint, graph, format, all or none."
+            errs.push((
+                20,
+                format!(
+                    "Public surface, item {k}: fronts is missing: write run, compiled, java, check, lint, graph, format, all or none."
+                ),
             ));
         } else if let Some(value) = fields.get("fronts") {
             if let Some(toks) = cut_list(value, "fronts", k, &mut errs) {
                 let low: Vec<String> = toks.iter().map(|t| t.to_lowercase()).collect();
-                let special: Vec<&String> = low
-                    .iter()
-                    .filter(|t| *t == "all" || *t == "none")
-                    .collect();
+                let special: Vec<&String> =
+                    low.iter().filter(|t| *t == "all" || *t == "none").collect();
                 if !special.is_empty() && low.len() > 1 {
-                    errs.push(format!(
-                        "Public surface, item {k}: fronts has {} with others: write {} alone.",
-                        special[0], special[0]
+                    errs.push((
+                        22,
+                        format!(
+                            "Public surface, item {k}: fronts has {} with others: write {} alone.",
+                            special[0], special[0]
+                        ),
                     ));
                 } else if low == ["all"] {
                     fronts = FRONTS.iter().map(|f| (*f).to_owned()).collect();
@@ -388,8 +429,11 @@ fn parse_items(
                         .iter()
                         .find(|t| !FRONTS.contains(&t.to_lowercase().as_str()))
                     {
-                        errs.push(format!(
-                            "Public surface, item {k}: fronts has \"{bad}\": write run, compiled, java, check, lint, graph, format, all or none."
+                        errs.push((
+                            21,
+                            format!(
+                                "Public surface, item {k}: fronts has \"{bad}\": write run, compiled, java, check, lint, graph, format, all or none."
+                            ),
                         ));
                     } else {
                         fronts = FRONTS
@@ -407,20 +451,24 @@ fn parse_items(
         let mut dialects_ok = false;
         let mut dialects_none = false;
         if !has("dialects") {
-            errs.push(format!(
-                "Public surface, item {k}: dialects is missing: write all, none, or the dialects the change touches."
+            errs.push((
+                23,
+                format!(
+                    "Public surface, item {k}: dialects is missing: write all, none, or the dialects the change touches."
+                ),
             ));
         } else if let Some(value) = fields.get("dialects") {
             if let Some(toks) = cut_list(value, "dialects", k, &mut errs) {
                 let low: Vec<String> = toks.iter().map(|t| t.to_lowercase()).collect();
-                let special: Vec<&String> = low
-                    .iter()
-                    .filter(|t| *t == "all" || *t == "none")
-                    .collect();
+                let special: Vec<&String> =
+                    low.iter().filter(|t| *t == "all" || *t == "none").collect();
                 if !special.is_empty() && low.len() > 1 {
-                    errs.push(format!(
-                        "Public surface, item {k}: dialects has {} with others: write {} alone.",
-                        special[0], special[0]
+                    errs.push((
+                        22,
+                        format!(
+                            "Public surface, item {k}: dialects has {} with others: write {} alone.",
+                            special[0], special[0]
+                        ),
                     ));
                 } else if low == ["all"] {
                     dialects = vec!["all".into()];
@@ -443,8 +491,11 @@ fn parse_items(
                         }
                     }
                     if let Some(bad) = bad {
-                        errs.push(format!(
-                            "Public surface, item {k}: dialects has \"{bad}\": write all, none, or a name such as MF, IBM, MF:VC-9.0."
+                        errs.push((
+                            24,
+                            format!(
+                                "Public surface, item {k}: dialects has \"{bad}\": write all, none, or a name such as MF, IBM, MF:VC-9.0."
+                            ),
                         ));
                     } else {
                         dialects_ok = true;
@@ -455,13 +506,15 @@ fn parse_items(
 
         if fronts_ok && dialects_ok {
             if fronts_none && !dialects_none {
-                errs.push(format!(
-                    "Public surface, item {k}: fronts is none, so dialects must be none."
+                errs.push((
+                    25,
+                    format!("Public surface, item {k}: fronts is none, so dialects must be none."),
                 ));
             }
             if dialects_none && !fronts_none {
-                errs.push(format!(
-                    "Public surface, item {k}: dialects is none, so fronts must be none."
+                errs.push((
+                    25,
+                    format!("Public surface, item {k}: dialects is none, so fronts must be none."),
                 ));
             }
         }
@@ -471,14 +524,20 @@ fn parse_items(
             if let Some(toks) = cut_list(value, "codes", k, &mut errs) {
                 let low: Vec<String> = toks.iter().map(|t| t.to_lowercase()).collect();
                 if low.iter().any(|t| t == "none") && low.len() > 1 {
-                    errs.push(format!(
-                        "Public surface, item {k}: codes has none with others: write none alone."
+                    errs.push((
+                        27,
+                        format!(
+                            "Public surface, item {k}: codes has none with others: write none alone."
+                        ),
                     ));
                 } else if low != ["none"] {
                     for tok in &toks {
                         if !code_re().is_match(tok) {
-                            errs.push(format!(
-                                "Public surface, item {k}: codes has \"{tok}\": a code is letters, digits, _ and - (UCA040, MISSING-0012)."
+                            errs.push((
+                                26,
+                                format!(
+                                    "Public surface, item {k}: codes has \"{tok}\": a code is letters, digits, _ and - (UCA040, MISSING-0012)."
+                                ),
                             ));
                             break;
                         }
@@ -492,7 +551,9 @@ fn parse_items(
         }
 
         if !errs.is_empty() {
-            faults.extend(errs);
+            // Within an item the faults stand in the order of the table of DESIGN.md 18.4.
+            errs.sort_by_key(|(rank, _)| *rank);
+            faults.extend(errs.into_iter().map(|(_, fault)| fault));
         } else {
             drafts.push(Item {
                 surface,
@@ -704,11 +765,7 @@ pub(crate) fn record(
     let number = tx.next_number("surface_submit")?;
     let commits_json = serde_json::to_string(commits).map_err(internal)?;
     let state = if reviewed { "pending" } else { "accepted" };
-    let accepted: Value = if reviewed {
-        Value::Null
-    } else {
-        json!(tx.now)
-    };
+    let accepted: Value = if reviewed { Value::Null } else { json!(tx.now) };
     tx.insert(
         "surface_submit",
         json!({
@@ -774,7 +831,11 @@ fn notice_of(row: &Fields) -> SurfaceNotice {
     }
 }
 
-fn notice_rows(conn: &Connection, clause: &str, params: &[&dyn rusqlite::ToSql]) -> Result<Vec<SurfaceNotice>> {
+fn notice_rows(
+    conn: &Connection,
+    clause: &str,
+    params: &[&dyn rusqlite::ToSql],
+) -> Result<Vec<SurfaceNotice>> {
     let sql = format!("{NOTICE_SELECT} {clause} ORDER BY n.number DESC");
     Ok(query(conn, &sql, params)?.iter().map(notice_of).collect())
 }
@@ -800,11 +861,7 @@ fn relevant_of(
     let matched: Vec<SurfaceNotice> = rows
         .into_iter()
         .filter(|n| exclude_task.is_none_or(|t| n.task != t))
-        .filter(|n| {
-            n.files
-                .iter()
-                .any(|f| claims.iter().any(|c| overlap(c, f)))
-        })
+        .filter(|n| n.files.iter().any(|f| claims.iter().any(|c| overlap(c, f))))
         .collect();
     let more = matched.len().saturating_sub(20) as i64;
     Ok((matched.into_iter().take(20).collect(), more))
@@ -816,10 +873,14 @@ pub(crate) fn relevant(tx: &Tx<'_>, task: &str) -> Result<(Vec<SurfaceNotice>, i
 }
 
 pub fn relevant_conn(conn: &Connection, task: &str) -> Result<(Vec<SurfaceNotice>, i64)> {
-    let issue = query(conn, "SELECT parent AS issue FROM item WHERE id = ?1", &[&task])?
-        .pop()
-        .map(|r| text(&r, "issue").to_owned())
-        .unwrap_or_default();
+    let issue = query(
+        conn,
+        "SELECT parent AS issue FROM item WHERE id = ?1",
+        &[&task],
+    )?
+    .pop()
+    .map(|r| text(&r, "issue").to_owned())
+    .unwrap_or_default();
     if issue.is_empty() {
         return Ok((Vec::new(), 0));
     }
@@ -828,7 +889,11 @@ pub fn relevant_conn(conn: &Connection, task: &str) -> Result<(Vec<SurfaceNotice
 
 /// The accepted notices of other issues which match the claims of this issue, newest first, at most 20.
 pub(crate) fn relevant_issue(conn: &Connection, issue: &str) -> Result<Vec<SurfaceNotice>> {
-    let rows = notice_rows(conn, "WHERE s.state = 'accepted' AND n.issue <> ?1", &[&issue])?;
+    let rows = notice_rows(
+        conn,
+        "WHERE s.state = 'accepted' AND n.issue <> ?1",
+        &[&issue],
+    )?;
     let claims: Vec<String> = query(
         conn,
         "SELECT pattern FROM claim WHERE issue = ?1 ORDER BY pattern",
@@ -842,11 +907,7 @@ pub(crate) fn relevant_issue(conn: &Connection, issue: &str) -> Result<Vec<Surfa
     }
     Ok(rows
         .into_iter()
-        .filter(|n| {
-            n.files
-                .iter()
-                .any(|f| claims.iter().any(|c| overlap(c, f)))
-        })
+        .filter(|n| n.files.iter().any(|f| claims.iter().any(|c| overlap(c, f))))
         .take(20)
         .collect())
 }
@@ -875,18 +936,14 @@ pub(crate) fn for_item(conn: &Connection, kind: &str, id: &str) -> Result<Vec<Su
         ),
         "delivery" => notice_rows(
             conn,
-            "WHERE n.issue = ?1 OR n.issue IN (SELECT \"to\" FROM issue_link WHERE \"from\" = ?1 AND kind = 'contains' AND until IS NULL)",
+            "WHERE n.issue = ?1 OR n.issue IN (SELECT \"to\" FROM issue_link WHERE \"from\" = ?1 AND kind = 'contains' AND planned = 0 AND until IS NULL)",
             &[&id],
         ),
         _ => Ok(Vec::new()),
     }
 }
 
-fn term_matches(
-    term: &str,
-    n: &SurfaceNotice,
-    catalog: Option<&Catalog>,
-) -> bool {
+fn term_matches(term: &str, n: &SurfaceNotice, catalog: Option<&Catalog>) -> bool {
     if n.surface == term {
         return true;
     }
@@ -965,8 +1022,16 @@ pub(crate) fn search(
                     _ => false,
                 }
         })
-        .filter(|n| q.task.as_deref().is_none_or(|t| t.is_empty() || n.task == t))
-        .filter(|n| q.issue.as_deref().is_none_or(|i| i.is_empty() || n.issue == i))
+        .filter(|n| {
+            q.task
+                .as_deref()
+                .is_none_or(|t| t.is_empty() || n.task == t)
+        })
+        .filter(|n| {
+            q.issue
+                .as_deref()
+                .is_none_or(|i| i.is_empty() || n.issue == i)
+        })
         .filter(|n| q.after.is_none_or(|a| n.number < a))
         .filter(|n| q.q.iter().all(|t| term_matches(t, n, catalog.as_ref())))
         .collect();

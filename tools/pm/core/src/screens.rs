@@ -600,7 +600,11 @@ impl Reader {
             version: number(s, "version").unwrap_or(1),
             text: text(s, "text").into(),
         };
-        let item_kind = if id.starts_with('B') { "delivery" } else { "issue" };
+        let item_kind = if id.starts_with('B') {
+            "delivery"
+        } else {
+            "issue"
+        };
         Ok(Issue {
             head: desk.head(std::slice::from_ref(&whole))?,
             links: self.links_of(&desk, id)?,

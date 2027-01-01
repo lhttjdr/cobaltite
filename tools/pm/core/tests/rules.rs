@@ -708,6 +708,48 @@ fn cases() -> Vec<Case> {
             |_| {},
             |_| Some(("human", log("T0001", "use R0412.abc now"))),
         ),
+        Case {
+            code: SurfaceInvalid,
+            make: |t| {
+                t.done(
+                    "server",
+                    Request::LoadTemplate {
+                        text: r#"
+name = "written"
+label = "x"
+finish = "direct"
+task = [
+  { key = "code", label = "Code", progress = 75, author = ["runtime-engineer"], reviewer = ["rules-reviewer"], written = true },
+]
+"#
+                        .into(),
+                    },
+                );
+                let _ = t.add_issue(json!({ "template": "written" }));
+                t.done("pm", dispatch_to("T0002-1", "runtime-a"));
+                t.done("runtime-a", start("T0002-1"));
+            },
+            user: "runtime-a",
+            request: submit("T0002-1"),
+            message: "T0002-1 is not handed over:",
+            details: &[
+                "The Result has no Public surface block: write \"Public surface: none\", or one \"- \" line for each changed surface.",
+            ],
+            beside: |t| {
+                t.done(
+                    "human",
+                    Request::WriteSection {
+                        item: "T0002".into(),
+                        name: "Result".into(),
+                        write: WriteSection {
+                            version: None,
+                            text: "Public surface: none\n".into(),
+                        },
+                    },
+                );
+                None
+            },
+        },
     ]
 }
 
