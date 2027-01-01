@@ -109,7 +109,7 @@ pub struct Restored {
     /// Where the database went which was there.
     pub aside: Option<PathBuf>,
     pub last_change: i64,
-    /// Tasks whose file is newer than the backup.
+    /// Issues whose file is newer than the backup.
     pub newer: Vec<String>,
 }
 
@@ -121,12 +121,18 @@ pub fn lock(database: &Path) -> Result<File> {
         .append(true)
         .open(&path)
         .map_err(failed)?;
-    file.try_lock().map_err(|_| {
-        bad(format!(
-            "A server works with {}: stop it first.",
-            database.display()
-        ))
-    })?;
+    // A program which the holder has just started has the lock too, until it runs: 39 ms at most in a trial, and git is started all the
+    // time. It gives nobody a lock which another one holds.
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    while file.try_lock().is_err() {
+        if std::time::Instant::now() > until {
+            return Err(bad(format!(
+                "A server works with {}: stop it first.",
+                database.display()
+            )));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
     Ok(file)
 }
 
@@ -152,8 +158,10 @@ fn highest(words: &str, found: &mut BTreeMap<char, i64>) {
 pub fn restore(backup: &Path, database: &Path, repository: &Path, now: &str) -> Result<Restored> {
     let _lock = lock(database)?;
     let last_change = check(backup)?;
+    // Before anything is moved: one which this program cannot open would take the place of a good one.
+    crate::schema::fits(backup)?;
     let mut floor: BTreeMap<char, i64> = BTreeMap::new();
-    let ids = "SELECT id FROM item WHERE kind IN ('task', 'delivery') UNION SELECT id FROM run";
+    let ids = "SELECT id FROM item WHERE kind IN ('issue', 'delivery') UNION SELECT id FROM run";
     let ledger = repository.join(".claude/ledger");
     let mut aside = None;
     if database.exists() {
@@ -253,7 +261,7 @@ pub fn restore(backup: &Path, database: &Path, repository: &Path, now: &str) -> 
                 .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
                 .map_or(0, |d| d.as_secs() as i64);
             let id = name.split('-').next().unwrap_or_default();
-            if written > at && crate::ledger::is_task(id) && name.ends_with(".md") {
+            if written > at && crate::ledger::is_issue(id) && name.ends_with(".md") {
                 newer.push(id.to_owned());
             }
         }
@@ -280,6 +288,27 @@ pub fn restore(backup: &Path, database: &Path, repository: &Path, now: &str) -> 
 }
 
 const FLOOR: &str = "numbers-above";
+
+/// From now on the numbers of a kind of id go on above this one.
+pub(crate) fn raise(tx: &mut Tx<'_>, kind: char, above: i64) -> Result<()> {
+    let floor = tx.query(
+        "SELECT text FROM setting WHERE name = ?1 ORDER BY version DESC LIMIT 1",
+        &[&FLOOR],
+    )?;
+    let floor: Option<Value> = floor
+        .first()
+        .and_then(|r| serde_json::from_str(text(r, "text")).ok());
+    let mut floor = floor.unwrap_or_else(|| json!({}));
+    if floor[kind.to_string()].as_i64().unwrap_or(0) < above {
+        floor[kind.to_string()] = json!(above);
+        let server = pm_api::Actor {
+            user: "server".into(),
+            run: None,
+        };
+        crate::requests::keep_version(tx, &server, "setting", FLOOR, &floor.to_string())?;
+    }
+    Ok(())
+}
 
 /// The next number of a kind of id: above the highest here, and above those given after a backup that was restored.
 pub(crate) fn next_id(tx: &Tx<'_>, kind: char, highest: &str) -> Result<i64> {

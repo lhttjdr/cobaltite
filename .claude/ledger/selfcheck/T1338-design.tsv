@@ -16,13 +16,13 @@ valid	P8 check and lint on arguments from LINKAGE, FILE, EXTERNAL, GLOBAL, LOCAL
 valid	P10 argument with DEPENDING ON: greatest length equal, longer and shorter, count inside and outside, ODOSLIDE with the least enough, between, greatest too short; parameter with it refused	selfcheck/T1338-logs/open.log od_*, os_*, gp_odo; rows MUF-243, 443, 445
 valid	JUSTIFIED parameter by content in CALL ... AS whose length is the least one: runs today and goes on	selfcheck/T1338-logs/open.log cj_2; row MUF-444
 valid	the tests of today on the open tree: 40 of 42 and 43 of 44 stay green, the red ones are the forms which go (MUF-281 six, MUF-393 one, VSHORT)	selfcheck/T1338-logs/tests-of-today-on-the-open-tree.log
-valid	random programs: 6500 with the rule, no accepted statement whose orders differ	selfcheck/T1338-logs/rule-model.log
+valid	random programs: 6500 with the rule, and 3000 on the tree with the common answer: no accepted statement whose orders differ	selfcheck/T1338-logs/rule-model.log, selfcheck/T1338-logs/rule-model-2.log
 refusal	P12 other places: report group, screen item, item of DECLARE; words by name; each remedy tried. A CD: no program of Micro Focus with one runs, so its remedy cannot be tried	selfcheck/T1338-logs/open.log ot_*; row MUF-440
 refusal	HRLHLHPDF620S002: no text, too short, length not known; remedies tried	selfcheck/T1338-logs/open.log gr_short_fix, gr_numfor_fix, fx_fornum, fx_slide; rows MUF-044 to 046, 443
 refusal	operand and receiver beside an argument which can be any storage; the MOVE tried	selfcheck/T1338-logs/open.log fx_linkop, fx_given, fx_recv, seq_*1; row MUF-439
 refusal	a group which is no parameter: remedy "as a group" tried with TEN; HOSTFD: its levels tried; NOBOUNDOPT: BOUND tried	selfcheck/T1338-logs/open.log od_ten, fx_nobound, HOSTFD accepted; rows MUF-440, 445
 claim	an address comes into LINKAGE only from who was given it: Program::gives_away and others_given list the ways	crates/cobaltite-semantics/src/given.rs:214 and crates/cobaltite-semantics/src/given.rs:235
-claim	no program which runs today stops or changes: an argument is in WORKING-STORAGE of its unit today, where the area is Own, so is_anywhere of it is never true, and two External numbers never meet	crates/cobaltite-semantics/src/user_functions.rs:1753
+claim	by places and groups no program which runs today stops or changes (by the common answer some do, told in design/shared-storage.md): an argument is in WORKING-STORAGE of its unit today, where the area is Own, so is_anywhere of it is never true, and two External numbers never meet	crates/cobaltite-semantics/src/user_functions.rs:1753
 claim	Lowerer::externals begins with those of the units around	crates/cobaltite-ir/src/lower.rs:699
 claim	CALL with a call prototype asks the least length and stays	crates/cobaltite-semantics/src/prototypes.rs:834
 when	dialect: only Micro Focus has functions of the user; VC 2.3 U2 and VC 12.0 give the same. ODOSLIDE, HOSTFD, NOBOUND with NOBOUNDOPT, NOP64 (RETURN-CODE as argument of CALL), STICKY-LINKAGE"2"	selfcheck/T1338-logs/controls-and-releases.log; rows MUF-440, 443, 438, 431
@@ -44,3 +44,13 @@ question	a parameter which was not given	row MUF-436
 question	OCCURS DEPENDING ON and ODOSLIDE	rows MUF-243, 443
 question	methods and data of an object	row MUF-437
 question	what stands behind the parameter	row MUF-442
+reader	P13 SAME AREA: every reader of first_there and first_record (grep): build.rs makes it, clears of uses.rs counts it, all others ask first_there. Corrected in build.rs; environment.rs takes the areas from there	crates/cobaltite-semantics/src/build.rs:472, crates/cobaltite-semantics/src/uses.rs:806, crates/cobaltite-ir/src/environment.rs:501; rows MUF-658, SHS-033, 034, DFL-279, DFL-433
+reader	P14 every caller of can_share, overlap and of `area ==` (grep, 60 places in ir and java) is right by the equality of ExternalId; the places which need the description are 17; the 3 which compare items ask is_same_item	crates/cobaltite-ir/src/held.rs:20, crates/cobaltite-ir/src/shared.rs:259, crates/cobaltite-ir/src/lib.rs:1311; selfcheck/T1338-logs/ways-open.log; rows SHS-241 to 246
+valid	P14 the statements which are right today stay: 16 and 2 more ways x 18 statements, run, compiled, Java, base against open tree	selfcheck/T1338-logs/ways-compared.log; row SHS-245
+valid	IBM has the same two results of INITIALIZE and UNSTRING; GnuCOBOL nothing changes	selfcheck/T1338-logs/ways-ibm-gc-base.log, selfcheck/T1338-logs/ways-ibm-gc-open.log; rows SHS-241 to 243
+claim	the whole suites of semantics, ir, interp, graph, rules and nine test files of the CLI on the open tree: red are only the tests which the page names	selfcheck/T1338-logs/tests-of-today-on-the-open-tree-2.log
+refusal	URR061 for two names of an EXTERNAL record; SAME AREA beside a function: both ways out tried, and the level	selfcheck/T1338-logs/examples-open.log; HRLHLHDPF60RU031, HRLHLHPDF20A
+told	other-results.md, overlapping-operands.md, docs/ai/graph-export/README.md ("SAME AREA without RECORD gives none"), comments of record_areas and first_record, uses.rs test, graph_cases	../../../koopa-rs-t1338/design/shared-storage.md "The guide of slice 4a"
+control	equality by `own`: SHS-241 to 243 fall back (MUT=same); items compared by number alone: SHS-244 runs through (MUT=item)	selfcheck/T1338-logs/examples-open.log
+cause	"is this the same storage" was answered by clause and by number of the description; now by the root and the area alone. The sweep: 18 ways x 18 statements and the graph	selfcheck/T1338-logs/ways-compared.log; design/shared-storage.md "One storage, one answer", section 10
+claim	P15, P16 (of T1406): check warns with status 0, and the graph changes for MF, RM and IBM with keyed files: corrected there	selfcheck/T1406-logs/dialects-open.log; selfcheck/T1406-design.tsv

@@ -33,7 +33,7 @@ fn machine(id: &str) -> Sample {
         memory_free_gb: Some(50.0),
         disk_free_gb: Some(100.0),
         disk_percent: Some(40.0),
-        seeded: true,
+        ready: true,
         ..Sample::default()
     }
 }
@@ -91,6 +91,7 @@ impl Pool {
                 &Report {
                     at: self.now,
                     spent: Some(1.0),
+                    spent_day: None,
                     machines,
                 },
                 self.now,
@@ -224,7 +225,7 @@ fn the_machine_which_a_run_takes() {
         ..machine(id)
     };
     let starting = |id: &str, minutes: i64| Sample {
-        seeded: false,
+        ready: false,
         since: NOW - minutes * MIN,
         ..machine(id)
     };
@@ -309,14 +310,14 @@ fn the_machine_which_a_run_takes() {
             Ok("b"),
         ),
         (
-            "without a seed for 9 minutes",
+            "without its tools for 9 minutes",
             vec![starting("a", 9)],
             &[],
             "",
             Err("1 machine starting"),
         ),
         (
-            "without a seed for 10 minutes",
+            "without its tools for 10 minutes",
             vec![starting("a", 10)],
             &[],
             "",
@@ -399,6 +400,34 @@ fn the_machine_which_a_run_takes() {
     }
 }
 
+/// A machine which came up a minute ago and answers with its tools gets runs at once, as the reporter of now sends it and as
+/// one of before did.
+#[test]
+fn a_new_machine_with_its_tools_is_ready() {
+    for (name, there, taken) in [
+        ("ready", true, true),
+        ("seeded", true, true),
+        ("ready", false, false),
+    ] {
+        let mut report = json!({
+            "at": NOW, "spent": 20.0, "machines": [{
+                "id": "new", "size": 32, "state": "running", "since": NOW - MIN, "answers": true, "processor": null, "load": 0.1,
+                "memory_free_gb": 58.0, "disk_free_gb": 60.0, "disk_percent": 37.0, "stuck": [],
+            }],
+        });
+        report["machines"][0][name] = json!(there);
+        let report: Report = serde_json::from_value(report).unwrap();
+        let mut pool = Pool::new();
+        pool.machines.report(&report, NOW).unwrap();
+        let turn = pool.ask("t1");
+        if taken {
+            assert_eq!(takes(&turn), "new", "{name}");
+        } else {
+            assert_eq!(waits(&turn), (1, "1 machine starting"));
+        }
+    }
+}
+
 #[test]
 fn a_command_seen_before_gives_its_minutes() {
     let mut pool = Pool::new();
@@ -477,6 +506,7 @@ fn an_old_report_is_not_known_while_the_service_answers() {
     let report = Report {
         at: pool.now + 6 * MIN,
         spent: None,
+        spent_day: None,
         machines: vec![machine("a")],
     };
     assert!(pool.machines.report(&report, pool.now).is_err());
@@ -755,6 +785,7 @@ fn each_problem_at_its_limit() {
                 &Report {
                     at: NOW,
                     spent: Some(spent),
+                    spent_day: None,
                     machines: vec![machine("a")],
                 },
                 NOW,
@@ -897,7 +928,7 @@ fn what_is_no_problem() {
     starting.reports(
         9,
         &[Sample {
-            seeded: false,
+            ready: false,
             since: NOW,
             ..quiet()
         }],
@@ -1014,6 +1045,7 @@ fn one_more_machine_within_the_limits() {
     let report = |spent: f64, n: usize| Report {
         at: NOW,
         spent: Some(spent),
+        spent_day: None,
         machines: (0..n).map(|i| machine(&format!("m{i}"))).collect(),
     };
     for (spent, n, beyond) in [

@@ -1,0 +1,308 @@
+# States and transitions of tasks (DESIGN.md, 4.1). Read only as it is committed on main. A file with a fault leaves the one before
+# in force, and `pm wake` says what is wrong and in which line. What else a role may do stands in roles.toml.
+#
+# state     category: todo, doing, review, done, or out (left out). Figures and rules ask only for it. column: of the board; states
+#           with the same one share it. The columns stand in the order of the states. One of the category out has none.
+# flag      what a task or an issue can have beside its state. stops: no transition which needs `free` while it is set.
+# groups    names for several roles, used in `roles`.
+# workflow  kinds: of work, by their keys in the templates; the one without any is for all others.
+#   gates       the state which a task gets by a line of gates.tsv (submit, pass, return), by an agent at work (begun), and when
+#               it was left out (left_out).
+#   transition  roles: of roles.toml, groups, or human. counts: one more return at this task. needs: what has to be so:
+#     reason        a text which says why
+#     own           the task is of this user; the PM may act for one whose agent ended, and the human for everybody
+#     other_user    somebody else did the work
+#     later         the user has a later task of the same issue
+#     free          no flag which stops
+#     before_done   every task before it in its issue is done or left out
+#     parts_done    the issues cut from this task are done
+#     carried_done  every task of the issues which this one carries is done
+#     checks        those of the template find nothing
+#     summary       what was done, in a few Chinese lines, handed over with it
+#     for           only at a flag: for whom or what it waits
+# issue     done_before_push: an issue is done when its tasks are, and marked 未推送 until the push; false: only with its push.
+# replaced  a state which is no more = the one which its tasks get.
+
+[[state]]
+id = "todo"
+label = "待办"
+category = "todo"
+column = "待办"
+
+[[state]]
+id = "doing"
+label = "进行中"
+category = "doing"
+column = "进行中"
+
+[[state]]
+id = "review"
+label = "评审中"
+category = "review"
+column = "评审中"
+
+[[state]]
+id = "done"
+label = "完成"
+category = "done"
+column = "完成"
+
+[[state]]
+id = "dropped"
+label = "不做"
+category = "out"
+
+[[flag]]
+id = "blocked"
+label = "受阻"
+stops = true
+roles = ["human", "pm", "authors", "reviewers"]
+needs = ["reason", "for"]
+
+[groups]
+authors = ["task-investigator", "internal-designer", "feasibility-checker", "runtime-engineer", "grammar-engineer", "java-engineer", "procobol-engineer", "web-engineer", "integration-designer", "merge-tester", "manual-researcher", "docs-writer", "ec2-runner", "process-coach", "helper"]
+reviewers = ["feasibility-checker", "design-reviewer", "rules-reviewer", "test-reviewer"]
+
+[issue]
+done_before_push = true
+
+[[workflow]]
+name = "default"
+label = "默认"
+start = "todo"
+states = ["todo", "doing", "review", "done", "dropped"]
+gates = { begun = "doing", submit = "review", pass = "done", return = "doing", left_out = "dropped" }
+
+[[workflow.transition]]
+id = "start"
+label = "开始"
+from = ["todo"]
+to = "doing"
+roles = ["human", "authors", "pm"]
+needs = ["own", "before_done", "free"]
+
+[[workflow.transition]]
+id = "put_back"
+label = "退回待办"
+from = ["doing"]
+to = "todo"
+roles = ["human", "pm"]
+needs = ["reason"]
+
+[[workflow.transition]]
+id = "submit"
+label = "提交评审"
+from = ["doing"]
+to = "review"
+roles = ["human", "authors", "pm"]
+needs = ["own", "before_done", "free", "parts_done", "checks", "summary"]
+
+[[workflow.transition]]
+id = "pass"
+label = "通过"
+from = ["review"]
+to = "done"
+roles = ["human", "reviewers"]
+needs = ["other_user", "free"]
+
+[[workflow.transition]]
+id = "return"
+label = "退回修改"
+from = ["review"]
+to = "doing"
+roles = ["human", "reviewers"]
+needs = ["other_user", "reason"]
+counts = true
+
+[[workflow.transition]]
+id = "return_passed"
+label = "退回已通过的"
+from = ["done"]
+to = "doing"
+roles = ["authors", "reviewers"]
+needs = ["later", "reason"]
+counts = true
+
+[[workflow.transition]]
+id = "reopen"
+label = "重新打开"
+from = ["done"]
+to = "doing"
+roles = ["human", "pm"]
+needs = ["reason"]
+counts = true
+
+[[workflow.transition]]
+id = "leave_out"
+label = "不做"
+from = ["todo", "doing"]
+to = "dropped"
+roles = ["human", "pm"]
+needs = ["reason"]
+
+[[workflow.transition]]
+id = "take_back"
+label = "恢复"
+from = ["dropped"]
+to = "todo"
+roles = ["human", "pm"]
+needs = ["reason"]
+
+# Work without a reviewer.
+[[workflow]]
+name = "direct"
+label = "无评审"
+kinds = ["research", "write", "plan", "do", "merge", "docscheck", "result", "retro"]
+start = "todo"
+states = ["todo", "doing", "done", "dropped"]
+gates = { begun = "doing", submit = "done", pass = "done", return = "doing", left_out = "dropped" }
+
+[[workflow.transition]]
+id = "start"
+label = "开始"
+from = ["todo"]
+to = "doing"
+roles = ["human", "authors", "pm"]
+needs = ["own", "before_done", "free"]
+
+[[workflow.transition]]
+id = "put_back"
+label = "退回待办"
+from = ["doing"]
+to = "todo"
+roles = ["human", "pm"]
+needs = ["reason"]
+
+[[workflow.transition]]
+id = "submit"
+label = "完成"
+from = ["doing"]
+to = "done"
+roles = ["human", "authors", "pm"]
+needs = ["own", "before_done", "free", "parts_done", "checks", "summary"]
+
+[[workflow.transition]]
+id = "return_passed"
+label = "退回已通过的"
+from = ["done"]
+to = "doing"
+roles = ["authors", "reviewers"]
+needs = ["later", "reason"]
+counts = true
+
+[[workflow.transition]]
+id = "reopen"
+label = "重新打开"
+from = ["done"]
+to = "doing"
+roles = ["human", "pm"]
+needs = ["reason"]
+counts = true
+
+[[workflow.transition]]
+id = "leave_out"
+label = "不做"
+from = ["todo", "doing"]
+to = "dropped"
+roles = ["human", "pm"]
+needs = ["reason"]
+
+[[workflow.transition]]
+id = "take_back"
+label = "恢复"
+from = ["dropped"]
+to = "todo"
+roles = ["human", "pm"]
+needs = ["reason"]
+
+# Work which is only a review.
+[[workflow]]
+name = "verdict"
+label = "只评审"
+kinds = ["review", "verify"]
+start = "todo"
+states = ["todo", "review", "done", "dropped"]
+gates = { begun = "review", submit = "review", pass = "done", return = "todo", left_out = "dropped" }
+
+[[workflow.transition]]
+id = "start"
+label = "开始"
+from = ["todo"]
+to = "review"
+roles = ["human", "reviewers", "pm"]
+needs = ["own", "before_done", "free"]
+
+[[workflow.transition]]
+id = "pass"
+label = "通过"
+from = ["review"]
+to = "done"
+roles = ["human", "reviewers"]
+needs = ["other_user", "free"]
+
+[[workflow.transition]]
+id = "return"
+label = "退回修改"
+from = ["review"]
+to = "todo"
+roles = ["human", "reviewers"]
+needs = ["other_user", "reason"]
+counts = true
+
+[[workflow.transition]]
+id = "reopen"
+label = "重新打开"
+from = ["done"]
+to = "review"
+roles = ["human", "pm"]
+needs = ["reason"]
+counts = true
+
+[[workflow.transition]]
+id = "leave_out"
+label = "不做"
+from = ["todo", "review"]
+to = "dropped"
+roles = ["human", "pm"]
+needs = ["reason"]
+
+[[workflow.transition]]
+id = "take_back"
+label = "恢复"
+from = ["dropped"]
+to = "todo"
+roles = ["human", "pm"]
+needs = ["reason"]
+
+# The push of a delivery. It is never opened again.
+[[workflow]]
+name = "push"
+label = "推送"
+kinds = ["push"]
+start = "todo"
+states = ["todo", "done", "dropped"]
+gates = { begun = "todo", submit = "todo", pass = "done", return = "todo", left_out = "dropped" }
+
+[[workflow.transition]]
+id = "push"
+label = "推送"
+from = ["todo"]
+to = "done"
+roles = ["pm", "merge-tester"]
+needs = ["before_done", "carried_done", "free", "checks"]
+
+[[workflow.transition]]
+id = "leave_out"
+label = "不做"
+from = ["todo"]
+to = "dropped"
+roles = ["human", "pm"]
+needs = ["reason"]
+
+[[workflow.transition]]
+id = "take_back"
+label = "恢复"
+from = ["dropped"]
+to = "todo"
+roles = ["human", "pm"]
+needs = ["reason"]

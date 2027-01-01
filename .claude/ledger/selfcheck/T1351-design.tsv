@@ -1,0 +1,16 @@
+reader	who has the state: Loaded.altered in interp lib.rs:472, 875, 907, 929, 1306, 1624, 2304, 2724; @alt in emit.rs:1084, 1136, 2611, 3673, 4418, 4766, 5528; cbl_alters in native cics.rs:1160, levels.rs:238, 297, 348; java procedures.rs:974, 978, 1018 and statements.rs:2120	../../../koopa-rs-t1350/crates/cobaltite-interp/src/lib.rs:472 ../../../koopa-rs-t1350/crates/cobaltite-llvm/src/emit.rs:1084 ../../../koopa-rs-t1350/crates/cobaltite-java/src/procedures.rs:974
+reader	where a call begins and ends: run enter_program_at, enter, enter_method, activate, leave, unwind of cics.rs; compiled enter_program, activate, cbl_came_back in emit.rs:4464, 5057, 5585 and cics.rs:187, 222; levels.rs push_level, pop, restart_level	../../../koopa-rs-t1350/crates/cobaltite-interp/src/cics.rs:514 ../../../koopa-rs-t1350/crates/cobaltite-native/src/levels.rs:157
+reader	T1350 changes the same enter and leave and the frame; its design is on the same page and comes first	../../../koopa-rs-t1350/design/control-flow.md
+valid	P1, P2, P3: 46 programs, 5 kinds x 6 ends x program and method: with the rule each gives what the model says in run, compiled and Java; Java refuses the methods, as today	selfcheck/T1351-logs/sweep.tsv
+valid	P1: alter2x, alter2ls: P1 P2, unchanged; wexit, wgob, wend, wempty, wcan, wdecl of the feasibility	selfcheck/T1351-logs/sweep.tsv
+valid	P6: IBM without RECURSIVE, with and without LOCAL-STORAGE, runs as today	selfcheck/T1351-logs/sweep.tsv
+refusal	P6: ALTER in RECURSIVE and in a method, LR 6.4 p. 317, before the run; the remedy GO TO ... DEPENDING ON tried in run, compiled and Java: I_remedy	selfcheck/T1351-logs/sweep.tsv
+claim	P6: each edition of IBM with RECURSIVE has the sentence: 3.1 to 6.5, OS/390 and VM 2.2, Linux 1.2, ILE 6.1, 7.3; searched as text in 22 language references	selfcheck/T1351-logs/ibm-pages.txt
+claim	P6: only the rules of IBM have Recursion::Recursive (local-storage)	../../../koopa-rs-t1350/crates/cobaltite-rules/rules/IBM-run.toml:107
+claim	P4: with CICS: a LINK gets a level of its own, before and after an ABEND: ab3; suites with the rule	selfcheck/T1351-logs/cics-check-and-suites.log
+claim	P5: Java: the segment field with those of ALTER: w_seg	selfcheck/T1351-logs/sweep.tsv
+claim	P7: a function of the user still clears its own: user_function_cases with the rule	selfcheck/T1351-logs/cics-check-and-suites.log
+when	P2: a jump into the segment from elsewhere still renews it: CTL-406, second PERFORM	selfcheck/T1351-logs/sweep.tsv
+told	P8: the contradiction of the pages: what docs/evidence/micro-focus.md has to say, with the web search; the guide: other-results, control-flow.md; searched ALTER in docs/using	selfcheck/T1351-guide.md
+control	taking the map only where it is called again, not for a method: CTL-404 (second INVOKE); for each CALL: CTL-405; renew_segment without the number of calls: CTL-406; unwind or Below without the stack: CTL-410; the table of cbl_alters only with CICS: CTL-402 compiled; Java without the segment field: CTL-406; the refusal without is_recursive: CTL-412; for every dialect: CTL-402	../../../koopa-rs-t1350/design/cases/control-flow.tsv
+question	second call, recursion, method, function, contained, CANCEL, declarative, CICS level, segment, other dialects: CTL-402 to 414	../skills/task-work/cases.md

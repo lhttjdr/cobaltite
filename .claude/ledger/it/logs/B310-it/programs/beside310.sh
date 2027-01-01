@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# beside310.sh <machine|any>: what pool-merge.sh does not run, on the tip of batch310, beside the full test: the cases of 310 and of 308
+# beside310.sh <machine>: what pool-merge.sh does not run, on the tip of batch310, beside the full test: the cases of 310 and of 308
 # (457 here, 428 in B309), ODBC, ArcadeDB, random of the Java crate with the seeds of this delivery and two of 309, and the results of run (458). About 30 minutes.
 # In a worktree of its own, so that batch310 stays clean. Ends with 1 if a step is red, was skipped, or did not run. The speed is speed310.sh.
 set -euo pipefail
-[ $# = 1 ] || { echo "usage: beside310.sh <machine|any>"; exit 2; }
+[ $# = 1 ] && [ "$1" != any ] || { echo "usage: beside310.sh <machine>, not that of speed310.sh"; exit 2; }
 R=/home/demo/Workspaces/koopa-rs; I=$R/.claude/ledger/it/logs; P=$I/B310-it/programs; W=$R-b310beside; LOG=$HOME/.cobaltite/logs/b310-beside.log
 if [ -d "$W" ]; then git -C "$W" checkout -q --detach batch310; else git -C "$R" worktree add -q --detach "$W" batch310; fi
 mkdir -p "$W/it310" "$W/it308"
@@ -20,7 +20,8 @@ step results 'bash it310/results.sh > ~/results310.txt; cat ~/results310.txt; gr
 C
 )
 code=0
-env -u TMPDIR "$R/tools/dev/pool-run.sh" "$1" "$W" "$cmd" > "$LOG" 2>&1 || code=$?
+# POOL_THIS: a machine which is only wished for is left for one reserved for b310, which is that of the speed.
+env -u TMPDIR POOL_THIS=1 "$R/tools/dev/pool-run.sh" "$1" "$W" "$cmd" > "$LOG" 2>&1 || code=$?
 echo "tip=$(git -C "$W" rev-parse --short=10 HEAD) tree=$(git -C "$W" rev-parse 'HEAD^{tree}') exit=$code log=$LOG"
 grep -E '^== step|^TOTAL|^GO:|^test result|FAILED|panicked|^error|but in Java|Skipped|has overflowed|signal:|^run results: [0-9]+ programs, ' "$LOG" | cut -c1-240 || true
 grep '^changed' "$LOG" > "$HOME/.cobaltite/logs/b310-results.log" || true

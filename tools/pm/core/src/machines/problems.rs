@@ -403,6 +403,7 @@ impl Machines {
         let report = self.last_report().unwrap_or(Report {
             at: now,
             spent: None,
+            spent_day: None,
             machines: Vec::new(),
         });
         let look = self.look(report, now)?;

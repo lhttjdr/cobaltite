@@ -3,10 +3,12 @@
 
 use super::gates;
 use super::io;
-use super::model::{Model, Task};
+use super::model::{Issue, Model};
 use super::parse::{field, heading, lines_with_code, parts};
 use super::side::{self, Dump};
-use super::snapshot::{BESIDE, Snapshot};
+use super::snapshot::{BESIDE, MARK, Snapshot};
+use crate::keep::KEEP;
+use crate::names::{owner_of, parts_of};
 use crate::permissions::Roles;
 use crate::rows::{Fields, Tx, fields};
 use crate::work::{Place, text};
@@ -89,7 +91,7 @@ fn quoted(value: &str) -> String {
     format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
-/// Puts a field into the head of a task file: over its last line, or as a new one at the end.
+/// Puts a field into the head of an issue file: over its last line, or as a new one at the end.
 fn set_field(file: &mut String, name: &str, value: &str) {
     let Some(end) = parts(file).map(|p| 4 + p.head.len()) else {
         return;
@@ -205,6 +207,8 @@ struct Writer<'w> {
     snapshot: Snapshot,
     model: Model,
     paths: BTreeMap<String, String>,
+    /// The member who is the PM.
+    pm: Option<String>,
 }
 
 pub(crate) fn templates_of(tx: &Tx<'_>) -> Result<BTreeMap<String, (crate::Template, i64)>> {
@@ -221,28 +225,29 @@ fn render(tx: &Tx<'_>, roles: &Roles, since: i64) -> Result<BTreeMap<String, Vec
     }
     let clock = |local: &str| super::apply::utc(tx, local);
     let model = Model::of(&snapshot, roles, &templates_of(tx)?, &clock);
-    let paths = snapshot.tasks();
+    let paths = snapshot.issues();
     let mut writer = Writer {
         tx,
         snapshot,
         model,
         paths,
+        pm: roles.pm.clone(),
     };
     let touched: Vec<_> = tx.query("SELECT items, fields, verb, item, at, user, for_user, reason FROM change WHERE seq > ?1 AND fields <> '[]' ORDER BY seq", &[&since])?;
-    let mut tasks = BTreeSet::new();
+    let mut issues = BTreeSet::new();
     for row in &touched {
-        tasks.extend(
+        issues.extend(
             text(row, "items")
                 .split_whitespace()
-                .map(|i| i.split('.').next().unwrap_or(i).to_owned())
-                .filter(|i| super::is_task(i)),
+                .map(|i| owner_of(i).to_owned())
+                .filter(|i| super::is_issue(i)),
         );
     }
-    for id in &tasks {
-        writer.task(id, &touched)?;
+    for id in &issues {
+        writer.issue(id, &touched)?;
     }
     writer.gates(&touched)?;
-    writer.scores(&tasks)?;
+    writer.scores(&issues)?;
     writer.beside(&touched)?;
     Ok(writer.snapshot.files)
 }
@@ -256,7 +261,37 @@ fn added(change: &Fields, table: &str) -> Vec<Fields> {
         .collect()
 }
 
+/// What a move on the board did, in the word of the agents; empty: nothing which `gates.tsv` has a line for.
+fn moved(change: &Fields) -> &'static str {
+    let said = |begin: &str| {
+        let entries = added(change, "entry");
+        entries.iter().any(|e| text(e, "text").starts_with(begin))
+    };
+    let rows: Vec<Value> = serde_json::from_str(text(change, "fields")).unwrap_or_default();
+    let left_out = |r: &Value| r["table"] == "item" && r["after"]["state"] == "skipped";
+    if said("Submitted: ") {
+        "submit"
+    } else if said("Opened again: ") {
+        "reopen"
+    } else if !added(change, "review").is_empty() {
+        "pass" // or a return: the line has its verdict
+    } else if rows.iter().any(left_out) {
+        "skip"
+    } else {
+        ""
+    }
+}
+
 impl Writer<'_> {
+    /// The old files and their scripts know the PM by this word.
+    fn called<'u>(&self, user: &'u str) -> &'u str {
+        if self.pm.as_deref() == Some(user) {
+            "pm"
+        } else {
+            user
+        }
+    }
+
     fn local(&self, at: &Value) -> Result<String> {
         let row = self.tx.query(
             "SELECT strftime('%Y-%m-%d %H:%M', ?1, 'unixepoch', 'localtime') AS t",
@@ -269,6 +304,30 @@ impl Writer<'_> {
         self.snapshot
             .files
             .insert(path.to_owned(), words.into_bytes());
+    }
+
+    /// Why an issue is blocked, when that was said here: by the flag, or by `pm state`.
+    fn why_blocked(&self, id: &str, flag: Option<&Fields>) -> Result<Option<String>> {
+        let Some(flag) = flag else {
+            let sql = "SELECT reason FROM change WHERE item = ?1 AND verb = 'set_state' ORDER BY seq DESC LIMIT 1";
+            let last = self.tx.query(sql, &[&id])?.pop();
+            return Ok(last.and_then(|r| r["reason"].as_str().map(one_line)));
+        };
+        if flag["by"] == json!("server") {
+            return Ok(None); // the switch took it from the file
+        }
+        let why = one_line(text(flag, "reason"));
+        let comment = flag["comment"].as_i64().map(|n| format!("#{n}"));
+        let on = ["on_item", "user", "words"]
+            .iter()
+            .map(|n| one_line(text(flag, n)));
+        let on = on
+            .chain(comment)
+            .find(|w| !w.is_empty() && !why.contains(w.as_str()));
+        Ok(Some(on.map_or_else(
+            || why.clone(),
+            |w| format!("{why}（等 {w}）"),
+        )))
     }
 
     fn new_file(id: &str, title: &str, kind: &str, phases: &[String]) -> (String, String) {
@@ -291,24 +350,34 @@ impl Writer<'_> {
         (
             format!(
                 "tasks/{id}-{}.md",
-                if slug.is_empty() { "task" } else { &slug }
+                if slug.is_empty() { "issue" } else { &slug }
             ),
             file,
         )
     }
 
-    fn task(&mut self, id: &str, touched: &[Fields]) -> Result<()> {
+    fn issue(&mut self, id: &str, touched: &[Fields]) -> Result<()> {
         let row = |table: &str, key: &str| self.tx.row(table, json!({ key: id }));
-        let (Some(item), Some(task)) = (row("item", "id")?, row("task", "item")?) else {
+        let (Some(item), Some(issue)) = (row("item", "id")?, row("issue", "item")?) else {
             return Ok(());
         };
+        // What the switch only took over from the files stands there.
+        let own = |c: &&Fields| {
+            text(c, "items")
+                .split_whitespace()
+                .any(|i| owner_of(i) == id)
+        };
+        let mut mine = touched.iter().filter(own).peekable();
+        if mine.peek().is_some() && mine.all(|c| text(c, "verb") == KEEP) {
+            return Ok(());
+        }
         let old = self.paths.get(id).cloned();
         let (path, mut file) = match &old {
             Some(path) => (path.clone(), self.snapshot.text(path)),
             None => {
-                let keys = self.tx.query("SELECT s.key FROM step s JOIN item i ON i.id = s.item WHERE i.parent = ?1 ORDER BY i.position", &[&id])?;
+                let keys = self.tx.query("SELECT s.key FROM task s JOIN item i ON i.id = s.item WHERE i.parent = ?1 ORDER BY i.position", &[&id])?;
                 let keys: Vec<_> = keys.iter().map(|r| text(r, "key").to_owned()).collect();
-                let kind = text(&task, "template");
+                let kind = text(&issue, "template");
                 Self::new_file(
                     id,
                     text(&item, "title"),
@@ -317,12 +386,12 @@ impl Writer<'_> {
                 )
             }
         };
-        let nothing = Task::default();
-        let base = self.model.tasks.get(id).unwrap_or(&nothing);
+        let nothing = Issue::default();
+        let base = self.model.issues.get(id).unwrap_or(&nothing);
         let was = |name: &str| {
             base.item
                 .get(name)
-                .or_else(|| base.task.get(name))
+                .or_else(|| base.issue.get(name))
                 .cloned()
                 .unwrap_or(Value::Null)
         };
@@ -335,11 +404,38 @@ impl Writer<'_> {
             }
         }
         let state = text(&item, "state");
-        if was("state") != item["state"] {
+        // 受阻 marked on the board is `blocked` in the old words, whatever the state is.
+        let now = self.tx.query(
+            "SELECT * FROM flag WHERE item = ?1 AND until IS NULL ORDER BY number DESC",
+            &[&id],
+        )?;
+        let marked = !now.is_empty() && !matches!(state, "done" | "dropped");
+        let shown = if marked { "blocked" } else { state };
+        let was_marked = base
+            .flags
+            .iter()
+            .any(|f| f["item"] == json!(id) && f["until"].is_null());
+        let before = if was_marked {
+            json!("blocked")
+        } else {
+            was("state")
+        };
+        let was_blocked = before == json!("blocked");
+        if before != json!(shown) {
             set.push((
                 "state",
-                if state == "done" { "merged" } else { state }.to_owned(),
+                if shown == "done" { "merged" } else { shown }.to_owned(),
             ));
+        }
+        let told = value_of(&file, "wait_reason");
+        if shown != "blocked" {
+            if was_blocked && told.is_some_and(|w| !w.is_empty()) {
+                set.push(("wait_reason", String::new()));
+            }
+        } else if let Some(why) = self.why_blocked(id, now.first())?
+            && told.map(super::unquoted).as_ref() != Some(&why)
+        {
+            set.push(("wait_reason", quoted(&why)));
         }
         for (name, column) in [
             ("priority", "priority"),
@@ -348,41 +444,34 @@ impl Writer<'_> {
             ("branch", "branch"),
             ("owner", "role_wanted"),
         ] {
-            let (now, before) = (&task[column], was(column));
+            let (now, before) = (&issue[column], was(column));
             if *now != before {
                 set.push((name, now.as_str().unwrap_or_default().to_owned()));
             }
         }
-        if was("estimate_h").as_f64() != task["estimate_h"].as_f64() {
+        if was("estimate_h").as_f64() != issue["estimate_h"].as_f64() {
             set.push((
                 "estimate_h",
-                if task["estimate_h"].is_null() {
+                if issue["estimate_h"].is_null() {
                     String::new()
                 } else {
-                    hours(&task["estimate_h"])
+                    hours(&issue["estimate_h"])
                 },
             ));
         }
         if json!(base.parent) != item["parent"] {
-            set.push((
-                "parent",
-                text(&item, "parent")
-                    .split('.')
-                    .next()
-                    .unwrap_or_default()
-                    .to_owned(),
-            ));
+            set.push(("parent", owner_of(text(&item, "parent")).to_owned()));
         }
         let number = |id: &Value| {
             id.as_str()
                 .map(|b| b.trim_start_matches('B').to_owned())
                 .unwrap_or_default()
         };
-        if was("delivery") != task["delivery"] {
-            set.push(("batch", number(&task["delivery"])));
+        if was("delivery") != issue["delivery"] {
+            set.push(("batch", number(&issue["delivery"])));
         }
         let days = self.tx.query(
-            "SELECT sprint, outcome FROM sprint_task WHERE task = ?1 ORDER BY sprint",
+            "SELECT sprint, outcome FROM sprint_issue WHERE issue = ?1 ORDER BY sprint",
             &[&id],
         )?;
         let mut running = days
@@ -415,33 +504,35 @@ impl Writer<'_> {
                 text(c, "fields").contains(&format!("\"{name}\""))
                     && text(c, "items").contains(&format!(" {id} "))
             });
-            if changed && known(&was(name)) != known(&task[name]) {
+            if changed && known(&was(name)) != known(&issue[name]) {
                 set.push((
                     name,
-                    if task[name].is_null() {
+                    if issue[name].is_null() {
                         String::new()
                     } else {
-                        self.local(&task[name])?
+                        self.local(&issue[name])?
                     },
                 ));
             }
         }
         let list = |items: Vec<String>| format!("[{}]", items.join(", "));
         let depends = self.tx.query(
-            "SELECT on_item, kind FROM depends WHERE item = ?1 ORDER BY on_item",
+            "SELECT \"to\", kind FROM issue_link WHERE \"from\" = ?1 AND kind IN ('waits_for', 'after') AND until IS NULL ORDER BY \"to\"",
             &[&id],
         )?;
-        for (name, kind) in [("depends", "finish"), ("after", "order")] {
+        for (name, kind) in [("depends", "waits_for"), ("after", "after")] {
             let now: Vec<_> = depends
                 .iter()
                 .filter(|d| d["kind"] == json!(kind))
-                .map(|d| text(d, "on_item").to_owned())
+                .map(|d| text(d, "to").to_owned())
                 .collect();
             let before: Vec<_> = base
                 .depends
                 .iter()
-                .filter(|d| d["kind"] == json!(kind) && d["item"] == json!(id))
-                .map(|d| text(d, "on_item").to_owned())
+                .filter(|d| {
+                    d["kind"] == json!(kind) && d["from"] == json!(id) && d["until"].is_null()
+                })
+                .map(|d| text(d, "to").to_owned())
                 .collect();
             if now != before {
                 set.push((name, list(now)));
@@ -450,7 +541,7 @@ impl Writer<'_> {
         let claims: Vec<_> = self
             .tx
             .query(
-                "SELECT pattern FROM claim WHERE task = ?1 ORDER BY pattern",
+                "SELECT pattern FROM claim WHERE issue = ?1 ORDER BY pattern",
                 &[&id],
             )?
             .iter()
@@ -459,7 +550,7 @@ impl Writer<'_> {
         if !claims.iter().eq(base.claims.iter()) {
             set.push(("claims", list(claims)));
         }
-        let commits = "SELECT DISTINCT target FROM link WHERE kind = 'commit' AND (item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step')) ORDER BY target";
+        let commits = "SELECT DISTINCT target FROM link WHERE kind = 'commit' AND (item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task')) ORDER BY target";
         let commits: Vec<_> = self
             .tx
             .query(commits, &[&id])?
@@ -479,25 +570,21 @@ impl Writer<'_> {
         }
         let mine: Vec<_> = touched
             .iter()
-            .filter(|c| {
-                text(c, "items")
-                    .split_whitespace()
-                    .any(|i| i == id || i.strip_prefix(id).is_some_and(|r| r.starts_with('.')))
-            })
+            .filter(|c| own(c) && text(c, "verb") != KEEP)
             .collect();
-        let of_task = |r: &Fields, column: &str| text(r, column).split('.').next() == Some(id);
+        let of_issue = |r: &Fields, column: &str| owner_of(text(r, column)) == id;
 
         // What was said and done since: log and time. Comments have a file of their own.
         let (mut log, mut time): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
         for entry in mine
             .iter()
             .flat_map(|c| added(c, "entry"))
-            .filter(|e| e["kind"] == json!("log") && of_task(e, "item"))
+            .filter(|e| e["kind"] == json!("log") && of_issue(e, "item"))
         {
             log.push(format!(
                 "- {} {}: {}",
                 self.local(&entry["at"])?,
-                entry["user"].as_str().unwrap_or("server"),
+                self.called(entry["user"].as_str().unwrap_or("server")),
                 text(&entry, "text").replace('\n', "\n  ")
             ));
         }
@@ -514,13 +601,13 @@ impl Writer<'_> {
                     .tx
                     .row("session", row["key"].clone())?
                     .unwrap_or_default();
-                if of_task(&session, "step") {
+                if of_issue(&session, "task") {
                     minutes += session["minutes"].as_i64().unwrap_or(0);
                     time.push(format!(
                         "- {} → {} {} ({} min)",
                         self.local(&session["from"])?,
                         self.local(&session["to"])?,
-                        text(&session, "user"),
+                        self.called(text(&session, "user")),
                         session["minutes"]
                     ));
                 }
@@ -531,14 +618,16 @@ impl Writer<'_> {
             set.push(("actual_min", (before + minutes).to_string()));
         }
         if mine.iter().any(|c| {
-            text(c, "fields").contains("\"table\":\"step\"")
+            text(c, "fields").contains("\"table\":\"task\"")
                 || text(c, "fields").contains("\"key\":{\"id\":\"")
-                    && text(c, "items").contains(&format!(" {id}."))
-        }) && !task["template_version"].is_null()
+                    && text(c, "items")
+                        .split_whitespace()
+                        .any(|i| i != id && owner_of(i) == id)
+        }) && !issue["template_version"].is_null()
         {
             set.push((
                 "progress",
-                Place::of_task(self.tx, id)?.progress().to_string(),
+                Place::of_issue(self.tx, id)?.progress().to_string(),
             ));
         }
         if !mine.is_empty() {
@@ -569,7 +658,7 @@ impl Writer<'_> {
         add_lines(&mut file, "Log", &log);
         add_lines(&mut file, "Time", &time);
 
-        // A task which is over lies in done/.
+        // An issue which is over lies in done/.
         let name = path.rsplit('/').next().unwrap_or(&path).to_owned();
         let folder = if matches!(state, "done" | "dropped") {
             "tasks/done"
@@ -590,18 +679,18 @@ impl Writer<'_> {
         let (mut lines, _) = gates::read(&file);
         for change in touched {
             let verb = text(change, "verb");
+            // A move on the board is told as what was done by it.
+            let verb = if verb == "move" { moved(change) } else { verb };
             if !matches!(verb, "submit" | "pass" | "return" | "reopen" | "skip") {
                 continue;
             }
-            let who = change["for_user"]
-                .as_str()
-                .unwrap_or(text(change, "user"))
-                .to_owned();
-            let mut new: Vec<(String, &str, String, String, String)> = Vec::new(); // step, verb, who, what, to
-            let step = text(change, "item").to_owned();
+            let who = change["for_user"].as_str();
+            let who = self.called(who.unwrap_or(text(change, "user"))).to_owned();
+            let mut new: Vec<(String, &str, String, String, String)> = Vec::new(); // task, verb, who, what, to
+            let task = text(change, "item").to_owned();
             let small = |of: &str| {
                 self.tx
-                    .row("task", json!({ "item": of }))
+                    .row("issue", json!({ "item": of }))
                     .ok()
                     .flatten()
                     .is_some_and(|t| t["small"] == json!(1))
@@ -614,17 +703,17 @@ impl Writer<'_> {
                         .first()
                         .map(|e| text(e, "text").trim_start_matches("Submitted: ").to_owned())
                         .unwrap_or_default();
-                    new.push((step, "submit", who, what, String::new()));
+                    new.push((task, "submit", who, what, String::new()));
                 }
                 "skip" => new.push((
-                    step,
+                    task,
                     "pass",
                     who,
                     format!("left out: {}", text(change, "reason")),
                     String::new(),
                 )),
                 "reopen" => new.push((
-                    step,
+                    task,
                     "return",
                     who,
                     format!("opened again: {}", text(change, "reason")),
@@ -634,7 +723,7 @@ impl Writer<'_> {
                     for review in added(change, "review") {
                         let to = review["fault"]
                             .as_str()
-                            .or(review["fault_step"].as_str())
+                            .or(review["fault_task"].as_str())
                             .unwrap_or_default()
                             .to_owned();
                         new.push((
@@ -651,22 +740,19 @@ impl Writer<'_> {
                     }
                 }
             }
-            for (step, verb, who, what, to) in new {
-                let Some((of, n)) = step
-                    .split_once('.')
-                    .and_then(|(of, n)| Some((of.to_owned(), n.parse::<usize>().ok()?)))
-                else {
+            for (task, verb, who, what, to) in new {
+                let Some((of, n)) = parts_of(&task).map(|(of, n)| (of.to_owned(), n)) else {
                     continue;
                 };
-                let keys: Vec<_> = self.tx.query("SELECT s.key FROM step s JOIN item i ON i.id = s.item WHERE i.parent = ?1 ORDER BY i.position", &[&of])?.iter().map(|r| text(r, "key").to_owned()).collect();
+                let keys: Vec<_> = self.tx.query("SELECT s.key FROM task s JOIN item i ON i.id = s.item WHERE i.parent = ?1 ORDER BY i.position", &[&of])?.iter().map(|r| text(r, "key").to_owned()).collect();
                 let Some(key) = keys.get(n - 1).cloned() else {
                     continue;
                 };
                 let delivery = self
                     .tx
-                    .row("task", json!({ "item": of }))?
+                    .row("issue", json!({ "item": of }))?
                     .map(|t| text(&t, "delivery").trim_start_matches('B').to_owned());
-                if verdict && super::is_task(&of) {
+                if verdict && super::is_issue(&of) {
                     returns.push_str(&format!(
                         "{}\t{of}\t{verb}\t{}\n",
                         delivery.unwrap_or_default(),
@@ -681,13 +767,13 @@ impl Writer<'_> {
                 let before = lines.entry(of.clone()).or_default();
                 let (mut gate, mut to) = (
                     key.clone(),
-                    to.split_once('.')
-                        .and_then(|(_, n)| keys.get(n.parse::<usize>().ok()? - 1).cloned())
+                    parts_of(&to)
+                        .and_then(|(_, n)| keys.get(n - 1).cloned())
                         .unwrap_or(to),
                 );
                 let passed = gates::states(&of, before, before.len(), &keys)[n - 1].state == "done";
-                if verb == "return" && passed && n < keys.len() && super::is_task(&of) {
-                    // A passed step which was opened again from later: only a return of the last gate opens those between.
+                if verb == "return" && passed && n < keys.len() && super::is_issue(&of) {
+                    // A passed task which was opened again from later: only a return of the last gate opens those between.
                     (gate, to) = (keys[keys.len() - 1].clone(), key.clone());
                 }
                 if to == gate {
@@ -726,7 +812,7 @@ impl Writer<'_> {
         Ok(())
     }
 
-    fn scores(&mut self, tasks: &BTreeSet<String>) -> Result<()> {
+    fn scores(&mut self, issues: &BTreeSet<String>) -> Result<()> {
         let mut lines: Vec<String> = self
             .snapshot
             .text("scores.tsv")
@@ -734,7 +820,7 @@ impl Writer<'_> {
             .map(str::to_owned)
             .collect();
         let before = lines.clone();
-        for id in tasks {
+        for id in issues {
             let Some(now) = self
                 .tx
                 .query(
@@ -748,7 +834,7 @@ impl Writer<'_> {
             let same = |old: &Fields| old.iter().all(|(name, value)| now.get(name) == Some(value));
             if self
                 .model
-                .tasks
+                .issues
                 .get(id)
                 .and_then(|t| t.mark.as_ref())
                 .is_some_and(same)
@@ -775,7 +861,7 @@ impl Writer<'_> {
         Ok(())
     }
 
-    /// What the old format has no place for: the rows of each task, sprint and delivery which was touched here since the
+    /// What the old format has no place for: the rows of each issue, sprint and delivery which was touched here since the
     /// files were taken over, and the team. No token, and no hash of one.
     fn beside(&mut self, touched: &[Fields]) -> Result<()> {
         for (name, sql) in [
@@ -787,7 +873,7 @@ impl Writer<'_> {
                 "runs",
                 "SELECT id, user, agent_id, started, last_activity, ended, end_reason FROM run ORDER BY id",
             ),
-            // `main` has only the last text of each, and the rows of a task name the version it began with.
+            // `main` has only the last text of each, and the rows of an issue name the version it began with.
             ("templates", "SELECT * FROM template ORDER BY name, version"),
         ] {
             let words: String = self
@@ -800,19 +886,21 @@ impl Writer<'_> {
         }
         let owners = touched
             .iter()
+            // The hours of the tasks are read from the files again.
+            .filter(|c| text(c, "verb") != KEEP || !c["item"].is_null())
             .flat_map(|c| text(c, "items").split_whitespace())
-            .map(|i| i.split('.').next().unwrap_or(i).to_owned());
+            .map(|i| owner_of(i).to_owned());
         let mut all: BTreeSet<String> = owners.collect();
         // Those of before are written again: a line of a table can have been added for them.
         all.extend(self.model.side.dumps.keys().cloned());
-        // The deliveries and sprints in which these tasks were: the old files name only the last one.
-        let of = "SELECT task, delivery AS id FROM delivery_task UNION SELECT task, sprint FROM sprint_task";
+        // The deliveries and sprints in which these issues were: the old files name only the last one.
+        let of = "SELECT \"to\" AS issue, \"from\" AS id FROM issue_link WHERE kind = 'contains' UNION SELECT issue, sprint FROM sprint_issue";
         for row in self.tx.query(of, &[])? {
-            if all.contains(text(&row, "task")) {
+            if all.contains(text(&row, "issue")) {
                 all.insert(text(&row, "id").to_owned());
             }
         }
-        let paths = self.snapshot.tasks();
+        let paths = self.snapshot.issues();
         for id in all {
             if let Some(dump) =
                 Dump::of(self.tx, &id, side::sum(&self.snapshot, &id, paths.get(&id)))?
@@ -822,6 +910,15 @@ impl Writer<'_> {
         }
         Ok(())
     }
+}
+
+/// The value of a field of the head, as it stands there.
+fn value_of<'f>(file: &'f str, name: &str) -> Option<&'f str> {
+    let head = parts(file)?.head;
+    head.lines()
+        .filter_map(field)
+        .rfind(|f| f.0 == name)
+        .map(|f| f.1)
 }
 
 fn file_number(file: &str, name: &str) -> i64 {
@@ -877,6 +974,21 @@ fn place_of(folder: &Path) -> Result<std::path::PathBuf> {
     Err(bad(format!("{} is no folder.", folder.display())))
 }
 
+/// The last change which the files should have.
+fn last(tx: &Tx<'_>) -> Result<i64> {
+    let sql = "SELECT max(seq) AS seq FROM change WHERE verb <> 'export' AND fields <> '[]'";
+    Ok(tx.query(sql, &[])?[0]["seq"].as_i64().unwrap_or(0))
+}
+
+/// Is something changed here which the files do not have yet? Never while they rule, or when there are none.
+pub(crate) fn waits(tx: &Tx<'_>) -> Result<bool> {
+    let files = tx.query("SELECT path FROM import_file", &[])?;
+    if files.is_empty() || super::mirrors(tx)? {
+        return Ok(false);
+    }
+    Ok(since(tx)? < last(tx)? || files.iter().any(|r| text(r, "path").starts_with(PENDING)))
+}
+
 /// Writes all files into another folder: a whole ledger, on which the old scripts run. Never into the ledger itself, by
 /// whatever name it is called: that is written only by `write_changed`.
 pub(crate) fn write_all(tx: &Tx<'_>, roles: &Roles, folder: &Path, ledger: &Path) -> Result<usize> {
@@ -907,13 +1019,7 @@ pub(crate) fn write_changed(mut tx: Tx<'_>, roles: &Roles, ledger: &Path) -> Res
             "The files rule: they are not written from here.",
         ));
     }
-    let last = tx.query(
-        "SELECT max(seq) AS seq FROM change WHERE verb <> 'export' AND fields <> '[]'",
-        &[],
-    )?[0]["seq"]
-        .as_i64()
-        .unwrap_or(0);
-    let since = since(&tx)?;
+    let (last, since) = (last(&tx)?, since(&tx)?);
     let kept: BTreeMap<String, String> = tx
         .query("SELECT path, sha256 FROM import_file", &[])?
         .iter()
@@ -951,7 +1057,7 @@ pub(crate) fn write_changed(mut tx: Tx<'_>, roles: &Roles, ledger: &Path) -> Res
             )?;
         }
     }
-    // A task which was finished lies in the other folder now.
+    // An issue which was finished lies in the other folder now.
     for (path, old) in kept
         .iter()
         .filter(|(p, _)| !files.contains_key(*p) && !p.starts_with('('))
@@ -1024,12 +1130,16 @@ fn write(path: &Path, content: &[u8]) -> std::io::Result<()> {
     let folder = path.parent().unwrap_or(Path::new("."));
     std::fs::create_dir_all(folder)?;
     let mode = std::fs::metadata(path).ok().map(|m| m.permissions());
+    let guarded = std::fs::metadata(folder)?.permissions().readonly();
     let new = folder.join(format!(
         ".{}.pm-new",
         path.file_name().unwrap_or_default().to_string_lossy()
     ));
     opened(folder, || {
         std::fs::write(&new, content)?;
+        // A new file in a folder which nobody may write is one which nobody may write.
+        let mode =
+            mode.or_else(|| guarded.then(|| std::os::unix::fs::PermissionsExt::from_mode(0o444)));
         if let Some(mode) = mode {
             std::fs::set_permissions(&new, mode)?;
         }
@@ -1049,7 +1159,10 @@ pub(crate) fn foreign(tx: &Tx<'_>, ledger: &Path) -> Result<Vec<String>> {
     let ours = |p: &str| {
         p.starts_with("tasks/")
             || p.starts_with("pm/")
-            || matches!(p, "gates.tsv" | "returns.tsv" | "scores.tsv")
+            || matches!(
+                p,
+                "gates.tsv" | "returns.tsv" | "scores.tsv" | "batches.tsv"
+            )
     };
     let rows = tx.query("SELECT path, sha256 FROM import_file ORDER BY path", &[])?;
     let rows = rows.iter().filter(|r| ours(text(r, "path")));
@@ -1065,8 +1178,8 @@ pub(crate) fn foreign(tx: &Tx<'_>, ledger: &Path) -> Result<Vec<String>> {
         .collect())
 }
 
-/// Commits the export: only its paths, only on `main`, not while a merge goes on there, and not while a delivery is open,
-/// whose tested tree could not be fast-forwarded any more. Gives the commit, or why there is none.
+/// Commits the export: only its paths, only on `main`, not while a merge goes on there, and not from the first join of a
+/// delivery until its push: its tested tree could not be fast-forwarded any more. Gives the commit, or why there is none.
 pub(crate) fn commit(
     tx: &Tx<'_>,
     repository: &Path,
@@ -1093,6 +1206,13 @@ pub(crate) fn commit(
     {
         return Ok(Err(format!("{} is open", text(open, "id"))));
     }
+    let joined = "SELECT i.id FROM item i JOIN issue t ON t.item = i.id WHERE i.state = 'merge-queue' AND t.joined_commit IS NOT NULL ORDER BY i.id LIMIT 1";
+    if let Some(issue) = tx.query(joined, &[])?.first() {
+        return Ok(Err(format!(
+            "{} is joined into next and not pushed",
+            text(issue, "id")
+        )));
+    }
     if said(git(&["branch", "--show-current"])?) != "main" {
         return Ok(Err("the checkout is not on main".into()));
     }
@@ -1110,8 +1230,21 @@ pub(crate) fn commit(
     {
         return Ok(Err("a merge or another command of git goes on there".into()));
     }
-    let paths = ["tasks", "gates.tsv", "returns.tsv", "scores.tsv", "pm"]
-        .map(|p| format!(".claude/ledger/{p}"));
+    let mut paths: Vec<_> = ["tasks", "gates.tsv", "returns.tsv", "scores.tsv", "pm"]
+        .map(|p| format!(".claude/ledger/{p}"))
+        .into_iter()
+        .filter(|p| repository.join(p).exists())
+        .collect();
+    let people = "tools/pm/people.toml";
+    if crate::people::is_written_here(tx.connection(), &repository.join(people))? {
+        paths.push(people.into());
+    }
+    // Never the mark: brought back by a stash or a reset it would close the scripts of a ledger which the files rule. Where
+    // .gitignore has it, git refuses to be told the same again.
+    let mark = format!(".claude/ledger/pm/{MARK}");
+    if !git(&["check-ignore", "-q", &mark])?.status.success() {
+        paths.push(format!(":(exclude){mark}"));
+    }
     let paths: Vec<_> = paths.iter().map(String::as_str).collect();
     let add = git(&[&["add", "-A", "--"], paths.as_slice()].concat())?;
     if !add.status.success() {

@@ -1,0 +1,49 @@
+pool-run: another run of t1338d is under way; waiting
+pool-run: took i-02bb2d3df670dd040: emptiest of 2: load 70 of 96, 4 runs
+pool-run: t1338d starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 30.86s
+ex ext run: 4000|4000|ext.cbl:27:5: not supported: MOVE with K and N, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares storage w|
+ex ext compiled: 4000|4000|ext.cbl:27:5: not supported: MOVE with K and N, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares storage w|
+ex ext java: 4000|4000|ext.cbl:27:5: not supported: MOVE with K and N, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares storage w|
+ex extfix run: 4000|4000|END|
+ex extfix compiled: 4000|4000|END|
+ex extfix java: 4000|4000|END|
+ex same run: same.cbl:21:5: not supported: COMPUTE with L and BILL-NO, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares|
+ex same compiled: same.cbl:21:5: not supported: COMPUTE with L and BILL-NO, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares|
+ex same java: same.cbl:21:5: not supported: COMPUTE with L and BILL-NO, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares|
+ex samefix run: 0008|
+ex samefix compiled: 0008|
+ex samefix java: 0008|
+ex samefn run: samefn.cbl:37:17: not supported yet: the function PRICE can change the operand BILL-FEE beside it; MOVE its result to an item in a statement before, and use the item|
+ex samefn compiled: samefn.cbl:37:17: not supported yet: the function PRICE can change the operand BILL-FEE beside it; MOVE its result to an item in a statement before, and use the item|
+ex samefn java: samefn.cbl:37:17: not supported yet: the function PRICE can change the operand BILL-FEE beside it; MOVE its result to an item in a statement before, and use the item|
+ex samefnfix run: 000400|
+ex samefnfix compiled: 000400|
+ex samefnfix java: samefnfix.cbl:2:1: not supported yet: the user function PRICE in Java|
+ex two run: 1|2|
+ex two compiled: 1|2|
+ex two java: 1|2|
+MUT=same initialize__08 44 000400000                    00|
+MUT=same unstring__08 33 004000000                    00|
+MUT=same sum__08 22 000000000                    00|
+MUT=same sum2__08 11 000000000                    00|
+MUT=item initialize__08 44 400000000                    00|
+MUT=item unstring__08 33 400000000                    00|
+MUT=item sum__08 22 000000000                    00|
+MUT=item sum2__08 11 000000000                    00|
+MUT=none initialize__08 44 400000000                    00|
+MUT=none unstring__08 33 400000000                    00|
+MUT=none sum__08 sum__08.cbl:27:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlappi|
+MUT=none sum2__08 sum2__08.cbl:27:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping|
+guaranteed 11 000000000                    00|
+thread 'cases_of_the_table' (1500528) panicked at apps/cobaltite-cli/tests/graph_cases.rs:275:5:
+1 wrong:
+DFL279 reach 2:RB<: {"1"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 64 filtered out; finished in 2.90s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+pool-run: sccache: Compile requests 160 Cache hits 119 Cache misses 0 Non-cacheable calls 35 

@@ -1,0 +1,8 @@
+pool-run: waiting, place 7: 1 machine ending too soon for a run of 20 minutes, 2 machines held for b310, 1 machine held for b311, 1 machine starting, 1 machine with a full disk, 1 machine without an answer; before it: t1272-controls, t1379, t1228, t1338, t1340b, t1402
+pool-run: waiting, place 6: 1 machine ending too soon for a run of 20 minutes, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311, 1 machine starting, 1 machine with a full disk, 1 machine without an answer; before it: t1379, t1228, t1338, t1340b, t1402
+pool-run: waiting, place 3: 1 machine full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311, 1 machine starting, 2 machines without an answer; before it: t1340b, t1402
+pool-run: waiting, place 2: 1 machine full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311, 1 machine starting, 2 machines without an answer; before it: t1402
+pool-run: took i-02bb2d3df670dd040: emptiest of 1: load 33 of 96, 4 runs
+test rows_and_programs_are_the_same ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

@@ -14,7 +14,7 @@ description: The PM's procedure for the build pool and a batch of Cobaltite - st
 - Plan the money of a day first: keep back the full test (about 1.50 USD), and start machines for the joined trees in one or two windows.
 - Another one when the load stays above 32 or a machine runs out of memory. Fewer when the load is below about 8 for 15 minutes.
 - Keep about 1 USD of the day for the full test of the batch.
-- Right after `up`, `tools/dev/pool-run.sh --seed <id>`: main is built there once (1 to 3 minutes, 5.6 GB) and every task starts from it. Before any task uses the machine: one that starts without a seed stays without it until `--clean`.
+- After `up` nothing is to be built first: as soon as the tools and databases of the machine are there (at most 10 minutes), runs with `any` are sent to it.
 - `up` ends with 3 (limit) or 4 (no Spot capacity): wait or put tasks together; no retry loop.
 - `down` as soon as nobody uses a machine; first the last log line of its tasks, since an agent between two commands shows no process. Not the machines this session did not start.
 

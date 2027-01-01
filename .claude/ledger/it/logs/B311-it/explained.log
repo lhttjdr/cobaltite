@@ -1,0 +1,74 @@
+3428 programs changed on the joined tree
+D310: 3366 2977 status 3->255; 197 messages 3->3; 105 messages refused->refused; 38 status, output, messages 3->0; 11 status, output, messages 0->255; 11 output 0->0; 8 status, output, messages 0->3; 5 status, output, messages 3->255; 4 status, messages 3->0; 3 status, messages 3->255; 3 output, messages 3->3; 1 status, messages 0->255; 1 status, messages refused->0; 1 status, output, messages refused->0; 1 status, output, messages 0->refused
+NO TASK: 58 30 messages refused->refused; 11 status, output, messages 0->refused; 9 status, messages refused->0; 3 status, output, messages refused->0; 3 status, output, messages 0->3; 1 messages 3->3; 1 status, messages refused->255
+T1228: 4 4 messages 3->3
+NO TASK	apps/cobaltite-cli/tests/compile.rs::locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf409#fc8db24f	MF	messages	3 d9b2ae 20a4fd f59434	3 d9b2ae 2882f5 f59434
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::what_a_called_program_can_change#00a0312a	MF	status, output, messages	0 16f527 - -	refused - b44b29 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::what_a_called_program_can_change#17f7d43e	MF	status, output, messages	0 a3b047 - -	refused - 19f94d -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::what_a_called_program_can_change#15d12668	MF	messages	refused - 28ffca -	refused - b44b29 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::what_a_called_program_can_change#da22cf44	MF	messages	refused - 672fc6 -	refused - 815aa4 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::what_a_called_program_can_change#6329d9b2	MF	messages	refused - 746f1a -	refused - 846834 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::groups_as_results#114b0b45	MF	messages	refused - 94485d -	refused - a1a4bd -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::groups_as_results#9f77bca8	MF:VC-12.0	messages	refused - 94485d -	refused - a1a4bd -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::groups_as_results#047ce478	MF:VC-2.3-U2	messages	refused - 94485d -	refused - a1a4bd -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet#ab6f2459	MF	status, messages	refused - 96851c -	0 - - -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet#6cee7fbe	MF	status, messages	refused - 358261 -	0 - - -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet#80879fc6	MF	status, messages	refused - 6292d1 -	0 - - -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet#3c387bfe	MF	status, messages	refused - 7f6e4d -	0 - - -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet#73e86758	MF	status, messages	refused - 340218 -	0 - - -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet#7b7a2deb	MF	status, messages	refused - 5c8ac1 -	0 - - -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet#1a990e12	MF	status, messages	refused - f9ec2a -	0 - - -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet#a8abcf67	MF	status, messages	refused - 1d3e23 -	0 - - -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet#94eb0de0	MF	messages	refused - 3061b3 -	refused - a42655 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet#412a849c	MF	messages	refused - 244c7e -	refused - 1073b3 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet#8c9587bf	MF	messages	refused - 18514e -	refused - 7b4a87 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet#5d8352db	MF	status, output, messages	refused - 771681 -	0 75972b - -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet#0c436b58	MF	messages	refused - 7a9bb8 -	refused - 1073b3 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet#f4e37f9a	MF	messages	refused - 6d9b33 -	refused - 7b4a87 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet#1060a1f4	MF	status, output, messages	refused - 4eadac -	0 7ea785 - -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet#90c6c955	MF	messages	refused - 6c20cf -	refused - 7b4a87 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet#354cd4d1	MF	status, output, messages	refused - 662ec5 -	0 87428f - -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet#e563e80e	MF	status, messages	refused - 3ebe84 -	0 - - -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet#172f3fa0	MF	status, messages	refused - e5d09c -	255 - eb1553 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::conditions_and_order#b44d21ec	MF	messages	refused - 6fd245 -	refused - dbb169 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::conditions_and_order#bc8f84a3	MF:VC-12.0	messages	refused - 6fd245 -	refused - dbb169 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::conditions_and_order#fd38269e	MF:VC-2.3-U2	messages	refused - 6fd245 -	refused - dbb169 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::conditions_and_order#24d15d44	MF	messages	refused - 40ec06 -	refused - 9eff2d -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::conditions_and_order#fbc9af4c	MF:VC-12.0	messages	refused - 40ec06 -	refused - 9eff2d -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::conditions_and_order#33a5d568	MF:VC-2.3-U2	messages	refused - 40ec06 -	refused - 9eff2d -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::conditions_and_order#eee521e8	MF	messages	refused - bdccf1 -	refused - c8b779 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::conditions_and_order#7677fbbe	MF:VC-12.0	messages	refused - bdccf1 -	refused - c8b779 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::conditions_and_order#811c55b5	MF:VC-2.3-U2	messages	refused - bdccf1 -	refused - c8b779 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::conditions_and_order#9fe0ab99	MF	status, output, messages	0 b3c9e3 - -	refused - ed880c -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::conditions_and_order#535096a8	MF:VC-12.0	status, output, messages	0 b3c9e3 - -	refused - ed880c -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::conditions_and_order#ae23aeab	MF:VC-2.3-U2	status, output, messages	0 b3c9e3 - -	refused - ed880c -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::conditions_and_order#99ac688e	MF	status, output, messages	0 b3c9e3 - -	refused - a8973d -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::conditions_and_order#fd89dc76	MF:VC-12.0	status, output, messages	0 b3c9e3 - -	refused - a8973d -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::conditions_and_order#ec6bd3d0	MF:VC-2.3-U2	status, output, messages	0 b3c9e3 - -	refused - a8973d -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::evaluate_without_points#797d1599	MF	messages	refused - 49091c -	refused - d5d5b9 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::evaluate_without_points#5cce8772	MF:VC-12.0	messages	refused - 49091c -	refused - d5d5b9 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::evaluate_without_points#d60775d1	MF:VC-2.3-U2	messages	refused - 49091c -	refused - d5d5b9 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::evaluate_without_points#6020695f	MF	messages	refused - 7711fc -	refused - 58b1c6 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::evaluate_without_points#67319c7d	MF:VC-12.0	messages	refused - 7711fc -	refused - 58b1c6 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::evaluate_without_points#eb32cfbf	MF:VC-2.3-U2	messages	refused - 7711fc -	refused - 58b1c6 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::evaluate_without_points#9a15e374	MF	messages	refused - 49091c -	refused - 0c4fa7 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::evaluate_without_points#e3eb9787	MF:VC-12.0	messages	refused - 49091c -	refused - 0c4fa7 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::evaluate_without_points#7c3c2412	MF:VC-2.3-U2	messages	refused - 49091c -	refused - 0c4fa7 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::evaluate_without_points#93752bd7	MF	status, output, messages	0 234669 - -	refused - ddba84 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::evaluate_without_points#85b1a4c8	MF:VC-12.0	status, output, messages	0 234669 - -	refused - ddba84 -
+NO TASK	apps/cobaltite-cli/tests/user_function_cases.rs::evaluate_without_points#4327c74e	MF:VC-2.3-U2	status, output, messages	0 234669 - -	refused - ddba84 -
+NO TASK	apps/cobaltite-cli/tests/checks_cases.txt::CHK-152#53fe86e2	IBM	status, output, messages	0 866c8f - c88b3d	3 ab5080 a72d06 c88b3d
+NO TASK	apps/cobaltite-cli/tests/checks_cases.txt::CHK-153#f948f9ce	MF	status, output, messages	0 5c6c2d - -	3 fd6641 e9c6d6 -
+NO TASK	apps/cobaltite-cli/tests/checks_cases.txt::CHK-154#3a44f60d	IBM	status, output, messages	0 866c8f - c88b3d	3 ab5080 ba7685 c88b3d
+CHANGED BY T1228 ALONE, NOT ON THE JOINED TREE	apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet#0d2c6276	MF	messages	refused - bff6b6 -	refused - 2baa7a -
+CHANGED BY T1228 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#cf583fd9	GC	status, output, messages	0 3905af - cf5dc0	3 d9b2ae b90eb3 cf5dc0
+CHANGED BY T1228 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#f1bd49dc	IBM	output	0 32a7f7 - cf5dc0	0 927d65 - cf5dc0
+CHANGED BY T1228 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#7e08b1e4	ISO:1985	output	0 32a7f7 - cf5dc0	0 927d65 - cf5dc0
+CHANGED BY T1228 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#78994de8	GC	status, output, messages	0 3905af - f48fa6	3 d9b2ae 66774e f48fa6
+CHANGED BY T1228 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#a1969809	IBM	output	0 32a7f7 - f48fa6	0 927d65 - f48fa6
+CHANGED BY T1228 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#44cd9550	ISO:1985	output	0 32a7f7 - f48fa6	0 927d65 - f48fa6
+CHANGED BY T1228 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#7bbadbfa	GC	status, output, messages	0 3905af - 5b1af1	3 d9b2ae 12675d 5b1af1
+CHANGED BY T1228 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#b6394090	IBM	output	0 32a7f7 - 5b1af1	0 927d65 - 5b1af1
+CHANGED BY T1228 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#39215fee	ISO:1985	output	0 32a7f7 - 5b1af1	0 927d65 - 5b1af1
+CHANGED BY T1228 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/looks.rs::looks_at_new_memory#4a2fa136	MF	status, output, messages	3 - 02df3c -	0 a192cb - -
+CHANGED BY T1228 ALONE, NOT ON THE JOINED TREE	apps/cobaltite-cli/tests/compile/undefined-released-ibm.cbl#767f0161	ibm	messages	3 - 3c8e33 1bba7e	3 - f9d63c 1bba7e

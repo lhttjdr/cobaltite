@@ -9,8 +9,10 @@ branch: t1390
 priority: high
 size: S
 estimate_h: 5
+batch: 311
 depends: [T1323, T1306]
 claims: [crates/cobaltite-cobol/, crates/cobaltite-semantics/]
+sprint: 2027-01-01
 ---
 
 ## Brief
@@ -19,6 +21,8 @@ claims: [crates/cobaltite-cobol/, crates/cobaltite-semantics/]
 - Wanted: by the page (area A, what may stand on a line in Micro Focus fixed and free format) it runs or is refused; never silent. Ask the same for the other division and section headers and the other dialects (GnuCOBOL runs it by measurement).
 
 ## Log
+
+- 2027-01-01 07:58 runtime-engineer: t1306 joined (9a8c027ded); rule, messages, guide in three languages, rows STR-371 to 418 and the sweep of 72 kinds as tests are written; program_headers and guide_source_units green, uncommitted. Changed against the design: the table has every section of the grammar; REPLACE and further paragraphs may follow text or REPLACE in area A (metadata), found by the sweep; with PROGID-COMMENT only a lost PROCEDURE DIVISION is told; flow, layout and uses tell the text.
 
 - 2027-01-01 06:19 internal-designer: return 3 answered, c6ec37afe6: STR-371 to 416; every rule in each source format (selfcheck/T1390-logs/fmt.log).
 
@@ -37,6 +41,8 @@ claims: [crates/cobaltite-cobol/, crates/cobaltite-semantics/]
 - 2027-01-01 03:44 task-investigator: studies/T1390.md. The header is taken as a comment behind the program name (`programIdComment`, base.rs:580) in fixed and variable format, in every dialect; MF lets a missing division pass without a word. Behind AUTHOR the text is a comment by the pages and for cobc, so the brief is not right there: only the silence is the defect. Also found: LOCAL-STORAGE behind PROGRAM-ID gives 2 3 for 2 2; AUTHOR and a header in column 11. Two slices, about 3.5 h. No web search (the browser server does not start).
 
 ## Time
+
+- 2027-01-01 07:04 → (open) runtime-engineer (code)
 
 - 2027-01-01 06:15 → 2027-01-01 06:19 internal-designer (design, return 3)
 

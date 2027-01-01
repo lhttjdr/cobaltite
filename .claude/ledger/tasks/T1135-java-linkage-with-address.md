@@ -11,7 +11,6 @@ actual_min: 281
 owner: java-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1135
 branch: t1135-2
-sprint: 306
 depends: [T1009, T1017]
 claims: []
 commits: [0e6cd88cc8]
@@ -19,6 +18,7 @@ progress: 100
 updated: 2027-01-01 02:14
 kind: code
 phases: [study, design, code, unit]
+sprint: 2027-01-01
 ---
 
 ## Brief

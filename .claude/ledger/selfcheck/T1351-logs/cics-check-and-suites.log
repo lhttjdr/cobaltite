@@ -1,0 +1,52 @@
+# run.log: CICS (ab: ABEND in the inner call; ab3: LINK, ABEND, LINK), check --json --for, suites; [0] without, [ITSFMOPJWLR] with the rule. ab3 compiled without the rule: the trial's table is there with CICS in both; the binary of 2026-12-31 gives:
+2 P2/2 P3/END/2 P2/2 P3//home/demo/.cobaltite/scratch-moved/T1351d/cics/ab3.cbl:35:14: the task ends with the abend AB01: R: EXEC CICS ABEND ABCODE("AB01")/
+[0] run  2 P2/2 P3/trial/cics/ab.cbl:33:14: the task ends with the abend AB01: R: EXEC CICS ABEND ABCODE("AB01")/
+[0] comp 2 P2/2 P3/trial/cics/ab.cbl:33:14: the task ends with the abend AB01: R: EXEC CICS ABEND ABCODE("AB01")/
+[0] ab3 2 P2/2 P3/END/2 P2/2 P3/trial/cics/ab3.cbl:35:14: the task ends with the abend AB01: R: EXEC CICS ABEND ABCODE("AB01")/
+[0] ab3 comp 2 P1/2 P3/END/2 P1/2 P3/trial/cics/ab3.cbl:35:14: the task ends with the abend AB01: R: EXEC CICS ABEND ABCODE("AB01")/
+[0] check --for run: 
+[0] check --for compile: 
+[0] check --for java: 
+[0] check --for run, method: 
+[0] check --for run, no RECURSIVE: 0
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 214.48s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.01s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.19s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 75.46s
+test results ... ok
+test result: ok. 42 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 38.98s
+[ITSFMOPJWLR] run  2 P1/2 P3/trial/cics/ab.cbl:33:14: the task ends with the abend AB01: R: EXEC CICS ABEND ABCODE("AB01")/
+[ITSFMOPJWLR] comp 2 P1/2 P3/trial/cics/ab.cbl:33:14: the task ends with the abend AB01: R: EXEC CICS ABEND ABCODE("AB01")/
+[ITSFMOPJWLR] ab3 2 P1/2 P3/END/2 P1/2 P3/trial/cics/ab3.cbl:35:14: the task ends with the abend AB01: R: EXEC CICS ABEND ABCODE("AB01")/
+[ITSFMOPJWLR] ab3 comp 2 P1/2 P3/END/2 P1/2 P3/trial/cics/ab3.cbl:35:14: the task ends with the abend AB01: R: EXEC CICS ABEND ABCODE("AB01")/
+[ITSFMOPJWLR] check --for run: not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF
+[ITSFMOPJWLR] check --for compile: not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF
+[ITSFMOPJWLR] check --for java: not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF
+[ITSFMOPJWLR] check --for run, method: not supported: ALTER in a method, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF
+[ITSFMOPJWLR] check --for run, no RECURSIVE: 0
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 298.61s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.72s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.75s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 94.05s
+test results ... ok
+test result: ok. 42 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 38.44s
+apps/cobaltite-cli/tests/directive_cases.txt
+apps/cobaltite-cli/tests/hitachi_cases.txt
+apps/cobaltite-cli/tests/structure_cases.txt
+apps/cobaltite-cli/tests/control_cases.txt
+apps/cobaltite-cli/tests/jacoco.rs
+apps/cobaltite-cli/tests/user_function_cases.rs
+crates/cobaltite-interp/tests/programs.rs
+crates/cobaltite-interp/tests/sql/cases.rs
+crates/cobaltite-interp/tests/micro_focus.rs
+crates/cobaltite-parser/tests/dialects.rs
+== END3
+# results_of_run, 64874 programs: the same without and with the rule
+test results_of_run has been running for over 60 seconds
+test results_of_run ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 370.23s
+test results_of_run has been running for over 60 seconds
+test results_of_run ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 305.02s
+< run results: 64874 programs, 59338 of them in the list, 3420 changed, 1 vary by the list, in 337 s
+> run results: 64874 programs, 59338 of them in the list, 3420 changed, 1 vary by the list, in 281 s

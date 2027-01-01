@@ -1,0 +1,29 @@
+pool-run: waiting, place 3: 3 machines full, 1 machine held for b310, 1 machine under a full test; before it: t1228-main, t1228
+pool-run: waiting, place 3: 2 machines full, 1 machine held for b310, 1 machine under a full test, 1 machine without a free place; before it: t1228-main, t1228
+pool-run: waiting, place 2: 2 machines full, 1 machine held for b310, 1 machine under a full test, 1 machine without a free place; before it: t1228
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-05d8e7c61401a68db (4 other runs there)
+    Finished `dev` profile [optimized] target(s) in 0.14s
+ex ext run: 0040|0004|END|
+ex ext compiled: 0040|0004|END|
+ex ext java: 0040|0004|END|
+ex extfix run: 0040|0004|END|
+ex extfix compiled: 0040|0004|END|
+ex extfix java: 0040|0004|END|
+ex same run: same.cbl:21:5: not supported: COMPUTE with L and BILL-NO, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares|
+ex same compiled: same.cbl:21:5: not supported: COMPUTE with L and BILL-NO, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares|
+ex same java: same.cbl:21:5: not supported: COMPUTE with L and BILL-NO, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares|
+ex samefix run: 0008|
+ex samefix compiled: 0008|
+ex samefix java: 0008|
+ex samefn run: 000400|
+ex samefn compiled: 000400|
+ex samefn java: samefn.cbl:2:1: not supported yet: the user function PRICE in Java|
+ex samefnfix run: 000400|
+ex samefnfix compiled: 000400|
+ex samefnfix java: samefnfix.cbl:2:1: not supported yet: the user function PRICE in Java|
+ex two run: 1|2|
+ex two compiled: 1|2|
+ex two java: 1|2|
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

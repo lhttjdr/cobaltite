@@ -1,9 +1,9 @@
 name = "software"
 label = "软件开发"
 finish = "push" # done by the push of a delivery
-change_files = ["code"] # these steps need claims
+change_files = ["code"] # these tasks need claims
 
-[[step]]
+[[task]]
 key = "study"
 label = "调查"
 author = ["task-investigator"]
@@ -11,12 +11,12 @@ reviewer = ["feasibility-checker"]
 progress = 10
 skip_if_small = true
 
-[[step.check]]
+[[task.check]]
 at = "pass"
-file = "selfcheck/{task}-points.md"
+file = "selfcheck/{issue}-points.md"
 message = "The checker of the study writes the points of the review first."
 
-[[step]]
+[[task]]
 key = "design"
 label = "设计"
 author = ["internal-designer", "feasibility-checker"]
@@ -25,11 +25,11 @@ progress = 40
 fault = ["study", "design"]
 reopen = true
 
-[[step.check]]
+[[task.check]]
 at = "submit"
 run = ["python3", "-I", "checks/proof.py", "design"]
 
-[[step]]
+[[task]]
 key = "code"
 label = "实装"
 author = ["runtime-engineer", "grammar-engineer", "java-engineer", "procobol-engineer"]
@@ -37,11 +37,11 @@ reviewer = ["rules-reviewer"]
 progress = 75
 written = true
 
-[[step.check]]
+[[task.check]]
 at = "submit"
 run = ["python3", "-I", "checks/proof.py", "code"]
 
-[[step]]
+[[task]]
 key = "unit"
 label = "测试"
 author = ["runtime-engineer", "grammar-engineer", "java-engineer", "procobol-engineer"]
@@ -50,7 +50,7 @@ progress = 95
 fault = ["design", "code"]
 fault_required = true
 
-# One user may not have both duties in a task.
+# One user may not have both duties in an issue.
 [[apart]]
 duties = ["design:author", "code:author"]
 unless_small = true

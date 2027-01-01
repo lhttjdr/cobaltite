@@ -1,6 +1,6 @@
-pool-run: another run of t1338d is under way; waiting
-pool-run: took i-05d8e7c61401a68db: it ran there last, and it is at most half full: load 8 of 96, 1 runs
-    Finished `dev` profile [optimized] target(s) in 0.09s
+pool-run: took i-020bc103dc1d38239: emptiest of 2: load 71 of 96, 2 runs
+pool-run: t1338d starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 27.14s
 === ca_content
 [run]
 [aabb      ]
@@ -817,13 +817,7 @@ Z 00000 K 0007
 /home/ubuntu/t/dz/p/st_zkeep_own.cbl:28:24: not supported yet: the function KEEP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
 [compiled]
 /home/ubuntu/t/dz/p/st_zkeep_own.cbl:28:24: not supported yet: the function KEEP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
-#### tail
-HOSTFD accepted: 00013 0013
-graph pl_link: 0 marks user-function, analyze needs -o <folder>. 
-graph gr_ok: 0 marks user-function, analyze needs -o <folder>. 
-test arguments_of_call_as_which_do_not_conform_hrlhlhpdf620s002_hrlhlhpdf804 ... FAILED
-thread 'arguments_of_call_as_which_do_not_conform_hrlhlhpdf620s002_hrlhlhpdf804' (1046872) panicked at crates/cobaltite-interp/tests/micro_focus_prototypes.rs:1024:9:
-test result: FAILED. 43 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.36s
-error: test failed, to rerun pass `-p cobaltite-interp --test micro_focus_prototypes`
-error: 1 target failed:
-pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
+#### model
+programs 3000 {'same': 1571, 'refused_differs': 533, 'refused_same': 896, 'other': 0, 'FAULT': 0}
+programs 1500 {'same': 813, 'refused_differs': 254, 'refused_same': 423, 'other': 0, 'FAULT': 10}
+pool-run: sccache: Compile requests 150 Cache hits 112 Cache misses 0 Non-cacheable calls 33 

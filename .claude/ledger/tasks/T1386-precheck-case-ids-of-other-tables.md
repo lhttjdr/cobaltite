@@ -15,6 +15,7 @@ progress: 100
 commits: [5d6985896b, 8e376a2594]
 actual_min: 28
 batch: -
+sprint: 2027-01-01
 ---
 
 ## Brief

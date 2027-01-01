@@ -1,0 +1,33 @@
+# 528 programs with the finished code: I and C against the design's run with the rule, Q, V and R against batch310 without it. Only results which are not the same
+# C check same 29
+# C comp same 26
+# C comp same but for the remedy in the message 3
+# C java same 26
+# C java same but for the remedy in the message 3
+# C run same 26
+# C run same but for the remedy in the message 3
+# I check same 132
+# I comp same 132
+# I java same 132
+# I run same 132
+# Q check same 132
+# Q comp same 132
+# Q java same 132
+# Q run same 132
+# R check same 132
+# R comp same 132
+# R java same 132
+# R run same 132
+# V check same 132
+# V comp same 132
+# V java same 132
+# V run same 132
+C_calls-2106	comp	same but for the remedy in the message	c1	C_calls-2106.cbl:38:59: not supported: A, as it does not have storage of its own, nor is it a parameter; the parameter B has its storage: use B, or write SET ADDRESS OF A TO ADDRESS OF B before it~
+C_calls-2106	java	same but for the remedy in the message	1	C_calls-2106.cbl:38:59: not supported: A, as it does not have storage of its own, nor is it a parameter; the parameter B has its storage: use B, or write SET ADDRESS OF A TO ADDRESS OF B before it~sha da39a3ee5e6b~
+C_calls-2106	run	same but for the remedy in the message	1	C_calls-2106.cbl:38:59: not supported: A, as it does not have storage of its own, nor is it a parameter; the parameter B has its storage: use B, or write SET ADDRESS OF A TO ADDRESS OF B before it~
+C_calls-2106-d	comp	same but for the remedy in the message	c1	C_calls-2106-d.cbl:39:59: not supported: D, as it does not have storage of its own, nor is it a parameter; the parameter B has its storage: use B, or write SET ADDRESS OF D TO ADDRESS OF B before it~
+C_calls-2106-d	java	same but for the remedy in the message	1	C_calls-2106-d.cbl:39:59: not supported: D, as it does not have storage of its own, nor is it a parameter; the parameter B has its storage: use B, or write SET ADDRESS OF D TO ADDRESS OF B before it~sha da39a3ee5e6b~
+C_calls-2106-d	run	same but for the remedy in the message	1	C_calls-2106-d.cbl:39:59: not supported: D, as it does not have storage of its own, nor is it a parameter; the parameter B has its storage: use B, or write SET ADDRESS OF D TO ADDRESS OF B before it~
+C_calls-2115-other	comp	same but for the remedy in the message	c1	C_calls-2115-other.cbl:39:51: not supported: D, as it does not have storage of its own, nor is it a parameter; the parameter B has its storage: use B, or write SET ADDRESS OF D TO ADDRESS OF B before it~
+C_calls-2115-other	java	same but for the remedy in the message	1	C_calls-2115-other.cbl:39:51: not supported: D, as it does not have storage of its own, nor is it a parameter; the parameter B has its storage: use B, or write SET ADDRESS OF D TO ADDRESS OF B before it~sha da39a3ee5e6b~
+C_calls-2115-other	run	same but for the remedy in the message	1	C_calls-2115-other.cbl:39:51: not supported: D, as it does not have storage of its own, nor is it a parameter; the parameter B has its storage: use B, or write SET ADDRESS OF D TO ADDRESS OF B before it~

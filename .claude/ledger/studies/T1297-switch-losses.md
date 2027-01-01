@@ -25,3 +25,17 @@ On the evening itself (SWITCH.md): right after a push; `--next batch310` or late
 - /api/backlog takes `most` up to 1000 in one answer; the list is worked out once, not once for each part.
 - A tag made of the last change and the state of the files for every list; 304 before anything is worked out.
 - /api/users gives members only (842 KB today, 2,205 of 2,212 are old names).
+
+## Before against after, all pages (runtime-engineer, 07:30)
+
+A copy of the ledger with t1297-all 08525a9b9e, `nobody` for every open duty. Board, backlog (all), 时间线, the charts, WBS, members, and the pages of 88 issues and deliveries in work, blocked, in merge-queue or just closed. States of all tasks, reasons of 受阻, hours, branch and who joined are the same; one file changed (T1386). What differs:
+
+| Difference | Reason |
+| --- | --- |
+| No holder at 8 tasks; they count as waiting under 负荷 | The table said `nobody`; a member named there is the holder |
+| Notices about the files are gone (6 of 314) | They compare with files which do not rule any more |
+| Members are free since the switch, not without a state | They have one from the switch on |
+| Who joined and read 309 stands as a hand-over in the events | It is a row now |
+| Bars of 时间线: hours lie at the task which the line names (T1306, T1297); the open bar goes with the holder (T1207, T1232, T1338, T1395) | The kind of the line counts, no longer the role alone |
+| T1386: 0.05 h left | The word of the PM without passes: its tasks are done, not merged |
+| 完成 has one card less; machines, last hundredths of hours | The time between the two readings; order of adding |
