@@ -2,11 +2,12 @@
 id: T1379
 title: OpenESQL: FETCH of a NULL without an indicator: run goes on, a compiled program stops with 'not supported in a compiled program'
 short: OpenESQL：取到 NULL 且无指示变量时，编译程序中止
-state: running
+state: blocked
+wait_reason: "代码按通过的设计改好；等机器跑测试（今天的机器额度用完）"
 priority: high
 size: S
 estimate_h: 5
-actual_min: 205
+actual_min: 249
 owner: procobol-engineer
 worktree: koopa-rs-t1379
 branch: t1379
@@ -45,6 +46,8 @@ Found by T1314 (2026-12-31). First what the page says of a NULL without an indic
 
 - 2027-01-01 12:41 procobol-engineer: b) guide fixes committed 8a63a17b5b: removed the stale 'interpreted or in Java | the run stops: has NULL for' row of openesql.md (en/zh/ja, was contradicting line 304 and main), limited status.md's no-status bullet to `run` and compiled (en/zh/ja; Java ends 0 at GOBACK for rest=unknown, ONI-063); counts 224 programs / 7 tests in openesql_null.rs (10 in binary) in proof and task; docs tests green. a) code to passed design 04f29cbcd4 in 268f521b86: emit.rs End::Leave else-if checks RETURN-CODE when given is None, program.returning is None and no system area (in the leave path after the `or` branch, so a first program's EXIT PROGRAM going on does not look; MF @sa check kept); 18 programs oni-064-*, oni-065-*, oni-066-* added to openesql_null_cases.txt; precheck text ok on 268f521b86 locally; control worktree t1379-mut prepared. Oracle refused rerun and full tests waited for the 3 machines reserved for b311.
 
+- 2027-01-01 13:05 procobol-engineer: no machine up since 12:47 (`pool.sh list` empty; ledger 13:01 says T1350/T1351 blocked on machines), so nothing could run after 268f521b86. State: commits 04f29cbcd4 (design pass), 8a63a17b5b (guide fixes), 268f521b86 (End::Leave non-system-area look + 18 programs ONI-064..066; worktree clean). Local: docs tests green, precheck commit/text ok on 268f521b86, ways ONI-063..066 0 errors 1 note. Proof now red only on log time: logs are older than 268f521b86. Queued when a machine starts (one after another on any): (1) MUT=1 on control worktree /home/demo/.cobaltite/scratch-moved/t1379-mut run ONI-064,065,066 -> controls-code-2.log; (2) COBALTITE_CASES=ONI-064,ONI-065,ONI-066 openesql_null first for quick red/green; (3) combined3.sh (32 tests-for commands on 268f521b86) -> tests.log; (4) oracle refused_with_the_database, defects_with_the_database, statements_of_pro_cobol (each alone) -> oracle.log; (5) precheck --no-tests --batch 12c03f7067 -> precheck.log; (6) gate.py proof + submit.
+
 ## Time
 
 - 2027-01-01 05:01 → 05:03 task-investigator (study), stopped by the usage limit
@@ -54,7 +57,7 @@ Found by T1314 (2026-12-31). First what the page says of a NULL without an indic
 - 2027-01-01 07:55 → 08:46 procobol-engineer (code), 51 min, stopped before the run
 - 2027-01-01 10:01 → 12:07 procobol-engineer (code continuation): join delivery 311, tests, precheck, oracle, submit, 126 min
 - 2027-01-01 12:23 → 12:34 internal-designer (design, return of code 1), 11 min
-- 2027-01-01 12:21 → (open) procobol-engineer (code, return 1)
+- 2027-01-01 12:21 → 13:05 procobol-engineer (code, return 1): guide fixes, End::Leave look, ONI-064..066, blocked on pool, 44 min
 
 ## Result (procobol-engineer, 2027-01-01)
 
@@ -72,7 +75,7 @@ Found by T1314 (2026-12-31). First what the page says of a NULL without an indic
 
 ## Where it stands
 
-- Committed: 7a66ed1251 (join 311), d74b2a8f86 (SQLCA in unsafe-null-exit.cbl); worktree clean.
-- Logs: tests.log (d74b2a8f86, green), precheck.log (7a66ed1251, green), odbc.log, oracle-before-sqlca-fix.log; oracle.log pending a free machine.
-- Submitted code gate at 12:07; proof whole. Next: oracle refused rerun and oracle.log.
+- Committed on t1379: 7a66ed1251 (join 311), d74b2a8f86 (SQLCA in unsafe-null-exit.cbl), 04f29cbcd4 (design pass, by designer), 8a63a17b5b (guide fixes), 268f521b86 (End::Leave look in every dialect + 18 programs ONI-064..066); worktree clean.
+- Logs: tests.log/precheck.log are of earlier commits; oracle.log still missing. controls worktree ready: /home/demo/.cobaltite/scratch-moved/t1379-mut (MUT=1 drops the new look).
+- Not submitted after return 1: proof red on log time only. Next with a pool machine: control, ONI-064..066, combined3.sh -> tests.log, oracle -> oracle.log, precheck -> precheck.log, proof, submit.
 
