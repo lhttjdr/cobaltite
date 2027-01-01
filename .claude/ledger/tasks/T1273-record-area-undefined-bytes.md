@@ -22,6 +22,7 @@ it/B303-review-1.md point 1, case 143. Places: record_bytes in interp/src/files.
 
 ## Log
 
+- 2027-01-01 11:39 runtime-engineer: took over after the session stopped. Previous session recorded: code in e692cbdda2 (run, compiled, Java; 67 programs CHK-209..253 and the `--- warned` mark in file_cases.rs; guide docs/using/{files,other-results,json}.md in en, zh, ja with tests; ID and rows); its precheck stopped at clippy::single_range_in_vec_init in strings.rs and its controls at MUT=6. This session: clippy fix committed e0fc2cbbf; joined delivery 311 tip 35f35d44c1 (one conflict in a doc comment of file_cases.rs, resolved); check/tests/controls/precheck queued in the pool behind another run.
 - 2027-01-01 04:01 pm: design passed (0b93facde6, words e259d1b640); the code waits for T1228 (same flag, in correction)
 
 - 2026-12-31 22:06 task-investigator: study written, studies/T1273.md; trials on main in ~/.cobaltite/scratch-moved/T1273, 308 read only. No code. Progress 15 %: study of four loops.
@@ -31,6 +32,12 @@ it/B303-review-1.md point 1, case 143. Places: record_bytes in interp/src/files.
 - 2027-01-01 01:54 internal-designer: decision on P16 in the design, 96f82fe755: marks of READ and ACCEPT on an index data item, pointer or object reference which INITIALIZE passed over get a flag and are told, not refused, at every use. ID is now run.data.undefined-bytes. CHK-240 b, 243 changed, 249 to 252 new. T1228 builds flag, line and ID.
 - 2027-01-01 01:57 internal-designer: second decision on P16, 0b93facde6: the flag takes all which INITIALIZE (Fill) passes over, no list of kinds; CHK-190 to 192, 232, 249, 250, 252 go on and are told, 253 new (REPLACING BY an item stops, as on main). Replaces 96f82fe755 for T1228.
 - 2027-01-01 02:55 internal-designer: e259d1b640, words only: passed_text(name, item) and Cause::Passed(name) as coded in c06ab17678 (t1228). When t1228 is joined: 'What INITIALIZE passed over' stands twice, keep that of t1228 with the row ids of this one; rows CHK-190 to 192 from t1228, CHK-193 from here once the line with the file is coded.
+
+## Where it stands
+
+- Branch t1273 in /home/demo/Workspaces/koopa-rs-t1273; commits e692cbdda2 (code, docs, tests), e0fc2cbbf (clippy), merge of delivery 311 tip 35f35d44c1 in progress (all resolved, not committed until the merged tree compiles and tests green).
+- Next: run check + file_cases CHK-19x/2xx + docs tests on the merged tree; commit merge; run controls MUT 1..19 in koopa-rs-t1273-controls; precheck on the commit; write selfcheck/T1273-code.tsv; submit code.
+- Nothing blocked except the pool queue (t1379 ahead).
 
 ## Time
 

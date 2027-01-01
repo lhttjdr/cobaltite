@@ -47,7 +47,7 @@ What else to know:
 - Not looked at: a `GLOBAL` or `EXTERNAL` record, and one whose address the program takes.
 - A zoned (`DISPLAY`) or packed (`COMP-3`) number in a calculation stops the run with error 163, as before.
 - Compiled programs with the section take up to 4 % more instructions, more where a short program is called very often. Items which the first statements of the program set cost nothing.
-- A compiled program built by an earlier Cobaltite is refused with `the program was compiled for version 60 of the runtime, which is 61`: compile it again, also one without a `LOCAL-STORAGE SECTION`.
+- A compiled program built by an earlier Cobaltite is refused with `the program was compiled for version 60 of the runtime, which is 61`: compile every program again, also one without a `LOCAL-STORAGE SECTION`.
 
 ### zh
 

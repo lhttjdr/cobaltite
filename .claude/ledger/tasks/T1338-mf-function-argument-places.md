@@ -47,6 +47,15 @@ Slices 3 and 4 of studies/T1143.md, which no task had. `F (X)` is refused today 
 - 2027-01-01 06:01 internal-designer: read study, points, page and code of T1339 at 897ee3514. Rule 3 of T1339 has no owners any more, so traps 2 and 6 of the study fall away (nothing of kept_links is left). Throwaway tree for trials in ~/.cobaltite/scratch-moved/t1338-design.
 
 - 2027-01-01 11:22 runtime-engineer: continuing after T1406 code submitted (cb8d256493). First run of user_function_cases on t1338s3a: places_of_arguments red only for MUF-440 ot_cd_fix, which cannot run (a program with COMMUNICATION SECTION is refused by run.communication); removed that case and named the CD item in row MUF-440. micro_focus_prototypes 47/47, ir lib 29/29. MUT control copy t1338s3actl prepared; guide en/zh/ja already in the tree.
+- 2027-01-01 11:35 runtime-engineer: blocked on the pool: the rerun of user_function_cases and semantics on t1338s3a waited 18 minutes (no machine: one reserved b310speed, one without an answer), stopped. Local docs tests: docs_contents and manual_pages green; design_cases red only on SHS-246 of shared-storage.tsv, which needs the T1406 branch (1baac7ae76). Work saved in the worktree; waits for T1406's pass and a machine.
+
+## Where it stands
+
+- Worktree koopa-rs-t1338s3a (branch t1338s3a, base 20b3e81ea8): code, tests, guide en/zh/ja, design rows are modified uncommitted; new file apps/cobaltite-cli/tests/user_function_places.txt (122 programs; ot_cd_fix removed).
+- Fixes since first run: ot_cd_fix cannot run (any program with COMMUNICATION SECTION is refused by run.communication); removed it and named the CD item in MUF-440; removed one group-parameter refusal of MUF-393 earlier.
+- Run on pool before the fix: user_function_cases 45 passed, 1 failed (places_of_arguments only for ot_cd_fix); micro_focus_prototypes 47 passed; ir lib 29 passed. Rerun queued on the pool; no machine available at 11:30 (one reserved b310speed, one without an answer).
+- Local docs tests: docs_contents and manual_pages pass; design_cases fails only on SHS-246 of design/cases/shared-storage.tsv, which is the T1406 row fixed in 1baac7ae76 on the T1406 branch: the branch waits for T1406's pass and rebase on it before a green commit/precheck/submit.
+- Controls: control worktree koopa-rs-t1338s3actl has the MUT switches (1 to 22); runner in /tmp/t1406-runtime/t1338_controls.sh; not yet run (pool busy).
 
 ## Time
 - 2027-01-01 11:15 → (open) runtime-engineer (code, slice 3a; T1406 code submitted first)
