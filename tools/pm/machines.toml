@@ -1,7 +1,7 @@
 # The limits of the test machines (DESIGN.md, 6.3). Read only as it is committed on main. Times in minutes, prices in USD.
 
 most = 7            # machines at once, with those starting
-day = 45.0          # USD
+day = 50.0          # USD (2027-01-01 only: the user raised the AWS limit to 50 for delivery 311; back to 45 on 01-02)
 life = 180          # a machine ends itself then
 report_old = 2      # an older report is not known
 report_gone = 3     # then it is a problem; also for one machine that does not answer
