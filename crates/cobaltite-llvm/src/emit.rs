@@ -3750,6 +3750,10 @@ impl<'a> Gen<'a> {
                             }
                         }
                     }
+                } else if given.is_none() && programs[program].returning.is_none() {
+                    // Without a system area the program gives back RETURN-CODE itself, in every dialect: it is read here, where the program
+                    // leaves, before it returns (not behind `has_area`; a first program whose EXIT PROGRAM goes on does not reach this).
+                    self.check_known(&[&programs[program].return_code]);
                 }
                 if gives(&programs[program]) {
                     self.line(format!("store i32 {}, ptr @sak{program}", if given.is_some() { at + 1 } else { 0 }));
