@@ -1149,14 +1149,21 @@ final class Cobol {
     /** How often each program is running, of those which a CALL, a CANCEL or the class library can meet while they are. */
     private static final java.util.Map<String, Integer> RUNNING = new java.util.HashMap<>();
 
-    /** A CALL or the class library starts such a program. */
+    /**
+     * A CALL or the class library starts such a program. The count is kept without a method reference, whose first
+     * use would bootstrap it: `leaves` first runs in a finally when the stack is full (a recursive program that calls
+     * itself without end), where that bootstrap would throw a BootstrapMethodError in place of the StackOverflowError
+     * which ends the run with the refusal.
+     */
     static void enters(String program) {
-        RUNNING.merge(program, 1, Integer::sum);
+        Integer n = RUNNING.get(program);
+        RUNNING.put(program, n == null ? 1 : n + 1);
     }
 
     /** And it has come back, or ended with an error. */
     static void leaves(String program) {
-        RUNNING.merge(program, -1, Integer::sum);
+        Integer n = RUNNING.get(program);
+        RUNNING.put(program, n == null ? -1 : n - 1);
     }
 
     /** Whether an activation of it is running: only then does a call of it keep a frame of its own. */
