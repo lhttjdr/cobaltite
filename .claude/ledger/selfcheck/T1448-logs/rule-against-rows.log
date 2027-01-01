@@ -80,7 +80,7 @@ MODEL PASS  SN-077 code term case-insensitive  got=(['T1460-3'],) want=(['T1460-
 MODEL PASS  SN-078 term matching nothing: empty  got=[] want=[]
 MODEL PASS  SN-079 two terms are AND  got=(['T1460-3'],) want=(['T1460-3'],)
 MODEL PASS  SN-080 state filters: superseded only  got=(['T1463-3'], ['superseded']) want=(['T1463-3'], ['superseded'])
-MODEL PASS  SN-123 state all: every state, newest first  got=(5, ['accepted', 'accepted', 'accepted', 'accepted', 'superseded']) want=(5, ['accepted', 'accepted', 'accepted', 'accepted', 'superseded'])
+MODEL PASS  SN-123 state all: every state, newest by number first (pending null accepted in place)  got=(5, ['accepted', 'superseded', 'accepted', 'accepted', 'accepted']) want=(5, ['accepted', 'superseded', 'accepted', 'accepted', 'accepted'])
 MODEL PASS  SN-081 task filter  got=(['T1447-2'],) want=(['T1447-2'],)
 MODEL PASS  SN-124 issue filter  got=(['T1461-3'],) want=(['T1461-3'],)
 MODEL PASS  SN-082 paging: 50 then the rest by after=next  got=(50, True, 5, None) want=(50, True, 5, None)
@@ -109,7 +109,7 @@ MODEL PASS  SN-103 wake: SURFACE sits after NOBODY and before CLOSE  got=(True, 
 MODEL PASS  SN-104 conductor prompt: up to 5 notices after the task sentence, rest counted  got=('Public-surface notices for T1448-3 (name them in the brief or ask the PM):', 7, '  … 1 more: pm notices tools/pm/core/src/f5.rs') want=('Public-surface notices for T1448-3 (name them in the brief or ask the PM):', 7, '  … 1 more: pm notices tools/pm/core/src/f5.rs')
 MODEL PASS  SN-105 conductor prompt with no notice: no lines  got=[] want=[]
 MODEL PASS  SN-106 no design/interfaces.tsv on main: no request, no fault line, catalog empty  got=(None, None, None) want=(None, None, None)
-MODEL PASS  SN-107 catalog loaded; a faulty reload keeps the one before and names the fault  got=([], True, 'design/interfaces.tsv:1: no column consumers. The one before stays in force.') want=([], True, 'design/interfaces.tsv:1: no column consumers. The one before stays in force.')
+MODEL PASS  SN-107 catalog loaded; a faulty reload keeps the one before and names the fault  got=([], True, 'design/interfaces.tsv:1: no column consumers. The one before stays in force') want=([], True, 'design/interfaces.tsv:1: no column consumers. The one before stays in force')
 MODEL PASS  SN-108 catalog: bad surface id with line  got=['design/interfaces.tsv:2: surface "A/b" is not an id (small letters, digits, . and _, as grammar.cobol).'] want=['design/interfaces.tsv:2: surface "A/b" is not an id (small letters, digits, . and _, as grammar.cobol).']
 MODEL PASS  SN-109 catalog: duplicate id and no path, all faults with lines  got=['design/interfaces.tsv:3: surface grammar.cobol is given twice.', 'design/interfaces.tsv:4: surface rules.msg has no path.'] want=['design/interfaces.tsv:3: surface grammar.cobol is given twice.', 'design/interfaces.tsv:4: surface rules.msg has no path.']
 MODEL PASS  SN-110 issue answer: own notices of its tasks (all states), relevant of other issues (accepted only)  got=(['T1447-2'], [], ['T1447-2']) want=(['T1447-2'], [], ['T1447-2'])
@@ -123,5 +123,45 @@ MODEL PASS  SN-119 a matching notice never refuses a dispatch or a submit  got=(
 MODEL PASS  SN-120 design task text then code task text in one Result: the last block is the code task's  got=(1, ['crates/x']) want=(1, ['crates/x'])
 MODEL PASS  SN-116 submit writes one submit and its notices in the one change row  got=(1, [1, 1]) want=(1, [1, 1])
 MODEL PASS  SN-115 NO_WORK today has 6 entries and names neither table (to become 8 with the two)  got=(True, False) want=(True, False)
+MODEL PASS  SN-126 Move submit (doing->review): same block check, pending notice, commits [], user author, more.notices 1  got=(1, 'review', 'pending', [], 'lin-zhou') want=(1, 'review', 'pending', [], 'lin-zhou')
+MODEL PASS  SN-127 Move submit with missing block: refused surface_invalid, same lines, nothing written  got=(('surface_invalid', 'T1448-3 is not handed over:', ['The Result has no Public surface block: write "Public surface: none", or one "- " line for each changed surface.']), 'doing', 1, 0, 0) want=(('surface_invalid', 'T1448-3 is not handed over:', ['The Result has no Public surface block: write "Public surface: none", or one "- " line for each changed surface.']), 'doing', 1, 0, 0)
+MODEL PASS  SN-128 Move hand-over to done (written task without reviewer): accepted at once, more.notices 1  got=(1, 'done', 'accepted', True, 1010) want=(1, 'done', 'accepted', True, 1010)
+MODEL PASS  SN-129 Move pass (review->done): accepts the pending submit before done; non-written has more.notices 0  got=(1, 'done', 'accepted', 0, 'done') want=(1, 'done', 'accepted', 0, 'done')
+MODEL PASS  SN-130 Move put_back (review->todo): pending superseded, more.notices 0  got=(0, 'todo', 'superseded', 'superseded') want=(0, 'todo', 'superseded', 'superseded')
+MODEL PASS  SN-131 Done.more.notices rule: other Move transitions carry 0 and change no notice  got=(0, 'doing') want=(0, 'doing')
+MODEL PASS  SN-132 skip (leave out) of a task in review: pending superseded  got=('skipped', 'superseded', 'superseded') want=('skipped', 'superseded', 'superseded')
+MODEL PASS  SN-133 open_after: a later task left review for todo has its pending superseded  got=('todo', 'superseded', 'superseded', 'review') want=('todo', 'superseded', 'superseded', 'review')
+MODEL PASS  SN-134 issue set Dropped: pending submits of its tasks superseded (task state stays review)  got=('superseded', 'superseded', 'review', 'dropped') want=('superseded', 'superseded', 'review', 'dropped')
+MODEL PASS  SN-135 issue set Blocked: pending submit stays pending (work resumes)  got=('pending', 'pending', 'review') want=('pending', 'pending', 'review')
+MODEL PASS  SN-136 another task-state writer (SetMode done_by_the_word via Tx::set_item): pending superseded  got=('done', 'superseded') want=('done', 'superseded')
+MODEL PASS  SN-137 delivery::give_up releases assignments only: no task state changes, pending stays pending  got=('review', 'pending') want=('review', 'pending')
+MODEL PASS  SN-138 skip, take_back then submit again in the same round: accepted, old superseded, new pending, round unchanged  got=(1, ['superseded', 'pending'], ['superseded', 'pending'], 1) want=(1, ['superseded', 'pending'], ['superseded', 'pending'], 1)
+MODEL PASS  SN-139 schema: no UNIQUE(task, round); partial unique index one pending per task  got=(True, True, None) want=(True, True, None)
+MODEL PASS  SN-140 names distinct from board Notice/notices: surface_notices, relevant_notices, SurfaceNotice; board notice kept  got=(True, True, True, True, True) want=(True, True, True, True, True)
+MODEL PASS  SN-141 state hashes tools/pm AND design/interfaces.tsv (reload on main commit); load() without file keeps old catalog  got=(True, True, None, None, True) want=(True, True, None, None, True)
+MODEL PASS  SN-142 file removed from main after a load: no request, old catalog stays in force, no SURFACES line  got=(None, True, None) want=(None, True, None)
+MODEL PASS  SN-143 SURFACES own line: faults joined ; + The one before stays in force (no full stop), SURFACES after WORKFLOW in KINDS  got=('design/interfaces.tsv:1: no column consumers. The one before stays in force', True, True, 30, 33) want=('design/interfaces.tsv:1: no column consumers. The one before stays in force', True, True, 30, 33)
+MODEL PASS  SN-144 wake: RETURNED line (not told of the return) gets one SURFACE line, words exact  got=(1, 'SURFACE', 'T1448-3', 'code', 'T1447-2 changed what you claim (tools/pm/core/src/a.rs; run, check; MF, IBM; 1a2b3c4d5e): name it in the brief (pm notices tools/pm/core/src/a.rs)') want=(1, 'SURFACE', 'T1448-3', 'code', 'T1447-2 changed what you claim (tools/pm/core/src/a.rs; run, check; MF, IBM; 1a2b3c4d5e): name it in the brief (pm notices tools/pm/core/src/a.rs)')
+MODEL PASS  SN-145 wake: RETURNED line (returns, nobody at it) with 2 notices gives one line with and 1 more  got=(1, 'code', 'T1447-3 changed what you claim (tools/pm/core/src/b.rs) and 1 more: name them in the brief (pm notices tools/pm/core/src/b.rs)') want=(1, 'code', 'T1447-3 changed what you claim (tools/pm/core/src/b.rs) and 1 more: name them in the brief (pm notices tools/pm/core/src/b.rs)')
+MODEL PASS  SN-146 dispatch answer more: notices, notices_more, notices_term (first claim by ORDER BY pattern)  got=(2, 'tools/pm/**', '  … 2 more: pm notices tools/pm/**') want=(2, 'tools/pm/**', '  … 2 more: pm notices tools/pm/**')
+MODEL PASS  SN-147 refused dispatch: answer has no notices keys and CLI prints no notices block  got=(False, False, []) want=(False, False, [])
+MODEL PASS  SN-148 paging by number: order differs from accepted order, next is last shown number, after gives the rest, none lost  got=(['T1001-3'], 2, ['T1000-3'], None, ['T1001-3', 'T1000-3']) want=(['T1001-3'], 2, ['T1000-3'], None, ['T1001-3', 'T1000-3'])
+MODEL PASS  SN-149 bad state: 400 bad_request with its words  got=('bad_request', 'state is accepted, pending, superseded or all.', 400) want=('bad_request', 'state is accepted, pending, superseded or all.', 400)
+MODEL PASS  SN-150 boundaries: limit 200 ok, 201 400; after not a number 400  got=(55, None, ('bad_request', 'limit is a number of 1 to 200.'), ('bad_request', 'after is a number.')) want=(55, None, ('bad_request', 'limit is a number of 1 to 200.'), ('bad_request', 'after is a number.'))
+MODEL PASS  SN-151 valid fronts all stored as the seven in canonical order, dialects all as ["all"]  got=(None, ['run', 'compiled', 'java', 'check', 'lint', 'graph', 'format'], ['all']) want=(None, ['run', 'compiled', 'java', 'check', 'lint', 'graph', 'format'], ['all'])
+MODEL PASS  SN-152 valid codes none: stored [], omitted on the second line  got=(None, [], False) want=(None, [], False)
+MODEL PASS  SN-153 reuse rule with none: second task unchanged Result refused as the first task's; own rewritten none accepted 0 notices  got=(['The Public surface block at line 4 was T1448-3\'s in version 1 of the Result: write this task\'s own block, or "Public surface: none".'], 0, [1, 1], ['pending', 'pending']) want=(['The Public surface block at line 4 was T1448-3\'s in version 1 of the Result: write this task\'s own block, or "Public surface: none".'], 0, [1, 1], ['pending', 'pending'])
+MODEL PASS  SN-154 boundary: 20 items accepted, 20 notices  got=(None, 20) want=(None, 20)
+MODEL PASS  SN-155 boundary: a line of exactly 2000 characters accepted  got=(2000, None, 1) want=(2000, None, 1)
+MODEL PASS  SN-156 valid: 21 files accepted (no file-count limit; catalog paths add afterwards)  got=(None, 21) want=(None, 21)
+MODEL PASS  SN-157 valid multi-dot surface id ir.place.size from the catalog  got=(None, 'ir.place.size', ['ir', 'semantics']) want=(None, 'ir.place.size', ['ir', 'semantics'])
+MODEL PASS  SN-158 CLI paging line: terms and options echoed, --after next in place  got=('… more: pm notices --after 42', '… more: pm notices tools/pm/** --limit 10 --after 42') want=('… more: pm notices --after 42', '… more: pm notices tools/pm/** --limit 10 --after 42')
+MODEL PASS  SN-159 with=notices for a delivery: notices of the tasks of the issues it carries  got=['T2001-3'] want=['T2001-3']
+MODEL PASS  SN-160 with=notices for a sprint: notices of the tasks of its issues  got=['T2000-3'] want=['T2000-3']
+MODEL PASS  SN-161 pm show B###: delivery answer notices printed as heading and two lines; empty hidden  got=('Public-surface notices: 1', 'T2001-3', []) want=('Public-surface notices: 1', 'T2001-3', [])
+MODEL PASS  SN-162 catalog row with too many columns: <n> columns, the header has <m>.  got=['design/interfaces.tsv:2: 3 columns, the header has 4.'] want=['design/interfaces.tsv:2: 3 columns, the header has 4.']
+MODEL PASS  SN-163 CLI empty messages and none/all fields on the notice line  got=('No surface notices yet.', 'No surface notice matches.', 'No surface notice matches nope/nothing.', True) want=('No surface notices yet.', 'No surface notice matches.', 'No surface notice matches nope/nothing.', True)
+MODEL PASS  SN-164 screen labels for all seven fronts and states; task page relevant assembled from surface_notices + relevant_notices equals surface::relevant(task)  got=(['check', 'compiled', 'format', 'graph', 'java', 'lint', 'run'], '待评审', '已公告', '已取代', True, 0) want=(['check', 'compiled', 'format', 'graph', 'java', 'lint', 'run'], '待评审', '已公告', '已取代', True, 0)
+MODEL PASS  SN-165 side.rs elsewhere: today neither table is written to the ledger files; DESIGN 18.2/18.8 add both names with the reason  got=(False, True, True, True, True) want=(False, True, True, True, True)
 
-SUMMARY: 125 rows, 125 MODEL PASS, 0 MODEL FAIL
+SUMMARY: 165 rows, 165 MODEL PASS, 0 MODEL FAIL

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Model of the T1448 design rules (DESIGN.md 18, public-surface notices), run against every case row SN-001..SN-120
+"""Model of the T1448 design rules (DESIGN.md 18, public-surface notices), run against every case row SN-001..SN-166
 and the matrix rows. No product code: a rule model which parses blocks, keeps the tables in memory and checks each
 expected value literally as the design words it."""
 import json, re, sys
@@ -65,7 +65,7 @@ def parse_catalog(text):
                 return None, faults
             idx = {c: cols.index(c) for c in ('surface', 'paths', 'consumers')}
             continue
-        if len(cols) < len(header):
+        if len(cols) != len(header):
             faults.append(f"design/interfaces.tsv:{n}: {len(cols)} columns, the header has {len(header)}.")
             continue
         sid = cols[idx['surface']]
@@ -306,12 +306,14 @@ class PM:
         self.catalog_note = None
         self.submits, self.notices = [], []
         self.issues, self.tasks, self.results = {}, {}, {}
+        self.sprints, self.deliveries = {}, {}   # id -> [issues], tasks via parent
         self.clock, self.seq = 1000, 0
+        self.pm_commit, self.catalog_blob = 'pm0', 'absent'
     def tick(self):
         self.clock += 10
         return self.clock
     def add_issue(self, id, claims, title='x'):
-        self.issues[id] = {'id': id, 'claims': list(claims), 'title': title}
+        self.issues[id] = {'id': id, 'claims': list(claims), 'title': title, 'state': 'doing'}
     def add_task(self, task, issue, key='code', written=True, reviewer=True, author='lin-zhou'):
         self.tasks[task] = {'id': task, 'issue': issue, 'key': key, 'state': 'doing', 'round': 1, 'written': written,
                             'reviewer': reviewer, 'author': author}
@@ -322,25 +324,53 @@ class PM:
         return r['version']
     def load_catalog(self, text):
         if text is None:
-            return None
+            return None  # no file on main: no request, the catalog in force stays
+        self.catalog_blob = 'blob%d' % (abs(hash(text)) % 100000)
         rows, faults = parse_catalog(text)
         if faults:
-            self.catalog_note = '; '.join(faults) + ' The one before stays in force.'
+            self.catalog_note = '; '.join(faults) + ' The one before stays in force'
             return faults
         self.catalog, self.catalog_note = rows, None
         return []
-    def submit(self, task, commits=None, for_user=None):
-        t = self.tasks[task]
-        if t['state'] != 'doing':
-            raise Refusal('bad_transition', f"{task} is {t['state']}: it is submitted from doing.", status=409)
-        # supersede a pending one of this task from an earlier round
+    def state_string(self):
+        return f"{self.pm_commit} {self.catalog_blob}"
+    def _index_ok(self):
+        pending = [s['task'] for s in self.submits if s['state'] == 'pending']
+        assert len(pending) == len(set(pending)), 'two pending submits for one task'
+    def settle(self, task):
+        """surface::settle: pending submits of the task -> superseded (called after state left review)."""
         for s in self.submits:
             if s['task'] == task and s['state'] == 'pending':
                 s['state'] = 'superseded'
+                for n in self.notices:
+                    if n['submit'] == s['number']:
+                        n['state'] = 'superseded'
+    def settle_issue(self, issue):
+        for t in self.tasks.values():
+            if t['issue'] == issue:
+                self.settle(t['id'])
+    def accept(self, task):
+        now = self.tick()
+        count = 0
+        for s in self.submits:
+            if s['task'] == task and s['state'] == 'pending':
+                s['state'], s['accepted'] = 'accepted', now
+                count += 1
+                for n in self.notices:
+                    if n['submit'] == s['number']:
+                        n['state'], n['accepted'] = 'accepted', now
+        return count
+    def set_state(self, task, state):
+        """Tx::set_item hook: a task whose state changes from review to anything else settles its pending submit."""
+        old = self.tasks[task]['state']
+        self.tasks[task]['state'] = state
+        if old == 'review' and state != 'review':
+            self.settle(task)
+    def _check(self, task):
+        t = self.tasks[task]
         res = self.results.get(t['issue'], {'text': '', 'version': 0})
         if not t['written']:
-            t['state'] = 'review' if t['reviewer'] else 'done'
-            return {'notices': 0, 'parse': None}
+            return None, res, []
         blocks = scan_blocks(res['text'])
         if not blocks:
             raise Refusal('surface_invalid', f'{task} is not handed over:', [MISSING])
@@ -352,47 +382,110 @@ class PM:
         parsed, faults = check_block(res['text'], task, self.catalog)
         if faults:
             raise Refusal('surface_invalid', f'{task} is not handed over:', faults)
-        who = for_user or t['author']
-        reviewed = t['reviewer']
+        return parsed, res, items
+    def _insert_handover(self, task, parsed, res, user, commits, new_state):
+        t = self.tasks[task]
+        for s in self.submits:
+            if s['task'] == task and s['state'] == 'pending':
+                self.settle(task)
+        reviewed = new_state == 'review'
         num = len(self.submits) + 1
         s = {'number': num, 'task': task, 'issue': t['issue'], 'round': t['round'], 'result_version': res['version'],
-             'result_line': parsed['line'], 'user': who, 'commits': list(commits or []), 'none': 1 if parsed['none'] else 0,
+             'result_line': parsed['line'], 'user': user, 'commits': list(commits or []), 'none': 1 if parsed['none'] else 0,
              'state': 'pending' if reviewed else 'accepted', 'submitted': self.tick(),
              'accepted': None if reviewed else self.clock}
         self.submits.append(s)
         for d in parsed['items']:
             self.seq += 1
-            self.notices.append(dict(d, number=self.seq, submit=num, task=task, issue=t['issue'], user=who,
+            self.notices.append(dict(d, number=self.seq, submit=num, task=task, issue=t['issue'], user=user,
                                      commits=list(commits or []), state=s['state'], submitted=s['submitted'],
                                      accepted=s['accepted'], round=t['round']))
-        t['state'] = 'review' if reviewed else 'done'
-        return {'notices': len(parsed['items']), 'parse': parsed}
+        self._index_ok()
+        return len(parsed['items'])
+    def submit(self, task, commits=None, for_user=None):
+        t = self.tasks[task]
+        if t['state'] != 'doing':
+            raise Refusal('bad_transition', f"{task} is {t['state']}: it is submitted from doing.", status=409)
+        parsed, res, _ = self._check(task)
+        if not t['written']:
+            self.set_state(task, 'review' if t['reviewer'] else 'done')
+            return {'notices': 0, 'parse': None}
+        who = for_user or t['author']
+        new_state = 'review' if t['reviewer'] else 'done'
+        made = self._insert_handover(task, parsed, res, who, commits, new_state)
+        self.set_state(task, new_state)
+        return {'notices': made, 'parse': parsed}
+    def move_hand_over(self, task, to_state=None):
+        """change::hand_over by Request::Move: doing -> review (reviewer) or done (no reviewer)."""
+        t = self.tasks[task]
+        if t['state'] != 'doing':
+            raise Refusal('bad_transition', f"{task} is {t['state']}: it is handed over from doing.", status=409)
+        to_state = to_state or ('review' if t['reviewer'] else 'done')
+        parsed, res, _ = self._check(task)
+        if not t['written']:
+            self.set_state(task, to_state)
+            return {'notices': 0, 'transition': 'submit', 'state': to_state}
+        user = t['author']
+        made = self._insert_handover(task, parsed, res, user, [], to_state)
+        self.set_state(task, to_state)
+        return {'notices': made, 'transition': 'submit', 'state': to_state}
+    def move_other(self, task, to_state):
+        """A Move transition which is neither hand-over nor pass: state change with the set_item hook; notices 0."""
+        t = self.tasks[task]
+        self.set_state(task, to_state)
+        return {'notices': 0, 'state': to_state}
+    def move_put_back(self, task):
+        return self.move_other(task, 'todo')
+    def delivery_give_up(self, id):
+        """delivery::give_up changes no task state: pending submits stay pending."""
+        return None
+    def move_pass(self, task):
+        """change::shift review -> done: accept before the state is set; more.notices = accepted."""
+        t = self.tasks[task]
+        if t['state'] != 'review':
+            raise Refusal('bad_transition', f"{task} is {t['state']}: not submitted.", status=409)
+        count = self.accept(task)
+        self.set_state(task, 'done')
+        return {'notices': count, 'transition': 'pass', 'state': 'done'}
     def pass_task(self, task, by='reviewer'):
         t = self.tasks[task]
         if t['state'] != 'review':
             raise Refusal('bad_transition', f"{task} is {t['state']}: not submitted.", status=409)
-        t['state'] = 'done'
-        now = self.tick()
-        for s in self.submits:
-            if s['task'] == task and s['state'] == 'pending':
-                s['state'], s['accepted'] = 'accepted', now
-                for n in self.notices:
-                    if n['submit'] == s['number']:
-                        n['state'], n['accepted'] = 'accepted', now
+        count = self.accept(task)
+        self.set_state(task, 'done')
+        return count
     def return_task(self, task):
-        self.tasks[task]['state'] = 'doing'
+        """return (work::give_back/finish_return and Move both): round + 1, state returned, pending settled."""
         self.tasks[task]['round'] += 1
-        self._supersede(task)
+        self.set_state(task, 'returned')
+    def skip_task(self, task):
+        self.set_state(task, 'skipped')
+    def take_back(self, task):
+        """dropped/skipped -> todo by Move take_back: round unchanged, no pending."""
+        self.set_state(task, 'todo')
+    def open_after(self, issue, earlier_key):
+        """work::open_after: later tasks of the template (by task order) reset to todo (pending settled by the hook)."""
+        order = [t for t in self.tasks.values() if t['issue'] == issue]
+        order.sort(key=lambda t: (int(t['id'].split('-')[-1])))
+        seen = False
+        for t in order:
+            if t['key'] == earlier_key:
+                seen = True
+                continue
+            if seen and t['state'] not in ('todo', 'skipped'):
+                self.set_state(t['id'], 'todo')
     def drop_task(self, task):
-        self.tasks[task]['state'] = 'dropped'
-        self._supersede(task)
-    def _supersede(self, task):
-        for s in self.submits:
-            if s['task'] == task and s['state'] == 'pending':
-                s['state'] = 'superseded'
-                for n in self.notices:
-                    if n['submit'] == s['number']:
-                        n['state'] = 'superseded'
+        self.set_state(task, 'dropped')
+    def set_issue_state(self, issue, state):
+        self.issues[issue]['state'] = state
+        if state == 'dropped':
+            self.settle_issue(issue)
+    def set_mode_service_done(self, task):
+        """Request::SetMode / switch: set_item to done outside review verdicts; the hook settles."""
+        self.set_state(task, 'done')
+    def state_of(self, n):
+        # state is kept on submit and mirrored on notice
+        return n['state']
     def state_of(self, n):
         # state is kept on submit and mirrored on notice
         return n['state']
@@ -413,6 +506,10 @@ class PM:
     def search(self, terms=(), state='accepted', task=None, issue=None, after=None, limit=50):
         if limit is None:
             limit = 50
+        if state not in ('accepted', 'pending', 'superseded', 'all'):
+            raise Refusal('bad_request', 'state is accepted, pending, superseded or all.', status=400)
+        if after is not None and not isinstance(after, int):
+            raise Refusal('bad_request', 'after is a number.', status=400)
         if not (1 <= limit <= 200):
             raise Refusal('bad_request', 'limit is a number of 1 to 200.', status=400)
         out = []
@@ -428,7 +525,7 @@ class PM:
             if not all(self.term_match(t, n) for t in terms):
                 continue
             out.append(n)
-        out.sort(key=lambda n: (n['accepted'] or 0, n['number']), reverse=True)
+        out.sort(key=lambda n: n['number'], reverse=True)
         shown = out[:limit]
         nxt = shown[-1]['number'] if len(out) > len(shown) else None
         return [self.notice_view(n) for n in shown], nxt
@@ -441,8 +538,25 @@ class PM:
                 continue
             if any(overlap(c, f) for c in claims for f in n['files']):
                 found.append(n)
-        found.sort(key=lambda n: (n['accepted'] or 0, n['number']), reverse=True)
+        found.sort(key=lambda n: n['number'], reverse=True)
         return [self.notice_view(n) for n in found[:20]], max(0, len(found) - 20)
+    def item_notices(self, kind, id):
+        if kind == 'task':
+            found = [n for n in self.notices if n['task'] == id]
+        elif kind == 'issue':
+            found = [n for n in self.notices if n['issue'] == id]
+        elif kind == 'sprint':
+            issues = set(self.sprints.get(id, []))
+            own = {t['id'] for t in self.tasks.values() if t.get('parent') == id}
+            found = [n for n in self.notices if n['issue'] in issues or n['task'] in own]
+        elif kind == 'delivery':
+            issues = set(self.deliveries.get(id, []))
+            own = {t['id'] for t in self.tasks.values() if t.get('parent') == id}
+            found = [n for n in self.notices if n['issue'] in issues or n['task'] in own]
+        else:
+            raise Refusal('bad_request', f'unknown item kind {kind}', status=400)
+        found.sort(key=lambda n: n['number'], reverse=True)
+        return [self.notice_view(n) for n in found]
     def issue_notices(self, issue):
         own = [n for n in self.notices if n['issue'] == issue]
         own.sort(key=lambda n: n['number'], reverse=True)
@@ -455,7 +569,7 @@ class PM:
                 continue
             if any(overlap(c, f) for c in claims for f in n['files']):
                 found.append(n)
-        found.sort(key=lambda n: (n['accepted'] or 0, n['number']), reverse=True)
+        found.sort(key=lambda n: n['number'], reverse=True)
         return [self.notice_view(n) for n in found[:20]]
 
 # ---------- words of the lines ----------
@@ -508,6 +622,18 @@ def wake_text(task, notices, more):
         return f"{n['task']} changed what you claim ({label(n)}; {fronts_text(n)}; {dialects_text(n)}; {short(n['commits'][0] if n['commits'] else '')}): name it in the brief (pm notices {term_of(n)})"
     k = len(notices) - 1 + more
     return f"{n['task']} changed what you claim ({label(n)}) and {k} more: name them in the brief (pm notices {term_of(n)})"
+def dispatch_more(notices, more, claims):
+    """Done.more of POST /api/dispatch: notices, notices_more, notices_term (first claim by ORDER BY pattern)."""
+    return {'notices': notices, 'notices_more': more, 'notices_term': claims[0] if claims else ''}
+def show_lines(notices):
+    """pm show block: heading and two lines of each notice; empty list gives no lines."""
+    if not notices:
+        return []
+    out = [f'Public-surface notices: {len(notices)}']
+    for n in notices:
+        out.append(notice_line(n))
+        out.append(notice_line2(n))
+    return out
 def prompt_lines(task, notices, more):
     if not notices and not more:
         return []
@@ -520,9 +646,28 @@ def prompt_lines(task, notices, more):
     return out
 
 
-KINDS = ["SWITCH", "FOREIGN", "BACKUP", "COPY", "SEARCH", "TYPES", "WORKFLOW", "PEOPLE", "AGENT",
+KINDS = ["SWITCH", "FOREIGN", "BACKUP", "COPY", "SEARCH", "TYPES", "WORKFLOW", "SURFACES", "PEOPLE", "AGENT",
          "EPICS", "TAKEOVER", "MACHINE", "BLOCKED", "RESUME", "DEAD-RUN", "LOST", "STALE", "BOX", "RED",
          "CAUSE", "RETURNED", "REVIEW", "NOBODY", "SURFACE", "CLOSE", "JOIN", "GOAL", "REPORT", "PAUSED"]
+
+def merged_kinds():
+    """KINDS on the merged tree with 16 (CHAT, CHAT-UNPLACED after RESUME) and 17 (CONDUCTOR after MACHINE)."""
+    k = list(KINDS)
+    k.insert(k.index("DEAD-RUN"), "CHAT-UNPLACED")
+    k.insert(k.index("DEAD-RUN"), "CHAT")
+    k.insert(k.index("MACHINE") + 1, "CONDUCTOR")
+    return k
+
+def cli_empty(terms, has_filter=False):
+    if terms:
+        return f"No surface notice matches {' '.join(terms)}."
+    if has_filter:
+        return "No surface notice matches."
+    return "No surface notices yet."
+
+def cli_more_line(terms, options, nxt):
+    parts = ["pm notices"] + list(terms) + list(options) + ["--after", str(nxt)]
+    return "… more: " + " ".join(parts)
 
 def wake_surface(pm, lines):
     """lines: [(kind, item, key)] as wake.rs Lines. One SURFACE line per pending-dispatch task with a notice."""

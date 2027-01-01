@@ -250,6 +250,7 @@ check('SN-060', 'second written task rewrote Result (new version), own block at 
 
 pm = world(); ret, err = try_submit(pm, doc('Public surface:\n- files: crates/x | fronts: run | dialects: MF'))
 pm.return_task('T1448-3')
+pm.set_state('T1448-3', 'doing')
 try:
     pm.submit('T1448-3', commits=['1a2b3c4d5e'])
     got = 'ok'
@@ -264,6 +265,7 @@ check('SN-062', 'return while pending: superseded; hidden by default, met by sta
 
 pm = world(); ret, err = try_submit(pm, doc('Public surface:\n- files: crates/x | fronts: run | dialects: MF'))
 pm.return_task('T1448-3')
+pm.set_state('T1448-3', 'doing')
 pm.write_result('T1448', doc('Public surface:\n- files: crates/z | fronts: check | dialects: IBM'))
 pm.submit('T1448-3', commits=['2'])
 pm.pass_task('T1448-3')
@@ -341,7 +343,7 @@ check('SN-079', 'two terms are AND', ([n['task'] for n in got],), (['T1460-3'],)
 got, _ = pm.search(state='superseded')
 check('SN-080', 'state filters: superseded only', ([n['task'] for n in got], [n['state'] for n in got]), (['T1463-3'], ['superseded']))
 got, _ = pm.search(state='all')
-check('SN-123', 'state all: every state, newest first', (len(got), [n['state'] for n in got]), (5, ['accepted', 'accepted', 'accepted', 'accepted', 'superseded']))
+check('SN-123', 'state all: every state, newest by number first (pending null accepted in place)', (len(got), [n['state'] for n in got]), (5, ['accepted', 'superseded', 'accepted', 'accepted', 'accepted']))
 got, _ = pm.search(task='T1447-2')
 check('SN-081', 'task filter', ([n['task'] for n in got],), (['T1447-2'],))
 got, _ = pm.search(issue='T1461')
@@ -472,7 +474,7 @@ r1 = pm.load_catalog(CAT)
 faulty = "surface\tpaths\nfoo\tcrates/x\n"
 r2 = pm.load_catalog(faulty)
 check('SN-107', 'catalog loaded; a faulty reload keeps the one before and names the fault', (r1, pm.catalog is not None, pm.catalog_note),
-      ([], True, 'design/interfaces.tsv:1: no column consumers. The one before stays in force.'))
+      ([], True, 'design/interfaces.tsv:1: no column consumers. The one before stays in force'))
 
 rows, faults = parse_catalog("surface\tpaths\tconsumers\nA/b\tcrates/x\tx\n")
 check('SN-108', 'catalog: bad surface id with line', faults, ['design/interfaces.tsv:2: surface "A/b" is not an id (small letters, digits, . and _, as grammar.cobol).'])
@@ -527,6 +529,218 @@ pm = world(); ret, err = try_submit(pm, doc('Public surface:\n- files: crates/x 
 check('SN-116', 'submit writes one submit and its notices in the one change row', (len(pm.submits), [n['submit'] for n in pm.notices]), (1, [1, 1]))
 ledger_src = open(repo + '/tools/pm/core/tests/ledger.rs').read()
 check('SN-115', 'NO_WORK today has 6 entries and names neither table (to become 8 with the two)', ('[(&str, &str); 6]' in ledger_src, 'surface_notice' in ledger_src), (True, False))
+
+
+# ================= F. round-2 rows (SN-126..SN-165): Move path, settle sites, same round, naming, reload, wake, order, forms, kinds =================
+# Move path = Request::Move -> change::shift -> hand_over / review->done pass
+pm = world(); pm.write_result('T1448', doc('Public surface:\n- files: crates/x | fronts: run | dialects: MF'))
+ret = pm.move_hand_over('T1448-3')
+check('SN-126', 'Move submit (doing->review): same block check, pending notice, commits [], user author, more.notices 1',
+      (ret['notices'], pm.tasks['T1448-3']['state'], pm.submits[0]['state'], pm.submits[0]['commits'], pm.notices[0]['user']),
+      (1, 'review', 'pending', [], 'lin-zhou'))
+pm = world(); pm.write_result('T1448', doc(None))
+try:
+    pm.move_hand_over('T1448-3'); got = None
+except Refusal as r:
+    got = (r.code, r.message, r.details)
+check('SN-127', 'Move submit with missing block: refused surface_invalid, same lines, nothing written',
+      (got, pm.tasks['T1448-3']['state'], pm.tasks['T1448-3']['round'], len(pm.submits), len(pm.notices)),
+      (('surface_invalid', 'T1448-3 is not handed over:', [MISSING]), 'doing', 1, 0, 0))
+pm = world(reviewer=False); pm.write_result('T1448', doc('Public surface:\n- files: crates/x | fronts: run | dialects: MF'))
+ret = pm.move_hand_over('T1448-3')
+check('SN-128', 'Move hand-over to done (written task without reviewer): accepted at once, more.notices 1',
+      (ret['notices'], pm.tasks['T1448-3']['state'], pm.submits[0]['state'], pm.submits[0]['accepted'] == pm.submits[0]['submitted'], pm.notices[0]['accepted']),
+      (1, 'done', 'accepted', True, pm.submits[0]['submitted']))
+pm = world(); ret, err = try_submit(pm, doc('Public surface:\n- files: crates/x | fronts: run | dialects: MF'))
+ret = pm.move_pass('T1448-3')
+pm_nw = world(written=False); pm_nw.write_result('T1448', doc(None)); pm_nw.submit('T1448-3')
+ret_nw = pm_nw.move_pass('T1448-3')
+check('SN-129', 'Move pass (review->done): accepts the pending submit before done; non-written has more.notices 0',
+      (ret['notices'], pm.tasks['T1448-3']['state'], pm.notices[0]['state'], ret_nw['notices'], pm_nw.tasks['T1448-3']['state']),
+      (1, 'done', 'accepted', 0, 'done'))
+pm = world(); ret, err = try_submit(pm, doc('Public surface:\n- files: crates/x | fronts: run | dialects: MF'))
+ret = pm.move_put_back('T1448-3')
+check('SN-130', 'Move put_back (review->todo): pending superseded, more.notices 0',
+      (ret['notices'], pm.tasks['T1448-3']['state'], pm.notices[0]['state'], pm.submits[0]['state']), (0, 'todo', 'superseded', 'superseded'))
+pm = world(); pm.tasks['T1448-3']['state'] = 'todo'
+ret = pm.move_other('T1448-3', 'doing')
+check('SN-131', 'Done.more.notices rule: other Move transitions carry 0 and change no notice', (ret['notices'], pm.tasks['T1448-3']['state']), (0, 'doing'))
+pm = world(); ret, err = try_submit(pm, doc('Public surface:\n- files: crates/x | fronts: run | dialects: MF'))
+pm.skip_task('T1448-3')
+check('SN-132', 'skip (leave out) of a task in review: pending superseded', (pm.tasks['T1448-3']['state'], pm.notices[0]['state'], pm.submits[0]['state']), ('skipped', 'superseded', 'superseded'))
+# open_after: later task in review reset to todo by an earlier task's submit
+pm = world(); pm.add_task('T1448-2', 'T1448', 'design', written=False, reviewer=True)
+pm.tasks['T1448-2']['state'] = 'doing'
+pm.write_result('T1448', doc('Public surface:\n- files: crates/x | fronts: run | dialects: MF'))
+pm.submit('T1448-3', commits=['a'])
+pm.submit('T1448-2')
+pm.open_after('T1448', 'design')
+check('SN-133', 'open_after: a later task left review for todo has its pending superseded', (pm.tasks['T1448-3']['state'], pm.notices[0]['state'], pm.submits[0]['state'], pm.tasks['T1448-2']['state']), ('todo', 'superseded', 'superseded', 'review'))
+pm = world(); ret, err = try_submit(pm, doc('Public surface:\n- files: crates/x | fronts: run | dialects: MF'))
+pm.set_issue_state('T1448', 'dropped')
+check('SN-134', 'issue set Dropped: pending submits of its tasks superseded (task state stays review)', (pm.notices[0]['state'], pm.submits[0]['state'], pm.tasks['T1448-3']['state'], pm.issues['T1448']['state']), ('superseded', 'superseded', 'review', 'dropped'))
+pm = world(); ret, err = try_submit(pm, doc('Public surface:\n- files: crates/x | fronts: run | dialects: MF'))
+pm.set_issue_state('T1448', 'blocked')
+check('SN-135', 'issue set Blocked: pending submit stays pending (work resumes)', (pm.notices[0]['state'], pm.submits[0]['state'], pm.tasks['T1448-3']['state']), ('pending', 'pending', 'review'))
+pm = world(); ret, err = try_submit(pm, doc('Public surface:\n- files: crates/x | fronts: run | dialects: MF'))
+pm.set_mode_service_done('T1448-3')
+check('SN-136', 'another task-state writer (SetMode done_by_the_word via Tx::set_item): pending superseded', (pm.tasks['T1448-3']['state'], pm.notices[0]['state']), ('done', 'superseded'))
+pm = world(); ret, err = try_submit(pm, doc('Public surface:\n- files: crates/x | fronts: run | dialects: MF'))
+pm.delivery_give_up('B309')
+check('SN-137', 'delivery::give_up releases assignments only: no task state changes, pending stays pending', (pm.tasks['T1448-3']['state'], pm.notices[0]['state']), ('review', 'pending'))
+# same round resubmit after skip/take_back/put_back (no UNIQUE(task, round))
+pm = world(); ret, err = try_submit(pm, doc('Public surface:\n- files: crates/x | fronts: run | dialects: MF'))
+pm.skip_task('T1448-3'); pm.take_back('T1448-3'); pm.set_state('T1448-3', 'doing')
+pm.submit('T1448-3', commits=['1a2b3c4d5e'])
+check('SN-138', 'skip, take_back then submit again in the same round: accepted, old superseded, new pending, round unchanged',
+      (pm.tasks['T1448-3']['round'], [s['state'] for s in pm.submits], [n['state'] for n in pm.notices], sum(1 for s in pm.submits if s['state'] == 'pending')),
+      (1, ['superseded', 'pending'], ['superseded', 'pending'], 1))
+design = open(repo + '/tools/pm/DESIGN.md').read()
+sec18 = design[design.index('## 18. Public-surface notices'):]
+check('SN-139', 'schema: no UNIQUE(task, round); partial unique index one pending per task',
+      ('UNIQUE (task, round)' not in sec18.split('```sql')[1].split('```')[0], "CREATE UNIQUE INDEX surface_submit_pending ON surface_submit (task) WHERE state = 'pending'" in sec18, pm._index_ok()),
+      (True, True, None))
+board_rs = open(repo + '/tools/pm/api/src/board.rs').read()
+check('SN-140', 'names distinct from board Notice/notices: surface_notices, relevant_notices, SurfaceNotice; board notice kept',
+      ('notices: Vec<Notice>' in board_rs, 'surface_notices' in sec18, 'relevant_notices' in sec18, 'SurfaceNotice' in sec18, '"SurfaceNotice":' in sec18),
+      (True, True, True, True, True))
+# catalog reload state and disappearance
+pm = PM(); s0 = pm.state_string()
+pm.load_catalog(CAT); s1 = pm.state_string()
+pm.load_catalog(CAT + 'tool.extra\tcrates/a\tc\tx\tx\ty\n'); s2 = pm.state_string()
+r = pm.load_catalog(None)
+check('SN-141', 'state hashes tools/pm AND design/interfaces.tsv (reload on main commit); load() without file keeps old catalog',
+      (s0 != s1, s1 != s2, r, pm.catalog_note, 'tool.extra' in pm.catalog), (True, True, None, None, True))
+check('SN-142', 'file removed from main after a load: no request, old catalog stays in force, no SURFACES line',
+      (pm.load_catalog(None), pm.catalog is not None, pm.catalog_note), (None, True, None))
+# SURFACES own line and KINDS
+pm = PM(); pm.load_catalog(CAT); r2 = pm.load_catalog('surface\tpaths\nfoo\tcrates/x\n')
+check('SN-143', 'SURFACES own line: faults joined ; + The one before stays in force (no full stop), SURFACES after WORKFLOW in KINDS',
+      (pm.catalog_note, KINDS.index('SURFACES') == KINDS.index('WORKFLOW') + 1, pm.catalog is not None, len(KINDS), len(merged_kinds())),
+      ('design/interfaces.tsv:1: no column consumers. The one before stays in force', True, True, 30, 33))
+# RETURNED lines get SURFACE (both forms: not told, returns nobody at it)
+pm = world(claims=('tools/pm/**',))
+seed(pm, 'T1447-2', 'T1447', 'files: tools/pm/core/src/a.rs | fronts: run, check | dialects: MF, IBM', commits=('1a2b3c4d5e',))
+w = wake_surface(pm, [('RETURNED', 'T1448-3', 'code')])
+check('SN-144', 'wake: RETURNED line (not told of the return) gets one SURFACE line, words exact',
+      (len(w), w[0]['kind'], w[0]['item'], w[0]['key'], w[0]['text']),
+      (1, 'SURFACE', 'T1448-3', 'code', 'T1447-2 changed what you claim (tools/pm/core/src/a.rs; run, check; MF, IBM; 1a2b3c4d5e): name it in the brief (pm notices tools/pm/core/src/a.rs)'))
+pm = world(claims=('tools/pm/**',))
+seed(pm, 'T1447-2', 'T1447', 'files: tools/pm/core/src/a.rs | fronts: run | dialects: MF', commits=('1a2b3c4d5e',))
+seed(pm, 'T1447-3', 'T1447', 'files: tools/pm/core/src/b.rs | fronts: check | dialects: IBM', commits=('2a2b3c4d5e',))
+w = wake_surface(pm, [('RETURNED', 'T1448-3', 'code')])
+check('SN-145', 'wake: RETURNED line (returns, nobody at it) with 2 notices gives one line with and 1 more',
+      (len(w), w[0]['key'], w[0]['text']), (1, 'code', 'T1447-3 changed what you claim (tools/pm/core/src/b.rs) and 1 more: name them in the brief (pm notices tools/pm/core/src/b.rs)'))
+# dispatch answer keys and term
+pm = world(claims=('tools/pm/**',))
+for i in range(22):
+    seed(pm, f'T{2000+i}-3', f'T{2000+i}', f'files: tools/pm/core/src/f{i}.rs | fronts: run | dialects: MF', commits=(f'{i:010d}',))
+notices, more = pm.relevant('T1448-3')
+ans = dispatch_more(notices, more, pm.issues['T1448']['claims'])
+dl = dispatch_lines('T1448-3', notices, more, pm.issues['T1448']['claims'])
+check('SN-146', 'dispatch answer more: notices, notices_more, notices_term (first claim by ORDER BY pattern)',
+      (ans['notices_more'], ans['notices_term'], dl[-1]), (2, 'tools/pm/**', '  … 2 more: pm notices tools/pm/**'))
+ans_refused = {'error': 'nobody_free'}
+check('SN-147', 'refused dispatch: answer has no notices keys and CLI prints no notices block',
+      ('notices' in ans_refused, 'notices_term' in ans_refused, dispatch_lines('T1448-3', [], 0, [])), (False, False, []))
+# order by number desc; accepted order different from number order; paging no loss
+pm = world(claims=('tools/pm/**',)); pm.add_issue('T1000', []); pm.add_issue('T1001', [])
+for t, iss in [('T1000-3', 'T1000'), ('T1001-3', 'T1001')]:
+    pm.add_task(t, iss, 'code', written=True, reviewer=True); pm.write_result(iss, doc(f'Public surface:\n- files: tools/pm/core/src/{t}.rs | fronts: run | dialects: MF')); pm.submit(t, commits=['a'])
+pm.pass_task('T1001-3')  # #2 accepted first
+pm.pass_task('T1000-3')  # #1 accepted later (accepted order differs from number order)
+first, nxt = pm.search(limit=1)
+rest, nxt2 = pm.search(limit=1, after=nxt)
+allst, _ = pm.search(state='all')
+check('SN-148', 'paging by number: order differs from accepted order, next is last shown number, after gives the rest, none lost',
+      ([n['task'] for n in first], nxt, [n['task'] for n in rest], nxt2, [n['task'] for n in allst]),
+      (['T1001-3'], 2, ['T1000-3'], None, ['T1001-3', 'T1000-3']))
+pm = world()
+try:
+    pm.search(state='bogus'); bad = None
+except Refusal as r:
+    bad = (r.code, r.message, r.status)
+check('SN-149', 'bad state: 400 bad_request with its words', bad, ('bad_request', 'state is accepted, pending, superseded or all.', 400))
+pm = world(claims=('tools/pm/**',))
+for i in range(55):
+    seed(pm, f'T{2000+i}-3', f'T{2000+i}', f'files: tools/pm/core/src/f{i}.rs | fronts: run | dialects: MF', commits=(f'{i:010d}',))
+got200, nxt200 = pm.search(limit=200)
+try:
+    pm.search(limit=201); b201 = None
+except Refusal as r:
+    b201 = (r.code, r.message)
+try:
+    pm.search(after='x'); baft = None
+except Refusal as r:
+    baft = (r.code, r.message)
+check('SN-150', 'boundaries: limit 200 ok, 201 400; after not a number 400', (len(got200), nxt200, b201, baft),
+      (55, None, ('bad_request', 'limit is a number of 1 to 200.'), ('bad_request', 'after is a number.')))
+# valid forms
+pm, ret, err = one_item('files: crates/x | fronts: all | dialects: all')
+check('SN-151', 'valid fronts all stored as the seven in canonical order, dialects all as ["all"]',
+      (err, pm.notices[0]['fronts'], pm.notices[0]['dialects']), (None, FRONTS, ['all']))
+pm, ret, err = one_item('files: crates/x | fronts: run | dialects: MF | codes: none')
+check('SN-152', 'valid codes none: stored [], omitted on the second line', (err, pm.notices[0]['codes'], 'codes:' in notice_line2(pm.notices[0])), (None, [], False))
+pm = world(); pm.write_result('T1448', doc('Public surface: none'))
+pm.submit('T1448-3', commits=['a'])
+pm.add_task('T1448-6', 'T1448', 'code', written=True)
+try:
+    pm.submit('T1448-6', commits=['b']); reused = None
+except Refusal as r:
+    reused = r.details
+pm.write_result('T1448', doc('Public surface: none'))
+r6 = pm.submit('T1448-6', commits=['b'])
+check('SN-153', 'reuse rule with none: second task unchanged Result refused as the first task\'s; own rewritten none accepted 0 notices',
+      (reused, r6['notices'], [s['none'] for s in pm.submits], [s['state'] for s in pm.submits]),
+      (["The Public surface block at line 4 was T1448-3's in version 1 of the Result: write this task's own block, or \"Public surface: none\"."], 0, [1, 1], ['pending', 'pending']))
+pm = world(); ret, err = try_submit(pm, doc('Public surface:\n' + '\n'.join(f'- files: crates/f{i} | fronts: run | dialects: MF' for i in range(20))))
+check('SN-154', 'boundary: 20 items accepted, 20 notices', (err, len(pm.notices)), (None, 20))
+base = '- files: crates/'; tail = ' | fronts: run | dialects: MF'
+line2000 = base + 'a' * (2000 - len(base) - len(tail)) + tail
+pm = world(); ret, err = try_submit(pm, doc('Public surface:\n' + line2000))
+check('SN-155', 'boundary: a line of exactly 2000 characters accepted', (len(line2000), err, len(pm.notices)), (2000, None, 1))
+pm, ret, err = one_item('files: ' + ', '.join(f'crates/f{i}' for i in range(21)) + ' | fronts: run | dialects: MF')
+check('SN-156', 'valid: 21 files accepted (no file-count limit; catalog paths add afterwards)', (err, len(pm.notices[0]['files'])), (None, 21))
+pm = PM(); pm.load_catalog(CAT + 'ir.place.size\tcrates/cobaltite-ir/src\tc\tir; semantics\tx\ty\n')
+pm.add_issue('T1448', ('tools/pm/**',)); pm.add_task('T1448-3', 'T1448', 'code', written=True, reviewer=True, author='lin-zhou')
+ret, err = try_submit(pm, doc('Public surface:\n- surface: ir.place.size | fronts: run | dialects: MF'))
+check('SN-157', 'valid multi-dot surface id ir.place.size from the catalog', (err, pm.notices[0]['surface'], pm.notices[0]['consumers']), (None, 'ir.place.size', ['ir', 'semantics']))
+check('SN-158', 'CLI paging line: terms and options echoed, --after next in place',
+      (cli_more_line([], [], 42), cli_more_line(['tools/pm/**'], ['--limit', '10'], 42)),
+      ('… more: pm notices --after 42', '… more: pm notices tools/pm/** --limit 10 --after 42'))
+pm = world(claims=('tools/pm/**',)); pm.add_issue('T2000', []); pm.add_issue('T2001', [])
+seed(pm, 'T2000-3', 'T2000', 'files: tools/pm/core/src/a.rs | fronts: run | dialects: MF')
+seed(pm, 'T2001-3', 'T2001', 'files: tools/pm/core/src/b.rs | fronts: run | dialects: MF')
+pm.sprints['S1'] = ['T2000']; pm.deliveries['B1'] = ['T2001']
+check('SN-159', 'with=notices for a delivery: notices of the tasks of the issues it carries', [n['task'] for n in pm.item_notices('delivery', 'B1')], ['T2001-3'])
+check('SN-160', 'with=notices for a sprint: notices of the tasks of its issues', [n['task'] for n in pm.item_notices('sprint', 'S1')], ['T2000-3'])
+dlv = pm.item_notices('delivery', 'B1')
+check('SN-161', 'pm show B###: delivery answer notices printed as heading and two lines; empty hidden',
+      (show_lines(dlv)[0], show_lines(dlv)[1].split(' ')[1], show_lines([])), ('Public-surface notices: 1', 'T2001-3', []))
+rows, faults = parse_catalog("surface\tpaths\tconsumers\tx\ngrammar.cobol\tcrates/a\tx\n")
+check('SN-162', 'catalog row with too many columns: <n> columns, the header has <m>.', faults, ['design/interfaces.tsv:2: 3 columns, the header has 4.'])
+pm, ret, err = one_item('files: crates/x | fronts: none | dialects: none')
+check('SN-163', 'CLI empty messages and none/all fields on the notice line',
+      (cli_empty([], False), cli_empty([], True), cli_empty(['nope/nothing'], False), ' · none · none · ' in notice_line(pm.notices[0])),
+      ('No surface notices yet.', 'No surface notice matches.', 'No surface notice matches nope/nothing.', True))
+# screen labels and relevant assembly equals surface::relevant(task)
+LABELS = {'run': '运行', 'compiled': '编译', 'java': 'Java', 'check': '检查', 'lint': '静态检查', 'graph': '图分析', 'format': '格式化'}
+pm = world(claims=('tools/pm/**',))
+seed(pm, 'T1448-2', 'T1448', 'files: tools/pm/core/src/a.rs | fronts: run | dialects: MF')
+seed(pm, 'T1447-2', 'T1447', 'files: tools/pm/core/src/b.rs | fronts: run | dialects: MF')
+pm.set_state('T1448-3', 'doing'); pm.write_result('T1448', doc('Public surface:\n- files: tools/pm/core/src/c.rs | fronts: run | dialects: MF'))
+pm.submit('T1448-3', commits=['c'])
+surf = [n for n in pm.issue_notices('T1448') if n['state'] == 'accepted' and n['task'] != 'T1448-3']
+rel = pm.issue_relevant('T1448')
+assembled = sorted(surf + rel, key=lambda n: n['number'], reverse=True)
+ours, more = pm.relevant('T1448-3')
+check('SN-164', 'screen labels for all seven fronts and states; task page relevant assembled from surface_notices + relevant_notices equals surface::relevant(task)',
+      (sorted(LABELS), LABEL['pending'], LABEL['accepted'], LABEL['superseded'], [n['number'] for n in assembled] == [n['number'] for n in ours], more),
+      (sorted(FRONTS), '待评审', '已公告', '已取代', True, 0))
+side_rs = open(repo + '/tools/pm/core/src/ledger/side.rs').read()
+check('SN-165', 'side.rs elsewhere: today neither table is written to the ledger files; DESIGN 18.2/18.8 add both names with the reason',
+      ('surface_submit' in side_rs, 'elsewhere' in sec18, 'surface_notice' in sec18, 'each_table_of_an_item_is_written' in sec18, 'core/tests/changes.rs::the_list_of_tables_is_that_of_the_database' in sec18),
+      (False, True, True, True, True))
 
 print(f"\nSUMMARY: {len(PASS) + len(FAIL)} rows, {len(PASS)} MODEL PASS, {len(FAIL)} MODEL FAIL")
 if FAIL:
