@@ -2,6 +2,7 @@
 # "sometimes: " the order of two processes or the time decides, so the line stays when nothing differs. It is for each difference of the way but a panic, no end or no program.
 java out	apps/cobaltite-cli/tests/copied_text.rs::a_when_which_replace_writes_twice#6f94788d	a WHEN which REPLACE writes in two EVALUATE has one place: Java takes the subject of the first for both, a defect (CPT-044)
 java out	apps/cobaltite-cli/tests/input.rs::compiled_for_the_jvm_or_natively#b07462b5	$IF tells code for the JVM from native code: not a defect
+java out	apps/cobaltite-cli/tests/guide_from_2_3_to_9_0.rs::the_remedies_of_the_page#f12a272e	$IF tells code for the JVM from native code: not a defect
 java out	crates/cobaltite-interp/tests/micro_focus.rs::compiled_as_native_code#19c6a030	$IF tells code for the JVM from native code: not a defect
 java out	crates/cobaltite-interp/tests/micro_focus.rs::compiled_as_native_code#d11dbe0c	$IF tells code for the JVM from native code: not a defect
 java out	crates/cobaltite-parser/tests/dialects.rs::constants_which_micro_focus_defines#8bf7a15d	$IF tells code for the JVM from native code: not a defect
