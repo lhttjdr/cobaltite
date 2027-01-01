@@ -8869,6 +8869,7 @@ END PROGRAM S.
 1
 --- told
 warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 2 times)
+warning: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start (reached 2 times)
 
 === CTL-394 MF without LOCAL-STORAGE, IBM without RECURSIVE: the program of CTL-387 (HRLHLHPDF40F (ED 7.0 en); lyz1742953030681 (VC 12.0 en), table 1; Enterprise COBOL 6.4 Language Reference, p. 203)
 --- status 0 dialect MF run yes compiled yes java yes
@@ -9024,7 +9025,7 @@ K = 7
 END
 --- not yet not supported in Java: EXHIBIT CHANGED, not yet
 
-=== CTL-400 MF with REENTRANT"1" and "2", a program without LOCAL-STORAGE: the program of CTL-387 (HRLHLHPDF40F (ED 7.0 en); lyz1742953030681 (VC 12.0 en), table 1)
+=== CTL-400 MF with REENTRANT"1", a program without LOCAL-STORAGE: the program of CTL-387 (HRLHLHPDF40F (ED 7.0 en); lyz1742953030681 (VC 12.0 en), table 1)
 --- status 0 dialect MF run yes compiled yes java yes
 $SET REENTRANT"1"
 IDENTIFICATION DIVISION.
@@ -9309,7 +9310,7 @@ IN
 warning: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start (reached 1 times)
 
 === CTL-420 MF, IBM: programs with S as in CTL-415, in which each use has a SET, a VARYING or a SEARCH ALL before it on every way: SET first; PERFORM VARYING X in line and of a paragraph; SET in both branches of an IF; SET in one paragraph, T(X) in two PERFORMs of another; SEARCH ALL, then SET N TO X; SEARCH behind SET (Enterprise COBOL 6.4 Language Reference, pp. 74, 203; HRLHLHPDFC01 (ED 2.1 en); ours: how it is known)
---- status 0 dialect MF run yes compiled yes java yes
+--- status 0 dialect MF run yes compiled yes java yes quiet yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -9392,7 +9393,7 @@ A
 the index Y is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET Y before T is used, such as SET Y TO 1 at the start
 
 === CTL-422 GC: SET N TO X in a call which did not SET X, X of a table in LOCAL-STORAGE; MF: the index of a table in WORKING-STORAGE (measured with cobc 3.2; HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en))
---- status 0 dialect GC run yes compiled yes java yes
+--- status 0 dialect GC run yes compiled yes java yes quiet yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -9494,7 +9495,7 @@ END PROGRAM S.
 warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 2 times)
 
 === CTL-425 RM/COBOL and ISO:1985 (built-in rules): a program with a LOCAL-STORAGE SECTION has a table T of 5 in LOCAL-STORAGE with index X and is called twice; X is SET in the first CALL only, both CALLs do `SET N TO X DISPLAY N`; a second program does not SET X and does `SET N TO X DISPLAY N`, `T(X)` and `SEARCH T AT END`. ACUCOBOL-GT and NonStop with `--rules GC`, Hitachi with `--rules GC`, ISO:2002 and Fujitsu with their rules: only `SET N TO X DISPLAY N` without SET is asserted (status 0, nothing told) (GnuCOBOL measured with cobc 3.2 (CTL-396); HRLHLHPDF40F (ED 7.0 en) and Enterprise COBOL 6.4 Language Reference, p. 203, for the two dialects whose pages speak of an index of each call; measured on the binary today: 1 in GnuCOBOL and ISO 1985 (initial_values), 538976288 in RM/COBOL, 0 in Hitachi; for these dialects no page was read on an index before SET)
---- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- status 0 dialect ISO:1985 run yes compiled yes java yes quiet yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.

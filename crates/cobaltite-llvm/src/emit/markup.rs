@@ -50,7 +50,20 @@ impl Entries {
     /// its items.
     fn root(&mut self, p: &Place) -> u32 {
         let at = self.item(p);
-        let values = p.subscripts.iter().map(|s| self.number(&s.value)).collect();
+        let values = p
+            .subscripts
+            .iter()
+            .map(|s| match &s.index {
+                Some(index) => self.add(Entry::Subscript {
+                    value: s.value.clone(),
+                    index: index.clone(),
+                    max: s.max,
+                    is_asked: s.is_asked,
+                    table: p.name.clone(),
+                }),
+                None => self.number(&s.value),
+            })
+            .collect();
         self.subscripts.push((at, values));
         at
     }
@@ -152,7 +165,7 @@ impl Gen<'_> {
             .map(|e| match e {
                 Entry::Place(p) | Entry::Area(cobaltite_ir::Argument { place: p, .. }) => CicsPlace { name: p.name.clone(), kind: self.t.kind(&p.kind), size: p.size as u64 },
                 // A number has no kind of its own.
-                Entry::Number(_) => CicsPlace { name: String::new(), kind: u32::MAX, size: 0 },
+                Entry::Number(_) | Entry::Subscript { .. } => CicsPlace { name: String::new(), kind: u32::MAX, size: 0 },
             })
             .collect();
         let index = self.t.meta.markup.len();

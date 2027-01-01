@@ -1127,6 +1127,9 @@ fn program<'a>(
     l.keeps_numbers_of_based();
     // Without a use of a switch it does not matter which kind the program has.
     let (own_switches, iso_switches) = l.switches.borrow().as_ref().map_or((p.settings.own_switches, p.settings.iso_switches), |(kind, _)| *kind);
+    let local = crate::lower::merged(std::mem::take(&mut l.local));
+    let declared_counts = l.declared_counts();
+    let frames = l.frame_ranges(&local);
     let mut program = Program {
         called_names: l.called_names.take(),
         cut_name: matches!(unit, Unit::Program).then(|| cut_name(p)).flatten(),
@@ -1194,11 +1197,11 @@ fn program<'a>(
         unused_half: p.settings.rules.dialect().unused_half,
         ebcdic: p.settings.rules.storage.ebcdic == Some(true),
         source_encoding: l.source_encoding(),
-        local: crate::lower::merged(std::mem::take(&mut l.local)),
+        local,
         unset_indexes: std::mem::take(&mut l.unset_indexes),
         shared,
-        declared_counts: l.declared_counts(),
-        frames: l.frame_ranges(),
+        declared_counts,
+        frames,
         count_frames: l.count_frames(),
         blocks: std::mem::take(&mut l.blocks),
         hostfd_implicit,

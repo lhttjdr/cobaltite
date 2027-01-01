@@ -124,10 +124,49 @@ fn first_word(node: &Tree, skip: &[&str]) -> Option<String> {
         .map(|w| w.to_uppercase())
 }
 
+/// The child nodes of `node`, without the words and empty parts.
+fn children(node: &Tree) -> Vec<Rc<Tree>> {
+    node.children().into_iter().filter(|c| c.is_node()).collect()
+}
+
+/// Whether the expression `node` is the index itself or a sum or difference which begins with it, walking the tree as
+/// `cobaltite_ir::value_begins_with` walks the expression it makes (T1350). The text alone does not do: `X+1` without
+/// spaces has one word, and an index-name can itself end in a hyphen and digits.
+fn expression_begins_with(name: &str, node: &Tree) -> bool {
+    let kids = children(node);
+    match node.name().unwrap_or_default() {
+        "to" | "from" => {
+            let inner: Vec<_> = kids.into_iter().filter(|c| c.name() != Some("pointerCoercion")).collect();
+            match inner.as_slice() {
+                [one] => expression_begins_with(name, one),
+                _ => false,
+            }
+        }
+        // Wrappers which add no operator.
+        "arithmeticExpression" | "bitwiseInclusiveDisjunction" | "bitwiseExclusiveDisjunction" | "bitwiseConjunction" | "shifted"
+        | "nested" | "identifierAtom" => match kids.as_slice() {
+            [one] => expression_begins_with(name, one),
+            _ => false,
+        },
+        // The leftmost term, before the additions and subtractions.
+        "expression" => match kids.first() {
+            Some(first) => expression_begins_with(name, first),
+            None => false,
+        },
+        // Only alone, without `*`, `/`, `**` or a sign, which does not begin with the index.
+        "term" | "factor" | "base" => match kids.as_slice() {
+            [one] => expression_begins_with(name, one),
+            _ => false,
+        },
+        "identifier" => first_word(node, &[]).is_some_and(|w| w == name),
+        _ => false,
+    }
+}
+
 /// Whether the value in `value` is the index itself or begins with it.
 fn begins_with(model: &Model, owner: ProgramId, index: usize, value: &Tree) -> bool {
     let name = model.programs[owner].indexes[index].name.to_uppercase();
-    first_word(value, &["TO", "FROM", "="]).is_some_and(|w| w == name || w.starts_with(&format!("{name}(")) || w.starts_with(&format!("{name}.")))
+    expression_begins_with(&name, value)
 }
 
 /// Whether the use is a use of the index which happens before the step gives it a value: the FROM of a PERFORM VARYING and the

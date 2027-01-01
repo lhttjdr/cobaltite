@@ -1115,19 +1115,20 @@ END PROGRAM S.
 
 警告の文は `the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start`、表に関するときは `the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start` である。行 `warning: <text> (reached N times)` はプログラムの出力の後に出る。`run`、コンパイルしたプログラム、Java は終わりに出す。`run --json` は初めて使った位置とともに出す。添字（表の内でも外でも）と `SEARCH` は `for T`、他の使用は `before it is used` と言う。
 
-例 1、前の CALL が終わったところから続くプログラム：
+例 1、LINKAGE の表の指標をある CALL で SET し、次の CALL で使うプログラム：
 
 ```cobol
        IDENTIFICATION DIVISION.
-       PROGRAM-ID. MAIN1.
+       PROGRAM-ID. M.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 A PIC X(5) VALUE "12345".
        PROCEDURE DIVISION.
            CALL "S" USING A
            CALL "S" USING A
+           CALL "S" USING A
            STOP RUN.
-       END PROGRAM MAIN1.
+       END PROGRAM M.
        IDENTIFICATION DIVISION.
        PROGRAM-ID. S.
        DATA DIVISION.
@@ -1145,7 +1146,7 @@ END PROGRAM S.
        END PROGRAM S.
 ```
 
-`1` を表示し、2 回目の CALL は `SET X UP BY 1` について次を出す：
+`1` を表示し、2 回目の CALL が `SET X UP BY 1` について次を告げる：
 
 ```
 warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)
@@ -1157,11 +1158,86 @@ warning: the index X is used, but was not SET since this call began: each call h
 the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start
 ```
 
-対処法は値を WORKING-STORAGE に保存することである。`01 KEPT PIC 9(5) VALUE 1.`、始めに `SET X TO KEPT`、GOBACK の前に `SET KEPT TO X`。`1`、`2`、`3` を表示する。各 CALL の始めに `SET X TO 1` すれば、メッセージのとおり、状態 0 で終わり何も告げない。
-
-例 2、`SEARCH` の前に `SET` がない場合：
+対処法は値を WORKING-STORAGE に保存することである。`01 KEPT PIC 9(5) VALUE 1.`、始めに `SET X TO KEPT`、GOBACK の前に `SET KEPT TO X`。状態 0 で終わり、何も告げず、`1`、`2`、`3` を表示する：
 
 ```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(5) VALUE "12345".
+       PROCEDURE DIVISION.
+           CALL "S" USING A
+           CALL "S" USING A
+           CALL "S" USING A
+           STOP RUN.
+       END PROGRAM M.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC 9 VALUE 0.
+       01 KEPT PIC 9(5) VALUE 1.
+       LOCAL-STORAGE SECTION.
+       01 L PIC X.
+       LINKAGE SECTION.
+       01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+       PROCEDURE DIVISION USING G.
+           SET X TO KEPT
+           IF D = 0 SET X TO 1 ELSE SET X UP BY 1 END-IF
+           MOVE 1 TO D
+           DISPLAY T(X)
+           SET KEPT TO X
+           GOBACK.
+       END PROGRAM S.
+```
+
+各 CALL の始めに `SET X TO 1` すれば、メッセージのとおり、状態 0 で終わり、何も告げず、同じ結果を表示する：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(5) VALUE "12345".
+       PROCEDURE DIVISION.
+           CALL "S" USING A
+           CALL "S" USING A
+           CALL "S" USING A
+           STOP RUN.
+       END PROGRAM M.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 L PIC X.
+       LINKAGE SECTION.
+       01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+       PROCEDURE DIVISION USING G.
+           SET X TO 1
+           IF D = 0 SET X TO 1 ELSE SET X UP BY 1 END-IF
+           MOVE 1 TO D
+           DISPLAY T(X)
+           GOBACK.
+       END PROGRAM S.
+```
+
+例 2、2 回目の CALL で `SEARCH` の前に `SET` がない場合：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(5) VALUE "12345".
+       PROCEDURE DIVISION.
+           CALL "S" USING A
+           DISPLAY "--"
+           CALL "S" USING A
+           STOP RUN.
+       END PROGRAM M.
        IDENTIFICATION DIVISION.
        PROGRAM-ID. S.
        DATA DIVISION.
@@ -1180,13 +1256,44 @@ the index X is used for T, but was not SET since this call began: each call has 
        END PROGRAM S.
 ```
 
-2 回目の CALL は `SEARCH` で止まり（当方の停止、状態 3）、次を出す：
+1 回目の CALL は要素を見つけて `F` を表示し、呼ぶ側が `--` を表示する。2 回目の CALL は `SEARCH` で止まり（当方の停止、状態 3）、次を出す：
 
 ```
 the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start
 ```
 
-`END` も `F` も表示しない。`SEARCH` の前に `SET X TO 1` があれば状態 0 で終わり何も告げない。
+その CALL では `END` も `F` も表示しない。各 CALL の `SEARCH` の前に `SET X TO 1` があれば、状態 0 で終わり、何も告げず、`F`、`--`、`F` を表示する：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(5) VALUE "12345".
+       PROCEDURE DIVISION.
+           CALL "S" USING A
+           DISPLAY "--"
+           CALL "S" USING A
+           STOP RUN.
+       END PROGRAM M.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 L PIC X.
+       LINKAGE SECTION.
+       01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+       PROCEDURE DIVISION USING G.
+           ADD 1 TO D
+           IF D = 1 SET X TO 2 END-IF
+           SET X TO 1
+           SEARCH T AT END DISPLAY "END"
+           WHEN T(X) = 3 DISPLAY "F" END-SEARCH
+           GOBACK.
+       END PROGRAM S.
+```
 
 **`OLDINDEX` では** 9000 回の表は CALL の始めに 8224（2 つの空白）で、表の内側にある。添字として使うと（`MOVE ... TO T(X)`）T のための文を出し `T(8224)` を変える。今と同じ。`SEARCH` は例 2 のとおり止まる（状態 3）。これは当方の決めであり、SET の前の指標の値を述べるページはない。
 

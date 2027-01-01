@@ -126,6 +126,7 @@ impl<'a> Translator<'a> {
             for (to, value) in computed.iter().filter(|(to, _)| !counter.is_some_and(|c| same(c, to))) {
                 let code = self.assignment(to, value, false)?;
                 self.method.line(code + ";");
+                self.mark_index_set(to, value)?;
             }
             self.method.searches -= 1;
             self.method.close("");

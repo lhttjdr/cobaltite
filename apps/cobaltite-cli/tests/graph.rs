@@ -3911,6 +3911,22 @@ fn project_of(test: &str, files: &[(&str, &str)]) -> PathBuf {
     root
 }
 
+/// The same with a dialect of its own (MF, IBM), whose rules decide whether a program is recursive.
+fn project_in_dialect(test: &str, dialect: &str, files: &[(&str, &str)]) -> PathBuf {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-{test}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(
+        root.join("cobaltite.toml"),
+        format!("[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n"),
+    )
+    .unwrap();
+    for (name, text) in files {
+        std::fs::write(root.join("src").join(name), text).unwrap();
+    }
+    root
+}
+
 /// Comment lines in a command of CICS, in fixed format: their words are no options, and an apostrophe opens no literal
 /// (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 319, 428).
 #[test]
@@ -6157,23 +6173,25 @@ fn any_length_graph() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// CTL-399: what a `SET` gives an index of each call does not reach the next CALL (T1350). An index of a table in LINKAGE is kept
-/// across calls of a program which is not recursive (S), and is not kept in a program with a LOCAL-STORAGE SECTION (R).
+/// CTL-399: what a `SET` gives an index of each call does not reach the next CALL (T1350). The programs are those of
+/// CTL-387 (MF with LOCAL-STORAGE), CTL-393 (IBM with RECURSIVE) and CTL-394 (MF without LOCAL-STORAGE, IBM without
+/// RECURSIVE), which `SET X UP BY 1` in all CALLs but the first.
 #[test]
 fn index_of_each_call_reaches_hrlhlhpdf40f() {
-    let source = "\
+    let mf_recursive = "\
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
 WORKING-STORAGE SECTION.
 01 A PIC X(5) VALUE \"12345\".
 PROCEDURE DIVISION.
-CALL \"R\" USING A
+CALL \"S\" USING A
+CALL \"S\" USING A
 CALL \"S\" USING A
 STOP RUN.
 END PROGRAM M.
 IDENTIFICATION DIVISION.
-PROGRAM-ID. R.
+PROGRAM-ID. S.
 DATA DIVISION.
 WORKING-STORAGE SECTION.
 01 D PIC 9 VALUE 0.
@@ -6190,7 +6208,50 @@ END-IF
 MOVE 1 TO D
 DISPLAY T(X)
 GOBACK.
-END PROGRAM R.
+END PROGRAM S.
+";
+    let ibm_recursive = "\
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(5) VALUE \"12345\".
+PROCEDURE DIVISION.
+CALL \"S\" USING A
+CALL \"S\" USING A
+CALL \"S\" USING A
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S IS RECURSIVE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC 9 VALUE 0.
+LINKAGE SECTION.
+01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+PROCEDURE DIVISION USING G.
+IF D = 0
+SET X TO 1
+ELSE
+SET X UP BY 1
+END-IF
+MOVE 1 TO D
+DISPLAY T(X)
+GOBACK.
+END PROGRAM S.
+";
+    let mf_shared = "\
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(5) VALUE \"12345\".
+PROCEDURE DIVISION.
+CALL \"S\" USING A
+CALL \"S\" USING A
+CALL \"S\" USING A
+STOP RUN.
+END PROGRAM M.
 IDENTIFICATION DIVISION.
 PROGRAM-ID. S.
 DATA DIVISION.
@@ -6209,41 +6270,47 @@ DISPLAY T(X)
 GOBACK.
 END PROGRAM S.
 ";
-    let root = project_of("index_of_each_call", &[("index.cbl", source)]);
-    let out = root.join("out");
-    analyze(&root, &out);
-    let graph = read_text(&out.join("graph.ndjson"));
-    let values: Vec<serde_json::Value> = graph.lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
-    let statements: Vec<&serde_json::Value> = values
-        .iter()
-        .filter(|v| v["type"] == "node" && v["labels"].as_array().is_some_and(|a| a.iter().any(|x| x == "Statement")))
-        .collect();
-    let statement = |program: &str, text: &str| {
-        statements
+    let check = |name: &str, dialect: &str, source: &str, kept: bool| {
+        let root = project_in_dialect(name, dialect, &[("index.cbl", source)]);
+        let out = root.join("out");
+        analyze(&root, &out);
+        let graph = read_text(&out.join("graph.ndjson"));
+        let values: Vec<serde_json::Value> = graph.lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
+        let statements: Vec<&serde_json::Value> = values
             .iter()
-            .find(|v| v["id"].as_str().is_some_and(|id| id.starts_with(&format!("statement:{program}/"))) && v["properties"]["text"] == text)
-            .and_then(|v| v["id"].as_str())
-            .unwrap_or_else(|| panic!("no statement {text} of {program}"))
+            .filter(|v| v["type"] == "node" && v["labels"].as_array().is_some_and(|a| a.iter().any(|x| x == "Statement")))
+            .collect();
+        let statement = |text: &str| {
+            statements
+                .iter()
+                .find(|v| v["id"].as_str().is_some_and(|id| id.starts_with("statement:S/")) && v["properties"]["text"] == text)
+                .and_then(|v| v["id"].as_str())
+                .unwrap_or_else(|| panic!("{name}: no statement {text} of S"))
+        };
+        let reaches = |from: &str, to: &str| {
+            values.iter().any(|v| {
+                v["type"] == "relationship" && v["label"] == "REACHES" && v["start"]["id"] == from && v["end"]["id"] == to
+            })
+        };
+        let writers = |statement: &str| -> Vec<String> {
+            values
+                .iter()
+                .filter(|v| v["type"] == "relationship" && v["label"] == "DEFINES_INTO" && v["start"]["id"] == statement)
+                .filter_map(|v| v["end"]["id"].as_str().map(str::to_string))
+                .collect()
+        };
+        let (set, up) = (statement("SET X TO 1"), statement("SET X UP BY 1"));
+        assert!(!writers(set).is_empty(), "{name}: SET X TO 1 has no Definitions vertex");
+        assert_eq!(
+            writers(set).iter().any(|d| reaches(d, up)),
+            kept,
+            "{name}: the SET of one CALL {} reach SET X UP BY 1 of the next CALL",
+            if kept { "has to" } else { "must not" }
+        );
+        let _ = std::fs::remove_dir_all(&root);
     };
-    let reaches = |from: &str, to: &str| {
-        values.iter().any(|v| {
-            v["type"] == "relationship"
-                && v["label"] == "REACHES"
-                && v["start"]["id"] == from
-                && v["end"]["id"] == to
-        })
-    };
-    let writers = |statement: &str| -> Vec<String> {
-        values
-            .iter()
-            .filter(|v| v["type"] == "relationship" && v["label"] == "DEFINES_INTO" && v["start"]["id"] == statement)
-            .filter_map(|v| v["end"]["id"].as_str().map(str::to_string))
-            .collect()
-    };
-    let (r_set, r_up) = (statement("R", "SET X TO 1"), statement("R", "SET X UP BY 1"));
-    assert!(!writers(r_set).is_empty(), "SET X TO 1 of R has no Definitions vertex");
-    assert!(!writers(r_set).iter().any(|d| reaches(d, r_up)), "R: the SET of one CALL reaches SET X UP BY 1 of the next CALL");
-    let (s_set, s_up) = (statement("S", "SET X TO 1"), statement("S", "SET X UP BY 1"));
-    assert!(writers(s_set).iter().any(|d| reaches(d, s_up)), "S: the SET of one CALL has to reach SET X UP BY 1 of the next CALL");
-    let _ = std::fs::remove_dir_all(&root);
+    check("index-of-each-call-ctl387-mf", "mf", mf_recursive, false);
+    check("index-of-each-call-ctl393-ibm", "ibm", ibm_recursive, false);
+    check("index-of-each-call-ctl394-mf", "mf", mf_shared, true);
+    check("index-of-each-call-ctl394-ibm", "ibm", ibm_shared, true);
 }

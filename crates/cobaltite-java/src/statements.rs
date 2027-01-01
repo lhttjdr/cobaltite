@@ -135,9 +135,14 @@ fn after_looks(look: &Option<String>, code: &str) -> Vec<String> {
     look.iter().map(|l| format!("Cobol.done({l})")).chain([code.to_string()]).collect()
 }
 
+/// What is set before the loop: the reset of the item, without the byte of an index of each call which the VALUE gives.
+fn declares(v: &Varying) -> Vec<String> {
+    after_looks(&v.reach_first, &v.reset)
+}
+
 /// What is set before the loop: the reset of the item, and the byte of an index of each call which this SET sets.
 fn reset_lines(v: &Varying) -> Vec<String> {
-    let mut out = after_looks(&v.reach_first, &v.reset);
+    let mut out = declares(v);
     if let Some(mark) = &v.mark_reset {
         out.push(mark.clone());
     }
@@ -247,10 +252,18 @@ impl<'a> Translator<'a> {
 
     pub fn condition(&self, node: &Rc<Tree>) -> Result<&'a Condition> {
         let ends = self.ends.get(&key(&position(node)));
-        // Not that of a value for a RETURN-CODE whose size is not told, which PERFORM VARYING compares before its own.
+        // Not that of a value for a RETURN-CODE whose size is not told, which PERFORM VARYING compares before its own; and not the
+        // branch which serial SEARCH runs first on the byte of an index of each call (T1350), which comes before its loop test.
         let is_own = |c: &Condition| !matches!(c, Condition::Or(a, _) if matches!(&**a, Condition::Numbers(Expression::Item(p), ..) if p.name == cobaltite_ir::RETURN_CODE_NUMBER));
+        let is_flag = |c: &Condition| match c {
+            Condition::Texts(Operand::Item(p), Relation::Equal, Operand::Text(t)) if p.item.is_none() && t.len() == 1 && t[0] == b'0' => {
+                let owner = self.world.owner(self.id, p.area);
+                self.world.all[owner].1.is_unset_flag(p.address)
+            }
+            _ => false,
+        };
         let found = ends.into_iter().flatten().find_map(|e| match e {
-            End::Branch { condition, .. } if is_own(condition) => Some(condition),
+            End::Branch { condition, .. } if is_own(condition) && !is_flag(condition) => Some(condition),
             _ => None,
         });
         found.map_or_else(|| unsupported(node), Ok)
@@ -527,7 +540,7 @@ impl<'a> Translator<'a> {
                     self.method.line(format!("{taken}.back();"));
                 }
             }
-            Operation::Compute { value, stores, checked: false, unchecked, .. } => self.undefined_by(*unchecked, |t| t.compute(value, stores))?,
+            Operation::Compute { value, stores, checked: false, unchecked, .. } => self.undefined_by(*unchecked, |t| t.compute(value, stores, s.is_node_named("setStatement")))?,
             // [MF] SWITCH-TYPE"1": with more than one program a switch which one sets is its own, which the
             // switches of all programs together here are not (HRCDRHCDIR6V).
             Operation::Switch { .. } if self.ir.own_switches && self.world.all.len() > 1 => {
@@ -1023,7 +1036,7 @@ impl<'a> Translator<'a> {
                     let shared = shared.as_deref();
                     reach = self.undefined_by(*unchecked, |t| t.compute_checked(value, stores, s, None, succeeded.as_ref(), shared))?;
                 }
-                Operation::Compute { value, stores, checked: false, unchecked, .. } => self.undefined_by(*unchecked, |t| t.compute(value, stores))?,
+                Operation::Compute { value, stores, checked: false, unchecked, .. } => self.undefined_by(*unchecked, |t| t.compute(value, stores, false))?,
                 Operation::Compute { value, stores, checked: true, unchecked, .. } => {
                     let adds = crate::unused_half::only_adds(*unchecked);
                     let shared = shared.as_deref();
@@ -1062,7 +1075,7 @@ impl<'a> Translator<'a> {
             let test = self.test(condition, false)?.code;
             self.method.open(&format!("if ({test})"));
             self.begin_operation(o, s)?;
-            self.undefined_by(*unchecked, |t| t.compute(value, stores))?;
+            self.undefined_by(*unchecked, |t| t.compute(value, stores, false))?;
             self.method.close(" else {");
             self.method.indent += 1;
         } else {
@@ -1072,7 +1085,7 @@ impl<'a> Translator<'a> {
         for o in operations {
             self.begin_operation(o, s)?;
             match o {
-                Operation::Compute { value, stores, checked: false, unchecked, .. } => self.undefined_by(*unchecked, |t| t.compute(value, stores))?,
+                Operation::Compute { value, stores, checked: false, unchecked, .. } => self.undefined_by(*unchecked, |t| t.compute(value, stores, false))?,
                 Operation::Divide { dividend, divisor, quotient, remainder, of_stored, checked: false, unchecked } if !quotient.rounded => {
                     self.undefined_by(*unchecked, |t| t.divide(dividend, divisor, &quotient.to, remainder, *of_stored))?;
                 }
@@ -1134,7 +1147,7 @@ impl<'a> Translator<'a> {
 
     /// Sets the byte `xIsSet` when an index of each call is given a value, unless the value is the index itself or
     /// begins with it (T1350).
-    fn mark_index_set(&mut self, to: &Place, value: &Expression) -> Result<()> {
+    pub(crate) fn mark_index_set(&mut self, to: &Place, value: &Expression) -> Result<()> {
         if let Some((set, _)) = self.unset_index_set(to) {
             if !cobaltite_ir::value_begins_with(to, value) {
                 self.method.line(format!("{set} = true;"));
@@ -1143,7 +1156,7 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
-    fn compute(&mut self, value: &'a Expression, stores: &'a [Store]) -> Result<()> {
+    fn compute(&mut self, value: &'a Expression, stores: &'a [Store], mark: bool) -> Result<()> {
         if self.is_hexadecimal(value, stores) && !self.unchecked.is_cut() {
             // Only IBM has hexadecimal floating point, whose rules cut; the stores of that code are not checked.
             return self.no("a size error without ON SIZE ERROR, whose value is undefined, with hexadecimal floating point");
@@ -1161,7 +1174,9 @@ impl<'a> Translator<'a> {
                     let code = t.assignment(&s.to, value, s.rounded);
                     t.unchecked = before;
                     t.method.line(code? + ";");
-                    t.mark_index_set(&s.to, value)?;
+                    if mark {
+                        t.mark_index_set(&s.to, value)?;
+                    }
                     Ok(())
                 });
             }
@@ -1183,7 +1198,10 @@ impl<'a> Translator<'a> {
                     let code = t.assignment(&s.to, with.unwrap_or(&same), s.rounded);
                     t.unchecked = before;
                     t.method.line(code? + ";");
-                    t.mark_index_set(&s.to, with.unwrap_or(&same))?;
+                    if mark {
+                        // Without its own `with`, every store gets `value`, which is what the IR judges the flag by.
+                        t.mark_index_set(&s.to, with.unwrap_or(value))?;
+                    }
                     Ok(())
                 })?;
             }
@@ -2505,7 +2523,17 @@ impl<'a> Translator<'a> {
             let with_inner = |first: Vec<String>| {
                 if are_local { first.join(", ") } else { [first, inner.clone()].concat().join(", ") }
             };
-            let reset = if i == 0 || are_local { with_inner(reset_lines(v)) } else { String::new() };
+            // A declaration list of `for` cannot hold an assignment: the byte of an index of each call is set before the loop.
+            let reset = if are_local {
+                if let Some(mark) = &v.mark_reset {
+                    self.method.line(format!("{mark};"));
+                }
+                with_inner(declares(v))
+            } else if i == 0 {
+                with_inner(reset_lines(v))
+            } else {
+                String::new()
+            };
             let header = format!("for ({reset}; {}; {})", v.go_on, with_inner(after_looks(&v.reach_step, &v.step)));
             self.at_part(&all[i], |t| t.method.open(&header));
         }

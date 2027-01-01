@@ -12,6 +12,8 @@ cobaltite java --dialect MF MAIN.cbl -o generated
 
 | プログラムにあるもの | 以前の版が作った Java | 現在の Java（`cobaltite run` と同じ） |
 | --- | --- | --- |
+| `LOCAL-STORAGE` または `LINKAGE` の表の指標を `CALL` から次の `CALL` に保つ：`LOCAL-STORAGE SECTION` のある Micro Focus、`RECURSIVE` の IBM、メソッド。または `SET … TO`、`PERFORM VARYING` の FROM、`SEARCH ALL` が値を与える前に使う | 指標はすべての呼び出しに共通の 1 フィールドで、前の呼び出しの値を保ち、再帰呼び出しは内側の呼び出しの指標を使った | 呼び出しごとに自分の指標を持ち、その呼び出しが `SET` していない指標は警告を出すか実行を止める。[`LOCAL-STORAGE` または `LINKAGE` の表の指標](calls.md)を参照 |
+| Micro Focus：`ALTER` のある再帰プログラムまたはメソッド、独立セグメントのあるプログラム | `ALTER` はすべての呼び出しに共通だった | 各呼び出しは書いたとおりの `GO TO` で始まり、外側の呼び出しは自分のものを保つ。[制御の流れ](control-flow.md)を参照 |
 | 呼ばれたプログラムが、レコードの名前を書かずに読む `EXTERNAL` ファイル | 呼び出し側は `CALL` の前のレコードを持つ | 読んだレコード |
 | 引数の `EXTERNAL` 項目を、呼ばれたプログラムがその名前で変える（またはその逆） | 二つの変更の一方が失われる | 両方が一つの記憶域 |
 | 引数の項目を、呼ばれたプログラムの外側のプログラムの `GLOBAL` 宣言部分（またはそれが呼ぶプログラム）が変える | 二つの変更の一方が失われる | 両方が一つの記憶域 |

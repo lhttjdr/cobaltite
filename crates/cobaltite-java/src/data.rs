@@ -726,7 +726,7 @@ impl<'a> Translator<'a> {
         }
         // The indexes of each call which the program looks at, and the field `xIsSet` beside each (T1350).
         for u in self.ir.unset_indexes.clone() {
-            let Some(cobol) = self.program.indexes.get(u.index).map(|x| x.name.clone()) else { continue };
+            let Some(cobol) = self.program.indexes.get(self.program.own_indexes.start + u.index).map(|x| x.name.clone()) else { continue };
             let Some(field) = self.fields.indexes.get(&(self.id, cobol.clone())).cloned() else { continue };
             let set = format!("{field}IsSet");
             self.fields.index_set.insert((self.id, cobol), set.clone());
@@ -1014,11 +1014,13 @@ impl<'a> Translator<'a> {
                     } else {
                         fields.push(format!("    private int {name}{first};"));
                     }
-                    if let Some(set) = self.fields.index_set.get(&(self.id, cobol_name.clone())).cloned() {
-                        fields.push(format!("    private boolean {set};"));
-                        local.push(format!("        {set} = false;"));
-                        local_names.push(set.clone());
-                    }
+                }
+                // The byte which says that the index was SET is a field of its own also where the loop declares the index itself:
+                // it is false at the start of each call and kept with the call (T1350).
+                if let Some(set) = self.fields.index_set.get(&(self.id, cobol_name.clone())).cloned() {
+                    fields.push(format!("    private boolean {set};"));
+                    local.push(format!("        {set} = false;"));
+                    local_names.push(set.clone());
                 }
             }
         }

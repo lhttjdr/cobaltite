@@ -12,6 +12,8 @@ cobaltite java --dialect MF MAIN.cbl -o generated
 
 | 程序中有 | 早先版本生成的 Java | 现在的 Java，与 `cobaltite run` 相同 |
 | --- | --- | --- |
+| `LOCAL-STORAGE` 或 `LINKAGE` 中表的索引，在两次 `CALL` 之间保留：有 `LOCAL-STORAGE SECTION` 的 Micro Focus、带 `RECURSIVE` 的 IBM 或方法；或在 `SET … TO`、`PERFORM VARYING` 的 FROM 或 `SEARCH ALL` 给它赋值之前就使用 | 该索引是所有调用共用的一个字段：保留上一次调用的值，递归调用使用内层的索引 | 每次调用有自己的索引；这次调用没有 `SET` 的索引会给出提示或使运行停止，见[`LOCAL-STORAGE` 或 `LINKAGE` 中表的索引](calls.md) |
+| Micro Focus：带 `ALTER` 的递归程序或方法，或有独立段的程序 | `ALTER` 是所有调用共用的 | 每次调用开始时 `GO TO` 如书写的那样，外层的调用保留自己的，见[控制流](control-flow.md) |
 | 被调用的程序读取 `EXTERNAL` 文件，但不提到其记录 | 调用者得到 `CALL` 之前的记录 | 读到的记录 |
 | `EXTERNAL` 数据项作为实参，被调用的程序又用其名字修改它，或者相反 | 两处修改丢失一处 | 两者是同一存储 |
 | 数据项作为实参，被调用程序的外层程序的 `GLOBAL` 声明部分（或它调用的程序）又修改它 | 两处修改丢失一处 | 两者是同一存储 |

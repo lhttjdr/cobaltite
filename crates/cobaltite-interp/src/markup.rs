@@ -43,10 +43,20 @@ impl<'m> Executes for Machine<'m> {
     }
 
     /// They are numbers, as the place was found. One which is not from 1 to the number of occurrences (NOBOUND) keeps its sign: `within`
-    /// reads it so.
+    /// reads it so. A subscript which is an index of each call is looked at as in `within` (T1350).
     fn numbers(&mut self, i: &Place) -> Result1<Vec<usize>> {
-        let one = |n: Decimal| statements::outside(n.to_integer().expect("it was found")) as usize;
-        i.subscripts.iter().map(|s| Ok(one(self.evaluate(&s.value)?))).collect()
+        let mut all = Vec::with_capacity(i.subscripts.len());
+        for s in &i.subscripts {
+            let prev = self.quiet_index.replace(s.index.is_some());
+            let n = self.evaluate(&s.value).map(|d| d.to_integer());
+            self.quiet_index.set(prev);
+            let n = n?.expect("it was found");
+            if let Some(index) = &s.index {
+                self.check_unset_subscript(index, Some(n), s.max, s.is_asked, &i.name)?;
+            }
+            all.push(statements::outside(n) as usize);
+        }
+        Ok(all)
     }
 
     fn bytes(&mut self, i: &Place, numbers: &[usize]) -> Result1<Vec<u8>> {

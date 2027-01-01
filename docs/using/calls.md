@@ -1103,19 +1103,20 @@ END PROGRAM S.
 
 The words of the warning are `the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start`; where a table is used they are `the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start`. The line is `warning: <text> (reached N times)`, after what the program wrote: in `run`, in compiled programs and in Java at the end. `run --json` gives it with the position of the first use. A subscript (inside or outside) and `SEARCH` say `for T`; the other uses say `before it is used`. The one-line count is the sum of the uses with the same words.
 
-Example 1, a program which goes on where the last CALL ended:
+Example 1, a program with an index of a table in `LINKAGE` which one CALL SETs and the next CALL uses:
 
 ```cobol
        IDENTIFICATION DIVISION.
-       PROGRAM-ID. MAIN1.
+       PROGRAM-ID. M.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 A PIC X(5) VALUE "12345".
        PROCEDURE DIVISION.
            CALL "S" USING A
            CALL "S" USING A
+           CALL "S" USING A
            STOP RUN.
-       END PROGRAM MAIN1.
+       END PROGRAM M.
        IDENTIFICATION DIVISION.
        PROGRAM-ID. S.
        DATA DIVISION.
@@ -1145,11 +1146,86 @@ and ends at `T(X)` with a run-time error (status 255 for Micro Focus):
 the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start
 ```
 
-The way out keeps the number in WORKING-STORAGE: `01 KEPT PIC 9(5) VALUE 1.`, `SET X TO KEPT` at the start and `SET KEPT TO X` before GOBACK. It shows `1`, `2`, `3`. And `SET X TO 1` at the start of each CALL, as the messages say, runs with status 0 and tells nothing.
-
-Example 2, `SEARCH` without a `SET` before it:
+The way out keeps the number in WORKING-STORAGE: `01 KEPT PIC 9(5) VALUE 1.`, `SET X TO KEPT` at the start and `SET KEPT TO X` before GOBACK. It runs with status 0, tells nothing and shows `1`, `2`, `3`:
 
 ```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(5) VALUE "12345".
+       PROCEDURE DIVISION.
+           CALL "S" USING A
+           CALL "S" USING A
+           CALL "S" USING A
+           STOP RUN.
+       END PROGRAM M.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC 9 VALUE 0.
+       01 KEPT PIC 9(5) VALUE 1.
+       LOCAL-STORAGE SECTION.
+       01 L PIC X.
+       LINKAGE SECTION.
+       01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+       PROCEDURE DIVISION USING G.
+           SET X TO KEPT
+           IF D = 0 SET X TO 1 ELSE SET X UP BY 1 END-IF
+           MOVE 1 TO D
+           DISPLAY T(X)
+           SET KEPT TO X
+           GOBACK.
+       END PROGRAM S.
+```
+
+`SET X TO 1` at the start of each CALL, as the messages say, runs with status 0, tells nothing and shows the same:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(5) VALUE "12345".
+       PROCEDURE DIVISION.
+           CALL "S" USING A
+           CALL "S" USING A
+           CALL "S" USING A
+           STOP RUN.
+       END PROGRAM M.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 L PIC X.
+       LINKAGE SECTION.
+       01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+       PROCEDURE DIVISION USING G.
+           SET X TO 1
+           IF D = 0 SET X TO 1 ELSE SET X UP BY 1 END-IF
+           MOVE 1 TO D
+           DISPLAY T(X)
+           GOBACK.
+       END PROGRAM S.
+```
+
+Example 2, `SEARCH` without a `SET` before it in the second CALL:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(5) VALUE "12345".
+       PROCEDURE DIVISION.
+           CALL "S" USING A
+           DISPLAY "--"
+           CALL "S" USING A
+           STOP RUN.
+       END PROGRAM M.
        IDENTIFICATION DIVISION.
        PROGRAM-ID. S.
        DATA DIVISION.
@@ -1168,13 +1244,44 @@ Example 2, `SEARCH` without a `SET` before it:
        END PROGRAM S.
 ```
 
-The second CALL ends at `SEARCH` (a stop of ours, status 3) with
+The first CALL finds the element and shows `F`, and the caller shows `--`. The second CALL ends at `SEARCH` (a stop of ours, status 3) with
 
 ```
 the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start
 ```
 
-and shows neither `END` nor `F`. With `SET X TO 1` before `SEARCH` it runs with status 0 and tells nothing.
+and shows neither `END` nor `F` in that CALL. With `SET X TO 1` before `SEARCH` in each CALL it runs with status 0, tells nothing and shows `F`, `--`, `F`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(5) VALUE "12345".
+       PROCEDURE DIVISION.
+           CALL "S" USING A
+           DISPLAY "--"
+           CALL "S" USING A
+           STOP RUN.
+       END PROGRAM M.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 L PIC X.
+       LINKAGE SECTION.
+       01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+       PROCEDURE DIVISION USING G.
+           ADD 1 TO D
+           IF D = 1 SET X TO 2 END-IF
+           SET X TO 1
+           SEARCH T AT END DISPLAY "END"
+           WHEN T(X) = 3 DISPLAY "F" END-SEARCH
+           GOBACK.
+       END PROGRAM S.
+```
 
 **With `OLDINDEX`** a table of 9000 occurrences has at the start of a CALL 8224 (two spaces), which lies inside: a use as a subscript (`MOVE ... TO T(X)`) is told with the words for T and changes `T(8224)`, as today; `SEARCH` stops as in Example 2 (status 3). This is ours: no page tells what the index holds before SET.
 

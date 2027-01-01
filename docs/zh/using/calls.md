@@ -1115,19 +1115,20 @@ END PROGRAM S.
 
 警告文字为 `the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start`；涉及表时为 `the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start`。该行 `warning: <text> (reached N times)` 在程序输出之后给出：`run`、编译后的程序和 Java 在结束时给出。`run --json` 给出它以及第一次使用的位置。下标（表内或表外）和 `SEARCH` 使用 `for T`；其他使用使用 `before it is used`。
 
-例 1，一个在上一次 CALL 结束处继续的程序：
+例 1，一个在 LINKAGE 中的表的索引由一次 CALL 赋值、下一次 CALL 使用的程序：
 
 ```cobol
        IDENTIFICATION DIVISION.
-       PROGRAM-ID. MAIN1.
+       PROGRAM-ID. M.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 A PIC X(5) VALUE "12345".
        PROCEDURE DIVISION.
            CALL "S" USING A
            CALL "S" USING A
+           CALL "S" USING A
            STOP RUN.
-       END PROGRAM MAIN1.
+       END PROGRAM M.
        IDENTIFICATION DIVISION.
        PROGRAM-ID. S.
        DATA DIVISION.
@@ -1157,11 +1158,86 @@ warning: the index X is used, but was not SET since this call began: each call h
 the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start
 ```
 
-解决办法是把数值保存在 WORKING-STORAGE 中：`01 KEPT PIC 9(5) VALUE 1.`，开始时 `SET X TO KEPT`，GOBACK 前 `SET KEPT TO X`。它显示 `1`、`2`、`3`。在每次 CALL 开始时 `SET X TO 1`，正如消息所说，运行结束状态为 0，不给任何提示。
-
-例 2，在 `SEARCH` 之前没有 `SET`：
+解决办法是把数值保存在 WORKING-STORAGE 中：`01 KEPT PIC 9(5) VALUE 1.`，开始时 `SET X TO KEPT`，GOBACK 前 `SET KEPT TO X`。它以状态 0 运行，不给任何提示，显示 `1`、`2`、`3`：
 
 ```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(5) VALUE "12345".
+       PROCEDURE DIVISION.
+           CALL "S" USING A
+           CALL "S" USING A
+           CALL "S" USING A
+           STOP RUN.
+       END PROGRAM M.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC 9 VALUE 0.
+       01 KEPT PIC 9(5) VALUE 1.
+       LOCAL-STORAGE SECTION.
+       01 L PIC X.
+       LINKAGE SECTION.
+       01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+       PROCEDURE DIVISION USING G.
+           SET X TO KEPT
+           IF D = 0 SET X TO 1 ELSE SET X UP BY 1 END-IF
+           MOVE 1 TO D
+           DISPLAY T(X)
+           SET KEPT TO X
+           GOBACK.
+       END PROGRAM S.
+```
+
+在每次 CALL 开始时 `SET X TO 1`，正如消息所说，运行结束状态为 0，不给任何提示，并显示同样的结果：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(5) VALUE "12345".
+       PROCEDURE DIVISION.
+           CALL "S" USING A
+           CALL "S" USING A
+           CALL "S" USING A
+           STOP RUN.
+       END PROGRAM M.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 L PIC X.
+       LINKAGE SECTION.
+       01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+       PROCEDURE DIVISION USING G.
+           SET X TO 1
+           IF D = 0 SET X TO 1 ELSE SET X UP BY 1 END-IF
+           MOVE 1 TO D
+           DISPLAY T(X)
+           GOBACK.
+       END PROGRAM S.
+```
+
+例 2，第二次 CALL 中 `SEARCH` 之前没有 `SET`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(5) VALUE "12345".
+       PROCEDURE DIVISION.
+           CALL "S" USING A
+           DISPLAY "--"
+           CALL "S" USING A
+           STOP RUN.
+       END PROGRAM M.
        IDENTIFICATION DIVISION.
        PROGRAM-ID. S.
        DATA DIVISION.
@@ -1180,13 +1256,44 @@ the index X is used for T, but was not SET since this call began: each call has 
        END PROGRAM S.
 ```
 
-第二次 CALL 在 `SEARCH` 处停止（我们自己的停止，状态 3），消息为：
+第一次 CALL 找到元素，显示 `F`，调用程序显示 `--`。第二次 CALL 在 `SEARCH` 处以我们自己的停止结束（状态 3），消息为
 
 ```
 the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start
 ```
 
-`END` 和 `F` 都不显示。在 `SEARCH` 之前 `SET X TO 1` 后，运行结束状态为 0，不给任何提示。
+并且这次 CALL 既不显示 `END` 也不显示 `F`。在每次 CALL 的 `SEARCH` 之前 `SET X TO 1`，则以状态 0 运行，不给任何提示，显示 `F`、`--`、`F`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(5) VALUE "12345".
+       PROCEDURE DIVISION.
+           CALL "S" USING A
+           DISPLAY "--"
+           CALL "S" USING A
+           STOP RUN.
+       END PROGRAM M.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 L PIC X.
+       LINKAGE SECTION.
+       01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+       PROCEDURE DIVISION USING G.
+           ADD 1 TO D
+           IF D = 1 SET X TO 2 END-IF
+           SET X TO 1
+           SEARCH T AT END DISPLAY "END"
+           WHEN T(X) = 3 DISPLAY "F" END-SEARCH
+           GOBACK.
+       END PROGRAM S.
+```
 
 **带 `OLDINDEX` 时**，9000 次出现的表在 CALL 开始时为 8224（两个空格），落在表内：作为下标使用（`MOVE ... TO T(X)`）时给出针对 T 的文字并修改 `T(8224)`，与现在相同；`SEARCH` 如例 2 停止（状态 3）。这是我们自己的行为：没有手册说明 SET 之前索引的值。
 
