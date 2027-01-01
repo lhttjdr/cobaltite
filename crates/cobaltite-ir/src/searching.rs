@@ -117,12 +117,25 @@ impl Lowerer<'_> {
         }
         let highest = match table.highest {
             Expression::Item(_) => {
-                let highest = self.counter("(occurrences)", 9);
+                let highest = self.counter("(occurrences)", 9, crate::lower::Lifetime::Statement);
                 self.assign(highest.clone(), table.highest, s);
                 Expression::Item(highest)
             }
             number => number,
         };
+        // SEARCH (format 1, serial) stops before it looks at anything if this call has not SET the index it begins at.
+        if let Some((name, flag, owner)) = self.unset_of_place(&index) {
+            let table_name = upper(&table.node);
+            let flag_place = self.flag_place(&name, flag, owner);
+            let fail = self.block();
+            let good = self.block();
+            // The byte is 0 before X is SET in this call and "1" after: it is not "1".
+            let condition = Condition::Texts(Operand::Item(flag_place), Relation::NotEqual, Operand::Text(vec![b'1']));
+            self.end(End::Branch { condition, yes: fail, no: good }, s, good);
+            self.current = fail;
+            self.add(Operation::Fail(cobaltite_runtime::statements::index_not_set(&name, Some(&table_name))), s);
+            self.end(End::Jump(good), s, good);
+        }
         let (after, at_end, test, first) = (self.block(), self.block(), self.block(), self.block());
         self.end(End::Jump(test), s, test);
         let condition = Condition::Numbers(Expression::Item(index.clone()), Relation::Greater, highest);
@@ -168,7 +181,7 @@ impl Lowerer<'_> {
         let whens = s.children_named("when");
         let [when] = whens.as_slice() else { return error(s, "SEARCH ALL can have only one WHEN") };
         let keys = self.compared_keys(&part(when, "condition")?, &table)?;
-        let (low, high) = (self.counter("(low)", 9), self.counter("(high)", 9));
+        let (low, high) = (self.counter("(low)", 9, crate::lower::Lifetime::Statement), self.counter("(high)", 9, crate::lower::Lifetime::Statement));
         self.assign(low.clone(), number(1), s);
         self.assign(high.clone(), table.highest, s);
         let item = |p: &Place| Expression::Item(p.clone());

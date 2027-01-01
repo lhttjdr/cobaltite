@@ -321,7 +321,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
     - `EXECUTE ... USING` 的宿主变量，在预备的文本可能给它们赋值时是 `update`（Pro*COBOL Programmer's Guide 10.2，9-22）：PL/SQL 块、CALL、RETURNING，或文件中不是字面量的文本。否则是 `read`；Db2 总是 `read`。对 OpenESQL，只有带 `OUT`、`OUTPUT`、`INOUT` 或 `? =` 的调用（Visual COBOL 12.0 的 cdz1742952471651），或文件中不是字面量的文本，才给出值。这种调用的游标的 `CLOSE` 给 `OPEN ... USING` 的宿主变量的值不显示；
     - 在 OpenESQL 中，CALL 的参数按所写的方向，不写时是输入；EXECSP 的参数只有写了 OUT 或 OUTPUT 才是输出（Visual COBOL 11.0，HRDBRHESQL04、HRDBRHESQL0F）；
     - 它们都不终止更早的写：语句可能失败，也可能执行不到赋值；
-  - INDEXED BY 的索引名自成一个 `DataItem`，带 `usage: index-name` 和 `index_of`（其表的 ID），没有 `level`、`offset` 和 `length`，因为它不属于记录（HRLHLHPDF40F）。SET、PERFORM VARYING 和下标像使用数据项一样使用它。SEARCH 读写该表的索引，VARYING 写的是同一个表的索引时则读写那个索引，带 `implicit`；SEARCH ALL 不读之前的值（HRLHLHPDFC01）；
+  - INDEXED BY 的索引名自成一个 `DataItem`，带 `usage: index-name` 和 `index_of`（其表的 ID），没有 `level`、`offset` 和 `length`，因为它不属于记录（HRLHLHPDF40F）。SET、PERFORM VARYING 和下标像使用数据项一样使用它。SEARCH 读写该表的索引，VARYING 写的是同一个表的索引时则读写那个索引，带 `implicit`；SEARCH ALL 不读之前的值（HRLHLHPDFC01）。SET 给每次调用的索引的值不延续到下一次 CALL；
   - 含有表的组项会读该表 DEPENDING ON 的项，带 `implicit`：它决定组项的长度（HRLHLHPDF40F）。组项被赋值且该项就在其中时不读，只用表的一个元素时也不读；
   - WRITE FROM 和 REWRITE FROM 读 FROM 项，写记录；
   - READ 和 RETURN 写文件的每个 01 记录，它们共用存储（HRLHLHPDFB02）；

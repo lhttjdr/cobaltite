@@ -251,6 +251,20 @@ pub struct ProgramMeta {
     pub return_code: Option<(u32, u64, u64, u32)>,
 }
 
+impl ProgramMeta {
+    /// The storage which a call has of its own: from the first to the last byte of [`ProgramMeta::local`].
+    pub fn own_span(&self) -> std::ops::Range<usize> {
+        let start = self.local.iter().map(|&(s, _)| s as usize).min().unwrap_or(0);
+        let end = self.local.iter().map(|&(_, e)| e as usize).max().unwrap_or(0);
+        start..end
+    }
+
+    /// Whether what is at this address is one of [`ProgramMeta::local`].
+    pub fn is_local(&self, address: u64) -> bool {
+        self.local.iter().any(|&(s, e)| (s..e).contains(&address))
+    }
+}
+
 /// A program, or what it is of native OO COBOL of Micro Focus, as `cobaltite_ir::Unit` has it.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum UnitMeta {

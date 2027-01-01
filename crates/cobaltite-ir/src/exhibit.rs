@@ -185,7 +185,7 @@ impl Lowerer<'_> {
             let now = Place { kind: Rc::new(Kind::Text), ..place.clone() };
             let last = of_run("the value shown last", size, place.size);
             size += place.size;
-            let changed = self.temporary("whether it has changed", 1);
+            let changed = self.temporary("whether it has changed", 1, crate::lower::Lifetime::Program);
             x.kept = Some(Kept { now, last, changed, columns });
         }
         if let Some(wrong) = wrong {
@@ -193,7 +193,7 @@ impl Lowerer<'_> {
         }
         let executed = of_run("whether EXHIBIT was executed", 0, 1);
         self.externals.push(External { external_name: name.clone(), name, size, of_file: false, first: 0, nulls: Vec::new() });
-        let here = self.temporary("whether EXHIBIT was executed since the program is in its initial state", 1);
+        let here = self.temporary("whether EXHIBIT was executed since the program is in its initial state", 1, crate::lower::Lifetime::Program);
         let is_on = |p: &Place| Condition::Texts(Operand::Item(p.clone()), Relation::Equal, Operand::Text(b"1".to_vec()));
         let set = |p: &Place, on: bool| Operation::Move { from: Operand::Text(if on { b"1".to_vec() } else { b"0".to_vec() }), to: vec![p.clone()] };
         let is_off = |p: &Place| Condition::Not(Box::new(is_on(p)));
@@ -229,7 +229,7 @@ impl Lowerer<'_> {
             return Ok(());
         }
         // Whether something is on the line already.
-        let line = self.temporary("whether EXHIBIT has shown something", 1);
+        let line = self.temporary("whether EXHIBIT has shown something", 1, crate::lower::Lifetime::Program);
         self.add(set(&line, false), s);
         let mut has_literal = false;
         for x in all {

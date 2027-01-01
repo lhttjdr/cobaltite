@@ -339,7 +339,7 @@ impl Lowerer<'_> {
             return error(node, format!("not yet: BLANK WHEN ZERO of {name}, which has no PICTURE and shows a number: write the picture of the number, such as PIC ZZ9 (cobc 3.2, measured)"));
         }
         let name = node.child_named("screenName").map_or("(screen)".into(), |n| upper(&n));
-        let place = Place { kind: like.kind.clone(), ..self.temporary(&name, like.size) };
+        let place = Place { kind: like.kind.clone(), ..self.temporary(&name, like.size, crate::lower::Lifetime::Statement) };
         Ok((like.size, Content::Work { place, from, to }))
     }
 

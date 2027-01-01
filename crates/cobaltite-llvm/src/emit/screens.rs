@@ -163,7 +163,7 @@ impl Gen<'_> {
             .map(|e| match e {
                 Entry::Place(p) | Entry::Area(cobaltite_ir::Argument { place: p, .. }) => CicsPlace { name: p.name.clone(), kind: self.t.kind(&p.kind), size: p.size as u64 },
                 // A number has no kind of its own.
-                Entry::Number(_) => CicsPlace { name: String::new(), kind: u32::MAX, size: 0 },
+                Entry::Number(_) | Entry::Subscript { .. } => CicsPlace { name: String::new(), kind: u32::MAX, size: 0 },
             })
             .collect();
         let index = self.t.meta.screens.len();

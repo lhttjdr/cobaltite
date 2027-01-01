@@ -123,7 +123,7 @@ impl Lowerer<'_> {
                     Way::Content => {
                         let parameter = callee.record(argument.parameter, &argument.node, Length::Sent)?;
                         let name = format!("the argument for {} of {}", parameter.name, a.name);
-                        let copy = Place { item: None, kind: parameter.kind.clone(), ..self.temporary(&name, parameter.size) };
+                        let copy = Place { item: None, kind: parameter.kind.clone(), ..self.temporary(&name, parameter.size, crate::lower::Lifetime::Statement) };
                         copies.push((copy.clone(), argument.node.clone()));
                         (copy, true)
                     }
@@ -133,7 +133,7 @@ impl Lowerer<'_> {
             let Some(returning) = callee.returning else { return unsupported(&a.node) };
             let is_group = callee.program.items[returning].is_group();
             let returning = callee.record(returning, &a.node, Length::Sent)?;
-            let result = Place { item: None, kind: returning.kind.clone(), ..self.temporary(&a.name, returning.size) };
+            let result = Place { item: None, kind: returning.kind.clone(), ..self.temporary(&a.name, returning.size, crate::lower::Lifetime::Statement) };
             // With a level which accepts the point the item has a value from the start; else each look at it before the function gave it
             // one is refused where it is.
             let place = format!("not supported: the returning item {} of the function {}, which can be without a value", returning.name, a.name);

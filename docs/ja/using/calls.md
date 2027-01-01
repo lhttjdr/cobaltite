@@ -1166,3 +1166,212 @@ DISPLAY "[" P "][" Q "]"
 GOBACK.
 END PROGRAM S.
 ```
+
+
+## `LOCAL-STORAGE` または `LINKAGE` の表の指標
+
+**自分を呼び出せるプログラムでは、CALL ごとに `LOCAL-STORAGE SECTION` または `LINKAGE SECTION` の表の指標を自分のものとして持ち、CALL が値を与えるまでその指標に値はない。** Micro Focus では `LOCAL-STORAGE SECTION` のあるプログラムがこれにあたり、自分を一度も呼び出さなくてもそうである（HRLHLHPDF40F。値がないこと：HRLHLHCPRO01U052、`DEFAULTBYTE` は届かない：HRLHLHPDF306）。IBM では `RECURSIVE` のあるプログラムとメソッドである（Enterprise COBOL 6.4 Language Reference、74 および 203 ページ）。`LOCAL-STORAGE` の表はどのプログラムでもそうである。`SET … TO`、`PERFORM VARYING`（その FROM）、`SEARCH ALL` が値を与え、`SET … UP BY` は与えない。`run`、コンパイルしたプログラム、Java は同じ文を出し、同じ状態になる。
+
+**CALL が指標に値を与えていないとき：**
+
+| 使用 | 見えるもの |
+| --- | --- |
+| 添字が表の外（指標だけ、または指標に数を足すか引く）、およびその指標から始まる `SEARCH`（形式 1、逐次検索） | 実行は下のメッセージで止まる。添字なら実行時エラー（Micro Focus は UNIX で状態 255、Windows で 32、他の方言で 3）、`NOBOUND` なら当方の制限で状態 3。`SEARCH` なら当方の停止で状態 3。`SEARCH ALL` は指標に値を与え、これらに当たらない |
+| 添字が表の内側、たとえば `OLDINDEX` で 9000 回の表の CALL の始めが 8224（2 つの空白） | T のための文を出し、その番号の要素を使う。今と同じ |
+| その他の使用、たとえば `SET N TO X`、`IF X > 5`、`PERFORM UNTIL X > 5`、`SET X UP BY 1`、`PERFORM VARYING N FROM X`、それ以上の演算を含む添字 | 警告 `run.data.undefined-bytes` を指標と対処法とともに出す。同じ文の使用は 1 行にまとめ ` (reached N times)` を付ける。実行はどのプログラムも当てにできない値で続く |
+
+警告の文は `the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start`、表に関するときは `the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start` である。行 `warning: <text> (reached N times)` はプログラムの出力の後に出る。`run`、コンパイルしたプログラム、Java は終わりに出す。`run --json` は初めて使った位置とともに出す。添字（表の内でも外でも）と `SEARCH` は `for T`、他の使用は `before it is used` と言う。
+
+例 1、LINKAGE の表の指標をある CALL で SET し、次の CALL で使うプログラム：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(5) VALUE "12345".
+       PROCEDURE DIVISION.
+           CALL "S" USING A
+           CALL "S" USING A
+           CALL "S" USING A
+           STOP RUN.
+       END PROGRAM M.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 L PIC X.
+       LINKAGE SECTION.
+       01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+       PROCEDURE DIVISION USING G.
+           IF D = 0 SET X TO 1 ELSE SET X UP BY 1 END-IF
+           MOVE 1 TO D
+           DISPLAY T(X)
+           GOBACK.
+       END PROGRAM S.
+```
+
+`1` を表示し、2 回目の CALL が `SET X UP BY 1` について次を告げる：
+
+```
+warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)
+```
+
+そして `T(X)` で実行時エラー（Micro Focus の状態 255）で止まる：
+
+```
+the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start
+```
+
+対処法は値を WORKING-STORAGE に保存することである。`01 KEPT PIC 9(5) VALUE 1.`、始めに `SET X TO KEPT`、GOBACK の前に `SET KEPT TO X`。状態 0 で終わり、何も告げず、`1`、`2`、`3` を表示する：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(5) VALUE "12345".
+       PROCEDURE DIVISION.
+           CALL "S" USING A
+           CALL "S" USING A
+           CALL "S" USING A
+           STOP RUN.
+       END PROGRAM M.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC 9 VALUE 0.
+       01 KEPT PIC 9(5) VALUE 1.
+       LOCAL-STORAGE SECTION.
+       01 L PIC X.
+       LINKAGE SECTION.
+       01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+       PROCEDURE DIVISION USING G.
+           SET X TO KEPT
+           IF D = 0 SET X TO 1 ELSE SET X UP BY 1 END-IF
+           MOVE 1 TO D
+           DISPLAY T(X)
+           SET KEPT TO X
+           GOBACK.
+       END PROGRAM S.
+```
+
+各 CALL の始めに `SET X TO 1` すれば、メッセージのとおり、状態 0 で終わり、何も告げず、`1`、`2`、`2` を表示する：指標は各 CALL で 1 から始まるので、後の CALL の `SET X UP BY 1` は 2 になる：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(5) VALUE "12345".
+       PROCEDURE DIVISION.
+           CALL "S" USING A
+           CALL "S" USING A
+           CALL "S" USING A
+           STOP RUN.
+       END PROGRAM M.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 L PIC X.
+       LINKAGE SECTION.
+       01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+       PROCEDURE DIVISION USING G.
+           SET X TO 1
+           IF D = 0 SET X TO 1 ELSE SET X UP BY 1 END-IF
+           MOVE 1 TO D
+           DISPLAY T(X)
+           GOBACK.
+       END PROGRAM S.
+```
+
+例 2、2 回目の CALL で `SEARCH` の前に `SET` がない場合：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(5) VALUE "12345".
+       PROCEDURE DIVISION.
+           CALL "S" USING A
+           DISPLAY "--"
+           CALL "S" USING A
+           STOP RUN.
+       END PROGRAM M.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 L PIC X.
+       LINKAGE SECTION.
+       01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+       PROCEDURE DIVISION USING G.
+           ADD 1 TO D
+           IF D = 1 SET X TO 2 END-IF
+           SEARCH T AT END DISPLAY "END"
+           WHEN T(X) = 3 DISPLAY "F" END-SEARCH
+           GOBACK.
+       END PROGRAM S.
+```
+
+1 回目の CALL は要素を見つけて `F` を表示し、呼ぶ側が `--` を表示する。2 回目の CALL は `SEARCH` で止まり（当方の停止、状態 3）、次を出す：
+
+```
+the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start
+```
+
+その CALL では `END` も `F` も表示しない。各 CALL の `SEARCH` の前に `SET X TO 1` があれば、状態 0 で終わり、何も告げず、`F`、`--`、`F` を表示する：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(5) VALUE "12345".
+       PROCEDURE DIVISION.
+           CALL "S" USING A
+           DISPLAY "--"
+           CALL "S" USING A
+           STOP RUN.
+       END PROGRAM M.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 L PIC X.
+       LINKAGE SECTION.
+       01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+       PROCEDURE DIVISION USING G.
+           ADD 1 TO D
+           IF D = 1 SET X TO 2 END-IF
+           SET X TO 1
+           SEARCH T AT END DISPLAY "END"
+           WHEN T(X) = 3 DISPLAY "F" END-SEARCH
+           GOBACK.
+       END PROGRAM S.
+```
+
+**`OLDINDEX` では** 9000 回の表は CALL の始めに 8224（2 つの空白）で、表の内側にある。添字として使うと（`MOVE ... TO T(X)`）T のための文を出し `T(8224)` を変える。今と同じ。`SEARCH` は例 2 のとおり止まる（状態 3）。これは当方の決めであり、SET の前の指標の値を述べるページはない。
+
+**再帰のない規則**（`run.recursion` が none または not-supported）では `LOCAL-STORAGE` の表の指標の寿命は同じである。CALL ごとに新しい。プログラムを実行でき、そのような再帰をもつ組込み規則のうち、GnuCOBOL と ISO 1985 では始めの値は今日の最初の CALL のときと同じ 1 である（rules/GC-run.toml の `FirstValue::Initialized` による `initial_values()`。ただしそこでは VALUE のないデータは X"00"）。このバイトは当方の決めである。これらの方言で SET の前の指標の値を述べるページは読んでいない。この部分は警告も停止もしない。表の外の添字は通常の添字メッセージで止まり、`SEARCH` は今と同じに実行される。RM/COBOL、Hitachi、Fujitsu、ACUCOBOL-GT、NonStop、ISO 2002 以降は、組込み規則では CALL のあるプログラムを実行しない。RM/COBOL は CALL を拒否し（規則に `run.program-names` の値がない、URR042）、Hitachi と Fujitsu には完全な実行規則がなく、ACUCOBOL-GT、NonStop、ISO 2002 以降は `--rules` が要る。`--rules` を与えたときは、上の Micro Focus と IBM と同じく、与えた規則が何を告げるかと指標の値を決める。
+
+| 影響するプログラム | 以前の Cobaltite | 現在 | どうするか |
+| --- | --- | --- | --- |
+| `LOCAL-STORAGE SECTION` のある Micro Focus、`RECURSIVE` のある IBM：`LOCAL-STORAGE` または `LINKAGE` の表の指標をある CALL で SET し、次の CALL で使う（run、コンパイルしたプログラム、Java、状態は同じ） | 値を保った | `SEARCH` で止まり（状態 3）、添字が表の外なら止まる（実行時エラー：Micro Focus 255、Windows 32、他の方言 3。`NOBOUND` なら 3）。他の使用は警告を出し、値も以前と違う | 各 CALL の始めに `SET` するか、値を WORKING-STORAGE に保存する |
+| 同じプログラムで、最初の CALL の最初の `SET` より前にその指標を使う（run、コンパイルしたプログラム、Java） | `SEARCH` は `AT END` を実行し（Micro Focus）、または `WHEN` で止まった（IBM）。他は何も言わずに進んだ | `SEARCH` はそのメッセージで止まり（状態 3）、他は警告を出す。`OLDINDEX` では表の内側の添字は警告を出して進む | 同じ |
+| GnuCOBOL、ISO 1985：`LOCAL-STORAGE` の表の指標をある CALL で SET し、次の CALL で使う | 値を保った | 各 CALL の始めに 1、cobc 3.2 と同じ。何も告げない | 同じ |
+| RM/COBOL、Hitachi、Fujitsu、ACUCOBOL-GT、NonStop、ISO 2002 以降：`LOCAL-STORAGE` の表の指標をある CALL で SET し、次の CALL で使う | 値を保った | 組込み規則では CALL のあるプログラムを実行しない。RM/COBOL は CALL を拒否し、Hitachi と Fujitsu は実行規則が足りず、他は `--rules` が要る。与えた規則が値と何を告げるかを決める | `--rules` のときは各 CALL の始めに `SET` するか、バイトに頼らない |
+| Micro Focus と IBM：自分を呼び出すプログラムかメソッドが、CALL の後にその表の指標を使う | 内側の CALL の指標を得た | 自分の指標を持つ | 何もしない |
+| 同じく、CALL の外に `PERFORM … TIMES` がある場合、`run` とコンパイルしたプログラム | 内側の CALL の 1 回で終わった | すべての回が実行される | 何もしない |
+| Micro Focus：同じく、1 つの式で 2 つの節を関数として使う場合、または節が自分を実行する場合、`run` とコンパイルしたプログラム | 内側の CALL の結果か引数 | 自分の結果か引数 | 何もしない |

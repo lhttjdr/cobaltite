@@ -482,7 +482,7 @@ How the edges are made:
   - an index-name of INDEXED BY is a `DataItem` of its own, with `usage: index-name`, `index_of` (the id of its table) and no `level`,
     `offset` or `length`, as it is no part of the record (HRLHLHPDF40F). SET, PERFORM VARYING and subscripts use it as an item. SEARCH
     reads and writes the index of the table, or that of VARYING if it is one of the same table, with `implicit`; SEARCH ALL
-    does not read the value from before (HRLHLHPDFC01);
+    does not read the value from before (HRLHLHPDFC01). What a SET gives an index of each call does not reach the next CALL.
   - a group with a table in it reads the item of its DEPENDING ON, with `implicit`: it says how long the group is (HRLHLHPDF40F).
     Not where the group gets a value and the item is in it, nor for one element of the table;
   - WRITE FROM and REWRITE FROM read the FROM item and write the record;

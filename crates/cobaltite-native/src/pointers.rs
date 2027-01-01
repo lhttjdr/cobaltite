@@ -79,7 +79,7 @@ impl Ctx {
     pub(crate) fn forget_local(&mut self, id: usize) {
         // Only the first call has it in the memory of the program, see `cbl_activation`.
         let base = match self.activations[id].last().filter(|_| self.active[id] > 1) {
-            Some(own) => own.as_ptr() as usize,
+            Some(own) => (own.as_ptr() as usize).wrapping_sub(self.meta.programs[id].own_span().start),
             None => self.memories[id] as usize,
         };
         for (start, end) in self.meta.programs[id].local.clone() {

@@ -855,14 +855,14 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
 - **Nested programs** are inner classes, with one object in the program around
   them. So they use GLOBAL data as fields, like that one does. No name is used
   twice in a source unit, apart from `run` and `closeFiles`.
-- **LOCAL-STORAGE** are fields which `run()` sets first, with `startLocalStorage()`.
+- **LOCAL-STORAGE** are fields which `run()` sets first, with `startLocalStorage()`. The index of a table in `LOCAL-STORAGE` or `LINKAGE` of a program with its own call (Micro Focus with a `LOCAL-STORAGE SECTION`, IBM with `RECURSIVE`, a method), and the field `xIsSet` beside it when the program looks at the index, are such fields too.
 - **Recursive programs** have one object as well.
   - Not yet: a run of which no class has a `main`, because the first program is called by a program of the run, itself for one, and every other program is called too. `cobaltite java` tells so: `DEEP is called by a program of the run, so no class has a main and none can start a run; start it by a program which calls it`.
   - A `CALL` of one which can be running keeps what the running call has of its own with
     `saveFrame()`: its LOCAL-STORAGE and the items of `DECLARE` and of parameterized sections
-    (the objects which `startLocalStorage()` made), its parameters and the item after
-    RETURNING (the characters of a group or an area), where its LINKAGE records are, and the
-    counters of loops.
+    (the objects which `startLocalStorage()` made), its indexes of each call with `xIsSet`, its
+    parameters and the item after RETURNING (the characters of a group or an area), where its
+    LINKAGE records are, the counters of loops.
   - After the call it takes what is given back into local variables, gives the frame back
     with `restoreFrame()`, and only then stores into the items of the caller, which can be
     those of the frame (`recursion.rs`).

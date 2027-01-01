@@ -37,6 +37,57 @@ impl Translator<'_> {
         self.fields.indexes.contains_key(&(owner, p.name.clone()))
     }
 
+    /// The field `xIsSet` and the COBOL name of an index of each call which the program looks at, if `p` is one (T1350).
+    pub(crate) fn unset_index_set(&self, p: &Place) -> Option<(String, String)> {
+        if p.item.is_some() {
+            return None;
+        }
+        let owner = self.world.owner(self.id, p.area);
+        self.world.all[owner].1.unset_index_at(p.address)?;
+        let set = self.fields.index_set.get(&(owner, p.name.clone()))?.clone();
+        Some((set, p.name.clone()))
+    }
+
+    /// The field `xIsSet` of an index of each call which a subscript names, in this program or one around it.
+    fn setter_of(&self, index: &cobaltite_ir::UnsetIndexRef) -> Option<String> {
+        let owner = (0..index.owner).fold(self.id, |i, _| self.world.parents[i].expect("there are as many"));
+        self.fields.flag_set.get(&(owner, index.flag)).cloned()
+    }
+
+    /// Whether an operation is the Move of the byte which says that an index of each call was SET: Java says it in its own
+    /// field `xIsSet`, so it is left out, as `is_mark` leaves others out (T1350).
+    pub(crate) fn is_index_flag_move(&self, o: &cobaltite_ir::Operation) -> bool {
+        let cobaltite_ir::Operation::Move { to, .. } = o else { return false };
+        let [t] = to.as_slice() else { return false };
+        if t.item.is_some() {
+            return false;
+        }
+        let owner = self.world.owner(self.id, t.area);
+        self.world.all[owner].1.is_unset_flag(t.address)
+    }
+
+    /// The code for a subscript whose value is an index of each call which this call has not SET: `Cobol.index` checks it
+    /// (outside the table stops the run with the words for the table; inside it tells them), and the occurrence from 0.
+    fn index_subscript(&mut self, s: &cobaltite_ir::Subscript, table: &str) -> Result<Option<String>> {
+        let Some(index) = &s.index else { return Ok(None) };
+        let Some(set) = self.setter_of(index) else { return Ok(None) };
+        let (name, flag) = (index.name.clone(), index.flag);
+        let max = s.max;
+        let asked = s.is_asked;
+        self.quiet_index += 1;
+        let n = self.number(&s.value);
+        self.quiet_index -= 1;
+        let n = self.as_int(n?, &s.value);
+        let _ = flag;
+        let code = format!(
+            "Cobol.index({}, {set}, {}, {}, {max}, {asked})",
+            n.code,
+            crate::encoded::quoted_text(&name),
+            crate::encoded::quoted_text(table)
+        );
+        Ok(Some(self.kept_index(format!("({code} - 1)"))))
+    }
+
     /// The field, without reference modification.
     pub fn path(&mut self, p: &Place) -> Result<String> {
         if p.cut.is_some() {
@@ -108,6 +159,10 @@ impl Translator<'_> {
             if let Some(n) = literal(&s.value).filter(|&n| s.within.is_some() && (n < 1 || n > s.max as i128)) {
                 return self.no(format!("occurrence {n} of {}, outside its table, with RDW", p.name));
             }
+            if let Some(code) = self.index_subscript(s, &p.name)? {
+                indexes.push(code);
+                continue;
+            }
             indexes.push(match self.is_reached(item) && literal(&s.value).is_none() {
                 true => self.checked_occurrence(&s.value, s.max, &p.name)?,
                 false => self.occurrence(&s.value, s.max, &p.name)?.0,
@@ -151,6 +206,10 @@ impl Translator<'_> {
                 true => indexes.push(at.next().expect("one for each table with ALL").clone()),
                 false => {
                     let s = given.next().expect("one for each other table");
+                    if let Some(code) = self.index_subscript(s, &p.name)? {
+                        indexes.push(code);
+                        continue;
+                    }
                     indexes.push(match self.is_reached(item) && literal(&s.value).is_none() {
                         true => self.checked_occurrence(&s.value, s.max, &p.name)?,
                         false => self.occurrence(&s.value, s.max, &p.name)?.0,
@@ -176,6 +235,22 @@ impl Translator<'_> {
         for s in &p.subscripts {
             if is_random(&s.value) {
                 return self.no("FUNCTION RANDOM in a subscript, a position or a length");
+            }
+            if let Some(index) = &s.index {
+                if let Some(set) = self.setter_of(index) {
+                    let (index_name, max, asked) = (index.name.clone(), s.max, s.is_asked);
+                    self.quiet_index += 1;
+                    let n = self.number(&s.value);
+                    self.quiet_index -= 1;
+                    let n = self.as_int(n?, &s.value);
+                    numbers.push(format!(
+                        "Cobol.index({}, {set}, {}, {}, {max}, {asked})",
+                        n.code,
+                        crate::encoded::quoted_text(&index_name),
+                        crate::encoded::quoted_text(&p.name)
+                    ));
+                    continue;
+                }
             }
             let n = self.number(&s.value)?;
             numbers.push(match n.kind {

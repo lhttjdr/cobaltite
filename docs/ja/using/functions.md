@@ -372,7 +372,7 @@ END PROGRAM TARIFF.
 - `EXTERNAL` 項目、`EXTERNAL` ファイルのレコード、指令 `EXTINDEX`（レベル 12 まで）を指定したときの `EXTERNAL` の表の指標
 - 関数がパラメーターをさらに渡す場合、引数のレベル 01 にある項目
 - このソースが外に渡すレベル 01 にある項目。外側のプログラムや内側のプログラムが渡すものも含みます。`CALL` での参照渡し、`RETURNING` や `GIVING` の後、`ADDRESS OF`、またはそれをさらに渡す関数への引数です。参照のパラメーターを持つ節の `PERFORM` と `INVOKE` も含みます。表の指標と、`RETURN-CODE` などのレジスタも、同じ方法で渡せば同じです
-- プログラムかその外側のプログラムが `RECURSIVE` であるか `LOCAL-STORAGE SECTION` を持ち、再び呼び出される可能性がある場合、`LOCAL-STORAGE` 以外のすべての項目、すべての指標、すべてのレジスタ
+- プログラムかその外側のプログラムが `RECURSIVE` であるか `LOCAL-STORAGE SECTION` を持ち、再び呼び出される可能性がある場合、`LOCAL-STORAGE` 以外のすべての項目、`LOCAL-STORAGE` と `LINKAGE` の表の指標以外のすべての指標、すべてのレジスタ
 
 ほかはすべて実行します。たとえば、両方が 1 つのレコードにある `QTY * PRICE (ITEM)` は、関数が `ITEM` をさらに渡さなければ実行します。`COMPUTE FEE = PRICE (QTY)` のように結果を受け取るだけの項目も実行します。
 

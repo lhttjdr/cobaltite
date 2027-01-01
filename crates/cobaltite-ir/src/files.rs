@@ -167,7 +167,7 @@ impl Lowerer<'_> {
             let instead = (has_reports && self.program.files[i].records.is_empty())
                 .then(|| {
                     let RecordNumbers { from, to } = self.numbers_of_clause(i);
-                    self.temporary("(record of a report)", to.or(from).unwrap_or(1).max(1))
+                    self.temporary("(record of a report)", to.or(from).unwrap_or(1).max(1), crate::lower::Lifetime::Program)
                 });
             let file = self.describe_linage(i).and_then(|linage| self.describe_file(i, linage, instead));
             let mut file = file.map_err(|e| self.fail(e)).ok();
@@ -186,7 +186,7 @@ impl Lowerer<'_> {
                 RestOfArea::Undefined => !has_lines(f),
             };
             if let Some(f) = file.as_mut().filter(|f| !f.is_for_sort && has_rest(f)) {
-                f.length_read = Some(self.counter("(length of the record)", 9));
+                f.length_read = Some(self.counter("(length of the record)", 9, crate::lower::Lifetime::Program));
             }
             if let Some(f) = file.as_mut().filter(|_| self.program.has_record_words(i)) {
                 f.record_word = record_word_of(f);
@@ -211,14 +211,14 @@ impl Lowerer<'_> {
         let counter = match &lines {
             _ if self.rules.pages_have_whole_lines => {
                 let number = Number { repr: Repr::Integer { is_little: self.rules.is_little_endian }, signed: false, ..Number::counter(10) };
-                Place { kind: Rc::new(Kind::Number(number)), ..self.counter("LINAGE-COUNTER", 10) }
+                Place { kind: Rc::new(Kind::Number(number)), ..self.counter("LINAGE-COUNTER", 10, crate::lower::Lifetime::Program) }
             }
             Expression::Item(p) => {
-                let place = self.temporary("LINAGE-COUNTER", p.size);
+                let place = self.temporary("LINAGE-COUNTER", p.size, crate::lower::Lifetime::Program);
                 Place { kind: p.kind.clone(), ..place }
             }
             _ => {
-                let place = self.counter("LINAGE-COUNTER", text_of(&first).trim().len() as u32);
+                let place = self.counter("LINAGE-COUNTER", text_of(&first).trim().len() as u32, crate::lower::Lifetime::Program);
                 let Kind::Number(n) = *place.kind else { unreachable!("is a counter") };
                 Place { kind: Rc::new(Kind::Number(Number { repr: Repr::Binary, signed: false, ..n })), ..place }
             }
@@ -836,7 +836,7 @@ impl Lowerer<'_> {
         let record_locks = (settings.sees_record_locks && !told.is_lines).then(|| self.record_locks(&None, &None));
         // Where the directive does not tell it.
         let size = told.size.unwrap_or(if is_input { Input::RECORD } else { crate::OUTPUT_LINE });
-        let record = self.temporary(&format!("(record of {})", told.name), size);
+        let record = self.temporary(&format!("(record of {})", told.name), size, crate::lower::Lifetime::Program);
         let settings = &self.program.settings;
         let file = File {
             written: told.name.clone(),

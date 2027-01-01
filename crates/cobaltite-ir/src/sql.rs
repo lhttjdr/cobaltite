@@ -3735,7 +3735,7 @@ impl Lowerer<'_> {
         let little = self.rules.is_little_endian;
         let repr = if self.rules.wraps_binaries { Repr::Wrapped { is_little: little } } else { Repr::Native { is_little: little } };
         let size: usize = SQLCA.iter().filter(|f| !f.redefines).map(|f| f.size * f.times).sum();
-        let start = self.temporary("SQLCA", size).address;
+        let start = self.temporary("SQLCA", size, crate::lower::Lifetime::Program).address;
         let (mut parts, mut spans) = (Vec::new(), Vec::new());
         let (mut address, mut before) = (start, start);
         for f in SQLCA.iter().filter(|f| f.size > 0) {
@@ -3744,7 +3744,7 @@ impl Lowerer<'_> {
             let kind = if f.binary { Kind::Number(Number { repr, ..Number::counter(digits) }) } else { Kind::Text };
             let subscripts = match f.times {
                 1 => Vec::new(),
-                n => vec![Subscript { value: Expression::Number(Decimal::new(1, 0)), max: n as u64, stride: f.size, within: None, is_asked: true }],
+                n => vec![Subscript { index: None, value: Expression::Number(Decimal::new(1, 0)), max: n as u64, stride: f.size, within: None, is_asked: true }],
             };
             parts.push(Place { name: f.name.into(), area: Area::Own, address: at, size: f.size, kind: Rc::new(kind), subscripts, cut: None, slides: None, part: None, item: None });
             spans.push((f, at, f.size * f.times));
@@ -4473,7 +4473,7 @@ pub(crate) fn hirdb_area(external: usize, repr: Repr) -> (usize, Vec<Place>) {
         let mut p = place(&name, address, size, kind);
         let times = if name == "SQLERRD" { 6 } else { 1 };
         if times > 1 {
-            p.subscripts = vec![Subscript { value: Expression::Number(Decimal::new(1, 0)), max: times as u64, stride: size, within: None, is_asked: true }];
+            p.subscripts = vec![Subscript { index: None, value: Expression::Number(Decimal::new(1, 0)), max: times as u64, stride: size, within: None, is_asked: true }];
         }
         out.push(p);
         address += size * times;

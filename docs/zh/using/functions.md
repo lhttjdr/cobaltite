@@ -372,7 +372,7 @@ END PROGRAM TARIFF.
 - `EXTERNAL` 数据项、`EXTERNAL` 文件的记录，以及使用指令 `EXTINDEX`（到级别 12 为止）时 `EXTERNAL` 表的索引；
 - 如果函数把形参继续传递出去：实参所在 01 层中的各项；
 - 本源程序交出去的 01 层中的数据项，包括由外层程序或内含程序交出的：在 `CALL` 中按引用传递、写在 `RETURNING` 或 `GIVING` 之后、用于 `ADDRESS OF`，或者传给会继续传递它的函数。带引用形参的节的 `PERFORM` 以及 `INVOKE` 也算。表的索引和寄存器（如 `RETURN-CODE`）以同样的方式交出时同样算；
-- 如果该程序或它外层的程序是 `RECURSIVE` 或有 `LOCAL-STORAGE SECTION`，因而可能再次被调用：除 `LOCAL-STORAGE` 中的数据项以外的所有数据项、所有索引和所有寄存器。
+- 如果该程序或它外层的程序是 `RECURSIVE` 或有 `LOCAL-STORAGE SECTION`，因而可能再次被调用：除 `LOCAL-STORAGE` 中的数据项以外的所有数据项、除 `LOCAL-STORAGE` 和 `LINKAGE` 中表的索引以外的所有索引，以及所有寄存器。
 
 其他的都能运行，例如两者在同一记录中的 `QTY * PRICE (ITEM)`，只要函数不把 `ITEM` 传递出去。只接收结果的接收项也能运行，例如 `COMPUTE FEE = PRICE (QTY)`。
 

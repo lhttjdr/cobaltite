@@ -125,7 +125,7 @@ impl<'a> Lowerer<'a> {
             Some(((up, l), definition)) if up > 0 => l.place_by_count(Some(definition), name, subscripts)?.seen_from(up),
             _ => self.place_by_count(target.map(|t| t.definition), name, subscripts)?,
         };
-        self.by_length(place, length, name)
+        self.by_length(place, length, name).map(|p| self.with_unset(p))
     }
 
     /// A special register which is the same in all programs of a source unit.

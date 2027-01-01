@@ -4282,6 +4282,48 @@ final class Cobol {
         return (int) (Math.max(-Integer.MAX_VALUE, Math.min(n, Integer.MAX_VALUE)) - 1);
     }
 
+    /**
+     * The words of an index of each call which is used before this call gave it a value (T1350): the same as
+     * `statements::index_not_set` of cobaltite-runtime. `table`: the table of a subscript inside or outside it, and of SEARCH;
+     * null for other uses.
+     */
+    static String indexNotSet(String index, String table) {
+        String way = "each call has its own for a table of LOCAL-STORAGE or LINKAGE.";
+        if (table != null) {
+            return "the index " + index + " is used for " + table + ", but was not SET since this call began: " + way
+                    + " SET " + index + " before " + table + " is used, such as SET " + index + " TO 1 at the start";
+        }
+        return "the index " + index + " is used, but was not SET since this call began: " + way
+                + " SET " + index + " before it is used, such as SET " + index + " TO 1 at the start";
+    }
+
+    /** A read of an index of each call: when this call has not SET it, tells the words of {@link #indexNotSet}. */
+    static int index(int x, boolean isSet, String index) {
+        if (!isSet) {
+            noted(indexNotSet(index, null));
+        }
+        return x;
+    }
+
+    /**
+     * A subscript which is an index of each call which this call has not SET: outside 1 to max, the run stops with the words
+     * for the table (a run-time error if the check is asked, status 3 with NOBOUND); inside, it tells them and goes on. Gives
+     * back the subscript, which it was given.
+     */
+    static int index(int x, boolean isSet, String index, String table, int max, boolean asked) {
+        if (!isSet) {
+            String text = indexNotSet(index, table);
+            if (x >= 1 && x <= max) {
+                noted(text);
+            } else if (asked) {
+                throw error(new IllegalStateException(text));
+            } else {
+                throw new IllegalStateException(text);
+            }
+        }
+        return x;
+    }
+
     /** A subscript outside its table, which the code of the program or the runtime found. */
     private static final class OutsideTable extends IndexOutOfBoundsException {
         private static final long serialVersionUID = 1L;

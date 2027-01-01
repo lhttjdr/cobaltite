@@ -66,9 +66,15 @@ impl Lowerer<'_> {
         self.owner(p).indexes.iter().position(is_it).filter(|_| p.item.is_none() && matches!(p.area, Area::Own | Area::Outer(_)))
     }
 
-    /// Whether each activation of a unit has its own `p`: an item of LOCAL-STORAGE, or the index of a table there.
+    /// Whether each activation of a unit has its own `p`: an item of LOCAL-STORAGE, or an index of each call
+    /// ([`cobaltite_semantics::Program::index_is_of_each_call`]).
     fn is_in_local_storage(&self, p: &Place) -> bool {
         let owner = self.owner(p);
+        if p.item.is_none() {
+            if let Some(i) = self.index_at(p) {
+                return owner.program.index_is_of_each_call(i);
+            }
+        }
         let item = p.item.or_else(|| self.index_at(p).map(|i| owner.program.indexes[i].item));
         item.is_some_and(|i| owner.program.items[owner.program.record_of(i)].section == Section::LocalStorage)
     }

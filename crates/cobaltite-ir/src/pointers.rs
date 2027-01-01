@@ -154,11 +154,11 @@ impl Lowerer<'_> {
     }
 
     /// For a pointer to data.
-    fn pointer(&mut self, name: &str) -> Result<Place> {
+    fn pointer(&mut self, name: &str, lifetime: crate::lower::Lifetime) -> Result<Place> {
         let node = &self.program.node;
         let Some(size) = self.address_size() else { return error(node, "the length of addresses is not known") };
         let pointer = Pointer { is_little: self.rules.has_little_pointers(), of_program: false };
-        Ok(Place { kind: Rc::new(Kind::Pointer(pointer)), ..self.temporary(name, size) })
+        Ok(Place { kind: Rc::new(Kind::Pointer(pointer)), ..self.temporary(name, size, lifetime) })
     }
 
     /// A record which is where a pointer says. Gives its area.
@@ -166,8 +166,12 @@ impl Lowerer<'_> {
         let node = &self.program.items[id].node;
         self.needs_pointers(node)?;
         let name = self.program.items[id].name.clone().unwrap_or_else(|| "FILLER".into());
-        let pointer = self.pointer(&format!("ADDRESS OF {name}"))?;
         let item = &self.program.items[id];
+        let lifetime = match item.section {
+            cobaltite_semantics::Section::LocalStorage => crate::lower::Lifetime::Call,
+            _ => crate::lower::Lifetime::Program,
+        };
+        let pointer = self.pointer(&format!("ADDRESS OF {name}"), lifetime)?;
         let unlinked = parameter.is_none() && item.section == Section::Linkage && !self.is_based(id) && self.program.settings.keeps_links == Some(false);
         let kept = parameter.is_some() && self.program.settings.keeps_all_links;
         let kept_at_entry = parameter.is_some() && self.keeps_links_at_entries();
@@ -316,7 +320,7 @@ impl Lowerer<'_> {
             return None;
         }
         // The first one, where the record itself is a table.
-        let first = |stride| Subscript { value: Expression::Number(Decimal::new(1, 0)), max: layout.occurrences, stride, within: None, is_asked: true };
+        let first = |stride| Subscript { index: None, value: Expression::Number(Decimal::new(1, 0)), max: layout.occurrences, stride, within: None, is_asked: true };
         let subscripts = items[record].occurs.iter().map(|_| first(layout.size as usize)).collect();
         let name = items[record].name.clone().unwrap_or_else(|| "FILLER".into());
         let record = Place { name, area, address, size: layout.size as usize, kind, subscripts, cut: None, slides: None, part: None, item: Some(record) };
@@ -707,8 +711,8 @@ impl Lowerer<'_> {
     pub fn passed_address(&mut self, node: &Tree, at: Address, s: &Tree) -> Result<Place> {
         let name = text_of(node);
         let place = match &at {
-            Address::In(p) => Place { kind: p.kind.clone(), ..self.temporary(&name, p.size) },
-            _ => self.pointer(&name)?,
+            Address::In(p) => Place { kind: p.kind.clone(), ..self.temporary(&name, p.size, crate::lower::Lifetime::Statement) },
+            _ => self.pointer(&name, crate::lower::Lifetime::Statement)?,
         };
         self.add(Operation::Point { to: vec![place.clone()], at }, s);
         Ok(place)

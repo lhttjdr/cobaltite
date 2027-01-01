@@ -372,7 +372,7 @@ Beside a function which calls a program, these are refused:
 - an `EXTERNAL` item, a record of an `EXTERNAL` file, and the index of an `EXTERNAL` table with the directive `EXTINDEX`, which there is up to level 12;
 - the items in the level 01 of the argument, if the function passes its parameter on;
 - an item in a level 01 which this source gives away, also in a program around this one or contained in it: by reference in a `CALL`, behind `RETURNING` or `GIVING`, by `ADDRESS OF`, or to a function which passes it on. The same ways count for the index of a table and for a register, such as `RETURN-CODE`, and for all of these also `PERFORM` of a section with a parameter by reference and `INVOKE`;
-- every item but those of `LOCAL-STORAGE`, every index and every register, if the program is `RECURSIVE` or has a `LOCAL-STORAGE SECTION`, or one around it, as it can be called again.
+- every item but those of `LOCAL-STORAGE`, every index but those of tables in `LOCAL-STORAGE` and `LINKAGE`, and every register, if the program is `RECURSIVE` or has a `LOCAL-STORAGE SECTION`, or one around it, as it can be called again.
 
 All others run, as `QTY * PRICE (ITEM)` with both in one record where the function does not pass `ITEM` on. A receiver which only gets the result, as in `COMPUTE FEE = PRICE (QTY)`, runs too.
 

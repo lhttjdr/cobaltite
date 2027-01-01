@@ -413,7 +413,7 @@ impl<'a> Translator<'a> {
         let Some(table) = &s.element.occurs else { return self.markup_area(&s.place) };
         let Some(item) = s.place.item else { return self.no(format!("{} here", s.place.name)) };
         let mut first = Place { cut: None, ..s.place.clone() };
-        first.subscripts.push(Subscript { value: Expression::Number(Decimal::new(1, 0)), max: table.max, stride: table.stride, within: None, is_asked: true });
+        first.subscripts.push(Subscript { index: None, value: Expression::Number(Decimal::new(1, 0)), max: table.max, stride: table.stride, within: None, is_asked: true });
         let first = self.area_of(item, &first)?;
         let size = self.length_now(&s.place)?;
         Ok(format!("{first}.within(0, {size})"))

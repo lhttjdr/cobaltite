@@ -570,7 +570,7 @@ pub extern "C" fn cbl_called_again(ctx: &mut Ctx, id: u32) {
             ctx.fail(&text);
         }
         // What `cbl_activation` gives each call, and the stack, of which some is left for what the program does in the call.
-        let own = p.local.iter().map(|&(_, end)| end as usize).max().unwrap_or(0);
+        let own = p.own_span().len();
         let here = &own as *const usize as usize;
         let is_full = ctx.end_of_stack.is_some_and(|end| here.saturating_sub(end) < LEFT_OF_STACK);
         if is_full || (ctx.active[id] as usize).saturating_mul(own) > MOST_FOR_CALLS {
@@ -628,11 +628,10 @@ pub unsafe extern "C" fn cbl_code_of_function(ctx: &mut Ctx, id: u32, code: *con
 #[no_mangle]
 pub unsafe extern "C" fn cbl_activation(ctx: &mut Ctx, id: u32, memory: *mut u8, first: *const u8) -> *mut u8 {
     let id = id as usize;
-    let local = &ctx.meta.programs[id].local;
+    let span = ctx.meta.programs[id].own_span();
     let to = if ctx.active[id] > 1 {
-        let size = local.iter().map(|&(_, end)| end).max().unwrap_or(0);
-        ctx.activations[id].push(vec![0; size as usize].into_boxed_slice());
-        ctx.activations[id].last_mut().expect("is there").as_mut_ptr()
+        ctx.activations[id].push(vec![0; span.len()].into_boxed_slice());
+        ctx.activations[id].last_mut().expect("is there").as_mut_ptr().wrapping_sub(span.start)
     } else {
         memory
     };
@@ -646,8 +645,9 @@ pub unsafe extern "C" fn cbl_activation(ctx: &mut Ctx, id: u32, memory: *mut u8,
 /// in the program's memory `memory`, unless it was called before it came back.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_local(ctx: &mut Ctx, id: u32, memory: *mut u8) -> *mut u8 {
+    let p = &ctx.meta.programs[id as usize];
     match ctx.activations[id as usize].last_mut() {
-        Some(a) => a.as_mut_ptr(),
+        Some(a) => a.as_mut_ptr().wrapping_sub(p.own_span().start),
         None => memory,
     }
 }

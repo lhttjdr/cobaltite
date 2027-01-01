@@ -204,7 +204,7 @@ impl Lowerer<'_> {
     }
 
     /// The memory which each of [`Program::frames`] keeps, once all is lowered.
-    pub fn frame_ranges(&self) -> Vec<Vec<Range<usize>>> {
+    pub fn frame_ranges(&self, local: &[Range<usize>]) -> Vec<Vec<Range<usize>>> {
         let program = self.program;
         let frames = self.sections.frames.clone();
         frames
@@ -212,8 +212,8 @@ impl Lowerer<'_> {
             .map(|kept| {
                 let (first, last) = match kept {
                     Kept::Locals(first, last) => (first, last),
-                    Kept::Count(range) => return vec![range],
-                    Kept::Counts => return merged(self.sections.counts.clone()),
+                    Kept::Count(range) => return split(vec![range], local),
+                    Kept::Counts => return split(self.sections.counts.clone(), local),
                 };
                 let all = self.performed(first, last);
                 let mut ranges: Vec<Range<usize>> = Vec::new();
@@ -231,7 +231,7 @@ impl Lowerer<'_> {
                     }
                 }
                 ranges.extend(all.iter().filter_map(|i| self.sections.scratch.get(i).cloned()));
-                merged(ranges)
+                split(ranges, local)
             })
             .collect()
     }
@@ -243,7 +243,7 @@ impl Lowerer<'_> {
         for i in 0..program.procedures.len() {
             let (_, Some(returning)) = program.signature(i) else { continue };
             let Ok(place) = self.local_place(returning.item) else { continue };
-            let transfer = Place { item: None, kind: place.kind.clone(), ..self.temporary("(value)", place.size) };
+            let transfer = Place { item: None, kind: place.kind.clone(), ..self.temporary("(value)", place.size, crate::lower::Lifetime::Program) };
             self.sections.transfers.insert(i, transfer);
         }
     }
@@ -308,7 +308,7 @@ impl Lowerer<'_> {
             let program = self.program;
             let (_, Some(returning)) = program.signature(section) else { return unsupported(&node) };
             let returned = self.local_place(returning.item)?;
-            let hold = Place { item: None, kind: returned.kind.clone(), ..self.temporary("(function)", returned.size) };
+            let hold = Place { item: None, kind: returned.kind.clone(), ..self.temporary("(function)", returned.size, crate::lower::Lifetime::Statement) };
             self.perform_section(section, given, Some((hold.clone(), node.clone())), &node, procedure, true)?;
             let key = self.function_key(&node).ok_or_else(|| unsupported::<()>(&node).unwrap_err())?;
             self.sections.values.insert(Rc::as_ptr(&key), hold);
@@ -490,7 +490,7 @@ impl Lowerer<'_> {
                 let text = format!("not supported: BY CONTENT to {name} from {name} itself, as its copy would be changed by the PERFORM in it");
                 return error(node, text);
             }
-            let copy = Place { item: None, kind: Rc::new(Kind::Text), subscripts: Vec::new(), cut: None, slides: None, part: None, ..self.temporary("(content)", place.size) };
+            let copy = Place { item: None, kind: Rc::new(Kind::Text), subscripts: Vec::new(), cut: None, slides: None, part: None, ..self.temporary("(content)", place.size, crate::lower::Lifetime::Statement) };
             let from = Place { kind: Rc::new(Kind::Text), ..place };
             self.add(Operation::Move { from: Operand::Item(from), to: vec![copy.clone()] }, node);
             return Ok(Pass::Point(to, copy));
@@ -531,7 +531,7 @@ impl Lowerer<'_> {
 
     /// The value of a parameter, before the PERFORM.
     fn section_argument(&mut self, to: &Place, value: Value, node: &Rc<Tree>) -> Result<Place> {
-        let temp = Place { item: None, kind: to.kind.clone(), subscripts: Vec::new(), cut: None, slides: None, part: None, ..self.temporary("(argument)", to.size) };
+        let temp = Place { item: None, kind: to.kind.clone(), subscripts: Vec::new(), cut: None, slides: None, part: None, ..self.temporary("(argument)", to.size, crate::lower::Lifetime::Statement) };
         match value {
             Value::Operand(o) => self.move_to(o, vec![(temp.clone(), node.clone())], node)?,
             Value::Expression(e) if matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) => self.assign(temp.clone(), e, node),
@@ -595,9 +595,51 @@ fn merged(mut ranges: Vec<Range<usize>>) -> Vec<Range<usize>> {
     out
 }
 
+/// Each range wholly in the storage of the call or wholly outside it: a range of a frame can hold both places of each call
+/// and places of the program, as the window of a section does, and the ways take a range from the storage of the one its first
+/// byte is in (T1350).
+fn split(ranges: Vec<Range<usize>>, local: &[Range<usize>]) -> Vec<Range<usize>> {
+    let (mut inside, mut outside): (Vec<Range<usize>>, Vec<Range<usize>>) = (Vec::new(), Vec::new());
+    for r in ranges.into_iter().filter(|r| r.start < r.end) {
+        let mut at = r.start;
+        for l in local.iter().filter(|l| l.start < r.end && l.end > r.start) {
+            if l.start > at {
+                outside.push(at..l.start.min(r.end));
+            }
+            let (start, end) = (at.max(l.start), r.end.min(l.end));
+            if start < end {
+                inside.push(start..end);
+                at = end;
+            }
+        }
+        if at < r.end {
+            outside.push(at..r.end);
+        }
+    }
+    let mut out = merged(inside);
+    out.extend(merged(outside));
+    out
+}
+
 #[cfg(test)]
 mod tests {
-    use super::Ways;
+    use super::{split, Ways};
+
+    /// A frame range is wholly in the storage of the call or wholly in the memory of the program: a window of a section can
+    /// span places of each call and places of the program (T1350).
+    #[test]
+    fn frame_ranges_are_wholly_local_or_shared() {
+        let local = vec![2..4, 6..8];
+        let out = split(vec![0..10], &local);
+        for r in &out {
+            let inside = local.iter().any(|l| l.start <= r.start && r.end <= l.end);
+            let outside = (r.start..r.end).all(|a| !local.iter().any(|l| l.contains(&a)));
+            assert!(inside || outside, "a range spans both: {r:?} of {out:?}");
+        }
+        for piece in [0..2, 2..4, 4..6, 6..8, 8..10] {
+            assert!(out.contains(&piece), "{piece:?} of {out:?}");
+        }
+    }
 
     /// Each question looks at each procedure once, with 3,000 procedures of which each has ten GO TOs back and forth and a
     /// PERFORM of many others: 30,000 ways, not one for each way and procedure.

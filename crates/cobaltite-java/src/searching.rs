@@ -8,7 +8,7 @@ use cobaltite_ir::{Condition, End, Expression, Operation, Place, Relation};
 
 use crate::numbers::Type;
 use crate::statements::Reach;
-use crate::syntax::{position, unsupported, upper, Result};
+use crate::syntax::{nodes, position, unsupported, upper, Result};
 use crate::{key, Translator};
 
 impl<'a> Translator<'a> {
@@ -42,6 +42,7 @@ impl<'a> Translator<'a> {
             }
         };
         let index_code = self.path(index)?;
+        let index_set = self.unset_index_set(index);
         let mut last = self.number(highest)?;
         // A binary number of 4 bytes can be more than an int holds; the index is never above that.
         if last.kind == Type::Big || last.scale != 0 || last.max > u32::MAX as u128 {
@@ -61,6 +62,9 @@ impl<'a> Translator<'a> {
             self.method.searches += 1;
             let mut reach = self.at_end(s, &format!("{low} > {high}"))?;
             self.method.line(format!("{index_code} = ({low} + {high}) / 2;"));
+            if let Some((set, _)) = &index_set {
+                self.method.line(format!("{set} = true;"));
+            }
             let Some(when) = s.children_named("when").first().cloned() else { return unsupported(s) };
             self.position = position(&when);
             self.at_part(&when, |t| -> Result<()> {
@@ -86,6 +90,15 @@ impl<'a> Translator<'a> {
             self.method.close("");
             reach
         } else {
+            // SEARCH (format 1, serial) stops before it looks at anything if this call has not SET the index it begins at.
+            if let Some((set, name)) = &index_set {
+                let table = table_name(s);
+                self.method.line(format!(
+                    "if (!{set}) throw new IllegalStateException(Cobol.indexNotSet({}, {}));",
+                    crate::encoded::quoted_text(name),
+                    crate::encoded::quoted_text(&table)
+                ));
+            }
             // The number of occurrences when the search starts.
             let limit = match counter {
                 None => last.code,
@@ -113,6 +126,7 @@ impl<'a> Translator<'a> {
             for (to, value) in computed.iter().filter(|(to, _)| !counter.is_some_and(|c| same(c, to))) {
                 let code = self.assignment(to, value, false)?;
                 self.method.line(code + ";");
+                self.mark_index_set(to, value)?;
             }
             self.method.searches -= 1;
             self.method.close("");
@@ -186,4 +200,34 @@ impl<'a> Translator<'a> {
 /// The same place: for the counters of the IR, which have no name in COBOL.
 fn same(a: &Place, b: &Place) -> bool {
     format!("{a:?}") == format!("{b:?}")
+}
+
+/// The name of a table as the IR's `Lowerer::name` gives it: the data name without its qualification, which is what the
+/// message of an index not SET names.
+fn table_name(s: &Tree) -> String {
+    let Some(mut node) = s.children_named("identifier").first().cloned() else { return String::new() };
+    loop {
+        match node.name().unwrap_or_default() {
+            "identifier" => {
+                let inner: Vec<_> = nodes(&node).into_iter().filter(|c| !c.is_node_named("objectView")).collect();
+                match inner.as_slice() {
+                    [one] => node = (*one).clone(),
+                    _ => break,
+                }
+            }
+            "identifier_format2" => match nodes(&node).into_iter().next() {
+                Some(one) => node = one,
+                None => break,
+            },
+            "qualifiedDataName" => match node.child_named("dataName") {
+                Some(one) => {
+                    node = one;
+                    break;
+                }
+                None => break,
+            },
+            _ => break,
+        }
+    }
+    upper(&node)
 }

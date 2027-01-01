@@ -1166,3 +1166,212 @@ DISPLAY "[" P "][" Q "]"
 GOBACK.
 END PROGRAM S.
 ```
+
+
+## `LOCAL-STORAGE` 或 `LINKAGE` 中表的索引
+
+**在可以调用自身的程序中，每次 CALL 对 `LOCAL-STORAGE SECTION` 或 `LINKAGE SECTION` 中表的索引都有自己的副本，并且在 CALL 给它赋值之前该索引没有值。** 对 Micro Focus 来说，有 `LOCAL-STORAGE SECTION` 的程序就是这样的程序，即使它从不调用自己（HRLHLHPDF40F；没有值：HRLHLHCPRO01U052，且 `DEFAULTBYTE` 不作用于它：HRLHLHPDF306）；对 IBM 来说，带 `RECURSIVE` 的程序和方法都是（Enterprise COBOL 6.4 Language Reference，第 74 和 203 页）。`LOCAL-STORAGE` 中的表在所有程序中都是如此。`SET … TO`、`PERFORM VARYING`（其 FROM）和 `SEARCH ALL` 给它赋值；`SET … UP BY` 不赋值。`run`、编译后的程序和 Java 给出相同的文字和相同的状态。
+
+**CALL 没有给索引赋值时：**
+
+| 使用 | 看到的结果 |
+| --- | --- |
+| 下标超出表（只写索引，或索引加、减一个数），以及从该索引开始的 `SEARCH`（格式 1，串行查找） | 运行以上面的消息停止：下标的情况为运行时错误（Micro Focus 在 UNIX 上状态 255，Windows 上 32，其他方言 3），带 `NOBOUND` 时为我们自己的限制，状态 3；`SEARCH` 的情况为我们自己的停止，状态 3。`SEARCH ALL` 给索引赋值，不属于这些情况 |
+| 下标落在表内，例如带 `OLDINDEX` 时 9000 次出现的表在 CALL 开始时为 8224（两个空格） | 给出针对 T 的文字，并使用该编号的元素，与现在相同 |
+| 其他使用，例如 `SET N TO X`、`IF X > 5`、`PERFORM UNTIL X > 5`、`SET X UP BY 1`、`PERFORM VARYING N FROM X`，以及包含更多运算的下标 | 警告 `run.data.undefined-bytes`，包含索引和解决办法；相同文字的使用合并为一行，带 ` (reached N times)`；运行以任何程序都不能依赖的数值继续 |
+
+警告文字为 `the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start`；涉及表时为 `the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start`。该行 `warning: <text> (reached N times)` 在程序输出之后给出：`run`、编译后的程序和 Java 在结束时给出。`run --json` 给出它以及第一次使用的位置。下标（表内或表外）和 `SEARCH` 使用 `for T`；其他使用使用 `before it is used`。
+
+例 1，一个在 LINKAGE 中的表的索引由一次 CALL 赋值、下一次 CALL 使用的程序：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(5) VALUE "12345".
+       PROCEDURE DIVISION.
+           CALL "S" USING A
+           CALL "S" USING A
+           CALL "S" USING A
+           STOP RUN.
+       END PROGRAM M.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 L PIC X.
+       LINKAGE SECTION.
+       01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+       PROCEDURE DIVISION USING G.
+           IF D = 0 SET X TO 1 ELSE SET X UP BY 1 END-IF
+           MOVE 1 TO D
+           DISPLAY T(X)
+           GOBACK.
+       END PROGRAM S.
+```
+
+它显示 `1`，第二次 CALL 对 `SET X UP BY 1` 给出：
+
+```
+warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 1 times)
+```
+
+并在 `T(X)` 处以运行时错误停止（Micro Focus 状态 255）：
+
+```
+the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start
+```
+
+解决办法是把数值保存在 WORKING-STORAGE 中：`01 KEPT PIC 9(5) VALUE 1.`，开始时 `SET X TO KEPT`，GOBACK 前 `SET KEPT TO X`。它以状态 0 运行，不给任何提示，显示 `1`、`2`、`3`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(5) VALUE "12345".
+       PROCEDURE DIVISION.
+           CALL "S" USING A
+           CALL "S" USING A
+           CALL "S" USING A
+           STOP RUN.
+       END PROGRAM M.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC 9 VALUE 0.
+       01 KEPT PIC 9(5) VALUE 1.
+       LOCAL-STORAGE SECTION.
+       01 L PIC X.
+       LINKAGE SECTION.
+       01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+       PROCEDURE DIVISION USING G.
+           SET X TO KEPT
+           IF D = 0 SET X TO 1 ELSE SET X UP BY 1 END-IF
+           MOVE 1 TO D
+           DISPLAY T(X)
+           SET KEPT TO X
+           GOBACK.
+       END PROGRAM S.
+```
+
+在每次 CALL 开始时 `SET X TO 1`，正如消息所说，运行结束状态为 0，不给任何提示，并显示 `1`、`2`、`2`：索引在每次 CALL 都从 1 开始，所以后面 CALL 的 `SET X UP BY 1` 得到 2：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(5) VALUE "12345".
+       PROCEDURE DIVISION.
+           CALL "S" USING A
+           CALL "S" USING A
+           CALL "S" USING A
+           STOP RUN.
+       END PROGRAM M.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 L PIC X.
+       LINKAGE SECTION.
+       01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+       PROCEDURE DIVISION USING G.
+           SET X TO 1
+           IF D = 0 SET X TO 1 ELSE SET X UP BY 1 END-IF
+           MOVE 1 TO D
+           DISPLAY T(X)
+           GOBACK.
+       END PROGRAM S.
+```
+
+例 2，第二次 CALL 中 `SEARCH` 之前没有 `SET`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(5) VALUE "12345".
+       PROCEDURE DIVISION.
+           CALL "S" USING A
+           DISPLAY "--"
+           CALL "S" USING A
+           STOP RUN.
+       END PROGRAM M.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 L PIC X.
+       LINKAGE SECTION.
+       01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+       PROCEDURE DIVISION USING G.
+           ADD 1 TO D
+           IF D = 1 SET X TO 2 END-IF
+           SEARCH T AT END DISPLAY "END"
+           WHEN T(X) = 3 DISPLAY "F" END-SEARCH
+           GOBACK.
+       END PROGRAM S.
+```
+
+第一次 CALL 找到元素，显示 `F`，调用程序显示 `--`。第二次 CALL 在 `SEARCH` 处以我们自己的停止结束（状态 3），消息为
+
+```
+the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start
+```
+
+并且这次 CALL 既不显示 `END` 也不显示 `F`。在每次 CALL 的 `SEARCH` 之前 `SET X TO 1`，则以状态 0 运行，不给任何提示，显示 `F`、`--`、`F`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(5) VALUE "12345".
+       PROCEDURE DIVISION.
+           CALL "S" USING A
+           DISPLAY "--"
+           CALL "S" USING A
+           STOP RUN.
+       END PROGRAM M.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 L PIC X.
+       LINKAGE SECTION.
+       01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+       PROCEDURE DIVISION USING G.
+           ADD 1 TO D
+           IF D = 1 SET X TO 2 END-IF
+           SET X TO 1
+           SEARCH T AT END DISPLAY "END"
+           WHEN T(X) = 3 DISPLAY "F" END-SEARCH
+           GOBACK.
+       END PROGRAM S.
+```
+
+**带 `OLDINDEX` 时**，9000 次出现的表在 CALL 开始时为 8224（两个空格），落在表内：作为下标使用（`MOVE ... TO T(X)`）时给出针对 T 的文字并修改 `T(8224)`，与现在相同；`SEARCH` 如例 2 停止（状态 3）。这是我们自己的行为：没有手册说明 SET 之前索引的值。
+
+**没有递归的规则**（`run.recursion` 为 none 或 not-supported）在 `LOCAL-STORAGE` 中表的索引上有相同的生命周期：每次 CALL 都是新的。在能运行程序且具有这种递归的内置规则中，GnuCOBOL 和 ISO 1985 的起始值与今天第一次 CALL 时相同：1（rules/GC-run.toml 的 `FirstValue::Initialized` 下的 `initial_values()`，尽管那里没有 VALUE 的数据是 X"00"）。这些字节是我们自己的行为；这些方言没有关于 SET 之前索引值的手册页。这一部分不给出警告也不停止；下标超出表时按通常的下标消息停止，`SEARCH` 与现在一样运行。RM/COBOL、Hitachi、Fujitsu、ACUCOBOL-GT、NonStop 以及 ISO 2002 及以后，在内置规则下都不运行带 CALL 的程序：RM/COBOL 拒绝 CALL（其规则对 `run.program-names` 没有值，URR042），Hitachi 和 Fujitsu 没有完整的运行规则，ACUCOBOL-GT、NonStop 和 ISO 2002 及以后需要 `--rules`；给出 `--rules` 时，由所给的规则决定是否给出提示以及索引的值，与上面的 Micro Focus 和 IBM 相同。
+
+| 受影响的程序 | 以前的 Cobaltite | 现在 | 怎么做 |
+| --- | --- | --- | --- |
+| 带 `LOCAL-STORAGE SECTION` 的 Micro Focus、带 `RECURSIVE` 的 IBM：`LOCAL-STORAGE` 或 `LINKAGE` 中表的索引在一次 CALL 中 SET，在下一次 CALL 中使用（run、编译后的程序、Java，状态相同） | 保留其值 | 在 `SEARCH` 处停止（状态 3），在下标超出表时停止（运行时错误：Micro Focus 255，Windows 32，其他方言 3；带 `NOBOUND` 时 3）；其他使用给出警告，数值也与以前不同 | 每次 CALL 开始时 `SET` 该索引，或把数值保存到 WORKING-STORAGE 中 |
+| 同样的程序，在第一次 CALL 的第一次 `SET` 之前使用这样的索引（run、编译后的程序、Java） | `SEARCH` 执行 `AT END`（Micro Focus）或在 `WHEN` 处停止（IBM）；其他使用不提示地继续 | `SEARCH` 以该消息停止（状态 3）；其他使用给出警告；带 `OLDINDEX` 时表内下标给出警告并继续 | 同上 |
+| GnuCOBOL 和 ISO 1985：`LOCAL-STORAGE` 中表的索引在一次 CALL 中 SET，在下一次 CALL 中使用 | 保留其值 | 每次 CALL 开始时为 1，与 cobc 3.2 相同；不给出提示 | 同上 |
+| RM/COBOL、Hitachi、Fujitsu、ACUCOBOL-GT、NonStop 以及 ISO 2002 及以后：`LOCAL-STORAGE` 中表的索引在一次 CALL 中 SET，在下一次 CALL 中使用 | 保留其值 | 在内置规则下不运行带 CALL 的程序：RM/COBOL 拒绝 CALL，Hitachi 和 Fujitsu 缺少运行规则，其他方言需要 `--rules`；由所给的规则决定数值以及是否给出提示 | 使用 `--rules` 时，每次 CALL 开始时 `SET` 该索引，或不要依赖这些字节 |
+| Micro Focus 和 IBM：调用自身的程序或方法，在 CALL 之后使用这种表的索引 | 得到内层 CALL 的索引 | 有自己的索引 | 无需处理 |
+| 同上，CALL 外部有 `PERFORM … TIMES`，在 `run` 和编译后的程序中 | 在内层 CALL 的一轮之后结束 | 所有轮都执行 | 无需处理 |
+| Micro Focus：同上，在一个表达式中用两个节作函数，或一个节调用自身，在 `run` 和编译后的程序中 | 得到内层 CALL 的结果或参数 | 有自己的结果或参数 | 无需处理 |

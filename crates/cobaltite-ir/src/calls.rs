@@ -1329,7 +1329,7 @@ impl Lowerer<'_> {
             if by == By::Value {
                 return unsupported(a);
             }
-            let place = self.temporary("OMITTED", 0);
+            let place = self.temporary("OMITTED", 0, crate::lower::Lifetime::Statement);
             return Ok(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place, passing: Passing::Omitted, is_copy: false, null: false, below_01: false });
         }
         let node = only(a)?;
@@ -1385,7 +1385,7 @@ impl Lowerer<'_> {
                 error(node, format!("not supported: NULL BY VALUE as an argument of CALL, as cobc 3.2 makes C of it which does not compile, except with -std=rm; {page}"))
             }
             Some(NullArguments::NullAddress) => {
-                let place = self.temporary("NULL", 0);
+                let place = self.temporary("NULL", 0, crate::lower::Lifetime::Statement);
                 Ok(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place, passing: Passing::Omitted, is_copy: false, null: true, below_01: false })
             }
             Some(NullArguments::PointerByValue) if by == By::Value => {
@@ -1487,8 +1487,7 @@ impl Lowerer<'_> {
                     return error(node, format!("not supported: {}, which does not fit in the 32 bits in which it is passed", text_of(node)));
                 }
                 let number = Number { repr: Repr::Binary, signed: n.value < 0, ..Number::counter(9) };
-                let place = Place { kind: Rc::new(Kind::Number(number)), ..self.temporary(&text_of(node), 4) };
-                self.for_the_call(&place);
+                let place = Place { kind: Rc::new(Kind::Number(number)), ..self.temporary(&text_of(node), 4, crate::lower::Lifetime::Statement) };
                 self.add(Operation::Move { from: Operand::Number(Decimal::new(n.value, 0), 9), to: vec![place.clone()] }, s);
                 return Ok(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true, null: false, below_01: false });
             }
@@ -1510,8 +1509,7 @@ impl Lowerer<'_> {
 
     /// With a copy for the program.
     pub(crate) fn copied(&mut self, node: &Tree, size: usize, kind: Rc<Kind>, from: Operand, passing: Passing, s: &Tree) -> Argument {
-        let place = Place { kind, ..self.temporary(&text_of(node), size) };
-        self.for_the_call(&place);
+        let place = Place { kind, ..self.temporary(&text_of(node), size, crate::lower::Lifetime::Statement) };
         self.copies_parameter(&place, &from);
         self.add(Operation::Move { from, to: vec![place.clone()] }, s);
         Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place, passing, is_copy: true, null: false, below_01: false }
@@ -1531,14 +1529,6 @@ impl Lowerer<'_> {
             if let Some(n) = p.item.filter(|_| whole && place.size > 0).and_then(number) {
                 self.parameter_copies.push((place.address, n));
             }
-        }
-    }
-
-    /// A copy for a program which is called is what each call of a RECURSIVE program has of
-    /// its own, as the program which is called uses it until it comes back.
-    pub(crate) fn for_the_call(&mut self, copy: &Place) {
-        if self.is_recursive && copy.size > 0 {
-            self.local.push(copy.address..copy.address + copy.size);
         }
     }
 
@@ -1639,8 +1629,7 @@ impl Lowerer<'_> {
             let signed = !is_length || self.rules.by_value == ByValue::SystemArea;
             (Number { repr: Repr::Binary, signed, ..Number::counter(9) }, 4, 9)
         };
-        let place = Place { kind: Rc::new(Kind::Number(number)), ..self.temporary(&text_of(node), size) };
-        self.for_the_call(&place);
+        let place = Place { kind: Rc::new(Kind::Number(number)), ..self.temporary(&text_of(node), size, crate::lower::Lifetime::Statement) };
         let from = Operand::Number(Decimal::new(n.value, if is_integer { 0 } else { n.scale }), digits);
         self.add(Operation::Move { from, to: vec![place.clone()] }, s);
         Ok(place)
@@ -1738,7 +1727,7 @@ impl Lowerer<'_> {
                     // The decimal point does not count, and of most items only 4 bytes are used.
                     let mut from = Place { kind: Rc::new(Kind::Number(Number { scale: 0, ..*n })), ..p.clone() };
                     if is_little(n).is_none() {
-                        let short = self.counter(&text, 9);
+                        let short = self.counter(&text, 9, crate::lower::Lifetime::Statement);
                         self.add(Operation::Move { from: Operand::Item(from), to: vec![short.clone()] }, s);
                         from = short;
                     }

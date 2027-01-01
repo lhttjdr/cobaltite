@@ -41,6 +41,15 @@ pub(super) enum Entry {
     Place(Place),
     Area(Argument),
     Number(Expression),
+    /// A number which is a subscript of an index of each call: at run time it tells or stops for the table, as the
+    /// interpreter's `numbers` does (T1350).
+    Subscript {
+        value: Expression,
+        index: cobaltite_ir::UnsetIndexRef,
+        max: u64,
+        is_asked: bool,
+        table: String,
+    },
 }
 
 /// The labels of HANDLE CONDITION, HANDLE AID and HANDLE ABEND of a program.
@@ -126,7 +135,7 @@ impl Gen<'_> {
             .map(|e| match e {
                 Entry::Place(p) | Entry::Area(Argument { place: p, .. }) => CicsPlace { name: p.name.clone(), kind: self.t.kind(&p.kind), size: p.size as u64 },
                 // A number has no kind of its own.
-                Entry::Number(_) => CicsPlace { name: String::new(), kind: u32::MAX, size: 0 },
+                Entry::Number(_) | Entry::Subscript { .. } => CicsPlace { name: String::new(), kind: u32::MAX, size: 0 },
             })
             .collect();
         let index = self.t.meta.cics.len();
@@ -297,6 +306,23 @@ impl Gen<'_> {
                         self.asks_in_locator(&cobaltite_ir::unknown::expression_uses(n));
                     }
                     let h = self.evaluate(n);
+                    let wide = self.value();
+                    self.line(format!("{wide} = zext i32 {h} to i64"));
+                    self.line(format!("store i64 {wide}, ptr %len"));
+                    self.line("ret void");
+                }
+                Entry::Subscript { value, index, max, is_asked, table } => {
+                    self.quiet_index += 1;
+                    let h = self.evaluate(value);
+                    self.quiet_index -= 1;
+                    let unset = self.flag_is_unset(index);
+                    let (check, after) = (self.label(), self.label());
+                    self.line(format!("br i1 {unset}, label %{check}, label %{after}"));
+                    self.start(&check);
+                    let text = self.text(&cobaltite_runtime::statements::index_not_set(&index.name, Some(table.as_str())));
+                    self.line(format!("call void @cbl_index_subscript(ptr %ctx, i32 {h}, i64 {max}, i1 zeroext {is_asked}, i32 {text})"));
+                    self.line(format!("br label %{after}"));
+                    self.start(&after);
                     let wide = self.value();
                     self.line(format!("{wide} = zext i32 {h} to i64"));
                     self.line(format!("store i64 {wide}, ptr %len"));

@@ -1,4 +1,4 @@
-//! CTL-410 and CTL-420: ALTER of a recursive program which a CICS LINK starts: each LINK begins with its GO TOs as
+//! CTL-410 and CTL-444: ALTER of a recursive program which a CICS LINK starts: each LINK begins with its GO TOs as
 //! written, and the changes of the call around come back to it after the call before it. When an abend ends a link
 //! level whose program the level which stays has loaded too, what the frames of the level which goes changed is not
 //! that of the one which stays (CICS TS 5.3 Application Programming Guide, SC34-7401-00; lyz1742953030681, VC 12.0 en;
@@ -69,7 +69,7 @@ END PROGRAM R.
     t.trim_start_matches('\n').to_string()
 }
 
-/// CTL-420: the level which stays has the program loaded too; an abend ends the LINKed level, whose recursive
+/// CTL-444: the level which stays has the program loaded too; an abend ends the LINKed level, whose recursive
 /// call had changed a GO TO; the program of the level which stays is called again and goes where level 0 left it.
 fn source_of_the_staying_level() -> String {
     let t = r#"

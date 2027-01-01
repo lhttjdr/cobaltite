@@ -201,7 +201,7 @@ impl Lowerer<'_> {
         let repr = Repr::Native { is_little: self.rules.is_little_endian };
         let count = Place {
             kind: Rc::new(Kind::Number(Number { repr, signed: true, ..Number::counter(digits) })),
-            ..self.counter(&format!("(length of {upper_name})"), digits)
+            ..self.counter(&format!("(length of {upper_name})"), digits, crate::lower::Lifetime::Call)
         };
         self.any_length_values.push((count.address, vec![0xFF; count.size]));
         let kind = Rc::new(self.kind_of(id)?);
@@ -226,8 +226,6 @@ impl Lowerer<'_> {
             part: None,
             item: Some(id),
         };
-        let range = count.address..count.address + count.size;
-        self.local.push(range);
         self.any_length_places.insert(id, place);
         self.records.insert(id, (Area::Parameter(n), 0));
         self.any_lengths.push(AnyLengthParameter { item: id, number: n, position: crate::syntax::position(&self.program.items[id].node), count: count.address });

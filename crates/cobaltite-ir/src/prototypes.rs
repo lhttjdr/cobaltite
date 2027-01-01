@@ -168,8 +168,7 @@ impl Lowerer<'_> {
         let kind = self.kind_of_formal(formal).or_else(|why| error(node, format!("not supported: {} as an argument of CALL by the header of the program, whose parameter {why}", text_of(node))))?;
         let is_number = matches!(kind, Kind::Number(_));
         let Value::Operand(from) = self.value(node)? else { return unsupported(node) };
-        let place = Place { kind: Rc::new(kind), ..self.temporary(&text_of(node), formal.size as usize) };
-        self.for_the_call(&place);
+        let place = Place { kind: Rc::new(kind), ..self.temporary(&text_of(node), formal.size as usize, crate::lower::Lifetime::Statement) };
         if is_number {
             let value = match from {
                 Operand::Figurative(Figurative::Zero) => Expression::Number(Decimal::new(0, 0)),
@@ -250,8 +249,7 @@ impl Lowerer<'_> {
             return error(node, format!("not supported: {what}, as a pointer tells where {} is, which the program can change", to.name));
         }
         let to = &self.settled(to, s);
-        let place = Place { kind: Rc::new(kind), ..self.temporary(&to.name, size) };
-        self.for_the_call(&place);
+        let place = Place { kind: Rc::new(kind), ..self.temporary(&to.name, size, crate::lower::Lifetime::Statement) };
         let there = Place { kind: whole(&parameter, is_little, size), ..place.clone() };
         let here = Place { kind: whole(&own, own_is_little, to.size), ..to.clone() };
         self.add(Operation::Move { from: Operand::Item(here.clone()), to: vec![there.clone()] }, s);
@@ -286,8 +284,7 @@ impl Lowerer<'_> {
             return;
         }
         let kind = Rc::new(Kind::Number(self.native(18)));
-        let now = Place { kind, ..self.temporary(crate::held::NUMBER_HELD, 8) };
-        self.for_the_call(&now);
+        let now = Place { kind, ..self.temporary(crate::held::NUMBER_HELD, 8, crate::lower::Lifetime::Statement) };
         let then = std::mem::replace(value, Expression::Item(now.clone()));
         self.assign(now, then, s);
     }

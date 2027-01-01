@@ -6932,7 +6932,7 @@ fn examples_of_the_user_guide_on_control_flow_hrlhlhpdfb01_hrlhlhpdf60q_hrlhlhpd
     let shows: Vec<String> = english[..4].iter().map(|e| shown(lowered_source(e))).collect();
     assert_eq!(shows, ["OK\nCHECKED\nBACK\n", "BACK\n", "O\nN\n", "O\nBACK\n"]);
     // The program which IBM refuses is RECURSIVE: Micro Focus takes RECURSIVE only with a LOCAL-STORAGE SECTION
-    // (HRLHLHPDF306); the program with GO TO ... DEPENDING ON and W in LOCAL-STORAGE runs (CTL-418).
+    // (HRLHLHPDF306); the program with GO TO ... DEPENDING ON and W in LOCAL-STORAGE runs (CTL-442).
     let errors = lowered_source(&english[4]).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("R is RECURSIVE without a LOCAL-STORAGE SECTION")), "{errors:?}");
     assert_eq!(shown(lowered_source(&english[5])), "P2\n");

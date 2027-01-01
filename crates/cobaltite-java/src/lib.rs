@@ -961,6 +961,8 @@ struct Translator<'a> {
     value_is_filled: bool,
     /// The item with the subscript ALL, and the code for the occurrence which is meant.
     occurrence: Option<(cobaltite_semantics::ItemId, String)>,
+    /// Reading the index of a subscript whose warning the subscript tells itself (T1350).
+    quiet_index: usize,
     /// What the MOVE which is being written sends.
     sent: Option<sent::Sent<'a>>,
     /// The pairs which the statement asks when the turn of a receiver comes.
@@ -1106,6 +1108,7 @@ impl<'a> Translator<'a> {
             tests_sizes: false,
             value_is_filled: false,
             occurrence: None,
+            quiet_index: 0,
             sent: None,
             late_shares: Vec::new(),
             moving: None,

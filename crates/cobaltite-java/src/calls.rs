@@ -67,6 +67,9 @@ pub(crate) struct World<'a> {
     pub parents: Vec<Option<usize>>,
     pub classes: Vec<String>,
     called: HashSet<usize>,
+    /// Those which another program calls (a call of itself does not count): the first program is still the one which
+    /// starts the run, also when it calls itself (T1350).
+    called_by_other: HashSet<usize>,
     /// As programs find them, see `ProgramNames::defined`.
     names: Vec<String>,
     /// Programs of IBM which are not in others and are called with a literal and NODYNAM:
@@ -223,6 +226,7 @@ impl<'a> World<'a> {
         direct.iter_mut().zip(&by_item).for_each(|(d, more)| d.extend(more));
         out.by_item = by_item;
         out.called = direct.iter().flatten().copied().collect();
+        out.called_by_other = direct.iter().enumerate().flat_map(|(i, d)| d.iter().filter(move |&&j| j != i).copied()).collect();
         // [MF] GIVING of GOBACK or EXIT PROGRAM sets the RETURN-CODE of a program whose CALL has no GIVING (HRLHLHPDF804), and
         // so what the system gets, also where no program names it.
         let gets_area = |i: usize| {
@@ -336,8 +340,10 @@ impl<'a> World<'a> {
         let (program, lowered) = self.all[id];
         // The first program of the run, with parameters which nobody calls, is still what runs:
         // `cobaltite run` starts it as its main program.
-        let is_main = id == 0 && !self.is_called(id);
-        let is_for_calls = self.is_called(id) || (!is_main && (!lowered.parameters.is_empty() || lowered.returning.is_some())) || program.parent.is_some()
+        let is_main = id == 0 && !self.called_by_other.contains(&id);
+        let is_for_calls = self.called_by_other.contains(&id)
+            || (!is_main && (!lowered.parameters.is_empty() || lowered.returning.is_some()))
+            || program.parent.is_some()
             // [MF] The PROCEDURE DIVISION of a class, which `Cobol.Objects` executes.
             || matches!(lowered.unit, ir::Unit::Class { .. });
         !is_for_calls
@@ -347,6 +353,7 @@ impl<'a> World<'a> {
     /// the code of each call.
     pub fn called_by_runner(&mut self) {
         self.called.insert(0);
+        self.called_by_other.insert(0);
         self.uses_return_code = true;
         self.unit_test = true;
     }
@@ -737,7 +744,7 @@ impl<'a> Translator<'a> {
     pub fn has_program_object(&self) -> bool {
         self.program.parent.is_none()
             && matches!(self.ir.unit, ir::Unit::Program)
-            && (self.is_called() || self.world.calls_back || self.world.has_file(self.id) && self.world.starts(self.id))
+            && (self.world.is_called(self.id) || self.world.calls_back || self.world.has_file(self.id) && self.world.starts(self.id))
     }
 
     pub fn calls_others(&self) -> bool {

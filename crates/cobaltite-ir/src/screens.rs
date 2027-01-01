@@ -1044,7 +1044,7 @@ impl<'a> Lowerer<'a> {
                 }
                 let size = picture.positions as usize + (picture.category == Category::Numeric && picture.signed && has_sign) as usize;
                 let name = node.child_named("screenName").map_or("(screen)".into(), |n| upper(&n));
-                let place = Place { kind, ..self.temporary(&name, size) };
+                let place = Place { kind, ..self.temporary(&name, size, crate::lower::Lifetime::Statement) };
                 (size, Content::Work { place, from, to })
             }
         };

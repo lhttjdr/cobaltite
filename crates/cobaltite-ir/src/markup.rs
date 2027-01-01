@@ -227,10 +227,10 @@ impl<'a> Lowerer<'a> {
         };
         // S9(9) BINARY and COMP for Micro Focus too (HRLHLHCLANU020).
         for name in ["JSON-CODE", "JSON-STATUS", "XML-CODE", "XML-INFORMATION"] {
-            let place = Place { kind: Rc::new(Kind::Number(number)), ..self.counter(name, 9) };
+            let place = Place { kind: Rc::new(Kind::Number(number)), ..self.counter(name, 9, crate::lower::Lifetime::Program) };
             self.registers.push((name, place));
         }
-        let event = self.temporary("XML-EVENT", 30);
+        let event = self.temporary("XML-EVENT", 30, crate::lower::Lifetime::Program);
         let spaces = (event.address, vec![b' '; event.size]);
         self.registers.push(("XML-EVENT", event));
         // Twice, as something can start in one segment and go on in the next one.
@@ -242,12 +242,12 @@ impl<'a> Lowerer<'a> {
             texts.extend([("XML-NTEXT", usize::MAX, 2), ("XML-NNAMESPACE", 32768, 2), ("XML-NNAMESPACE-PREFIX", 4096, 2)]);
         }
         for (name, most, width) in texts {
-            let length = self.counter(name, 9);
+            let length = self.counter(name, 9, crate::lower::Lifetime::Program);
             let size = (longest * width).min(most);
             let count = Expression::Item(length);
             let cut = Some(Box::new(Cut { count, max: size as u64, min: 0, least: 0, is_point: false, stride: 1, is_inside: false, within: Vec::new() }));
             let kind = Rc::new(if width == 2 { Kind::National } else { Kind::Text });
-            let place = Place { cut, kind, ..self.temporary(name, size) };
+            let place = Place { cut, kind, ..self.temporary(name, size, crate::lower::Lifetime::Program) };
             self.registers.push((name, place));
         }
         vec![spaces]
@@ -1027,7 +1027,7 @@ impl<'a> Lowerer<'a> {
             true => root.owner.whole_table(root.id, &name.node, subscripts.clone())?.0,
             false => root.owner.place_by_items(root.id, &name.node, subscripts.clone())?,
         };
-        let place = self.seen(place, root.up);
+        let place = self.with_unset(self.seen(place, root.up));
         let mut names = Vec::new();
         let Some(element) = self.element(root, root.id, &phrases, &subscripts, &mut names)? else {
             return error(node, format!("{} has no items which count here", root.name(root.id)));
@@ -1259,7 +1259,7 @@ impl<'a> Lowerer<'a> {
         // The machine has its own values for these.
         subscripts.resize(root.owner.tables(id)?.len(), Expression::Number(Decimal::new(1, 0)));
         let name = item.name_node.as_ref().unwrap_or(&item.node);
-        Ok(self.seen(root.owner.place_by_items(id, name, subscripts)?, root.up))
+        Ok(self.with_unset(self.seen(root.owner.place_by_items(id, name, subscripts)?, root.up)))
     }
 
     fn check_for_markup(&self, root: &Root, id: ItemId) -> Result<()> {

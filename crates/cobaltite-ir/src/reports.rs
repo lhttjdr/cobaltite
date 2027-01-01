@@ -349,8 +349,8 @@ impl Lowerer<'_> {
         };
         let [line, page] = ["LINE-COUNTER", "PAGE-COUNTER"]
             // In four bytes, as an unsigned int of C has ten digits.
-            .map(|n| Place { kind: Rc::new(Kind::Number(number)), ..self.counter(n, number.digits.min(9)) });
-        let mut own = |what: &str| self.counter(&format!("({name}: {what})"), 9);
+            .map(|n| Place { kind: Rc::new(Kind::Number(number)), ..self.counter(n, number.digits.min(9), crate::lower::Lifetime::Program) });
+        let mut own = |what: &str| self.counter(&format!("({name}: {what})"), 9, crate::lower::Lifetime::Program);
         let (state, printed, to, has_body) = (own("state"), own("line printed"), own("next line"), own("has body"));
         let (has_heading, next, whole) = (own("has heading"), own("next group"), own("whole page"));
         let (is_fresh, ends_page, level, suppressed) = (own("fresh"), own("ends page"), own("level"), own("suppressed"));
@@ -406,7 +406,7 @@ impl Lowerer<'_> {
                         // Any other character is a control break.
                         let place = Place { kind: Rc::new(Kind::Text), ..place };
                         let [before, now] =
-                            ["before", "now"].map(|what| self.temporary(&format!("({} {what})", place.name), place.size));
+                            ["before", "now"].map(|what| self.temporary(&format!("({} {what})", place.name), place.size, crate::lower::Lifetime::Program));
                         self.reports[id].controls.push(Control { place, before, now });
                     }
                 }
@@ -533,7 +533,7 @@ impl Lowerer<'_> {
         let next = entry.child_named("nextGroupClause").map(|c| self.next_group(id, of, &c)).transpose()?;
         let name = other.map_or_else(|| upper(&clause), |o| self.program.others[o].name.clone());
         let name = format!("({}: {name})", self.reports[id].name);
-        let is_first = self.counter(&name, 9);
+        let is_first = self.counter(&name, 9, crate::lower::Lifetime::Program);
         let routine = self.routine(&name);
         let node = entry.clone();
         self.reports[id].groups.push(Group { other, of, node, lines: Vec::new(), next, sources: Vec::new(), declarative: None, is_first, routine });
@@ -584,7 +584,7 @@ impl Lowerer<'_> {
         let digits = self.rules.max_digits.min(31);
         let kind = Rc::new(Kind::Number(Number { repr: Repr::Packed, digits, scale: picture.scale.max(0), signed: true, signs: Signs::Ascii }));
         let name = name.map_or_else(|| "(sum)".to_string(), |n| upper(&n));
-        let counter = Place { kind, ..self.temporary(&name, digits as usize / 2 + 1) };
+        let counter = Place { kind, ..self.temporary(&name, digits as usize / 2 + 1, crate::lower::Lifetime::Program) };
         let (items, counters) = (Vec::new(), Vec::new());
         self.reports[id].sums.push(Sum { other, group, counter, items, counters, reset: level, node: entry.clone() });
         Ok(())
@@ -781,7 +781,7 @@ impl Lowerer<'_> {
         if let Some(most) = self.program.settings.longest_report_line().filter(|most| width > *most) {
             return error(&node, format!("not supported: a line of {width} characters, longer than the {most} of REPORT-LINE"));
         }
-        let text = self.temporary("(line of a report)", width);
+        let text = self.temporary("(line of a report)", width, crate::lower::Lifetime::Program);
         for (start, f) in &mut fields {
             f.to.address = text.address + *start;
         }

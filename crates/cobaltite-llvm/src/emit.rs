@@ -61,6 +61,9 @@ declare i32 @cbl_whole_quotient(ptr, i32, i32)
 declare i32 @cbl_remainder(ptr, i32, i32, i32, i32, i1 zeroext)
 declare zeroext i1 @cbl_puts_remainder(ptr, i32)
 declare i64 @cbl_occurrence(ptr, i32, i64, i32, i1 zeroext)
+declare void @cbl_index_unset(ptr, i32)
+declare void @cbl_index_subscript(ptr, i32, i64, i1 zeroext, i32)
+declare void @cbl_index_subscript_bits(ptr, i64, i64, i64, i1 zeroext, i32)
 declare i64 @cbl_occurrence_or_outside(ptr, i32, i64, i32, ptr)
 declare i64 @cbl_beside_table(ptr, i64, i64, i64, ptr)
 declare void @cbl_reached(ptr, i64, i64, i64, i64, i32, i32, ptr)
@@ -416,6 +419,8 @@ pub(crate) struct Gen<'a> {
     late_shares: Vec<LateShares>,
     /// Where the code goes on if a place is not there, while the operands of a pair are looked for (`if_there`). Else that is the end.
     absent: Option<String>,
+    /// Reading the index of a subscript whose warning the subscript tells itself (T1350).
+    quiet_index: usize,
     /// Whether arithmetic of binary integers is in the code: see `inline`.
     inlines: bool,
     /// Between `cbl_arithmetic` and `cbl_computed`: the runtime may have had a fault.
@@ -516,6 +521,7 @@ impl<'a> Gen<'a> {
             follows_not_known: cobaltite_ir::unknown::can_arise(programs),
             late_shares: Vec::new(),
             absent: None,
+            quiet_index: 0,
             inlines: inline::inlines(programs),
             in_arithmetic: false,
         }
@@ -1331,7 +1337,7 @@ impl<'a> Gen<'a> {
             let within = to.subscripts.first().and_then(|s| s.within);
             let outside = within.map(|_| self.nothing_outside());
             for s in &to.subscripts {
-                held.push(self.occurrence(s, name, outside.as_deref()));
+                held.push(self.occurrence(s, name, &to.name, outside.as_deref()));
             }
             if let Some(outside) = &outside {
                 let after = self.if_outside(outside);
@@ -1422,11 +1428,29 @@ impl<'a> Gen<'a> {
     }
 
     /// The occurrence, from 0, which a subscript stands for in its table. `outside` as for `inline_occurrence`.
-    fn occurrence(&mut self, s: &cobaltite_ir::Subscript, name: u32, outside: Option<&str>) -> String {
-        if let Some(n) = self.inline_occurrence(s, name, outside) {
+    fn occurrence(&mut self, s: &cobaltite_ir::Subscript, name: u32, table: &str, outside: Option<&str>) -> String {
+        if let Some(n) = self.inline_occurrence(s, name, table, outside) {
             return n;
         }
-        let (h, max) = (self.evaluate(&s.value), s.max);
+        let quiet = s.index.is_some();
+        if quiet {
+            self.quiet_index += 1;
+        }
+        let h = self.evaluate(&s.value);
+        if quiet {
+            self.quiet_index -= 1;
+        }
+        let max = s.max;
+        if let (Some(index), true) = (&s.index, self.absent.is_none()) {
+            let unset = self.flag_is_unset(index);
+            let (check, after) = (self.label(), self.label());
+            self.line(format!("br i1 {unset}, label %{check}, label %{after}"));
+            self.start(&check);
+            let text = self.text(&cobaltite_runtime::statements::index_not_set(&index.name, Some(table)));
+            self.line(format!("call void @cbl_index_subscript(ptr %ctx, i32 {h}, i64 {max}, i1 zeroext {}, i32 {text})", s.is_asked));
+            self.line(format!("br label %{after}"));
+            self.start(&after);
+        }
         if let Some(outside) = outside {
             return self.call("i64", "cbl_occurrence_or_outside", &format!("ptr %ctx, i32 {h}, i64 {max}, i32 {name}, ptr {outside}"));
         }
@@ -1516,7 +1540,7 @@ impl<'a> Gen<'a> {
                     self.line(format!("store i64 {n}, ptr {slot}"));
                     self.line(format!("br label %{after}"));
                     self.start(&own);
-                    let n = self.occurrence(s, name, outside);
+                    let n = self.occurrence(s, name, &p.name, outside);
                     self.line(format!("store i64 {n}, ptr {slot}"));
                     self.line(format!("br label %{after}"));
                     self.start(&after);
@@ -1524,7 +1548,7 @@ impl<'a> Gen<'a> {
                     self.line(format!("{n} = load i64, ptr {slot}"));
                     n
                 }
-                _ => self.occurrence(s, name, outside),
+                _ => self.occurrence(s, name, &p.name, outside),
             };
             let m = self.value();
             self.line(format!("{m} = mul i64 {n}, {}", s.stride));
@@ -1948,6 +1972,56 @@ impl<'a> Gen<'a> {
         (ptr, len, present)
     }
 
+    /// The place of the byte which says whether an index was SET in this call, as this program sees it.
+    fn flag_place(&self, index: &cobaltite_ir::UnsetIndexRef) -> Place {
+        Place {
+            name: format!("(set {})", index.name),
+            area: if index.owner == 0 { Area::Own } else { Area::Outer(index.owner) },
+            address: index.flag,
+            size: 1,
+            kind: std::rc::Rc::new(Kind::Text),
+            subscripts: Vec::new(),
+            cut: None,
+            slides: None,
+            part: None,
+            item: None,
+        }
+    }
+
+    /// Whether the byte of the index of each call is 0 (not SET in this call) as an i1.
+    fn flag_is_unset(&mut self, index: &cobaltite_ir::UnsetIndexRef) -> String {
+        let p = self.flag_place(index);
+        let a = self.place(&p);
+        let byte = self.value();
+        self.line(format!("{byte} = load i8, ptr {}", a.ptr));
+        let unset = self.value();
+        self.line(format!("{unset} = icmp eq i8 {byte}, 0"));
+        unset
+    }
+
+    /// Tells (as `run.data.undefined-bytes`) that the index of each call was read before this call SET it, as
+    /// `Machine::number` of the interpreter, where the program looks at it.
+    fn check_unset_read(&mut self, p: &Place) {
+        if p.item.is_some() || self.quiet_index > 0 {
+            return;
+        }
+        let (up, owner) = match p.area {
+            Area::Own => (0, self.program),
+            Area::Outer(up) => (up, self.outer(up)),
+            _ => return,
+        };
+        let Some(u) = self.programs[owner].unset_index_at(p.address) else { return };
+        let index = cobaltite_ir::UnsetIndexRef { name: u.name.clone(), flag: u.flag, owner: up };
+        let unset = self.flag_is_unset(&index);
+        let (tell, after) = (self.label(), self.label());
+        self.line(format!("br i1 {unset}, label %{tell}, label %{after}"));
+        self.start(&tell);
+        let text = self.text(&cobaltite_runtime::statements::index_not_set(&u.name, None));
+        self.line(format!("call void @cbl_index_unset(ptr %ctx, i32 {text})"));
+        self.line(format!("br label %{after}"));
+        self.start(&after);
+    }
+
     fn literal(&mut self, ty: u32, d: &Decimal) -> String {
         let bits = d.value as u128;
         let (lo, hi) = (bits as u64 as i64, (bits >> 64) as u64 as i64);
@@ -1955,6 +2029,7 @@ impl<'a> Gen<'a> {
     }
 
     fn item(&mut self, ty: u32, p: &Place) -> String {
+        self.check_unset_read(p);
         let a = self.place(p);
         let kind = self.t.kind(&p.kind);
         let name = self.text(&p.name);
