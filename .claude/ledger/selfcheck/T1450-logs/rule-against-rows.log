@@ -1,0 +1,65 @@
+MODEL PASS  G1 four parents in order  got=['工作', '知识', '团队', '报表'] want=['工作', '知识', '团队', '报表']
+MODEL PASS  G1 all expanded without stored key  got=[True, True, True, True] want=[True, True, True, True]
+MODEL PASS  G1 20 links in DOM order on main 33d6257cf7  got=['待办清单', 'Sprint 看板', '时间线', '工作流', '首页', '知识', '搜索', '成员', '燃尽图', '燃起图', '新增与完成', '累积流量图', '退回分析', '停留过久', '估算准不准', '负荷与瓶颈', '关键路径', '工作分解', '成本', '测试机'] want=['待办清单', 'Sprint 看板', '时间线', '工作流', '首页', '知识', '搜索', '成员', '燃尽图', '燃起图', '新增与完成', '累积流量图', '退回分析', '停留过久', '估算准不准', '负荷与瓶颈', '关键路径', '工作分解', '成本', '测试机']
+MODEL PASS  G1 each parent controls its container  got=['menu-group-work', 'menu-group-knowledge', 'menu-group-team', 'menu-group-reports'] want=['menu-group-work', 'menu-group-knowledge', 'menu-group-team', 'menu-group-reports']
+MODEL PASS  G1 labels: brand + 4 parents + 20 links  got=25 want=25
+MODEL PASS  G1 nav icons: 20 links + 4 parents  got=24 want=24
+MODEL PASS  G1 aside icons: 24 + toggle chevron  got=25 want=25
+MODEL PASS  G1 carets: 4  got=4 want=4
+MODEL PASS  G1 no links hidden when all open  got=['待办清单', 'Sprint 看板', '时间线', '工作流', '首页', '知识', '搜索', '成员', '燃尽图', '燃起图', '新增与完成', '累积流量图', '退回分析', '停留过久', '估算准不准', '负荷与瓶颈', '关键路径', '工作分解', '成本', '测试机'] want=['待办清单', 'Sprint 看板', '时间线', '工作流', '首页', '知识', '搜索', '成员', '燃尽图', '燃起图', '新增与完成', '累积流量图', '退回分析', '停留过久', '估算准不准', '负荷与瓶颈', '关键路径', '工作分解', '成本', '测试机']
+MODEL PASS  G2 work collapsed, others open  got=[False, True, True, True] want=[False, True, True, True]
+MODEL PASS  G2 work children hidden  got=['待办清单', 'Sprint 看板', '时间线', '工作流'] want=['待办清单', 'Sprint 看板', '时间线', '工作流']
+MODEL PASS  G2 work caret points right  got='M9 6l6 6-6 6' want='M9 6l6 6-6 6'
+MODEL PASS  G2 stored pm.menu.groups  got='["work"]' want='["work"]'
+MODEL PASS  G2 focusable drops 4 links  got=20 want=20
+MODEL PASS  G3 work open again  got=[True, True, True, True] want=[True, True, True, True]
+MODEL PASS  G3 work caret points down  got='M6 9l6 6 6-6' want='M6 9l6 6 6-6'
+MODEL PASS  G3 stored empty array  got='[]' want='[]'
+MODEL PASS  G3 all 20 links visible again  got=20 want=20
+MODEL PASS  G4 native buttons for all 4 parents  got=['button', 'button', 'button', 'button'] want=['button', 'button', 'button', 'button']
+MODEL PASS  G4 first focusable is brand then toggle then parents/links  got='工作' want='工作'
+MODEL PASS  G4 运行时 Enter/Space: button click toggles via toggle()  got={'knowledge'} want={'knowledge'}
+MODEL PASS  G5 close knowledge only -> stored  got='["knowledge"]' want='["knowledge"]'
+MODEL PASS  G5 work stays open  got=True want=True
+MODEL PASS  G5 close reports too -> stored in menu order  got='["knowledge", "reports"]' want='["knowledge", "reports"]'
+MODEL PASS  G5 open knowledge -> only reports closed  got='["reports"]' want='["reports"]'
+MODEL PASS  G5 unknown id has no effect on read  got=[True, True, True, False] want=[True, True, True, False]
+MODEL PASS  G6 closed survives navigation (render different route)  got=[False, True, True, True] want=[False, True, True, True]
+MODEL PASS  G6 folded sidebar keeps group state  got=[False, True, True, True] want=[False, True, True, True]
+MODEL PASS  G6 fresh mount reads stored  got=False want=False
+MODEL PASS  G6 stored array order stable  got='["work", "reports"]' want='["work", "reports"]'
+MODEL PASS  G7 absent -> open  got=set() want=set()
+MODEL PASS  G7 value x -> open  got=set() want=set()
+MODEL PASS  G7 malformed JSON -> open  got=set() want=set()
+MODEL PASS  G7 non-array object -> open  got=set() want=set()
+MODEL PASS  G7 getItem throws -> open  got=set() want=set()
+MODEL PASS  G7 failed write still flips in the tab  got=({'work'}, False) want=({'work'}, False)
+MODEL PASS  G8 with T1445 代码: /code marks 知识 + 代码  got=(['knowledge'], ['代码']) want=(['knowledge'], ['代码'])
+MODEL PASS  G8 all routes checked  got=None want=None
+MODEL PASS  G9 closed parent stays closed on active route  got=False want=False
+MODEL PASS  G9 closed active parent marked on  got=True want=True
+MODEL PASS  G9 active child hidden  got=True want=True
+MODEL PASS  G9 state not changed by navigation  got={'work'} want={'work'}
+MODEL PASS  G10 folded: parents keep titles  got=['工作', '知识', '团队', '报表'] want=['工作', '知识', '团队', '报表']
+MODEL PASS  G10 folded: links have titles  got=True want=True
+MODEL PASS  G10 folded all open: nav icons 24 carets 4 labels 25 aside 25  got=(24, 4, 25, 25) want=(24, 4, 25, 25)
+MODEL PASS  G10 folded: parents still toggle  got=False want=False
+MODEL PASS  G10 folded: closed work hides 4 child links  got=['待办清单', 'Sprint 看板', '时间线', '工作流'] want=['待办清单', 'Sprint 看板', '时间线', '工作流']
+MODEL PASS  G10 folded: visible nav icons after closing 工作 24 -> 20  got=(24, 20) want=(24, 20)
+MODEL PASS  G10 with T1445 代码: icons 25 carets 4 labels 26 aside 26; closed 工作 21  got=(25, 4, 26, 26, 21) want=(25, 4, 26, 26, 21)
+MODEL PASS  G11 folded all open: visible icons 24, visible links 20  got=(24, 20) want=(24, 20)
+MODEL PASS  G11 close 工作 in folded bar: 4 child icons leave, icons 24 -> 20  got=(20, False) want=(20, False)
+MODEL PASS  G11 work children hidden  got=['待办清单', 'Sprint 看板', '时间线', '工作流'] want=['待办清单', 'Sprint 看板', '时间线', '工作流']
+MODEL PASS  G11 reload keeps folded and 工作 closed: 20 icons visible  got=(20, False) want=(20, False)
+MODEL PASS  G11 unfold keeps 工作 closed: 16 links visible, 4 hidden  got=(16, 4) want=(16, 4)
+MODEL PASS  G11 with T1445 代码: folded visible icons 25 -> 21 on close 工作  got=(25, 21) want=(25, 21)
+MODEL PASS  G12 报表 is button with controls  got=('button', 'button', 'menu-group-reports', True) want=('button', 'button', 'menu-group-reports', True)
+MODEL PASS  G12 报表 children 12  got=12 want=12
+MODEL PASS  G12 报表 active on /burn  got=(True, ['燃尽图']) want=(True, ['燃尽图'])
+MODEL PASS  G13 toggle and store touch only browser storage: no api route or fetch in the rule functions; Vitest row 13 asserts asked length unchanged  got=True want=True
+MODEL PASS  G14 menu structure is the only changed model  got=4 want=4
+MODEL PASS  G15 more.test list on main: 20 link labels  got=['待办清单', 'Sprint 看板', '时间线', '工作流', '首页', '知识', '搜索', '成员', '燃尽图', '燃起图', '新增与完成', '累积流量图', '退回分析', '停留过久', '估算准不准', '负荷与瓶颈', '关键路径', '工作分解', '成本', '测试机'] want=['待办清单', 'Sprint 看板', '时间线', '工作流', '首页', '知识', '搜索', '成员', '燃尽图', '燃起图', '新增与完成', '累积流量图', '退回分析', '停留过久', '估算准不准', '负荷与瓶颈', '关键路径', '工作分解', '成本', '测试机']
+MODEL PASS  G15 screens.test sideLabels on main: 25 labels with parent before children  got=25 want=25
+MODEL PASS  G15 brand first, then 工作 and its 4 children  got=['Cobaltite', '工作', '待办清单', 'Sprint 看板', '时间线', '工作流'] want=['Cobaltite', '工作', '待办清单', 'Sprint 看板', '时间线', '工作流']
+MODEL PASS  G15 with T1445 代码: 21 link labels, 26 labels, 代码 after 知识  got=(['待办清单', 'Sprint 看板', '时间线', '工作流', '首页', '知识', '代码', '搜索'], 21, 26) want=(['待办清单', 'Sprint 看板', '时间线', '工作流', '首页', '知识', '代码', '搜索'], 21, 26)
+MODEL INFO  rows=15 pass=64 fail=0

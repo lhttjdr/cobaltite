@@ -1,0 +1,21 @@
+$ npx vitest run src/test/more.test.tsx -t "the menu has every page"
+
+ RUN  v5.1.2 /home/demo/Workspaces/koopa-rs/tools/pm/web
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 7 skipped (8)
+   Start at  08:33:06
+   Duration  1.71s (environment 39%, import 35%, transform 14%, tests 7%, setup 5%)
+
+
+$ npx vitest run src/test/screens.test.tsx -t "the 报表 group is a heading span"
+
+ RUN  v5.1.2 /home/demo/Workspaces/koopa-rs/tools/pm/web
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 23 skipped (24)
+   Start at  08:33:08
+   Duration  1.31s (import 33%, environment 29%, tests 25%, transform 9%, setup 4%)
+
