@@ -7,6 +7,8 @@ How each area works inside, and every case it has to handle. People and agents r
 | `design/<area>.md` | The design of an area: parts and files, data and states, steps and their order, decisions with their reason, what is refused and where |
 | `design/cases/<area>.tsv` | The cases of the area, one per line, each with its expected result, its source and the test that holds it |
 | `design/open-forms/<area>.txt` | The forms of the syntax diagrams which no case names yet |
+| `design/interfaces.md` | The shared surfaces of the project: their contract, their consumers, and the tests or tables that pin each consumer side |
+| `design/interfaces.tsv` | The same inventory as a machine-readable table, read by `tools/dev/tests-for.py` and cited by task designs |
 | `docs/` | What a user sees. Not repeated here: link to it |
 
 English only, as `docs/unspecified-inventory.tsv`. Conclusions only: no history, no ids of ledger tasks.
@@ -20,6 +22,9 @@ English only, as `docs/unspecified-inventory.tsv`. Conclusions only: no history,
 5. **Decisions**: each with its reason and page ID, and what was ruled out.
 6. **Refusals**: what is refused, at which place, with which code.
 7. **Known limits**: "not yet" with the reason.
+8. **Interfaces touched**: the surface ids of [interfaces.md](interfaces.md) which the change touches or relies on, one line each with its consumers and the tests or tables that pin each consumer; `none` with the reason when no shared surface is touched. A surface not in the inventory yet is added to [interfaces.tsv](interfaces.tsv) and the tables of [interfaces.md](interfaces.md) in the same commit.
+
+A design is reviewed against the inventory: each surface id of its `Interfaces touched` block exists in [interfaces.tsv](interfaces.tsv), every named consumer has its consumer-side test or table (written in the change or already named in the row's `evidence`), and the `required` tests of the row are named in the test list of the change. A change of a shared path without its surface named is a return. The surfaces, the columns and how `tools/dev/tests-for.py` reads them are in [interfaces.md](interfaces.md). A change designed and passed but not yet in main is announced with one line in `.claude/ledger/interfaces.md` (outside the repository): the author adds it when the design passes and reads the lines before coding.
 
 ## A case table
 
