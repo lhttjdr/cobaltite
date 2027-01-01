@@ -2,7 +2,7 @@
 
 - **Do independent items in parallel**, and batch fixes before testing; do not waste time on test runs.
 - **Progress reports (进度)** in Chinese, with percentages, actual time without downtime, and an expected finish: skill `progress`. Retrospectives compare estimate with actual so that estimates improve (`.claude/ledger/estimates.md`).
-- **Progress reports unasked:** while work runs, a report goes to the user about every 30 minutes, with percentages, what changed since the last report, blockers, load and cost (user, 2026-12-29).
+- **Progress reports with the Scrum events:** a report to the user (percentages, what changed, blockers, load, cost) comes at each of the two Daily Scrums and at the KPT, at each delivery push, and when the user asks; the 15-minute wake patrol is an internal impediment check and is not reported unless a decision for the user is needed (user 2027-01-01, merging the 30-minute report into the events).
 - **Cost is the PM's job:** machines only while used, ended as soon as nobody uses them, the day's money planned (skill `ec2-round`); before asking the user for more than the limits, state the expected hours and cost. Every progress report and delivery report states the cost used: machines in USD against the limit and tokens, by task; tokens stay counts, no guessed price (user, 2027-01-01).
 - **No idle while a batch is tested:** the next work is implemented while the current batch runs its final test; new worktrees branch from the tip of the batch, which is not in main yet (user, 2026-12-29).
 - **Keep the old wish tasks open:** they stay open and are not proposed for closing again; report the open count as it is (user, 2026-12-30).
