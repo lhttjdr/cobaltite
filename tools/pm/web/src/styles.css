@@ -466,7 +466,7 @@ i.stroke { display: inline-block; width: 14px; height: 2px; background: var(--c)
 .graph-uses { list-style: none; margin: 0; padding: 0; }
 .graph-raw { max-height: 360px; overflow: auto; font: 12px ui-monospace, monospace; background: var(--sunk); padding: 8px; border-radius: 4px; }
 .composer { border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; background: var(--card); }
-.def-menu { position: absolute; z-index: 20; background: var(--card); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,.18); padding: 4px; min-width: 220px; }
+.def-menu { position: fixed; z-index: 20; background: var(--card); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,.18); padding: 4px; min-width: 220px; max-height: 60vh; overflow: auto; }
 .def-title { font-size: 12px; color: var(--mute); padding: 4px 8px; }
 .def-item { display: block; width: 100%; text-align: left; border: 0; background: none; color: inherit; padding: 5px 8px; cursor: pointer; border-radius: 3px; }
 .def-item:hover, .def-item:focus-visible { background: var(--hover); }

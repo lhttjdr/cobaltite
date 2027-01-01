@@ -19,20 +19,25 @@ const mock = vi.hoisted(() => {
     definitionResult: Any[] = [];
     hoverResult: Any = null;
     symbolsCalls = 0;
+    opens: { uri: string; text: string }[] = [];
+    closedCalls = 0;
     constructor(opts: Any) {
       this.opts = opts;
       this.place = opts.place;
       state.clients.push(this);
     }
     openDocument(uri: string, text: string) {
-      if (this.openUri && this.openUri !== uri) {
+      if (this.openUri === uri && this.text === text) return;
+      if (this.openUri) {
         this.opts.markers?.clear("cobaltite", this.openUri);
         this.opts.onDiagnostics?.([]);
       }
+      this.opens.push({ uri, text });
       this.openUri = uri;
       this.text = text;
     }
     close() {
+      this.closedCalls += 1;
       this.isAlive = false;
       this.openUri = null;
       this.opts.markers?.clear("cobaltite");
@@ -221,6 +226,7 @@ function freshWorld(): World {
     files: {
       "src/payroll.cbl": fileAnswer("src/payroll.cbl", { text: "       DISPLAY \"HI\"\n       MOVE 1 TO A\n" }),
       "src/plain.rs": fileAnswer("src/plain.rs", { text: "fn main() {}\n" }),
+      "src/other.cbl": fileAnswer("src/other.cbl", { text: "       DISPLAY \"OTHER\"\n" }),
       "src/masked.cbl": fileAnswer("src/masked.cbl", { masked: true, text: "       DISPLAY \"▇▇▇\"\n" }),
       "src/big.cbl": fileAnswer("src/big.cbl", { more: true, lines: 2500, to: 2000, text: "       DISPLAY 1\n" }),
       "src/bin.cbl": { ...fileAnswer("src/bin.cbl"), text: null, binary: true, note: "不是文本文件。", lines: null, from: null, to: null },
@@ -252,6 +258,7 @@ function treeEntries(dir: string): unknown[] {
       { name: "bin.cbl", path: "src/bin.cbl", kind: "file" },
       { name: "manual.cbl", path: "src/manual.cbl", kind: "file" },
       { name: "masked.cbl", path: "src/masked.cbl", kind: "file" },
+      { name: "other.cbl", path: "src/other.cbl", kind: "file" },
       { name: "payroll.cbl", path: "src/payroll.cbl", kind: "file" },
       { name: "plain.rs", path: "src/plain.rs", kind: "file" },
     ];
@@ -615,14 +622,18 @@ test("several definitions offer a menu; a location outside the place root is tol
   const router = open("/code?path=src%2Fpayroll.cbl");
   await waitFor(() => expect(lastEditor()).toBeTruthy());
   act(() =>
-    lastEditor()!.options.onDefinitionResult([
-      { uri: "file:///repo/src/payroll.cbl", range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } } },
-      { uri: "file:///repo/src/other.cbl", range: { start: { line: 2, character: 0 }, end: { line: 2, character: 1 } } },
-      { uri: "file:///elsewhere/x.cbl", range: { start: { line: 3, character: 0 }, end: { line: 3, character: 1 } } },
-    ]),
+    lastEditor()!.options.onDefinitionResult(
+      [
+        { uri: "file:///repo/src/payroll.cbl", range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } } },
+        { uri: "file:///repo/src/other.cbl", range: { start: { line: 2, character: 0 }, end: { line: 2, character: 1 } } },
+        { uri: "file:///elsewhere/x.cbl", range: { start: { line: 3, character: 0 }, end: { line: 3, character: 1 } } },
+      ],
+      { x: 120, y: 80 },
+    ),
   );
   const menu = await screen.findByRole("menu", { name: "3 处定义" });
   expect(menu.textContent).toContain("3 处定义");
+  expect([menu.style.left, menu.style.top]).toEqual(["120px", "80px"]);
   expect(screen.getByRole("menuitem", { name: "file:///elsewhere/x.cbl:4" })).toBeTruthy();
   fireEvent.click(screen.getByRole("menuitem", { name: "src/other.cbl:3" }));
   await waitFor(() => expect(search(router).path).toBe("src/other.cbl"));
@@ -821,6 +832,9 @@ test("comment on a line: no item, worktree issue, send, success link, retry same
   expect(await screen.findByText("第 2 行")).toBeTruthy();
   fireEvent.click(button);
   expect(await screen.findByText("评论 src/payroll.cbl:2")).toBeTruthy();
+  const editorBox = document.querySelector(".code-editor")!;
+  const composerBox = document.querySelector(".composer")!;
+  expect(editorBox.compareDocumentPosition(composerBox) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   fireEvent.change(screen.getByLabelText("评论 src/payroll.cbl:2"), { target: { value: "hello @林舟" } });
   fireEvent.click(screen.getByRole("button", { name: "发送" }));
   await waitFor(() => expect(world.commentRequests).toHaveLength(1));
@@ -911,4 +925,72 @@ test("diagnostics are cleared when another file opens", async () => {
   fireEvent.click(screen.getByRole("button", { name: "plain.rs" }));
   await waitFor(() => expect(lastEditor()!.host.dataset.path).toBe("src/plain.rs"));
   expect(await screen.findByRole("button", { name: "问题 0" })).toBeTruthy();
+});
+
+test("opening another COBOL file keeps one LSP session and switches the document (didClose then didOpen)", async () => {
+  open("/code?path=src%2Fpayroll.cbl");
+  await waitFor(() => expect(mock.state.clients.length).toBe(1));
+  const client = lastClient();
+  expect(client.openUri).toBe("file:///repo/src/payroll.cbl");
+  act(() =>
+    client.emitDiagnostics([
+      { range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } }, severity: 1, message: "old error" },
+    ]),
+  );
+  expect(await screen.findByRole("button", { name: "问题 1" })).toBeTruthy();
+  fireEvent.click(await screen.findByRole("button", { name: "other.cbl" }));
+  await waitFor(() => expect(lastEditor()!.host.dataset.path).toBe("src/other.cbl"));
+  await waitFor(() => expect(client.openUri).toBe("file:///repo/src/other.cbl"));
+  expect(mock.state.clients).toHaveLength(1);
+  expect(client.isAlive).toBe(true);
+  expect(client.closedCalls).toBe(0);
+  expect(client.opens.map((o: { uri: string }) => o.uri)).toEqual(["file:///repo/src/payroll.cbl", "file:///repo/src/other.cbl"]);
+  expect(screen.getByRole("button", { name: "问题 0" })).toBeTruthy();
+});
+
+test("refresh of an open file with changed text reopens the document in the same LSP session", async () => {
+  open("/code?path=src%2Fpayroll.cbl");
+  await waitFor(() => expect(mock.state.clients.length).toBe(1));
+  const client = lastClient();
+  act(() =>
+    client.emitDiagnostics([
+      { range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } }, severity: 1, message: "old error" },
+    ]),
+  );
+  expect(await screen.findByRole("button", { name: "问题 1" })).toBeTruthy();
+  world.files["src/payroll.cbl"] = fileAnswer("src/payroll.cbl", { text: '       DISPLAY "NEW"\n' });
+  fireEvent.click(screen.getByRole("button", { name: "刷新" }));
+  await waitFor(() => expect(lastEditor()!.host.textContent).toContain("NEW"));
+  await waitFor(() => expect(client.text).toBe('       DISPLAY "NEW"\n'));
+  expect(mock.state.clients).toHaveLength(1);
+  expect(client.closedCalls).toBe(0);
+  expect(client.opens.map((o: { uri: string }) => o.uri)).toEqual(["file:///repo/src/payroll.cbl", "file:///repo/src/payroll.cbl"]);
+  expect(await screen.findByRole("button", { name: "问题 0" })).toBeTruthy();
+});
+
+test("problems: empty text 没有问题。, severity labels, click reveals, cleared on COBOL file switch (C68)", async () => {
+  open("/code?path=src%2Fpayroll.cbl");
+  await waitFor(() => expect(mock.state.clients.length).toBe(1));
+  const client = lastClient();
+  fireEvent.click(screen.getByRole("button", { name: "问题 0" }));
+  expect(await screen.findByText("没有问题。")).toBeTruthy();
+  act(() =>
+    client.emitDiagnostics([
+      { range: { start: { line: 1, character: 2 }, end: { line: 1, character: 5 } }, severity: 1, code: "175", message: "bad move" },
+      { range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } }, severity: 2, message: "warn" },
+      { range: { start: { line: 0, character: 1 }, end: { line: 0, character: 2 } }, severity: 3, message: "info" },
+      { range: { start: { line: 0, character: 2 }, end: { line: 0, character: 3 } }, severity: 4, message: "hint" },
+    ]),
+  );
+  expect(screen.getByRole("button", { name: "问题 4" })).toBeTruthy();
+  for (const label of ["错误", "警告", "信息", "提示"]) expect(screen.getByText(label)).toBeTruthy();
+  expect(screen.getByText("2:3")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /错误 2:3 bad move/ }));
+  expect(lastEditor()!.reveals.at(-1)).toEqual([2, 3]);
+  fireEvent.click(await screen.findByRole("button", { name: "other.cbl" }));
+  await waitFor(() => expect(lastEditor()!.host.dataset.path).toBe("src/other.cbl"));
+  expect(await screen.findByRole("button", { name: "问题 0" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "问题 0" }));
+  expect(await screen.findByText("没有问题。")).toBeTruthy();
+  expect(mock.state.clients).toHaveLength(1);
 });

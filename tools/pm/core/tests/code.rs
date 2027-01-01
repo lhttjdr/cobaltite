@@ -697,8 +697,10 @@ fn refs() {
     assert!(names.contains(&"main"));
     assert!(!names.contains(&"feature"));
     assert!(!names.contains(&"many"));
-    // Sorted by committer date newest first.
+    // Committer date newest first, then name: old and t0002 are at the same commit and date (C27).
+    assert_eq!(names, vec!["t0001", "main", "old", "t0002"]);
     let ats: Vec<i64> = list.iter().map(|r| r["at"].as_i64().unwrap()).collect();
+    assert_eq!(ats[2], ats[3], "old and t0002 share their committer date");
     let mut sorted = ats.clone();
     sorted.sort_by(|a, b| b.cmp(a));
     assert_eq!(ats, sorted);

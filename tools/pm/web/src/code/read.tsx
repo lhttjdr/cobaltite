@@ -48,10 +48,13 @@ export function ReadView({ place, placeId, path, line, of, rev, dark, onNavigate
   const [cursor, setCursor] = useState(1);
   const [panel, setPanel] = useState<"problems" | "graph" | null>(null);
   const [alert, setAlert] = useState<string | null>(null);
-  const [defMenu, setDefMenu] = useState<{ location: LspLocation; label: string }[] | null>(null);
+  const [defMenu, setDefMenu] = useState<{ entries: { location: LspLocation; label: string }[]; at?: { x: number; y: number } } | null>(null);
   const hasText = file?.text != null;
   const marked = linesOf(line);
   const lineKey = `${marked?.[0] ?? ""}-${marked?.[1] ?? ""}`;
+  const commitView = !!rev;
+  const item: string | undefined = commitView ? of : (of ?? place?.issue ?? undefined);
+  const comment = useLineComment(item, file?.path);
 
   // The editor module (Monaco, the COBOL tokenizer and the LSP client) loads only when a file with text opens.
   useEffect(() => {
@@ -65,11 +68,12 @@ export function ReadView({ place, placeId, path, line, of, rev, dark, onNavigate
     };
   }, [hasText, mod]);
 
-  const eligible = !!file && file.text != null && isCobol(file.path) && !file.masked && !file.more && !rev && !!place;
+  // A COBOL file of a place (not a commit view) may use the language service.
+  const wanted = path !== "" && isCobol(path) && !rev;
 
   useEffect(() => {
     if (!mod) return;
-    if (!eligible || !file || !place) {
+    const stop = () => {
       if (lspRef.current) {
         const old = lspRef.current;
         lspRef.current = null;
@@ -79,21 +83,32 @@ export function ReadView({ place, placeId, path, line, of, rev, dark, onNavigate
       setBanner(null);
       setDiagnostics([]);
       setLspLive(false);
+    };
+    const current = lspRef.current;
+    // A session belongs to one place; another file of the same place switches its document instead.
+    if (current && (current.place !== placeId || !wanted)) stop();
+    if (!file) {
+      // While the next file is read the session stays (DESIGN.md 9.14: didClose then didOpen on another file).
+      if (wanted && query.isLoading) return;
+      stop();
+      return;
+    }
+    if (!wanted || file.text == null || file.masked || file.more || !place) {
+      stop();
       return;
     }
     const root = place.root;
     const uri = mod.fileUri(root, file.path);
-    const current = lspRef.current;
-    if (current && current.place === placeId && current.isAlive && createdTick.current === lspTick) {
-      if (current.openUri !== uri) {
-        openUriRef.current = uri;
-        rootRef.current = root;
-        pathRef.current = file.path;
-        current.openDocument(uri, file.text!);
-      }
+    const live = lspRef.current;
+    if (live && live.place === placeId && live.isAlive && createdTick.current === lspTick) {
+      openUriRef.current = uri;
+      rootRef.current = root;
+      pathRef.current = file.path;
+      // The same file after a refresh may have another text: the client sends didClose then didOpen.
+      live.openDocument(uri, file.text);
       return;
     }
-    current?.close();
+    live?.close();
     setBanner(null);
     setDiagnostics([]);
     const client = new mod.LspClient({
@@ -116,8 +131,8 @@ export function ReadView({ place, placeId, path, line, of, rev, dark, onNavigate
     rootRef.current = root;
     pathRef.current = file.path;
     setLspLive(true);
-    client.openDocument(uri, file.text!);
-  }, [mod, eligible, placeId, place?.root, file?.path, file?.text, file?.masked, file?.more, rev, lspTick]);
+    client.openDocument(uri, file.text);
+  }, [mod, placeId, place?.root, path, wanted, file?.path, file?.text, file?.masked, file?.more, query.isLoading, rev, lspTick]);
 
   useEffect(
     () => () => {
@@ -149,7 +164,7 @@ export function ReadView({ place, placeId, path, line, of, rev, dark, onNavigate
     setAlert(`定义在 ${location.uri}:${lineNumber}。`);
   }
 
-  function showDefinitions(locations: LspLocation[]) {
+  function showDefinitions(locations: LspLocation[], at?: { x: number; y: number }) {
     if (!locations.length) return;
     if (locations.length === 1) {
       actOnLocation(locations[0]!);
@@ -157,8 +172,9 @@ export function ReadView({ place, placeId, path, line, of, rev, dark, onNavigate
     }
     const root = rootRef.current;
     const base = root ? (root.endsWith("/") ? root : `${root}/`) : null;
-    setDefMenu(
-      locations.map((location) => {
+    setDefMenu({
+      at,
+      entries: locations.map((location) => {
         const lineNumber = location.range.start.line + 1;
         let label = `${location.uri}:${lineNumber}`;
         if (location.uri === openUriRef.current) label = `${pathRef.current}:${lineNumber}`;
@@ -168,7 +184,7 @@ export function ReadView({ place, placeId, path, line, of, rev, dark, onNavigate
         }
         return { location, label };
       }),
-    );
+    });
   }
 
   const callbacks = useRef({
@@ -181,7 +197,7 @@ export function ReadView({ place, placeId, path, line, of, rev, dark, onNavigate
       if (!client || !uri) return Promise.resolve([]);
       return client.definition(uri, position).catch(() => []);
     },
-    onDefinitionResult: (locations: LspLocation[]) => showDefinitions(locations),
+    onDefinitionResult: (locations: LspLocation[], at?: { x: number; y: number }) => showDefinitions(locations, at),
     onHoverRequest: (position: LspPosition): Promise<LspHover | null> => {
       const client = lspRef.current;
       const uri = openUriRef.current;
@@ -205,7 +221,7 @@ export function ReadView({ place, placeId, path, line, of, rev, dark, onNavigate
       ariaLabel: pathShown,
       onCursorLine: (value) => callbacks.current.onCursorLine(value),
       onDefinitionRequest: (position) => callbacks.current.onDefinitionRequest(position),
-      onDefinitionResult: (locations) => callbacks.current.onDefinitionResult(locations),
+      onDefinitionResult: (locations, at) => callbacks.current.onDefinitionResult(locations, at),
       onHoverRequest: (position) => callbacks.current.onHoverRequest(position),
     });
     handleRef.current = made;
@@ -237,8 +253,6 @@ export function ReadView({ place, placeId, path, line, of, rev, dark, onNavigate
   const parts = file.path.split("/");
   const name = parts.at(-1) ?? file.path;
   const folder = parts.slice(0, -1).join(" / ");
-  const commitView = !!rev;
-  const item: string | undefined = commitView ? of : (of ?? place?.issue ?? undefined);
   const live = lspLive && lspRef.current != null && banner == null;
   const client = lspRef.current;
   const openUri = openUriRef.current;
@@ -271,7 +285,7 @@ export function ReadView({ place, placeId, path, line, of, rev, dark, onNavigate
         <span className="code-spacer" />
         <span className="muted">第 {cursor} 行</span>
         {item && file.text != null ? (
-          <LineComment key={`${item}:${file.path}`} item={item} path={file.path} line={cursor} />
+          <LineCommentButton comment={comment} item={item} line={cursor} />
         ) : (
           <Tooltip label="从事项或工作树的代码画面可以评论" disabled={false} withinPortal>
             <span className="comment-off" title="从事项或工作树的代码画面可以评论">
@@ -296,9 +310,9 @@ export function ReadView({ place, placeId, path, line, of, rev, dark, onNavigate
         </p>
       )}
       {defMenu && (
-        <div className="def-menu" role="menu" aria-label={`${defMenu.length} 处定义`}>
-          <div className="def-title">{defMenu.length} 处定义</div>
-          {defMenu.map((entry, index) => (
+        <div className="def-menu" role="menu" aria-label={`${defMenu.entries.length} 处定义`} style={defMenuStyle(defMenu.at)}>
+          <div className="def-title">{defMenu.entries.length} 处定义</div>
+          {defMenu.entries.map((entry, index) => (
             <button
               key={`${entry.label}-${index}`}
               type="button"
@@ -328,6 +342,7 @@ export function ReadView({ place, placeId, path, line, of, rev, dark, onNavigate
           {file.more && <p className="muted">{cutNote}</p>}
           {file.note && <p className="muted">{file.note}</p>}
           <div ref={container} className="code-editor" />
+          {comment.open && item && <LineComposer comment={comment} item={item} path={file.path} />}
           {panel === "problems" && <Problems diagnostics={diagnostics} onReveal={(l, c) => handleRef.current?.reveal(l, c)} />}
           {panel === "graph" && (
             <GraphPanel path={file.path} placeId={placeId} rev={rev} live={live} client={client} uri={openUri} onReveal={(l) => handleRef.current?.reveal(l)} />
@@ -560,14 +575,15 @@ function GraphView({
   );
 }
 
-function LineComment({ item, path, line }: { item: string; path: string; line: number }) {
-  const issue = useIssue(issueOf(item)).data;
+/** One line comment of the item: the chooser of members, the permission and the mutation (DESIGN.md 9.14). */
+function useLineComment(item: string | undefined, path: string | undefined) {
+  const issue = useIssue(item ? issueOf(item) : "", !!item).data;
   const worked = useMemo(() => (issue ? workedAt(issue) : { users: new Set<string>(), roles: new Map() }), [issue]);
   const { all, empty } = useChoices(worked);
   const write = !!issue && canWrite(issue.head);
   const reason = write ? null : READ_ONLY;
   const [open, setOpen] = useState(false);
-  const [openLine, setOpenLine] = useState(line);
+  const [openLine, setOpenLine] = useState(1);
   const [words, setWords] = useState("");
   const [key, setKey] = useState(newKey);
   const [commented, setCommented] = useState(false);
@@ -582,64 +598,82 @@ function LineComment({ item, path, line }: { item: string; path: string; line: n
     setOpen(false);
     setWords("");
   }, [item, path]);
+  return { all, empty, write, reason, open, setOpen, openLine, setOpenLine, words, setWords, key, setKey, commented, send };
+}
+
+type CommentState = ReturnType<typeof useLineComment>;
+
+function LineCommentButton({ comment, item, line }: { comment: CommentState; item: string; line: number }) {
   return (
     <>
-      <Tooltip label={reason ?? ""} disabled={!reason} withinPortal>
-        <span className="comment-off" title={reason ?? undefined}>
+      <Tooltip label={comment.reason ?? ""} disabled={!comment.reason} withinPortal>
+        <span className="comment-off" title={comment.reason ?? undefined}>
           <Button
             size="xs"
             variant="light"
-            disabled={!write}
+            disabled={!comment.write}
             onClick={() => {
-              setOpenLine(line);
-              setOpen(true);
+              comment.setOpenLine(line);
+              comment.setOpen(true);
             }}
           >
             评论这一行
           </Button>
         </span>
       </Tooltip>
-      {commented && (
+      {comment.commented && (
         <Link to={item.includes("-") ? "/task/$id" : "/issue/$id"} params={{ id: item }}>
           在 {item} 的评论里
         </Link>
       )}
-      {open && (
-        <form
-          className="composer"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!write || !words.trim()) return;
-            send.mutate({ change: { what: "comment", item, text: `${path}:${openLine} ${written(words.trim(), all)}` }, key });
-          }}
-        >
-          <p>评论 {path}:{openLine}</p>
-          <MentionArea
-            all={all}
-            empty={empty}
-            aria-label={`评论 ${path}:${openLine}`}
-            value={words}
-            disabled={!write}
-            autosize
-            minRows={2}
-            onText={(value) => {
-              setWords(value);
-              setKey(newKey());
-            }}
-          />
-          {send.error && (
-            <p className="refused" role="alert">
-              {send.error.message}
-            </p>
-          )}
-          <Button type="submit" size="xs" disabled={!write || !words.trim()} loading={send.isPending}>
-            发送
-          </Button>
-          <Button type="button" size="xs" variant="subtle" onClick={() => setOpen(false)}>
-            取消
-          </Button>
-        </form>
-      )}
     </>
   );
+}
+
+function LineComposer({ comment, item, path }: { comment: CommentState; item: string; path: string }) {
+  const { openLine, words, key, send } = comment;
+  return (
+    <form
+      className="composer"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!comment.write || !words.trim()) return;
+        send.mutate({ change: { what: "comment", item, text: `${path}:${openLine} ${written(words.trim(), comment.all)}` }, key });
+      }}
+    >
+      <p>评论 {path}:{openLine}</p>
+      <MentionArea
+        all={comment.all}
+        empty={comment.empty}
+        aria-label={`评论 ${path}:${openLine}`}
+        value={words}
+        disabled={!comment.write}
+        autosize
+        minRows={2}
+        onText={(value) => {
+          comment.setWords(value);
+          comment.setKey(newKey());
+        }}
+      />
+      {send.error && (
+        <p className="refused" role="alert">
+          {send.error.message}
+        </p>
+      )}
+      <Button type="submit" size="xs" disabled={!comment.write || !words.trim()} loading={send.isPending}>
+        发送
+      </Button>
+      <Button type="button" size="xs" variant="subtle" onClick={() => comment.setOpen(false)}>
+        取消
+      </Button>
+    </form>
+  );
+}
+
+/** The definitions menu opens at the cursor's pixel point (fixed), kept inside the window. */
+function defMenuStyle(at?: { x: number; y: number }): React.CSSProperties | undefined {
+  if (!at) return undefined;
+  const width = typeof window === "undefined" ? 1024 : window.innerWidth;
+  const height = typeof window === "undefined" ? 768 : window.innerHeight;
+  return { left: Math.max(4, Math.min(at.x, width - 240)), top: Math.max(4, Math.min(at.y, height - 60)) };
 }

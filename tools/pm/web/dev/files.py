@@ -79,7 +79,7 @@ class Files:
         def look():
             names = self.git("ls-files", "-z", *([] if others_only else ["-c"]), "-o", *(["-m"] if others_only else []), "--exclude-standard", "--full-name", "--", below or ".", at=root).split("\0")
             return Tree(p for p in dict.fromkeys(names) if p and os.path.isfile(f"{root}/{p}") and not os.path.islink(f"{root}/{p}") and os.path.realpath(f"{root}/{p}") == f"{root}/{p}")
-        return self.kept(("disk", root, below), 5, look)
+        return self.kept(("disk", root, below, others_only), 5, look)
 
     def worktrees(self):
         return self.kept("worktrees", 20, lambda: {os.path.basename(l[9:]): os.path.realpath(l[9:]) for l in self.git("worktree", "list", "--porcelain").split("\n") if l.startswith("worktree ") and os.path.isdir(l[9:])})
@@ -230,14 +230,19 @@ class Files:
             commit = self.commit_of(rev); where = "branch"
             if path not in self.tree(commit): raise NoSuch(f"提交 {commit[:10]} 里没有这个文件。")
         elif tree:
-            root = self.worktrees().get(tree)
-            if not root or path not in self.on_disk(root, others_only=True): raise NoSuch("工作树里没有这个文件，或者工作树已经删掉了。")
-            where, disk = "worktree", f"{root}/{path}"
+            if tree == "main" or tree == os.path.basename(self.repo):
+                root, where = self.repo, "working"
+            else:
+                root = self.worktrees().get(tree)
+                if not root or os.path.realpath(root) == os.path.realpath(self.repo): raise NoSuch(f"没有这个位置：{tree}。")
+                where = "worktree"
+            if path not in self.on_disk(root): raise NoSuch("没有这个文件。")
+            disk = f"{root}/{path}"
         elif path.startswith("logs/") and self.log(path[5:]): where, disk = "log", os.path.join(self.logs, path[5:])
         elif path.startswith(LEDGER) and path in self.on_disk(self.repo, LEDGER): where, disk = "disk", f"{self.repo}/{path}"
         elif path in self.tree(self.commit_of("main")): commit, where = self.commit_of("main"), "main"
         elif path.startswith("reference/") and not re.search(r"(?:^|/)\.", path) and os.path.isfile(f"{self.repo}/{path}"):
-            return dict(path=path, where="reference", rev=None, commit=None, size=os.path.getsize(f"{self.repo}/{path}"), lines=None, **{"from": None}, to=None, text=None, more=False, binary=False, page=None, change=None, note=MANUALS)
+            return dict(path=path, where="reference", rev=None, commit=None, size=os.path.getsize(f"{self.repo}/{path}"), lines=None, **{"from": None}, to=None, text=None, more=False, binary=False, masked=False, page=None, change=None, note=MANUALS)
         else:
             c, root = self.of_issue(of)
             if c and path in self.tree(c): commit, where = c, "branch"
@@ -252,11 +257,14 @@ class Files:
             if len(out) == 3: change = dict(commit=out[0], at=int(out[1]), subject=self.k.hide(out[2]))
         binary = b"\0" in data[:8000]
         page = self.k.look().docs.get(path) if where in ("main", "disk") else None
-        said = dict(path=path, where=where, rev=commit[:10] if commit and where != "main" else None, commit=commit, size=len(data), binary=binary, page=f"/pages/{quote(path)}" if page and self.page_target(path, None) else None, change=change, note=None)
+        said = dict(path=path, where=where, rev=commit[:10] if commit and where != "main" else None, commit=commit, size=len(data), binary=binary, masked=False, page=f"/pages/{quote(path)}" if page and self.page_target(path, None) else None, change=change, note=None)
         if binary: return dict(said, lines=None, **{"from": None}, to=None, text=None, more=False, note="不是文本文件。")
         try: text = data.decode("utf8")
         except UnicodeDecodeError: text = data.decode("shift_jis", "replace"); said["note"] = "不是 UTF-8，按 Shift_JIS 显示。"
-        all_ = self.k.hide(text.replace("\r\n", "\n")).split("\n")
+        raw = text.replace("\r\n", "\n")
+        hidden = self.k.hide(raw)
+        said["masked"] = hidden != raw
+        all_ = hidden.split("\n")
         if all_ and all_[-1] == "": all_.pop()
         shown, size, begin = [], 0, max(1, begin)
         for l in all_[begin - 1:begin - 1 + LINES]:

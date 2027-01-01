@@ -54,7 +54,12 @@ test("bundle_is_lazy: the Monaco chunk is separate and loaded only on the first 
   await page.getByRole("button", { name: "payroll.cbl", exact: true }).click();
   await expect(page.locator(".monaco-editor")).toBeVisible();
   const loaded = requested.filter((url) => new RegExp(`/assets/${editor.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(url));
-  expect(loaded.length).toBeGreaterThanOrEqual(1);
+  expect(loaded.length).toBe(1);
+  // Another file keeps the loaded chunk: still one request (C58).
+  await page.getByRole("button", { name: "cut.cbl", exact: true }).click();
+  await expect(page.locator(".monaco-editor")).toBeVisible();
+  await expect(page.getByText("文件太大，只显示前 2000 行（共 2500 行）；语言服务没有连接。")).toBeVisible();
+  expect(requested.filter((url) => new RegExp(`/assets/${editor.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(url)).length).toBe(1);
 });
 
 test("open_cobol: address, where, read-only editor, theme follows the colour scheme", async ({ page }) => {
@@ -128,6 +133,9 @@ test("comment: a line comment on the issue page", async ({ page }) => {
   await expect(page.getByText("第 5 行")).toBeVisible();
   await page.getByRole("button", { name: "评论这一行" }).click();
   await expect(page.getByText("评论 src/payroll.cbl:5")).toBeVisible();
+  const editorBox = (await page.locator(".code-editor").boundingBox())!;
+  const composerBox = (await page.locator(".composer").boundingBox())!;
+  expect(composerBox.y).toBeGreaterThanOrEqual(editorBox.y + editorBox.height - 1);
   await page.getByLabel("评论 src/payroll.cbl:5").fill("please check line five");
   await page.getByRole("button", { name: "发送" }).click();
   await page.getByRole("link", { name: "在 T0003 的评论里" }).click();

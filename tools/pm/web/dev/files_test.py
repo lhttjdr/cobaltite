@@ -69,6 +69,32 @@ class Links(unittest.TestCase):
         self.assertEqual(t, dict(kind="file", to=t["to"], label="crates/cobaltite-llvm/src/emit.rs:120", path="crates/cobaltite-llvm/src/emit.rs", line=120, last_line=135, rev=None, where="main"))
         [c] = self.f.resolve([head[:9]], None)["words"][head[:9]]; self.assertEqual((c["kind"], c["id"], c["subject"]), ("commit", head, f"words of the {HIDDEN}"))
 
+    def test_file_place(self):
+        # tree= serves the disk content of every file of the place, not only uncommitted ones (DESIGN.md 7.8, C13-C21).
+        s, f = self.get(path="docs/a.md", tree="main")
+        self.assertEqual((s, f["where"], f["masked"]), (200, "working", False))
+        self.assertTrue(f["text"].startswith("# A"))
+        s, f = self.get(path="crates/cobaltite-ir/src/lib.rs", tree="koopa-rs")
+        self.assertEqual((s, f["where"], f["text"]), (200, "working", "one\ntwo"))
+        s, f = self.get(path="crates/cobaltite-ir/src/lib.rs", tree="koopa-rs-t0001")
+        self.assertEqual((s, f["where"], f["text"]), (200, "worktree", "one\ntwo"))
+        s, f = self.get(path="crates/new/src/later.rs", tree="koopa-rs-t0001")
+        self.assertEqual((s, f["where"], f["text"]), (200, "worktree", "not committed"))
+        s, f = self.get(path="docs/a.md", tree="nope")
+        self.assertEqual((s, f["message"]), (404, "没有这个位置：nope。"))
+        s, f = self.get(path="crates/new/src/later.rs", tree="main")
+        self.assertEqual((s, f["message"]), (404, "没有这个文件。"))
+        s, f = self.get(path="tools/secret.txt", tree="main")
+        self.assertEqual((s, f["masked"]), (200, True))
+        self.assertNotIn("Bunny", f["text"])
+        self.assertEqual(self.get(path="a.bin", tree="main")[1]["masked"], False)
+        s, f = self.get(path="reference/README.md", tree="main")
+        self.assertEqual((s, f["masked"]), (200, False))
+        self.assertEqual(self.get(path="reference/mf/manual.pdf", tree="main")[0], 404)
+        self.assertEqual(self.get(path=".env", tree="koopa-rs-t0001")[0], 404)
+        # The old worktree-only rule and its words are gone.
+        self.assertNotIn("工作树里没有这个文件", str(self.get(path="gone.rs", tree="nope")))
+
     def test_what_only_the_branch_of_the_issue_has(self):
         tip = self.git("rev-parse", "t0001")[:10]
         for of in ("T0001", "T0001-2"):

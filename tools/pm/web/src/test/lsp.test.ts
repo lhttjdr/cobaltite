@@ -85,6 +85,21 @@ test("initialize, initialized and didOpen/didClose on switch", () => {
   expect(harness.clears.some((c) => c.owner === MARKER_OWNER && c.uri === URI)).toBe(true);
 });
 
+test("the same file with another text after a refresh sends didClose then didOpen; the same text sends nothing", () => {
+  const harness = makeClient();
+  handshake(harness);
+  harness.client.openDocument(URI, "       DISPLAY 1");
+  const sent = harness.socket.sent.length;
+  harness.client.openDocument(URI, "       DISPLAY 1");
+  expect(harness.socket.sent).toHaveLength(sent);
+  harness.client.openDocument(URI, "       DISPLAY 2");
+  const added = harness.socket.sent.slice(sent);
+  expect(added.map((m) => m.method)).toEqual(["textDocument/didClose", "textDocument/didOpen"]);
+  expect(added[0]!.params).toEqual({ textDocument: { uri: URI } });
+  expect(added[1]!.params).toEqual({ textDocument: { uri: URI, languageId: "cobol", version: 1, text: "       DISPLAY 2" } });
+  expect(harness.clears.some((c) => c.owner === MARKER_OWNER && c.uri === URI)).toBe(true);
+});
+
 test("publishDiagnostics becomes cobaltite markers; other URIs are ignored", () => {
   const harness = makeClient();
   handshake(harness);

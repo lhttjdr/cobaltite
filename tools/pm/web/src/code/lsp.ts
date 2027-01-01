@@ -191,6 +191,7 @@ export class LspClient {
   private closed = false;
   private failed = false;
   private opened: string | null = null;
+  private openedText: string | null = null;
   private wanted: { uri: string; text: string } | null = null;
 
   constructor(options: LspOptions) {
@@ -264,14 +265,16 @@ export class LspClient {
     while (this.queued.length) this.queued.shift()?.();
   }
 
+  /** Another file, or the same file with another text after a refresh: didClose then didOpen. No didChange (read-only). */
   private sendOpen(uri: string, text: string): void {
-    if (this.opened && this.opened !== uri) {
+    if (this.opened === uri && this.openedText === text) return;
+    if (this.opened) {
       this.note("textDocument/didClose", { textDocument: { uri: this.opened } });
       this.markers?.clear(MARKER_OWNER, this.opened);
       this.onDiagnostics?.([]);
     }
-    if (this.opened === uri) return;
     this.opened = uri;
+    this.openedText = text;
     this.note("textDocument/didOpen", {
       textDocument: { uri, languageId: "cobol", version: 1, text },
     });
@@ -293,6 +296,7 @@ export class LspClient {
       this.onDiagnostics?.([]);
     }
     this.opened = null;
+    this.openedText = null;
     this.wanted = null;
   }
 
@@ -378,6 +382,7 @@ export class LspClient {
     this.markers?.clear(MARKER_OWNER);
     this.onDiagnostics?.([]);
     this.opened = null;
+    this.openedText = null;
     this.wanted = null;
     for (const waiting of this.pending.values()) waiting.reject(new Error("closed"));
     this.pending.clear();

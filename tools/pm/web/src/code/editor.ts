@@ -34,7 +34,8 @@ export interface EditorOptions {
   ariaLabel?: string;
   onCursorLine?: (line: number) => void;
   onDefinitionRequest?: (position: LspPosition) => Promise<LspLocation[]>;
-  onDefinitionResult?: (locations: LspLocation[]) => void;
+  /** Locations and the cursor's pixel point, where the menu of several definitions opens. */
+  onDefinitionResult?: (locations: LspLocation[], at?: { x: number; y: number }) => void;
   onHoverRequest?: (position: LspPosition) => Promise<LspHover | null>;
 }
 
@@ -53,7 +54,7 @@ export interface EditorHandle {
   reveal(line: number, column?: number): void;
 }
 
-let current: { options: EditorOptions } | null = null;
+let current: { options: EditorOptions; editor: monaco.editor.IStandaloneCodeEditor } | null = null;
 let currentModel: monaco.editor.ITextModel | null = null;
 
 /** The Monaco markers of the model shown now. */
@@ -71,9 +72,12 @@ monaco.languages.registerDefinitionProvider("cobol", {
     const bridge = current;
     const ask = bridge?.options.onDefinitionRequest;
     if (!bridge || !ask) return Promise.resolve(null);
+    const dom = bridge.editor.getDomNode();
+    const spot = bridge.editor.getScrolledVisiblePosition(position);
+    const at = dom && spot ? { x: dom.getBoundingClientRect().left + spot.left, y: dom.getBoundingClientRect().top + spot.top + spot.height } : undefined;
     return ask({ line: position.lineNumber - 1, character: position.column - 1 })
       .then((locations) => {
-        bridge.options.onDefinitionResult?.(locations);
+        bridge.options.onDefinitionResult?.(locations, at);
         return null;
       })
       .catch(() => null);
@@ -106,7 +110,6 @@ export function mountEditor(options: EditorOptions): EditorHandle {
   const language = options.language ?? languageOf(options.path);
   const model = monaco.editor.createModel(options.text, language);
   currentModel = model;
-  current = { options };
   const editor = monaco.editor.create(options.container, {
     model,
     readOnly: true,
@@ -118,6 +121,7 @@ export function mountEditor(options: EditorOptions): EditorHandle {
     ariaLabel: options.ariaLabel ?? options.path,
     scrollBeyondLastLine: false,
   });
+  current = { options, editor };
   const highlights = editor.createDecorationsCollection([]);
   const mark = (line: [number, number] | null | undefined) => {
     if (!line || line[0] < 1 || line[0] > model.getLineCount()) {

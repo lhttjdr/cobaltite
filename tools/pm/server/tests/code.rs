@@ -411,6 +411,21 @@ async fn missing_fields() {
     let (status, answer) = get(&service, "/api/code/diff?from=main").await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert!(answer["message"].as_str().unwrap().contains("missing field `to`"));
+    // Unknown query fields on every /api/code address: 400 before any place, commit or path check (C85, F8).
+    for path in [
+        "/api/code/tree?place=main&x=1",
+        "/api/code/refs?x=1",
+        "/api/code/diff?from=main&to=zzzz&x=1",
+        "/api/code/diff?from=aaaa&to=bbbb&path=../x&x=1",
+        "/api/code/graph?path=../x&tree=nope&program=-bad&x=1",
+    ] {
+        let (status, answer) = get(&service, path).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{path}");
+        assert_eq!(answer["error"], "bad_request", "{path}");
+        let words = answer["message"].as_str().unwrap();
+        assert!(words.starts_with("The request is not well formed: "), "{path}: {words}");
+        assert!(words.contains("unknown field"), "{path}: {words}");
+    }
 }
 
 #[actix_web::test]
@@ -607,7 +622,8 @@ async fn graph_program() {
 #[actix_web::test]
 async fn graph_order() {
     let repo = Repo::new();
-    let script = graph_script(&repo, "good", GRAPH);
+    let marker = repo.scripts.join("graph-spawned");
+    let script = repo.script("marked", &format!("touch '{}'\nexit 0\n", marker.display()));
     let service = repo.service(Some(script));
     let (status, answer) = get(&service, "/api/code/graph?path=src/a.cbl&tree=nope&program=-bad").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
@@ -621,6 +637,11 @@ async fn graph_order() {
     let (status, answer) = get(&service, "/api/code/graph?path=src/a.cbl&tree=main&program=-bad").await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(answer["message"], "program 只能是 PROGRAM-ID。");
+    // An unknown query field is refused before anything is spawned.
+    let (status, answer) = get(&service, "/api/code/graph?path=src/a.cbl&tree=main&program=PAYROLL&x=1").await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(answer["message"].as_str().unwrap().contains("unknown field `x`"));
+    assert!(!marker.exists(), "no spawn before the checks of the request pass");
 }
 
 #[actix_web::test]
