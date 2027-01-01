@@ -6,7 +6,7 @@ use pm_api::board::Head;
 use pm_api::chat::*;
 use pm_api::*;
 use pm_core::chat as chat_api;
-use pm_core::{Agents, Spool, Store};
+use pm_core::{Agents, Config, Places, Spool, Store};
 use serde_json::{Value, json};
 use support::*;
 
@@ -325,6 +325,96 @@ fn notices_of_changes() {
     let r = test.store.reader().unwrap();
     let text: String = r.connection().query_row("SELECT text FROM chat_message WHERE kind = 'notice' AND channel = 'issue:T0001' ORDER BY number DESC LIMIT 1", [], |x| x.get(0)).unwrap();
     assert_eq!(text, "T0001 受阻：waiting");
+}
+
+
+#[test]
+fn notice_inputs_and_no_notice() {
+    // Start, Submit and Return (round and first line of the points).
+    let mut test = Test::with_issue();
+    test.done("pm", dispatch_to("T0001-1", "study-a"));
+    test.done("study-a", start("T0001-1"));
+    let texts = |test: &Test, chan: &str| -> Vec<String> {
+        let r = test.store.reader().unwrap();
+        r.connection()
+            .prepare("SELECT text FROM chat_message WHERE kind = 'notice' AND channel = ?1 ORDER BY number")
+            .unwrap()
+            .query_map([chan], |x| x.get(0))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect()
+    };
+    assert!(texts(&test, "task:T0001-1").contains(&"T0001-1 Study：待办 → 进行中（调查员甲）".to_owned()), "{:?}", texts(&test, "task:T0001-1"));
+    test.done("study-a", submit("T0001-1"));
+    assert!(texts(&test, "task:T0001-1").contains(&"T0001-1 Study：进行中 → 评审中（调查员甲）".to_owned()), "{:?}", texts(&test, "task:T0001-1"));
+    let reviewer = test.done("pm", dispatch("T0001-1")).more["user"].as_str().unwrap().to_owned();
+    test.done(&reviewer, give_back("T0001-1", None));
+    let back = texts(&test, "task:T0001-1");
+    let returned: Vec<&String> = back.iter().filter(|t| t.contains("第 2 轮")).collect();
+    assert_eq!(returned.len(), 1, "{back:?}");
+    assert_eq!(returned[0], "T0001-1 Study：评审中 → 进行中（可行性审查员甲）；第 2 轮：row 3 is wrong");
+
+    // Block writes no notice; Pass and Reopen; Skip (Leave out) by the user.
+    let mut test = Test::with_issue();
+    test.done("pm", dispatch_to("T0001-1", "study-a"));
+    test.done("study-a", start("T0001-1"));
+    let before = texts(&test, "task:T0001-1").len();
+    test.done("study-a", Request::Block { task: "T0001-1".into(), why: "no manual".into() });
+    assert_eq!(texts(&test, "task:T0001-1").len(), before, "Block wrote a notice");
+    test.done("human", Request::TakeFlag { item: "T0001-1".into(), why: None });
+    test.done("study-a", submit("T0001-1"));
+    let reviewer = test.done("pm", dispatch("T0001-1")).more["user"].as_str().unwrap().to_owned();
+    test.done(&reviewer, pass("T0001-1"));
+    let passed = texts(&test, "task:T0001-1");
+    assert!(passed.contains(&"T0001-1 Study：评审中 → 完成（可行性审查员甲）".to_owned()), "{passed:?}");
+    test.done("pm", Request::Reopen { task: "T0001-1".into(), why: "again".into() });
+    let reopened = texts(&test, "task:T0001-1");
+    assert!(reopened.contains(&"T0001-1 Study：完成 → 进行中（项目经理）".to_owned()), "{reopened:?}");
+    test.done("human", Request::Skip { task: "T0001-2".into(), why: "known already".into() });
+    let skipped = texts(&test, "task:T0001-2");
+    assert!(skipped.contains(&"T0001-2 Design：待办 → 不做（您）".to_owned()), "{skipped:?}");
+
+    // A flag with `for` and its lifting.
+    test.done("human", Request::SetFlag { item: "T0001".into(), set: pm_api::change::SetFlag { why: Some("waiting".into()), r#for: Some("T0001-1".into()) } });
+    let flagged = texts(&test, "issue:T0001");
+    assert!(flagged.contains(&"T0001 受阻：waiting（等 T0001-1）".to_owned()), "{flagged:?}");
+    test.done("human", Request::TakeFlag { item: "T0001".into(), why: None });
+    let lifted = texts(&test, "issue:T0001");
+    assert!(lifted.contains(&"T0001 解除受阻".to_owned()), "{lifted:?}");
+
+    // The clock ends one day's sprint and begins the next: two notices.
+    let mut test = Test::with_issue();
+    for (day, goal) in [("2026-12-31", "今天"), ("2027-01-01", "明天")] {
+        test.done("human", Request::SetGoal { sprint: day.into(), goal: goal.into(), told: None, told_from: None, version: None });
+    }
+    test.later(24 * 3600);
+    test.done("server", Request::Clock {});
+    let ended = texts(&test, "sprint:2026-12-31");
+    let begun = texts(&test, "sprint:2027-01-01");
+    assert!(ended.contains(&"Sprint 12-31 结束：未达到目标".to_owned()), "{ended:?}");
+    assert!(begun.contains(&"Sprint 01-01 开始，目标：明天".to_owned()), "{begun:?}");
+
+    // A push through the push task of a delivery writes only the delivery notice.
+    let mut test = Test::with_issue();
+    test.ready("T0001");
+    let repo = test.folder.path().join("repository");
+    std::fs::create_dir_all(&repo).unwrap();
+    for words in [vec!["init", "-q", "-b", "main"], vec!["commit", "-q", "--allow-empty", "-m", "a"]] {
+        let out = std::process::Command::new("git")
+            .arg("-C").arg(&repo).args(["-c", "user.name=t", "-c", "user.email=t@example.com"]).args(&words).output().unwrap();
+        assert!(out.status.success(), "{words:?}: {}", String::from_utf8_lossy(&out.stderr));
+    }
+    test.done("pm", Request::OpenDelivery { open: OpenDelivery::default() });
+    for n in 1..=4 {
+        test.done("human", Request::Move { task: format!("B001-{n}"), by: pm_api::change::Move { transition: "leave_out".into(), why: Some("leave out".into()), ..Default::default() } });
+    }
+    test.done("human", Request::Move {
+        task: "B001-5".into(),
+        by: pm_api::change::Move { transition: "push".into(), commit: Some("abc1234".into()), confirm: vec!["docs-read".into(), "precheck-clean".into()], ..Default::default() },
+    });
+    let pushed = texts(&test, "delivery:B001");
+    assert!(pushed.contains(&"交付 B001 推送完成 abc1234".to_owned()), "{pushed:?}");
+    assert!(!pushed.iter().any(|t| t.contains("B001-5")), "a Transition notice beside the push notice: {pushed:?}");
 }
 
 #[test]
@@ -1448,6 +1538,18 @@ fn private_words_and_secrets() {
     }
     let masked = |t: &Test| t.wake_lines("CHAT").into_iter().filter(|l| l.contains("mirrored messages had a private word")).collect::<Vec<_>>();
     assert_eq!(masked(&test), [format!("CHAT 1 mirrored messages had a private word, masked: pm chat read {mk}")]);
+    // No reader but the PM sets masked_ack: not by a channel read, not by a key read.
+    let channel: String = {
+        let r = test.store.reader().unwrap();
+        r.connection().query_row("SELECT channel FROM chat_message WHERE number = ?1", [mn], |x| x.get(0)).unwrap()
+    };
+    test.done("study-a", read_channel(&channel));
+    test.done("study-a", Request::ChatRead { read: ReadChat { keys: Some(vec![mk.clone()]), ..Default::default() } });
+    {
+        let r = test.store.reader().unwrap();
+        let ack: Option<i64> = r.connection().query_row("SELECT masked_ack FROM chat_message WHERE number = ?1", [mn], |x| x.get(0)).unwrap();
+        assert!(ack.is_none(), "a non-PM read set masked_ack");
+    }
     test.done("pm", Request::ChatRead { read: ReadChat { keys: Some(vec![mk.clone()]), ..Default::default() } });
     {
         let r = test.store.reader().unwrap();
@@ -1680,6 +1782,14 @@ fn a_role_mention_goes_through_the_pm() {
         let rows: Vec<String> = r.connection().prepare("SELECT given_to || ':' || role FROM chat_mention WHERE message = ?1 ORDER BY number").unwrap().query_map([c["number"].as_i64().unwrap()], |x| x.get(0)).unwrap().map(Result::unwrap).collect();
         assert_eq!(rows, ["java-a:java-engineer", "runtime-a:runtime-engineer"]);
     }
+    // A role mention already read by the member it was given to cannot be moved to another: write a new message.
+    let study_b = test.member("task-investigator");
+    let d = answer(&mut test, "human", post(Some("issue:T0001"), None, None, "need @task-investigator now"));
+    let dk = d["key"].as_str().unwrap().to_owned();
+    test.done("pm", Request::ChatGive { give: GiveMention { key: dk.clone(), to: "study-a".into() } });
+    test.done("study-a", read_channel("issue:T0001"));
+    let e = test.refused("pm", Request::ChatGive { give: GiveMention { key: dk.clone(), to: study_b } });
+    assert_eq!((e.error, e.message.clone()), (Code::BadTransition, format!("{dk} was read by study-a: write a new message.")));
 }
 
 #[test]
@@ -1941,6 +2051,21 @@ fn who_an_agent_reaches() {
         let inbox = chat_api::inbox_answer(r.connection(), "chief", true, now, head(&test)).unwrap();
         assert!(!inbox.messages.iter().any(|m| m.number == Some(p["number"].as_i64().unwrap())));
     }
+    // In a channel where the PM is owed a delivery, another's plain message still stays out of its inbox and unread (16.5).
+    let user_word = answer(&mut test, "human", post(Some("issue:T0001"), None, None, "for the PM"));
+    let plain_again = answer(&mut test, "study-a", post(Some("issue:T0001"), None, None, "another plain"));
+    {
+        let r = test.store.reader().unwrap();
+        let now = Test::now(&test);
+        let inbox = chat_api::inbox_answer(r.connection(), "chief", true, now, head(&test)).unwrap();
+        let numbers: Vec<i64> = inbox.messages.iter().filter_map(|m| m.number).collect();
+        assert!(numbers.contains(&user_word["number"].as_i64().unwrap()), "{numbers:?}");
+        assert!(!numbers.contains(&plain_again["number"].as_i64().unwrap()), "plain member message in PM inbox: {numbers:?}");
+        assert!(!numbers.contains(&p["number"].as_i64().unwrap()), "{numbers:?}");
+        let unread = chat_api::unread_answer(r.connection(), "chief", now, head(&test)).unwrap();
+        assert_eq!(unread.total, 1, "{unread:?}");
+        assert_eq!(pm_core::chat::unread_total(r.connection(), "chief", now).unwrap(), 1);
+    }
     // A reply in a non-direct thread goes to the root's author (the PM).
     let root = answer(&mut test, "pm", post(Some("issue:T0001"), None, None, "pm root"));
     let rk = root["key"].as_str().unwrap().to_owned();
@@ -1949,6 +2074,12 @@ fn who_an_agent_reaches() {
         let r = test.store.reader().unwrap();
         let d: i64 = r.connection().query_row("SELECT count(*) FROM chat_delivery WHERE message = ?1 AND to_user = 'chief' AND reason = 'reply'", [rep["number"].as_i64().unwrap()], |x| x.get(0)).unwrap();
         assert_eq!(d, 1);
+        // The owed reply is in the PM's inbox and unread.
+        let now = Test::now(&test);
+        let inbox = chat_api::inbox_answer(r.connection(), "chief", true, now, head(&test)).unwrap();
+        assert!(inbox.messages.iter().any(|m| m.number == rep["number"].as_i64()), "owed reply missing: {inbox:?}");
+        // The PM's own top-level root moved its cursor past the human word; the owed reply is unread.
+        assert_eq!(chat_api::unread_answer(r.connection(), "chief", now, head(&test)).unwrap().total, 1);
     }
     // The PM is delivered only when named, in a direct, or asked.
     let named = answer(&mut test, "study-a", post(Some("issue:T0001"), None, None, "hey @pm"));
@@ -2167,6 +2298,10 @@ fn the_outbox_and_its_delivery() {
     assert_eq!(claim["claimed"], json!([k]));
     let e = test.refused("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "claim".into(), user: Some("study-a".into()), keys: None, how: None, why: None } });
     assert_eq!((e.error, e.message.as_str()), (Code::BadTransition, "No pending delivery for study-a."));
+    let e = test.refused("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "claim".into(), user: None, keys: None, how: None, why: None } });
+    assert_eq!((e.error, e.message.as_str()), (Code::BadRequest, "Claim needs a user."));
+    let e = test.refused("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "claim".into(), user: Some("  ".into()), keys: None, how: None, why: None } });
+    assert_eq!((e.error, e.message.as_str()), (Code::BadRequest, "Claim needs a user."));
     let e = test.refused("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "sent".into(), user: None, keys: Some(vec![k.clone()]), how: None, why: None } });
     assert_eq!(e.message, "Give how: session, wake or manual.");
     let e = test.refused("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "failed".into(), user: None, keys: Some(vec![k.clone()]), how: None, why: Some(" ".into()) } });
@@ -2181,6 +2316,13 @@ fn the_outbox_and_its_delivery() {
     let e = test.refused("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "drop".into(), user: None, keys: Some(vec![k.clone()]), how: None, why: Some("".into()) } });
     assert_eq!(e.message, "The reason is empty.");
     test.done("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "drop".into(), user: None, keys: Some(vec![k.clone()]), how: None, why: Some("not needed".into()) } });
+    // Refusals of the states: retry of a dropped one is not failed, sent/failed of it are not claimed.
+    let e = test.refused("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "retry".into(), user: None, keys: Some(vec![k.clone()]), how: None, why: None } });
+    assert_eq!((e.error, e.message.clone()), (Code::BadTransition, format!("{k} is not failed.")));
+    let e = test.refused("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "sent".into(), user: None, keys: Some(vec![k.clone()]), how: Some(How::Wake), why: None } });
+    assert_eq!((e.error, e.message.clone()), (Code::BadTransition, format!("{k} is not claimed.")));
+    let e = test.refused("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "failed".into(), user: None, keys: Some(vec![k.clone()]), how: None, why: Some("x".into()) } });
+    assert_eq!((e.error, e.message.clone()), (Code::BadTransition, format!("{k} is not claimed.")));
     // A claim older than 300 s is free again; a sent on it is refused; claim again and send with a way.
     let d2 = answer(&mut test, "human", post(None, Some("study-a"), None, "direct two"));
     let k2 = d2["key"].as_str().unwrap().to_owned();
@@ -2195,6 +2337,18 @@ fn the_outbox_and_its_delivery() {
         let row: (String, Option<String>, i64) = r.connection().query_row("SELECT state, how, tries FROM chat_delivery WHERE message = (SELECT number FROM chat_message WHERE text = 'direct two')", [], |x| Ok((x.get(0)?, x.get(1)?, x.get(2)?))).unwrap();
         assert_eq!((row.0.as_str(), row.1.as_deref(), row.2), ("sent", Some("manual"), 1));
     }
+    // A sent or seen delivery cannot be dropped.
+    let e = test.refused("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "drop".into(), user: None, keys: Some(vec![k2.clone()]), how: None, why: Some("x".into()) } });
+    assert_eq!((e.error, e.message.clone()), (Code::BadTransition, format!("{k2} was already sent.")));
+    let channel = d2["channel"].as_str().unwrap().to_owned();
+    test.done("study-a", read_channel(&channel));
+    {
+        let r = test.store.reader().unwrap();
+        let state: String = r.connection().query_row("SELECT state FROM chat_delivery WHERE message = (SELECT number FROM chat_message WHERE text = 'direct two')", [], |x| x.get(0)).unwrap();
+        assert_eq!(state, "seen");
+    }
+    let e = test.refused("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "drop".into(), user: None, keys: Some(vec![k2.clone()]), how: None, why: Some("x".into()) } });
+    assert_eq!((e.error, e.message.clone()), (Code::BadTransition, format!("{k2} was already sent.")));
     // Group: at most 20 messages and 10,000 characters; the rest stay pending.
     let mut t2 = Test::with_issue();
     t2.done("pm", dispatch_to("T0001-1", "study-a"));
@@ -2317,17 +2471,83 @@ fn the_permissions_of_chat() {
 
 #[test]
 fn chat_never_leaves_the_database() {
-    let mut test = Test::with_issue();
+    // A ledger taken over from a git repository, so that the export and its commit can be read.
+    let mut test = Test::new();
+    let repo = test.folder.path().join("repository");
+    std::fs::create_dir_all(repo.join(".claude/ledger/tasks/done")).unwrap();
+    std::fs::write(repo.join(".claude/ledger/README.md"), "The rules.\n").unwrap();
+    let git = |words: &[&str]| -> String {
+        let out = std::process::Command::new("git")
+            .arg("-C").arg(&repo)
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+            .args(words)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{words:?}: {}", String::from_utf8_lossy(&out.stderr));
+        String::from_utf8_lossy(&out.stdout).trim().to_owned()
+    };
+    git(&["init", "-q", "-b", "main"]);
+    git(&["add", "-A"]);
+    git(&["commit", "-qm", "a"]);
+    let places = Places {
+        ledger: repo.join(".claude/ledger"),
+        repository: repo.clone(),
+        programs: test.folder.path().join("checks"),
+    };
+    let clock = test.now.clone();
+    let store = Store::open_with_clock(
+        &test.path,
+        Box::new(move || clock.load(std::sync::atomic::Ordering::SeqCst)),
+    )
+    .unwrap()
+    .with(Config { places: places.clone(), agents: Agents(test.folder.path().join("projects")) });
+    test.store = store;
+    assert!(test.store.mirror().unwrap().is_some(), "the ledger was not taken over");
+    test.later(60);
+    test.done("human", Request::SetMode { mode: Mode::Service });
+    test.add_issue(json!({}));
     test.done("pm", dispatch_to("T0001-1", "study-a"));
-    test.done("human", post(Some("issue:T0001"), None, None, "zzyzxword in a chat message @study-a"));
+    test.done("human", post(Some("issue:T0001"), None, None, "zzyzxchaton in a chat message @study-a"));
     test.done("human", Request::Comment { item: "T0001".into(), text: "zzyzxcomment in a comment".into() });
     test.done("human", Request::SetFlag { item: "T0001".into(), set: pm_api::change::SetFlag { why: Some("zzyzxflag".into()), r#for: None } });
-    let ask = answer(&mut test, "pm", post_ask("issue:T0001", "zzyzxask?"));
-    test.done("human", Request::ChatDecide { decide: DecideMessage { key: ask["key"].as_str().unwrap().to_owned(), option: Some(0), words: None } });
-    let hook = pm_api::ChatHook { at: Some(Test::now(&test)), tool_use_id: Some("toolu_priv".into()), agent_id: None, session_id: Some("pppppppp".into()), to: Some("pm".into()), message: "zzyzxmirror".into() };
+    let ask = answer(&mut test, "pm", Request::ChatMessage { post: PostMessage { channel: Some("issue:T0001".into()), to: None, thread: None, text: "zzyzxask?".into(), ask: Some(ChatAsk { options: None, recommend: None }) } });
+    test.done("human", Request::ChatDecide { decide: DecideMessage { key: ask["key"].as_str().unwrap().to_owned(), option: None, words: Some("zzyzxdecision".into()) } });
+    let hook = pm_api::ChatHook { at: Some(Test::now(&test)), tool_use_id: Some("toolu_priv".into()), agent_id: None, session_id: Some("pppppppp".into()), to: Some("pm".into()), message: "zzyzxmirror in a mirror".into() };
     test.done("server", Request::ChatHook { hook });
-    // The history keeps the chat rows in the database (replayed into the same rows).
-    let _ = test.tables();
+    test.store.export().unwrap();
+    let committed = test.store.commit_export().unwrap();
+    assert!(committed.is_ok(), "export not committed: {committed:?}");
+    // The search index of the same ledger and database.
+    let search = pm_core::search::Search::open(&test.folder.path().join("search.db"), &test.path, places, "main").unwrap();
+    search.renew(true).unwrap();
+    let needles = ["zzyzxchaton", "zzyzxask", "zzyzxdecision", "zzyzxmirror", "chat_"];
+    fn files_of(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+        for entry in std::fs::read_dir(dir).unwrap().flatten() {
+            let p = entry.path();
+            if p.is_dir() { files_of(&p, out); } else { out.push(p); }
+        }
+    }
+    let mut files = Vec::new();
+    files_of(&repo.join(".claude/ledger"), &mut files);
+    assert!(files.iter().any(|p| p.to_string_lossy().contains("/tasks/")), "{files:?}");
+    assert!(files.iter().any(|p| p.to_string_lossy().contains("/pm/")), "{files:?}");
+    for file in &files {
+        let raw = std::fs::read(file).unwrap();
+        let text = String::from_utf8_lossy(&raw).to_owned();
+        for needle in needles {
+            assert!(!text.contains(needle), "{needle} in exported {}", file.display());
+        }
+    }
+    let history = git(&["log", "--all", "-p"]);
+    for needle in needles {
+        assert!(!history.contains(needle), "{needle} in an export commit");
+    }
+    let db = std::fs::read(test.folder.path().join("search.db")).unwrap();
+    for needle in needles {
+        assert!(db.windows(needle.len()).all(|w| w != needle.as_bytes()), "{needle} in the search database");
+    }
+    let named = search.named("zzyzxchaton", 200).unwrap_err();
+    assert!(named.message.contains("not known"), "{}", named.message);
     // An hourly backup carries the database with the chat.
     let backups = test.folder.path().join("backups");
     let made = test.store.backup(&backups).unwrap();

@@ -911,14 +911,9 @@ $ pm -t {R0009} chat send --to java-b "direct hello"
 m33 #direct:chief:java-b
 $ pm -t {R0009} chat reply m32 "another reply"
 m34 #issue:T0001
-2 new chat messages for you: pm chat read
 $ pm -t {R0009} chat inbox --all
-e2 #issue:T0001 <time> 设计师甲（设计师）: 评论 is row 5 meant?
-e6 #issue:T0001 <time> 您: 评论 do the rows of COMP-X
-but not the SQL part
-2 new chat messages for you: pm chat read
 $ pm -t {R0009} chat read
-marked 2
+marked 0
 $ pm -t {R0009} chat read m32
 marked 0
 $ pm -t {R0009} chat edit m32 "edited text @java-b" --version 1

@@ -310,7 +310,12 @@ async fn the_addresses_and_the_order() {
     let (status, answer) = client.send(Method::POST, "/api/chat/channels/issue%3AT0001/settings", json!({ "slow_seconds": -1 })).await;
     assert_eq!(status, 400, "{answer}");
     assert_eq!(answer["message"], "slow_seconds is a number, 0 or more.");
-    // Long text in a closed channel is refused 413 before too_fast or thread_only
+    // A thread-only channel: a short top-level message is refused 409, but a long one is refused 413 before the state.
+    let (status, answer) = client.send(Method::POST, "/api/chat/channels/issue%3AT0001/settings", json!({ "thread_only": true })).await;
+    assert_eq!(status, 200, "{answer}");
+    let (status, answer) = client.send(Method::POST, "/api/chat/messages", json!({ "channel": "issue:T0001", "text": "short" })).await;
+    assert_eq!(status, 409, "{answer}");
+    assert_eq!(answer["error"], "thread_only");
     let (status, answer) = client.send(Method::POST, "/api/chat/messages", json!({ "channel": "issue:T0001", "text": "x".repeat(4001) })).await;
     assert_eq!(status, 413, "{answer}");
     assert_eq!(answer["error"], "too_long");
@@ -441,6 +446,18 @@ async fn privacy_and_unread_are_consistent() {
     let (_, unread) = client.with(&member, Method::GET, "/api/chat/unread", json!(null)).await;
     assert_eq!(unread["total"], 1, "{unread}");
     assert!(unread["channels"].as_array().unwrap().iter().all(|c| c["id"] != "issue:T0002"), "{unread}");
+    // A delivery owed to the PM does not put another's plain message of that channel in its inbox or unread (16.5).
+    let (status, word) = client.send(Method::POST, "/api/chat/messages", json!({ "channel": "issue:T0002", "text": "word for the PM" })).await;
+    assert_eq!(status, 201, "{word}");
+    let (status, chatter) = client.with(&member, Method::POST, "/api/chat/messages", json!({ "channel": "issue:T0002", "text": "plain member chatter" })).await;
+    assert_eq!(status, 201, "{chatter}");
+    let (_, inbox) = client.with(&pm, Method::GET, "/api/chat/inbox?all=1", json!(null)).await;
+    let texts: Vec<&str> = inbox["messages"].as_array().unwrap().iter().filter_map(|m| m["text"].as_str()).collect();
+    assert!(texts.contains(&"word for the PM"), "{inbox}");
+    assert!(texts.contains(&"not watched"), "the human's earlier word to the PM: {inbox}");
+    assert!(!texts.contains(&"plain member chatter"), "{inbox}");
+    let (_, unread) = client.with(&pm, Method::GET, "/api/chat/unread", json!(null)).await;
+    assert_eq!(unread["total"], 2, "{unread}");
 }
 
 #[actix_web::test]

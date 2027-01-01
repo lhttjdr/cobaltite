@@ -52,8 +52,14 @@ fn ask_open_to_human(tx: &Tx<'_>, msg: &Fields) -> Result<bool> {
     Ok(!answered)
 }
 
+/// Whether a message is one the PM is owed a delivery of (16.5).
+fn delivered_to(tx: &Tx<'_>, user: &str, message: i64) -> Result<bool> {
+    Ok(!tx.query("SELECT 1 AS x FROM chat_delivery WHERE message = ?1 AND to_user = ?2 LIMIT 1", &[&message, &user])?.is_empty())
+}
+
 /// Whether one chat row counts unread for the reader (16.2), against the channel cursor `c`.
-fn chat_row_unread(tx: &Tx<'_>, reader: &str, chan: &Chan, msg: &Fields, c: i64, special_human: bool, wrote_any: bool) -> Result<bool> {
+/// For the PM in a channel which is not its own direct only a message with a delivery to it counts (16.5).
+fn chat_row_unread(tx: &Tx<'_>, reader: &str, chan: &Chan, msg: &Fields, c: i64, special_human: bool, wrote_any: bool, pm_non_direct: bool) -> Result<bool> {
     let kind = msg["kind"].as_str().unwrap_or_default();
     if !matches!(kind, "message" | "sendmessage" | "decision") || !msg["withdrawn"].is_null() {
         return Ok(false);
@@ -62,6 +68,9 @@ fn chat_row_unread(tx: &Tx<'_>, reader: &str, chan: &Chan, msg: &Fields, c: i64,
         return Ok(false);
     }
     let number = msg["number"].as_i64().unwrap_or(0);
+    if pm_non_direct && !delivered_to(tx, reader, number)? {
+        return Ok(false);
+    }
     let (root, entry) = (msg["root"].as_i64(), msg["entry"].as_i64());
     if root.is_none() && entry.is_none() {
         if special_human && !(wrote_any || named_in(tx, number, reader)? || ask_open_to_human(tx, msg)?) {
@@ -149,15 +158,19 @@ pub(crate) fn unread_for(tx: &Tx<'_>, reader: &str, chan: &Chan, now: i64) -> Re
     let mut unread = 0_i64;
     let special_human = chan.kind == "direct" && reader == HUMAN && chan.a != HUMAN && chan.b != HUMAN;
     let wrote_any = if special_human { human_wrote_any(tx, &chan.id)? } else { false };
+    let is_pm = pm_member_tx(tx).is_ok_and(|p| p == reader);
+    let pm_non_direct = is_pm && !(chan.kind == "direct" && (chan.a == reader || chan.b == reader));
     for msg in tx.query("SELECT * FROM chat_message WHERE channel = ?1 ORDER BY number", &[&chan.id])? {
-        if chat_row_unread(tx, reader, chan, &msg, c, special_human, wrote_any)? {
+        if chat_row_unread(tx, reader, chan, &msg, c, special_human, wrote_any, pm_non_direct)? {
             unread += 1;
         }
     }
-    if let Some(item) = &chan.item {
-        for en in tx.query("SELECT * FROM entry WHERE item = ?1 ORDER BY number", &[&item])? {
-            if entry_unread(tx, reader, &en, e)? {
-                unread += 1;
+    if !pm_non_direct {
+        if let Some(item) = &chan.item {
+            for en in tx.query("SELECT * FROM entry WHERE item = ?1 ORDER BY number", &[&item])? {
+                if entry_unread(tx, reader, &en, e)? {
+                    unread += 1;
+                }
             }
         }
     }
@@ -1057,19 +1070,23 @@ pub(crate) fn inbox_view(tx: &Tx<'_>, reader: &str, all: bool, now: i64) -> Resu
         let e = read.as_ref().and_then(|r| r["last_entry"].as_i64()).unwrap_or(first_entry);
         let special_human = chan.kind == "direct" && reader == HUMAN && chan.a != HUMAN && chan.b != HUMAN;
         let wrote_any = if special_human { human_wrote_any(tx, &chan.id)? } else { false };
+        let is_pm = pm_member_tx(tx).is_ok_and(|p| p == reader);
+        let pm_non_direct = is_pm && !(chan.kind == "direct" && (chan.a == reader || chan.b == reader));
         for msg in tx.query("SELECT * FROM chat_message WHERE channel = ?1 ORDER BY number", &[&chan.id])? {
-            if chat_row_unread(tx, reader, &chan, &msg, c, special_human, wrote_any)? {
+            if chat_row_unread(tx, reader, &chan, &msg, c, special_human, wrote_any, pm_non_direct)? {
                 let n = msg["number"].as_i64().unwrap_or(0);
                 let v = view_chat_row(tx, reader, &msg, &chan, now)?;
                 found.push((v.at, n, v));
             }
         }
-        if let Some(item) = &chan.item {
-            for en in tx.query("SELECT * FROM entry WHERE item = ?1 ORDER BY number", &[&item])? {
-                if entry_unread(tx, reader, &en, e)? {
-                    let number = en["number"].as_i64().unwrap_or(0);
-                    let v = view_entry(tx, reader, &en, &chan, now)?;
-                    found.push((v.at, number, v));
+        if !pm_non_direct {
+            if let Some(item) = &chan.item {
+                for en in tx.query("SELECT * FROM entry WHERE item = ?1 ORDER BY number", &[&item])? {
+                    if entry_unread(tx, reader, &en, e)? {
+                        let number = en["number"].as_i64().unwrap_or(0);
+                        let v = view_entry(tx, reader, &en, &chan, now)?;
+                        found.push((v.at, number, v));
+                    }
                 }
             }
         }
