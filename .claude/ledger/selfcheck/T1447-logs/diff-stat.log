@@ -1,0 +1,7 @@
+231fd2fffd T1447-2: round-1 fixes: lone three_ways:*, exact case ids, missing tables
+ design/interfaces.md        |  6 +++---
+ tools/dev/precheck.py       |  5 ++++-
+ tools/dev/precheck_test.py  | 12 ++++++++++++
+ tools/dev/tests-for.py      |  6 +++---
+ tools/dev/tests_for_test.py |  4 ++++
+ 5 files changed, 26 insertions(+), 7 deletions(-)

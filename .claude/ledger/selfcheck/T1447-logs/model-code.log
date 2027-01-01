@@ -1,0 +1,24 @@
+$ python3 /tmp/hs-t1447/model.py (ROOT=worktree, MATRIX scratch)
+rows: 63
+coverage: src 664/664 matched, docs md 360/360 matched
+docs md matched by docs.three_languages: 330/360; by other rows only: 30
+  13: by docs.compatibility
+  9: by parser.diagrams
+  5: by docs.evidence
+  2: by messages.inventory
+  1: by messages.uca + messages.inventory
+case tables named in evidence: 113/115 (not: TEMPLATE.tsv, tests-for.tsv)
+design pages linked in interfaces.md: 36/115 (plus interfaces.md itself)
+matrix: 345 combinations written to /tmp/hs-t1447/T1447-matrix.tsv; pinned 290, unpinned 55
+matrix check: 0 faults
+control:
+  missing test target: CAUGHT
+  missing path: CAUGHT
+  unknown consumer: CAUGHT
+  missing evidence: CAUGHT
+  bad three_ways file name: CAUGHT
+  empty required: CAUGHT
+  duplicate id: CAUGHT
+  unknown selector kind: CAUGHT
+  md row id differs from TSV: CAUGHT
+rc=0
