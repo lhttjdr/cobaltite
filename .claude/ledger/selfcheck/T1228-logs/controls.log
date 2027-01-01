@@ -1,0 +1,312 @@
+pool-run: took i-02c2adf9610d80acd: held for it: load 3 of 96, 0 runs
+pool-run: b311-control starts from the build of none
+   Compiling proc-macro2 v1.0.107
+   Compiling cfg-if v1.0.5
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling rustversion v1.0.23
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.230
+   Compiling multiversion_no_op v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling core_detect v1.0.0
+   Compiling serde v1.0.230
+   Compiling autocfg v1.5.1
+   Compiling equivalent v1.0.3
+   Compiling libc v0.2.191
+   Compiling hashbrown v0.17.2
+   Compiling winnow v1.0.5
+   Compiling memchr v2.8.4
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling iana-time-zone v0.1.65
+   Compiling zmij v1.0.23
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling serde_json v1.0.157
+   Compiling itoa v1.0.19
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling regex-syntax v0.8.12
+   Compiling log v0.4.35
+   Compiling libm v0.2.16
+   Compiling version_check v0.9.5
+   Compiling tinyvec v1.13.3
+   Compiling unicode-segmentation v1.14.0
+   Compiling signal-hook v0.3.18
+   Compiling parking_lot_core v0.9.12
+   Compiling num-traits v0.2.19
+   Compiling pxfm v0.1.30
+   Compiling smallvec v1.16.6
+   Compiling thiserror v2.0.21
+   Compiling rustix v1.1.6
+   Compiling lock_api v0.4.14
+   Compiling bitflags v2.13.2
+   Compiling litrs v1.1.0
+   Compiling typenum v1.20.1
+   Compiling linux-raw-sys v0.12.1
+   Compiling crc32fast v1.5.6
+   Compiling simd-adler32 v0.3.10
+   Compiling utf8parse v0.2.2
+   Compiling adler2 v2.0.1
+   Compiling unicode-normalization v0.1.26
+   Compiling convert_case v0.10.0
+   Compiling generic-array v0.14.7
+   Compiling cpufeatures v0.2.17
+   Compiling anstyle v1.0.15
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling indexmap v2.14.2
+   Compiling bstr v1.14.0
+   Compiling anstyle-parse v1.0.1
+   Compiling colorchoice v1.0.6
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling document-features v0.2.12
+   Compiling anstyle-query v1.1.6
+   Compiling miniz_oxide v0.9.1
+   Compiling same-file v1.0.6
+   Compiling anstream v1.0.1
+   Compiling flate2 v1.1.11
+   Compiling regex-automata v0.4.19
+   Compiling chrono v0.4.46
+   Compiling num-integer v0.1.47
+   Compiling encoding_rs v0.8.44
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling num-bigint v0.4.8
+   Compiling syn v3.0.10
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling syn v2.0.119
+   Compiling digest v0.10.7
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling sha2 v0.10.9
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling signal-hook-registry v1.4.9
+   Compiling parking_lot v0.12.5
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling derive_more-impl v2.1.1
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling signal-hook-mio v0.2.5
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling derive_more v2.1.1
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling crossterm v0.29.0
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 10.55s
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9b901ab8096d4d0b/out/file_cases-9b901ab8096d4d0b)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9b901ab8096d4d0b/out/file_cases-9b901ab8096d4d0b)
+
+running 1 test
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling regex v1.13.2
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 2.73s
+10 of 1995 cases (COBALTITE_CASES)
+test file_cases ... FAILED
+
+failures:
+
+---- file_cases stdout ----
+
+thread 'file_cases' (2005612) panicked at apps/cobaltite-cli/tests/file_cases.rs:326:5:
+10 of 10 cases differ:
+CHK-267a fastinit-undefined: INITIALIZE G with FASTINIT at 9.0 over what ACCEPT left undefined: the first FILLER is undefined, so all are (HRLHLHPDF90B)
+run: Some(3)
+/home/ubuntu/t/tmp/file-cases-2005611/CHK-267a/m.cbl:14:1: FILLER is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+
+compiled: Some(3)
+/home/ubuntu/t/tmp/file-cases-2005611/CHK-267a/m.cbl:14:1: FILLER is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+
+
+CHK-267b fastinit-shorter-undefined: INITIALIZE G with FASTINIT over a shorter record which left the first FILLER undefined (HRLHLHPDF90B)
+java: Some(1)
+/home/ubuntu/t/tmp/file-cases-2005611/CHK-267b/m.cbl:20:1: not supported in Java: FILLER, which a shorter record can leave undefined
+
+
+CHK-268a fastinit-named: INITIALIZE G with FASTINIT at 9.0 over what ACCEPT left undefined, and only the named items are used (HRLHLHPDF90B)
+run: Some(3)
+/home/ubuntu/t/tmp/file-cases-2005611/CHK-268a/m.cbl:14:1: FILLER is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+
+compiled: Some(3)
+/home/ubuntu/t/tmp/file-cases-2005611/CHK-268a/m.cbl:14:1: FILLER is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+
+
+CHK-268b fastinit-shorter-named: INITIALIZE G with FASTINIT over a shorter record whose first FILLER is undefined, and only the named items are used (HRLHLHPDF90B)
+java: Some(1)
+/home/ubuntu/t/tmp/file-cases-2005611/CHK-268b/m.cbl:20:1: not supported in Java: FILLER, which a shorter record can leave undefined
+
+
+CHK-269a fastinit-shorter-first-has-value: with HOSTFD, INITIALIZE G with FASTINIT over a shorter record whose first FILLER has a value and a later one does not (HRLHLHPDF90B)
+java: Some(1)
+/home/ubuntu/t/tmp/file-cases-2005611/CHK-269a/m.cbl:27:1: not supported in Java: FILLER, which a shorter record can leave undefined
+
+
+CHK-269b fastinit-shorter-first-undefined: with HOSTFD, INITIALIZE G with FASTINIT over a shorter record whose first FILLER is undefined: all are, and the use of G says so (HRLHLHPDF90B, HRLHLHPDFB02)
+java: Some(1)
+/home/ubuntu/t/tmp/file-cases-2005611/CHK-269b/m.cbl:31:1: not supported in Java: FILLER, which a shorter record can leave undefined
+
+
+CHK-270a fastinit-nested-table: with HOSTFD, INITIALIZE G with FASTINIT of a nested table over a shorter record whose first element has a value (HRLHLHPDF90B)
+java: Some(1)
+/home/ubuntu/t/tmp/file-cases-2005611/CHK-270a/m.cbl:29:1: not supported in Java: FILLER, which a shorter record can leave undefined
+
+
+CHK-270b fastinit-nested-accepted: INITIALIZE G with FASTINIT of a nested table over what ACCEPT left undefined: the marks go through the inner and the outer copies (HRLHLHPDF90B)
+run: Some(3)
+/home/ubuntu/t/tmp/file-cases-2005611/CHK-270b/m.cbl:16:1: FILLER is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+
+compiled: Some(3)
+/home/ubuntu/t/tmp/file-cases-2005611/CHK-270b/m.cbl:16:1: FILLER is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+
+
+CHK-271a fastinit-replacing: INITIALIZE G REPLACING NUMERIC DATA BY 7 with FASTINIT at 9.0 over what ACCEPT left undefined (HRLHLHPDF90B)
+run: Some(3)
+/home/ubuntu/t/tmp/file-cases-2005611/CHK-271a/m.cbl:14:1: FILLER is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+
+compiled: Some(3)
+/home/ubuntu/t/tmp/file-cases-2005611/CHK-271a/m.cbl:14:1: FILLER is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+
+
+CHK-271b fastinit-shorter-replacing: INITIALIZE G REPLACING NUMERIC DATA BY 7 with FASTINIT over a shorter record whose first FILLER is undefined (HRLHLHPDF90B)
+java: Some(1)
+/home/ubuntu/t/tmp/file-cases-2005611/CHK-271b/m.cbl:30:1: not supported in Java: FILLER, which a shorter record can leave undefined
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    file_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 45 filtered out; finished in 6.31s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test file_cases`
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling quote v1.0.47
+   Compiling serde_json v1.0.157
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 41.51s
+  Executable tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-interp/c6ded1e8a0410a8e/out/micro_focus-c6ded1e8a0410a8e)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-interp/c6ded1e8a0410a8e/out/micro_focus-c6ded1e8a0410a8e)
+
+running 1 test
+test initialize_of_micro_focus ... FAILED
+
+failures:
+
+---- initialize_of_micro_focus stdout ----
+
+thread 'initialize_of_micro_focus' (2006512) panicked at crates/cobaltite-interp/tests/micro_focus.rs:2151:5:
+assertion `left == right` failed
+  left: "FILLER is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)"
+ right: "[a a a ]\n"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    initialize_of_micro_focus
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 249 filtered out; finished in 0.10s
+
+error: test failed, to rerun pass `-p cobaltite-interp --test micro_focus`
+error: 1 target failed:
+    `-p cobaltite-interp --test micro_focus`
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 26.98s
+  Executable tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-java/8eb3f3db91c0b1b2/out/micro_focus-8eb3f3db91c0b1b2)
+    Finished `test` profile [optimized] target(s) in 0.08s
+     Running tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-java/8eb3f3db91c0b1b2/out/micro_focus-8eb3f3db91c0b1b2)
+
+running 1 test
+test initialize_of_tables_with_filler ... FAILED
+
+failures:
+
+---- initialize_of_tables_with_filler stdout ----
+
+thread 'initialize_of_tables_with_filler' (2006784) panicked at crates/cobaltite-java/tests/common/mod.rs:630:78:
+["not supported in Java: FILLER, which a shorter record can leave undefined"]
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MFMARKS.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F RECORD VARYING FROM 1 TO 6.
+01 G.
+ 05 E OCCURS 3.
+  10 V PIC X.
+  10 FILLER PIC X.
+01 R2 PIC X(1).
+WORKING-STORAGE SECTION.
+
+PROCEDURE DIVISION.
+OPEN OUTPUT F MOVE "aBcDeF" TO G WRITE G MOVE "X" TO R2 WRITE R2 CLOSE F OPEN INPUT F READ F READ F INITIALIZE G DISPLAY "[" G "]" STOP RUN.
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    initialize_of_tables_with_filler
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 166 filtered out; finished in 2.93s
+
+error: test failed, to rerun pass `-p cobaltite-java --test micro_focus`
+error: 1 target failed:
+    `-p cobaltite-java --test micro_focus`
+pool-run: sccache: Compile requests 202 Cache hits 150 Cache misses 3 Non-cacheable calls 42 
