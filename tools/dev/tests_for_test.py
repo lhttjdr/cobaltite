@@ -1,12 +1,16 @@
 """python3 tools/dev/tests_for_test.py: what tests-for.py finds for tables of cases, shared surfaces and which table of tests counts."""
 import os
+import re
 import subprocess
 import sys
 import unittest
 import unittest.mock
 
 sys.dont_write_bytecode = True
+import join_check as j  # noqa: E402
 from ways import tests_for as t  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 FOLDER = "apps/cobaltite-cli/tests/"
 FILES = {
@@ -347,6 +351,343 @@ class SurfacesNeeded(unittest.TestCase):
         root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         done = subprocess.run([sys.executable, os.path.join(root, "tools/dev/tests-for.py"), "--check"], cwd=root, capture_output=True, text=True)
         self.assertEqual((done.returncode, done.stdout.strip()), (0, "every source file has its tests"))
+
+
+class Mixed(t.Tree):
+    """The real tree with some files' text replaced."""
+
+    def __init__(self, base, texts):
+        self.base, self.texts = base, dict(texts)
+        self.commit, self.rust, self.known, self.files, self.roots = None, {}, {}, base.files, base.roots
+
+    def read(self, path):
+        return self.texts[path] if path in self.texts else self.base.read(path)
+
+    def rust_of(self, path):
+        return self.base.rust_of(path) if path not in self.texts else t.Rust(path, self.texts[path])
+
+
+TRANSLATOR_WAYS = ["compile.rs", "programs.rs", "micro_focus.rs", "library_routines_java.rs",
+                   "arithmetic_cases.txt", "strings_cases.txt", "control_cases.txt", "table_cases.txt"]
+GUIDE_TESTS = ["guide_assign", "guide_chains", "guide_copybooks", "guide_directives", "guide_exhibit", "guide_program_names",
+               "guide_replace", "guide_shells", "guide_source_units", "guide_sqlerrd", "guide_strict", "guide_versions"]
+
+
+class RealTable(unittest.TestCase):
+    """The mapping on the real tree: design/interfaces.tsv, tests-for.tsv, the docs, the three-way tables and the skill."""
+
+    def setUp(self):
+        self.before = os.getcwd()
+        self.addCleanup(os.chdir, self.before)
+        os.chdir(ROOT)
+        if not hasattr(RealTable, "tree"):
+            RealTable.tree = t.Tree()
+        self.tree = RealTable.tree
+
+    def needed(self, *paths, old=None, tree=None):
+        """A real Needed.look() over `paths`; `old(path)` is the file before the change, empty by default so every line counts."""
+        needed = t.Needed("HEAD", "HEAD")
+        needed.tree = tree or self.tree
+        needed.files = list(paths)
+        needed.old = old if old is not None else (lambda _: "")
+        needed.sources = t.Sources(t.newest_table(needed.tree, None) or needed.tree.read(t.TABLE))
+        return needed.look()
+
+    @staticmethod
+    def short(crate):
+        return crate[len("cobaltite-"):] if crate.startswith("cobaltite-") else crate
+
+    def whole(self, needed):
+        return {f"{self.short(c)}/{target}" for c, target in needed.whole}
+
+    @staticmethod
+    def surfaces(needed):
+        return [s for s, _, _ in needed.surface_lines]
+
+    @staticmethod
+    def reading_tests(needed):
+        return {f for tests in needed.some.values() for f in tests}
+
+    def test_the_real_table_and_page_read_clean(self):
+        surfaces = t.Surfaces(self.tree)
+        self.assertEqual((len(surfaces.all), len(surfaces.rows), surfaces.faults), (63, 63, []))
+        by = {r["surface"]: r for r in surfaces.rows}
+        md = self.tree.read("design/interfaces.md")
+        tables_md = md.split("\n## The surfaces\n", 1)[1].split("\n## ", 1)[0]
+        self.assertEqual(len(re.findall(r"^### \d+\. ", tables_md, re.M)), 11)
+        # A glob row of the real table matches one segment only.
+        self.assertIn("apps/cobaltite-cli/tests/*_cases.txt", by["cases.tables"]["paths"])
+        self.assertTrue(t.path_matches("apps/cobaltite-cli/tests/*_cases.txt", "apps/cobaltite-cli/tests/arithmetic_cases.txt"))
+        self.assertFalse(t.path_matches("apps/cobaltite-cli/tests/*_cases.txt", "apps/cobaltite-cli/tests/sub/x_cases.txt"))
+        # The rows the mapping needs are in the table.
+        self.assertTrue({"test:cli:source_units", "test:cli:source_cases", "test:cli:guide_source_units"} <= set(by["ir.model"]["required"]))
+        self.assertIn("test:cli:guide_source_units", by["ir.lower.recursion"]["required"])
+        self.assertIn("three_ways:*", by["messages.three_ways"]["required"])
+        self.assertIn("tables", by["messages.three_ways"]["required"])
+        for name in ("messages.uca", "messages.three_ways", "messages.not_lowered", "messages.cli"):
+            self.assertIn("tables", by[name]["required"], name)
+        # The md page says the same numbers, has the selector tables row, and one reading definition with the tip rules.
+        self.assertIn("Total: 63 surfaces in 11 areas", md)
+        self.assertIn("| 8 |", next(l for l in md.splitlines() if l.startswith("| Rules, UCA codes and messages |")))
+        self.assertEqual(next(n for n, l in enumerate(md.splitlines(), 1) if l.startswith("| `tables` |")), 59)
+        self.assertIn("defines that reading from the code as it stands", md)
+        reading = md.split("\n## Reading by tests-for.py\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("is a `#[test]` function", reading)
+        self.assertIn("tests/<target>/main.rs", reading)
+        self.assertIn("matched exactly as `selection.rs` `Pattern::Program` matches it", reading)
+        self.assertIn("`three_ways:*` alone is valid as the whole-binary form", reading)
+        self.assertIn("faults a missing table file (`{path}: the table file is missing`", reading)
+
+    def test_grammar_and_parser_changes(self):
+        kg = self.needed("crates/cobaltite-grammars/kg/Cobol.kg")
+        self.assertEqual(self.surfaces(kg), ["grammar.cobol", "semantics.source_units"])
+        self.assertTrue({"cobaltite-grammars", "cobaltite-parser", "cobaltite-kg", "cobaltite-semantics", "cobaltite-interp"} <= set(kg.crates))
+        self.assertTrue({"cli/graph_warnings", "cli/guide_source_units", "cli/source_cases", "cli/source_units", "rules/every_form"} <= self.whole(kg))
+        self.assertEqual(list(kg.ways), ["compile.rs", "arithmetic_cases.txt", "strings_cases.txt", "control_cases.txt", "table_cases.txt",
+                                         "call_cases.txt", "data_cases.txt", "file_cases.txt", "directive_cases.txt"])
+        self.assertIn(f"{t.CARGO} {t.DOCUMENTS}", kg.others)
+        self.assertIn(t.GOLDEN, kg.others)
+        # Both matched surfaces give their reasons with the surface and the changed path.
+        self.assertIn("surface grammar.cobol: crates/cobaltite-grammars/kg/Cobol.kg", kg.crates["cobaltite-parser"])
+        self.assertIn("surface semantics.source_units: crates/cobaltite-grammars/kg/Cobol.kg", kg.crates["cobaltite-semantics"])
+        self.assertIn("surface semantics.source_units: crates/cobaltite-grammars/kg/Cobol.kg",
+                      kg.whole["cobaltite-cli", "source_units"])
+
+        dialects = self.needed("crates/cobaltite-grammars/src/dialects.rs")
+        self.assertEqual(self.surfaces(dialects), ["grammar.cobol"])
+        self.assertIn("dialects::", dialects.some["cobaltite-grammars", "--lib"])
+        self.assertEqual(list(dialects.ways), list(kg.ways))
+        self.assertIn(t.GOLDEN, dialects.others)
+
+        parser = self.needed("crates/cobaltite-parser/src/parser.rs")
+        self.assertEqual(self.surfaces(parser), ["parser.core"])
+        self.assertTrue({"cobaltite-core", "cobaltite-parser", "cobaltite-backend", "cobaltite-semantics"} <= set(parser.crates))
+        self.assertTrue({("cobaltite-cli", "semantics"), ("cobaltite-cli", "check_for")} <= set(parser.whole))
+        self.assertIn("parser::", parser.some["cobaltite-parser", "--lib"])
+        self.assertEqual(list(parser.ways), ["compile.rs"])
+        self.assertIn(t.GOLDEN, parser.others)
+
+    def test_undefined_and_lowering_changes(self):
+        undefined = self.needed("crates/cobaltite-ir/src/undefined.rs")
+        self.assertEqual(self.surfaces(undefined), ["ir.model", "ir.undefined", "java.areas"])
+        self.assertEqual(list(undefined.crates), ["cobaltite-java"])
+        self.assertEqual(self.whole(undefined), {
+            f"{crate}/{target}" for crate, target in (
+                ("cli", "compile"), ("cli", "coverage"), ("cli", "file_cases"), ("cli", "flow_trace"), ("cli", "graph_cases"),
+                ("cli", "guide_source_units"), ("cli", "jacoco"), ("cli", "reads"), ("cli", "source_cases"), ("cli", "source_units"),
+                ("cli", "with_data"), ("interp", "mf_hostfd"), ("interp", "mf_organization"), ("interp", "micro_focus_bits"),
+                ("interp", "programs"), ("interp", "sql"), ("java", "files_and_calls"), ("java", "mf_hostfd"), ("java", "programs"),
+                ("java", "starting_values"))})
+        self.assertEqual(list(undefined.ways), ["compile.rs", "programs.rs", "graph_cases.rs", "with_data.rs", "file_cases.txt",
+                                                "arithmetic_cases.txt", "data_cases.txt", "table_cases.txt", "call_cases.txt",
+                                                "pointers.rs", "files_and_calls.rs", "starting_values.rs"])
+        self.assertIn(t.GOLDEN, undefined.others)
+
+        lower = self.needed("crates/cobaltite-ir/src/lower.rs")
+        self.assertEqual(self.surfaces(lower), ["ir.model", "ir.lower.recursion"])
+        self.assertTrue({
+            "cli/compile", "cli/graph_cases", "cli/guide_source_units", "cli/reads", "cli/source_cases", "cli/source_units",
+            "cli/table_cases", "interp/gnucobol", "interp/micro_focus", "interp/objects", "interp/pcw", "interp/programs",
+            "java/gnucobol", "java/keyed_and_sorted", "java/micro_focus", "java/objects", "java/programs", "java/recursion",
+            "semantics/forbidden", "semantics/model"} <= self.whole(lower))
+        self.assertEqual(list(lower.ways), ["compile.rs", "programs.rs", "graph_cases.rs", "objects.rs"])
+        self.assertIn(t.GOLDEN, lower.others)
+
+    def test_java_translator_changes(self):
+        areas = self.needed("crates/cobaltite-java/src/areas.rs")
+        self.assertEqual(self.surfaces(areas), ["ir.place.size", "java.translator", "java.areas"])
+        self.assertEqual(list(areas.crates), ["cobaltite-java"])
+        self.assertEqual(list(areas.ways), ["compile.rs", "programs.rs", "files_and_calls.rs", "starting_values.rs", "with_data.rs",
+                                            "micro_focus.rs", "library_routines_java.rs", "arithmetic_cases.txt", "strings_cases.txt",
+                                            "control_cases.txt", "table_cases.txt", "pointers.rs"])
+        self.assertNotIn(("cobaltite-cli", "three_ways"), areas.whole)
+        self.assertFalse(any("*" in name for name in areas.ways))
+        self.assertTrue({("cobaltite-java", "files_and_calls"), ("cobaltite-java", "pointers"), ("cobaltite-java", "starting_values"),
+                         ("cobaltite-cli", "library_routines_java")} <= set(areas.whole))
+        self.assertIn("areas::", areas.some["cobaltite-java", "--lib"])
+        self.assertIn(f"{t.CARGO} {t.DOCUMENTS}", areas.others)
+
+        cobol = self.needed("crates/cobaltite-java/src/Cobol.java")
+        self.assertEqual(self.surfaces(cobol), ["runtime.core", "runtime.decimal", "java.translator", "java.runtime"])
+        self.assertTrue({"cobaltite-runtime", "cobaltite-java"} <= set(cobol.crates))
+        self.assertIn(t.GOLDEN, cobol.others)
+        executed = self.needed("crates/cobaltite-java/src/executed.rs")
+        self.assertEqual(self.surfaces(executed), ["java.translator", "java.areas"])
+        self.assertFalse(any("*" in name for name in executed.ways))
+
+    def test_rules_and_cli_message_changes(self):
+        calls = self.needed("crates/cobaltite-rules/unspecified/calls.toml")
+        self.assertEqual(self.surfaces(calls), ["java.unspecified", "messages.uca"])
+        self.assertEqual(list(calls.crates), ["cobaltite-rules"])
+        self.assertTrue({("cobaltite-rules", "unspecified"), ("cobaltite-cli", "unspecified"), ("cobaltite-cli", "policy_of_file"),
+                         ("cobaltite-java", "unspecified")} <= set(calls.whole))
+        self.assertEqual(set(calls.ways), {"compile.rs", "arithmetic_cases.txt", "table_cases.txt", "file_cases.txt", "unspecified.rs",
+                                           "policy_of_file.rs", "input.rs"})
+        self.assertIn(t.TABLES, calls.others)
+        self.assertIn(f"{t.CARGO} {t.DOCUMENTS}", calls.others)
+        self.assertIn("python3 tools/dev/precheck_test.py", calls.others)
+
+        cli = self.needed("apps/cobaltite-cli/src/unspecified.rs")
+        self.assertEqual(self.surfaces(cli), ["messages.uca", "messages.cli", "cli.commands"])
+        self.assertTrue({("cobaltite-cli", t_) for t_ in ("input", "settings", "unspecified", "policy_of_file", "help", "scan", "terminal")} <= set(cli.whole))
+        self.assertIn("unspecified::", cli.some["cobaltite-cli", "--lib"])
+        self.assertEqual(set(cli.ways), {"unspecified.rs", "policy_of_file.rs", "input.rs", "compile.rs", "with_data.rs"})
+        self.assertIn(t.TABLES, cli.others)
+        self.assertIn("python3 tools/dev/precheck_test.py", cli.others)
+        self.assertIn(f"{t.CARGO} {t.DOCUMENTS}", cli.others)
+
+        run = self.needed("apps/cobaltite-cli/src/run.rs")
+        self.assertEqual(self.surfaces(run), ["messages.cli", "analysis.check_for", "cli.commands"])
+        self.assertTrue({"cli/check_for", "cli/unspecified", "cli/with_data"} <= self.whole(run))
+        self.assertIn("usage_of_for", run.some["cobaltite-cli", "check_for"])
+        self.assertIn(t.TABLES, run.others)
+
+    def test_docs_pages_map_reading_tests_and_all_languages(self):
+        en = self.needed("docs/using/other-results.md")
+        zh = self.needed("docs/zh/using/other-results.md")
+        gui = self.needed("docs/using/gui-features.md")
+        self.assertEqual(len(self.reading_tests(en)), 33)
+        self.assertEqual(self.reading_tests(zh), self.reading_tests(en))
+        self.assertEqual(self.surfaces(en), ["docs.three_languages"])
+        self.assertEqual(self.surfaces(zh), ["docs.three_languages"])
+        self.assertTrue(all(("cobaltite-cli", name) in en.whole for name in GUIDE_TESTS))
+        self.assertEqual(list(zh.whole), list(en.whole))
+        self.assertIn(f"{t.CARGO} {t.DOCUMENTS}", en.others)
+        self.assertIn("python3 tools/dev/precheck_test.py", en.others)
+        # A page with no reading test still gets the twelve guide tests and docs of the three languages.
+        self.assertEqual(self.reading_tests(gui), set())
+        self.assertEqual(self.surfaces(gui), ["docs.three_languages"])
+        self.assertTrue(all(("cobaltite-cli", name) in gui.whole for name in GUIDE_TESTS))
+        self.assertIn(f"{t.CARGO} {t.DOCUMENTS}", gui.others)
+
+    def test_three_way_and_reads_tables(self):
+        tree = self.tree
+        diff = "apps/cobaltite-cli/tests/three_ways/differences.tsv"
+        real = tree.read(diff)
+        lines = real.splitlines()
+        last_program = lines[-1].split("\t")[1]
+        added = self.needed(diff, tree=tree, old=lambda _: "\n".join(lines[:-1]) + "\n")
+        self.assertEqual(self.surfaces(added), ["java.translator", "messages.three_ways", "corpus.compile_tests"])
+        self.assertTrue(set(TRANSLATOR_WAYS) <= set(added.ways))
+        self.assertIn(last_program, added.ways)
+        self.assertIn(("cobaltite-cli", "three_ways"), added.whole)
+        self.assertIn(t.TABLES, added.others)
+        self.assertIn(f"{t.CARGO} {t.DOCUMENTS}", added.others)
+        self.assertIn("python3 tools/dev/precheck_test.py", added.others)
+        # A changed row selects its old and its new program.
+        idx = next(i for i, line in enumerate(lines) if line and not line.startswith("#") and "\t" in line and line.split("\t")[1] != "program")
+        old_program = lines[idx].split("\t")[1]
+        changed_line = "\t".join([lines[idx].split("\t")[0], "generated::changed program"] + lines[idx].split("\t")[2:])
+        changed = self.needed(diff, tree=tree, old=lambda _: "\n".join(lines[:idx] + [changed_line] + lines[idx + 1:]) + "\n")
+        self.assertIn(old_program, changed.ways)
+        self.assertIn("generated::changed program", changed.ways)
+        # A comma parts the names of the variable; a comment line selects nothing.
+        comma = self.needed(diff, tree=Mixed(tree, {diff: real + "\njava status+out\tgenerated::a,generated::b\tx\n"}), old=lambda _: real)
+        self.assertEqual(sorted(name for name in comma.ways if name not in TRANSLATOR_WAYS), ["generated::a*"])
+        comment = self.needed(diff, tree=Mixed(tree, {diff: real + "\n# a comment only\n"}), old=lambda _: real)
+        self.assertEqual(set(comment.ways), set(TRANSLATOR_WAYS))
+
+        for path in ("apps/cobaltite-cli/tests/three_ways/messages.tsv", "apps/cobaltite-cli/tests/three_ways/not_yet.tsv"):
+            table = self.needed(path, tree=tree, old=lambda _: "an old line\n")
+            self.assertEqual(self.surfaces(table), ["java.translator", "messages.three_ways", "corpus.compile_tests"])
+            self.assertEqual(list(table.crates), ["cobaltite-java"])
+            self.assertEqual(self.whole(table), {"cli/compile", "cli/flow_trace", "cli/golden", "cli/graph_cases", "cli/library_routines_java",
+                                                 "cli/reads", "cli/three_ways"})
+            self.assertEqual(set(table.some["cobaltite-cli", "three_ways"]),
+                             {"a_class_which_cannot_start_is_not_yet", "differences_need_a_line", "results_of_run"})
+            self.assertEqual(set(table.ways), set(TRANSLATOR_WAYS))
+            self.assertIn(("cobaltite-cli", "three_ways"), table.whole)
+            self.assertIn(t.TABLES, table.others)
+            self.assertIn(f"{t.CARGO} {t.DOCUMENTS}", table.others)
+            self.assertIn("python3 tools/dev/precheck_test.py", table.others)
+            self.assertTrue(any("name the ones they are for in COBALTITE_THREE_WAYS" in note for note in table.notes))
+
+        lowered = self.needed("apps/cobaltite-cli/tests/reads/not-lowered.tsv", tree=tree, old=lambda _: "an old line\n")
+        self.assertEqual(self.surfaces(lowered), ["messages.not_lowered", "corpus.compile_tests"])
+        self.assertEqual(self.whole(lowered), {"cli/compile", "cli/flow_trace", "cli/golden", "cli/graph_cases", "cli/reads"})
+        self.assertEqual(list(lowered.ways), ["compile.rs"])
+        self.assertIn(t.TABLES, lowered.others)
+        self.assertIn(t.GOLDEN, lowered.others)
+
+    def test_vendor_oracle_has_no_surface(self):
+        aq = self.needed("vendor/oracle/src/aq.rs")
+        self.assertEqual(aq.surface_lines, [])
+        self.assertEqual(list(aq.crates), ["cobaltite-description"])
+        self.assertEqual(list(aq.databases), ["statements_of_pro_cobol"])
+        self.assertEqual(aq.others, {})
+
+    def test_three_ways_names_on_the_real_tree(self):
+        tree = self.tree
+        fn = sorted(t.test_functions(tree, "apps/cobaltite-cli/tests/compile.rs"))[0]
+        case_file = "apps/cobaltite-cli/tests/arithmetic_cases.txt"
+        case = next(i for i in t.blocks(tree.read(case_file)) if i)
+        wrong = case.lower() if case.lower() != case else case.upper()
+        accepted = ["generated::MF accept x", f"compile.rs::{fn}", f"compile.rs::{fn}#deadbeef", f"compile.rs::{fn[:4]}*",
+                    "compile.rs::*", "giving-mf.cbl", "giving-mf.cbl#deadbeef", "apps/cobaltite-cli/tests/compile/giving-mf.cbl#deadbeef",
+                    "arithmetic_cases.txt", f"arithmetic_cases.txt::{case}#deadbeef", f"{case_file}::{case}#deadbeef", case,
+                    "TSF-001", "compile.rs", "any other text"]
+        for name in accepted:
+            self.assertIsNone(t.three_ways_fault(name, tree), name)
+            self.assertIsNone(t.selector_fault("three_ways:" + name, tree), name)
+        rejected = ["", "generated::", "nosuch.rs", "compile.rs::no_such_test", "nosuch.cbl", "nosuch.txt",
+                    "compile.rs::nosuchprefix*", "compile.rs::no_such_test#deadbeef", "apps/nope.cbl#deadbeef",
+                    f"compile.rs::{fn}#NOTHEX", f"compile.rs::{fn}#deadbee", "arithmetic_cases.txt::NO-SUCH#deadbeef",
+                    "nosuch.txt::x#deadbeef", f"{case_file}::#deadbeef", f"{case_file}::{wrong}#deadbeef", "*"]
+        for name in rejected:
+            self.assertTrue(t.three_ways_fault(name, tree), name)
+        self.assertIsNone(t.selector_fault("three_ways:*", tree))
+        self.assertIsNone(t.selector_fault("three_ways:*", tree))
+        self.assertEqual(t.selector_fault("three_ways:*,compile.rs", tree), "names no three_ways name *")
+        self.assertEqual(t.selector_fault("three_ways:compile.rs,*", tree), "names no three_ways name *")
+
+    def test_plan_and_join_check_read_the_real_mapping(self):
+        needed = self.needed("apps/cobaltite-cli/tests/three_ways/messages.tsv")
+        rows, left = needed.plan()
+        text = "\n".join(["\t".join(r) for r in rows] + [f"# {line}" for line in left])
+        self.assertTrue(all(len(r) == 4 for r in rows))
+        self.assertIn("three_ways: left to the full test", left)
+        self.assertNotIn(t.TABLES, text)
+        self.assertNotIn("python3 tools/dev/precheck_test.py", text)
+        parsed, dropped = j.planned(text)
+        self.assertEqual(parsed, [(c, target, tuple(f.split()), "" if ids == "-" else ids) for c, target, ids, f in rows])
+        self.assertEqual(dropped, left)
+        # golden:full is another left line of the plan.
+        gold = self.needed("crates/cobaltite-grammars/kg/Cobol.kg")
+        rows, left = gold.plan()
+        self.assertTrue(all(len(r) == 4 for r in rows))
+        self.assertIn(f"{t.GOLDEN}: left to the full test", left)
+        self.assertNotIn(t.GOLDEN, "\n".join("\t".join(r) for r in rows))
+        parsed, dropped = j.planned("\n".join(["\t".join(r) for r in rows] + [f"# {line}" for line in left]))
+        self.assertEqual((parsed, dropped), ([(c, target, tuple(f.split()), "" if ids == "-" else ids) for c, target, ids, f in rows], left))
+        # The commands `told()` prints name the docs and tables commands which `--plan` leaves out.
+        told = needed.told()
+        self.assertIn(t.TABLES, told)
+        self.assertIn(f"{t.CARGO} {t.DOCUMENTS}", told)
+
+    def skill_section(self):
+        with open("tools/pm/DESIGN.md", encoding="utf-8") as f:
+            design = f.read()
+        block = re.search(r"### 18\.7 .*?\n.*?\n```\n(.*?)\n```", design, re.S)
+        with open(".claude/skills/task-work/SKILL.md", encoding="utf-8") as f:
+            skill = f.read()
+        section = re.search(r"(## Public surface: read before coding, and write in your Result\n.*?)(?=\n## )", skill, re.S)
+        self.assertIsNotNone(block)
+        self.assertIsNotNone(section)
+        return block.group(1), section.group(1).strip()
+
+    def test_skill_public_surface_section_matches_design(self):
+        block, section = self.skill_section()
+        self.assertEqual(section, block)
+
+    def test_skill_result_block_has_the_five_fields(self):
+        _, section = self.skill_section()
+        self.assertIn("Public surface: none", section)
+        self.assertIn("- surface: <id> | files: <path or glob>, … | codes: … | fronts: … | dialects: …", section)
+        self.assertIn("`surface` and `files` at least one, `fronts` and `dialects` required", section)
+        self.assertNotIn(" | consumers:", section)
+        self.assertNotIn(" | changed:", section)
+        before_the_block = section.split("for each changed surface")[0].replace("changed surface", "")
+        self.assertNotIn("changed", before_the_block)
 
 
 if __name__ == "__main__":
