@@ -14,7 +14,7 @@ kind: code
 batch: -
 phases: [study, design, code, unit]
 progress: 25   # study submitted; 1 of 4 loops
-updated: 2027-01-01 13:39
+updated: 2027-01-01 13:47
 ---
 
 ## Brief
@@ -29,9 +29,11 @@ updated: 2027-01-01 13:39
 - 2027-01-01 13:39 task-investigator: trials on main binary (target/debug/cobaltite, 12-31 21:52): s1/s1a/s2/c1/c2 exit 3 with today's refusals; js1/jc2 in Java exit 3 with the same; compiled pending (pool). studies/T1398.md written (88 lines); study submitted to gate.py.
 
 - 2027-01-01 13:45 pm: decisions on studies/T1398.md: D1 (b) SELECT INTO/CALL take what the SQLCA and SQLSTATE pages give for every statement (0, 22002, SQLWARN2); -19425 and its ANSI92ENTRY sentence name FETCH only and stay FETCH's. D2 (a) S1 and S2 in T1398 (SELECT INTO, static CALL/EXECSP); S3 (CLOSE of a call cursor, dynamic CALL, ODBC CALL) is T1415, after T1398. D3 dynamic CALL is out of T1398. D4 (a) the words of the mark and of the USQ084 refusal name the statement's page (silent) and the SQLCA/SQLSTATE pages.
+- 2027-01-01 13:47 feasibility-checker: study checked, PASS S1+S2; section Feasibility added to studies/T1398.md and selfcheck/T1398-points.md P1-P13 written; gate pass. Reading in t1379 (268f521b86) and devbox trials (`/tmp/T1398-feas/`): one predicate `goes_on_after_null` and the two existing sinks `put_row` and `give_back` (gate it on `goes_on_after_null()`, not open_esql), trigger after `answered`; refusal today is at `:8238`, so CALL with an indicator on every parameter is refused too (trial c3); ANSI92ENTRY stop and -19425 are FETCH only under D1(b); `cases.rs:16509` ODBC SELECT INTO turns round with S1; USQ084 registry+Java+docs missing from told; tests, compiled, Java and ODBC wait for the pool, no Oracle needed.
 
 ## Time
 - 2027-01-01 13:26 → 13:39 task-investigator (13 min)
+- 2027-01-01 13:40 → 13:47 feasibility-checker (7 min)
 
 ## Result
 

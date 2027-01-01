@@ -35,8 +35,11 @@ updated: 2027-01-01 13:41
 - 2027-01-01 13:50 pm: feasibility PASS for slice 1 (binding points 1-11, selfcheck/T1393-points.md P1-P12). Claims set (api, backend, cli, semantics letters.rs if exposed, design, docs). Study corrections taken: call-graph keeps the external edge while calls.csv found empty and external.csv gains a row; find path needs letter-aware edges; D-B keeps keywords/table/operation/copies letters. Estimate 8 h (6.5-8).
 
 ## Time
+- 2027-01-01 13:47 → (open) internal-designer
 - 2027-01-01 13:26 → 2027-01-01 13:33 task-investigator (7 min)
 - 2027-01-01 13:34 → 2027-01-01 13:41 feasibility-checker (7 min)
+
+- 2027-01-01 13:47 internal-designer: design of slice 1 started in worktree /home/demo/Workspaces/koopa-rs-t1393 (branch t1393 from main db64183d4e); read study, points P1-P12, code, design and docs.
 
 ## Result
 
