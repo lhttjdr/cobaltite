@@ -82,8 +82,8 @@ What these pages leave open, and what is a reading of ours:
 
 | Part | What | Used by |
 | --- | --- | --- |
-| `crates/cobaltite-ir/src/looked_at.rs` | New `sqlda_reads` (called from `settle`, always): for each `DESCRIBE ... INTO` of Method 4 it sets `name_len_read` and `indicator_name_len_read` of the SQLDA from the places the program reads (operations, ends, read hosts of `EXEC SQL` statements, declared hosts of an OPEN's cursor, `program.returning`) which can run after the `DESCRIBE`. It uses the read places of `checks` and `hostfd` and the text analysis `gives` of `cobaltite-runtime`; `Looks::of` and `is_looked_at` for `URR071` do not change | run, compiled, Java (through the IR) |
-| `crates/cobaltite-runtime/src/sql.rs` | `OracleSqlda` gets `name_len_read: bool` and `indicator_name_len_read: bool` (`#[serde(default)]`); `OracleSqlda::map` copies them. The PL/SQL text analysis `Gives`, `Use`, `given_values`, `only_given`, `gives_at` moves here from `crates/cobaltite-description/src/sql/to_database.rs` (with `literal_end` and `host_name_end` from `database.rs` and `is_plsql_block`), public, so the description and `sqlda_reads` ask one place; `to_database.rs` and `database.rs` import them from `cobaltite_runtime::sql` | all |
+| `crates/cobaltite-ir/src/looked_at.rs` | New `sqlda_reads` (called from `settle`, always): for each `DESCRIBE ... INTO` of Method 4 it sets `name_len_read` and `indicator_name_len_read` of the SQLDA from the places the program reads (operations, ends, the read hosts of an `EXEC SQL` statement: the hosts of `s.uses` sent, minus written hosts and block-only-given hosts, plus the text host of `PREPARE`/`EXECUTE IMMEDIATE`, the host of `CLOSE`/`FETCH` of a cursor variable, `s.context`, `s.at` and the cursor's `at` at `OPEN`, the name host of an `AnsiDescriptor`, and the declared hosts of an `OPEN` of a text cursor without `USING`; `program.returning`) which can run after the `DESCRIBE`. It uses the read places of `checks` and `hostfd` and the text analysis `gives` of `cobaltite-runtime`; `Looks::of` and `is_looked_at` for `URR071` do not change | run, compiled, Java (through the IR) |
+| `crates/cobaltite-runtime/src/sql.rs` | `OracleSqlda` gets `name_len_read: bool` and `indicator_name_len_read: bool` (`#[serde(default)]`); `OracleSqlda::map` copies them. The PL/SQL text analysis `Gives`, `Use`, `given_values`, `only_given`, `gives_at` moves here from `crates/cobaltite-description/src/sql/to_database.rs`, with the functions it calls: `skipped` (`to_database.rs:2646`), `literal_end` (`database.rs:1228`), `is_host_char` (`database.rs:1318`), `host_name_end` (`database.rs:1324`), `is_plsql_block` (`sql.rs:891`) and `words` (`lib.rs:509`, the crate root), public, so the description and `sqlda_reads` ask one place; `to_database.rs`, `database.rs` and `sql.rs` import them from `cobaltite_runtime::sql` | all |
 | `crates/cobaltite-ir/src/sql.rs` | `oracle_sqlda` builds `OracleSqlda` with both flags `false`; `settle` fills them | all |
 | `crates/cobaltite-description/src/sql.rs` | `oracle_describe` checks all items before writing any (the pre-pass of "Steps"): each item's `MAX-VNAMEL`, `USQ160` when the flag of the table is set, the buffer address, and for the select list the answer's `oracle-type`/`oracle-length` and `nullable` per column; then it writes every item. `sqlda_put_name_bytes`/`sqlda_put_name` plan the cut bytes and the character count (complete characters of the stored bytes: step by `nls::code_at` over the stored bytes and count a code only when `Charset::decode` reads it) and commit the write; `ansi_describe` asks `USQ161` for more items than `WITH MAX` (INPUT message names Sample Program 12 only, OUTPUT names Sample Program 12 and SQL-02149); `ansi_put_rows` skips the row-count check and stores nothing when `COUNT < 0` (count >= 0 keeps today's check); `AnsiArea::unsure`, `TOO_FEW_ITEMS`, `after_too_few` are removed; the unit test `unknown_level_of_a_statement_is_a_defect` uses `USQ031` instead of `USQ030` | run, compiled |
 | `crates/cobaltite-java/src/CobolSql.java` | The same in Java: `OracleSqlda` fields `nameLenRead`, `indicatorNameLenRead` read in `oracleSqlda` from `name_len_read`, `indicator_name_len_read`; `oracleDescribe` with the check-then-write pre-pass and the per-table flag; `sqldaPutName` with the cut, the character count (`codeAt` and `Charset.decode` of each code) and the flag; `ansiDescribe` with `USQ161` and its two messages; `ansiPutRows` with `COUNT < 0`; `AnsiArea.unsure` and `afterTooFew` are removed | Java |
@@ -117,38 +117,68 @@ when one of the following holds:
    places of the program which read are:
    - every operation's places: for `Operation::Sql(s)`, the **read hosts** of the statement, expanded by `Host::map`
      (the item or VARYING length and text, the indicator, the `ARRAYLEN` dimension, with their subscripts, cuts and
-     parts), which are:
-     * the hosts of `s.uses` whose `way` is sent (`HostWay::In`, `HostWay::InOut`; `HostWay::Out` and `Result` are
-       written only: only OpenESQL CALL arguments have them, since a Pro*COBOL CALL with a direction is refused at
-       lowering (today.log m4_call_out), so this filter is for the general rule and has no Pro*COBOL program);
-     * except the result hosts of `s.action`: the target hosts of `GetDescriptor` (`AnsiGet::Count` host and the
-       hosts of `AnsiGet::Value::items`), the `host` of `Allocate` (the new handle), the items whose flag is `true`
-       (`REF`) of `AnsiSet::Value` of `SetDescriptor` (the descriptor keeps their address, the values are not read),
-       and the hosts of role `LobRole::Into` of `Lob` (DESCRIBE's outputs). `Free` reads the old handle it frees, so
-       it stays a read;
+     parts), which are the union of:
+     * the hosts of `s.uses` whose `way` is sent (`Host::is_sent`: `In`, `InOut`; every Pro*COBOL host is `In`;
+       `Out` and `Result` are only of OpenESQL CALL arguments, since a Pro*COBOL CALL with a direction is refused
+       at lowering (today.log m4_call_out)), except the result hosts of `s.action`: the target hosts of
+       `GetDescriptor` (`AnsiGet::Count` host and the hosts of `AnsiGet::Value::items`), the `host` of `Allocate`
+       (the new handle which `put_handle` writes), the items whose flag is `true` (`REF`) of `AnsiSet::Value` of
+       `SetDescriptor` (the descriptor keeps their address, the values are not read; an item without `REF` is
+       read), the hosts of role `LobRole::Into` of `Lob` (DESCRIBE's outputs), and the host of role
+       `LobRole::Buffer` of a `LobVerb::Read` (the bytes are put into it by `put_buffer`; its room is the static
+       size, not the old value; the `Amount` host of READ and the buffer of WRITE are read). `Free` reads the old
+       handle it frees (and `CONTEXT FREE` writes 0 after), so it stays a read;
      * and, for a block of PL/SQL (`s.action == SqlAction::Call` and the text is a block, `is_plsql_block`), except
-       the hosts which the block's text only gives a value to: the text analysis `gives_at` (moved from
-       `cobaltite-description` to `cobaltite-runtime::sql`, see Parts) gives for each name its places with
-       `Use::reads`, and a host with no place that reads is not a read: `EXEC SQL EXECUTE BEGIN :WS-N := 1; END;
-       END-EXEC` is not a read of `:WS-N`, while a place of it in an expression, as the `UPDATE ... SET N =
-       :WS-ALIAS` of a block, is.
-     Not `s.into` (what the statement writes; it is never in `s.uses`), and not the descriptor fields of
-     `s.describes_oracle`, `s.using_oracle`, `s.into_oracle`, `s.describes`, `s.through`, `s.describes_ansi`,
-     `s.using_ansi`, `s.into_ansi` (none of these is in `s.uses`; a descriptor name which is a host variable is read
-     and stays). So `EXEC SQL UPDATE ... SET N = :WS-ALIAS` after the `DESCRIBE`, where `01 WS-ALIAS REDEFINES
-     BNDDSC`, reads it (`true`), while `FETCH ... INTO :WS-ALIAS` (a write), `EXEC SQL GET DESCRIPTOR 'd' :WS-N =
-     COUNT` with `WS-N` redefining `BNDDSC` at `CUR-VNAMEL`'s offset (its target is written), `EXEC SQL ALLOCATE
-     :WS-CUR`, `OPEN ... USING DESCRIPTOR BNDDSC`, `FETCH ... INTO DESCRIPTOR BNDDSC`, `EXECUTE ... USING
+       the hosts which the block's text only gives a value to: `only_given(text, name)` (moved to
+       `cobaltite-runtime::sql`, see Parts) is true when the text has at least one place of the name, every place
+       of it has `Gives::Surely` and `reads == false`, and no place is a method of it (`NAME.…`). A place which
+       is an argument of a call (`MYPROC(:WS-N)`) has `Gives::Perhaps` and `reads == false`: the parameter may be
+       OUT or IN, so the host is a read. `EXEC SQL EXECUTE BEGIN :WS-N := 1; END; END-EXEC` is not a read of
+       `:WS-N`; `EXEC SQL EXECUTE BEGIN MYPROC(:WS-N); END; END-EXEC` and the `UPDATE ... SET N = :WS-ALIAS` of a
+       block are reads;
+     * the text host of `s.action`: `Prepare { from: SqlText::Host(h) }` and `ExecuteImmediate { from:
+       SqlText::Host(h) }` (removed from `s.uses` by lowering at crates/cobaltite-ir/src/sql.rs:1094, and read
+       as the statement text by `statement_text`/`dynamic_text`);
+     * the `host` of `CloseVariable { host }` and of `FetchVariable { host }` (the `cursorVariable` node is
+       skipped by `hosts()` at crates/cobaltite-ir/src/sql.rs:2926, and `cursor_handle` reads the handle);
+     * `s.context`, the host of the `CONTEXT USE` in which the statement runs (crates/cobaltite-ir/src/sql.rs:815;
+       read by `in_context` at crates/cobaltite-description/src/sql.rs:2829-2831; `CONTEXT USE` itself lowers to
+       no Operation);
+     * `s.at` when it is `SqlText::Host(h)` (the `atDatabase` node before the statement is a sibling of the
+       statement node, not walked by `hosts()`; read by `take_at`, crates/cobaltite-description/src/sql.rs:3143
+       and `:3804`, for every statement), and for `SqlAction::Open { cursor }` the `at` of
+       `program.cursors[cursor]` when it is `SqlText::Host(h)` (from `AT :h` of the DECLARE CURSOR, or of the
+       DECLARE STATEMENT of its prepared statement; `take_at` reads `cursor.at` for OPEN, line 3144);
+     * the `name` host (`SqlText::Host(h)`) of every `AnsiDescriptor` of the statement: `s.describes_ansi`,
+       `s.using_ansi`, `s.into_ansi`, and the `name` of `s.action` for `AllocateDescriptor`,
+       `DeallocateDescriptor`, `GetDescriptor` and `SetDescriptor` (read by `ansi_key`,
+       crates/cobaltite-description/src/sql.rs:9622-9623; those four are also in `s.uses` through
+       `descriptorName`, while the `parameterList` of OPEN/EXECUTE USING and the `fetchUsingDescriptor` of FETCH
+       skip it in `hosts()`, crates/cobaltite-ir/src/sql.rs:2925-2926);
+     * and, for `SqlAction::Open { cursor }` whose cursor's query is `Query::Text { uses, .. }`, the declared hosts
+       of `uses` when `s.uses` is empty and `s.through` is `none` (the interpreter takes `Query::Text { uses }` when
+       `own.is_empty()`, crates/cobaltite-description/src/sql.rs:3097-3120; `through` is always `none` for
+       Pro*COBOL, `through_descriptor` at crates/cobaltite-ir/src/sql.rs:1888-1890; `FOR` of OPEN is refused for
+       a text cursor (E-52), so `s.uses` is empty exactly when there is no USING host). With `OPEN C USING :B` the
+       USING hosts of `s.uses` are the values sent and the names in the declaration are place-holders only, so the
+       declared hosts are not added then; with `OPEN C USING DESCRIPTOR :D` of a text cursor the declared hosts are
+       read at line 3097 before the refusal that the cursor is not of a prepared statement (11-22), so they count.
+     Not `s.into` (what the statement writes; it is never in `s.uses`), and not the places of `s.describes`,
+     `s.through`, `s.describes_oracle`, `s.using_oracle`, `s.into_oracle` (a SQLDA is items, not a host value; a
+     descriptor name of `DESCRIBE ... INTO` or `PREPARE ... INTO` is a COBOL item name which `oracle_sqlda` or
+     `descriptor` resolves, and no host is read). So `EXEC SQL UPDATE ... SET N = :WS-ALIAS` after the
+     `DESCRIBE`, where `01 WS-ALIAS REDEFINES BNDDSC`, reads it (`true`), and so does any read host above whose
+     bytes cover the field (`CLOSE :WS-CUR`, `FETCH :WS-CUR`, `PREPARE`/`EXECUTE IMMEDIATE :WS-ALIAS`,
+     `s.context`, `AT :WS-ALIAS`, the cursor's `AT :WS-ALIAS` at `OPEN`, a descriptor name `:WS-ALIAS` of
+     USING/INTO DESCRIPTOR, a declared cursor host read at `OPEN`), while `FETCH ...
+     INTO :WS-ALIAS` (a write), `EXEC SQL GET DESCRIPTOR 'd' :WS-N = COUNT` with `WS-N` redefining `BNDDSC` at
+     `CUR-VNAMEL`'s offset (its target is written), `EXEC SQL ALLOCATE :WS-CUR` (the handle is written, also when
+     `:WS-CUR` is a SQL-CURSOR redefining `BNDDSC` at that offset), `LOB READ ... INTO :WS-ALIAS` (the buffer is
+     written), `OPEN ... USING DESCRIPTOR BNDDSC`, `FETCH ... INTO DESCRIPTOR BNDDSC`, `EXECUTE ... USING
      DESCRIPTOR BNDDSC` (descriptor fields, which SQLLIB reads without `CUR-VNAMEL`) do not (`false`). A host
      variable `:BNDDH-CUR-VNAMEL(1)` in an `EXEC SQL` statement is refused before the run by the rule of
      subscripted host variables (Pro*COBOL Programmer's Guide 10.2, 7-3); the readable form through a statement is
      a host variable whose bytes cover the field.
-     * An `Operation::Sql(s)` whose action is `Open { cursor }` with `s.uses` empty (no USING) also reads the hosts
-       declared in the query of that cursor (`program.cursors[cursor]`, `Query::Text { uses }`, expanded by
-       `Host::map`): `EXEC SQL DECLARE C CURSOR FOR SELECT ... WHERE EMPNO = :WS-N` … `EXEC SQL OPEN C` sends the
-       value of `:WS-N` at the OPEN, though `OPEN`'s own `s.uses` is empty. With `OPEN C USING :B` the USING hosts
-       of `s.uses` are the values sent and the names in the declaration are place-holders only, so the declared
-       hosts are not added then.
    - every other operation: the places `Looks::operation` collects (`checks::uses_of_operation`,
      `hostfd::special_operation_places`, and the Move/String/Unstring/Compute cases).
    - every place an end of the block reads: the condition of `Branch`; the `on` of `Switch`; for `Call`, the
@@ -322,10 +352,14 @@ No other place gives SQL-02149 or refuses a descriptor which `SQL-02149` had lef
 - **`USQ160` is asked only where the program reads that `CUR-VNAMEL` table after the `DESCRIBE`.** A program whose
   result is the same under both readings runs at the default: a name cut and never read, or read only before the
   `DESCRIBE` in a path which does not return there; a `DESCRIBE` followed by `STOP RUN` (End::Stop reaches nothing
-  after it); a touch by a statement which only writes the alias (`GET DESCRIPTOR ... :WS-N = COUNT`, `ALLOCATE`, a
-  PL/SQL block which only gives `:WS-N`). The analysis is the reachability and byte test of "Data and states", over
-  operations, ends of blocks, the read host variables of `EXEC SQL` statements, the declared hosts of an `OPEN`'s
-  cursor and the `returning` item of the header; it sees no value which is moved from `CUR-VNAMEL` into another item
+  after it); a touch by a statement which only writes the alias (`GET DESCRIPTOR ... :WS-N = COUNT`, `ALLOCATE`
+  of a handle, `LOB READ ... INTO :WS-N`, a PL/SQL block which only assigns `:WS-N`). The analysis is the
+  reachability and byte test of "Data and states", over operations, ends of blocks, the read hosts of `EXEC SQL`
+  statements of every Host position of `Sql` and `SqlAction` (those of `s.uses` which are read, the text host of
+  `PREPARE`/`EXECUTE IMMEDIATE`, the handle host of `CLOSE`/`FETCH` of a cursor variable, `s.context`, `s.at` and
+  the cursor's `at`, the name host of an `AnsiDescriptor`, and the declared hosts of an `OPEN` of a text cursor
+  without `USING`; a PL/SQL block's call argument is a read, only a host every place of which gives a value is
+  not) and the `returning` item of the header; it sees no value which is moved from `CUR-VNAMEL` into another item
   afterwards, because taking the value out of the item is a read of it. It does not follow a value passed to another
   program except through the argument place of a CALL, the RETURNING item of the header and shared storage (LINKAGE,
   EXTERNAL, GLOBAL); the reads of another program of the run unit are not looked at.
@@ -408,12 +442,20 @@ No other place gives SQL-02149 or refuses a descriptor which `SQL-02149` had lef
 - **A program with a Method 4 name longer than `MAX-VNAMEL` that does not read that `CUR-VNAMEL` after the
   `DESCRIBE`** runs where today it stops at the `DESCRIBE` with `USQ030`: the buffer has the first `MAX-VNAMEL`
   bytes of the name and the length table the complete characters of the stored prefix (the bytes for ASCII). The guide tells it with an example to copy. This includes a program whose only later touch is `EXEC SQL GET
-  DESCRIPTOR 'd' :WS-N = COUNT` with `WS-N` redefining the SQLDA at `CUR-VNAMEL`'s offset, `ALLOCATE`, or a
-  PL/SQL block which only assigns `:WS-N`; a `DESCRIBE` followed by `STOP RUN` in a performed paragraph; and a
-  program which does not open the cursor whose declaration names the alias.
+  DESCRIPTOR 'd' :WS-N = COUNT` with `WS-N` redefining the SQLDA at `CUR-VNAMEL`'s offset, `ALLOCATE` of a
+  handle (also a SQL-CURSOR redefining the SQLDA at that offset), `LOB READ ... INTO :WS-ALIAS`, or a PL/SQL
+  block which only assigns `:WS-N`; a `DESCRIBE` followed by `STOP RUN` in a performed paragraph; and a program
+  which does not open the cursor whose declaration names the alias.
 - **The same program which reads `CUR-VNAMEL` after the `DESCRIBE`** stops at the `DESCRIBE` with `USQ160` where
   today it stops with `USQ030`; with `--unspecified USQ160=unguaranteed` it runs with the cut, `CUR-VNAMEL` =
-  the complete characters of the stored prefix (`MAX-VNAMEL` for an ASCII name), and a warning.
+  the complete characters of the stored prefix (`MAX-VNAMEL` for an ASCII name), and a warning. It is such a read
+  when a host variable whose bytes cover the field is read by a normal statement, by a PL/SQL block (in an
+  expression, or as an argument of a call: `MYPROC(:WS-N)` may read it), by `CLOSE`/`FETCH` of a SQL-CURSOR
+  variable, as the text host of `PREPARE`/`EXECUTE IMMEDIATE`, as `s.context` of a later statement in the same
+  `CONTEXT USE`, as the `AT` host of a statement or of the `DECLARE CURSOR` of an opened cursor, as the name host
+  of a descriptor in `USING`/`INTO DESCRIPTOR` or `DESCRIBE ... USING DESCRIPTOR`, or as a declared host of the
+  cursor read at `OPEN` (also `OPEN C USING DESCRIPTOR` of a text cursor, whose declared hosts are read before
+  its 11-22 refusal at `unguaranteed`).
 - **A project or command line which sets `USQ030` or its old long name** stops before the run with the retired
   setting message, where today the setting is accepted (the statement is refused only when reached); remove the
   setting.
@@ -463,9 +505,13 @@ In `crates/cobaltite-interp/tests/sql/cases.rs` (the Java runtime runs them too,
     and COUNT -2 (no -2149), `DEALLOCATE` and `ALLOCATE ... WITH MAX 2` succeed, and the last DESCRIBE (2 columns
     into `WITH MAX 2`) gives SQLCODE 0 and COUNT 2; `GET DESCRIPTOR 'd' :X = COUNT` after the first DESCRIBE gives
     -2; `SET DESCRIPTOR 'd' COUNT = :N1` sets 1 (`GET COUNT` gives 1); `EXECUTE S2 USING DESCRIPTOR 'd'` with COUNT
-    -2 stops with `USQ041` naming COUNT -2 (with COUNT 1 S2's one bind matches and it runs); the `WHENEVER
-    SQLERROR` case for `-2145` stays. The test's name and the sentence on line 96 of `design/procobol-statements.md`
-    change to the new behaviour.
+    -2 stops with `USQ041` naming COUNT -2; after `SET DESCRIPTOR 'd' COUNT = :N1` the items are the default
+    entries without DATA (ansi_set, crates/cobaltite-description/src/sql.rs:9859), so an `EXECUTE S2 USING
+    DESCRIPTOR 'd'` after it stops with the existing `not supported: the DATA of VALUE 1 of the descriptor d,
+    which is not set` (today.log r5_ex), and the test sets VALUE 1's TYPE, LENGTH and DATA (`SET DESCRIPTOR 'd'
+    VALUE 1 TYPE = :N3, LENGTH = :L4, DATA = :X`, as `returning_into_descriptor_10_17_10_18` does) before the
+    EXECUTE to see S2's one bind match and run (today.log r5_ex3); the `WHENEVER SQLERROR` case for `-2145` stays.
+    The test's name and the sentence on line 96 of `design/procobol-statements.md` change to the new behaviour.
 - `describe_name_length_characters_15_3_9_11_10`: select-list names (from the answer; a place-holder of the dynamic
   text is ASCII only): a name which fits its buffer under `NLS_LANG` JA16SJIS: `あ` (2 bytes) into `MAX-VNAMEL` 10
   -> `CUR-VNAMEL` 1, buffer X'82A0'; `あい` (4 bytes) into 10 -> 2, buffer X'82A082A2'; ASCII `DEPARTMENT` into 10
@@ -505,14 +551,41 @@ In `crates/cobaltite-interp/tests/sql/cases.rs` (the Java runtime runs them too,
   DESCRIPTOR 'out' :WS-N = COUNT` with `WS-N` redefining the SQLDA at `CUR-VNAMEL`'s offset and no later read of
   `WS-N` (its target is written), `EXEC SQL EXECUTE BEGIN :WS-N := 1; END; END-EXEC` (the block only gives
   `:WS-N`), `EXEC SQL SET DESCRIPTOR 'out' VALUE 1 REF DATA = :WS-ALIAS` (the address is kept, not the value),
-  `EXEC SQL OPEN C USING :B` where the cursor's declaration names `:WS-N` (the USING host is the value sent), a
-  `DESCRIBE` followed by `STOP RUN` in a paragraph performed twice (End::Stop reaches nothing after it), a read of
+  `EXEC SQL OPEN C USING :B` where the cursor's declaration names `:WS-N` (the USING host is the value sent),
+  `EXEC SQL ALLOCATE :WS-CUR` with `05 WS-CUR SQL-CURSOR` at offset 34 of a REDEFINES of `BNDDSC` (the new handle
+  is written; today.log r5_alloc_cur, fit r5_alloc_cur_fit DONE), `EXEC SQL LOB READ :WS-AMT FROM :WS-BF INTO
+  :WS-ALIAS` (the buffer is written; today.log r5_lob_read, fit r5_lob_read_fit stops at the unallocated :WS-BF),
+  a `DESCRIBE` followed by `STOP RUN` in a paragraph performed twice (End::Stop reaches nothing after it), a read of
   `CUR-VNAMEL` before the `DESCRIBE` only (with the old value printed before); read before and after: refused;
   `EXEC SQL SET DESCRIPTOR 'out' COUNT = :WS-N` with `WS-N` at the offset: refused; `DISPLAY BNDDI-CUR-VNAMEL(1)`
   with a cut bind name (main name cut, indicator table read): runs; `DISPLAY BNDDH-CUR-VNAMEL(1)` with a cut
   indicator name (bind name fits, indicator name cut): runs; the SQLDA in LINKAGE: refused at the default (another
   program can read it), runs at `unguaranteed`. `EXEC SQL CALL MYPROC(:WS-N OUT)` in Pro*COBOL is refused at
-  lowering as OpenESQL before any `USQ160` (unchanged; pinned by `cases.rs:11414`, `CALL P(:N OUT)`).
+  lowering as OpenESQL before any `USQ160` (unchanged; pinned by `cases.rs:11414`, `CALL P(:N OUT)`). The read
+  hosts outside `s.uses` which count: `EXEC SQL CLOSE :WS-CUR` and `EXEC SQL FETCH :WS-CUR INTO :WS-X` with
+  `05 WS-CUR SQL-CURSOR` at offset 34 of `REDEFINES BNDDSC` (fit runs to the existing refusal that :WS-CUR is not
+  allocated, today.log r5_close_var_fit, r5_fetch_var_fit); `EXEC SQL PREPARE S2 FROM :WS-ALIAS` and `EXEC SQL
+  EXECUTE IMMEDIATE :WS-ALIAS` with `01 WS-ALIAS REDEFINES BNDDSC PIC X(52)` (text host; fit runs DONE, today.log
+  r5_prep_host_fit, r5_exec_imm_fit); `CONTEXT ALLOCATE :WS-CTX2`, `CONTEXT USE :WS-CTX2` with `05 WS-CTX2
+  SQL-CONTEXT` at offset 34 and a later statement in the context (with `--precompiler-option THREADS=YES`; fit
+  stops at the later statement with "the runtime context in :WS-CTX2 of CONTEXT USE is not allocated", today.log
+  r5_ctx_fit); `EXEC SQL AT :WS-ALIAS UPDATE ...` after the DESCRIBE (fit runs DONE, today.log r5_at_fit);
+  `AT :WS-ALIAS DECLARE C CURSOR FOR SELECT ...` and `OPEN C` after the DESCRIBE (fit runs DONE, today.log
+  r5_cursor_at_fit with the answer `AT :WS-ALIAS OPEN C`, r5_cursor_at.toml); ANSI `EXECUTE S2 USING DESCRIPTOR :WS-ALIAS`, `OPEN C USING DESCRIPTOR :WS-ALIAS` (prepared
+  cursor), `FETCH C INTO DESCRIPTOR :WS-ALIAS` and `DESCRIBE OUTPUT S2 USING DESCRIPTOR :WS-ALIAS` (with
+  `DYNAMIC=ANSI`; fit ends with SQLCODE -2145, today.log r5_exec_desc_fit, r5_open_desc_fit, r5_fetch_desc_fit,
+  r5_describe_desc_fit); a PL/SQL block `BEGIN MYPROC(:WS-N); END;` (today.log r5_plsql_call, fit with the answer
+  sets WS-N and runs DONE) and `BEGIN UPDATE T SET N = :WS-ALIAS; END;` (today.log r5_plsql_block_read, fit DONE);
+  `OPEN C USING DESCRIPTOR BNDDSC` of a text cursor declared with `:WS-N` at the offset (the declared host is read
+  at OPEN, then 11-22 at `unguaranteed`; fit today.log r5_open_sqlda) and `FOR :WS-M OPEN C` of a text cursor
+  refused at lowering (E-52; today.log r5_open_for).
+- `describe_cut_name_plsql_block_usq160_11_9_11_10` (PL/SQL block hosts): a cut bind name whose SQLDA is
+  redefined at `CUR-VNAMEL`'s offset by `WS-N` or `WS-ALIAS`: `EXEC SQL EXECUTE BEGIN :WS-N := 1; END; END-EXEC`
+  runs at the default (only given; `only_given` true); `EXEC SQL EXECUTE BEGIN MYPROC(:WS-N); END; END-EXEC` stops
+  at the DESCRIBE with `USQ160` at the default (the call argument is `Gives::Perhaps`, `reads == false`, so not
+  only given; runs at `unguaranteed` with the warning); `EXEC SQL EXECUTE BEGIN UPDATE T SET N = :WS-ALIAS; END;
+  END-EXEC` stops with `USQ160` at the default (read in an expression; runs at `unguaranteed`); a block with a
+  method `:T.COUNT` (a place of a method reads) stops with `USQ160`.
 - `describe_checks_all_items_before_writing_method4_11_9`: `DESCRIBE` with item 1 cut and unread and item 2 cut and
   read: at the default refused with `USQ160` at item 2, and after the refusal `SQLDFND` and item 1's buffer and
   `CUR-VNAMEL` are unchanged; at `unguaranteed` both items written; item 1 cut and read at `unguaranteed` with item 2's
@@ -633,7 +706,7 @@ Other places:
 - `design/openesql-host-tables.md` (line 383): the sentence "Not touched: `sqlda_put_name_bytes` (USQ030), `ansi_describe`
   (USQ041), ..." is corrected: this area changes `sqlda_put_name_bytes` (the cut and `USQ160`, `USQ030` retired) and
   `ansi_describe` (now also `USQ161`); `fetched_into_tables` (USQ089), USQ038, USQ112 and USQ053 still do not change.
-- `design/cases/procobol-descriptor-points.tsv`: the rows `PDC-001` to `PDC-051` get their tests and the state `ok`
+- `design/cases/procobol-descriptor-points.tsv`: the rows `PDC-001` to `PDC-064` get their tests and the state `ok`
   or `refused` with the code.
 
 ## Known limits
@@ -668,4 +741,5 @@ Other places:
   it, see "Docs which change with the code"); its cases and tests (`USQ-151` to `USQ-155`) do not touch them.
 - The PL/SQL text analysis `gives_at` moves to `cobaltite-runtime::sql` (Parts); `to_database.rs` and
   `cobaltite-ir/src/looked_at.rs` both call it, so its reading of a block is one place (USQ051 and `USQ160` cannot
-  disagree). `literal_end`, `host_name_end` and `is_plsql_block` move with it; behaviour of USQ051 does not change.
+  disagree). `skipped`, `literal_end`, `is_host_char`, `host_name_end`, `words` and `is_plsql_block` move with
+  it; behaviour of USQ051 does not change.
