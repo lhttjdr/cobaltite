@@ -722,7 +722,7 @@ Per parameter, not all arguments: `F (X Z)` where only P can leave widens the pl
 | `crates/cobaltite-rules/unspecified/calls.toml` | UCA067 `what` |
 | `crates/cobaltite-java/src/Unspecified.java` | the three copies of UCA067 `what`; Java still refuses a function |
 | `apps/cobaltite-cli/tests/three_ways/not_yet.tsv` | one line for a compiled program which refuses a function reference at the default policy: `compiled`, `, and the reference to `, refused by run too, before its first statement; the CALL lines stay |
-| `apps/cobaltite-cli/tests/reads/not-lowered.tsv` | `mf/dfl835` removed: `P (1:N)` is taken (row 353) and the program lowers |
+| `apps/cobaltite-cli/tests/reads/not-lowered.tsv` | `mf/dfl835` removed: `P (1:N)` is taken (row 290) and the program lowers |
 
 No other place reads a parameter's storage for functions: `uses.rs:760 is_passed_to_function`, `given.rs:214 kept_in_family`, `:297 passes_on`, `:304 is_kept_from`, `:423 of_functions` are unchanged (their only use for reach is `reach.rs:81 family_keeps`, under `can_call`, and pass-on via CALL stays as slice 1b). `interp`/`llvm` change only for the returning item's end (already by `Area::Parameter`) and for B's `End::Activate`.
 
