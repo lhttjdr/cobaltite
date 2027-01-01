@@ -1931,3 +1931,22 @@ EQUAL 386 c exit=0 out=''
 EQUAL 386 J exit=0 out=''
 TOTAL 245 runs, judged 245, equal 245, different 0
 RUNS 370: EQUAL 216 runs beside 9, 216 different ones, expected 216, 0 wrong
+COV 343-debug: debugging lines as expected; EQUAL told 9 of 10, executed 9, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\n'
+COV 343-plain: debugging lines as expected; EQUAL told 7 of 8, executed 7, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\n'
+COV 344-mixed: debugging lines as expected; EQUAL told 9 of 10, executed 9, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\n'
+COV 348-unchecked: debugging lines as expected; EQUAL told 6 of 7, executed 6, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\n'
+COV 350-IBM: debugging lines as expected; EQUAL told 31 of 33, executed 27, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nPOST: not known: 1 statement. They have no Java code.\n'
+COV 350-GC: debugging lines as expected; EQUAL told 31 of 33, executed 27, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nPOST: not known: 1 statement. They have no Java code.\n'
+COV 352-parameter: debugging lines as expected; EQUAL told 6 of 8, executed 6, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nM/C: not known: 1 statement. They have no Java code.\n'
+COV 353-sticky: debugging lines as expected; EQUAL told 7 of 10, executed 7, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nTAKE-ORDER: not known: 1 statement. They have no Java code.\nTAKE-ORDER: not known: 1 edge. No line of Java tells whether these edges were taken.\n'
+COV 354-IBM: debugging lines as expected; EQUAL told 7 of 9, executed 7, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nS: not known: 1 statement. They have no Java code.\n'
+COV 356-unchecked: debugging lines as expected; EQUAL told 5 of 7, executed 5, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nS: not known: 1 statement. They have no Java code.\n'
+COV 354-MF: debugging lines as expected; EQUAL told 7 of 9, executed 7, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nS: not known: 1 statement. They have no Java code.\n'
+COV 353: debugging lines as expected; EQUAL told 7 of 10, executed 7, wrong [], exits 255 255; 'M: not known: 1 statement. They have no Java code.\nTAKE-ORDER: not known: 1 statement. They have no Java code.\nTAKE-ORDER: not known: 1 edge. No line of Java tells whether these edges were taken.\n'
+COV 386: debugging lines as expected; EQUAL told 10 of 12, executed 10, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nS: not known: 1 statement. They have no Java code.\n'
+COV 361-debug: EQUAL 1 '' M.cbl:24:15: not supported yet: the function SHOW with coverage; run it without coverage
+
+COV TOTAL 14 of 14 equal
+LSP 372: EQUAL with the clause [15, 18], expected [15, 18]; without []; again [15, 18]; all with ADVANCING []
+GO: all equal
+pool-run: sccache: Compile requests 84 Cache hits 48 Cache misses 22 Non-cacheable calls 14 

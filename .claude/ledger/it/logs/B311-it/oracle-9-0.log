@@ -275,3 +275,15 @@ test refused_with_the_database ... ok
 test in_java_with_the_database ... ok
 test defects_with_the_database ... ok
 test with_the_database_and_with_the_answers ... ok
+test a_prepared_call_with_the_database_6_16_9_22 ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 84 filtered out; finished in 474.09s
+
+listener of cobaltite-oracle: 0 refusals during the run
+most cobaltite-oracle: processes 108 of	400
+most cobaltite-oracle: sessions 137 of        622
+listener of cobaltite-oracle-ja16sjis: 0 refusals during the run
+most cobaltite-oracle-ja16sjis: processes 99 of        200
+most cobaltite-oracle-ja16sjis: sessions 127 of        322
+pool-run: sccache: Compile requests 320 Cache hits 212 Cache misses 20 Non-cacheable calls 77 
+exit 0

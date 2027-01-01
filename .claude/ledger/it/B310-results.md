@@ -4,16 +4,18 @@ For test-reviewer ae18bacd9523516b8. PENDING marks what is not there yet; nothin
 
 ## Result
 
-**Tip: PENDING** (aa3c12f3c7, and then `b310-into` and main with the PM service).
+**Tip d2e968ad4b** (batch310, with main at aac62680f9, which has 309 and the PM service). It is fe7b2adfc4 with the new list of run results, a file which only `results_of_run` reads. Each red on a tree before it is named below with what became of it.
 
 | Tree | What changed since the one above | What ran on it |
 | --- | --- | --- |
 | 6445da55d4, tree 3fca084778 | all members, docs check, batch309 at 02df8d5eb8 | the full test; the cases, ODBC, ArcadeDB, `random`, results of run (`beside-6445da55d4.log`); the six killed binaries again (`killed-1.log`, `killed-2.log`) |
 | 350ae97073 | c7467a71b5: `KeyedFile.java`, FILES-1529 | with the next |
 | 07ad625399 | 18 lines of `three_ways/differences.tsv` | their 18 programs in the three ways: each differs as its line says (`three-ways-list-18.log`) |
-| aa3c12f3c7 | ef1febf3bd: `strings.rs`, `statements.rs`, `end_of_run.rs`, a line of `Cobol.java`, EXS-079 and 080 | `docs_contents`, `manual_pages`, `design_cases` green. PENDING, `after310.sh` since 08:27: check without warnings, runtime and native green; the exit, call, file and strings cases, the Java crate whole, `three_ways` whole |
-| PENDING | `b310-into`: the words of a refusal in cobaltite-semantics | PENDING: `into_moves`, `from_moves`, `arithmetic_cases`, `check_for`, cobaltite-semantics |
-| PENDING | main with `tools/pm`, two lines of skills, `.gitignore`; `three_ways/results.tsv` of 310 | PENDING: precheck `--no-tests --batch main` |
+| aa3c12f3c7 | ef1febf3bd: `strings.rs`, `statements.rs`, `end_of_run.rs`, a line of `Cobol.java`, EXS-079 and 080 | `after-aa3c12f3c7.log`: check without warnings; runtime and native; exit, call, file and strings cases; the Java crate whole; `three_ways` whole, 68209 programs. 1850 passed, 1 failed: `three_ways`, 1 program, below |
+| 18ae8686fc | 1 line of `differences.tsv` | with fe7b2adfc4 |
+| 5e8d925012 | 4b2cd3e09b: `types.rs`, DAT-979: the words of a refusal | with fe7b2adfc4 |
+| fe7b2adfc4 | main: `tools/pm` (no member of the workspace), skills, `.gitignore`, the list of 309 | `last-fe7b2adfc4.log`: check without warnings, cobaltite-semantics whole, `check_for`, `semantics`, `data_cases`, `arithmetic_cases`, `into_moves`, `from_moves`: green. `precheck.sh --no-tests --batch main`: ok to its end, every changed result is told. `three-ways-into-fe7b2adfc4.log`: DAT-979a and b and the program of the last line, green. In `last-…` the first try of these is red, as the name DAT-979 has no program without its letter |
+| d2e968ad4b | `three_ways/results.tsv`, made by the precheck on fe7b2adfc4 (sha256 6c0ea355…) | text step of the precheck |
 
 **Not run again behind the full test:** Oracle, PL/SQL, MQ, golden, NIST, coverage of Java, ODBC, ArcadeDB. The code which changed is one method of the Java class for files with keys, the exit status of one error of UNSTRING and ACCEPT, and the words of a refusal. NIST in Java and coverage of Java are the ones which `KeyedFile.java` could touch: it is one override which `javac` needs, and a program which did not need it is the same as before.
 
@@ -44,6 +46,7 @@ Tree 3fca084778, 07:26 to 08:06, 3 machines. `pm_green=no`, for `three_ways` and
 
 - **UNSTRING:** 255 is right (PM, 08:12), `run` and compiled follow Java: ef1febf3bd, passed its review (128 programs in the three ways).
 - **The 18 of the list:** 07ad625399.
+- **The one left on aa3c12f3c7:** `exit_status.rs::a_typed_line_which_is_no_number_emrunt_163`, the program of EXS-080 taken as one of IBM: ACCEPT of `Som` into a number. `run` has the characters in the item, Java ends the program. It was so before, and Java notes it when it translates ("other characters end the program"); the new test only brought a program which shows it. Listed in 18ae8686fc.
 
 **`into_moves`**, killed in the full test, is red for a cause of its own when it has the time (`into-moves-6445da55d4.log`):
 
@@ -51,7 +54,7 @@ Tree 3fca084778, 07:26 to 08:06, 3 machines. `pm_green=no`, for `three_ways` and
 | --- | --- | --- |
 | **Real, messages alone** | `into_is_the_written_move`, 42 pairs of a pointer and an item which is none, Micro Focus, with HOSTFD too: refused either way. The written MOVE also tells `R0 is numeric, so it cannot be moved to T0, which is a pointer` (or the other way round); `READ … INTO` does not | T1309: `is_no_address_beside_one` is asked in `moved` (`semantics/src/types.rs:824`), which MOVE and FROM go through, and not for INTO, which calls `move_item` (`types.rs:1022`) |
 
-- **Its fix:** PENDING, `b310-into`.
+- **Its fix:** 4b2cd3e09b, joined in 5e8d925012; `into_moves` and `from_moves` green on fe7b2adfc4. Its review: PENDING.
 
 **The other five killed ones are green** with less load beside them: `arithmetic_cases` 25 (407 s), `file_cases` 45 (681 s), `from_moves` 5 (672 s), `mf_record_locks` 48 (183 s), `sql` of the Java crate (229 s).
 
@@ -66,13 +69,15 @@ Tree 3fca084778, 07:26 to 08:06, 3 machines. `pm_green=no`, for `three_ways` and
 | ArcadeDB | `bash tools/arcadedb-test.sh --no-fail-fast` (beside310) | 309 had 137 | **137 green**, 6445da55d4 |
 | `random` of the Java crate | `COBALTITE_SEED=<n> cargo test --locked --no-fail-fast -p cobaltite-java --test random`, n = 3100101, 3100201, 3100301, 3100401, 3100501 (beside310) | green, but for the minus sign of a zero in `data`, which waits for T1371 | **10 of 10 for each of the five**, 6445da55d4 |
 | The seeds of 309 which were red | the same with 3090201 and 3090501: `keyed` green by T1334 (beside310) | green | **10 of 10 for both**, 6445da55d4 |
-| Speed against 308: check, analyze, run, compiled, Java, nine rounds, both builds at paths of one length | speed310 | not more than 5 % slower | PENDING: `check` +0.5 %, the others run |
-| `two_runs`, `two_runs_sequences` alone on a machine | speed310, behind the speed | 309 had 170 and 3 | PENDING, behind the speed |
+| Speed against 308: check, analyze, run, compiled, Java, nine rounds, both builds at paths of one length | speed310 | not more than 5 % slower | SPEEDSTATE |
+| `two_runs`, `two_runs_sequences` alone on a machine | speed310, behind the speed | 309 had 170 and 3 | TWORUNS |
 | Windows | GitHub, after the push | 32 as the exit status | after the push |
 | 455, 456: guide tests and generated lists | in the full test; `precheck` and the join check had them | green | green in the full test, 6445da55d4; the precheck on the tip comes again |
 | Oracle, MQ, golden full, NIST, `three_ways` whole, coverage of Java | the full test itself | green in the full test, above; `three_ways` again on the last code |
 
-- **Speed:** the first start at 07:14 counts for nothing, as 309 measured on the same machine; it began anew at 07:27. At 08:11 a rerun was on that machine for half a minute, during `analyze`.
+- **Speed**, 308 (f23bb0941e) against aa3c12f3c7, by the clock, nine rounds, from 08:59 on with nothing beside it (`speed-aa3c12f3c7.log`): `check` +1.7 %; PLAIN run -0.4 %, compiled -1.3 %, Java -0.9 %; NEWMEM run -1.2 %, compiled -4.1 %, Java +3.2 %. All within 5 %. Behind aa3c12f3c7 only the words of a refusal changed.
+- **`analyze`:** ANALYZE
+- Two measurements before count for nothing: that of 07:14 met 309 on the machine, and that of 07:27 had runs of `b310-keepsrecord`, `b310-exit163` and `b310-into` beside it.
 - **`beside310.sh`:** the first start at 07:19 was stopped too. The numbers above are of the second.
 
 ## Before the full test

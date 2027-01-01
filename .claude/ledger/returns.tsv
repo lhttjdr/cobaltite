@@ -1095,3 +1095,4 @@ batch	task	first review	cause of each return
 311	T1232	return	unit test-reviewer: rows marked defect check only that the result is not the right one: any other output stays green; one row untrue
 312	T1350	return	design design-reviewer: the value of an index before SET taken as known, against the pages; a rule grounded on a page which does not say it
 311	T1228	return	unit test-reviewer: rows which say that nothing is told cannot go red for a false warning; a count the same with and without the rule
+311	T1232	return	code rules-reviewer: a new form of the case files left three cases in the old form, which nobody reads any more
