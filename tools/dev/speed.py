@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""speed.py --needed <commit or branch> [<base>]   does this change need a measurement, and the base it is measured against
+"""speed.py --bound                              checks SPEED_BOUND: a finite number >= 0, unset or empty is 2
+speed.py --needed <commit or branch> [<base>]   does this change need a measurement, and the base it is measured against
 speed.py --log <speed.log> <commit or branch>   does this log stand for it: of a commit behind which nothing of these paths changed
-speed.py <old folder> <new folder>              the measurement itself; speed.sh runs it on a machine of the pool
+speed.py <old folder> <new folder> [<rows>]     the measurement itself; speed.sh runs it on a machine of the pool
 
 What makes a program slow is found in the task which brings it, by counting instructions: valgrind tells the same number each time, whatever runs
 beside it. Each folder has cobaltite and libcobaltite_native.a of one build, made at paths of one length. Rows: check and analyze of large
 sources, and loops with run, compiled and Java. A row of more than 2 % is OVER for a task, and 5 % for a delivery
-(SPEED_BOUND=5; ours, no page). Java runs without its compilers (-Xint), so its count is that of the code which was written and
-not of what the JVM makes of it.
+(SPEED_BOUND=5; ours, no page); a bound is a finite number >= 0. Java runs without its compilers (-Xint), so its count is that of the code
+which was written and not of what the JVM makes of it. The remote run is cut at 600 s. Without valgrind nothing is measured (exit 2).
 
 The paths which need it are in the line `=speed` of tests-for.tsv: beginnings, and with `-` names of parts which no row reaches.
 """
+import math
 import os
 import re
 import shutil
@@ -24,9 +26,28 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BOUND = 2.0
 
 
+class Refused(Exception):
+    """speed.py refuses before measuring: the message on stderr, exit status 2."""
+
+
+def number(text):
+    """A textual bound: float(text) when it is finite and at least 0, else None."""
+    try:
+        value = float(text)
+    except (TypeError, ValueError):
+        return None
+    return value if math.isfinite(value) and value >= 0 else None
+
+
 def bound():
-    """The bound in percent: 2 for a task; a delivery sets SPEED_BOUND=5."""
-    return float(os.environ.get("SPEED_BOUND") or BOUND)
+    """The bound in percent: 2 for a task; a delivery sets SPEED_BOUND=5. Not a finite number >= 0: Refused."""
+    text = os.environ.get("SPEED_BOUND", "")
+    if not text:
+        return BOUND
+    limit = number(text)
+    if limit is None:
+        raise Refused(f"SPEED: not measured, SPEED_BOUND {text} is no finite number >= 0")
+    return limit
 
 
 def git(*args):
@@ -89,11 +110,18 @@ def log_says(path, tip):
     end = re.search(r"^SPEED: (.*)$", text, re.M)
     if not head or not end:
         return f"{path} has no result: the measurement did not come to its end"
+    if git("cat-file", "-e", f"{head[1]}^{{commit}}") is None:
+        return f"{path} is of {head[1][:10]}, and the commit is not known changed since"
+    if git("cat-file", "-e", f"{tip}^{{commit}}") is None:
+        return f"{path}: the commit {tip} is not known"
     with open(os.path.join(HERE, "tests-for.tsv"), encoding="utf-8") as f:
-        later = changed(head[1], tip, f.read()) if git("cat-file", "-e", f"{head[1]}^{{commit}}") is not None else ["the commit is not known"]
+        later = changed(head[1], tip, f.read())
     if later:
         return f"{path} is of {head[1][:10]}, and {later[0]} changed since"
-    return None if end[1].startswith("within") else f"{path}: {end[1]}"
+    result = re.fullmatch(r"within (\S+) %, (\d+) rows", end[1])
+    if not result or number(result[1]) is None or int(result[2]) < 1:
+        return f"{path}: {end[1]}"
+    return None
 
 
 # ---- the measurement ----
@@ -281,17 +309,21 @@ def grown(old, new, most=10):
 class Measured:
     def __init__(self, old, new):
         self.of = {"old": os.path.abspath(old), "new": os.path.abspath(new)}
-        self.folder = tempfile.mkdtemp(prefix="speed-")
         own = os.path.expanduser("~/vg/usr")
         self.valgrind = shutil.which("valgrind") or (f"{own}/bin/valgrind" if os.access(f"{own}/bin/valgrind", os.X_OK) else None)
         if not self.valgrind:
-            sys.exit("SPEED: not measured, there is no valgrind on this machine")
+            raise Refused("SPEED: not measured, there is no valgrind on this machine")
         self.environment = dict(os.environ, **({"VALGRIND_LIB": f"{own}/libexec/valgrind"} if self.valgrind.startswith(own) else {}))
+        self.folder = tempfile.mkdtemp(prefix="speed-")
 
     def command(self, way, name, which, d):
         """What is measured, in a folder with its files; or the words of what failed before it."""
         exe, clang = self.of[which] + "/cobaltite", shutil.which("clang")
-        write = lambda path, text: (os.makedirs(os.path.dirname(f"{d}/{path}"), exist_ok=True), open(f"{d}/{path}", "w").write(text))
+
+        def write(path, text):
+            os.makedirs(os.path.dirname(f"{d}/{path}"), exist_ok=True)
+            with open(f"{d}/{path}", "w", encoding="utf-8") as f:
+                f.write(text)
         fixed = {"BIG": big, "MIXED": mixed}
         if way == "check":
             write("p.cbl", fixed[name]({"BIG": 1200, "MIXED": 60}[name]))
@@ -339,8 +371,16 @@ class Measured:
         return [("check", "BIG"), ("check", "MIXED"), ("analyze", "both")] + [(way, name) for name in LOOPS for way in ("run", "compiled", "java")]
 
     def told(self, only=()):
+        try:
+            limit = bound()
+        except Refused:
+            shutil.rmtree(self.folder, ignore_errors=True)
+            raise
         rows = [r for r in self.rows() if not only or set(only) & set(r)]
-        over, missing, limit = [], [], bound()
+        if not rows:
+            shutil.rmtree(self.folder, ignore_errors=True)
+            return f"not measured: no row matches {' '.join(only)}", 2
+        over, missing = [], []
         with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) // 3)) as pool:
             jobs = {(*r, w): pool.submit(self.one, *r, w) for r in rows for w in self.of}
             for way, name in rows:
@@ -354,7 +394,8 @@ class Measured:
                     print(f"{title:18} new {b:>15,}   the base does not do it: {x!r}", flush=True)
                     continue
                 percent = 100 * (b / a - 1)
-                word = "OVER" if percent > limit else "less" if percent < -limit else ""
+                more = 100 * (b - a)
+                word = "OVER" if more > limit * a else "less" if more < -(limit * a) else ""
                 if word == "OVER":
                     over.append(f"{title} {percent:+.1f} %")
                 print(f"{title:18} old {a:>15,}  new {b:>15,}  {percent:+6.2f} %  {word}{'' if x == y else '  (another output)'}".rstrip(), flush=True)
@@ -371,6 +412,13 @@ class Measured:
 
 
 def main(args):
+    if args[:1] == ["--bound"] and len(args) == 1:
+        try:
+            bound()
+        except Refused as why:
+            print(why, file=sys.stderr)
+            return 2
+        return 0
     if args[:1] == ["--needed"] and len(args) in (2, 3):
         base, files = needed(*args[1:])
         if not base:
@@ -384,7 +432,11 @@ def main(args):
     if len(args) < 2 or args[0].startswith("-"):
         sys.exit(__doc__)
     begun = time.time()
-    words, code = Measured(*args[:2]).told(args[2:])
+    try:
+        words, code = Measured(*args[:2]).told(args[2:])
+    except Refused as why:
+        print(why, file=sys.stderr)
+        return 2
     print(f"measured in {time.time() - begun:.0f} s")
     print(f"SPEED: {words}")
     return code

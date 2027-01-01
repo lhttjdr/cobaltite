@@ -3,24 +3,35 @@
 #
 # Did this task make check, analyze, run, compiled programs or Java slower? Counts the instructions of the last commit of the worktree and of the
 # base on a machine of the pool (tools/dev/speed.py has the rows), and writes speed.log into the folder of the task in the ledger, beside its
-# other logs. About 5 minutes behind the wait for a place; what else runs there changes nothing.
+# other logs. The remote run is cut at 600 s. About 5 minutes behind the wait for a place; what else runs there changes nothing.
 #
 # <base>: the commit on which the work began; without it the nearest one which main or a delivery (batch310) had.
 # tests-for.py names this script when a change needs it, and gate.py takes no unit test of such a task without the log.
 # Ends with 0: no row is more than 2 % over the base; 1: one is, so the task looks why (or says in its hand-in why it has to be); 2: not measured.
 #
-# SPEED_MACHINE=<id>: on this one. SPEED_LOG=<file>: another place for the log. SPEED_ROWS="check MOVES": only these.
-# SPEED_BOUND=5: a delivery against the bound of 5 % instead of the 2 % of a task.
+# SPEED_MACHINE=<id>: on this one. SPEED_LOG=<file>: another place for the log. SPEED_ROWS="check MOVES": only these; a word matching no row is refused.
+# SPEED_BOUND=5: a delivery against the bound of 5 % instead of the 2 % of a task; a finite number >= 0, any other value is refused.
 set -euo pipefail
 [ $# = 1 ] || [ $# = 2 ] || { sed -n '2,/^set/{/^set/d;s/^# \{0,1\}//p}' "$0" >&2; exit 2; }
-here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd) tree=$(cd "$1" && git rev-parse --show-toplevel) name=$(basename "$1")
-cd "$tree"
 say() { echo "speed: $*" >&2; }
+worktree=$1 name=$(basename "$1")
+[ -d "$worktree" ] || { say "$worktree is no worktree of git"; exit 2; }
+tree=$(git -C "$worktree" rev-parse --show-toplevel 2>/dev/null) || { say "$worktree is no worktree of git"; exit 2; }
+[ -n "$tree" ] || { say "$worktree is no worktree of git"; exit 2; }
+here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+cd "$tree"
 changes=$(git --no-optional-locks status --porcelain -- crates apps vendor Cargo.toml Cargo.lock)
 [ -z "$changes" ] || { say "the last commit is measured, and these are not in it: commit first"; head -5 <<< "$changes" >&2; exit 2; }
 tip=$(git rev-parse HEAD)
-if [ -n "${2:-}" ]; then base=$(git rev-parse --verify "$2^{commit}"); else base=$(python3 -B "$here/speed.py" --needed HEAD | head -1); fi
-[ -n "$base" ] && git merge-base --is-ancestor "$base" "$tip" || { say "the base ${base:-} is no commit before ${tip:0:10}"; exit 2; }
+if [ -n "${2:-}" ]; then
+  base=$(git rev-parse --verify -q "$2^{commit}" 2>/dev/null) || base=""
+  [ -n "$base" ] || { say "the base $2 is no commit before ${tip:0:10}"; exit 2; }
+else
+  needed=$(python3 -B "$here/speed.py" --needed HEAD 2>/dev/null || true)
+  base=${needed%%$'\n'*}
+  [ -n "$base" ] || { say "no base is known for ${tip:0:10}: name it"; exit 2; }
+fi
+git merge-base --is-ancestor "$base" "$tip" || { say "the base $base is no commit before ${tip:0:10}"; exit 2; }
 [ "$base" != "$tip" ] || { say "the base is the commit itself: name the one on which the work began"; exit 2; }
 main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
 log=${SPEED_LOG:-}
@@ -28,6 +39,7 @@ if [ -z "$log" ]; then
   [[ "$(basename "$tree") $(git branch --show-current)" =~ [tT]([0-9]{4}) ]] || { say "no task in the name of $name: SPEED_LOG=<file>"; exit 2; }
   log=$main/.claude/ledger/selfcheck/T${BASH_REMATCH[1]}-logs/speed.log
 fi
+python3 -B "$here/speed.py" --bound || exit 2
 mkdir -p "$(dirname "$log")"
 # Both are built at paths of one length: the length alone moves a compiled row by about 5 %.
 there=$(cat <<'THERE'
@@ -49,14 +61,21 @@ PYTHON
 THERE
 )
 program=$(cat "$here/speed.py")
-command="# speed.sh
-export BASE=$base TIP=$tip ROWS='${SPEED_ROWS:-}'; ${there/@PYTHON@/"$program"}"
+script="${there/@PYTHON@/"$program"}"
+# The assignments set what the remote script and speed.py read; `timeout` cuts the remote run at 600 s.
+command="BASE=$base TIP=$tip ROWS=$(printf '%q' "${SPEED_ROWS:-}") SPEED_BOUND='${SPEED_BOUND:-}' timeout --kill-after=30 600 bash -c $(printf '%q' "$script")"
 begun=$SECONDS code=0
 { echo "== speed of $tip against $base"; echo "# $(date '+%F %H:%M'), $(git log -1 --format=%s "$tip" | cut -c1-120)"; } > "$log.new"
-env -u TMPDIR ${SPEED_MACHINE:+POOL_THIS=1} "$here/pool-run.sh" "${SPEED_MACHINE:-any}" "$tree" "$command" >> "$log.new" 2> >(tee -a "$log.new" >&2) || code=$?
+err=$log.new.err
+rm -f "$err" && mkfifo "$err"
+tee -a "$log.new" < "$err" >&2 & teepid=$!
+env -u TMPDIR ${SPEED_MACHINE:+POOL_THIS=1} "$here/pool-run.sh" "${SPEED_MACHINE:-any}" "$tree" "$command" >> "$log.new" 2> "$err" || code=$?
+wait "$teepid" || true
+rm -f "$err"
 echo "# $((SECONDS - begun)) s with the wait for a place, exit $code" >> "$log.new"
 mv "$log.new" "$log"
 grep -vE '^pool-run: sccache' "$log"; echo "log: $log"
+if [ "$code" = 124 ] || [ "$code" = 137 ]; then say "not measured: the measurement did not end within 600 s"; exit 2; fi
 grep -q '^SPEED: ' "$log" || exit 2
 [ "$code" -le 2 ] || code=2
 exit "$code"
