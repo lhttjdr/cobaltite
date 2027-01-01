@@ -2,7 +2,8 @@
 id: T1350
 title: "Micro Focus: the index of a table in LOCAL-STORAGE or LINKAGE is shared by the activations of a recursive program"
 short: "Micro Focus、IBM：递归程序中表的索引、PERFORM TIMES 的计数、节函数的结果被各层共用"
-state: running
+state: blocked
+wait_reason: "代码已提交；等机器跑测试（今天的机器额度用完）"
 priority: high
 size: M
 estimate_h: 5

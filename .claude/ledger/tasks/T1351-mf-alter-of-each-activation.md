@@ -2,7 +2,8 @@
 id: T1351
 title: "Micro Focus: ALTER of an outer activation is seen in the inner one of a recursive program"
 short: "Micro Focus：递归程序中 ALTER 影响到内层调用，跳错段落"
-state: running
+state: blocked
+wait_reason: "代码已提交；等机器跑测试（今天的机器额度用完）"
 priority: high
 size: L
 estimate_h: 4
