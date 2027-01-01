@@ -935,7 +935,7 @@ statement = 'DESCRIBE OUTPUT S ...'
 columns = [{ name = 'A', oracle-type = 1, oracle-length = 10, nullable = 1 }, { name = 'B', oracle-type = 1, oracle-length = 10, nullable = 1 }, { name = 'C', oracle-type = 1, oracle-length = 10, nullable = 1 }]
 ```
 
-`--unspecified USQ160=unguaranteed USQ161=unguaranteed` で実行すると、プログラムは `DFND` 1、`NAME [DEPAR     ]`、`CUR` 5、`COUNT` -3 を表示します。既定では、読み取る切り詰められた名前の DESCRIBE、または WITH MAX を超える DESCRIBE OUTPUT で止まります。[未指定の動作](../../unspecified-behaviour.md#points-of-exec-sql)を参照してください。
+`--unspecified USQ160=unguaranteed USQ161=unguaranteed` で実行すると、プログラムは `DFND` 1、`NAME [DEPAR     ]`、`CUR` 5、`COUNT` -3 を表示します。既定では、読み取る切り詰められた名前の DESCRIBE、または WITH MAX を超える DESCRIBE OUTPUT で止まります。[未指定の動作](../../unspecified-behaviour.md#exec-sql-の点)を参照してください。
 
 ## Pro*COBOL の WHENEVER
 

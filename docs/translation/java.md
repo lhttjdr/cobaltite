@@ -863,7 +863,11 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
     `saveFrame()`: its LOCAL-STORAGE and the items of `DECLARE` and of parameterized sections
     (the objects which `startLocalStorage()` made), its indexes of each call with `xIsSet`, its
     parameters and the item after RETURNING (the characters of a group or an area), where its
-    LINKAGE records are, the counters of loops.
+    LINKAGE records are, the counters of loops and the places which statements keep (the
+    count of `PERFORM … TIMES`, the result of a section), and the fields of `ALTER` and the
+    field of the segment. While no activation of the program is running, `saveFrame()` gives
+    null, so that the call begins as the program was last left, with its `ALTER` and its
+    segment as they were, and `restoreFrame()` does nothing (`Cobol.isRunning`).
   - After the call it takes what is given back into local variables, gives the frame back
     with `restoreFrame()`, and only then stores into the items of the caller, which can be
     those of the frame (`recursion.rs`).

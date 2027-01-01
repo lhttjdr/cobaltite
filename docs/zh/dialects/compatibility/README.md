@@ -1033,7 +1033,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | | 状态 |
 | --- | --- |
 | `MOVE`、`INITIALIZE`、算术运算和 `COMPUTE`，带 `ROUNDED` 和 `ON SIZE ERROR` | ✔ 按 `run` 支持的每种方言的规则 |
-| `IF`、`EVALUATE`、各种形式的 `PERFORM`、`GO TO`、`GO TO … DEPENDING ON`、`ALTER`、`EXIT`、`STOP RUN`、`GOBACK` | ◐ 对 Micro Focus，`WHEN` 之后单独的类或符号尚未实现（[列表](#micro-focus-的-perform缩写条件和-set-to-true)） |
+| `IF`、`EVALUATE`、各种形式的 `PERFORM`、`GO TO`、`GO TO … DEPENDING ON`、`ALTER`、`EXIT`、`STOP RUN`、`GOBACK` | ◐ 对 Micro Focus，`WHEN` 之后单独的类或符号尚未实现（[列表](#micro-focus-的-perform缩写条件和-set-to-true)）。对 IBM，带 `RECURSIVE` 的程序和方法中的 ALTER 在运行前拒绝（Enterprise COBOL 6.4 Language Reference，第 317 页） |
 | 表、`OCCURS DEPENDING ON`、引用修饰、编辑型数据项、`COMP`、`COMP-3`、`COMP-5`、`COMP-1`、`COMP-2` | ✔ |
 | `DISPLAY`，从标准输入 `ACCEPT`，以及日期、日和时间的 `ACCEPT` | ✔ |
 | 屏幕上的 `ACCEPT` 和 `DISPLAY`、`SCREEN SECTION`、`CALL X"AF"` | ✔ 在终端上，或使用输入描述中的 `keys` |

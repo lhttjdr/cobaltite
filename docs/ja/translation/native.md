@@ -75,10 +75,11 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 `cobaltite-llvm` は、インタプリタと同じプログラムを `cobaltite_ir::lower()` から受け取り、LLVM IR をテキストとして書き出します。生成されたコードが自分で行うことは次のとおりです：
 
 - **データ。** 各プログラムは、中間表現の初期値を持つグローバル配列 `@m<n>` を自分のメモリとして持ちます。`INITIAL` プログラムとその中のプログラムは、定数のコピー `@first<n>` も持ち、戻った後にはそこから作り直されます。
-- **呼び出しごとに固有のもの。** `LOCAL-STORAGE`、見出しの `RETURNING` の後のデータ項目、そして `RECURSIVE` プログラムが呼び出すプログラムのために作る `BY CONTENT` と `BY VALUE` のコピーは `Program::local` です：各呼び出しで最初の状態になり、呼び出しごとに固有のものです。Micro Focus では、`RETURNING` の後の項目はもう一つのパラメータ、つまり `CALL` または `INVOKE` の項目です（HRLHLHDPF602、`Program::returning_storage`）。自分の記憶域を使うのは、クラスライブラリが呼ぶメソッドだけです。
+- **呼び出しごとに固有のもの。** `LOCAL-STORAGE`、見出しの `RETURNING` の後のデータ項目、そして `RECURSIVE` プログラムが呼び出すプログラムのために作る `BY CONTENT` と `BY VALUE` のコピーは `Program::local` です：各呼び出しで最初の状態になり、呼び出しごとに固有のものです。Micro Focus では、`RETURNING` の後の項目はもう一つのパラメータ、つまり `CALL` または `INVOKE` の項目です（HRLHLHDPF602、`Program::returning_storage`）。自分の記憶域を使うのは、クラスライブラリが呼ぶメソッドだけです。呼び出しごとに自分の記憶域を持つプログラムで、`LOCAL-STORAGE` または `LINKAGE` の表の指標は `Program::local` にあります（下記の呼び出しごとの指標）。プログラムが実行中に再び呼び出されうるとき、文が実行中に保持する場所（`PERFORM … TIMES` の回数、節の結果、`IF` の条件など）もそこにあります。
   - `cbl_enter` の後、`cbl_activation` がそれらを `@first<n>` から最初の状態に作ります：活動中でないプログラムの呼び出しでは `@m<n>` の中に、`RECURSIVE` プログラムがまだ戻る前の呼び出しではランタイムの記憶域の中に作ります。
   - プログラムの関数は、その呼び出しがそれらをどこに持つかをランタイムに問い合わせ（`cbl_local`、`%local`）、それらの場所は `@m<n>` ではなくそこから求めます。`cbl_came_back` がその記憶域を手放します。
   - インタプリタは `Frame::local` と `area_at` で同じことを行います。
+  - `PERFORM` のフレームは `TIMES` の回数と、自分自身を実行する節のパラメータを保持し、その前に `cbl_save_frame` で保存し、その後に `cbl_restore_frame` で戻します。`Program::frames` の各範囲が `Program::local` にあればその呼び出しの記憶域から、なければプログラムの記憶域から取ります。
 - **ポインタ。** アドレスは機械のアドレスではなく、インタプリタも使う `cobaltite_runtime::pointer::Addresses` のアドレスです。
   - プログラムのレコード（`ProgramMeta::records`、`cbl_memories` から）、`EXTERNAL` レコード、最初のプログラムを呼び出すときの引数、または `ALLOCATE` が与えたものは、初めて問い合わされたとき（`cbl_address_of`）にアドレスを得ます。なくなった記憶域のアドレスを再び与えるのは、未使用のアドレスが残っていないときだけです。
   - ポインタが指す場所にあるレコードは `cbl_based` で見つけます。これはバイト数も知らせ、パラメータと同じ検査に使われます。
@@ -98,7 +99,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
   - `RETURNING` がある場合、プログラムが返すものは `MOVE` と同じようにそのデータ項目に転記されます（Micro Focus では両方が同じ記憶域なので、転記しません）。ない場合、呼び出されたプログラムの RETURN-CODE が呼び出し側の RETURN-CODE になります。そのバイトを写し、二つの方言のように両者の記述が違うとき（`cobaltite_ir::is_same_number`）は `MOVE` と同じように転記します。
   - プログラムが戻ったかどうか、呼び出されたかどうか、最初からやり直すかどうかはランタイムに保持されます：
     - `cbl_calls` は、IBM のプログラムが `NODYNAM` の下でリテラルによっても動的にも呼び出された場合に、`cbl_called_again` は、`RECURSIVE` でないプログラムが戻る前に呼び出された場合に、引数の後で、インタプリタと同じく実行を終了させます。
-    - `cbl_enter` は、プログラムが `INITIAL` である、その中にある、または取り消されたために最初からやり直すかどうかを知らせ、その場合コードはデータを最初の状態にコピーし、`ALTER` が行ったことを元に戻します。
+    - `cbl_enter` は、プログラムが `INITIAL` である、その中にある、または取り消されたために最初からやり直すかどうかを知らせ、その場合コードはデータを最初の状態にコピーし、`ALTER` が行ったことを元に戻します。実行中に再び呼び出されるプログラムに `ALTER` があるとき、`cbl_enter` は前の呼び出しの値を `Ctx::altered[id]`（プログラムごとに一つのスタック、`activations` の隣）に保存し、`GO TO` を -1 にします。`cbl_came_back` がそれを取り除きます。`cbl_alters` の表はこれらのグローバル量の場所を示し、CICS のリンクのない再帰的なプログラムにもあります。
   - 存在しないプログラムは、入力の記述が述べているものである場合があります：`cbl_described` がそうかどうかを知らせ、そうであればコードは `BY REFERENCE` の引数を求め、`cbl_described_call` が、インタプリタも使う `cobaltite_description::given` の関数で、記述の指定どおりに設定します。そのためにメタデータは、存在しないプログラムを呼び出すプログラムと、それを囲むプログラムのデータ項目を持ちます。
   - `CANCEL`（`cbl_cancel`）はそのプログラムとその中のプログラムのファイルを閉じ、それらは次の呼び出しで最初からやり直します。`NODYNAM` の下でリテラルでしか呼び出されていない IBM のプログラムには何もしません。
 - **場所。** データ項目は、そのプログラムの配列の中のオフセットです。
@@ -246,6 +247,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_declared`、`cbl_perform_declarative`、`cbl_performing` | 宣言手続き：直前の文がどれを求めるか、そしてその `PERFORM`。これが失敗した文の次の文への戻りになります。`cbl_performing` はまだ戻っていないすべての呼び出しを見ます。 |
 | `cbl_declaring`、`cbl_frame_enter`、`cbl_frame_leave`、`cbl_frame` | 宣言手続きを持つプログラムの中のプログラムが実行する宣言手続き：そのためのそのプログラムの関数の呼び出しと、そのプログラムを呼び出したときの引数。 |
 | `cbl_performs`、`cbl_performs_end`、`cbl_perform`、`cbl_return` | プログラムの呼び出しの `PERFORM` のスタック。ランタイムはそのプログラムを知っています。`cbl_return` は、呼び出しが対象とする宣言手続きの終わりで `DECLARED` を返します。 |
+| `cbl_save_frame`、`cbl_restore_frame` | `PERFORM` のフレーム。`TIMES` の回数と自分自身を実行する節のパラメータを保持します：`Program::frames` の範囲を前に保持し、後に戻します。`Program::local` の範囲はその呼び出しの記憶域から、それ以外はプログラムの記憶域から取ります。 |
 | `cbl_debug`、`cbl_debugs` | `USE FOR DEBUGGING`：そのための節の `PERFORM`（直前の文に関する条件を保持します）と、実行するかどうか。 |
 | `cbl_outside_operand`、`cbl_outside`、`cbl_choose_argument` | 引数、コマンド行、環境。インタプリタも使う `cobaltite_runtime::outside` によります。 |
 | `cbl_print`、`cbl_print_page` | 報告書の行とページ。 |
@@ -266,7 +268,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_opentp1_call_kind`、`cbl_opentp1_refused_call`、`cbl_opentp1_call` | OpenTP1 のプログラムの `CALL`：そのどれか（`0` なし、`1` 実行、`2` 呼び出しの時点で拒否）、CALL の位置での拒否プログラムのメッセージ、および引数配列を伴う呼び出し（`cobaltite_native::opentp1`、`native/args.rs` の共有の `Arguments`）。`cbl_mq_call` と同じです。 |
 | `cbl_sql`、`cbl_sql_ended` | `EXEC SQL`：メタデータの文 `n`。その場所を求める関数（`cobaltite_native::sql::SqlLocate`）と、その関数が呼び出しから受け取るものを伴います。また `WHENEVER` のために、直前の文が `NOT FOUND`（0）、`SQLERROR`（1）、`SQLWARNING`（2）のどれで終わったか。 |
 | `cbl_cics`、`cbl_cics_called` | `EXEC CICS`：メタデータのコマンド `n`。その場所を求める関数（`cobaltite_native::cics::CicsLocate`）と、その関数が呼び出しから受け取るものを伴います。プログラムが続行するか（`GOES_ON`）、抜けるか（`LEAVES`）、`LINK` が開始するプログラムを呼び出すか（`CALLS` からそのプログラムの番号を引いたもの。`cobaltite_native::cics::CALLS` を参照）を返します。また CICS 用のプログラムの `CALL`：それが EIB の何を使うかが分かっていなければならず、ソースの最初のプログラムはまず EIB と DFHCOMMAREA を受け取ります。 |
-| `cbl_cics_linked`、`cbl_cics_main`、`cbl_cics_arguments`、`cbl_unwinding`、`cbl_alters`、`cbl_stop_task` | リンクレベルとタスク（上記参照）：レベルのプログラムが戻った後に、`LINK` の箇所と、次のタスクが開始する `main` で呼ばれるもの。そのプログラムを呼び出すときの引数。プログラムが呼び出しの後に抜けるか、`HANDLE ABEND` のラベルに行くか。`ALTER` が変更する `GO TO` の行き先。タスクがこの後に続く場合の `STOP RUN`。 |
+| `cbl_cics_linked`、`cbl_cics_main`、`cbl_cics_arguments`、`cbl_unwinding`、`cbl_alters`、`cbl_stop_task` | リンクレベルとタスク（上記参照）：レベルのプログラムが戻った後に、`LINK` の箇所と、次のタスクが開始する `main` で呼ばれるもの。そのプログラムを呼び出すときの引数。プログラムが呼び出しの後に抜けるか、`HANDLE ABEND` のラベルに行くか。`ALTER` が変更する `GO TO` の行き先。CICS のリンクのない再帰的なプログラムにもあります。タスクがこの後に続く場合の `STOP RUN`。 |
 | `cbl_dli` | `EXEC DLI`：メタデータのコマンド `n`。`cbl_cics` と同じく、その場所を求める関数を伴います。プログラムはその後で続行するか、その状態が示すアベンドで実行が終わります。 |
 | `cbl_is_dli`、`cbl_dli_call` | 存在しないプログラムの `CALL`：それが DL/I の `CALL 'CBLTDLI'` または `CALL 'AIBTDLI'` かどうか、そしてその呼び出し。引数のポインタ、長さ、名前、および最初の引数が 2 進数、つまり個数であればその型、そうでなければ `u32::MAX` を伴います。 |
 | `cbl_memories`、`cbl_parameters`、`cbl_parameter_addresses`、`cbl_parameter_lengths` | プログラムと EXTERNAL レコードのメモリの場所、および記述が述べる、最初のプログラムを呼び出すときの引数。 |

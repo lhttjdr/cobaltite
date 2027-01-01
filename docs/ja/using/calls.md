@@ -29,6 +29,7 @@
 | `the address of … cannot be set: it has to be a whole record, one of the LINKAGE SECTION` | `LINKAGE SECTION` の外で `REDEFINES` を持つ項目、従属する項目、01 級でも 77 級でもない項目への `SET ADDRESS OF` | [全体のレコードのアドレスを設定する](#setting-the-address-of-a-redefining-item)。`LINKAGE SECTION` の外の項目は、まず `LINKAGE SECTION` に 01 級の項目として記述する |
 | `not supported yet: setting the address of …, as it redefines …, which is after RETURNING`、`…, which is a parameter of a method`（Micro Focus）、または `…, and the parameter … of the method has the same storage`（Micro Focus） | 固有のアドレスのない項目と同じ記憶域を持つ項目への `SET ADDRESS OF` | [`LINKAGE SECTION` に `REDEFINES` のない 01 級の項目を記述し](#setting-the-address-of-a-redefining-item)、そのアドレスを設定する |
 | `… names after USING, of which there can be at most 62` | Language Reference が許す数より名前が多い（HRLHLHDPF602） | 複数の項目を一つの集団にして渡す |
+| the index X is used, but was not SET since this call began: …、the index X is used for T, …（警告 `run.data.undefined-bytes` または実行時エラー） | `LOCAL-STORAGE` または `LINKAGE` の表の指標は呼び出しごとに固有で、CALL が値を与えるまで値を持ちません | [各 CALL の始めに指標に値を入れる](#local-storage-または-linkage-の表の指標)、または数を `WORKING-STORAGE` に置く |
 
 <a id="the-item-after-returning-is-of-another-class"></a>
 ## RETURNING の後の項目が別のクラスのとき

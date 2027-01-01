@@ -75,10 +75,11 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 `cobaltite-llvm` 从 `cobaltite_ir::lower()` 得到与解释器相同的程序，并以文本形式写出 LLVM IR。生成的代码自身所做的事情：
 
 - **数据。** 每个程序的存储是一个全局数组 `@m<n>`，带有中间表示的初始值。`INITIAL` 程序及其中包含的程序还有一个常量副本 `@first<n>`，在它们返回之后据此重新生成。
-- **每次调用自己拥有的东西。** `LOCAL-STORAGE`、程序头中 `RETURNING` 之后的数据项，以及 `RECURSIVE` 程序为其调用的程序所做的 `BY CONTENT` 和 `BY VALUE` 副本，属于 `Program::local`：每次调用时都如初始状态，且每次调用各有一份。对 Micro Focus，`RETURNING` 之后的数据项则是多出的一个形参，即 `CALL` 或 `INVOKE` 的数据项（HRLHLHDPF602，`Program::returning_storage`）；自己的存储只用于由类库调用的方法。
+- **每次调用自己拥有的东西。** `LOCAL-STORAGE`、程序头中 `RETURNING` 之后的数据项，以及 `RECURSIVE` 程序为其调用的程序所做的 `BY CONTENT` 和 `BY VALUE` 副本，属于 `Program::local`：每次调用时都如初始状态，且每次调用各有一份。对 Micro Focus，`RETURNING` 之后的数据项则是多出的一个形参，即 `CALL` 或 `INVOKE` 的数据项（HRLHLHDPF602，`Program::returning_storage`）；自己的存储只用于由类库调用的方法。每次调用有自己的存储的程序中，`LOCAL-STORAGE` 或 `LINKAGE` 中表的索引属于 `Program::local`（见下文的每次调用的索引）；程序在调用尚未返回时可以再次被调用时，语句在运行期间保存的位置（如 `PERFORM … TIMES` 的次数、节的结果或 `IF` 的条件）也属于它。
   - 在 `cbl_enter` 之后，`cbl_activation` 从 `@first<n>` 将它们设为初始状态：对于调用一个不处于活动状态的程序，放在 `@m<n>` 中；对于在程序返回之前再次调用的 `RECURSIVE` 程序，放在运行时的存储中。
   - 程序的函数向运行时询问其本次调用把它们放在哪里（`cbl_local`、`%local`），这些位置就从那里计算，而不是从 `@m<n>` 计算；`cbl_came_back` 释放该存储。
   - 解释器用 `Frame::local` 和 `area_at` 做同样的事。
+  - `PERFORM` 的框架保持 `TIMES` 的次数和执行自身的节的参数，之前用 `cbl_save_frame` 保存，之后用 `cbl_restore_frame` 恢复；`Program::frames` 的每个范围如果在 `Program::local` 中，就从本次调用的存储取，否则从程序的存储取。
 - **指针。** 地址不是机器的地址，而是解释器也使用的 `cobaltite_runtime::pointer::Addresses` 中的地址。
   - 程序的记录（`ProgramMeta::records`，来自 `cbl_memories`）、`EXTERNAL` 记录、第一个程序被调用时的参数，或 `ALLOCATE` 给出的存储，在第一次被询问时得到一个地址（`cbl_address_of`），已不存在的存储的地址，只有在没有未用过的地址时才会再次给出。
   - 指针所指位置的记录由 `cbl_based` 找到，它同时给出有多少字节，以便做与参数相同的检查。
@@ -98,7 +99,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
   - 有 `RETURNING` 时，程序返回的内容像 `MOVE` 那样传送到其数据项（对 Micro Focus 则不传送，因为两者是同一存储）；否则被调用程序的 RETURN-CODE 成为调用方的 RETURN-CODE：传送其字节；两者描述不同时（`cobaltite_ir::is_same_number`），例如两种方言，则像 `MOVE` 那样传送。
   - 程序是否已返回、是否被调用过、是否要重新开始，都保存在运行时中：
     - `cbl_calls` 会结束运行，如果一个 IBM 程序既在 `NODYNAM` 下以字面量调用、又被动态调用；`cbl_called_again` 在处理完参数之后结束运行，如果一个程序在返回前再次被调用而它不是 `RECURSIVE`，与解释器相同；
-    - `cbl_enter` 告知程序是否要重新开始（因为它是 `INITIAL`、在 `INITIAL` 程序中，或已被取消），此时代码把其数据复制为初始状态，并撤销 `ALTER` 所做的改动。
+    - `cbl_enter` 告知程序是否要重新开始（因为它是 `INITIAL`、在 `INITIAL` 程序中，或已被取消），此时代码把其数据复制为初始状态，并撤销 `ALTER` 所做的改动。在调用尚未返回时再次被调用的程序如果有 `ALTER`，`cbl_enter` 把外层调用的值保存到 `Ctx::altered[id]`（每个程序一个栈，与 `activations` 并列），并把 `GO TO` 设为 -1；`cbl_came_back` 再把它们取走。`cbl_alters` 的表说明这些全局量在哪里，没有 CICS 链接的递归程序也有。
   - 不存在的程序可以是输入描述中说明的程序：`cbl_described` 告知是否如此，此时代码找出 `BY REFERENCE` 的实参，`cbl_described_call` 用解释器也使用的 `cobaltite_description::given` 中的函数设置描述所说的内容。为此，元数据中有调用不存在程序的那些程序及其外层程序的数据项。
   - `CANCEL`（`cbl_cancel`）关闭该程序及其中包含程序的文件，这些程序在下次调用时重新开始；对于只在 `NODYNAM` 下以字面量调用过的 IBM 程序，它什么也不做。
 - **位置。** 数据项是其程序的数组中的一个偏移。
@@ -246,6 +247,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_declared`、`cbl_perform_declarative`、`cbl_performing` | 说明性过程：上一条语句要求哪一个，以及对它的 `PERFORM`，即返回到失败语句之后的语句。`cbl_performing` 查看所有尚未返回的调用。 |
 | `cbl_declaring`、`cbl_frame_enter`、`cbl_frame_leave`、`cbl_frame` | 由拥有说明性过程的程序中所包含的程序执行的说明性过程：为此对那个程序的函数的调用，以及那个程序被调用时的参数。 |
 | `cbl_performs`、`cbl_performs_end`、`cbl_perform`、`cbl_return` | 程序一次调用的 `PERFORM` 栈，运行时知道它属于哪个程序。在调用所针对的说明性过程结束时，`cbl_return` 给出 `DECLARED`。 |
+| `cbl_save_frame`、`cbl_restore_frame` | `PERFORM` 的框架，保持 `TIMES` 的次数和自行执行的节的参数：之前保存 `Program::frames` 的范围，之后恢复；在 `Program::local` 中的范围从本次调用的存储取，否则从程序的存储取。 |
 | `cbl_debug`、`cbl_debugs` | `USE FOR DEBUGGING`：对调试节的 `PERFORM`，它保存关于上一条语句的条件，以及是否执行调试节。 |
 | `cbl_outside_operand`、`cbl_outside`、`cbl_choose_argument` | 参数、命令行和环境，使用解释器也使用的 `cobaltite_runtime::outside`。 |
 | `cbl_print`、`cbl_print_page` | 报表的行和页。 |
@@ -266,7 +268,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_opentp1_call_kind`、`cbl_opentp1_refused_call`、`cbl_opentp1_call` | OpenTP1 程序的 `CALL`：是否是其中之一（`0` 不是，`1` 执行，`2` 在调用处拒绝），在 CALL 的位置给出被拒绝程序的消息，以及带参数数组的调用（`cobaltite_native::opentp1`，共享的 `Arguments` 在 `native/args.rs` 中），与 `cbl_mq_call` 相同。 |
 | `cbl_sql`、`cbl_sql_ended` | `EXEC SQL`：元数据中的第 `n` 条语句，带有找出其位置的函数（`cobaltite_native::sql::SqlLocate`）以及该函数从调用中得到的内容；以及用于 `WHENEVER` 的、上一条语句是否以 `NOT FOUND`（0）、`SQLERROR`（1）或 `SQLWARNING`（2）结束。 |
 | `cbl_cics`、`cbl_cics_called` | `EXEC CICS`：元数据中的第 `n` 条命令，带有找出其位置的函数（`cobaltite_native::cics::CicsLocate`）以及该函数从调用中得到的内容；它给出程序是继续（`GOES_ON`）、离开（`LEAVES`），还是调用 `LINK` 启动的程序（`CALLS` 减去该程序的编号，见 `cobaltite_native::cics::CALLS`）。以及对用于 CICS 的程序的 `CALL`：它使用 EIB 的哪些部分必须已知，源程序中的第一个程序首先得到 EIB 和 DFHCOMMAREA。 |
-| `cbl_cics_linked`、`cbl_cics_main`、`cbl_cics_arguments`、`cbl_unwinding`、`cbl_alters`、`cbl_stop_task` | 链接级别和任务，见上文：在某个级别的程序返回之后，在 `LINK` 处和 `main` 中，下一个任务在那里开始；以什么调用那个程序；程序在调用之后是否离开，或转到其 `HANDLE ABEND` 标号；`ALTER` 改变的 `GO TO` 转到哪里；在这个任务之后还有任务时的 `STOP RUN`。 |
+| `cbl_cics_linked`、`cbl_cics_main`、`cbl_cics_arguments`、`cbl_unwinding`、`cbl_alters`、`cbl_stop_task` | 链接级别和任务，见上文：在某个级别的程序返回之后，在 `LINK` 处和 `main` 中，下一个任务在那里开始；以什么调用那个程序；程序在调用之后是否离开，或转到其 `HANDLE ABEND` 标号；`ALTER` 改变的 `GO TO` 转到哪里，没有 CICS 链接的递归程序也有；在这个任务之后还有任务时的 `STOP RUN`。 |
 | `cbl_dli` | `EXEC DLI`：元数据中的第 `n` 条命令，带有找出其位置的函数，与 `cbl_cics` 相同；程序在它之后继续，或者运行以其状态给出的异常终止结束。 |
 | `cbl_is_dli`、`cbl_dli_call` | 对不存在程序的 `CALL`：它是否是 DL/I 的 `CALL 'CBLTDLI'` 或 `CALL 'AIBTDLI'`，以及该调用，带有其实参的指针、长度和名字，如果第一个实参是二进制数，即计数，还带有它的类型，否则为 `u32::MAX`。 |
 | `cbl_memories`、`cbl_parameters`、`cbl_parameter_addresses`、`cbl_parameter_lengths` | 各程序和 EXTERNAL 记录的存储在哪里，以及按描述，第一个程序被调用时的参数。 |

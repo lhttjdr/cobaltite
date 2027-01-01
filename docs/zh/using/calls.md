@@ -29,6 +29,7 @@ Cobaltite 因调用原型（`IS EXTERNAL`）、程序原型（`IS PROTOTYPE`）�
 | `the address of … cannot be set: it has to be a whole record, one of the LINKAGE SECTION` | `SET ADDRESS OF` 作用于带 `REDEFINES` 但不在 `LINKAGE SECTION` 的数据项、从属数据项，或不是 01 级或 77 级的数据项 | [设置整个记录的地址](#setting-the-address-of-a-redefining-item)；对 `LINKAGE SECTION` 之外的数据项，先在 `LINKAGE SECTION` 中描述一个 01 级数据项 |
 | `not supported yet: setting the address of …, as it redefines …, which is after RETURNING`，`…, which is a parameter of a method`（Micro Focus），或 `…, and the parameter … of the method has the same storage`（Micro Focus） | 对某个数据项使用 `SET ADDRESS OF`，而它的存储属于一个没有自己地址的数据项 | [在 `LINKAGE SECTION` 中描述一个不带 `REDEFINES` 的 01 级数据项](#setting-the-address-of-a-redefining-item)并设置它的地址 |
 | `… names after USING, of which there can be at most 62` | 名称多于 Language Reference 允许的个数（HRLHLHDPF602） | 把几个数据项作为一个组传递 |
+| the index X is used, but was not SET since this call began: …；the index X is used for T, …（警告 `run.data.undefined-bytes` 或运行时错误） | `LOCAL-STORAGE` 或 `LINKAGE` 中表的索引每次调用各有一个，在 CALL 给它值之前没有值 | [在每次 CALL 开始时给索引赋值](#local-storage-或-linkage-中表的索引)，或把数字保存在 `WORKING-STORAGE` 中 |
 
 <a id="the-item-after-returning-is-of-another-class"></a>
 ## RETURNING 之后的数据项属于另一个类

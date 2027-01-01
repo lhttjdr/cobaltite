@@ -1325,7 +1325,7 @@ position.
 | | State |
 | --- | --- |
 | `MOVE`, `INITIALIZE`, arithmetic and `COMPUTE`, with `ROUNDED` and `ON SIZE ERROR` | ✔ by the rules of every dialect which `run` has |
-| `IF`, `EVALUATE`, `PERFORM` in all its forms, `GO TO`, `GO TO … DEPENDING ON`, `ALTER`, `EXIT`, `STOP RUN`, `GOBACK` | ◐ for Micro Focus not yet a class or sign alone after `WHEN` ([list](#perform-abbreviated-conditions-and-set-to-true-of-micro-focus)) |
+| `IF`, `EVALUATE`, `PERFORM` in all its forms, `GO TO`, `GO TO … DEPENDING ON`, `ALTER`, `EXIT`, `STOP RUN`, `GOBACK` | ◐ for Micro Focus not yet a class or sign alone after `WHEN` ([list](#perform-abbreviated-conditions-and-set-to-true-of-micro-focus)). For IBM, ALTER in a program with `RECURSIVE` and in a method is refused before the run (Enterprise COBOL 6.4 Language Reference, p. 317) |
 | Tables, `OCCURS DEPENDING ON`, reference modification, edited items, `COMP`, `COMP-3`, `COMP-5`, `COMP-1`, `COMP-2` | ✔ |
 | `DISPLAY`, `ACCEPT` from the standard input, of the date, the day and the time | ✔ |
 | `ACCEPT` and `DISPLAY` on the screen, the `SCREEN SECTION`, `CALL X"AF"` | ✔ on the terminal, or with the `keys` of a description of the input |

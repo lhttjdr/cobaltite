@@ -344,7 +344,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - **递归程序**同样只有一个对象。
   - 第一个程序调用自身并且是递归程序时，它带 `main`，像 `run` 一样启动运行。
   - 尚未支持：没有任何类带 `main` 的运行，即第一个程序被运行中的另一个程序调用，其余程序也都被调用。`cobaltite java` 会说明：`A is called by a program of the run, so no class has a main and none can start a run; start it by a program which calls it`。
-  - 调用一个可能正在运行的程序时，`saveFrame()` 保存正在运行的那次调用自己的东西：LOCAL-STORAGE 以及 `DECLARE` 和参数化节的数据项（`startLocalStorage()` 生成的对象）、参数和 RETURNING 之后的数据项（组项或区域保存其字符）、LINKAGE 记录所在的位置，以及循环的计数器、每次调用的索引及 `xIsSet`。
+  - 调用一个可能正在运行的程序时，`saveFrame()` 保存正在运行的那次调用自己的东西：LOCAL-STORAGE 以及 `DECLARE` 和参数化节的数据项（`startLocalStorage()` 生成的对象）、每次调用的索引及 `xIsSet`、参数和 RETURNING 之后的数据项（组项或区域保存其字符）、LINKAGE 记录所在的位置、循环的计数器和语句保存的内容（`PERFORM … TIMES` 的次数、节的结果），以及 `ALTER` 的字段和段的字段。程序的任何调用都没有在运行时，`saveFrame()` 给出 null，所以新的调用从程序上次离开时的状态开始，`ALTER` 和段也保持那时的样子，`restoreFrame()` 什么也不做（`Cobol.isRunning`）。
   - 调用之后，先把传回的值放进局部变量，再用 `restoreFrame()` 恢复，然后才存进调用方的数据项，因为它们可能正是这个框架里的数据项（`recursion.rs`）。
   - 其中的程序各有一个对象，因为解释器对它们只有一份存储。
   - 调用使用指针或带有节的 `BY REFERENCE` 参数的此类程序会被拒绝，因为解释器不给这种框架地址。

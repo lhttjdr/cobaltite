@@ -111,6 +111,10 @@ writes LLVM IR as text. What the generated code does itself:
   it calls are `Program::local`: as at first in every call, and of each call of its own. For Micro Focus the item after
   `RETURNING` is instead one more parameter, the item of the `CALL` or `INVOKE` (HRLHLHDPF602,
   `Program::returning_storage`); its own storage serves only a method which the class library calls.
+  The index of a table in `LOCAL-STORAGE` or `LINKAGE` of a program with its own call is in
+  `Program::local` (the index of each call below), and so are the places which a statement keeps
+  while it runs (as the count of `PERFORM … TIMES`, the result of a section or the conditions of
+  an `IF`) where the program can be called while it is running.
   - After `cbl_enter`, `cbl_activation` makes them as at first from `@first<n>`: in `@m<n>` for
     a call of a program which is not active, and in storage of the runtime for a call of a
     `RECURSIVE` one which comes before the program came back.
@@ -118,6 +122,10 @@ writes LLVM IR as text. What the generated code does itself:
     `%local`), and places there go from that instead of `@m<n>`; `cbl_came_back` gives that
     storage up.
   - The interpreter does the same with `Frame::local` and `area_at`.
+  - The frame of a `PERFORM` keeps the count of `TIMES` and the parameters of a section which
+    performs itself with `cbl_save_frame` before it and gives them back with `cbl_restore_frame`
+    after it; a range of `Program::frames` is taken from the storage of the call where it is in
+    `Program::local`, else from the memory of the program.
 - **Pointers.** An address is not one of the machine but one of
   `cobaltite_runtime::pointer::Addresses`, which the interpreter uses as well.
   - A record of a program (`ProgramMeta::records`, from `cbl_memories`), an `EXTERNAL` record,
@@ -168,7 +176,11 @@ writes LLVM IR as text. What the generated code does itself:
       called before it came back unless it is `RECURSIVE`, as the interpreter does;
     - `cbl_enter` tells whether the program is to start anew, as it is `INITIAL`, in one, or was
       cancelled, and then the code copies its data as they were at first and undoes what `ALTER`
-      did.
+      did. Where a program which is called again while it is running has `ALTER`, `cbl_enter`
+      keeps the values of the call around on `Ctx::altered[id]` (a stack for each program beside
+      `activations`) and sets the `GO TO`s to -1; `cbl_came_back` takes them off. The table of
+      `cbl_alters` tells where these globals are, also in a recursive program without links of
+      CICS.
   - A program which is not there can be one which a description of the input tells about:
     `cbl_described` tells whether it is, and then the code finds the arguments `BY REFERENCE`
     and `cbl_described_call` sets what the description says, with the functions of
@@ -497,6 +509,7 @@ runtime checks, as a program and its runtime have to be of the same version of c
 | `cbl_declared`, `cbl_perform_declarative`, `cbl_performing` | Declaratives: which one the last statement asks for, and the `PERFORM` of it, which is the return to the statement after the one which failed. `cbl_performing` looks at all calls which have not come back. |
 | `cbl_declaring`, `cbl_frame_enter`, `cbl_frame_leave`, `cbl_frame` | A declarative which a program in the one which has it performs: the call of the function of that program for it, and what that program was called with. |
 | `cbl_performs`, `cbl_performs_end`, `cbl_perform`, `cbl_return` | The stack of `PERFORM` of a call of a program, which the runtime knows the program of. `cbl_return` gives `DECLARED` at the end of a declarative which the call is for. |
+| `cbl_save_frame`, `cbl_restore_frame` | The frame of a `PERFORM`, which keeps the count of `TIMES` and the parameters of a section which performs itself: keeps the ranges of `Program::frames` before it and gives them back after it; a range in `Program::local` is taken from the storage of the call, else from the memory of the program. |
 | `cbl_debug`, `cbl_debugs` | `USE FOR DEBUGGING`: the `PERFORM` of a section for it, which keeps the conditions about the last statement, and whether to perform one. |
 | `cbl_outside_operand`, `cbl_outside`, `cbl_choose_argument` | The arguments, the command line and the environment, with `cobaltite_runtime::outside`, which the interpreter uses too. |
 | `cbl_print`, `cbl_print_page` | The lines and pages of a report. |
@@ -517,7 +530,7 @@ runtime checks, as a program and its runtime have to be of the same version of c
 | `cbl_opentp1_call_kind`, `cbl_opentp1_refused_call`, `cbl_opentp1_call` | `CALL` of a program of OpenTP1: whether it is one (`0` none, `1` execute, `2` refused at the call), the refused-program text at the CALL's position, and the call with its argument arrays (`cobaltite_native::opentp1`, shared `Arguments` in `native/args.rs`), as `cbl_mq_call`. |
 | `cbl_sql`, `cbl_sql_ended` | `EXEC SQL`: statement `n` of the metadata, with the function which finds where its places are (`cobaltite_native::sql::SqlLocate`) and what that gets of the call; and for `WHENEVER` whether the last statement ended with `NOT FOUND` (0), `SQLERROR` (1) or `SQLWARNING` (2). |
 | `cbl_cics`, `cbl_cics_called` | `EXEC CICS`: command `n` of the metadata, with the function which finds where its places are (`cobaltite_native::cics::CicsLocate`) and what that gets of the call; it gives whether the program goes on (`GOES_ON`), leaves (`LEAVES`) or calls the program which `LINK` starts (`CALLS` minus the number of that program, see `cobaltite_native::cics::CALLS`). And a `CALL` of a program for CICS: what it uses of the EIB has to be known, and the first program of a source gets the EIB and DFHCOMMAREA first. |
-| `cbl_cics_linked`, `cbl_cics_main`, `cbl_cics_arguments`, `cbl_unwinding`, `cbl_alters`, `cbl_stop_task` | The link levels and the tasks, see above: after the program of a level came back, at the `LINK` and in `main`, where the next task starts; what that program is called with; whether a program leaves after a call, or goes to its label of `HANDLE ABEND`; where the `GO TO`s which `ALTER` changes go; `STOP RUN` when a task comes after this one. |
+| `cbl_cics_linked`, `cbl_cics_main`, `cbl_cics_arguments`, `cbl_unwinding`, `cbl_alters`, `cbl_stop_task` | The link levels and the tasks, see above: after the program of a level came back, at the `LINK` and in `main`, where the next task starts; what that program is called with; whether a program leaves after a call, or goes to its label of `HANDLE ABEND`; where the `GO TO`s which `ALTER` changes go, also in a recursive program without links of CICS; `STOP RUN` when a task comes after this one. |
 | `cbl_dli` | `EXEC DLI`: command `n` of the metadata, with the function which finds where its places are, as for `cbl_cics`; the program goes on after it, or the run ends with the abend which its status gives. |
 | `cbl_is_dli`, `cbl_dli_call` | A `CALL` of a program which is not there: whether it is `CALL 'CBLTDLI'` or `CALL 'AIBTDLI'` of DL/I, and that call, with the pointers, lengths and names of its arguments, and the kind of the first one if that is the count, a binary number, else `u32::MAX`. |
 | `cbl_memories`, `cbl_parameters`, `cbl_parameter_addresses`, `cbl_parameter_lengths` | Where the memory of the programs and the EXTERNAL records is, and what the first program is called with, as the description tells. |

@@ -935,7 +935,7 @@ statement = 'DESCRIBE OUTPUT S ...'
 columns = [{ name = 'A', oracle-type = 1, oracle-length = 10, nullable = 1 }, { name = 'B', oracle-type = 1, oracle-length = 10, nullable = 1 }, { name = 'C', oracle-type = 1, oracle-length = 10, nullable = 1 }]
 ```
 
-用 `--unspecified USQ160=unguaranteed USQ161=unguaranteed` 运行时程序显示 `DFND` 1、`NAME [DEPAR     ]`、`CUR` 5 和 `COUNT` -3；默认时程序停在它读取被截断名字的 DESCRIBE，或停在超过 WITH MAX 的 DESCRIBE OUTPUT。见[未指定行为](../../unspecified-behaviour.md#points-of-exec-sql)。
+用 `--unspecified USQ160=unguaranteed USQ161=unguaranteed` 运行时程序显示 `DFND` 1、`NAME [DEPAR     ]`、`CUR` 5 和 `COUNT` -3；默认时程序停在它读取被截断名字的 DESCRIBE，或停在超过 WITH MAX 的 DESCRIBE OUTPUT。见[未指定行为](../../unspecified-behaviour.md#exec-sql-的点)。
 
 ## Pro*COBOL 的 WHENEVER
 

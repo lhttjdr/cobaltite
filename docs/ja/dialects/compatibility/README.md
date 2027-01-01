@@ -1059,7 +1059,7 @@ COBOL で定義されていないことが二つあり、`cobaltite run` と異�
 | | 状態 |
 | --- | --- |
 | `MOVE`、`INITIALIZE`、算術と `COMPUTE`。`ROUNDED` と `ON SIZE ERROR` を伴うもの | ✔ `run` が持つすべての方言の規則で |
-| `IF`、`EVALUATE`、あらゆる形の `PERFORM`、`GO TO`、`GO TO … DEPENDING ON`、`ALTER`、`EXIT`、`STOP RUN`、`GOBACK` | ◐ Micro Focus では、`WHEN` の後の単独の字類や符号に未対応（[一覧](#micro-focus-の-perform略記した条件set-to-true)） |
+| `IF`、`EVALUATE`、あらゆる形の `PERFORM`、`GO TO`、`GO TO … DEPENDING ON`、`ALTER`、`EXIT`、`STOP RUN`、`GOBACK` | ◐ Micro Focus では、`WHEN` の後の単独の字類や符号に未対応（[一覧](#micro-focus-の-perform略記した条件set-to-true)）。IBM では `RECURSIVE` のあるプログラムとメソッドの ALTER は実行前に拒否します（Enterprise COBOL 6.4 Language Reference、317 ページ） |
 | 表、`OCCURS DEPENDING ON`、部分参照、編集項目、`COMP`、`COMP-3`、`COMP-5`、`COMP-1`、`COMP-2` | ✔ |
 | `DISPLAY`、標準入力からの `ACCEPT`、日付、曜日、時刻の `ACCEPT` | ✔ |
 | 画面での `ACCEPT` と `DISPLAY`、`SCREEN SECTION`、`CALL X"AF"` | ✔ 端末上で、または入力の記述の `keys` で |
