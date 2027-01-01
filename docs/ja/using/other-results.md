@@ -2671,7 +2671,33 @@ end-accept
 
 影響を受けるのは、この節があり、コンパイルして、または `run` で動かし、まだ値のない項目（またはそのようなバイトを一つでも含む集団）を使う、すべての Micro Focus のプログラムです。例えば、加算だけされるカウンター、設定の前に調べられるスイッチ、`FILLER` のある印刷行です。Java はまだ警告しません。ユーザー関数とメソッドは調べません。
 
-対処は次のどれかです：項目に `VALUE` を付ける（プログラムは `+00001` を示し、警告しません）。または先に値を入れる。`INITIALIZE LINE-OUT` は `FILLER` を変えないので、集団はやはり警告されます。`INITIALIZE LINE-OUT WITH FILLER` と `MOVE SPACES TO LINE-OUT` は埋めます。`INITIALIZE COUNTER` か `MOVE 0 TO COUNTER` がカウンターに値を入れます。
+このプログラムは `cobaltite run --dialect MF TOTALS.cbl` で `[     TOTAL]` と `+08225` を表示します：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TOTALS.
+       DATA DIVISION.
+       LOCAL-STORAGE SECTION.
+       01 LINE-OUT.
+          05 FILLER PIC X(5).
+          05 TEXT-OUT PIC X(5).
+       01 COUNTER PIC S9(4) COMP-5.
+       PROCEDURE DIVISION.
+           MOVE "TOTAL" TO TEXT-OUT
+           DISPLAY "[" LINE-OUT "]"
+           ADD 1 TO COUNTER
+           DISPLAY COUNTER
+           GOBACK.
+```
+
+`LINE-OUT`（`FILLER` を設定する文はありません）と `COUNTER` について、このように告げます：
+
+`warning: COUNTER is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)`
+
+対処は次のどれかです：
+
+- 項目に `VALUE` を付ける：`05 FILLER PIC X(5) VALUE SPACES.` と `01 COUNTER PIC S9(4) COMP-5 VALUE 0.`。プログラムは `+00001` を示し、警告しません。
+- 先に値を入れる。`INITIALIZE LINE-OUT` は `FILLER` を変えないので、集団はやはり警告されます。`INITIALIZE LINE-OUT WITH FILLER` と `MOVE SPACES TO LINE-OUT` は埋めます。`INITIALIZE COUNTER` か `MOVE 0 TO COUNTER` がカウンターに値を入れます。
 
 ほかに知っておくこと：
 
