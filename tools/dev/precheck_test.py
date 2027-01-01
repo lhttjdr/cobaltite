@@ -8,6 +8,7 @@ import unittest
 
 sys.dont_write_bytecode = True
 import precheck as p  # noqa: E402
+import ways  # noqa: E402
 
 
 class OpenForms(unittest.TestCase):
@@ -537,6 +538,103 @@ class Clippy(unittest.TestCase):
         other = self.message("", 3, "clippy::eq_op")
         self.assertEqual(len(self.found(other, {3})), 1)
         self.assertEqual(self.found(other, {4}), [])
+
+
+class TableTree:
+    def __init__(self, files):
+        self.files, self.known = dict(files), dict(files)
+
+    def read(self, path):
+        return self.known.get(path, "")
+
+    def rust_of(self, path):
+        return ways.tests_for.Rust(path, self.read(path))
+
+
+TABLE_FILES = {
+    "crates/cobaltite-x/tests/t.rs": "#[test]\nfn t() {}\n#[test]\nfn t_two() {}\n",
+    "crates/cobaltite-x/tests/a_cases.txt": "=== x-001 one\nX\n",
+    "crates/cobaltite-x/tests/p.cbl": "x\n",
+    "apps/cobaltite-cli/tests/compile/p.cbl": "x\n",
+    "apps/cobaltite-cli/tests/flow/programs/q.cbl": "x\n",
+    "apps/cobaltite-cli/tests/graph/cases/gc/src/g.cbl": "x\n",
+}
+
+
+def table_faults(name, text):
+    texts = {**TABLE_FILES, name: text}
+    return p.table_checks(TableTree(texts), read=lambda path: texts.get(path, ""))
+
+
+class Tables(unittest.TestCase):
+    def test_the_four_committed_tables(self):
+        root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(p.__file__))))
+        before = os.getcwd()
+        os.chdir(root)
+        try:
+            self.assertEqual(p.table_checks(ways.tests_for.Tree()), [])
+            done = subprocess.run([sys.executable, os.path.join(root, "tools/dev/precheck.py"), "tables"],
+                                  cwd=root, capture_output=True, text=True)
+            self.assertEqual((done.returncode, done.stdout.strip()), (0, "the three-way and reads tables are consistent"))
+        finally:
+            os.chdir(before)
+
+    def test_not_yet_rows(self):
+        self.assertEqual(table_faults(p.NOT_YET, "compiled\tpart\twhy\n"), [])
+        self.assertEqual(table_faults(p.NOT_YET, "compiled\tpart\twhy\t3\n"), [])
+        self.assertEqual(table_faults(p.NOT_YET, "compiled\tpart\n"), [f"{p.NOT_YET}:1: 2 columns, not 3 or 4"])
+        self.assertEqual(table_faults(p.NOT_YET, "compiled\t\twhy\n"), [f"{p.NOT_YET}:1: a cell is empty"])
+        self.assertEqual(table_faults(p.NOT_YET, "run\tpart\twhy\n"), [f"{p.NOT_YET}:1: way 'run' is not compiled or java"])
+        self.assertEqual(table_faults(p.NOT_YET, "compiled\tpart\twhy\t0\n"),
+                         [f"{p.NOT_YET}:1: the count '0' is not a positive whole number"])
+        self.assertEqual(table_faults(p.NOT_YET, "compiled\tpart\twhy\tx\n"),
+                         [f"{p.NOT_YET}:1: the count 'x' is not a positive whole number"])
+        self.assertEqual(table_faults(p.NOT_YET, "compiled\tpart\twhy\ncompiled\tpart\twhy\n"),
+                         [f"{p.NOT_YET}:2: the row is there twice (at 1)"])
+
+    def test_messages_rows(self):
+        self.assertEqual(table_faults(p.MESSAGES, "java\ta\tb\twhy\njava (not MF)\ta\tb\tc\n"), [])
+        self.assertEqual(table_faults(p.MESSAGES, "java\ta\tb\n"), [f"{p.MESSAGES}:1: 3 columns, not 4"])
+        self.assertEqual(table_faults(p.MESSAGES, "java\t\ta\tb\n"), [f"{p.MESSAGES}:1: a cell is empty"])
+        self.assertEqual(table_faults(p.MESSAGES, "run\ta\tb\twhy\n"),
+                         [f"{p.MESSAGES}:1: way 'run' is not compiled or java (with (not MF))"])
+        self.assertEqual(table_faults(p.MESSAGES, "java (other)\ta\tb\twhy\n"),
+                         [f"{p.MESSAGES}:1: way 'java (other)' is not compiled or java (with (not MF))"])
+        self.assertEqual(table_faults(p.MESSAGES, "java\ta\tb\twhy\njava\ta\tb\twhy\n"),
+                         [f"{p.MESSAGES}:2: the row is there twice (at 1)"])
+
+    def test_differences_rows(self):
+        good = ["generated::MF accept*", "crates/cobaltite-x/tests/t.rs::t#deadbeef",
+                "crates/cobaltite-x/tests/t.rs::t_*", "crates/cobaltite-x/tests/t.rs::*",
+                "apps/cobaltite-cli/tests/compile/p.cbl#deadbeef",
+                "crates/cobaltite-x/tests/a_cases.txt::x-001#deadbeef"]
+        self.assertEqual(table_faults(p.DIFFERENCES, "".join(f"java out\t{g}\twhy\n" for g in good)), [])
+        for prog, why in (
+                ("crates/cobaltite-x/tests/gone.rs::t#deadbeef", "is in no test: crates/cobaltite-x/tests/gone.rs does not exist"),
+                ("crates/cobaltite-x/tests/gone.rs::*", "is in no test: crates/cobaltite-x/tests/gone.rs does not exist"),
+                ("crates/cobaltite-x/tests/t.rs::nope#deadbeef", "is in no test: crates/cobaltite-x/tests/t.rs has no test nope"),
+                ("crates/cobaltite-x/tests/t.rs::zzz*", "is in no test: crates/cobaltite-x/tests/t.rs has no test beginning zzz"),
+                ("crates/cobaltite-x/tests/a_cases.txt::nope#deadbeef", "is in no test: crates/cobaltite-x/tests/a_cases.txt is no cases table"),
+                ("crates/cobaltite-x/tests/gone.txt::x-001#deadbeef", "is in no test: crates/cobaltite-x/tests/gone.txt does not exist"),
+                ("compile/does-not-exist.cbl#deadbeef", "is in no test: compile/does-not-exist.cbl does not exist"),
+                ("deadbeef", "is not generated::…, path::test#hash, path::test* or path.cbl#hash"),
+                ("crates/cobaltite-x/tests/t.rs::t#xyz", "is not generated::…, path::test#hash, path::test* or path.cbl#hash"),
+                ("foo*", "is not generated::…, path::test#hash, path::test* or path.cbl#hash")):
+            self.assertEqual(table_faults(p.DIFFERENCES, f"java out\t{prog}\twhy\n"),
+                             [f"{p.DIFFERENCES}:1: the program {prog} {why}"], prog)
+        self.assertEqual(table_faults(p.DIFFERENCES, "java out\tprog\n"), [f"{p.DIFFERENCES}:1: 2 columns, not 3"])
+        self.assertEqual(table_faults(p.DIFFERENCES, "java\t\twhy\n"), [f"{p.DIFFERENCES}:1: a cell is empty"])
+        self.assertEqual(table_faults(p.DIFFERENCES, "java out\tgenerated::a\twhy\njava out\tgenerated::a\twhy\n"),
+                         [f"{p.DIFFERENCES}:2: the row is there twice (at 1)"])
+
+    def test_not_lowered_rows(self):
+        good = "program\tmessage\ngc/g\tnot supported: X\np\tnot supported: Y\nq\tnot supported: Z\n"
+        self.assertEqual(table_faults(p.NOT_LOWERED, good), [])
+        for prog in ("gc/nope", "other/g", "nope"):
+            self.assertEqual(table_faults(p.NOT_LOWERED, f"{prog}\tmsg\n"),
+                             [f"{p.NOT_LOWERED}:1: the program {prog} is in no tests/compile, tests/flow/programs or tests/graph/cases folder"], prog)
+        self.assertEqual(table_faults(p.NOT_LOWERED, "p\n"), [f"{p.NOT_LOWERED}:1: 1 columns, not 2"])
+        self.assertEqual(table_faults(p.NOT_LOWERED, "p\t\n"), [f"{p.NOT_LOWERED}:1: a cell is empty"])
 
 
 if __name__ == "__main__":

@@ -2,8 +2,9 @@
 """tests-for.py [<base> [<commit>]]   the test commands which the changes of a worktree need, and why
 tests-for.py --plan [<base>]        the same for a script (join_check.py): crate, file of tests (* all, --lib), ids of cases or -, functions; what needs
                                     a database, and golden and three_ways, are in lines which begin with #
-tests-for.py --check                checks tests-for.tsv: every source file has a line, every test in it exists; and that each table of
-                                    cases (tests/*_cases.txt) is read by a test which is found by its name
+tests-for.py --check                checks tests-for.tsv: every source file has a line, every test in it exists; that each table of
+                                    cases (tests/*_cases.txt) is read by a test which is found by its name; and design/interfaces.tsv:
+                                    its rows, selectors, the ids of design/interfaces.md and the Interfaces touched blocks
 
 Where main has a newer tests-for.tsv than the branch, its lines count too.
 
@@ -12,6 +13,7 @@ Run in a worktree. Compares the files as they are now, committed or not, with th
 those which use a changed helper, and for a source file the tests of its line in tests-for.tsv. It narrows the work on a
 task; the full test of a batch runs everything, without a selection.
 """
+import functools
 import os
 import re
 import shlex
@@ -23,6 +25,13 @@ CARGO = "cargo test --locked --no-fail-fast"
 TABLE = "tools/dev/tests-for.tsv"
 SOURCE = re.compile(r"(crates|apps)/[^/]+/(?!tests/|examples/).*\.(rs|java|kg|toml|tsv|txt|cbl|cpy)$|vendor/oracle/.*\.rs$")
 DOCUMENTS = "-p cobaltite-rules --test docs_contents --test manual_pages --test design_cases"
+INTERFACES = "design/interfaces.tsv"
+INTERFACES_MD = "design/interfaces.md"
+INTERFACE_HEADER = ["surface", "paths", "contract", "consumers", "required", "evidence"]
+CONSUMERS = {"parser", "semantics", "ir", "run", "compiled", "java", "check", "lint", "graph", "format", "rules", "runtime",
+             "description", "cli", "lsp", "gui", "project", "plsql", "mcs", "docs", "tests", "tooling", "design"}
+GOLDEN = "COBALTITE_GOLDEN=full cargo test --locked --release -p cobaltite-cli --test golden"
+TABLES = "python3 tools/dev/precheck.py tables"
 
 
 def git(*args):
@@ -262,6 +271,329 @@ class Sources:
                     yield f"{key}: there is no {t}"
 
 
+# ---- the shared surfaces (design/interfaces.md, Reading by tests-for.py) ----
+
+
+@functools.lru_cache(maxsize=None)
+def glob_pattern(entry):
+    """A path entry as a regex: `*` any characters in one segment, `**` across segments, `**/` zero or more folders."""
+    out, at = [], 0
+    for m in re.finditer(r"\*\*/|\*\*|\*", entry):
+        out.append(re.escape(entry[at:m.start()]))
+        out.append({"**/": r"(?:.*/)?", "**": r".*", "*": r"[^/]*"}[m[0]])
+        at = m.end()
+    out.append(re.escape(entry[at:]))
+    return re.compile("".join(out) + r"\Z")
+
+
+def path_matches(entry, path):
+    """Whether a changed path matches an entry of `paths`: equal, inside a directory entry, or the glob."""
+    entry = entry.rstrip("/")
+    if "*" in entry:
+        return glob_pattern(entry).fullmatch(path) is not None
+    return path == entry or path.startswith(entry + "/")
+
+
+def test_index(tree):
+    """The test binaries of the tree: ([(root, target)], {folder -> [files under it]}, {root -> test function names})."""
+    if not hasattr(tree, "_test_index"):
+        roots, under = [], defaultdict(list)
+        for f in sorted(tree.files):
+            m = re.fullmatch(r"((?:crates|apps)/[^/]+)/tests/(?:([^/]+)/main\.rs|([^/]+)\.rs)", f)
+            if m:
+                roots.append((f, m[3] or m[2]))
+                continue
+            m = re.match(r"((?:crates|apps)/[^/]+)/tests/([^/]+)/", f)
+            if m:
+                under[f"{m[1]}/tests/{m[2]}"].append(f)
+        tree._test_index = (roots, under, {})
+    return tree._test_index
+
+
+def file_dirs(tree):
+    """The directory prefixes which have a file under them in the tree."""
+    if not hasattr(tree, "_dirs"):
+        dirs = set()
+        for f in tree.files:
+            at = f.find("/")
+            while at >= 0:
+                dirs.add(f[:at])
+                at = f.find("/", at + 1)
+        tree._dirs = dirs
+    return tree._dirs
+
+
+def path_exists(entry, tree):
+    """Whether a `paths` or `evidence` entry is a file of the tree, a directory with files, or a glob matching one."""
+    entry = entry.rstrip("/")
+    if "*" in entry:
+        rx = glob_pattern(entry)
+        return any(rx.fullmatch(f) for f in tree.files)
+    return entry in tree.files or entry in file_dirs(tree)
+
+
+def test_binaries(tree, name):
+    """The test binaries named by `name` (a path, `compile.rs` or `compile`): [(root, target)]."""
+    roots = test_index(tree)[0]
+    return [(f, target) for f, target in roots if name in (f, target, target + ".rs") or f.endswith("/" + name)]
+
+
+def test_functions(tree, root):
+    """The names of the #[test] functions of the root file of a test binary and of the files under its folder."""
+    _, under, cache = test_index(tree)
+    if root not in cache:
+        folder = root[:-len("/main.rs")] if root.endswith("/main.rs") else root[:-3]
+        files = [root] + [f for f in under.get(folder, []) if f.endswith(".rs")]
+        names = set()
+        for f in files:
+            names |= {i.name for i in tree.rust_of(f).items if i.is_test}
+        cache[root] = names
+    return cache[root]
+
+
+def crate_dir(crate, tree):
+    for top in ("crates", "apps"):
+        if f"{top}/{crate}/Cargo.toml" in tree.files:
+            return f"{top}/{crate}"
+    return None
+
+
+def crate_has_tests(crate, tree):
+    folder = crate_dir(crate, tree)
+    if folder is None:
+        return False
+    if any(package(f) == crate for f, _ in test_index(tree)[0]):
+        return True
+    return any(f.startswith(folder + "/src/") and f.endswith(".rs") and any(i.is_test for i in tree.rust_of(f).items) for f in tree.files)
+
+
+def test_roots(crate, target, tree):
+    return sorted(f for f, t in test_index(tree)[0] if t == target and package(f) == crate)
+
+
+def three_ways_fault(name, tree):
+    """Why a name of `three_ways:<names>` is no selection name of `selection.rs`, or None."""
+    if not name:
+        return "names no three_ways name (empty)"
+    if name == "*":
+        return None
+    bad = f"names no three_ways name {name}"
+    if name.startswith("generated::"):
+        return None if name[len("generated::"):] else bad
+    if name.endswith("*"):
+        start = name[:-1]
+        if "::" not in start:
+            return bad
+        file, _, prefix = start.partition("::")
+        bins = test_binaries(tree, file)
+        if not bins:
+            return bad
+        fns = set().union(*(test_functions(tree, root) for root, _ in bins))
+        if not prefix:
+            return None if fns else bad
+        return None if any(fn.startswith(prefix) for fn in fns) else bad
+    if "#" in name:
+        place, _, digest = name.rpartition("#")
+        if not re.fullmatch(r"[0-9a-f]{8}", digest):
+            return bad
+        if ".txt::" in place:
+            cases, _, case = place.partition(".txt::")
+            file = cases + ".txt"
+            tables = [t for t in tree.files if "/tests/" in t and (t == file or t.endswith("/" + file))]
+            if not tables:
+                return bad
+            in_table = lambda t: case.lower() in {i.lower() for i in blocks(tree.read(t))}
+            return None if any(in_table(t) for t in tables) else bad
+        if place.endswith(".cbl"):
+            return None if any("/tests/" in t and (t == place or t.endswith("/" + place)) for t in tree.files) else bad
+        if "::" in place:
+            file, _, test = place.partition("::")
+            bins = test_binaries(tree, file)
+            if not bins:
+                return bad
+            fns = set().union(*(test_functions(tree, root) for root, _ in bins))
+            return None if test in fns else bad
+        return bad
+    if "::" in name:
+        file, _, test = name.partition("::")
+        bins = test_binaries(tree, file)
+        if not bins:
+            return bad
+        fns = set().union(*(test_functions(tree, root) for root, _ in bins))
+        return None if test in fns else bad
+    if name.endswith(".rs"):
+        return None if test_binaries(tree, name) else bad
+    if name.endswith((".cbl", ".txt")):
+        return None if any("/tests/" in t and t.rsplit("/", 1)[1] == name for t in tree.files) else bad
+    return None  # a case id or row of design/cases, or another text which selection.rs takes as Pattern::Text
+
+
+def selector_fault(selector, tree):
+    """Why a required selector of design/interfaces.tsv is not one of the forms of design/interfaces.md, or None."""
+    if selector == "docs":
+        for t in ("docs_contents", "manual_pages", "design_cases"):
+            if not any(f in tree.files for f in (f"apps/cobaltite-rules/tests/{t}.rs", f"crates/cobaltite-rules/tests/{t}.rs")):
+                return f"names no docs test {t}"
+        return None
+    if selector == "golden:full":
+        return None if "apps/cobaltite-cli/tests/golden.rs" in tree.files else "names no golden test"
+    if selector == "tables":
+        return None
+    if selector.startswith("test:"):
+        left, sep, fn = selector[5:].partition("::")
+        parts = left.split(":")
+        if not parts[0] or len(parts) > 2 or (sep and len(parts) == 1):
+            return f"is not a selector: {selector}"
+        crate = "cobaltite-" + parts[0]
+        if crate_dir(crate, tree) is None:
+            return f"names no crate {crate}"
+        if len(parts) == 1:
+            return None if crate_has_tests(crate, tree) else f"names no tests in {crate}"
+        target = parts[1]
+        roots = test_roots(crate, target, tree)
+        if not roots:
+            return f"names no test target {target} in {crate}"
+        if not sep:
+            return None
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", fn) or fn not in test_functions(tree, roots[0]):
+            return f"names no test {fn} in {roots[0]}"
+        return None
+    if selector.startswith("three_ways:"):
+        names = selector[len("three_ways:"):]
+        if not names:
+            return "names no three_ways name (empty)"
+        for name in names.split(","):
+            why = three_ways_fault(name.strip(), tree)
+            if why:
+                return why
+        return None
+    if selector.startswith("script:"):
+        path = selector[len("script:"):]
+        return None if path.startswith("tools/dev/") and path in tree.files else f"names no script {path}"
+    if selector.startswith("oracle:"):
+        fn = selector[len("oracle:"):]
+        return None if f"fn {fn}(" in tree.read("apps/cobaltite-cli/tests/oracle.rs") else f"names no oracle test {fn}"
+    return f"is not a selector: {selector}"
+
+
+class Surfaces:
+    """design/interfaces.tsv: the rows of shared surfaces, their faults, and the rows a changed path matches."""
+
+    def __init__(self, tree):
+        self.tree, self.all, self.rows, self.faults = tree, [], [], []
+        self.present = INTERFACES in tree.files
+        if not self.present:
+            return
+        lines = tree.read(INTERFACES).replace("\r", "").split("\n")
+        if lines[0].split("\t") != INTERFACE_HEADER:
+            self.faults.append(f"{INTERFACES}:1: the header is not " + "<TAB>".join(INTERFACE_HEADER))
+            return
+        seen = {}
+        for n, line in enumerate(lines[1:], 2):
+            if not line or line.startswith("#"):
+                continue
+            cells = line.split("\t")
+            if len(cells) != 6:
+                self.faults.append(f"{INTERFACES}:{n}: {len(cells)} columns, not 6")
+                continue
+            surface, paths, contract, consumers, required, evidence = cells
+            faults = []
+            if surface in seen:
+                faults.append(f"surface {surface} is there twice")
+            seen.setdefault(surface, n)
+            if not re.fullmatch(r"[a-z][a-z0-9_]*(\.[a-z0-9_]+)+", surface):
+                faults.append(f"surface {surface} is not lowercase dotted")
+            if not contract.strip():
+                faults.append(f"surface {surface}: no contract")
+            cons = [c.strip() for c in consumers.split(";") if c.strip()]
+            if not cons:
+                faults.append(f"surface {surface}: no consumer")
+            for c in cons:
+                if c not in CONSUMERS:
+                    faults.append(f"surface {surface}: consumer {c} is not one of the consumers of {INTERFACES_MD}")
+            plist = [p.strip() for p in paths.split(";") if p.strip()]
+            if not plist:
+                faults.append(f"surface {surface}: no path")
+            for p in plist:
+                if not path_exists(p, tree):
+                    faults.append(f"surface {surface}: path {p} matches no file of the tree")
+            selist = [s.strip() for s in required.split(";") if s.strip()]
+            if not selist:
+                faults.append(f"surface {surface}: no required selector")
+            for s in selist:
+                why = selector_fault(s, tree)
+                if why:
+                    faults.append(f"surface {surface}: required {s} {why}")
+            elist = [e.strip() for e in evidence.split(";") if e.strip()]
+            if not elist:
+                faults.append(f"surface {surface}: no evidence")
+            for e in elist:
+                bare = e.rstrip("/")
+                if not (bare in tree.files or bare in file_dirs(tree)):
+                    faults.append(f"surface {surface}: evidence {e} is not a file or a non-empty directory in the tree")
+            self.faults += [f"{INTERFACES}:{n}: {w}" for w in faults]
+            row = {"surface": surface, "line": n, "paths": plist, "consumers": cons, "required": selist}
+            self.all.append(row)
+            if not faults:
+                self.rows.append(row)
+        self.md_faults()
+        self.touched_faults()
+
+    def md_faults(self):
+        """The ids of the surface tables of design/interfaces.md against this table, both ways."""
+        if INTERFACES_MD not in self.tree.files:
+            return
+        in_md, inside = {}, False
+        for n, line in enumerate(self.tree.read(INTERFACES_MD).replace("\r", "").splitlines(), 1):
+            if re.match(r"^##\s+The surfaces\b", line):
+                inside = True
+                continue
+            if inside and re.match(r"^##\s", line):
+                break
+            if not inside:
+                continue
+            m = re.match(r"^\|\s*`([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)`\s*\|", line)
+            if m:
+                in_md.setdefault(m[1], n)
+        have = {r["surface"]: r["line"] for r in self.all}
+        for r in self.all:
+            if r["surface"] not in in_md:
+                self.faults.append(f"{INTERFACES}:{r['line']}: surface {r['surface']} has no row in the tables of {INTERFACES_MD}")
+        for sid, n in in_md.items():
+            if sid not in have:
+                self.faults.append(f"{INTERFACES_MD}:{n}: the table has surface {sid}, which {INTERFACES} does not have")
+
+    def touched_faults(self):
+        """The ids in the Interfaces touched block of each top-level design/*.md which the table does not have."""
+        known = {r["surface"] for r in self.all}
+        pattern = re.compile(r"`([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)`")
+        for path in sorted(f for f in self.tree.files if re.fullmatch(r"design/[^/]+\.md", f)):
+            inside = False
+            for n, line in enumerate(self.tree.read(path).replace("\r", "").splitlines(), 1):
+                if re.match(r"^#+\s.*Interfaces touched", line) or line.strip().startswith("Interfaces touched:"):
+                    inside = True
+                    rest = line.split("Interfaces touched:", 1)[1] if "Interfaces touched:" in line else ""
+                    for m in pattern.finditer(rest):
+                        if m[1] not in known:
+                            self.faults.append(f"{path}:{n}: Interfaces touched names surface {m[1]}, which the table does not have")
+                    continue
+                if not inside:
+                    continue
+                if line.startswith("#"):
+                    inside = False
+                    continue
+                for m in pattern.finditer(line):
+                    if m[1] not in known:
+                        self.faults.append(f"{path}:{n}: Interfaces touched names surface {m[1]}, which the table does not have")
+
+
+def faults(tree, commit=None):
+    """What `--check` tells: tests-for.tsv, the tables of cases, design/interfaces.tsv, design/interfaces.md and Interfaces touched."""
+    own = Sources(tree.read(TABLE))
+    newest = Sources(newest_table(tree, commit))
+    return list(own.wrong(tree, newest)) + list(unread_tables(tree)) + Surfaces(tree).faults
+
+
 def newest_table(tree, commit=None):
     """The table of the tree, with what main changed in its own since the branch was cut: a line comes from main unless the branch changed it."""
     def show(at):
@@ -311,6 +643,7 @@ class Needed:
         self.others = OrderedDict()         # command -> reasons
         self.statements, self.ways, self.selecting = set(), {}, {}
         self.notes, self.unknown = [], []
+        self.surface_lines = []             # (surface, changed path, consumers) of the shared surfaces it matches
 
     def lines(self, path):
         """The lines (from 0) of the file which are new or changed; where some were only taken away, those around."""
@@ -389,7 +722,51 @@ class Needed:
 
     # -- files
 
+    def surfaces(self):
+        """The shared surfaces whose paths the changed files match: the lines of told(), and their required tests.
+        On a faulty table only the valid rows are used, and each fault is a note."""
+        table = Surfaces(self.tree)
+        self.notes += table.faults
+        for path in self.files:
+            for row in table.rows:
+                if any(path_matches(p, path) for p in row["paths"]):
+                    self.surface_lines.append((row["surface"], path, row["consumers"]))
+                    why = f"surface {row['surface']}: {path}"
+                    for selector in row["required"]:
+                        self.surface_selector(selector, why)
+
+    def surface_selector(self, selector, why):
+        """The tests which a required selector of a shared surface adds to this Needed."""
+        if selector.startswith("test:"):
+            left, _, fn = selector[5:].partition("::")
+            parts = left.split(":")
+            crate = "cobaltite-" + parts[0]
+            if len(parts) == 1:
+                self.crates[crate].append(why)
+            elif fn:
+                self.some[crate, parts[1]].setdefault(fn, []).append(why)
+            else:
+                self.whole[crate, parts[1]].append(why)
+        elif selector.startswith("three_ways:"):
+            names = selector[len("three_ways:"):]
+            if names.strip() == "*":
+                self.whole["cobaltite-cli", "three_ways"].append(why)
+            else:
+                for name in names.split(","):
+                    self.ways[name.strip()] = why
+        elif selector == "docs":
+            self.others.setdefault(f"{CARGO} {DOCUMENTS}", []).append(why)
+        elif selector == "golden:full":
+            self.others.setdefault(GOLDEN, []).append(why)
+        elif selector == "tables":
+            self.others.setdefault(TABLES, []).append(why)
+        elif selector.startswith("script:"):
+            self.others.setdefault(f"python3 {selector[len('script:'):]}", []).append(why)
+        elif selector.startswith("oracle:"):
+            self.databases[selector[len("oracle:"):]].append(why)
+
     def look(self):
+        self.surfaces()
         for path in self.files:
             if path.startswith(("reference/", ".claude/", ".github/")) or path not in self.tree.files and not path.endswith(".rs"):
                 if path not in self.tree.files:
@@ -595,7 +972,7 @@ class Needed:
             why = f"{path}: grammar or core"
             self.crates["cobaltite-semantics"].append(why)
             self.crates["cobaltite-interp"].append(why)
-            self.others.setdefault("COBALTITE_GOLDEN=full cargo test --locked --release -p cobaltite-cli --test golden", []).append(why)
+            self.others.setdefault(GOLDEN, []).append(why)
         if tests is None:
             return self.unknown.append(f"{path} has no line in {TABLE}: add one")
         for t in tests:
@@ -669,6 +1046,7 @@ class Needed:
 
     def told(self):
         out = [f"{len(self.files)} files differ from {self.base[:9]}"]
+        out += [f"surface {sid} ({'; '.join(consumers)}): {path}" for sid, path, consumers in self.surface_lines]
         commands = list(self.commands())
         out += [line for command, why in commands for line in ("", command, f"    # {why}")] or ([] if self.unknown else ["", "Nothing to run."])
         for title, all_ in (("Notes:", self.notes), ("No rule for these, decide yourself:", self.unknown)):
@@ -693,8 +1071,7 @@ def main(args):
         sys.exit(__doc__)
     os.chdir(git("rev-parse", "--show-toplevel").strip())
     if args == ["--check"]:
-        tree = Tree()
-        wrong = list(Sources(tree.read(TABLE)).wrong(tree, Sources(newest_table(tree)))) + list(unread_tables(tree))
+        wrong = faults(Tree())
         print("\n".join(wrong) or "every source file has its tests")
         sys.exit(bool(wrong))
     if args[:1] == ["--plan"]:
