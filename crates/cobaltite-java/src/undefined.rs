@@ -29,9 +29,10 @@ use crate::Translator;
 pub const NOT_OUTSIDE: &str = "the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)";
 
 impl<'a> Translator<'a> {
-    /// [MF] What `o` uses, all of it, with the RELATIVE KEYs which it uses for its file (`undefined::number_uses`).
+    /// What `o` uses, as the interpreter does: `undefined::used`, which removes the source of a MOVE which carries its marks, as
+    /// `cobaltite_ir::undefined::used_at` does, and adds the RELATIVE KEYs which it uses for its file.
     fn all_uses(&self, o: &'a Operation) -> Vec<Cow<'a, Place>> {
-        undefined::uses(self.ir, o).into_iter().chain(undefined::number_uses(self.ir, o)).map(Cow::Borrowed).collect()
+        undefined::used(self.ir, o)
     }
 }
 

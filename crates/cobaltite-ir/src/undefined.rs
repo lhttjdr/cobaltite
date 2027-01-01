@@ -788,14 +788,15 @@ pub fn carries(program: &Program, from: &Place, to: &[Place]) -> bool {
 }
 
 /// [MF] Whether the operation is the copy which FASTINIT makes in INITIALIZE: the bytes of the FILLER items of the first element of a table
-/// go to the same items of the other elements (HRLHLHPDF90B). Both places are `FILLER` in the storage of the program, without an item of
-/// their own. Their bytes go as they are and the marks of undefined bytes go with them, with no use of the source; the interpreter,
-/// compiled programs and Java carry them, also in a program which does not [carry](carries) marks of a MOVE.
+/// go to the same items of the other elements (HRLHLHPDF90B). Both places are `FILLER` in the storage of the initialized item, without an
+/// item of their own: in the program's own storage, a file record, a LINKAGE or BASED parameter, a GLOBAL or EXTERNAL item. Their bytes
+/// go as they are and the marks of undefined bytes go with them, with no use of the source; the interpreter, compiled programs and Java
+/// carry them, also in a program which does not [carry](carries) marks of a MOVE.
 pub fn first_element_copy(operation: &Operation) -> Option<(&Place, &Place)> {
     let Operation::Move { from: Operand::Item(from), to } = operation else { return None };
     let [to] = &to[..] else { return None };
-    let is_filler = |p: &Place| p.item.is_none() && p.name == "FILLER" && p.area == Area::Own;
-    (is_filler(from) && is_filler(to)).then_some((from, to))
+    let is_filler = |p: &Place| p.item.is_none() && p.name == "FILLER";
+    (is_filler(from) && is_filler(to) && from.area == to.area).then_some((from, to))
 }
 
 /// Whether marks can go with a MOVE in this program: when none of its statements can read or show bytes without asking for their

@@ -8907,3 +8907,192 @@ in
 [7 7 7 ]
 after
 --- told G is used, with bytes which INITIALIZE of G left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-272 fastinit-linkage-parameter: INITIALIZE P with FASTINIT of a LINKAGE USING parameter table over what ACCEPT left undefined (HRLHLHPDF90B)
+--- status 0 dialect MF:VC-9.0 run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g1 pic x(6) value "aBcDeF".
+01 g redefines g1.
+ 05 e occurs 3.
+  10 filler pic x.
+  10 v pic x.
+procedure division.
+main section.
+call "SUB" using g.
+display "after".
+stop run.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 vn pic x(8) value "NOPE_311".
+linkage section.
+01 p.
+ 05 pe occurs 3.
+  10 filler pic x.
+  10 pv pic x.
+procedure division using p.
+accept p from environment vn.
+initialize p.
+display "[" p "]".
+goback.
+end program SUB.
+end program M.
+--- out
+[a a a ]
+after
+--- told P is used, with bytes which INITIALIZE of P left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-273 fastinit-global: INITIALIZE G with FASTINIT of a GLOBAL table of the outer program over what ACCEPT left undefined (HRLHLHPDF90B)
+--- status 0 dialect MF:VC-9.0 run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g global.
+ 05 e occurs 3.
+  10 filler pic x.
+  10 v pic x.
+procedure division.
+main section.
+move "aBcDeF" to g.
+call "SUB".
+display "after".
+stop run.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 vn pic x(8) value "NOPE_311".
+procedure division.
+accept g from environment vn.
+initialize g.
+display "[" g "]".
+goback.
+end program SUB.
+end program M.
+--- out
+[a a a ]
+after
+--- told G is used, with bytes which INITIALIZE of G left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-274 fastinit-external: INITIALIZE G with FASTINIT of an EXTERNAL table over what ACCEPT left undefined (HRLHLHPDF90B)
+--- status 0 dialect MF:VC-9.0 run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(8) value "NOPE_311".
+01 g external.
+ 05 e occurs 3.
+  10 filler pic x.
+  10 v pic x.
+procedure division.
+main section.
+move "aBcDeF" to g.
+accept g from environment vn.
+initialize g.
+display "[" g "]".
+stop run.
+--- out
+[a a a ]
+--- told G is used, with bytes which INITIALIZE of G left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-275 fastinit-based: INITIALIZE G with FASTINIT of a BASED table over what ACCEPT left undefined (HRLHLHPDF90B)
+--- status 0 dialect MF:VC-9.0 run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(8) value "NOPE_311".
+01 g1 pic x(6) value "aBcDeF".
+01 g based.
+ 05 e occurs 3.
+  10 filler pic x.
+  10 v pic x.
+procedure division.
+main section.
+set address of g to address of g1.
+accept g from environment vn.
+initialize g.
+display "[" g "]".
+stop run.
+--- out
+[a a a ]
+--- told G is used, with bytes which INITIALIZE of G left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-276 fastinit-sql-null: with UNSAFE_NULL=YES, a NULL for the host variable G1 whose bytes redefine the table G: INITIALIZE G with FASTINIT, then only V(1) to V(3) (Pro*COBOL Programmer's Guide 10.2, 5-4; HRLHLHPDF90B)
+--- status 0 dialect MF:VC-9.0 run yes compiled yes java yes
+--- in in.toml format = 1\nother-files = "environment"\n[[sql]]\nstatement = "SELECT NAME INTO ... FROM CUST"\nrows = [[{ null = true }]]\n
+--- args --format FIXED --preprocess --sql oracle --precompiler-option UNSAFE_NULL=YES
+--- input in.toml
+--- source
+       identification division.
+       program-id. M.
+       data division.
+       working-storage section.
+       01 g1 pic x(6).
+       01 g redefines g1.
+       05 e occurs 3.
+       10 filler pic x.
+       10 v pic x.
+       exec sql include sqlca end-exec.
+       procedure division.
+       main section.
+       exec sql select name into :g1 from cust end-exec.
+       initialize g.
+       display "[" v(1) v(2) v(3) "]".
+       stop run.
+--- out
+[   ]
+--- told nothing
+=== CHK-277 fastinit-shorter-pointer-replacing: with HOSTFD, a shorter record leaves the FILLER of a table with a pointer undefined; INITIALIZE G REPLACING DATA-POINTER BY ADDRESS OF A NUMERIC BY 7; then only N(1) to N(3) (HRLHLHPDF90B, HRLHLHPDFB02)
+--- status 0 dialect MF:VC-9.0 run yes compiled yes java yes
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 1 to 30 depending on ul.
+01 g.
+ 05 e occurs 3.
+  10 n pic 9.
+  10 filler pic x.
+  10 p usage pointer.
+working-storage section.
+01 ul pic 9(4) comp value 30.
+01 a pic 9 value 1.
+procedure division.
+main section.
+m1.
+open output uf.
+move "1a2b3c" to g.
+move 30 to ul.
+write g.
+move 1 to ul.
+write g.
+close uf.
+open input uf.
+read uf.
+read uf.
+display "in".
+initialize g replacing data-pointer by address of a numeric by 7.
+display "[" n(1) n(2) n(3) "]".
+display "after".
+stop run.
+--- out
+in
+[777]
+after
+--- told nothing
