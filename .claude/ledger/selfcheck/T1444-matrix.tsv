@@ -65,6 +65,7 @@ post reply thread	core+api	API	message	issue:open	human	service	rate_under	ok:20
 post reply thread	core+api	API	message	issue:open	pm	service	rate_under	ok:201	PC5, PC9, PC47
 post reply thread	core+api	API	message	issue:open	member	service	rate_under	ok:201	PC5, PC9, PC47
 post reply thread	core+api	API	message	issue:open	member_other	service	rate_under	403	PC5, PC9, PC47
+post reply to moved root	core+api	API	sendmessage_moved	issue:open	member	service	rate_under	ok:201	PC5
 post destination and root thread_only	core+api	API	message	issue:open	member	service	rate_under	ok:201	PC5, PC6, PC9
 post destination and root thread_same_channel	core+api	API	message	issue:open	member	service	rate_under	ok:201	PC5, PC6, PC9
 post destination and root thread_other_channel	core+api	API	message	issue:open	member	service	rate_under	400	PC5, PC6, PC9
@@ -208,6 +209,10 @@ read all	core+api	API	message	issue:open	member	service	none	ok:200:all	PC18
 read keys top-level	core+api	API	message	issue:open	member	service	none	ok:200:key	PC18
 read keys reply	core+api	API	message_reply	issue:open	member	service	none	ok:200:key	PC18
 read keys top-level entry	core+api	API	comment	issue:open	member	service	none	ok:200:key	PC18
+read keys top-level message no row	core+api	API	message	issue:old_no_row	member	service	none	ok:200:key_ensure	PC4, PC18
+read keys top-level entry old no row	core+api	API	comment	issue:old_no_row	member	service	none	ok:200:key_ensure	PC4, PC18
+read keys top-level entry new no row	core+api	API	comment	issue:new_no_row	member	service	none	ok:200:key_ensure	PC4, PC18
+read thread moved root	core+api	API	sendmessage_moved	issue:open	member	service	none	ok:200	PC18
 read keys reply entry	core+api	API	comment_reply	issue:open	member	service	none	ok:200:key	PC18
 read keys unplaced	core+api	API	sendmessage_unplaced	issue:open	member	service	none	400	PC18
 read keys group entry	core+api	API	comment	group:open	member	service	none	400	PC18
@@ -233,8 +238,8 @@ read thread group entry	core+api	API	comment	group:open	human	service	none	400	P
 read following no dest	core+api	API	message	issue:open	human	service	none	400	PC18
 read up_to_chat no dest	core+api	API	message	issue:open	human	service	none	400	PC18
 read up_to_entry no dest	core+api	API	message	issue:open	human	service	none	400	PC18
-read channel masked ack	core+api	API	sendmessage_secret	issue:open	pm	service	none	ok:200:masked_ack	PC11, PC18
-read keys masked ack	core+api	API	sendmessage_secret	issue:open	pm	service	none	ok:200:masked_ack	PC11, PC18
+read channel masked ack	core+api	API	sendmessage_secret	issue:open	pm	service	none	ok:200:masked_ack	PC11, PC37
+read keys masked ack	core+api	API	sendmessage_secret	issue:open	pm	service	none	ok:200:masked_ack	PC11, PC37
 unread counted kinds	core+api+web	API	message	issue:open	human	service	none	ok:200	PC4, PC18, PC54
 unread thread follower	core+api+web	API	message	issue:open	member	service	none	ok:200	PC4, PC18, PC54
 unread thread non-follower	core+api+web	API	message	issue:open	member_other	service	none	ok:200:0	PC4, PC18, PC54
@@ -261,6 +266,7 @@ GET messages	core+api	API	message	issue:open	human	mirror	none	ok:200	PC12
 GET messages	core+api	API	message	issue:unknown	human	service	none	404	PC2, PC46
 GET messages	core+api	API	message	direct:member_member	member_other	service	none	403	PC6, PC47
 GET thread	core+api	API	message_reply	issue:open	human	service	none	ok:200	PC5, PC46
+GET thread	core+api	API	sendmessage_moved	issue:open	human	service	none	ok:200	PC5
 GET thread	core+api	API	message_reply	issue:open	human	mirror	none	ok:200	PC12
 GET thread	core+api	API	message_unknown	issue:open	human	service	none	404	PC5
 GET thread	core+api	API	sendmessage_unplaced	issue:open	human	service	none	400	PC5

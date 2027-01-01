@@ -154,6 +154,7 @@ def post_outcome(r):
                 "to_pm_single_role": "ok:201"}[sub]
     if what == "post top-level thread-only": return "409" if is_thread_only(chan) else "ok:201"
     if what == "post reply thread": return "403" if actor == "member_other" else "ok:201"
+    if what == "post reply to moved root": return "ok:201"
     if what == "post direct":
         if chan == "direct:retired_other" and actor == "human": return "409"
         if actor == "member_not_in": return "403"
@@ -222,7 +223,11 @@ def read_outcome(r):
              "read keys empty": "400", "read keys unknown": "404", "read keys other's direct": "403",
              "read thread entry root": "ok:200", "read thread group entry": "400",
              "read following no dest": "400", "read up_to_chat no dest": "400", "read up_to_entry no dest": "400",
-             "read channel masked ack": "ok:200:masked_ack", "read keys masked ack": "ok:200:masked_ack"}
+             "read channel masked ack": "ok:200:masked_ack", "read keys masked ack": "ok:200:masked_ack",
+             "read keys top-level message no row": "ok:200:key_ensure",
+             "read keys top-level entry old no row": "ok:200:key_ensure",
+             "read keys top-level entry new no row": "ok:200:key_ensure",
+             "read thread moved root": "ok:200"}
         return t.get(what)
     if what.startswith("unread "):
         t = {"unread counted kinds": "ok:200", "unread thread follower": "ok:200",
@@ -722,7 +727,11 @@ bcheck("PC46", "B18 order pairs: words before version before mirror; length befo
 # B19 entries
 bcheck("PC7", "B19 entry projection: file only when column, log not unread, report passes", "`file` is `D####` when the row has it" in D16 and "`log` shown, never counted" in D16 and "`comment`, `log`; `report` when 1g-1 is in the tree" in D16)
 # B20 fence/ensure
-bcheck("PC4", "B20 ensure first_chat/first_entry; GET never writes; direct computed", "`first_chat` = highest `chat_message.number` already in that channel" in D16 and "A GET never writes" in D16 and "Computed for any such pair, with or without a row" in D16)
+bcheck("PC4", "B20 ensure first_chat/first_entry; GET never writes; direct computed; a top-level entry key read ensures the channel row first",
+       "`first_chat` = highest `chat_message.number` already in that channel" in D16 and "A GET never writes" in D16
+       and "Computed for any such pair, with or without a row" in D16
+       and "a top-level entry `e<n>` (`answers IS NULL`): the channel's `last_entry` becomes the greater of its present value (the reader's `chat_read.last_entry`, or `chat_channel.first_entry` when there is no row; `chat::ensure` makes the row first) and `n`" in D16
+       and "a key read of a top-level message or a top-level entry makes it first, since both write the channel's `chat_read` cursor, `last_chat` or `last_entry`; a reply key read writes only a `chat_thread_read` row and makes no channel row" in D16)
 # B21 wake lines
 wake_expect = ["CHAT for lin-zhou (2 messages since 15:02, mentioned): pm resume lin-zhou", "CHAT {n} for the PM: pm chat outbox",
                "CHAT #m77 names a Java 工程师: pm chat give m77 <member>", "CHAT #m77 names the user: pm chat give m77 user",
@@ -911,8 +920,43 @@ bcheck("PC5 PC18", "B32 unplaced message root and group/page entry root on reply
        all(thread_op("unplaced_m", op) == "400 {key} is not in a channel: pm chat move {key} <channel> first." for op in ("reply", "read_thread", "get_thread"))
        and all(thread_op("group_e", op) == "400 {key} is not in a channel." for op in ("reply", "read_thread", "get_thread"))
        and thread_op("placed_m", "reply") == "200" and thread_op("placed_e", "read_thread") == "200"
-       and "{key} is not in a channel: pm chat move {key} <channel> first." in D16 and "{key} is not in a channel.`" in D16,
-       "reply/read {thread}/GET messages/<key> of m with channel NULL give the move remedy; entry of group/page gives not in a channel; placed roots ok")
+       and "{key} is not in a channel: pm chat move {key} <channel> first." in D16 and "{key} is not in a channel.`" in D16
+       and thread_op("placed_m", "read_thread") == "200" and thread_op("placed_m", "get_thread") == "200"
+       and "group entry key 400 `e5120 is not in a channel.`" in PC["PC18"][2]
+       and "read `{thread}` of a group/page entry root 400 `e5120 is not in a channel.`" in PC["PC18"][2]
+       and "after `pm chat move m77 issue:T1444` a reply with `thread: m77` and `GET /api/chat/messages/m77` succeed" in PC["PC5"][1]
+       and "after `pm chat move m77 issue:T1444`, `read {thread: \"m77\"}` succeeds (200)" in PC["PC18"][2],
+       "reply/read {thread}/GET messages/<key> of m with channel NULL give the move remedy; entry of group/page gives not in a channel with its key e5120; placed roots ok after pm chat move")
+# B33 key read ensure on a channel with no row (top-level message or entry key)
+class KeyState:
+    def __init__(self, chan_row, first_chat, first_entry):
+        self.ensured = chan_row
+        self.first_chat = first_chat
+        self.first_entry = first_entry
+        self.last_chat = 0 if chan_row else None
+        self.last_entry = 0 if chan_row else None
+def ensure_key(st):
+    if not st.ensured:
+        st.ensured = True
+        st.last_chat = st.first_chat
+        st.last_entry = st.first_entry
+def read_key(st, kind, n):
+    ensure_key(st)
+    if kind == "message":
+        base = st.last_chat if st.last_chat is not None else st.first_chat
+        st.last_chat = max(base, n)
+    else:
+        base = st.last_entry if st.last_entry is not None else st.first_entry
+        st.last_entry = max(base, n)
+    return st.ensured, st.last_chat, st.last_entry
+k_old = KeyState(False, 100, 5000); r_old = read_key(k_old, "entry", 4900)
+k_new = KeyState(False, 0, 0); r_new = read_key(k_new, "entry", 5120)
+k_msg = KeyState(False, 100, 0); r_msg = read_key(k_msg, "message", 90)
+bcheck("PC4 PC18", "B33 a key read of a top-level entry (or message) on a channel with no row ensures the channel row first (first_entry/first_chat fence kept), then moves last_entry/last_chat forward",
+       r_old == (True, 100, 5000) and r_new == (True, 0, 5120) and r_msg == (True, 100, 0)
+       and "a key read of a top-level message or a top-level entry makes it first" in D16
+       and "`last_entry` = the greater of `first_entry` and `n`" in PC["PC4"][2],
+       "old item first_entry 5000: e4900 keeps last_entry 5000; new item first_entry 0: e5120 -> 5120; message key on no row keeps first_chat 100")
 check("S31 read by keys in ReadChat, 16.2, prepare, apply and CLI; unplaced key refusal and marked",
       has(D16, "keys?: [String]") and has(D16, "Give keys, or a channel or a thread, not both.")
       and has(D16, "{key} is not in a channel: pm chat move {key} <channel> first.")
@@ -957,7 +1001,10 @@ check("S42 matrix PC coverage of reads and GET thread: read rows name PC18/PC12 
       all("PC54" not in r[9] for r in matrix if r[0].startswith("read ") or r[0] == "GET thread")
       and all(r[9] == "PC18" for r in matrix if r[0] == "read thread unplaced root")
       and all(r[9] == "PC5" for r in matrix if r[0] == "GET thread" and r[3] in ("sendmessage_unplaced", "comment_group"))
-      and all(any(r[0] == w for r in matrix) for w in ("read following no dest", "read up_to_chat no dest", "read up_to_entry no dest", "read thread group entry", "GET thread", "CHAT masked unplaced via move cursor ahead", "read channel masked ack", "read keys masked ack")))
+      and all(any(r[0] == w for r in matrix) for w in ("read following no dest", "read up_to_chat no dest", "read up_to_entry no dest", "read thread group entry", "GET thread", "CHAT masked unplaced via move cursor ahead", "read channel masked ack", "read keys masked ack",
+                                                          "read keys top-level message no row", "read keys top-level entry old no row",
+                                                          "read keys top-level entry new no row", "read thread moved root",
+                                                          "post reply to moved root")))
 check("S36 PC45 has no 'channels' command; list/show/unread need no token; entry reply key uses last_entry",
       "channels` need no token" not in PC["PC45"][2] and "`channels`" not in PC["PC45"][2]
       and has(D16, "`list`, `show` and `unread` are reads and need no token") and has(D16, "an entry reply key its root's `last_entry`"))
@@ -1023,6 +1070,9 @@ for p in range(1, 13):
     covered[tag] = n
     check(f"design.tsv answers {tag}", n >= 1, f"{n} line(s)")
 check("design.tsv kinds present", all(k in kinds for k in ("reader", "valid", "refusal", "claim", "when", "told", "control", "question", "cause")), str(kinds))
+check("V13 and masked_ack reader lines cite the covering PC rows, not PC54/PC52",
+      all("PC11" in r[1] and "PC37" in r[1] and "PC54" not in r[1] and "PC52" not in r[1] for r in design_tsv if r[1].startswith("V13 "))
+      and all("whatever the cursor" in r[1] and "at or below it" in r[1] for r in design_tsv if r[0] == "reader" and "masked_ack" in r[1]))
 check("design.tsv cause lines >= 6 and question lines >= 8", kinds.get("cause", 0) >= 6 and kinds.get("question", 0) >= 8, str(kinds))
 check("design.tsv control lines name a PC row", all(any(f"PC{p}" in r[1] for p in range(1, 66)) for r in design_tsv if r[0] == "control"))
 
@@ -1032,7 +1082,7 @@ for path in ("tools/pm/people.toml", "tools/pm/core/src/mentions.rs"):
         check("mentions.rs is new, carried by chat-1", "core/src/mentions.rs" in D16 and "carried by chat-1" in D16)
     else:
         check("people.toml has shen-yan", 'id = "shen-yan"' in open(os.path.join(ROOT, path), encoding="utf-8").read())
-for stale in ("direct:human:pm", "Strictness::Ignore", "look_through", "asked_json", "or `ask`? no", "ChatRead", "after the target's fence", "null on a thread of a message", "whose PM cursor is below its number"):
+for stale in ("direct:human:pm", "Strictness::Ignore", "look_through", "asked_json", "or `ask`? no", "ChatRead", "after the target's fence", "null on a thread of a message", "whose PM cursor is below its number", "a key read makes it only for a top-level message key"):
     check(f"stale phrase absent: {stale}", stale not in D16 and stale not in open(SC + "/T1444-cases.tsv", encoding="utf-8").read())
 
 lines.append(f"MODEL {total - fails}/{total} PASS")

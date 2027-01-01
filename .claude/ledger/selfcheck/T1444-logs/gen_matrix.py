@@ -51,6 +51,7 @@ for actor, out in [("no_token", "401"), ("retired_member", "401"), ("system_set"
     add("post auth and Comment", "core+api", "API", "message", "issue:open", actor, "service", "none", out, "PC9, PC13, PC47")
 for actor, out in [("human", "ok:201"), ("pm", "ok:201"), ("member", "ok:201"), ("member_other", "403")]:
     add("post reply thread", "core+api", "API", "message", "issue:open", actor, "service", "rate_under", out, "PC5, PC9, PC47")
+add("post reply to moved root", "core+api", "API", "sendmessage_moved", "issue:open", "member", "service", "rate_under", "ok:201", "PC5")
 for sub, out in [("thread_only", "ok:201"), ("thread_same_channel", "ok:201"), ("thread_other_channel", "400"),
                  ("thread_and_to", "400"), ("no_dest", "400"), ("channel_and_to", "400"), ("unplaced_root", "400"),
                  ("withdrawn_root", "409"), ("group_entry_root", "400"), ("to_user_by_member", "403"),
@@ -170,6 +171,10 @@ for what, chan, actor, msg, out in [
     ("read keys top-level", "issue:open", "member", "message", "ok:200:key"),
     ("read keys reply", "issue:open", "member", "message_reply", "ok:200:key"),
     ("read keys top-level entry", "issue:open", "member", "comment", "ok:200:key"),
+    ("read keys top-level message no row", "issue:old_no_row", "member", "message", "ok:200:key_ensure"),
+    ("read keys top-level entry old no row", "issue:old_no_row", "member", "comment", "ok:200:key_ensure"),
+    ("read keys top-level entry new no row", "issue:new_no_row", "member", "comment", "ok:200:key_ensure"),
+    ("read thread moved root", "issue:open", "member", "sendmessage_moved", "ok:200"),
     ("read keys reply entry", "issue:open", "member", "comment_reply", "ok:200:key"),
     ("read keys unplaced", "issue:open", "member", "sendmessage_unplaced", "400"),
     ("read keys group entry", "group:open", "member", "comment", "400"),
@@ -200,7 +205,8 @@ for what, chan, actor, msg, out in [
 ]:
     mode = "mirror" if "mirror mode" in what else "service"
     out = "ok:200" if out == "200? no" else out
-    pcs = "PC12" if mode == "mirror" else ("PC11, PC18" if "masked" in what else "PC18")
+    pcs = ("PC12" if mode == "mirror" else ("PC11, PC37" if "masked" in what
+           else ("PC4, PC18" if "no row" in what else "PC18")))
     add(what, "core+api", "API", msg, chan, actor, mode, "none", out, pcs)
 for sub, chan, actor, out in [
     ("unread counted kinds", "issue:open", "human", "ok:200"),
@@ -231,6 +237,7 @@ add("GET messages", "core+api", "API", "message", "issue:open", "human", "mirror
 add("GET messages", "core+api", "API", "message", "issue:unknown", "human", "service", "none", "404", "PC2, PC46")
 add("GET messages", "core+api", "API", "message", "direct:member_member", "member_other", "service", "none", "403", "PC6, PC47")
 add("GET thread", "core+api", "API", "message_reply", "issue:open", "human", "service", "none", "ok:200", "PC5, PC46")
+add("GET thread", "core+api", "API", "sendmessage_moved", "issue:open", "human", "service", "none", "ok:200", "PC5")
 add("GET thread", "core+api", "API", "message_reply", "issue:open", "human", "mirror", "none", "ok:200", "PC12")
 add("GET thread", "core+api", "API", "message_unknown", "issue:open", "human", "service", "none", "404", "PC5")
 add("GET thread", "core+api", "API", "sendmessage_unplaced", "issue:open", "human", "service", "none", "400", "PC5")
