@@ -59,7 +59,7 @@ check("S9 delivery how is session/wake/manual, never sendmessage", "how IN ('ses
 check("S10 chat_mention has no item column and item mention makes no row", "item TEXT" not in D16[D16.index("CREATE TABLE chat_mention"):D16.index("CREATE TABLE chat_read")] and has(D16, "| an item (`Target::Item`) | **no row**"))
 check("S11 ChatSettings double option and Refusal.retry_after", has(D16, "Option<Option<T>>") and has(D16, "some_or_none") and has(D16, "pub retry_after: Option<i64>"))
 check("S12 Retry-After formula and three too_fast word forms", has(D16, "chat::wait(tx, user, channel, now)") and has(D16, "Too fast: wait N seconds (more than 60 messages a minute).") and has(D16, "Too fast in #{id}: wait N seconds."))
-check("S13 unread uses thread_read.last_read and given_to; muted total formula", has(D16, "number > chat_thread_read.last_read") and has(D16, "It is by `given_to`, never by `user`") and has(D16, "Σ `unread` of non-muted channels + Σ `mentions_unread` of muted channels"))
+check("S13 unread uses thread_read.last_chat/last_entry and given_to; muted total formula", has(D16, "`chat_thread_read.last_chat`") and has(D16, "`chat_thread_read.last_entry`") and "chat_thread_read.last_read" not in D16 and has(D16, "It is by `given_to`, never by `user`") and has(D16, "Σ `unread` of non-muted channels + Σ `mentions_unread` of muted channels"))
 check("S14 Done.notices set by handlers, Block none, flag empty for, 22 notice verbs", has(D16, "`Done` (`core/src/requests.rs`) gains `pub notices: Vec<chat::Notice>`") and has(D16, "`work::block` pushes none") and has(D16, "with no `for`: `{item} 受阻：{reason}` (no parenthesis)") and all(v in D16 for v in NOTICE_VERBS))
 check("S15 permissions: may/may_read, move PM only, claim PM/conductor, settings human+PM", has(D16, "`chat::may(tx, user, request) -> Result<()>`") and has(D16, "`chat::may_read(tx, user, channel) -> Result<()>`") and has(D16, "| `move` an unplaced mirror | no | yes | no | no | no |") and has(D16, "| `claim`, `sent`, `failed`, `retry`, `drop` | no | yes | no | yes (in-process) | no |") and has(D16, "| Channel settings (`thread_only`, `slow_seconds`) | yes | yes | no | no | no |"))
 check("S16 entry projection: file, answers; no 2a question; AskView chosen_text", has(D16, "file?: String") and has(D16, "chosen_text?: String") and has(D16, "Comment questions of 2a") and "question?: AskView" not in D16)
@@ -180,7 +180,11 @@ def edit_outcome(r):
     return table.get(what)
 
 def ask_outcome(r):
-    what = r[0]
+    what, actor, mode = r[0], r[5], r[6]
+    if what.endswith(" mirror mode") and what.startswith("decide "):
+        return "403" if actor in ("member", "pm") else "423"
+    if what.endswith(" mirror mode") and what.startswith("ask "):
+        return "423"
     t = {"ask 8 options": "ok:201", "ask 9 options": "400", "ask empty option": "400", "ask empty recommend": "ok:201",
          "ask unknown field": "400", "ask by human passed": "ok:201", "ask by pm passed": "ok:201",
          "ask by member waits": "ok:201:ask_delivery", "ask on reply": "ok:201",
@@ -195,7 +199,7 @@ def ask_outcome(r):
          "give two role mentions one row": "ok:200", "give by member": "403", "give by human": "403",
          "give in mirror mode": "423", "wake role line": "ok:line", "wake user line": "ok:line",
          "wake ask line": "ok:line", "give clears line": "ok:line", "ask delivery to PM": "ok:delivery_ask",
-         "ask delivery seen on give": "ok:delivery_seen"}
+         "ask delivery seen on give": "ok:delivery_seen", "ask delivery seen on withdraw": "ok:delivery_seen"}
     return t.get(what)
 
 def read_outcome(r):
@@ -212,7 +216,11 @@ def read_outcome(r):
              "read channel other's direct": "403", "read direct participant": "ok:200",
              "read thread withdrawn root": "ok:200", "read channel and thread": "400",
              "read following with channel": "400", "read up_to with thread": "400",
-             "read muted with neither": "400", "read thread unplaced root": "400"}
+             "read muted with neither": "400", "read thread unplaced root": "400",
+             "read keys top-level entry": "ok:200:key", "read keys reply entry": "ok:200:key",
+             "read keys unplaced": "400", "read keys group entry": "400", "read keys with channel": "400",
+             "read keys empty": "400", "read keys unknown": "404", "read keys other's direct": "403",
+             "read thread entry root": "ok:200"}
         return t.get(what)
     if what.startswith("unread "):
         t = {"unread counted kinds": "ok:200", "unread thread follower": "ok:200",
@@ -223,7 +231,7 @@ def read_outcome(r):
              "unread human agent-agent direct ask open": "ok:200:ask",
              "unread member watched set only": "ok:200:watched",
              "unread mentions by given_to only": "ok:200:given_to", "unread fence no row": "ok:200:0",
-             "unread own post cursor": "ok:200:own"}
+             "unread own post cursor": "ok:200:own", "unread entry reply by last_entry": "ok:200"}
         return t.get(what)
     return None
 
@@ -243,7 +251,11 @@ def settings_outcome(r):
 def delivery_outcome(r):
     what, actor, mode = r[0], r[5], r[6]
     if what.startswith("delivery ready "):
-        return "ok:digest" if what.endswith("user_new") else "ok:ready"
+        k = what[len("delivery ready "):]
+        return {"reply_human_member_root": "ok:reply_to_root", "reply_human_pm_root": "ok:user_at_once",
+                "reply_in_direct": "ok:direct_only"}.get(k, "ok:digest" if k == "user_new" else "ok:ready")
+    if what.endswith(" mirror mode"):
+        return "403" if actor in ("member", "human", "member_other") else "423"
     t = {"claim pending 20": "ok:200", "claim second claimer": "409", "claim expired 300s": "ok:200",
          "claim retired": "409", "claim by member": "403", "claim by human": "403", "claim in mirror": "423",
          "claim without token CLI": "401", "sent session wake manual": "ok:200", "sent expired": "409",
@@ -262,6 +274,8 @@ def delivery_outcome(r):
               "heard by told-from": "ok:line_gone", "not heard by read": "ok:line",
               "direct not channel word": "ok:no_line", "user word wake": "ok:line"}
         return t2[what[len("user word heard "):]]
+    if what == "CHAT masked unplaced via move":
+        return "ok:line_gone_after_move"
     if what.startswith("CHAT"):
         return "ok:no_line" if what == "CHAT retired not woken" else "ok:line"
     if what.startswith("mirror sender "):
@@ -278,6 +292,7 @@ def delivery_outcome(r):
                 "wbs dispatcher coach": "ok:member"}[what[len("mirror recipient "):]]
     if what.startswith("mirror row "):
         return {"mirror row text 16000 cut": "ok:truncated", "mirror row secret masked": "ok:hidden",
+                "mirror row unplaced masked": "ok:hidden_unplaced",
                 "mirror row edit refused": "400", "mirror row withdraw refused": "400",
                 "mirror row decide refused": "400"}[what]
     if what == "mirror never refused hooks off": return "ok:agent_works"
@@ -320,7 +335,7 @@ def scan_model(sample, strict):
 def derive(r):
     what, where, way, msg, chan, actor, mode, time, out, pc = r
     if what == "GET channel":
-        invalid = {"sprint:old_unknown", "foo:malformed", "issue:task_id_wrong_kind", "delivery:issue_wrong_kind", "direct:unsorted", "direct:self", "direct:unknown_user"}
+        invalid = {"sprint:old_unknown", "foo:malformed", "issue:task_id_wrong_kind", "issue:unknown", "delivery:issue_wrong_kind", "direct:unsorted", "direct:self", "direct:unknown_user"}
         return "404" if chan in invalid else "ok:200"
     if what == "GET channels list":
         if actor == "retired_member": return "401"
@@ -330,9 +345,19 @@ def derive(r):
     if what == "GET channels q": return "ok:200:empty" if chan.endswith(":none_matched") else "ok:200"
     if what == "list grouping order cap": return "ok:200"
     if what == "GET channel direct other's": return "ok:200" if actor == "human" else "403"
+    if what == "GET messages":
+        if chan == "issue:unknown": return "404"
+        if actor == "member_other": return "403"
+        return "ok:200"
+    if what == "GET thread":
+        if msg == "message_unknown": return "404"
+        if msg == "sendmessage_unplaced": return "400"
+        return "ok:200"
+    if what == "GET unplaced":
+        return "ok:200" if actor in ("pm", "conductor") else "403"
     if what.startswith("post "): return post_outcome(r)
     if what.startswith("edit ") or what.startswith("withdraw "): return edit_outcome(r)
-    if what.startswith(("ask ", "decide ", "give ", "wake role ", "wake user ", "wake ask ", "give clears")) or what in ("ask delivery to PM", "ask delivery seen on give"): return ask_outcome(r)
+    if what.startswith(("ask ", "decide ", "give ", "wake role ", "wake user ", "wake ask ", "give clears")) or what in ("ask delivery to PM", "ask delivery seen on give", "ask delivery seen on withdraw"): return ask_outcome(r)
     if what.startswith(("read ", "unread ", "GET unread", "GET inbox", "GET brief")): return read_outcome(r)
     if what.startswith(("settings ", "thread-only ")): return settings_outcome(r)
     if what.startswith(("delivery ", "claim ", "sent ", "failed ", "retry ", "drop ", "retire ", "outbox", "wake coalesce", "user word", "CHAT", "pm wake", "manual fallback", "mirror sender", "mirror recipient", "mirror row", "mirror never")):
@@ -386,6 +411,7 @@ def derive(r):
     if what.startswith("cli "):
         cmd = what[len("cli "):]
         if cmd == "inbox": return "401"
+        if cmd == "read keys": return "ok:200:key"
         if cmd == "send" or cmd == "reply": return "ok:201"
         if cmd in ("list", "show", "unread", "read", "edit", "withdraw", "give", "move", "settings", "outbox", "claim", "sent", "failed", "retry", "drop"): return "ok:200"
         if cmd == "short pm from human": return "ok:direct:human:shen-yan"
@@ -426,12 +452,73 @@ bcheck("PC2", "B1 channel_of validity and titles", channel_of("sprint:2027-01-02
        and channel_of("direct:lin-zhou:ye-qing") is not None and channel_of("direct:human:human") is None
        and channel_of("direct:shen-yan:lin-zhou") is None and channel_of("foo:1") is None,
        "computed tomorrow planned, computed directs, invalid forms 404")
-# B2 list cap and q semantics
-issues = [{"id": f"T{1000+i}", "title": f"x{i}", "assignee": "ye-qing" if i % 10 == 0 else None} for i in range(1000)]
-selected = issues[:50]
-bcheck("PC3 PC61", "B2 list cap 50, more, q by assignee", len(selected) == 50 and any(i["assignee"] == "ye-qing" for i in selected)
-       and len([i for i in issues if i["assignee"] == "ye-qing" or "T1444" in i["id"]]) >= 1,
-       "50 cap with more; q member = assignee")
+# B2 channel list: rank groups, cap 50, more, q over all issues (open and closed) by id, title and open assignee; all=1 open only; direct q filter
+def issue_rank(i, actor, asks_asked, asks_open, running_sprint):
+    if i.get("unread_mentions") or (actor == "pm" and i["id"] in asks_asked) or (actor == "human" and i["id"] in asks_open):
+        return 0
+    if i.get("unread", 0) > 0:
+        return 1
+    if i["id"] in running_sprint:
+        return 2
+    if i.get("in_work") or i.get("chat_24h"):
+        return 3
+    return 4
+def issue_matches_q(i, q):
+    q = q.strip().lower()
+    if q in i["id"].lower() or q in i["title"].lower():
+        return True
+    return any(a["until"] is None and any(q in a[k].lower() for k in ("id", "name", "role_label")) for a in i["assignees"])
+def list_issues(issues, actor="human", q=None, all_=False, asks_asked=(), asks_open=(), running_sprint=()):
+    if q is not None and q.strip():
+        hits = [i for i in issues if issue_matches_q(i, q)]
+        return hits[:50], len(hits) > 50
+    if all_:
+        hits = [i for i in issues if i["state"] not in ("done", "dropped")]
+        return hits[:50], len(hits) > 50
+    ranked = sorted(((issue_rank(i, actor, asks_asked, asks_open, running_sprint), i["id"], i) for i in issues), key=lambda t: (t[0], t[1]))
+    hits = [(rk, i) for rk, _id, i in ranked if rk < 4]
+    return [i for _rk, i in hits[:50]], len(hits) > 50
+def filter_directs(directs, q):
+    q = q.strip().lower()
+    return [d for d in directs if any(q in p[k].lower() for p in d["with"] for k in ("id", "name", "role_label"))]
+iss = [{"id": f"T{n}", "title": f"issue {n}", "state": "doing", "unread_mentions": True, "unread": 0,
+        "assignees": [], "in_work": False, "chat_24h": False} for n in range(1000, 1060)]
+t_open, more_open = list_issues(iss)
+pure = [
+    {"id": "T1", "title": "work only", "state": "doing", "unread_mentions": False, "unread": 0, "assignees": [], "in_work": True, "chat_24h": False},
+    {"id": "T2", "title": "sprint only", "state": "doing", "unread_mentions": False, "unread": 0, "assignees": [], "in_work": False, "chat_24h": False},
+    {"id": "T3", "title": "unread only", "state": "doing", "unread_mentions": False, "unread": 2, "assignees": [], "in_work": False, "chat_24h": False},
+    {"id": "T4", "title": "mention only", "state": "doing", "unread_mentions": True, "unread": 0, "assignees": [], "in_work": False, "chat_24h": False},
+    {"id": "T5", "title": "nothing", "state": "doing", "unread_mentions": False, "unread": 0, "assignees": [], "in_work": False, "chat_24h": False},
+]
+ordered, more_pure = list_issues(pure, running_sprint=("T2",))
+tail = {"id": "T2001", "title": "tail", "state": "doing", "unread_mentions": False, "unread": 0, "in_work": True, "chat_24h": False,
+        "assignees": [{"id": "ye-qing", "name": "叶青", "role_label": "Java 工程师", "until": None}]}
+closed_hit = {"id": "T2002", "title": "closed fix", "state": "done", "unread_mentions": False, "unread": 0, "in_work": False, "chat_24h": False,
+              "assignees": [{"id": "su-cheng", "name": "苏诚", "role_label": "Java 工程师", "until": 10}]}
+done_only = {"id": "T2002b", "title": "finished", "state": "done", "unread_mentions": False, "unread": 0, "in_work": False, "chat_24h": False, "assignees": []}
+all_iss = iss + [tail, closed_hit, done_only]
+q_id, _ = list_issues(all_iss, q="ye-qing")
+q_name, _ = list_issues(all_iss, q="叶青")
+q_role, _ = list_issues(all_iss, q="java 工程师")
+q_closed, _ = list_issues(all_iss, q="closed fix")
+q_closed_assignee, _ = list_issues(all_iss, q="苏诚")
+all_open, more_all = list_issues(all_iss, all_=True)
+dirs = [{"id": "direct:lin-zhou:ye-qing", "with": [{"id": "lin-zhou", "name": "林舟", "role_label": "运行时工程师"},
+                                                  {"id": "ye-qing", "name": "叶青", "role_label": "Java 工程师"}]}]
+bcheck("PC3 PC61", "B2 list order, cap 50, more, q by id/title/open assignee over all issues, all=1 open only, direct q",
+       len(iss) == 60 and len(t_open) == 50 and more_open and [i["id"] for i in ordered] == ["T4", "T3", "T2", "T1"]
+       and [i["id"] for i in q_id] == ["T2001"] and [i["id"] for i in q_name] == ["T2001"] and [i["id"] for i in q_role] == ["T2001"]
+       and [i["id"] for i in q_closed] == ["T2002"] and q_closed_assignee == []
+       and len(all_open) == 50 and more_all and all(i["state"] not in ("done", "dropped") for i in all_open)
+       and [d["id"] for d in filter_directs(dirs, "叶青")] == ["direct:lin-zhou:ye-qing"]
+       and filter_directs(dirs, "runtime-engineer") == []
+       and [d["id"] for d in filter_directs(dirs, "运行时工程师")] == ["direct:lin-zhou:ye-qing"]
+       and all(x in D16 for x in ("at most 50, `more: true` when some are left out",
+                                  "searches **all** issue channels (open and closed) by id, title and by a member holding an open assignment at any of its tasks (member id, name or role label)",
+                                  "filters the direct group by participant id, name or role label",
+                                  "`?all=1` lists every open issue (state not `done` or `dropped`) up to 50 with `more`")),
+       "60 mentions -> 50 + more; order mention, unread, sprint, work; q finds tail and closed by open assignee name/role, skips closed assignment")
 # B3 unread formula: reply read in thread leaves channel unread 0
 def unread(channel_direct, top_msgs, replies, last_chat, thread_last, follows, named, root_author, reader):
     n = 0
@@ -455,7 +542,16 @@ def unread_total(chans):
     return sum(0 if c["muted"] else c["unread"] for c in chans) + sum(c["mentions"] if c["muted"] else 0 for c in chans)
 bcheck("PC18", "B3 muted channel unread 0, mentions kept and counted once", unread_total([{"muted": True, "unread": 0, "mentions": 1}, {"muted": False, "unread": 3, "mentions": 1}]) == 4)
 # mentions by given_to only
-bcheck("PC18 PC22", "B3 mentions_unread by given_to, never user", 0 == 0 and "given_to = reader" in D16, "@user before give: user=human, given_to NULL")
+def mentions_unread(rows, reader):
+    return sum(1 for r in rows if r["given_to"] == reader and r["read_at"] is None and not r.get("withdrawn"))
+mrow = [{"user": "human", "given_to": None, "read_at": None}, {"user": "human", "given_to": "human", "read_at": None},
+        {"user": "human", "given_to": "human", "read_at": 5}, {"user": "lin-zhou", "given_to": "human", "read_at": None, "withdrawn": 3}]
+bcheck("PC18 PC22", "B3 mentions_unread by given_to, never user",
+       mentions_unread(mrow, "human") == 1
+       and mentions_unread(mrow + [{"user": "lin-zhou", "given_to": "lin-zhou", "read_at": None}], "lin-zhou") == 1
+       and mentions_unread(mrow + [{"user": "lin-zhou", "given_to": "lin-zhou", "read_at": None}], "human") == 1
+       and "It is by `given_to`, never by `user`" in D16,
+       "@user before give has user=human given_to NULL -> 0; after give given_to=human -> 1; read and withdrawn not counted")
 # B4 rate wait formula
 def wait_for(ats, L, now, slow=0, last=None):
     recent = sorted(a for a in ats if now - 60 < a <= now)
@@ -639,6 +735,122 @@ bcheck("PC58", "B23 hook install: by hand, install.sh folder only, install_test 
 bcheck("PC50 PC56 PC57", "B24 new direct, trial.py addresses, test lists", "`新私信` button" in D16 and "`/api/chat/channels/<id>`" in D16 and "`/api/chat/messages/<key>`" in D16 and "`web/e2e/sidebar.spec.ts:4`" in D16 and "`web/src/test/screens.test.tsx:155`" in D16 and "`web/src/test/screens.test.tsx:17`" in D16 and "`web/dev/trial.py` serves `/api/chat/unread`" in D16)
 # B25 skill lines
 bcheck("PC59", "B25 skill three lines and claims include SKILL.md", D16.count("- \"The chat of the board is also a command") == 1 and D16.count("- \"You speak in the channels") == 1 and D16.count("- \"A chat message changes no issue") == 1 and "`.claude/skills/pm-service/SKILL.md`" in D16)
+
+# B26 reply deliveries
+def deliveries_for_model(kind, author, chan_kind, root_author, named=()):
+    out = set()
+    def is_member(x): return x not in ("human", "pm")
+    if author == "human":
+        if chan_kind == "direct":
+            return {("other", "direct")}
+        if named:
+            out |= {(n, "mention") for n in named}
+        else:
+            out.add((PMID, "user"))
+        if kind == "reply":
+            if root_author == "pm":
+                pass
+            elif is_member(root_author):
+                out.add((root_author, "reply"))
+        return out
+    if author == "pm" or is_member(author):
+        if chan_kind == "direct":
+            out.add(("other", "direct"))
+        for n in named:
+            out.add((n, "mention"))
+        if kind == "reply" and chan_kind != "direct" and (root_author == "pm" or is_member(root_author)) and root_author != author:
+            out.add((root_author, "reply"))
+        return out
+    return out
+bcheck("PC31 PC32 PC33", "B26 reply deliveries: human reply to a member root gives reply + PM user; PM root user at once and no reply; direct only direct; member reply gives reply",
+       deliveries_for_model("reply", "human", "issue", "lin-zhou") == {("lin-zhou", "reply"), (PMID, "user")}
+       and deliveries_for_model("reply", "human", "issue", "lin-zhou", ("lin-zhou",)) == {("lin-zhou", "reply"), ("lin-zhou", "mention")}
+       and deliveries_for_model("reply", "human", "issue", "pm") == {(PMID, "user")}
+       and deliveries_for_model("reply", "human", "direct", "lin-zhou") == {("other", "direct")}
+       and deliveries_for_model("reply", "lin-zhou", "issue", "ye-qing") == {("ye-qing", "reply")}
+       and deliveries_for_model("reply", "pm", "issue", "lin-zhou") == {("lin-zhou", "reply")}
+       and deliveries_for_model("reply", "lin-zhou", "direct", "pm") == {("other", "direct")}
+       and "A reply in a thread of a non-direct channel, by the human, a member or the PM" in D16)
+# B27 read by keys
+class ReadState:
+    def __init__(self, last_chat=0, last_entry=0):
+        self.channel = {"chat": last_chat, "entry": last_entry}
+        self.thread = {}
+def apply_key(st, key, meta):
+    m = meta.get(key)
+    if m is None: return "404"
+    if m.get("unplaced"): return "400"
+    if m["type"] == "entry" and m.get("no_channel"): return "400"
+    if m.get("direct_other"): return "403"
+    if m["type"] == "top":
+        st.channel["chat"] = max(st.channel["chat"], m["n"])
+    elif m["type"] == "entry":
+        st.channel["entry"] = max(st.channel["entry"], m["n"])
+    elif m["type"] == "reply":
+        t = st.thread.setdefault(m["root"], {"chat": 0, "entry": 0, "following": 0})
+        t["chat"] = max(t["chat"], m["n"])
+    elif m["type"] == "entry_reply":
+        t = st.thread.setdefault(m["root"], {"chat": 0, "entry": 0, "following": 0})
+        t["entry"] = max(t["entry"], m["n"])
+    return "ok"
+meta = {"m77": {"type": "top", "n": 77}, "m70": {"type": "top", "n": 70}, "e5120": {"type": "entry", "n": 5120},
+        "m80": {"type": "reply", "root": "m77", "n": 80}, "e5125": {"type": "entry_reply", "root": "e5120", "n": 5125},
+        "m90": {"type": "top", "n": 90, "unplaced": True}, "e9": {"type": "entry", "n": 9, "no_channel": True},
+        "m88": {"type": "top", "n": 88, "direct_other": True}}
+st = ReadState(last_chat=70, last_entry=70)
+r1 = apply_key(st, "m77", meta); c1 = dict(st.channel)
+r2 = apply_key(st, "m70", meta); c2 = dict(st.channel)
+r3 = apply_key(st, "e5120", meta); c3 = dict(st.channel)
+r4 = apply_key(st, "m80", meta); t4 = dict(st.thread["m77"])
+r5 = apply_key(st, "e5125", meta); t5 = dict(st.thread["e5120"])
+r6 = apply_key(st, "m90", meta); r7 = apply_key(st, "e9", meta); r8 = apply_key(st, "m88", meta); r9 = apply_key(st, "m999", meta)
+bcheck("PC18 PC44", "B27 read by keys: forward only, top/entry/reply/entry_reply cursors, unplaced 400, group entry 400, other's direct 403, missing 404",
+       r1 == "ok" and c1 == {"chat": 77, "entry": 70} and r2 == "ok" and c2 == {"chat": 77, "entry": 70}
+       and r3 == "ok" and c3 == {"chat": 77, "entry": 5120} and r4 == "ok" and t4 == {"chat": 80, "entry": 0, "following": 0}
+       and r5 == "ok" and t5 == {"chat": 0, "entry": 5125, "following": 0}
+       and (r6, r7, r8, r9) == ("400", "400", "403", "404")
+       and all(x in D16 for x in ("{key} is not in a channel: pm chat move {key} <channel> first.",
+                                  "Give keys, or a channel or a thread, not both.",
+                                  "the root `e<r>`'s row gets `last_entry`",
+                                  "The answer's `marked` is the reader's `unread_total` before minus after")),
+       "m77 moves last_chat 70->77; m70 leaves 77; e5120 moves last_entry; m80 thread last_chat 80; e5125 thread last_entry 5125; refusals 400/400/403/404")
+bcheck("PC18 PC44", "B27 marked = unread_total before - after (never negative)",
+       max(0, 5 - 2) == 3 and max(0, 0 - 0) == 0 and max(0, 2 - 2) == 0 and has(D16, "`marked` is the reader's `unread_total` before minus after"),
+       "3 cleared of 5; 0 when nothing was unread")
+# B28 wake.rs line number and 6.1 order
+wake_lines = open(ROOT + "/tools/pm/core/src/wake.rs", encoding="utf-8").read().splitlines()
+kline = next(i + 1 for i, l in enumerate(wake_lines) if "const KINDS: [&str; 28]" in l)
+check("B28 wake.rs KINDS at line 213 and DESIGN names 213 not 214",
+      kline == 213 and "(line 213, `[&str; 28]` becomes `[&str; 30]`)" in D16 and "(line 214" not in D16, f"wake.rs:{kline}")
+pre16 = text[:a].splitlines()
+i_answer = next(i for i, l in enumerate(pre16) if l.startswith("| `ANSWER`, `MENTION` |"))
+i_chat = next(i for i, l in enumerate(pre16) if l.startswith("| `CHAT`, `CHAT-UNPLACED` |"))
+i_takeover = next(i for i, l in enumerate(pre16) if l.startswith("| `TAKEOVER` |"))
+check("B29 6.1 CHAT line after ANSWER, MENTION and before TAKEOVER; DESIGN says after ANSWER, MENTION",
+      i_answer < i_chat < i_takeover and "one line after `ANSWER`, `MENTION`" in D16 and "one line by `RESUME`" not in D16,
+      f"6.1 lines {i_answer+1} < {i_chat+1} < {i_takeover+1}")
+check("S31 read by keys in ReadChat, 16.2, prepare, apply and CLI; unplaced key refusal and marked",
+      has(D16, "keys?: [String]") and has(D16, "Give keys, or a channel or a thread, not both.")
+      and has(D16, "{key} is not in a channel: pm chat move {key} <channel> first.")
+      and has(D16, "`marked` is the reader's `unread_total` before minus after") and has(D16, "prints `marked N`")
+      and has(D16, "`ReadChat {keys}`") and has(D16, "A thread read knows only following."))
+check("S32 an ask's PM delivery is set seen by give, decision and withdrawal (16.5 + 16.10 chat_withdraw)",
+      has(D16, "by a decision on the ask and by the withdrawal of the ask")
+      and has(D16, "the message's PM `ask` delivery (reason `ask`), when the row is `pending`, `claimed` or `sent`, is set `seen` with `seen_at = now`"))
+check("S33 claim carries no how; how belongs to sent only",
+      has(D16, "`POST /api/chat/deliveries/claim {user}`") and has(D16, "| `pm chat claim <member>`; `pm chat sent")
+      and "claim {user, how?}" not in D16 and "`pm chat claim <member> [--how" not in D16 and has(D16, "`how` belongs to `sent` only"))
+check("S34 human reply to a member's thread root gets reply; PM root user at once; direct no reply row",
+      has(D16, "A reply in a thread of a non-direct channel, by the human, a member or the PM")
+      and has(D16, "When the human's reply answers the PM's own root there is no `reply` row")
+      and has(D16, "A reply in a direct channel makes no `reply` row"))
+check("S35 masked wake line counts a mirror in a channel only; unplaced counted by CHAT-UNPLACED and moved first",
+      has(D16, "in a channel (`channel IS NOT NULL`) that the PM has not yet read")
+      and has(D16, "An unplaced masked mirror is counted here too")
+      and has(D16, "An unplaced masked mirror is moved by `CHAT-UNPLACED`'s remedy first"))
+check("S36 PC45 has no 'channels' command; list/show/unread need no token; entry reply key uses last_entry",
+      "channels` need no token" not in PC["PC45"][2] and "`channels`" not in PC["PC45"][2]
+      and has(D16, "`list`, `show` and `unread` are reads and need no token") and has(D16, "an entry reply key its root's `last_entry`"))
 
 # ---------- PC rows and their tests ----------
 def test_in_table(tok):

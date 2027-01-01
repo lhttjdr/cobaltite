@@ -143,6 +143,20 @@ for sub, out in [("wake role line", "ok:line"), ("wake user line", "ok:line"), (
     add(sub, "core+wake", "CLI", "message_with_mention", "issue:open", "pm", "service", "none", out, "PC37")
 add("ask delivery to PM", "core", "API", "ask_asked", "issue:open", "pm", "service", "none", "ok:delivery_ask", "PC34, PC37")
 add("ask delivery seen on give", "core", "API", "ask_asked", "issue:open", "pm", "service", "none", "ok:delivery_seen", "PC36")
+add("ask delivery seen on withdraw", "core", "API", "ask_asked", "issue:open", "member", "service", "none", "ok:delivery_seen", "PC15, PC31, PC37")
+for sub, actor, msg in [
+    ("decide option", "human", "ask_open"), ("decide words", "human", "ask_open"),
+    ("decide both", "human", "ask_open"), ("decide out of range", "human", "ask_open"),
+    ("decide none", "human", "ask_open"), ("decide not ask", "human", "message"),
+    ("decide not passed", "human", "ask_asked"), ("decide answered", "human", "ask_answered"),
+    ("decide withdrawn", "human", "ask_withdrawn"), ("decide by member", "member", "ask_open"),
+    ("decide by pm", "pm", "ask_open"), ("decide asker human no delivery", "human", "ask_open_human_asked"),
+    ("decide asker pm delivery", "human", "ask_open_pm_asked"),
+]:
+    add(sub + " mirror mode", "core+api", "API", msg, "issue:open", actor, "mirror", "none",
+        "423" if actor == "human" else "403", "PC12, PC35" if actor == "human" else "PC12, PC35, PC47")
+for sub, actor in [("ask by member waits", "member"), ("ask by human passed", "human")]:
+    add(sub + " mirror mode", "core+api", "API", "none", "issue:open", actor, "mirror", "none", "423", "PC12, PC34")
 
 # E. read, unread
 for what, chan, actor, msg, out in [
@@ -155,6 +169,19 @@ for what, chan, actor, msg, out in [
     ("read all", "issue:open", "member", "message", "ok:200:all"),
     ("read keys top-level", "issue:open", "member", "message", "ok:200:key"),
     ("read keys reply", "issue:open", "member", "message_reply", "ok:200:key"),
+    ("read keys top-level entry", "issue:open", "member", "comment", "ok:200:key"),
+    ("read keys reply entry", "issue:open", "member", "comment_reply", "ok:200:key"),
+    ("read keys unplaced", "issue:open", "member", "sendmessage_unplaced", "400"),
+    ("read keys group entry", "group:open", "member", "comment", "400"),
+    ("read keys with channel", "issue:open", "member", "message", "400"),
+    ("read keys empty", "issue:open", "member", "message", "400"),
+    ("read keys unknown", "issue:open", "member", "message", "404"),
+    ("read keys other's direct", "direct:member_member", "member_other", "message", "403"),
+    ("read keys top-level mirror mode", "issue:open", "member", "message", "423"),
+    ("read keys reply mirror mode", "issue:open", "member", "message_reply", "423"),
+    ("read thread mirror mode", "issue:open", "member", "message_reply", "423"),
+    ("read all mirror mode", "issue:open", "member", "message", "423"),
+    ("read thread entry root", "issue:open", "member", "comment_reply", "ok:200"),
     ("read channel other's direct", "direct:member_member", "member_other", "message", "403"),
     ("read direct participant", "direct:member_member", "member", "message", "ok:200"),
     ("read thread withdrawn root", "issue:open", "member", "message_withdrawn", "200? no"),
@@ -182,6 +209,7 @@ for sub, chan, actor, out in [
     ("unread mentions by given_to only", "issue:open", "human", "ok:200:given_to"),
     ("unread fence no row", "issue:old_no_row", "human", "ok:200:0"),
     ("unread own post cursor", "issue:open", "member", "ok:200:own"),
+    ("unread entry reply by last_entry", "issue:open", "member", "ok:200"),
 ]:
     add(sub, "core+api+web", "API", "message", chan, actor, "service", "none", out, "PC4, PC18, PC54")
 add("GET unread", "core+api", "API", "message", "all_visible", "member", "mirror", "none", "ok:200:head", "PC12, PC54")
@@ -190,6 +218,23 @@ add("GET inbox", "core+api+cli", "API", "message", "watched", "member", "service
 add("GET inbox", "core+api+cli", "API", "message", "watched", "no_token", "service", "none", "401", "PC45")
 add("GET inbox 9 unread", "core+api+cli", "API", "message", "watched", "member", "service", "none", "ok:200:8+more", "PC44")
 add("GET brief chat", "core+api+cli", "API", "message", "watched", "member", "service", "none", "ok:200:section", "PC44")
+add("GET channel", "core+api", "API", "none", "issue:open", "human", "mirror", "none", "ok:200", "PC12")
+add("GET channel", "core+api", "API", "none", "issue:unknown", "human", "mirror", "none", "404", "PC2, PC12")
+add("GET messages", "core+api", "API", "message", "issue:open", "human", "service", "none", "ok:200", "PC46")
+add("GET messages", "core+api", "API", "message", "issue:open", "human", "mirror", "none", "ok:200", "PC12")
+add("GET messages", "core+api", "API", "message", "issue:unknown", "human", "service", "none", "404", "PC2, PC46")
+add("GET messages", "core+api", "API", "message", "direct:member_member", "member_other", "service", "none", "403", "PC6, PC47")
+add("GET thread", "core+api", "API", "message_reply", "issue:open", "human", "service", "none", "ok:200", "PC5, PC46")
+add("GET thread", "core+api", "API", "message_reply", "issue:open", "human", "mirror", "none", "ok:200", "PC12")
+add("GET thread", "core+api", "API", "message_unknown", "issue:open", "human", "service", "none", "404", "PC5")
+add("GET thread", "core+api", "API", "sendmessage_unplaced", "issue:open", "human", "service", "none", "400", "PC5")
+add("GET thread", "core+api", "API", "message_withdrawn", "issue:open", "human", "service", "none", "ok:200", "PC5")
+add("GET unplaced", "core+api", "API", "sendmessage_unplaced", "all", "pm", "service", "none", "ok:200", "PC29, PC46")
+add("GET unplaced", "core+api", "API", "sendmessage_unplaced", "all", "pm", "mirror", "none", "ok:200", "PC12")
+add("GET unplaced", "core+api", "API", "sendmessage_unplaced", "all", "human", "service", "none", "403", "PC47")
+add("GET unplaced", "core+api", "API", "sendmessage_unplaced", "all", "member", "service", "none", "403", "PC47")
+add("GET inbox", "core+api+cli", "API", "message", "watched", "member", "mirror", "none", "ok:200", "PC12, PC44")
+add("GET unread", "core+api", "API", "message", "all_visible", "human", "mirror", "none", "ok:200:head", "PC12, PC54")
 
 # F. settings and thread-only
 for sub, actor, chan, msg, out in [
@@ -232,11 +277,18 @@ for sub, actor, mode, out in [
     ("delivery keys empty", "pm", "service", "400"),
 ]:
     add(sub, "core+api+cli", "API", "delivery_pending", "delivery", actor, mode, "claim_300" if "expired" in sub else "none", out, "PC31, PC42, PC43, PC45")
+for sub, actor in [("claim pending 20", "conductor"), ("sent session wake manual", "pm"), ("failed with why", "conductor"),
+                   ("retry failed", "pm"), ("drop pending", "pm"), ("sent bad how", "pm")]:
+    add(sub + " mirror mode", "core+api+cli", "API", "delivery_pending", "delivery", actor, "mirror", "none", "423", "PC12, PC42, PC45")
+add("delivery ready reply_human_member_root", "core", "API", "message_reply", "issue:open", "human", "service", "none", "ok:reply_to_root", "PC31, PC32")
+add("delivery ready reply_human_pm_root", "core", "API", "message_reply", "issue:open", "human", "service", "none", "ok:user_at_once", "PC31, PC32")
+add("delivery ready reply_in_direct", "core", "API", "message_reply", "direct:human_member", "human", "service", "none", "ok:direct_only", "PC31, PC32")
 for sub, out in [("retire marks pending failed", "ok:200:failed"), ("retire marks claimed failed", "ok:200:failed"),
                  ("sent stays after retire", "ok:200:sent"), ("claim retired writes nothing", "409:nothing")]:
     add(sub, "core+api", "API", "delivery_pending", "delivery", "pm", "service", "none", out, "PC64")
 add("outbox read", "core+api+cli", "API", "delivery_pending", "delivery", "pm", "service", "none", "ok:200", "PC31, PC43")
 add("outbox read", "core+api+cli", "API", "delivery_pending", "delivery", "human", "service", "none", "403", "PC47")
+add("outbox read", "core+api+cli", "API", "delivery_pending", "delivery", "pm", "mirror", "none", "ok:200", "PC12, PC43")
 add("outbox in-process conductor", "core", "in-process", "delivery_pending", "delivery", "conductor", "service", "none", "ok:200", "PC42")
 for t, out in [("wake_59", "ok:wake"), ("wake_61", "ok:wake"), ("group_20", "ok:wake"), ("group_10000_chars", "ok:wake")]:
     add("wake coalesce and cap", "core", "API", "delivery_pending", "issue:open", "member", "service", t, out, "PC41")
@@ -249,6 +301,7 @@ for sub, out in [("CHAT for member no run", "ok:line"), ("CHAT for member open r
                  ("CHAT retired not woken", "ok:no_line")]:
     add(sub, "core+wake", "CLI", "delivery_pending" if "delivered" in sub or "former" in sub else "sendmessage", "delivery", "pm", "service", "none", out, "PC37, PC43")
 add("pm wake kinds order", "core+wake", "CLI", "sendmessage", "delivery", "pm", "service", "none", "ok:KINDS", "PC43")
+add("CHAT masked unplaced via move", "core+wake", "CLI", "sendmessage_unplaced_secret", "delivery", "pm", "service", "none", "ok:line_gone_after_move", "PC11, PC37, PC43")
 add("manual fallback deliver by hand", "core+cli", "CLI", "delivery_pending", "delivery", "pm", "service", "none", "ok:200", "PC43")
 
 # H. mentions scanner and rows
@@ -301,6 +354,7 @@ for sub, out in [("move unplaced by PM", "ok:200"), ("move placed", "409"), ("mo
     add("move mirror " + sub, "core+api+cli", "API", "sendmessage_unplaced", "issue:open", "pm" if "by member" not in sub and "by human" not in sub else ("member" if "by member" in sub else "human"), mode, "none", out, "PC29, PC43")
 add("mirror row text 16000 cut", "core", "API", "sendmessage", "direct:member_member", "member", "service", "none", "ok:truncated", "PC29")
 add("mirror row secret masked", "core", "API", "sendmessage_secret", "direct:member_member", "member", "service", "none", "ok:hidden", "PC11, PC29")
+add("mirror row unplaced masked", "core", "API", "sendmessage_unplaced_secret", "direct", "pm", "service", "none", "ok:hidden_unplaced", "PC11, PC29")
 add("mirror row edit refused", "core", "API", "sendmessage", "direct:member_member", "member", "service", "none", "400", "PC29")
 add("mirror row withdraw refused", "core", "API", "sendmessage", "direct:member_member", "member", "service", "none", "400", "PC29")
 add("mirror row decide refused", "core", "API", "sendmessage", "direct:member_member", "member", "service", "none", "400", "PC29")
@@ -362,6 +416,7 @@ for cmd, actor, out in [("list", "no_token", "ok:200"), ("show", "no_token", "ok
                         ("short sprint", "human", "ok:sprint:running"), ("#77 key", "human", "ok:m77")]:
     add("cli " + cmd, "cli", "CLI", "delivery_pending" if cmd in ("outbox", "claim", "sent", "failed", "retry", "drop") else "message", "chat", actor, "service", "none", out, "PC45" if cmd not in ("inbox", "read") else "PC44, PC45")
 add("cli chat_unread suffix once", "cli+server", "CLI", "message", "watched", "member", "service", "none", "ok:suffix", "PC44")
+add("cli read keys", "cli", "CLI", "message", "chat", "member", "service", "none", "ok:200:key", "PC44, PC45")
 add("cli brief section chat", "cli+server", "CLI", "message", "watched", "member", "service", "none", "ok:section", "PC44")
 add("cli exit codes", "cli", "CLI", "message", "issue:closed", "member", "service", "none", "ok:1/2/3", "PC45")
 for sub, out in [("list groups and unread", "ok"), ("new direct menu", "ok"), ("menu 聊天 mark", "ok"),

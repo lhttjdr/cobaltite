@@ -182,6 +182,22 @@ wake ask line	core+wake	CLI	message_with_mention	issue:open	pm	service	none	ok:l
 give clears line	core+wake	CLI	message_with_mention	issue:open	pm	service	none	ok:line	PC37
 ask delivery to PM	core	API	ask_asked	issue:open	pm	service	none	ok:delivery_ask	PC34, PC37
 ask delivery seen on give	core	API	ask_asked	issue:open	pm	service	none	ok:delivery_seen	PC36
+ask delivery seen on withdraw	core	API	ask_asked	issue:open	member	service	none	ok:delivery_seen	PC15, PC31, PC37
+decide option mirror mode	core+api	API	ask_open	issue:open	human	mirror	none	423	PC12, PC35
+decide words mirror mode	core+api	API	ask_open	issue:open	human	mirror	none	423	PC12, PC35
+decide both mirror mode	core+api	API	ask_open	issue:open	human	mirror	none	423	PC12, PC35
+decide out of range mirror mode	core+api	API	ask_open	issue:open	human	mirror	none	423	PC12, PC35
+decide none mirror mode	core+api	API	ask_open	issue:open	human	mirror	none	423	PC12, PC35
+decide not ask mirror mode	core+api	API	message	issue:open	human	mirror	none	423	PC12, PC35
+decide not passed mirror mode	core+api	API	ask_asked	issue:open	human	mirror	none	423	PC12, PC35
+decide answered mirror mode	core+api	API	ask_answered	issue:open	human	mirror	none	423	PC12, PC35
+decide withdrawn mirror mode	core+api	API	ask_withdrawn	issue:open	human	mirror	none	423	PC12, PC35
+decide by member mirror mode	core+api	API	ask_open	issue:open	member	mirror	none	403	PC12, PC35, PC47
+decide by pm mirror mode	core+api	API	ask_open	issue:open	pm	mirror	none	403	PC12, PC35, PC47
+decide asker human no delivery mirror mode	core+api	API	ask_open_human_asked	issue:open	human	mirror	none	423	PC12, PC35
+decide asker pm delivery mirror mode	core+api	API	ask_open_pm_asked	issue:open	human	mirror	none	423	PC12, PC35
+ask by member waits mirror mode	core+api	API	none	issue:open	member	mirror	none	423	PC12, PC34
+ask by human passed mirror mode	core+api	API	none	issue:open	human	mirror	none	423	PC12, PC34
 read channel latest	core+api	API	message	issue:open	human	service	none	ok:200	PC18, PC54
 read channel up_to	core+api	API	message	issue:open	member	service	none	ok:200	PC18, PC54
 read channel clamps	core+api	API	message	issue:open	member	service	none	ok:200:clamped	PC18, PC54
@@ -191,6 +207,19 @@ read thread unfollow	core+api	API	message_reply	issue:open	member	service	none	o
 read all	core+api	API	message	issue:open	member	service	none	ok:200:all	PC18, PC54
 read keys top-level	core+api	API	message	issue:open	member	service	none	ok:200:key	PC18, PC54
 read keys reply	core+api	API	message_reply	issue:open	member	service	none	ok:200:key	PC18, PC54
+read keys top-level entry	core+api	API	comment	issue:open	member	service	none	ok:200:key	PC18, PC54
+read keys reply entry	core+api	API	comment_reply	issue:open	member	service	none	ok:200:key	PC18, PC54
+read keys unplaced	core+api	API	sendmessage_unplaced	issue:open	member	service	none	400	PC18, PC54
+read keys group entry	core+api	API	comment	group:open	member	service	none	400	PC18, PC54
+read keys with channel	core+api	API	message	issue:open	member	service	none	400	PC18, PC54
+read keys empty	core+api	API	message	issue:open	member	service	none	400	PC18, PC54
+read keys unknown	core+api	API	message	issue:open	member	service	none	404	PC18, PC54
+read keys other's direct	core+api	API	message	direct:member_member	member_other	service	none	403	PC18, PC54
+read keys top-level mirror mode	core+api	API	message	issue:open	member	mirror	none	423	PC12, PC54
+read keys reply mirror mode	core+api	API	message_reply	issue:open	member	mirror	none	423	PC12, PC54
+read thread mirror mode	core+api	API	message_reply	issue:open	member	mirror	none	423	PC12, PC54
+read all mirror mode	core+api	API	message	issue:open	member	mirror	none	423	PC12, PC54
+read thread entry root	core+api	API	comment_reply	issue:open	member	service	none	ok:200	PC18, PC54
 read channel other's direct	core+api	API	message	direct:member_member	member_other	service	none	403	PC18, PC54
 read direct participant	core+api	API	message	direct:member_member	member	service	none	ok:200	PC18, PC54
 read thread withdrawn root	core+api	API	message_withdrawn	issue:open	member	service	none	ok:200	PC18, PC54
@@ -212,12 +241,30 @@ unread member watched set only	core+api+web	API	message	issue:open	member	servic
 unread mentions by given_to only	core+api+web	API	message	issue:open	human	service	none	ok:200:given_to	PC4, PC18, PC54
 unread fence no row	core+api+web	API	message	issue:old_no_row	human	service	none	ok:200:0	PC4, PC18, PC54
 unread own post cursor	core+api+web	API	message	issue:open	member	service	none	ok:200:own	PC4, PC18, PC54
+unread entry reply by last_entry	core+api+web	API	message	issue:open	member	service	none	ok:200	PC4, PC18, PC54
 GET unread	core+api	API	message	all_visible	member	mirror	none	ok:200:head	PC12, PC54
 GET unread	core+api	API	message	all_visible	human	service	none	ok:200:head	PC18, PC54
 GET inbox	core+api+cli	API	message	watched	member	service	none	ok:200	PC44
 GET inbox	core+api+cli	API	message	watched	no_token	service	none	401	PC45
 GET inbox 9 unread	core+api+cli	API	message	watched	member	service	none	ok:200:8+more	PC44
 GET brief chat	core+api+cli	API	message	watched	member	service	none	ok:200:section	PC44
+GET channel	core+api	API	none	issue:open	human	mirror	none	ok:200	PC12
+GET channel	core+api	API	none	issue:unknown	human	mirror	none	404	PC2, PC12
+GET messages	core+api	API	message	issue:open	human	service	none	ok:200	PC46
+GET messages	core+api	API	message	issue:open	human	mirror	none	ok:200	PC12
+GET messages	core+api	API	message	issue:unknown	human	service	none	404	PC2, PC46
+GET messages	core+api	API	message	direct:member_member	member_other	service	none	403	PC6, PC47
+GET thread	core+api	API	message_reply	issue:open	human	service	none	ok:200	PC5, PC46
+GET thread	core+api	API	message_reply	issue:open	human	mirror	none	ok:200	PC12
+GET thread	core+api	API	message_unknown	issue:open	human	service	none	404	PC5
+GET thread	core+api	API	sendmessage_unplaced	issue:open	human	service	none	400	PC5
+GET thread	core+api	API	message_withdrawn	issue:open	human	service	none	ok:200	PC5
+GET unplaced	core+api	API	sendmessage_unplaced	all	pm	service	none	ok:200	PC29, PC46
+GET unplaced	core+api	API	sendmessage_unplaced	all	pm	mirror	none	ok:200	PC12
+GET unplaced	core+api	API	sendmessage_unplaced	all	human	service	none	403	PC47
+GET unplaced	core+api	API	sendmessage_unplaced	all	member	service	none	403	PC47
+GET inbox	core+api+cli	API	message	watched	member	mirror	none	ok:200	PC12, PC44
+GET unread	core+api	API	message	all_visible	human	mirror	none	ok:200:head	PC12, PC54
 settings thread_only on	core+api+cli	API	none	issue:open	human	service	none	ok:200	PC16, PC62
 settings thread_only off	core+api+cli	API	none	issue:closed	pm	service	none	ok:200	PC16, PC62
 settings thread_only null default	core+api+cli	API	none	issue:closed	pm	service	none	ok:200	PC16, PC62
@@ -269,12 +316,22 @@ claim no user	core+api+cli	API	delivery_pending	delivery	pm	service	none	400	PC3
 claim unknown user	core+api+cli	API	delivery_pending	delivery	pm	service	none	404	PC31, PC42, PC43, PC45
 claim no pending	core+api+cli	API	delivery_pending	delivery	pm	service	none	409	PC31, PC42, PC43, PC45
 delivery keys empty	core+api+cli	API	delivery_pending	delivery	pm	service	none	400	PC31, PC42, PC43, PC45
+claim pending 20 mirror mode	core+api+cli	API	delivery_pending	delivery	conductor	mirror	none	423	PC12, PC42, PC45
+sent session wake manual mirror mode	core+api+cli	API	delivery_pending	delivery	pm	mirror	none	423	PC12, PC42, PC45
+failed with why mirror mode	core+api+cli	API	delivery_pending	delivery	conductor	mirror	none	423	PC12, PC42, PC45
+retry failed mirror mode	core+api+cli	API	delivery_pending	delivery	pm	mirror	none	423	PC12, PC42, PC45
+drop pending mirror mode	core+api+cli	API	delivery_pending	delivery	pm	mirror	none	423	PC12, PC42, PC45
+sent bad how mirror mode	core+api+cli	API	delivery_pending	delivery	pm	mirror	none	423	PC12, PC42, PC45
+delivery ready reply_human_member_root	core	API	message_reply	issue:open	human	service	none	ok:reply_to_root	PC31, PC32
+delivery ready reply_human_pm_root	core	API	message_reply	issue:open	human	service	none	ok:user_at_once	PC31, PC32
+delivery ready reply_in_direct	core	API	message_reply	direct:human_member	human	service	none	ok:direct_only	PC31, PC32
 retire marks pending failed	core+api	API	delivery_pending	delivery	pm	service	none	ok:200:failed	PC64
 retire marks claimed failed	core+api	API	delivery_pending	delivery	pm	service	none	ok:200:failed	PC64
 sent stays after retire	core+api	API	delivery_pending	delivery	pm	service	none	ok:200:sent	PC64
 claim retired writes nothing	core+api	API	delivery_pending	delivery	pm	service	none	409:nothing	PC64
 outbox read	core+api+cli	API	delivery_pending	delivery	pm	service	none	ok:200	PC31, PC43
 outbox read	core+api+cli	API	delivery_pending	delivery	human	service	none	403	PC47
+outbox read	core+api+cli	API	delivery_pending	delivery	pm	mirror	none	ok:200	PC12, PC43
 outbox in-process conductor	core	in-process	delivery_pending	delivery	conductor	service	none	ok:200	PC42
 wake coalesce and cap	core	API	delivery_pending	issue:open	member	service	wake_59	ok:wake	PC41
 wake coalesce and cap	core	API	delivery_pending	issue:open	member	service	wake_61	ok:wake	PC41
@@ -296,6 +353,7 @@ CHAT mirror flood	core+wake	CLI	sendmessage	delivery	pm	service	none	ok:line	PC3
 CHAT bad file	core+wake	CLI	sendmessage	delivery	pm	service	none	ok:line	PC37, PC43
 CHAT retired not woken	core+wake	CLI	sendmessage	delivery	pm	service	none	ok:no_line	PC37, PC43
 pm wake kinds order	core+wake	CLI	sendmessage	delivery	pm	service	none	ok:KINDS	PC43
+CHAT masked unplaced via move	core+wake	CLI	sendmessage_unplaced_secret	delivery	pm	service	none	ok:line_gone_after_move	PC11, PC37, PC43
 manual fallback deliver by hand	core+cli	CLI	delivery_pending	delivery	pm	service	none	ok:200	PC43
 mentions::scan @lin-zhou	core	API	message:strict	issue:open	member	service	none	ok:user:lin-zhou	PC19, PC24, PC65
 mentions::scan @林舟	core	API	message:strict	issue:open	member	service	none	ok:user:lin-zhou	PC19, PC24, PC65
@@ -377,6 +435,7 @@ move mirror move by human	core+api+cli	API	sendmessage_unplaced	issue:open	human
 move mirror move in mirror	core+api+cli	API	sendmessage_unplaced	issue:open	pm	mirror	none	423	PC29, PC43
 mirror row text 16000 cut	core	API	sendmessage	direct:member_member	member	service	none	ok:truncated	PC29
 mirror row secret masked	core	API	sendmessage_secret	direct:member_member	member	service	none	ok:hidden	PC11, PC29
+mirror row unplaced masked	core	API	sendmessage_unplaced_secret	direct	pm	service	none	ok:hidden_unplaced	PC11, PC29
 mirror row edit refused	core	API	sendmessage	direct:member_member	member	service	none	400	PC29
 mirror row withdraw refused	core	API	sendmessage	direct:member_member	member	service	none	400	PC29
 mirror row decide refused	core	API	sendmessage	direct:member_member	member	service	none	400	PC29
@@ -498,6 +557,7 @@ cli short B313	cli	CLI	message	chat	human	service	none	ok:delivery:B313	PC45
 cli short sprint	cli	CLI	message	chat	human	service	none	ok:sprint:running	PC45
 cli #77 key	cli	CLI	message	chat	human	service	none	ok:m77	PC45
 cli chat_unread suffix once	cli+server	CLI	message	watched	member	service	none	ok:suffix	PC44
+cli read keys	cli	CLI	message	chat	member	service	none	ok:200:key	PC44, PC45
 cli brief section chat	cli+server	CLI	message	watched	member	service	none	ok:section	PC44
 cli exit codes	cli	CLI	message	issue:closed	member	service	none	ok:1/2/3	PC45
 web list groups and unread	web	web	message	chat	human	service	none	ok	PC50, PC51, PC52, PC53, PC54, PC55, PC56, PC57
