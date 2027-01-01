@@ -88,9 +88,15 @@ impl Reader {
                 of.push(task.id.clone());
             }
         }
-        let roles = desk.rows("SELECT name FROM role ORDER BY rowid", &[])?;
+        let agents: HashMap<String, Fields> = desk
+            .rows("SELECT name, path, description, tools, model, skills FROM agent", &[])?
+            .into_iter()
+            .map(|r| (text(&r, "name").to_owned(), r))
+            .collect();
+        let roles = desk.rows("SELECT name, label, agent, builtin FROM role ORDER BY rowid", &[])?;
         let roles = roles.iter().map(|r| RoleRow {
             role: desk.role(text(r, "name")),
+            agent: agent_of(r, &agents),
             at_work: at_work.remove(text(r, "name")).unwrap_or_default(),
         });
         Ok(People {
@@ -98,6 +104,34 @@ impl Reader {
             head: desk.head(&open)?,
             people: self.members(&desk, seen, around.agents)?,
             epics: around.epics.all(),
+        })
+    }
+
+    /// `GET /api/roles/<role>`: the role, its agent metadata and its members, free first (DESIGN.md, 7.9, 9.8).
+    pub fn role_page(
+        &self,
+        id: &str,
+        around: &Around<'_>,
+        seen: &HashMap<String, i64>,
+    ) -> Result<RolePage> {
+        let all = self.people(around, seen)?;
+        let row = all
+            .roles
+            .into_iter()
+            .find(|r| r.role.id == id)
+            .ok_or_else(|| Refusal::new(Code::NotFound, format!("There is no role {id}.")))?;
+        let mut members: Vec<Member> = all
+            .people
+            .into_iter()
+            .filter(|m| m.role.id == id)
+            .collect();
+        members.sort_by_key(|m| m.state.as_deref() != Some("free"));
+        Ok(RolePage {
+            head: all.head,
+            role: row.role,
+            agent: row.agent,
+            at_work: row.at_work,
+            members,
         })
     }
 
@@ -270,5 +304,41 @@ impl Reader {
             })
             .collect::<Vec<_>>()
             .join("；")
+    }
+}
+
+/// The agent metadata of a role row: from its `agent` row, or from the `role` row alone when there is none (2.7).
+fn agent_of(role: &Fields, agents: &HashMap<String, Fields>) -> AgentInfo {
+    let name = text(role, "name");
+    let kind = role["agent"]
+        .as_str()
+        .map(str::to_owned)
+        .unwrap_or_else(|| name.to_owned());
+    let builtin = role["builtin"].as_i64() == Some(1);
+    let (path, description, tools, model, skills) = match agents.get(&kind).filter(|_| !builtin) {
+        Some(row) => {
+            let list = |column: &str| -> Option<Vec<String>> {
+                row[column]
+                    .as_str()
+                    .and_then(|t| serde_json::from_str::<Vec<String>>(t).ok())
+            };
+            (
+                row["path"].as_str().map(str::to_owned),
+                row["description"].as_str().map(str::to_owned),
+                list("tools"),
+                row["model"].as_str().map(str::to_owned),
+                list("skills").unwrap_or_default(),
+            )
+        }
+        None => (None, None, None, None, Vec::new()),
+    };
+    AgentInfo {
+        kind,
+        builtin,
+        path,
+        description,
+        tools,
+        model,
+        skills,
     }
 }

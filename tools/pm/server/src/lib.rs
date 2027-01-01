@@ -167,13 +167,31 @@ impl Service {
         }
         // A fault in one of them keeps no other back: it is told, and what was there before stays in force.
         let (mut loaded, mut faults) = (Vec::new(), Vec::new());
+        let mut words: Vec<String> = Vec::new();
         for request in load::from(&self.config.places.repository, &self.revision)? {
+            let is_roles = matches!(request, Request::LoadRoles { .. });
             match send(&self.store, who, None, &request) {
-                Ok(answer) => loaded.push(answer.id),
-                Err(refusal) => faults.push(refusal),
+                Ok(answer) => {
+                    if is_roles {
+                        self.say("AGENTS", None);
+                    }
+                    loaded.push(answer.id);
+                }
+                Err(refusal) => {
+                    if is_roles {
+                        let text = if refusal.details.is_empty() {
+                            refusal.message.clone()
+                        } else {
+                            refusal.details.join("; ")
+                        };
+                        self.say("AGENTS", Some(text));
+                    } else {
+                        words.push(refusal.message.clone());
+                    }
+                    faults.push(refusal);
+                }
             }
         }
-        let words: Vec<_> = faults.iter().map(|r| r.message.as_str()).collect();
         self.say("TYPES", (!words.is_empty()).then(|| words.join("; ")));
         if let Some(request) = load::workflow(&self.config.places.repository, &self.revision)? {
             let done = send(&self.store, who, None, &request);

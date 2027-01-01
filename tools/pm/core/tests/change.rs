@@ -120,6 +120,7 @@ impl Test {
             agents: &Agents(self.folder.path().join("projects")),
             epics: &Epics::default(),
             workflow_fault: None,
+            roles_fault: None,
             ledger: self.folder.path(),
             repository: self.folder.path(),
             tests: Default::default(),

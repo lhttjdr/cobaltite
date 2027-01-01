@@ -47,6 +47,16 @@ fn git(at: &Path, words: &[&str]) {
     );
 }
 
+/// Copies the repository's `.claude/agents` beside the files of `tools/pm`, as `main` has both (DESIGN.md, 2.7).
+fn copy_agents(own: &Path, repository: &Path) {
+    let source = own.join("../../.claude/agents");
+    let to = repository.join(".claude/agents");
+    std::fs::create_dir_all(&to).unwrap();
+    for file in std::fs::read_dir(source).unwrap().flatten().filter(|f| f.path().is_file()) {
+        std::fs::copy(file.path(), to.join(file.file_name())).unwrap();
+    }
+}
+
 /// The lines of `wake` but that of the members, who came a moment ago.
 fn without_people(wake: &Value) -> Vec<Value> {
     let all = wake["lines"].as_array().unwrap().iter();
@@ -77,6 +87,7 @@ impl Client {
         }
         let people = include_str!("../../core/tests/support/people.toml");
         std::fs::write(tools.join("people.toml"), people).unwrap();
+        copy_agents(&own, &repository);
         std::fs::create_dir_all(repository.join(".claude/ledger/selfcheck")).unwrap();
         git(folder.path(), &["init", "-q", "-b", "main", "repository"]);
         git(&repository, &["add", "."]);
@@ -362,7 +373,7 @@ async fn main_moves() {
     let wake = client.get("/api/wake").await.1;
     let lines = without_people(&wake);
     let kinds: Vec<_> = lines.iter().map(|l| &l["kind"]).collect();
-    assert_eq!(kinds, ["TYPES"]);
+    assert_eq!(kinds, ["AGENTS"]);
 }
 
 /// The four answers of the screens come over HTTP, each with its head; what is not known is refused with its name.
@@ -2311,4 +2322,477 @@ async fn the_words_of_a_text_lead_somewhere() {
     ] {
         assert_eq!(client.get(path).await.0, status, "{path}");
     }
+}
+
+/// C14 and C15: roles carry their agent, a role page has its members free first, and users carry role_agent/role_builtin.
+#[actix_web::test]
+async fn roles_and_their_agents_by_their_addresses() {
+    let client = Client::new();
+    let (status, people) = client.get("/api/people").await;
+    assert_eq!(status, 200);
+    let roles = people["roles"].as_array().unwrap();
+    assert_eq!(roles.len(), 21);
+    let runtime = roles.iter().find(|r| r["id"] == "runtime-engineer").unwrap();
+    assert_eq!(runtime["agent"]["type"], "runtime-engineer");
+    assert_eq!(runtime["agent"]["builtin"], json!(false));
+    assert_eq!(
+        runtime["agent"]["path"],
+        ".claude/agents/runtime-engineer.md"
+    );
+    assert_eq!(runtime["agent"]["tools"][0], "Read");
+    assert_eq!(runtime["agent"]["model"], Value::Null);
+    assert_eq!(
+        runtime["agent"]["skills"],
+        json!(["pm-service", "task-work", "ec2"])
+    );
+    let helper = roles.iter().find(|r| r["id"] == "helper").unwrap();
+    assert_eq!(
+        helper["agent"],
+        json!({
+            "type": "general-purpose", "builtin": true, "path": null, "description": null,
+            "tools": null, "model": null, "skills": [],
+        })
+    );
+    let pm = roles.iter().find(|r| r["id"] == "pm").unwrap();
+    assert_eq!(pm["agent"]["tools"], Value::Null);
+    assert_eq!(pm["agent"]["skills"], json!([]));
+    assert_eq!(people["head"]["roles_fault"], Value::Null);
+
+    let (status, page) = client.get("/api/roles/runtime-engineer").await;
+    assert_eq!(status, 200);
+    assert_eq!(page["role"]["id"], "runtime-engineer");
+    assert_eq!(page["agent"]["type"], "runtime-engineer");
+    let members = page["members"].as_array().unwrap();
+    assert!(!members.is_empty());
+    let mut other = false;
+    for member in members {
+        if member["state"] == "free" {
+            assert!(!other, "free first");
+        } else {
+            other = true;
+        }
+    }
+    assert_eq!(client.get("/api/roles/none-such").await.0, 404);
+    let (_, helper_page) = client.get("/api/roles/helper").await;
+    assert_eq!(helper_page["agent"]["builtin"], json!(true));
+    assert_eq!(helper_page["agent"]["type"], "general-purpose");
+    assert_eq!(helper_page["agent"]["path"], Value::Null);
+    // A role without a member is still there.
+    let (status, runner) = client.get("/api/roles/ec2-runner").await;
+    assert_eq!(status, 200);
+    assert_eq!(runner["agent"]["path"], ".claude/agents/ec2-runner.md");
+
+    let (_, users) = client.get("/api/users").await;
+    let list = users["users"].as_array().unwrap();
+    let agent = |id: &str| list.iter().find(|u| u["id"] == id).unwrap().clone();
+    let java = agent("java-a");
+    assert_eq!(
+        (&java["role"], &java["role_agent"], &java["role_builtin"]),
+        (&json!("java-engineer"), &json!("java-engineer"), &json!(false))
+    );
+    let helper_user = agent("helper-a");
+    assert_eq!(
+        (&helper_user["role_agent"], &helper_user["role_builtin"]),
+        (&json!("general-purpose"), &json!(true))
+    );
+    let human = agent("human");
+    assert_eq!(
+        (&human["role_agent"], &human["role_builtin"]),
+        (&Value::Null, &json!(false))
+    );
+}
+
+/// C14: while the files rule the role page gives active members no state and no since; the free group is empty.
+#[actix_web::test]
+async fn the_role_page_while_the_files_rule() {
+    let client = Client::new();
+    let ledger = client.folder.path().join("repository/.claude/ledger");
+    std::fs::create_dir_all(ledger.join("tasks/done")).unwrap();
+    let words = "---\nid: T0001\ntitle: A\nstate: todo\npriority: low\nsize: S\nestimate_h: 1\ndepends: []\n---\n\n## Brief\n\nx\n";
+    std::fs::write(ledger.join("tasks/T0001-a.md"), words).unwrap();
+    client.service.follow_the_files(true).unwrap().unwrap();
+    let (status, page) = client.get("/api/roles/runtime-engineer").await;
+    assert_eq!(status, 200);
+    assert_eq!(page["head"]["mode"], "mirror");
+    let members = page["members"].as_array().unwrap();
+    assert!(!members.is_empty());
+    for member in members {
+        if member["active"] == json!(true) {
+            assert_eq!(member["state"], Value::Null);
+            assert_eq!(member["since"], Value::Null);
+        } else {
+            assert_eq!(member["state"], "retired");
+        }
+    }
+    assert!(members.iter().all(|m| m["state"] != json!("free")));
+    let (_, people) = client.get("/api/people?role=runtime-engineer").await;
+    let ids: Vec<_> = members.iter().map(|m| m["id"].clone()).collect();
+    let expected: Vec<_> = people["people"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| m["id"].clone())
+        .collect();
+    assert_eq!(ids, expected, "the order of /api/people");
+}
+
+/// An ETag of a page, as a browser sends it back.
+macro_rules! ask_tag {
+    ($app:expr, $path:expr, $tag:expr) => {{
+        let mut asked = test::TestRequest::get()
+            .uri($path)
+            .insert_header(("Host", HOST));
+        let tag: Option<&str> = $tag;
+        if let Some(tag) = tag {
+            asked = asked.insert_header(("If-None-Match", tag));
+        }
+        let answer = test::call_service(&$app, asked.to_request()).await;
+        let tag = answer
+            .headers()
+            .get("ETag")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or_default()
+            .to_owned();
+        let status = answer.status().as_u16();
+        let body = test::read_body(answer).await;
+        let value: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
+        (status, tag, value)
+    }};
+}
+
+/// C10, C11, C12, C25: an agent file changed on main is taken up; a branch changes nothing; the tag follows roles_fault;
+/// look-alikes are ignored.
+#[actix_web::test]
+async fn agent_files_on_main_reload_and_a_branch_does_not() {
+    let client = Client::new();
+    let repository = client.folder.path().join("repository");
+    let file = repository.join(".claude/agents/runtime-engineer.md");
+    let original = std::fs::read_to_string(&file).unwrap();
+    client.service.look_at_main().unwrap(); // the first look takes what is there already
+    let changed = original.replace(
+        "Implements execution in Cobaltite:",
+        "New description of the runtime work:",
+    );
+    let app = test::init_service(App::new().configure(routes(client.service.clone()))).await;
+    let (before, tag) = {
+        let (status, tag, _) = ask_tag!(app, "/api/roles/runtime-engineer", None);
+        assert_eq!(status, 200);
+        (client.last_change().await, tag)
+    };
+    let (status, _, body) = ask_tag!(app, "/api/roles/runtime-engineer", Some(tag.as_str()));
+    assert_eq!(status, 304, "{body}");
+
+    // C10: only the agent file changed on main.
+    std::fs::write(&file, &changed).unwrap();
+    git(&repository, &["add", "."]);
+    git(&repository, &["commit", "-qm", "b"]);
+    client.service.look_at_main().unwrap();
+    assert_eq!(client.last_change().await, before + 1);
+    let (_, page) = client.get("/api/roles/runtime-engineer").await;
+    assert!(
+        page["agent"]["description"]
+            .as_str()
+            .unwrap()
+            .starts_with("New description of the runtime work:")
+    );
+    let (_, people) = client.get("/api/people").await;
+    let role = people["roles"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["id"] == "runtime-engineer")
+        .unwrap();
+    assert!(role["agent"]["description"]
+        .as_str()
+        .unwrap()
+        .starts_with("New description of the runtime work:"));
+    let (_, changes) = client.get("/api/changes?last=10").await;
+    let last = changes["changes"].as_array().unwrap().last().unwrap();
+    assert_eq!(last["verb"], "load_roles");
+    let fields = last["fields"].as_array().unwrap();
+    let agent = fields
+        .iter()
+        .find(|f| f["table"] == "agent" && f["key"]["name"] == "runtime-engineer")
+        .unwrap();
+    assert!(agent["before"]["description"]
+        .as_str()
+        .unwrap()
+        .starts_with("Implements execution in Cobaltite:"));
+    assert!(agent["after"]["description"]
+        .as_str()
+        .unwrap()
+        .starts_with("New description of the runtime work:"));
+    // Asked again with the old tag: the new answer.
+    let (status, new_tag, body) = ask_tag!(app, "/api/roles/runtime-engineer", Some(tag.as_str()));
+    assert_eq!(status, 200, "{body}");
+    assert_ne!(new_tag, tag);
+
+    // C11: a branch changes .claude/agents, not main.
+    git(&repository, &["checkout", "-qb", "other"]);
+    std::fs::write(
+        &file,
+        changed.replace(
+            "New description of the runtime work:",
+            "On a branch only:",
+        ),
+    )
+    .unwrap();
+    git(&repository, &["add", "."]);
+    git(&repository, &["commit", "-qm", "c"]);
+    let change = client.last_change().await;
+    client.service.look_at_main().unwrap();
+    assert_eq!(client.last_change().await, change);
+    let (_, page) = client.get("/api/roles/runtime-engineer").await;
+    assert!(page["agent"]["description"]
+        .as_str()
+        .unwrap()
+        .starts_with("New description of the runtime work:"));
+    git(&repository, &["checkout", "-q", "main"]);
+
+    // C25: look-alikes in .claude/agents are ignored.
+    std::fs::write(repository.join(".claude/agents/notes.txt"), "x").unwrap();
+    std::fs::write(repository.join(".claude/agents/README"), "x").unwrap();
+    std::fs::create_dir_all(repository.join(".claude/agents/sub")).unwrap();
+    std::fs::write(
+        repository.join(".claude/agents/sub/foo.md"),
+        "---\nname: foo\ndescription: x\n---\n",
+    )
+    .unwrap();
+    git(&repository, &["add", "."]);
+    git(&repository, &["commit", "-qm", "d"]);
+    client.service.look_at_main().unwrap();
+    let (_, people) = client.get("/api/people").await;
+    assert_eq!(people["roles"].as_array().unwrap().len(), 21);
+    assert_eq!(people["head"]["roles_fault"], Value::Null);
+    let wake = client.get("/api/wake").await.1;
+    assert!(without_people(&wake).is_empty(), "{wake}");
+}
+
+/// C2, C7, C9, C12: a drift of roles.toml and .claude/agents is told once in wake and head until a good load.
+#[actix_web::test]
+async fn a_roles_drift_is_told_until_a_good_load() {
+    let client = Client::new();
+    let repository = client.folder.path().join("repository");
+    let file = repository.join(".claude/agents/runtime-engineer.md");
+    let original = std::fs::read_to_string(&file).unwrap();
+    client.service.look_at_main().unwrap(); // the first look takes what is there already
+    let app = test::init_service(App::new().configure(routes(client.service.clone()))).await;
+    let (status, tag, _) = ask_tag!(app, "/api/people", None);
+    assert_eq!(status, 200);
+    let before = client.last_change().await;
+    let before_tables = {
+        let connection = rusqlite::Connection::open(client.folder.path().join("pm.db")).unwrap();
+        let count = |table: &str| -> i64 {
+            connection
+                .query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
+                .unwrap()
+        };
+        (count("role"), count("agent"))
+    };
+
+    std::fs::remove_file(&file).unwrap();
+    git(&repository, &["add", "-A"]);
+    git(&repository, &["commit", "-qm", "a role without its file"]);
+    assert!(client.service.look_at_main().is_err());
+    assert_eq!(client.last_change().await, before, "nothing was stored");
+    let expected = "tools/pm/roles.toml line 57: runtime-engineer runs as runtime-engineer, but .claude/agents/runtime-engineer.md is not there";
+    let (_, people) = client.get("/api/people").await;
+    assert_eq!(people["head"]["roles_fault"], expected);
+    let wake = client.get("/api/wake").await.1;
+    let lines = without_people(&wake);
+    assert_eq!(lines.len(), 1, "{wake}");
+    assert_eq!(
+        (
+            &lines[0]["kind"],
+            &lines[0]["item"],
+            &lines[0]["key"],
+            &lines[0]["since"],
+            &lines[0]["text"],
+        ),
+        (
+            &json!("AGENTS"),
+            &json!(""),
+            &json!(""),
+            &Value::Null,
+            &json!(expected)
+        )
+    );
+    // The roles and agents of before stay.
+    let connection = rusqlite::Connection::open(client.folder.path().join("pm.db")).unwrap();
+    let count = |table: &str| -> i64 {
+        connection
+            .query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
+            .unwrap()
+    };
+    assert_eq!((count("role"), count("agent")), before_tables);
+    // C12: a 304 with the old tag never hides the drift.
+    let (status, new_tag, body) = ask_tag!(app, "/api/people", Some(tag.as_str()));
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["head"]["roles_fault"], expected);
+    assert_ne!(new_tag, tag);
+
+    // A good set after a refused one clears the line and loads.
+    std::fs::write(
+        &file,
+        original.replace(
+            "Implements execution in Cobaltite:",
+            "Restored description of the runtime work:",
+        ),
+    )
+    .unwrap();
+    git(&repository, &["add", "."]);
+    git(&repository, &["commit", "-qm", "back"]);
+    client.service.look_at_main().unwrap();
+    assert_eq!(client.last_change().await, before + 1);
+    let (_, page) = client.get("/api/roles/runtime-engineer").await;
+    assert!(page["agent"]["description"]
+        .as_str()
+        .unwrap()
+        .starts_with("Restored description of the runtime work:"));
+    let (_, people) = client.get("/api/people").await;
+    assert_eq!(people["head"]["roles_fault"], Value::Null);
+    let wake = client.get("/api/wake").await.1;
+    assert!(without_people(&wake).is_empty(), "{wake}");
+    let (status, _, body) = ask_tag!(app, "/api/people", Some(new_tag.as_str()));
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["head"]["roles_fault"], Value::Null);
+}
+
+/// C22 and C24: the reads before the items; a roles drift beside good words and templates; and the first fault in item order.
+#[actix_web::test]
+async fn a_bad_machines_file_and_item_order_on_load() {
+    let client = Client::new();
+    let repository = client.folder.path().join("repository");
+    let app = test::init_service(App::new().configure(routes(client.service.clone()))).await;
+    let (_, tag, _) = ask_tag!(app, "/api/people", None);
+    // C24: machines.toml on main with a fault: the answer comes before any item.
+    let before = client.last_change().await;
+    std::fs::write(repository.join("tools/pm/machines.toml"), "cores = 0\n").unwrap();
+    git(&repository, &["add", "."]);
+    git(&repository, &["commit", "-qm", "bad machines"]);
+    let refused = client.service.load(&server()).unwrap_err();
+    assert!(refused.message.starts_with("machines.toml:"), "{refused}");
+    assert_eq!(client.last_change().await, before);
+    assert_eq!(client.get("/api/people").await.1["head"]["roles_fault"], Value::Null);
+    assert!(without_people(&client.get("/api/wake").await.1).is_empty());
+    git(&repository, &["rm", "-q", "tools/pm/machines.toml"]);
+    git(&repository, &["commit", "-qm", "no machines"]);
+
+    // C22: a roles drift beside a changed word and template: they load, roles stay, the answer is the roles fault.
+    let template = repository.join("tools/pm/templates/tool.toml");
+    let original_template = std::fs::read_to_string(&template).unwrap();
+    std::fs::write(
+        &template,
+        original_template.replace("progress = 40", "progress = 30"),
+    )
+    .unwrap();
+    let words = repository.join("tools/pm/private-words.txt");
+    let original_words = std::fs::read_to_string(&words).unwrap();
+    std::fs::write(&words, format!("{original_words}\nnot-a-secret-word\n")).unwrap();
+    let roles = repository.join("tools/pm/roles.toml");
+    let original_roles = std::fs::read_to_string(&roles).unwrap();
+    let omitted = original_roles
+        .lines()
+        .filter(|l| !l.starts_with("runtime-engineer ="))
+        .collect::<Vec<_>>()
+        .join("\n");
+    std::fs::write(&roles, &omitted).unwrap();
+    git(&repository, &["add", "."]);
+    git(&repository, &["commit", "-qm", "a drift beside good words"]);
+    let (status, answer) = client
+        .send(Method::POST, "/api/templates/load", json!({}))
+        .await;
+    let missing = "roles.toml: the role runtime-engineer is missing. It has users or a history: leave it in, and retire them.";
+    assert_eq!(
+        (status, &answer["error"], &answer["message"]),
+        (400, &json!("bad_request"), &json!(missing))
+    );
+    assert_eq!(answer["details"], json!([missing]));
+    // Words and template of the same main loaded; roles and agent rows stayed.
+    let connection = rusqlite::Connection::open(client.folder.path().join("pm.db")).unwrap();
+    let max_version = |name: &str, table: &str| -> i64 {
+        connection
+            .query_row(
+                &format!("SELECT max(version) FROM {table} WHERE name = ?1"),
+                [name],
+                |r| r.get(0),
+            )
+            .unwrap()
+    };
+    assert_eq!(max_version("roles", "setting"), 1);
+    assert_eq!(max_version("private-words", "setting"), 2);
+    assert_eq!(max_version("tool", "template"), 2);
+    assert_eq!(
+        connection
+            .query_row("SELECT count(*) FROM role", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        21
+    );
+    assert_eq!(
+        connection
+            .query_row("SELECT count(*) FROM agent", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        20
+    );
+    drop(connection);
+    let (_, people) = client.get("/api/people").await;
+    assert_eq!(people["head"]["roles_fault"], missing);
+    let wake = client.get("/api/wake").await.1;
+    let lines = without_people(&wake);
+    let agents = lines.iter().find(|l| l["kind"] == "AGENTS").unwrap();
+    assert_eq!(agents["text"], missing);
+    // Answering a page with the old tag shows the drift.
+    let (status, _, body) = ask_tag!(app, "/api/people", Some(tag.as_str()));
+    assert_eq!(status, 200, "{body}");
+
+    // A good load clears it.
+    std::fs::write(&roles, &original_roles).unwrap();
+    git(&repository, &["add", "."]);
+    git(&repository, &["commit", "-qm", "roles back"]);
+    let (status, loaded) = client
+        .send(Method::POST, "/api/templates/load", json!({}))
+        .await;
+    assert_eq!(status, 200, "{loaded}");
+    assert_eq!(loaded["loaded"][0], "roles");
+    let (_, people) = client.get("/api/people").await;
+    assert_eq!(people["head"]["roles_fault"], Value::Null);
+    assert!(without_people(&client.get("/api/wake").await.1).is_empty());
+
+    // Several items faulty: the first fault in the order roles, words, templates, workflow, epics, people; each in wake.
+    std::fs::write(&roles, "[set.x]\n").unwrap();
+    std::fs::write(&template, "name = \"tool\"\n").unwrap();
+    std::fs::write(
+        repository.join("tools/pm/workflow.toml"),
+        include_str!("../../workflow.toml").replacen("label = \"待办\"", "label = \"\"", 1),
+    )
+    .unwrap();
+    std::fs::write(
+        repository.join("tools/pm/epics.toml"),
+        "[issues]\nT0001 = \"none-such\"\n",
+    )
+    .unwrap();
+    std::fs::write(repository.join("tools/pm/people.toml"), "[[person]]\nid = \"x\"\n").unwrap();
+    git(&repository, &["add", "."]);
+    git(&repository, &["commit", "-qm", "everything wrong"]);
+    let (status, answer) = client
+        .send(Method::POST, "/api/templates/load", json!({}))
+        .await;
+    assert_eq!(status, 400, "{answer}");
+    assert!(answer["message"].as_str().unwrap().starts_with("roles.toml: "));
+    let wake = client.get("/api/wake").await.1;
+    let all: Vec<_> = wake["lines"].as_array().unwrap().iter().collect();
+    let kinds: Vec<_> = all
+        .iter()
+        .map(|l| l["kind"].as_str().unwrap().to_owned())
+        .collect();
+    for kind in ["AGENTS", "TYPES", "WORKFLOW", "EPICS", "PEOPLE"] {
+        assert!(kinds.contains(&kind.to_owned()), "{kind} in {kinds:?}");
+    }
+    let agents = all
+        .iter()
+        .find(|l| l["kind"] == "AGENTS")
+        .map(|l| (*l).clone())
+        .unwrap();
+    let people = client.get("/api/people").await.1;
+    assert_eq!(people["head"]["roles_fault"], agents["text"]);
 }

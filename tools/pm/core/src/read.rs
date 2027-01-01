@@ -420,6 +420,10 @@ impl Reader {
                 .map(|r| r.short.clone());
             user.insert("called".into(), json!(called));
             user.insert("role_label".into(), json!(label));
+            let role_name = text(user, "role");
+            let agent = role.map(|r| r.agent.clone().unwrap_or_else(|| role_name.clone()));
+            user.insert("role_agent".into(), json!(agent));
+            user.insert("role_builtin".into(), json!(role.is_some_and(|r| r.builtin)));
             let linked = !user["agent_id"].is_null();
             let agent = if linked {
                 agents.find(&text(user, "agent_id"))

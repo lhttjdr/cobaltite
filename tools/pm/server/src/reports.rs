@@ -25,9 +25,9 @@ impl Service {
         &self,
         what: impl FnOnce(&Reader, &Around<'_>) -> pm_core::Result<T> + Send + 'static,
     ) -> Result<T, Refused> {
-        let workflow_fault = {
+        let (workflow_fault, roles_fault) = {
             let own = self.own.lock().unwrap_or_else(PoisonError::into_inner);
-            own.get("WORKFLOW").cloned()
+            (own.get("WORKFLOW").cloned(), own.get("AGENTS").cloned())
         };
         let service = self.clone();
         let (config, path, now) = (self.config.clone(), self.path.clone(), self.now());
@@ -37,6 +37,7 @@ impl Service {
                 agents: &config.agents,
                 epics: &Epics::default(), // not shown here
                 workflow_fault,
+                roles_fault,
                 ledger: &config.places.ledger,
                 repository: &config.places.repository,
                 tests,

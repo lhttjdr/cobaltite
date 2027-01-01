@@ -111,6 +111,7 @@ impl World {
             agents: &self.agents,
             epics: &self.epics,
             workflow_fault: None,
+            roles_fault: None,
             ledger: &self.ledger,
             repository: &self.repository,
             tests: Default::default(),

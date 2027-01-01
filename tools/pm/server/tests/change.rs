@@ -25,6 +25,16 @@ fn git(at: &Path, words: &[&str]) {
     );
 }
 
+/// Copies the repository's `.claude/agents` beside the files of `tools/pm`, as `main` has both (DESIGN.md, 2.7).
+fn copy_agents(own: &Path, repository: &Path) {
+    let source = own.join("../../.claude/agents");
+    let to = repository.join(".claude/agents");
+    std::fs::create_dir_all(&to).unwrap();
+    for file in std::fs::read_dir(source).unwrap().flatten().filter(|f| f.path().is_file()) {
+        std::fs::copy(file.path(), to.join(file.file_name())).unwrap();
+    }
+}
+
 impl Page {
     fn new() -> Page {
         let folder = tempfile::tempdir().unwrap();
@@ -41,6 +51,7 @@ impl Page {
         }
         let people = include_str!("../../core/tests/support/people.toml");
         std::fs::write(tools.join("people.toml"), people).unwrap();
+        copy_agents(&own, &repository);
         git(folder.path(), &["init", "-q", "-b", "main", "repository"]);
         git(&repository, &["add", "."]);
         git(&repository, &["commit", "-qm", "a"]);

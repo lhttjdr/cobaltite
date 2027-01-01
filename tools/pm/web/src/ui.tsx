@@ -150,6 +150,7 @@ export function Loaded<T extends { head: Head }>({ query, children }: { query: U
         </p>
       )}
       {head.workflow_fault && <p className="stale">workflow.toml 有错，上一版继续有效：{head.workflow_fault}</p>}
+      {head.roles_fault && <p className="stale">roles.toml 或 .claude/agents 有错，上一版继续有效：{head.roles_fault}</p>}
       {children(query.data)}
     </>
   );

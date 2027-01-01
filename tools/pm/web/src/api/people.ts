@@ -23,14 +23,42 @@ export interface Member {
   in_file: boolean;
 }
 
+/** What the agent of a role is, from `.claude/agents/<type>.md` on `main` (DESIGN.md 2.7, 7.9). */
+export interface AgentInfo {
+  type: string;
+  builtin: boolean;
+  path: string | null;
+  description: string | null;
+  /** Null: all tools; empty: no tools. */
+  tools: string[] | null;
+  /** Null: the model of the session. */
+  model: string | null;
+  skills: string[];
+}
+
+/** A role with its agent and the tasks at which somebody of it works whose name nobody knows. */
+export interface RoleRow extends Named {
+  agent: AgentInfo;
+  at_work: string[];
+}
+
 /** `GET /api/people`: also those who left. */
 export interface People {
   head: Head;
   people: Member[];
-  /** In their order; also those without a member. `at_work`: tasks at which somebody of the role works whose name nobody knows. */
-  roles: (Named & { at_work: string[] })[];
+  /** In their order; also those without a member. */
+  roles: RoleRow[];
   /** 大目标, for 擅长. */
   epics: Named[];
+}
+
+/** `GET /api/roles/<role>`: one role, its agent metadata and its members, free first (7.9). */
+export interface RolePage {
+  head: Head;
+  role: Named;
+  agent: AgentInfo;
+  at_work: string[];
+  members: Member[];
 }
 
 /** `GET /api/people/<id>`: the page of a member. A list which the server does not have is null, and says so. */
@@ -58,4 +86,8 @@ export const useTeam = () => useQuery({ ...people, select: teamOf, refetchInterv
 export const useMember = (id: string) => {
   const path = `/api/people/${encodeURIComponent(id)}`;
   return useQuery(live(path, () => get<MemberPage>(path)));
+};
+export const useRole = (id: string) => {
+  const path = `/api/roles/${encodeURIComponent(id)}`;
+  return useQuery(live(path, () => get<RolePage>(path)));
 };

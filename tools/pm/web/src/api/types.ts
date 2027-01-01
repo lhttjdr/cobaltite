@@ -51,6 +51,10 @@ workflow: number,
  */
 workflow_fault: string | null, 
 /**
+ * What is wrong with `roles.toml` or `.claude/agents` on `main`; the roles before stay in force (2.7).
+ */
+roles_fault: string | null, 
+/**
  * So many issues are done and not pushed.
  */
 not_pushed: number, notices: Array<Notice>, };

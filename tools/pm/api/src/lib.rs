@@ -16,6 +16,13 @@ pub struct Actor {
     pub run: Option<String>,
 }
 
+/// A file of `.claude/agents` on `main`: its path and its whole text (DESIGN.md, 2.7).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct AgentFile {
+    pub path: String,
+    pub text: String,
+}
+
 macro_rules! requests {
     ($($(#[$doc:meta])* $name:ident $verb:literal { $($field:ident: $type:ty),* $(,)? })*) => {
         /// Each request that changes something. There is no other way to change anything.
@@ -37,8 +44,8 @@ macro_rules! requests {
 }
 
 requests! {
-    /// `roles.toml`, whole.
-    LoadRoles "load_roles" { text: String }
+    /// `roles.toml`, whole; `agents`: the top-level `.md` files of `.claude/agents` on `main` (2.7).
+    LoadRoles "load_roles" { text: String, agents: Option<Vec<AgentFile>> }
     /// Something is done about a test machine (6.3). `delivery`: `b307`; `size`: cores.
     Machine "machine" { act: MachineAct, machine: Option<String>, delivery: Option<String>, size: Option<i64>, problem: Option<i64>, why: Option<String> }
     LoadTemplate "load_template" { text: String }

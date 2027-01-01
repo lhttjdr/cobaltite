@@ -31,6 +31,16 @@ fn git(at: &Path, words: &[&str]) {
     assert!(done.status.success(), "{words:?}: {done:?}");
 }
 
+/// Copies the repository's `.claude/agents` beside the files of `tools/pm`, as `main` has both (DESIGN.md, 2.7).
+fn copy_agents(own: &Path, repository: &Path) {
+    let source = own.join("../../.claude/agents");
+    let to = repository.join(".claude/agents");
+    std::fs::create_dir_all(&to).unwrap();
+    for file in std::fs::read_dir(source).unwrap().flatten().filter(|f| f.path().is_file()) {
+        std::fs::copy(file.path(), to.join(file.file_name())).unwrap();
+    }
+}
+
 /// Answers at this socket until the test is over.
 fn serve(socket: TcpListener, service: Service) {
     std::thread::spawn(move || {
@@ -62,6 +72,7 @@ impl World {
         }
         let people = include_str!("../../core/tests/support/people.toml");
         std::fs::write(repository.join("tools/pm/people.toml"), people).unwrap();
+        copy_agents(&own, &repository);
         std::fs::create_dir_all(repository.join(".claude/ledger/selfcheck")).unwrap();
         std::fs::create_dir_all(repository.join("docs")).unwrap();
         let doc =
@@ -767,4 +778,75 @@ fn few_lines_of_many_hits() {
         "{page}"
     );
     assert!(world.done("page docs/7.md --all").contains("增量编译"));
+}
+
+/// C23: `pm template load` prints a roles drift as the message and the other details with two spaces, exits 1, and stores
+/// nothing of the roles item; with `--json` the refusal stands on stdout too.
+#[test]
+fn template_load_prints_a_roles_drift_and_succeeds_after() {
+    let world = World::new();
+    let hello = world.done("hello pm");
+    let token = hello.split_whitespace().last().unwrap().to_owned();
+    let repository = world.folder.path().join("repository");
+    let agents = repository.join(".claude/agents");
+    let file = agents.join("runtime-engineer.md");
+    let original = std::fs::read_to_string(&file).unwrap();
+    std::fs::remove_file(&file).unwrap();
+    std::fs::write(
+        agents.join("foo.md"),
+        "---\nname: foo\ndescription: x\n---\n",
+    )
+    .unwrap();
+    git(&repository, &["add", "-A"]);
+    git(&repository, &["commit", "-qm", "drift"]);
+    let before = world.last_change();
+    let words = split(&format!("-t {token} template load"));
+    let (code, out, err) = world.pm(&words, "");
+    let details = [
+        ".claude/agents/foo.md: this agent belongs to no role in roles.toml",
+        "tools/pm/roles.toml line 57: runtime-engineer runs as runtime-engineer, but .claude/agents/runtime-engineer.md is not there",
+    ];
+    assert_eq!(code, 1, "{out}{err}");
+    assert_eq!(out, "");
+    assert_eq!(err, format!("{}\n  {}\n", details[0], details[1]));
+    assert_eq!(world.last_change(), before, "nothing of the roles item stored");
+
+    let json_words = split(&format!("-t {token} --json template load"));
+    let (code, out, err) = world.pm(&json_words, "");
+    assert_eq!(code, 1);
+    let refusal: Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(refusal["error"], "bad_request");
+    assert_eq!(refusal["message"], details[0]);
+    assert_eq!(refusal["details"], json!(details));
+    assert_eq!(err, format!("{}\n  {}\n", details[0], details[1]));
+    assert_eq!(world.last_change(), before);
+
+    std::fs::write(&file, original).unwrap();
+    std::fs::remove_file(agents.join("foo.md")).unwrap();
+    git(&repository, &["add", "-A"]);
+    git(&repository, &["commit", "-qm", "good"]);
+    let (code, out, err) = world.pm(&words, "");
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(
+        out.starts_with("from main: roles, private-words,"),
+        "{out}"
+    );
+}
+
+/// C15: `pm person show` prints the agent type right after the first line, `（内置）` for a built-in; `pm team` has none.
+#[test]
+fn person_show_prints_the_agent_type() {
+    let world = World::new();
+    let (code, out, err) = world.pm(&split("person show helper-a"), "");
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(
+        out.lines().nth(1) == Some("  agent general-purpose（内置）"),
+        "{out}"
+    );
+    let (_, out, _) = world.pm(&split("person show java-a"), "");
+    assert_eq!(out.lines().nth(1), Some("  agent java-engineer"), "{out}");
+    let (_, out, _) = world.pm(&split("person show human"), "");
+    assert!(!out.contains("agent "), "{out}");
+    let (_, out, _) = world.pm(&split("team --all"), "");
+    assert!(!out.contains("agent "), "{out}");
 }

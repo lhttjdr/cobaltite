@@ -39,6 +39,16 @@ fn git(at: &Path, words: &[&str]) -> String {
     String::from_utf8_lossy(&done.stdout).trim().to_owned()
 }
 
+/// Copies the repository's `.claude/agents` beside the files of `tools/pm`, as `main` has both (DESIGN.md, 2.7).
+fn copy_agents(own: &Path, repository: &Path) {
+    let source = own.join("../../.claude/agents");
+    let to = repository.join(".claude/agents");
+    fs::create_dir_all(&to).unwrap();
+    for file in fs::read_dir(source).unwrap().flatten().filter(|f| f.path().is_file()) {
+        fs::copy(file.path(), to.join(file.file_name())).unwrap();
+    }
+}
+
 impl World {
     /// T0001: its study passed, the design is to be written. T0002: its code is in review. T0003: through. T0004: blocked. T0005: not begun.
     fn new() -> World {
@@ -60,6 +70,7 @@ impl World {
         }
         let people = include_str!("../../core/tests/support/people.toml");
         fs::write(repository.join("tools/pm/people.toml"), people).unwrap();
+        copy_agents(&own, &repository);
         let ledger = repository.join(".claude/ledger");
         fs::create_dir_all(ledger.join("tasks/done")).unwrap();
         for (id, state) in [

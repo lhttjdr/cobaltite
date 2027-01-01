@@ -141,3 +141,27 @@ role = "merge-tester"
 id = "wen-qing"
 name = "文清"
 role = "docs-writer"
+[[person]]
+id = "pei-ning"
+name = "裴宁"
+role = "task-investigator"
+[[person]]
+id = "lu-qing"
+name = "陆青"
+role = "task-investigator"
+[[person]]
+id = "qiao-an"
+name = "乔安"
+role = "procobol-engineer"
+[[person]]
+id = "tao-ran"
+name = "陶然"
+role = "feasibility-checker"
+[[person]]
+id = "lin-shu"
+name = "林舒"
+role = "internal-designer"
+[[person]]
+id = "bai-lu"
+name = "白露"
+role = "design-reviewer"

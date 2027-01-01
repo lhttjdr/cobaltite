@@ -66,4 +66,4 @@ merge-tester = { label = "合并测试员", short = "merge", set = "author" }
 manual-researcher = { label = "手册研究员", short = "manual", set = "author" }
 docs-writer = { label = "文档工程师", short = "docs", set = "author" }
 ec2-runner = { label = "测试机操作员", short = "ec2", set = "author" }
-helper = { label = "助手", short = "helper", set = "helper" }
+helper = { label = "助手", short = "helper", set = "helper", agent = "general-purpose", builtin = true }

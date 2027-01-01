@@ -12,7 +12,7 @@ import { IssuePage, TaskPage } from "./issue";
 import { KnowledgePage } from "./knowledge";
 import { LoadPage } from "./load";
 import { PathPage } from "./path";
-import { MemberPageView, PeoplePage } from "./people";
+import { MemberPageView, PeoplePage, RolePageView } from "./people";
 import { PoolPage } from "./pool";
 import { ReturnsPage } from "./returns";
 import { KINDS, type SearchFilter, SearchPage } from "./search";
@@ -58,6 +58,7 @@ const cost = createRoute({ getParentRoute: () => root, path: "/cost", validateSe
 const pool = createRoute({ getParentRoute: () => root, path: "/pool", component: PoolPage });
 const people = createRoute({ getParentRoute: () => root, path: "/people", component: PeoplePage });
 const member = createRoute({ getParentRoute: () => root, path: "/people/$id", component: MemberPageView });
+const role = createRoute({ getParentRoute: () => root, path: "/role/$role", component: RolePageView });
 const pages = createRoute({ getParentRoute: () => root, path: "/pages", component: KnowledgePage });
 const search = createRoute({
   getParentRoute: () => root,
@@ -86,7 +87,7 @@ const load = createRoute({ getParentRoute: () => root, path: "/load", component:
 const critical = createRoute({ getParentRoute: () => root, path: "/path", component: PathPage });
 const wbs = createRoute({ getParentRoute: () => root, path: "/wbs", component: WbsPage });
 
-export const routeTree = root.addChildren([home, board, backlog, issue, task, file, commit, start, time, burn, burnup, daily, flow, returned, ages, estimates, load, critical, wbs, cost, pool, people, member, pages, page, search, workflow]);
+export const routeTree = root.addChildren([home, board, backlog, issue, task, file, commit, start, time, burn, burnup, daily, flow, returned, ages, estimates, load, critical, wbs, cost, pool, people, member, role, pages, page, search, workflow]);
 export const router = createRouter({ routeTree, scrollRestoration: true });
 
 declare module "@tanstack/react-router" {

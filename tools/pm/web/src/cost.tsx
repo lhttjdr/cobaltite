@@ -149,7 +149,7 @@ function Body({ c }: { c: Cost }) {
               <tbody>
                 {c.roles.map((r) => (
                   <tr key={r.id}>
-                    <td>{r.label ?? SESSIONS[r.id] ?? (r.id === "general-purpose" ? "没有指定角色" : r.id)}</td>
+                    <td>{r.label ?? SESSIONS[r.id] ?? r.id}</td>
                     <td className="num">{r.agents}</td>
                     <td className="num">{tokens(r.output)}</td>
                   </tr>

@@ -145,7 +145,7 @@ fn what_only_the_service_has_goes_with_it() {
         },
         agents: pm_core::Agents::default(),
     });
-    test.done("server", Request::LoadRoles { text: ROLES.into() });
+    test.done("server", Request::LoadRoles { text: ROLES.into(), agents: None });
     test.done("server", load_people());
     for text in [TEMPLATE, PLAIN, DOCS, DELIVERY, SPRINT] {
         test.done("server", Request::LoadTemplate { text: text.into() });

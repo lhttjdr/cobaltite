@@ -27,9 +27,9 @@ export function By({ by, role }: { by: string | null; role: Named | null }) {
   return role?.id ? <RoleName id={role.id}>{role.label}</RoleName> : (role?.label ?? by);
 }
 
-/** Where only the role is known: its members. */
+/** Where only the role is known: the page of the role. */
 export const RoleName = ({ id, children }: { id: string; children: string }) => (
-  <Link to="/people" hash={id} title="看这个角色的成员">
+  <Link to="/role/$role" params={{ role: id }} title="看这个角色的页">
     {children}
   </Link>
 );

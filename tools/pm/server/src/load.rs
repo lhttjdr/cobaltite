@@ -1,6 +1,6 @@
 //! Roles, words and templates, only as they are committed on `main`: what an agent writes in its worktree has no effect.
 
-use pm_api::{Code, Refusal, Request};
+use pm_api::{AgentFile, Code, Refusal, Request};
 use pm_core::Template;
 use pm_core::machines::Limits;
 use std::path::Path;
@@ -38,9 +38,47 @@ pub fn limits(repository: &Path, revision: &str) -> Result<Option<Limits>, Refus
     Limits::parse(&git(repository, &["show", &format!("{revision}:{path}")])?).map(Some)
 }
 
-/// Changes with every file of the folder on `main`.
+/// Changes with every file of the folder on `main`, and with the agent files of `.claude/agents` (2.7).
 pub fn state(repository: &Path, revision: &str) -> Result<String, Refusal> {
-    git(repository, &["rev-parse", &format!("{revision}:{FOLDER}")])
+    let tools = git(repository, &["rev-parse", &format!("{revision}:{FOLDER}")])?;
+    // Not on `main`: no error, just another id than any good load.
+    let agents = git(
+        repository,
+        &["rev-parse", &format!("{revision}:.claude/agents")],
+    )
+    .unwrap_or_else(|_| "-".into());
+    Ok(format!("{} {}", tools.trim(), agents.trim()))
+}
+
+/// The top-level `.md` files of `.claude/agents` on `main`; none when the folder is absent (2.7).
+fn agent_files(repository: &Path, revision: &str) -> Result<Vec<AgentFile>, Refusal> {
+    let listing = match git(repository, &["ls-tree", revision, ".claude/agents/"]) {
+        Ok(listing) => listing,
+        Err(_) => return Ok(Vec::new()),
+    };
+    let mut paths: Vec<String> = Vec::new();
+    for line in listing.lines() {
+        let Some((meta, path)) = line.split_once('\t') else {
+            continue;
+        };
+        let kind = meta.split_whitespace().nth(1);
+        if kind != Some("blob") {
+            continue;
+        }
+        let Some(name) = path.strip_prefix(".claude/agents/") else {
+            continue;
+        };
+        if !name.contains('/') && name.ends_with(".md") && name.len() > 3 {
+            paths.push(path.to_owned());
+        }
+    }
+    paths.sort();
+    let mut files = Vec::new();
+    for path in paths {
+        let text = git(repository, &["show", &format!("{revision}:{path}")])?;
+        files.push(AgentFile { path, text });
+    }
+    Ok(files)
 }
 
 /// 大目标 and the issues of each, as text; None when `main` has no such file yet.
@@ -83,6 +121,7 @@ pub fn from(repository: &Path, revision: &str) -> Result<Vec<Request>, Refusal> 
     let mut requests = vec![
         Request::LoadRoles {
             text: show(&format!("{FOLDER}/roles.toml"))?,
+            agents: Some(agent_files(repository, revision)?),
         },
         Request::LoadWords {
             text: show(&format!("{FOLDER}/private-words.txt"))?,

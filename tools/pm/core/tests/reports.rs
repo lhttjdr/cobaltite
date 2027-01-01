@@ -184,6 +184,7 @@ impl World {
             agents: &self.agents,
             epics: &self.epics,
             workflow_fault: None,
+            roles_fault: None,
             ledger,
             repository: &self.repository,
             tests: Default::default(),
@@ -222,6 +223,23 @@ fn machine(id: &str, since: i64, load: Option<f64>) -> Sample {
 
 fn ids(runs: &[Run]) -> Vec<&str> {
     runs.iter().map(|r| r.of.id.as_str()).collect()
+}
+
+/// C20: cost by role reads the role of the loaded roles for an old `general-purpose` record, never 没有指定角色.
+#[test]
+fn cost_by_role_reads_the_role_of_the_loaded_roles() {
+    let mut w = World::new(&[], &[]);
+    w.report(1, Some(0.0), vec![]);
+    w.counts(
+        "a1",
+        "general-purpose",
+        &[],
+        &[("2026-12-31 10:00", json!(1), 20)],
+    );
+    let cost = w.cost(None);
+    let role = cost.roles.iter().find(|r| r.id == "helper").unwrap();
+    assert_eq!(role.label.as_deref(), Some("助手"));
+    assert!(cost.roles.iter().all(|r| r.id != "general-purpose"));
 }
 
 #[test]

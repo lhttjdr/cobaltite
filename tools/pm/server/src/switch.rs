@@ -121,6 +121,7 @@ impl Service {
             agents: &self.config.agents,
             epics: &Epics::default(),
             workflow_fault: None,
+            roles_fault: None,
             ledger: &self.config.places.ledger,
             repository: &self.config.places.repository,
             tests,

@@ -30,8 +30,8 @@ pub(crate) fn apply(
     request: &Request,
 ) -> Result<Done> {
     match request {
-        Request::LoadRoles { text } => {
-            permissions::load(tx, text)?;
+        Request::LoadRoles { text, agents } => {
+            permissions::load(tx, text, agents.as_deref())?;
             keep_version(tx, who, "setting", "roles", text)
         }
         Request::LoadTemplate { text } => load_template(tx, who, text),
