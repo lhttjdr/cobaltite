@@ -1,16 +1,18 @@
-pool-run: took i-02c2adf9610d80acd: held for it: load 25 of 96, 0 runs
-commit   ok        0 s
-text     ok       17 s
-check    ok        1 s
-clippy   ok       21 s
-rules    ok       15 s
-results  ok      119 s
+pool-run: waiting, place 2: 1 machine full, 1 machine held for b310speed; before it: b311-fastinit
+pool-run: took i-080b1e9fad9866f98: emptiest of 1: load 89 of 96, 2 runs
+pool-run: b311-pr starts from the build of none
+commit   ok        1 s
+text     ok        9 s
+check    ok       62 s
+clippy   ok       53 s
+rules    ok       34 s
+results  ok      317 s
 
-precheck of 4bf6445d6 against aac62680f: ok (212 s)
+precheck of 3b7fd2434 against 12c03f706: ok (483 s)
   commit ok, text ok, check ok, clippy ok, rules ok, results ok
   without the tests of the changed crates (--no-tests)
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
-  run results: 65784 programs, 64520 of them in the list, 62 changed, 1 vary by the list, in 107 s
+  run results: 65789 programs, 64520 of them in the list, 62 changed, 1 vary by the list, in 255 s
   run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 2 FUJITSU, 85 GC, 5 HITACHI, 1 HITACHI64, 3955 IBM, 13 ISO:1985, 1196 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 2 MF:VC-9.0, 12 RM
   run results: left out, a dialect which is not known: 1 IBM:6.5, 11 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2, MF:VC-8.0, MF:VC-9.0, MF:VC-10.0, MF:VC-11.0, MF:VC-12.0,, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF, 1 MF:VC-9.0-PU3, 1 MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0
   run results: left out, a dialect without rules: 715 ISO, 876 ISO:2002, 74 ISO:2014, 16 ISO:2023
@@ -53,41 +55,28 @@ precheck of 4bf6445d6 against aac62680f: ok (212 s)
   run results: apps/cobaltite-cli/tests/directive_cases.txt: 1 gone, 40 new, 1022 programs before and 1066 now: other texts
   run results: apps/cobaltite-cli/tests/java_names.rs::the_guide_on_names_of_classes: 1 gone, 1 new, 2 programs before and 2 now: other texts
   run results: 36 lines on what is gone and new, by test, are in /home/ubuntu/t/tmp/run-results-by-test.txt
-  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/compile.rs::locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf409 (15c334856)
-  run gives another result, as told: 54 programs of apps/cobaltite-cli/tests/user_function_cases.rs (15c334856)
-  run gives another result, as told: 1 programs of crates/cobaltite-interp/tests/options.rs::ibm_rest_of_area_released (5e29308fb)
-  run gives another result, as told: 3 programs of crates/cobaltite-java/tests/files_and_calls.rs::undefined_passed_and_released (5e29308fb)
-  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/checks_cases.txt::CHK-152 (50afee04b)
-  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/checks_cases.txt::CHK-153 (50afee04b)
-  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/checks_cases.txt::CHK-154 (50afee04b)
-look at again:
-  calls.tsv CALLS-1160: some of its programs say `no` for java
-  calls.tsv CALLS-1910: some of its programs say `no` for java
-  calls.tsv CALLS-1778: some of its programs say `no` for java
-  calls.tsv CALLS-1987: what_a_call_would_take_from_a_program_prototype_is_uca037_hrlhlhdpf602_hrlhlhpdfx02 goes only run: is what the row has from it tested for compiled, java?; some of its programs say `no` for java
-  calls.tsv CALLS-1988: some of its programs say `no` for java
-  calls.tsv CALLS-1989: some of its programs say `no` for java
-  calls.tsv CALLS-1990: severe_beside_a_program_prototype_hrcdrhcdir7k goes only run: is what the row has from it tested for compiled, java?
-  calls.tsv CALLS-1995: some of its programs say `no` for java
-  calls.tsv CALLS-2002: some of its programs say `no` for java
-  calls.tsv CALLS-2007: an_unknown_convention_of_a_program_prototype_hrlhlhdpf602_hrlhlhpdf205 goes only run: is what the row has from it tested for compiled, java?
-  data-descriptions.tsv DAT-966: ibm_has_no_pointer_in_move goes only run: is what the row has from it tested for compiled, java, check?
-  data-descriptions.tsv DAT-970: eib_through_own_records_apr_pages_38_39 goes only run: is what the row has from it tested for compiled?
-  exit-status.tsv EXS-004: some of its programs say `no` for java
-  exit-status.tsv EXS-070: some of its programs say `no` for java
-  exit-status.tsv EXS-076: some of its programs say `no` for compiled
-  mf-display-numbers.tsv MDN-073: some of its programs say `no` for java
-  move-arithmetic.tsv NUM-781: options goes only run: is what the row has from it tested for compiled?
-  unknown-contents.tsv UKC-070: ibm_rest_of_area_passed_by_call goes only run: is what the row has from it tested for compiled, java?
-  unknown-contents.tsv UKC-115: ibm_rest_of_area_passed_to_a_routine_which_is_not_executed goes only run: is what the row has from it tested for compiled, java?
-  apps/cobaltite-cli/tests/conditions.rs:269: reads a file of the repository, and the test searches for \n: a checkout on Windows has CR LF, so take replace("\r\n", "\n") of it
-  apps/cobaltite-cli/tests/graph_inclusions.rs:902: reads a file of the repository, and the test searches for \n: a checkout on Windows has CR LF, so take replace("\r\n", "\n") of it
-  apps/cobaltite-cli/tests/address_cases.txt:7229: a status of 128 or more: Windows gives the whole return code, others its low 8 bits
-  apps/cobaltite-cli/tests/call_cases.txt:20287: a status of 128 or more: Windows gives the whole return code, others its low 8 bits
-  apps/cobaltite-cli/tests/exit_status_cases.txt:2: a status of 128 or more: Windows gives the whole return code, others its low 8 bits
-  apps/cobaltite-cli/tests/file_cases.txt:35896: a status of 128 or more: Windows gives the whole return code, others its low 8 bits
-  apps/cobaltite-cli/tests/library_memory_cases.txt:10499: a status of 128 or more: Windows gives the whole return code, others its low 8 bits
-  apps/cobaltite-cli/tests/linkage_part_cases.txt:3144: a status of 128 or more: Windows gives the whole return code, others its low 8 bits
-  apps/cobaltite-cli/tests/name_letters_cases.txt:512: a status of 128 or more: Windows gives the whole return code, others its low 8 bits
-  apps/cobaltite-cli/tests/three_ways/results.tsv: d2e968ad4 makes this list anew, as that of a batch: Results of run of delivery 310
-pool-run: sccache: Compile requests 44 Cache hits 0 Cache misses 0 Non-cacheable calls 44 
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/compile.rs::locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf409 (15c334856, before this branch)
+    apps/cobaltite-cli/tests/compile.rs::locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf409 (MF)
+  run gives another result, as told: 54 programs of apps/cobaltite-cli/tests/user_function_cases.rs (15c334856, before this branch)
+    apps/cobaltite-cli/tests/user_function_cases.rs::conditions_and_order (MF), 5 programs
+    apps/cobaltite-cli/tests/user_function_cases.rs::conditions_and_order (MF:VC-12.0), 5 programs
+    apps/cobaltite-cli/tests/user_function_cases.rs::conditions_and_order (MF:VC-2.3-U2), 5 programs
+    apps/cobaltite-cli/tests/user_function_cases.rs::evaluate_without_points (MF), 4 programs
+    apps/cobaltite-cli/tests/user_function_cases.rs::evaluate_without_points (MF:VC-12.0), 4 programs
+    apps/cobaltite-cli/tests/user_function_cases.rs::evaluate_without_points (MF:VC-2.3-U2), 4 programs
+    apps/cobaltite-cli/tests/user_function_cases.rs::groups_as_results (MF)
+    apps/cobaltite-cli/tests/user_function_cases.rs::groups_as_results (MF:VC-12.0)
+    apps/cobaltite-cli/tests/user_function_cases.rs::groups_as_results (MF:VC-2.3-U2)
+    apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet (MF), 19 programs
+    apps/cobaltite-cli/tests/user_function_cases.rs::what_a_called_program_can_change (MF), 5 programs
+  run gives another result, as told: 1 programs of crates/cobaltite-interp/tests/options.rs::ibm_rest_of_area_released (5e29308fb, before this branch)
+    crates/cobaltite-interp/tests/options.rs::ibm_rest_of_area_released (IBM)
+  run gives another result, as told: 3 programs of crates/cobaltite-java/tests/files_and_calls.rs::undefined_passed_and_released (5e29308fb, before this branch)
+    crates/cobaltite-java/tests/files_and_calls.rs::undefined_passed_and_released (IBM), 3 programs
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/checks_cases.txt::CHK-152 (50afee04b, before this branch)
+    apps/cobaltite-cli/tests/checks_cases.txt::CHK-152 (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/checks_cases.txt::CHK-153 (50afee04b, before this branch)
+    apps/cobaltite-cli/tests/checks_cases.txt::CHK-153 (MF)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/checks_cases.txt::CHK-154 (50afee04b, before this branch)
+    apps/cobaltite-cli/tests/checks_cases.txt::CHK-154 (IBM)
+pool-run: sccache: Compile requests 1184 Cache hits 597 Cache misses 5 Non-cacheable calls 565 

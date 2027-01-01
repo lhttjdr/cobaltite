@@ -35,3 +35,5 @@ sprint: 2027-01-01
 ## Result
 
 ## Notes for others
+
+- 2027-01-01 11:15 runtime-engineer: starting speed fix; local check + pool build/measure planned

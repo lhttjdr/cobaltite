@@ -46,7 +46,10 @@ Slices 3 and 4 of studies/T1143.md, which no task had. `F (X)` is refused today 
 - 2027-01-01 06:57 internal-designer: design submitted, 5b3fbeeb8c. Links need nothing (rule 3 of T1339), so slices a and b are one design, 5 h of code. Found while trying: an EXTERNAL record which a contained unit describes again has another area number, and can_share says "not the same" (9 or 10 without a word); solved in is_reached, the other callers of can_share in held.rs not looked at. Found on t1339 already, not in this task: data of a class object beside a function which calls a program that enters another method by INVOKE, `OI + CALLER (ZX)`, 16 or 15 by the order (programs/ob_calls*.cbl). CALL ... AS BY CONTENT with DEPENDING ON to a JUSTIFIED parameter as long as the least length runs today and shows the first characters whatever the count is: left as it is (cj_2).
 - 2027-01-01 06:01 internal-designer: read study, points, page and code of T1339 at 897ee3514. Rule 3 of T1339 has no owners any more, so traps 2 and 6 of the study fall away (nothing of kept_links is left). Throwaway tree for trials in ~/.cobaltite/scratch-moved/t1338-design.
 
+- 2027-01-01 11:22 runtime-engineer: continuing after T1406 code submitted (cb8d256493). First run of user_function_cases on t1338s3a: places_of_arguments red only for MUF-440 ot_cd_fix, which cannot run (a program with COMMUNICATION SECTION is refused by run.communication); removed that case and named the CD item in row MUF-440. micro_focus_prototypes 47/47, ir lib 29/29. MUT control copy t1338s3actl prepared; guide en/zh/ja already in the tree.
+
 ## Time
+- 2027-01-01 11:15 → (open) runtime-engineer (code, slice 3a; T1406 code submitted first)
 - 2027-01-01 08:01 → 2027-01-01 08:06 internal-designer (5 min, with T1406)
 - 2027-01-01 07:01 → 2027-01-01 07:56 internal-designer (55 min)
 - 2027-01-01 05:57 → 2027-01-01 06:57 internal-designer (60 min)

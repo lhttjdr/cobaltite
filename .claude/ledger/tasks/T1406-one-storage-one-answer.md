@@ -30,11 +30,13 @@ sprint: 2027-01-01
 
 - 2027-01-01 08:55 runtime-engineer: code and tests committed, 20b3e81ea8 on t1338, behind the join of batch310 (07ad625399) c7669ce691. Green: shared_storage_cases (the new rows), graph_cases 69/69, user_function_cases (3 tests of it), uses 55/55. P17: DAT001 and DAT003 do not change in 14 programs for each of four dialects; DAT010 is told less, as with SAME RECORD AREA (SHS-250, guide). Not done: precheck, controls.log, selfcheck, submit.
 
+- 2027-01-01 11:15 runtime-engineer: cb8d256493 submitted for code. Precheck against 4b96e0153d ok (commit, text, check, clippy, rules, results, tests; 814 s). tests-for list 21 commands green after one guide test corrected for seven blocks (user_function_cases.rs); logs tests.log, precheck.log, sweep-*.log in selfcheck/T1406-logs.
+
 - 2027-01-01 10:29 runtime-engineer: correction cb8d256493 on t1338 (the code return of 1baac7ae76): ItemEntry (area description and item) for every comparison of an area with an item number or name (P18 search fix, shared/held/when/looked_at/pointers/statements/java); P19 ISO 1985 changes for an EXTERNAL record or file described again (4000 twice, END, no point; GnuCOBOL unchanged), design/guide/rows; P20 MOVE T (K) TO N G1: 33 twice (main 33 then 35), design/guide/rows; rows SHS-251, 252 and 16 new cases; sweep 25 statements x 21 ways x 13 dialects against main on pool: 63 differences, all told (T1406: initialize/unstring/movesendergroup/sum/sum2 for EXTERNAL ways; batch310: MF exit 3->255 and RM string-subscripts message). Tests to run: tests-for list and precheck.
 
 ## Time
 
-- 2027-01-01 10:05 → 2027-01-01 10:29 runtime-engineer (code correction; T1406)
+- 2027-01-01 10:05 → 2027-01-01 11:15 runtime-engineer (code correction; T1406)
 - 2027-01-01 08:16 → 2027-01-01 09:33 runtime-engineer (code; from 09:10 with T1338 beside it while tests waited)
 
 ## Result

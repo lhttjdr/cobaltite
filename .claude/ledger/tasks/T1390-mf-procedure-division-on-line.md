@@ -23,6 +23,8 @@ sprint: 2027-01-01
 
 ## Log
 
+- 2027-01-01 11:16 internal-designer: P23 rows are in 22cf1b5034 on t1390 (design only: design/program-structure.md, design/cases/program-structure.tsv STR-419 to STR-425, guide source-units.md en/zh/ja, evidence README#the-options-paragraph; docs tests green, selfcheck/T1390-logs/docs-p23.log; proof whole). OPTIONS is a header only in GnuCOBOL (grammar manual 5.3 p. 55; cobc 3.2 measured) and ISO 2002+: behind AUTHOR in area A the comment ends and the paragraph is read; MF, IBM, ISO 1985, RM/ACU/NonStop/ILE have no OPTIONS paragraph and refuse with the page as today. Bare OPTIONS. takes one period; behind the program name the same; SPECIAL-NAMES/SOURCE-COMPUTER/OBJECT-COMPUTER/REPOSITORY with clauses run as on a line of its own; REPORT. refused, REPORT SECTION. runs. Trials in selfcheck/T1390-logs/p23.log. For a4fd7f30 (grammar-engineer): the rows are there.
+
 - 2027-01-01 10:42 grammar-engineer: P22 corrected and submitted for code review. 371dbddf04 on t1390: is_level_number takes 78, lowerLevel excludes 01, 1, 77, 78, so typeBodyStart/levelNumber match 78 in metadata anyPart; the two omitted...SectionHeader marks use levelNumber. Cases STR-404 for MF, GnuCOBOL, RM/COBOL and ACUCOBOL-GT with --rules GC show 5; 12 HIGH STREET and 77 HILL ROAD stay as STR-413. Row STR-404 and guide source-units.md (en, zh, ja) name level 78. Tests 756 passed 0 failed (44 binaries), golden full 3 passed, precheck 371dbddf0 against ade2e3756 ok (275 s, --no-tests); logs in selfcheck/T1390-logs/. P23 waits for the fresh internal-designer's rows (none in design/ at 371dbddf04); PM asked.
 
 - 2027-01-01 10:13 grammar-engineer: correcting the code review points: P22 (level 78 behind AUTHOR is a part of the program, not text) and P23 when the design rows are there; WIP of the previous session read (`| 78` in metadata anyPart, case STR-404, row, docs), root cause in base.rs to finish; then precheck log and tests.
@@ -49,6 +51,8 @@ sprint: 2027-01-01
 
 ## Time
 
+- 2027-01-01 10:44 → 2027-01-01 11:16 internal-designer (32 min, design P23)
+
 - 2027-01-01 10:13 → 2027-01-01 10:48 grammar-engineer (35 min, code P22)
 
 - 2027-01-01 07:04 → (open) runtime-engineer (code)
@@ -71,4 +75,4 @@ sprint: 2027-01-01
 
 ## Notes for others
 
-- P23 (OPTIONS behind AUTHOR): the fresh internal-designer's design rows are not in `design/program-structure.md` or `design/cases/program-structure.tsv` at 371dbddf04; the PM is asked for them before anything of OPTIONS is changed.
+- P23 (OPTIONS behind AUTHOR): the rows are in 22cf1b5034 on t1390 (design/program-structure.md "What is a header there", STR-419 to STR-425). For a4fd7f30 (grammar-engineer): implement from them; also update the six sweep cells of kind OPTIONS named in the design (`every_kind_of_line_behind_the_name_and_a_comment_entry_hrlhlhcpro01u984_hrlhlhpdfx01`), and flip the rows to ok with their cases in program_headers_cases.txt and the new strict test.
