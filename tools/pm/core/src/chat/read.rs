@@ -37,26 +37,64 @@ fn read_row(tx: &Tx<'_>, reader: &str, channel: &str) -> Result<Option<Fields>> 
     Ok(tx.query("SELECT * FROM chat_read WHERE channel = ?1 AND user = ?2", &[&channel, &reader])?.pop())
 }
 
-fn human_in_agent_direct(tx: &Tx<'_>, chan: &Chan, reader: &str) -> Result<bool> {
-    if chan.kind != "direct" || reader != HUMAN || chan.a == HUMAN || chan.b == HUMAN {
+/// The human wrote any message in this direct (16.2, the human in a direct of two agents).
+fn human_wrote_any(tx: &Tx<'_>, channel: &str) -> Result<bool> {
+    Ok(!tx.query("SELECT 1 AS x FROM chat_message WHERE channel = ?1 AND user = 'human' AND withdrawn IS NULL LIMIT 1", &[&channel])?.is_empty())
+}
+
+/// An ask of this message passed on to the human and still unanswered.
+fn ask_open_to_human(tx: &Tx<'_>, msg: &Fields) -> Result<bool> {
+    if msg["asks"].is_null() || msg["passed_on"].is_null() || !msg["withdrawn"].is_null() {
         return Ok(false);
     }
-    let wrote = tx.query("SELECT 1 AS x FROM chat_message WHERE channel = ?1 AND user = 'human' LIMIT 1", &[&chan.id])?;
-    if !wrote.is_empty() {
-        return Ok(true);
+    let number = msg["number"].as_i64().unwrap_or(0);
+    let answered = !tx.query("SELECT 1 AS x FROM chat_message d WHERE d.kind = 'decision' AND d.answers = ?1 LIMIT 1", &[&number])?.is_empty();
+    Ok(!answered)
+}
+
+/// Whether one chat row counts unread for the reader (16.2), against the channel cursor `c`.
+fn chat_row_unread(tx: &Tx<'_>, reader: &str, chan: &Chan, msg: &Fields, c: i64, special_human: bool, wrote_any: bool) -> Result<bool> {
+    let kind = msg["kind"].as_str().unwrap_or_default();
+    if !matches!(kind, "message" | "sendmessage" | "decision") || !msg["withdrawn"].is_null() {
+        return Ok(false);
     }
-    let named = tx.query(
-        "SELECT 1 AS x FROM chat_mention m JOIN chat_message msg ON msg.number = m.message WHERE msg.channel = ?1 AND m.given_to = 'human' AND msg.withdrawn IS NULL LIMIT 1",
-        &[&chan.id],
-    )?;
-    if !named.is_empty() {
-        return Ok(true);
+    if effective_author(tx, msg)?.as_deref() == Some(reader) {
+        return Ok(false);
     }
-    let asks = tx.query(
-        "SELECT 1 AS x FROM chat_message msg WHERE msg.channel = ?1 AND msg.asks IS NOT NULL AND msg.passed_on IS NOT NULL AND msg.withdrawn IS NULL AND NOT EXISTS (SELECT 1 FROM chat_message d WHERE d.kind = 'decision' AND d.answers = msg.number LIMIT 1) LIMIT 1",
-        &[&chan.id],
-    )?;
-    Ok(!asks.is_empty())
+    let number = msg["number"].as_i64().unwrap_or(0);
+    let (root, entry) = (msg["root"].as_i64(), msg["entry"].as_i64());
+    if root.is_none() && entry.is_none() {
+        if special_human && !(wrote_any || named_in(tx, number, reader)? || ask_open_to_human(tx, msg)?) {
+            return Ok(false);
+        }
+        Ok(number > c)
+    } else {
+        let root_key = root.map_or_else(|| format!("e{}", entry.unwrap_or(0)), |n| format!("m{n}"));
+        let counts = follows(tx, reader, &root_key)?
+            || named_in(tx, number, reader)?
+            || wrote_root(tx, root, entry, reader)?
+            || (chan.kind == "direct" && !special_human);
+        Ok(counts && number > thread_cursor(tx, reader, &root_key)?.0)
+    }
+}
+
+/// Whether one entry mirror counts unread for the reader (16.2), against the entry cursor `e`.
+fn entry_unread(tx: &Tx<'_>, reader: &str, en: &Fields, e: i64) -> Result<bool> {
+    let kind = en["kind"].as_str().unwrap_or_default();
+    if !matches!(kind, "comment" | "report") || !en["withdrawn"].is_null() {
+        return Ok(false);
+    }
+    if en["user"].as_str() == Some(reader) {
+        return Ok(false);
+    }
+    let number = en["number"].as_i64().unwrap_or(0);
+    if let Some(root) = en["answers"].as_i64() {
+        let key = format!("e{root}");
+        let counts = follows(tx, reader, &key)? || wrote_root(tx, None, Some(root), reader)?;
+        Ok(counts && number > thread_cursor(tx, reader, &key)?.1)
+    } else {
+        Ok(number > e)
+    }
 }
 
 fn follows(tx: &Tx<'_>, reader: &str, root_key: &str) -> Result<bool> {
@@ -110,51 +148,15 @@ pub(crate) fn unread_for(tx: &Tx<'_>, reader: &str, chan: &Chan, now: i64) -> Re
 
     let mut unread = 0_i64;
     let special_human = chan.kind == "direct" && reader == HUMAN && chan.a != HUMAN && chan.b != HUMAN;
-    let human_engaged = if special_human { human_in_agent_direct(tx, chan, reader)? } else { true };
+    let wrote_any = if special_human { human_wrote_any(tx, &chan.id)? } else { false };
     for msg in tx.query("SELECT * FROM chat_message WHERE channel = ?1 ORDER BY number", &[&chan.id])? {
-        let kind = msg["kind"].as_str().unwrap_or_default();
-        if !matches!(kind, "message" | "sendmessage" | "decision") || !msg["withdrawn"].is_null() {
-            continue;
-        }
-        if effective_author(tx, &msg)?.as_deref() == Some(reader) {
-            continue;
-        }
-        let (root, entry) = (msg["root"].as_i64(), msg["entry"].as_i64());
-        if root.is_none() && entry.is_none() {
-            if !human_engaged {
-                continue;
-            }
-            if msg["number"].as_i64().unwrap_or(0) > c {
-                unread += 1;
-            }
-        } else {
-            let root_key = root.map_or_else(|| format!("e{}", entry.unwrap_or(0)), |n| format!("m{n}"));
-            let counts = follows(tx, reader, &root_key)?
-                || named_in(tx, msg["number"].as_i64().unwrap_or(0), reader)?
-                || wrote_root(tx, root, entry, reader)?
-                || (chan.kind == "direct" && !special_human);
-            if counts && msg["number"].as_i64().unwrap_or(0) > thread_cursor(tx, reader, &root_key)?.0 {
-                unread += 1;
-            }
+        if chat_row_unread(tx, reader, chan, &msg, c, special_human, wrote_any)? {
+            unread += 1;
         }
     }
     if let Some(item) = &chan.item {
         for en in tx.query("SELECT * FROM entry WHERE item = ?1 ORDER BY number", &[&item])? {
-            let kind = en["kind"].as_str().unwrap_or_default();
-            if !matches!(kind, "comment" | "report") || !en["withdrawn"].is_null() {
-                continue;
-            }
-            if en["user"].as_str() == Some(reader) {
-                continue;
-            }
-            let number = en["number"].as_i64().unwrap_or(0);
-            if let Some(root) = en["answers"].as_i64() {
-                let key = format!("e{root}");
-                let counts = follows(tx, reader, &key)? || wrote_root(tx, None, Some(root), reader)?;
-                if counts && number > thread_cursor(tx, reader, &key)?.1 {
-                    unread += 1;
-                }
-            } else if number > e {
+            if entry_unread(tx, reader, &en, e)? {
                 unread += 1;
             }
         }
@@ -206,11 +208,20 @@ fn watched_ids(tx: &Tx<'_>, reader: &str) -> Result<BTreeSet<String>> {
     }
     if let Ok(pm) = pm_member_tx(tx) {
         if reader == pm {
+            // Deliveries which the PM is owed (an ask, a mention, an answer, a reply, the user's word): never another's direct.
             for row in tx.query(
-                "SELECT DISTINCT channel FROM chat_message WHERE channel IS NOT NULL AND withdrawn IS NULL AND (asks IS NOT NULL AND passed_on IS NULL OR user = 'human' AND channel LIKE 'direct:%')",
-                &[],
+                "SELECT DISTINCT msg.channel FROM chat_delivery d JOIN chat_message msg ON msg.number = d.message WHERE d.to_user = ?1 AND msg.channel IS NOT NULL AND msg.withdrawn IS NULL",
+                &[&reader],
             )? {
-                ids.insert(field_text(&row, "channel").to_owned());
+                let cid = field_text(&row, "channel").to_owned();
+                if cid.starts_with("direct:") {
+                    if let Ok(chan) = channel_of(tx, &cid, tx.now) {
+                        if chan.a != reader && chan.b != reader {
+                            continue;
+                        }
+                    }
+                }
+                ids.insert(cid);
             }
         }
     }
@@ -455,6 +466,7 @@ pub(crate) fn replies_view(tx: &Tx<'_>, reader: &str, root_key: &str, chan: &Cha
     let following = follows(tx, reader, root_key)?;
     let (last_chat, last_entry) = thread_cursor(tx, reader, root_key)?;
     let (root_msg, root_entry) = if k == 'm' { (Some(n), None) } else { (None, Some(n)) };
+    let special_human = chan.kind == "direct" && reader == HUMAN && chan.a != HUMAN && chan.b != HUMAN;
     let mut unread = 0_i64;
     for (_, _, row, is_chat) in &replies {
         if !row["withdrawn"].is_null() {
@@ -465,7 +477,10 @@ pub(crate) fn replies_view(tx: &Tx<'_>, reader: &str, root_key: &str, chan: &Cha
                 continue;
             }
             let number = row["number"].as_i64().unwrap_or(0);
-            let counts = following || named_in(tx, number, reader)? || wrote_root(tx, root_msg, root_entry, reader)? || chan.kind == "direct";
+            let counts = following
+                || named_in(tx, number, reader)?
+                || wrote_root(tx, root_msg, root_entry, reader)?
+                || (chan.kind == "direct" && !special_human);
             if counts && number > last_chat {
                 unread += 1;
             }
@@ -521,6 +536,7 @@ pub(crate) fn view_chat_row(tx: &Tx<'_>, reader: &str, msg: &Fields, chan: &Chan
         answers,
         option: msg["option"].as_i64(),
         told: msg["told"] == json!(1),
+        version: msg["version"].as_i64().unwrap_or(1),
     })
 }
 
@@ -555,6 +571,7 @@ pub(crate) fn view_entry(tx: &Tx<'_>, reader: &str, e: &Fields, chan: &Chan, now
         answers: answers.map(|n| format!("e{n}")),
         option: None,
         told: false,
+        version: e["version"].as_i64().unwrap_or(1),
     })
 }
 
@@ -606,20 +623,36 @@ pub(crate) fn messages_page(
     let before = before_chat.is_some() || before_entry.is_some();
     let mut items = channel_items(tx, chan)?;
     if after {
-        items.retain(|i| if i.kind == 1 { after_chat.is_none_or(|c| i.number > c) } else { after_entry.is_none_or(|e| i.number > e) });
+        // A poll reads only the kinds whose cursor it names.
+        items.retain(|i| if i.kind == 1 { after_chat.is_some_and(|c| i.number > c) } else { after_entry.is_some_and(|e| i.number > e) });
     } else if before {
-        items.retain(|i| if i.kind == 1 { before_chat.is_none_or(|c| i.number < c) } else { before_entry.is_none_or(|e| i.number < e) });
+        items.retain(|i| if i.kind == 1 { before_chat.is_some_and(|c| i.number < c) } else { before_entry.is_some_and(|e| i.number < e) });
     }
     let mut more = false;
+    let cursor;
     if after {
+        // A poll: the oldest new ones first, at most `limit`; the cursor stops at the last one returned so nothing is skipped.
         if items.len() > limit {
+            more = true;
             items.truncate(limit);
         }
-        // for a poll, older messages may still stand: not a page.
-    } else if items.len() > limit {
-        more = true;
-        let start = items.len() - limit;
-        items = items.split_off(start);
+        let mut chat_max = after_chat.unwrap_or(0);
+        let mut entry_max = after_entry.unwrap_or(0);
+        for i in &items {
+            if i.kind == 1 {
+                chat_max = chat_max.max(i.number);
+            } else {
+                entry_max = entry_max.max(i.number);
+            }
+        }
+        cursor = Cursor { chat: chat_max, entry: entry_max };
+    } else {
+        if items.len() > limit {
+            more = true;
+            let start = items.len() - limit;
+            items = items.split_off(start);
+        }
+        cursor = cursor_of(tx, chan)?;
     }
     let mut messages = Vec::new();
     for item in &items {
@@ -629,7 +662,7 @@ pub(crate) fn messages_page(
             messages.push(view_entry(tx, reader, &item.row, chan, now)?);
         }
     }
-    Ok((messages, cursor_of(tx, chan)?, more))
+    Ok((messages, cursor, more))
 }
 
 pub(crate) fn thread_of(tx: &Tx<'_>, reader: &str, root_key: &str, now: i64) -> Result<(Chan, ChatMessage, Vec<ChatMessage>, Cursor)> {
@@ -637,12 +670,14 @@ pub(crate) fn thread_of(tx: &Tx<'_>, reader: &str, root_key: &str, now: i64) -> 
     let (k, n) = parse_key(&asked).ok_or_else(|| Refusal::new(Code::NotFound, format!("There is no message {asked}.")))?;
     let (chan_id, root_msg, root_entry) = if k == 'm' {
         let msg = tx.row("chat_message", json!({ "number": n }))?.ok_or_else(|| Refusal::new(Code::NotFound, format!("There is no message {asked}.")))?;
-        let cid = msg["channel"].as_str().unwrap_or_default().to_owned();
         // A reply key shows the thread of its root.
         let real = root_key_of(&msg);
         if real != asked {
             return thread_of(tx, reader, &real, now);
         }
+        let Some(cid) = msg["channel"].as_str().map(str::to_owned) else {
+            return Err(bad_req(format!("{asked} is not in a channel: pm chat move {asked} <channel> first.")));
+        };
         (cid, Some(msg), None)
     } else {
         let e = tx.row("entry", json!({ "number": n }))?.ok_or_else(|| Refusal::new(Code::NotFound, format!("There is no message {asked}.")))?;
@@ -885,18 +920,15 @@ pub(crate) fn channel_list(tx: &Tx<'_>, reader: &str, q: Option<&str>, all: bool
     let mut issues_rows = tx.query("SELECT id, state FROM item WHERE kind = 'issue' ORDER BY id", &[])?;
     struct Ranked { key: (u8, String), view: IssueChannel }
     let mut ranked: Vec<Ranked> = Vec::new();
-    let rank = |tx: &Tx<'_>, id: &str, state: &str, q_active: bool| -> Result<Option<(u8, String)>> {
+    let rank = |tx: &Tx<'_>, id: &str, state: &str| -> Result<Option<(u8, String)>> {
         if let Some(q) = &q_low {
             let title = tx.row("item", json!({ "id": id }))?.map_or_else(String::new, |i| field_text(&i, "title").to_owned());
             let matches = id.to_lowercase().contains(q) || title.to_lowercase().contains(q) || open_assignment_matches(tx, id, q)?;
             if !matches {
                 return Ok(None);
             }
-        } else if !q_active {
-            if matches!(state, "done" | "dropped") {
-                return Ok(None);
-            }
-        } else if !all && matches!(state, "done" | "dropped") {
+        } else if matches!(state, "done" | "dropped") {
+            // Only ?q searches open and closed issues; the list with all=1 still lists open ones only (16.2).
             return Ok(None);
         }
         let chan_id = format!("issue:{id}");
@@ -943,7 +975,7 @@ pub(crate) fn channel_list(tx: &Tx<'_>, reader: &str, q: Option<&str>, all: bool
     for r in &issues_rows {
         let id = field_text(r, "id").to_owned();
         let state = field_text(r, "state").to_owned();
-        let Some(key) = rank(tx, &id, &state, q_low.is_some() || all)? else { continue };
+        let Some(key) = rank(tx, &id, &state)? else { continue };
         let chan_id = format!("issue:{id}");
         let chan = channel_of(tx, &chan_id, now)?;
         let channel = channel_view(tx, reader, &chan, now)?;
@@ -981,10 +1013,8 @@ pub(crate) fn unread_view(tx: &Tx<'_>, reader: &str, now: i64) -> Result<UnreadV
     let is_member = user["kind"] == json!("agent");
     let watched = watched_ids(tx, reader)?;
     let ids: Vec<String> = if is_member {
-        let mut all: Vec<String> = watched.into_iter().collect();
-        let mut rows: Vec<String> = tx.query("SELECT id FROM chat_channel ORDER BY id", &[])?.iter().map(|r| field_text(r, "id").to_owned()).collect();
-        all.append(&mut rows);
-        all
+        // A member token's unread takes only from the watched set (16.2, 16.5).
+        watched.into_iter().collect()
     } else {
         tx.query("SELECT id FROM chat_channel ORDER BY id", &[])?.iter().map(|r| field_text(r, "id").to_owned()).collect()
     };
@@ -1001,7 +1031,7 @@ pub(crate) fn unread_view(tx: &Tx<'_>, reader: &str, now: i64) -> Result<UnreadV
             continue;
         }
         let (u, m, muted) = unread_for(tx, reader, &chan, now)?;
-        if u == 0 && m == 0 && !(is_member && watched_contains(&chan, reader)) {
+        if u == 0 && m == 0 {
             continue;
         }
         mentions += m;
@@ -1011,55 +1041,33 @@ pub(crate) fn unread_view(tx: &Tx<'_>, reader: &str, now: i64) -> Result<UnreadV
     Ok(UnreadView { total, mentions, channels })
 }
 
-fn watched_contains(chan: &Chan, reader: &str) -> bool {
-    chan.kind == "direct" && (chan.a == reader || chan.b == reader)
-}
-
 pub(crate) fn inbox_view(tx: &Tx<'_>, reader: &str, all: bool, now: i64) -> Result<(Vec<ChatMessage>, i64, bool)> {
     let watched = watched_ids(tx, reader)?;
-    let user = user_row(tx, reader)?.unwrap_or_default();
     let mut found: Vec<(i64, i64, ChatMessage)> = Vec::new();
     for id in &watched {
         let Ok(chan) = channel_of(tx, id, now) else { continue };
+        if chan.kind == "direct" && reader != HUMAN && chan.a != reader && chan.b != reader {
+            continue;
+        }
         let Some(row) = tx.row("chat_channel", json!({ "id": chan.id }))? else { continue };
         let read = read_row(tx, reader, &chan.id)?;
         let first_chat = row["first_chat"].as_i64().unwrap_or(0);
         let first_entry = row["first_entry"].as_i64().unwrap_or(0);
         let c = read.as_ref().and_then(|r| r["last_chat"].as_i64()).unwrap_or(first_chat);
         let e = read.as_ref().and_then(|r| r["last_entry"].as_i64()).unwrap_or(first_entry);
+        let special_human = chan.kind == "direct" && reader == HUMAN && chan.a != HUMAN && chan.b != HUMAN;
+        let wrote_any = if special_human { human_wrote_any(tx, &chan.id)? } else { false };
         for msg in tx.query("SELECT * FROM chat_message WHERE channel = ?1 ORDER BY number", &[&chan.id])? {
-            let kind = msg["kind"].as_str().unwrap_or_default();
-            if !matches!(kind, "message" | "sendmessage" | "decision") || !msg["withdrawn"].is_null() {
-                continue;
-            }
-            if effective_author(tx, &msg)?.as_deref() == Some(reader) { continue; }
-            let n = msg["number"].as_i64().unwrap_or(0);
-            let (root, entry) = (msg["root"].as_i64(), msg["entry"].as_i64());
-            let unread = if root.is_none() && entry.is_none() {
-                n > c
-            } else {
-                let root_key = root.map_or_else(|| format!("e{}", entry.unwrap_or(0)), |x| format!("m{x}"));
-                let counts = follows(tx, reader, &root_key)? || named_in(tx, n, reader)? || wrote_root(tx, root, entry, reader)? || (chan.kind == "direct" && !(reader == HUMAN && chan.a != HUMAN && chan.b != HUMAN));
-                counts && n > thread_cursor(tx, reader, &root_key)?.0
-            };
-            if unread {
+            if chat_row_unread(tx, reader, &chan, &msg, c, special_human, wrote_any)? {
+                let n = msg["number"].as_i64().unwrap_or(0);
                 let v = view_chat_row(tx, reader, &msg, &chan, now)?;
                 found.push((v.at, n, v));
             }
         }
         if let Some(item) = &chan.item {
             for en in tx.query("SELECT * FROM entry WHERE item = ?1 ORDER BY number", &[&item])? {
-                let kind = en["kind"].as_str().unwrap_or_default();
-                if !matches!(kind, "comment" | "report") || !en["withdrawn"].is_null() { continue; }
-                if en["user"].as_str() == Some(reader) { continue; }
-                let number = en["number"].as_i64().unwrap_or(0);
-                let unread = if let Some(root) = en["answers"].as_i64() {
-                    let key = format!("e{root}");
-                    (follows(tx, reader, &key)? || wrote_root(tx, None, Some(root), reader)?) && number > thread_cursor(tx, reader, &key)?.1
-                } else {
-                    number > e
-                };
-                if unread {
+                if entry_unread(tx, reader, &en, e)? {
+                    let number = en["number"].as_i64().unwrap_or(0);
                     let v = view_entry(tx, reader, &en, &chan, now)?;
                     found.push((v.at, number, v));
                 }
@@ -1071,7 +1079,6 @@ pub(crate) fn inbox_view(tx: &Tx<'_>, reader: &str, all: bool, now: i64) -> Resu
     let take = if all { found.len() } else { found.len().min(8) };
     let more = count > take as i64;
     let messages: Vec<ChatMessage> = found.into_iter().take(take).map(|(_, _, v)| v).collect();
-    let _ = user;
     Ok((messages, count, more))
 }
 

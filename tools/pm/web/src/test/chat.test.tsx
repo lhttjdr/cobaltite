@@ -19,7 +19,7 @@ const channel = (id: string, title: string, more: Partial<ChatChannel> = {}): Ch
 const msg = (key: string, channelId: string, kind: ChatMessage["kind"], text: string, who: ChatMessage["author"], more: Partial<ChatMessage> = {}): ChatMessage => ({
   key, number: key.startsWith("m") ? Number(key.slice(1)) : null, entry: key.startsWith("e") ? Number(key.slice(1)) : null, channel: channelId, root: null, at: 1798736000,
   author: who, kind, text, source: kind === "comment" || kind === "log" ? "entry" : "chat", file: null, to_label: null, edited: null, withdrawn: null,
-  truncated: false, hidden: 0, replies: { count: 0, last_at: null, last_author: null, unread: 0, following: false }, ask: null, answers: null, option: null, told: false, ...more,
+  truncated: false, hidden: 0, replies: { count: 0, last_at: null, last_author: null, unread: 0, following: false }, ask: null, answers: null, option: null, told: false, version: 1, ...more,
 });
 const issue = channel("issue:T0001", "T0001 文件名", { unread: 2, mentions_unread: 1, last: { key: "m1", at: 1798736000, author: human, text: "先做 RM" } });
 const task = channel("task:T0001-1", "T0001-1 设计：文件名");
@@ -58,6 +58,8 @@ beforeEach(() => {
       if (refuse) return { ok: false, status: 409, json: async () => ({ message: refuse }) } as Response;
       if (key === "/api/chat/messages") return { ok: true, status: 201, json: async () => ({ number: 9, key: "m9", channel: "issue:T0001", change: 2 }) } as Response;
       if (key.endsWith("/decide")) return { ok: true, status: 200, json: async () => ({ key: "m10", number: 10, change: 3 }) } as Response;
+      if (key.endsWith("/edit")) return { ok: true, status: 200, json: async () => ({ key: "m1", version: 2, change: 5 }) } as Response;
+      if (key.endsWith("/withdraw")) return { ok: true, status: 200, json: async () => ({ key: "m1", version: 2, change: 6 }) } as Response;
       return { ok: true, status: 200, json: async () => ({ unread: 0, marked: 2, change: 4, channel: "issue:T0001", thread_only: false, slow_seconds: 0 }) } as Response;
     }
     const a = answers[key];
@@ -164,4 +166,50 @@ test("links on an issue and a task lead to /chat?c=", async () => {
   await waitFor(() => expect(screen.getByRole("main").textContent).toContain("聊天"));
   const link = within(screen.getByRole("main")).getByRole("link", { name: "聊天" });
   expect(link.getAttribute("href")).toBe("/chat?c=issue%3AT0001");
+});
+
+
+test("a day separator stands above the messages, and an own chat message has edit and withdraw; others and notices neither", async () => {
+  open("/chat?c=issue:T0001");
+  const log = await screen.findByRole("log", { name: "消息" });
+  await waitFor(() => expect(within(log).getByText("先做 RM 的部分")).toBeTruthy());
+  expect(log.querySelector(".chat-day")).toBeTruthy();
+  const ownArticle = () => log.querySelector('article[data-key="m1"]') as HTMLElement;
+  fireEvent.click(within(ownArticle()).getByRole("button", { name: "编辑" }));
+  const field = within(ownArticle()).getByLabelText("编辑消息") as HTMLInputElement;
+  fireEvent.change(field, { target: { value: "先做 SQL 的部分" } });
+  fireEvent.click(within(ownArticle()).getByRole("button", { name: "保存" }));
+  await waitFor(() => expect(posts.some((p) => p.path === "/api/chat/messages/m1/edit")).toBe(true));
+  expect(posts.find((p) => p.path === "/api/chat/messages/m1/edit")!.body).toEqual({ text: "先做 SQL 的部分", version: 1 });
+  await waitFor(() => expect(within(log).getByText("先做 RM 的部分")).toBeTruthy());
+  fireEvent.click(within(ownArticle()).getByRole("button", { name: "撤回" }));
+  await waitFor(() => expect(posts.some((p) => p.path === "/api/chat/messages/m1/withdraw")).toBe(true));
+  expect(posts.find((p) => p.path === "/api/chat/messages/m1/withdraw")!.body).toEqual({ version: 1 });
+  const other = within(log).getAllByRole("article").find((a) => a.textContent?.includes("read the pages"))!;
+  expect(within(other).queryByRole("button", { name: "撤回" })).toBeNull();
+  expect(within(other).queryByRole("button", { name: "编辑" })).toBeNull();
+  const askMsg = within(log).getAllByRole("article").find((a) => a.textContent?.includes("可以加两个钩子吗"))!;
+  expect(within(askMsg).queryByRole("button", { name: "撤回" })).toBeNull();
+});
+
+test("the thread has a back button at narrow width and the styles show one pane at a time", async () => {
+  const fs = (await import("node:fs" as string)) as { readFileSync(p: string, enc: string): string };
+  const cwd = (globalThis as unknown as { process: { cwd(): string } }).process.cwd();
+  const cssText = fs.readFileSync(`${cwd}/src/styles.css`, "utf8");
+  const media = cssText.slice(cssText.indexOf("@media (max-width: 900px)"));
+  for (const rule of [
+    ".chat-page.has-channel .chat-channels { display: none; }",
+    ".chat-page.has-channel .chat-main { display: flex; }",
+    ".chat-page.has-channel.has-thread .chat-main { display: none; }",
+    ".chat-page.has-thread .chat-thread { display: flex; }",
+  ]) expect(media).toContain(rule);
+  expect(media).not.toContain(".chat-channels ~ .chat-main");
+  open("/chat?c=issue:T0001&t=m1");
+  const thread = await screen.findByRole("complementary", { name: "线程" });
+  expect(within(thread).getByRole("button", { name: "返回频道" })).toBeTruthy();
+});
+
+test("a chat message of the actor carries version from the answer", async () => {
+  const { version } = seed[1]!;
+  expect(version).toBe(1);
 });

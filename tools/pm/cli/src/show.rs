@@ -436,7 +436,13 @@ pub fn history(found: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
             cut.text(&parts.join("; "), 160)
         )
     };
-    let lines: Vec<_> = array(found, "changes").iter().map(line).collect();
+    let mut lines: Vec<String> = Vec::new();
+    for c in array(found, "changes") {
+        lines.push(line(c));
+        if let Some(key) = c["told_from"].as_str() {
+            lines.push(format!("words from chat {key}"));
+        }
+    }
     if lines.is_empty() {
         vec!["nothing was changed".into()]
     } else {
@@ -1446,4 +1452,24 @@ pub fn brief_chat(b: &Value, clock: &Clock, cut: &Cut) -> Vec<String> {
     }
     lines.push("  pm chat inbox".into());
     lines
+}
+
+#[cfg(test)]
+mod chat_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn history_prints_the_words_of_the_user_from_chat() {
+        let found = json!({ "changes": [
+            { "seq": 1, "at": 1_798_700_000, "user": "pm", "verb": "set_fields", "item": "T0001", "reason": null, "fields": [], "told_from": "m1" },
+            { "seq": 2, "at": 1_798_700_000, "user": "pm", "verb": "log", "item": "T0001", "reason": null, "fields": [] },
+        ]});
+        let clock = Clock(9 * 3600);
+        let lines = history(&found, clock, &Cut::new(false, "pm history T0001"));
+        // The line of the change, then `words from chat <key>`; no such line for a change without told_from.
+        let at = lines.iter().position(|l| l.contains("set_fields")).expect("the change line");
+        assert!(lines[at + 1].contains("words from chat m1"), "{:?}", lines);
+        assert_eq!(lines.iter().filter(|l| l.contains("words from chat")).count(), 1);
+    }
 }

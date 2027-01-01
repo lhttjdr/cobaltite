@@ -445,7 +445,7 @@ export type AskView = { options: Array<string>, recommend: string | null, passed
 /**
  * One message, chat row or entry mirror.
  */
-export type ChatMessage = { key: string, number: number | null, entry: number | null, channel: string, root: string | null, at: number, author: Author, kind: string, text: string, source: string, file: string | null, to_label: string | null, edited: number | null, withdrawn: number | null, truncated: boolean, hidden: number, replies: Replies, ask: AskView | null, answers: string | null, option: number | null, told: boolean, };
+export type ChatMessage = { key: string, number: number | null, entry: number | null, channel: string, root: string | null, at: number, author: Author, kind: string, text: string, source: string, file: string | null, to_label: string | null, edited: number | null, withdrawn: number | null, truncated: boolean, hidden: number, replies: Replies, ask: AskView | null, answers: string | null, option: number | null, told: boolean, version: number, };
 
 export type Cursor = { chat: number, entry: number, };
 
@@ -499,4 +499,4 @@ export type How = "session" | "wake" | "manual";
 /**
  * `ChatSettings` with absent against null (DESIGN.md, 16.10).
  */
-export type ChatSettings = { channel: string, thread_only: boolean | null | null, slow_seconds: number | null | null, };
+export type ChatSettings = { channel: string, thread_only?: boolean | null, slow_seconds?: number | null, };

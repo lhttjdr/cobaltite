@@ -147,7 +147,6 @@ $ pm -t {R0002} comment "is row 5 meant?"
 T0001: comment 2
 $ pm -t {R0001} comment T0001 "yes"
 T0001: comment 3
-1 new chat messages for you: pm chat read
 $ pm comments T0001
 2 <day> designer-a:
   is row 5 meant?
@@ -175,7 +174,6 @@ PEOPLE                       <day>  55 added (<commit> The first commit)
 BLOCKED   T0001-1 design     <day>  designer-a: the page is missing
 $ pm -t {R0001} state T0001 doing
 T0001 is doing (it was so already)
-1 new chat messages for you: pm chat read
 $ pm -t {R0002} start
 设计师甲 · T0001-1 design · author · round 1 · since <time>
 Read: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0002.… brief
@@ -201,7 +199,6 @@ REVIEW    T0001-1 design     <day>  waits for a reviewer; free: design-a, design
 $ pm -t {R0001} dispatch T0001.1
 T0001-1 → design-a 设计审查员甲 (reviewer: free for the longest time), run R0003
 first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0003.… brief
-1 new chat messages for you: pm chat read
 $ pm -t {R0003} start
 设计审查员甲 · T0001-1 design · reviewer · round 1 · since <time>
 Read: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0003.… brief
@@ -237,25 +234,18 @@ T0001-1 returned, round 2. Open again: T0001-1; designer-a goes on with it.
 $ pm human says T0001 do the rows of COMP-X\nbut not the SQL part
 $ pm -t {R0001} comment T0001 "note 1"
 T0001: comment 7
-2 new chat messages for you: pm chat read
 $ pm -t {R0001} comment T0001 "note 2"
 T0001: comment 8
-2 new chat messages for you: pm chat read
 $ pm -t {R0001} comment T0001 "note 3"
 T0001: comment 9
-2 new chat messages for you: pm chat read
 $ pm -t {R0001} comment T0001 "note 4"
 T0001: comment 10
-2 new chat messages for you: pm chat read
 $ pm -t {R0001} comment T0001 "note 5"
 T0001: comment 11
-2 new chat messages for you: pm chat read
 $ pm -t {R0001} comment T0001 "note 6"
 T0001: comment 12
-2 new chat messages for you: pm chat read
 $ pm -t {R0001} comment T0001 "note 7"
 T0001: comment 13
-2 new chat messages for you: pm chat read
 $ pm -t {R0003} pass "all"
 No user: give your token (pm -t …). Without it you can only read. The token of an ended run is void; ask the PM.
 [1]
@@ -320,7 +310,6 @@ T0001-1 submitted (round 2). You keep the issue until the review is over.
 $ pm -t {R0001} dispatch T0001.1
 T0001-1 → design-a 设计审查员甲 (reviewer: worked at this task before), run R0004
 first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0004.… brief
-2 new chat messages for you: pm chat read
 $ pm -t {R0004} return - <<< row 6 too
 T0001-1 returned, round 3. Open again: T0001-1; designer-a goes on with it.
 $ pm -t {R0002} start
@@ -332,10 +321,8 @@ PEOPLE                       <day>  55 added (<commit> The first commit)
 CAUSE     T0001-1 design     <day>  2 returns and no common cause: pm cause T0001-1
 $ pm -t {R0001} cause T0001.1 "rows were not compared with the pages"
 T0001-1: the cause is written, the next round can begin
-2 new chat messages for you: pm chat read
 $ pm -t {R0001} set T0001 worktree=repository
 T0001: worktree set, version 5
-2 new chat messages for you: pm chat read
 # run T0001 cargo test -p x
 $ pm -t {R0002} brief
 You are 设计师甲 (designer-a, internal-designer), run R0002.
@@ -393,7 +380,6 @@ T0001-1 submitted (round 3). You keep the issue until the review is over.
 $ pm -t {R0001} dispatch T0001.1
 T0001-1 → design-a 设计审查员甲 (reviewer: worked at this task before), run R0005
 first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0005.… brief
-2 new chat messages for you: pm chat read
 $ pm -t {R0005} pass "all rows"
 T0001-1 passed (round 3). Your run is over.
 $ pm show T0001
@@ -528,19 +514,15 @@ check-c        feasibility-checker  free
 $ pm -t {R0001} dispatch T0001.2 --role java-engineer
 T0001-2 → java-a Java 工程师甲 (author: free for the longest time), run R0006
 first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0006.… brief
-2 new chat messages for you: pm chat read
 $ pm -t {R0001} resume java-a
 java-a (T0001-2): no agent has taken up run R0006; pm resume java-a --new gives a token for a new one
-2 new chat messages for you: pm chat read
 $ pm -t {R0001} run link R0006 a5cee3df765e500a6
 R0006 is agent a5cee3df765e500a6
-2 new chat messages for you: pm chat read
 $ pm resume java-a
 java-a (T0001-2): agent a5cee3df765e500a6, run R0006: send it a message
 $ pm -t {R0001} resume java-a --new
 java-a: run R0007, the one before is over
 first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0007.… brief
-2 new chat messages for you: pm chat read
 $ pm -t {R0006} brief
 No user: give your token (pm -t …). Without it you can only read. The token of an ended run is void; ask the PM.
 [1]
@@ -554,19 +536,15 @@ java-a has T0001-2: withdraw it first.
 [1]
 $ pm -t {R0001} withdraw java-a --why "another first"
 java-a has T0001-2 no more
-2 new chat messages for you: pm chat read
 $ pm -t {R0001} withdraw java-a
 java-a has no work.
 [2]
 $ pm -t {R0001} person add ye-qing --name 叶青 --role java-engineer --why "more work"
 ye-qing 叶青 is a member
-2 new chat messages for you: pm chat read
 $ pm -t {R0001} person set ye-qing --good-at mf --why "his field"
 ye-qing is changed
-2 new chat messages for you: pm chat read
 $ pm -t {R0001} person retire java-b --why "one is enough"
 java-b has left
-2 new chat messages for you: pm chat read
 $ pm team --role java-engineer
 java-a         java-engineer        free since <day>
 java-c         java-engineer        free
@@ -580,7 +558,6 @@ ye-qing        java-engineer        free
 team 3 · working 0 · waiting 0 · free 3
 $ pm -t {R0001} person activate java-b --why "more work"
 java-b is back
-2 new chat messages for you: pm chat read
 $ pm person show nobody
 There is no member nobody: pm team.
 [2]
@@ -588,19 +565,15 @@ There is no member nobody: pm team.
 # States and steps
 $ pm -t {R0001} reopen T0001.1 --why "the pages changed"
 T0001-1 is open again, round 4: dispatch it
-2 new chat messages for you: pm chat read
 $ pm -t {R0001} waive T0002 claim_missing --why "docs only"
 T0002 is exempted from claim_missing
-2 new chat messages for you: pm chat read
 $ pm -t {R0001} state T0002 blocked --why "later" --until T0001
 T0002 is todo: from there only doing or dropped.
 [1]
 $ pm -t {R0001} state T0002 doing
 T0002 is doing
-2 new chat messages for you: pm chat read
 $ pm -t {R0001} state T0002 blocked --why "later" --until T0001
 T0002 is blocked
-2 new chat messages for you: pm chat read
 $ pm wake
 wake <time>: 3 lines · in work 2 · through, not pushed 0 · reviews waiting: none
 PEOPLE                       <day>  55 added (<commit> The first commit)
@@ -611,13 +584,11 @@ chief may not leave out T0002-1 study: only the study of a small issue (pm set T
 [1]
 $ pm -t {R0001} set T0002 small=yes
 T0002: small set, version 7
-2 new chat messages for you: pm chat read
 $ pm -t {R0001} skip T0002.study --why "known"
 T0002-1 study is skipped: only a task in todo is left out; the human may leave out one which was begun.
 [1]
 $ pm -t {R0001} new "Small one" --small --brief a
 T0003 Small one
-2 new chat messages for you: pm chat read
 $ pm -t {R0001} skip T0003.study --why "known"
 T0003-1 study is skipped: only a task in todo is left out; the human may leave out one which was begun.
 [1]
@@ -628,14 +599,11 @@ T0003 has no task none. Its tasks: study, design, code, unit.
 # A sprint
 $ pm -t {R0001} sprint goal 2100-01-01 "Threads run"
 2100-01-01: the goal is written
-2 new chat messages for you: pm chat read
 $ pm -t {R0001} sprint choose 2100-01-01 T0001 T0003 --why "both small"
 2100-01-01: with T0001
 2100-01-01: with T0003
-2 new chat messages for you: pm chat read
 $ pm -t {R0001} sprint remove 2100-01-01 T0003 --why "too much"
 2100-01-01: without T0003
-2 new chat messages for you: pm chat read
 $ pm sprint show 2100-01-01
 2100-01-01 · planned · <day> to <day>
   goal: Threads run
@@ -654,7 +622,6 @@ chief (pm) does this only as the user told: --told "<words of the user>".
 [1]
 $ pm -t {R0001} sprint cancel 2100-01-01 --why "holiday" --told "no work that day"
 2100-01-01 is cancelled, its issues are back in the backlog
-2 new chat messages for you: pm chat read
 $ pm show 2100-01-01
 2100-01-01 · cancelled · <day> to <day>
   goal: Threads run
@@ -664,7 +631,6 @@ $ pm show 2100-01-01
 # A delivery
 $ pm -t {R0001} new "Joined" --template tool --brief a
 T0005 Joined
-2 new chat messages for you: pm chat read
 $ pm -t {R0001} joined T0005 abc1234
 T0005 is not through: design is todo.
 [1]
@@ -677,10 +643,8 @@ No issue is through and joined into next, and in no delivery yet.
 $ pm human T0005 through
 $ pm -t {R0001} joined T0005 abc1234
 T0005 is joined into next: abc1234
-2 new chat messages for you: pm chat read
 $ pm -t {R0001} delivery open --hours 5
 B001 is open: T0005
-2 new chat messages for you: pm chat read
 $ pm delivery show B001
 B001 · open · hard stop <day>
   B001-1   itdesign  todo · round 1
@@ -706,7 +670,6 @@ Keep what the next delivery starts from: --red "…" --cause "…" --repeat "…
 [1]
 $ pm -t {R0001} delivery remove B001 T0005 --red "three_ways red" --cause "a lock" --repeat "cargo test"
 B001: without T0005, which keeps its red
-2 new chat messages for you: pm chat read
 $ pm list --delivery B001
 nothing found
 $ pm wake
@@ -719,10 +682,8 @@ REPORT    T0004-1 result     <day>  yours: pm start T0004-1, then the text and p
 PAUSED    T0002              <day>  later; waits for T0001 (doing)
 $ pm -t {R0001} joined T0005 abc1235
 T0005 is joined into next: abc1235
-2 new chat messages for you: pm chat read
 $ pm -t {R0001} delivery add B001 T0005
 B001: with T0005
-2 new chat messages for you: pm chat read
 $ pm -t {R0001} delivery push B001 --commit abc
 B001 cannot be pushed: B001-1 itdesign is todo.
   B001 cannot be pushed: B001-2 merge is todo.
@@ -731,7 +692,6 @@ B001 cannot be pushed: B001-1 itdesign is todo.
 [1]
 $ pm -t {R0001} delivery give-up B001 --why "a new round"
 B001 is given up, its issues stay through
-2 new chat messages for you: pm chat read
 $ pm show B001
 B001 · given up · hard stop <day>
   B001-1   itdesign  todo · round 1
@@ -764,20 +724,16 @@ $ pm machine watch
 $ pm -t {R0001} resume dispatcher --new
 dispatcher: run R0008, the one before is over
 first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0008.… brief
-2 new chat messages for you: pm chat read
 $ pm -t {R0008} machine hold i-2 b307 --problem 1
 i-2 is held for b307
-10 new chat messages for you: pm chat read
 $ pm machine problems
 nothing is wrong
 $ pm machine watch --minutes 0
 [1]
 $ pm -t {R0008} machine propose up 32 --problem 1
 the PM is told that a machine of 32 cores is needed: 2 machines of 7 up; 3.5 spent + 3.2 still to come + 2.4 for this one = 9.1 of 45 USD; within the limits
-10 new chat messages for you: pm chat read
 $ pm -t {R0008} machine drain i-1 --why "it is overloaded"
 i-1 gets nothing new
-10 new chat messages for you: pm chat read
 $ pm machines
 2 machines · reported <time> · 3.5 USD today
 i-1                  32 cores  125 % full  load   120  disk  90 GB free <n> min left  drained
@@ -786,16 +742,12 @@ problems 1
   1 delivery   <time>  b307 asks for runs and has no machine of its own (with router) → pm machine propose up 32
 $ pm -t {R0008} machine undrain i-1 --why "it is no more"
 i-1 gets runs again
-10 new chat messages for you: pm chat read
 $ pm -t {R0008} machine free i-2 --why "a trial"
 i-2 is for all again
-10 new chat messages for you: pm chat read
 $ pm -t {R0008} machine tidy i-2 --why "a trial"
 i-2 is being tidied
-10 new chat messages for you: pm chat read
 $ pm -t {R0008} machine take 1
 problem 1 is yours
-10 new chat messages for you: pm chat read
 $ pm -t {R0008} machine take 9
 There is no problem 9, or it is over.
 [1]
@@ -831,7 +783,6 @@ $ pm history nobody
 nothing was changed
 $ pm -t {R0001} template load
 from main: roles, private-words, audit, delivery, docs, ops, software, sprint, tool, workflow, people
-2 new chat messages for you: pm chat read
 $ pm check B009 --push --json
 {"change":null,"details":[],"error":"not_found","message":"There is no B009."}
 There is no B009.
@@ -956,10 +907,8 @@ e13 <time> 项目经理（项目经理）: 评论 note 7
 e18 <time> 项目经理（项目经理）: 评论 done
 $ pm -t {R0009} chat send issue:T0001 "hello chat @java-a"
 m32 #issue:T0001
-2 new chat messages for you: pm chat read
 $ pm -t {R0009} chat send --to java-b "direct hello"
 m33 #direct:chief:java-b
-2 new chat messages for you: pm chat read
 $ pm -t {R0009} chat reply m32 "another reply"
 m34 #issue:T0001
 2 new chat messages for you: pm chat read
@@ -985,7 +934,7 @@ $ pm -t {R0009} chat settings sprint --thread-only on --slow 3
 $ pm -t {R0009} chat settings sprint --thread-only default --slow default
 #sprint:2027-01-01: 仅线程回复 off, slow 5
 $ pm -t {R0009} chat outbox
-java-b (Java 工程师乙) - no run  ready  oldest <time>
+java-b (Java 工程师乙) - no run  ready  2 messages  oldest <time>
   m33 #direct:chief:java-b direct: direct hello: m33
   m35 #issue:T0001 mention: need @java-engineer: m35
 $ pm -t {R0009} chat claim java-b

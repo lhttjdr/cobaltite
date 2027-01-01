@@ -317,13 +317,16 @@ impl Pm {
 
     fn run(&self, command: Command) -> Done {
         let skip_unread = matches!(&command, Command::Chat(Chat::Read { .. }));
+        self.client.reset_chat_unread();
         let result = self.run_inner(command);
         if result.is_ok() && !skip_unread && !self.json && self.client.token.is_some() {
-            if let Ok(answer) = self.client.get("/api/chat/unread") {
-                let n = answer["total"].as_i64().unwrap_or(0);
-                if n > 0 {
-                    show::out(&format!("{n} new chat messages for you: pm chat read"));
-                }
+            // The answer's own `chat_unread` first; `/api/chat/unread` once only when it did not carry one (16.11).
+            let n = match self.client.chat_unread() {
+                Some(n) => Some(n),
+                None => self.client.get("/api/chat/unread").ok().and_then(|a| a["total"].as_i64()),
+            };
+            if let Some(n) = n.filter(|n| *n > 0) {
+                show::out(&format!("{n} new chat messages for you: pm chat read"));
             }
         }
         result
@@ -558,8 +561,6 @@ impl Pm {
                         if items.is_empty() { return; }
                         lines.push(name.to_owned());
                         for ch in items {
-                            let last = ch["last"].as_str().unwrap_or_default();
-                            let _ = last;
                             let excerpt = ch["last"]["text"].as_str().unwrap_or_default();
                             let who = ch["last"]["author"]["name"].as_str().unwrap_or_default();
                             lines.push(format!("  {}  {}  {}  unread {} @{}  {}{}", word(ch, "id"), word(ch, "title"), clock.time(&ch["last"]["at"]), ch["unread"], ch["mentions_unread"], if who.is_empty() { String::new() } else { format!("{who}: ") }, cut.text(excerpt, 60)));
@@ -614,7 +615,7 @@ impl Pm {
                 }).map(drop)
             }
             Chat::Unread => {
-                self.read("/api/chat/unread", 40, "chat unread", |a, _clock, cut| {
+                self.read("/api/chat/unread", 40, "chat unread", |a, _clock, _cut| {
                     let mut lines = vec![format!("unread {}, mentions {}", a["total"], a["mentions"])];
                     for ch in a["channels"].as_array().into_iter().flatten() {
                         let u = ch["unread"].as_i64().unwrap_or(0);
@@ -623,7 +624,6 @@ impl Pm {
                             lines.push(format!("{}  unread {} @{}", word(ch, "id"), u, m));
                         }
                     }
-                    let _ = cut;
                     lines
                 }).map(drop)
             }
@@ -742,7 +742,7 @@ impl Pm {
                         } else {
                             format!("{} until {}", word(g, "why_not"), g["ready_at"].as_i64().map_or_else(String::new, |t| clock.time(&json!(t))))
                         };
-                        lines.push(format!("{} ({}) {} {}  {}  oldest {}", word(&g["user"], "id"), word(&g["user"], "label"), g["agent"].as_str().unwrap_or("-"), if g["run_open"] == json!(true) { "run open" } else { "no run" }, ready, clock.time(&g["oldest"])));
+                        lines.push(format!("{} ({}) {} {}  {}  {} messages  oldest {}", word(&g["user"], "id"), word(&g["user"], "label"), g["agent"].as_str().unwrap_or("-"), if g["run_open"] == json!(true) { "run open" } else { "no run" }, ready, g["count"], clock.time(&g["oldest"])));
                         for m in g["messages"].as_array().into_iter().flatten() {
                             lines.push(format!("  {} #{} {}: {}: {}", word(m, "key"), word(m, "channel"), word(m, "reason"), cut.text(&word(m, "text").to_owned(), 120), word(m, "key")));
                         }

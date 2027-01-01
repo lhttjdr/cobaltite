@@ -732,12 +732,10 @@ pub(crate) fn deliveries_for(tx: &mut Tx<'_>, msg: &Fields, chan: &Chan, mirror_
             .iter()
             .filter_map(|m| m["user"].as_str().filter(|u| *u != HUMAN).map(str::to_owned))
             .collect();
-        if named_members.is_empty() {
-            if !root_answers_pm(tx, msg)? || !reply {
-                add_delivery(tx, number, &pm, "user", tx.now)?;
-            } else {
-                add_delivery(tx, number, &pm, "user", tx.now)?;
-            }
+        let roles_named = mentions.iter().any(|m| !m["role"].is_null());
+        if named_members.is_empty() && !roles_named {
+            // The user's word reaches the PM as `user`; a role mention is told in `pm wake` (16.5, 16.4).
+            add_delivery(tx, number, &pm, "user", tx.now)?;
         }
         if reply {
             if let Some(ra) = root_author {
@@ -802,8 +800,16 @@ pub(crate) fn post(tx: &mut Tx<'_>, who: &Actor, post: &PostMessage) -> Result<c
         }
     }
     if let Some(r) = &root {
-        let withdrawn = r.message.as_ref().is_some_and(|m| !m["withdrawn"].is_null())
-            || r.entry.as_ref().is_some_and(|e| !e["withdrawn"].is_null());
+        // The root of the thread: a reply key joins the thread of its root, so the check is on the resolved root.
+        let withdrawn = if let Some((k, n)) = parse_key(&r.key) {
+            if k == 'm' {
+                tx.row("chat_message", json!({ "number": n }))?.is_some_and(|m| !m["withdrawn"].is_null())
+            } else {
+                tx.row("entry", json!({ "number": n }))?.is_some_and(|e| !e["withdrawn"].is_null())
+            }
+        } else {
+            false
+        };
         if withdrawn {
             return Err(Refusal::new(Code::BadTransition, format!("{} was withdrawn: start a new message.", r.key)));
         }
@@ -839,7 +845,13 @@ pub(crate) fn post(tx: &mut Tx<'_>, who: &Actor, post: &PostMessage) -> Result<c
     let (root_num, entry_num) = match &root {
         Some(r) => {
             if let Some(m) = &r.message {
-                (m["root"].as_i64().or(Some(m["number"].as_i64().unwrap_or(0))), m["entry"].as_i64())
+                if let Some(root_n) = m["root"].as_i64() {
+                    (Some(root_n), None)
+                } else if let Some(entry_n) = m["entry"].as_i64() {
+                    (None, Some(entry_n))
+                } else {
+                    (Some(m["number"].as_i64().unwrap_or(0)), None)
+                }
             } else if let Some(e) = &r.entry {
                 (None, Some(e["answers"].as_i64().unwrap_or(e["number"].as_i64().unwrap_or(0))))
             } else {
@@ -1063,7 +1075,9 @@ pub(crate) fn edit(tx: &mut Tx<'_>, who: &Actor, edit: &EditMessage) -> Result<c
         let _ = (&fresh_words, role);
         if let Some(to) = m["given_to"].as_str() {
             if to != HUMAN && to != who.user {
-                if chan.kind != "direct" {
+                // In a direct, a mention of one of its two participants is only a row; a third member gets a delivery as in a post.
+                let participant = chan.kind == "direct" && (chan.a == to || chan.b == to);
+                if !participant {
                     add_delivery(tx, number, to, "mention", tx.now)?;
                 }
             }
@@ -1997,7 +2011,8 @@ pub(crate) fn take_hook(tx: &mut Tx<'_>, who: &Actor, hook: &pm_api::ChatHook) -
     let roles = Roles::of(tx.connection())?;
     let scanned = mentions::scan(tx, &roles, &cut, Strictness::Loose)?;
     let words = crate::words::listed_in(tx.connection())?;
-    let (masked, hidden) = mask_hidden(&cut, &words);
+    // Loose scan: known names are normalized to ids, unknown words stay as typed (16.4).
+    let (masked, hidden) = mask_hidden(&scanned.text, &words);
     let to_label = recipient.clone().unwrap_or_else(|| to_raw.clone());
     if let Some(chan) = &direct_channel {
         ensure(tx, chan)?;

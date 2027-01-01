@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type ChatChannel, type ChatMessage, type Named } from "./api/types";
-import { chat, decideMessage, freshKey, postMessage, readChat, settingsOf, useChatChannels, useChatUnread } from "./api/chat";
+import { chat, decideMessage, editMessage, freshKey, postMessage, readChat, settingsOf, useChatChannels, useChatUnread, withdrawMessage } from "./api/chat";
 import { useTeam } from "./api/people";
 import { MentionArea, useChoices, written } from "./mention";
 import { RoleBadge } from "./role-badge";
@@ -87,9 +87,33 @@ function Author({ m }: { m: ChatMessage }) {
 
 const TAGS: Record<string, string> = { comment: "评论", log: "日志", report: "报告", sendmessage: "私信", decision: "决定", notice: "通知" };
 
-function Message({ m, onReply, onOpenThread, onDecide }: { m: ChatMessage; onReply: (key: string) => void; onOpenThread: (key: string) => void; onDecide: (key: string, option?: number, words?: string) => Promise<void> }) {
+function dayLabel(at: number, today = new Date()) {
+  const d = new Date(at * 1000);
+  const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((start(today) - start(d)) / 86400000);
+  if (diff === 0) return "今天";
+  if (diff === 1) return "昨天";
+  return `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+type MsgActions = {
+  onReply?: (key: string) => void;
+  onOpenThread?: (key: string) => void;
+  onDecide?: (key: string, option?: number, words?: string) => Promise<void>;
+  onEdit?: (m: ChatMessage, text: string) => Promise<void>;
+  onWithdraw?: (m: ChatMessage) => Promise<void>;
+};
+
+function Message({ m, onReply, onOpenThread, onDecide, onEdit, onWithdraw }: { m: ChatMessage } & MsgActions) {
   const item = m.channel.startsWith("issue:") ? m.channel.slice(6) : m.channel.startsWith("task:") ? m.channel.slice(5) : null;
   const task = m.channel.startsWith("task:");
+  const [editing, setEditing] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const own = m.kind === "message" && m.source === "chat" && m.author.kind === "human" && !m.withdrawn;
+  const run = async (work: () => Promise<void>) => {
+    setError("");
+    try { await work(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+  };
   return (
     <article className="chat-message" data-key={m.key}>
       <div className="chat-meta">
@@ -102,21 +126,32 @@ function Message({ m, onReply, onOpenThread, onDecide }: { m: ChatMessage; onRep
         {m.truncated && <span className="muted">… 已截断（16000 字符）</span>}
         {m.hidden > 0 && <span className="muted">隐藏了 {m.hidden} 处</span>}
       </div>
-      <div className={m.withdrawn ? "chat-text withdrawn" : "chat-text"}>
-        <Text>{m.text}</Text>
-      </div>
-      <Ask m={m} onDecide={onDecide} />
+      {editing != null ? (
+        <form className="chat-edit" onSubmit={(e) => { e.preventDefault(); void run(async () => { if (editing.trim()) { await onEdit?.(m, editing.trim()); setEditing(null); } }); }}>
+          <TextInput size="xs" aria-label="编辑消息" value={editing} onChange={(e) => setEditing(e.currentTarget.value)} />
+          <button type="button" className="link-btn" onClick={() => setEditing(null)}>取消</button>
+          <button type="submit" className="link-btn">保存</button>
+        </form>
+      ) : (
+        <div className={m.withdrawn ? "chat-text withdrawn" : "chat-text"}>
+          <Text>{m.text}</Text>
+        </div>
+      )}
+      <Ask m={m} onDecide={onDecide ?? (async () => {})} />
       {m.source === "entry" && item && (
         <Link to={task ? "/task/$id" : "/issue/$id"} params={{ id: item }}>在事项中查看</Link>
       )}
+      {error && <p role="alert" className="refused">{error}</p>}
       {m.kind !== "notice" && (
         <div className="chat-actions">
-          {!m.root && !m.entry && <button type="button" className="link-btn" onClick={() => onReply(m.key)}>回复</button>}
+          {!m.root && !m.entry && onReply && <button type="button" className="link-btn" onClick={() => onReply(m.key)}>回复</button>}
           {m.replies.count > 0 && (
-            <button type="button" className="link-btn" onClick={() => onOpenThread(m.key)}>
+            <button type="button" className="link-btn" onClick={() => onOpenThread?.(m.key)}>
               {m.replies.count} 条回复{m.replies.last_author ? ` · ${m.replies.last_author.name}` : ""}{m.replies.last_at ? ` ${when(m.replies.last_at).slice(6)}` : ""}
             </button>
           )}
+          {own && onEdit && editing == null && <button type="button" className="link-btn" onClick={() => setEditing(m.text)}>编辑</button>}
+          {own && onWithdraw && <button type="button" className="link-btn" onClick={() => void run(async () => { await onWithdraw?.(m); })}>撤回</button>}
         </div>
       )}
     </article>
@@ -176,7 +211,7 @@ function Composer({ channel, thread, threadOnly, mirror, onSent }: { channel: Ch
   );
 }
 
-function ThreadPanel({ rootKey, channel, mirror, onClose, onDecide, onChanged }: { rootKey: string; channel: ChatChannel; mirror: boolean; onClose: () => void; onDecide: (key: string, option?: number, words?: string) => Promise<void>; onChanged: () => void }) {
+function ThreadPanel({ rootKey, channel, mirror, onClose, onDecide, onChanged, onEdit, onWithdraw }: { rootKey: string; channel: ChatChannel; mirror: boolean; onClose: () => void; onDecide: (key: string, option?: number, words?: string) => Promise<void>; onChanged: () => void; onEdit: (m: ChatMessage, text: string) => Promise<void>; onWithdraw: (m: ChatMessage) => Promise<void> }) {
   const q = useQuery({ queryKey: ["chat-thread", rootKey], queryFn: () => chat.thread(rootKey), refetchInterval: 2000, retry: false });
   const data = q.data;
   useEffect(() => {
@@ -195,6 +230,7 @@ function ThreadPanel({ rootKey, channel, mirror, onClose, onDecide, onChanged }:
   return (
     <aside className="chat-thread" role="complementary" aria-label="线程">
       <div className="chat-thread-head">
+        <button type="button" className="chat-back" onClick={onClose} aria-label="返回频道">← 频道</button>
         <h2>线程</h2>
         <button type="button" aria-label="关闭线程" onClick={onClose}>×</button>
       </div>
@@ -202,8 +238,8 @@ function ThreadPanel({ rootKey, channel, mirror, onClose, onDecide, onChanged }:
       {q.error && <p role="alert" className="refused">{(q.error as Error).message}</p>}
       {data && (
         <>
-          <Message m={data.root} onReply={() => {}} onOpenThread={() => {}} onDecide={onDecide} />
-          {data.replies.map((r) => <Message key={r.key} m={r} onReply={() => {}} onOpenThread={() => {}} onDecide={onDecide} />)}
+          <Message m={data.root} onDecide={onDecide} onEdit={onEdit} onWithdraw={onWithdraw} />
+          {data.replies.map((r) => <Message key={r.key} m={r} onDecide={onDecide} onEdit={onEdit} onWithdraw={onWithdraw} />)}
           <Button size="compact-xs" variant="default" onClick={() => void follow()}>{data.root.replies.following ? "取消关注" : "关注线程"}</Button>
           <Composer channel={channel} thread={rootKey} mirror={mirror} onSent={() => { q.refetch(); onChanged(); }} />
         </>
@@ -305,6 +341,18 @@ export function ChatPage() {
     channels.refetch();
     setReload((n) => n + 1);
   };
+  const onEdit = async (m: ChatMessage, text: string) => {
+    await editMessage(m.key, { text, version: m.version });
+    chan.refetch();
+    channels.refetch();
+    setReload((n) => n + 1);
+  };
+  const onWithdraw = async (m: ChatMessage) => {
+    await withdrawMessage(m.key, { version: m.version });
+    chan.refetch();
+    channels.refetch();
+    setReload((n) => n + 1);
+  };
   const setting = async (body: { thread_only?: boolean | null; slow_seconds?: number | null }) => {
     if (!open) return;
     setSettingsError("");
@@ -389,10 +437,17 @@ export function ChatPage() {
                 {channel.thread_only && !threadKey && <p className="muted">只接受线程回复：点一条消息的「回复」</p>}
                 {mirror && <p className="muted">{READ_ONLY}</p>}
                 <div className="chat-messages" role="log" aria-live="polite" aria-label="消息" ref={logRef}>
-                  {more && <p className="muted">还有更早的消息。</p>}
-                  {messages.map((m) => (
-                    <Message key={m.key} m={m} onReply={(k) => openThread(k)} onOpenThread={(k) => openThread(k)} onDecide={onDecide} />
-                  ))}
+                  {more && <p className="muted">还有更多消息。</p>}
+                  {messages.map((m, i) => {
+                    const day = dayLabel(m.at);
+                    const prev = i > 0 ? dayLabel(messages[i - 1]!.at) : null;
+                    return (
+                      <div key={m.key}>
+                        {day !== prev && <p className="chat-day muted">{day}</p>}
+                        <Message m={m} onReply={(k) => openThread(k)} onOpenThread={(k) => openThread(k)} onDecide={onDecide} onEdit={onEdit} onWithdraw={onWithdraw} />
+                      </div>
+                    );
+                  })}
                   {!messages.length && !chan.isLoading && <p className="muted">还没有消息。</p>}
                 </div>
                 <Composer channel={channel} threadOnly={channel.thread_only} mirror={mirror} onSent={() => { chan.refetch(); channels.refetch(); setReload((n) => n + 1); }} />
@@ -403,7 +458,7 @@ export function ChatPage() {
           <section className="chat-main chat-none"><p className="muted">在左边选一个频道，或开始一条新私信。</p></section>
         )}
         {open && threadKey && channel && (
-          <ThreadPanel rootKey={threadKey} channel={channel} mirror={mirror} onClose={closeThread} onDecide={onDecide} onChanged={() => { channels.refetch(); chan.refetch(); }} />
+          <ThreadPanel rootKey={threadKey} channel={channel} mirror={mirror} onClose={closeThread} onDecide={onDecide} onChanged={() => { channels.refetch(); chan.refetch(); }} onEdit={onEdit} onWithdraw={onWithdraw} />
         )}
       </div>
     </main>

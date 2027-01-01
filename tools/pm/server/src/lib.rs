@@ -1306,18 +1306,48 @@ fn worktree(repository: &std::path::Path, name: &str) -> Value {
     })
 }
 
-async fn wake(service: Data<Service>) -> Answered {
+/// The actor of a read which only adds `chat_unread` when a token is sent; without one it stays a read for all (16.11).
+fn optional_actor(service: &Service, http: &HttpRequest) -> Result<Option<Actor>, Refused> {
+    if http.headers().contains_key("Authorization") {
+        service.open(http).map(Some).map_err(Refused::from)
+    } else {
+        Ok(None)
+    }
+}
+
+fn with_chat_unread(answer: &mut Value, actor: Option<&Actor>, reader: &pm_core::Reader, now: i64) -> pm_core::Result<()> {
+    if let Some(a) = actor {
+        if a.run.is_some() {
+            answer["chat_unread"] = json!(pm_core::chat::unread_total(reader.connection(), &a.user, now)?);
+        }
+    }
+    Ok(())
+}
+
+async fn wake(service: Data<Service>, http: HttpRequest) -> Answered {
+    let actor = optional_actor(&service, &http)?;
     let (seen, now) = outside(&service);
     let (config, spool) = (service.config.clone(), service.spool.clone());
     let own = service.own_lines();
     service
-        .read(move |r| r.wake(&seen, &config.agents, &spool, &own, now))
+        .read(move |r| {
+            let mut answer = r.wake(&seen, &config.agents, &spool, &own, now)?;
+            with_chat_unread(&mut answer, actor.as_ref(), &r, Service::clock())?;
+            Ok(answer)
+        })
         .await
 }
 
 async fn next(service: Data<Service>, http: HttpRequest) -> Answered {
+    let actor = optional_actor(&service, &http)?;
     let OfDelivery { delivery } = question(&http)?;
-    service.read(move |r| r.next(delivery.as_deref())).await
+    service
+        .read(move |r| {
+            let mut answer = r.next(delivery.as_deref())?;
+            with_chat_unread(&mut answer, actor.as_ref(), &r, Service::clock())?;
+            Ok(answer)
+        })
+        .await
 }
 
 async fn sprint(service: Data<Service>, day: Path<String>) -> Answered {

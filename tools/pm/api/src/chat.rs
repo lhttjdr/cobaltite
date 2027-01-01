@@ -40,7 +40,7 @@ chat_types! {
         key: String, number: Option<i64>, entry: Option<i64>, channel: String, root: Option<String>, at: i64,
         author: Author, kind: String, text: String, source: String, file: Option<String>, to_label: Option<String>,
         edited: Option<i64>, withdrawn: Option<i64>, truncated: bool, hidden: i64, replies: Replies,
-        ask: Option<AskView>, answers: Option<String>, option: Option<i64>, told: bool
+        ask: Option<AskView>, answers: Option<String>, option: Option<i64>, told: bool, version: i64
     }
     Cursor { chat: i64, entry: i64 }
     IssueChannel { channel: ChatChannel, tasks: Vec<ChatChannel> }
@@ -120,5 +120,10 @@ pub(crate) fn write_types(all: &mut String, config: &ts_rs::Config) {
     macro_rules! write {
         ($($name:ident)*) => { $(all.push_str(&format!("\n{}export {}\n", $name::docs().unwrap_or_default(), $name::decl(&config)));)* };
     }
-    write!(Author ChatLast ChatChannel Replies AskView ChatMessage Cursor IssueChannel ChannelsAnswer ChannelAnswer MessagesAnswer ThreadAnswer UnreadChannel UnreadAnswer InboxAnswer DeliveryItem DeliveryGroup OutboxAnswer UnplacedAnswer ChatAsk PostMessage EditMessage WithdrawMessage DecideMessage GiveMention ReadChat MoveMessage DeliveryAct How ChatSettings);
+    write!(Author ChatLast ChatChannel Replies AskView ChatMessage Cursor IssueChannel ChannelsAnswer ChannelAnswer MessagesAnswer ThreadAnswer UnreadChannel UnreadAnswer InboxAnswer DeliveryItem DeliveryGroup OutboxAnswer UnplacedAnswer ChatAsk PostMessage EditMessage WithdrawMessage DecideMessage GiveMention ReadChat MoveMessage DeliveryAct How);
+    // The screen's type of an edited field: absent, null (the default again) or a value (16.10).
+    let settings = ChatSettings::decl(&config)
+        .replace("thread_only: boolean | null | null,", "thread_only?: boolean | null,")
+        .replace("slow_seconds: number | null | null,", "slow_seconds?: number | null,");
+    all.push_str(&format!("\n{}export {}\n", ChatSettings::docs().unwrap_or_default(), settings));
 }

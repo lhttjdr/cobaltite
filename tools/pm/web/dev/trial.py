@@ -281,7 +281,7 @@ def chat_author(kind, id, name, role=None):
 def chat_msg(key, channel, at, author, text, kind="message", source="chat", more=None):
     m = dict(key=key, number=int(key[1:]) if key.startswith("m") else None, entry=int(key[1:]) if key.startswith("e") else None, channel=channel, root=None, at=at,
              author=author, kind=kind, text=text, source=source, file=None, to_label=None, edited=None, withdrawn=None, truncated=False, hidden=0,
-             replies=dict(count=0, last_at=None, last_author=None, unread=0, following=False), ask=None, answers=None, option=None, told=False)
+             replies=dict(count=0, last_at=None, last_author=None, unread=0, following=False), ask=None, answers=None, option=None, told=False, version=1)
     if more: m.update(more)
     return m
 def chat_reset():
@@ -372,6 +372,26 @@ def chat_change(path, b):
         ask.update(state="answered", answer=key, chosen=opt, chosen_text=text)
         root["replies"]["count"] += 1
         return dict(key=key, number=num, answers=root["key"], change=CHANGE[0] + 1)
+    if m := re.fullmatch(r"/api/chat/messages/([^/]+)/edit", path):
+        msg = next((x for x in CHAT["messages"] if x["key"] == m[1]), None)
+        if not msg or msg["kind"] != "message" or msg["source"] != "chat": raise Refused(400, "bad_request", f"{m[1]} is not a chat message.")
+        text = (b.get("text") or "").strip()
+        if not text: raise Refused(400, "bad_request", "The message is empty.")
+        if len(text) > 4000: raise Refused(413, "too_long", f"A chat message is at most 4000 characters; this one has {len(text)}.")
+        if b.get("version") != msg["version"]: raise Refused(409, "version_conflict", f"Chat message {m[1]} was changed (version {msg['version']}, yours {b.get('version')}).")
+        msg["text"] = text; msg["edited"] = now(); msg["version"] += 1
+        return dict(key=m[1], version=msg["version"], change=CHANGE[0] + 1)
+    if m := re.fullmatch(r"/api/chat/messages/([^/]+)/withdraw", path):
+        msg = next((x for x in CHAT["messages"] if x["key"] == m[1]), None)
+        if not msg or msg["kind"] != "message" or msg["source"] != "chat": raise Refused(400, "bad_request", f"{m[1]} is not a chat message.")
+        if b.get("version") != msg["version"]: raise Refused(409, "version_conflict", f"Chat message {m[1]} was changed (version {msg['version']}, yours {b.get('version')}).")
+        msg["withdrawn"] = now(); msg["version"] += 1
+        return dict(key=m[1], version=msg["version"], change=CHANGE[0] + 1)
+    if m := re.fullmatch(r"/api/chat/messages/([^/]+)/give", path):
+        msg = next((x for x in CHAT["messages"] if x["key"] == m[1]), None)
+        if not msg: raise Refused(404, "not_found", f"There is no message {m[1]}.")
+        if b.get("to") == "user" and msg.get("ask"): msg["ask"].update(passed_on=True)
+        return dict(key=m[1], to=b.get("to"), change=CHANGE[0] + 1)
     if path == "/api/chat/read":
         ch = b.get("channel")
         marked = 0
