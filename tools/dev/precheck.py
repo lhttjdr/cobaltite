@@ -1092,15 +1092,10 @@ def plan_lines(crate_plan, case_plan, need):
             continue
         if command == tests_for.GOLDEN or "golden" in command:
             golden.append(("skip", "-", "-", "golden:full left to the full test of the batch", "-", "-"))
-        elif command.startswith(("python3 ", "bash ")):
-            lines.append(("python", "-", "-", command, "-", "-"))
         else:
-            # An environment assignment or another command line: run as a cargo test command with its environment.
-            first, _, rest = command.partition(" ")
-            if "=" in first:
-                lines.append(("cargo-env", first, "-", rest, "-", "-"))
-            else:
-                lines.append(("python", "-", "-", command, "-", "-"))
+            # Every other command (python3 ..., bash ..., the cargo command of a changed test file which names javac or
+            # java, or any other command line) is run as given by `bash -c`.
+            lines.append(("python", "-", "-", command, "-", "-"))
     # 5. One COBALTITE_THREE_WAYS line for the merged names of the selection.
     if need.ways:
         lines.append(("cargo-env", "COBALTITE_THREE_WAYS=" + ",".join(need.ways), "cobaltite-cli", "--test three_ways -- three_ways", "-", "-"))

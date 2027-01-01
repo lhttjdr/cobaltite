@@ -856,7 +856,8 @@ class Mapped(unittest.TestCase):
                          [("cargo", "-", "cobaltite-description", "-", "-", "-"),
                           ("skip", "-", "-", "oracle statements_of_pro_cobol: needs a database", "-", "-")])
 
-    def test_other_scripts_run_as_python(self):
+    def test_other_commands_run_as_python(self):
+        tf = ways.tests_for
         needed = self.empty()
         needed.others["python3 tools/dev/some_script.py"] = ["x"]
         needed.others["bash tools/dev/some.sh"] = ["x"]
@@ -866,6 +867,44 @@ class Mapped(unittest.TestCase):
                           ("python", "-", "-", "bash tools/dev/some.sh", "-", "-")])
         real = self.needed("tools/dev/tests-for.py")
         self.assertIn(("python", "-", "-", "python3 tools/dev/tests-for.py --check", "-", "-"), p.plan_lines([], [], real))
+        # A changed test file whose text names javac or java (conditions.rs) adds the cargo unit_test command, a python
+        # line run as given.
+        jvm = self.needed("apps/cobaltite-cli/tests/conditions.rs")
+        command = f"{tf.CARGO} -p cobaltite-cli --test unit_test every_jvm"
+        self.assertIn(command, jvm.others)
+        self.assertIn(("python", "-", "-", command, "-", "-"), p.plan_lines([], [], jvm))
+        # Any other command line, even one with an environment assignment, is run as given; only golden is a skip line.
+        other = self.empty()
+        other.others["VAR=value cargo test --locked --no-fail-fast -p cobaltite-cli --test x"] = ["x"]
+        other.others[tf.GOLDEN] = ["x"]
+        self.assertEqual(p.plan_lines([], [], other),
+                         [("python", "-", "-", "VAR=value cargo test --locked --no-fail-fast -p cobaltite-cli --test x", "-", "-"),
+                          ("skip", "-", "-", "golden:full left to the full test of the batch", "-", "-")])
+
+    def test_named_function_rows_of_the_plan(self):
+        # A --lib function whose crate plan already runs --lib (runs_lib) is not repeated.
+        lib = self.empty()
+        lib.some[("cobaltite-cli", "--lib")]["one"] = ["x"]
+        self.assertEqual(p.plan_lines([("cobaltite-cli", ["--lib"])], [], lib),
+                         [("cargo", "-", "cobaltite-cli", "--lib", "-", "-")])
+        # Without that crate plan row, a --lib function is a cargo row of its own.
+        self.assertEqual(p.plan_lines([], [], lib),
+                         [("cargo", "-", "cobaltite-cli", "--lib -- one", "-", "-")])
+        # A function whose name a case line already names adds no cargo row.
+        named = self.empty()
+        named.some[("cobaltite-cli", "json")]["one"] = ["x"]
+        self.assertEqual(p.plan_lines([], [("-", "cobaltite-cli", "json", "one")], named),
+                         [("case", "-", "cobaltite-cli", "-", "json", "one")])
+        # A mapped whole target covers the whole-target row and the function row of that target.
+        whole = self.empty()
+        whole.whole[("cobaltite-cli", "json")] = ["x"]
+        whole.some[("cobaltite-cli", "json")]["one"] = ["y"]
+        self.assertEqual(p.plan_lines([], [], whole),
+                         [("cargo", "-", "cobaltite-cli", "--test json", "-", "-")])
+        # A rules target covers its function rows as well.
+        rules = self.empty()
+        rules.some[("cobaltite-rules", "design_cases")]["one"] = ["x"]
+        self.assertEqual(p.plan_lines([], [], rules), [])
 
     def test_the_selected_step_stays(self):
         plan = p.plan_lines([], [("A-1", "cobaltite-cli", "a_cases", "a_cases")], self.empty())
