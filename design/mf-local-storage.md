@@ -76,6 +76,8 @@ Counted in instructions (callgrind, release build), against the same binary with
 | The same, set behind an IF | +1.0 % | +3.8 % |
 | A print line with FILLER, moved 50,000 times in one call | +0.7 % | +0.2 % |
 
+The program which strings into a buffer without a value, 200,000 times in one call, is in `gen.py` and `speed-only.sh` of the prototype (not in `speed.log` yet: no pool machine was free when this correction was handed over). With `unset_filled` left out of `unset_uses` its STRING operation is quiet, like the loops of the table.
+
 What keeps it low, and is not to be left out:
 
 - **`run` asks first whether the operation can meet a mark.** In the loop over the operations of a block, and once for the end of the block, the bytes of `unset` among what the operation or end uses (`Program::unset_uses`, worked out at lowering; without the places of `unset_filled`, so an operation which only fills a buffer without a value is quiet) are compared with `Marks::unset` (`is_quiet_for`): if none of them are still there, it is executed as if there were no marks, and `look_before` is not called at all. Without this 7 to 22 % (`noquiet`). It holds only while there are no other marks (`has_only_unset`); with them, the old way runs. An operation without marks gets nothing new but the second list in `Marks::is_empty`.
