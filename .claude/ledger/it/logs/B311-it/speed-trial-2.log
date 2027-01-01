@@ -16,3 +16,4 @@ drwxrwxrwt 219 root   root       28672 Jan  1 00:29 ..
 -rwxr-xr-x   1 ubuntu ubuntu  73261288 Jan  1 00:29 cobaltite
 -rw-r-----   1 ubuntu ubuntu 104374134 Jan  1 00:29 libcobaltite_native.a
 5e132d083 Trial tree: storage rules of 8.0, 9.0 and 10.0 taken as read (stands for T1402)
+check big.cbl: 310 23,218,611,347, 311 23,221,377,388, +0.01 % equal
