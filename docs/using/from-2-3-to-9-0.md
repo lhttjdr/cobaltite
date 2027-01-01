@@ -2,7 +2,7 @@
 
 What to change when a program which runs at `MF:VC-2.3-U2` gives another result, is refused or stops at `MF:VC-9.0`.
 
-Related: [names of the versions](versions.md) · [`INITIALIZE` with `OCCURS DEPENDING ON`](initialize-depending.md) · [what `DISPLAY` shows of numbers](numbers.md#what-display-shows-of-numbers-micro-focus) · [strict mode](strict.md) · [directives](directives.md) · [the status of a run](status.md) · [`RECORD DELIMITER`](record-delimiter.md) · [files of Micro Focus](files.md) · [versions of the dialects](../dialects/dialect-versions.md) · [compatibility](../dialects/compatibility/README.md) · [all docs](../README.md)
+Related: [names of the versions](versions.md) · [`INITIALIZE` with `OCCURS DEPENDING ON`](initialize-depending.md) · [what `DISPLAY` shows of numbers](numbers.md#display-signs) · [strict mode](strict.md) · [directives](directives.md) · [the status of a run](status.md) · [`RECORD DELIMITER`](record-delimiter.md) · [files of Micro Focus](files.md) · [versions of the dialects](../dialects/dialect-versions.md) · [compatibility](../dialects/compatibility/README.md) · [all docs](../README.md)
 
 **Set the version with `--dialect MF:VC-9.0`, or with `dialect = "MF:VC-9.0"` in `cobaltite.toml`; 9.0 needs no `--rules`.** Three changes give another result without a message, three other changes are not shown by Cobaltite at all, and the rest are new refusals, reserved words or names. Each section links to its page.
 
@@ -127,7 +127,7 @@ cobaltite run --dialect MF:VC-9.0 SIGNS.cbl
 ```
 
 - The example shows the number with `UPON CONSOLE`, as `DIALECT"ENTCOBOL"` also sets `OUTDD`.
-- For another sign at 9.0: `$SET DISPSIGN"SEP"` shows `-012`; `SIGN TRAILING SEPARATE` shows `012-` and makes the item one byte longer; an edited item such as `PIC -(3)9` shows `-12`. [What `DISPLAY` shows of numbers](numbers.md#what-display-shows-of-numbers-micro-focus) has the items and the settings.
+- For another sign at 9.0: `$SET DISPSIGN"SEP"` shows `-012`; `SIGN TRAILING SEPARATE` shows `012-` and makes the item one byte longer; an edited item such as `PIC -(3)9` shows `-12`. [What `DISPLAY` shows of numbers](numbers.md#display-signs) has the items and the settings.
 
 ## New and dropped reserved words
 
@@ -216,7 +216,7 @@ GONE.cbl:1:8: not supported: the option DLL, which is no directive of level 22: 
 
 ## ASSIGN TO a word declared nowhere
 
-**At 2.3 Update 2 `SELECT F ASSIGN TO DATFIL` opens the file `DATFIL` when the program declares no item `DATFIL`; at 9.0 it is refused (`UFI027`).** Write the literal `"DATFIL"`, or declare `DATFIL` and move the name to it before `OPEN` (HRCDRHCDIR1D, HRLHLHPDF209).
+**At 2.3 Update 2 `SELECT F ASSIGN TO DATFIL` opens the file `DATFIL` when the program declares no item `DATFIL`; at 9.0 it is refused (`UFI027`).** Write the literal `"DATFIL"`, declare `DATFIL` and move the name to it before `OPEN`, or write `ASSIGN TO EXTERNAL DATFIL`, which names the file in the external environment (HRCDRHCDIR1D, HRLHLHPDF209). With `EXTERNAL` the name is in capitals, and only what follows its last hyphen counts (HRLHLHPDF209).
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -346,13 +346,13 @@ unix
 | `RECORD DELIMITER IS LINE-SEQUENTIAL` (4.0) | the clause does nothing | refused (`UFI053`) | HRLHLHPDF209, [`RECORD DELIMITER`](record-delimiter.md) |
 | a boolean data item before a variable-length table with `ODOSLIDE` (5.0) | allowed | refused | HRCDRHCDIR4N, [directives](directives.md#odoslide-with-boolean-data-items) |
 | `$SET P64` and `RETURN-CODE` (5.0) | 8 bytes | refused unless `platform = "unix"` in a rule file; then 8 bytes | HRCDRHCDIR5S, [pointers and `RETURN-CODE`](directives.md#the-size-of-pointers-and-return-code) |
-| the item after `STOP RUN GIVING` (3.0) | 4 bytes | the size of `RETURN-CODE` (`RTNCODE-SIZE`; 8 with `P64` and `platform = "unix"`) | HRLHLHPDFC06, [the status of a run](status.md) |
+| the item after `STOP RUN GIVING` (3.0) | 4 bytes | the size of `RETURN-CODE`, which `RTNCODE-SIZE` gives: 8 bytes with `platform = "unix"`, also without `$SET P64` (`P64` is the default there); 4 bytes with `platform = "windows"`, where `$SET P64` is refused | HRLHLHPDFC06, HRCDRHCDIR5S, [the status of a run](status.md) |
 | `OPEN EXTEND` of a file which is not there | makes the file, status 05 | the same | HRLHLHPDF209, [files](files.md) |
 
 ## What Cobaltite does not show
 
 - **The default of `OPTIMIZECURSORS` is `YES` from 3.0 on (GUID-9800783A), and it changes the locks of a `WITH HOLD` cursor with `FOR UPDATE`.** Cobaltite gives no message for it: `$SET SQL(OPTIMIZECURSORS=YES)` is accepted at both releases, and `SQL(OPTIMIZECURSORS=NO)` is refused with `not supported: the option SQL(OPTIMIZECURSORS=NO), with OPTIMIZECURSORS=NO, as its page (GUID-9800783A) tells only that it does what Visual COBOL did before 3.0`.
-- **A record above 62 KB gives `COBCH0649` at level E from 7.0 on (Significant Changes 7.0) and still runs.** Cobaltite gives no message and runs the record at both releases.
+- **A record above 62 KB gives `COBCH0649` at level E from 7.0 on and still runs** (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, "Significant Changes in Release 7.0", p. 123). Cobaltite gives no message and runs the record at both releases.
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -381,12 +381,12 @@ cobaltite run --dialect MF:VC-9.0 BIG.cbl
 ok 000064000
 ```
 
-- **Two external programs which define a typedef of one name differently give `COBCH1888` from 4.0 on (Significant Changes 4.0).** Cobaltite gives no message for it.
+- **Two external programs which define a typedef of one name differently give `COBCH1888` from 4.0 on** (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, "Significant Changes in Release 4.0", p. 133; the sentence is on p. 135). Cobaltite gives no message for it.
 
 ## Releases 8.0, 9.0 and 10.0
 
 **At 8.0, 9.0 and 10.0 `run`, `compile`, `java` and `layout` use the storage rules without `--rules MF`; from 3.0 to 7.0 they still ask for them.** The storage pages of 8.0 and 9.0 are those of 11.0 (HRCDRHCDIR61, HRCDRHCDIR1T, HRCDRHCDIR83, HRLHLHPDF40N, HRLHLHPDF40Q, HRLHLHCLANU935); those of 10.0 in English say what those of 12.0 say ([note 6](../dialects/compatibility-notes/README.md#note-6)).
 
 - `--dialect MF:VC-9.0` runs, compiles and translates to Java; `check` has no warning about storage rules; `layout` and the graph have offsets and lengths.
-- Every release of Micro Focus is parsed by the same grammar. The version changes the storage rules, what `--strict` reports, and from 9.0 the platform (`__unix`, `__windows`, `__native`).
+- Every release of Micro Focus is parsed by the same grammar. The version sets the storage rules, what `--strict` reports, the defaults of directives and the rules of a run: the results above for `FASTINIT`, `INITIALIZE` with `OCCURS DEPENDING ON`, `DISPSIGN`, `SSRANGE`, `P64` and `RETURN-CODE`, `COMP-5` to characters, `RECORD DELIMITER` and `ODOSLIDE` change with the version, and from 9.0 the names `__unix`, `__windows` and `__native` exist.
 - What each release reserves is in [strict mode](strict.md); the syntax of the releases and their evidence are in [compatibility](../dialects/compatibility/README.md).

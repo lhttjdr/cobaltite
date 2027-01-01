@@ -2,7 +2,7 @@
 
 プログラムが `MF:VC-2.3-U2` で動き、`MF:VC-9.0` で別の結果を出し、拒否され、または止まるときに何を書き換え、何を設定するか。
 
-関連：[バージョンの名前](versions.md) · [`OCCURS DEPENDING ON` のある `INITIALIZE`](initialize-depending.md) · [`DISPLAY` が示す数](numbers.md#what-display-shows-of-numbers-micro-focus) · [厳格モード](strict.md) · [指令](directives.md) · [実行の状態](status.md) · [`RECORD DELIMITER`](record-delimiter.md) · [Micro Focus のファイル](files.md) · [方言のバージョン](../dialects/dialect-versions.md) · [互換性](../dialects/compatibility/README.md) · [すべての文書](../README.md)
+関連：[バージョンの名前](versions.md) · [`OCCURS DEPENDING ON` のある `INITIALIZE`](initialize-depending.md) · [`DISPLAY` が示す数](numbers.md#display-signs) · [厳格モード](strict.md) · [指令](directives.md) · [実行の状態](status.md) · [`RECORD DELIMITER`](record-delimiter.md) · [Micro Focus のファイル](files.md) · [方言のバージョン](../dialects/dialect-versions.md) · [互換性](../dialects/compatibility/README.md) · [すべての文書](../README.md)
 
 **`--dialect MF:VC-9.0` でバージョンを指定するか、`cobaltite.toml` に `dialect = "MF:VC-9.0"` を書きます。9.0 に `--rules` は要りません。** メッセージなしに別の結果になる変化が 3 つ、別に Cobaltite がまったく示さない変化が 3 つあり、残りは新たな拒否、予約語、または名前の変化です。各節からそれぞれのページにリンクします。
 
@@ -92,7 +92,7 @@ cobaltite run --dialect MF:VC-9.0 DEP.cbl
 ```
 
 - `345` は Cobaltite が数より上の出現に残す値です。マニュアルはこれを約束していません（HRLHLHPDF40F）。
-- 2.3 Update 2 の結果にするには、出現を 1 つずつ消すか、バージョンを指定するか、規則ファイルで `initialize-depending = "as-receiver"` を設定します：[何をするか](initialize-depending.md#what-to-do)。
+- 2.3 Update 2 の結果にするには、出現を 1 つずつ消すか、バージョンを指定するか、規則ファイルで `initialize-depending = "as-receiver"` を設定します：[何をするか](initialize-depending.md#対処)。
 
 ### メインフレームの方言での符号付きの数の DISPLAY
 
@@ -127,7 +127,7 @@ cobaltite run --dialect MF:VC-9.0 SIGNS.cbl
 ```
 
 - 例は `UPON CONSOLE` で数を示します。`DIALECT"ENTCOBOL"` は `OUTDD` も設定するためです。
-- 9.0 で別の符号にするには：`$SET DISPSIGN"SEP"` は `-012` を示し、`SIGN TRAILING SEPARATE` は `012-` を示して項目が 1 バイト長くなり、編集項目 `PIC -(3)9` は `-12` を示します。[`DISPLAY` が示す数](numbers.md#what-display-shows-of-numbers-micro-focus) に項目と設定があります。
+- 9.0 で別の符号にするには：`$SET DISPSIGN"SEP"` は `-012` を示し、`SIGN TRAILING SEPARATE` は `012-` を示して項目が 1 バイト長くなり、編集項目 `PIC -(3)9` は `-12` を示します。[`DISPLAY` が示す数](numbers.md#display-signs) に項目と設定があります。
 
 ## 新しく予約され、予約されなくなった語
 
@@ -216,7 +216,7 @@ GONE.cbl:1:8: not supported: the option DLL, which is no directive of level 22: 
 
 ## どこにも宣言していない語への ASSIGN TO
 
-**2.3 Update 2 では、プログラムがデータ項目 `DATFIL` を宣言していなくても `SELECT F ASSIGN TO DATFIL` はファイル `DATFIL` を開きます。9.0 では拒否されます（`UFI027`）。** 語をリテラル `"DATFIL"` に置き換えるか、`DATFIL` を宣言して `OPEN` の前にファイル名を移してください（HRCDRHCDIR1D、HRLHLHPDF209）。
+**2.3 Update 2 では、プログラムがデータ項目 `DATFIL` を宣言していなくても `SELECT F ASSIGN TO DATFIL` はファイル `DATFIL` を開きます。9.0 では拒否されます（`UFI027`）。** 語をリテラル `"DATFIL"` に置き換えるか、`DATFIL` を宣言して `OPEN` の前にファイル名を移すか、`ASSIGN TO EXTERNAL DATFIL` と書きます。これは外部環境でファイルの名前になります（HRCDRHCDIR1D、HRLHLHPDF209）。`EXTERNAL` では名前は大文字で、ハイフンを含む名前は最後のハイフンの後の部分だけが使われます（HRLHLHPDF209）。
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -306,7 +306,7 @@ PARTS.cbl:22:12: FIRST-BYTE(1:7) is not within its 1 characters
 
 ## __unix、__windows、__native
 
-**9.0 から Micro Focus はコンパイルするプラットフォームによって `__unix` または `__windows` を定義します（HRLHLHCOMP0N）。2.3 Update 2 ではどちらも定義されない名前です。** Cobaltite は両方のプラットフォームについて条件を計算します：枝の結果が違い、プラットフォームが与えられていないときは、実行の前に拒否します。規則ファイルで `platform` を与えるか、`--define __unix` か `--define __windows` を与えてください。[`$IF` と `>>IF` の条件](directives.md#conditions-of-if-and-if)。
+**9.0 から Micro Focus はコンパイルするプラットフォームによって `__unix` または `__windows` を定義します（HRLHLHCOMP0N）。2.3 Update 2 ではどちらも定義されない名前です。** Cobaltite は両方のプラットフォームについて条件を計算します：枝の結果が違い、プラットフォームが与えられていないときは、実行の前に拒否します。規則ファイルで `platform` を与えるか、`--define __unix` か `--define __windows` を与えてください。[`$IF` と `>>IF` の条件](directives.md#if-と-if-の条件)。
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -344,15 +344,15 @@ unix
 | --- | --- | --- | --- |
 | `PIC X(8) COMP-5` を文字へ移す（4.0） | 18 桁で動く | 拒否（`UAR021`）：18 桁か 19 桁かわからない | HRLHLHPDF40Q、[数](numbers.md) |
 | `RECORD DELIMITER IS LINE-SEQUENTIAL`（4.0） | 句は何もしない | 拒否（`UFI053`） | HRLHLHPDF209、[`RECORD DELIMITER`](record-delimiter.md) |
-| `ODOSLIDE` で可変長の表の前にブール値のデータ項目（5.0） | 許される | 拒否 | HRCDRHCDIR4N、[指令](directives.md#odoslide-with-boolean-data-items) |
-| `$SET P64` と `RETURN-CODE`（5.0） | 8 バイト | 規則ファイルに `platform = "unix"` がないと拒否、あれば 8 バイト | HRCDRHCDIR5S、[ポインタと `RETURN-CODE`](directives.md#the-size-of-pointers-and-return-code) |
-| `STOP RUN GIVING` の後の項目（3.0） | 4 バイト | `RETURN-CODE` の大きさ（`RTNCODE-SIZE`。`P64` と `platform = "unix"` なら 8 バイト） | HRLHLHPDFC06、[実行の状態](status.md) |
+| `ODOSLIDE` で可変長の表の前にブール値のデータ項目（5.0） | 許される | 拒否 | HRCDRHCDIR4N、[指令](directives.md#odoslide-とブール項目) |
+| `$SET P64` と `RETURN-CODE`（5.0） | 8 バイト | 規則ファイルに `platform = "unix"` がないと拒否、あれば 8 バイト | HRCDRHCDIR5S、[ポインタと `RETURN-CODE`](directives.md#ポインターと-return-code-の大きさ) |
+| `STOP RUN GIVING` の後の項目（3.0） | 4 バイト | `RETURN-CODE` の大きさ、つまり `RTNCODE-SIZE` が決める大きさ：`platform = "unix"` では 8 バイトで、`$SET P64` なしでもそう（そこでは `P64` が既定）；`platform = "windows"` では 4 バイトで、そこでは `$SET P64` は拒否される | HRLHLHPDFC06、HRCDRHCDIR5S、[実行の状態](status.md) |
 | ないファイルへの `OPEN EXTEND` | ファイルを作り、状態 05 | 同じ | HRLHLHPDF209、[ファイル](files.md) |
 
 ## Cobaltite が示さないもの
 
 - **`OPTIMIZECURSORS` は 3.0 から既定が `YES` で（GUID-9800783A）、`FOR UPDATE` のある `WITH HOLD` カーソルのロックを変えます。** Cobaltite はこれについて何もメッセージを出しません：`$SET SQL(OPTIMIZECURSORS=YES)` はどちらの版でも受け付け、`SQL(OPTIMIZECURSORS=NO)` は `not supported: the option SQL(OPTIMIZECURSORS=NO), with OPTIMIZECURSORS=NO, as its page (GUID-9800783A) tells only that it does what Visual COBOL did before 3.0` で拒否します。
-- **7.0 から 62 KB を超えるレコードはレベル E の `COBCH0649` を出しますが、実行はできます（Significant Changes 7.0）。** Cobaltite はメッセージを出さず、どちらの版でもそのレコードを実行します。
+- **7.0 から 62 KB を超えるレコードはレベル E の `COBCH0649` を出しますが、実行はできます**（Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0、"Significant Changes in Release 7.0"、123 ページ）。Cobaltite はメッセージを出さず、どちらの版でもそのレコードを実行します。
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -381,12 +381,12 @@ cobaltite run --dialect MF:VC-9.0 BIG.cbl
 ok 000064000
 ```
 
-- **2 つの外部プログラムが同じ名前の typedef を異なる内容で定義すると、4.0 から `COBCH1888` を出します（Significant Changes 4.0）。** Cobaltite はこれについてメッセージを出しません。
+- **2 つの外部プログラムが同じ名前の typedef を異なる内容で定義すると、4.0 から `COBCH1888` を出します**（Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0、"Significant Changes in Release 4.0"、133 ページ、その文は 135 ページ）。Cobaltite はこれについてメッセージを出しません。
 
 ## 8.0、9.0、10.0 の版
 
 **8.0、9.0、10.0 では `run`、`compile`、`java`、`layout` が `--rules MF` なしで記憶域の規則を使います。3.0 から 7.0 ではまだ必要です。** 8.0 と 9.0 の記憶域のページは 11.0 と同じです（HRCDRHCDIR61、HRCDRHCDIR1T、HRCDRHCDIR83、HRLHLHPDF40N、HRLHLHPDF40Q、HRLHLHCLANU935）。10.0 の英語のページは 12.0 と同じことを言います（[注 6](../dialects/compatibility-notes/README.md#note-6)）。
 
 - `--dialect MF:VC-9.0` は実行、コンパイル、Java への翻訳ができます。`check` は記憶域の規則について警告しません。`layout` とグラフにはオフセットと長さがあります。
-- Micro Focus のどの版も同じ文法で解析されます。版によって変わるのは記憶域の規則、`--strict` が報告するもの、そして 9.0 からはプラットフォーム（`__unix`、`__windows`、`__native`）です。
+- Micro Focus のどの版も同じ文法で解析されます。版は記憶域の規則、`--strict` が報告するもの、指令の既定値、実行の規則を決めます：上の結果のうち `FASTINIT`、`OCCURS DEPENDING ON` のある `INITIALIZE`、`DISPSIGN`、`SSRANGE`、`P64` と `RETURN-CODE`、`COMP-5` を文字へ移すこと、`RECORD DELIMITER`、`ODOSLIDE` は版によって変わり、9.0 からは `__unix`、`__windows`、`__native` という名前もあります。
 - 版ごとに予約される語は[厳格モード](strict.md)、各版の構文とその根拠は[互換性](../dialects/compatibility/README.md)にあります。

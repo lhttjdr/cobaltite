@@ -5,7 +5,8 @@
 //! HRLHLHPDF40F (the occurrences above the count), HRCDRHCDIR6Q (SSRANGE), HRLHLHCOMP0N (__unix, __windows), HRLHLHPDF40Q
 //! (COMP-5 to characters), HRCDRHCDIR4N (a boolean item with ODOSLIDE), HRCDRHCDIR5S (P64 and RETURN-CODE), HRLHLHPDFC06 (the
 //! status of the run), HRCDRHCDIRB3, HRCDRHCDIR53 and HRCDRHCDIR5H (names of dialects and values), GUID-9800783A (OPTIMIZECURSORS),
-//! HRCDRHCDIR61, HRCDRHCDIR1T, HRCDRHCDIR83, HRLHLHPDF40N and HRLHLHCLANU935 (the storage pages of 8.0 and 9.0).
+//! HRCDRHCDIR61, HRCDRHCDIR1T, HRCDRHCDIR83, HRLHLHPDF40N and HRLHLHCLANU935 (the storage pages of 8.0 and 9.0), and the
+//! Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0 (pp. 123, 133 and 135: COBCH0649, COBCH1888).
 
 use std::fs;
 use std::path::PathBuf;
@@ -219,16 +220,25 @@ fn the_remedies_of_the_page() {
     let out = f.run("cobaltite run --strict --dialect MF:VC-9.0 NAMES.cbl");
     assert!(told(&out, "NAMES.cbl: warning: 5:11: JSON is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22)."), "{}", shown(&out));
 
-    // ASSIGN: the literal, and a declared item which holds the name.
+    // ASSIGN: the literal; an item declared and the name moved to it before OPEN; EXTERNAL.
     f.write("ASSIGN.cbl", &assign.replace("ASSIGN TO DATFIL", "ASSIGN TO \"DATFIL\""));
     f.remove("DATFIL");
     let out = f.run("cobaltite run --dialect MF:VC-9.0 ASSIGN.cbl");
     assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "written\n"), "{}", shown(&out));
     assert_eq!(fs::read(f.0.join("DATFIL")).unwrap(), b"abcd".to_vec());
     f.remove("DATFIL");
-    let declared = assign.replace("       PROCEDURE DIVISION.", "       WORKING-STORAGE SECTION.\n       01 DATFIL PIC X(6) VALUE \"DATFIL\".\n       PROCEDURE DIVISION.");
-    assert_ne!(declared, assign);
+    let declared = assign
+        .replace("       PROCEDURE DIVISION.", "       WORKING-STORAGE SECTION.\n       01 DATFIL PIC X(6).\n       PROCEDURE DIVISION.")
+        .replace("           OPEN OUTPUT F", "           MOVE \"DATFIL\" TO DATFIL\n           OPEN OUTPUT F");
+    assert_eq!(declared.matches("MOVE \"DATFIL\" TO DATFIL").count(), 1);
     f.write("ASSIGN.cbl", &declared);
+    let out = f.run("cobaltite run --dialect MF:VC-9.0 ASSIGN.cbl");
+    assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "written\n"), "{}", shown(&out));
+    assert_eq!(fs::read(f.0.join("DATFIL")).unwrap(), b"abcd".to_vec());
+    f.remove("DATFIL");
+    let external = assign.replace("ASSIGN TO DATFIL", "ASSIGN TO EXTERNAL DATFIL");
+    assert_ne!(external, assign);
+    f.write("ASSIGN.cbl", &external);
     let out = f.run("cobaltite run --dialect MF:VC-9.0 ASSIGN.cbl");
     assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "written\n"), "{}", shown(&out));
     assert_eq!(fs::read(f.0.join("DATFIL")).unwrap(), b"abcd".to_vec());
@@ -326,13 +336,29 @@ fn the_rows_of_the_tables() {
     let out = f.run("cobaltite run --dialect MF:VC-9.0 --rules unix.toml M.cbl");
     assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "0008\n"), "{}", shown(&out));
 
-    // The item after GOBACK GIVING: 4 bytes at 2.3 Update 2, the size of RETURN-CODE at 9.0 (8 with platform unix).
-    let giving = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 RC PIC S9(9) COMP-5 VALUE 4.\n       PROCEDURE DIVISION.\n           DISPLAY \"done\"\n           GOBACK GIVING RC.\n";
-    f.write("M.cbl", giving);
+    // The item after STOP RUN GIVING: 4 bytes at 2.3 Update 2; at 9.0 the size of RETURN-CODE, which is 8 with
+    // platform unix (P64 is the default there, also without $SET P64) and 4 with platform windows, where $SET P64 is refused.
+    f.write("windows.toml", "format = 1\nname = \"windows\"\nextends = [\"MF\"]\nplatform = \"windows\"\n");
+    let giving = |kind: &str| {
+        format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 RC {kind} VALUE 4.\n       PROCEDURE DIVISION.\n           DISPLAY \"done\"\n           STOP RUN GIVING RC.\n")
+    };
+    let four = giving("PIC S9(9) COMP-5");
+    let eight = giving("PIC S9(18) COMP-5");
+    f.write("M.cbl", &four);
+    for dialect in ["MF:VC-2.3-U2", "MF:VC-9.0"] {
+        let out = f.run(&format!("cobaltite run --dialect {dialect} --rules windows.toml M.cbl"));
+        assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(4), "done\n"), "{dialect} windows: {}", shown(&out));
+    }
     let out = f.run("cobaltite run --dialect MF:VC-2.3-U2 --rules unix.toml M.cbl");
-    assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(4), "done\n"), "{}", shown(&out));
+    assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(4), "done\n"), "2.3 Update 2 unix: {}", shown(&out));
     let out = f.run("cobaltite run --dialect MF:VC-9.0 --rules unix.toml M.cbl");
-    assert!(told(&out, "RC after GIVING has to have the 8 bytes of the system area"), "{}", shown(&out));
+    assert!(told(&out, "RC after GIVING has to have the 8 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)"), "{}", shown(&out));
+    f.write("M.cbl", &eight);
+    let out = f.run("cobaltite run --dialect MF:VC-9.0 --rules unix.toml M.cbl");
+    assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(4), "done\n"), "9.0 unix 8 bytes: {}", shown(&out));
+    f.write("M.cbl", &format!("      $SET P64\n{four}"));
+    let out = f.run("cobaltite run --dialect MF:VC-9.0 --rules windows.toml M.cbl");
+    assert!(told(&out, "it is not known how windows executes programs: there is no rule for run.return-code: P64 sets RTNCODE-SIZE\"8\", … disagree on Windows: give RTNCODE-SIZE after P64"), "{}", shown(&out));
 
     // OPEN EXTEND of a file which is not there: makes it, status 05, at both versions.
     let openx = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n           SELECT F ASSIGN TO \"newfile.dat\"\n             ORGANIZATION SEQUENTIAL\n             FILE STATUS S.\n       DATA DIVISION.\n       FILE SECTION.\n       FD F.\n       01 FR PIC X(4).\n       WORKING-STORAGE SECTION.\n       01 S PIC XX.\n       PROCEDURE DIVISION.\n           OPEN EXTEND F\n           DISPLAY \"extend \" S\n           CLOSE F\n           GOBACK.\n";
@@ -345,7 +371,7 @@ fn the_rows_of_the_tables() {
     }
 }
 
-/// What the program does not show: OPTIMIZECURSORS, and two programs with one typedef name.
+/// What the program does not show: OPTIMIZECURSORS, COBCH0649 for a record above 62 KB, and two programs with one typedef name.
 #[test]
 fn what_cobaltite_does_not_show() {
     let f = Folder::new("not-shown");
@@ -364,6 +390,15 @@ fn what_cobaltite_does_not_show() {
     for dialect in ["MF:VC-2.3-U2", "MF:VC-9.0"] {
         let out = f.run(&format!("cobaltite check --dialect {dialect} td.cbl"));
         assert_eq!((out.status.code(), text(&out.stdout).as_str(), text(&out.stderr).as_str()), (Some(0), "", ""), "{dialect}: {}", shown(&out));
+    }
+
+    // COBCH0649: the record above 62 KB of the page runs at both releases and nothing is told.
+    let b = blocks(PAGES[0]);
+    let (big, _) = example(&b, "BIG");
+    f.write("BIG.cbl", &big);
+    for dialect in ["MF:VC-2.3-U2", "MF:VC-9.0"] {
+        let out = f.run(&format!("cobaltite run --dialect {dialect} BIG.cbl"));
+        assert_eq!((out.status.code(), text(&out.stdout).as_str(), text(&out.stderr).as_str()), (Some(0), "ok 000064000\n", ""), "{dialect}: {}", shown(&out));
     }
 }
 

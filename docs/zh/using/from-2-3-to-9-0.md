@@ -2,7 +2,7 @@
 
 程序在 `MF:VC-2.3-U2` 下运行，换到 `MF:VC-9.0` 后给出另一种结果、被拒绝或停止时，应改写或设置什么。
 
-相关：[版本的名字](versions.md) · [带 `OCCURS DEPENDING ON` 的 `INITIALIZE`](initialize-depending.md) · [`DISPLAY` 显示的数字](numbers.md#what-display-shows-of-numbers-micro-focus) · [严格模式](strict.md) · [指令](directives.md) · [运行的状态](status.md) · [`RECORD DELIMITER`](record-delimiter.md) · [Micro Focus 的文件](files.md) · [方言的版本](../dialects/dialect-versions.md) · [兼容性](../dialects/compatibility/README.md) · [全部文档](../README.md)
+相关：[版本的名字](versions.md) · [带 `OCCURS DEPENDING ON` 的 `INITIALIZE`](initialize-depending.md) · [`DISPLAY` 显示的数字](numbers.md#display-signs) · [严格模式](strict.md) · [指令](directives.md) · [运行的状态](status.md) · [`RECORD DELIMITER`](record-delimiter.md) · [Micro Focus 的文件](files.md) · [方言的版本](../dialects/dialect-versions.md) · [兼容性](../dialects/compatibility/README.md) · [全部文档](../README.md)
 
 **用 `--dialect MF:VC-9.0` 指定版本，或在 `cobaltite.toml` 中写 `dialect = "MF:VC-9.0"`；9.0 不需要 `--rules`。** 有三处变化不经提示就给出另一种结果，另有三处变化 Cobaltite 完全不显示，其余的要么是新出现的拒绝，要么是保留字或名字的变化。每一节都链接到相应的页面。
 
@@ -92,7 +92,7 @@ cobaltite run --dialect MF:VC-9.0 DEP.cbl
 ```
 
 - `345` 是 Cobaltite 留在计数之上的出现里的内容；手册并不保证这一点（HRLHLHPDF40F）。
-- 要保留 2.3 Update 2 的结果，逐个清除出现，或指定版本，或使用 `initialize-depending = "as-receiver"` 的规则文件：[怎么做](initialize-depending.md#what-to-do)。
+- 要保留 2.3 Update 2 的结果，逐个清除出现，或指定版本，或使用 `initialize-depending = "as-receiver"` 的规则文件：[怎么做](initialize-depending.md#怎么办)。
 
 ### 主框架方言下有符号数的 DISPLAY
 
@@ -127,7 +127,7 @@ cobaltite run --dialect MF:VC-9.0 SIGNS.cbl
 ```
 
 - 例子用 `UPON CONSOLE` 显示数字，因为 `DIALECT"ENTCOBOL"` 还会设置 `OUTDD`。
-- 在 9.0 中要别的符号：`$SET DISPSIGN"SEP"` 显示 `-012`；`SIGN TRAILING SEPARATE` 显示 `012-`，但数据项多一个字节；编辑项如 `PIC -(3)9` 显示 `-12`。[`DISPLAY` 显示的数字](numbers.md#what-display-shows-of-numbers-micro-focus) 里有各种数据项和设置。
+- 在 9.0 中要别的符号：`$SET DISPSIGN"SEP"` 显示 `-012`；`SIGN TRAILING SEPARATE` 显示 `012-`，但数据项多一个字节；编辑项如 `PIC -(3)9` 显示 `-12`。[`DISPLAY` 显示的数字](numbers.md#display-signs) 里有各种数据项和设置。
 
 ## 新增和不再保留的保留字
 
@@ -216,7 +216,7 @@ GONE.cbl:1:8: not supported: the option DLL, which is no directive of level 22: 
 
 ## 赋值给未声明的字的 ASSIGN TO
 
-**在 2.3 Update 2 中，程序没有声明数据项 `DATFIL` 时，`SELECT F ASSIGN TO DATFIL` 打开文件 `DATFIL`；在 9.0 中会被拒绝（`UFI027`）。** 把字换成字面量 `"DATFIL"`，或者声明 `DATFIL` 并在 `OPEN` 之前把文件名移进去（HRCDRHCDIR1D、HRLHLHPDF209）。
+**在 2.3 Update 2 中，程序没有声明数据项 `DATFIL` 时，`SELECT F ASSIGN TO DATFIL` 打开文件 `DATFIL`；在 9.0 中会被拒绝（`UFI027`）。** 把字换成字面量 `"DATFIL"`，声明 `DATFIL` 并在 `OPEN` 之前把文件名移进去，或者写 `ASSIGN TO EXTERNAL DATFIL`，它在外部环境中给出文件名（HRCDRHCDIR1D、HRLHLHPDF209）。用 `EXTERNAL` 时名字是大写，带连字符时只有最后一个连字符之后的部分算数（HRLHLHPDF209）。
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -306,7 +306,7 @@ PARTS.cbl:22:12: FIRST-BYTE(1:7) is not within its 1 characters
 
 ## __unix、__windows 和 __native
 
-**从 9.0 起，Micro Focus 按编译的平台定义 `__unix` 或 `__windows`（HRLHLHCOMP0N）；在 2.3 Update 2 中它们是没有任何定义的名字。** Cobaltite 对两个平台分别计算条件：分支结果不同而又没有给出平台时，程序在运行前被拒绝。在规则文件中给出 `platform`，或者给出 `--define __unix` 或 `--define __windows`。[`$IF` 和 `>>IF` 的条件](directives.md#conditions-of-if-and-if)。
+**从 9.0 起，Micro Focus 按编译的平台定义 `__unix` 或 `__windows`（HRLHLHCOMP0N）；在 2.3 Update 2 中它们是没有任何定义的名字。** Cobaltite 对两个平台分别计算条件：分支结果不同而又没有给出平台时，程序在运行前被拒绝。在规则文件中给出 `platform`，或者给出 `--define __unix` 或 `--define __windows`。[`$IF` 和 `>>IF` 的条件](directives.md#if-和-if-的条件)。
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -344,15 +344,15 @@ unix
 | --- | --- | --- | --- |
 | 把 `PIC X(8) COMP-5` 移到字符（4.0） | 按 18 位运行 | 被拒绝（`UAR021`）：18 位或 19 位不确定 | HRLHLHPDF40Q、[数字](numbers.md) |
 | `RECORD DELIMITER IS LINE-SEQUENTIAL`（4.0） | 这个子句不起作用 | 被拒绝（`UFI053`） | HRLHLHPDF209、[`RECORD DELIMITER`](record-delimiter.md) |
-| 带 `ODOSLIDE` 时在可变长表之前有布尔数据项（5.0） | 允许 | 被拒绝 | HRCDRHCDIR4N、[指令](directives.md#odoslide-with-boolean-data-items) |
-| `$SET P64` 和 `RETURN-CODE`（5.0） | 8 字节 | 规则文件没有 `platform = "unix"` 时被拒绝；有则 8 字节 | HRCDRHCDIR5S、[指针和 `RETURN-CODE`](directives.md#the-size-of-pointers-and-return-code) |
-| `STOP RUN GIVING` 后的数据项（3.0） | 4 字节 | `RETURN-CODE` 的大小（`RTNCODE-SIZE`；有 `P64` 和 `platform = "unix"` 时 8 字节） | HRLHLHPDFC06、[运行的状态](status.md) |
+| 带 `ODOSLIDE` 时在可变长表之前有布尔数据项（5.0） | 允许 | 被拒绝 | HRCDRHCDIR4N、[指令](directives.md#odoslide-与布尔数据项) |
+| `$SET P64` 和 `RETURN-CODE`（5.0） | 8 字节 | 规则文件没有 `platform = "unix"` 时被拒绝；有则 8 字节 | HRCDRHCDIR5S、[指针和 `RETURN-CODE`](directives.md#指针和-return-code-的大小) |
+| `STOP RUN GIVING` 后的数据项（3.0） | 4 字节 | `RETURN-CODE` 的大小，即 `RTNCODE-SIZE` 给出的大小：`platform = "unix"` 时 8 字节，不写 `$SET P64` 也是（那里 `P64` 是默认值）；`platform = "windows"` 时 4 字节，那里 `$SET P64` 被拒绝 | HRLHLHPDFC06、HRCDRHCDIR5S、[运行的状态](status.md) |
 | 对不存在的文件做 `OPEN EXTEND` | 建立文件，状态 05 | 相同 | HRLHLHPDF209、[文件](files.md) |
 
 ## Cobaltite 不显示的内容
 
 - **`OPTIMIZECURSORS` 从 3.0 起默认为 `YES`（GUID-9800783A），它改变带 `FOR UPDATE` 的 `WITH HOLD` 游标的锁。** Cobaltite 对此不作提示：`$SET SQL(OPTIMIZECURSORS=YES)` 在两个版本中都被接受，`SQL(OPTIMIZECURSORS=NO)` 被拒绝并给出 `not supported: the option SQL(OPTIMIZECURSORS=NO), with OPTIMIZECURSORS=NO, as its page (GUID-9800783A) tells only that it does what Visual COBOL did before 3.0`。
-- **从 7.0 起，超过 62 KB 的记录给出级别 E 的 `COBCH0649`，但仍可运行（Significant Changes 7.0）。** Cobaltite 不作提示，在两个版本中都运行这样的记录。
+- **从 7.0 起，超过 62 KB 的记录给出级别 E 的 `COBCH0649`，但仍可运行**（Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0，"Significant Changes in Release 7.0"，第 123 页）。Cobaltite 不作提示，在两个版本中都运行这样的记录。
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -381,12 +381,12 @@ cobaltite run --dialect MF:VC-9.0 BIG.cbl
 ok 000064000
 ```
 
-- **两个外部程序对同一个名字的 typedef 定义不同时，从 4.0 起给出 `COBCH1888`（Significant Changes 4.0）。** Cobaltite 对此不作提示。
+- **两个外部程序对同一个名字的 typedef 定义不同时，从 4.0 起给出 `COBCH1888`**（Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0，"Significant Changes in Release 4.0"，第 133 页；这句话在第 135 页）。Cobaltite 对此不作提示。
 
 ## 8.0、9.0 和 10.0 版本
 
 **在 8.0、9.0 和 10.0 中，`run`、`compile`、`java` 和 `layout` 不需要 `--rules MF` 就使用存储规则；从 3.0 到 7.0 仍然需要。** 8.0 和 9.0 的存储页面与 11.0 相同（HRCDRHCDIR61、HRCDRHCDIR1T、HRCDRHCDIR83、HRLHLHPDF40N、HRLHLHPDF40Q、HRLHLHCLANU935）；10.0 的英文页面与 12.0 的相同（[注 6](../dialects/compatibility-notes/README.md#note-6)）。
 
 - `--dialect MF:VC-9.0` 可以运行、编译和翻译为 Java；`check` 不再有关于存储规则的警告；`layout` 和图中有偏移和长度。
-- Micro Focus 的所有版本都用同一套语法分析。版本改变存储规则、`--strict` 报告的内容，以及从 9.0 起的平台（`__unix`、`__windows`、`__native`）。
+- Micro Focus 的所有版本都用同一套语法分析。版本决定存储规则、`--strict` 报告的内容、指令的默认值和运行的规则：上面的结果中，`FASTINIT`、带 `OCCURS DEPENDING ON` 的 `INITIALIZE`、`DISPSIGN`、`SSRANGE`、`P64` 和 `RETURN-CODE`、`COMP-5` 到字符、`RECORD DELIMITER` 和 `ODOSLIDE` 随版本而变，并且从 9.0 起有 `__unix`、`__windows` 和 `__native` 这几个名字。
 - 各版本保留哪些字见[严格模式](strict.md)；各版本的语法及其依据见[兼容性](../dialects/compatibility/README.md)。
