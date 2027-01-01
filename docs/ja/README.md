@@ -47,6 +47,7 @@
 - [指令と結果](using/directive-results.md)：指令のために以前の Cobaltite と結果が変わる Micro Focus のプログラムと、その対処。
 - [厳格モード](using/strict.md)：`--strict` が Micro Focus の後の版の構文を報告したときに、何を書き、何を設定するか。
 - [バージョンの名前](using/versions.md)：設定での Micro Focus のバージョンの書き方と、古い名前と新しい名前の対照表。
+- [2.3 Update 2 のプログラムを 9.0 で](using/from-2-3-to-9-0.md)：9.0 で 2.3 Update 2 と違う結果になるか拒否される場所と、例。
 - [索引ファイルとそのキー](using/indexed-files.md)：ファイルと違うキーでの状態 39（Micro Focus）、影響を受けるプログラム、ファイルを作り直す方法。
 - [Java が書いた索引ファイル](using/java-files.md)：古い Java ランタイムが書いた、長さの異なるレコードの索引ファイルを変換する方法。
 - [コンパイルしたプログラム](using/compiled.md)：`cobaltite compile` で作ったプログラムが止まるか、古い版と違うものを表示する理由と、対処。

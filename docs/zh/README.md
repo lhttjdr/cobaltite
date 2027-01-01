@@ -47,6 +47,7 @@
 - [指令与结果](using/directive-results.md)：Micro Focus 的哪些程序因指令而得到与旧版 Cobaltite 不同的结果，以及应该怎么做。
 - [严格模式](using/strict.md)：`--strict` 报告较晚版本的 Micro Focus 语法时，应改写或设置什么。
 - [版本的名字](using/versions.md)：设置中 Micro Focus 各版本的写法，附新旧名字对照表。
+- [从 2.3 Update 2 到 9.0 的程序](using/from-2-3-to-9-0.md)：程序在 9.0 下比 2.3 Update 2 给出另一种结果或被拒绝的地方，附示例。
 - [索引文件及其键](using/indexed-files.md)：键与文件不同时的状态 39（Micro Focus）、谁会受影响，以及怎样重新创建文件。
 - [Java 写出的索引文件](using/java-files.md)：如何转换旧的 Java 运行时写出的、记录长度不同的索引文件。
 - [编译后的程序](using/compiled.md)：用 `cobaltite compile` 生成的程序为什么停止或显示的内容与旧版不同，以及怎么办。
