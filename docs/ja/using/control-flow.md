@@ -12,7 +12,6 @@
 
 | プログラムにあるもの | 動作 |
 | --- | --- |
-| `not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). …`、または `ALTER in a method, as …` | [`LOCAL-STORAGE` の項目で `GO TO … DEPENDING ON` を書くか、`IF` にする](#ibm-が拒否する-alter) |
 | `PERFORM` の範囲の外への `GO TO` | [その `PERFORM` は有効なまま](#go-to-で-perform-の外へ出る) |
 | 自分自身を実行する手続き | 動き、どの `PERFORM` も自分の場所に戻る |
 | 略記した条件の `>=`、`<=`、`<>`、`EXCEEDS`、`EQUALS`、`UNEQUAL` の前の `NOT` | [`NOT` は一つの比較にだけ効く](#略記した条件の-not)。`--dialect IBM` でも同じ |
@@ -31,10 +30,6 @@
 | `O` が `P` を実行し、`P` が `GO TO O` で外へ出て、`O` が 2 回目に自分の終わりに来る（[例](#go-to-で作ったループの中の-perform)） | MF, GC, ISO:1985 | `PERFORM O` の後に戻る | `O` の次の段落へ進む |
 | 1 回の実行の中で `GO TO` により `PERFORM` の外へ 10,000,000 回出る。大きなファイルのレコードのループなど | MF, GC, ISO:1985 | 最後まで動く。Java では数千回でスタックオーバーフローになって終わる | エラー 154 の文言で止まる。Java ではもっと早く、512 MB のスタックがいっぱいになったときに止まる |
 | `PERFORM P 3 TIMES` で、`P` が呼ぶ内側のプログラムが `GLOBAL` の宣言手続きを必要とし、それが同じ `PERFORM` を実行する場合。`run` とコンパイルしたプログラム | すべて | 1 回目の後で終わる | 3 回実行される |
-| `LOCAL-STORAGE SECTION` のあるプログラムが自分を呼び出し、`ALTER J TO PROCEED TO P2` で GO TO を変える | MF | 1 回の呼び出しの変更がほかの呼び出しに見えた | 各呼び出しは書かれたとおりの GO TO で始まり、内側の呼び出しの後も自分の変更を持つ |
-| 同じく独立セグメント（50 以上）にある場合 | MF | 内側の呼び出しの後で変更が失われた | 変更が残る |
-| メソッドの `ALTER`、2 回の `INVOKE`、`run` とコンパイルしたプログラム | MF | 変更が次の `INVOKE` まで残った | 各 `INVOKE` は書かれたとおりの GO TO で始まる。状態をオブジェクトの項目に保存する |
-| `RECURSIVE` のあるプログラムかメソッドの `ALTER` | IBM | 実行できた | 実行前に拒否：`not supported: ALTER in R, which is RECURSIVE, …`。[どうするか](#ibm-が拒否する-alter) |
 | 自分を際限なく呼び出す `RECURSIVE` プログラム、`LOCAL-STORAGE SECTION` のあるプログラム、またはメソッド | すべて | メモリやスタックがいっぱいになると異常終了する | 止まり、メッセージにプログラムの名前が出る |
 | `IF A = 9 OR NOT >= 5 OR 3`（`A` は 5） | MF, IBM | 偽 | 真 |
 | `IF A NOT >= 5 OR 3`（`A` は 5） | MF, IBM | 偽 | 真 |
@@ -236,60 +231,3 @@ cobaltite run --dialect MF --unspecified UDT061=unguaranteed PROG.cbl
 [unspecified]
 rules = { UDT061 = "unguaranteed" }
 ```
-
-## IBM が拒否する ALTER
-
-**IBM は `RECURSIVE` のあるプログラムとメソッドで `ALTER` を拒否する。** そのページは言う："Do not use the ALTER statement in programs that have the RECURSIVE attribute, in methods, or in programs compiled with the THREAD option"（Enterprise COBOL 6.4 Language Reference、317 ページ）。Cobaltite は何かが動く前に拒否する。`run`、コンパイルしたプログラム、Java、`check --for` のすべてで同じである：
-
-```
-not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF
-```
-
-変更前のプログラム（CTL-411）は拒否される：
-
-```cobol
-       IDENTIFICATION DIVISION.
-       PROGRAM-ID. R IS RECURSIVE.
-       DATA DIVISION.
-       WORKING-STORAGE SECTION.
-       01 D PIC 9 VALUE 0.
-       PROCEDURE DIVISION.
-           PERFORM J THRU PX
-           ALTER J TO PROCEED TO P2
-           GOBACK.
-       J.
-           GO TO P1.
-       P1.
-           DISPLAY "P1" GO TO PX.
-       P2.
-           DISPLAY "P2".
-       PX.
-           EXIT.
-       END PROGRAM R.
-```
-
-変更後は `GO TO P1 P2 P3 DEPENDING ON W` と `LOCAL-STORAGE` の `01 W PIC 9 VALUE 1.` を使う（`ALTER` の代わりに `MOVE 2 TO W`）：
-
-```cobol
-       IDENTIFICATION DIVISION.
-       PROGRAM-ID. R.
-       DATA DIVISION.
-       WORKING-STORAGE SECTION.
-       01 D PIC 9 VALUE 0.
-       LOCAL-STORAGE SECTION.
-       01 W PIC 9 VALUE 1.
-       PROCEDURE DIVISION.
-           ADD 1 TO D
-           MOVE D TO W
-           GO TO P1 P2 P3 DEPENDING ON W
-           GOBACK.
-       P1.
-           DISPLAY "P1" GOBACK.
-       P2.
-           DISPLAY "P2" GOBACK.
-       P3.
-           DISPLAY "P3" GOBACK.
-       END PROGRAM R.
-```
-
-状態 0 で実行され、`P1` を表示する。

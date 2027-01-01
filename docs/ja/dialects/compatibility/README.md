@@ -1010,7 +1010,7 @@ Micro Focus では次のものも含みます：
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | レコードと異なる長さの `RECORD CONTAINS` | ✔ `cobaltite run` と同じ：レコード領域は句の長さになり、すべてのレコードがその長さのとき、短いレコードの `WRITE` は領域の残りもファイルに書きます。`SORT` ファイルは除き、これがあると拒否します（IBM：SC27-8713-03、186-187 ページ；Micro Focus：HRLHLHPDF40J、HRCDRHCDIR5H） |
 | ファイルのエラーの宣言部分：`USE AFTER ERROR` | ◐ `cobaltite run` と同じ。ファイルを持つプログラムを囲むプログラムの `USE GLOBAL` のものも。宣言部分が終わりに達する前に再び必要になることは、エラーの後に実行されている間にだけ見つかり、`PERFORM` が実行している間には見つからない |
-| `ALTER` | ✔ `cobaltite run` と同じ。独立セグメントでも同じで、規則の定めるところで新しくします。IBM では `RECURSIVE` のあるプログラムとメソッドの ALTER は実行前に拒否します（Enterprise COBOL 6.4 Language Reference、317 ページ） |
+| `ALTER` | ✔ `cobaltite run` と同じ。独立セグメントでも同じで、規則の定めるところで新しくします |
 | 報告書：`INITIATE`、`GENERATE`、`TERMINATE`、`SUPPRESS`、`USE BEFORE REPORTING` | ✔ `cobaltite run` と同じ。GnuCOBOL、COBOL 85 による IBM、Micro Focus |
 | `CLASS`、表の `SORT`、`SORT-RETURN`、`SORT` ファイルでレコードと異なる長さの `RECORD CONTAINS`、通信モジュール、Micro Focus の `SIGN"EBCDIC"` と `CHARSET"EBCDIC"` | ✘ |
 | スイッチ | ✔ 初期値は `cobaltite java --switches` が与え、すべてのプログラムがクラス `CobolSwitches` のスイッチを共有する |

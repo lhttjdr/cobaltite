@@ -4506,12 +4506,6 @@ impl<'a> Gen<'a> {
         let is_new = has_initial_cds.then(|| self.call("i1", "cbl_is_new", &format!("ptr %ctx, i32 {id}")));
         let renews = self.value();
         self.line(format!("{renews} = call i1 @cbl_enter(ptr %ctx, i32 {id})"));
-        // [MF] Each INVOKE of a method begins with the GO TOs as written, as the interpreter's `enter` and `activate` (T1351).
-        if matches!(callee.unit, Unit::Method(_)) {
-            for paragraph in self.alters[id].clone() {
-                self.line(format!("store i32 -1, ptr @alt{id}.{paragraph}"));
-            }
-        }
         if self.renewed[id] || self.cancels || self.levels {
             let (fresh, on) = (self.label(), self.label());
             self.line(format!("br i1 {renews}, label %{fresh}, label %{on}"));
@@ -5623,10 +5617,7 @@ impl<'a> Gen<'a> {
         // With LINK or XCTL the runtime keeps where ALTER made the GO TOs of each program go, and
         // the program at link level 0 can be another one.
         let (mut alters, mut levels) = (String::new(), String::new());
-        // The table of `cbl_alters` is needed where a program has ALTER and is recursive, or a method, for the calls which
-        // come before it came back, and not only with links of CICS (T1351).
-        let any_altered = programs.iter().enumerate().any(|(i, p)| p.is_recursive && !self.alters[i].is_empty());
-        if self.levels || any_altered {
+        if self.levels {
             let tables: Vec<String> = (0..programs.len())
                 .map(|i| {
                     if self.alters[i].is_empty() {
@@ -5639,9 +5630,7 @@ impl<'a> Gen<'a> {
                 .collect();
             let _ = writeln!(out, "@alters = private unnamed_addr constant [{} x ptr] [{}]", programs.len(), tables.join(", "));
             alters = "  call void @cbl_alters(ptr %ctx, ptr @alters)\n".to_string();
-            if self.levels {
-                levels = self.main_levels();
-            }
+            levels = self.main_levels();
         }
         out.push('\n');
         out.push_str(&self.functions);

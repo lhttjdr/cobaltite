@@ -8,10 +8,6 @@
 
 | 受影响的程序 | 早期 Cobaltite | 现在 | 怎么做 |
 | --- | --- | --- | --- |
-| Micro Focus：带 `LOCAL-STORAGE SECTION` 的程序调用自身，并用 ALTER 修改 GO TO | 一次调用的修改会被其他调用看到 | 每次调用从原样的 GO TO 开始，内层调用返回后仍有自己的修改。[详情](control-flow.md#ibm-拒绝的-alter) | 无需处理 |
-| Micro Focus：同上，在独立段（50 及以上）中 | 内层调用之后修改丢失 | 修改仍在 | 无需处理 |
-| Micro Focus：方法中的 ALTER，在 `run` 和编译后的程序中 | 修改保留到下一次 INVOKE | 每次 INVOKE 都从原样的 GO TO 开始 | 把状态保存在对象的数据项中 |
-| IBM：带 `RECURSIVE` 的程序或方法中的 ALTER | 可以运行 | 运行前拒绝。[详情](control-flow.md#ibm-拒绝的-alter) | 用 `LOCAL-STORAGE` 中的数据项写 `GO TO … DEPENDING ON`，或用 `IF` |
 | 带 `LOCAL-STORAGE SECTION` 的 Micro Focus、带 `RECURSIVE` 的 IBM：`LOCAL-STORAGE` 或 `LINKAGE` 中表的索引在一次 CALL 中 SET，在下一次 CALL 中使用（run、编译后的程序、Java，退出状态相同） | 保留其值 | 在 `SEARCH` 处停止（状态 3），在下标超出表时停止（运行时错误：Micro Focus 为 255，Windows 上为 32，其他方言为 3；带 `NOBOUND` 时为 3）；其他使用给出警告，数值也与以前不同。[详情](calls.md#local-storage-或-linkage-中表的索引) | 每次 CALL 开始时 `SET` 该索引，或把数值保存到 `WORKING-STORAGE` 中 |
 | 同样的程序，在第一次 CALL 的第一次 `SET` 之前使用这样的索引（run、编译后的程序、Java） | `SEARCH` 执行 `AT END`（Micro Focus）或在 `WHEN` 处停止（IBM）；其他使用不提示地继续 | `SEARCH` 以该消息停止（状态 3）；其他使用给出警告；带 `OLDINDEX` 时，表内的下标给出警告并继续。[详情](calls.md#local-storage-或-linkage-中表的索引) | 同上 |
 | GnuCOBOL、ISO 1985 及以后：`LOCAL-STORAGE` 中表的索引在一次 CALL 中 SET，在下一次 CALL 中使用 | 保留其值 | 每次 CALL 开始时为 1，与 cobc 3.2 相同；不给出任何提示。[详情](calls.md#local-storage-或-linkage-中表的索引) | 每次 CALL 开始时 `SET` 该索引，或把数值保存到 `WORKING-STORAGE` 中 |

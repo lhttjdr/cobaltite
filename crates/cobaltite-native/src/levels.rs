@@ -73,7 +73,6 @@ struct Below {
     called: Vec<bool>,
     renew: Vec<bool>,
     activations: Vec<Vec<Box<[u8]>>>,
-    altered: Vec<Vec<Vec<i32>>>,
     has_given_code: Vec<bool>,
     first_records: Vec<Option<u64>>,
 }
@@ -103,7 +102,7 @@ pub(crate) struct Holders {
     externals: Vec<Option<usize>>,
     externals_used: Vec<bool>,
     /// Where the GO TOs which ALTER changes go, of each program: see `cbl_alters`.
-    pub(crate) alters: Vec<Vec<*mut i32>>,
+    alters: Vec<Vec<*mut i32>>,
     /// The files of programs of levels which are gone, which are closed at the end.
     pub(crate) retired: Vec<(usize, Connector)>,
 }
@@ -165,7 +164,6 @@ impl Ctx {
             called: std::mem::replace(&mut self.called, vec![false; n]),
             renew: std::mem::replace(&mut self.renew, vec![false; n]),
             activations: std::mem::replace(&mut self.activations, (0..n).map(|_| Vec::new()).collect()),
-            altered: std::mem::replace(&mut self.altered, (0..n).map(|_| Vec::new()).collect()),
             has_given_code: std::mem::replace(&mut self.has_given_code, vec![false; n]),
             first_records: std::mem::replace(&mut self.first_records, vec![None; records]),
         });
@@ -320,7 +318,6 @@ impl Ctx {
         self.called = below.called;
         self.renew = below.renew;
         self.activations = below.activations;
-        self.altered = below.altered;
         self.has_given_code = below.has_given_code;
         self.first_records = below.first_records;
         level
@@ -340,7 +337,6 @@ impl Ctx {
         self.called = vec![false; n];
         self.renew = vec![false; n];
         self.activations = (0..n).map(|_| Vec::new()).collect();
-        self.altered = (0..n).map(|_| Vec::new()).collect();
         self.has_given_code = vec![false; n];
         self.first_records = vec![None; self.first_records.len()];
     }

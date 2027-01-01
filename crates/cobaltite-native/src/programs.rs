@@ -670,16 +670,6 @@ pub extern "C" fn cbl_enter(ctx: &mut Ctx, id: u32) -> bool {
     ctx.load(id);
     ctx.active[id] += 1;
     ctx.called[id] = true;
-    // A call which comes before the program came back has the GO TOs of ALTER as written; what the call around has is kept
-    // for its return. A method begins as written at each INVOKE; its own entry stores -1 for that.
-    if ctx.active[id] > 1 {
-        let all = ctx.cics.holders.alters.get(id).cloned().unwrap_or_default();
-        if !all.is_empty() {
-            // SAFETY: the globals of ALTER of the program, which `cbl_alters` told.
-            let kept: Vec<i32> = all.iter().map(|&a| unsafe { std::mem::replace(&mut *a, -1) }).collect();
-            ctx.altered[id].push(kept);
-        }
-    }
     let renews = std::mem::take(&mut ctx.renew[id]);
     if renews {
         ctx.sticky[id].clear();
@@ -700,16 +690,6 @@ pub extern "C" fn cbl_came_back(ctx: &mut Ctx, id: u32) {
     ctx.forget_local(id);
     if ctx.active[id] > 1 && !ctx.meta.programs[id].local.is_empty() {
         ctx.activations[id].pop();
-    }
-    if ctx.active[id] > 1 {
-        if let Some(kept) = ctx.altered[id].pop() {
-            if let Some(all) = ctx.cics.holders.alters.get(id) {
-                for (&a, v) in all.iter().zip(kept) {
-                    // SAFETY: the globals of ALTER of the program, which `cbl_alters` told.
-                    unsafe { *a = v; }
-                }
-            }
-        }
     }
     ctx.active[id] -= 1;
 }

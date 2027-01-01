@@ -8,10 +8,6 @@
 
 | 影響を受けるプログラム | 以前の Cobaltite | 現在 | すること |
 | --- | --- | --- | --- |
-| Micro Focus：`LOCAL-STORAGE SECTION` のあるプログラムが自分を呼び出し、ALTER で GO TO を変える | 1 回の呼び出しの変更がほかの呼び出しに見えた | 各呼び出しは書かれたとおりの GO TO で始まり、内側の呼び出しの後も自分の変更を持つ。[詳細](control-flow.md#ibm-が拒否する-alter) | 何もしない |
-| Micro Focus：同じく独立セグメント（50 以上）にある場合 | 内側の呼び出しの後で変更が失われた | 変更が残る | 何もしない |
-| Micro Focus：メソッドの ALTER、`run` とコンパイルしたプログラム | 変更が次の INVOKE まで残った | 各 INVOKE は書かれたとおりの GO TO で始まる | 状態をオブジェクトの項目に保存する |
-| IBM：`RECURSIVE` のあるプログラムかメソッドの ALTER | 実行できた | 実行前に拒否される。[詳細](control-flow.md#ibm-が拒否する-alter) | `LOCAL-STORAGE` の項目で `GO TO … DEPENDING ON` を書くか、`IF` にする |
 | `LOCAL-STORAGE SECTION` のある Micro Focus、`RECURSIVE` のある IBM：`LOCAL-STORAGE` または `LINKAGE` の表の指標をある CALL で SET し、次の CALL で使う（run、コンパイルしたプログラム、Java、終了状態は同じ） | 値を保った | `SEARCH` で止まり（状態 3）、添字が表の外なら止まる（実行時エラー：Micro Focus は 255、Windows は 32、他の方言は 3。`NOBOUND` なら 3）。他の使用は警告を出し、値も以前と違う。[詳細](calls.md#local-storage-または-linkage-の表の指標) | 各 CALL の始めに `SET` するか、値を `WORKING-STORAGE` に保存する |
 | 同じプログラムで、最初の CALL の最初の `SET` より前にその指標を使う（run、コンパイルしたプログラム、Java） | `SEARCH` は `AT END` を実行し（Micro Focus）、または `WHEN` で止まった（IBM）。他は何も言わずに進んだ | `SEARCH` はそのメッセージで止まり（状態 3）、他は警告を出す。`OLDINDEX` では表の内側の添字は警告を出して進む。[詳細](calls.md#local-storage-または-linkage-の表の指標) | 同じ |
 | GnuCOBOL、ISO 1985 以降：`LOCAL-STORAGE` の表の指標をある CALL で SET し、次の CALL で使う | 値を保った | 各 CALL の始めに 1、cobc 3.2 と同じ。何も告げない。[詳細](calls.md#local-storage-または-linkage-の表の指標) | 各 CALL の始めに `SET` するか、値を `WORKING-STORAGE` に保存する |

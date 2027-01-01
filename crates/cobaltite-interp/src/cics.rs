@@ -431,7 +431,7 @@ impl<'a> Machine<'a> {
         self.eib_number("EIBCALEN", length);
         let has_commarea = self.programs[id].cics.as_ref().is_some_and(|c| c.has_commarea);
         let parameters = if has_commarea { vec![commarea] } else { Vec::new() };
-        Ok(Frame { program: id, base, parameters, returning: None, performs: Vec::new(), ends: Default::default(), then, declarative: None, copies: Vec::new(), object: None, local: base, saved: Default::default(), again: None, given_null: Vec::new(), omitted_values: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new(), has_given_code: false, altered: None })
+        Ok(Frame { program: id, base, parameters, returning: None, performs: Vec::new(), ends: Default::default(), then, declarative: None, copies: Vec::new(), object: None, local: base, saved: Default::default(), again: None, given_null: Vec::new(), omitted_values: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new(), has_given_code: false })
     }
 
     fn transfer(&mut self, c: &'a Cics) -> Done<Next> {
@@ -520,9 +520,6 @@ impl<'a> Machine<'a> {
         }
         while self.callers.len() > depth {
             let left = std::mem::replace(&mut self.current, self.callers.pop().expect("there are more"));
-            if let Some(altered) = &left.altered {
-                self.loaded[left.program].as_mut().expect("it was called").altered = altered.clone();
-            }
             // The frame of a GLOBAL declarative only looks at the storage of a call.
             if left.local != left.base && left.declarative.is_none() {
                 self.for_calls -= self.programs[left.program].own_span().len();
