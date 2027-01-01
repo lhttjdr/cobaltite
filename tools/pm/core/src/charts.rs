@@ -1,8 +1,8 @@
 //! The charts of the PM, from the history of the database (`change`): the last state of each hour in which an issue or a
 //! task changed, and the state as it is now (DESIGN.md, 7.8). A database which was taken over from the old ledger keeps the
 //! history of the task files once, in the setting `chart-history`, with the database state at the last exported change and
-//! the files' progress, so that the figures before the switch are the same; every change after it is played once from
-//! `change`.
+//! the files' progress, so that the figures before the switch keep the history of the files; every change after it is played
+//! once from `change`.
 
 use crate::board::{Around, DAY, Desk, Line, Whole};
 use crate::reports::rounded;
@@ -160,6 +160,13 @@ fn number(words: &str) -> Option<f64> {
     words.split_whitespace().next()?.parse().ok()
 }
 
+/// Whether the old task file says high priority, as the database took it: the first word or digit of `priority:` (`high`,
+/// `high (Japanese)`, `1`), not the whole value. The old scripts compared it with `high` and so counted fewer high issues.
+fn db_high(value: &str) -> bool {
+    let first = value.split_once(' ').map_or(value, |(first, _)| first);
+    first == "high" || first == "1"
+}
+
 fn issues_of(lines: &str, skip: usize) -> Issues {
     let mut heads: BTreeMap<&str, HashMap<&str, &str>> = BTreeMap::new();
     for line in lines.lines() {
@@ -188,7 +195,7 @@ fn issues_of(lines: &str, skip: usize) -> Issues {
             } else {
                 1.0 - progress / 100.0
             },
-            high: get("priority") == "high",
+            high: db_high(get("priority")),
             sprint: get("sprint").trim_matches(['"', '\'']).to_owned(),
         };
         found.insert(get("id").to_owned(), one);

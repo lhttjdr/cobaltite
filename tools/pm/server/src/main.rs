@@ -196,14 +196,8 @@ async fn run() -> Result<()> {
             return Ok(());
         }
         "switch-back" => {
-            let recovered = service.switch_back().map_err(refused)?;
-            if recovered {
-                println!("the files rule the ledger again");
-            } else {
-                println!(
-                    "the switch was stopped on its way; the files rule again, and may be written"
-                );
-            }
+            service.switch_back().map_err(refused)?;
+            println!("the switch was stopped on its way; the files rule again, and may be written");
             return Ok(());
         }
         "index" => {

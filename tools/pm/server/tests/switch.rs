@@ -798,6 +798,13 @@ fn killed_on_the_way() {
             mirror,
             "{n} {at}"
         );
+        if mirror {
+            let lines = world.own_lines();
+            assert!(
+                lines.contains("run pm-server switch-back to open them again"),
+                "{n} {at}: {lines}"
+            );
+        }
         if !mirror {
             let refused = world.service.switch_back().unwrap_err();
             assert!(
@@ -808,7 +815,7 @@ fn killed_on_the_way() {
             );
             continue;
         }
-        assert_eq!(world.service.switch_back().unwrap(), false, "{n} {at}");
+        world.service.switch_back().unwrap();
         assert!(
             world.state().iter().all(|(_, mode, _)| mode & 0o200 != 0),
             "{n} {at}"

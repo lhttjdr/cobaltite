@@ -269,16 +269,16 @@ impl Service {
 
     /// A switch killed on its way is put right: the files open again, rule, and are followed. Otherwise the way back
     /// to the old ledger is closed (DESIGN.md, 11.8): only a half-switched switch can be undone, never the switch itself.
-    pub fn switch_back(&self) -> Result<bool> {
+    pub fn switch_back(&self) -> Result<()> {
         self.switch_back_by_tasks(&|_| {})
     }
 
     #[doc(hidden)]
-    pub fn switch_back_by_tasks(&self, at: At) -> Result<bool> {
+    pub fn switch_back_by_tasks(&self, at: At) -> Result<()> {
         if self.is_half_switched()? {
             self.unguard(&self.ledger(), at)?;
             self.follow_the_files(false)?;
-            return Ok(false);
+            return Ok(());
         }
         if self.lock().mirrors()? {
             return Err(bad("The files rule already."));

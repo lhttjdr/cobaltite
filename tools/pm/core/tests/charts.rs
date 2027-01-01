@@ -988,6 +988,199 @@ fn the_history_of_the_old_files_is_kept_once() {
     assert!((burn.points[4].all.hours.left - 10.4).abs() < 1e-9);
 }
 
+/// The whole point at the takeover, all and high alike, is the same from the git history and from the database state the
+/// files reflect: the old files say `priority: high (Japanese)` or `1`, which the database took as high although the old
+/// scripts counted neither. The high series therefore follows the database's priority at every point and may differ from
+/// what the old scripts printed.
+#[test]
+fn the_frozen_takeover_point_is_the_same_for_all_and_high() {
+    let mut test = Test::new();
+    let ledger = test.folder.path().join("ledger");
+    std::fs::create_dir_all(ledger.join("tasks/done")).unwrap();
+    for (name, text) in [
+        ("gates.tsv", "time\ttask\tverb\tgate\twho\twhat\tback to\n"),
+        ("returns.tsv", "batch\ttask\tfirst review\tcause\n"),
+        ("scores.tsv", "task\tC\tM\tR\tG\tU\tground\n"),
+        ("batches.tsv", "task\tbatch\tground\n"),
+    ] {
+        std::fs::write(ledger.join(name), text).unwrap();
+    }
+    let write = |id: &str, state: &str, estimate: &str, progress: &str, priority: &str| {
+        std::fs::write(
+            ledger.join(format!("tasks/{id}-a.md")),
+            file_of(id, state, estimate, progress).replace("priority: high", priority),
+        )
+        .unwrap();
+    };
+    write("T0001", "todo", "4", "50", "priority: high (Japanese)");
+    write("T0002", "todo", "2", "0", "priority: 1");
+    write("T0003", "todo", "6", "0", "priority: medium");
+    write("T0004", "todo", "3", "0", "priority: high");
+    git(&ledger, &["init", "-q", "-b", "main"], "2026-12-23T00:00:00Z");
+    git(&ledger, &["add", "-A"], "2026-12-23T00:00:00Z");
+    git(&ledger, &["commit", "-qm", "a"], "2026-12-23T01:05:00Z");
+    write("T0001", "done", "4", "100", "priority: high (Japanese)");
+    write("T0004", "doing", "3", "25", "priority: high");
+    git(&ledger, &["add", "-A"], "2026-12-23T00:00:00Z");
+    git(&ledger, &["commit", "-qm", "b"], "2026-12-23T02:05:00Z");
+    let now = unix(&test, "2026-12-23 12:00");
+    let clock = test.now.clone();
+    let config = Config {
+        places: Places {
+            ledger: ledger.clone(),
+            repository: ledger.clone(),
+            programs: test.folder.path().join("checks"),
+        },
+        agents: Agents(test.folder.path().join("projects")),
+    };
+    test.store =
+        Store::open_with_clock(&test.path, Box::new(move || clock.load(Ordering::SeqCst)))
+            .unwrap()
+            .with(config);
+    test.now.store(now, Ordering::SeqCst);
+    test.store.mirror().unwrap();
+    let history = History::new(test.path.clone(), ledger.clone());
+    let burn = {
+        let agents = Agents(test.folder.path().join("projects"));
+        let epics = Epics::default();
+        let around = Around {
+            agents: &agents,
+            epics: &epics,
+            workflow_fault: None,
+            ledger: &ledger,
+            repository: &ledger,
+            tests: Default::default(),
+            now,
+        };
+        test.store
+            .reader()
+            .unwrap()
+            .burn(&history, &around)
+            .unwrap()
+    };
+    // Two git points and the state now, which is the database state the files reflect.
+    assert_eq!(burn.points.len(), 3);
+    let taken = &burn.points[1];
+    let current = &burn.points[2];
+    assert_eq!(taken.at, unix(&test, "2026-12-23 11:05"));
+    assert_eq!(current.at, now);
+    // The whole point, all and high alike, is the same from the git history and from the database.
+    assert_eq!(taken.all, current.all);
+    assert_eq!(taken.high, current.high);
+    // The git point counts `high (Japanese)` and `1` as high, as the database did.
+    let first = &burn.points[0];
+    assert_eq!(
+        (first.high.states.todo, first.high.count.left, first.high.hours.left),
+        (3, 3.0, 7.0)
+    );
+    assert_eq!(
+        (first.all.states.todo, first.all.count.left, first.all.hours.left),
+        (4, 4.0, 13.0)
+    );
+    // At the takeover point T0001 is done and still high; T0002 is high and open; T0003 is not high.
+    assert_eq!(
+        (taken.high.states.done, taken.high.states.doing, taken.high.states.todo),
+        (1, 1, 1)
+    );
+    assert_eq!((taken.high.count.left, taken.high.hours.left), (2.0, 4.25));
+    assert_eq!((taken.high.count.added, taken.high.count.done), (0.0, 1.0));
+    assert_eq!((taken.high.hours.added, taken.high.hours.done), (0.0, 2.75));
+    assert_eq!(
+        (taken.all.states.done, taken.all.states.doing, taken.all.states.todo),
+        (1, 1, 2)
+    );
+    assert_eq!((taken.all.count.left, taken.all.hours.left), (3.0, 10.25));
+    assert_eq!((taken.all.count.added, taken.all.count.done), (0.0, 1.0));
+    assert_eq!((taken.all.hours.added, taken.all.hours.done), (0.0, 2.75));
+}
+
+/// No git history of the old task files at all: the database history alone is used and `chart-history` records why.
+#[test]
+fn no_git_history_of_old_task_files_records_without_git() {
+    let mut test = Test::new();
+    let ledger = test.folder.path().join("ledger");
+    std::fs::create_dir_all(ledger.join("tasks/done")).unwrap();
+    for (name, text) in [
+        ("gates.tsv", "time\ttask\tverb\tgate\twho\twhat\tback to\n"),
+        ("returns.tsv", "batch\ttask\tfirst review\tcause\n"),
+        ("scores.tsv", "task\tC\tM\tR\tG\tU\tground\n"),
+        ("batches.tsv", "task\tbatch\tground\n"),
+    ] {
+        std::fs::write(ledger.join(name), text).unwrap();
+    }
+    std::fs::write(
+        ledger.join("tasks/T0001-a.md"),
+        file_of("T0001", "todo", "4", "50"),
+    )
+    .unwrap();
+    git(&ledger, &["init", "-q", "-b", "main"], "2026-12-23T00:00:00Z");
+    // No commit touches tasks.
+    git(&ledger, &["commit", "--allow-empty", "-qm", "init"], "2026-12-23T00:00:00Z");
+    let now = unix(&test, "2026-12-23 12:00");
+    let clock = test.now.clone();
+    let config = Config {
+        places: Places {
+            ledger: ledger.clone(),
+            repository: ledger.clone(),
+            programs: test.folder.path().join("checks"),
+        },
+        agents: Agents(test.folder.path().join("projects")),
+    };
+    test.store =
+        Store::open_with_clock(&test.path, Box::new(move || clock.load(Ordering::SeqCst)))
+            .unwrap()
+            .with(config);
+    test.now.store(now, Ordering::SeqCst);
+    test.store.mirror().unwrap();
+    let history = History::new(test.path.clone(), ledger.clone());
+    let around_burn = |history: &History, now: i64| {
+        let agents = Agents(test.folder.path().join("projects"));
+        let epics = Epics::default();
+        let around = Around {
+            agents: &agents,
+            epics: &epics,
+            workflow_fault: None,
+            ledger: &ledger,
+            repository: &ledger,
+            tests: Default::default(),
+            now,
+        };
+        test.store
+            .reader()
+            .unwrap()
+            .burn(&history, &around)
+            .unwrap()
+    };
+    let burn = around_burn(&history, now);
+    assert_eq!(burn.points.len(), 1, "the database history alone");
+    let reader = test.store.reader().unwrap();
+    let rows: Vec<String> = reader
+        .connection()
+        .prepare("SELECT text FROM setting WHERE name = 'chart-history'")
+        .unwrap()
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    assert_eq!(rows.len(), 1);
+    assert!(rows[0].contains("\"without_git\""), "{}", rows[0]);
+    drop(reader);
+    // Recorded once: a second read uses the database alone, also when git is gone.
+    std::fs::rename(ledger.join(".git"), ledger.join("git-gone")).unwrap();
+    let history = History::new(test.path.clone(), ledger.clone());
+    assert_eq!(around_burn(&history, now).points.len(), 1);
+    let reader = test.store.reader().unwrap();
+    let count: i64 = reader
+        .connection()
+        .query_row(
+            "SELECT count(*) FROM setting WHERE name = 'chart-history'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(count, 1);
+}
+
 /// Unlike the old file, the database at the last exported change is the base: every change after it, also one made
 /// before the backfill and absent from the files, is replayed once on top.
 #[test]

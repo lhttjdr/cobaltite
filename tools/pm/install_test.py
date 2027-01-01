@@ -141,6 +141,23 @@ class Ways(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in units.iterdir()), ["pm-pool-report.service", "pm-server.service"])
         self.assertEqual((self.top / "asked").read_text().splitlines().count("daemon-reload"), 2)
 
+    def test_a_rehearsal_leaves_leftover_compare_units_alone(self):
+        self.in_use()
+        units = self.top / ".config/systemd/user"
+        for name in ("pm-compare.service", "pm-compare.timer"):
+            (units / name).write_text("[Unit]\n")
+        own = self.top / ".cobaltite-try"
+        (own / "repository/.claude/ledger").mkdir(parents=True)
+        (own / "ec2").mkdir()
+        (own / "ec2/pool.sh").touch()
+        self.env.update(PM_SUFFIX="-try", PM_PORT="8798", PM_INSTALL_WAIT="1")
+        code, said = self.script("install.sh")
+        self.assertEqual(code, 0, said)
+        self.assertEqual(
+            sorted(p.name for p in units.glob("pm-compare.*")),
+            ["pm-compare.service", "pm-compare.timer"],
+        )
+
     def test_leftover_compare_units_are_removed_by_uninstall(self):
         self.in_use()
         units = self.top / ".config/systemd/user"
