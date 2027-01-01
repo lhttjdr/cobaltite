@@ -821,8 +821,7 @@ impl Checker<'_> {
         if let Some(item) = Some(sent).filter(|n| n.is_node_named("identifier")).and_then(|n| self.operand(n)) {
             for (node, to) in receivers {
                 let how = from.map(|s| crate::into::as_from(s, remedy_of_from(&item.kind, &to.kind)));
-                let is_possible = if self.is_no_address_beside_one(&item.kind, &to.kind) { Some(false) } else { self.can_move(&item.kind, &to.kind) };
-                self.tell_move(is_possible, &node, &item, &to, how.as_deref());
+                self.move_item(&node, &item, &to, how.as_deref());
             }
             return;
         }
@@ -1022,14 +1021,10 @@ impl Checker<'_> {
         self.move_item(&node, &from, &to, how.as_deref());
     }
 
-    /// `how`: what is told behind the reason, where the move is that of another statement.
+    /// The MOVE of an item to another one, also that of INTO, FROM and CALL ... AS. `how`: what is told behind the reason, where the move is that of
+    /// another statement.
     fn move_item(&mut self, node: &Rc<Tree>, from: &Operand, to: &Operand, how: Option<&str>) {
-        let is_possible = self.can_move(&from.kind, &to.kind);
-        self.tell_move(is_possible, node, from, to, how);
-    }
-
-    /// The same where it is known whether the MOVE is possible.
-    fn tell_move(&mut self, is_possible: Option<bool>, node: &Rc<Tree>, from: &Operand, to: &Operand, how: Option<&str>) {
+        let is_possible = if self.is_no_address_beside_one(&from.kind, &to.kind) { Some(false) } else { self.can_move(&from.kind, &to.kind) };
         let (a, b) = (&from.text, &to.text);
         match is_possible {
             Some(true) => {}

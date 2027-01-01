@@ -1724,3 +1724,51 @@ beside	any storage	a computed subscript	NOBOUND NOBOUNDOPT	compiled	MUF-440, 656
 beside	any storage	a computed subscript	NOBOUND NOBOUNDOPT	check --for run,compile	MUF-440, 656 (what runs has no finding; a refusal or an error is one text for all three)
 beside	any storage	a computed subscript	NOBOUND NOBOUNDOPT	graph and lint	MUF-440, 656; graph: one reason user-function for each statement whatever its argument is (MUF-285, 455), lint: no rule, no remark on the argument
 beside	any storage	a computed subscript	NOBOUND NOBOUNDOPT	java	MUF-089: each source with a function is refused at FUNCTION-ID
+one storage	one name	a function, by its argument	any	run	MUF-278, 279
+one storage	one name	a function, by its argument	any	compiled	MUF-278, 279
+one storage	one name	a function, by its argument	any	java	MUF-089
+one storage	REDEFINES	a function, by its argument	any	run	MUF-278, 279
+one storage	REDEFINES	a function, by its argument	any	compiled	MUF-278, 279
+one storage	REDEFINES	a function, by its argument	any	java	MUF-089
+one storage	a group and its item	a function, by its argument	any	run	MUF-278, 279
+one storage	a group and its item	a function, by its argument	any	compiled	MUF-278, 279
+one storage	a group and its item	a function, by its argument	any	java	MUF-089
+one storage	RENAMES	a function, by its argument	any	run	MUF-278, 279
+one storage	RENAMES	a function, by its argument	any	compiled	MUF-278, 279
+one storage	RENAMES	a function, by its argument	any	java	MUF-089
+one storage	two records of an FD	a function, by its argument	any	run	MUF-439
+one storage	two records of an FD	a function, by its argument	any	compiled	MUF-439
+one storage	two records of an FD	a function, by its argument	any	java	MUF-089
+one storage	two records of an SD	a function, by its argument	any	run	none: a program with SORT takes no function (MUF-284)
+one storage	two records of an SD	a function, by its argument	any	compiled	none: a program with SORT takes no function (MUF-284)
+one storage	two records of an SD	a function, by its argument	any	java	MUF-089
+one storage	SAME RECORD AREA	a function, by its argument	any	run	MUF-439
+one storage	SAME RECORD AREA	a function, by its argument	any	compiled	MUF-439
+one storage	SAME RECORD AREA	a function, by its argument	any	java	MUF-089
+one storage	SAME AREA	a function, by its argument	any	run	MUF-439
+one storage	SAME AREA	a function, by its argument	any	compiled	MUF-439
+one storage	SAME AREA	a function, by its argument	any	java	MUF-089
+one storage	EXTERNAL described again, record	a function, by its argument	any	run	MUF-439
+one storage	EXTERNAL described again, record	a function, by its argument	any	compiled	MUF-439
+one storage	EXTERNAL described again, record	a function, by its argument	any	java	MUF-089
+one storage	EXTERNAL described again, file	a function, by its argument	any	run	MUF-439
+one storage	EXTERNAL described again, file	a function, by its argument	any	compiled	MUF-439
+one storage	EXTERNAL described again, file	a function, by its argument	any	java	MUF-089
+one storage	GLOBAL and its redefinition	a function, by its argument	any	run	MUF-439
+one storage	GLOBAL and its redefinition	a function, by its argument	any	compiled	MUF-439
+one storage	GLOBAL and its redefinition	a function, by its argument	any	java	MUF-089
+one storage	GLOBAL and a parameter which got it	a function, by its argument	any	run	MUF-439
+one storage	GLOBAL and a parameter which got it	a function, by its argument	any	compiled	MUF-439
+one storage	GLOBAL and a parameter which got it	a function, by its argument	any	java	MUF-089
+one storage	EXTERNAL and a parameter which got it	a function, by its argument	any	run	MUF-439
+one storage	EXTERNAL and a parameter which got it	a function, by its argument	any	compiled	MUF-439
+one storage	EXTERNAL and a parameter which got it	a function, by its argument	any	java	MUF-089
+one storage	two parameters which got one item	a function, by its argument	any	run	MUF-439
+one storage	two parameters which got one item	a function, by its argument	any	compiled	MUF-439
+one storage	two parameters which got one item	a function, by its argument	any	java	MUF-089
+one storage	a parameter and its redefinition	a function, by its argument	any	run	MUF-439
+one storage	a parameter and its redefinition	a function, by its argument	any	compiled	MUF-439
+one storage	a parameter and its redefinition	a function, by its argument	any	java	MUF-089
+one storage	SET ADDRESS	a function, by its argument	any	run	MUF-439
+one storage	SET ADDRESS	a function, by its argument	any	compiled	MUF-439
+one storage	SET ADDRESS	a function, by its argument	any	java	MUF-089

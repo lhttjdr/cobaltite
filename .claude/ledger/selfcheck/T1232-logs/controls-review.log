@@ -1,0 +1,193 @@
+pool-run: waiting, place 3: 3 machines full, 1 machine held for b310, 2 machines under a full test; before it: t1379, t1272-controls
+pool-run: waiting, place 2: 3 machines full, 1 machine held for b310, 2 machines under a full test; before it: t1272-controls
+pool-run: waiting, place 3: 3 machines full, 1 machine held for b310, 2 machines under a full test; before it: b309des, b309des2
+pool-run: took i-02bb2d3df670dd040: emptiest of 1: load 63 of 96, 4 runs
+pool-run: t1232ctl starts from the build of none
+f0f3e8be6 Java: a CALL after a shorter record in a loop over a table (UKC-157)
+ crates/cobaltite-java/src/recursion.rs |  2 +-
+ crates/cobaltite-java/src/undefined.rs | 10 ++++++++--
+ 2 files changed, 9 insertions(+), 3 deletions(-)
+    Finished `dev` profile [optimized] target(s) in 50.26s
+##MUT=none
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 23.52s
+
+##MUT=check
+13 of 45 cases differ:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 15.00s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+ukc-135 ukc-139 ukc-141 ukc-142-short ukc-143 ukc-152 ukc-154 ukc-157-loop ukc-157-short ukc-158-short ukc-159-short ukc-160 ukc-164-short 
+##MUT=whole
+6 of 45 cases differ:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 16.91s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+ukc-138 ukc-157-literal ukc-157-loop ukc-157-there ukc-158-there ukc-159-there 
+##MUT=old
+17 of 45 cases differ:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 17.30s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+ukc-135 ukc-138 ukc-139 ukc-141 ukc-142-short ukc-143 ukc-154 ukc-157-literal ukc-157-loop ukc-157-short ukc-157-there ukc-158-short ukc-158-there ukc-159-short ukc-159-there ukc-160 ukc-164-short 
+##MUT=toend
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 15.55s
+
+##MUT=text
+10 of 45 cases differ:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 15.37s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+ukc-137 ukc-138 ukc-140 ukc-155 ukc-157-literal ukc-157-loop ukc-157-there ukc-162-item ukc-163 ukc-164-there 
+##MUT=field
+8 of 45 cases differ:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 15.08s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+ukc-135 ukc-141 ukc-142-short ukc-152 ukc-154 ukc-158-short ukc-159-short ukc-160 
+##MUT=loop
+1 of 45 cases differ:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 14.63s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+ukc-135 
+##MUT=start
+10 of 45 cases differ:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 11.83s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+ukc-147 ukc-155 ukc-157-literal ukc-157-loop ukc-157-short ukc-157-there ukc-158-short ukc-159-short ukc-162-there ukc-164-start 
+##MUT=frame
+1 of 45 cases differ:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 10.91s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+ukc-154 
+##others
+##MUT=none
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.04s
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.79s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 10.29s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 71 filtered out; finished in 22.14s
+##MUT=check
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.78s
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.66s
+test the_guide_on_a_call_with_a_part_of_a_shorter_record ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 9.59s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 71 filtered out; finished in 21.47s
+##MUT=old
+test undefined_passed_and_released ... FAILED
+test result: FAILED. 45 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.09s
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.35s
+test the_guide_on_a_call_with_a_part_of_a_shorter_record ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 4.05s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 71 filtered out; finished in 14.23s
+##MUT=text
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.96s
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.10s
+test the_guide_on_a_call_with_a_part_of_a_shorter_record ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 7.94s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 71 filtered out; finished in 22.86s
+##today
+== 144
+SUB XY |$
+status 0$
+== 145
+SUB2 X |$
+status 0$
+== 156
+SUB2 HI |$
+status 0$
+== 166
+SUB KL |$
+status 0$
+##end
+pool-run: sccache: Compile requests 204 Cache hits 150 Cache misses 3 Non-cacheable calls 44 
+pool-run: waiting, place 8: 3 machines full, 1 machine held for b310; before it: b311, t1351sw, t1297-all, t1340try, t1395f, t1297-2a, t1272-controls
+pool-run: waiting, place 7: 3 machines full, 1 machine held for b310; before it: b311, t1297-all, t1340try, t1395f, t1297-2a, t1272-controls
+pool-run: waiting, place 5: 2 machines full, 1 machine held for b310, 1 machine with a full disk; before it: t1340try, t1395f, t1297-2a, t1272-controls
+pool-run: waiting, place 6: 3 machines full, 1 machine held for b310, 1 machine starting; before it: b309des, t1340try, t1395f, t1297-2a, t1272-controls
+pool-run: waiting, place 3: 3 machines full, 1 machine held for b310, 1 machine starting; before it: t1395f, t1272-controls
+pool-run: waiting, place 2: 2 machines full, 1 machine held for b310, 1 machine starting, 1 machine with a full disk; before it: t1272-controls
+pool-run: took i-020bc103dc1d38239: emptiest of 1: load 69 of 96, 4 runs
+pool-run: t1232ctl starts from the build of none
+f0f3e8be6 Java: a CALL after a shorter record in a loop over a table (UKC-157)
+ 2 files changed, 9 insertions(+), 3 deletions(-)
+##ways MUT=none
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-other-source-ibm.cbl
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-routine-reads-ibm.cbl
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 25.20s
+undefined-call-other-source-ibm.cbl undefined-call-routine-reads-ibm.cbl 
+##ways MUT=toend
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-other-source-ibm.cbl
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-routine-reads-ibm.cbl
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 14.27s
+undefined-call-other-source-ibm.cbl undefined-call-routine-reads-ibm.cbl 
+##ways MUT=check
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-other-source-ibm.cbl
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-routine-reads-ibm.cbl
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 15.03s
+undefined-call-other-source-ibm.cbl undefined-call-routine-reads-ibm.cbl 
+##ways MUT=old
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-other-source-ibm.cbl
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-routine-reads-ibm.cbl
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 15.02s
+undefined-call-other-source-ibm.cbl undefined-call-routine-reads-ibm.cbl 
+##ways MUT=whole
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-other-source-ibm.cbl
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-routine-reads-ibm.cbl
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 15.12s
+undefined-call-other-source-ibm.cbl undefined-call-routine-reads-ibm.cbl 
+##ways MUT=text
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-other-source-ibm.cbl
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-routine-reads-ibm.cbl
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 16.32s
+undefined-call-other-source-ibm.cbl undefined-call-routine-reads-ibm.cbl 
+##ways MUT=field
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-other-source-ibm.cbl
+COBALTITE_THREE_WAYS: there is no program for apps/cobaltite-cli/tests/compile/undefined-call-routine-reads-ibm.cbl
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 15.94s
+undefined-call-other-source-ibm.cbl undefined-call-routine-reads-ibm.cbl 
+##end
+pool-run: sccache: Compile requests 177 Cache hits 135 Cache misses 0 Non-cacheable calls 36 
+pool-run: waiting, place 6: 3 machines full, 2 machines held for b310; before it: t1395f, t1328, t1285, t1262, t1390
+pool-run: waiting, place 7: 3 machines full, 2 machines held for b310; before it: b311, t1395f, t1328, t1285, t1262, t1390
+pool-run: waiting, place 6: 3 machines full, 2 machines held for b310; before it: t1395f, t1328, t1285, t1262, t1390
+pool-run: waiting, place 6: 3 machines full, 2 machines held for b310; before it: b309des, t1328, t1285, t1262, t1390
+pool-run: waiting, place 6: 1 machine ending too soon for a run of 20 minutes, 2 machines full, 2 machines held for b310; before it: b309des2, t1328, t1285, t1262, t1390
+pool-run: waiting, place 3: 2 machines ending too soon for a run of 20 minutes, 1 machine full, 2 machines held for b310; before it: t1285, t1390
+pool-run: waiting, place 2: 2 machines ending too soon for a run of 20 minutes, 1 machine full, 2 machines held for b310; before it: t1390
+pool-run: took i-02bb2d3df670dd040: emptiest of 1: load 80 of 96, 4 runs
+pool-run: t1232ctl starts from the build of none
+f0f3e8be6 Java: a CALL after a shorter record in a loop over a table (UKC-157)
+ 2 files changed, 9 insertions(+), 3 deletions(-)
+##ways MUT=none
+three_ways: 30 programs: 0 refused by run too, 30 compiled, 30 in Java, 2 differ, in 24 s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 30.27s
+
+##ways MUT=toend
+three_ways: 30 programs: 0 refused by run too, 30 compiled, 30 in Java, 3 differ, in 20 s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 21.07s
+undefined-call-unbounded-ibm.cbl 
+##ways MUT=check
+three_ways: 30 programs: 0 refused by run too, 30 compiled, 30 in Java, 4 differ, in 21 s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 21.55s
+undefined-call-passed-on-unused-ibm.cbl undefined-call-unbounded-ibm.cbl 
+##ways MUT=old
+three_ways: 30 programs: 0 refused by run too, 30 compiled, 30 in Java, 27 differ, in 23 s
+messages.tsv does not have this of 2 programs: java: ../m0.cbl:24:12: there is no program "SUB" ==> ../m0.cbl:24:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IB
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 23.98s
+undefined-call-comp-3-ibm.cbl undefined-call-contained-ibm.cbl undefined-call-element-ibm.cbl undefined-call-group-ibm.cbl undefined-call-indexed-ibm.cbl undefined-call-item-ibm.cbl undefined-call-middle-ibm.cbl undefined-call-more-arguments-ibm.cbl undefined-call-name-twice-ibm.cbl undefined-call-name-twice-more-ibm.cbl undefined-call-none-ibm.cbl undefined-call-on-exception-ibm.cbl undefined-call-on-overflow-ibm.cbl undefined-call-part-ibm.cbl undefined-call-passed-on-content-ibm.cbl undefined-call-passed-on-ibm.cbl undefined-call-passed-on-unused-ibm.cbl undefined-call-pointer-ibm.cbl undefined-call-relative-ibm.cbl undefined-call-rest-stays-ibm.cbl undefined-call-returning-ibm.cbl undefined-call-returning-none-item-ibm.cbl undefined-call-routine-ibm.cbl undefined-call-same-ibm.cbl undefined-call-two-ibm.cbl undefined-call-unbounded-ibm.cbl 
+##ways MUT=whole
+three_ways: 30 programs: 0 refused by run too, 30 compiled, 30 in Java, 3 differ, in 27 s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 27.80s
+undefined-call-part-ibm.cbl 
+##ways MUT=text
+three_ways: 30 programs: 0 refused by run too, 30 compiled, 30 in Java, 2 differ, in 21 s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 21.90s
+
+##ways MUT=field
+three_ways: 30 programs: 0 refused by run too, 30 compiled, 30 in Java, 3 differ, in 27 s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 28.05s
+undefined-call-passed-on-unused-ibm.cbl 
+##end
+pool-run: sccache: Compile requests 177 Cache hits 135 Cache misses 0 Non-cacheable calls 36 

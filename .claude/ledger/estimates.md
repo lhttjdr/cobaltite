@@ -139,6 +139,7 @@ One row per finished or dropped task, appended by the PM.
 - 2026-12-22 T0230 docs (est 0.2, actual 0.07, f 0.33).
 - 2026-12-22 T0232 (M, est 0.8 h, actual 0.55 h, f 0.69): research done first; two small pre-review fixes; one real bug found by its own EC2 run.
 - 2027-01-01 delivery 308: T0702 (est 5 h, actual 7.5 h, f 1.50, with T1209 in it, est 2 h): four review rounds, record lengths of a second SELECT found late. T1140 (3.5, 3.9, f 1.11). T1144 (4.5, 7.0, f 1.55): the order of STICKY-LINKAGE came up in review. T1280 (0.5, 0.4, f 0.83): became a change of docs. T1125 (est 7), T1217, T1298 (2 each), T1396 (2): time not summed in the file.
+- 2027-01-01 delivery 309: T1178 (est 2 h, actual 6.0 h, f 2.98): message for entries from COPY, three reviews. T1156 (5, 3.8, f 0.76). T1276 (2, 6.1, f 3.06): the tail of a longer REDEFINES, two returns on one sentence. T1150 (3, 4.6, f 1.52), T1286 (2, 0.6, f 0.29). T1268 (7), T1316 (3), T1318 and T1277 (1.5 each): time not summed.
 
 ## Retrospectives
 
@@ -1094,3 +1095,9 @@ Median of |factor - 1|: 0.19. Passed at the first review: design 0 of 3, code 0 
 - 7.9 % was measured between builds at paths of different lengths; one commit built twice differs by 5 %. Speed is judged by instruction counts first, then by time of builds at paths of one length. In 309 the same count found a real fault at once (5 % in `place`).
 - 34 finished tasks waited for a push: 320 hours of waiting in 24 h (view /load). A delivery takes in at most what is ready, and is pushed before the next is formed.
 - Estimates: the median of actual to estimate of all kinds is 0.5 over 7 days (view /estimates, 504 tasks), but the large tasks of this delivery were 1.1 to 1.55. New factors: S and research 0.5, M and L with a design of behaviour 1.3.
+
+## Retrospective of batch 309 (2027-01-01 07:49)
+
+- 80 minutes after 308. Its full test had run beside 308's (03:42); what came after were corrections: one real red (own_grammar, T1268), and `check` 6 % slower, found only by the count of instructions. A task which works on the analysis of names measures `check` before its hand-in (bisect-check.sh): the bound now stands in the briefs of T1285 and T1262.
+- No machine time for a fourth place: a lane was run apart; 8 binaries killed for load were green alone. 310 is planned for three machines.
+- Pushed within three minutes of the passed review, without a question.

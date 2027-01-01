@@ -1884,3 +1884,16 @@ precheck of 324b211dc against f6e4047ff: ok (69 s)
   cargo test -p cobaltite-cli --test source_cases -- every_row_has_its_program: 1 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-cli --test source_cases -- source_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
 PRECHECK EXIT 0
+==PRECHECK
+commit   ok        0 s
+text     ok        4 s
+check    ok       17 s
+clippy   ok       35 s
+rules    ok       25 s
+tests    ok       47 s
+
+precheck of 4b57c47f2 against 324b211dc: ok (132 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test graph_inclusions: 16 passed, 0 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 1169 Cache hits 588 Cache misses 0 Non-cacheable calls 564 

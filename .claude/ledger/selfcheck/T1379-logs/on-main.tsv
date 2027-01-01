@@ -1,0 +1,645 @@
+case	way	against the row	status	output	message
+oni-001-default	run	as the row	0	SQL         0 22002 [W]|N         5|	
+oni-001-default	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-001-default	java	as the row	0	SQL         0 22002 [W]|N         5|	
+oni-001-ansi	run	as the row	0	SQL    -19425 22002 [W]|N         7|	
+oni-001-ansi	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-001-ansi	java	as the row	0	SQL    -19425 22002 [W]|N         7|	
+oni-002-default	run	as the row	3	SQL         0 22002 [W]|N         5|	m.cbl:31:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-002-default	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-002-default	java	as the row	3	SQL         0 22002 [W]|N         5|	
+oni-002-ansi	run	as the row	3	SQL    -19425 22002 [W]|N         7|	m.cbl:31:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-002-ansi	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-002-ansi	java	as the row	3	SQL    -19425 22002 [W]|N         7|	
+oni-003-default	run	as the row	3	SQL         0 22002 [W]|D [new  ]|	m.cbl:31:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-003-default	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-003-default	java	as the row	3	SQL         0 22002 [W]|D [new  ]|	
+oni-003-ansi	run	as the row	3	SQL    -19425 22002 [W]|D [new  ]|	m.cbl:31:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-003-ansi	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-003-ansi	java	as the row	3	SQL    -19425 22002 [W]|D [new  ]|	
+oni-004-default	run	as the row	0	C         0|N         5|	
+oni-004-default	compiled	DIFFERS	3		m.cbl:13:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-004-default	java	as the row	0	C         0|N         5|	
+oni-004-ansi	run	as the row	0	C    -19425|N         7|	
+oni-004-ansi	compiled	DIFFERS	3		m.cbl:13:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-004-ansi	java	as the row	0	C    -19425|N         7|	
+oni-005-default	run	as the row	3	N         5|	m.cbl:29:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-005-default	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-005-default	java	as the row	3	N         5|	
+oni-005-ansi	run	as the row	3	N         7|	m.cbl:29:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-005-ansi	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-005-ansi	java	as the row	3	N         7|	
+oni-006-move	run	as the row	3	N         5|MOVED|	m.cbl:31:1: X is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-006-move	compiled	DIFFERS	3		m.cbl:28:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-006-move	java	as the row	3	N         5|	
+oni-006-move-ansi	run	as the row	3	N         7|MOVED|	m.cbl:31:1: X is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-006-move-ansi	compiled	DIFFERS	3		m.cbl:28:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-006-move-ansi	java	as the row	3	N         7|	
+oni-006-group	run	as the row	3	N         5|MOVED|HR abc|	m.cbl:37:1: HD is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-006-group	compiled	DIFFERS	3		m.cbl:33:1: not supported in a compiled program: GD would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-006-group	java	as the row	3	N         5|	m.cbl:35:18: GD is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-006-string	run	as the row	3	N         5|MOVED|X1 a|	m.cbl:32:1: X is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-006-string	compiled	DIFFERS	3		m.cbl:28:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-006-string	java	as the row	3	N         5|	
+oni-006-string-ansi	run	as the row	3	N         7|MOVED|X1 a|	m.cbl:32:1: X is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-006-string-ansi	compiled	DIFFERS	3		m.cbl:28:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-006-string-ansi	java	as the row	3	N         7|	
+oni-007-if	run	as the row	3	N         5|BEFORE|	m.cbl:30:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-if	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-if	java	as the row	3	N         5|BEFORE|	
+oni-007-if-ansi	run	as the row	3	N         7|BEFORE|	m.cbl:30:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-if-ansi	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-if-ansi	java	as the row	3	N         7|BEFORE|	
+oni-007-evaluate	run	as the row	3	N         5|BEFORE|	m.cbl:30:12: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-evaluate	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-evaluate	java	as the row	3	N         5|BEFORE|	
+oni-007-evaluate-ansi	run	as the row	3	N         7|BEFORE|	m.cbl:30:12: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-evaluate-ansi	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-evaluate-ansi	java	as the row	3	N         7|BEFORE|	
+oni-007-display	run	as the row	3	N         5|BEFORE|	m.cbl:30:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-display	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-display	java	as the row	3	N         5|BEFORE|	
+oni-007-display-ansi	run	as the row	3	N         7|BEFORE|	m.cbl:30:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-display-ansi	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-display-ansi	java	as the row	3	N         7|BEFORE|	
+oni-007-inspect	run	as the row	3	N         5|BEFORE|	m.cbl:31:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-inspect	compiled	DIFFERS	3		m.cbl:28:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-inspect	java	as the row	3	N         5|BEFORE|	
+oni-007-inspect-ansi	run	as the row	3	N         7|BEFORE|	m.cbl:31:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-inspect-ansi	compiled	DIFFERS	3		m.cbl:28:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-inspect-ansi	java	as the row	3	N         7|BEFORE|	
+oni-007-insert	run	as the row	3	N         5|BEFORE|	m.cbl:30:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-insert	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-insert	java	as the row	3	N         5|BEFORE|	
+oni-007-insert-ansi	run	as the row	3	N         7|BEFORE|	m.cbl:30:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-insert-ansi	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-insert-ansi	java	as the row	3	N         7|BEFORE|	
+oni-007-part	run	as the row	3	N         5|BEFORE|	m.cbl:30:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-part	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-part	java	as the row	3	N         5|BEFORE|	
+oni-007-part-ansi	run	as the row	3	N         7|BEFORE|	m.cbl:30:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-part-ansi	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-part-ansi	java	as the row	3	N         7|BEFORE|	
+oni-007-upper	run	as the row	3	N         5|BEFORE|	m.cbl:30:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-upper	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-upper	java	as the row	3	N         5|BEFORE|	
+oni-007-upper-ansi	run	as the row	3	N         7|BEFORE|	m.cbl:30:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-upper-ansi	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-upper-ansi	java	as the row	3	N         7|BEFORE|	
+oni-007-add	run	as the row	3	D new   BEFORE|	m.cbl:29:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-add	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-add	java	as the row	3	D new   BEFORE|	
+oni-007-add-ansi	run	as the row	3	D new   BEFORE|	m.cbl:29:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-add-ansi	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-add-ansi	java	as the row	3	D new   BEFORE|	
+oni-007-compute	run	as the row	3	D new   BEFORE|	m.cbl:30:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-compute	compiled	DIFFERS	3		m.cbl:28:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-compute	java	as the row	3	D new   BEFORE|	
+oni-007-compute-ansi	run	as the row	3	D new   BEFORE|	m.cbl:30:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-compute-ansi	compiled	DIFFERS	3		m.cbl:28:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-compute-ansi	java	as the row	3	D new   BEFORE|	
+oni-007-move-number	run	as the row	3	D new   BEFORE|	m.cbl:30:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-move-number	compiled	DIFFERS	3		m.cbl:28:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-move-number	java	as the row	3	D new   BEFORE|	
+oni-007-move-number-ansi	run	as the row	3	D new   BEFORE|	m.cbl:30:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-move-number-ansi	compiled	DIFFERS	3		m.cbl:28:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-move-number-ansi	java	as the row	3	D new   BEFORE|	
+oni-007-compare	run	as the row	3	D new   BEFORE|	m.cbl:29:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-compare	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-compare	java	as the row	3	D new   BEFORE|	
+oni-007-compare-ansi	run	as the row	3	D new   BEFORE|	m.cbl:29:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-compare-ansi	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-compare-ansi	java	as the row	3	D new   BEFORE|	
+oni-007-subscript	run	as the row	3	D new   BEFORE|	m.cbl:31:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-subscript	compiled	DIFFERS	3		m.cbl:29:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-subscript	java	as the row	3	D new   BEFORE|	
+oni-007-subscript-ansi	run	as the row	3	D new   BEFORE|	m.cbl:31:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-subscript-ansi	compiled	DIFFERS	3		m.cbl:29:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-subscript-ansi	java	as the row	3	D new   BEFORE|	
+oni-007-times	run	as the row	3	D new   BEFORE|	m.cbl:29:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-times	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-times	java	as the row	3	D new   BEFORE|	
+oni-007-times-ansi	run	as the row	3	D new   BEFORE|	m.cbl:29:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-times-ansi	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-007-times-ansi	java	as the row	3	D new   BEFORE|	
+oni-008-from	run	as the row	3	N         5|	m.cbl:37:1: R is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-008-from	compiled	DIFFERS	3		m.cbl:34:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-008-from	java	as the row	3	N         5|	
+oni-008-into	run	as the row	3	N         5|	m.cbl:37:1: R is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-008-into	compiled	DIFFERS	3		m.cbl:35:1: not supported in a compiled program: R would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-008-into	java	as the row	3	N         5|	
+oni-009-passed	run	as the row	0	N         5|IN SUB|BACK|	
+oni-009-passed	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-009-passed	java	as the row	0	N         5|IN SUB|BACK|	
+oni-009-passed-ansi	run	as the row	0	N         7|IN SUB|BACK|	
+oni-009-passed-ansi	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-009-passed-ansi	java	as the row	0	N         7|IN SUB|BACK|	
+oni-010-unused	run	as the row	0	R         5|DONE|	
+oni-010-unused	compiled	DIFFERS	3		m.cbl:26:1: not supported in a compiled program: PARM would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-010-unused	java	as the row	3		m.cbl:9:1: PARM is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-010-looked	run	as the row	3	R         5|	m.cbl:11:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-010-looked	compiled	DIFFERS	3		m.cbl:26:1: not supported in a compiled program: PARM would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-010-looked	java	as the row	3		m.cbl:9:1: PARM is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-011-move	run	as the row	0	N         5|D [new  ]|	
+oni-011-move	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-011-move	java	as the row	0	N         5|D [new  ]|	
+oni-011-move-ansi	run	as the row	0	N         7|D [new  ]|	
+oni-011-move-ansi	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-011-move-ansi	java	as the row	0	N         7|D [new  ]|	
+oni-011-initialize	run	as the row	0	N         5|[     ]|D [     ]|	
+oni-011-initialize	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-011-initialize	java	as the row	0	N         5|[     ]|D [     ]|	
+oni-011-initialize-ansi	run	as the row	0	N         7|[     ]|D [     ]|	
+oni-011-initialize-ansi	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-011-initialize-ansi	java	as the row	0	N         7|[     ]|D [     ]|	
+oni-011-spaces	run	as the row	0	N         5|D [  x  ]|	
+oni-011-spaces	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-011-spaces	java	as the row	0	N         5|D [  x  ]|	
+oni-011-spaces-ansi	run	as the row	0	N         7|D [  x  ]|	
+oni-011-spaces-ansi	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-011-spaces-ansi	java	as the row	0	N         7|D [  x  ]|	
+oni-011-number	run	as the row	0	D [new  ]|N         1|N        42|	
+oni-011-number	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-011-number	java	as the row	0	D [new  ]|N         1|N        42|	
+oni-012-default	run	as the row	3	C         0|D [a    ]|C         0|C         0|D [b    ]|C         0|C       100|N         4|	m.cbl:33:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-012-default	compiled	DIFFERS	3	C         0|D [a    ]|	m.cbl:28:3: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-012-default	java	as the row	3	C         0|D [a    ]|C         0|C         0|D [b    ]|C         0|C       100|N         4|	
+oni-012-ansi	run	as the row	3	C         0|D [a    ]|C    -19425|C         0|D [b    ]|C    -19425|C       100|N         3|	m.cbl:33:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-012-ansi	compiled	DIFFERS	3	C         0|D [a    ]|	m.cbl:28:3: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-012-ansi	java	as the row	3	C         0|D [a    ]|C    -19425|C         0|D [b    ]|C    -19425|C       100|N         3|	
+oni-013-default-unused	run	as the row	0	SQL         0 22002 [W]|N         5|	
+oni-013-default-unused	compiled	DIFFERS	3		m.cbl:30:1: not supported in a compiled program: V would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-013-default-unused	java	as the row	0	SQL         0 22002 [W]|N         5|	
+oni-013-default-length	run	as the row	3	SQL         0 22002 [W]|N         5|	m.cbl:34:1: VL is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-013-default-length	compiled	DIFFERS	3		m.cbl:30:1: not supported in a compiled program: V would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-013-default-length	java	as the row	3	SQL         0 22002 [W]|N         5|	
+oni-013-default-text	run	as the row	3	SQL         0 22002 [W]|N         5|	m.cbl:34:1: VT is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-013-default-text	compiled	DIFFERS	3		m.cbl:30:1: not supported in a compiled program: V would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-013-default-text	java	as the row	3	SQL         0 22002 [W]|N         5|	
+oni-013-ansi-unused	run	as the row	0	SQL    -19425 22002 [W]|N         7|	
+oni-013-ansi-unused	compiled	DIFFERS	3		m.cbl:30:1: not supported in a compiled program: V would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-013-ansi-unused	java	as the row	0	SQL    -19425 22002 [W]|N         7|	
+oni-013-ansi-length	run	as the row	3	SQL    -19425 22002 [W]|N         7|	m.cbl:34:1: VL is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-013-ansi-length	compiled	DIFFERS	3		m.cbl:30:1: not supported in a compiled program: V would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-013-ansi-length	java	as the row	3	SQL    -19425 22002 [W]|N         7|	
+oni-013-ansi-text	run	as the row	3	SQL    -19425 22002 [W]|N         7|	m.cbl:34:1: VT is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-013-ansi-text	compiled	DIFFERS	3		m.cbl:30:1: not supported in a compiled program: V would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-013-ansi-text	java	as the row	3	SQL    -19425 22002 [W]|N         7|	
+oni-014-default	run	as the row	3	SQL         0 22002 [W]|G1 [x  ] G3 [z  ]|	m.cbl:35:1: G2 is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-014-default	compiled	DIFFERS	3		m.cbl:31:1: not supported in a compiled program: G would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-014-default	java	as the row	3	SQL         0 22002 [W]|G1 [x  ] G3 [z  ]|	
+oni-014-ansi	run	as the row	3	SQL    -19425 22002 [W]|G1 [x  ] G3 [c  ]|	m.cbl:35:1: G2 is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-014-ansi	compiled	DIFFERS	3		m.cbl:31:1: not supported in a compiled program: G would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-014-ansi	java	as the row	3	SQL    -19425 22002 [W]|G1 [x  ] G3 [c  ]|	
+oni-015-default-literal	run	as the row	3	SQL         0 22002 [W]|W [A1 A3 ]|X1         1|X2         2|X3         3|	m.cbl:38:1: W is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-015-default-literal	compiled	DIFFERS	3		m.cbl:31:1: not supported in a compiled program: W would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-015-default-literal	java	as the row	3	SQL         0 22002 [W]|W [A1 A3 ]|X1         1|X2         2|X3         3|	
+oni-015-default-subscript	run	as the row	3	SQL         0 22002 [W]|W [A1 A3 ]|X1         1|X2         2|X3         3|R [A1 ]|R [A3 ]|	m.cbl:41:13: W is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-015-default-subscript	compiled	DIFFERS	3		m.cbl:31:1: not supported in a compiled program: W would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-015-default-subscript	java	as the row	3	SQL         0 22002 [W]|W [A1 A3 ]|X1         1|X2         2|X3         3|R [A1 ]|R [A3 ]|	
+oni-015-ansi-literal	run	as the row	3	SQL    -19425 22002 [W]|W [A1 w  ]|X1         1|X2         9|X3         9|	m.cbl:38:1: W is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-015-ansi-literal	compiled	DIFFERS	3		m.cbl:31:1: not supported in a compiled program: W would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-015-ansi-literal	java	as the row	3	SQL    -19425 22002 [W]|W [A1 w  ]|X1         1|X2         9|X3         9|	
+oni-015-ansi-subscript	run	as the row	3	SQL    -19425 22002 [W]|W [A1 w  ]|X1         1|X2         9|X3         9|R [A1 ]|R [w  ]|	m.cbl:41:13: W is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-015-ansi-subscript	compiled	DIFFERS	3		m.cbl:31:1: not supported in a compiled program: W would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-015-ansi-subscript	java	as the row	3	SQL    -19425 22002 [W]|W [A1 w  ]|X1         1|X2         9|X3         9|R [A1 ]|R [w  ]|	
+oni-016-default-null-last	run	as the row	3	SQL         0 22002 [W]|	m.cbl:30:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-016-default-null-last	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-016-default-null-last	java	as the row	3	SQL         0 22002 [W]|	
+oni-016-ansi-null-last	run	as the row	3	SQL    -19425 22002 [W]|	m.cbl:30:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-016-ansi-null-last	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-016-ansi-null-last	java	as the row	3	SQL    -19425 22002 [W]|	
+oni-016-null-first	run	as the row	0	SQL         0 22002 [W]|N         3|	
+oni-016-null-first	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-016-null-first	java	as the row	0	SQL         0 22002 [W]|N         3|	
+oni-017-default-unused	run	as the row	0	SQL         0 22002 [W]|N         5|	
+oni-017-default-unused	compiled	DIFFERS	3		m.cbl:42:1: not supported in a compiled program: SQLVAR(1) would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-017-default-unused	java	as the row	0	SQL         0 22002 [W]|N         5|	
+oni-017-default-looked	run	as the row	3	SQL         0 22002 [W]|N         5|	m.cbl:46:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-017-default-looked	compiled	DIFFERS	3		m.cbl:42:1: not supported in a compiled program: SQLVAR(1) would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-017-default-looked	java	as the row	3	SQL         0 22002 [W]|N         5|	
+oni-017-ansi-unused	run	as the row	0	SQL    -19425 22002 [W]|N         7|	
+oni-017-ansi-unused	compiled	DIFFERS	3		m.cbl:42:1: not supported in a compiled program: SQLVAR(1) would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-017-ansi-unused	java	as the row	0	SQL    -19425 22002 [W]|N         7|	
+oni-017-ansi-looked	run	as the row	3	SQL    -19425 22002 [W]|N         7|	m.cbl:46:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-017-ansi-looked	compiled	DIFFERS	3		m.cbl:42:1: not supported in a compiled program: SQLVAR(1) would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-017-ansi-looked	java	as the row	3	SQL    -19425 22002 [W]|N         7|	
+oni-017-level-49-length	run	as the row	3	SQL         0 22002 [W]|N         5|	m.cbl:49:1: VL is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-017-level-49-length	compiled	DIFFERS	3		m.cbl:45:1: not supported in a compiled program: SQLVAR(1) would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-017-level-49-length	java	as the row	3	SQL         0 22002 [W]|N         5|	
+oni-017-level-49-text	run	as the row	3	SQL         0 22002 [W]|N         5|	m.cbl:49:1: VT is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-017-level-49-text	compiled	DIFFERS	3		m.cbl:45:1: not supported in a compiled program: SQLVAR(1) would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-017-level-49-text	java	as the row	3	SQL         0 22002 [W]|N         5|	
+oni-018	run	as the row	0	SQL         0 00000 [ ]|N         5|I        -1|J         0|D [old  ]|	
+oni-018	compiled	as the row	0	SQL         0 00000 [ ]|N         5|I        -1|J         0|D [old  ]|	
+oni-018	java	as the row	0	SQL         0 00000 [ ]|N         5|I        -1|J         0|D [old  ]|	
+oni-019-external	run	as the row	3	SQL         0 22002 [W]|N         5|IN SUB|	m.cbl:43:1: X is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-019-external	compiled	DIFFERS	3		m.cbl:29:1: not supported in a compiled program: X would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-019-external	java	as the row	3	SQL         0 22002 [W]|N         5|IN SUB|	
+oni-020	run	as the row	3	SQL         0 22002 [W]|N         5|	m.cbl:33:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-020	compiled	DIFFERS	3		m.cbl:29:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-020	java	as the row	3	SQL         0 22002 [W]|N         5|	
+oni-021-default	run	as the row	0	NOTHING|N         5|	
+oni-021-default	compiled	DIFFERS	3		m.cbl:29:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-021-default	java	as the row	0	NOTHING|N         5|	
+oni-021-ansi	run	as the row	0	ERROR|N         7|	
+oni-021-ansi	compiled	DIFFERS	3		m.cbl:29:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-021-ansi	java	as the row	0	ERROR|N         7|	
+oni-021-testsqlstate	run	as the row	0	ERROR|C         0|N         5|	
+oni-021-testsqlstate	compiled	DIFFERS	3		m.cbl:28:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-021-testsqlstate	java	as the row	0	ERROR|C         0|N         5|	
+oni-022	run	as the row	3	SQL         0 22002 [W]|N         5|	m.cbl:31:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-022	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-022	java	as the row	3	SQL         0 22002 [W]|N         5|	
+oni-023	run	as the row	0	SQL         0 00000 [ ]|T         6|D [new  ]|	
+oni-023	compiled	as the row	0	SQL         0 00000 [ ]|T         6|D [new  ]|	
+oni-023	java	as the row	0	SQL         0 00000 [ ]|T         6|D [new  ]|	
+oni-024	run	as the row	0	SQL         0 00000 [ ]|I        -1|J         0|N         5|D [old  ]|	
+oni-024	compiled	as the row	0	SQL         0 00000 [ ]|I        -1|J         0|N         5|D [old  ]|	
+oni-024	java	as the row	0	SQL         0 00000 [ ]|I        -1|J         0|N         5|D [old  ]|	
+oni-025-ansi	run	DIFFERS	3	SQL    -19425 22002 [W]|	m.cbl:30:1: SQLERRML is used, but what is in it is not known, as it comes from SQLERRMC after SQLCODE -19425, a NULL without an indicator, for which no page of OpenESQL gives it (wyi1742952484157, hqm1742952528237 of Visual COBOL 12.0): fetch C1 into :D, :N
+oni-025-ansi	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-025-ansi	java	DIFFERS	3	SQL    -19425 22002 [W]|	
+oni-025-default	run	as the row	0	SQL         0 22002 [W]|L         0|[                                                                      ]|	
+oni-025-default	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-025-default	java	as the row	0	SQL         0 22002 [W]|L         0|[                                                                      ]|	
+oni-025-long	run	DIFFERS	3	SQL    -19425 22002 [W]|	m.cbl:31:1: MFSQLMESSAGETEXT is used, but what is in it is not known, as it comes from SQLERRMC after SQLCODE -19425, a NULL without an indicator, for which no page of OpenESQL gives it (wyi1742952484157, hqm1742952528237 of Visual COBOL 12.0): fetch C1 into :
+oni-025-long	compiled	DIFFERS	3		m.cbl:28:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-025-long	java	DIFFERS	3	SQL    -19425 22002 [W]|	
+oni-026	run	as the row	3	SQL    -19425 22002 [W]|	m.cbl:30:1: SQLERRD is used, but what is in it is not known, as it comes from SQLERRD(3) after SQLCODE -19425, a NULL without an indicator, for which no page of OpenESQL gives it (wyi1742952484157, hqm1742952528237 of Visual COBOL 12.0): fetch C1 into :D, :N
+oni-026	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-026	java	as the row	3	SQL    -19425 22002 [W]|	
+oni-027-select	run	as the row	3	N         5|	m.cbl:29:1: the description of the input has NULL for :D, which has no indicator
+oni-027-select	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-027-select	java	as the row	3	N         5|	
+oni-028-text	run	DIFFERS	3	C    -19425 22002|	m.cbl:29:1: SQLERRMC is used, but what is in it is not known, as it comes from SQLERRMC after SQLCODE -19425, a NULL without an indicator, for which no page of OpenESQL gives it (wyi1742952484157, hqm1742952528237 of Visual COBOL 12.0): fetch C1 into :D, :N
+oni-028-text	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-028-text	java	DIFFERS	3	C    -19425 22002|	
+oni-028-new	run	DIFFERS	3	C    -19425 22002|	m.cbl:29:1: SQLERRMC is used, but what is in it is not known, as it comes from SQLERRMC after SQLCODE -19425, a NULL without an indicator, for which no page of OpenESQL gives it (wyi1742952484157, hqm1742952528237 of Visual COBOL 12.0): fetch C1 into :D, :N
+oni-028-new	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-028-new	java	DIFFERS	3	C    -19425 22002|	
+oni-028-other	run	DIFFERS	3	C    -19425 22002|	m.cbl:29:1: SQLERRMC is used, but what is in it is not known, as it comes from SQLERRMC after SQLCODE -19425, a NULL without an indicator, for which no page of OpenESQL gives it (wyi1742952484157, hqm1742952528237 of Visual COBOL 12.0): fetch C1 into :D, :N
+oni-028-other	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-028-other	java	DIFFERS	3	C    -19425 22002|	
+oni-029-packed	run	as the row	3	SQL         0 22002 [W]|N         5|V      1.50|	m.cbl:36:1: V is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-029-packed	compiled	DIFFERS	3		m.cbl:29:1: not supported in a compiled program: V would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-029-packed	java	as the row	3	SQL         0 22002 [W]|N         5|V      1.50|	
+oni-029-zoned	run	as the row	3	SQL         0 22002 [W]|N         5|V      1.50|	m.cbl:36:1: V is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-029-zoned	compiled	DIFFERS	3		m.cbl:29:1: not supported in a compiled program: V would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-029-zoned	java	as the row	3	SQL         0 22002 [W]|N         5|V      1.50|	
+oni-030	run	as the row	3	SQL         0 22002 [W]|N         5|	m.cbl:16:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-030	compiled	DIFFERS	3		m.cbl:12:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-035-looked	run	as the row	3	N         5|IN SUB|	m.cbl:39:1: PARM is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-035-looked	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-035-looked	java	as the row	3	N         5|	
+oni-035-looked-ansi	run	as the row	3	N         7|IN SUB|	m.cbl:39:1: PARM is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-035-looked-ansi	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-035-looked-ansi	java	as the row	3	N         7|	
+oni-035-given	run	as the row	0	N         5|D [sub  ]|	
+oni-035-given	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-035-given	java	as the row	3	N         5|	
+oni-035-given-ansi	run	as the row	0	N         7|D [sub  ]|	
+oni-035-given-ansi	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-035-given-ansi	java	as the row	3	N         7|	
+oni-035-content	run	as the row	3	N         5|IN SUB|	m.cbl:39:1: PARM is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-035-content	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-035-content	java	as the row	3	N         5|	
+oni-035-content-ansi	run	as the row	3	N         7|IN SUB|	m.cbl:39:1: PARM is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-035-content-ansi	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-035-content-ansi	java	as the row	3	N         7|	
+oni-036	run	as the row	3	N         5|P ab|	m.cbl:30:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-036	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-036	java	as the row	3	N         5|	
+oni-036-ansi	run	as the row	3	N         7|P ab|	m.cbl:30:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-036-ansi	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-036-ansi	java	as the row	3	N         7|	
+oni-037	run	as the row	3	SQL         0 22002 [W]|N         5|A yz|	m.cbl:34:1: A is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-037	compiled	DIFFERS	3		m.cbl:29:1: not supported in a compiled program: B would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-037	java	as the row	3	SQL         0 22002 [W]|N         5|	
+oni-038-goback-ret	run	DIFFERS	7	BEFORE|	
+oni-038-goback-ret	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-038-goback-ret	java	as the row	3	BEFORE|	
+oni-038-goback-giv	run	DIFFERS	7	BEFORE|	
+oni-038-goback-giv	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-038-goback-giv	java	as the row	3	BEFORE|	
+oni-039-stop-giv	run	as the row	3	BEFORE|	m.cbl:29:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-039-stop-giv	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-039-stop-giv	java	as the row	3	BEFORE|	
+oni-039-stop-ret	run	as the row	3	BEFORE|	m.cbl:29:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-039-stop-ret	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-039-stop-ret	java	as the row	3	BEFORE|	
+oni-040-given-first	run	as the row	0	BEFORE|	
+oni-040-given-first	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-040-given-first	java	as the row	0	BEFORE|	
+oni-040-exit-giv	run	as the row	0	BEFORE|GOES ON|	
+oni-040-exit-giv	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-040-exit-giv	java	as the row	0	BEFORE|GOES ON|	
+oni-040-rc-move	run	as the row	3	BEFORE|	m.cbl:29:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-040-rc-move	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-040-rc-move	java	as the row	3	BEFORE|	
+oni-041-ret-item	run	as the row	3	BEFORE|	m.cbl:59:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-041-ret-item	compiled	DIFFERS	3	BEFORE|	m.cbl:58:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-041-ret-item	java	as the row	3	BEFORE|	
+oni-041-ret-rc	run	as the row	3	BEFORE|	m.cbl:59:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-041-ret-rc	compiled	DIFFERS	3	BEFORE|	m.cbl:58:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-041-ret-rc	java	as the row	3	BEFORE|	
+oni-041-ret-unused	run	as the row	3	BEFORE|	m.cbl:59:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-041-ret-unused	compiled	DIFFERS	3	BEFORE|	m.cbl:58:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-041-ret-unused	java	as the row	3	BEFORE|	
+oni-041-exit	run	as the row	3	BEFORE|	m.cbl:58:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-041-exit	compiled	DIFFERS	3	BEFORE|	m.cbl:57:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-041-exit	java	as the row	3	BEFORE|	
+oni-041-stop	run	as the row	3	BEFORE|	m.cbl:58:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-041-stop	compiled	DIFFERS	3	BEFORE|	m.cbl:57:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-041-stop	java	as the row	3	BEFORE|	
+oni-042-first	run	DIFFERS	5	BEFORE|AFTER|	
+oni-042-first	compiled	DIFFERS	3	BEFORE|	m.cbl:57:1: not supported in a compiled program: PN would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-042-first	java	as the row	3	BEFORE|	m.cbl:27:23: PN is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-042-stop	run	DIFFERS	5	BEFORE|AFTER|	
+oni-042-stop	compiled	DIFFERS	3	BEFORE|	m.cbl:57:1: not supported in a compiled program: PN would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-042-stop	java	as the row	3	BEFORE|	m.cbl:27:23: PN is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-042-looked	run	as the row	3	BEFORE|AFTER|	m.cbl:28:1: RETURN-CODE is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-042-looked	compiled	DIFFERS	3	BEFORE|	m.cbl:58:1: not supported in a compiled program: PN would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-042-looked	java	as the row	3	BEFORE|	m.cbl:27:23: PN is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-042-called	run	DIFFERS	5	BEFORE|IN MID|BACK|RC         5|	
+oni-042-called	compiled	DIFFERS	3	BEFORE|	m.cbl:66:1: not supported in a compiled program: PN would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-042-called	java	as the row	3	BEFORE|	m.cbl:36:23: PN is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-042-given-first	run	as the row	0	BEFORE|AFTER|	
+oni-042-given-first	compiled	DIFFERS	3	BEFORE|	m.cbl:57:1: not supported in a compiled program: PN would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-042-given-first	java	as the row	3	BEFORE|	m.cbl:27:23: PN is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-042-unsafe-null-first	run	DIFFERS	5	BEFORE|AFTER|	
+oni-042-unsafe-null-first	compiled	as the row	3	BEFORE|AFTER|	m.cbl:12:12: RETURN-CODE is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+oni-042-unsafe-null-first	java	as the row	3	BEFORE|	m.cbl:11:12: PN is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+oni-042-unsafe-null-called	run	DIFFERS	5	BEFORE|IN MID|BACK|RC         5|	
+oni-042-unsafe-null-called	compiled	DIFFERS	5	BEFORE|IN MID|BACK|RC         5|	
+oni-042-unsafe-null-called	java	as the row	3	BEFORE|	m.cbl:21:12: PN is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+oni-043-rc-ref-first	run	as the row	0	BEFORE|AFTER|	
+oni-043-rc-ref-first	compiled	DIFFERS	3	BEFORE|	m.cbl:56:1: not supported in a compiled program: PN would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-043-rc-ref-first	java	as the row	3	BEFORE|	m.cbl:26:23: PN is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-043-rc-ref-stop	run	as the row	0	BEFORE|AFTER|	
+oni-043-rc-ref-stop	compiled	DIFFERS	3	BEFORE|	m.cbl:56:1: not supported in a compiled program: PN would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-043-rc-ref-stop	java	as the row	3	BEFORE|	m.cbl:26:23: PN is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-043-rc-ref	run	as the row	0	BEFORE|IN MID|BACK|RC         0|	
+oni-043-rc-ref	compiled	DIFFERS	3	BEFORE|	m.cbl:63:1: not supported in a compiled program: PN would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-043-rc-ref	java	as the row	3	BEFORE|	m.cbl:33:23: PN is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-043-rc-ref-unused	run	as the row	0	BEFORE|IN MID|BACK|	
+oni-043-rc-ref-unused	compiled	DIFFERS	3	BEFORE|	m.cbl:63:1: not supported in a compiled program: PN would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-043-rc-ref-unused	java	as the row	3	BEFORE|	m.cbl:33:23: PN is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-043-rc-ref-giving	run	as the row	0	BEFORE|IN MID|BACK|N2         0|	
+oni-043-rc-ref-giving	compiled	DIFFERS	3	BEFORE|	m.cbl:64:1: not supported in a compiled program: PN would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-043-rc-ref-giving	java	as the row	3	BEFORE|	m.cbl:34:23: PN is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-044-rc-called	run	DIFFERS	3	BEFORE|IN MID|	m.cbl:21:12: RETURN-CODE is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+oni-044-rc-called	compiled	as the row	0	BEFORE|IN MID|BACK|RC         0|	
+oni-044-rc-called	java	as the row	3	BEFORE|	m.cbl:20:12: PN is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+oni-044-rc-first	run	as the row	0	BEFORE|BACK|	
+oni-044-rc-first	compiled	DIFFERS	3	BEFORE|BACK|	m.cbl:13:12: RETURN-CODE is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+oni-044-rc-first	java	as the row	3	BEFORE|	m.cbl:12:12: PN is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+oni-044-select	run	as the row	0	BEFORE|	
+oni-044-select	compiled	as the row	0	BEFORE|	
+oni-044-select	java	as the row	0	BEFORE|	
+oni-045-goback-ret	run	DIFFERS	7	BEFORE|	
+oni-045-goback-ret	compiled	as the row	3	BEFORE|	m.cbl:12:12: N is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+oni-045-goback-ret	java	as the row	3	BEFORE|	
+oni-045-goback-giv	run	DIFFERS	7	BEFORE|	
+oni-045-goback-giv	compiled	as the row	3	BEFORE|	m.cbl:12:12: N is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+oni-045-goback-giv	java	as the row	3	BEFORE|	
+oni-045-stop-giv	run	as the row	3	BEFORE|	m.cbl:12:12: N is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+oni-045-stop-giv	compiled	as the row	3	BEFORE|	m.cbl:12:12: N is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+oni-045-stop-giv	java	as the row	3	BEFORE|	
+oni-045-given-first	run	as the row	0	BEFORE|	
+oni-045-given-first	compiled	as the row	0	BEFORE|	
+oni-045-given-first	java	as the row	0	BEFORE|	
+oni-045-called	run	as the row	3	BEFORE|	m.cbl:23:12: N is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+oni-045-called	compiled	as the row	3	BEFORE|	m.cbl:23:12: N is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+oni-045-called	java	as the row	3	BEFORE|	
+oni-045-called-code	run	as the row	3	BEFORE|	m.cbl:23:12: N is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+oni-045-called-code	compiled	as the row	3	BEFORE|	m.cbl:23:12: N is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+oni-045-called-code	java	as the row	3	BEFORE|	
+oni-045-called-stop	run	as the row	3	BEFORE|	m.cbl:23:12: N is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+oni-045-called-stop	compiled	as the row	3	BEFORE|	m.cbl:23:12: N is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+oni-045-called-stop	java	as the row	3	BEFORE|	
+oni-046-relkey-write	run	as the row	3	BEFORE|	m.cbl:37:26: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-046-relkey-write	compiled	DIFFERS	3		m.cbl:35:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-046-relkey-write	java	as the row	3	BEFORE|	
+oni-046-relkey-read	run	as the row	3	BEFORE|	m.cbl:37:12: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-046-relkey-read	compiled	DIFFERS	3		m.cbl:35:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-046-relkey-read	java	as the row	3	BEFORE|	
+oni-046-relkey-start	run	as the row	3	BEFORE|	m.cbl:37:12: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-046-relkey-start	compiled	DIFFERS	3		m.cbl:35:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-046-relkey-start	java	as the row	3	BEFORE|	
+oni-046-relkey-seq	run	as the row	0	BEFORE|END|FS 10|	
+oni-046-relkey-seq	compiled	DIFFERS	3		m.cbl:35:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-046-relkey-seq	java	as the row	0	BEFORE|END|FS 10|	
+oni-046-idxkey-write	run	as the row	3	BEFORE|	m.cbl:40:15: R is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-046-idxkey-write	compiled	DIFFERS	3		m.cbl:38:1: not supported in a compiled program: K would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-046-idxkey-write	java	as the row	3	BEFORE|	m.cbl:40:15: K is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-046-idxkey-read	run	as the row	3	BEFORE|	m.cbl:40:1: F is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-046-idxkey-read	compiled	DIFFERS	3		m.cbl:38:1: not supported in a compiled program: K would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-046-idxkey-read	java	as the row	3	BEFORE|	
+oni-046-idxkey-delete	run	as the row	3	BEFORE|	m.cbl:40:1: F is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-046-idxkey-delete	compiled	DIFFERS	3		m.cbl:38:1: not supported in a compiled program: K would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-046-idxkey-delete	java	as the row	3	BEFORE|	
+oni-046-idxkey-start	run	as the row	3	BEFORE|	m.cbl:40:1: F is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-046-idxkey-start	compiled	DIFFERS	3		m.cbl:38:1: not supported in a compiled program: K would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-046-idxkey-start	java	as the row	3	BEFORE|	
+oni-046-start-size	run	as the row	3	BEFORE|	m.cbl:40:15: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-046-start-size	compiled	DIFFERS	3		m.cbl:38:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-046-start-size	java	as the row	3	BEFORE|	
+oni-047-varying	run	as the row	3	BEFORE|	m.cbl:36:31: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-047-varying	compiled	DIFFERS	3		m.cbl:34:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-047-varying	java	as the row	3	BEFORE|	
+oni-047-odo-write	run	as the row	3	BEFORE|	m.cbl:38:31: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-047-odo-write	compiled	DIFFERS	3		m.cbl:36:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-047-odo-write	java	as the row	3	BEFORE|	
+oni-047-odo-record	run	as the row	3	BEFORE|	m.cbl:37:15: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-047-odo-record	compiled	DIFFERS	3		m.cbl:35:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-047-odo-record	java	as the row	3	BEFORE|	
+oni-047-advancing	run	as the row	3	BEFORE|	m.cbl:36:31: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-047-advancing	compiled	DIFFERS	3		m.cbl:34:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-047-advancing	java	as the row	3	BEFORE|	
+oni-047-linage	run	as the row	3	BEFORE|	m.cbl:36:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-047-linage	compiled	DIFFERS	3		m.cbl:34:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-047-linage	java	as the row	3	BEFORE|	
+oni-047-linage-page	run	as the row	3	BEFORE|NEXT|	m.cbl:37:16: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-047-linage-page	compiled	DIFFERS	3		m.cbl:35:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-047-linage-page	java	as the row	3	BEFORE|NEXT|	
+oni-047-assign	run	as the row	3	BEFORE|	m.cbl:36:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-047-assign	compiled	DIFFERS	3		m.cbl:34:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-047-assign	java	as the row	3	BEFORE|	
+oni-048-call	run	as the row	3	BEFORE|	m.cbl:29:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-048-call	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-048-call	java	as the row	3	BEFORE|	
+oni-048-cancel	run	as the row	3	BEFORE|	m.cbl:29:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-048-cancel	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-048-cancel	java	as the row	3	BEFORE|	
+oni-049-insert	run	as the row	3	BEFORE|	m.cbl:29:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-049-insert	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-049-insert	java	as the row	3	BEFORE|	
+oni-049-open	run	as the row	3	BEFORE|	m.cbl:30:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-049-open	compiled	DIFFERS	3		m.cbl:28:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-049-open	java	as the row	3	BEFORE|	
+oni-049-connect	run	as the row	3	BEFORE|	m.cbl:29:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-049-connect	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-049-connect	java	as the row	3	BEFORE|	
+oni-049-using	run	as the row	3	BEFORE|	m.cbl:30:38: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-049-using	compiled	DIFFERS	3		m.cbl:28:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-049-using	java	as the row	3	BEFORE|	
+oni-049-indicator	run	as the row	0	BEFORE|AFTER|	
+oni-049-indicator	compiled	DIFFERS	3		m.cbl:28:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-049-indicator	java	as the row	0	BEFORE|AFTER|	
+oni-049-q-at	run	as the row	3	BEFORE|	m.cbl:29:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-049-q-at	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-049-q-at	java	as the row	3	BEFORE|	
+oni-049-q-for	run	as the row	3	BEFORE|	m.cbl:31:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-049-q-for	compiled	DIFFERS	3		m.cbl:29:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-049-q-for	java	as the row	3	BEFORE|	
+oni-049-q-absolute	run	as the row	3	BEFORE|	m.cbl:29:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-049-q-absolute	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-049-q-absolute	java	as the row	3	BEFORE|	
+oni-049-q-disconnect	run	as the row	3	BEFORE|	m.cbl:29:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-049-q-disconnect	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-049-q-disconnect	java	as the row	3	BEFORE|	
+oni-051-display-at	run	as the row	3	BEFORE|	m.cbl:29:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-051-display-at	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-051-accept	run	as the row	3	BEFORE|	m.cbl:29:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-051-accept	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-051-section	run	as the row	3	BEFORE|	m.cbl:32:1: (screen) is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-051-section	compiled	DIFFERS	3		m.cbl:30:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-051-section-using	run	as the row	3	BEFORE|	m.cbl:32:1: (screen) is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-051-section-using	compiled	DIFFERS	3		m.cbl:30:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-052-line	run	as the row	3	BEFORE|	m.cbl:29:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-052-line	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-052-column	run	as the row	3	BEFORE|	m.cbl:29:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-052-column	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-052-at	run	as the row	3	BEFORE|	m.cbl:31:1: N4 is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-052-at	compiled	DIFFERS	3		m.cbl:29:1: not supported in a compiled program: N4 would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-052-size	run	as the row	3	BEFORE|	m.cbl:29:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-052-size	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-052-colour	run	as the row	3	BEFORE|	m.cbl:29:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-052-colour	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-052-accept-line	run	as the row	3	BEFORE|	m.cbl:30:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-052-accept-line	compiled	DIFFERS	3		m.cbl:28:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-052-accept-timeout	run	as the row	3	BEFORE|	m.cbl:30:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-052-accept-timeout	compiled	DIFFERS	3		m.cbl:28:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-052-section-line	run	as the row	3	BEFORE|	m.cbl:32:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-052-section-line	compiled	DIFFERS	3		m.cbl:30:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-052-section-colour	run	as the row	3	BEFORE|	m.cbl:32:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-052-section-colour	compiled	DIFFERS	3		m.cbl:30:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-052-unsafe-null-line	run	as the row	3	BEFORE|	m.cbl:10:12: N is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+oni-052-unsafe-null-line	compiled	DIFFERS	0	BEFORE|--- screen at the end, cursor at 8,1 ---|||||||xAFTER|---|	
+oni-052-sqlerrd-line	run	as the row	3	BEFORE|	m.cbl:29:1: SQLERRD is used, but what is in it is not known, as it comes from SQLERRD(3) after SQLCODE -19425, a NULL without an indicator, for which no page of OpenESQL gives it (wyi1742952484157, hqm1742952528237 of Visual COBOL 12.0): fetch C1 into :D, :N
+oni-052-sqlerrd-line	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-053-subscript	run	as the row	3	BEFORE|	m.cbl:31:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-053-subscript	compiled	DIFFERS	3		m.cbl:29:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-053-accept-subscript	run	as the row	3	BEFORE|	m.cbl:31:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-053-accept-subscript	compiled	DIFFERS	3		m.cbl:29:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-053-unsafe-null-subscript	run	as the row	3	BEFORE|	m.cbl:12:12: N is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+oni-053-unsafe-null-subscript	compiled	DIFFERS	0	BEFORE|--- screen at the end, cursor at 3,1 ---||t  AFTER|---|	
+oni-054-table	run	as the row	3	BEFORE|	m.cbl:33:1: E1 is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-054-table	compiled	DIFFERS	3		m.cbl:31:1: not supported in a compiled program: E1 would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-054-sortret	run	as the row	3	BEFORE|	m.cbl:29:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-054-sortret	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-054-upon-arg	run	as the row	3	BEFORE|	m.cbl:29:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-054-upon-arg	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-054-argval	run	as the row	3	BEFORE|	m.cbl:29:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-054-argval	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-054-xml-parse	run	as the row	3	BEFORE|	m.cbl:29:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-054-xml-parse	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-055-release	run	as the row	3	BEFORE|	m.cbl:38:6: SR is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-055-release	compiled	DIFFERS	3		m.cbl:34:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-055-release	java	as the row	3	BEFORE|	
+oni-055-varying	run	as the row	0	BEFORE|SR abcde|AFTER|	
+oni-055-varying	compiled	DIFFERS	3		m.cbl:34:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-055-varying	java	as the row	0	BEFORE|SR abcde|AFTER|	
+oni-056-unstring	run	as the row	3	BEFORE|	m.cbl:31:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-056-unstring	compiled	DIFFERS	3		m.cbl:29:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-056-unstring	java	as the row	3	BEFORE|	
+oni-056-odo	run	as the row	3	BEFORE|	m.cbl:31:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-056-odo	compiled	DIFFERS	3		m.cbl:29:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-056-odo	java	as the row	3	BEFORE|	
+oni-056-goto	run	as the row	3	BEFORE|	m.cbl:29:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-056-goto	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-056-goto	java	as the row	3	BEFORE|	
+oni-056-edited	run	as the row	3	BEFORE|	m.cbl:29:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-056-edited	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-056-edited	java	as the row	3	BEFORE|	
+oni-056-edited-text	run	as the row	3	BEFORE|	m.cbl:30:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-056-edited-text	compiled	DIFFERS	3		m.cbl:28:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-056-edited-text	java	as the row	3	BEFORE|	
+oni-056-justified	run	as the row	3	BEFORE|	m.cbl:30:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-056-justified	compiled	DIFFERS	3		m.cbl:28:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-056-justified	java	as the row	3	BEFORE|	
+oni-057-level88	run	as the row	3	BEFORE|	m.cbl:32:1: IS-OLD is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-057-level88	compiled	DIFFERS	3		m.cbl:30:1: not supported in a compiled program: D8 would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-057-level88	java	as the row	3	BEFORE|	
+oni-057-address	run	as the row	3	BEFORE|SET|	m.cbl:32:1: L1 is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-057-address	compiled	DIFFERS	3		m.cbl:29:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-057-address	java	as the row	3	BEFORE|SET|	
+oni-057-corr	run	as the row	3	BEFORE|F2 [f2 ]|	m.cbl:36:1: F1 is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-057-corr	compiled	DIFFERS	3		m.cbl:33:1: not supported in a compiled program: F1 would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-057-corr	java	as the row	3	BEFORE|	
+oni-057-initialize	run	as the row	3	BEFORE|MOVED|	m.cbl:32:1: F1 is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-057-initialize	compiled	DIFFERS	3		m.cbl:29:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-057-initialize	java	as the row	3	BEFORE|	
+oni-058-report-source	run	as the row	3	BEFORE|	m.cbl:13:19: (line of a report) is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-058-report-source	compiled	DIFFERS	3		m.cbl:37:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-058-report-source	java	as the row	3	BEFORE|	
+oni-058-report-control-later	run	as the row	3	BEFORE|	m.cbl:13:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-058-report-control-later	compiled	DIFFERS	3		m.cbl:40:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-058-report-control-later	java	as the row	3	BEFORE|	
+oni-058-report-sum	run	as the row	3	BEFORE|	m.cbl:16:3: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-058-report-sum	compiled	DIFFERS	3		m.cbl:39:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-058-report-sum	java	as the row	3	BEFORE|	
+oni-059-upon-env	run	as the row	3	BEFORE|	m.cbl:29:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-upon-env	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-upon-env	java	as the row	3	BEFORE|	
+oni-059-pointer	run	as the row	3	BEFORE|	m.cbl:30:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-pointer	compiled	DIFFERS	3		m.cbl:28:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-pointer	java	as the row	3	BEFORE|	
+oni-059-search	run	as the row	3	BEFORE|	m.cbl:31:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-search	compiled	DIFFERS	3		m.cbl:29:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-search	java	as the row	3	BEFORE|	
+oni-059-varying	run	as the row	3	BEFORE|	m.cbl:30:9: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-varying	compiled	DIFFERS	3		m.cbl:28:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-varying	java	as the row	3	BEFORE|	
+oni-059-sleep	run	as the row	3	BEFORE|	m.cbl:29:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-sleep	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-sleep	java	as the row	3	BEFORE|	m.cbl:29:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-write-file	run	as the row	3	BEFORE|	m.cbl:30:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-write-file	compiled	DIFFERS	3		m.cbl:28:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-write-file	java	as the row	3	BEFORE|	m.cbl:30:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-toupper	run	as the row	3	BEFORE|	m.cbl:29:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-toupper	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-toupper	java	as the row	3	BEFORE|	m.cbl:29:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-allocate	run	as the row	3	BEFORE|	m.cbl:30:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-allocate	compiled	DIFFERS	3		m.cbl:28:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-allocate	java	as the row	3	BEFORE|	
+oni-059-xml	run	as the row	3	BEFORE|	m.cbl:32:1: F1 is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-xml	compiled	DIFFERS	3		m.cbl:30:1: not supported in a compiled program: F1 would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-xml	java	as the row	3	BEFORE|	m.cbl:32:1: F1 is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-json	run	as the row	3	BEFORE|	m.cbl:32:1: F1 is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-json	compiled	DIFFERS	3		m.cbl:30:1: not supported in a compiled program: F1 would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-json	java	as the row	3	BEFORE|	m.cbl:32:1: F1 is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-json-into	run	as the row	3	BEFORE|	m.cbl:33:1: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-json-into	compiled	DIFFERS	3		m.cbl:31:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-json-into	java	as the row	3	BEFORE|	
+oni-059-json-parse	run	as the row	3	BEFORE|	m.cbl:31:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-json-parse	compiled	DIFFERS	3		m.cbl:29:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-json-parse	java	as the row	3	BEFORE|	m.cbl:31:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-exhibit	run	as the row	3	BEFORE|	m.cbl:29:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-exhibit	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-exhibit	java	as the row	3	BEFORE|	
+oni-059-search-all	run	as the row	3	BEFORE|	m.cbl:31:37: N is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-search-all	compiled	DIFFERS	3		m.cbl:29:1: not supported in a compiled program: N would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-059-search-all	java	as the row	3	BEFORE|	
+oni-060-described	run	as the row	3	BEFORE|	m.cbl:29:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-060-described	compiled	DIFFERS	3		m.cbl:27:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-061-header-returning	run	as the row	3	BEFORE|BACK|	m.cbl:28:1: N2 is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-061-header-returning	compiled	DIFFERS	3	BEFORE|	m.cbl:58:1: not supported in a compiled program: PR would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-061-header-returning	java	as the row	3	BEFORE|	m.cbl:27:1: PR is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-062-report-control	run	as the row	0	BEFORE|GENERATED|	
+oni-062-report-control	compiled	DIFFERS	3		m.cbl:39:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-062-report-control	java	as the row	3	BEFORE|	
+oni-062-report-control-2	run	as the row	3	BEFORE|ONE|	m.cbl:13:1: D is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-062-report-control-2	compiled	DIFFERS	3		m.cbl:39:1: not supported in a compiled program: D would not be known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+oni-062-report-control-2	java	as the row	3	BEFORE|	

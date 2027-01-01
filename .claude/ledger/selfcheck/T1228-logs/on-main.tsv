@@ -1,4 +1,4 @@
-# Each program of the task with main (02c597cf3d) and with the branch; main.log and main2.log have the runs. Only the ways which differ have a result here
+# Each program of the task with main (02c597cf3d) and with the branch; main.log, main2.log and main3.log have the runs. Only the ways which differ have a result here
 # program	main, here	where it is told	main shows
 CHK-150	as here	-	
 CHK-151	as here	-	
@@ -69,6 +69,9 @@ CHK-195	as here	-
 CHK-196	as here	-	
 CHK-197a	as here	-	
 CHK-197b	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ [  ] ~ after | compiled Some(0) in ~ [  ] ~ after | java Some(0) in ~ [  ] ~ after
+CHK-197c	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ [  ] ~ after | compiled Some(0) in ~ [  ] ~ after | java Some(0) in ~ [  ] ~ after
+CHK-197d	as here	-	
+CHK-197e	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ [LD] ~ after | compiled Some(0) in ~ [LD] ~ after
 CHK-198	as here	-	
 CHK-199	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	java Some(0) in ~ 007 ~ [     ] ~ after
 CHK-200a	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ GH | compiled Some(0) in ~ GH | java Some(0) in ~ GH

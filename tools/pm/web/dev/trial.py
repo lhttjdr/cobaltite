@@ -1,0 +1,317 @@
+#!/usr/bin/env python3
+"""trial.py [--port 8772] [--from http://127.0.0.1:8771]: the screens as they are after the switch, to try what can be written on them.
+
+Everything is in memory and gone with the program; no file of the ledger and no service is changed. Without --from it has three issues of its
+own (the tests use them), with it a copy of what a server shows. The rules are those of workflow.toml as far as a screen meets them; the real
+ones are in the core of the service. Tests of the screens never write to the real service: that would be an act of the user (DESIGN.md 2.4)."""
+import argparse, copy, json, os, re, threading, time, urllib.error, urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ap = argparse.ArgumentParser()
+ap.add_argument("--port", type=int, default=8772)
+ap.add_argument("--from", dest="source")
+A = ap.parse_args()
+LOCK, SEEN = threading.RLock(), {}
+now = lambda: int(time.time())
+
+
+class Refused(Exception):
+    def __init__(self, status, code, message, current=None):
+        super().__init__(message)
+        self.status, self.code, self.current = status, code, current
+
+
+def fetch(path): return json.load(urllib.request.urlopen(A.source + path, timeout=60))
+
+
+STATES = [("todo", "待办", "todo", 1), ("doing", "进行中", "doing", 2), ("review", "评审中", "review", 3), ("done", "完成", "done", 4), ("dropped", "不做", "out", None)]
+T = lambda id, label, frm, to, roles, needs: dict(id=id, label=label, **{"from": [frm]}, to=to, roles=roles, needs=needs, counts=id == "return")
+
+
+def sample():
+    kinds = [("study", "调查"), ("design", "设计"), ("code", "实装"), ("unit", "测试")]
+
+    def issue(id, title, states, state="doing"):
+        tasks = [dict(id=f"{id}-{n + 1}", kind=dict(id=k, label=l), state=s, category=s, since=None, returned=0, flag=None, holder=None, why_no_holder=None, handed_over_by=None, source="none", estimate_h=1)
+                 for n, ((k, l), s) in enumerate(zip(kinds, states))]
+        return dict(id=id, type="software", epic=dict(id="mf", label="Micro Focus"), title=title, state=state, category=state, file_state="", not_pushed=False, priority="high", points=60, estimate_h=4, flag=None, delivery=None,
+                    came_from=None, notices=[], tasks=tasks)
+
+    flow = [T("start", "开始", "todo", "doing", ["runtime-engineer", "java-engineer", "pm"], ["own", "before_done", "free"]), T("put_back", "退回待办", "doing", "todo", ["human", "pm"], ["reason"]),
+            T("submit", "提交评审", "doing", "review", ["runtime-engineer"], ["own", "summary"]), T("pass", "通过", "review", "done", ["human"], ["other_user", "free"]),
+            T("return", "退回修改", "review", "doing", ["human"], ["other_user", "reason"]), T("reopen", "重新打开", "done", "doing", ["human", "pm"], ["reason"])]
+    head = dict(change=1, mode="service", read_at=now(), workflow=1, workflow_fault=None, notices=[])
+    workflow = dict(head=head, states=[dict(id=a, label=b, category=c, column=d) for a, b, c, d in STATES], columns=[dict(column=d, label=b, states=[a]) for a, b, c, d in STATES if d],
+                    types=[dict(id="software", label="软件开发")], kinds=[dict(id=a, label=b) for a, b in kinds], flags=[dict(id="blocked", label="受阻")], text="",
+                    roles=[dict(id="human", label="用户"), dict(id="pm", label="项目经理"), dict(id="runtime-engineer", label="运行时工程师"), dict(id="java-engineer", label="Java 工程师")],
+                    workflows=[dict(name="default", label="默认", kinds=[], start="todo", states=[s[0] for s in STATES], transitions=flow)])
+    issues = [issue("T0001", "文件名末尾的空格", ["done", "review", "todo", "todo"]), issue("T0002", "索引文件丢更新", ["done", "done", "doing", "todo"]), issue("T0003", "还没有开始", ["todo"] * 4, "todo")]
+    t = time.localtime()
+    day = lambda n: int(time.mktime((t.tm_year, t.tm_mon, t.tm_mday + n, 9, 0, 0, 0, 0, -1)))
+    sprints = [dict(id=time.strftime("%Y-%m-%d", time.localtime(day(n))), state=["running", "next"][n], exists=not n, **{"from": day(n), "to": day(n + 1)}, goal=["推送交付 1", None][n], issues=[], hours=0, done=0) for n in range(2)]
+    return workflow, issues, sprints
+
+
+if A.source:
+    FLOW, b = fetch("/api/workflow"), fetch("/api/backlog")
+    issues, SPRINTS = b["backlog"]["issues"] + b["backlog"]["not_pushed"], b["sprints"]
+    while b["backlog"]["after"]:
+        b = fetch("/api/backlog?after=" + b["backlog"]["after"])
+        issues += b["backlog"]["issues"]
+else:
+    FLOW, issues, SPRINTS = sample()
+ISSUES = {i["id"]: i for i in [i for s in SPRINTS for i in s["issues"]] + issues}
+WHERE = {i["id"]: s["id"] for s in SPRINTS for i in s["issues"]} if A.source else {"T0001": SPRINTS[0]["id"], "T0002": SPRINTS[0]["id"]}
+USERS = [dict(id="runtime-a", name="运行时工程师甲", role="runtime-engineer", kind="agent", state="free", free=True), dict(id="runtime-b", name="运行时工程师乙", role="runtime-engineer", kind="agent", state="working", task="T0002-1", free=False),
+         dict(id="java-a", name="Java 工程师甲", role="java-engineer", kind="agent", state="free", free=True), dict(id="human", name="用户", role=None, kind="human", state="free", free=False)]
+for x in [*ISSUES.values(), *SPRINTS, *(t for i in ISSUES.values() for t in i["tasks"])]: x["version"] = 1
+FULL, COMMENTS, EVENTS, CHANGE = {}, [], {}, [1]
+CATEGORY = {s["id"]: s["category"] for s in FLOW["states"]}
+# What the type of the issue asks to be confirmed at a transition; here of the sample alone, a copy brings its own.
+CONFIRM = {} if A.source else {("code", "submit"): [dict(id="full-test-green", label="整批测试都绿"), dict(id="output-read", label="输出读过")]}
+label = lambda s: next((x["label"] for x in FLOW["states"] if x["id"] == s), s)
+over = lambda t: t["category"] in ("done", "out")
+
+
+def head(): return dict(FLOW["head"], mode="service", change=CHANGE[0], read_at=now(), notices=[], not_pushed=sum(i["not_pushed"] for i in ISSUES.values()))
+
+
+def transitions(t, i):
+    w = next((w for w in FLOW["workflows"] if t["kind"]["id"] in w["kinds"]), None) or next(w for w in FLOW["workflows"] if not w["kinds"])
+    before = i["tasks"][:i["tasks"].index(t)]
+
+    def stops(y):
+        if "free" in y["needs"] and (t["flag"] or i["flag"]): return "free"
+        if "before_done" in y["needs"] and not all(map(over, before)): return "before_done"
+        return "later" if "later" in y["needs"] else None
+
+    return [dict(id=y["id"], label=y["label"], to=y["to"], roles=y["roles"], needs=y["needs"], counts=y.get("counts", False), confirm=CONFIRM.get((t["kind"]["id"], y["id"]), []), hint=None, refused=stops(y)) for y in w["transitions"] if t["state"] in y["from"]]
+
+
+def roll(i):
+    c = [t["category"] for t in i["tasks"] if t["category"] != "out"]
+    s = "done" if c and all(x == "done" for x in c) else "todo" if all(x == "todo" for x in c) else "doing"
+    i.update(state=s, category=s, not_pushed=s == "done")
+
+
+def text(b, k, what):
+    v = (b.get(k) or "").strip()
+    if not v: raise Refused(422, "reason_missing", f"{what}不能为空。")
+    return v
+
+
+def as_read(id, x, b, field, what):
+    """Refuses a change of what was changed after it was read (7.4)."""
+    if b.get("version") is not None and b["version"] != x["version"]:
+        raise Refused(409, "version_conflict", f"{id} 的{what}刚才被改过（现在第 {x['version']} 版，您看到的是第 {b['version']} 版）。请看过现在的内容再改。", {"version": x["version"], **({field: x[field]} if field else {})})
+    x["version"] += 1
+
+
+def flag(id, act, b):
+    i = find(id)
+    x = next((t for t in i["tasks"] if t["id"] == id), None) if "-" in id else i
+    if not x: raise Refused(404, "not_found", f"没有任务 {id}。")
+    f = None
+    if act == "flag":
+        why, on = text(b, "why", "原因"), (b.get("for") or "").strip()
+        item = on if on.split("-")[0] in ISSUES else None
+        f = dict(since=now(), reason=why, of_issue=x is i, **{"for": [dict(item=item, comment=None, user=None, words=None if item else on)] if on else []})
+    x["flag"], x["version"] = f, x["version"] + 1
+    if x is i:
+        for t in i["tasks"]:
+            if not over(t) and (not t["flag"] or t["flag"]["of_issue"]): t["flag"] = f
+    elif not f and i["flag"]: x["flag"] = i["flag"]
+    return dict(id=id)
+
+
+def find(id):
+    if id.split("-")[0] not in ISSUES: raise Refused(404, "not_found", f"没有 {id}。")
+    return ISSUES[id.split("-")[0]]
+
+
+def move(id, b):
+    i = find(id)
+    t = next((t for t in i["tasks"] if t["id"] == id), None)
+    if not t: raise Refused(404, "not_found", f"没有任务 {id}。")
+    y = next((y for y in transitions(t, i) if y["id"] == b.get("transition")), None)
+    if not y: raise Refused(409, "bad_transition", f"{id} 现在是“{label(t['state'])}”，不能做“{b.get('transition')}”。")
+    if y["refused"]: raise Refused(409, "depends_open", f"{id} 现在不能“{y['label']}”。")
+    if b.get("version") is not None and b["version"] != t["version"]: as_read(id, t, b, "state", "状态")
+    if "reason" in y["needs"]: text(b, "why", "原因")
+    if "summary" in y["needs"]: text(b, "what", "要点")
+    open_ = [c["label"] for c in y["confirm"] if c["id"] not in (b.get("confirm") or [])]
+    if open_: raise Refused(422, "confirm_missing", f"还没有确认：{'、'.join(open_)}。")
+    if "own" in y["needs"] and t["category"] == "todo":
+        u = next((u for u in USERS if u["id"] == b.get("user")), None)
+        if not u: raise Refused(422, "no_user", "要选一个成员。")
+        if not u["free"]: raise Refused(409, "user_busy", f"{u['name']} 正在做别的任务。")
+        t["holder"], u["free"] = dict(user=u["name"], role=u["role"], role_label="", agent=None, alive=False, seen=None), False
+    elif CATEGORY[y["to"]] in ("todo", "done", "out"):
+        for u in USERS:
+            if t["holder"] and u["name"] == t["holder"]["user"]: u["free"] = True
+        t["holder"] = None
+    as_read(id, t, b, "state", "状态")
+    t.update(state=y["to"], category=CATEGORY[y["to"]], since=now(), returned=t["returned"] + y["counts"])
+    EVENTS.setdefault(id, []).append(dict(at=now(), verb=y["id"], by="您", role=None, round=None, text=b.get("why") or b.get("what") or "", cause=None, fault=None))
+    roll(i)
+    return dict(id=id, state=t["state"])
+
+
+def of_sprint(id, act, b):
+    s = next((s for s in SPRINTS if s["id"] == id), None)
+    if not s: raise Refused(404, "not_found", f"没有 Sprint {id}。")
+    running = next((x for x in SPRINTS if x["state"] == "running" and x["exists"]), None)
+    if not act:
+        as_read(id, s, b, "goal", "目标")
+        s.update(goal=text(b, "goal", "目标"), exists=True)
+    elif act in ("choose", "remove"):
+        i = find(b.get("issue") or "")
+        if running and running["goal"] and running["id"] in (id, WHERE.get(i["id"])): text(b, "why", "原因")
+        as_read(i["id"], i, b, None, "Sprint")
+        if act == "choose": WHERE[i["id"]] = id; s["exists"] = True
+        else: WHERE.pop(i["id"], None)
+    elif act == "start":
+        if running: raise Refused(409, "bad_transition", f"Sprint {running['id']} 还在进行，先结束它。")
+        if id not in WHERE.values(): raise Refused(409, "sprint_scope", "还没有事项。")
+        as_read(id, s, b, "goal", "目标")
+        s.update(state="running", exists=True)
+    else:
+        if s is not running: raise Refused(409, "bad_transition", f"Sprint {id} 没有在进行。")
+        as_read(id, s, b, "goal", "目标")
+        s["state"] = "closed"
+        for k in [k for k, v in WHERE.items() if v == id]: WHERE.pop(k); ISSUES[k]["came_from"] = id
+    return dict(id=id)
+
+
+EPICS = [dict(id="mf", label="Micro Focus"), dict(id="java", label="Java")]
+CHANGES = {}
+
+
+def people():
+    """The members of the sample, with what the tasks say of them."""
+    l = []
+    for u in USERS:
+        if not u["role"]: continue
+        t = next((t for i in ISSUES.values() for t in i["tasks"] if t["holder"] and t["holder"]["user"] == u["name"]), None)
+        u.setdefault("version", 1); active = u.setdefault("active", 1)
+        l.append(dict(id=u["id"], name=u["name"], role=next((r for r in FLOW["roles"] if r["id"] == u["role"]), dict(id=u["role"], label=u["role"])), good_at=[e for e in EPICS if e["id"] in u.get("good_at", [])], active=bool(active), version=u["version"],
+                      state="retired" if not active else "working" if t else "free", task=t and t["id"], kind=t and t["kind"], since=t["since"] if t else None, sign=None, in_file=u["version"] == 1))
+    return l
+
+
+def of_person(id, act, b):
+    text(b, "why", "原因")
+    if not id:
+        if any(u["id"] == b["id"] for u in USERS): raise Refused(409, "exists", f"编号 {b['id']} 已经有人用了。")
+        u = dict(id=b["id"], kind="agent", state="free", free=True, active=1, version=1); USERS.append(u)
+    else:
+        u = next((u for u in USERS if u["id"] == id and u["role"]), None)
+        if not u: raise Refused(404, "not_found", f"没有成员 {id}。")
+        as_read(id, u, b, None, "成员")
+    if act: u["active"] = int(act == "activate")
+    else: u.update(name=b["name"], role=b["role"], good_at=b["good_at"])
+    u["version"] = max(2, u["version"])
+    CHANGES.setdefault(u["id"], []).insert(0, dict(at=now(), by="human", text={None: "改了条目" if id else "加入名单", "retire": "离开", "activate": "回来"}[act], why=b["why"], commit=None))
+    return dict(id=u["id"], version=u["version"])
+
+
+def change(method, path, b):
+    if m := re.fullmatch(r"/api/people(?:/([a-z0-9-]+))?(?:/(retire|activate))?", path): return of_person(m[1], m[2], b)
+    if m := re.fullmatch(r"/api/tasks/([TB]\d+-\d+)/move", path): return move(m[1], b)
+    if m := re.fullmatch(r"/api/items/([TB]\d+(?:-\d+)?)/(flag|unflag)", path): return flag(m[1], m[2], b)
+    if m := re.fullmatch(r"/api/items/([TB]\d+(?:-\d+)?)/comments", path):
+        find(m[1])
+        COMMENTS.append(dict(number=len(COMMENTS) + 1, at=now(), by=None, of_user=True, item=m[1], text=text(b, "text", "评论")))
+        return dict(id=m[1], number=len(COMMENTS))
+    if m := re.fullmatch(r"/api/sprints/([\d-]+)(?:/(choose|remove|start|end))?", path): return of_sprint(m[1], m[2], b)
+    raise Refused(404, "not_found", f"没有 {method} {path}。")
+
+
+def read(path):
+    if path == "/api/workflow": return dict(FLOW, head=head())
+    if path == "/api/users": return dict(users=USERS)
+    if path == "/api/people": return dict(head=head(), people=people(), roles=[dict(r, at_work=[]) for r in FLOW["roles"] if r["id"] != "human"], epics=EPICS)
+    if m := re.fullmatch(r"/api/people/([a-z0-9-]+)", path):
+        one = next((p for p in people() if p["id"] == m[1]), None)
+        if not one: raise Refused(404, "not_found", f"没有成员 {m[1]}。")
+        return dict(head=head(), member=one, tasks=[], record=None, changes=CHANGES.get(m[1], []), runs=[])
+    if path == "/api/board":
+        s = next((s for s in SPRINTS if s["state"] == "running" and s["exists"] and s["id"] in WHERE.values()), None)
+        l = [i for i in ISSUES.values() if (WHERE.get(i["id"]) == s["id"] if s else i["state"] != "todo")]
+        cards = [dict(i, issue=i["id"], kind=None, column=1, since=None, returned=sum(t["returned"] for t in i["tasks"]), holder=None, why_no_holder=None, source="none") for i in l]
+        return dict(head=head(), columns=[dict(c, count=0, more=0, waiting_behind=0) for c in FLOW["columns"]], cards=cards,
+                    scope=dict(version=s and s["version"], sprint=s and s["id"], why=None, goal=s and s["goal"], **{"from": s and s["from"], "to": s and s["to"]}, waiting=0 if s else len(ISSUES) - len(l)))
+    if path == "/api/backlog":
+        of = lambda s: [i for i in ISSUES.values() if WHERE.get(i["id"]) == s]
+        return dict(head=head(), sprints=[dict(s, issues=of(s["id"])) for s in SPRINTS if s["state"] != "closed"], backlog=dict(count=sum(not i["not_pushed"] for i in of(None)), after=None, issues=[i for i in of(None) if not i["not_pushed"]], not_pushed=[i for i in of(None) if i["not_pushed"]]))
+    if m := re.fullmatch(r"/api/issues/([TB]\d+)", path):
+        i = find(m[1])
+        if m[1] not in FULL:
+            FULL[m[1]] = fetch(path) if A.source else dict(i, labels=[], due=None, pushed=None, long_title=None, worked_h=None, sprint=None, branch=None, worktree=None, links=[], references=[], claims=[], sections=[],
+                                                          comments=[], log=[], without_record=False)
+        f = FULL[m[1]]
+        old = {t["id"]: t for t in f["tasks"]}
+        tasks = [dict(t, worked_h=old[t["id"]].get("worked_h"), left_out=None, events=old[t["id"]].get("events", []) + EVENTS.get(t["id"], []), transitions=transitions(t, i)) for t in i["tasks"]]
+        return dict(f, flag=i["flag"], version=i["version"], state=i["state"], category=i["category"], not_pushed=i["not_pushed"], head=head(), sprint=WHERE.get(i["id"]), tasks=tasks, comments=f["comments"] + [c for c in COMMENTS if c["item"].split("-")[0] == i["id"]])
+    raise Refused(404, "not_found", f"没有 {path.rsplit('/', 1)[-1]}。")
+
+
+OWN = ("/api/workflow", "/api/users", "/api/people", "/api/board", "/api/backlog", "/api/issues/")
+TOLD = '<div style="padding:5px 24px;background:#8a4a00;color:#fff;font-size:13px">试用：这里的改动只在内存里，不写进台账，重新启动就没有了。成员是编的。</div>'
+MIME = dict(html="text/html; charset=utf-8", js="text/javascript", css="text/css")
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def send(self, status, body, mime):
+        self.send_response(status)
+        for k, v in (("Content-Type", mime), ("Content-Length", str(len(body))), ("Cache-Control", "no-cache")): self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def answer(self, act):
+        with LOCK:
+            try: status, a = 200, copy.deepcopy(act())
+            except Refused as e: status, a = e.status, dict(error=e.code, message=str(e), details=[], change=None, current=e.current)
+        self.send(status, json.dumps(a, ensure_ascii=False).encode(), "application/json; charset=utf-8")
+
+    def do_GET(self):
+        path = self.path.split("?")[0]
+        if A.source and path.startswith("/api/") and not path.startswith(OWN):
+            # Pages on which nothing is written: as the source has them.
+            try: a = urllib.request.urlopen(A.source + self.path, timeout=60)
+            except urllib.error.HTTPError as e: a = e
+            return self.send(a.status, a.read(), "application/json; charset=utf-8")
+        if path.startswith("/api/"): return self.answer(lambda: read(path))
+        dist = os.path.join(os.path.dirname(HERE), "dist")
+        f = os.path.realpath(dist + path)
+        if not f.startswith(os.path.realpath(dist) + "/") or not os.path.isfile(f): f = dist + "/index.html"
+        body = open(f, "rb").read()
+        if f.endswith(".html"): body = body.replace(b'<div id="root">', TOLD.encode() + b'<div id="root">')
+        self.send(200, body, MIME.get(f.rsplit(".", 1)[-1], "application/octet-stream"))
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+        key = self.headers.get("Idempotency-Key")
+
+        def act():
+            if self.headers.get("X-PM-Request") != "1" or self.headers.get("Origin") != f"http://{self.headers.get('Host')}": raise Refused(401, "no_user", "只有这个页面可以改。")
+            if not key or key not in SEEN:
+                done = change(self.command, self.path, body)
+                CHANGE[0] += 1
+                if key: SEEN[key] = done
+                return done
+            return SEEN[key]
+
+        self.answer(act)
+
+    do_PATCH = do_POST
+
+    def log_message(self, *a): pass
+
+
+if __name__ == "__main__":
+    print(f"http://127.0.0.1:{A.port}/", flush=True)
+    ThreadingHTTPServer(("127.0.0.1", A.port), Handler).serve_forever()

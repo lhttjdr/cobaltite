@@ -1,0 +1,279 @@
+what	way of sharing, or dialect	who asks, or files	variant	way	row ids
+one storage	one name	what is held (INITIALIZE, UNSTRING)	any	run	SHS-245
+one storage	one name	what is held (INITIALIZE, UNSTRING)	any	compiled	SHS-245
+one storage	one name	what is held (INITIALIZE, UNSTRING)	any	java	SHS-245
+one storage	one name	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	run	SHS-245
+one storage	one name	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	compiled	SHS-245
+one storage	one name	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	java	SHS-245
+one storage	one name	URR061	any	run	NUM-421
+one storage	one name	URR061	any	compiled	NUM-421
+one storage	one name	URR061	any	java	NUM-421
+one storage	one name	check.storage.shared	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	one name	the graph	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	one name	a function which calls, storage given away	any	run	MUF-340, 343, 361
+one storage	one name	a function which calls, storage given away	any	compiled	MUF-340, 343, 361
+one storage	one name	a function which calls, storage given away	any	java	MUF-089
+one storage	REDEFINES	what is held (INITIALIZE, UNSTRING)	any	run	SHS-245
+one storage	REDEFINES	what is held (INITIALIZE, UNSTRING)	any	compiled	SHS-245
+one storage	REDEFINES	what is held (INITIALIZE, UNSTRING)	any	java	SHS-245
+one storage	REDEFINES	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	run	SHS-245
+one storage	REDEFINES	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	compiled	SHS-245
+one storage	REDEFINES	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	java	SHS-245
+one storage	REDEFINES	URR061	any	run	the row of section 10 of design/shared-storage.md
+one storage	REDEFINES	URR061	any	compiled	the row of section 10 of design/shared-storage.md
+one storage	REDEFINES	URR061	any	java	the row of section 10 of design/shared-storage.md
+one storage	REDEFINES	check.storage.shared	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	REDEFINES	the graph	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	REDEFINES	a function which calls, storage given away	any	run	MUF-340, 343, 361
+one storage	REDEFINES	a function which calls, storage given away	any	compiled	MUF-340, 343, 361
+one storage	REDEFINES	a function which calls, storage given away	any	java	MUF-089
+one storage	a group and its item	what is held (INITIALIZE, UNSTRING)	any	run	SHS-245
+one storage	a group and its item	what is held (INITIALIZE, UNSTRING)	any	compiled	SHS-245
+one storage	a group and its item	what is held (INITIALIZE, UNSTRING)	any	java	SHS-245
+one storage	a group and its item	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	run	SHS-245
+one storage	a group and its item	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	compiled	SHS-245
+one storage	a group and its item	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	java	SHS-245
+one storage	a group and its item	URR061	any	run	the row of section 10 of design/shared-storage.md
+one storage	a group and its item	URR061	any	compiled	the row of section 10 of design/shared-storage.md
+one storage	a group and its item	URR061	any	java	the row of section 10 of design/shared-storage.md
+one storage	a group and its item	check.storage.shared	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	a group and its item	the graph	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	a group and its item	a function which calls, storage given away	any	run	MUF-340, 343, 361
+one storage	a group and its item	a function which calls, storage given away	any	compiled	MUF-340, 343, 361
+one storage	a group and its item	a function which calls, storage given away	any	java	MUF-089
+one storage	RENAMES	what is held (INITIALIZE, UNSTRING)	any	run	SHS-245
+one storage	RENAMES	what is held (INITIALIZE, UNSTRING)	any	compiled	SHS-245
+one storage	RENAMES	what is held (INITIALIZE, UNSTRING)	any	java	SHS-245
+one storage	RENAMES	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	run	SHS-245
+one storage	RENAMES	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	compiled	SHS-245
+one storage	RENAMES	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	java	SHS-245
+one storage	RENAMES	URR061	any	run	the row of section 10 of design/shared-storage.md
+one storage	RENAMES	URR061	any	compiled	the row of section 10 of design/shared-storage.md
+one storage	RENAMES	URR061	any	java	the row of section 10 of design/shared-storage.md
+one storage	RENAMES	check.storage.shared	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	RENAMES	the graph	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	RENAMES	a function which calls, storage given away	any	run	MUF-340, 343, 361
+one storage	RENAMES	a function which calls, storage given away	any	compiled	MUF-340, 343, 361
+one storage	RENAMES	a function which calls, storage given away	any	java	MUF-089
+one storage	two records of an FD	what is held (INITIALIZE, UNSTRING)	any	run	SHS-245
+one storage	two records of an FD	what is held (INITIALIZE, UNSTRING)	any	compiled	SHS-245
+one storage	two records of an FD	what is held (INITIALIZE, UNSTRING)	any	java	SHS-245
+one storage	two records of an FD	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	run	SHS-245
+one storage	two records of an FD	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	compiled	SHS-245
+one storage	two records of an FD	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	java	SHS-245
+one storage	two records of an FD	URR061	any	run	the row of section 10 of design/shared-storage.md
+one storage	two records of an FD	URR061	any	compiled	the row of section 10 of design/shared-storage.md
+one storage	two records of an FD	URR061	any	java	the row of section 10 of design/shared-storage.md
+one storage	two records of an FD	check.storage.shared	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	two records of an FD	the graph	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	two records of an FD	a function which calls, storage given away	any	run	MUF-658
+one storage	two records of an FD	a function which calls, storage given away	any	compiled	MUF-658
+one storage	two records of an FD	a function which calls, storage given away	any	java	MUF-089
+one storage	two records of an SD	what is held (INITIALIZE, UNSTRING)	any	run	SHS-245
+one storage	two records of an SD	what is held (INITIALIZE, UNSTRING)	any	compiled	SHS-245
+one storage	two records of an SD	what is held (INITIALIZE, UNSTRING)	any	java	SHS-245
+one storage	two records of an SD	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	run	SHS-245
+one storage	two records of an SD	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	compiled	SHS-245
+one storage	two records of an SD	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	java	SHS-245
+one storage	two records of an SD	URR061	any	run	the row of section 10 of design/shared-storage.md
+one storage	two records of an SD	URR061	any	compiled	the row of section 10 of design/shared-storage.md
+one storage	two records of an SD	URR061	any	java	the row of section 10 of design/shared-storage.md
+one storage	two records of an SD	check.storage.shared	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	two records of an SD	the graph	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	two records of an SD	a function which calls, storage given away	any	run	MUF-340, 343, 361
+one storage	two records of an SD	a function which calls, storage given away	any	compiled	MUF-340, 343, 361
+one storage	two records of an SD	a function which calls, storage given away	any	java	MUF-089
+one storage	SAME RECORD AREA	what is held (INITIALIZE, UNSTRING)	any	run	SHS-245
+one storage	SAME RECORD AREA	what is held (INITIALIZE, UNSTRING)	any	compiled	SHS-245
+one storage	SAME RECORD AREA	what is held (INITIALIZE, UNSTRING)	any	java	SHS-245
+one storage	SAME RECORD AREA	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	run	SHS-245
+one storage	SAME RECORD AREA	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	compiled	SHS-245
+one storage	SAME RECORD AREA	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	java	SHS-245
+one storage	SAME RECORD AREA	URR061	any	run	the row of section 10 of design/shared-storage.md
+one storage	SAME RECORD AREA	URR061	any	compiled	the row of section 10 of design/shared-storage.md
+one storage	SAME RECORD AREA	URR061	any	java	the row of section 10 of design/shared-storage.md
+one storage	SAME RECORD AREA	check.storage.shared	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	SAME RECORD AREA	the graph	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	SAME RECORD AREA	a function which calls, storage given away	any	run	MUF-658
+one storage	SAME RECORD AREA	a function which calls, storage given away	any	compiled	MUF-658
+one storage	SAME RECORD AREA	a function which calls, storage given away	any	java	MUF-089
+one storage	SAME AREA	what is held (INITIALIZE, UNSTRING)	any	run	SHS-245
+one storage	SAME AREA	what is held (INITIALIZE, UNSTRING)	any	compiled	SHS-245
+one storage	SAME AREA	what is held (INITIALIZE, UNSTRING)	any	java	SHS-245
+one storage	SAME AREA	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	run	SHS-245
+one storage	SAME AREA	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	compiled	SHS-245
+one storage	SAME AREA	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	java	SHS-245
+one storage	SAME AREA	URR061	any	run	SHS-034
+one storage	SAME AREA	URR061	any	compiled	SHS-034
+one storage	SAME AREA	URR061	any	java	SHS-034
+one storage	SAME AREA	check.storage.shared	any	analysis	SHS-034
+one storage	SAME AREA	the graph	any	analysis	SHS-033, DFL-279
+one storage	SAME AREA	a function which calls, storage given away	any	run	MUF-658
+one storage	SAME AREA	a function which calls, storage given away	any	compiled	MUF-658
+one storage	SAME AREA	a function which calls, storage given away	any	java	MUF-089
+one storage	EXTERNAL described again, record	what is held (INITIALIZE, UNSTRING)	any	run	SHS-241, 242, 245
+one storage	EXTERNAL described again, record	what is held (INITIALIZE, UNSTRING)	any	compiled	SHS-241, 242, 245
+one storage	EXTERNAL described again, record	what is held (INITIALIZE, UNSTRING)	any	java	SHS-241, 242, 245
+one storage	EXTERNAL described again, record	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	run	SHS-245
+one storage	EXTERNAL described again, record	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	compiled	SHS-245
+one storage	EXTERNAL described again, record	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	java	SHS-245
+one storage	EXTERNAL described again, record	URR061	any	run	SHS-243, 244
+one storage	EXTERNAL described again, record	URR061	any	compiled	SHS-243, 244
+one storage	EXTERNAL described again, record	URR061	any	java	SHS-243, 244
+one storage	EXTERNAL described again, record	check.storage.shared	any	analysis	SHS-246
+one storage	EXTERNAL described again, record	the graph	any	analysis	SHS-246
+one storage	EXTERNAL described again, record	a function which calls, storage given away	any	run	MUF-340, 343, 361
+one storage	EXTERNAL described again, record	a function which calls, storage given away	any	compiled	MUF-340, 343, 361
+one storage	EXTERNAL described again, record	a function which calls, storage given away	any	java	MUF-089
+one storage	EXTERNAL described again, file	what is held (INITIALIZE, UNSTRING)	any	run	SHS-241, 242, 245
+one storage	EXTERNAL described again, file	what is held (INITIALIZE, UNSTRING)	any	compiled	SHS-241, 242, 245
+one storage	EXTERNAL described again, file	what is held (INITIALIZE, UNSTRING)	any	java	SHS-241, 242, 245; SHS-247 (Java stops with an error)
+one storage	EXTERNAL described again, file	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	run	SHS-245
+one storage	EXTERNAL described again, file	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	compiled	SHS-245
+one storage	EXTERNAL described again, file	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	java	SHS-245; SHS-247 (Java stops with an error)
+one storage	EXTERNAL described again, file	URR061	any	run	SHS-243, 244
+one storage	EXTERNAL described again, file	URR061	any	compiled	SHS-243, 244
+one storage	EXTERNAL described again, file	URR061	any	java	SHS-243, 244; SHS-247 (Java stops with an error)
+one storage	EXTERNAL described again, file	check.storage.shared	any	analysis	SHS-246
+one storage	EXTERNAL described again, file	the graph	any	analysis	SHS-246
+one storage	EXTERNAL described again, file	a function which calls, storage given away	any	run	MUF-340, 343, 361
+one storage	EXTERNAL described again, file	a function which calls, storage given away	any	compiled	MUF-340, 343, 361
+one storage	EXTERNAL described again, file	a function which calls, storage given away	any	java	MUF-089
+one storage	GLOBAL and its redefinition	what is held (INITIALIZE, UNSTRING)	any	run	SHS-245
+one storage	GLOBAL and its redefinition	what is held (INITIALIZE, UNSTRING)	any	compiled	SHS-245
+one storage	GLOBAL and its redefinition	what is held (INITIALIZE, UNSTRING)	any	java	SHS-245
+one storage	GLOBAL and its redefinition	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	run	SHS-245
+one storage	GLOBAL and its redefinition	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	compiled	SHS-245
+one storage	GLOBAL and its redefinition	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	java	SHS-245
+one storage	GLOBAL and its redefinition	URR061	any	run	the row of section 10 of design/shared-storage.md
+one storage	GLOBAL and its redefinition	URR061	any	compiled	the row of section 10 of design/shared-storage.md
+one storage	GLOBAL and its redefinition	URR061	any	java	the row of section 10 of design/shared-storage.md
+one storage	GLOBAL and its redefinition	check.storage.shared	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	GLOBAL and its redefinition	the graph	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	GLOBAL and its redefinition	a function which calls, storage given away	any	run	MUF-340, 343, 361
+one storage	GLOBAL and its redefinition	a function which calls, storage given away	any	compiled	MUF-340, 343, 361
+one storage	GLOBAL and its redefinition	a function which calls, storage given away	any	java	MUF-089
+one storage	GLOBAL and a parameter which got it	what is held (INITIALIZE, UNSTRING)	any	run	SHS-245
+one storage	GLOBAL and a parameter which got it	what is held (INITIALIZE, UNSTRING)	any	compiled	SHS-245
+one storage	GLOBAL and a parameter which got it	what is held (INITIALIZE, UNSTRING)	any	java	SHS-245
+one storage	GLOBAL and a parameter which got it	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	run	SHS-245
+one storage	GLOBAL and a parameter which got it	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	compiled	SHS-245
+one storage	GLOBAL and a parameter which got it	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	java	SHS-245
+one storage	GLOBAL and a parameter which got it	URR061	any	run	the row of section 10 of design/shared-storage.md
+one storage	GLOBAL and a parameter which got it	URR061	any	compiled	the row of section 10 of design/shared-storage.md
+one storage	GLOBAL and a parameter which got it	URR061	any	java	the row of section 10 of design/shared-storage.md
+one storage	GLOBAL and a parameter which got it	check.storage.shared	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	GLOBAL and a parameter which got it	the graph	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	GLOBAL and a parameter which got it	a function which calls, storage given away	any	run	MUF-340, 343, 361
+one storage	GLOBAL and a parameter which got it	a function which calls, storage given away	any	compiled	MUF-340, 343, 361
+one storage	GLOBAL and a parameter which got it	a function which calls, storage given away	any	java	MUF-089
+one storage	EXTERNAL and a parameter which got it	what is held (INITIALIZE, UNSTRING)	any	run	SHS-245
+one storage	EXTERNAL and a parameter which got it	what is held (INITIALIZE, UNSTRING)	any	compiled	SHS-245
+one storage	EXTERNAL and a parameter which got it	what is held (INITIALIZE, UNSTRING)	any	java	SHS-245
+one storage	EXTERNAL and a parameter which got it	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	run	SHS-245
+one storage	EXTERNAL and a parameter which got it	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	compiled	SHS-245
+one storage	EXTERNAL and a parameter which got it	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	java	SHS-245
+one storage	EXTERNAL and a parameter which got it	URR061	any	run	the row of section 10 of design/shared-storage.md
+one storage	EXTERNAL and a parameter which got it	URR061	any	compiled	the row of section 10 of design/shared-storage.md
+one storage	EXTERNAL and a parameter which got it	URR061	any	java	the row of section 10 of design/shared-storage.md
+one storage	EXTERNAL and a parameter which got it	check.storage.shared	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	EXTERNAL and a parameter which got it	the graph	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	EXTERNAL and a parameter which got it	a function which calls, storage given away	any	run	MUF-340, 343, 361
+one storage	EXTERNAL and a parameter which got it	a function which calls, storage given away	any	compiled	MUF-340, 343, 361
+one storage	EXTERNAL and a parameter which got it	a function which calls, storage given away	any	java	MUF-089
+one storage	two parameters which got one item	what is held (INITIALIZE, UNSTRING)	any	run	SHS-245
+one storage	two parameters which got one item	what is held (INITIALIZE, UNSTRING)	any	compiled	SHS-245
+one storage	two parameters which got one item	what is held (INITIALIZE, UNSTRING)	any	java	SHS-245
+one storage	two parameters which got one item	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	run	SHS-245
+one storage	two parameters which got one item	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	compiled	SHS-245
+one storage	two parameters which got one item	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	java	SHS-245
+one storage	two parameters which got one item	URR061	any	run	the row of section 10 of design/shared-storage.md
+one storage	two parameters which got one item	URR061	any	compiled	the row of section 10 of design/shared-storage.md
+one storage	two parameters which got one item	URR061	any	java	the row of section 10 of design/shared-storage.md
+one storage	two parameters which got one item	check.storage.shared	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	two parameters which got one item	the graph	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	two parameters which got one item	a function which calls, storage given away	any	run	MUF-340, 343, 361
+one storage	two parameters which got one item	a function which calls, storage given away	any	compiled	MUF-340, 343, 361
+one storage	two parameters which got one item	a function which calls, storage given away	any	java	MUF-089
+one storage	a parameter and its redefinition	what is held (INITIALIZE, UNSTRING)	any	run	SHS-245
+one storage	a parameter and its redefinition	what is held (INITIALIZE, UNSTRING)	any	compiled	SHS-245
+one storage	a parameter and its redefinition	what is held (INITIALIZE, UNSTRING)	any	java	SHS-245
+one storage	a parameter and its redefinition	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	run	SHS-245
+one storage	a parameter and its redefinition	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	compiled	SHS-245
+one storage	a parameter and its redefinition	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	java	SHS-245
+one storage	a parameter and its redefinition	URR061	any	run	the row of section 10 of design/shared-storage.md
+one storage	a parameter and its redefinition	URR061	any	compiled	the row of section 10 of design/shared-storage.md
+one storage	a parameter and its redefinition	URR061	any	java	the row of section 10 of design/shared-storage.md
+one storage	a parameter and its redefinition	check.storage.shared	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	a parameter and its redefinition	the graph	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	a parameter and its redefinition	a function which calls, storage given away	any	run	MUF-340, 343, 361
+one storage	a parameter and its redefinition	a function which calls, storage given away	any	compiled	MUF-340, 343, 361
+one storage	a parameter and its redefinition	a function which calls, storage given away	any	java	MUF-089
+one storage	SET ADDRESS	what is held (INITIALIZE, UNSTRING)	any	run	SHS-245
+one storage	SET ADDRESS	what is held (INITIALIZE, UNSTRING)	any	compiled	SHS-245
+one storage	SET ADDRESS	what is held (INITIALIZE, UNSTRING)	any	java	SHS-245
+one storage	SET ADDRESS	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	run	SHS-245
+one storage	SET ADDRESS	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	compiled	SHS-245
+one storage	SET ADDRESS	MOVE, arithmetic, STRING, INSPECT, a part, FUNCTION	any	java	SHS-245
+one storage	SET ADDRESS	URR061	any	run	the row of section 10 of design/shared-storage.md
+one storage	SET ADDRESS	URR061	any	compiled	the row of section 10 of design/shared-storage.md
+one storage	SET ADDRESS	URR061	any	java	the row of section 10 of design/shared-storage.md
+one storage	SET ADDRESS	check.storage.shared	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	SET ADDRESS	the graph	any	analysis	the row of section 10 of design/shared-storage.md
+one storage	SET ADDRESS	a function which calls, storage given away	any	run	MUF-340, 343, 361
+one storage	SET ADDRESS	a function which calls, storage given away	any	compiled	MUF-340, 343, 361
+one storage	SET ADDRESS	a function which calls, storage given away	any	java	MUF-089
+SAME AREA	MF	two sequential	no RECORD	run	SHS-031, 032, 036, 249
+SAME AREA	MF	two sequential	no RECORD	check, lint	SHS-034, 249
+SAME AREA	MF	two sequential	no RECORD	graph	SHS-033, 248
+SAME AREA	MF	two keyed	no RECORD	run	SHS-031, 032, 036, 249
+SAME AREA	MF	two keyed	no RECORD	check, lint	SHS-034, 249
+SAME AREA	MF	two keyed	no RECORD	graph	SHS-033, 248
+SAME AREA	MF	one of each	no RECORD	run	SHS-031, 032, 036, 249
+SAME AREA	MF	one of each	no RECORD	check, lint	SHS-034, 249
+SAME AREA	MF	one of each	no RECORD	graph	SHS-033, 248
+SAME AREA	IBM	two sequential	no RECORD	run	SHS-031, 032, 036, 249
+SAME AREA	IBM	two sequential	no RECORD	check, lint	SHS-034, 249
+SAME AREA	IBM	two sequential	no RECORD	graph	SHS-033, 248
+SAME AREA	IBM	two keyed	no RECORD	run	SHS-031, 032, 036, 249
+SAME AREA	IBM	two keyed	no RECORD	check, lint	SHS-034, 249
+SAME AREA	IBM	two keyed	no RECORD	graph	SHS-033, 248
+SAME AREA	IBM	one of each	no RECORD	run	SHS-031, 032, 036, 249
+SAME AREA	IBM	one of each	no RECORD	check, lint	SHS-034, 249
+SAME AREA	IBM	one of each	no RECORD	graph	SHS-033, 248
+SAME AREA	RM	two sequential	no RECORD	run	none: run has no rules for files of RM/COBOL and refuses them
+SAME AREA	RM	two sequential	no RECORD	check, lint	SHS-034, 249
+SAME AREA	RM	two sequential	no RECORD	graph	SHS-033, 248
+SAME AREA	RM	two keyed	no RECORD	run	none: run has no rules for files of RM/COBOL and refuses them
+SAME AREA	RM	two keyed	no RECORD	check, lint	SHS-034, 249
+SAME AREA	RM	two keyed	no RECORD	graph	SHS-033, 248
+SAME AREA	RM	one of each	no RECORD	run	none: run has no rules for files of RM/COBOL and refuses them
+SAME AREA	RM	one of each	no RECORD	check, lint	SHS-034, 249
+SAME AREA	RM	one of each	no RECORD	graph	SHS-033, 248
+SAME AREA	GC	two sequential	no RECORD	run	SHS-031, 032, 036, 249
+SAME AREA	GC	two sequential	no RECORD	check, lint	SHS-034, 249
+SAME AREA	GC	two sequential	no RECORD	graph	SHS-033, 248
+SAME AREA	GC	two keyed	no RECORD	run	SHS-031, 032, 036, 249
+SAME AREA	GC	two keyed	no RECORD	check, lint	SHS-034, 249
+SAME AREA	GC	two keyed	no RECORD	graph	SHS-033, 248
+SAME AREA	GC	one of each	no RECORD	run	SHS-031, 032, 036, 249
+SAME AREA	GC	one of each	no RECORD	check, lint	SHS-034, 249
+SAME AREA	GC	one of each	no RECORD	graph	SHS-033, 248
+SAME AREA	ISO:1985	two sequential	no RECORD	run	SHS-031, 032, 036, 249
+SAME AREA	ISO:1985	two sequential	no RECORD	check, lint	SHS-034, 249
+SAME AREA	ISO:1985	two sequential	no RECORD	graph	SHS-033, 248
+SAME AREA	ISO:1985	two keyed	no RECORD	run	SHS-031, 032, 036, 249
+SAME AREA	ISO:1985	two keyed	no RECORD	check, lint	SHS-034, 249
+SAME AREA	ISO:1985	two keyed	no RECORD	graph	SHS-033, 248
+SAME AREA	ISO:1985	one of each	no RECORD	run	SHS-031, 032, 036, 249
+SAME AREA	ISO:1985	one of each	no RECORD	check, lint	SHS-034, 249
+SAME AREA	ISO:1985	one of each	no RECORD	graph	SHS-033, 248
+SAME AREA	Fujitsu, Hitachi	two sequential	no RECORD	run	none: no value for the rule: files stay apart as today, run refuses the clause
+SAME AREA	Fujitsu, Hitachi	two sequential	no RECORD	check, lint	none: no value for the rule: files stay apart as today, run refuses the clause
+SAME AREA	Fujitsu, Hitachi	two sequential	no RECORD	graph	none: no value for the rule: files stay apart as today, run refuses the clause
+SAME AREA	Fujitsu, Hitachi	two keyed	no RECORD	run	none: no value for the rule: files stay apart as today, run refuses the clause
+SAME AREA	Fujitsu, Hitachi	two keyed	no RECORD	check, lint	none: no value for the rule: files stay apart as today, run refuses the clause
+SAME AREA	Fujitsu, Hitachi	two keyed	no RECORD	graph	none: no value for the rule: files stay apart as today, run refuses the clause
+SAME AREA	Fujitsu, Hitachi	one of each	no RECORD	run	none: no value for the rule: files stay apart as today, run refuses the clause
+SAME AREA	Fujitsu, Hitachi	one of each	no RECORD	check, lint	none: no value for the rule: files stay apart as today, run refuses the clause
+SAME AREA	Fujitsu, Hitachi	one of each	no RECORD	graph	none: no value for the rule: files stay apart as today, run refuses the clause

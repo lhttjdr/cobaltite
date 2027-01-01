@@ -4042,7 +4042,7 @@ final class Cobol {
         }
         int digits = number.replaceAll("[-+.]", "").length();
         if (!number.matches("[-+]?[0-9]*\\.?[0-9]*") || digits == 0 || digits > 38) {
-            throw new NumberFormatException("'" + line + "' is not a number");
+            throw error(new NumberFormatException("'" + line + "' is not a number"));
         }
         return new BigDecimal(number);
     }

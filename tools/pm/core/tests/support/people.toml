@@ -1,0 +1,221 @@
+# Members for the tests: three of each role, and one of those which have only one.
+[[person]]
+id = "chief"
+name = "项目经理"
+role = "pm"
+[[person]]
+id = "planner"
+name = "WBS 规划师"
+role = "wbs-planner"
+[[person]]
+id = "router"
+name = "调度员"
+role = "dispatcher"
+[[person]]
+id = "mentor"
+name = "流程教练"
+role = "process-coach"
+[[person]]
+id = "study-a"
+name = "调查员甲"
+role = "task-investigator"
+[[person]]
+id = "check-a"
+name = "可行性审查员甲"
+role = "feasibility-checker"
+[[person]]
+id = "designer-a"
+name = "设计师甲"
+role = "internal-designer"
+[[person]]
+id = "design-a"
+name = "设计审查员甲"
+role = "design-reviewer"
+[[person]]
+id = "runtime-a"
+name = "运行时工程师甲"
+role = "runtime-engineer"
+[[person]]
+id = "grammar-a"
+name = "语法工程师甲"
+role = "grammar-engineer"
+[[person]]
+id = "java-a"
+name = "Java 工程师甲"
+role = "java-engineer"
+[[person]]
+id = "procobol-a"
+name = "Pro*COBOL 工程师甲"
+role = "procobol-engineer"
+[[person]]
+id = "web-a"
+name = "前端工程师甲"
+role = "web-engineer"
+[[person]]
+id = "rules-a"
+name = "代码审查员甲"
+role = "rules-reviewer"
+[[person]]
+id = "test-a"
+name = "测试审查员甲"
+role = "test-reviewer"
+[[person]]
+id = "it-a"
+name = "集成测试设计师甲"
+role = "integration-designer"
+[[person]]
+id = "merge-a"
+name = "合并测试员甲"
+role = "merge-tester"
+[[person]]
+id = "manual-a"
+name = "手册研究员甲"
+role = "manual-researcher"
+[[person]]
+id = "docs-a"
+name = "文档工程师甲"
+role = "docs-writer"
+[[person]]
+id = "ec2-a"
+name = "测试机操作员甲"
+role = "ec2-runner"
+[[person]]
+id = "helper-a"
+name = "助手甲"
+role = "helper"
+[[person]]
+id = "study-b"
+name = "调查员乙"
+role = "task-investigator"
+[[person]]
+id = "check-b"
+name = "可行性审查员乙"
+role = "feasibility-checker"
+[[person]]
+id = "designer-b"
+name = "设计师乙"
+role = "internal-designer"
+[[person]]
+id = "design-b"
+name = "设计审查员乙"
+role = "design-reviewer"
+[[person]]
+id = "runtime-b"
+name = "运行时工程师乙"
+role = "runtime-engineer"
+[[person]]
+id = "grammar-b"
+name = "语法工程师乙"
+role = "grammar-engineer"
+[[person]]
+id = "java-b"
+name = "Java 工程师乙"
+role = "java-engineer"
+[[person]]
+id = "procobol-b"
+name = "Pro*COBOL 工程师乙"
+role = "procobol-engineer"
+[[person]]
+id = "web-b"
+name = "前端工程师乙"
+role = "web-engineer"
+[[person]]
+id = "rules-b"
+name = "代码审查员乙"
+role = "rules-reviewer"
+[[person]]
+id = "test-b"
+name = "测试审查员乙"
+role = "test-reviewer"
+[[person]]
+id = "it-b"
+name = "集成测试设计师乙"
+role = "integration-designer"
+[[person]]
+id = "merge-b"
+name = "合并测试员乙"
+role = "merge-tester"
+[[person]]
+id = "manual-b"
+name = "手册研究员乙"
+role = "manual-researcher"
+[[person]]
+id = "docs-b"
+name = "文档工程师乙"
+role = "docs-writer"
+[[person]]
+id = "ec2-b"
+name = "测试机操作员乙"
+role = "ec2-runner"
+[[person]]
+id = "helper-b"
+name = "助手乙"
+role = "helper"
+[[person]]
+id = "study-c"
+name = "调查员丙"
+role = "task-investigator"
+[[person]]
+id = "check-c"
+name = "可行性审查员丙"
+role = "feasibility-checker"
+[[person]]
+id = "designer-c"
+name = "设计师丙"
+role = "internal-designer"
+[[person]]
+id = "design-c"
+name = "设计审查员丙"
+role = "design-reviewer"
+[[person]]
+id = "runtime-c"
+name = "运行时工程师丙"
+role = "runtime-engineer"
+[[person]]
+id = "grammar-c"
+name = "语法工程师丙"
+role = "grammar-engineer"
+[[person]]
+id = "java-c"
+name = "Java 工程师丙"
+role = "java-engineer"
+[[person]]
+id = "procobol-c"
+name = "Pro*COBOL 工程师丙"
+role = "procobol-engineer"
+[[person]]
+id = "web-c"
+name = "前端工程师丙"
+role = "web-engineer"
+[[person]]
+id = "rules-c"
+name = "代码审查员丙"
+role = "rules-reviewer"
+[[person]]
+id = "test-c"
+name = "测试审查员丙"
+role = "test-reviewer"
+[[person]]
+id = "it-c"
+name = "集成测试设计师丙"
+role = "integration-designer"
+[[person]]
+id = "merge-c"
+name = "合并测试员丙"
+role = "merge-tester"
+[[person]]
+id = "manual-c"
+name = "手册研究员丙"
+role = "manual-researcher"
+[[person]]
+id = "docs-c"
+name = "文档工程师丙"
+role = "docs-writer"
+[[person]]
+id = "ec2-c"
+name = "测试机操作员丙"
+role = "ec2-runner"
+[[person]]
+id = "helper-c"
+name = "助手丙"
+role = "helper"

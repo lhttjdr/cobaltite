@@ -9,8 +9,10 @@ branch: t1391
 priority: high
 size: S
 estimate_h: 2
+batch: 311
 depends: [T1369]
 claims: [crates/cobaltite-interp/, crates/cobaltite-native/]
+sprint: 2027-01-01
 ---
 
 ## Brief

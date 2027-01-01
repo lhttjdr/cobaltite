@@ -2,7 +2,7 @@
 id: T1306
 title: Graph: EXEC SQL INCLUDE makes no Copybook node and no COPIES edge
 short: 流程图缺少 EXEC SQL INCLUDE 引入的 copybook
-state: doing
+state: merge-queue
 updated: 2027-01-01 06:16
 priority: high
 size: M
@@ -10,9 +10,11 @@ estimate_h: 6
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1306
 branch: t1306
+batch: 311
 depends: [T1213, T1178, T1316]
 claims: []
-progress: 90
+progress: 100
+sprint: 2027-01-01
 ---
 
 ## Brief
@@ -20,6 +22,8 @@ progress: 90
 Found 2026-12-31 beside the review of T1213, tried on the main binary of 12-30 (/home/demo/tmp/incl: src/P.cbl with EXEC SQL INCLUDE HVARS and COPY CVARS): graph.ndjson has a Copybook node and a COPIES edge for CVARS and none for HVARS, and says nothing of it; the DataItem HV has its file but no property copy, CV has one. find copybooks, find copies and the manifest (incremental) have both. The user's indexer reads the graph, and Pro*COBOL code uses INCLUDE everywhere. Also to settle: -INC and ++INCLUDE; an INCLUDE which was not found (found: false, as for COPY); SQLCA and SQLDA; nested INCLUDE and COPY; the line and column of the statement; schema and docs/ai/graph-export (en, zh, ja), changed ids in the incremental lists.
 
 ## Log
+
+- 2027-01-01 08:25 runtime-engineer: return of the unit test answered, tests only: 4b57c47f28 in t1306 (GRI-014 new, GRI-057 with a REPLACE behind the INCLUDE); each turns red without its rule (controls.log); precheck ok. Not in delivery 311 if that joined 324b211dc0.
 
 - 2026-12-31 19:32 pm: design passed (0be8ea259c, slice 2). Code waits for T1316, T1213 (307) and T1178 in main; level 1 of -INC and ++INCLUDE must not come in through the new list (GRI-043); left_as_words keeps the exemptions of SQLCA, SQLDA and COPY RESOURCE.
 
@@ -45,6 +49,8 @@ Decisions of the PM on section 8 of studies/T1306.md (2026-12-31 18:00):
 - 2027-01-01 01:32 runtime-engineer: found while coding, two rows added to the design for the review: GRI-013 (a COPY which REPLACE writes twice gave two edges with one id, today too) and GRI-027 (last characters of the file).
 
 ## Time
+
+- 2027-01-01 08:01 → 2027-01-01 08:25 runtime-engineer (tests, return of the unit test; mostly waiting for the pool)
 
 - 2026-12-31 17:47 → 17:57 task-investigator (10 min)
 - 2026-12-31 18:02 → 2026-12-31 18:13 feasibility-checker (from the first trial file; 11 min)

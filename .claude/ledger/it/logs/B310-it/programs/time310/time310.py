@@ -91,9 +91,6 @@ def measure(title, cmds):
     if out["308"] != out["310"]: print("    DIFFERENT RESULTS")
 print("load", os.getloadavg(), "clang", CLANG, "rounds", ROUNDS, flush=True)
 measure("check big.cbl (45,505 lines)", {v: ([V[v] + "/cobaltite", "check", D + "/big.cbl", "--dialect", "MF"], D) for v in V})
-os.makedirs(D + "/project"); shutil.copy(D + "/big.cbl", D + "/project/big.cbl")
-open(D + "/project/cobaltite.toml", "w").write('[project]\nname = "p"\nsources = ["."]\n\n[source]\nformat = "fixed"\ndialect = "mf"\n')
-measure("analyze big.cbl", {v: ([V[v] + "/cobaltite", "analyze", "--project", D + "/project", "--compress", "none", "-o", f"{D}/graph-{v}"], D) for v in V})
 for name, text in (("PLAIN", PLAIN), ("NEWMEM", NEW)):
     for way in ("run", "compiled", "java"):
         n = 20
@@ -103,4 +100,9 @@ for name, text in (("PLAIN", PLAIN), ("NEWMEM", NEW)):
             if s > 2.5 or n >= 80_000_000: break
             n = int(n * min(20, max(1.5, 3.2 / max(s, 0.01))))
         measure(f"{name} {way}, {n * 100:,} rounds", {v: made(name, text, way, n, v) for v in V})
+# It needs about 2.5 minutes a run, so it is last and has three rounds.
+ROUNDS = 3
+os.makedirs(D + "/project"); shutil.copy(D + "/big.cbl", D + "/project/big.cbl")
+open(D + "/project/cobaltite.toml", "w").write('[project]\nname = "p"\nsources = ["."]\n\n[source]\nformat = "fixed"\ndialect = "mf"\n')
+measure("analyze big.cbl", {v: ([V[v] + "/cobaltite", "analyze", "--project", D + "/project", "--compress", "none", "-o", f"{D}/graph-{v}"], D) for v in V})
 print("load", os.getloadavg()); shutil.rmtree(D)

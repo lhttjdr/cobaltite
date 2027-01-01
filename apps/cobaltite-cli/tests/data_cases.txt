@@ -21150,6 +21150,52 @@ same
 aaaa
 --- items
 A=4
+=== DAT-979a READ INTO a pointer from a number (HRLHLHPDFA02 (ED 2.1 en); HRLHLHPDFB02 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic 9(4).
+working-storage section.
+01 p pointer.
+procedure division.
+open input f
+read f into p
+display "x"
+stop run.
+end program M.
+--- out
+--- told
+R is numeric, so it cannot be moved to p, which is a pointer
+=== DAT-979b READ INTO a number from a pointer (HRLHLHPDFA02 (ED 2.1 en); HRLHLHPDFB02 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pointer.
+working-storage section.
+01 n pic 9(9).
+procedure division.
+open input f
+read f into n
+display "x"
+stop run.
+end program M.
+--- out
+--- told
+R is a pointer, so it cannot be moved to n, which is numeric
 === DAT-982a lengths of a record at 8.0 without --rules (HRLHLHCLANU935, HRLHLHPDF40Q, HRLHLHPDF40N (VC 9.0 ja); Db5HBKCaSkXQZ2eBDb04gA, orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
 --- options --dialect MF:VC-8.0
 --- status 0 run yes compiled yes java yes check yes graph yes

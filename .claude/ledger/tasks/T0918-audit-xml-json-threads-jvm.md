@@ -2,7 +2,8 @@
 id: T0918
 title: Audit of finished work - XML and JSON, threads, JVM COBOL
 short: 补查：XML/JSON、线程、JVM
-state: todo
+state: blocked
+wait_reason: "暂停：先做更急的，按优先级轮到时接着做"
 priority: medium
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0918

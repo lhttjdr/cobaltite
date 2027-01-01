@@ -347,7 +347,7 @@
 | MDR | 645 to 658 | T1282 |
 | MDR | 700 to 728 | T1272 |
 | SCR | 300 to 306 | T1272 |
-| CHK | 169 to 208 | T1228 |
+| CHK | 264 to 266 | T1228 (169 to 171 before the join into 311) |
 | CHK | 254 to 263 | T1228 |
 | MQI | 052, 053 | T1228 (mq.rs of T1207) |
 | MQI | 001 to 051 (new table mqi) | T1207 |
@@ -357,3 +357,9 @@
 | CHK | 209 to 253 | T1273 |
 | STR | 371 to 416 | T1390 |
 | CALLS | 2100 to 2118 | T1328 |
+| ONI (openesql-null.tsv, new) | 001 to 062 | T1379; T1398 goes on from 070 |
+| CTL | 373 to 401 | T1350 |
+| CTL | 402 to 414 | T1351 |
+| MUF | 658 | T1406 (T1338: 436 to 445 all taken) |
+| SHS | 241 to 249 | T1406 |
+| CTL | 415 to 424 | T1350 |

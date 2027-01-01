@@ -20,6 +20,8 @@ phases: [study, design, code, unit]
 
 - studies/T1401.md rows 7 to 11 and 15; tasks 5, 6 and 9 of its section 7. To be cut in three when it starts.
 
+- From the check of T1402: at 9.0 and 10.0 `**`, `B-AND` and `B-OR` in a level 78 end as "not supported: K"; at 9.0 `SET ... AS` a type on a pointer can end as "not supported: G AS TYPE2": reasons.
+
 ## Log
 
 ## Time

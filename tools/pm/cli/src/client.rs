@@ -113,7 +113,7 @@ impl Client {
                 Ok((status, answer)) => {
                     let words = format!("the service answered {status}: {answer}");
                     return Err(serde_json::from_value(answer)
-                        .map_or_else(|_| Failed::Away(words), |r| Failed::Refused(Box::new(r))));
+                        .map_or(Failed::Away(words), |r| Failed::Refused(Box::new(r))));
                 }
                 Err(error) if begun.elapsed() >= self.patience => {
                     return Err(Failed::Away(error.to_string()));

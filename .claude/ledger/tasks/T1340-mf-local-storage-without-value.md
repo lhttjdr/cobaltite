@@ -2,14 +2,13 @@
 id: T1340
 title: "Micro Focus: an item of LOCAL-STORAGE without VALUE is shown as blanks without a word"
 short: "Micro Focus：LOCAL-STORAGE 项未赋值就使用时悄悄当成空格"
-state: blocked
-wait_reason: "调查已通过（先做 4 小时的一块）；等 T1228 的代码"
-updated: 2026-12-31 22:08
+state: running
+updated: 2027-01-01 07:54
 priority: high
 size: L
 estimate_h: 4
-owner: -
-worktree:
+owner: internal-designer
+worktree: koopa-rs-t1340
 branch:
 parent: T1047
 depends: [T1228]
@@ -29,6 +28,7 @@ progress: 0
 batch: -
 kind: code
 phases: [study, design, code, unit]
+sprint: 2027-01-01
 ---
 
 ## Brief

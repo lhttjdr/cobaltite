@@ -1,0 +1,83 @@
+pool-run: waiting, place 6: 3 machines full, 2 machines held for b310; before it: t1390ctl, t1390, t1338, t1395f, t1328
+pool-run: waiting, place 6: 3 machines full, 2 machines held for b310; before it: b311, t1390ctl, t1338, t1395f, t1328
+pool-run: waiting, place 3: 3 machines full, 2 machines held for b310; before it: t1395f, t1328
+pool-run: waiting, place 4: 3 machines full, 2 machines held for b310; before it: b311, t1395f, t1328
+pool-run: waiting, place 3: 3 machines full, 2 machines held for b310; before it: t1395f, t1328
+pool-run: waiting, place 3: 3 machines full, 2 machines held for b310; before it: b309des, t1328
+pool-run: waiting, place 3: 3 machines full, 2 machines held for b310; before it: b309des2, t1328
+pool-run: waiting, place 3: 2 machines ending too soon for a run of 20 minutes, 1 machine full, 2 machines held for b310; before it: b311, t1328
+pool-run: waiting, place 1: 2 machines ending too soon for a run of 20 minutes, 1 machine full, 2 machines held for b310
+pool-run: took i-02bb2d3df670dd040: emptiest of 1: load 72 of 96, 4 runs
+== cargo test --locked --no-fail-fast -p cobaltite-semantics
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.36s
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 147.01s
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: ok. 50 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.98s
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.98s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+   Doc-tests cobaltite_semantics
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+== cargo test --locked --no-fail-fast -p cobaltite-cli --test library_routines --test graph_cases --test contained_calls
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.38s
+test cost_of_items_which_a_count_moves ... ignored, cost: run by name in release
+test result: ok. 67 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 28.38s
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 38.68s
+== cargo test --locked --no-fail-fast -p cobaltite-cli --test library_byte_files -- graph_and_check_of_the_byte_stream_routines
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 8.21s
+== cargo test --locked --no-fail-fast -p cobaltite-cli --test library_routines_java -- examples_of_the_guide_in_java
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 5.20s
+== cargo test --locked --no-fail-fast -p cobaltite-cli --test two_runs -- the_routines_for_files_beside_changes_which_cannot_be_read_hrclrhcall1s_hrclrhcall1m_hrclrhcall3r_hrclrhcall1o the_routines_fo
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 165 filtered out; finished in 15.73s
+== cargo test --locked --no-fail-fast -p cobaltite-cli --test arithmetic_cases -- the_guide_on_unknown_parameters the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b the_guide_on_a_call_with_a_pa
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 76.78s
+== cargo test --locked --no-fail-fast -p cobaltite-cli --test call_cases -- the_guide_on_return_code_of_another_dialect
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 5.47s
+== cargo test --locked --no-fail-fast -p cobaltite-cli --test control_cases -- guide_on_after
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+== cargo test --locked --no-fail-fast -p cobaltite-cli --test copied_text -- the_guide_on_included_files
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 2.48s
+== cargo test --locked --no-fail-fast -p cobaltite-cli --test data_cases -- a_sum_in_a_copybook_is_named_hrlhlhrwri10 the_guide_on_reports_in_copybooks_hrlhlhrwri10 the_guide_on_first_values_in_java_h
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 52 filtered out; finished in 16.44s
+== cargo test --locked --no-fail-fast -p cobaltite-cli --test debugging_lines -- guide_on_debugging_lines_hrlhlhpdf203
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 1.38s
+== cargo test --locked --no-fail-fast -p cobaltite-cli --test file_cases -- the_page_of_other_results_has_the_message_of_files_1030 the_guide_on_the_end_of_a_short_record_hrlhlhpdfc0e spaces_at_the_en
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 24.93s
+== cargo test --locked --no-fail-fast -p cobaltite-cli --test files_of_objects -- the_guide_on_files_of_objects_opclap
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 3.96s
+== cargo test --locked --no-fail-fast -p cobaltite-cli --test gc_comp5_characters -- the_guide_on_gc_xn_comp5 the_guide_on_gc_xn_comp5_refusals
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 6.71s
+== cargo test --locked --no-fail-fast -p cobaltite-cli --test gc_tabs -- the_guide_on_a_tab_in_a_literal
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 2.08s
+== cargo test --locked --no-fail-fast -p cobaltite-cli --test hitachi_cases -- the_sign_of_zero_in_a_run_of_two_dialects
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 6.91s
+== cargo test --locked --no-fail-fast -p cobaltite-cli --test java_names -- the_guide_on_names_of_classes
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 1.02s
+== cargo test --locked --no-fail-fast -p cobaltite-cli --test lint -- the_guide_on_a_part_in_a_subscript_when_run the_guide_on_a_parameter_of_the_container
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 1.09s
+== cargo test --locked --no-fail-fast -p cobaltite-cli --test usage_bytes -- guide_on_a_number_of_bytes_wsr1742952511382_guid_5ebbe48c_afs1742953264826
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 14.29s
+== cargo test --locked --no-fail-fast -p cobaltite-interp --test micro_focus_probes -- every_rule_of_micro_focus_is_tested
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.15s
+== cargo test --locked --no-fail-fast -p cobaltite-java --test looks -- the_guide
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 14.17s
+== cargo test --locked --no-fail-fast -p cobaltite-cli --test unit_test every_jvm
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.56s
+== cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.60s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.77s
+ALL done
+pool-run: sccache: Compile requests 63 Cache hits 13 Cache misses 4 Non-cacheable calls 46 

@@ -1,10 +1,11 @@
-//! What each request does. The rules of the steps (DESIGN.md, 4) are not here yet.
+//! What each request does. The rules of the tasks (DESIGN.md, 4) are not here yet.
 
 use crate::permissions::{self, Permission, Roles, set_of};
 use crate::rows::{Fields, Tx, field_versions};
 use crate::templates::Template;
-use crate::{Result, bad, delivery, points, sprint, work};
-use pm_api::{Actor, Code, MachineAct, NewTask, Refusal, Request, SetFields};
+use crate::workflow::Workflows;
+use crate::{Result, bad, change, delivery, people, points, sprint, work};
+use pm_api::{Actor, Code, MachineAct, Mode, NewIssue, Refusal, Request, SetFields};
 use serde_json::{Map, Value, json};
 
 /// What the answer and the row of history say.
@@ -35,7 +36,27 @@ pub(crate) fn apply(
         }
         Request::LoadTemplate { text } => load_template(tx, who, text),
         Request::LoadWords { text } => keep_version(tx, who, "setting", "private-words", text),
-        Request::SetMode { mode } => keep_version(tx, who, "setting", "mode", mode.name()),
+        Request::LoadWorkflow { text } => {
+            crate::workflow::load(tx, text)?;
+            let before = Workflows::of(tx.connection()).ok();
+            let done = keep_version(tx, who, "setting", crate::workflow::SETTING, text)?;
+            crate::workflow::move_along(tx, before.as_ref())?;
+            Ok(done)
+        }
+        Request::SetMode { mode } => {
+            // The next pass over the files would undo what they do not have.
+            if *mode == Mode::Mirror && crate::ledger::waits(tx)? {
+                return Err(bad(
+                    "The files do not have all changes yet: they are written within a minute, but not over a file which somebody changed by hand (pm wake: FOREIGN).",
+                ));
+            }
+            if *mode == Mode::Service && crate::ledger::mirrors(tx)? {
+                for task in crate::facts::done_by_the_word(tx)? {
+                    tx.set_item(&task, json!({ "state": "done" }))?;
+                }
+            }
+            keep_version(tx, who, "setting", "mode", mode.name())
+        }
         Request::Machine {
             act,
             machine,
@@ -82,12 +103,26 @@ pub(crate) fn apply(
             })
         }
         Request::Hello { take_over } => work::hello(tx, who, *take_over),
-        Request::NewUser { role } => work::new_user(tx, role),
-        Request::RetireUser { user, why } => work::retire(tx, user, why),
-        Request::ActivateUser { user } => work::activate(tx, user),
+        Request::LoadPeople { text, why } => people::load(tx, who, roles, text, why),
+        Request::LoadEpics { text } => {
+            crate::board::Epics::parse(text)?;
+            keep_version(tx, who, "setting", "epics", text)
+        }
+        Request::AddPerson { person, why } => people::add_person(tx, roles, person, why),
+        Request::SetPerson { person, set, why } => people::set_person(tx, roles, person, set, why),
+        Request::RetirePerson {
+            person,
+            version,
+            why,
+        } => people::set_active(tx, roles, person, false, *version, why),
+        Request::ActivatePerson {
+            person,
+            version,
+            why,
+        } => people::set_active(tx, roles, person, true, *version, why),
         Request::NewRun { user } => work::resume(tx, roles, user),
         Request::LinkRun { run, agent } => work::link_run(tx, run, agent),
-        Request::NewTask { task } => new_task(tx, task),
+        Request::NewIssue { issue } => new_issue(tx, issue),
         Request::SetFields { item, set } => set_fields(tx, who, item, set),
         Request::SetState {
             item,
@@ -104,14 +139,32 @@ pub(crate) fn apply(
             Code::NotAllowed,
             "Only the service itself has a clock.",
         )),
-        Request::SetGoal { sprint, goal, told } => {
+        Request::SetGoal {
+            sprint,
+            goal,
+            told,
+            version,
+        } => {
+            change::is_as_read(tx, sprint, "goal", *version)?;
             sprint::set_goal(tx, user, sprint, goal, told.as_deref())
         }
-        Request::ChooseTask { sprint, task, why } => {
-            sprint::choose(tx, who, sprint, task, why.as_deref())
+        Request::ChooseIssue {
+            sprint,
+            issue,
+            why,
+            version,
+        } => {
+            change::is_as_read(tx, issue, "sprint", *version)?;
+            change::choose(tx, who, sprint, issue, why.as_deref())
         }
-        Request::UnchooseTask { sprint, task, why } => {
-            sprint::unchoose(tx, sprint, task, why.as_deref())
+        Request::UnchooseIssue {
+            sprint,
+            issue,
+            why,
+            version,
+        } => {
+            change::is_as_read(tx, issue, "sprint", *version)?;
+            change::unchoose(tx, who, sprint, issue, why.as_deref())
         }
         Request::CancelSprint { sprint, why, told } => {
             sprint::cancel(tx, roles, sprint, why, told.as_deref())
@@ -121,45 +174,75 @@ pub(crate) fn apply(
             reached,
             why,
         } => sprint::set_reached(tx, sprint, *reached, why.as_deref()),
-        Request::Join { task, commit } => delivery::join(tx, task, commit),
-        Request::OpenDelivery { open } => delivery::open(tx, open),
-        Request::AddToDelivery { delivery, task } => delivery::add(tx, roles, delivery, task),
+        Request::Move { task, by } => change::shift(tx, roles, user, who, task, by),
+        Request::SetFlag { item, set } => change::set_flag(tx, roles, user, who, item, set),
+        Request::TakeFlag { item, why } => {
+            change::take_flag(tx, roles, user, who, item, why.as_deref())
+        }
+        Request::StartSprint { sprint, version } => {
+            change::is_as_read(tx, sprint, "state", *version)?;
+            sprint::start_by_hand(tx, sprint)
+        }
+        Request::EndSprint {
+            sprint,
+            reached,
+            why,
+            version,
+        } => {
+            change::is_as_read(tx, sprint, "state", *version)?;
+            sprint::end_by_hand(tx, roles, sprint, *reached, why.as_deref())
+        }
+        Request::Join { issue, commit } => delivery::join(tx, issue, commit),
+        Request::OpenDelivery { open } => delivery::open(tx, &who.user, open),
+        Request::AddToDelivery { delivery, issue } => {
+            delivery::add(tx, roles, &who.user, delivery, issue)
+        }
         Request::TakeOutOfDelivery {
             delivery,
-            task,
+            issue,
             taken,
-        } => delivery::take_out(tx, roles, delivery, task, taken),
+        } => delivery::take_out(tx, roles, delivery, issue, taken),
         Request::PushDelivery {
             delivery,
             commit,
             confirm,
-        } => delivery::push(tx, delivery, commit, confirm),
+        } => {
+            change::may_push(tx, delivery)?;
+            delivery::push(tx, delivery, commit, confirm, &who.user)
+        }
         Request::GiveUpDelivery { delivery, why } => delivery::give_up(tx, roles, delivery, why),
-        Request::AddDepend { item, on, kind } => work::add_depend(tx, item, on, *kind),
+        Request::AddDepend { item, on, kind } => work::add_depend(tx, &who.user, item, on, *kind),
         Request::RemoveDepend { item, on } => work::remove_depend(tx, item, on),
         Request::AddClaim { item, pattern } => work::add_claim(tx, item, pattern),
         Request::RemoveClaim { item, pattern } => work::remove_claim(tx, item, pattern),
         Request::Waive { item, rule, why } => work::waive(tx, who, item, *rule, why),
         Request::Dispatch { dispatch } => work::dispatch(tx, roles, dispatch),
-        Request::Withdraw { step, user, why } => {
-            work::withdraw(tx, roles, step, user.as_deref(), why.as_deref())
+        Request::Withdraw { task, user, why } => {
+            work::withdraw(tx, roles, task, user.as_deref(), why.as_deref())
         }
-        Request::Start { step } => work::start(tx, who, step),
-        Request::Stop { step } => work::stop(tx, who, step),
-        Request::Block { step, why } => work::block(tx, who, step, why),
-        Request::Submit { step, submit } => {
+        Request::Start { task } => {
+            change::is_free(tx, task)?;
+            work::start(tx, who, task)
+        }
+        Request::Stop { task } => work::stop(tx, who, task),
+        Request::Block { task, why } => work::block(tx, who, task, why),
+        Request::Submit { task, submit } => {
+            change::is_free(tx, task)?;
             let scope = roles.scope(set_of(roles, user), Permission::Submit);
-            work::submit(tx, roles, who, step, submit, scope)
+            work::submit(tx, roles, who, task, submit, scope)
         }
-        Request::Pass { step, what } => work::pass(tx, roles, user, who, step, what),
+        Request::Pass { task, what } => {
+            change::is_free(tx, task)?;
+            work::pass(tx, roles, user, who, task, what)
+        }
         Request::Return {
-            step,
+            task,
             points,
             fault,
-        } => work::give_back(tx, roles, user, who, step, points, fault.as_deref()),
-        Request::Skip { step, why } => work::skip(tx, roles, user, step, why),
-        Request::Reopen { step, why } => work::reopen(tx, roles, who, step, why),
-        Request::Cause { step, text } => work::cause(tx, step, text),
+        } => work::give_back(tx, roles, user, who, task, points, fault.as_deref()),
+        Request::Skip { task, why } => work::skip(tx, roles, user, task, why),
+        Request::Reopen { task, why } => work::reopen(tx, roles, who, task, why),
+        Request::Cause { task, text } => work::cause(tx, task, text),
         Request::WriteSection { item, name, write } => {
             write_section(tx, item, name.trim(), write.version, &write.text)
         }
@@ -221,7 +304,7 @@ pub(crate) fn keep_version(
 fn load_template(tx: &mut Tx<'_>, who: &Actor, text: &str) -> Result<Done> {
     let template = Template::parse(text)?;
     for role in template
-        .step
+        .task
         .iter()
         .flat_map(|s| s.author.iter().chain(&s.reviewer))
     {
@@ -269,42 +352,42 @@ pub(crate) fn the_item(tx: &Tx<'_>, id: &str) -> Result<Fields> {
         .ok_or_else(|| Refusal::new(Code::NotFound, format!("There is no {id}.")))
 }
 
-/// The steps of a task, delivery or sprint, as its template has them.
-pub(crate) fn add_steps(tx: &mut Tx<'_>, of: &str, template: &Template, small: bool) -> Result<()> {
-    for (n, step) in (1..).zip(&template.step) {
-        let id = format!("{of}.{n}");
-        let left_out = small && step.skip_if_small;
+/// The tasks of an issue, delivery or sprint, as its template has them.
+pub(crate) fn add_tasks(tx: &mut Tx<'_>, of: &str, template: &Template, small: bool) -> Result<()> {
+    for (n, task) in (1..).zip(&template.task) {
+        let id = crate::names::task_id(of, n);
+        let left_out = small && task.skip_if_small;
         tx.insert("item", json!({
-            "id": id, "kind": "step", "parent": of, "position": n, "title": step.label, "state": if left_out { "skipped" } else { "todo" },
+            "id": id, "kind": "task", "parent": of, "position": n, "title": task.label, "state": if left_out { "skipped" } else { "todo" },
         }))?;
-        tx.insert("step", json!({ "item": id, "key": step.key, "skipped_reason": left_out.then_some("a small task") }))?;
+        tx.insert("task", json!({ "item": id, "key": task.key, "skipped_reason": left_out.then_some("a small issue") }))?;
     }
     Ok(())
 }
 
-fn new_task(tx: &mut Tx<'_>, task: &NewTask) -> Result<Done> {
-    not_empty("title", &task.title)?;
-    one_line("title", &task.title)?;
-    one_line("short", task.short.as_deref().unwrap_or_default())?;
-    if let Some(parent) = &task.parent {
+pub(crate) fn new_issue(tx: &mut Tx<'_>, issue: &NewIssue) -> Result<Done> {
+    not_empty("title", &issue.title)?;
+    one_line("title", &issue.title)?;
+    one_line("short", issue.short.as_deref().unwrap_or_default())?;
+    if let Some(parent) = &issue.parent {
         the_item(tx, parent)?;
     }
-    let (template, template_version) = Template::newest(tx, &task.template)?;
+    let (template, template_version) = Template::newest(tx, &issue.template)?;
     let first = |rows: Vec<Fields>| rows.first().and_then(|r| r["n"].as_i64()).unwrap_or(1);
     let number = crate::backup::next_id(
         tx,
         'T',
-        "SELECT max(CAST(substr(id, 2) AS INTEGER)) AS n FROM item WHERE kind = 'task'",
+        "SELECT max(CAST(substr(id, 2) AS INTEGER)) AS n FROM item WHERE kind = 'issue'",
     )?;
     let position = first(tx.query(
         "SELECT coalesce(max(position), 0) + 1 AS n FROM item WHERE parent IS ?1",
-        &[&task.parent],
+        &[&issue.parent],
     )?);
     let id = format!("T{number:04}");
-    tx.insert("item", json!({ "id": id, "kind": "task", "parent": task.parent, "position": position, "title": task.title, "short": task.short, "state": "todo" }))?;
-    tx.insert("task", json!({ "item": id, "template": template.name, "template_version": template_version, "small": task.small }))?;
-    add_steps(tx, &id, &template, task.small)?;
-    if let Some(brief) = task.brief.as_deref().filter(|b| !b.is_empty()) {
+    tx.insert("item", json!({ "id": id, "kind": "issue", "parent": issue.parent, "position": position, "title": issue.title, "short": issue.short, "state": "todo" }))?;
+    tx.insert("issue", json!({ "item": id, "template": template.name, "template_version": template_version, "small": issue.small }))?;
+    add_tasks(tx, &id, &template, issue.small)?;
+    if let Some(brief) = issue.brief.as_deref().filter(|b| !b.is_empty()) {
         write_section(tx, &id, "Brief", None, brief)?;
     }
     Ok(of_item(&id, Some(1)))
@@ -322,8 +405,8 @@ enum Form {
 }
 
 const OF_ALL: [(&str, Form); 2] = [("title", Form::Title), ("short", Form::Text)];
-/// The other fields of a task are set by requests of their own, with their rules.
-const OF_TASKS: [(&str, Form); 11] = [
+/// The other fields of an issue are set by requests of their own, with their rules.
+const OF_ISSUES: [(&str, Form); 11] = [
     ("parent", Form::Parent),
     ("role_wanted", Form::Text),
     ("priority", Form::OneOf(&["high", "medium", "low"])),
@@ -339,13 +422,13 @@ const OF_TASKS: [(&str, Form); 11] = [
 
 fn set_fields(tx: &mut Tx<'_>, who: &Actor, id: &str, set: &SetFields) -> Result<Done> {
     let item = the_item(tx, id)?;
-    if !matches!(item["kind"].as_str(), Some("task" | "step" | "group")) {
+    if !matches!(item["kind"].as_str(), Some("issue" | "task" | "group")) {
         return Err(bad(format!(
-            "{id} is no task and no step: it has requests of its own."
+            "{id} is no issue and no task: it has requests of its own."
         )));
     }
-    let own: &[(&str, Form)] = if item["kind"] == json!("task") {
-        &OF_TASKS
+    let own: &[(&str, Form)] = if item["kind"] == json!("issue") {
+        &OF_ISSUES
     } else {
         &[]
     };
@@ -399,8 +482,8 @@ fn set_fields(tx: &mut Tx<'_>, who: &Actor, id: &str, set: &SetFields) -> Result
     for name in new.keys() {
         let last = |n: usize| versions.get(name).and_then(|v| v[n].as_i64()).unwrap_or(0);
         if last(0) > read {
-            let now = match tx.row("task", json!({ "item": id }))? {
-                Some(task) if !item.contains_key(name) => task[name].clone(),
+            let now = match tx.row("issue", json!({ "item": id }))? {
+                Some(issue) if !item.contains_key(name) => issue[name].clone(),
                 _ => item[name].clone(),
             };
             return Err(conflict(
@@ -460,7 +543,7 @@ fn conflict(
     })
 }
 
-/// An old task can have a name twice: the first one is meant.
+/// An old issue can have a name twice: the first one is meant.
 fn the_section(tx: &Tx<'_>, item: &str, name: &str) -> Result<Option<Fields>> {
     Ok(tx
         .query(

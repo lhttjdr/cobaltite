@@ -2,7 +2,8 @@
 id: T1314
 title: Case rows which say yes for a way that no test drives
 short: 用例表写着已测、其实没有测试的行
-state: doing
+state: blocked
+wait_reason: "暂停：先做更急的，按优先级轮到时接着做"
 priority: high
 size: S
 estimate_h: 5

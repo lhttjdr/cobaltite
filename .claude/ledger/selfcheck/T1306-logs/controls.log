@@ -1,0 +1,91 @@
+pool-run: waiting, place 5: 3 machines full, 1 machine held for b310, 2 machines under a full test; before it: t1232ctl, t1317, t1379, t1350sw
+pool-run: waiting, place 4: 3 machines full, 1 machine held for b310, 1 machine under a full test; before it: t1317, t1379, t1350sw
+pool-run: waiting, place 2: 3 machines full, 1 machine held for b310, 1 machine without a free place; before it: t1317
+pool-run: waiting, place 5: 3 machines full, 1 machine held for b310; before it: b311, t1317, t1379, t1350sw
+pool-run: waiting, place 4: 3 machines full, 1 machine held for b310; before it: b311, t1379, t1350sw
+pool-run: waiting, place 3: 3 machines full, 1 machine held for b310; before it: b311, t1350sw
+pool-run: waiting, place 1: 3 machines full, 1 machine held for b310
+pool-run: waiting, place 2: 3 machines full, 1 machine held for b310; before it: b309des2
+pool-run: took i-020bc103dc1d38239: emptiest of 1: load 80 of 96, 2 runs
+pool-run: t1306 starts from the build of none
+Thu Dec 31 23:10:16 UTC 2026
+== MUT=0
+test an_include_at_the_end_of_the_file ... ok
+test basis ... ok
+test unplaced_as_written ... ok
+test a_source_which_changes_its_format ... ok
+test an_include_behind_a_block_without_end_exec ... ok
+test includes_in_an_upper_layer ... ok
+test missing_books_outside_every_program ... ok
+test ids_of_books_in_books ... ok
+test forms_of_copy_and_include ... ok
+test library_statements ... ok
+test unplaced ... ok
+test unplaced_in_an_upper_layer ... ok
+test programs_as_with_copy ... ok
+test books_which_are_missing ... ok
+test each_statement_of_the_case_tables_is_told ... ok
+test each_missing_book_is_told ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 54.19s
+
+== MUT=1
+test an_include_at_the_end_of_the_file ... ok
+test basis ... ok
+test unplaced_as_written ... ok
+test a_source_which_changes_its_format ... ok
+test missing_books_outside_every_program ... ok
+test an_include_behind_a_block_without_end_exec ... ok
+test ids_of_books_in_books ... FAILED
+test includes_in_an_upper_layer ... ok
+test library_statements ... ok
+test forms_of_copy_and_include ... ok
+test unplaced ... ok
+test unplaced_in_an_upper_layer ... ok
+test programs_as_with_copy ... ok
+test books_which_are_missing ... ok
+test each_statement_of_the_case_tables_is_told ... ok
+test each_missing_book_is_told ... ok
+
+failures:
+--
+thread 'ids_of_books_in_books' (3875095) panicked at apps/cobaltite-cli/tests/graph_inclusions.rs:335:9:
+GRI-014
+  got
+    TWICE COPY 5:12 copy/CV.cpy #
+--
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 52.46s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_inclusions`
+error: 1 target failed:
+    `-p cobaltite-cli --test graph_inclusions`
+== MUT=2
+test an_include_at_the_end_of_the_file ... ok
+test basis ... ok
+test unplaced_as_written ... ok
+test a_source_which_changes_its_format ... ok
+test an_include_behind_a_block_without_end_exec ... FAILED
+test missing_books_outside_every_program ... ok
+test ids_of_books_in_books ... ok
+test includes_in_an_upper_layer ... ok
+test library_statements ... ok
+test forms_of_copy_and_include ... ok
+test unplaced ... ok
+test unplaced_in_an_upper_layer ... ok
+test programs_as_with_copy ... ok
+test books_which_are_missing ... ok
+test each_statement_of_the_case_tables_is_told ... ok
+test each_missing_book_is_told ... ok
+
+failures:
+--
+thread 'an_include_behind_a_block_without_end_exec' (3896463) panicked at apps/cobaltite-cli/tests/graph_inclusions.rs:646:17:
+assertion `left == right` failed: E3: [{"id":"check.preprocessing.problem","kind":"preprocessing","position":{"column":12,"copy":[],"file":"src/E3.cbl","line":8},"severity":"warning","text":"EXEC SQL INCLUDE NOPB END-EXEC in line 8 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false"}]
+  left: 0
+--
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 49.19s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_inclusions`
+error: 1 target failed:
+    `-p cobaltite-cli --test graph_inclusions`
+pool-run: sccache: Compile requests 160 Cache hits 96 Cache misses 23 Non-cacheable calls 35 

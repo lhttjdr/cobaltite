@@ -1,0 +1,225 @@
+GO TO which ALTER changes	how the inner call ends	unit	way	answered by
+GO TO with a name	GOBACK	program MF	run	CTL-402
+GO TO with a name	GOBACK	program MF	compiled	CTL-402
+GO TO with a name	GOBACK	program MF	Java	CTL-402
+GO TO with a name	GOBACK	method MF	run	CTL-404
+GO TO with a name	GOBACK	method MF	compiled	CTL-404
+GO TO with a name	GOBACK	method MF	Java	CTL-404: refused, as today
+GO TO with a name	EXIT PROGRAM	program MF	run	CTL-402
+GO TO with a name	EXIT PROGRAM	program MF	compiled	CTL-402
+GO TO with a name	EXIT PROGRAM	program MF	Java	CTL-402
+GO TO with a name	EXIT PROGRAM	method MF	run	none: the statement is not of this unit
+GO TO with a name	EXIT PROGRAM	method MF	compiled	none: the statement is not of this unit
+GO TO with a name	EXIT PROGRAM	method MF	Java	CTL-404: refused, as today
+GO TO with a name	EXIT METHOD	program MF	run	none: the statement is not of this unit
+GO TO with a name	EXIT METHOD	program MF	compiled	none: the statement is not of this unit
+GO TO with a name	EXIT METHOD	program MF	Java	none: the statement is not of this unit
+GO TO with a name	EXIT METHOD	method MF	run	CTL-404
+GO TO with a name	EXIT METHOD	method MF	compiled	CTL-404
+GO TO with a name	EXIT METHOD	method MF	Java	CTL-404: refused, as today
+GO TO with a name	the end of the program	program MF	run	CTL-402
+GO TO with a name	the end of the program	program MF	compiled	CTL-402
+GO TO with a name	the end of the program	program MF	Java	CTL-402
+GO TO with a name	the end of the program	method MF	run	CTL-404
+GO TO with a name	the end of the program	method MF	compiled	CTL-404
+GO TO with a name	the end of the program	method MF	Java	CTL-404: refused, as today
+GO TO with a name	STOP RUN in the second call	program MF	run	CTL-402, CTL-407
+GO TO with a name	STOP RUN in the second call	program MF	compiled	CTL-402, CTL-407
+GO TO with a name	STOP RUN in the second call	program MF	Java	CTL-402, CTL-407
+GO TO with a name	STOP RUN in the second call	method MF	run	CTL-404, CTL-407
+GO TO with a name	STOP RUN in the second call	method MF	compiled	CTL-404, CTL-407
+GO TO with a name	STOP RUN in the second call	method MF	Java	CTL-404: refused, as today
+GO TO with a name	an error with USE in the third call	program MF	run	CTL-402, CTL-408
+GO TO with a name	an error with USE in the third call	program MF	compiled	CTL-402, CTL-408
+GO TO with a name	an error with USE in the third call	program MF	Java	CTL-402, CTL-408
+GO TO with a name	an error with USE in the third call	method MF	run	CTL-404: the frame of a method is kept as that of a program; the way it ends is CTL-408
+GO TO with a name	an error with USE in the third call	method MF	compiled	CTL-404: the frame of a method is kept as that of a program; the way it ends is CTL-408
+GO TO with a name	an error with USE in the third call	method MF	Java	CTL-404: refused, as today
+GO TO with a name	CALL and CANCEL of another program	program MF	run	CTL-402
+GO TO with a name	CALL and CANCEL of another program	program MF	compiled	CTL-402
+GO TO with a name	CALL and CANCEL of another program	program MF	Java	CTL-402
+GO TO with a name	CALL and CANCEL of another program	method MF	run	CTL-404: the frame of a method is kept as that of a program; the way it ends is CTL-402
+GO TO with a name	CALL and CANCEL of another program	method MF	compiled	CTL-404: the frame of a method is kept as that of a program; the way it ends is CTL-402
+GO TO with a name	CALL and CANCEL of another program	method MF	Java	CTL-404: refused, as today
+GO TO without a name	GOBACK	program MF	run	CTL-403
+GO TO without a name	GOBACK	program MF	compiled	CTL-403
+GO TO without a name	GOBACK	program MF	Java	CTL-403
+GO TO without a name	GOBACK	method MF	run	CTL-404
+GO TO without a name	GOBACK	method MF	compiled	CTL-404
+GO TO without a name	GOBACK	method MF	Java	CTL-404: refused, as today
+GO TO without a name	EXIT PROGRAM	program MF	run	CTL-403
+GO TO without a name	EXIT PROGRAM	program MF	compiled	CTL-403
+GO TO without a name	EXIT PROGRAM	program MF	Java	CTL-403
+GO TO without a name	EXIT PROGRAM	method MF	run	none: the statement is not of this unit
+GO TO without a name	EXIT PROGRAM	method MF	compiled	none: the statement is not of this unit
+GO TO without a name	EXIT PROGRAM	method MF	Java	CTL-404: refused, as today
+GO TO without a name	EXIT METHOD	program MF	run	none: the statement is not of this unit
+GO TO without a name	EXIT METHOD	program MF	compiled	none: the statement is not of this unit
+GO TO without a name	EXIT METHOD	program MF	Java	none: the statement is not of this unit
+GO TO without a name	EXIT METHOD	method MF	run	CTL-404
+GO TO without a name	EXIT METHOD	method MF	compiled	CTL-404
+GO TO without a name	EXIT METHOD	method MF	Java	CTL-404: refused, as today
+GO TO without a name	the end of the program	program MF	run	CTL-403
+GO TO without a name	the end of the program	program MF	compiled	CTL-403
+GO TO without a name	the end of the program	program MF	Java	CTL-403
+GO TO without a name	the end of the program	method MF	run	CTL-404
+GO TO without a name	the end of the program	method MF	compiled	CTL-404
+GO TO without a name	the end of the program	method MF	Java	CTL-404: refused, as today
+GO TO without a name	STOP RUN in the second call	program MF	run	CTL-403, CTL-407
+GO TO without a name	STOP RUN in the second call	program MF	compiled	CTL-403, CTL-407
+GO TO without a name	STOP RUN in the second call	program MF	Java	CTL-403, CTL-407
+GO TO without a name	STOP RUN in the second call	method MF	run	CTL-404, CTL-407
+GO TO without a name	STOP RUN in the second call	method MF	compiled	CTL-404, CTL-407
+GO TO without a name	STOP RUN in the second call	method MF	Java	CTL-404: refused, as today
+GO TO without a name	an error with USE in the third call	program MF	run	CTL-403, CTL-408
+GO TO without a name	an error with USE in the third call	program MF	compiled	CTL-403, CTL-408
+GO TO without a name	an error with USE in the third call	program MF	Java	CTL-403, CTL-408
+GO TO without a name	an error with USE in the third call	method MF	run	CTL-404: the frame of a method is kept as that of a program; the way it ends is CTL-408
+GO TO without a name	an error with USE in the third call	method MF	compiled	CTL-404: the frame of a method is kept as that of a program; the way it ends is CTL-408
+GO TO without a name	an error with USE in the third call	method MF	Java	CTL-404: refused, as today
+GO TO without a name	CALL and CANCEL of another program	program MF	run	CTL-403
+GO TO without a name	CALL and CANCEL of another program	program MF	compiled	CTL-403
+GO TO without a name	CALL and CANCEL of another program	program MF	Java	CTL-403
+GO TO without a name	CALL and CANCEL of another program	method MF	run	CTL-404: the frame of a method is kept as that of a program; the way it ends is CTL-402
+GO TO without a name	CALL and CANCEL of another program	method MF	compiled	CTL-404: the frame of a method is kept as that of a program; the way it ends is CTL-402
+GO TO without a name	CALL and CANCEL of another program	method MF	Java	CTL-404: refused, as today
+two paragraphs, one ALTER	GOBACK	program MF	run	CTL-403
+two paragraphs, one ALTER	GOBACK	program MF	compiled	CTL-403
+two paragraphs, one ALTER	GOBACK	program MF	Java	CTL-403
+two paragraphs, one ALTER	GOBACK	method MF	run	CTL-404
+two paragraphs, one ALTER	GOBACK	method MF	compiled	CTL-404
+two paragraphs, one ALTER	GOBACK	method MF	Java	CTL-404: refused, as today
+two paragraphs, one ALTER	EXIT PROGRAM	program MF	run	CTL-403
+two paragraphs, one ALTER	EXIT PROGRAM	program MF	compiled	CTL-403
+two paragraphs, one ALTER	EXIT PROGRAM	program MF	Java	CTL-403
+two paragraphs, one ALTER	EXIT PROGRAM	method MF	run	none: the statement is not of this unit
+two paragraphs, one ALTER	EXIT PROGRAM	method MF	compiled	none: the statement is not of this unit
+two paragraphs, one ALTER	EXIT PROGRAM	method MF	Java	CTL-404: refused, as today
+two paragraphs, one ALTER	EXIT METHOD	program MF	run	none: the statement is not of this unit
+two paragraphs, one ALTER	EXIT METHOD	program MF	compiled	none: the statement is not of this unit
+two paragraphs, one ALTER	EXIT METHOD	program MF	Java	none: the statement is not of this unit
+two paragraphs, one ALTER	EXIT METHOD	method MF	run	CTL-404
+two paragraphs, one ALTER	EXIT METHOD	method MF	compiled	CTL-404
+two paragraphs, one ALTER	EXIT METHOD	method MF	Java	CTL-404: refused, as today
+two paragraphs, one ALTER	the end of the program	program MF	run	CTL-403
+two paragraphs, one ALTER	the end of the program	program MF	compiled	CTL-403
+two paragraphs, one ALTER	the end of the program	program MF	Java	CTL-403
+two paragraphs, one ALTER	the end of the program	method MF	run	CTL-404
+two paragraphs, one ALTER	the end of the program	method MF	compiled	CTL-404
+two paragraphs, one ALTER	the end of the program	method MF	Java	CTL-404: refused, as today
+two paragraphs, one ALTER	STOP RUN in the second call	program MF	run	CTL-403, CTL-407
+two paragraphs, one ALTER	STOP RUN in the second call	program MF	compiled	CTL-403, CTL-407
+two paragraphs, one ALTER	STOP RUN in the second call	program MF	Java	CTL-403, CTL-407
+two paragraphs, one ALTER	STOP RUN in the second call	method MF	run	CTL-404, CTL-407
+two paragraphs, one ALTER	STOP RUN in the second call	method MF	compiled	CTL-404, CTL-407
+two paragraphs, one ALTER	STOP RUN in the second call	method MF	Java	CTL-404: refused, as today
+two paragraphs, one ALTER	an error with USE in the third call	program MF	run	CTL-403, CTL-408
+two paragraphs, one ALTER	an error with USE in the third call	program MF	compiled	CTL-403, CTL-408
+two paragraphs, one ALTER	an error with USE in the third call	program MF	Java	CTL-403, CTL-408
+two paragraphs, one ALTER	an error with USE in the third call	method MF	run	CTL-404: the frame of a method is kept as that of a program; the way it ends is CTL-408
+two paragraphs, one ALTER	an error with USE in the third call	method MF	compiled	CTL-404: the frame of a method is kept as that of a program; the way it ends is CTL-408
+two paragraphs, one ALTER	an error with USE in the third call	method MF	Java	CTL-404: refused, as today
+two paragraphs, one ALTER	CALL and CANCEL of another program	program MF	run	CTL-403
+two paragraphs, one ALTER	CALL and CANCEL of another program	program MF	compiled	CTL-403
+two paragraphs, one ALTER	CALL and CANCEL of another program	program MF	Java	CTL-403
+two paragraphs, one ALTER	CALL and CANCEL of another program	method MF	run	CTL-404: the frame of a method is kept as that of a program; the way it ends is CTL-402
+two paragraphs, one ALTER	CALL and CANCEL of another program	method MF	compiled	CTL-404: the frame of a method is kept as that of a program; the way it ends is CTL-402
+two paragraphs, one ALTER	CALL and CANCEL of another program	method MF	Java	CTL-404: refused, as today
+in an independent segment	GOBACK	program MF	run	CTL-406
+in an independent segment	GOBACK	program MF	compiled	CTL-406
+in an independent segment	GOBACK	program MF	Java	CTL-406
+in an independent segment	GOBACK	method MF	run	CTL-404
+in an independent segment	GOBACK	method MF	compiled	CTL-404
+in an independent segment	GOBACK	method MF	Java	CTL-404: refused, as today
+in an independent segment	EXIT PROGRAM	program MF	run	CTL-406
+in an independent segment	EXIT PROGRAM	program MF	compiled	CTL-406
+in an independent segment	EXIT PROGRAM	program MF	Java	CTL-406
+in an independent segment	EXIT PROGRAM	method MF	run	none: the statement is not of this unit
+in an independent segment	EXIT PROGRAM	method MF	compiled	none: the statement is not of this unit
+in an independent segment	EXIT PROGRAM	method MF	Java	CTL-404: refused, as today
+in an independent segment	EXIT METHOD	program MF	run	none: the statement is not of this unit
+in an independent segment	EXIT METHOD	program MF	compiled	none: the statement is not of this unit
+in an independent segment	EXIT METHOD	program MF	Java	none: the statement is not of this unit
+in an independent segment	EXIT METHOD	method MF	run	CTL-404
+in an independent segment	EXIT METHOD	method MF	compiled	CTL-404
+in an independent segment	EXIT METHOD	method MF	Java	CTL-404: refused, as today
+in an independent segment	the end of the program	program MF	run	CTL-406: the end is GOBACK for the frame, CTL-402
+in an independent segment	the end of the program	program MF	compiled	CTL-406: the end is GOBACK for the frame, CTL-402
+in an independent segment	the end of the program	program MF	Java	CTL-406: the end is GOBACK for the frame, CTL-402
+in an independent segment	the end of the program	method MF	run	CTL-406: the end is GOBACK for the frame, CTL-402
+in an independent segment	the end of the program	method MF	compiled	CTL-406: the end is GOBACK for the frame, CTL-402
+in an independent segment	the end of the program	method MF	Java	CTL-404: refused, as today
+in an independent segment	STOP RUN in the second call	program MF	run	CTL-406, CTL-407
+in an independent segment	STOP RUN in the second call	program MF	compiled	CTL-406, CTL-407
+in an independent segment	STOP RUN in the second call	program MF	Java	CTL-406, CTL-407
+in an independent segment	STOP RUN in the second call	method MF	run	CTL-404, CTL-407
+in an independent segment	STOP RUN in the second call	method MF	compiled	CTL-404, CTL-407
+in an independent segment	STOP RUN in the second call	method MF	Java	CTL-404: refused, as today
+in an independent segment	an error with USE in the third call	program MF	run	CTL-406, CTL-408
+in an independent segment	an error with USE in the third call	program MF	compiled	CTL-406, CTL-408
+in an independent segment	an error with USE in the third call	program MF	Java	CTL-406, CTL-408
+in an independent segment	an error with USE in the third call	method MF	run	CTL-404: the frame of a method is kept as that of a program; the way it ends is CTL-408
+in an independent segment	an error with USE in the third call	method MF	compiled	CTL-404: the frame of a method is kept as that of a program; the way it ends is CTL-408
+in an independent segment	an error with USE in the third call	method MF	Java	CTL-404: refused, as today
+in an independent segment	CALL and CANCEL of another program	program MF	run	CTL-406
+in an independent segment	CALL and CANCEL of another program	program MF	compiled	CTL-406
+in an independent segment	CALL and CANCEL of another program	program MF	Java	CTL-406
+in an independent segment	CALL and CANCEL of another program	method MF	run	CTL-404: the frame of a method is kept as that of a program; the way it ends is CTL-402
+in an independent segment	CALL and CANCEL of another program	method MF	compiled	CTL-404: the frame of a method is kept as that of a program; the way it ends is CTL-402
+in an independent segment	CALL and CANCEL of another program	method MF	Java	CTL-404: refused, as today
+in an independent segment, performed twice	GOBACK	program MF	run	CTL-406
+in an independent segment, performed twice	GOBACK	program MF	compiled	CTL-406
+in an independent segment, performed twice	GOBACK	program MF	Java	CTL-406
+in an independent segment, performed twice	GOBACK	method MF	run	CTL-404
+in an independent segment, performed twice	GOBACK	method MF	compiled	CTL-404
+in an independent segment, performed twice	GOBACK	method MF	Java	CTL-404: refused, as today
+in an independent segment, performed twice	EXIT PROGRAM	program MF	run	CTL-406
+in an independent segment, performed twice	EXIT PROGRAM	program MF	compiled	CTL-406
+in an independent segment, performed twice	EXIT PROGRAM	program MF	Java	CTL-406
+in an independent segment, performed twice	EXIT PROGRAM	method MF	run	none: the statement is not of this unit
+in an independent segment, performed twice	EXIT PROGRAM	method MF	compiled	none: the statement is not of this unit
+in an independent segment, performed twice	EXIT PROGRAM	method MF	Java	CTL-404: refused, as today
+in an independent segment, performed twice	EXIT METHOD	program MF	run	none: the statement is not of this unit
+in an independent segment, performed twice	EXIT METHOD	program MF	compiled	none: the statement is not of this unit
+in an independent segment, performed twice	EXIT METHOD	program MF	Java	none: the statement is not of this unit
+in an independent segment, performed twice	EXIT METHOD	method MF	run	CTL-404
+in an independent segment, performed twice	EXIT METHOD	method MF	compiled	CTL-404
+in an independent segment, performed twice	EXIT METHOD	method MF	Java	CTL-404: refused, as today
+in an independent segment, performed twice	the end of the program	program MF	run	CTL-406: the end is GOBACK for the frame, CTL-402
+in an independent segment, performed twice	the end of the program	program MF	compiled	CTL-406: the end is GOBACK for the frame, CTL-402
+in an independent segment, performed twice	the end of the program	program MF	Java	CTL-406: the end is GOBACK for the frame, CTL-402
+in an independent segment, performed twice	the end of the program	method MF	run	CTL-406: the end is GOBACK for the frame, CTL-402
+in an independent segment, performed twice	the end of the program	method MF	compiled	CTL-406: the end is GOBACK for the frame, CTL-402
+in an independent segment, performed twice	the end of the program	method MF	Java	CTL-404: refused, as today
+in an independent segment, performed twice	STOP RUN in the second call	program MF	run	CTL-406, CTL-407
+in an independent segment, performed twice	STOP RUN in the second call	program MF	compiled	CTL-406, CTL-407
+in an independent segment, performed twice	STOP RUN in the second call	program MF	Java	CTL-406, CTL-407
+in an independent segment, performed twice	STOP RUN in the second call	method MF	run	CTL-404, CTL-407
+in an independent segment, performed twice	STOP RUN in the second call	method MF	compiled	CTL-404, CTL-407
+in an independent segment, performed twice	STOP RUN in the second call	method MF	Java	CTL-404: refused, as today
+in an independent segment, performed twice	an error with USE in the third call	program MF	run	CTL-406, CTL-408
+in an independent segment, performed twice	an error with USE in the third call	program MF	compiled	CTL-406, CTL-408
+in an independent segment, performed twice	an error with USE in the third call	program MF	Java	CTL-406, CTL-408
+in an independent segment, performed twice	an error with USE in the third call	method MF	run	CTL-404: the frame of a method is kept as that of a program; the way it ends is CTL-408
+in an independent segment, performed twice	an error with USE in the third call	method MF	compiled	CTL-404: the frame of a method is kept as that of a program; the way it ends is CTL-408
+in an independent segment, performed twice	an error with USE in the third call	method MF	Java	CTL-404: refused, as today
+in an independent segment, performed twice	CALL and CANCEL of another program	program MF	run	CTL-406
+in an independent segment, performed twice	CALL and CANCEL of another program	program MF	compiled	CTL-406
+in an independent segment, performed twice	CALL and CANCEL of another program	program MF	Java	CTL-406
+in an independent segment, performed twice	CALL and CANCEL of another program	method MF	run	CTL-404: the frame of a method is kept as that of a program; the way it ends is CTL-402
+in an independent segment, performed twice	CALL and CANCEL of another program	method MF	compiled	CTL-404: the frame of a method is kept as that of a program; the way it ends is CTL-402
+in an independent segment, performed twice	CALL and CANCEL of another program	method MF	Java	CTL-404: refused, as today
+any	called again after it came back	program MF	run, compiled, Java	CTL-405
+any	called again after it came back	method MF	run, compiled	CTL-404
+any	called again after it came back	function MF	run, compiled	MUF-076: as before
+any	CANCEL of the program itself	program MF	run, compiled, Java	CTL-409
+GLOBAL USE procedure	contained program	program MF	run, compiled, Java	CTL-408
+any	EXEC CICS LINK, ABEND	program MF	run, compiled	CTL-410
+any	EXEC CICS	program MF	Java	none: Java refuses EXEC CICS
+ALTER	RECURSIVE	program IBM	run, compiled, Java, check --json --for	CTL-411
+ALTER	no RECURSIVE	program IBM	run, compiled, Java	CTL-412
+ALTER	method	method IBM	run, compiled, Java	CTL-413
+GO TO without a name, no ALTER	RECURSIVE	program IBM	run, compiled, Java	CTL-414: not yet
+ALTER	THREAD	program IBM	all	none: a program with THREAD needs RECURSIVE (LR 6.4 p. 103), CTL-411
+ALTER	recursion	GC, RM, ISO1985	all	none: RECURSIVE is refused there (run.recursion none, not-supported)
+ALTER	graph, lint	all	graph, lint	none: the flow has each target of ALTER for every call (flow.rs), which holds for each of them

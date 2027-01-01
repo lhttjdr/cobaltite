@@ -2,7 +2,8 @@
 id: T1152
 title: Micro Focus: EXEC of a text-name (STR-197, 198)
 short: MF：EXEC 文本名
-state: todo
+state: blocked
+wait_reason: "暂停：先做更急的，按优先级轮到时接着做"
 priority: medium
 size: S
 estimate_h: 3

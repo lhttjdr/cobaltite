@@ -12,9 +12,9 @@ The author of the code takes these words; the example was run (`T1379-logs/guide
 
 2. The bullet on the host variable (en line 304) becomes:
 
-- en: No page tells what the host variable has after such a NULL. The run goes on after the `FETCH`, and ends where a program of the run uses the item before it has another value: `D is used, but what is in it is not known, as it comes from a NULL without an indicator`. This is so with `run`, compiled and in Java, also where the item was moved on or passed to another program. `SELECT INTO` of such a NULL is refused, as its page does not tell of it.
-- zh: 没有页面说明取到这样的 NULL 之后宿主变量的内容。`FETCH` 之后运行继续；如果某个程序在该项得到新值之前使用它，运行在那里结束：`D is used, but what is in it is not known, as it comes from a NULL without an indicator`。`run`、编译后的程序和 Java 都是如此，该项被 MOVE 到别处或传给其他程序时也一样。`SELECT INTO` 取到这样的 NULL 时被拒绝，因为它的页面没有提到。
-- ja: そのような NULL の後にホスト変数が何を持つかを示すページはありません。実行は `FETCH` の後も続き、項目が別の値を得る前にどれかのプログラムがそれを使うと、そこで終わります：`D is used, but what is in it is not known, as it comes from a NULL without an indicator`。`run`、コンパイルしたプログラム、Java のどれでも同じで、項目を MOVE した先や、渡した先のプログラムでも同じです。`SELECT INTO` のそのような NULL は、ページが述べていないため拒否します。
+- en: No page tells what the host variable has after such a NULL. The run goes on after the `FETCH`, and ends where a program of the run uses the item before it has another value: `D is used, but what is in it is not known, as it comes from a NULL without an indicator`. With `run` and compiled this is also so for an item to which it was moved, and in a program which got it. Java ends earlier, not yet otherwise: at a `MOVE` or `STRING` of the item, at a `CALL` which passes it to a program that uses it, when a program which got the NULL into its parameter comes back, and where a known part of the item is used. `SELECT INTO` of such a NULL is refused, as its page does not tell of it.
+- zh: 没有页面说明取到这样的 NULL 之后宿主变量的内容。`FETCH` 之后运行继续；如果某个程序在该项得到新值之前使用它，运行在那里结束：`D is used, but what is in it is not known, as it comes from a NULL without an indicator`。使用 `run` 和编译后的程序时，对接收了该项内容的其他项以及得到该项的其他程序也是如此。Java 目前结束得更早：在对该项执行 `MOVE` 或 `STRING` 时，在 `CALL` 把它传给会使用它的程序时，在把 NULL 取到参数中的程序返回时，以及在使用该项中已知的部分时。`SELECT INTO` 取到这样的 NULL 时被拒绝，因为它的页面没有提到。
+- ja: そのような NULL の後にホスト変数が何を持つかを示すページはありません。実行は `FETCH` の後も続き、項目が別の値を得る前にどれかのプログラムがそれを使うと、そこで終わります：`D is used, but what is in it is not known, as it comes from a NULL without an indicator`。`run` とコンパイルしたプログラムでは、項目を移した先の項目や、項目を受け取ったプログラムでも同じです。Java は今のところもっと早く終わります：項目の `MOVE` か `STRING`、項目を使うプログラムに渡す `CALL`、NULL をパラメーターに取り出したプログラムからの戻り、項目の分かっている部分の使用のところです。`SELECT INTO` のそのような NULL は、ページが述べていないため拒否します。
 
 3. In "Who is affected" the row "Fetches a NULL without an indicator, interpreted or in Java" stays; two rows come behind it:
 
@@ -41,6 +41,41 @@ Source and answers: `T1379-logs/PRICE.cbl`, `T1379-logs/answers.toml`.
 
 6. "Tests": the names of the new tests; `a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157` stays there, turned round.
 
+## The exit status and other places where the runtime reads (slice C)
+
+1. `docs/using/input/openesql.md`, "Who is affected", one row more behind the two of point 3:
+
+- en: `| Ends the first program with `GOBACK RETURNING` or `GIVING` of an item which got such a NULL, with `run` | The value which the item had before was the exit status, without a word | The run ends there with "is used, but what is in it is not known", and the status 3 | Move a value to the item where `SQLSTATE` is `22002`, or add an indicator |`
+- zh: `| 用 `run` 时，第一个程序以 `GOBACK RETURNING` 或 `GIVING` 结束，而该项取到了这样的 NULL | 退出状态是该项之前的值，没有任何提示 | 运行在那里结束，消息为 "is used, but what is in it is not known"，状态为 3 | `SQLSTATE` 为 `22002` 时给该项赋值，或加上指示变量 |`
+- ja: `| `run` で、最初のプログラムが、そのような NULL を受け取った項目の `GOBACK RETURNING` か `GIVING` で終わる | 項目の前の値が終了状態になり、何も表示されない | そこで実行が終わり、メッセージは "is used, but what is in it is not known"、状態は 3 | `SQLSTATE` が `22002` のときに項目へ値を入れるか、標識変数を加える |`
+
+2. `docs/using/input/sqlca.md`, "Programs whose numbers and texts change" (Pro\*COBOL), three rows behind the one of UNSAFE_NULL (en line 337):
+
+- en: `| ends the first program with `GOBACK RETURNING` or `GIVING` of an item which got a NULL without an indicator with UNSAFE_NULL=YES, with `run` | the exit status was the value which the item had before | the run ends there with a message, and the status is 3 | Use an indicator, or `NVL` in the query, or give the item a value |`
+- en: `| is compiled, and has such an item, or an SQLERRD which is not known, as LINE, COLUMN, SIZE, colour or TIME-OUT of the screen | the old value was used | it ends there | The same |`
+- en: `| passes RETURN-CODE by reference to a program which gets such a NULL into it, and then looks at RETURN-CODE, with `run` | it stopped | RETURN-CODE has the code of the program called, as it is given back after the CALL | Nothing |`
+- zh: `| 用 `run` 时，第一个程序以 `GOBACK RETURNING` 或 `GIVING` 结束，而该项在 UNSAFE_NULL=YES 时取到了没有指示变量的 NULL | 退出状态是该项之前的值 | 运行在那里结束并给出消息，状态为 3 | 使用指示变量，或在查询中使用 `NVL`，或给该项赋值 |`
+- zh: `| 已编译，并把这样的项或内容未知的 SQLERRD 用作屏幕的 LINE、COLUMN、SIZE、颜色或 TIME-OUT | 使用了旧值 | 在那里结束 | 同上 |`
+- zh: `| 用 `run` 时，把 RETURN-CODE 按引用传给一个把这样的 NULL 取入其中的程序，然后查看 RETURN-CODE | 运行停止 | RETURN-CODE 是被调用程序的返回码，因为它在 CALL 之后返回 | 无 |`
+- ja: `| `run` で、UNSAFE_NULL=YES のとき標識変数なしに NULL を受け取った項目の `GOBACK RETURNING` か `GIVING` で最初のプログラムが終わる | 項目の前の値が終了状態になった | そこでメッセージとともに実行が終わり、状態は 3 | 標識変数か、問い合わせの `NVL` を使う。または項目に値を入れる |`
+- ja: `| コンパイルして、そのような項目か、内容の分からない SQLERRD を、画面の LINE、COLUMN、SIZE、色、TIME-OUT に使う | 古い値が使われた | そこで終わる | 同じ |`
+- ja: `| `run` で、そのような NULL を受け取るプログラムに RETURN-CODE を参照で渡し、その後 RETURN-CODE を見る | 実行が止まった | RETURN-CODE は、CALL の後に戻される、呼び出されたプログラムのコード | なし |`
+
+3. `docs/using/status.md`, one line at the end of its list "Not affected" (en, zh, ja): an item which is not known, as after a NULL without an indicator, ends the run with status 3 where it is given back.
+
+### Code
+
+| File | Change |
+| --- | --- |
+| `crates/cobaltite-interp/src/lib.rs`, end of `run_at` | behind the `match self.given`, before `self.number(&area)`: `self.check_known(&[&area]).map_err(\|p\| p.at(id, &ended_at))?`. One look for both arms; `check_all` in the arm of RETURN-CODE stays, as it asks for undefined bytes only |
+| the same, `given_back`, behind `if let Some(given)` | `self.check_known(&[return_code])?` |
+| the same, where a program came back: the two arms `None` of `match left.returning` | `self.defines(&range)` in place of `self.undefined.defines(range.clone())` |
+| `crates/cobaltite-llvm/src/emit.rs`, `End::Leave`, `has_area`, `given` is `None`, before `self.source(...)` | `self.check_known(&[&programs[program].return_code])` |
+| the same, behind the `memmove` of RETURN-CODE for a CALL without RETURNING (`is_same_number`) | `self.knows(&at, &from.size.to_string())` |
+| `crates/cobaltite-llvm/src/emit/cics.rs`, `cics_locator` | `Entry::Number`: `self.check_known(&unknown::expression_uses(n))` first. `Entry::Place`, if not `with_numbers`: `check_known` of `place_uses(p)` without its last |
+
+`T1379-logs/trial2.patch` is the tree with which the rows ran; its `MUT` switches are for the controls and do not go into the code.
+
 ## docs/using/input/sql.md, table "These fields can be not known" (en, zh, ja)
 
 One row more: OpenESQL, `SQLERRD(3)`, -19425: a NULL without an indicator in a `FETCH` with `ANSI92ENTRY`. And one: OpenESQL, `SQLERRMC`, `SQLERRML`, -19519: a `FETCH` of a cursor which is not open, with `ANSI92ENTRY`.
@@ -50,6 +85,10 @@ One row more: OpenESQL, `SQLERRD(3)`, -19425: a NULL without an indicator in a `
 - NULL: wyi1742952484157 (`FETCH`; 9.0: heq1743705265507) has the SQLCODE, the SQLSTATE and `SQLWARN2`. The text of -19425, "NULL value returned but no indicator variable supplied", is in the SQLCODE table of `dbdata.htm`, column Message, of Server Express 2.0 and 4.0 SP2 (`classic`, Japanese); the same table of 12.0 (hqm1742952528237) and of Server Express 5.1 has no line for it.
 - Searched without result: what the host variable has then, and a NULL in `SELECT INTO` (ahi1742952516498): all pages of 12.0 with "null" or "indicator"; all `db*.htm` of Server Express 2.0 and 4.0 SP2 (`classic`), Net Express 5.0 and 5.1 WP1, with `dbhost.htm` ("Indicator Variables", "Null Values"). Their examples use an indicator, or only insert.
 - The web, five queries in English, Japanese and Chinese ("OpenESQL FETCH null value host variable without indicator variable contents", the text of -19425 in quotes, "OpenESQL SELECT INTO NULL no indicator variable SQLSTATE 22002", and the same in Japanese and Chinese): Yahoo! JAPAN gave copies of the pages above (`SE/books/dbdata.htm`, `SE50/dbhost.htm`, `HRDBRHESQL0I`) and pages of other vendors. Bing gave nothing on the subject to a script, DuckDuckGo asked for a check, which was not passed. Without a browser: the one of the agents did not start.
+
+## The programs of the rows
+
+`T1379-logs/null_cases.txt` has them in the form of `apps/cobaltite-cli/tests/library/mod.rs`; it goes to `apps/cobaltite-cli/tests/openesql_null_cases.txt`, and a test like `order_of_bytes_behind_an_sqlda` runs it. The harness of openesql_sqlda.rs needs one more thing: `java stops` with `--- java` and `--- java out`, and `--- java` beside `java yes` (the words of Java). ONI-031 to 034 are tests of their own: ODBC, check and graph, the LLVM IR (`T1379-logs/em.py` has its programs), the guide. So are ONI-050, where `run` and a compiled program differ, and the ACCEPT of a field TO E1(N) of ONI-053, whose output has a dump of the screen (`T1379-logs/sweep.py`: `q-prepare`, `q-immediate`, `t-section-to`, `t-section-to-untouched`). The harness has to compare the exit status too, 3 where a case is told: ONI-038 ends with 7 today, which is no success either. A row has `java no` where one of its programs is refused in Java or ends earlier there.
 
 ## Places which tell the state before (P9)
 
@@ -61,6 +100,7 @@ One row more: OpenESQL, `SQLERRD(3)`, -19425: a NULL without an indicator in a `
 | the ODBC test `null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157` | `SQLERRMC` displayed too (ONI-031) |
 | `design/cases/opentp1-openesql.tsv` OES-024 | compiled `yes` with the test turned round (now `read`) |
 | `crates/cobaltite-ir/src/unknown.rs` | head of the file (lines 24 to 26) and the doc of `can_arise`: "..., and those which get a NULL without an indicator in a FETCH of OpenESQL (wyi1742952484157)" |
+| `design/unknown-contents.md:33`, `:280`, `design/opentp1-openesql.md:57`, `design/procobol-runtime.md:104` | changed with the design |
 | `crates/cobaltite-native/src/sql.rs:209` | the comment: "What `cobaltite_ir::unknown::can_arise` does not tell, as the rest of a VARRAW (USQ078): the code could not tell the program which looks at it." The refusal stays for that |
 | `crates/cobaltite-description/src/sql/open_esql_errors.rs` and `CobolSql.java:10311` | `message` in place of `message_not_known`, with the page and year; the words of `SQLERRD(3)` stay |
 | `crates/cobaltite-description/src/sql.rs:87`, doc of `mark_not_known` | "and the host variables which a block of PL/SQL leaves undefined, or which get a NULL without an indicator" |

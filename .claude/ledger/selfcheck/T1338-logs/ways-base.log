@@ -1,0 +1,1521 @@
+pool-run: took i-020bc103dc1d38239: emptiest of 3: load 65 of 96, 2 runs
+pool-run: t1338 starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 29.72s
+add__00	run	33 002000000                    00|
+add__00	compiled	33 002000000                    00|
+add__00	check	
+add__00	java	33 002000000                    00|
+add__01	run	33 002000000                    00|
+add__01	compiled	33 002000000                    00|
+add__01	check	
+add__01	java	33 002000000                    00|
+add__02	run	33 002000000                    00|
+add__02	compiled	33 002000000                    00|
+add__02	check	
+add__02	java	33 002000000                    00|
+add__03	run	33 002000000                    00|
+add__03	compiled	33 002000000                    00|
+add__03	check	
+add__03	java	33 002000000                    00|
+add__04	run	33 002000000                    00|
+add__04	compiled	33 002000000                    00|
+add__04	check	
+add__04	java	33 002000000                    00|
+add__05	run	33 002000000                    00|
+add__05	compiled	33 002000000                    00|
+add__05	check	
+add__05	java	33 002000000                    00|
+add__06	run	33 002000000                    00|
+add__06	compiled	33 002000000                    00|
+add__06	check	
+add__06	java	33 002000000                    00|
+add__07	run	33 002000000                    00|
+add__07	compiled	33 002000000                    00|
+add__07	check	
+add__07	java	33 002000000                    00|
+add__08	run	33 002000000                    00|
+add__08	compiled	33 002000000                    00|
+add__08	check	
+add__08	java	33 002000000                    00|
+add__09	run	33 002000000                    00|
+add__09	compiled	33 002000000                    00|
+add__09	check	
+add__09	java	' ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+add__10	run	33 002000000                    00|
+add__10	compiled	33 002000000                    00|
+add__10	check	
+add__10	java	33 002000000                    00|
+add__11	run	33 002000000                    00|
+add__11	compiled	33 002000000                    00|
+add__11	check	
+add__11	java	33 002000000                    00|
+add__12	run	33 002000000                    00|
+add__12	compiled	33 002000000                    00|
+add__12	check	
+add__12	java	33 002000000                    00|
+add__13	run	33 002000000                    00|
+add__13	compiled	33 002000000                    00|
+add__13	check	
+add__13	java	33 002000000                    00|
+add__14	run	33 002000000                    00|
+add__14	compiled	33 002000000                    00|
+add__14	check	
+add__14	java	33 002000000                    00|
+add__15	run	33 002000000                    00|
+add__15	compiled	33 002000000                    00|
+add__15	check	
+add__15	java	33 002000000                    00|
+add__16	run	33 002000000                    00|
+add__16	compiled	33 002000000                    00|
+add__16	check	
+add__16	java	33 002000000                    00|
+add__17	run	33 002000000                    00|
+add__17	compiled	33 002000000                    00|
+add__17	check	
+add__17	java	33 002000000                    00|
+compute__00	run	55 000050000                    00|
+compute__00	compiled	55 000050000                    00|
+compute__00	check	
+compute__00	java	55 000050000                    00|
+compute__01	run	55 000050000                    00|
+compute__01	compiled	55 000050000                    00|
+compute__01	check	
+compute__01	java	55 000050000                    00|
+compute__02	run	55 000050000                    00|
+compute__02	compiled	55 000050000                    00|
+compute__02	check	
+compute__02	java	55 000050000                    00|
+compute__03	run	55 000050000                    00|
+compute__03	compiled	55 000050000                    00|
+compute__03	check	
+compute__03	java	55 000050000                    00|
+compute__04	run	55 000050000                    00|
+compute__04	compiled	55 000050000                    00|
+compute__04	check	
+compute__04	java	55 000050000                    00|
+compute__05	run	55 000050000                    00|
+compute__05	compiled	55 000050000                    00|
+compute__05	check	
+compute__05	java	55 000050000                    00|
+compute__06	run	55 000050000                    00|
+compute__06	compiled	55 000050000                    00|
+compute__06	check	
+compute__06	java	55 000050000                    00|
+compute__07	run	55 000050000                    00|
+compute__07	compiled	55 000050000                    00|
+compute__07	check	
+compute__07	java	55 000050000                    00|
+compute__08	run	55 000050000                    00|
+compute__08	compiled	55 000050000                    00|
+compute__08	check	
+compute__08	java	55 000050000                    00|
+compute__09	run	55 000050000                    00|
+compute__09	compiled	55 000050000                    00|
+compute__09	check	
+compute__09	java	' ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+compute__10	run	55 000050000                    00|
+compute__10	compiled	55 000050000                    00|
+compute__10	check	
+compute__10	java	55 000050000                    00|
+compute__11	run	55 000050000                    00|
+compute__11	compiled	55 000050000                    00|
+compute__11	check	
+compute__11	java	55 000050000                    00|
+compute__12	run	55 000050000                    00|
+compute__12	compiled	55 000050000                    00|
+compute__12	check	
+compute__12	java	55 000050000                    00|
+compute__13	run	55 000050000                    00|
+compute__13	compiled	55 000050000                    00|
+compute__13	check	
+compute__13	java	55 000050000                    00|
+compute__14	run	55 000050000                    00|
+compute__14	compiled	55 000050000                    00|
+compute__14	check	
+compute__14	java	55 000050000                    00|
+compute__15	run	55 000050000                    00|
+compute__15	compiled	55 000050000                    00|
+compute__15	check	
+compute__15	java	55 000050000                    00|
+compute__16	run	55 000050000                    00|
+compute__16	compiled	55 000050000                    00|
+compute__16	check	
+compute__16	java	55 000050000                    00|
+compute__17	run	55 000050000                    00|
+compute__17	compiled	55 000050000                    00|
+compute__17	check	
+compute__17	java	55 000050000                    00|
+divide__00	run	33 001000000                    00|
+divide__00	compiled	33 001000000                    00|
+divide__00	check	
+divide__00	java	33 001000000                    00|
+divide__01	run	33 001000000                    00|
+divide__01	compiled	33 001000000                    00|
+divide__01	check	
+divide__01	java	33 001000000                    00|
+divide__02	run	33 001000000                    00|
+divide__02	compiled	33 001000000                    00|
+divide__02	check	
+divide__02	java	33 001000000                    00|
+divide__03	run	33 001000000                    00|
+divide__03	compiled	33 001000000                    00|
+divide__03	check	
+divide__03	java	33 001000000                    00|
+divide__04	run	33 001000000                    00|
+divide__04	compiled	33 001000000                    00|
+divide__04	check	
+divide__04	java	33 001000000                    00|
+divide__05	run	33 001000000                    00|
+divide__05	compiled	33 001000000                    00|
+divide__05	check	
+divide__05	java	33 001000000                    00|
+divide__06	run	33 001000000                    00|
+divide__06	compiled	33 001000000                    00|
+divide__06	check	
+divide__06	java	33 001000000                    00|
+divide__07	run	33 001000000                    00|
+divide__07	compiled	33 001000000                    00|
+divide__07	check	
+divide__07	java	33 001000000                    00|
+divide__08	run	33 001000000                    00|
+divide__08	compiled	33 001000000                    00|
+divide__08	check	
+divide__08	java	33 001000000                    00|
+divide__09	run	33 001000000                    00|
+divide__09	compiled	33 001000000                    00|
+divide__09	check	
+divide__09	java	' ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+divide__10	run	33 001000000                    00|
+divide__10	compiled	33 001000000                    00|
+divide__10	check	
+divide__10	java	33 001000000                    00|
+divide__11	run	33 001000000                    00|
+divide__11	compiled	33 001000000                    00|
+divide__11	check	
+divide__11	java	33 001000000                    00|
+divide__12	run	33 001000000                    00|
+divide__12	compiled	33 001000000                    00|
+divide__12	check	
+divide__12	java	33 001000000                    00|
+divide__13	run	33 001000000                    00|
+divide__13	compiled	33 001000000                    00|
+divide__13	check	
+divide__13	java	33 001000000                    00|
+divide__14	run	33 001000000                    00|
+divide__14	compiled	33 001000000                    00|
+divide__14	check	
+divide__14	java	33 001000000                    00|
+divide__15	run	33 001000000                    00|
+divide__15	compiled	33 001000000                    00|
+divide__15	check	
+divide__15	java	33 001000000                    00|
+divide__16	run	33 001000000                    00|
+divide__16	compiled	33 001000000                    00|
+divide__16	check	
+divide__16	java	33 001000000                    00|
+divide__17	run	33 001000000                    00|
+divide__17	compiled	33 001000000                    00|
+divide__17	check	
+divide__17	java	33 001000000                    00|
+function__00	run	/home/ubuntu/t/dz/sw/function__00.cbl:32:17: not supported yet: the function CHANGE can change the operand A beside it; MOVE its result to an item in a statement before, and use the item|
+function__00	compiled	/home/ubuntu/t/dz/sw/function__00.cbl:32:17: not supported yet: the function CHANGE can change the operand A beside it; MOVE its result to an item in a statement before, and use the item|
+function__00	check	
+function__00	java	/home/ubuntu/t/dz/sw/function__00.cbl:32:17: not supported yet: the function CHANGE can change the operand A beside it; MOVE its result to an item in a statement before, and use the item|
+function__01	run	/home/ubuntu/t/dz/sw/function__01.cbl:33:17: not supported yet: the function CHANGE can change the operand B beside it; MOVE its result to an item in a statement before, and use the item|
+function__01	compiled	/home/ubuntu/t/dz/sw/function__01.cbl:33:17: not supported yet: the function CHANGE can change the operand B beside it; MOVE its result to an item in a statement before, and use the item|
+function__01	check	
+function__01	java	/home/ubuntu/t/dz/sw/function__01.cbl:33:17: not supported yet: the function CHANGE can change the operand B beside it; MOVE its result to an item in a statement before, and use the item|
+function__02	run	/home/ubuntu/t/dz/sw/function__02.cbl:35:17: not supported yet: the function CHANGE can change the operand B1 beside it; MOVE its result to an item in a statement before, and use the item|
+function__02	compiled	/home/ubuntu/t/dz/sw/function__02.cbl:35:17: not supported yet: the function CHANGE can change the operand B1 beside it; MOVE its result to an item in a statement before, and use the item|
+function__02	check	
+function__02	java	/home/ubuntu/t/dz/sw/function__02.cbl:35:17: not supported yet: the function CHANGE can change the operand B1 beside it; MOVE its result to an item in a statement before, and use the item|
+function__03	run	/home/ubuntu/t/dz/sw/function__03.cbl:35:17: not supported yet: the function CHANGE can change the operand B beside it; MOVE its result to an item in a statement before, and use the item|
+function__03	compiled	/home/ubuntu/t/dz/sw/function__03.cbl:35:17: not supported yet: the function CHANGE can change the operand B beside it; MOVE its result to an item in a statement before, and use the item|
+function__03	check	
+function__03	java	/home/ubuntu/t/dz/sw/function__03.cbl:35:17: not supported yet: the function CHANGE can change the operand B beside it; MOVE its result to an item in a statement before, and use the item|
+function__04	run	/home/ubuntu/t/dz/sw/function__04.cbl:41:30: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+function__04	compiled	/home/ubuntu/t/dz/sw/function__04.cbl:41:30: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+function__04	check	"id":"check.unsupported.feature" 
+function__04	java	/home/ubuntu/t/dz/sw/function__04.cbl:41:30: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+function__05	run	/home/ubuntu/t/dz/sw/function__05.cbl:43:30: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+function__05	compiled	/home/ubuntu/t/dz/sw/function__05.cbl:43:30: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+function__05	check	"id":"check.unsupported.feature" 
+function__05	java	/home/ubuntu/t/dz/sw/function__05.cbl:43:30: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+function__06	run	/home/ubuntu/t/dz/sw/function__06.cbl:43:30: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+function__06	compiled	/home/ubuntu/t/dz/sw/function__06.cbl:43:30: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+function__06	check	"id":"check.unsupported.feature" 
+function__06	java	/home/ubuntu/t/dz/sw/function__06.cbl:43:30: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+function__08	run	/home/ubuntu/t/dz/sw/function__08.cbl:41:29: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that|
+function__08	compiled	/home/ubuntu/t/dz/sw/function__08.cbl:41:29: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that|
+function__08	check	"id":"check.unsupported.feature" 
+function__08	java	/home/ubuntu/t/dz/sw/function__08.cbl:41:29: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that|
+function__09	run	/home/ubuntu/t/dz/sw/function__09.cbl:52:29: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+function__09	compiled	/home/ubuntu/t/dz/sw/function__09.cbl:52:29: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+function__09	check	"id":"check.unsupported.feature" 
+function__09	java	/home/ubuntu/t/dz/sw/function__09.cbl:52:29: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+function__10	run	/home/ubuntu/t/dz/sw/function__10.cbl:40:29: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+function__10	compiled	/home/ubuntu/t/dz/sw/function__10.cbl:40:29: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+function__10	check	"id":"check.unsupported.feature" 
+function__10	java	/home/ubuntu/t/dz/sw/function__10.cbl:40:29: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+function__11	run	/home/ubuntu/t/dz/sw/function__11.cbl:40:29: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+function__11	compiled	/home/ubuntu/t/dz/sw/function__11.cbl:40:29: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+function__11	check	"id":"check.unsupported.feature" 
+function__11	java	/home/ubuntu/t/dz/sw/function__11.cbl:40:29: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+function__12	run	/home/ubuntu/t/dz/sw/function__12.cbl:42:29: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that|
+function__12	compiled	/home/ubuntu/t/dz/sw/function__12.cbl:42:29: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that|
+function__12	check	"id":"check.unsupported.feature" 
+function__12	java	/home/ubuntu/t/dz/sw/function__12.cbl:42:29: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that|
+function__13	run	/home/ubuntu/t/dz/sw/function__13.cbl:42:29: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that|
+function__13	compiled	/home/ubuntu/t/dz/sw/function__13.cbl:42:29: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that|
+function__13	check	"id":"check.unsupported.feature" 
+function__13	java	/home/ubuntu/t/dz/sw/function__13.cbl:42:29: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that|
+function__14	run	/home/ubuntu/t/dz/sw/function__14.cbl:42:29: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that|
+function__14	compiled	/home/ubuntu/t/dz/sw/function__14.cbl:42:29: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that|
+function__14	check	"id":"check.unsupported.feature" 
+function__14	java	/home/ubuntu/t/dz/sw/function__14.cbl:42:29: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that|
+function__15	run	/home/ubuntu/t/dz/sw/function__15.cbl:46:29: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+function__15	compiled	/home/ubuntu/t/dz/sw/function__15.cbl:46:29: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+function__15	check	"id":"check.unsupported.feature" 
+function__15	java	/home/ubuntu/t/dz/sw/function__15.cbl:46:29: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+function__16	run	/home/ubuntu/t/dz/sw/function__16.cbl:46:29: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+function__16	compiled	/home/ubuntu/t/dz/sw/function__16.cbl:46:29: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+function__16	check	"id":"check.unsupported.feature" 
+function__16	java	/home/ubuntu/t/dz/sw/function__16.cbl:46:29: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+function__17	run	/home/ubuntu/t/dz/sw/function__17.cbl:35:17: not supported yet: the function CHANGE can change the operand B beside it; MOVE its result to an item in a statement before, and use the item|
+function__17	compiled	/home/ubuntu/t/dz/sw/function__17.cbl:35:17: not supported yet: the function CHANGE can change the operand B beside it; MOVE its result to an item in a statement before, and use the item|
+function__17	check	
+function__17	java	/home/ubuntu/t/dz/sw/function__17.cbl:35:17: not supported yet: the function CHANGE can change the operand B beside it; MOVE its result to an item in a statement before, and use the item|
+functionpass__00	run	/home/ubuntu/t/dz/sw/functionpass__00.cbl:32:23: not supported yet: the function CHANGE can change the receiver A, which is an operand too; MOVE its result to an item in a statement before, and use the item|
+functionpass__00	compiled	/home/ubuntu/t/dz/sw/functionpass__00.cbl:32:23: not supported yet: the function CHANGE can change the receiver A, which is an operand too; MOVE its result to an item in a statement before, and use the item|
+functionpass__00	check	
+functionpass__00	java	/home/ubuntu/t/dz/sw/functionpass__00.cbl:32:23: not supported yet: the function CHANGE can change the receiver A, which is an operand too; MOVE its result to an item in a statement before, and use the item|
+functionpass__01	run	/home/ubuntu/t/dz/sw/functionpass__01.cbl:33:23: not supported yet: the function CHANGE can change the receiver B, which is an operand too; MOVE its result to an item in a statement before, and use the item|
+functionpass__01	compiled	/home/ubuntu/t/dz/sw/functionpass__01.cbl:33:23: not supported yet: the function CHANGE can change the receiver B, which is an operand too; MOVE its result to an item in a statement before, and use the item|
+functionpass__01	check	
+functionpass__01	java	/home/ubuntu/t/dz/sw/functionpass__01.cbl:33:23: not supported yet: the function CHANGE can change the receiver B, which is an operand too; MOVE its result to an item in a statement before, and use the item|
+functionpass__02	run	/home/ubuntu/t/dz/sw/functionpass__02.cbl:35:23: not supported yet: the function CHANGE can change the receiver B1, which is an operand too; MOVE its result to an item in a statement before, and use the item|
+functionpass__02	compiled	/home/ubuntu/t/dz/sw/functionpass__02.cbl:35:23: not supported yet: the function CHANGE can change the receiver B1, which is an operand too; MOVE its result to an item in a statement before, and use the item|
+functionpass__02	check	
+functionpass__02	java	/home/ubuntu/t/dz/sw/functionpass__02.cbl:35:23: not supported yet: the function CHANGE can change the receiver B1, which is an operand too; MOVE its result to an item in a statement before, and use the item|
+functionpass__03	run	/home/ubuntu/t/dz/sw/functionpass__03.cbl:35:23: not supported yet: the function CHANGE can change the receiver B, which is an operand too; MOVE its result to an item in a statement before, and use the item|
+functionpass__03	compiled	/home/ubuntu/t/dz/sw/functionpass__03.cbl:35:23: not supported yet: the function CHANGE can change the receiver B, which is an operand too; MOVE its result to an item in a statement before, and use the item|
+functionpass__03	check	
+functionpass__03	java	/home/ubuntu/t/dz/sw/functionpass__03.cbl:35:23: not supported yet: the function CHANGE can change the receiver B, which is an operand too; MOVE its result to an item in a statement before, and use the item|
+functionpass__04	run	/home/ubuntu/t/dz/sw/functionpass__04.cbl:41:17: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__04	compiled	/home/ubuntu/t/dz/sw/functionpass__04.cbl:41:17: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__04	check	"id":"check.unsupported.feature" 
+functionpass__04	java	/home/ubuntu/t/dz/sw/functionpass__04.cbl:41:17: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__05	run	/home/ubuntu/t/dz/sw/functionpass__05.cbl:43:17: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__05	compiled	/home/ubuntu/t/dz/sw/functionpass__05.cbl:43:17: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__05	check	"id":"check.unsupported.feature" 
+functionpass__05	java	/home/ubuntu/t/dz/sw/functionpass__05.cbl:43:17: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__06	run	/home/ubuntu/t/dz/sw/functionpass__06.cbl:43:17: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__06	compiled	/home/ubuntu/t/dz/sw/functionpass__06.cbl:43:17: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__06	check	"id":"check.unsupported.feature" 
+functionpass__06	java	/home/ubuntu/t/dz/sw/functionpass__06.cbl:43:17: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__08	run	/home/ubuntu/t/dz/sw/functionpass__08.cbl:41:17: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__08	compiled	/home/ubuntu/t/dz/sw/functionpass__08.cbl:41:17: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__08	check	"id":"check.unsupported.feature" 
+functionpass__08	java	/home/ubuntu/t/dz/sw/functionpass__08.cbl:41:17: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__09	run	/home/ubuntu/t/dz/sw/functionpass__09.cbl:52:17: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__09	compiled	/home/ubuntu/t/dz/sw/functionpass__09.cbl:52:17: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__09	check	"id":"check.unsupported.feature" 
+functionpass__09	java	/home/ubuntu/t/dz/sw/functionpass__09.cbl:52:17: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__10	run	/home/ubuntu/t/dz/sw/functionpass__10.cbl:40:17: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__10	compiled	/home/ubuntu/t/dz/sw/functionpass__10.cbl:40:17: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__10	check	"id":"check.unsupported.feature" 
+functionpass__10	java	/home/ubuntu/t/dz/sw/functionpass__10.cbl:40:17: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__11	run	/home/ubuntu/t/dz/sw/functionpass__11.cbl:40:17: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__11	compiled	/home/ubuntu/t/dz/sw/functionpass__11.cbl:40:17: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__11	check	"id":"check.unsupported.feature" 
+functionpass__11	java	/home/ubuntu/t/dz/sw/functionpass__11.cbl:40:17: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__12	run	/home/ubuntu/t/dz/sw/functionpass__12.cbl:42:17: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__12	compiled	/home/ubuntu/t/dz/sw/functionpass__12.cbl:42:17: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__12	check	"id":"check.unsupported.feature" 
+functionpass__12	java	/home/ubuntu/t/dz/sw/functionpass__12.cbl:42:17: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__13	run	/home/ubuntu/t/dz/sw/functionpass__13.cbl:42:17: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__13	compiled	/home/ubuntu/t/dz/sw/functionpass__13.cbl:42:17: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__13	check	"id":"check.unsupported.feature" 
+functionpass__13	java	/home/ubuntu/t/dz/sw/functionpass__13.cbl:42:17: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__14	run	/home/ubuntu/t/dz/sw/functionpass__14.cbl:42:17: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__14	compiled	/home/ubuntu/t/dz/sw/functionpass__14.cbl:42:17: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__14	check	"id":"check.unsupported.feature" 
+functionpass__14	java	/home/ubuntu/t/dz/sw/functionpass__14.cbl:42:17: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__15	run	/home/ubuntu/t/dz/sw/functionpass__15.cbl:46:17: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__15	compiled	/home/ubuntu/t/dz/sw/functionpass__15.cbl:46:17: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__15	check	"id":"check.unsupported.feature" 
+functionpass__15	java	/home/ubuntu/t/dz/sw/functionpass__15.cbl:46:17: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__16	run	/home/ubuntu/t/dz/sw/functionpass__16.cbl:46:17: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__16	compiled	/home/ubuntu/t/dz/sw/functionpass__16.cbl:46:17: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__16	check	"id":"check.unsupported.feature" 
+functionpass__16	java	/home/ubuntu/t/dz/sw/functionpass__16.cbl:46:17: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+functionpass__17	run	/home/ubuntu/t/dz/sw/functionpass__17.cbl:35:23: not supported yet: the function CHANGE can change the receiver B, which is an operand too; MOVE its result to an item in a statement before, and use the item|
+functionpass__17	compiled	/home/ubuntu/t/dz/sw/functionpass__17.cbl:35:23: not supported yet: the function CHANGE can change the receiver B, which is an operand too; MOVE its result to an item in a statement before, and use the item|
+functionpass__17	check	
+functionpass__17	java	/home/ubuntu/t/dz/sw/functionpass__17.cbl:35:23: not supported yet: the function CHANGE can change the receiver B, which is an operand too; MOVE its result to an item in a statement before, and use the item|
+given_mvfn__00	run	08|
+given_mvfn__00	compiled	08|
+given_mvfn__00	check	
+given_mvfn__00	java	/home/ubuntu/t/dz/sw/given_mvfn__00.cbl:2:1: not supported yet: the user function CHC in Java|
+given_mvfn__01	run	08|
+given_mvfn__01	compiled	08|
+given_mvfn__01	check	
+given_mvfn__01	java	/home/ubuntu/t/dz/sw/given_mvfn__01.cbl:2:1: not supported yet: the user function CHC in Java|
+given_mvfn__02	run	08|
+given_mvfn__02	compiled	08|
+given_mvfn__02	check	
+given_mvfn__02	java	/home/ubuntu/t/dz/sw/given_mvfn__02.cbl:2:1: not supported yet: the user function CHC in Java|
+given_mvfn__03	run	07|
+given_mvfn__03	compiled	07|
+given_mvfn__03	check	
+given_mvfn__03	java	/home/ubuntu/t/dz/sw/given_mvfn__03.cbl:2:1: not supported yet: the user function CHC in Java|
+given_mvop__00	run	07|
+given_mvop__00	compiled	07|
+given_mvop__00	check	
+given_mvop__00	java	/home/ubuntu/t/dz/sw/given_mvop__00.cbl:2:1: not supported yet: the user function CHC in Java|
+given_mvop__01	run	07|
+given_mvop__01	compiled	07|
+given_mvop__01	check	
+given_mvop__01	java	/home/ubuntu/t/dz/sw/given_mvop__01.cbl:2:1: not supported yet: the user function CHC in Java|
+given_mvop__02	run	07|
+given_mvop__02	compiled	07|
+given_mvop__02	check	
+given_mvop__02	java	/home/ubuntu/t/dz/sw/given_mvop__02.cbl:2:1: not supported yet: the user function CHC in Java|
+given_mvop__03	run	07|
+given_mvop__03	compiled	07|
+given_mvop__03	check	
+given_mvop__03	java	/home/ubuntu/t/dz/sw/given_mvop__03.cbl:2:1: not supported yet: the user function CHC in Java|
+given_one__00	run	/home/ubuntu/t/dz/sw/given_one__00.cbl:43:17: not supported yet: the function CHC can change the operand RB beside it; MOVE its result to an item in a statement before, and use the item|
+given_one__00	compiled	/home/ubuntu/t/dz/sw/given_one__00.cbl:43:17: not supported yet: the function CHC can change the operand RB beside it; MOVE its result to an item in a statement before, and use the item|
+given_one__00	check	
+given_one__00	java	/home/ubuntu/t/dz/sw/given_one__00.cbl:43:17: not supported yet: the function CHC can change the operand RB beside it; MOVE its result to an item in a statement before, and use the item|
+given_one__01	run	/home/ubuntu/t/dz/sw/given_one__01.cbl:45:17: not supported yet: the function CHC can change the operand RC beside it; MOVE its result to an item in a statement before, and use the item|
+given_one__01	compiled	/home/ubuntu/t/dz/sw/given_one__01.cbl:45:17: not supported yet: the function CHC can change the operand RC beside it; MOVE its result to an item in a statement before, and use the item|
+given_one__01	check	
+given_one__01	java	/home/ubuntu/t/dz/sw/given_one__01.cbl:45:17: not supported yet: the function CHC can change the operand RC beside it; MOVE its result to an item in a statement before, and use the item|
+given_one__02	run	08|
+given_one__02	compiled	08|
+given_one__02	check	
+given_one__02	java	/home/ubuntu/t/dz/sw/given_one__02.cbl:2:1: not supported yet: the user function CHC in Java|
+given_one__03	run	07|
+given_one__03	compiled	07|
+given_one__03	check	
+given_one__03	java	/home/ubuntu/t/dz/sw/given_one__03.cbl:2:1: not supported yet: the user function CHC in Java|
+initfn__00	run	44 400000000                    00|
+initfn__00	compiled	44 400000000                    00|
+initfn__00	check	
+initfn__00	java	44 400000000                    00|
+initfn__01	run	44 400000000                    00|
+initfn__01	compiled	44 400000000                    00|
+initfn__01	check	
+initfn__01	java	44 400000000                    00|
+initfn__02	run	44 400000000                    00|
+initfn__02	compiled	44 400000000                    00|
+initfn__02	check	
+initfn__02	java	44 400000000                    00|
+initfn__03	run	44 400000000                    00|
+initfn__03	compiled	44 400000000                    00|
+initfn__03	check	
+initfn__03	java	44 400000000                    00|
+initfn__04	run	44 400000000                    00|
+initfn__04	compiled	44 400000000                    00|
+initfn__04	check	
+initfn__04	java	44 400000000                    00|
+initfn__05	run	44 400000000                    00|
+initfn__05	compiled	44 400000000                    00|
+initfn__05	check	
+initfn__05	java	44 400000000                    00|
+initfn__06	run	44 400000000                    00|
+initfn__06	compiled	44 400000000                    00|
+initfn__06	check	
+initfn__06	java	44 400000000                    00|
+initfn__07	run	44 400000000                    00|
+initfn__07	compiled	44 400000000                    00|
+initfn__07	check	
+initfn__07	java	44 400000000                    00|
+initfn__08	run	44 400000000                    00|
+initfn__08	compiled	44 400000000                    00|
+initfn__08	check	
+initfn__08	java	44 400000000                    00|
+initfn__09	run	44 400000000                    00|
+initfn__09	compiled	44 400000000                    00|
+initfn__09	check	
+initfn__09	java	' ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+initfn__10	run	44 400000000                    00|
+initfn__10	compiled	44 400000000                    00|
+initfn__10	check	
+initfn__10	java	44 400000000                    00|
+initfn__11	run	44 400000000                    00|
+initfn__11	compiled	44 400000000                    00|
+initfn__11	check	
+initfn__11	java	44 400000000                    00|
+initfn__12	run	44 400000000                    00|
+initfn__12	compiled	44 400000000                    00|
+initfn__12	check	
+initfn__12	java	44 400000000                    00|
+initfn__13	run	44 400000000                    00|
+initfn__13	compiled	44 400000000                    00|
+initfn__13	check	
+initfn__13	java	44 400000000                    00|
+initfn__14	run	44 400000000                    00|
+initfn__14	compiled	44 400000000                    00|
+initfn__14	check	
+initfn__14	java	44 400000000                    00|
+initfn__15	run	44 400000000                    00|
+initfn__15	compiled	44 400000000                    00|
+initfn__15	check	
+initfn__15	java	44 400000000                    00|
+initfn__16	run	44 400000000                    00|
+initfn__16	compiled	44 400000000                    00|
+initfn__16	check	
+initfn__16	java	44 400000000                    00|
+initfn__17	run	44 400000000                    00|
+initfn__17	compiled	44 400000000                    00|
+initfn__17	check	
+initfn__17	java	44 400000000                    00|
+initialize__00	run	44 400000000                    00|
+initialize__00	compiled	44 400000000                    00|
+initialize__00	check	
+initialize__00	java	44 400000000                    00|
+initialize__01	run	44 400000000                    00|
+initialize__01	compiled	44 400000000                    00|
+initialize__01	check	
+initialize__01	java	44 400000000                    00|
+initialize__02	run	44 400000000                    00|
+initialize__02	compiled	44 400000000                    00|
+initialize__02	check	
+initialize__02	java	44 400000000                    00|
+initialize__03	run	44 400000000                    00|
+initialize__03	compiled	44 400000000                    00|
+initialize__03	check	
+initialize__03	java	44 400000000                    00|
+initialize__04	run	44 400000000                    00|
+initialize__04	compiled	44 400000000                    00|
+initialize__04	check	
+initialize__04	java	44 400000000                    00|
+initialize__05	run	44 400000000                    00|
+initialize__05	compiled	44 400000000                    00|
+initialize__05	check	
+initialize__05	java	44 400000000                    00|
+initialize__06	run	44 400000000                    00|
+initialize__06	compiled	44 400000000                    00|
+initialize__06	check	
+initialize__06	java	44 400000000                    00|
+initialize__07	run	44 400000000                    00|
+initialize__07	compiled	44 400000000                    00|
+initialize__07	check	
+initialize__07	java	44 400000000                    00|
+initialize__08	run	44 000400000                    00|
+initialize__08	compiled	44 000400000                    00|
+initialize__08	check	
+initialize__08	java	44 000400000                    00|
+initialize__09	run	44 000400000                    00|
+initialize__09	compiled	44 000400000                    00|
+initialize__09	check	
+initialize__09	java	' ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+initialize__10	run	44 400000000                    00|
+initialize__10	compiled	44 400000000                    00|
+initialize__10	check	
+initialize__10	java	44 400000000                    00|
+initialize__11	run	44 400000000                    00|
+initialize__11	compiled	44 400000000                    00|
+initialize__11	check	
+initialize__11	java	44 400000000                    00|
+initialize__12	run	44 400000000                    00|
+initialize__12	compiled	44 400000000                    00|
+initialize__12	check	
+initialize__12	java	44 400000000                    00|
+initialize__13	run	44 400000000                    00|
+initialize__13	compiled	44 400000000                    00|
+initialize__13	check	
+initialize__13	java	44 400000000                    00|
+initialize__14	run	44 400000000                    00|
+initialize__14	compiled	44 400000000                    00|
+initialize__14	check	
+initialize__14	java	44 400000000                    00|
+initialize__15	run	44 400000000                    00|
+initialize__15	compiled	44 400000000                    00|
+initialize__15	check	
+initialize__15	java	44 400000000                    00|
+initialize__16	run	44 400000000                    00|
+initialize__16	compiled	44 400000000                    00|
+initialize__16	check	
+initialize__16	java	44 400000000                    00|
+initialize__17	run	44 400000000                    00|
+initialize__17	compiled	44 400000000                    00|
+initialize__17	check	
+initialize__17	java	44 400000000                    00|
+inspect__00	run	55 000000000                    00|
+inspect__00	compiled	55 000000000                    00|
+inspect__00	check	
+inspect__00	java	55 000000000                    00|
+inspect__01	run	55 000000000                    00|
+inspect__01	compiled	55 000000000                    00|
+inspect__01	check	
+inspect__01	java	55 000000000                    00|
+inspect__02	run	55 000000000                    00|
+inspect__02	compiled	55 000000000                    00|
+inspect__02	check	
+inspect__02	java	55 000000000                    00|
+inspect__03	run	55 000000000                    00|
+inspect__03	compiled	55 000000000                    00|
+inspect__03	check	
+inspect__03	java	55 000000000                    00|
+inspect__04	run	55 000000000                    00|
+inspect__04	compiled	55 000000000                    00|
+inspect__04	check	
+inspect__04	java	55 000000000                    00|
+inspect__05	run	55 000000000                    00|
+inspect__05	compiled	55 000000000                    00|
+inspect__05	check	
+inspect__05	java	55 000000000                    00|
+inspect__06	run	55 000000000                    00|
+inspect__06	compiled	55 000000000                    00|
+inspect__06	check	
+inspect__06	java	55 000000000                    00|
+inspect__07	run	55 000000000                    00|
+inspect__07	compiled	55 000000000                    00|
+inspect__07	check	
+inspect__07	java	55 000000000                    00|
+inspect__08	run	55 000000000                    00|
+inspect__08	compiled	55 000000000                    00|
+inspect__08	check	
+inspect__08	java	55 000000000                    00|
+inspect__09	run	55 000000000                    00|
+inspect__09	compiled	55 000000000                    00|
+inspect__09	check	
+inspect__09	java	' ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+inspect__10	run	55 000000000                    00|
+inspect__10	compiled	55 000000000                    00|
+inspect__10	check	
+inspect__10	java	55 000000000                    00|
+inspect__11	run	55 000000000                    00|
+inspect__11	compiled	55 000000000                    00|
+inspect__11	check	
+inspect__11	java	55 000000000                    00|
+inspect__12	run	55 000000000                    00|
+inspect__12	compiled	55 000000000                    00|
+inspect__12	check	
+inspect__12	java	55 000000000                    00|
+inspect__13	run	55 000000000                    00|
+inspect__13	compiled	55 000000000                    00|
+inspect__13	check	
+inspect__13	java	55 000000000                    00|
+inspect__14	run	55 000000000                    00|
+inspect__14	compiled	55 000000000                    00|
+inspect__14	check	
+inspect__14	java	55 000000000                    00|
+inspect__15	run	55 000000000                    00|
+inspect__15	compiled	55 000000000                    00|
+inspect__15	check	
+inspect__15	java	55 000000000                    00|
+inspect__16	run	55 000000000                    00|
+inspect__16	compiled	55 000000000                    00|
+inspect__16	check	
+inspect__16	java	55 000000000                    00|
+inspect__17	run	55 000000000                    00|
+inspect__17	compiled	55 000000000                    00|
+inspect__17	check	
+inspect__17	java	55 000000000                    00|
+move__00	run	33 003000000                    00|
+move__00	compiled	33 003000000                    00|
+move__00	check	
+move__00	java	33 003000000                    00|
+move__01	run	33 003000000                    00|
+move__01	compiled	33 003000000                    00|
+move__01	check	
+move__01	java	33 003000000                    00|
+move__02	run	33 003000000                    00|
+move__02	compiled	33 003000000                    00|
+move__02	check	
+move__02	java	33 003000000                    00|
+move__03	run	33 003000000                    00|
+move__03	compiled	33 003000000                    00|
+move__03	check	
+move__03	java	33 003000000                    00|
+move__04	run	33 003000000                    00|
+move__04	compiled	33 003000000                    00|
+move__04	check	
+move__04	java	33 003000000                    00|
+move__05	run	33 003000000                    00|
+move__05	compiled	33 003000000                    00|
+move__05	check	
+move__05	java	33 003000000                    00|
+move__06	run	33 003000000                    00|
+move__06	compiled	33 003000000                    00|
+move__06	check	
+move__06	java	33 003000000                    00|
+move__07	run	33 003000000                    00|
+move__07	compiled	33 003000000                    00|
+move__07	check	
+move__07	java	33 003000000                    00|
+move__08	run	33 003000000                    00|
+move__08	compiled	33 003000000                    00|
+move__08	check	
+move__08	java	33 003000000                    00|
+move__09	run	33 003000000                    00|
+move__09	compiled	33 003000000                    00|
+move__09	check	
+move__09	java	' ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+move__10	run	33 003000000                    00|
+move__10	compiled	33 003000000                    00|
+move__10	check	
+move__10	java	33 003000000                    00|
+move__11	run	33 003000000                    00|
+move__11	compiled	33 003000000                    00|
+move__11	check	
+move__11	java	33 003000000                    00|
+move__12	run	33 003000000                    00|
+move__12	compiled	33 003000000                    00|
+move__12	check	
+move__12	java	33 003000000                    00|
+move__13	run	33 003000000                    00|
+move__13	compiled	33 003000000                    00|
+move__13	check	
+move__13	java	33 003000000                    00|
+move__14	run	33 003000000                    00|
+move__14	compiled	33 003000000                    00|
+move__14	check	
+move__14	java	33 003000000                    00|
+move__15	run	33 003000000                    00|
+move__15	compiled	33 003000000                    00|
+move__15	check	
+move__15	java	33 003000000                    00|
+move__16	run	33 003000000                    00|
+move__16	compiled	33 003000000                    00|
+move__16	check	
+move__16	java	33 003000000                    00|
+move__17	run	33 003000000                    00|
+move__17	compiled	33 003000000                    00|
+move__17	check	
+move__17	java	33 003000000                    00|
+movearg__00	run	11 100000000                    00|
+movearg__00	compiled	11 100000000                    00|
+movearg__00	check	
+movearg__00	java	11 100000000                    00|
+movearg__01	run	11 100000000                    00|
+movearg__01	compiled	11 100000000                    00|
+movearg__01	check	
+movearg__01	java	11 100000000                    00|
+movearg__02	run	11 100000000                    00|
+movearg__02	compiled	11 100000000                    00|
+movearg__02	check	
+movearg__02	java	11 100000000                    00|
+movearg__03	run	11 100000000                    00|
+movearg__03	compiled	11 100000000                    00|
+movearg__03	check	
+movearg__03	java	11 100000000                    00|
+movearg__04	run	11 100000000                    00|
+movearg__04	compiled	11 100000000                    00|
+movearg__04	check	
+movearg__04	java	11 100000000                    00|
+movearg__05	run	11 100000000                    00|
+movearg__05	compiled	11 100000000                    00|
+movearg__05	check	
+movearg__05	java	11 100000000                    00|
+movearg__06	run	11 100000000                    00|
+movearg__06	compiled	11 100000000                    00|
+movearg__06	check	
+movearg__06	java	11 100000000                    00|
+movearg__07	run	11 100000000                    00|
+movearg__07	compiled	11 100000000                    00|
+movearg__07	check	
+movearg__07	java	11 100000000                    00|
+movearg__08	run	11 100000000                    00|
+movearg__08	compiled	11 100000000                    00|
+movearg__08	check	
+movearg__08	java	11 100000000                    00|
+movearg__09	run	11 100000000                    00|
+movearg__09	compiled	11 100000000                    00|
+movearg__09	check	
+movearg__09	java	' ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+movearg__10	run	11 100000000                    00|
+movearg__10	compiled	11 100000000                    00|
+movearg__10	check	
+movearg__10	java	11 100000000                    00|
+movearg__11	run	11 100000000                    00|
+movearg__11	compiled	11 100000000                    00|
+movearg__11	check	
+movearg__11	java	11 100000000                    00|
+movearg__12	run	11 100000000                    00|
+movearg__12	compiled	11 100000000                    00|
+movearg__12	check	
+movearg__12	java	11 100000000                    00|
+movearg__13	run	11 100000000                    00|
+movearg__13	compiled	11 100000000                    00|
+movearg__13	check	
+movearg__13	java	11 100000000                    00|
+movearg__14	run	11 100000000                    00|
+movearg__14	compiled	11 100000000                    00|
+movearg__14	check	
+movearg__14	java	11 100000000                    00|
+movearg__15	run	11 100000000                    00|
+movearg__15	compiled	11 100000000                    00|
+movearg__15	check	
+movearg__15	java	11 100000000                    00|
+movearg__16	run	11 100000000                    00|
+movearg__16	compiled	11 100000000                    00|
+movearg__16	check	
+movearg__16	java	11 100000000                    00|
+movearg__17	run	11 100000000                    00|
+movearg__17	compiled	11 100000000                    00|
+movearg__17	check	
+movearg__17	java	11 100000000                    00|
+multiply__00	run	22 000000000                    00|
+multiply__00	compiled	22 000000000                    00|
+multiply__00	check	
+multiply__00	java	22 000000000                    00|
+multiply__01	run	22 000000000                    00|
+multiply__01	compiled	22 000000000                    00|
+multiply__01	check	
+multiply__01	java	22 000000000                    00|
+multiply__02	run	22 000000000                    00|
+multiply__02	compiled	22 000000000                    00|
+multiply__02	check	
+multiply__02	java	22 000000000                    00|
+multiply__03	run	22 000000000                    00|
+multiply__03	compiled	22 000000000                    00|
+multiply__03	check	
+multiply__03	java	22 000000000                    00|
+multiply__04	run	22 000000000                    00|
+multiply__04	compiled	22 000000000                    00|
+multiply__04	check	
+multiply__04	java	22 000000000                    00|
+multiply__05	run	22 000000000                    00|
+multiply__05	compiled	22 000000000                    00|
+multiply__05	check	
+multiply__05	java	22 000000000                    00|
+multiply__06	run	22 000000000                    00|
+multiply__06	compiled	22 000000000                    00|
+multiply__06	check	
+multiply__06	java	22 000000000                    00|
+multiply__07	run	22 000000000                    00|
+multiply__07	compiled	22 000000000                    00|
+multiply__07	check	
+multiply__07	java	22 000000000                    00|
+multiply__08	run	22 000000000                    00|
+multiply__08	compiled	22 000000000                    00|
+multiply__08	check	
+multiply__08	java	22 000000000                    00|
+multiply__09	run	22 000000000                    00|
+multiply__09	compiled	22 000000000                    00|
+multiply__09	check	
+multiply__09	java	' ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+multiply__10	run	22 000000000                    00|
+multiply__10	compiled	22 000000000                    00|
+multiply__10	check	
+multiply__10	java	22 000000000                    00|
+multiply__11	run	22 000000000                    00|
+multiply__11	compiled	22 000000000                    00|
+multiply__11	check	
+multiply__11	java	22 000000000                    00|
+multiply__12	run	22 000000000                    00|
+multiply__12	compiled	22 000000000                    00|
+multiply__12	check	
+multiply__12	java	22 000000000                    00|
+multiply__13	run	22 000000000                    00|
+multiply__13	compiled	22 000000000                    00|
+multiply__13	check	
+multiply__13	java	22 000000000                    00|
+multiply__14	run	22 000000000                    00|
+multiply__14	compiled	22 000000000                    00|
+multiply__14	check	
+multiply__14	java	22 000000000                    00|
+multiply__15	run	22 000000000                    00|
+multiply__15	compiled	22 000000000                    00|
+multiply__15	check	
+multiply__15	java	22 000000000                    00|
+multiply__16	run	22 000000000                    00|
+multiply__16	compiled	22 000000000                    00|
+multiply__16	check	
+multiply__16	java	22 000000000                    00|
+multiply__17	run	22 000000000                    00|
+multiply__17	compiled	22 000000000                    00|
+multiply__17	check	
+multiply__17	java	22 000000000                    00|
+refmod__00	run	33 000000000   3                00|
+refmod__00	compiled	33 000000000   3                00|
+refmod__00	check	
+refmod__00	java	33 000000000   3                00|
+refmod__01	run	33 000000000   3                00|
+refmod__01	compiled	33 000000000   3                00|
+refmod__01	check	
+refmod__01	java	33 000000000   3                00|
+refmod__02	run	33 000000000   3                00|
+refmod__02	compiled	33 000000000   3                00|
+refmod__02	check	
+refmod__02	java	33 000000000   3                00|
+refmod__03	run	33 000000000   3                00|
+refmod__03	compiled	33 000000000   3                00|
+refmod__03	check	
+refmod__03	java	33 000000000   3                00|
+refmod__04	run	33 000000000   3                00|
+refmod__04	compiled	33 000000000   3                00|
+refmod__04	check	
+refmod__04	java	33 000000000   3                00|
+refmod__05	run	33 000000000   3                00|
+refmod__05	compiled	33 000000000   3                00|
+refmod__05	check	
+refmod__05	java	33 000000000   3                00|
+refmod__06	run	33 000000000   3                00|
+refmod__06	compiled	33 000000000   3                00|
+refmod__06	check	
+refmod__06	java	33 000000000   3                00|
+refmod__07	run	33 000000000   3                00|
+refmod__07	compiled	33 000000000   3                00|
+refmod__07	check	
+refmod__07	java	33 000000000   3                00|
+refmod__08	run	33 000000000   3                00|
+refmod__08	compiled	33 000000000   3                00|
+refmod__08	check	
+refmod__08	java	33 000000000   3                00|
+refmod__09	run	33 000000000   3                00|
+refmod__09	compiled	33 000000000   3                00|
+refmod__09	check	
+refmod__09	java	' ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+refmod__10	run	33 000000000   3                00|
+refmod__10	compiled	33 000000000   3                00|
+refmod__10	check	
+refmod__10	java	33 000000000   3                00|
+refmod__11	run	33 000000000   3                00|
+refmod__11	compiled	33 000000000   3                00|
+refmod__11	check	
+refmod__11	java	33 000000000   3                00|
+refmod__12	run	33 000000000   3                00|
+refmod__12	compiled	33 000000000   3                00|
+refmod__12	check	
+refmod__12	java	33 000000000   3                00|
+refmod__13	run	33 000000000   3                00|
+refmod__13	compiled	33 000000000   3                00|
+refmod__13	check	
+refmod__13	java	33 000000000   3                00|
+refmod__14	run	33 000000000   3                00|
+refmod__14	compiled	33 000000000   3                00|
+refmod__14	check	
+refmod__14	java	33 000000000   3                00|
+refmod__15	run	33 000000000   3                00|
+refmod__15	compiled	33 000000000   3                00|
+refmod__15	check	
+refmod__15	java	33 000000000   3                00|
+refmod__16	run	33 000000000   3                00|
+refmod__16	compiled	33 000000000   3                00|
+refmod__16	check	
+refmod__16	java	33 000000000   3                00|
+refmod__17	run	33 000000000   3                00|
+refmod__17	compiled	33 000000000   3                00|
+refmod__17	check	
+refmod__17	java	33 000000000   3                00|
+string__00	run	44 000000000           abx      00|
+string__00	compiled	44 000000000           abx      00|
+string__00	check	
+string__00	java	44 000000000           abx      00|
+string__01	run	44 000000000           abx      00|
+string__01	compiled	44 000000000           abx      00|
+string__01	check	
+string__01	java	44 000000000           abx      00|
+string__02	run	44 000000000           abx      00|
+string__02	compiled	44 000000000           abx      00|
+string__02	check	
+string__02	java	44 000000000           abx      00|
+string__03	run	44 000000000           abx      00|
+string__03	compiled	44 000000000           abx      00|
+string__03	check	
+string__03	java	44 000000000           abx      00|
+string__04	run	44 000000000           abx      00|
+string__04	compiled	44 000000000           abx      00|
+string__04	check	
+string__04	java	44 000000000           abx      00|
+string__05	run	44 000000000           abx      00|
+string__05	compiled	44 000000000           abx      00|
+string__05	check	
+string__05	java	44 000000000           abx      00|
+string__06	run	44 000000000           abx      00|
+string__06	compiled	44 000000000           abx      00|
+string__06	check	
+string__06	java	44 000000000           abx      00|
+string__07	run	44 000000000           abx      00|
+string__07	compiled	44 000000000           abx      00|
+string__07	check	
+string__07	java	44 000000000           abx      00|
+string__08	run	44 000000000           abx      00|
+string__08	compiled	44 000000000           abx      00|
+string__08	check	
+string__08	java	44 000000000           abx      00|
+string__09	run	44 000000000           abx      00|
+string__09	compiled	44 000000000           abx      00|
+string__09	check	
+string__09	java	' ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+string__10	run	44 000000000           abx      00|
+string__10	compiled	44 000000000           abx      00|
+string__10	check	
+string__10	java	44 000000000           abx      00|
+string__11	run	44 000000000           abx      00|
+string__11	compiled	44 000000000           abx      00|
+string__11	check	
+string__11	java	44 000000000           abx      00|
+string__12	run	44 000000000           abx      00|
+string__12	compiled	44 000000000           abx      00|
+string__12	check	
+string__12	java	44 000000000           abx      00|
+string__13	run	44 000000000           abx      00|
+string__13	compiled	44 000000000           abx      00|
+string__13	check	
+string__13	java	44 000000000           abx      00|
+string__14	run	44 000000000           abx      00|
+string__14	compiled	44 000000000           abx      00|
+string__14	check	
+string__14	java	44 000000000           abx      00|
+string__15	run	44 000000000           abx      00|
+string__15	compiled	44 000000000           abx      00|
+string__15	check	
+string__15	java	44 000000000           abx      00|
+string__16	run	44 000000000           abx      00|
+string__16	compiled	44 000000000           abx      00|
+string__16	check	
+string__16	java	44 000000000           abx      00|
+string__17	run	44 000000000           abx      00|
+string__17	compiled	44 000000000           abx      00|
+string__17	check	
+string__17	java	44 000000000           abx      00|
+stringinto__00	run	44 000000000           abx      00|
+stringinto__00	compiled	44 000000000           abx      00|
+stringinto__00	check	
+stringinto__00	java	44 000000000           abx      00|
+stringinto__01	run	44 000000000           abx      00|
+stringinto__01	compiled	44 000000000           abx      00|
+stringinto__01	check	
+stringinto__01	java	44 000000000           abx      00|
+stringinto__02	run	44 000000000           abx      00|
+stringinto__02	compiled	44 000000000           abx      00|
+stringinto__02	check	
+stringinto__02	java	44 000000000           abx      00|
+stringinto__03	run	44 000000000           abx      00|
+stringinto__03	compiled	44 000000000           abx      00|
+stringinto__03	check	
+stringinto__03	java	44 000000000           abx      00|
+stringinto__04	run	44 000000000           abx      00|
+stringinto__04	compiled	44 000000000           abx      00|
+stringinto__04	check	
+stringinto__04	java	44 000000000           abx      00|
+stringinto__05	run	44 000000000           abx      00|
+stringinto__05	compiled	44 000000000           abx      00|
+stringinto__05	check	
+stringinto__05	java	44 000000000           abx      00|
+stringinto__06	run	44 000000000           abx      00|
+stringinto__06	compiled	44 000000000           abx      00|
+stringinto__06	check	
+stringinto__06	java	44 000000000           abx      00|
+stringinto__07	run	44 000000000           abx      00|
+stringinto__07	compiled	44 000000000           abx      00|
+stringinto__07	check	
+stringinto__07	java	44 000000000           abx      00|
+stringinto__08	run	44 000000000           abx      00|
+stringinto__08	compiled	44 000000000           abx      00|
+stringinto__08	check	
+stringinto__08	java	44 000000000           abx      00|
+stringinto__09	run	44 000000000           abx      00|
+stringinto__09	compiled	44 000000000           abx      00|
+stringinto__09	check	
+stringinto__09	java	' ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+stringinto__10	run	44 000000000           abx      00|
+stringinto__10	compiled	44 000000000           abx      00|
+stringinto__10	check	
+stringinto__10	java	44 000000000           abx      00|
+stringinto__11	run	44 000000000           abx      00|
+stringinto__11	compiled	44 000000000           abx      00|
+stringinto__11	check	
+stringinto__11	java	44 000000000           abx      00|
+stringinto__12	run	44 000000000           abx      00|
+stringinto__12	compiled	44 000000000           abx      00|
+stringinto__12	check	
+stringinto__12	java	44 000000000           abx      00|
+stringinto__13	run	44 000000000           abx      00|
+stringinto__13	compiled	44 000000000           abx      00|
+stringinto__13	check	
+stringinto__13	java	44 000000000           abx      00|
+stringinto__14	run	44 000000000           abx      00|
+stringinto__14	compiled	44 000000000           abx      00|
+stringinto__14	check	
+stringinto__14	java	44 000000000           abx      00|
+stringinto__15	run	44 000000000           abx      00|
+stringinto__15	compiled	44 000000000           abx      00|
+stringinto__15	check	
+stringinto__15	java	44 000000000           abx      00|
+stringinto__16	run	44 000000000           abx      00|
+stringinto__16	compiled	44 000000000           abx      00|
+stringinto__16	check	
+stringinto__16	java	44 000000000           abx      00|
+stringinto__17	run	44 000000000           abx      00|
+stringinto__17	compiled	44 000000000           abx      00|
+stringinto__17	check	
+stringinto__17	java	44 000000000           abx      00|
+subscriptfn__00	run	/home/ubuntu/t/dz/sw/subscriptfn__00.cbl:32:24: not supported yet: the function CHANGE can change A, which tells where the receiver T (A) is; MOVE its result to an item in a statement before, and use the item|
+subscriptfn__00	compiled	/home/ubuntu/t/dz/sw/subscriptfn__00.cbl:32:24: not supported yet: the function CHANGE can change A, which tells where the receiver T (A) is; MOVE its result to an item in a statement before, and use the item|
+subscriptfn__00	check	
+subscriptfn__00	java	/home/ubuntu/t/dz/sw/subscriptfn__00.cbl:32:24: not supported yet: the function CHANGE can change A, which tells where the receiver T (A) is; MOVE its result to an item in a statement before, and use the item|
+subscriptfn__01	run	/home/ubuntu/t/dz/sw/subscriptfn__01.cbl:33:24: not supported yet: the function CHANGE can change B, which tells where the receiver T (B) is; MOVE its result to an item in a statement before, and use the item|
+subscriptfn__01	compiled	/home/ubuntu/t/dz/sw/subscriptfn__01.cbl:33:24: not supported yet: the function CHANGE can change B, which tells where the receiver T (B) is; MOVE its result to an item in a statement before, and use the item|
+subscriptfn__01	check	
+subscriptfn__01	java	/home/ubuntu/t/dz/sw/subscriptfn__01.cbl:33:24: not supported yet: the function CHANGE can change B, which tells where the receiver T (B) is; MOVE its result to an item in a statement before, and use the item|
+subscriptfn__02	run	/home/ubuntu/t/dz/sw/subscriptfn__02.cbl:35:24: not supported yet: the function CHANGE can change B1, which tells where the receiver T (B1) is; MOVE its result to an item in a statement before, and use the item|
+subscriptfn__02	compiled	/home/ubuntu/t/dz/sw/subscriptfn__02.cbl:35:24: not supported yet: the function CHANGE can change B1, which tells where the receiver T (B1) is; MOVE its result to an item in a statement before, and use the item|
+subscriptfn__02	check	
+subscriptfn__02	java	/home/ubuntu/t/dz/sw/subscriptfn__02.cbl:35:24: not supported yet: the function CHANGE can change B1, which tells where the receiver T (B1) is; MOVE its result to an item in a statement before, and use the item|
+subscriptfn__03	run	/home/ubuntu/t/dz/sw/subscriptfn__03.cbl:35:24: not supported yet: the function CHANGE can change B, which tells where the receiver T (B) is; MOVE its result to an item in a statement before, and use the item|
+subscriptfn__03	compiled	/home/ubuntu/t/dz/sw/subscriptfn__03.cbl:35:24: not supported yet: the function CHANGE can change B, which tells where the receiver T (B) is; MOVE its result to an item in a statement before, and use the item|
+subscriptfn__03	check	
+subscriptfn__03	java	/home/ubuntu/t/dz/sw/subscriptfn__03.cbl:35:24: not supported yet: the function CHANGE can change B, which tells where the receiver T (B) is; MOVE its result to an item in a statement before, and use the item|
+subscriptfn__04	run	/home/ubuntu/t/dz/sw/subscriptfn__04.cbl:41:18: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__04	compiled	/home/ubuntu/t/dz/sw/subscriptfn__04.cbl:41:18: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__04	check	"id":"check.unsupported.feature" 
+subscriptfn__04	java	/home/ubuntu/t/dz/sw/subscriptfn__04.cbl:41:18: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__05	run	/home/ubuntu/t/dz/sw/subscriptfn__05.cbl:43:18: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__05	compiled	/home/ubuntu/t/dz/sw/subscriptfn__05.cbl:43:18: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__05	check	"id":"check.unsupported.feature" 
+subscriptfn__05	java	/home/ubuntu/t/dz/sw/subscriptfn__05.cbl:43:18: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__06	run	/home/ubuntu/t/dz/sw/subscriptfn__06.cbl:43:18: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__06	compiled	/home/ubuntu/t/dz/sw/subscriptfn__06.cbl:43:18: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__06	check	"id":"check.unsupported.feature" 
+subscriptfn__06	java	/home/ubuntu/t/dz/sw/subscriptfn__06.cbl:43:18: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__08	run	/home/ubuntu/t/dz/sw/subscriptfn__08.cbl:41:18: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__08	compiled	/home/ubuntu/t/dz/sw/subscriptfn__08.cbl:41:18: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__08	check	"id":"check.unsupported.feature" 
+subscriptfn__08	java	/home/ubuntu/t/dz/sw/subscriptfn__08.cbl:41:18: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__09	run	/home/ubuntu/t/dz/sw/subscriptfn__09.cbl:52:18: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__09	compiled	/home/ubuntu/t/dz/sw/subscriptfn__09.cbl:52:18: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__09	check	"id":"check.unsupported.feature" 
+subscriptfn__09	java	/home/ubuntu/t/dz/sw/subscriptfn__09.cbl:52:18: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__10	run	/home/ubuntu/t/dz/sw/subscriptfn__10.cbl:40:18: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__10	compiled	/home/ubuntu/t/dz/sw/subscriptfn__10.cbl:40:18: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__10	check	"id":"check.unsupported.feature" 
+subscriptfn__10	java	/home/ubuntu/t/dz/sw/subscriptfn__10.cbl:40:18: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__11	run	/home/ubuntu/t/dz/sw/subscriptfn__11.cbl:40:18: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__11	compiled	/home/ubuntu/t/dz/sw/subscriptfn__11.cbl:40:18: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__11	check	"id":"check.unsupported.feature" 
+subscriptfn__11	java	/home/ubuntu/t/dz/sw/subscriptfn__11.cbl:40:18: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of this program; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__12	run	/home/ubuntu/t/dz/sw/subscriptfn__12.cbl:42:18: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__12	compiled	/home/ubuntu/t/dz/sw/subscriptfn__12.cbl:42:18: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__12	check	"id":"check.unsupported.feature" 
+subscriptfn__12	java	/home/ubuntu/t/dz/sw/subscriptfn__12.cbl:42:18: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but EXTERNAL; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__13	run	/home/ubuntu/t/dz/sw/subscriptfn__13.cbl:42:18: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__13	compiled	/home/ubuntu/t/dz/sw/subscriptfn__13.cbl:42:18: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__13	check	"id":"check.unsupported.feature" 
+subscriptfn__13	java	/home/ubuntu/t/dz/sw/subscriptfn__13.cbl:42:18: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__14	run	/home/ubuntu/t/dz/sw/subscriptfn__14.cbl:42:18: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__14	compiled	/home/ubuntu/t/dz/sw/subscriptfn__14.cbl:42:18: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__14	check	"id":"check.unsupported.feature" 
+subscriptfn__14	java	/home/ubuntu/t/dz/sw/subscriptfn__14.cbl:42:18: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__15	run	/home/ubuntu/t/dz/sw/subscriptfn__15.cbl:46:18: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__15	compiled	/home/ubuntu/t/dz/sw/subscriptfn__15.cbl:46:18: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__15	check	"id":"check.unsupported.feature" 
+subscriptfn__15	java	/home/ubuntu/t/dz/sw/subscriptfn__15.cbl:46:18: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__16	run	/home/ubuntu/t/dz/sw/subscriptfn__16.cbl:46:18: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__16	compiled	/home/ubuntu/t/dz/sw/subscriptfn__16.cbl:46:18: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__16	check	"id":"check.unsupported.feature" 
+subscriptfn__16	java	/home/ubuntu/t/dz/sw/subscriptfn__16.cbl:46:18: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but in the FILE SECTION; MOVE it to an item of WORKING-STORAGE, and give that|
+subscriptfn__17	run	/home/ubuntu/t/dz/sw/subscriptfn__17.cbl:35:24: not supported yet: the function CHANGE can change B, which tells where the receiver T (B) is; MOVE its result to an item in a statement before, and use the item|
+subscriptfn__17	compiled	/home/ubuntu/t/dz/sw/subscriptfn__17.cbl:35:24: not supported yet: the function CHANGE can change B, which tells where the receiver T (B) is; MOVE its result to an item in a statement before, and use the item|
+subscriptfn__17	check	
+subscriptfn__17	java	/home/ubuntu/t/dz/sw/subscriptfn__17.cbl:35:24: not supported yet: the function CHANGE can change B, which tells where the receiver T (B) is; MOVE its result to an item in a statement before, and use the item|
+sum2__00	run	11 000000000                    00|
+sum2__00	compiled	11 000000000                    00|
+sum2__00	check	
+sum2__00	java	11 000000000                    00|
+sum2__01	run	/home/ubuntu/t/dz/sw/sum2__01.cbl:19:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum2__01	compiled	/home/ubuntu/t/dz/sw/sum2__01.cbl:19:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum2__01	check	"id":"check.storage.shared" 
+sum2__01	java	/home/ubuntu/t/dz/sw/sum2__01.cbl:19:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum2__02	run	/home/ubuntu/t/dz/sw/sum2__02.cbl:21:5: not supported: MOVE with B1 and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also|
+sum2__02	compiled	/home/ubuntu/t/dz/sw/sum2__02.cbl:21:5: not supported: MOVE with B1 and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also|
+sum2__02	check	"id":"check.storage.shared" 
+sum2__02	java	/home/ubuntu/t/dz/sw/sum2__02.cbl:21:5: not supported: MOVE with B1 and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also|
+sum2__03	run	/home/ubuntu/t/dz/sw/sum2__03.cbl:21:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum2__03	compiled	/home/ubuntu/t/dz/sw/sum2__03.cbl:21:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum2__03	check	"id":"check.storage.shared" 
+sum2__03	java	/home/ubuntu/t/dz/sw/sum2__03.cbl:21:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum2__04	run	/home/ubuntu/t/dz/sw/sum2__04.cbl:27:5: not supported: MOVE with RB and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum2__04	compiled	/home/ubuntu/t/dz/sw/sum2__04.cbl:27:5: not supported: MOVE with RB and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum2__04	check	"id":"check.storage.shared" 
+sum2__04	java	/home/ubuntu/t/dz/sw/sum2__04.cbl:27:5: not supported: MOVE with RB and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum2__05	run	/home/ubuntu/t/dz/sw/sum2__05.cbl:29:5: not supported: MOVE with RC and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum2__05	compiled	/home/ubuntu/t/dz/sw/sum2__05.cbl:29:5: not supported: MOVE with RC and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum2__05	check	"id":"check.storage.shared" 
+sum2__05	java	/home/ubuntu/t/dz/sw/sum2__05.cbl:29:5: not supported: MOVE with RC and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum2__06	run	/home/ubuntu/t/dz/sw/sum2__06.cbl:29:5: not supported: MOVE with RC and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum2__06	compiled	/home/ubuntu/t/dz/sw/sum2__06.cbl:29:5: not supported: MOVE with RC and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum2__06	check	
+sum2__06	java	/home/ubuntu/t/dz/sw/sum2__06.cbl:29:5: not supported: MOVE with RC and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum2__07	run	/home/ubuntu/t/dz/sw/sum2__07.cbl:24:5: not supported: MOVE with RB and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum2__07	compiled	/home/ubuntu/t/dz/sw/sum2__07.cbl:24:5: not supported: MOVE with RB and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum2__07	check	"id":"check.storage.shared" 
+sum2__07	java	/home/ubuntu/t/dz/sw/sum2__07.cbl:24:5: not supported: MOVE with RB and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum2__08	run	11 000000000                    00|
+sum2__08	compiled	11 000000000                    00|
+sum2__08	check	
+sum2__08	java	11 000000000                    00|
+sum2__09	run	11 000000000                    00|
+sum2__09	compiled	11 000000000                    00|
+sum2__09	check	
+sum2__09	java	' ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+sum2__10	run	/home/ubuntu/t/dz/sw/sum2__10.cbl:26:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum2__10	compiled	/home/ubuntu/t/dz/sw/sum2__10.cbl:26:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum2__10	check	
+sum2__10	java	/home/ubuntu/t/dz/sw/sum2__10.cbl:26:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum2__11	run	/home/ubuntu/t/dz/sw/sum2__11.cbl:26:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum2__11	compiled	/home/ubuntu/t/dz/sw/sum2__11.cbl:26:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum2__11	check	
+sum2__11	java	/home/ubuntu/t/dz/sw/sum2__11.cbl:26:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum2__12	run	/home/ubuntu/t/dz/sw/sum2__12.cbl:28:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum2__12	compiled	/home/ubuntu/t/dz/sw/sum2__12.cbl:28:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum2__12	check	
+sum2__12	java	/home/ubuntu/t/dz/sw/sum2__12.cbl:28:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum2__13	run	/home/ubuntu/t/dz/sw/sum2__13.cbl:28:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum2__13	compiled	/home/ubuntu/t/dz/sw/sum2__13.cbl:28:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum2__13	check	
+sum2__13	java	/home/ubuntu/t/dz/sw/sum2__13.cbl:28:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum2__14	run	/home/ubuntu/t/dz/sw/sum2__14.cbl:28:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum2__14	compiled	/home/ubuntu/t/dz/sw/sum2__14.cbl:28:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum2__14	check	"id":"check.storage.shared" 
+sum2__14	java	/home/ubuntu/t/dz/sw/sum2__14.cbl:28:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum2__15	run	/home/ubuntu/t/dz/sw/sum2__15.cbl:32:5: not supported: MOVE with B and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also|
+sum2__15	compiled	/home/ubuntu/t/dz/sw/sum2__15.cbl:32:5: not supported: MOVE with B and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also|
+sum2__15	check	
+sum2__15	java	/home/ubuntu/t/dz/sw/sum2__15.cbl:32:5: not supported: MOVE with B and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also|
+sum2__16	run	/home/ubuntu/t/dz/sw/sum2__16.cbl:32:5: not supported: MOVE with B and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also|
+sum2__16	compiled	/home/ubuntu/t/dz/sw/sum2__16.cbl:32:5: not supported: MOVE with B and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also|
+sum2__16	check	
+sum2__16	java	/home/ubuntu/t/dz/sw/sum2__16.cbl:32:5: not supported: MOVE with B and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also|
+sum2__17	run	/home/ubuntu/t/dz/sw/sum2__17.cbl:21:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum2__17	compiled	/home/ubuntu/t/dz/sw/sum2__17.cbl:21:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum2__17	check	
+sum2__17	java	/home/ubuntu/t/dz/sw/sum2__17.cbl:21:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also |
+sum__00	run	22 000000000                    00|
+sum__00	compiled	22 000000000                    00|
+sum__00	check	
+sum__00	java	22 000000000                    00|
+sum__01	run	/home/ubuntu/t/dz/sw/sum__01.cbl:19:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum__01	compiled	/home/ubuntu/t/dz/sw/sum__01.cbl:19:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum__01	check	"id":"check.storage.shared" 
+sum__01	java	/home/ubuntu/t/dz/sw/sum__01.cbl:19:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum__02	run	/home/ubuntu/t/dz/sw/sum__02.cbl:21:5: not supported: COMPUTE with B1 and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, al|
+sum__02	compiled	/home/ubuntu/t/dz/sw/sum__02.cbl:21:5: not supported: COMPUTE with B1 and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, al|
+sum__02	check	"id":"check.storage.shared" 
+sum__02	java	/home/ubuntu/t/dz/sw/sum__02.cbl:21:5: not supported: COMPUTE with B1 and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, al|
+sum__03	run	/home/ubuntu/t/dz/sw/sum__03.cbl:21:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum__03	compiled	/home/ubuntu/t/dz/sw/sum__03.cbl:21:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum__03	check	"id":"check.storage.shared" 
+sum__03	java	/home/ubuntu/t/dz/sw/sum__03.cbl:21:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum__04	run	/home/ubuntu/t/dz/sw/sum__04.cbl:27:5: not supported: COMPUTE with RB and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, a|
+sum__04	compiled	/home/ubuntu/t/dz/sw/sum__04.cbl:27:5: not supported: COMPUTE with RB and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, a|
+sum__04	check	"id":"check.storage.shared" 
+sum__04	java	/home/ubuntu/t/dz/sw/sum__04.cbl:27:5: not supported: COMPUTE with RB and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, a|
+sum__05	run	/home/ubuntu/t/dz/sw/sum__05.cbl:29:5: not supported: COMPUTE with RC and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, a|
+sum__05	compiled	/home/ubuntu/t/dz/sw/sum__05.cbl:29:5: not supported: COMPUTE with RC and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, a|
+sum__05	check	"id":"check.storage.shared" 
+sum__05	java	/home/ubuntu/t/dz/sw/sum__05.cbl:29:5: not supported: COMPUTE with RC and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, a|
+sum__06	run	/home/ubuntu/t/dz/sw/sum__06.cbl:29:5: not supported: COMPUTE with RC and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, a|
+sum__06	compiled	/home/ubuntu/t/dz/sw/sum__06.cbl:29:5: not supported: COMPUTE with RC and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, a|
+sum__06	check	
+sum__06	java	/home/ubuntu/t/dz/sw/sum__06.cbl:29:5: not supported: COMPUTE with RC and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, a|
+sum__07	run	/home/ubuntu/t/dz/sw/sum__07.cbl:24:5: not supported: COMPUTE with RB and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, a|
+sum__07	compiled	/home/ubuntu/t/dz/sw/sum__07.cbl:24:5: not supported: COMPUTE with RB and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, a|
+sum__07	check	"id":"check.storage.shared" 
+sum__07	java	/home/ubuntu/t/dz/sw/sum__07.cbl:24:5: not supported: COMPUTE with RB and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, a|
+sum__08	run	22 000000000                    00|
+sum__08	compiled	22 000000000                    00|
+sum__08	check	
+sum__08	java	22 000000000                    00|
+sum__09	run	22 000000000                    00|
+sum__09	compiled	22 000000000                    00|
+sum__09	check	
+sum__09	java	' ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+sum__10	run	/home/ubuntu/t/dz/sw/sum__10.cbl:26:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum__10	compiled	/home/ubuntu/t/dz/sw/sum__10.cbl:26:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum__10	check	
+sum__10	java	/home/ubuntu/t/dz/sw/sum__10.cbl:26:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum__11	run	/home/ubuntu/t/dz/sw/sum__11.cbl:26:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum__11	compiled	/home/ubuntu/t/dz/sw/sum__11.cbl:26:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum__11	check	
+sum__11	java	/home/ubuntu/t/dz/sw/sum__11.cbl:26:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum__12	run	/home/ubuntu/t/dz/sw/sum__12.cbl:28:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum__12	compiled	/home/ubuntu/t/dz/sw/sum__12.cbl:28:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum__12	check	
+sum__12	java	/home/ubuntu/t/dz/sw/sum__12.cbl:28:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum__13	run	/home/ubuntu/t/dz/sw/sum__13.cbl:28:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum__13	compiled	/home/ubuntu/t/dz/sw/sum__13.cbl:28:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum__13	check	
+sum__13	java	/home/ubuntu/t/dz/sw/sum__13.cbl:28:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum__14	run	/home/ubuntu/t/dz/sw/sum__14.cbl:28:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum__14	compiled	/home/ubuntu/t/dz/sw/sum__14.cbl:28:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum__14	check	"id":"check.storage.shared" 
+sum__14	java	/home/ubuntu/t/dz/sw/sum__14.cbl:28:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum__15	run	/home/ubuntu/t/dz/sw/sum__15.cbl:32:5: not supported: COMPUTE with B and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, al|
+sum__15	compiled	/home/ubuntu/t/dz/sw/sum__15.cbl:32:5: not supported: COMPUTE with B and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, al|
+sum__15	check	
+sum__15	java	/home/ubuntu/t/dz/sw/sum__15.cbl:32:5: not supported: COMPUTE with B and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, al|
+sum__16	run	/home/ubuntu/t/dz/sw/sum__16.cbl:32:5: not supported: COMPUTE with B and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, al|
+sum__16	compiled	/home/ubuntu/t/dz/sw/sum__16.cbl:32:5: not supported: COMPUTE with B and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, al|
+sum__16	check	
+sum__16	java	/home/ubuntu/t/dz/sw/sum__16.cbl:32:5: not supported: COMPUTE with B and RA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, al|
+sum__17	run	/home/ubuntu/t/dz/sw/sum__17.cbl:21:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum__17	compiled	/home/ubuntu/t/dz/sw/sum__17.cbl:21:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+sum__17	check	
+sum__17	java	/home/ubuntu/t/dz/sw/sum__17.cbl:21:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, als|
+unstring__00	run	33 400000000                    00|
+unstring__00	compiled	33 400000000                    00|
+unstring__00	check	
+unstring__00	java	33 400000000                    00|
+unstring__01	run	33 400000000                    00|
+unstring__01	compiled	33 400000000                    00|
+unstring__01	check	
+unstring__01	java	33 400000000                    00|
+unstring__02	run	33 400000000                    00|
+unstring__02	compiled	33 400000000                    00|
+unstring__02	check	
+unstring__02	java	33 400000000                    00|
+unstring__03	run	33 400000000                    00|
+unstring__03	compiled	33 400000000                    00|
+unstring__03	check	
+unstring__03	java	33 400000000                    00|
+unstring__04	run	33 400000000                    00|
+unstring__04	compiled	33 400000000                    00|
+unstring__04	check	
+unstring__04	java	33 400000000                    00|
+unstring__05	run	33 400000000                    00|
+unstring__05	compiled	33 400000000                    00|
+unstring__05	check	
+unstring__05	java	33 400000000                    00|
+unstring__06	run	33 400000000                    00|
+unstring__06	compiled	33 400000000                    00|
+unstring__06	check	
+unstring__06	java	33 400000000                    00|
+unstring__07	run	33 400000000                    00|
+unstring__07	compiled	33 400000000                    00|
+unstring__07	check	
+unstring__07	java	33 400000000                    00|
+unstring__08	run	33 004000000                    00|
+unstring__08	compiled	33 004000000                    00|
+unstring__08	check	
+unstring__08	java	33 004000000                    00|
+unstring__09	run	33 004000000                    00|
+unstring__09	compiled	33 004000000                    00|
+unstring__09	check	
+unstring__09	java	' ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+unstring__10	run	33 400000000                    00|
+unstring__10	compiled	33 400000000                    00|
+unstring__10	check	
+unstring__10	java	33 400000000                    00|
+unstring__11	run	33 400000000                    00|
+unstring__11	compiled	33 400000000                    00|
+unstring__11	check	
+unstring__11	java	33 400000000                    00|
+unstring__12	run	33 400000000                    00|
+unstring__12	compiled	33 400000000                    00|
+unstring__12	check	
+unstring__12	java	33 400000000                    00|
+unstring__13	run	33 400000000                    00|
+unstring__13	compiled	33 400000000                    00|
+unstring__13	check	
+unstring__13	java	33 400000000                    00|
+unstring__14	run	33 400000000                    00|
+unstring__14	compiled	33 400000000                    00|
+unstring__14	check	
+unstring__14	java	33 400000000                    00|
+unstring__15	run	33 400000000                    00|
+unstring__15	compiled	33 400000000                    00|
+unstring__15	check	
+unstring__15	java	33 400000000                    00|
+unstring__16	run	33 400000000                    00|
+unstring__16	compiled	33 400000000                    00|
+unstring__16	check	
+unstring__16	java	33 400000000                    00|
+unstring__17	run	33 400000000                    00|
+unstring__17	compiled	33 400000000                    00|
+unstring__17	check	
+unstring__17	java	33 400000000                    00|
+#### graph
+same name | ["DISPLAY A <- ['MOVE 4 TO A']"] | []
+REDEFINES | ["DISPLAY A <- ['MOVE 4 TO B']"] | []
+group and item in it | ["DISPLAY A <- ['MOVE 4 TO B1']"] | []
+RENAMES | ["DISPLAY A <- ['MOVE 4 TO B']"] | []
+two records of an FD | ["DISPLAY RA <- ['MOVE 4 TO RB']"] | []
+SAME RECORD AREA | ["DISPLAY RA <- ['MOVE 4 TO RC']"] | []
+SAME AREA | ["DISPLAY RA <- ['MOVE 3 TO RA']"] | []
+two records of an SD | ["DISPLAY RA <- ['MOVE 4 TO RB']"] | []
+EXTERNAL described twice | ["DISPLAY A <- ['MOVE 4 TO B']"] | []
+EXTERNAL file described twice | ["DISPLAY A <- ['MOVE 4 TO B']"] | []
+GLOBAL and its redefinition, in a contained unit | ["DISPLAY A <- ['MOVE 4 TO B']"] | []
+GLOBAL and a parameter which got it | ["DISPLAY A <- ['MOVE 3 TO A']"] | ['CALL "INNER" USING A unknown=[\'alias\']']
+EXTERNAL and a parameter which got it | ["DISPLAY A <- ['MOVE 3 TO A']"] | ['CALL "SUB" USING A unknown=[\'alias\']']
+two parameters which got one item | ["DISPLAY A <- ['MOVE 3 TO A']"] | ['CALL "SUB" USING X X unknown=[\'alias\']']
+a parameter and its redefinition | ["DISPLAY A <- ['MOVE 4 TO B']"] | []
+SAME RECORD AREA, LINKAGE with the address of the other record | ["DISPLAY RA <- ['MOVE 3 TO RA', 'MOVE 4 TO B']"] | []
+SAME AREA, LINKAGE with the address of the other record | ["DISPLAY RA <- ['MOVE 3 TO RA']"] | []
+an item and LINKAGE with its address | ["DISPLAY A <- ['MOVE 3 TO A', 'MOVE 4 TO B']"] | []
+ex ext run: 0040|0004|END|
+ex ext compiled: 0040|0004|END|
+ex ext java: 0040|0004|END|
+ex extfix run: 0040|0004|END|
+ex extfix compiled: 0040|0004|END|
+ex extfix java: 0040|0004|END|
+ex same run: same.cbl:21:5: not supported: COMPUTE with L and BILL-NO, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares|
+ex same compiled: same.cbl:21:5: not supported: COMPUTE with L and BILL-NO, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares|
+ex same java: same.cbl:21:5: not supported: COMPUTE with L and BILL-NO, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares|
+ex samefix run: 0008|
+ex samefix compiled: 0008|
+ex samefix java: 0008|
+ex two run: 1|2|
+ex two compiled: 1|2|
+ex two java: 1|2|
+dial ibm add__00 33 002000000                    00|
+dial ibm add__01 33 002000000                    00|
+dial ibm add__08 33 002000000                    00|
+dial ibm add__09 33 002000000                    00|
+dial ibm compute__00 55 000050000                    00|
+dial ibm compute__01 55 000050000                    00|
+dial ibm compute__08 55 000050000                    00|
+dial ibm compute__09 55 000050000                    00|
+dial ibm divide__00 33 001000000                    00|
+dial ibm divide__01 33 001000000                    00|
+dial ibm divide__08 33 001000000                    00|
+dial ibm divide__09 33 001000000                    00|
+dial ibm initfn__00 44 400000000                    00|
+dial ibm initfn__01 44 400000000                    00|
+dial ibm initfn__08 44 400000000                    00|
+dial ibm initfn__09 44 400000000                    00|
+dial ibm initialize__00 44 400000000                    00|
+dial ibm initialize__01 44 400000000                    00|
+dial ibm initialize__08 44 000400000                    00|
+dial ibm initialize__09 44 000400000                    00|
+dial ibm inspect__00 inspect__00.cbl:18:5: not supported: INSPECT with S and S, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item share|
+dial ibm inspect__01 inspect__01.cbl:19:5: not supported: INSPECT with S and S, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item share|
+dial ibm inspect__08 inspect__08.cbl:27:5: not supported: INSPECT with S and S, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item share|
+dial ibm inspect__09 inspect__09.cbl:38:5: not supported: INSPECT with S and S, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item share|
+dial ibm move__00 33 003000000                    00|
+dial ibm move__01 33 003000000                    00|
+dial ibm move__08 33 003000000                    00|
+dial ibm move__09 33 003000000                    00|
+dial ibm movearg__00 11 100000000                    00|
+dial ibm movearg__01 11 100000000                    00|
+dial ibm movearg__08 11 100000000                    00|
+dial ibm movearg__09 11 100000000                    00|
+dial ibm multiply__00 22 000000000                    00|
+dial ibm multiply__01 22 000000000                    00|
+dial ibm multiply__08 22 000000000                    00|
+dial ibm multiply__09 22 000000000                    00|
+dial ibm refmod__00 33 000000000   3                00|
+dial ibm refmod__01 33 000000000   3                00|
+dial ibm refmod__08 33 000000000   3                00|
+dial ibm refmod__09 33 000000000   3                00|
+dial ibm string__00 44 000000000           abx      00|
+dial ibm string__01 44 000000000           abx      00|
+dial ibm string__08 44 000000000           abx      00|
+dial ibm string__09 44 000000000           abx      00|
+dial ibm stringinto__00 44 000000000           abx      00|
+dial ibm stringinto__01 44 000000000           abx      00|
+dial ibm stringinto__08 44 000000000           abx      00|
+dial ibm stringinto__09 44 000000000           abx      00|
+dial ibm sum2__00 11 000000000                    00|
+dial ibm sum2__01 sum2__01.cbl:19:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares stor|
+dial ibm sum2__08 11 000000000                    00|
+dial ibm sum2__09 11 000000000                    00|
+dial ibm sum__00 22 000000000                    00|
+dial ibm sum__01 sum__01.cbl:19:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares st|
+dial ibm sum__08 22 000000000                    00|
+dial ibm sum__09 22 000000000                    00|
+dial ibm unstring__00 33 400000000                    00|
+dial ibm unstring__01 33 400000000                    00|
+dial ibm unstring__08 33 004000000                    00|
+dial ibm unstring__09 33 004000000                    00|
+dial ibm add__10 33 002000000                    00|
+dial ibm compute__10 55 000050000                    00|
+dial ibm divide__10 33 001000000                    00|
+dial ibm initfn__10 44 400000000                    00|
+dial ibm initialize__10 44 400000000                    00|
+dial ibm inspect__10 inspect__10.cbl:26:5: not supported: INSPECT with S and S, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item share|
+dial ibm move__10 33 003000000                    00|
+dial ibm movearg__10 11 100000000                    00|
+dial ibm multiply__10 22 000000000                    00|
+dial ibm refmod__10 33 000000000   3                00|
+dial ibm string__10 44 000000000           abx      00|
+dial ibm stringinto__10 44 000000000           abx      00|
+dial ibm sum2__10 sum2__10.cbl:26:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares stor|
+dial ibm sum__10 sum__10.cbl:26:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares st|
+dial ibm unstring__10 33 400000000                    00|
+dial gc add__00 33 002000000                    00|
+dial gc add__01 33 002000000                    00|
+dial gc add__08 33 002000000                    00|
+dial gc add__09 33 002000000                    00|
+dial gc compute__00 55 000050000                    00|
+dial gc compute__01 55 000050000                    00|
+dial gc compute__08 55 000050000                    00|
+dial gc compute__09 55 000050000                    00|
+dial gc divide__00 33 001000000                    00|
+dial gc divide__01 33 001000000                    00|
+dial gc divide__08 33 001000000                    00|
+dial gc divide__09 33 001000000                    00|
+dial gc initfn__00 44 400000000                    00|
+dial gc initfn__01 44 400000000                    00|
+dial gc initfn__08 44 400000000                    00|
+dial gc initfn__09 44 400000000                    00|
+dial gc initialize__00 44 000400000                    00|
+dial gc initialize__01 44 000400000                    00|
+dial gc initialize__08 44 000400000                    00|
+dial gc initialize__09 44 000400000                    00|
+dial gc inspect__00 55 000000000                    00|
+dial gc inspect__01 55 000000000                    00|
+dial gc inspect__08 55 000000000                    00|
+dial gc inspect__09 55 000000000                    00|
+dial gc move__00 33 003000000                    00|
+dial gc move__01 33 003000000                    00|
+dial gc move__08 33 003000000                    00|
+dial gc move__09 33 003000000                    00|
+dial gc movearg__00 11 100000000                    00|
+dial gc movearg__01 11 100000000                    00|
+dial gc movearg__08 11 100000000                    00|
+dial gc movearg__09 11 100000000                    00|
+dial gc multiply__00 22 000000000                    00|
+dial gc multiply__01 22 000000000                    00|
+dial gc multiply__08 22 000000000                    00|
+dial gc multiply__09 22 000000000                    00|
+dial gc refmod__00 33 000000000   3                00|
+dial gc refmod__01 33 000000000   3                00|
+dial gc refmod__08 33 000000000   3                00|
+dial gc refmod__09 33 000000000   3                00|
+dial gc string__00 44 000000000           abx      00|
+dial gc string__01 44 000000000           abx      00|
+dial gc string__08 44 000000000           abx      00|
+dial gc string__09 44 000000000           abx      00|
+dial gc stringinto__00 44 000000000           abx      00|
+dial gc stringinto__01 44 000000000           abx      00|
+dial gc stringinto__08 44 000000000           abx      00|
+dial gc stringinto__09 44 000000000           abx      00|
+dial gc sum2__00 11 000000000                    00|
+dial gc sum2__01 11 000000000                    00|
+dial gc sum2__08 11 000000000                    00|
+dial gc sum2__09 11 000000000                    00|
+dial gc sum__00 22 000000000                    00|
+dial gc sum__01 22 000000000                    00|
+dial gc sum__08 22 000000000                    00|
+dial gc sum__09 22 000000000                    00|
+dial gc unstring__00 33 004000000                    00|
+dial gc unstring__01 33 004000000                    00|
+dial gc unstring__08 33 004000000                    00|
+dial gc unstring__09 33 004000000                    00|
+dial gc add__10 33 002000000                    00|
+dial gc compute__10 55 000050000                    00|
+dial gc divide__10 33 001000000                    00|
+dial gc initfn__10 44 400000000                    00|
+dial gc initialize__10 44 000400000                    00|
+dial gc inspect__10 55 000000000                    00|
+dial gc move__10 33 003000000                    00|
+dial gc movearg__10 11 100000000                    00|
+dial gc multiply__10 22 000000000                    00|
+dial gc refmod__10 33 000000000   3                00|
+dial gc string__10 44 000000000           abx      00|
+dial gc stringinto__10 44 000000000           abx      00|
+dial gc sum2__10 11 000000000                    00|
+dial gc sum__10 22 000000000                    00|
+dial gc unstring__10 33 004000000                    00|
+#### tests
+pool-run: sccache: Compile requests 150 Cache hits 112 Cache misses 0 Non-cacheable calls 33 
