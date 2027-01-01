@@ -2,7 +2,7 @@
 
 ## docs/using/other-results.md: a line in the table of the page, and a part of its own behind "Undefined bytes after SORT, ..."
 
-Anchor `local-storage-without-a-value`. Line of the table, four columns (en; zh and ja alike from the first paragraph): `| Micro Focus: a program with a LOCAL-STORAGE SECTION which [uses an item before it has a value](#local-storage-without-a-value) | The program went on without a word | The same result, and a warning | Give the item a \`VALUE\`, or store into it before it is used |`
+Anchor `local-storage-without-a-value`. Line of the table, four columns (en; zh and ja alike from the first paragraph): `| Micro Focus: a program with a LOCAL-STORAGE SECTION which [uses an item before it has a value](#local-storage-without-a-value) | The program went on without a word | The same result, and a warning | Give the item a \`VALUE\`, or store into it before it is used; compile the program again |`
 
 ### en
 
@@ -47,6 +47,7 @@ What else to know:
 - Not looked at: a `GLOBAL` or `EXTERNAL` record, and one whose address the program takes.
 - A zoned (`DISPLAY`) or packed (`COMP-3`) number in a calculation stops the run with error 163, as before.
 - Compiled programs with the section take up to 4 % more instructions, more where a short program is called very often. Items which the first statements of the program set cost nothing.
+- A compiled program built by an earlier Cobaltite is refused with `the program was compiled for version 60 of the runtime, which is 61`: compile it again, also one without a `LOCAL-STORAGE SECTION`.
 
 ### zh
 
@@ -65,6 +66,7 @@ What else to know:
 - 不检查：`GLOBAL` 或 `EXTERNAL` 记录，以及程序取了地址的记录。
 - `DISPLAY`（分区十进制）或 `COMP-3` 数字参与计算时，仍像以前一样以错误 163 停止。
 - 带有这个节的编译程序最多多执行约 4 % 的指令，很短的程序被频繁调用时更多。程序最初的语句所赋值的项没有开销。
+- 用旧版 Cobaltite 编译的程序会被拒绝，消息为 `the program was compiled for version 60 of the runtime, which is 61`：请重新编译，没有 `LOCAL-STORAGE SECTION` 的程序也一样。
 
 ### ja
 
@@ -83,12 +85,14 @@ What else to know:
 - 調べないもの：`GLOBAL` や `EXTERNAL` のレコードと、プログラムがアドレスを取るレコード。
 - `DISPLAY`（ゾーン）や `COMP-3` の数を計算に使うと、これまでどおりエラー 163 で止まります。
 - この節のあるコンパイル済みプログラムは、命令が最大で約 4 % 増えます。とても短いプログラムが頻繁に呼ばれるときはもっと増えます。プログラムの最初の文が値を入れる項目には費用がかかりません。
+- 以前の Cobaltite でコンパイルしたプログラムは `the program was compiled for version 60 of the runtime, which is 61` で拒否されます。`LOCAL-STORAGE SECTION` のないプログラムも含め、コンパイルし直してください。
 
 ## Other places
 
 | Where | What |
 | --- | --- |
 | `docs/using/json.md:252` (en), `:246` (zh, ja), `crates/cobaltite-semantics/src/ids.rs:205`, `RUN_UNDEFINED_BYTES` | "..., or of `LOCAL-STORAGE` which has no value in this call" |
+| `crates/cobaltite-native/src/meta.rs` `VERSION` 61, `crates/cobaltite-native/src/lib.rs` `old_meta_version_is_refused`, `docs/using/other-results.md` row and the bullet above | compiled programs of version 60 are refused; compile them again |
 | `docs/evidence/README.md` | nothing: the pages settle that the bytes are undefined, and nothing is refused |
 | `design/unknown-contents.md`, table of the kinds and "Data and states" | one line each, with the link to `mf-local-storage.md` (in this commit) |
 | `docs/dialects/compatibility/execution.md`, the line of `LOCAL-STORAGE` | link to the part of the guide |
