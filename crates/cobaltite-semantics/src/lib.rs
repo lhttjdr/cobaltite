@@ -51,6 +51,7 @@ pub mod ids;
 mod layout;
 pub mod letters;
 pub mod moves;
+mod moved_use;
 mod never;
 mod no_rewind;
 mod number_clauses;

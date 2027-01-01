@@ -48,6 +48,7 @@ Related: [lint](lint.md) · [the graph](../ai/graph-export/README.md#a-graph-wri
 | `DISPLAY` ... `CURSOR`, `PROMPT`, `BEFORE TIME`, `TIME-OUT` or `FIRST FIELD` M; `START` ... `STARTING`, `ROLLING` or `TERMINAL` M; `ON EXCEPTION M` behind a `FROM` form of `ACCEPT` (`ENVIRONMENT`, `ESCAPE KEY`, `STANDARD OBJECT`) | `DAT003` for M if M gets no value | nothing (`any`) |
 | `START ... INDICATORS ARE B` (ILE) | `DAT003` for B if B gets no value | nothing (`any`) |
 | `INVOKE ... ON EXCEPTION N` (Fujitsu, IBM) and `START` of a thread ... `ON EXCEPTION N` (Micro Focus) | without a phrase before it: `DAT003` for N if N gets no value; with `RETURNING` or `GIVING` (`INVOKE`), or `RETURNING`, `IDENTIFIED` or `STATUS` (`START`), before it: `DAT001` for N if N is not read after | nothing (`any`) |
+| A table with `OCCURS DEPENDING ON` whose count changes between a write of one item and a read of another in the same record, as in [the example below](#remarks-which-are-gone-an-item-in-a-record-a-count-moves) | `DAT001` for the item written and `DAT003` for the item read, although a run shows the bytes of one in the other | nothing: a count which changes on a way between a write and a read can put the bytes of one where the other is (SC27-8713-03, p. 206; HRLHLHPDF40F) |
 
 - Micro Focus: an item beside one which a program, a method, a section or a user function gets: the remark stays, with [words behind it](#words-in-a-remark-storage-which-is-passed-to-a-program).
 - The value after `RETURNING` of such a `CALL` comes when the program is done, not before (HRLHLHPDF804).
@@ -372,3 +373,32 @@ Older versions: `RESULT is given a value, but it is never used`. `cobaltite chec
 - **An argument by value or by content** is a copy, and brings no words.
 - **`DAT010`,** an item which no statement names, has none either: it is right whatever the program reaches.
 - Code, place and severity stay, so a suppression in the source still holds. A script which compares the whole text has to take the words into account.
+
+## Remarks which are gone: an item in a record a count moves
+
+**`check` and `lint` say nothing where a count which changes can show what is written to one item through another one of the record.**
+
+```cobol
+       identification division.
+       program-id. moves.
+       data division.
+       working-storage section.
+       01 n    pic 9 value 3.
+       01 g.
+          05 t    pic x occurs 2 to 5 depending on n.
+          05 tail pic xx.
+       procedure division.
+       main-paragraph.
+           move 4 to n
+           move "3" to t(3)
+           move 2 to n
+           display tail
+           stop run.
+```
+
+| Item | `cobaltite check --dialect IBM` | Older versions |
+| --- | --- | --- |
+| `t` | nothing | `T is given a value, but it is never used` |
+| `tail` | nothing | `TAIL is used, but never given a value` |
+
+With `n` 4, `move "3" to t(3)` writes byte 3 of `g`. After `move 2 to n` the table is shorter and `tail` begins there: it shows bytes 3 and 4. A count which changes on a way between a write and a read can put the bytes of one where the other is (SC27-8713-03, p. 206; HRLHLHPDF40F for ODOSLIDE).

@@ -16,6 +16,7 @@ use cobaltite_core::trees::Tree;
 use crate::calls::{ArgumentId, Depends, Effect, Pending};
 use crate::flow::{Flow, StepId, StepKind};
 use crate::given::Way;
+use crate::moved_use::{MovedUses, Ways};
 use crate::syntax::*;
 use crate::*;
 
@@ -112,10 +113,11 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
             p.issue(Certainty::Unsure, ids::CALLS_PARAMETER, &node, text);
         }
     }
+    let moved = crate::counts::moved(model);
     for (id, (takes, changes)) in parcels.into_iter().enumerate() {
         let p = &mut model.programs[id];
         let headers = calls::headers(p, id);
-        let judge = Judge::new(p, id, all_complete, options, &ways[id]);
+        let judge = Judge::new(p, id, all_complete, options, &ways[id], &moved[id]);
         let of = |item: ItemId, step: StepId, by_value: bool| judge.effect(item, step, by_value, &headers);
         let mut entries: Vec<calls::Entry> = headers.iter().map(|h| calls::entry(p, h, first[id], &of)).collect();
         for e in entries.iter_mut().filter(|e| e.by_cics) {
@@ -2232,6 +2234,8 @@ struct Judge<'a> {
     options: &'a Options,
     /// How something else can reach the storage of its items.
     ways: &'a [Way],
+    /// The items which a count moves.
+    moved: &'a HashMap<ItemId, crate::Moved>,
     /// For each item, the first one of the records which share its storage.
     roots: Vec<ItemId>,
     items: HashMap<ItemId, Vec<ItemId>>,
@@ -2280,7 +2284,7 @@ struct Order {
 }
 
 impl<'a> Judge<'a> {
-    fn new(p: &'a Program, id: ProgramId, all_complete: bool, options: &'a Options, ways: &'a [Way]) -> Judge<'a> {
+    fn new(p: &'a Program, id: ProgramId, all_complete: bool, options: &'a Options, ways: &'a [Way], moved: &'a HashMap<ItemId, crate::Moved>) -> Judge<'a> {
         let roots: Vec<ItemId> = (0..p.items.len()).map(|i| first_there(p, p.record_of(i))).collect();
         let (mut items, mut uses, mut returns) = (HashMap::new(), HashMap::new(), HashMap::new());
         let (mut by_item, mut by_step) = (HashMap::new(), HashMap::new());
@@ -2300,7 +2304,7 @@ impl<'a> Judge<'a> {
         let leaves = p.flow.steps.iter().enumerate().filter(|(_, s)| gives_back(&s.kind)).map(|(i, _)| i).collect();
         let later = [OnceCell::new(), OnceCell::new()];
         let unsure = p.uses.iter().filter(|u| leaves_its_table(p, u)).map(|u| roots[u.item]).collect();
-        Judge { p, id, all_complete, options, ways, roots, items, uses, by_item, by_step, returns, leaves, unsure, later }
+        Judge { p, id, all_complete, options, ways, moved, roots, items, uses, by_item, by_step, returns, leaves, unsure, later }
     }
 
     /// The uses of an item in this program which say what they do with it, at a step.
@@ -2312,7 +2316,7 @@ impl<'a> Judge<'a> {
     }
 
     /// See [`Facts`].
-    fn facts(&self, item: ItemId, reach: &crate::flow::Reach) -> Facts<'_> {
+    fn facts(&self, item: ItemId, reach: &crate::flow::Reach, moved: Option<&MovedUses<'a>>) -> Facts<'_> {
         let p = self.p;
         let (passed, others): (Vec<&Use>, Vec<&Use>) =
             self.sharing(item).into_iter().partition(|u| u.argument.is_some() && u.program == self.id);
@@ -2323,7 +2327,9 @@ impl<'a> Judge<'a> {
             .filter(|(u, step)| reach.steps[*step] && (u.access != Access::Any || u.argument.is_some()))
             .collect();
         // After the others it has a value only if it had one before.
-        let sources: Vec<&Use> = others.iter().copied().filter(|o| matches!(o.access, Access::Write | Access::Any)).collect();
+        let mut sources: Vec<&Use> = others.iter().copied().filter(|o| matches!(o.access, Access::Write | Access::Any)).collect();
+        // And what a count brings there from another item.
+        sources.extend(moved.into_iter().flat_map(|m| m.sources_of(item)).copied());
         let is_here = |s: &&Use| s.program == self.id && s.step.is_some();
         let is_elsewhere = p.flow.asynchronous || !sources.iter().all(is_here) || !passed.iter().all(is_here);
         let is_ordered =
@@ -2381,7 +2387,9 @@ impl<'a> Judge<'a> {
         let reach = p.flow.reach();
         let mut seen = HashSet::new();
         let items = p.uses.iter().map(|u| u.item).filter(|&item| seen.insert(item) && self.is_own(item));
-        let facts: Vec<Facts> = items.map(|item| self.facts(item, &reach)).collect();
+        let flow = Ways { returns: &self.returns, leaves: &self.leaves };
+        let moved = (!self.moved.is_empty()).then(|| MovedUses::new(p, self.id, self.moved, &|item| self.is_own(item), &flow));
+        let facts: Vec<Facts> = items.map(|item| self.facts(item, &reach, moved.as_ref())).collect();
         let orders = self.orders(&facts);
         let (mut out, mut pending) = (Vec::new(), Vec::new());
         // The items of which something is pending.
@@ -2435,19 +2443,24 @@ impl<'a> Judge<'a> {
             let arguments = |of: &[&Use]| of.iter().filter_map(|u| u.argument).collect::<Vec<_>>();
             let mut sets = self.own(item, &[Access::Write, Access::Update]);
             if f.all_written {
+                // A read of another item can show it, where a count brings it.
+                let used = moved.as_ref().is_some_and(|m| m.used_by_read(item));
                 match sets.next() {
-                    _ if unused.iter().any(|&i| self.contains(i, item)) => {}
+                    _ if used || unused.iter().any(|&i| self.contains(i, item)) => {}
                     Some((u, _)) => {
                         say(u, "it is never used", true, arguments(passed), Vec::new());
                     }
                     None => {
-                        for u in passed.iter().filter(|u| self.is_returned(u, item)) {
+                        for u in passed.iter().filter(|u| !used && self.is_returned(u, item)) {
                             say(u, "it is never used", true, arguments(passed), Vec::new());
                         }
                     }
                 }
                 if passed.is_empty() {
                     unused.push(item);
+                    continue;
+                }
+                if used {
                     continue;
                 }
             }
@@ -2787,7 +2800,7 @@ impl<'a> Judge<'a> {
 /// start of what it performs; after the end of a procedure what follows it, and what follows
 /// each PERFORM which ends with it; if the data is kept, after a step which returns to the caller
 /// also the entries.
-fn following(flow: &Flow, returns: &HashMap<usize, Vec<StepId>>, leaves: &HashSet<StepId>, is_kept: bool, i: StepId) -> Vec<StepId> {
+pub(crate) fn following(flow: &Flow, returns: &HashMap<usize, Vec<StepId>>, leaves: &HashSet<StepId>, is_kept: bool, i: StepId) -> Vec<StepId> {
     let mut out = Vec::new();
     if is_kept && leaves.contains(&i) {
         out.extend(&flow.entries);
@@ -3098,7 +3111,8 @@ mod tests {
             let m = model(&source);
             let ways = crate::given::ways(&m);
             for (id, p) in m.programs.iter().enumerate() {
-                let judge = Judge::new(p, id, true, &options, &ways[id]);
+                let moved = crate::counts::moved(&m);
+                let judge = Judge::new(p, id, true, &options, &ways[id], &moved[id]);
                 let n = p.flow.steps.len();
                 let all: Vec<StepId> = (0..n).collect();
                 let mut sets: Vec<Vec<StepId>> = (0..n).map(|s| vec![s]).collect();
@@ -3129,7 +3143,8 @@ mod tests {
             let m = model(&source);
             let ways = crate::given::ways(&m);
             for (id, p) in m.programs.iter().enumerate() {
-                let judge = Judge::new(p, id, true, &options, &ways[id]);
+                let moved = crate::counts::moved(&m);
+                let judge = Judge::new(p, id, true, &options, &ways[id], &moved[id]);
                 let ((out, pending), (old_out, old_pending)) = (judge.remarks(), judge.remarks_by_walks());
                 let said = |out: &[(Rc<Tree>, &'static str, String)]| {
                     out.iter().map(|(n, rule, text)| (Rc::as_ptr(n), *rule, text.clone())).collect::<Vec<_>>()
