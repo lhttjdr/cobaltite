@@ -178,7 +178,7 @@ Who asks, and what a release without the entry does there:
 
 The message lists the releases with an entry, in the order of the file: `storage_unknown` makes the list, nobody writes it twice. The help of `--dialect` has it by hand, as ranges, and `versions_of_the_dialects` compares it.
 
-**The ids of the graph change where a release is opened.** `program:SHOWS/OBJECT/show(G?)` becomes `program:SHOWS/OBJECT/show(G5)`, and with it the ids of all that is inside this method. Two overloads which were `show(G?)` and `show(G?)~2` get two different ids where their sizes differ. An index which is kept by `analyze --base` learns it without a new word:
+**The ids of the graph change where a release is opened.** `program:SHOWS/OBJECT/show(G?)` becomes `program:SHOWS/OBJECT/show(G5)`, and with it the ids of all that is inside this method. Two overloads which were `show(G?)` and `show(G?)~2` get two different ids where their sizes differ. A base of an older `format` is refused by `analyze --base`, and everything is made anew. With a base of the same format an index learns the new ids without a new word:
 
 1. The key of a unit has the hash of the executable, so with another Cobaltite each unit is in `changed` of `changes.json`, with the new ids of its programs.
 2. `delete.jsonl` deletes by unit, not by id, so no vertex with an old id stays.

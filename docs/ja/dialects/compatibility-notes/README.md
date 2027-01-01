@@ -47,6 +47,7 @@
 
 - 記憶域のページ（`HRLHLHCLANU903` から `HRLHLHCLANU950`。POINTER と PROCEDURE-POINTER の 944 と 945 を含む）は 2.1、2.2、2.2 Update 1、2.2 Update 2、2.3 で同じで、`USAGE` と `SYNCHRONIZED` のページ（`HRLHLHPDF40L` から `HRLHLHPDF40Q`）も題名以外は同じです（マークアップと空白を除いて比較、2026-12-18。`reference/micro-focus/enterprise-developer-<v>-ja/`）。
 - 12.0 のこれらのページは 11.0 のものと同じです（`HRLHLHCLANU945`：「If a mainframe dialect or P64 directive is specified, then eight bytes of storage are allocated」。USAGE、SYNCHRONIZED、OCCURS、PICTURE、COMP-X と COMP-5、COMP-3、COMP-1 と COMP-2 のページは同じ文章で、POINTER と POINTER-32 はリンクが一つ多いだけ。`reference/micro-focus/visual-cobol-12.0-en/`）。
+- 8.0 と 9.0 のこれらのページは 11.0 のものと同じです（日本語、マークアップと空白を除いて比較）。10.0 の英語のページは 12.0 と同じことを述べています。10.0 の日本語のページは 8.0 と 9.0 のファイルそのものです（[表](../dialect-versions.md)）。
 
 2026-12-18 にもこの五つの大きさを調べましたが、見つかりませんでした：
 

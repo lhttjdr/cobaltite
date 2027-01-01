@@ -19,7 +19,7 @@
 
 ## 方言和版本
 
-查找你的编译器及其版本。表中给出了**名称**的版本，严格模式按该版本的规则进行，例如 `--dialect IBM:6.2`；不指定版本时为最新版本。某方言的其他所有版本都使用同一套规则，这些规则来自表中有来源的那些版本。只有在已知存储规则在该版本成立时，版本才沿用其方言的存储规则：`MF:VC-2.1` 到 `MF:VC-2.3-U2`、`MF:VC-11.0`、`MF:VC-12.0`、`IBM:6.4` 和 `FUJITSU:10.2`（[dialect-versions.md](../dialect-versions.md)），例如 `--dialect MF:VC-2.3-U2` 或 `cobaltite.toml` 中的 `dialect = "MF:VC-2.3-U2"`；其他版本 `layout` 和 `run` 要求 `--rules`，其布局为 ◐。未列出的版本的程序同样会被解析，文法不认识的文本会被跳过并报告。各版本的年代见 [dialect-history.md](../dialect-history.md)。
+查找你的编译器及其版本。表中给出了**名称**的版本，严格模式按该版本的规则进行，例如 `--dialect IBM:6.2`；不指定版本时为最新版本。某方言的其他所有版本都使用同一套规则，这些规则来自表中有来源的那些版本。只有在已知存储规则在该版本成立时，版本才沿用其方言的存储规则：`MF:VC-2.1` 到 `MF:VC-2.3-U2`、`MF:VC-8.0` 到 `MF:VC-12.0`、`IBM:6.4` 和 `FUJITSU:10.2`（[dialect-versions.md](../dialect-versions.md)），例如 `--dialect MF:VC-2.3-U2` 或 `cobaltite.toml` 中的 `dialect = "MF:VC-2.3-U2"`；其他版本 `layout` 和 `run` 要求 `--rules`，其布局为 ◐。未列出的版本的程序同样会被解析，文法不认识的文本会被跳过并报告。各版本的年代见 [dialect-history.md](../dialect-history.md)。
 
 - **语法依据**：我们对其语法的了解从何而来；如果我们没有查看该版本，则为*无*。
 - **严格模式**：对该方言没有的语法发出警告。
@@ -60,9 +60,9 @@
 | | 3.0 和 4.0（`MF:VC-3.0`、`MF:VC-4.0`、`MF:LEVEL-19`） | 手册 ⁷、保留字、DIALECT 设定组、[大型机方言可以运行](option-effects.md#可以运行的大型机方言)、[从 `INDD` 的文件 `ACCEPT`](option-effects.md#从-indd-的文件-accept)、[`DISPLAY` 写到 `OUTDD` 的文件](option-effects.md#display-写到-outdd-的文件)、[3.0 中 `SUPPRESS` 什么都不剩时 `JSON GENERATE` 的 `null`](../../using/json-null.md#suppress-使组项什么都不剩micro-focus) | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文），以及环境变量和运行时配置（Windows 上的 COBCONFIG_，[execution.md](execution.md#micro-focus-的运行时配置)）：参见 [reference](../../../../reference/README.md) |
 | | 5.0（`MF:VC-5.0`、`MF:LEVEL-20`） | 手册 ⁷、保留字、DIALECT 设定组、[大型机方言可以运行](option-effects.md#可以运行的大型机方言)、[从 `INDD` 的文件 `ACCEPT`](option-effects.md#从-indd-的文件-accept)、[`DISPLAY` 写到 `OUTDD` 的文件](option-effects.md#display-写到-outdd-的文件) | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文），以及环境变量和运行时配置（Windows 上的 COBCONFIG_，[execution.md](execution.md#micro-focus-的运行时配置)）：参见 [reference](../../../../reference/README.md) |
 | | 6.0 和 7.0（`MF:VC-6.0`、`MF:VC-7.0`、`MF:LEVEL-21`） | 手册 ⁷、保留字、[大型机方言可以运行](option-effects.md#可以运行的大型机方言)、[从 `INDD` 的文件 `ACCEPT`](option-effects.md#从-indd-的文件-accept)、[`DISPLAY` 写到 `OUTDD` 的文件](option-effects.md#display-写到-outdd-的文件) | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
-| | 8.0（`MF:VC-8.0`） | 手册 ⁷、保留字、[大型机方言可以运行](option-effects.md#可以运行的大型机方言)、[从 `INDD` 的文件 `ACCEPT`](option-effects.md#从-indd-的文件-accept)、[`DISPLAY` 写到 `OUTDD` 的文件](option-effects.md#display-写到-outdd-的文件) | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) 的语言参考（日文）：参见 [reference](../../../../reference/README.md) |
-| | 9.0（`MF:VC-9.0`、`MF:LEVEL-22`） | 手册 ⁷、保留字、[大型机方言可以运行](option-effects.md#可以运行的大型机方言)、[从 `INDD` 的文件 `ACCEPT`](option-effects.md#从-indd-的文件-accept)、[`DISPLAY` 写到 `OUTDD` 的文件](option-effects.md#display-写到-outdd-的文件) | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
-| | 10.0（`MF:VC-10.0`、`MF:LEVEL-23`） | 手册 ⁷、保留字、[大型机方言可以运行](option-effects.md#可以运行的大型机方言)、[从 `INDD` 的文件 `ACCEPT`](option-effects.md#从-indd-的文件-accept)、[`DISPLAY` 写到 `OUTDD` 的文件](option-effects.md#display-写到-outdd-的文件) | ✔ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 语言参考（日文），英文版的部分页面（Qualification、Pointer Dereferencing、USAGE、OCCURS），保留字（英文）：参见 [reference](../../../../reference/README.md) |
+| | 8.0（`MF:VC-8.0`） | 手册 ⁷、保留字、[大型机方言可以运行](option-effects.md#可以运行的大型机方言)、[从 `INDD` 的文件 `ACCEPT`](option-effects.md#从-indd-的文件-accept)、[`DISPLAY` 写到 `OUTDD` 的文件](option-effects.md#display-写到-outdd-的文件) | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) 的语言参考（日文）：参见 [reference](../../../../reference/README.md) |
+| | 9.0（`MF:VC-9.0`、`MF:LEVEL-22`） | 手册 ⁷、保留字、[大型机方言可以运行](option-effects.md#可以运行的大型机方言)、[从 `INDD` 的文件 `ACCEPT`](option-effects.md#从-indd-的文件-accept)、[`DISPLAY` 写到 `OUTDD` 的文件](option-effects.md#display-写到-outdd-的文件) | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
+| | 10.0（`MF:VC-10.0`、`MF:LEVEL-23`） | 手册 ⁷、保留字、[大型机方言可以运行](option-effects.md#可以运行的大型机方言)、[从 `INDD` 的文件 `ACCEPT`](option-effects.md#从-indd-的文件-accept)、[`DISPLAY` 写到 `OUTDD` 的文件](option-effects.md#display-写到-outdd-的文件) | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文），英文版的部分页面（Qualification、Pointer Dereferencing、USAGE、OCCURS，以及存储相关页面），保留字（英文）：参见 [reference](../../../../reference/README.md) |
 | | 11.0（`MF:VC-11.0`） | 手册 ⁷、保留字、[大型机方言可以运行](option-effects.md#可以运行的大型机方言)、[从 `INDD` 的文件 `ACCEPT`](option-effects.md#从-indd-的文件-accept)、[`DISPLAY` 写到 `OUTDD` 的文件](option-effects.md#display-写到-outdd-的文件) | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文），保留字（英文）：参见 [reference](../../../../reference/README.md) |
 | | 12.0（`MF:VC-12.0`、`MF:LEVEL-24`；`MF`） | 手册 ⁷、11.0 的保留字、[大型机方言可以运行](option-effects.md#可以运行的大型机方言)、[从 `INDD` 的文件 `ACCEPT`](option-effects.md#从-indd-的文件-accept)、[`DISPLAY` 写到 `OUTDD` 的文件](option-effects.md#display-写到-outdd-的文件) | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（英文）：参见 [reference](../../../../reference/README.md)；[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | 手册（部分）³ | ◐ | ✘ | ✘ | – | ✘ |
@@ -214,7 +214,7 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 
 ⁵ 每个版本取其产品自己的保留字表（`words/mf`），`MF"n"` 选择到该级别为止的词（HRCDRHCDIR4E）。级别 1 至 9 采用 HP MPE/iX 5.0 版 COBOL for UNIX 的语言参考附录 D 的表，它给出每个词的级别；3.2 采用该表，并加上和去掉其发行说明（`changes.1`）所说的词；10.0 至 12.0 采用其语言参考的英文表，因为 amc 上 10.0 和 11.0 的表就是 8.0 的表。◐：在查过的所有手册和存档中都找不到自己的表，所以级别 13 至 15 采用 Net Express 5.0 的表，加上指南「Upgrading to Visual COBOL」列为在 14 和 15 新增的词。详情：[compatibility-notes.md](../compatibility-notes/strict-mode.md#note-5)。
 
-⁶ `THREAD-POINTER` 与地址一样长；含 `FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 或 `SEMAPHORE-POINTER` 的数据项被拒绝，因为没有手册给出其大小。◐：级别 1 至 9 和 13 至 15 没有自己的语言参考，采用最近版本的布局；3.2 的语言参考尚未就布局做过对照。同样为 ◐ 的是 2.1 到 2.3 Update 2、11.0 和 12.0 以外的级别：其存储相关页面尚未与 MF.toml 核对，因此 `layout` 和 `run` 要求 `--rules`（[dialect-versions.md](../dialect-versions.md)）。详情：[compatibility-notes.md](../compatibility-notes/README.md#note-6)。
+⁶ `THREAD-POINTER` 与地址一样长；含 `FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 或 `SEMAPHORE-POINTER` 的数据项被拒绝，因为没有手册给出其大小。◐：级别 1 至 9 和 13 至 15 没有自己的语言参考，采用最近版本的布局；3.2 的语言参考尚未就布局做过对照。同样为 ◐ 的是 2.1 到 2.3 Update 2 和 8.0 到 12.0 以外的级别：其存储相关页面尚未与 MF.toml 核对，因此 `layout` 和 `run` 要求 `--rules`（[dialect-versions.md](../dialect-versions.md)）。详情：[compatibility-notes.md](../compatibility-notes/README.md#note-6)。
 
 ⁷ 3.0 至 11.0 语言参考的全部语法图都已与语法对照（见[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)），只有 10 张图无法获得（Enterprise Developer 5.0 的 6 张、Visual COBOL 8.0 的 1 张，以及 3 张并非图片的）。2.1 至 2.3 Update 2 日文语言参考的图也逐张与规格对照过：页面画出该图的版本由家族的规格列出；其余家族或从更晚的版本开始，由其 `before:` 说明该版本的级别如何对待，或在该版本之前已结束。
 
@@ -667,7 +667,7 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 | 3.0 | ✔ 不需要指令：那里的 INTLEVEL 不供用户使用，也没有列出值，尽管 HRLHLHCLANU943 仍写有 `INTLEVEL(4)` | HRCDRHCDIR3T、HRLHLHPDF40G |
 | 4.0 及以后 | ✔ 不需要指令 | HRLHLHCLANU943、HRLHLHPDF40Q |
 
-在 Net Express、Server Express 和 3.0 到 10.0，`layout` 和 `run` 与对所有数据项一样，要求先给出 `--rules`（[dialect-versions.md](../dialect-versions.md)）。
+在 Net Express、Server Express 和 3.0 到 7.0，`layout` 和 `run` 与对所有数据项一样，要求先给出 `--rules`（[dialect-versions.md](../dialect-versions.md)）。
 
 - 字节数：有符号时 19-21 位占 9，22-23 位占 10，24-26 位占 11，27-28 位占 12，29-31 位占 13，32-33 位占 14，34-35 位占 15，36-38 位占 16；无符号时 19 位占 8，20-21 位占 9，22-24 位占 10，25-26 位占 11，27-28 位占 12，29-31 位占 13，32-33 位占 14，34-36 位占 15，37-38 位占 16。使用 `IBMCOMP` 时 `COMP` 和 `COMP-5` 占 16 字节，但无符号的 19 位占 8 字节。
 - `COMP` 和 `COMP-X` 先存最高字节，`COMP-5` 按机器的字节序。`COMP` 按图形截断；`COMP-5` 和 `COMP-X` 容纳其字节所能容纳的值，9 的个数决定 `ON SIZE ERROR`。

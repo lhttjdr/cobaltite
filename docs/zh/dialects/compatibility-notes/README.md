@@ -47,6 +47,7 @@
 
 - 存储的页面（`HRLHLHCLANU903` 至 `HRLHLHCLANU950`，其中有 POINTER 和 PROCEDURE-POINTER，944 和 945）在 2.1、2.2、2.2 Update 1、2.2 Update 2 和 2.3 中相同，`USAGE` 和 `SYNCHRONIZED` 的页面（`HRLHLHPDF40L` 至 `HRLHLHPDF40Q`）除标题外也相同（去掉标记和空白后比较，2026-12-18；`reference/micro-focus/enterprise-developer-<v>-ja/`）。
 - 12.0 的这些页面与 11.0 的相同（`HRLHLHCLANU945`：「If a mainframe dialect or P64 directive is specified, then eight bytes of storage are allocated」；USAGE、SYNCHRONIZED、OCCURS、PICTURE、COMP-X 和 COMP-5、COMP-3、COMP-1 和 COMP-2 的页面文字相同，POINTER 和 POINTER-32 多一个链接；`reference/micro-focus/visual-cobol-12.0-en/`）。
+- 8.0 和 9.0 的这些页面与 11.0 的相同（日文，去掉标记和空白后比较）。10.0 的英文页面与 12.0 的说法相同；10.0 的日文页面就是 8.0 和 9.0 的文件（[表](../dialect-versions.md)）。
 
 2026-12-18 也查了这五种的大小，都没有找到：
 

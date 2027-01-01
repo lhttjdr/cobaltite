@@ -39,16 +39,16 @@
 - `crates/cobaltite-parser/tests/dialects.rs`：测试，例如 `versions_of_compilers`。
 - 项目：`dialect` 选择记录布局，`syntax` 在严格模式的方言不同时选择严格模式的方言。
 - 版本的存储规则：只有在已知内置存储规则在该版本成立时（`releases/*.toml` 的 `checked`），版本才沿用其方言的存储规则。其他版本一律被 `layout`、`run` 和 `rules` 拒绝，命令行和项目（`dialect` 加 `syntax`）都一样，消息会指明 `--rules` 或 `rules`；`check` 则继续使用该方言的规则。
-  - 已知：`MF:VC-11.0` 和 `IBM:6.4`，即 MF.toml 和 IBM.toml 所引用手册的版本；存储相关页面与 11.0 相同的 `MF:VC-12.0`（[注 6](compatibility-notes/README.md#note-6)）；`FUJITSU:10.2`，因为 FUJITSU.toml 依据 V10.2 的 COBOL文法書（B1WD-1361-03Z0：1.3.5、5.4.12、5.4.15；BINARY 为 2、4、8 字节，INDEX 和 POINTER 为 4 字节，SYNCHRONIZED 对齐到 2 和 4 字节）；`MF:VC-2.1`、`MF:VC-2.2`、`MF:VC-2.2-U1`、`MF:VC-2.2-U2`、`MF:VC-2.3`、`MF:VC-2.3-U1`、`MF:VC-2.3-U2`（以及代表它们的级别 16 到 18），其存储相关页面与 MF.toml 一致（见下表）。
-  - 未知：Micro Focus 的其他级别（2.1 之前、3.0 到 10.0）、6.4 之前的 IBM、V10.2 之后的 Fujitsu。从 4.0 起 USAGE BINARY 可指定字节数（HRLHLHPDF40Q），说明方言的布局会随版本变化。
+  - 已知：`MF:VC-11.0` 和 `IBM:6.4`，即 MF.toml 和 IBM.toml 所引用手册的版本；存储相关页面与 11.0 相同的 `MF:VC-12.0`（[注 6](compatibility-notes/README.md#note-6)）；`FUJITSU:10.2`，因为 FUJITSU.toml 依据 V10.2 的 COBOL文法書（B1WD-1361-03Z0：1.3.5、5.4.12、5.4.15；BINARY 为 2、4、8 字节，INDEX 和 POINTER 为 4 字节，SYNCHRONIZED 对齐到 2 和 4 字节）；`MF:VC-2.1`、`MF:VC-2.2`、`MF:VC-2.2-U1`、`MF:VC-2.2-U2`、`MF:VC-2.3`、`MF:VC-2.3-U1`、`MF:VC-2.3-U2`（以及代表它们的级别 16 到 18），其存储相关页面与 MF.toml 一致（见下面第一张表）；`MF:VC-8.0`、`MF:VC-9.0`、`MF:VC-10.0`（以及代表 9.0 和 10.0 的级别 22 和 23），其存储相关页面的内容相同（见下面第二张表）。
+  - 未知：Micro Focus 的其他级别（2.1 之前、3.0 到 7.0）、6.4 之前的 IBM、V10.2 之后的 Fujitsu。从 4.0 起 USAGE BINARY 可指定字节数（HRLHLHPDF40Q），说明方言的布局会随版本变化。
   - `cobaltite.toml` 中的 `dialect = "MF:VC-2.3-U2"` 等同于 `dialect = "mf"` 加 `syntax = "MF:VC-2.3-U2"`；`ibm:` 和 `fujitsu:` 同理。
   - 已知版本特有的差异写在 `rules/MF.toml` 和 `rules/MF-run.toml` 的 `since` 中，例如 Net Express 的截断表，以及到 2.2 Update 1 为止没有 `INTLEVEL"4"` 时二进制项最多 18 位（[依据](../evidence/micro-focus.md#mf-long-binaries)）。
   - 在这样的版本下，`check` 对每个文件警告一次（`check.dialect.storage-unchecked`，种类 `uncertain`），并继续使用该方言的规则。`layout` 不接受 `--project`。
   - 在这样的版本下，语言服务器和桌面应用程序不显示偏移量和长度。名字、子句和记录的各行保留；文件有一条警告说明原因。
     - 数据项的悬停提示写 "Offset and length not shown" 并附上原因。
     - 桌面应用程序的检查器和布局表显示原因，而不是字节。
-    - 测试：`storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`（backend）、`hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q`（语言服务器），各在 `MF:VC-3.0` 和 `MF:VC-11.0` 下。
-  - 索引工具读取的 `analyze` 图导出在这样的版本下也不写偏移、长度和组的大小；每个 `Program` 以 `storage_unknown` 给出原因，每个 `DataItem` 带 `unknown: ["storage-rules"]`（[图导出](../ai/graph-export/README.md#存储规则未知)）。测试：`apps/cobaltite-cli/tests/graph.rs` 的 `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`，在 `MF:VC-3.0` 和 `MF:VC-11.0` 下。
+    - 测试：`storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`（backend）、`hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q`（语言服务器），各在 `MF:VC-3.0` 以及 `MF:VC-8.0` 到 `MF:VC-11.0` 下。
+  - 索引工具读取的 `analyze` 图导出在这样的版本下也不写偏移、长度和组的大小；每个 `Program` 以 `storage_unknown` 给出原因，每个 `DataItem` 带 `unknown: ["storage-rules"]`（[图导出](../ai/graph-export/README.md#存储规则未知)）。测试：`apps/cobaltite-cli/tests/graph.rs` 的 `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`，在 `MF:VC-3.0` 以及 `MF:VC-8.0` 到 `MF:VC-11.0` 下。
 
 Micro Focus 2.1 到 2.3 Update 2 的存储相关页面（各版本的日文 Enterprise Developer 手册，以及 Visual COBOL 2.3 Update 2）。每页在这七个版本中说法相同，且与 MF.toml 一致：
 
@@ -66,6 +66,15 @@ Micro Focus 2.1 到 2.3 Update 2 的存储相关页面（各版本的日文 Ente
 | HRLHLHEDBC0O | NCHAR 的图形字符串只含 N、B、/ 和 0；SYNCHRONIZED 被忽略 | `storage.usage.NCHAR` |
 
 `storage.binary.given-bytes` 涉及指定字节数的 USAGE BINARY，2.x 没有这种写法。
+
+Micro Focus 8.0、9.0 和 10.0 的存储相关页面：
+
+| 版本 | 读过的页面 | 结论 |
+| --- | --- | --- |
+| 8.0、9.0 | HRCDRHCDIR61、HRCDRHCDIR1T、HRCDRHCDIR83、HRCDRHCDIR3T、HRLHLHPDF40N、HRLHLHPDF40Q、HRLHLHCLANU935、HRLHLHCLANU943、HRLHLHEDBC0O（日文） | 与 11.0 的文字相同 |
+| 10.0 | 英文，来自 docs.rocketsoftware.com：SIGN `1U3j1G6nhak1523L~VSFDw`、CHARSET `8EGNbV3pZV81aLSsNi05VQ`、MFSYNC `_KVHXWchv22AT6vWyjAYeA`、SYNCHRONIZED `LB42amr2UjmCPsqZYCDhDw`、USAGE `orn0QZ4XgkL2ETAB_kfGIw`、Computer Memory Natural Boundaries `Db5HBKCaSkXQZ2eBDb04gA` | 与 12.0 的说法相同 |
+
+10.0 的日文页面就是 8.0 和 9.0 的文件，因此不作为 10.0 的依据。
 
 无论版本如何，一切都会被解析；版本只对严格模式有意义。只有在该方言的各版本有差异时，警告才指出版本。
 

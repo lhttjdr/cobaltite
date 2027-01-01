@@ -519,7 +519,7 @@ fn dialect_with_a_version() {
     assert_eq!(unknown("x/A.cbl"), None);
     let why = unknown("x/old/A.cbl").unwrap();
     assert!(why.starts_with("The storage rules of Micro Focus ") && why.contains("Server Express 4.0 SP2") && why.contains("give them with `rules` in cobaltite.toml"), "{why}");
-    assert!(why.contains("known to hold only at MF:VC-2.1, MF:VC-2.2, MF:VC-2.2-U1, MF:VC-2.2-U2, MF:VC-2.3, MF:VC-2.3-U1, MF:VC-2.3-U2, MF:VC-11.0, MF:VC-12.0, IBM:6.4, FUJITSU:10.2"), "{why}");
+    assert!(why.contains("known to hold only at MF:VC-2.1, MF:VC-2.2, MF:VC-2.2-U1, MF:VC-2.2-U2, MF:VC-2.3, MF:VC-2.3-U1, MF:VC-2.3-U2, MF:VC-8.0, MF:VC-9.0, MF:VC-10.0, MF:VC-11.0, MF:VC-12.0, IBM:6.4, FUJITSU:10.2"), "{why}");
     assert!(unknown("x/ibm/A.cbl").unwrap().starts_with("The storage rules of IBM Enterprise COBOL for z/OS 6.2 are not known"));
     let settings = |dialect: Dialect, syntax: &str, rules: &[&str]| ParserSettings {
         dialect,

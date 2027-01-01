@@ -214,13 +214,14 @@ fn mistakes_in_a_file_of_releases() {
 }
 
 /// The releases whose storage pages were read: 2.1 to 2.3 Update 2 (HRCDRHCDIR61, HRCDRHCDIR1T, HRCDRHCDIR83, HRLHLHPDF40N,
-/// HRLHLHPDF40Q, HRLHLHCLANU935), 11.0 and 12.0 of Micro Focus, 6.4 of IBM, and V10.2 of Fujitsu (B1WD-1361-03Z0). A level is
+/// HRLHLHPDF40Q, HRLHLHCLANU935), 8.0 to 12.0 of Micro Focus (10.0: orn0QZ4XgkL2ETAB_kfGIw, LB42amr2UjmCPsqZYCDhDw), 6.4 of IBM, and V10.2 of Fujitsu (B1WD-1361-03Z0). A level is
 /// none of them by its own name; the grammars give its product. The message on another version lists them.
 #[test]
 fn storage_is_checked_at_the_releases_whose_pages_were_read_hrcdrhcdir61_hrlhlhclanu935() {
     use cobaltite_rules::{storage_checked, storage_unknown};
     let checked = [
-        "MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:VC-11.0", "MF:VC-12.0", "IBM:6.4", "FUJITSU:10.2",
+        "MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:VC-8.0", "MF:VC-9.0", "MF:VC-10.0", "MF:VC-11.0", "MF:VC-12.0",
+        "IBM:6.4", "FUJITSU:10.2",
     ];
     for v in vendors() {
         for release in v.releases() {
@@ -235,7 +236,7 @@ fn storage_is_checked_at_the_releases_whose_pages_were_read_hrcdrhcdir61_hrlhlhc
         storage_unknown("Visual COBOL 3.0", "MF:VC-3.0", "--rules"),
         "The storage rules of Visual COBOL 3.0 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, \
          FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). The built-in ones are known to hold only at MF:VC-2.1, MF:VC-2.2, MF:VC-2.2-U1, MF:VC-2.2-U2, \
-         MF:VC-2.3, MF:VC-2.3-U1, MF:VC-2.3-U2, MF:VC-11.0, MF:VC-12.0, IBM:6.4, FUJITSU:10.2, whose storage pages were read."
+         MF:VC-2.3, MF:VC-2.3-U1, MF:VC-2.3-U2, MF:VC-8.0, MF:VC-9.0, MF:VC-10.0, MF:VC-11.0, MF:VC-12.0, IBM:6.4, FUJITSU:10.2, whose storage pages were read."
     );
     assert!(storage_unknown("GnuCOBOL", "GC:3.2", "--rules").ends_with("ISO1985, RM)."));
 }

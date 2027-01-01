@@ -605,6 +605,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 - `DataItem`：没有 `offset`、`length`、`offset_varies` 和 `assumed`，代之以 `unknown: ["storage-rules"]`。名字、层号、picture、usage、OCCURS、REDEFINES 和各条边保留。
 - 方法 ID：组参数写作 `G?` 而不是 `G<字节数>`：MF:VC-3.0 下是 `show(G?)`，MF:VC-11.0 下是 `show(G5)`。
 - 只在组的大小上不同的重载这时签名相同，源里的第二个是 `show(G?)~2`（[程序的名字](#程序的名字)）。它们的 ID 于是取决于方法的顺序：移动其中一个会使两者互换。以这些 ID 为键的索引工具不应在重排之后把这样的 ID 当作同一个方法。
+- 一旦规则已知（通过 `rules`，或所用的 Cobaltite 已知该版本的规则：Micro Focus 2.1 到 2.3 Update 2 和 8.0 到 12.0），`show(G?)` 就成为 `show(G5)`，该方法内所有内容的 ID 也随之改变。基础层的格式相同时，`analyze --base` 把该单元列入 `changed` 并整体删除；格式较旧的基础层会被拒绝，需要重新生成整个图（[units.md](units.md)）。两种情况下图中都不会留下旧内容。您在图之外按这种 ID 保存的数据需要重新生成。
 
 ## 其他类的数据
 
