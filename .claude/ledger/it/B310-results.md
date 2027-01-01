@@ -11,9 +11,9 @@ For test-reviewer ae18bacd9523516b8. Logs: `it/logs/B310-it/tip/`, named by the 
 | Tree | What changed since the one above | What ran on it |
 | --- | --- | --- |
 | 6445da55d4, tree 3fca084778 | all members, docs check, batch309 at 02df8d5eb8 | the full test; the cases, ODBC, ArcadeDB, `random`, results of run (`beside-6445da55d4.log`); the six killed binaries again (`killed-1.log`, `killed-2.log`) |
-| 350ae97073 | c7467a71b5: `KeyedFile.java`, FILES-1529 | with the next |
+| 350ae97073 | c7467a71b5: `KeyedFile.java`, FILES-1529; reviewed by add8288 (PASS, no gate step; 20 programs) | with the next |
 | 07ad625399 | 18 lines of `three_ways/differences.tsv` | their 18 programs in the three ways: each differs as its line says (`three-ways-list-18.log`) |
-| aa3c12f3c7 | ef1febf3bd: `strings.rs`, `statements.rs`, `end_of_run.rs`, a line of `Cobol.java`, EXS-079 and 080 | `after-aa3c12f3c7.log`: check without warnings; runtime and native; exit, call, file and strings cases; the Java crate whole; `three_ways` whole, 68209 programs. 1850 passed, 1 failed: `three_ways`, 1 program, below |
+| aa3c12f3c7 | ef1febf3bd: `strings.rs`, `statements.rs`, `end_of_run.rs`, a line of `Cobol.java`, EXS-079 and 080 | `after-aa3c12f3c7.log`: check without warnings; runtime and native; exit, call, file and strings cases; the Java crate whole; `three_ways` whole, 68209 programs. 1850 passed, 1 failed: `three_ways`, 1 program, below. Results of run on this tree: 3379 changed against the 3366 of 6445da55d4; the 13 more are the UNSTRING programs told by ef1febf3bd |
 | 18ae8686fc | 1 line of `differences.tsv` | with fe7b2adfc4 |
 | 5e8d925012 | 4b2cd3e09b: `types.rs`, DAT-979: the words of a refusal | with fe7b2adfc4 |
 | fe7b2adfc4 | main: `tools/pm` (no member of the workspace), skills, `.gitignore`, the list of 309 | `last-fe7b2adfc4.log`: check without warnings, cobaltite-semantics whole, `check_for`, `semantics`, `data_cases`, `arithmetic_cases`, `into_moves`, `from_moves`: green. `precheck.sh --no-tests --batch main`: ok to its end, every changed result is told. `three-ways-into-fe7b2adfc4.log`: DAT-979a and b and the program of the last line, green. In `last-…` the first try of these is red, as the name DAT-979 has no program without its letter |
@@ -97,4 +97,4 @@ Tree 3fca084778, 07:26 to 08:06, 3 machines. `pm_green=no`, for `three_ways` and
 | 458, results of run | 3366 changed, the bound; each has its task | e2476ef2b1 |
 | `docs_contents`, `manual_pages`, `design_cases` | green | e2476ef2b1 |
 | `precheck.sh --no-tests --batch main`; results of run the same program by program as on the trial tree | exit 0 | e2476ef2b1 |
-| Docs check (a0220dd039) joined in 6dfe397609, and MDN-089 (5 programs, run, compiled, Java) | `directive_cases` with the 5, `exit_status`, `guide_copybooks`, `json`, `hitachi_cases`, `design_cases`, `docs_contents`, `manual_pages` green | e438ac095a |
+| Docs check (a0220dd039) joined in 6dfe397609, and MDN-089 (5 programs, run, compiled, Java) | `directive_cases` with the 5, `exit_status`, `guide_copybooks`, `json`, `hitachi_cases`, `design_cases`, `docs_contents`, `manual_pages` green — green on 6445da55d4 and fe7b2adfc4 (at e438ac095a `design_cases` was red: the MDN-089 row lacked its edition, corrected before it) | 6445da55d4, fe7b2adfc4 |

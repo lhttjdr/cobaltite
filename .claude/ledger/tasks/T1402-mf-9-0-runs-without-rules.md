@@ -28,10 +28,19 @@ sprint: 2027-01-01
 - 2027-01-01 07:53 feasibility-checker: study checked and passed (studies/T1401.md, Checked for T1402; points): storage pages of 9.0 and 8.0 proved, 10.0 rests on 9.0, 12.0 and the change notes (its Japanese pages are those of 8.0); with the entry run (31,830 programs) gives no other result, compiled and Java differ from run as at 12.0 (2,044); four tests hold the refusal. Two bare refusals found (level 78 with ** or B-AND at 9.0/10.0; SET ... AS a TYPE at 9.0).
 - 2027-01-01 08:36 internal-designer: design e3c491818d and ba80e9fd2f in t1402: design/rules-as-data.md "Storage rules by release", rows RAD-076 to 088, DAT-979 to 981, GRF-174, 175; what to change file by file in three languages: selfcheck/T1402-guide.md. The entry of 10.0 rests on 10.0's own English pages (23 fetched, in reference/ and S3), not on 9.0 and 12.0 as the study had it. A trial with the entries: 359 programs of the tests at these releases are compared in three_ways from now on, one needs a line in differences.tsv, which the study did not see. Docs tests green.
 - 2027-01-01 09:22 runtime-engineer: code 0e0776ebf8 in t1402: entries, help, tests, rows, pages; DAT-979 to 981 of the design are DAT-982 to 984; rules crate, rules.rs, graph.rs, guide_strict, help, data_cases, backend, language server green. Precheck, whole three_ways and controls follow.
+- 2027-01-01 09:40 runtime-engineer: precheck of 0e0776ebf8 against 6445da55d: ok, all steps (selfcheck/T1402-logs/precheck.log); condition 1 of the design review (note 6, 8.0 to 10.0, en/zh/ja) is in 0e0776ebf8. The full run of three_ways began on i-0b67e7eb23d279fbb and stopped with the session after ids_of_coverage_are_those_of_the_graph and ids_of_the_graphs_of_the_case_tables passed (scratch T1402-code/long.log).
+- 2027-01-01 09:59 runtime-engineer: continue T1402: whole three_ways with COBALTITE_GOLDEN=full and the controls (one build, MUT switches; differences.tsv line) queued on the pool with any.
+
+## Where it stands
+- Committed: 0e0776ebf8 on t1402 (entries, help, tests, rows, docs en/zh/ja). Clean tree.
+- Precheck: green (selfcheck/T1402-logs/precheck.log), commit 0e0776ebf8.
+- Missing: selfcheck/T1402-logs/three-ways.log (whole three_ways, full) and controls.log; then gate.py submit T1402 code, log, report.
+- Blocked: none.
 
 ## Time
 - 2027-01-01 07:53 → 2027-01-01 08:36 internal-designer (43 min)
-- 2027-01-01 08:41 → (open) runtime-engineer
+- 2027-01-01 08:41 → 09:40 runtime-engineer (59 min)
+- 2027-01-01 09:59 → (open) runtime-engineer
 
 ## Result
 
