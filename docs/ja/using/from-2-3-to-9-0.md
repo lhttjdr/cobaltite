@@ -216,7 +216,7 @@ GONE.cbl:1:8: not supported: the option DLL, which is no directive of level 22: 
 
 ## どこにも宣言していない語への ASSIGN TO
 
-**2.3 Update 2 では、プログラムがデータ項目 `DATFIL` を宣言していなくても `SELECT F ASSIGN TO DATFIL` はファイル `DATFIL` を開きます。9.0 では拒否されます（`UFI027`）。** 語をリテラル `"DATFIL"` に置き換えるか、`DATFIL` を宣言して `OPEN` の前にファイル名を移すか、`ASSIGN TO EXTERNAL DATFIL` と書きます。これは外部環境でファイルの名前になります（HRCDRHCDIR1D、HRLHLHPDF209）。`EXTERNAL` では名前は大文字で、ハイフンを含む名前は最後のハイフンの後の部分だけが使われます（HRLHLHPDF209）。
+**2.3 Update 2 では、プログラムがデータ項目 `DATFIL` を宣言していなくても `SELECT F ASSIGN TO DATFIL` はファイル `DATFIL` を開きます。9.0 では拒否されます（`UFI027`）。** 語をリテラル `"DATFIL"` に置き換えるか、`DATFIL` を宣言して `OPEN` の前にファイル名を移すか、`ASSIGN TO EXTERNAL DATFIL` と書きます。これは外部環境でファイルの名前になります（HRCDRHCDIR1D、HRLHLHPDF209）。`EXTERNAL` では名前の最後のハイフンの後の部分だけが使われます（HRLHLHPDF209）。Cobaltite はその名前を大文字にします（`EXTERNAL datfil` は `DATFIL` を開きます）。これは Cobaltite 自身の選択で、マニュアルのページは大文字小文字を述べていません。
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -349,6 +349,8 @@ unix
 | `STOP RUN GIVING` の後の項目（3.0） | 4 バイト | `RETURN-CODE` の大きさ、つまり `RTNCODE-SIZE` が決める大きさ：`platform = "unix"` では 8 バイトで、`$SET P64` なしでもそう（そこでは `P64` が既定）；`platform = "windows"` では 4 バイトで、そこでは `$SET P64` は拒否される | HRLHLHPDFC06、HRCDRHCDIR5S、[実行の状態](status.md) |
 | ないファイルへの `OPEN EXTEND` | ファイルを作り、状態 05 | 同じ | HRLHLHPDF209、[ファイル](files.md) |
 
+**9.0 でプラットフォームの規則がないとき、Cobaltite はまだ `RTNCODE-SIZE` から `STOP RUN GIVING` の後の項目の大きさを決めません。** `$SET P64` がなければ、その項目を 4 バイトとして扱うので、4 バイトの項目は実行され（その値が終了状態です）、8 バイトの項目は `RC after GIVING has to have the 4 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)` で拒否されます。`$SET P64` のあるプログラムは上の表の `$SET P64` の行のとおり拒否されます。規則ファイルに `platform = "unix"` か `platform = "windows"` を書いてください。
+
 ## Cobaltite が示さないもの
 
 - **`OPTIMIZECURSORS` は 3.0 から既定が `YES` で（GUID-9800783A）、`FOR UPDATE` のある `WITH HOLD` カーソルのロックを変えます。** Cobaltite はこれについて何もメッセージを出しません：`$SET SQL(OPTIMIZECURSORS=YES)` はどちらの版でも受け付け、`SQL(OPTIMIZECURSORS=NO)` は `not supported: the option SQL(OPTIMIZECURSORS=NO), with OPTIMIZECURSORS=NO, as its page (GUID-9800783A) tells only that it does what Visual COBOL did before 3.0` で拒否します。
@@ -388,5 +390,5 @@ ok 000064000
 **8.0、9.0、10.0 では `run`、`compile`、`java`、`layout` が `--rules MF` なしで記憶域の規則を使います。3.0 から 7.0 ではまだ必要です。** 8.0 と 9.0 の記憶域のページは 11.0 と同じです（HRCDRHCDIR61、HRCDRHCDIR1T、HRCDRHCDIR83、HRLHLHPDF40N、HRLHLHPDF40Q、HRLHLHCLANU935）。10.0 の英語のページは 12.0 と同じことを言います（[注 6](../dialects/compatibility-notes/README.md#note-6)）。
 
 - `--dialect MF:VC-9.0` は実行、コンパイル、Java への翻訳ができます。`check` は記憶域の規則について警告しません。`layout` とグラフにはオフセットと長さがあります。
-- Micro Focus のどの版も同じ文法で解析されます。版は記憶域の規則、`--strict` が報告するもの、指令の既定値、実行の規則を決めます：上の結果のうち `FASTINIT`、`OCCURS DEPENDING ON` のある `INITIALIZE`、`DISPSIGN`、`SSRANGE`、`P64` と `RETURN-CODE`、`COMP-5` を文字へ移すこと、`RECORD DELIMITER`、`ODOSLIDE` は版によって変わり、9.0 からは `__unix`、`__windows`、`__native` という名前もあります。
+- Micro Focus のどの版も同じ文法で解析されます。版は記憶域の規則、`--strict` が報告するもの、指令の既定値、実行の規則、そして何を受け付け何を拒否するかを決めます：上の結果のうち `FASTINIT`、`OCCURS DEPENDING ON` のある `INITIALIZE`、`DISPSIGN`、`SSRANGE`、`P64` と `RETURN-CODE`、`COMP-5` を文字へ移すこと、`RECORD DELIMITER`、`ODOSLIDE` は版によって変わり、9.0 からは `__unix`、`__windows`、`__native` という名前もあります。
 - 版ごとに予約される語は[厳格モード](strict.md)、各版の構文とその根拠は[互換性](../dialects/compatibility/README.md)にあります。

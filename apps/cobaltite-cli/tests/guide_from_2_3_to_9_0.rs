@@ -243,6 +243,15 @@ fn the_remedies_of_the_page() {
     assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "written\n"), "{}", shown(&out));
     assert_eq!(fs::read(f.0.join("DATFIL")).unwrap(), b"abcd".to_vec());
     f.remove("DATFIL");
+    // Cobaltite's own choice: a lower-case word with EXTERNAL is taken in capitals (no page tells the case).
+    let external_lower = assign.replace("ASSIGN TO DATFIL", "ASSIGN TO EXTERNAL datfil");
+    assert_ne!(external_lower, assign);
+    f.write("ASSIGN.cbl", &external_lower);
+    let out = f.run("cobaltite run --dialect MF:VC-9.0 ASSIGN.cbl");
+    assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(0), "written\n"), "{}", shown(&out));
+    assert_eq!(fs::read(f.0.join("DATFIL")).unwrap(), b"abcd".to_vec());
+    assert!(!f.exists("datfil"), "{}", shown(&out));
+    f.remove("DATFIL");
 
     // SSRANGE"1" gives the result of 2.3 Update 2.
     f.write("PARTS.cbl", &parts.replace("$SET SSRANGE", "$SET SSRANGE\"1\""));
@@ -338,6 +347,7 @@ fn the_rows_of_the_tables() {
 
     // The item after STOP RUN GIVING: 4 bytes at 2.3 Update 2; at 9.0 the size of RETURN-CODE, which is 8 with
     // platform unix (P64 is the default there, also without $SET P64) and 4 with platform windows, where $SET P64 is refused.
+    // Without a platform rule at 9.0 Cobaltite does not yet take the size from RTNCODE-SIZE: it takes 4 bytes.
     f.write("windows.toml", "format = 1\nname = \"windows\"\nextends = [\"MF\"]\nplatform = \"windows\"\n");
     let giving = |kind: &str| {
         format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 RC {kind} VALUE 4.\n       PROCEDURE DIVISION.\n           DISPLAY \"done\"\n           STOP RUN GIVING RC.\n")
@@ -359,6 +369,14 @@ fn the_rows_of_the_tables() {
     f.write("M.cbl", &format!("      $SET P64\n{four}"));
     let out = f.run("cobaltite run --dialect MF:VC-9.0 --rules windows.toml M.cbl");
     assert!(told(&out, "it is not known how windows executes programs: there is no rule for run.return-code: P64 sets RTNCODE-SIZE\"8\", … disagree on Windows: give RTNCODE-SIZE after P64"), "{}", shown(&out));
+    // Without a platform rule at 9.0: a 4-byte item runs (its value is the exit status); an 8-byte item is refused
+    // with the 4-byte message (what the page says holds today).
+    f.write("M.cbl", &four);
+    let out = f.run("cobaltite run --dialect MF:VC-9.0 M.cbl");
+    assert_eq!((out.status.code(), text(&out.stdout).as_str()), (Some(4), "done\n"), "9.0 without platform 4 bytes: {}", shown(&out));
+    f.write("M.cbl", &eight);
+    let out = f.run("cobaltite run --dialect MF:VC-9.0 M.cbl");
+    assert!(told(&out, "RC after GIVING has to have the 4 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)"), "9.0 without platform 8 bytes: {}", shown(&out));
 
     // OPEN EXTEND of a file which is not there: makes it, status 05, at both versions.
     let openx = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n           SELECT F ASSIGN TO \"newfile.dat\"\n             ORGANIZATION SEQUENTIAL\n             FILE STATUS S.\n       DATA DIVISION.\n       FILE SECTION.\n       FD F.\n       01 FR PIC X(4).\n       WORKING-STORAGE SECTION.\n       01 S PIC XX.\n       PROCEDURE DIVISION.\n           OPEN EXTEND F\n           DISPLAY \"extend \" S\n           CLOSE F\n           GOBACK.\n";

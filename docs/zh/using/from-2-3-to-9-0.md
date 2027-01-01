@@ -216,7 +216,7 @@ GONE.cbl:1:8: not supported: the option DLL, which is no directive of level 22: 
 
 ## 赋值给未声明的字的 ASSIGN TO
 
-**在 2.3 Update 2 中，程序没有声明数据项 `DATFIL` 时，`SELECT F ASSIGN TO DATFIL` 打开文件 `DATFIL`；在 9.0 中会被拒绝（`UFI027`）。** 把字换成字面量 `"DATFIL"`，声明 `DATFIL` 并在 `OPEN` 之前把文件名移进去，或者写 `ASSIGN TO EXTERNAL DATFIL`，它在外部环境中给出文件名（HRCDRHCDIR1D、HRLHLHPDF209）。用 `EXTERNAL` 时名字是大写，带连字符时只有最后一个连字符之后的部分算数（HRLHLHPDF209）。
+**在 2.3 Update 2 中，程序没有声明数据项 `DATFIL` 时，`SELECT F ASSIGN TO DATFIL` 打开文件 `DATFIL`；在 9.0 中会被拒绝（`UFI027`）。** 把字换成字面量 `"DATFIL"`，声明 `DATFIL` 并在 `OPEN` 之前把文件名移进去，或者写 `ASSIGN TO EXTERNAL DATFIL`，它在外部环境中给出文件名（HRCDRHCDIR1D、HRLHLHPDF209）。用 `EXTERNAL` 时只有名字最后一个连字符之后的部分算数（HRLHLHPDF209）；Cobaltite 把这个名字取为大写（`EXTERNAL datfil` 打开 `DATFIL`），这是它自己的选择，手册的页面没有说明大小写。
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -349,6 +349,8 @@ unix
 | `STOP RUN GIVING` 后的数据项（3.0） | 4 字节 | `RETURN-CODE` 的大小，即 `RTNCODE-SIZE` 给出的大小：`platform = "unix"` 时 8 字节，不写 `$SET P64` 也是（那里 `P64` 是默认值）；`platform = "windows"` 时 4 字节，那里 `$SET P64` 被拒绝 | HRLHLHPDFC06、HRCDRHCDIR5S、[运行的状态](status.md) |
 | 对不存在的文件做 `OPEN EXTEND` | 建立文件，状态 05 | 相同 | HRLHLHPDF209、[文件](files.md) |
 
+**在 9.0 中没有平台规则时，Cobaltite 尚未从 `RTNCODE-SIZE` 取得 `STOP RUN GIVING` 后数据项的大小。** 不写 `$SET P64` 时，它把该项当作 4 字节，所以 4 字节的数据项可以运行（其值是退出状态），8 字节的数据项被拒绝，消息为 `RC after GIVING has to have the 4 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)`；带 `$SET P64` 的程序如上表 `$SET P64` 的行所说被拒绝。请在规则文件中写 `platform = "unix"` 或 `platform = "windows"`。
+
 ## Cobaltite 不显示的内容
 
 - **`OPTIMIZECURSORS` 从 3.0 起默认为 `YES`（GUID-9800783A），它改变带 `FOR UPDATE` 的 `WITH HOLD` 游标的锁。** Cobaltite 对此不作提示：`$SET SQL(OPTIMIZECURSORS=YES)` 在两个版本中都被接受，`SQL(OPTIMIZECURSORS=NO)` 被拒绝并给出 `not supported: the option SQL(OPTIMIZECURSORS=NO), with OPTIMIZECURSORS=NO, as its page (GUID-9800783A) tells only that it does what Visual COBOL did before 3.0`。
@@ -388,5 +390,5 @@ ok 000064000
 **在 8.0、9.0 和 10.0 中，`run`、`compile`、`java` 和 `layout` 不需要 `--rules MF` 就使用存储规则；从 3.0 到 7.0 仍然需要。** 8.0 和 9.0 的存储页面与 11.0 相同（HRCDRHCDIR61、HRCDRHCDIR1T、HRCDRHCDIR83、HRLHLHPDF40N、HRLHLHPDF40Q、HRLHLHCLANU935）；10.0 的英文页面与 12.0 的相同（[注 6](../dialects/compatibility-notes/README.md#note-6)）。
 
 - `--dialect MF:VC-9.0` 可以运行、编译和翻译为 Java；`check` 不再有关于存储规则的警告；`layout` 和图中有偏移和长度。
-- Micro Focus 的所有版本都用同一套语法分析。版本决定存储规则、`--strict` 报告的内容、指令的默认值和运行的规则：上面的结果中，`FASTINIT`、带 `OCCURS DEPENDING ON` 的 `INITIALIZE`、`DISPSIGN`、`SSRANGE`、`P64` 和 `RETURN-CODE`、`COMP-5` 到字符、`RECORD DELIMITER` 和 `ODOSLIDE` 随版本而变，并且从 9.0 起有 `__unix`、`__windows` 和 `__native` 这几个名字。
+- Micro Focus 的所有版本都用同一套语法分析。版本决定存储规则、`--strict` 报告的内容、指令的默认值、运行的规则，以及接受什么、拒绝什么：上面的结果中，`FASTINIT`、带 `OCCURS DEPENDING ON` 的 `INITIALIZE`、`DISPSIGN`、`SSRANGE`、`P64` 和 `RETURN-CODE`、`COMP-5` 到字符、`RECORD DELIMITER` 和 `ODOSLIDE` 随版本而变，并且从 9.0 起有 `__unix`、`__windows` 和 `__native` 这几个名字。
 - 各版本保留哪些字见[严格模式](strict.md)；各版本的语法及其依据见[兼容性](../dialects/compatibility/README.md)。

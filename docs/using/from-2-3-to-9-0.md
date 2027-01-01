@@ -216,7 +216,7 @@ GONE.cbl:1:8: not supported: the option DLL, which is no directive of level 22: 
 
 ## ASSIGN TO a word declared nowhere
 
-**At 2.3 Update 2 `SELECT F ASSIGN TO DATFIL` opens the file `DATFIL` when the program declares no item `DATFIL`; at 9.0 it is refused (`UFI027`).** Write the literal `"DATFIL"`, declare `DATFIL` and move the name to it before `OPEN`, or write `ASSIGN TO EXTERNAL DATFIL`, which names the file in the external environment (HRCDRHCDIR1D, HRLHLHPDF209). With `EXTERNAL` the name is in capitals, and only what follows its last hyphen counts (HRLHLHPDF209).
+**At 2.3 Update 2 `SELECT F ASSIGN TO DATFIL` opens the file `DATFIL` when the program declares no item `DATFIL`; at 9.0 it is refused (`UFI027`).** Write the literal `"DATFIL"`, declare `DATFIL` and move the name to it before `OPEN`, or write `ASSIGN TO EXTERNAL DATFIL`, which names the file in the external environment (HRCDRHCDIR1D, HRLHLHPDF209). With `EXTERNAL` only what follows the last hyphen of the name counts (HRLHLHPDF209); Cobaltite takes that name in capitals (`EXTERNAL datfil` opens `DATFIL`), which is its own choice, as no page tells the case.
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -349,6 +349,8 @@ unix
 | the item after `STOP RUN GIVING` (3.0) | 4 bytes | the size of `RETURN-CODE`, which `RTNCODE-SIZE` gives: 8 bytes with `platform = "unix"`, also without `$SET P64` (`P64` is the default there); 4 bytes with `platform = "windows"`, where `$SET P64` is refused | HRLHLHPDFC06, HRCDRHCDIR5S, [the status of a run](status.md) |
 | `OPEN EXTEND` of a file which is not there | makes the file, status 05 | the same | HRLHLHPDF209, [files](files.md) |
 
+**At 9.0 without a platform rule Cobaltite does not yet take the size of the item after `STOP RUN GIVING` from `RTNCODE-SIZE`.** Without `$SET P64`, it takes the item to have 4 bytes, so a 4-byte item runs (its value is the exit status) and an 8-byte item is refused with `RC after GIVING has to have the 4 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)`; a program with `$SET P64` is refused as the `$SET P64` row says. Give `platform = "unix"` or `platform = "windows"` in a rule file.
+
 ## What Cobaltite does not show
 
 - **The default of `OPTIMIZECURSORS` is `YES` from 3.0 on (GUID-9800783A), and it changes the locks of a `WITH HOLD` cursor with `FOR UPDATE`.** Cobaltite gives no message for it: `$SET SQL(OPTIMIZECURSORS=YES)` is accepted at both releases, and `SQL(OPTIMIZECURSORS=NO)` is refused with `not supported: the option SQL(OPTIMIZECURSORS=NO), with OPTIMIZECURSORS=NO, as its page (GUID-9800783A) tells only that it does what Visual COBOL did before 3.0`.
@@ -388,5 +390,5 @@ ok 000064000
 **At 8.0, 9.0 and 10.0 `run`, `compile`, `java` and `layout` use the storage rules without `--rules MF`; from 3.0 to 7.0 they still ask for them.** The storage pages of 8.0 and 9.0 are those of 11.0 (HRCDRHCDIR61, HRCDRHCDIR1T, HRCDRHCDIR83, HRLHLHPDF40N, HRLHLHPDF40Q, HRLHLHCLANU935); those of 10.0 in English say what those of 12.0 say ([note 6](../dialects/compatibility-notes/README.md#note-6)).
 
 - `--dialect MF:VC-9.0` runs, compiles and translates to Java; `check` has no warning about storage rules; `layout` and the graph have offsets and lengths.
-- Every release of Micro Focus is parsed by the same grammar. The version sets the storage rules, what `--strict` reports, the defaults of directives and the rules of a run: the results above for `FASTINIT`, `INITIALIZE` with `OCCURS DEPENDING ON`, `DISPSIGN`, `SSRANGE`, `P64` and `RETURN-CODE`, `COMP-5` to characters, `RECORD DELIMITER` and `ODOSLIDE` change with the version, and from 9.0 the names `__unix`, `__windows` and `__native` exist.
+- Every release of Micro Focus is parsed by the same grammar. The version sets the storage rules, what `--strict` reports, the defaults of directives, the rules of a run, and what is accepted and what refused: the results above for `FASTINIT`, `INITIALIZE` with `OCCURS DEPENDING ON`, `DISPSIGN`, `SSRANGE`, `P64` and `RETURN-CODE`, `COMP-5` to characters, `RECORD DELIMITER` and `ODOSLIDE` change with the version, and from 9.0 the names `__unix`, `__windows` and `__native` exist.
 - What each release reserves is in [strict mode](strict.md); the syntax of the releases and their evidence are in [compatibility](../dialects/compatibility/README.md).
