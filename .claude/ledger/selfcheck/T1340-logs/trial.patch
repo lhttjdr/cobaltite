@@ -325,10 +325,10 @@ index 015d550687..c870839af3 100644
      /// do not count, nor do the records of files, but for Micro Focus.
      fn cleared(&mut self) -> Vec<(usize, Vec<u8>)> {
 diff --git a/crates/cobaltite-ir/src/undefined.rs b/crates/cobaltite-ir/src/undefined.rs
-index 79c7b33556..655d34bae7 100644
+index 79c7b33556..caa0b54ec8 100644
 --- a/crates/cobaltite-ir/src/undefined.rs
 +++ b/crates/cobaltite-ir/src/undefined.rs
-@@ -314,7 +314,147 @@ pub use cobaltite_runtime::undefined::text as message;
+@@ -314,7 +314,157 @@ pub use cobaltite_runtime::undefined::text as message;
  
  /// Whether a place can have undefined bytes: one with bytes of [`watched`].
  pub fn is_watched(program: &Program, place: &Place) -> bool {
@@ -459,7 +459,17 @@ index 79c7b33556..655d34bae7 100644
 +        out.into()
 +    };
 +    program.blocks.iter().map(|b| UnsetUses {
-+        operations: b.operations.iter().map(|(o, _)| of(uses(program, o))).collect(),
++        // A place which the operation fills (`unset_filled`) is no use of `unset` there either: when it is the only one,
++        // `is_quiet_for` stays true and `look_before` is not called at each turn (a buffer behind a STRING in a loop).
++        operations: b
++            .operations
++            .iter()
++            .map(|(o, _)| {
++                let filled = unset_filled(program, o);
++                let uses = uses(program, o);
++                of(uses.into_iter().filter(|p| !filled.iter().any(|f| std::ptr::eq(*f, *p))).collect())
++            })
++            .collect(),
 +        end: called(&b.end).is_none().then(|| {
 +            let mut all = end_uses(program, &b.end);
 +            if let End::Branch { condition, .. } = &b.end {
@@ -477,7 +487,7 @@ index 79c7b33556..655d34bae7 100644
  }
  
  /// Whether all which an operation changes in storage is followed, so that marks stay.
-@@ -387,6 +527,17 @@ fn without_filled<'a>(program: &'a Program, operation: &'a Operation, mut out: V
+@@ -387,6 +537,17 @@ fn without_filled<'a>(program: &'a Program, operation: &'a Operation, mut out: V
      out
  }
  
@@ -495,7 +505,7 @@ index 79c7b33556..655d34bae7 100644
  /// What a WRITE uses beside [`uses`] where it goes to the next page of a file with LINAGE: the values of LINAGE
  /// ([`crate::checks`]).
  pub fn page_uses(file: &File) -> Vec<&Place> {
-@@ -619,7 +770,7 @@ pub fn call_forgotten<'a>(program: &Program, end: &'a End) -> Vec<&'a Place> {
+@@ -619,7 +780,7 @@ pub fn call_forgotten<'a>(program: &Program, end: &'a End) -> Vec<&'a Place> {
  /// the Language Reference of 6.4), so it loses its marks where it gets the value, and what is after an argument can be it.
  pub fn call_forgotten_before<'a>(program: &Program, end: &'a End) -> Vec<&'a Place> {
      let mut out = call_forgotten(program, end);
@@ -504,7 +514,7 @@ index 79c7b33556..655d34bae7 100644
      if matches!(end, End::Call { .. } | End::Invoke(_)) && can_be_undefined() {
          let returning = called(end).and_then(|c| c.returning);
          out.retain(|p| !returning.is_some_and(|r| std::ptr::eq(*p, r)));
-@@ -741,9 +892,8 @@ fn as_moved<'a>(program: &'a Program, operation: &'a Operation, uses: Vec<&'a Pl
+@@ -741,9 +902,8 @@ fn as_moved<'a>(program: &'a Program, operation: &'a Operation, uses: Vec<&'a Pl
              out.retain(|p| !std::ptr::eq(&**p, from));
          } else if let Some(n) = moved_bytes(from, to) {
              if let Some(i) = out.iter().position(|p| std::ptr::eq(&**p, from)) {
