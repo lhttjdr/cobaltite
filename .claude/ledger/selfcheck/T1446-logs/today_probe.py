@@ -24,6 +24,13 @@ PATHS = [
     "apps/cobaltite-cli/tests/reads/not-lowered.tsv",
     "design/cases/mf-user-functions.tsv",
     "tools/dev/tests-for.tsv",
+    "design/interfaces.tsv",
+    "design/interfaces.md",
+    "docs/using/gui-features.md",
+    "docs/using/source-units.md",
+    "apps/cobaltite-cli/tests/three_ways/not_yet.tsv",
+    "crates/cobaltite-console/src/lib.rs",
+    ".claude/skills/task-work/SKILL.md",
 ]
 def insert(path, text):
     if path.endswith(".rs"):

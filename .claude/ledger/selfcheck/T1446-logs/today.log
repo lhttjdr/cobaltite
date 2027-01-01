@@ -1,4 +1,4 @@
-BASE 6085859946f0eb5037dd4de780b30fb70b6f6026
+BASE 4addfe2e07985f1bf7041531203d2c3a826c46ed
 
 === crates/cobaltite-grammars/kg/Cobol.kg
 tests-for exit 0 | commands 5
@@ -256,5 +256,52 @@ tests-for exit 0 | commands 2
      why: # tools/dev/tests-for.tsv
   TF: python3 tools/dev/tests_for_test.py
      why: # tools/dev/tests-for.tsv
+  crates: 
+  cases: 
+
+=== design/interfaces.tsv
+tests-for exit 0 | commands 1
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+     why: # design/interfaces.tsv
+  crates: 
+  cases: 
+
+=== design/interfaces.md
+tests-for exit 0 | commands 1
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+     why: # design/interfaces.md
+  crates: 
+  cases: 
+
+=== docs/using/gui-features.md
+tests-for exit 0 | commands 1
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+     why: # docs/using/gui-features.md
+  crates: 
+  cases: 
+
+=== docs/using/source-units.md
+tests-for exit 0 | commands 2
+  TF: cargo test --locked --no-fail-fast -p cobaltite-cli --test guide_source_units -- the_example_and_its_remedy the_copybook_of_the_guide_which_is_a_part_hrlhlhcomp02 the_rows_of_the_table
+     why: # docs/using/source-units.md
+  TF: cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+     why: # docs/using/source-units.md
+  crates: 
+  cases: 
+
+=== apps/cobaltite-cli/tests/three_ways/not_yet.tsv
+tests-for exit 0 | commands 0
+  crates: cobaltite-cli --test three_ways
+  cases: 
+
+=== crates/cobaltite-console/src/lib.rs
+tests-for exit 0 | commands 1
+  TF: cargo test --locked --no-fail-fast -p cobaltite-console
+     why: # crates/cobaltite-console/src/lib.rs
+  crates: cobaltite-console --lib
+  cases: 
+
+=== .claude/skills/task-work/SKILL.md
+tests-for exit 0 | commands 0
   crates: 
   cases: 
