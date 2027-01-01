@@ -543,6 +543,7 @@ impl<'a> Machine<'a> {
         let is_called_again = self.is_called_again(id)?;
         let base = self.load(id)?;
         let local = if is_called_again { self.activation(id) } else { base };
+        let altered = Some(std::mem::take(&mut self.loaded[id].as_mut().expect("it was called").altered));
         // The parameters are what each call has of its own.
         for ((place, value), sent) in program.by_value.iter().zip(values).zip(&invoke.arguments) {
             let place = place.as_ref().expect("the parameters of methods are BY VALUE");
@@ -585,6 +586,7 @@ impl<'a> Machine<'a> {
             held: Vec::new(),
             invoke_held: Vec::new(),
             has_given_code: false,
+            altered,
         };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
@@ -876,6 +878,7 @@ impl<'a> Machine<'a> {
             held: Vec::new(),
             invoke_held: Vec::new(),
             has_given_code: false,
+            altered: None,
         };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
@@ -998,6 +1001,7 @@ impl<'a> Machine<'a> {
         let is_called_again = self.is_called_again(id)?;
         let base = self.load(id)?;
         let local = if is_called_again { self.activation(id) } else { base };
+        let altered = Some(std::mem::take(&mut self.loaded[id].as_mut().expect("it was called").altered));
         const NOTHING: &Returning = &Returning::Nothing;
         let returning = Some(&invoke.returning).filter(|_| is_invoked);
         let held = self.take_held(returning)?;
@@ -1031,6 +1035,7 @@ impl<'a> Machine<'a> {
             held: Vec::new(),
             invoke_held: Vec::new(),
             has_given_code: false,
+            altered,
         };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;

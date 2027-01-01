@@ -12,6 +12,7 @@
 
 | 程序中有 | 结果 |
 | --- | --- |
+| `not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). …`，或 `ALTER in a method, as …` | [用 `LOCAL-STORAGE` 中的数据项写 `GO TO … DEPENDING ON`，或用 `IF`](#ibm-拒绝的-alter) |
 | 用 `GO TO` 离开 `PERFORM` 的范围 | [该 `PERFORM` 保持活动](#用-go-to-离开-perform) |
 | 执行自身的过程 | 可以运行，每个 `PERFORM` 回到自己的位置 |
 | 缩写条件中 `>=`、`<=`、`<>`、`EXCEEDS`、`EQUALS` 或 `UNEQUAL` 之前的 `NOT` | [`NOT` 只对一个关系有效](#缩写条件中的-not)，`--dialect IBM` 也是如此 |
@@ -30,6 +31,10 @@
 | `O` 执行 `P`，`P` 用 `GO TO O` 离开，而 `O` 第二次到达自己的末尾（[示例](#go-to-循环中的-perform)） | MF, GC, ISO:1985 | 回到 `PERFORM O` 之后 | 继续到 `O` 后面的段落 |
 | 一次运行中用 `GO TO` 离开 `PERFORM` 达 10,000,000 次，例如对大文件的记录循环 | MF, GC, ISO:1985 | 运行到结束；在 Java 中，几千次之后因栈溢出而结束 | 以错误 154 的文字停止；在 Java 中更早停止，即 512 MB 的栈用满时 |
 | `PERFORM P 3 TIMES`，其中 `P` 调用一个所含程序，该程序需要 `GLOBAL` 声明过程，而声明过程又执行同一个 `PERFORM`；在 `run` 和编译的程序中 | 全部 | 第一轮之后就结束 | 执行三次 |
+| 带 `LOCAL-STORAGE SECTION` 的程序调用自身，并用 `ALTER J TO PROCEED TO P2` 修改 GO TO | MF | 一次调用的修改会被其他调用看到 | 每次调用从原样的 GO TO 开始，内层调用返回后仍有自己的修改 |
+| 同上，在独立段（50 及以上）中 | MF | 内层调用之后修改丢失 | 修改仍在 |
+| 方法中的 `ALTER`，两次 `INVOKE`，在 `run` 和编译后的程序中 | MF | 修改保留到下一次 `INVOKE` | 每次 `INVOKE` 都从原样的 GO TO 开始。把状态保存在对象的数据项中 |
+| 带 `RECURSIVE` 的程序或方法中的 `ALTER` | IBM | 可以运行 | 运行前拒绝：`not supported: ALTER in R, which is RECURSIVE, …`；[怎么办](#ibm-拒绝的-alter) |
 | 无休止地调用自己的 `RECURSIVE` 程序、有 `LOCAL-STORAGE SECTION` 的程序或方法 | 全部 | 内存或栈用尽时崩溃 | 停止，消息中有程序名 |
 | `IF A = 9 OR NOT >= 5 OR 3`，其中 `A` 是 5 | MF, IBM | 假 | 真 |
 | `IF A NOT >= 5 OR 3`，其中 `A` 是 5 | MF, IBM | 假 | 真 |
@@ -230,4 +235,50 @@ cobaltite run --dialect MF --unspecified UDT061=unguaranteed PROG.cbl
 ```toml
 [unspecified]
 rules = { UDT061 = "unguaranteed" }
+```
+
+## IBM 拒绝的 ALTER
+
+**IBM 在带 `RECURSIVE` 的程序和方法中拒绝 `ALTER`。** 其手册说：“Do not use the ALTER statement in programs that have the RECURSIVE attribute, in methods, or in programs compiled with the THREAD option”（Enterprise COBOL 6.4 Language Reference，第 317 页）。Cobaltite 在运行前拒绝，`run`、编译后的程序、Java 和 `check --json --for run,compile,java` 都是如此。消息是 `not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF`；在方法中是 `ALTER in a method, as …`。
+
+这样的程序会被拒绝：
+
+```cobol
+       PROGRAM-ID. R IS RECURSIVE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+           PERFORM J THRU PX
+           ALTER J TO PROCEED TO P2
+           GOBACK.
+       J.
+           GO TO P1.
+       P1.
+           DISPLAY "P1" GO TO PX.
+       P2.
+           DISPLAY "P2".
+       PX.
+           EXIT.
+       END PROGRAM R.
+```
+
+用 `LOCAL-STORAGE` 中的数据项写 `GO TO P1 P2 P3 DEPENDING ON W`，或用 `IF`。在 `GO TO` 前写 `MOVE 2 TO W` 时，这个程序以状态 0 运行并显示 `P2`：
+
+```cobol
+       PROGRAM-ID. R.
+       DATA DIVISION.
+       LOCAL-STORAGE SECTION.
+       01 W PIC 9 VALUE 1.
+       PROCEDURE DIVISION.
+           MOVE 2 TO W
+           GO TO P1 P2 P3 DEPENDING ON W
+           GOBACK.
+       P1.
+           DISPLAY "P1" GOBACK.
+       P2.
+           DISPLAY "P2" GOBACK.
+       P3.
+           DISPLAY "P3" GOBACK.
+       END PROGRAM R.
 ```

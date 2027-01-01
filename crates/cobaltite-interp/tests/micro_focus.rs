@@ -6928,8 +6928,14 @@ fn examples_of_the_user_guide_on_control_flow_hrlhlhpdfb01_hrlhlhpdf60q_hrlhlhpd
     let examples = |page: &str| -> Vec<String> { page.split("```cobol\n").skip(1).map(|b| b.split("```").next().unwrap().to_string()).collect() };
     let english = examples(&pages[0]);
     assert!(pages.iter().all(|p| examples(p) == english));
-    let shows: Vec<String> = english.iter().map(|e| shown(lowered_source(e))).collect();
+    assert_eq!(english.len(), 6);
+    let shows: Vec<String> = english[..4].iter().map(|e| shown(lowered_source(e))).collect();
     assert_eq!(shows, ["OK\nCHECKED\nBACK\n", "BACK\n", "O\nN\n", "O\nBACK\n"]);
+    // The program which IBM refuses is RECURSIVE: Micro Focus takes RECURSIVE only with a LOCAL-STORAGE SECTION
+    // (HRLHLHPDF306); the program with GO TO ... DEPENDING ON and W in LOCAL-STORAGE runs (CTL-418).
+    let errors = lowered_source(&english[4]).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("R is RECURSIVE without a LOCAL-STORAGE SECTION")), "{errors:?}");
+    assert_eq!(shown(lowered_source(&english[5])), "P2\n");
     // The two conditions with what they mean, for each digit.
     for (written, means) in [("A = 9 OR NOT >= 5 OR 3", "A = 9 OR NOT (A >= 5) OR A >= 3"), ("A NOT >= 5 OR 3", "NOT (A >= 5) OR A >= 3"), ("A = 9 OR NOT EXCEEDS 4 OR 3", "A = 9 OR NOT (A > 4) OR A > 3"), ("A = 9 OR NOT > 5 OR 3", "A = 9 OR NOT (A > 5) OR NOT (A > 3)")] {
         assert!(pages.iter().all(|p| p.contains(&format!("| `{written}` | `{means}` |"))), "{written}");
@@ -6952,6 +6958,8 @@ fn examples_of_the_user_guide_on_control_flow_hrlhlhpdfb01_hrlhlhpdf60q_hrlhlhpd
         // Those of Java are in the tests of PERFORM-TYPE of cobaltite-java.
         "`not supported in Java: a PERFORM which comes back after the one it was executed in, with PERFORM-TYPE other than \"MF\"`",
         "`not supported in Java yet: PERFORM-TYPE other than \"MF\" in a program with …`",
+        // That of IBM: the statement is refused in a program with RECURSIVE and in a method (Enterprise COBOL 6.4 Language Reference, p. 317).
+        "`not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF`",
     ] {
         assert!(pages.iter().all(|p| p.contains(message)), "{message}");
     }

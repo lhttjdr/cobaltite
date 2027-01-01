@@ -407,7 +407,7 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let loaded = programs.iter().map(|_| None).collect();
     // The first program is started by its own name.
     let there_by = programs.iter().enumerate().map(|(i, _)| (i == 0).then_some(ByName::Own)).collect();
-    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), ends: Ends::default(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: KeptFrames::default(), again: None, given_null: Vec::new(), omitted_values: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new(), has_given_code: false };
+    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), ends: Ends::default(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: KeptFrames::default(), again: None, given_null: Vec::new(), omitted_values: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new(), has_given_code: false, altered: None };
     let chain_buffer = 0..0;
     let outcome = Outcome::Succeeded;
     let (memory, callers) = (Default::default(), Vec::new());
@@ -528,6 +528,9 @@ struct Frame<'a> {
     /// [MF] A CALL of this activation gave RETURN-CODE a code. Asked for a function of the user alone, whose register is not that of the unit
     /// which refers to it ([`cobaltite_runtime::undefined::Marks::code_of_function`]).
     has_given_code: bool,
+    /// [MF] The GO TOs which ALTER changed in the call around, for a call which came before it came back, or a method: at the
+    /// entry of that call the map went out of `Loaded` and an empty one was left for this one (T1351).
+    altered: Option<HashMap<ProcedureId, BlockId>>,
 }
 
 /// Of the last operation which can fail.
@@ -798,6 +801,7 @@ impl<'a> Machine<'a> {
             }
             // The INVOKE which waited for a method, with its own position for what it tells and not that of the method's end.
             let repeats = std::mem::take(&mut self.repeats);
+            let depth = self.callers.len();
             // [MF] SPZERO is compiled into each statement (HRCDRHCDIR64: Phase Both, $SET Any), so it is set again
             // after anything which can run other statements.
             for (operation, position) in block.operations.iter().filter(|_| !repeats) {
@@ -819,7 +823,7 @@ impl<'a> Machine<'a> {
             unspecified::place(id, &block.end_position);
             match next.map_err(|p| self.failed_inside.take().unwrap_or_else(|| p.at(id, &block.end_position)))? {
                 Some(next) => {
-                    if self.current.program == id && !std::mem::take(&mut self.is_back) && !self.repeats {
+                    if self.current.program == id && !std::mem::take(&mut self.is_back) && !self.repeats && self.callers.len() == depth {
                         self.renew_segment(block.segment, next);
                     }
                     at = next;
@@ -1457,6 +1461,7 @@ impl<'a> Machine<'a> {
             held: Vec::new(),
             invoke_held: Vec::new(),
             has_given_code: false,
+            altered: None,
         };
         self.current = frame;
         self.tell_addresses_at(None, &[])?;
@@ -1738,6 +1743,7 @@ impl<'a> Machine<'a> {
         let is_called_again = self.is_called_again(id)?;
         let base = self.load(id)?;
         let local = if is_called_again { self.activation(id) } else { base };
+        let altered = is_called_again.then(|| std::mem::take(&mut self.loaded[id].as_mut().expect("it was called").altered));
         const NOTHING: &Returning = &Returning::Nothing;
         let held = self.take_held(returning)?;
         let returning = match self.place_returning(id, &mut parameters, returning, local, &held)? {
@@ -1749,7 +1755,7 @@ impl<'a> Machine<'a> {
             true => Vec::new(),
         };
         let lengths = std::mem::take(&mut self.pending_lengths);
-        let frame = Frame { program: id, base, parameters, returning, performs, ends: Ends::default(), then, declarative: None, copies, object: None, local, saved: KeptFrames::default(), again: None, given_null: std::mem::take(&mut self.pending_nulls), omitted_values: std::mem::take(&mut self.pending_omitted), first_returned: self.pending_returned.take(), held, invoke_held: Vec::new(), has_given_code: false };
+        let frame = Frame { program: id, base, parameters, returning, performs, ends: Ends::default(), then, declarative: None, copies, object: None, local, saved: KeptFrames::default(), again: None, given_null: std::mem::take(&mut self.pending_nulls), omitted_values: std::mem::take(&mut self.pending_omitted), first_returned: self.pending_returned.take(), held, invoke_held: Vec::new(), has_given_code: false, altered };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         let is_little = self.programs[id].rules.is_little_endian;
         for (address, length) in lengths {
@@ -2098,6 +2104,9 @@ impl<'a> Machine<'a> {
         });
         self.returned_at = settled.or_else(|| self.current.first_returned.take());
         let left = std::mem::replace(&mut self.current, caller);
+        if let Some(altered) = &left.altered {
+            self.loaded[left.program].as_mut().expect("it was called").altered = altered.clone();
+        }
         if self.programs[left.program].buckets.as_ref().is_some_and(|b| b.sticky) {
             let sticky = left.performs.into_iter().filter(|p| p.debugs.is_none()).collect();
             self.loaded[left.program].as_mut().expect("it was called").sticky = sticky;
@@ -2369,7 +2378,7 @@ impl<'a> Machine<'a> {
                     let around = self.callers.iter().rev().find(|f| f.program == program);
                     let (parameters, given_null, omitted_values) = around.map_or_else(Default::default, |f| (f.parameters.clone(), f.given_null.clone(), f.omitted_values.clone()));
                     let local = self.local_of(program);
-                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), ends: Ends::default(), then, declarative: Some(last), copies: Vec::new(), object: None, local, saved: KeptFrames::default(), again: None, given_null, omitted_values, first_returned: None, held: Vec::new(), invoke_held: Vec::new(), has_given_code: false };
+                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), ends: Ends::default(), then, declarative: Some(last), copies: Vec::new(), object: None, local, saved: KeptFrames::default(), again: None, given_null, omitted_values, first_returned: None, held: Vec::new(), invoke_held: Vec::new(), has_given_code: false, altered: None };
                     self.callers.push(std::mem::replace(&mut self.current, frame));
                     if let Some(n) = self.programs[program].declared_counts {
                         self.save_frame(n);

@@ -49,13 +49,29 @@ impl Translator<'_> {
         kept.extend(self.behind.values().map(|n| (n.clone(), format!("{n} = Cobol.cast(f[@]);"))));
         kept.extend(self.counters.iter().map(|(_, n)| (n.clone(), format!("{n} = Cobol.cast(f[@]);"))));
         kept.extend(self.any_end.iter().map(|n| (format!("{n}.saved()"), format!("{n}.restore(f[@]);"))));
-        out.push("\n    /** Before it is called while it is running: what this call has of its own. */".into());
+        // [MF] ALTER: each call has its own GO TOs, and its own independent segment (T1351).
+        let mut anew = Vec::new();
+        let mut altered: Vec<(&usize, &String)> = self.altered.iter().collect();
+        altered.sort_unstable();
+        for (_, f) in altered {
+            kept.push((f.clone(), format!("{f} = Cobol.cast(f[@]);")));
+            anew.push(format!("{f} = null;"));
+        }
+        if let Some(f) = &self.segment_field {
+            kept.push((f.clone(), format!("{f} = Cobol.cast(f[@]);")));
+            anew.push(format!("{f} = 0;"));
+        }
+        out.push("\n    /** Before it is called: what this call has of its own, while an activation of it is running; null if none is, so that the call keeps the ALTER and the segment as it left them. */".into());
         out.push("    Object[] saveFrame() {".into());
+        out.push(format!("        if (!Cobol.isRunning({})) return null;", crate::encoded::quoted_text(&self.class)));
         let all: Vec<&str> = kept.iter().map(|k| k.0.as_str()).collect();
-        out.push(format!("        return new Object[] {{{}}};", all.join(", ")));
+        out.push(format!("        Object[] kept = new Object[] {{{}}};", all.join(", ")));
+        out.extend(anew.iter().map(|l| format!("        {l}")));
+        out.push("        return kept;".into());
         out.push("    }".into());
-        out.push("\n    /** After that call: gives this call back what it had. */".into());
+        out.push("\n    /** After that call: gives this call back what it had, when saveFrame kept it. */".into());
         out.push("    void restoreFrame(Object[] f) {".into());
+        out.push("        if (f == null) return;".into());
         out.extend(kept.iter().enumerate().map(|(n, k)| format!("        {}", k.1.replace('@', &n.to_string()))));
         out.push("    }".into());
     }

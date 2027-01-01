@@ -934,18 +934,27 @@ fn examples_of_the_user_guide_by_the_rules_of_ibm_and_mvs() {
         include_str!("../../../docs/ja/using/control-flow.md"),
     ];
     let examples: Vec<String> = pages[0].replace("\r\n", "\n").split("```cobol\n").skip(1).map(|b| b.split("```").next().unwrap().to_string()).collect();
-    let shown = |rules: &[&str], example: &str| {
+    assert_eq!(examples.len(), 6);
+    let rules_of = |rules: &[&str]| {
         let names: Vec<String> = rules.iter().map(|r| r.to_string()).collect();
-        let rules = std::sync::Arc::new(cobaltite_rules::Rules::load(&names, std::path::Path::new("")).unwrap());
-        let free: String = example.lines().map(|l| format!("{}\n", l.trim_start())).collect();
+        std::sync::Arc::new(cobaltite_rules::Rules::load(&names, std::path::Path::new("")).unwrap())
+    };
+    let free = |example: &str| -> String { example.lines().map(|l| format!("{}\n", l.trim_start())).collect() };
+    let shown = |rules: &[&str], example: &str| {
         let mut out = Vec::new();
-        run(&lowered_with(&format!("IDENTIFICATION DIVISION.\n{free}"), rules).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        run(&lowered_with(&format!("IDENTIFICATION DIVISION.\n{}", free(example)), rules_of(rules)).unwrap(), &mut out, &mut Vec::new()).unwrap();
         String::from_utf8(out).unwrap()
     };
-    let all = |rules: &[&str]| -> Vec<String> { examples.iter().map(|e| shown(rules, e)).collect() };
+    let all = |rules: &[&str]| -> Vec<String> { examples[..4].iter().map(|e| shown(rules, e)).collect() };
     assert_eq!(all(&["GC"]), ["OK\nCHECKED\nBACK\n", "BACK\n", "O\nN\n", "O\nBACK\n"]);
     for std in ["GC+IBM", "GC+MVS"] {
         assert_eq!(all(&["GC", std]), ["BACK\n", "BACK\n", "O\nBACK\n", "O\nBACK\n"], "{std}");
+    }
+    // The program which IBM refuses is RECURSIVE, which Cobaltite does not run under the rules of GnuCOBOL yet (GnuCOBOL has RECURSIVE, but what it does with the storage was not measured; crates/cobaltite-rules/rules/GC-run.toml); the program with GO TO ... DEPENDING ON runs.
+    for rules in [&["GC"][..], &["GC", "GC+IBM"][..], &["GC", "GC+MVS"][..]] {
+        let errors = lowered_with(&format!("IDENTIFICATION DIVISION.\n{}", free(&examples[4])), rules_of(rules)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("R is RECURSIVE")), "{rules:?}: {errors:?}");
+        assert_eq!(shown(rules, &examples[5]), "P2\n", "{rules:?}");
     }
     // The refusal whose program is CTL-229 of design/cases/control-flow.tsv.
     assert!(pages.iter().all(|p| p.contains("is sorted again before that came to its end")));
