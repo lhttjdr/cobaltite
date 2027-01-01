@@ -22,6 +22,8 @@
 #            apps/cobaltite-cli/tests/three_ways/results.tsv, or which does not run any more, has to be told in a commit message since
 #            that list was made, in one line, with whole names:
 #              Changed-results: <dialect, file or file::test>, ...: <why, or the page of the guide>
+#            A dialect alone in an earlier commit covers no change of this branch: where nothing else tells a program, the base runs them
+#            too (some minutes more), and what it had already is not of this branch.
 #            Only the full test of a batch makes that list; with --batch its commit is taken, and shown (design/three-ways.md, section 5). Programs with EXEC SQL, CICS or DL/I are
 #            not in it: what a change does to them is not seen here, and their own tests have to run.
 #   tests    the changed test files, the unit tests of the changed crates, and the changed programs of *_cases.txt and rows of design/cases
@@ -135,6 +137,21 @@ changed_tests() {
   return $code
 }
 
+# The same test on the commit from which the branch was cut, in a folder of its own. Fails when it does not come to its end.
+results_of_base() {
+  local at tree target code
+  at=$(git merge-base "$base" HEAD) target=$(realpath -m "${CARGO_TARGET_DIR:-target}")/precheck-base
+  tree=$target/tree
+  git worktree remove --force "$tree" 2>/dev/null; git worktree prune
+  git worktree add -q --detach "$tree" "$at" || return 1
+  (cd "$tree" && env -u COBALTITE_THREE_WAYS COBALTITE_RUN_RESULTS=1 CARGO_TARGET_DIR="$target/out" \
+    "${cargo[@]}" test --locked -p cobaltite-cli --test three_ways results_of_run -- --exact --nocapture) >"$out/base.log" 2>&1
+  code=$?
+  git worktree remove --force "$tree"; rm -rf "$target"
+  [ $code = 0 ] && grep -q '^run results: [0-9]* programs' "$out/base.log" && echo "the base, ${at:0:9}: $(grep '^run results: [0-9]' "$out/base.log")" >>"$out/counts" && return 0
+  echo "the run of the base, ${at:0:9}, did not come to its end:"; tail -n 5 "$out/base.log"; return 1
+}
+
 results() {
   # A selection which the shell has would compare a part.
   env -u COBALTITE_THREE_WAYS COBALTITE_RUN_RESULTS=1 "${cargo[@]}" test --locked -p cobaltite-cli --test three_ways results_of_run -- --exact --nocapture >"$out/results.log" 2>&1
@@ -142,6 +159,11 @@ results() {
   if [ $code != 0 ] || ! grep '^run results: [^t]' "$out/results.log" >>"$out/counts"; then tail -n 30 "$out/results.log"; return 1; fi
   python3 "$here/precheck.py" results "$base" "${batch[@]}" <"$out/results.log" >"$out/changed"
   code=$?
+  # Told by an earlier commit for a whole dialect only: whether they are of this branch is seen on the base, which costs some minutes.
+  if [ $code != 0 ] && grep -q 'the results of the base are not known' "$out/changed" && results_of_base; then
+    python3 "$here/precheck.py" results "$base" "${batch[@]}" --base-results "$out/base.log" <"$out/results.log" >"$out/changed"
+    code=$?
+  fi
   # Those told, with the programs below a name which does not say which.
   awk '/^run gives another result, as told/ { t = 1; print; next } t && /^  / { print; next } { t = 0 }' "$out/changed" >>"$out/counts"
   cat "$out/changed"

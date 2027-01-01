@@ -84,7 +84,7 @@ The test `results_of_run` runs all programs only with `run` and tells each one w
 
 The test itself does not, as a change can be meant. `tools/dev/precheck.py results <base>`, a step of `precheck.sh`, reads what the test wrote and fails
 
-- unless each change is told by a commit since the one which made the list, in a line `Changed-results: <name>, …: <why, or the page of the guide>`. A name is whole: a dialect with all its versions (`MF`) or one version, a file, or a test, with or without the folders before it.
+- unless each change is told by a commit since the one which made the list, in a line `Changed-results: <name>, …: <why, or the page of the guide>`. A name is whole: a dialect with all its versions (`MF`) or one version, a file, or a test, with or without the folders before it. **A dialect alone in a commit before the branch covers no change of the branch**: where nothing else tells a program, `precheck.sh` runs the test on the base too (some minutes more, only then), and a program which had the same result there is not of the branch. Without that run such programs count as untold.
 - for a line without a reason in a commit of the branch. One of an earlier commit cannot be corrected any more, and counts.
 - when the test did not come to its end, or ran a part.
 - when a commit of the branch makes the list anew, as it would tell nobody then. Only with the option `--batch` is the commit of a batch taken: it changes nothing but the list and has the line `Results-of-batch: <batch>`. It is always shown. A branch takes a list back with `git checkout <base> -- <list>`; what it told before still counts.

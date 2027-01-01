@@ -291,10 +291,10 @@ class Results(unittest.TestCase):
 
     end = "run results: 3 programs, 3 of them in the list, 3 changed, 0 vary by the list, in 9 s\n"
 
-    def judged(self, lines, *messages):
+    def judged(self, lines, *messages, of_base=None):
         """Each message is that of a commit of the branch, or (message,) of one before it; the newest first."""
         commits = [(f"{n}" * 40, m if isinstance(m, str) else m[0], isinstance(m, str)) for n, m in enumerate(messages, 1)]
-        return p.results([*lines, self.end], commits)
+        return p.results([*lines, self.end], commits, of_base=of_base)
 
     def test_a_changed_result_is_told_in_a_commit(self):
         lines = [self.line("crates/a/tests/a.rs::one#01"), self.line("crates/a/tests/a.rs::one#02"), self.line("crates/b/tests/b.rs::two#03", "GC")]
@@ -324,7 +324,7 @@ class Results(unittest.TestCase):
             "run gives another result, as told: 3 programs of MF (111111111)", "  crates/a/tests/a.rs::one (MF), 2 programs", "  crates/b/tests/b.rs::two (MF)"])
         self.assertEqual(self.judged(lines[2:], "Changed-results: b.rs::two: why")[1], ["run gives another result, as told: 1 programs of b.rs::two (111111111)"])
         # What an earlier commit told is not taken for that of the branch.
-        known = self.judged(lines, "Changed-results: b.rs: why", ("Changed-results: MF: why",))[1]
+        known = self.judged(lines, "Changed-results: b.rs: why", ("Changed-results: MF: why",), of_base=lines)[1]
         self.assertEqual(known[0], "run gives another result, as told: 2 programs of MF (222222222, before this branch)")
         self.assertEqual(known[1:], ["  crates/a/tests/a.rs::one (MF), 2 programs", "run gives another result, as told: 1 programs of b.rs (111111111)"])
 
@@ -334,7 +334,26 @@ class Results(unittest.TestCase):
         self.assertEqual(wrong, ["Changed-results: MF: the reason is missing (111111111)"])
         self.assertEqual(self.judged(lines, "Changed-results: MF:\n")[0], wrong)
         # A merged commit cannot be corrected any more.
-        self.assertEqual(self.judged(lines, ("Changed-results: MF\n",))[0], [])
+        self.assertEqual(self.judged(lines, ("Changed-results: a.rs\n",))[0], [])
+
+    def test_a_dialect_of_an_earlier_commit_covers_no_change_of_the_branch(self):
+        # T1282, T1328: the base told `MF` once, and every later change of a program of Micro Focus passed.
+        lines, earlier = [self.line("crates/a/tests/a.rs::one#01"), self.line("crates/b/tests/b.rs::two#03")], ("Changed-results: MF: why",)
+        wrong, told = self.judged(lines, "A change", earlier)
+        self.assertEqual((wrong[0], len(wrong), told), ("crates/a/tests/a.rs::one#01 (MF): output changed: 0 aa - - -> 0 bb - -", 4, []))
+        self.assertIn("2 of them are told by an earlier commit for their whole dialect only, and the results of the base are not known", wrong[2])
+        # The base had one of them, the other it had with another result, or not at all.
+        for of_base in ([lines[0]], [lines[0], lines[1].replace("bb", "cc")]):
+            wrong, told = self.judged(lines, "A change", earlier, of_base=of_base)
+            self.assertEqual((wrong[0].split(" (")[0], len(wrong)), ("crates/b/tests/b.rs::two#03", 2))
+            self.assertEqual(told[0], "run gives another result, as told: 1 programs of MF (222222222, before this branch)")
+        # A commit of the branch tells it, or an earlier one by its file.
+        self.assertEqual(self.judged(lines, "Changed-results: b.rs::two: why", earlier, of_base=[lines[0]])[0], [])
+        self.assertEqual(self.judged(lines, "Changed-results: MF: why", earlier)[0], [])
+        self.assertEqual(self.judged(lines, "A change", earlier, ("Changed-results: a.rs, b.rs: why",))[0], [])
+        # A version has a point in its name, and is no file.
+        line = [self.line("a.rs::one#01", "MF:VC-2.3")]
+        self.assertEqual(len(self.judged(line, "A change", ("Changed-results: MF:VC-2.3: why",))[0]), 3)
 
     def test_a_program_which_does_not_run_any_more_is_told(self):
         gone = ["changed\ta.rs::one#01\tGC\twhether it runs\t0 aa - -\tleft out: its rules do not load\n"]
