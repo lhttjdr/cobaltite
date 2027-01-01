@@ -10,7 +10,7 @@ use cobaltite_ir::{externals, Advance, Argument, Closing, Condition, Declarative
 use cobaltite_runtime::connection::{self, Connection};
 use cobaltite_runtime::files::{self, OpenMode, Organization, Page, Status};
 use cobaltite_runtime::keyed::Start;
-use cobaltite_runtime::record_locks::{self, ReadLock};
+use cobaltite_runtime::record_locks::{self, ReadLocking};
 use cobaltite_runtime::Decimal;
 
 use cobaltite_runtime::sorting::Work as Sort;
@@ -627,7 +627,7 @@ impl<'a> Machine<'a> {
         connection::key_size(self.evaluate(size)?.to_integer(), length, &file.name, &program.unspecified).map_err(Problem::Text)
     }
 
-    pub(crate) fn read(&mut self, id: FileId, by: Reading, handled: bool, lock: ReadLock) -> Result1<()> {
+    pub(crate) fn read(&mut self, id: FileId, by: Reading, handled: bool, lock: ReadLocking) -> Result1<()> {
         let file = &self.programs[self.current.program].files[id];
         let range = self.range(&file.record)?;
         let mut record = self.memory.peek(range.clone()).to_vec();
@@ -808,27 +808,6 @@ impl<'a> Machine<'a> {
             }
         }
         Ok(())
-    }
-
-    /// Before an operation which is not followed: all marks are forgotten if it is not known what it changes
-    /// ([`undefined::stored_into`]). Else they go where it stores something.
-    pub(crate) fn forget_changed(&mut self, operation: &Operation) {
-        if undefined::stored_into(&self.programs[self.current.program], operation).is_none() {
-            self.forget_own();
-        }
-    }
-
-    /// Where all marks are forgotten: those of the current program's own storage, which only it
-    /// marks ([`undefined::own_watched`]); those of the programs which called it stay. The marks of
-    /// HOSTFD (nothing filled since OPEN) stay: what they say is not changed by a statement which is
-    /// not followed, but by what it does not fill.
-    pub(crate) fn forget_own(&mut self) {
-        let own = undefined::own_watched(&self.programs[self.current.program]);
-        for p in &own {
-            if let Ok(range) = self.range(p) {
-                self.undefined.forget_reads(range);
-            }
-        }
     }
 
     /// Before a CALL: only the marks of what the program called can change in its arguments are

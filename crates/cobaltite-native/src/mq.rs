@@ -19,6 +19,12 @@ pub const NEEDS_FEATURE: &str = "not supported: the mode \"ibm-mq\" of [mq] need
 (cargo build -p cobaltite-native --features mq), on Linux, with the C client of IBM MQ (communication.md, \"IBM MQ: the mode \\\"ibm-mq\\\"\")";
 
 impl Ctx {
+    /// Whether a CALL of this name, which no program and no entry point has, is one of the MQI which the run makes and which asks itself for its
+    /// bytes ([`mq::asks_itself`]).
+    pub(crate) fn asks_for_mq(&self, name: &str) -> bool {
+        self.described.as_ref().is_some_and(|d| mq::asks_itself(name, &d.description))
+    }
+
     /// With `[mq]` in the description: the first CALL of the MQI by a literal which is refused
     /// ends the run before it starts, as `cobaltite run` does before the first program starts.
     pub(crate) fn prepare_mq_refused(&mut self) {
@@ -55,14 +61,8 @@ impl Ctx {
 #[no_mangle]
 pub unsafe extern "C" fn cbl_is_mq_call(ctx: *mut Ctx, name: *const u8, len: u64) -> bool {
     let ctx = &mut *ctx;
-    if ctx.mq.is_none() {
-        return false;
-    }
     let name = crate::programs::name_in(ctx, name, len);
-    if mq::call(&name).is_none() {
-        return false;
-    }
-    !ctx.described.as_ref().is_some_and(|d| d.description.calls.iter().any(|c| c.program.trim().eq_ignore_ascii_case(name.trim())))
+    ctx.asks_for_mq(&name)
 }
 
 /// A CALL of the MQI after [`cbl_is_mq_call`], in program `caller`: `count` arguments, each at

@@ -166,8 +166,8 @@ impl<'a> Translator<'a> {
         let n = self.number(&Expression::Item(p.clone()))?;
         let (number, _, max) = self.type_of(p)?;
         let (_, highest) = counting_range(&number, max);
-        // Characters which are no digits stay as they are where the pointer is not set.
-        let tested = p.item.is_some_and(|i| self.fields.areas.tested.contains(&i));
+        // Characters which are no digits stay as they are where the pointer is not set, and so do marks which are only told.
+        let tested = p.item.is_some_and(|i| self.fields.areas.tested.contains(&i)) || self.can_have_marks(p);
         if !tested && n.kind == Type::Int && (n.max <= highest || size as u128 + 1 <= highest) {
             return Ok((n.code, None));
         }
@@ -303,7 +303,8 @@ impl<'a> Translator<'a> {
         self.note_numbers(into);
         let (failed, succeeded) = (body(s, "onOverflow"), body(s, "notOnOverflow"));
         let has_phrases = failed.is_some() || succeeded.is_some();
-        if has_phrases || pointer.is_some() {
+        let before = if is_cleared { None } else { self.before_put_back(into)? };
+        if has_phrases || pointer.is_some() || before.is_some() {
             let name = self.method.names.add("text");
             self.method.line(format!("String {name} = {text};"));
             text = name;
@@ -335,6 +336,9 @@ impl<'a> Translator<'a> {
             let new = format!("Cobol.insert({old}, {room}, {position}, {text})");
             let code = if self.is_wide { self.put_wide(&new, into)? } else { self.moved_text(Text::known(new, room), into)? };
             self.method.line(code + ";");
+            if let Some(before) = before {
+                self.method.line(format!("Cobol.strung({before}, {position}, {text}.length(), {});", if self.is_wide { 2 } else { 1 }));
+            }
             if let Some(p) = pointer {
                 self.set_pointer(format!("Cobol.positionAfter({room}, {position}, {text})"), room, p, test.as_deref())?;
             }
@@ -479,7 +483,14 @@ impl<'a> Translator<'a> {
                 None => format!("{string}.put({old}, {text})"),
             };
             let code = if self.is_wide { self.put_wide(&new, &into)? } else { self.moved_text(Text::known(new, room), &into)? };
+            let before = self.before_put_back(&into)?;
+            if let Some(before) = &before {
+                self.method.line(format!("int {before}At = {string}.position();"));
+            }
             self.method.line(code + ";");
+            if let Some(before) = before {
+                self.method.line(format!("Cobol.strung({before}, {before}At, {string}.position() - {before}At, {});", if self.is_wide { 2 } else { 1 }));
+            }
             if waits {
                 self.method.close("");
             }
@@ -676,7 +687,7 @@ impl<'a> Translator<'a> {
             // It stays as it is if the position is not in the text: then one which can end the run is not looked for, and one which holds
             // more than it can be given is no error. The first item gets a piece in any other case.
             let (n, _, max) = self.type_of(t)?;
-            let may_stay = pointer.is_some() && (self.place_can_fail(t) || max > counting_range(&n, max).0);
+            let may_stay = pointer.is_some() && (self.can_have_marks(t) || self.place_can_fail(t) || max > counting_range(&n, max).0);
             if may_stay {
                 self.method.open(&format!("if ({pieces}.count() > 0)"));
             }
@@ -960,7 +971,11 @@ impl<'a> Translator<'a> {
         } else {
             self.put_bytes(item, &code)?
         };
+        let before = self.before_put_back(item)?;
         self.method.line(line + ";");
+        if let Some(before) = before {
+            self.method.line(format!("Cobol.putBack({before});"));
+        }
         Ok(())
     }
 

@@ -12,6 +12,7 @@
 //! `mixed_dialects_cases.txt` has those with programs of two dialects: `called IBM` behind the dialect is that of the files in `sub`, which a
 //! program of Micro Focus can name only by a call prototype or a prototype with AS (HRLHLHPDF804). `contained_cases.txt` has those of
 //! `design/cases/calls.tsv` on programs within another one. `prototype_cases.txt` has those on CALL beside a program prototype (`IS PROTOTYPE`).
+//! `short_record_cases.txt` has those of `design/cases/unknown-contents.tsv` on a CALL after a shorter record.
 //! `chain_values_cases.txt` has those on the values of CHAIN USING, and `level_66_cases.txt` those of `design/cases/move-arithmetic.tsv` on MOVE of a
 //! level 66 in several dialects.
 //!
@@ -22,7 +23,7 @@
 //! or `open` (`unsettled` in the table: not run here). `run` can have them too, and is `yes` without. `unspecified URR061` is a point of
 //! `docs/unspecified-behaviour.md` which stops the program by default: each way is run so first, and then with the point accepted,
 //! which is what the case has; with several, as `UCA078,UCA067`, the first one stops it by default, and all are accepted then; `behind 1`
-//! is the number of lines which the program shows before it stops so. `today second` is what a defect shows now in each way. A line `*>file <name>` starts another file, given to the command after the first.
+//! is the number of lines which the program shows before it stops so. `--- today` at the end has the lines which a defect shows now, with status 0, in each way which is `wrong`. A line `*>file <name>` starts another file, given to the command after the first.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -65,7 +66,7 @@ struct Case {
     unspecified: Vec<String>,
     /// How many lines of `out` are shown before that point stops the program.
     behind: usize,
-    /// What a program which is `wrong` in each way shows now.
+    /// What a program shows now in each way which is `wrong`.
     today: Option<String>,
 }
 
@@ -77,7 +78,9 @@ fn cases(file: &str) -> Vec<Case> {
         let (facts, rest) = rest.split_once('\n').unwrap();
         let facts: Vec<&str> = facts.strip_prefix("--- ").unwrap().split(' ').collect();
         let fact = |name: &str| facts[facts.iter().position(|f| *f == name).unwrap_or_else(|| panic!("{title}: no {name}")) + 1].to_string();
+        assert!(!facts.contains(&"today"), "{title}: what a defect shows now stands in lines of its own, behind `--- today` at the end");
         let (source, rest) = rest.split_once("--- out\n").unwrap();
+        let (rest, today) = rest.split_once("--- today\n").map_or((rest, None), |(rest, today)| (rest, Some(today.trim_end_matches('\n').to_string())));
         let (out, told) = rest.split_once("--- told\n").map_or((rest, None), |(out, told)| (out, Some(told.trim_end().to_string())));
         let mut files = source.split("*>file ");
         let source = files.next().unwrap();
@@ -103,7 +106,7 @@ fn cases(file: &str) -> Vec<Case> {
             told,
             unspecified: facts.iter().position(|f| *f == "unspecified").map_or(Vec::new(), |at| facts[at + 1].split(',').map(str::to_string).collect()),
             behind: if facts.contains(&"behind") { fact("behind").parse().unwrap() } else { 0 },
-            today: facts.contains(&"today").then(|| fact("today")),
+            today,
         });
     }
     all
@@ -162,7 +165,7 @@ fn table_and_cases() {
 fn compared(case: &Case, how: &str, mark: &str, o: &Output, accepts: bool) -> Option<String> {
     match (mark, fits(case, how, o, accepts)) {
         ("wrong" | "stops", true) => Some(format!("{how}: right now; write `yes` in the case and change its row in the table")),
-        ("wrong", false) if case.today.as_ref().is_some_and(|t| !o.status.success() || String::from_utf8_lossy(&o.stdout).trim_end() != t) => {
+        ("wrong", false) if case.today.as_ref().is_some_and(|t| !o.status.success() || String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n").trim_end_matches('\n') != t) => {
             Some(format!("{how}, which shows {} by the case: {}", case.today.as_deref().unwrap_or_default(), shown(o)))
         }
         ("wrong" | "stops", false) | (_, true) => None,
@@ -321,6 +324,15 @@ fn mixed_dialects_cases() {
 fn contained_cases() {
     each_has_its_row("contained_cases.txt", "call_cases.rs::contained_cases");
     all_ways("contained_cases.txt", 90);
+}
+
+/// [IBM] After a READ of a shorter record a CALL uses the bytes of its arguments, and what is after them in the record only as far as the
+/// parameter of the program called goes (Enterprise COBOL 6.4 Language Reference, pp. 75, 320 and 429): the rows of
+/// design/cases/unknown-contents.tsv which name this test. `ukc-142-short` is one of UKC-142.
+#[test]
+fn short_record_cases() {
+    rows_are_those_of("short_record_cases.txt", "unknown-contents.tsv", "call_cases.rs::short_record_cases");
+    all_ways("short_record_cases.txt", 30);
 }
 
 /// What Java tells of a receiver of SET is what it tells where that is the only one: the number which holds the sender has more room than the
@@ -539,7 +551,7 @@ fn chain_values_cases() {
     for page in [include_str!("../../../docs/using/calls.md"), include_str!("../../../docs/zh/using/calls.md"), include_str!("../../../docs/ja/using/calls.md")] {
         let table = page.split_once("(`HRLHLHPDFA02`)").or(page.split_once("（`HRLHLHPDFA02`）")).unwrap().1.split("\n\n").find(|p| p.starts_with("| ")).unwrap();
         let rows: Vec<&str> = table.lines().skip(2).map(|l| l.split(" | ").nth(2).unwrap().split('`').nth(1).unwrap().trim_end_matches(['…', ' '])).collect();
-        assert_eq!(rows.len(), 12);
+        assert_eq!(rows.len(), 13);
         for message in rows {
             assert!(all.contains(message), "{message}");
         }

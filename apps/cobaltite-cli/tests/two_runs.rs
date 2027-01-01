@@ -3055,6 +3055,52 @@ fn a_read_of_a_keyed_file_waits_for_another_run_hrlhlhpdfb03_hrcdrhcdir5p_hrflrh
     });
 }
 
+/// Each READ goes by the last RETRYLOCK or NORETRYLOCK before it (HRCDRHCDIR5P, "$SET: Any"; HHBUCHCOMP08): of two for one file, one waits for the lock of
+/// another run (HRFLRHEXFH1T), and the other one has 9/068; each organization, both orders, every way beside every way.
+#[test]
+fn each_read_waits_by_its_own_retrylock_hrcdrhcdir5p_hhbuchcomp08_hrflrhexfh1t() {
+    let place = Place::new("own-retrylock");
+    let orgs = ["SEQUENTIAL", INDEXED_IN_ORDER, "RELATIVE ACCESS SEQUENTIAL"];
+    let there = orgs.map(|org| made(&place, org, "MF"));
+    let cases: Vec<_> = (0..orgs.len()).flat_map(|org| pairs().into_iter().flat_map(move |pair| [true, false].map(|waits_first| (org, pair, waits_first)))).collect();
+    parallel::each(&cases, || (), |_, &(org, (one, two), waits_first)| {
+        let name = format!("{}-{one:?}-{two:?}-{waits_first}", &orgs[org][..3]);
+        let folder = place.data(&format!("data-{name}"), Some(&there[org]));
+        let organization = format!("{} LOCK MODE IS AUTOMATIC", orgs[org]);
+        let (first, second) = if waits_first { ("RETRYLOCK", "NORETRYLOCK") } else { ("NORETRYLOCK", "RETRYLOCK") };
+        let reads = format!("ACCEPT W\n$SET {first}\nREAD F PERFORM TELL DISPLAY R ACCEPT W\n$SET {second}\nREAD F PERFORM TELL DISPLAY R");
+        let holds = Program::new(&name, &opening("", &organization, "I-O", "READ F DISPLAY 'has' ACCEPT W READ F DISPLAY 'next' ACCEPT W"), "MF", one);
+        let reads = Program::new(&name, &opening("", &organization, "I-O", &reads), "MF", two);
+        let mut holding = holds.having(&folder);
+        let mut reading = reads.holding(&folder);
+        // What it displayed before is written by its ACCEPT, and not while it waits.
+        reading.go_on();
+        // Whether it still runs while the other one keeps the record.
+        let waits = |reading: &mut Holding| {
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            assert!(reading.child.try_wait().unwrap().is_none(), "{name}: it did not wait");
+        };
+        if waits_first {
+            waits(&mut reading);
+            // It frees the first record and locks the second one.
+            holding.go_on();
+            holding.waits_for("next");
+            assert_eq!(reading.waits_for("001old"), "00\n001old\n", "{name}");
+            assert_eq!(reading.end(), "9/068\n002old\n00\n", "{name}");
+            assert_eq!(holding.end(), "00\n", "{name}");
+        } else {
+            assert_eq!(reading.waits_for("001old"), "9/068\n001old\n", "{name}");
+            reading.go_on();
+            waits(&mut reading);
+            holding.go_on();
+            holding.waits_for("next");
+            assert_eq!(reading.rest(), "00\n001old\n00\n", "{name}");
+            assert_eq!(holding.end(), "00\n", "{name}");
+        }
+        assert_eq!(names(&folder), ["data"], "{name}");
+    });
+}
+
 /// Something else has the name of the file of changes beside a relative or indexed file: no OPEN of any mode removes it or changes it, the data file has what the
 /// run wrote, and a run of Micro Focus tells it once. One which shares the file tells that it has no locks for records (HRLHLHPDFA07).
 #[test]

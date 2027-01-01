@@ -6304,24 +6304,16 @@ final class Cobol {
      * Bytes of record areas which READ left undefined, as the record was shorter ("READ
      * statement notes" in the Language Reference of 6.4), with the name of the file. The
      * rules are those of the interpreter (cobaltite_ir::undefined): what is put there is not
-     * undefined any more, all are forgotten at statements which change storage in ways which
-     * are not followed, and a program which uses them ends.
+     * undefined any more, no statement takes the marks of bytes which it does not store, and a
+     * program which uses them ends.
      */
-    private record Undefined(char[] all, int from, int to, String file, String owner, String[] point) {}
+    private record Undefined(char[] all, int from, int to, String file, String[] point, String passed) {
+        Undefined(char[] all, int from, int to, String file, String[] point) {
+            this(all, from, to, file, point, null);
+        }
+    }
 
     private static final List<Undefined> undefined = new ArrayList<>();
-
-    /**
-     * Forgets the undefined bytes of the storage of the program {@code owner}, which made them: a statement of
-     * it which changes storage in ways which are not followed can change only those. The marks of other programs
-     * stay, as cobaltite_ir::undefined::own_watched tells. The marks of HOSTFD (nothing filled since OPEN, with
-     * a point) stay: what they say is not changed by a statement which is not followed, but by what it does not fill.
-     */
-    static void forget(String owner) {
-        undefined.removeIf(u -> owner.equals(u.owner) && u.point == null);
-        taken.clear();
-        unknown.clear();
-    }
 
     /**
      * Bytes whose value is not known, as `cobaltite_runtime::unknown`: what EXEC SQL leaves when the
@@ -6601,7 +6593,7 @@ final class Cobol {
             }
         }
         for (Undefined u : undefined) {
-            if (u.all == all && u.from < end && from < u.to) {
+            if (u.all == all && u.from < end && from < u.to && u.passed == null) {
                 end = Math.max(from, u.from);
             }
         }
@@ -6767,16 +6759,16 @@ final class Cobol {
     }
 
     /** After a READ which gave a record of `length` characters to this area. */
-    static void readTo(Area area, int length, String file, String owner) {
-        readTo(area, length, file, owner, null);
+    static void readTo(Area area, int length, String file) {
+        readTo(area, length, file, null);
     }
 
     /** The same; with HOSTFD of Micro Focus `point` is what is decided at UFI041: code, "accept" or "refuse", and the text. */
-    static void readTo(Area area, int length, String file, String owner, String[] point) {
+    static void readTo(Area area, int length, String file, String[] point) {
         defines(area);
         if (length < area.size) {
             int at = area.offset();
-            undefined.add(new Undefined(area.root(), at + length, at + area.size, file, owner, point));
+            undefined.add(new Undefined(area.root(), at + length, at + area.size, file, point));
         }
     }
 
@@ -6784,11 +6776,11 @@ final class Cobol {
      * [MF] HOSTFD (HRCDRHCDIR8S): after a successful OPEN of `file`, nothing has filled its record area since. `point` is
      * what is decided at UFI040: code, "accept" or "refuse", and the text.
      */
-    static void opened(Area area, String file, String owner, String[] point) {
+    static void opened(Area area, String file, String[] point) {
         defines(area);
         if (area.size > 0) {
             int at = area.offset();
-            undefined.add(new Undefined(area.root(), at, at + area.size, file, owner, point));
+            undefined.add(new Undefined(area.root(), at, at + area.size, file, point));
         }
     }
 
@@ -6796,10 +6788,10 @@ final class Cobol {
      * [MF] READ NEXT or PREVIOUS of `file` came to a locked record, and its RELATIVE KEY, which `area` has, has another number: what
      * it has is not known until something is put there (HRLHLHPDFB03). `point` is what is decided at UFI037, as for {@link #opened}.
      */
-    static void lockedKey(Area area, String file, String owner, String[] point) {
+    static void lockedKey(Area area, String file, String[] point) {
         defines(area);
         int at = area.offset();
-        undefined.add(new Undefined(area.root(), at, at + area.size, file, owner, point));
+        undefined.add(new Undefined(area.root(), at, at + area.size, file, point));
     }
 
     /** [MF] HOSTFD: after CLOSE the record area is no longer there, and the marks of its characters are gone. */
@@ -6807,70 +6799,84 @@ final class Cobol {
         defines(area);
     }
 
-    /**
-     * [MF] HOSTFD (HRCDRHCDIR8S): after INITIALIZE of `area`, whose pieces fill these offsets (from its start) of these
-     * lengths: FILLER bytes stay unfilled. Marks of READ and ACCEPT ... FROM ENVIRONMENT are forgotten in the whole area.
-     */
-    static void initialized(Area area, int[] pieces) {
+    /** After a READ of a file whose rest of the area is undefined but not followed: a record shorter than `size` ends the program. */
+    static void shortRead(int length, int size, String text) {
+        if (length < size) {
+            throw new IllegalStateException(text);
+        }
+    }
+
+    /** Before INITIALIZE of {@code area}: what READ left undefined in it can be used from then on, as {@code Marks::pass_over} of cobaltite_runtime::undefined. */
+    static void passedOver(Area area, String name) {
         area.checkAddress();
-        char[] all = area.root();
-        int base = area.offset();
-        int end = base + area.size;
-        unknownKnows(all, base, end);
         if (undefined.isEmpty()) {
             return;
         }
+        char[] all = area.root();
+        int from = area.offset();
+        int to = from + area.size;
         List<Undefined> rest = new ArrayList<>();
         for (Undefined u : undefined) {
-            if (u.all != all || u.to <= base || end <= u.from) {
+            if (u.all != all || u.to <= from || to <= u.from || u.passed != null || u.point != null) {
                 rest.add(u);
                 continue;
             }
-            if (u.point == null) {
-                // READ or ACCEPT: the whole area is forgotten, as before.
-                if (u.from < Math.min(base, u.to)) {
-                    rest.add(new Undefined(all, u.from, Math.min(base, u.to), u.file, u.owner, u.point));
-                }
-                if (Math.max(end, u.from) < u.to) {
-                    rest.add(new Undefined(all, Math.max(end, u.from), u.to, u.file, u.owner, u.point));
-                }
-                continue;
+            if (u.from < from) {
+                rest.add(new Undefined(all, u.from, from, u.file, u.point));
             }
-            // HOSTFD: only the pieces are filled; the mark is split around them.
-            List<int[]> parts = new ArrayList<>();
-            parts.add(new int[] {u.from, u.to});
-            for (int i = 0; i + 1 < pieces.length; i += 2) {
-                int a = base + pieces[i];
-                int b = a + pieces[i + 1];
-                List<int[]> next = new ArrayList<>();
-                for (int[] r : parts) {
-                    if (b <= r[0] || r[1] <= a) {
-                        next.add(r);
-                        continue;
-                    }
-                    if (r[0] < a) {
-                        next.add(new int[] {r[0], a});
-                    }
-                    if (b < r[1]) {
-                        next.add(new int[] {b, r[1]});
-                    }
-                }
-                parts = next;
+            if (to < u.to) {
+                rest.add(new Undefined(all, to, u.to, u.file, u.point));
             }
-            for (int[] r : parts) {
-                if (r[0] < r[1]) {
-                    rest.add(new Undefined(all, r[0], r[1], u.file, u.owner, u.point));
-                }
-            }
+            rest.add(new Undefined(all, Math.max(u.from, from), Math.min(u.to, to), u.file, u.point, name));
         }
         undefined.clear();
         undefined.addAll(rest);
     }
 
-    /** After a READ of a file whose rest of the area is undefined but not followed: a record shorter than `size` ends the program. */
-    static void shortRead(int length, int size, String text) {
-        if (length < size) {
-            throw new IllegalStateException(text);
+    /** An area before a statement which reads it puts something there: its characters and their marks, or null for the marks if it has none. */
+    record Before(Area area, String was, List<Undefined> marks) {}
+
+    static Before before(Area area) {
+        if (undefined.isEmpty()) {
+            return null;
+        }
+        List<Undefined> marks = marksOf(area);
+        return marks.isEmpty() ? null : new Before(area, area.rawText(), marks);
+    }
+
+    /**
+     * After it stored the whole area: only what it changed is stored, as {@code Marks::put_back} of cobaltite_runtime::undefined. A character which is as
+     * it was is still what was left there, and has its mark.
+     */
+    static void putBack(Before before) {
+        if (before != null) {
+            String now = before.area.rawText();
+            keeps(before, i -> now.charAt(i) == before.was.charAt(i));
+        }
+    }
+
+    /** The same after STRING, which stores only {@code length} characters from {@code position} on, from 1, each of {@code width} bytes. */
+    static void strung(Before before, int position, int length, int width) {
+        if (before != null) {
+            boolean isInside = position >= 1 && position <= before.area.size / width;
+            keeps(before, i -> !isInside || i / width < position - 1 || i / width >= position - 1 + length);
+        }
+    }
+
+    private static void keeps(Before before, java.util.function.IntPredicate isLeft) {
+        char[] all = before.area.root();
+        int at = before.area.offset();
+        for (Undefined u : before.marks) {
+            for (int from = u.from; from < u.to; from++) {
+                int to = from;
+                while (to < u.to && isLeft.test(to)) {
+                    to++;
+                }
+                if (from < to) {
+                    undefined.add(new Undefined(all, at + from, at + to, u.file, u.point, u.passed));
+                    from = to;
+                }
+            }
         }
     }
 
@@ -6892,10 +6898,10 @@ final class Cobol {
                 continue;
             }
             if (u.from < Math.min(from, u.to)) {
-                rest.add(new Undefined(all, u.from, Math.min(from, u.to), u.file, u.owner, u.point));
+                rest.add(new Undefined(all, u.from, Math.min(from, u.to), u.file, u.point, u.passed));
             }
             if (Math.max(to, u.from) < u.to) {
-                rest.add(new Undefined(all, Math.max(to, u.from), u.to, u.file, u.owner, u.point));
+                rest.add(new Undefined(all, Math.max(to, u.from), u.to, u.file, u.point, u.passed));
             }
         }
         undefined.clear();
@@ -6911,15 +6917,20 @@ final class Cobol {
     /** Before a MOVE statement: the marks of the characters of the area which one of its moves carries as they are. */
     static void take(Area area) {
         area.checkAddress();
+        taken.add(new Taken(area.size, marksOf(area)));
+    }
+
+    /** The marks of an area, from its start. */
+    private static List<Undefined> marksOf(Area area) {
         int at = area.offset();
         char[] all = area.root();
         List<Undefined> marks = new ArrayList<>();
         for (Undefined u : undefined) {
             if (u.all == all && u.from < at + area.size && at < u.to) {
-                marks.add(new Undefined(null, Math.max(u.from, at) - at, Math.min(u.to, at + area.size) - at, u.file, null, u.point));
+                marks.add(new Undefined(null, Math.max(u.from, at) - at, Math.min(u.to, at + area.size) - at, u.file, u.point, u.passed));
             }
         }
-        taken.add(new Taken(area.size, marks));
+        return marks;
     }
 
     /**
@@ -6927,7 +6938,7 @@ final class Cobol {
      * {@code justified} ("Alignment rules", p. 174, and "JUSTIFIED clause", p. 198 of the Language Reference of 6.4),
      * gets their marks.
      */
-    static void carry(int n, Area area, boolean justified, String owner) {
+    static void carry(int n, Area area, boolean justified) {
         area.checkAddress();
         Taken t = taken.get(n);
         int at = area.offset();
@@ -6937,7 +6948,7 @@ final class Cobol {
             int from = Math.max(u.from + shift, 0);
             int to = Math.min(u.to + shift, area.size);
             if (from < to) {
-                undefined.add(new Undefined(all, at + from, at + to, u.file, owner, u.point));
+                undefined.add(new Undefined(all, at + from, at + to, u.file, u.point, u.passed));
             }
         }
     }
@@ -6945,6 +6956,44 @@ final class Cobol {
     /** The end of the MOVE statement. */
     static void carried() {
         taken.clear();
+    }
+
+    /**
+     * After FASTINIT copied the bytes of `from` to `to` of a table, which have the same size: `to` gets the marks of
+     * undefined bytes and of bytes not known which `from` has, also those of ACCEPT ... FROM ENVIRONMENT and of a NULL,
+     * and its own go (HRLHLHPDF90B).
+     */
+    static void copyMarks(Area from, Area to) {
+        from.checkAddress();
+        to.checkAddress();
+        if (undefined.isEmpty() && unknown.isEmpty()) {
+            return;
+        }
+        List<Undefined> marks = marksOf(from);
+        List<Unknown> notKnown = new ArrayList<>();
+        int fromAt = from.offset();
+        char[] fromAll = from.root();
+        for (Unknown u : unknown) {
+            if (u.all == fromAll && u.from < fromAt + from.size && fromAt < u.to) {
+                notKnown.add(new Unknown(null, Math.max(u.from, fromAt) - fromAt, Math.min(u.to, fromAt + from.size) - fromAt, u.why, u.name));
+            }
+        }
+        defines(to);
+        int at = to.offset();
+        char[] all = to.root();
+        for (Undefined u : marks) {
+            int start = Math.max(u.from, 0);
+            int end = Math.min(u.to, to.size);
+            if (start < end) {
+                undefined.add(new Undefined(all, at + start, at + end, u.file, u.point, u.passed));
+            }
+        }
+        for (Unknown u : notKnown) {
+            int end = Math.min(u.to, to.size);
+            if (u.from < end) {
+                unknown.add(new Unknown(all, at + u.from, at + end, u.why, u.name));
+            }
+        }
     }
 
     /** How many characters an area has. */
@@ -6980,7 +7029,7 @@ final class Cobol {
     static void untold(Area area, String code, String decision, boolean isFailure) {
         defines(area);
         String[] point = {code, decision.startsWith("-") ? "refuse" : "accept", decision.substring(1), isFailure ? "failure" : ""};
-        undefined.add(new Undefined(area.root(), area.offset(), area.offset() + area.size, "", "", point));
+        undefined.add(new Undefined(area.root(), area.offset(), area.offset() + area.size, "", point));
     }
 
     /** [MF] A RETURN-CODE went from one program to another, with what {@link #untold} tells of it; from null: a number which is known. */
@@ -6992,7 +7041,7 @@ final class Cobol {
             }
         }
         defines(to);
-        points.forEach(p -> undefined.add(new Undefined(to.root(), to.offset(), to.offset() + to.size, "", "", p)));
+        points.forEach(p -> undefined.add(new Undefined(to.root(), to.offset(), to.offset() + to.size, "", p)));
     }
 
     /** The number which goes to the system, if the marks of it do not end the run. */
@@ -7011,8 +7060,13 @@ final class Cobol {
     }
 
     private static void usedPart(char[] all, int from, int to, String name) {
+        String passed = null;
         for (Undefined u : undefined) {
             if (u.all == all && u.from < to && from < u.to) {
+                if (u.passed != null) {
+                    passed = u.passed;
+                    continue;
+                }
                 if (u.point != null && u.point.length > 3) {
                     // [MF] What a routine for files does not tell (UCA051, UCA053, UCA057 to UCA059).
                     if (u.point[1].equals("refuse")) {
@@ -7036,10 +7090,48 @@ final class Cobol {
                     noted(u.point[2]);
                     continue;
                 }
-                throw new IllegalStateException(name + " is used, but READ left it undefined, as the record of " + u.file
-                    + " was shorter (\"READ statement notes\" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)");
+                throw leftUndefined(name + " is used", u.file);
             }
         }
+        // Once for the look, and only where nothing stops the run: `passed_text` of cobaltite_runtime::undefined.
+        if (passed != null) {
+            noted(name + " is used, with bytes which INITIALIZE of " + passed + " left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined "
+                + "(docs/using/other-results.md)");
+        }
+    }
+
+    /** What is after an argument in its record, as a program which is called tells of it: from its start, without any character. Null: nothing. */
+    static Area behindFrom(Area storage, int start) {
+        return storage == null ? null : storage.within(start, 0);
+    }
+
+    /**
+     * Before a CALL of {@code called}: what is after the argument {@code name} in its record is used as far as its parameter goes, {@code reach}
+     * characters from the start of the argument, or -1 for all of the record. READ must not have left any of them undefined.
+     */
+    static void usedBehind(Area storage, int start, int reach, String name, String called, String parameter) {
+        if (storage == null) {
+            return;
+        }
+        char[] all = storage.root();
+        int from = storage.offset() + start;
+        int to = reach < 0 ? all.length : from + reach;
+        for (Undefined u : undefined) {
+            // As `left_by_read`: not a mark which is only told, of what INITIALIZE passed over.
+            if (u.all == all && u.from < to && from < u.to && u.point == null && u.passed == null) {
+                throw leftUndefined("what is after " + name + " in its record is used by " + called + ", whose parameter " + parameter + " is longer", u.file);
+            }
+        }
+    }
+
+    /** So many characters of a record or item, from this one on, counted from 0: spaces where it has no more. */
+    static String charactersFrom(String all, int start, int size) {
+        return pad(all.substring(start, Math.min(all.length(), start + size)), size);
+    }
+
+    private static IllegalStateException leftUndefined(String used, String file) {
+        return new IllegalStateException(used + ", but READ left it undefined, as the record of " + file
+            + " was shorter (\"READ statement notes\" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)");
     }
 
     /** EXTERNAL records: the storage of each, by its name. */

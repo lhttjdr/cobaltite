@@ -413,7 +413,7 @@ fn other_shapes_keep_their_result_mlf_123() {
     let done = f.command(&["check", "--dialect", "MF", "NESTEDCOPY.cbl"]);
     assert_eq!(
         (done.status, &*done.all()),
-        (Some(0), "NESTEDCOPY.cbl: preprocessing: COPY MISSING in line 5 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false\n"),
+        (Some(0), "NESTEDCOPY.cbl: preprocessing: COPY MISSING. in line 5 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false\n"),
         "{done:?}"
     );
     let done = f.command(&["run", "--dialect", "MF", "NESTEDCOPY.cbl"]);

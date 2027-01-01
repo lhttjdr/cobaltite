@@ -54,6 +54,7 @@ The pages are the same across versions:
 
 - The pages of storage (`HRLHLHCLANU903` to `HRLHLHCLANU950`, among them POINTER and PROCEDURE-POINTER, 944 and 945) are the same in 2.1, 2.2, 2.2 Update 1, 2.2 Update 2 and 2.3, and so are those of `USAGE` and `SYNCHRONIZED` (`HRLHLHPDF40L` to `HRLHLHPDF40Q`), but for their titles (compared without markup and white space, 2026-12-18; `reference/micro-focus/enterprise-developer-<v>-ja/`).
 - Those of 12.0 are those of 11.0 (`HRLHLHCLANU945`: "If a mainframe dialect or P64 directive is specified, then eight bytes of storage are allocated"; the pages of USAGE, SYNCHRONIZED, OCCURS, PICTURE, COMP-X and COMP-5, COMP-3, COMP-1 and COMP-2 the same text, POINTER and POINTER-32 with one more link; `reference/micro-focus/visual-cobol-12.0-en/`).
+- Those of 8.0 and 9.0 are those of 11.0 (in Japanese, compared without markup and white space). Those of 10.0 in English say what those of 12.0 say; the Japanese ones of 10.0 are the files of 8.0 and 9.0 ([table](../dialect-versions.md)).
 
 Searched for the sizes of the five on 2026-12-18 too, with nothing found:
 

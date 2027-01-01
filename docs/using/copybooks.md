@@ -19,7 +19,7 @@ Related: [where copybooks are looked for, by dialect, with the evidence](../dial
 | `… and … are both candidates …` or `it is … by one reading and … by the other …` | Two files fit, and the manuals do not tell which one Micro Focus takes | Write the extension in the program, shorten `COPYEXT`, or remove one of the files |
 | `something is missing here: COPY …` from `run`, and no message about the copybook | Copybooks are not read at all, and [the program does not run without them](#a-copy-which-is-not-done-stops-the-program) | Give `--preprocess`; in a project remove `expand = false` |
 | `something is missing here: COPY …` from `run`, behind a message about the copybook | The copybook was looked for and not taken | Correct what the message about the copybook says |
-| `… was not read, so what … in is not known here` from `check` | Copybooks are not read at all, so some findings are uncertain | Give `--preprocess`; in a project remove `expand = false` |
+| `… was not read, so what … in is not known here` from `check` | Copybooks are not read at all, so some findings are uncertain. One message stands for all such statements of a file, wherever they are, also in text which is not understood and behind the place where the source could not be parsed | Give `--preprocess`; in a project remove `expand = false` |
 
 To list all copybooks of a project which are not found, run `cobaltite export --project . -o out` and open `out/missing-copybooks.csv`.
 
@@ -88,6 +88,90 @@ cobaltite run --dialect MF --preprocess STATE.cbl
 | an item which is never used (`DAT010`), and others which need the whole program | not told |
 | the program's `PROGRAM-ID` directly behind the `COPY`, without `IDENTIFICATION DIVISION` | not told: it is the program's name, also in `analyze` and `export`. Not after another division (as `ENVIRONMENT DIVISION` before it), and not for a prototype (`IS EXTERNAL`, `IS PROTOTYPE`), which keeps the result it had |
 | a `COPY` directly before `IDENTIFICATION DIVISION` of a program without `PROGRAM-ID` | not a unit of its own: one program named by its file, not told, status 0 |
+
+### Where a statement which was not read is told
+
+**`check` and `lint` tell of every `COPY`, `REPLACE` and `EXEC SQL INCLUDE` which was not read, wherever it stands, in one message for each file**: the first one with its line, and the number of the others. `INCLUDE` of `SQLCA` and `SQLDA` does not count, as their items are known, nor do `-INC` and `++INCLUDE`: each has a message of its own, `not supported: -INC …, as its file was not included`. The message changes no exit status.
+
+These two examples have the statement in a place where it is easily missed:
+
+- `PRICE.cbl` cannot be parsed without the copybook:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PRICE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 PRICE-STATE PIC X.
+           88 IS-SET VALUE "A" COPY MORE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           GOBACK.
+```
+
+- `STOCK.cbl` has a `REPLACE` before an `FD`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STOCK.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT STOCK-FILE ASSIGN TO "stock.dat".
+       DATA DIVISION.
+       FILE SECTION.
+       REPLACE ==:LEN:== BY ==4==.
+       FD STOCK-FILE.
+       01 STOCK-RECORD PIC X(4).
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           GOBACK.
+```
+
+```
+cobaltite check --dialect MF PRICE.cbl
+cobaltite check --dialect MF STOCK.cbl
+```
+
+```
+PRICE.cbl: preprocessing: COPY MORE. in line 6 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+STOCK.cbl: preprocessing: REPLACE ==:LEN:== BY ==4==. in line 9 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+```
+
+**Who is affected.** `check` and `lint` without `--preprocess`, or with `expand = false`, told nothing of the statement in these places:
+
+| The statement | What is told now | What to do |
+| --- | --- | --- |
+| in a source which cannot be parsed (`PRICE.cbl`) | the message beside the error; exit status 1, as before | give `--preprocess` first: the missing text can be the reason for the error, as here |
+| `REPLACE` before an `FD` or in text which is not understood (`STOCK.cbl`) | the message; exit status 0, as before | give `--preprocess`: without it `run` refuses the program |
+
+### A COPY in a comment-entry
+
+**In a comment-entry, as behind `AUTHOR.`, the word `COPY` is text for Micro Focus, IBM, ILE COBOL, GnuCOBOL, Fujitsu, RM/COBOL, NonStop and ISO 1985**: nothing is copied, and no command tells of a copybook. Without `--dialect` the same holds. It is a `COPY` statement with Micro Focus and `OSVS` or `DOSVS` (HRLHLHCOMP02, HRLHLHDDVS01), ACUCOBOL-GT, Hitachi and ISO from 2002 on. The pages are in [the design](../../design/copy-replace.md#decisions).
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. WRITER.
+       AUTHOR. COPY WHO.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           GOBACK.
+```
+
+This shows `RAN`, with a copybook `WHO` and without one:
+
+```
+cobaltite run --dialect IBM --preprocess WRITER.cbl
+```
+
+**Who is affected.** Programs with `--preprocess`, or in a project, for the dialects above other than Micro Focus:
+
+| The copybook | It gave | Now | What to do |
+| --- | --- | --- | --- |
+| is there | its text was copied, also what it had behind the comment, such as other paragraphs or a division | it is not copied. A name which only the copybook described is not defined | write the `COPY` behind the comment-entry, on a line which begins in area A |
+| is missing | the message `Missing copybook WHO` | no message | nothing |
+
+With Micro Focus and `DOSVS` it is the other way round: the word was text, and now the copybook is copied, or told as missing. If it is only text, write the comment-entry without a `COPY` and a name.
 
 ## Which letters are looked for
 

@@ -11,7 +11,7 @@ use cobaltite_rules::unspecified::{registry, Decision};
 use cobaltite_rules::PerformsLeft;
 use cobaltite_runtime::files::{OpenMode, Organization, PlainRecord};
 use cobaltite_runtime::one_path::{Locking, Shares};
-use cobaltite_runtime::record_locks::{Locks, ReadLock};
+use cobaltite_runtime::record_locks::{Locks, ReadLock, ReadLocking};
 use cobaltite_runtime::{Kind, UnusedHalf};
 use cobaltite_semantics::{Category, Definition, ItemId};
 
@@ -122,7 +122,7 @@ impl<'a> Translator<'a> {
             Locks::Automatic => "AUTOMATIC",
             Locks::Unknown => "UNKNOWN",
         };
-        format!(".locksRecords(CobolFile.Locks.{by}, {}, {}, {}, {})", l.is_multiple, l.on_write, l.detects, l.retries)
+        format!(".locksRecords(CobolFile.Locks.{by}, {}, {}, {})", l.is_multiple, l.on_write, l.detects)
     }
 
     /// How a file is shared.
@@ -857,8 +857,7 @@ impl<'a> Translator<'a> {
                     let field = self.fields.files[file].clone();
                     let mark = if is_open {
                         let name = crate::encoded::quoted_text(&self.ir.files[file].name);
-                        let owner = crate::encoded::quoted_text(&self.ir.name);
-                        format!("if ({field}.status().startsWith(\"0\")) Cobol.opened({area}, {name}, {owner}, {});", HOSTFD_AFTER_OPEN)
+                        format!("if ({field}.status().startsWith(\"0\")) Cobol.opened({area}, {name}, {});", HOSTFD_AFTER_OPEN)
                     } else {
                         format!("if (!{field}.isOpen()) Cobol.closed({area});")
                     };
@@ -971,7 +970,7 @@ impl<'a> Translator<'a> {
         let (file, by, handled, lock, of_sort) = match operations.first().copied() {
             Some(&Operation::Read { file, by, handled, lock, .. }) => (file, by, handled, lock, false),
             // That there are no more is not an error.
-            Some(&Operation::Return { file }) => (file, Reading::Next, true, ReadLock::None, true),
+            Some(&Operation::Return { file }) => (file, Reading::Next, true, ReadLocking::default(), true),
             _ => return unsupported(s),
         };
         let into = self.for_into(&operations[1..], file, s);
@@ -1101,16 +1100,20 @@ impl<'a> Translator<'a> {
         Ok(reach)
     }
 
-    /// [MF] The phrase of a READ for locks, and the RELATIVE KEY, at which a READ NEXT or PREVIOUS of a locked record looks: UFI037.
-    fn locking_read(&mut self, file: FileId, by: Reading, lock: ReadLock) -> Result<String> {
-        let lock = match lock {
-            ReadLock::None => None,
-            ReadLock::NoLock => Some("NO_LOCK"),
-            ReadLock::Lock => Some("LOCK"),
-            ReadLock::Wait => Some("WAIT"),
-            ReadLock::Ignore => Some("IGNORE"),
+    /// [MF] The phrase of a READ for locks, whether it waits by RETRYLOCK, and the RELATIVE KEY, at which a READ NEXT or PREVIOUS of a locked record looks: UFI037.
+    fn locking_read(&mut self, file: FileId, by: Reading, lock: ReadLocking) -> Result<String> {
+        let phrase = match lock.phrase {
+            ReadLock::None => "NONE",
+            ReadLock::NoLock => "NO_LOCK",
+            ReadLock::Lock => "LOCK",
+            ReadLock::Wait => "WAIT",
+            ReadLock::Ignore => "IGNORE",
         };
-        let mut out = lock.map_or(String::new(), |l| format!("reading(CobolFile.ReadLock.{l})."));
+        let mut out = match lock.waits() {
+            Some(false) => format!("reading(CobolFile.ReadLock.{phrase}, true)."),
+            _ if lock.phrase == ReadLock::None => String::new(),
+            _ => format!("reading(CobolFile.ReadLock.{phrase})."),
+        };
         if !matches!(by, Reading::Key(_)) {
             if let Some(number) = self.relative_key(file)? {
                 let followed = self.followed_number(file, by)?.map_or(String::new(), |f| format!(", {f}"));
@@ -1175,8 +1178,7 @@ impl<'a> Translator<'a> {
                 None if read && undefined::rest_in_doubt(&self.ir.files[file]) => {
                     let name = &self.fields.files[file];
                     let of = crate::encoded::quoted_text(&self.ir.files[file].name);
-                    let owner = crate::encoded::quoted_text(&self.ir.name);
-                    self.method.line(format!("Cobol.readTo({area}, {name}.length(), {of}, {owner}, {HOSTFD_REST});"));
+                    self.method.line(format!("Cobol.readTo({area}, {name}.length(), {of}, {HOSTFD_REST});"));
                 }
                 // [MF] HOSTFD (HRCDRHCDIR8S): lines are followed by spaces, and FDCLEAR fills the area with its byte.
                 None if self.ir.files[file].area_while_open => self.method.line(format!("Cobol.defines({area});")),
@@ -1365,6 +1367,12 @@ impl<'a> Translator<'a> {
                         // The record gets the marks of the undefined bytes which FROM moves, before it is written.
                         if self.carry(o, 0)? {
                             self.method.line("Cobol.carried();");
+                            // WRITE and REWRITE look at what they write of it (`writing`). RELEASE takes all of the record.
+                            if all.iter().any(|o| matches!(o, Operation::Release { .. })) {
+                                for line in self.defined_places(&[&to[0]], Form::Before)? {
+                                    self.method.line(line);
+                                }
+                            }
                         }
                     }
                     continue;

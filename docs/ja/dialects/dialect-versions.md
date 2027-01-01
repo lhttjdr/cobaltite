@@ -39,16 +39,16 @@
 - `crates/cobaltite-parser/tests/dialects.rs`：テスト。たとえば `versions_of_compilers`。
 - プロジェクト：`dialect` はレコードの配置を選び、`syntax` は、それが別の方言である場合に厳格モードの方言を選びます。
 - バージョンの記憶域の規則：バージョンがその方言の組み込みの記憶域の規則を使うのは、その規則がそのバージョンで成り立つとわかっている場合だけです（`releases/*.toml` の `checked`）。それ以外のバージョンは、コマンド行でもプロジェクト（`dialect` と `syntax`）でも `layout`、`run`、`rules` が拒否し、メッセージは `--rules` または `rules` を示します。`check` は方言の規則で続けます。
-  - わかっているもの：MF.toml と IBM.toml が引くマニュアルの版である `MF:VC-11.0` と `IBM:6.4`、記憶域のページが 11.0 と同じ `MF:VC-12.0`（[注 6](compatibility-notes/README.md#note-6)）、FUJITSU.toml の元である V10.2 の COBOL文法書（B1WD-1361-03Z0：1.3.5、5.4.12、5.4.15。BINARY は 2、4、8 バイト、INDEX と POINTER は 4 バイト、SYNCHRONIZED は 2 と 4 バイト境界）による `FUJITSU:10.2`、記憶域のページが MF.toml と同じことを述べている `MF:VC-2.1`、`MF:VC-2.2`、`MF:VC-2.2-U1`、`MF:VC-2.2-U2`、`MF:VC-2.3`、`MF:VC-2.3-U1`、`MF:VC-2.3-U2`（とそれらを表すレベル 16 から 18）（下の表）。
-  - わからないもの：Micro Focus のほかのレベル（2.1 より前、3.0 から 10.0）、6.4 より前の IBM、V10.2 より後の Fujitsu。4.0 からは USAGE BINARY にバイト数を書けます（HRLHLHPDF40Q）。方言のレイアウトはバージョンで変わりうるということです。
+  - わかっているもの：MF.toml と IBM.toml が引くマニュアルの版である `MF:VC-11.0` と `IBM:6.4`、記憶域のページが 11.0 と同じ `MF:VC-12.0`（[注 6](compatibility-notes/README.md#note-6)）、FUJITSU.toml の元である V10.2 の COBOL文法書（B1WD-1361-03Z0：1.3.5、5.4.12、5.4.15。BINARY は 2、4、8 バイト、INDEX と POINTER は 4 バイト、SYNCHRONIZED は 2 と 4 バイト境界）による `FUJITSU:10.2`、記憶域のページが MF.toml と同じことを述べている `MF:VC-2.1`、`MF:VC-2.2`、`MF:VC-2.2-U1`、`MF:VC-2.2-U2`、`MF:VC-2.3`、`MF:VC-2.3-U1`、`MF:VC-2.3-U2`（とそれらを表すレベル 16 から 18。下の一つ目の表）、記憶域のページが同じことを述べている `MF:VC-8.0`、`MF:VC-9.0`、`MF:VC-10.0`（9.0 と 10.0 を表すレベル 22 と 23 も。下の二つ目の表）。
+  - わからないもの：Micro Focus のほかのレベル（2.1 より前、3.0 から 7.0）、6.4 より前の IBM、V10.2 より後の Fujitsu。4.0 からは USAGE BINARY にバイト数を書けます（HRLHLHPDF40Q）。方言のレイアウトはバージョンで変わりうるということです。
   - `cobaltite.toml` の `dialect = "MF:VC-2.3-U2"` は `dialect = "mf"` と `syntax = "MF:VC-2.3-U2"` と同じです。`ibm:` と `fujitsu:` も同様です。
   - わかっているバージョンでの違いは `rules/MF.toml` と `rules/MF-run.toml` の `since` にあります（Net Express の切り捨ての表や、2.2 Update 1 までは `INTLEVEL"4"` がなければ 2 進項目が 18 桁までであることなど。[根拠](../evidence/micro-focus.md#mf-long-binaries)）。
   - そのようなバージョンでは `check` がファイルごとに一度警告し（`check.dialect.storage-unchecked`、種類 `uncertain`）、方言の規則で続けます。`layout` は `--project` を受け付けません。
   - そのようなバージョンでは、言語サーバーとデスクトップアプリケーションはオフセットと長さを表示しません。名前、句、レコードの行は残り、ファイルに一つの警告が理由を示します。
     - データ項目のホバーは "Offset and length not shown" と理由を表示します。
     - デスクトップアプリケーションのインスペクターとレイアウトの表は、バイトの代わりに理由を表示します。
-    - テスト：`storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`（backend）、`hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q`（言語サーバー）、それぞれ `MF:VC-3.0` と `MF:VC-11.0` で。
-  - インデクサーが読む `analyze` のグラフ出力も、そのようなバージョンではオフセット、長さ、集団項目のサイズを書きません。各 `Program` は理由を `storage_unknown` として持ち、各 `DataItem` は `unknown: ["storage-rules"]` を持ちます（[グラフ出力](../ai/graph-export/README.md#記憶域規則が分からないとき)）。テスト：`apps/cobaltite-cli/tests/graph.rs` の `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`、`MF:VC-3.0` と `MF:VC-11.0` で。
+    - テスト：`storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`（backend）、`hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q`（言語サーバー）、それぞれ規則がわからない `MF:VC-3.0` と、規則がわかる `MF:VC-8.0` から `MF:VC-11.0` で。
+  - インデクサーが読む `analyze` のグラフ出力も、そのようなバージョンではオフセット、長さ、集団項目のサイズを書きません。各 `Program` は理由を `storage_unknown` として持ち、各 `DataItem` は `unknown: ["storage-rules"]` を持ちます（[グラフ出力](../ai/graph-export/README.md#記憶域規則が分からないとき)）。テスト：`apps/cobaltite-cli/tests/graph.rs` の `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`、規則がわからない `MF:VC-3.0` と、規則がわかる `MF:VC-8.0` から `MF:VC-11.0` で。
 
 Micro Focus 2.1 から 2.3 Update 2 の記憶域のページ（各版の日本語の Enterprise Developer のマニュアルと Visual COBOL 2.3 Update 2）。どのページも 7 つの版で同じことを述べ、MF.toml とも一致します：
 
@@ -66,6 +66,15 @@ Micro Focus 2.1 から 2.3 Update 2 の記憶域のページ（各版の日本�
 | HRLHLHEDBC0O | NCHAR の PICTURE は N、B、/、0 だけ。SYNCHRONIZED は無視される | `storage.usage.NCHAR` |
 
 `storage.binary.given-bytes` はバイト数を書く USAGE BINARY についての規則で、2.x にはその書き方がありません。
+
+Micro Focus 8.0、9.0、10.0 の記憶域のページ：
+
+| リリース | 読んだページ | わかること |
+| --- | --- | --- |
+| 8.0、9.0 | HRCDRHCDIR61、HRCDRHCDIR1T、HRCDRHCDIR83、HRCDRHCDIR3T、HRLHLHPDF40N、HRLHLHPDF40Q、HRLHLHCLANU935、HRLHLHCLANU943、HRLHLHEDBC0O（日本語） | 11.0 と同じ文章 |
+| 10.0 | 英語、docs.rocketsoftware.com：SIGN `1U3j1G6nhak1523L~VSFDw`、CHARSET `8EGNbV3pZV81aLSsNi05VQ`、MFSYNC `_KVHXWchv22AT6vWyjAYeA`、SYNCHRONIZED `LB42amr2UjmCPsqZYCDhDw`、USAGE `orn0QZ4XgkL2ETAB_kfGIw`、Computer Memory Natural Boundaries `Db5HBKCaSkXQZ2eBDb04gA` | 12.0 と同じ内容 |
+
+10.0 の日本語のページは 8.0 と 9.0 のファイルそのものなので、10.0 の根拠にはしません。
 
 バージョンにかかわらず、すべてを構文解析します。バージョンが意味を持つのは厳格モードだけです。警告がバージョンを挙げるのは、その方言のバージョン間で違いがある場合だけです。
 

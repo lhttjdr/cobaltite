@@ -84,12 +84,12 @@ A data description entry or a constant entry with text which the grammar skips (
 4. **The issue:** `ids::SYNTAX_NOT_UNDERSTOOD` (`check.syntax.not-understood`, "text of a data entry which the grammar does not know, and skips", directly behind `check.syntax.skipped` in `ids.rs`), at the leaf `within.find(&tokens[0])`, not at `within`, which is the entry in the program; text `format!("not understood: {}{}", n.text(), n.advice())`.
 5. **Once for a source:** one place of one file (file, line, column) with one text is told at the first time only, as a copybook copied twice has it twice. The first is the most certain.
 
-**The first place which was not done** is found once for the tree, in the order of its tokens, by `first_not_done` beside `skipped_entries`. The grammar can leave such a statement anywhere: as a node, as skipped text (in SPECIAL-NAMES, inside an entry) or as tokens of no node of their own (a REPLACE before FD), so neither `gaps` nor the skipped runs are asked. It is the earliest of:
+**The first place which was not done** is found once for the tree, in the order of its tokens, by `Order` beside `skipped_entries`. The grammar can leave such a statement anywhere: as a node, as skipped text (in SPECIAL-NAMES, inside an entry) or as tokens of no node of their own (a REPLACE before FD), so neither `gaps` nor the skipped runs are asked. It is the earliest of:
 
 - a token or directive where the reading found something ([below](#what-the-reading-reported));
 - a node for which `is_left` holds (`cobaltite_core::trees`: COPY, REPLACE, COPY in a block of EXEC);
-- an EXEC SQL INCLUDE which was not applied, other than of SQLCA and SQLDA: `is_include` in `trees.rs`, which `statements_not_read` of `cobaltite-parser/src/preprocessing/left.rs` asks too;
-- among the other tokens of program text which are no comment, in any letters: `REPLACE` with no `OFF` behind it (HRLHLHCOMP03: it changes the text behind it); `COPY` with a name (a word or a literal, not `RESOURCE`) behind it; `EXEC` or `EXECUTE`, `SQL`, `INCLUDE` and a name other than SQLCA and SQLDA.
+- an EXEC SQL INCLUDE which was not applied, other than of SQLCA and SQLDA: `is_include` in `trees.rs`;
+- among the other tokens of program text which are no comment, in any letters, by `left_as_words` in `trees.rs`, the search of [the graph](graph-inclusions.md#steps) in these words, a word being what has no space in it: `REPLACE` with no `OFF` behind it (HRLHLHCOMP03: it changes the text behind it); `COPY` with a name (a word or a literal, not `RESOURCE`) behind it; `EXEC` or `EXECUTE`, `SQL`, `INCLUDE` and a name other than SQLCA and SQLDA.
 
 The words of these do not count:
 

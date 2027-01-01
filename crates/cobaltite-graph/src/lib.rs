@@ -21,6 +21,7 @@ mod cics;
 mod control;
 mod data;
 mod handles;
+mod inclusions;
 mod moved;
 mod pieces;
 mod shared;
@@ -29,12 +30,14 @@ mod returns;
 mod ids;
 mod sql;
 pub use ids::program_ids;
+pub use inclusions::unplaced;
+use inclusions::Inclusions;
 pub use calls::{links, shared, Links, LINKAGE_MEMORY};
 use control::{control, Cfg};
 
 /// The version of the format, part of the key of a unit. It rises when a shape or a value is new, not when a result is
 /// corrected: the key has the hash of the executable too.
-pub const FORMAT: u32 = 29;
+pub const FORMAT: u32 = 30;
 
 /// How the path of a copybook which comes with cobaltite begins, as `<builtin>/oracle/SQLCA.cpy`.
 const BUILT_IN: &str = "<builtin>";
@@ -49,6 +52,8 @@ pub struct Graph {
     pub edges: Vec<String>,
     /// The interface summary of each program, which the links are made from ([`links`]).
     pub interface: Vec<Value>,
+    /// See [`Unit::unplaced`].
+    pub unplaced: Vec<Value>,
 }
 
 /// A short key for the APOC id of an edge, from our id: 64 bits of FNV-1a as hex.
@@ -129,6 +134,9 @@ pub struct Unit {
     /// The warnings and errors of what was read which the graph does not show, such as a line which is not supported or
     /// a point of behaviour no manual settles which was accepted: filled in by whoever parsed the source.
     pub warnings: Vec<Warning>,
+    /// The statements which copy a book and have no edge `COPIES`, as `unplaced_copies` of the manifest has them
+    /// (docs/ai/graph-export/units.md).
+    pub unplaced: Vec<Value>,
     /// Why the lines are not all of the file: the source could not be parsed, `warnings` has the errors of the parser, and
     /// the programs after the place of the error are missing. One which the error cut has `cut`.
     pub failed: Option<String>,
@@ -188,7 +196,14 @@ pub fn unit(tree: &Rc<Tree>, model: &Model, source: &Source) -> Unit {
 /// [`unit`], in the same order.
 pub fn unit_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches: bool) -> Unit {
     let g = build_with(tree, model, source, with_reaches);
-    Unit { lines: g.lines().collect(), interface: g.interface, bad_bytes: Vec::new(), warnings: Vec::new(), failed: None, is_only_part: false }
+    Unit { lines: g.lines().collect(), interface: g.interface, bad_bytes: Vec::new(), warnings: Vec::new(), unplaced: g.unplaced, failed: None, is_only_part: false }
+}
+
+/// The unit of a source which gives no tree: only which books its statements copy is known.
+pub fn unit_without_tree(source: &Source) -> Unit {
+    let codes = SourceBytes::default();
+    let places = Places { source, codes: &codes, order: HashMap::new() };
+    Unit { lines: Vec::new(), interface: Vec::new(), bad_bytes: Vec::new(), warnings: Vec::new(), unplaced: inclusions::without_tree(source, &places), failed: None, is_only_part: false }
 }
 
 /// Where the source file is.
@@ -210,6 +225,8 @@ pub struct Source<'a> {
     /// `cobaltite_project::storage_unknown`): the data items then have no `offset` or `length`, a group
     /// parameter of a method no size in its id, and each program has this as `storage_unknown`.
     pub storage_unknown: Option<&'a str>,
+    /// The statements which bring in the text of a file: each of them has an edge `COPIES` or is in [`Unit::unplaced`].
+    pub inclusions: &'a cobaltite_core::trees::Inclusions,
     /// The source could not be parsed to its end: the programs which the text read does not end are cut ([`cut_programs`]).
     pub is_broken: bool,
 }
@@ -255,10 +272,10 @@ pub fn build_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches:
     let calls = cobaltite_semantics::calls::within(model);
     let shared = shared::Shared::new(model, &calls);
     let addresses = address::Addresses::new(model, &shared);
+    let Inclusions { of_program: copies, unplaced } = Inclusions::of(tree, model, source, &places);
+    g.unplaced = unplaced;
     for (i, p) in model.programs.iter().enumerate() {
-        // The COPY statements of a program are not those of the programs in it.
-        let inner: HashSet<*const Tree> = model.programs.iter().filter(|q| q.parent == Some(i)).map(|q| Rc::as_ptr(&q.node)).collect();
-        cfgs.push(program(&mut g, &places, model, i, (&ids[i], &owns[i], cut.contains(&i)), source, &data_ids, &inner, (&calls, &shared, &addresses)));
+        cfgs.push(program(&mut g, &places, model, i, (&ids[i], &owns[i], cut.contains(&i)), source, &data_ids, &copies[i], (&calls, &shared, &addresses)));
         if let Some(parent) = p.parent {
             let mut props = places.unit();
             let n = nested.entry(parent).or_insert(0);
@@ -343,47 +360,6 @@ fn name(text: &str) -> String {
     text.trim().trim_matches(|c| c == '"' || c == '\'').to_uppercase()
 }
 
-/// The COPY statements under a node, not in the nodes of `skip`, in the order of the text. Not
-/// those of resources (COPY RESOURCE of ACUCOBOL-GT), which bring in no text.
-fn copy_statements(node: &Rc<Tree>, skip: &HashSet<*const Tree>, out: &mut Vec<Rc<Tree>>) {
-    for c in node.children() {
-        if skip.contains(&Rc::as_ptr(&c)) {
-            continue;
-        }
-        if c.is_node_named("copyStatement") && !c.has_child("copyResource") {
-            out.push(c.clone());
-        }
-        copy_statements(&c, skip, out);
-    }
-}
-
-/// The Copybook vertex of a COPY statement: its id and properties. A copybook which was found is
-/// `copybook:<path>`; one which was not is `copybook:?<NAME>`, or `copybook:?<LIBRARY>/<NAME>`.
-fn copybook_of(places: &Places, copy: &Rc<Tree>) -> (String, Map<String, Value>) {
-    let mut props = Map::new();
-    if let Some(book) = copy.copybook() {
-        let path = places.relative(book);
-        props.insert("path".into(), json!(path));
-        props.insert("found".into(), json!(true));
-        if path.starts_with(BUILT_IN) {
-            props.insert("builtin".into(), json!(true));
-        }
-        return (format!("copybook:{path}"), props);
-    }
-    let text = |n: &str| copy.child_named(n).map(|t| name(&t.all_text())).filter(|t| !t.is_empty());
-    let book = text("textName").unwrap_or_default();
-    props.insert("name".into(), json!(book));
-    props.insert("found".into(), json!(false));
-    let id = match text("libraryName") {
-        Some(library) => {
-            props.insert("library".into(), json!(library));
-            format!("copybook:?{library}/{book}")
-        }
-        None => format!("copybook:?{book}"),
-    };
-    (id, props)
-}
-
 /// The names of the sections and paragraphs of a program in their ids: the second and later sections of one name, and paragraphs of one
 /// name in the same section or in none, are `NAME~n`, from 2. Such paragraphs are valid if no statement names them (HRLHLHCLANU045F001). Each is given with its
 /// name in capitals, whether it is a section, and the number of the section which it is in.
@@ -399,7 +375,7 @@ pub fn procedure_names(procedures: impl Iterator<Item = (String, bool, Option<us
 }
 
 #[allow(clippy::too_many_arguments)]
-fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, own, is_cut): (&str, &str, bool), source: &Source, data_ids: &[Vec<String>], inner: &HashSet<*const Tree>, (calls, shared, addresses): (&[Vec<cobaltite_semantics::calls::Local>], &shared::Shared, &address::Addresses)) -> Cfg {
+fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, own, is_cut): (&str, &str, bool), source: &Source, data_ids: &[Vec<String>], copies: &[inclusions::Inclusion], (calls, shared, addresses): (&[Vec<cobaltite_semantics::calls::Local>], &shared::Shared, &address::Addresses)) -> Cfg {
     let p = &model.programs[index];
     let id = format!("program:{prog}");
     let mut program_props = places.of(&p.node);
@@ -546,15 +522,8 @@ fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, o
         }
     }
     g.node("Program", &id, program_props);
-    // COPIES: from the program to each copybook which one of its COPY statements names, also one
-    // in a copybook, with where the COPY statement is.
-    let mut copies = Vec::new();
-    copy_statements(&p.node, inner, &mut copies);
-    let mut by_book: BTreeMap<String, (Map<String, Value>, Vec<Map<String, Value>>)> = BTreeMap::new();
-    for copy in &copies {
-        let (book, props) = copybook_of(places, copy);
-        by_book.entry(book).or_insert_with(|| (props, Vec::new())).1.push(places.of(copy));
-    }
+    // COPIES: from the program to each copybook which one of its statements names, also one in a copybook, with where the statement is.
+    let by_book = inclusions::by_book(copies);
     let mut summary = summary;
     // The id without `@<unit>`, by which a CICS transaction names the program (`RUNS`).
     if let Some(plain) = plain_id(prog, source) {
@@ -567,19 +536,14 @@ fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, o
     if is_cut {
         summary["cut"] = json!(true);
     }
-    summary["copybooks"] = Value::Array(by_book.iter().map(|(book, (props, _))| {
-        let mut v = props.clone();
+    summary["copybooks"] = Value::Array(by_book.iter().map(|(book, all)| {
+        let mut v = all[0].book.1.clone();
         v.insert("id".into(), json!(book));
         Value::Object(v)
     }).collect());
-    for (book, (_, at)) in &by_book {
-        for place in at {
-            let in_id = if at.len() > 1 {
-                format!("COPIES[{}:{}:{}]", place["file"].as_str().unwrap_or_default(), place["line"], place["column"])
-            } else {
-                "COPIES".to_string()
-            };
-            g.edge_as("COPIES", &in_id, ("Program", &id), ("Copybook", book), place.clone());
+    for (book, all) in &by_book {
+        for (copy, in_id) in all.iter().zip(inclusions::in_ids(all)) {
+            g.edge_as("COPIES", &in_id, ("Program", &id), ("Copybook", book), copy.properties());
         }
     }
     g.interface.push(summary);
@@ -831,24 +795,31 @@ impl<'a> Places<'a> {
 
     /// The properties of the position of a node, with `unit`.
     fn of(&self, t: &Rc<Tree>) -> Map<String, Value> {
+        match (t.start_token(), t.end_token()) {
+            (Some(start), Some(end)) => self.between(&start, &end),
+            _ => self.unit(),
+        }
+    }
+
+    /// The same for what goes from one token to another.
+    fn between(&self, first: &Token, last: &Token) -> Map<String, Value> {
         let mut m = self.unit();
-        let Some(start) = t.start_position() else { return m };
-        let file = self.file_of(&start);
+        let (start, end) = (first.start(), last.end());
+        let file = self.file_of(start);
         m.insert("file".into(), json!(file));
         m.insert("line".into(), json!(start.linenumber));
         m.insert("column".into(), json!(start.position_in_line));
-        if let Some(end) = t.end_position().filter(|e| self.file_of(e) == file) {
+        if self.file_of(end) == file {
             m.insert("end_line".into(), json!(end.linenumber));
             m.insert("end_column".into(), json!(end.position_in_line));
         }
-        m.insert("copy".into(), json!(self.copy(t)));
+        m.insert("copy".into(), json!(self.copy(first)));
         m
     }
 
-    /// The statements by which the first word of a node was copied in, the outermost first.
-    fn copy(&self, t: &Tree) -> Vec<String> {
-        let first = t.start_token();
-        let mut out: Vec<String> = first.iter().flat_map(|t| t.inclusions()).map(|r| format!("{}:{}:{}", self.file_of(&r.start), r.start.linenumber, r.start.position_in_line)).collect();
+    /// The statements by which a token was copied in, the outermost first.
+    fn copy(&self, first: &Token) -> Vec<String> {
+        let mut out: Vec<String> = first.inclusions().map(|r| format!("{}:{}:{}", self.file_of(&r.start), r.start.linenumber, r.start.position_in_line)).collect();
         out.reverse();
         out
     }

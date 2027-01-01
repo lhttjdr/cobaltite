@@ -341,7 +341,97 @@ stop run.
     let mut uses: Vec<(&str, &str)> =
         uses.map(|v| (v["end"]["id"].as_str().unwrap().rsplit(['/', '.']).next().unwrap(), v["properties"]["access"].as_str().unwrap())).collect();
     uses.sort_unstable();
-    assert_eq!(uses, [("BUF", "write"), ("H", "read"), ("OFF", "write")]);
+    // MLB-042: the buffer is as it was, so that the CALL has no edge to it.
+    assert_eq!(uses, [("H", "read"), ("OFF", "write")]);
+    // What the CALL with these flags uses, how many definitions it makes, and whether the MOVE before it still reaches the DISPLAY.
+    let edges = |items: &str, statements: &str| {
+        fs::write(work.join("p/src/m.cbl"), format!("{}{statements}\nstop run.\n", DATA.replace("procedure division.", &format!("{items}procedure division.")))).unwrap();
+        let out = command(&["analyze", "--compress", "none", "--project", "p", "-o", "out"]);
+        assert_eq!(out.status.code(), Some(0), "{statements}: {}", shown(&out));
+        let graph = [lines("graph.ndjson"), lines("links.jsonl")].concat();
+        let call = graph.iter().find(|v| v["label"] == "CALLS" && v["end"]["id"] == "routine:CBL_READ_FILE").unwrap_or_else(|| panic!("{statements}"))["start"]["id"].clone();
+        let name = |v: &Value| v.as_str().unwrap().rsplit(['/', '.']).next().unwrap().to_string();
+        let mut uses: Vec<String> =
+            graph.iter().filter(|v| v["label"] == "USES" && v["start"]["id"] == call).map(|v| format!("{} {}", name(&v["end"]["id"]), v["properties"]["access"].as_str().unwrap())).collect();
+        uses.sort();
+        let defines = graph.iter().filter(|v| v["label"] == "DEFINES_INTO" && v.to_string().contains(call.as_str().unwrap())).count();
+        let reaches = graph.iter().filter(|v| v["label"] == "REACHES" && v.to_string().to_lowercase().contains("buf")).count();
+        (uses, defines, reaches)
+    };
+    let kept = vec!["H read".to_string(), "OFF write".to_string()];
+    let call = |flags: &str| format!("move \"WORLD\" to buf\ncall \"CBL_READ_FILE\" using h off cnt {flags} buf\ndisplay buf");
+    let items = "01 fl pic x comp-x value 0.\n01 rn pic x(13) value \"CBL_READ_FILE\".\n78 k value x\"80\".\n";
+    for flags in ["x\"80\"", "x'80'", "x\"8000\"", "by content x\"80\" by reference"] {
+        // The CALL defines nothing, and the MOVE before it still reaches the DISPLAY.
+        assert_eq!(edges(items, &call(flags)), (kept.clone(), 0, 1), "{flags}");
+    }
+    // The item with the name of the routine is read.
+    assert_eq!(edges(items, "call rn using h off cnt x\"80\" buf").0, ["H read", "OFF write", "RN read"]);
+    for flags in ["x\"00\"", "128", "h\"80\"", "0", "fl", "k", "\"é\""] {
+        let (uses, defines, _) = edges(items, &call(flags));
+        assert_eq!(defines, 1, "{flags}");
+        assert!(uses.contains(&"buf write".to_string()) || uses.contains(&"BUF write".to_string()), "{flags}: {uses:?}");
+    }
+    // A group, a part and an element of a table as the buffer.
+    let tables = "01 g.\n  03 gx pic x(5).\n01 t.\n  03 te pic x(5) occurs 2.\n";
+    for buffer in ["g", "buf(1:2)", "te(1)"] {
+        assert_eq!(edges(tables, &format!("call \"CBL_READ_FILE\" using h off cnt x\"80\" {buffer}")).0, kept, "{buffer}");
+    }
+    // MLB-081: what check and lint tell of a buffer without a value (HRCLRHCALL3K).
+    let found = |way: &str, items: &str, statements: &str| {
+        let data = DATA.replace("01 buf pic x(5) value \"HELLO\".", "01 buf pic x(5).").replace("procedure division.", &format!("{items}procedure division."));
+        fs::write(work.join("m.cbl"), format!("{data}{statements}\nstop run.\n")).unwrap();
+        let out = command(&[&[way, "--json"][..], &MF, &["m.cbl"]].concat());
+        let all: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| panic!("{e}: {}", shown(&out)));
+        let told: Vec<String> = all["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|d| ["DAT001", "DAT002", "DAT003"].iter().any(|c| d.to_string().contains(c)))
+            .map(|d| format!("{} {} {}", d["id"].as_str().unwrap(), d["severity"].as_str().unwrap(), d["text"].as_str().unwrap()))
+            .collect();
+        (out.status.code(), told)
+    };
+    let read = "call \"CBL_READ_FILE\" using h off cnt x\"80\" buf end-call";
+    let never = "BUF is used, but never given a value";
+    let after = format!("{read}\ndisplay buf");
+    assert_eq!(found("check", "", &after), (Some(0), vec![format!("DAT003 info {never}")]));
+    assert_eq!(found("lint", "", &after), (Some(1), vec![format!("DAT003 warning {never}")]));
+    assert_eq!(found("check", "", &format!("display buf\n{read}")), (Some(0), vec![format!("DAT003 info {never}")]));
+    assert_eq!(found("check", "", &format!("move \"WORLD\" to buf\n{read}")), (Some(0), vec!["DAT001 info BUF is given a value, but it is never used".to_string()]));
+    for silent in [format!("move \"WORLD\" to buf\n{read}\ndisplay buf"), read.to_string()] {
+        assert_eq!(found("check", "", &silent).1, [""; 0], "{silent}");
+    }
+    assert_eq!(found("check", "", &read.replace("x\"80\" buf", "x\"00\" buf\ndisplay buf")).1, [""; 0]);
+    for (buffer, name) in [("g", "G"), ("te(1)", "TE")] {
+        let told = found("check", tables, &format!("{}\ndisplay {buffer}", read.replace("buf end", &format!("{buffer} end")))).1;
+        assert!(told.iter().any(|t| t.starts_with("DAT003") && t.contains(name)), "{buffer}: {told:?}");
+    }
+    // The CALL is still listed by `uses` among the lines which set or use the buffer.
+    fs::write(work.join("m.cbl"), format!("{DATA}{after}\nstop run.\n")).unwrap();
+    let out = command(&[&["uses"][..], &MF, &["m.cbl"]].concat());
+    let listed = String::from_utf8(out.stdout).unwrap();
+    let buffer = listed.lines().find(|l| l.to_lowercase().contains(" buf ")).unwrap_or_else(|| panic!("{listed}"));
+    assert!(buffer.ends_with("used: 15  set or used: 14"), "{listed}");
+    // MLB-082: through a program which forwards its parameter to the buffer.
+    let through = |flags: &str| {
+        let head = |name: &str| format!("identification division.\nprogram-id. {name}.\ndata division.\nworking-storage section.\n01 h pic x(4) comp-5 value 0.\n01 off pic x(8) comp-x value 0.\n01 cnt pic x(4) comp-x value 5.\n");
+        fs::write(work.join("p/src/m.cbl"), format!("{}01 a pic x(5).\nprocedure division.\ncall \"SUB\" using a end-call\ndisplay a\nstop run.\n", head("MAIN"))).unwrap();
+        let sub = format!("{}linkage section.\n01 p pic x(5).\nprocedure division using p.\ncall \"CBL_READ_FILE\" using h off cnt {flags} p end-call\ngoback.\n", head("SUB"));
+        fs::write(work.join("p/src/sub.cbl"), sub).unwrap();
+        let out = command(&[&["check", "--json"][..], &MF, &["p/src/m.cbl", "p/src/sub.cbl"]].concat());
+        let told = String::from_utf8(out.stdout).unwrap();
+        let out = command(&["analyze", "--compress", "none", "--project", "p", "-o", "out"]);
+        assert_eq!(out.status.code(), Some(0), "{}", shown(&out));
+        let graph = [lines("graph.ndjson"), lines("links.jsonl")].concat();
+        let has = |label: &str, end: &str| graph.iter().filter(|v| v["label"] == label && v["end"]["id"].as_str().is_some_and(|id| id.to_uppercase().ends_with(end))).count();
+        (told.contains("A is used, but never given a value"), has("USES", "SUB/P"), has("PASSES", "SUB/P"), has("PASSES", "MAIN/A"))
+    };
+    let (told, uses, forward, back) = through("x\"80\"");
+    assert!(told && uses == 0 && forward > 0 && back > 0, "{:?}", (told, uses, forward, back));
+    let (told, uses, forward, back) = through("x\"00\"");
+    assert!(!told && uses > 0 && forward > 0 && back > 0, "{:?}", (told, uses, forward, back));
+    fs::remove_file(work.join("p/src/sub.cbl")).unwrap();
     let check = |source: &str| {
         fs::write(work.join("m.cbl"), source).unwrap();
         let out = command(&[&["check", "--json"][..], &MF, &["m.cbl"]].concat());

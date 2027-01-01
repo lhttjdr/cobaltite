@@ -3750,3 +3750,1640 @@ stop run.
 end program S.
 --- out
 [de]
+=== calls-2049-9 a parameter which a longer record redefines: the value of the MOVE (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 123.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(3).
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[123]
+=== calls-2049-s9 a parameter which a longer record redefines: the value of the MOVE (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -12.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic s9(3).
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[012-]
+=== calls-2049-separate a parameter which a longer record redefines: the value of the MOVE (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -12.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic s9(3) sign trailing separate.
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[012-]
+=== calls-2049-packed a parameter which a longer record redefines: the value of the MOVE (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -12.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic s9(3) comp-3.
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[-012]
+=== calls-2049-comp a parameter which a longer record redefines: the value of the MOVE (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -12.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic s9(4) comp.
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[-0012]
+=== calls-2049-comp-5 a parameter which a longer record redefines: the value of the MOVE (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -12.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic s9(4) comp-5.
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[-00012]
+=== calls-2049-long a parameter which a longer record redefines: the value of the MOVE (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -12.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p binary-long.
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[-0000000012]
+=== calls-2049-comp-x a parameter which a longer record redefines: the value of the MOVE (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 12.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(2) comp-x.
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[00012]
+=== calls-2049-comp-1 a parameter which a longer record redefines: the value of the MOVE (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -12.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p comp-1.
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[-.12000000E 02]
+=== calls-2049-comp-2 a parameter which a longer record redefines: the value of the MOVE (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -12.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p comp-2.
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[-.120000000000000000E 02]
+=== calls-2049-external a parameter which a longer record redefines: the value of the MOVE (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -12.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic +9.9E+99.
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[-1.2E+01]
+=== calls-2049-zz9 a parameter which a longer record redefines: the value of the MOVE (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value 12.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic zz9.
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[ 12]
+=== calls-2049-xbx a parameter which a longer record redefines: the value of the MOVE (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(2) value "ab".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic xbx.
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[a b]
+=== calls-2049-x a parameter which a longer record redefines: the value of the MOVE (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(5) value "abcde".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[abc]
+=== calls-2049-justified a parameter which a longer record redefines: the value of the MOVE (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(2) value "ab".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3) justified.
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[ ab]
+=== calls-2049-a a parameter which a longer record redefines: the value of the MOVE (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic a(2) value "ab".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic a(3).
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[ab ]
+=== calls-2049-group a parameter which a longer record redefines: the value of the MOVE (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(5) value "abcde".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p.
+ 05 r pic x(3).
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[abc]
+=== calls-2049-group-9 a parameter which a longer record redefines: the value of the MOVE (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -12.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p.
+ 05 r pic s9(3).
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" r "]"
+stop run.
+end program S.
+--- out
+[012-]
+=== calls-2050-display the longer record as a whole stops as after a CALL (HRLHLHDPF602, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 123.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(3).
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" q(1:3) "]"
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[123]
+--- told
+Q goes up to byte 10, but the program was called with something of 3 bytes
+=== calls-2050-move so does a MOVE to it (HRLHLHDPF602, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 123.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(3).
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+move "ABCDEFGHIJ" to q
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[123]
+--- told
+Q goes up to byte 10, but the program was called with something of 3 bytes
+=== calls-2050-part a part of it within the parameter (HRLHLHDPF602, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 123.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(3).
+01 q redefines p pic x(10).
+procedure division using p.
+move "456" to q(1:3)
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[456]
+=== calls-2051 two parameters: the longer record does not reach into the second (HRLHLHDPF602, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 123.
+01 b pic x(4) value "wxyz".
+procedure division.
+chain "S" using a b.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(3).
+01 q redefines p pic x(10).
+01 r pic x(4).
+procedure division using p r.
+display "[" p "][" r "]"
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[123][wxyz]
+--- told
+Q goes up to byte 10, but the program was called with something of 3 bytes
+=== calls-2052 TRUNC"ACU": through the packed number (HRLHLHDPF602, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set TRUNC"ACU"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(9) value 1234567.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic s9(5) comp-5.
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[+034567]
+=== calls-2053-chain the longer record as the operand of the next CHAIN (HRLHLHDPF602, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value "abc".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+chain "T" using q.
+end program S.
+identification division.
+program-id. T.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 t pic x(10).
+procedure division using t.
+display "in"
+stop run.
+end program T.
+--- out
+[abc]
+--- told
+Q goes up to byte 10, but the program was called with something of 3 bytes
+=== calls-2053-call the parameter passed on to a longer one (HRLHLHDPF602, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value "abc".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q redefines p pic x(10).
+procedure division using p.
+call "U" using p
+stop run.
+end program S.
+identification division.
+program-id. U.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 t pic x(10).
+procedure division using t.
+display "[" t(1:3) "]"
+display "[" t "]"
+goback.
+end program U.
+--- out
+[abc]
+--- told
+T goes up to byte 10, but the program was called with something of 3 bytes
+=== calls-2054-x the remedy for characters: the header names the longer record (HRLHLHDPF602, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(5) value "abcde".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 q pic x(10).
+01 p redefines q pic x(3).
+procedure division using q.
+display "[" p "][" q "]"
+stop run.
+end program S.
+--- out
+[abc][abcde     ]
+=== calls-2054-9 the same with an integer (HRLHLHDPF602, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 123.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 q pic x(10).
+01 p redefines q pic 9(3).
+procedure division using q.
+display "[" p "][" q "]"
+stop run.
+end program S.
+--- out
+[123][123       ]
+=== calls-2054-long the same with an operand as long (HRLHLHDPF602, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(10) value "123ABCDEFG".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 q pic x(10).
+01 p redefines q pic 9(3).
+procedure division using q.
+display "[" p "][" q "]"
+stop run.
+end program S.
+--- out
+[123][123ABCDEFG]
+=== calls-2054-justified the remedy where the parameter was JUSTIFIED (HRLHLHDPF602, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(10) value "abcdefghij".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 q pic x(10).
+01 p redefines q pic x(3).
+procedure division using q.
+display "[" p "][" q "]"
+stop run.
+end program S.
+--- out
+[abc][abcdefghij]
+=== calls-2055 both in WORKING-STORAGE: the longer record has its own storage, with spaces behind the parameter (HRLHLHDPF602, HRLHLHPDF806, HRCDRHCDIR2L)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 123.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 p pic 9(3).
+01 q redefines p pic x(10).
+procedure division chaining p.
+display "[" p "]"
+if q(4:7) = spaces display "blank" else display "other" end-if
+display "[" q(1:3) "]"
+stop run.
+end program S.
+--- out
+[123]
+blank
+[123]
+=== calls-2056-shorter a shorter record over the parameter (HRLHLHDPF602, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(5) value "abcde".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(5).
+01 q redefines p pic x(2).
+procedure division using p.
+display "[" p "][" q "]"
+stop run.
+end program S.
+--- out
+[abcde][ab]
+=== calls-2056-depending a longer record over a group with OCCURS DEPENDING ON (HRLHLHPDF40F, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(5) value "3abcd".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p.
+ 05 n pic 9.
+ 05 t pic x occurs 1 to 5 depending on n.
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+stop run.
+end program S.
+--- out
+[3abc]
+=== calls-2058-mf CALL: the longer record reaches as far as the record of the argument (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CALL with A, which is shorter than P
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 05 a pic 9(3) value 123.
+ 05 b pic x(4) value "wxyz".
+procedure division.
+call "S" using a.
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(3).
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+display "[" q(1:7) "]"
+display "[" q "]"
+goback.
+end program S.
+--- out
+[123]
+[123wxyz]
+--- told
+Q goes up to byte 10, but the program was called with something of 7 bytes
+=== calls-2058-ibm CALL: the longer record reaches as far as the record of the argument (HRLHLHDPF602)
+--- status stops dialect IBM compiled yes java no
+--- not yet (java) not supported in Java: CALL with A, which is shorter than P
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 05 a pic 9(3) value 123.
+ 05 b pic x(4) value "wxyz".
+procedure division.
+call "S" using a.
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(3).
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+display "[" q(1:7) "]"
+display "[" q "]"
+goback.
+end program S.
+--- out
+[123]
+[123wxyz]
+--- told
+Q goes up to byte 10, but the program was called with something of 7 bytes
+=== calls-2059-stops a number read through the longer record (HRLHLHDPF602, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 123.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(3).
+01 q redefines p pic 9(10).
+procedure division using p.
+display "[" p "]"
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[123]
+--- told
+Q goes up to byte 10, but the program was called with something of 3 bytes
+=== calls-2059-comp-5 the same in COMP-5 (HRLHLHDPF602, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(4) value 12.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(4) comp-5.
+01 q redefines p pic 9(9) comp-5.
+procedure division using p.
+display "[" p "]"
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[00012]
+--- told
+Q goes up to byte 4, but the program was called with something of 2 bytes
+=== calls-2059-remedy the remedy for a number: MOVE to an item with more digits (HRLHLHDPF602, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 123.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic 9(10).
+linkage section.
+01 p pic 9(3).
+01 q redefines p pic 9(10).
+procedure division using p.
+move p to n
+display "[" n "]"
+stop run.
+end program S.
+--- out
+[0000000123]
+=== calls-2059-remedy-long the same with a longer operand (HRLHLHDPF602, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(5) value 12345.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic 9(5).
+linkage section.
+01 p pic 9(3).
+01 q redefines p pic 9(5).
+procedure division using p.
+move p to n
+display "[" n "]"
+stop run.
+end program S.
+--- out
+[00345]
+=== calls-2059-remedy-all who wants all digits names the longer record (HRLHLHDPF602, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(5) value 12345.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic 9(3).
+linkage section.
+01 p pic 9(5).
+procedure division using p.
+move p to n
+display "[" n "][" p "]"
+stop run.
+end program S.
+--- out
+[345][12345]
+=== calls-2060-x an operand as long as the longer record (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(10) value "abcdefghij".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "][" q "]"
+stop run.
+end program S.
+--- out
+[abc][abcdefghij]
+=== calls-2060-group the same with a group (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 05 a1 pic x(10) value "abcdefghij".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "][" q "]"
+stop run.
+end program S.
+--- out
+[abc][abcdefghij]
+=== calls-2060-group-to-9 a group to a number (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a.
+ 05 a1 pic x(10) value "1234567890".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(3).
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "][" q "]"
+stop run.
+end program S.
+--- out
+[123][1234567890]
+=== calls-2061-x an operand between the two (HRLHLHDPF602, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(5) value "abcde".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "][" q(1:5) "]"
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[abc][abcde]
+--- told
+Q goes up to byte 10, but the program was called with something of 5 bytes
+=== calls-2061-part a part whose length only the run knows (HRLHLHDPF602, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 6.
+01 a pic x(10) value "abcdefghij".
+procedure division.
+chain "S" using a(1:n).
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "][" q(1:6) "]"
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[abc][abcdef]
+--- told
+Q goes up to byte 10, but the program was called with something of 6 bytes
+=== calls-2061-short-part a part shorter than the parameter (HRLHLHDPF602, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 2.
+01 a pic x(10) value "abcdefghij".
+procedure division.
+chain "S" using a(1:n).
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[ab ]
+--- told
+Q goes up to byte 10, but the program was called with something of 3 bytes
+=== calls-2061-long-part a part longer than the longer record (HRLHLHDPF602, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 9.
+01 a pic x(10) value "abcdefghij".
+procedure division.
+chain "S" using a(1:n).
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q redefines p pic x(5).
+procedure division using p.
+display "[" p "][" q "]"
+stop run.
+end program S.
+--- out
+[abc][abcde]
+=== calls-2061-depending a group with OCCURS DEPENDING ON (HRLHLHDPF602, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 5.
+01 a.
+ 05 t pic x occurs 1 to 9 depending on n.
+procedure division.
+move all "ab" to a
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "][" q(1:5) "]"
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[aba][ababa]
+--- told
+Q goes up to byte 10, but the program was called with something of 5 bytes
+=== calls-2061-again-shorter a second CHAIN to the same program, with 5 characters after 8 (HRLHLHDPF602, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 8.
+01 k pic 9 value 5.
+01 a pic x(10) value "abcdefghij".
+procedure division.
+chain "S" using a(1:n) k.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q redefines p pic x(10).
+01 k pic 9.
+procedure division using p k.
+display "[" q(1:5) "]"
+if k = 0 display "[" q(1:6) "]" end-if
+chain "R" using k.
+end program S.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 a pic x(10) value "ABCDEFGHIJ".
+01 o pic 9 value 0.
+linkage section.
+01 k pic 9.
+procedure division using k.
+chain "S" using a(1:k) o.
+end program R.
+--- out
+[abcde]
+[ABCDE]
+--- told
+Q goes up to byte 6, but the program was called with something of 5 bytes
+=== calls-2061-again-longer a second CHAIN to the same program, with 8 characters after 5 (HRLHLHDPF602, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 5.
+01 k pic 9 value 8.
+01 a pic x(10) value "abcdefghij".
+procedure division.
+chain "S" using a(1:n) k.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q redefines p pic x(10).
+01 k pic 9.
+procedure division using p k.
+display "[" q(1:5) "]"
+if k = 0 display "[" q(1:8) "]" display "[" q "]" end-if
+chain "R" using k.
+end program S.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 a pic x(10) value "ABCDEFGHIJ".
+01 o pic 9 value 0.
+linkage section.
+01 k pic 9.
+procedure division using k.
+chain "S" using a(1:k) o.
+end program R.
+--- out
+[abcde]
+[ABCDE]
+[ABCDEFGH]
+--- told
+Q goes up to byte 10, but the program was called with something of 8 bytes
+=== calls-2062-9 another value with a longer operand: a number (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(5) value 123.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic 9(3).
+01 q redefines p pic 9(5).
+procedure division using p.
+display "[" p "]"
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[123]
+--- told
+Q goes up to byte 5, but the program was called with something of 3 bytes
+=== calls-2062-justified another value with a longer operand: JUSTIFIED (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(10) value "abcdefghij".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3) justified.
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[hij]
+--- told
+Q goes up to byte 10, but the program was called with something of 3 bytes
+=== calls-2062-digits a number to characters: its digits (HRLHLHPDFA02, HRLHLHPDF806)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(5) value -12.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q redefines p pic x(5).
+procedure division using p.
+display "[" p "][" q "]"
+stop run.
+end program S.
+--- out
+[000][00012]
+=== calls-2062-separate the same with SIGN SEPARATE: 5 digits in the 6 bytes of the operand (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(5) sign trailing separate value -12345.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "][" q(1:6) "]"
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[123][12345 ]
+--- told
+Q goes up to byte 10, but the program was called with something of 6 bytes
+=== calls-2062-comp the same in COMP: 4 digits, and 2 bytes, less than the parameter (HRLHLHPDFA02, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(4) comp value 1234.
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q redefines p pic x(10).
+procedure division using p.
+display "[" p "]"
+display "[" q "]"
+stop run.
+end program S.
+--- out
+[123]
+--- told
+Q goes up to byte 10, but the program was called with something of 3 bytes
+=== calls-2063-string a change of the longer record stops before anything is changed (HRLHLHDPF602, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value "abc".
+01 b pic x(4) value "wxyz".
+procedure division.
+chain "S" using a b.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q redefines p pic x(10).
+01 r pic x(4).
+procedure division using p r.
+display "[" p "][" r "]"
+string "ZZZZZZZZZZ" delimited by size into q
+display "[" p "][" r "]"
+stop run.
+end program S.
+--- out
+[abc][wxyz]
+--- told
+Q goes up to byte 10, but the program was called with something of 3 bytes
+=== calls-2063-initialize a change of the longer record stops before anything is changed (HRLHLHDPF602, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value "abc".
+01 b pic x(4) value "wxyz".
+procedure division.
+chain "S" using a b.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q redefines p pic x(10).
+01 r pic x(4).
+procedure division using p r.
+display "[" p "][" r "]"
+initialize q
+display "[" p "][" r "]"
+stop run.
+end program S.
+--- out
+[abc][wxyz]
+--- told
+Q goes up to byte 10, but the program was called with something of 3 bytes
+=== calls-2063-inspect a change of the longer record stops before anything is changed (HRLHLHDPF602, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value "abc".
+01 b pic x(4) value "wxyz".
+procedure division.
+chain "S" using a b.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q redefines p pic x(10).
+01 r pic x(4).
+procedure division using p r.
+display "[" p "][" r "]"
+inspect q replacing all "a" by "b"
+display "[" p "][" r "]"
+stop run.
+end program S.
+--- out
+[abc][wxyz]
+--- told
+Q goes up to byte 10, but the program was called with something of 3 bytes
+=== calls-2064-occurs a parameter with OCCURS at level 01 (HRLHLHPDF40F, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value "abc".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p occurs 3 pic x.
+01 q redefines p pic x(10).
+procedure division using p.
+display "in"
+stop run.
+end program S.
+--- out
+--- told
+not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)
+=== calls-2064-address a program which sets an address to it (HRLHLHPDF40F, HRLHLHPDF806)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value "abc".
+procedure division.
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z pic x.
+linkage section.
+01 p pic x(3).
+01 q redefines p pic x(10).
+01 l pic x(3).
+procedure division using p.
+set address of l to address of p
+display "in"
+stop run.
+end program S.
+--- out
+--- told
+not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)

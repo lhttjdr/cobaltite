@@ -1243,10 +1243,10 @@ fn arguments_of_library_routines_which_are_executed() {
     assert_eq!(of("CALL 'CBL_NOT' USING W BY VALUE 8.", 0), changed);
     assert_eq!([of("CALL X'F4' USING A W.", 0), of("CALL X'F4' USING A W.", 1)], [written, read]);
     assert_eq!([of("CALL X'F5' USING A W.", 0), of("CALL X'F5' USING A W.", 1)], [read, written]);
-    // MLM-136: with 128 for flags CBL_READ_FILE gives the size of the file in file-offset and does not look at byte-count
+    // MLM-136: with 128 for flags CBL_READ_FILE gives the size of the file in file-offset, does not look at byte-count and leaves the buffer
     // (HRCLRHCALL3K). What flags in an item have is not known.
     let reading = |flags: &str| [1, 2, 4].map(|a| of(&format!("CALL 'CBL_READ_FILE' USING W W A {flags} W."), a));
-    assert_eq!(reading("X'80'"), [written, Some((false, false)), written]);
+    assert_eq!(reading("X'80'"), [written, Some((false, false)), Some((false, false))]);
     assert_eq!(reading("X'00'"), [read, read, written]);
     assert_eq!(reading("A"), [changed, read, written]);
     // A numeric literal is passed in 4 bytes of COMP-X (HRLHLHPDF804), so the flags of 128 and H'80' are x'00': an ordinary read.
@@ -1254,6 +1254,48 @@ fn arguments_of_library_routines_which_are_executed() {
         assert_eq!(reading(literal), [read, read, written], "{literal}");
     }
     assert_eq!(reading("X'8000'"), reading("X'80'"));
+    // MLB-042 and MLM-136: with the literal X"80" the buffer is neither read nor written, in each form of it, BY CONTENT too and
+    // with the name of the routine in an item (HRCLRHCALL3K); calls::passed gives the same.
+    let reading = |call: &str| {
+        let m = model_with(&byte_stream(call), Options::of(Dialect::MicroFocus));
+        [1, 2, 3, 4].map(|a| calls::of_executed_routine(&m, 0, (0, a)).map(|d| (d.reads, d.writes)))
+    };
+    let nothing = Some((false, false));
+    let size = [written, nothing, read, nothing];
+    for call in [
+        "CALL 'CBL_READ_FILE' USING H OFF CNT X'80' BUF.",
+        "CALL 'CBL_READ_FILE' USING H OFF CNT X\"80\" BUF.",
+        "CALL 'CBL_READ_FILE' USING H OFF CNT X'8000' BUF.",
+        "CALL 'CBL_READ_FILE' USING H OFF CNT BY CONTENT X'80' BY REFERENCE BUF.",
+        "CALL NAME USING H OFF CNT X'80' BUF.",
+    ] {
+        assert_eq!(reading(call), size, "{call}");
+    }
+    // Numeric literals are passed in 4 bytes, so their first byte is x"00"; a literal in UTF-8 has no first byte which is known,
+    // and neither has an item or a level-78 constant: the buffer is written.
+    for flags in ["X'00'", "128", "H'80'", "0"] {
+        assert_eq!(reading(&format!("CALL 'CBL_READ_FILE' USING H OFF CNT {flags} BUF."))[3], written, "{flags}");
+    }
+    for flags in ["'é'", "FL", "K"] {
+        let [off, _, _, buffer] = reading(&format!("CALL 'CBL_READ_FILE' USING H OFF CNT {flags} BUF."));
+        assert_eq!((off, buffer), (changed, written), "{flags}");
+    }
+    let passed = |flags: &str| {
+        let m = model_with(&byte_stream(&format!("CALL 'CBL_READ_FILE' USING H OFF CNT {flags} BUF.")), Options::of(Dialect::MicroFocus));
+        let done = calls::passed(&m, &Default::default());
+        [1, 4].map(|a| done[0][0].arguments[a].as_ref().map(|d| (d.reads, d.writes)))
+    };
+    assert_eq!(passed("X'80'"), [written, nothing]);
+    assert_eq!(passed("X'00'")[1], written);
+    // A program of the name, a CALL which is refused, and GnuCOBOL.
+    let own = byte_stream("CALL 'CBL_READ_FILE' USING H OFF CNT X'80' BUF.")
+        + "END PROGRAM MAIN.\n"
+        + &program("CBL_READ_FILE", P, " USING P", "GOBACK.")
+        + "END PROGRAM CBL_READ_FILE.\n";
+    assert_eq!(calls::of_executed_routine(&model(&own, Dialect::MicroFocus), 0, (0, 4)), None);
+    assert_eq!(reading("CALL 'CBL_READ_FILE' USING H OFF CNT X'80'."), [None; 4]);
+    let gnu = model(&byte_stream("CALL 'CBL_READ_FILE' USING H OFF CNT X'80' BUF."), Dialect::GnuCobol);
+    assert_eq!(calls::of_executed_routine(&gnu, 0, (0, 4)), None);
     // Another routine, one which is refused, and a program of the user with the name (HRLHLHPDF804).
     assert_eq!(of("CALL 'PC_PRINT_FILE' USING W.", 0), None);
     assert_eq!(of("CALL 'CBL_TOUPPER' USING W.", 0), None);
@@ -1261,6 +1303,16 @@ fn arguments_of_library_routines_which_are_executed() {
     assert_eq!(calls::of_executed_routine(&model(&own, Dialect::MicroFocus), 0, (0, 0)), None);
     // GnuCOBOL has its own rules.
     assert_eq!(calls::of_executed_routine(&model(&program("MAIN", P, "", "CALL 'CBL_TOUPPER' USING W BY VALUE 8."), Dialect::GnuCobol), 0, (0, 0)), None);
+}
+
+/// A program MAIN with the items of a CALL of CBL_READ_FILE.
+fn byte_stream(procedure: &str) -> String {
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+         01 H PIC X(4) COMP-5 VALUE 0.\n01 OFF PIC X(8) COMP-X VALUE 0.\n01 CNT PIC X(4) COMP-X VALUE 5.\n\
+         01 BUF PIC X(5) VALUE 'HELLO'.\n01 NAME PIC X(13) VALUE 'CBL_READ_FILE'.\n01 FL PIC X COMP-X VALUE 0.\n\
+         78 K VALUE X'80'.\nPROCEDURE DIVISION.\n{procedure}\n"
+    )
 }
 
 /// [MF] What check tells of such a CALL before it is refused: the number of the parameters, OMITTED (HRLHLHPDF804), the way
@@ -1301,6 +1353,22 @@ fn wrong_calls_of_library_routines_which_are_executed() {
     for right in ["BY VALUE 8", "BY VALUE LENGTH OF W", "BY VALUE LENGTH OF W SIZE 4"] {
         assert_eq!(of(&format!("CALL 'CBL_TOUPPER' USING W {right}.")), [] as [&str; 0], "{right}");
     }
+    // MLB-083: CBL_READ_FILE gives back its file-offset with the literal X"80" for flags and its buffer with others, so that
+    // the copy which BY CONTENT passes loses what it gives (HRCLRHCALL3K).
+    let lost = |using: &str| {
+        let main = byte_stream(&format!("CALL 'CBL_READ_FILE' USING {using}."));
+        link(&[units_of(&main, Dialect::MicroFocus)])[0].iter().map(|f| f.text.clone()).collect::<Vec<_>>()
+    };
+    let copy = |item: &str, parameter: &str| vec![format!("CALL \"CBL_READ_FILE\" changes only a copy of {item}, which is passed for {parameter}: what it gives is lost")];
+    for flags in ["X'80'", "X\"80\"", "X'8000'"] {
+        assert_eq!(lost(&format!("H OFF CNT {flags} BY CONTENT BUF")), [""; 0], "{flags}");
+        assert_eq!(lost(&format!("H BY CONTENT OFF BY REFERENCE CNT {flags} BUF")), copy("OFF", "file-offset"), "{flags}");
+    }
+    for flags in ["X'00'", "128", "H'80'", "0", "FL", "K"] {
+        assert_eq!(lost(&format!("H OFF CNT {flags} BY CONTENT BUF")), copy("BUF", "buffer"), "{flags}");
+        assert_eq!(lost(&format!("H BY CONTENT OFF BY REFERENCE CNT {flags} BUF")), [""; 0], "{flags}");
+    }
+    assert_eq!(lost("BY CONTENT H BY REFERENCE OFF CNT X'80' BUF"), [""; 0]);
     // A program of the name takes the place of the routine.
     let files = [units_of(&program("MAIN", P, "", "CALL 'CBL_TOUPPER' USING V."), Dialect::MicroFocus), units_of(&program("CBL_TOUPPER", P, " USING P", "DISPLAY P."), Dialect::MicroFocus)];
     assert_eq!(link(&files)[0].iter().map(|f| f.text.as_str()).collect::<Vec<_>>(), [] as [&str; 0]);

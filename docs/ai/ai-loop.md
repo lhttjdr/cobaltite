@@ -174,7 +174,8 @@ lines less the REACHES edges (3499 lines to 3013 in the generated project, the 4
 to 2957 after the deletion) and summary the full graph cut down to 234 lines (in the generated
 project: 24 Program, 1 Routine, 10 Copybook, 2 FileDescription, 2 File, 5 Table, 13 Column, 11
 Paragraph and 41 CALL statements, with 52 CONTAINS, 28 COPIES, 2 ASSIGNED_TO, 2 DEFINES and 41
-CALLS). The literal `EXECUTE IMMEDIATE` of SQL005, `statement:SQL005//#6`, has `WRITES
+CALLS). In format 30 it has 240 lines: 11 Copybook, with `<builtin>/oracle/SQLCA.cpy`, and 33 COPIES,
+5 of them of `EXEC SQL INCLUDE SQLCA`. The literal `EXECUTE IMMEDIATE` of SQL005, `statement:SQL005//#6`, has `WRITES
 table:AUDIT_LOG` and `READS column:AUDIT_LOG.SEQ_NO` in every phase, and no `sql-dynamic`.
 
 In every phase `analyze --program` gives what the full graph has for that program's unit and

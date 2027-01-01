@@ -105,7 +105,7 @@ declare i32 @cbl_stop_sort(ptr, ptr, i32, ptr, i1 zeroext)
 declare void @cbl_close(ptr, i32, ptr, i32)
 declare void @cbl_delete_file(ptr, i32, ptr)
 declare i64 @cbl_key_size(ptr, i32, i32, i32, i32)
-declare void @cbl_read(ptr, i32, ptr, i32, i32, i1 zeroext, i32)
+declare void @cbl_read(ptr, i32, ptr, i32, i32, i1 zeroext, i32, i1 zeroext)
 declare void @cbl_free_record_locks(ptr)
 declare void @cbl_write_begin(ptr, i32, i32, i32, i1 zeroext, i32, i32)
 declare void @cbl_write(ptr, i32, ptr, ptr, i64, i1 zeroext)
@@ -1048,7 +1048,9 @@ impl<'a> Gen<'a> {
                 }
             }
             let _ = writeln!(self.globals, "@chainptrs{i} = private unnamed_addr constant [{} x ptr] [{}]", ptrs.len(), ptrs.join(", "));
-            let _ = writeln!(self.globals, "@chainlens{i} = private unnamed_addr constant [{} x i64] [{}]", lens.len(), lens.join(", "));
+            // Where a longer record redefines a parameter, each CHAIN writes how long that is.
+            let lengths = if (0..p.parameters.len()).any(|n| p.is_under_longer_record(n)) { "internal global" } else { "private unnamed_addr constant" };
+            let _ = writeln!(self.globals, "@chainlens{i} = {lengths} [{} x i64] [{}]", lens.len(), lens.join(", "));
         }
         if has_area(p) {
             // It has the size of an address (HRLHLHPDF804).
@@ -1110,21 +1112,21 @@ impl<'a> Gen<'a> {
         self.screen_locators.clear();
         self.markup_locators.clear();
         self.labels = cics::labels(p);
-        let tracked = undefined::tracked(p);
+        let tracks = cobaltite_ir::undefined::has_tracked(p);
         for (at, block) in p.blocks.iter().enumerate() {
             self.start(&format!("b{at}"));
             for (operation, position) in &block.operations {
                 self.position = position.clone();
                 let pos = self.t.position(position, &self.sources[i]);
                 self.line(format!("call void @cbl_at(ptr %ctx, i32 {pos})"));
-                self.before_operation(operation, position, tracked.as_ref());
+                self.before_operation(operation, position, tracks);
                 self.operation(operation);
-                self.after_operation(operation, tracked.is_some());
+                self.after_operation(operation, tracks);
             }
             self.position = block.end_position.clone();
             let pos = self.t.position(&block.end_position, &self.sources[i]);
             self.line(format!("call void @cbl_at(ptr %ctx, i32 {pos})"));
-            self.before_end(&block.end, tracked.is_some());
+            self.before_end(&block.end, tracks);
             self.check_known_at_end(&block.end);
             self.segment = block.segment;
             self.end(at, &block.end, &altered);
@@ -2415,7 +2417,7 @@ impl<'a> Gen<'a> {
                 // [GC] run.zoned-moves, as the interpreter: the source may be rewritten where it is if no target can move it.
                 let fixed = to.len() <= 1 || matches!(from, Operand::Item(p) if p.subscripts.is_empty() && p.slides.is_none() && p.cut.is_none() && p.part.is_none());
                 self.line(format!("call void @cbl_move_rewrites(ptr %ctx, i1 {fixed})"));
-                let carries = self.carry_take(from, to, &ptr, &len);
+                let carries = self.carry_take(operation, from, to, &ptr, &len);
                 if moves_not_known {
                     self.line(match from {
                         Operand::Function(_) => format!("call void @cbl_not_known_take_result(ptr %ctx, i32 {id})"),
@@ -2432,7 +2434,7 @@ impl<'a> Gen<'a> {
                         let (tag, id, ptr, len, name) = self.source(from);
                         self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {tag}, i32 {id}, ptr {ptr}, i64 {len}, i32 {name})"));
                         self.line(format!("call void @cbl_move_rewrites(ptr %ctx, i1 {fixed})"));
-                        self.carry_take(from, to, &ptr, &len);
+                        self.carry_take(operation, from, to, &ptr, &len);
                         if moves_not_known {
                             self.line(format!("call void @cbl_not_known_take(ptr %ctx, ptr {ptr}, i64 {len})"));
                         }
@@ -2586,7 +2588,7 @@ impl<'a> Gen<'a> {
             }
             Operation::Fill { to, pieces } => {
                 let a = self.place(to);
-                self.fills(&a, pieces);
+                self.fills(&a, &to.name, a.fixed, pieces);
                 let Some(size) = a.fixed else {
                     for (offset, bytes) in pieces {
                         let from = self.bytes_global(bytes);
@@ -2602,7 +2604,7 @@ impl<'a> Gen<'a> {
                         let at = self.value();
                         self.line(format!("{at} = getelementptr i8, ptr {}, i64 {offset}", a.ptr));
                         self.line(format!("call void @llvm.memcpy.p0.p0.i64(ptr {at}, ptr {from}, i64 {}, i1 false)", end - offset));
-                        // INITIALIZE leaves FILLER as it was, so what was not known stays so.
+                        // INITIALIZE leaves FILLER as it was, so what was not known stays so. The marks of undefined bytes went in `fills`.
                         self.knows(&at, &(end - offset).to_string());
                     }
                 }
@@ -2682,9 +2684,9 @@ impl<'a> Gen<'a> {
                     Reading::Key(k) => (cobaltite_native::BY_KEY, *k),
                 };
                 let Some((index, areas)) = self.file_areas(*file) else { return };
-                let lock = *lock as u32;
+                let (lock, retries) = (lock.phrase as u32, lock.retries);
                 self.unnamed_key(*file, &index, is_unnamed);
-                self.line(format!("call void @cbl_read(ptr %ctx, i32 {index}, ptr {areas}, i32 {by}, i32 {key}, i1 {handled}, i32 {lock})"));
+                self.line(format!("call void @cbl_read(ptr %ctx, i32 {index}, ptr {areas}, i32 {by}, i32 {key}, i1 {handled}, i32 {lock}, i1 {retries})"));
             }
             Operation::Write { file, record, advance, before, handled } => {
                 let (kind, lines) = match advance {
@@ -4137,7 +4139,7 @@ impl<'a> Gen<'a> {
             Err(text) => return self.fail(&text),
         };
         let target = &programs[id];
-        let size = |i: usize| target.chain_parameter_size(i).expect("checked");
+        let mut sizes = Vec::new();
         // Every value is made before the first one is written: an operand can be a parameter of a CHAIN before, whose storage is used again.
         for (i, (a, value)) in arguments.iter().zip(&values).enumerate() {
             for (condition, text) in &value.stops {
@@ -4157,13 +4159,17 @@ impl<'a> Gen<'a> {
                 self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr @chaincut{id}.{i}, i64 {size}, i32 {parameter})"));
                 self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {tag}, i32 {kind}, ptr @chaincut{id}.{i}, i64 {size}, i32 {parameter})"));
             }
-            let (kind, size) = (self.t.kind(&value.to), size(i));
+            let (kind, size) = (self.t.kind(&value.to), self.storage_of(value, &len));
             self.line(format!("call void @llvm.memset.p0.i64(ptr @chainnew{id}.{i}, i8 0, i64 {size}, i1 false)"));
             self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr @chainnew{id}.{i}, i64 {size}, i32 {parameter})"));
+            sizes.push(size);
         }
         let text = self.t.kind(&std::rc::Rc::new(cobaltite_runtime::Kind::Text));
         for (i, a) in arguments.iter().enumerate() {
-            let (name, size) = (self.text(&a.place.name), size(i));
+            let (name, size) = (self.text(&a.place.name), &sizes[i]);
+            if target.is_under_longer_record(i) {
+                self.line(format!("store i64 {size}, ptr getelementptr inbounds ([{} x i64], ptr @chainlens{id}, i64 0, i64 {i})", target.parameters.len()));
+            }
             let tag = cobaltite_native::ITEM;
             self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {tag}, i32 {text}, ptr @chainnew{id}.{i}, i64 {size}, i32 {name})"));
             self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {text}, ptr @chainarg{id}.{i}, i64 {size}, i32 {name})"));
@@ -4174,6 +4180,22 @@ impl<'a> Gen<'a> {
             self.line(format!("call void @cbl_chain(ptr %ctx, i32 {id}, i64 {}, ptr @chainptrs{id}, ptr @chainlens{id})", arguments.len()));
         }
         self.leave_function();
+    }
+
+    /// The bytes of `cobaltite_ir::moved::Value::storage` for an operand of `len` bytes, which only the run can know.
+    fn storage_of(&mut self, value: &cobaltite_ir::moved::Value, len: &str) -> String {
+        let Some(most) = value.most else { return value.size.to_string() };
+        if let Ok(passed) = len.parse() {
+            return value.storage(passed).to_string();
+        }
+        let mut size = len.to_string();
+        for (is, bound) in [("ugt", value.size), ("ult", most)] {
+            let (stays, bounded) = (self.value(), self.value());
+            self.line(format!("{stays} = icmp {is} i64 {size}, {bound}"));
+            self.line(format!("{bounded} = select i1 {stays}, i64 {size}, i64 {bound}"));
+            size = bounded;
+        }
+        size
     }
 
     /// A CALL by a literal with the name `name`, `source` in the bytes of the source, which finds this. `letters`: [MF] the name and the number of
@@ -4966,7 +4988,7 @@ impl<'a> Gen<'a> {
                         (address.ptr, all.unwrap_or(size))
                     }
                 };
-                // What the program gives back is known, as it checks it before.
+                // What the program gives back is known, as it checks it before. The marks of undefined bytes go behind the CALL, in `gets_value`.
                 self.knows(&ptr, &to.size.to_string());
                 let (ps, ls) = (self.value(), self.value());
                 self.line(format!("{ps} = getelementptr ptr, ptr {ptrs}, i64 {n}"));
@@ -5090,6 +5112,7 @@ impl<'a> Gen<'a> {
                 }
                 let a = self.place_held(to, held.unwrap_or_default());
                 self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {}, ptr @sa{id}, i64 {}, i1 false)", a.ptr, known.unwrap_or_else(|| cobaltite_ir::returned_size(to))));
+                // The marks of undefined bytes go in `gets_value` below.
                 self.knows(&a.ptr, &a.len);
                 settled = Some((to, a.ptr, a.len));
             }

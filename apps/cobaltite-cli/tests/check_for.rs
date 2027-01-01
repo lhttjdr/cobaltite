@@ -1310,7 +1310,9 @@ fn check_tells_each_chain_which_move_cannot_do_hrlhlhpdfa02() {
         args.extend(given.iter().map(|(name, _)| *name));
         let (all, code) = document(&dir, &args);
         let found = told_of_chains(&all);
-        let is_certain = told.is_some() && !by_value.contains(&id) || id == "2039";
+        // A use of storage which is not there is told only when the run comes to it, as after a CALL.
+        let is_later = told.is_some_and(|t| t.contains(" goes up to byte "));
+        let is_certain = told.is_some() && !is_later && !by_value.contains(&id) || id == "2039";
         if is_certain {
             certain += 1;
             // The CHAIN of 2039 is not reached.

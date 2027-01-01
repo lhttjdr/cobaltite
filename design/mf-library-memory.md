@@ -234,7 +234,7 @@ address   No | GivenOut | Given | Ended
 - `reaches_behind` gives the argument with the number, also where its value is not known before the run.
 - The routines of Pro*COBOL and of the unit tests are a second list in the same form (`answered`), as they are not of the library whose names `executed` finds.
 - A routine which is in neither list is "not known", never "no".
-- With the literal `X"80"` for flags the graph and lint have file-offset of `CBL_READ_FILE` as only written. The numeric literal 128 is passed in 4 bytes of COMP-X (HRLHLHPDF804), so its first byte is `x"00"` and it is an ordinary read (MLM-136).
+- With a literal whose first byte is `X"80"` for flags (`X"80"`, `X'80'`, `X"8000"`), the graph, check and lint have the buffer of `CBL_READ_FILE` as neither read nor written, file-offset as only written and byte-count as not read; `calls::passed` gives the buffer `(false, false)`, and a buffer without a value used after the CALL is `DAT003` at the use (MLB-020, MLB-042, MLM-136; [mf-library-byte-streams.md](mf-library-byte-streams.md)). A quoted literal whose first byte is above 127, as UTF-8 `"é"`, is not 128 and leaves file-offset `update`. The numeric literal 128 is passed in 4 bytes of COMP-X (HRLHLHPDF804), so 128, `H"80"` and `0` begin with `x"00"` and are ordinary reads. With flags in an item or a level-78 constant the buffer is written and file-offset is `update` (`Changed`; known limit for the constant, in `mf-library-byte-streams.md`).
 
 ### How the ways are held to the same
 
@@ -324,7 +324,7 @@ CANCEL, for each program which it ends, contained ones first: the blocks which i
 - In Java the name of the routine has to be a literal, as for the other routines.
 - Java: not yet with `CHARSET"EBCDIC"`, as [Java has no EBCDIC data](mf-mainframe-dialects.md): such a program is refused before the run, also where it only calls these routines (MLM-081).
 - In Java, with `ADDRESS OF` a record as mem-pointer, `UCA073` is decided at the CALL.
-- The routines of IBM MQ and OpenTP1 do not have the accessor yet: their arguments have to be known whole, also a buffer of which `MQPUT` puts only the first BufferLength bytes, and one which `MQGET` fills. An answer of `[[calls]]` gets its arguments whole too.
+- The routines of OpenTP1 do not have the accessor yet: their arguments have to be known whole. Those of IBM MQ have it ([mqi.md](mqi.md)). An answer of `[[calls]]` gets its arguments whole too.
 - An argument BY CONTENT or BY VALUE with undefined bytes has to be defined whole, also where the routine reads only its start (MLM-147).
 - A whole parameter which was not given, as an argument BY CONTENT or BY VALUE: run makes no copy and the routine gets an empty one, without a word, while Java ends the run at step 1. Which programs this makes wrong is not settled here.
 - With an undefined byte in a copy, a subscript or a number and another fault of steps 1 to 4 in one CALL, Java can name the undefined byte where run names the other fault, as `undefined_before` stands ahead of step 1. The run ends in both.

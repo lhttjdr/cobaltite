@@ -1,10 +1,10 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 29）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 30）
 
 `cobaltite analyze` が書く JSON lines です。各プログラムの制御フローとデータフローをグラフ データベース向けに出力します。
 
 関連：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文書の目次](../../README.md#文書の目次)
 
-状態：形式 29。古い形式の下層は終了ステータス 3 で拒否するので、`analyze -o` で新しく書くこと。サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
+状態：形式 30。古い形式の下層は終了ステータス 3 で拒否するので、`analyze -o` で新しく書くこと。サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -202,7 +202,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 | `File` | 外部ファイル。プログラム間で共有 | `name` |
 | `Table` | SQL の表またはビュー | `name`、`schema` |
 | `Column` | 表の列 | `name` |
-| `Copybook` | COPY 文が指す copybook | `path`（プロジェクトからの相対パス。cobaltite に付属するものは `<builtin>/...`）、`found`、`builtin`。見つからなかったものは書かれたとおりの `name` と `library` も持つ。COPY が行われなかった理由は、マニフェストのその単位の `warnings` にある（[単位](units.md#単位キーマニフェスト)） |
+| `Copybook` | `COPY`、`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE` が指す copybook。文が行われたかどうかによらない | `path`（プロジェクトからの相対パス。cobaltite に付属するものは `<builtin>/...`）、`found`、`builtin`。見つからなかったものは大文字の `name` と `library` も持つ。見つからない名前は、どの文が指しても 1 つの頂点 `copybook:?<NAME>` になる。文が行われなかった理由は、マニフェストのその単位の `warnings` にある（[単位](units.md#単位キーマニフェスト)） |
 | `Routine` | CALL が指す実行時のルーチン：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL のルーチン、IBM MQ の呼び出し、コンパイラのライブラリのルーチン | `name`、`kind`（`unit-test`、`dli`、`oracle`、`mq`、`mf-library`、`gc-library`、`ibm-library`、`rm-library`、`acu-library`）、`mq` では `page`（IBM MQ リファレンスのページ）、ライブラリでは `page`、`book`、`executed`（`CBL_TOUPPER` のように Cobaltite が実行するものと、一部の機能を実行する `X"AF"` では `true`） |
 | `Container` | CICS のコンテナ | `channel`、`name` |
 | `Transaction` | CICS のトランザクション | `name` |
@@ -244,7 +244,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 | `REACHES` | Definitions | Statement（読み取り） | | プログラム |
 | `READS`、`WRITES` | Statement | FileDescription、Table、Column、Container | `host`（ホスト変数の ID）、`into`、`from` | プログラム |
 | `ASSIGNED_TO` | FileDescription | File | | プログラム |
-| `COPIES` | Program | Copybook | COPY 文の位置（`file`、`line`、`column`。copybook の中なら `copy` も） | プログラム |
+| `COPIES` | Program | Copybook | 文ごとに 1 本：`form`（`COPY`、`INCLUDE`、`-INC`、`++INCLUDE`）とその位置（`file`、`line`、`column`、`end_line`、`end_column`。copybook の中なら `copy` も）。文がどのプログラムの中にもなければ `outside: true` を持ち、辺はソースの次のプログラムから、最後のプログラムより後ろなら最後のプログラムから出る | プログラム |
 | `CALLS` | Statement | Program、Routine | `static`（呼び先がリテラルなら true）、`via`（`call`、`link`、`xctl`、`start`） | links |
 | `PASSES` | DataItem | DataItem | `order`、`passing`（`reference`、`content`、`value`、`commarea`、`returning`）、`statement`（CALL の ID） | links |
 | `STARTS` | Statement | Transaction | | プログラム |
@@ -605,6 +605,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 - `DataItem`：`offset`、`length`、`offset_varies`、`assumed` を持たず、代わりに `unknown: ["storage-rules"]` を持つ。名前、レベル、picture、usage、OCCURS、REDEFINES と辺は残る。
 - メソッドの ID：集団項目のパラメーターは `G<バイト数>` ではなく `G?`。MF:VC-3.0 では `show(G?)`、MF:VC-11.0 では `show(G5)`。
 - 集団項目のサイズだけが違う多重定義はこのとき同じシグネチャになり、ソースで二つ目のものは `show(G?)~2` になる（[プログラムの名前](#プログラムの名前)）。その ID はメソッドの順序に依存し、一つを動かすと二つが入れ替わる。これらの ID をキーにするインデクサーは、並べ替えの後にそのような ID を同じメソッドとみなさないこと。
+- 規則がわかると（`rules` による場合も、使う Cobaltite がその版の規則を知っている場合も。Micro Focus 2.1 から 2.3 Update 2 と 8.0 から 12.0）、`show(G?)` は `show(G5)` になり、そのメソッドの中のすべての ID も変わる。下層の形式が同じなら、`analyze --base` はその単位を `changed` に入れて丸ごと削除する。古い形式の下層は拒否され、グラフ全体を作り直す（[units.md](units.md)）。どちらの場合も古いものはグラフに残らない。グラフの外でこのような ID をキーに保存しているものは、作り直す必要がある。
 
 ## ほかのクラスのデータ
 
@@ -665,7 +666,37 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 
 **古い形式の下層は拒否するので、`analyze -o` で新しく書き、取り込み直すこと。** 次の表のものがソースにあれば、同じソースから違うグラフができる（`apps/cobaltite-cli/tests/graph/cases` と `apps/cobaltite-cli/tests/graph_warnings.rs` の事例でテストする）。
 
-`form` の行と答えの変わった行は形式 29 で新しくなった。
+### 形式 30：どのプログラムがどの copybook を取り込むか
+
+**グラフには、プログラムの中の `COPY` だけでなく、copybook を取り込むすべての文がある。** `analyze -o` で下層を新しく書くこと。その後の上の層はこれまでどおりに働く。辺はプログラムの単位と一緒に消えるので、`delete.jsonl` は `COPIES` を挙げない。
+
+| ソースにあるもの | 以前のグラフ | 形式 30 のグラフ |
+| --- | --- | --- |
+| `EXEC SQL INCLUDE`、`-INC`（LIBRARIAN）、`++INCLUDE`（PANVALET）。`SQLCA`、`ORACA`、`SQLDA` も同じ | 何も示さない | `Copybook` の頂点と、`form` のある `COPIES` の辺 |
+| プログラムの中の `COPY` | `form` のない `COPIES` | `form` が `COPY` の `COPIES` |
+| これらの文が最初のプログラムの前、プログラムの間、最後のプログラムの後ろにある。copybook が見つかるかどうかによらない | 何も示さないか、パーサーが文を入れたプログラムからの辺 | `outside: true` のある `COPIES` |
+| copybook が見つからない文が、EXEC SQL や EXEC CICS の中、または `88 X COPY M.` のように理解できないテキストの中にある | マニフェストの警告だけ | `found: false` の `Copybook` への `COPIES` |
+| ソースを読めなくなった場所より後ろの文、またはプログラムのないソースの文 | 何も示さない | その単位の [`unplaced_copies`](units.md#辺のない取り込み文) の 1 項目 |
+| 別の copybook を取り込む copybook を、プログラムが 2 回取り込む | 1 つの id を持つ 2 本の辺。ArcadeDB の一意索引が拒否する | それぞれの id |
+| プログラムの同じ copybook への 2 つ目の文が示されるようになった | id の中は `COPIES` | `COPIES[file:line:column]` |
+
+- `COPY` 文だけが要るときは `form = 'COPY'` の辺を取る。Pro\*COBOL は INCLUDE のテキストを読み、COPY のテキストは読まない（Programmer's Guide 26、2.2.8、GUID-0499C071）。そのためホスト変数は前者では有効で、後者では有効でない。
+- `outside: true` の文は、辺の始点のプログラムのテキストではない。どのプログラムにも属さない文の copybook が見つからないと、見出しのない `Program`（名前は `PROGRAM`）ができることがある。ソースに別のプログラムがあれば、それにこの種の辺はない。次のプログラムがその中に入り、id が `program:PROGRAM/PB` になることもある。copybook が見つかれば消える。
+- `file`、`line`、`copy` は id からではなくプロパティから読むこと。2 回取り込まれた copybook の中の文のように、同じ copybook への 2 つの文の `file:line:column` が同じときは、それらを取り込んだ文が id の中でその前に付く：`COPIES[src/P.cbl:5:12>copy/NEST.cpy:1:12]`。
+- どのプログラムもその copybook を取り込まないと結論する前に、`unplaced_copies` も見ること。辺と合わせると、ソースのこの種の文がすべてそろう。
+- LIBRARIAN と PANVALET のレベル 1 はその文を無視する（HRCDRHCDIR8W、HRCDRHCDIR93）ので、グラフにはない。ACUCOBOL-GT の `COPY RESOURCE` と BASIS 文はテキストを取り込まないので、これらもない。
+- `expand = false` では copybook を探さないので、どの文も `found: false` になる。レベル 1 が無視する文も同じである。注記項の中の `COPY` は、多くの方言でただのテキストで、辺はない（[どの方言か](../../using/copybooks.md#注記項の中の-copy)）。
+
+### 形式 30：Micro Focus 8.0 から 10.0 の記憶域の規則と `CBL_READ_FILE` のフラグ 128
+
+**同じソースから別の形式 30 のグラフになる変更がもう二つあります。** `analyze -o` で新しい下層を一度書けば、上のコピーブックの辺と合わせてすべてを覆います。変わったメソッドや辺の ID をキーにグラフの外で保存しているものは、作り直してください。
+
+- **`MF:VC-8.0`、`MF:VC-9.0`、`MF:VC-10.0` には記憶域の規則があります**（レベル 22 と 23 も）：各 `DataItem` は `unknown: ["storage-rules"]` ではなく `offset` と `length` を持ち、集団項目のパラメーターを持つメソッドの ID には集団の大きさが入り、`show(G?)` ではなく `show(G5)` になります（[記憶域規則が分からないとき](#記憶域規則が分からないとき)）。
+- **リテラル `X"80"` をフラグにした `CALL "CBL_READ_FILE"` には `USES` の辺がありません**：`CALL` からバッファーへも、それを渡し続けるパラメーターへもありません（[バイトストリームファイル](../../using/library-routines.md#バイトストリームファイル)）。ほかのフラグでは、またフラグが項目やレベル 78 の定数にあるときは、辺は残ります。
+
+### 形式 29 以前
+
+`unknown` の `form` の行と答えの変わった行は形式 29 で新しくなった。
 
 形式 29 は `unknown` の語に `form` を加えた。インデクサーは `analyze -o` で下層を新しく書いて読み込み直し、`form` のある文の名前は、何をするか分からないもの（`any`）として扱う。
 
@@ -729,7 +760,7 @@ NonStop COBOL と 1985 年の規格には GOBACK がない：それらでは GOB
 
 旧いグラフは代用した規則の値を読んでいた。`dialect = "ibm"` と `rules = ["MF"]` では源は Micro Focus（`syntax` を設けなければ規則が構文も与える）。`syntax = "IBM"` と `rules = ["MF"]` では源は IBM で Micro Focus の規則が代用され、旧いグラフは Micro Focus の行を取り、形式 28 のグラフはプログラムから CALL への 1 つの `PASSES`、句のある CALL と句のない見出しで `parameter`、`CALL "SUB" GIVING R` で Q から R、`GIVING Q` だけの CAL002 状態 0、`next-call` なし、GOBACK で RETURN-CODE を読まないことを示す。IBM の規則が ACUCOBOL-GT か NonStop COBOL に代用されると旧いグラフは IBM の行を取り、形式 28 のグラフは `PASSES` なしで `parameter`、CAL002 状態 0、`CALL "SUB" GIVING R` では `check` は何も示さず状態 0、グラフは `parameter` を示し、`next-call` なし、すべての見出しの GOBACK で RETURN-CODE を読む。ISO:2002、ISO:2014、ISO:2023 は IBM の規則で読む（1 つの `PASSES`、CAL002 状態 0、`GIVING Q` だけの GOBACK では読まない、next-call なし）。旧いグラフで `GIVING Q` だけの GOBACK は GnuCOBOL は読み、1985 年の規格は読まなかった。今はどちらも読む。Micro Focus のソースに別の方言の規則を代用し `syntax = "MF"` のときは旧いグラフが規則の行を取り、形式 28 のグラフは Storage だが `returning` がないので、結果の項目は `parameter`、`GIVING Q` だけは CAL002 状態 0、`CALL "SUB" GIVING R` は `parameter` で `check` 状態 0、RETURNING の見出しは next-call なし、`GIVING Q` だけの GOBACK は RETURN-CODE を読まない。
 
-結果を直しただけでは形式の番号は上がらない（[単位](units.md#単位キーマニフェスト)）。そのため、形式 29 のグラフどうしでも、書いた Cobaltite の版によって違うことがある。各単位のキーはその版を含むので、上の層には変わった単位が入る。
+結果を直しただけでは形式の番号は上がらない（[単位](units.md#単位キーマニフェスト)）。そのため、形式 30 のグラフどうしでも、書いた Cobaltite の版によって違うことがある。各単位のキーはその版を含むので、上の層には変わった単位が入る。
 
 | ソースにあるもの | 古い版の Cobaltite | 現在 |
 | --- | --- | --- |

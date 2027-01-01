@@ -37,16 +37,16 @@ For those who work on it. What can be chosen is in the [README](../../README.md#
 - `crates/cobaltite-parser/tests/dialects.rs`: tests, such as `versions_of_compilers`.
 - Projects: `dialect` chooses the record layouts, and `syntax` the dialect of strict mode if it is another one.
 - Storage rules of a version: a version takes the built-in storage rules of its dialect only where they are known to hold there (`checked` in `releases/*.toml`). `layout`, `run` and `rules` refuse any other version, on the command line and through a project (`dialect` with `syntax`) alike, with a message that names `--rules` or `rules`; `check` goes on with the rules of the dialect.
-  - Known: `MF:VC-11.0` and `IBM:6.4`, whose manuals MF.toml and IBM.toml cite; `MF:VC-12.0`, whose storage pages are those of 11.0 ([note 6](compatibility-notes/README.md#note-6)); `FUJITSU:10.2`, as FUJITSU.toml rests on the COBOL文法書 of V10.2 (B1WD-1361-03Z0: 1.3.5, 5.4.12, 5.4.15; BINARY of 2, 4, 8 bytes, INDEX and POINTER 4, SYNCHRONIZED on 2 and 4 bytes); `MF:VC-2.1`, `MF:VC-2.2`, `MF:VC-2.2-U1`, `MF:VC-2.2-U2`, `MF:VC-2.3`, `MF:VC-2.3-U1`, `MF:VC-2.3-U2` (and the levels 16 to 18, which stand for them), whose storage pages say what MF.toml says (table below).
-  - Not known: the other levels of Micro Focus (before 2.1, 3.0 to 10.0), IBM before 6.4, Fujitsu after V10.2. From 4.0 on USAGE BINARY takes a number of bytes (HRLHLHPDF40Q), which shows that the layouts of a dialect can change between versions.
+  - Known: `MF:VC-11.0` and `IBM:6.4`, whose manuals MF.toml and IBM.toml cite; `MF:VC-12.0`, whose storage pages are those of 11.0 ([note 6](compatibility-notes/README.md#note-6)); `FUJITSU:10.2`, as FUJITSU.toml rests on the COBOL文法書 of V10.2 (B1WD-1361-03Z0: 1.3.5, 5.4.12, 5.4.15; BINARY of 2, 4, 8 bytes, INDEX and POINTER 4, SYNCHRONIZED on 2 and 4 bytes); `MF:VC-2.1`, `MF:VC-2.2`, `MF:VC-2.2-U1`, `MF:VC-2.2-U2`, `MF:VC-2.3`, `MF:VC-2.3-U1`, `MF:VC-2.3-U2` (and the levels 16 to 18, which stand for them), whose storage pages say what MF.toml says (first table below); `MF:VC-8.0`, `MF:VC-9.0` and `MF:VC-10.0` (and the levels 22 and 23, which stand for 9.0 and 10.0), whose storage pages say the same (second table below).
+  - Not known: the other levels of Micro Focus (before 2.1, 3.0 to 7.0), IBM before 6.4, Fujitsu after V10.2. From 4.0 on USAGE BINARY takes a number of bytes (HRLHLHPDF40Q), which shows that the layouts of a dialect can change between versions.
   - `dialect = "MF:VC-2.3-U2"` in `cobaltite.toml` is `dialect = "mf"` with `syntax = "MF:VC-2.3-U2"`; `ibm:` and `fujitsu:` likewise.
   - What differs at a known version is in `since` of `rules/MF.toml` and `rules/MF-run.toml`, as the Net Express truncation table, and that binary items have at most 18 digits up to 2.2 Update 1 without `INTLEVEL"4"` ([evidence](../evidence/micro-focus.md#mf-long-binaries)).
   - `check` at such a version warns once a file (`check.dialect.storage-unchecked`, kind `uncertain`) and goes on with the rules of the dialect. `layout` does not take `--project`.
   - The language server and the desktop application show no offsets or lengths at such a version. The names, clauses and rows of the records stay; one warning for the file says why.
     - Hover on a data item says "Offset and length not shown" with the reason.
     - The inspector and the table of layouts in the desktop application show the reason instead of the bytes.
-    - Tests: `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q` (backend), `hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q` (language server), each at `MF:VC-3.0` and `MF:VC-11.0`.
-  - The graph export of `analyze`, which indexers read, has no offsets, lengths or group sizes at such a version either; each `Program` has the reason as `storage_unknown` and each `DataItem` `unknown: ["storage-rules"]` ([graph export](../ai/graph-export/README.md#storage-rules-not-known)). Test: `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q` in `apps/cobaltite-cli/tests/graph.rs`, at `MF:VC-3.0` and `MF:VC-11.0`.
+    - Tests: `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q` (backend), `hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q` (language server), each at `MF:VC-3.0`, whose rules are not known, and at `MF:VC-8.0` to `MF:VC-11.0`, whose rules are known.
+  - The graph export of `analyze`, which indexers read, has no offsets, lengths or group sizes at such a version either; each `Program` has the reason as `storage_unknown` and each `DataItem` `unknown: ["storage-rules"]` ([graph export](../ai/graph-export/README.md#storage-rules-not-known)). Test: `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q` in `apps/cobaltite-cli/tests/graph.rs`, at `MF:VC-3.0`, whose rules are not known, and at `MF:VC-8.0` to `MF:VC-11.0`, whose rules are known.
 
 The storage pages of Micro Focus 2.1 to 2.3 Update 2 (Japanese Enterprise Developer books of each, and Visual COBOL 2.3 Update 2). Each says the same in all seven, and what MF.toml has:
 
@@ -64,6 +64,15 @@ The storage pages of Micro Focus 2.1 to 2.3 Update 2 (Japanese Enterprise Develo
 | HRLHLHEDBC0O | NCHAR pictures have only N, B, / and 0; SYNCHRONIZED is ignored | `storage.usage.NCHAR` |
 
 `storage.binary.given-bytes` is about USAGE BINARY with a number of bytes, which 2.x does not have.
+
+The storage pages of Micro Focus 8.0, 9.0 and 10.0:
+
+| Release | Pages which were read | What they show |
+| --- | --- | --- |
+| 8.0, 9.0 | HRCDRHCDIR61, HRCDRHCDIR1T, HRCDRHCDIR83, HRCDRHCDIR3T, HRLHLHPDF40N, HRLHLHPDF40Q, HRLHLHCLANU935, HRLHLHCLANU943, HRLHLHEDBC0O (Japanese) | the text of 11.0 |
+| 10.0 | in English, from docs.rocketsoftware.com: SIGN `1U3j1G6nhak1523L~VSFDw`, CHARSET `8EGNbV3pZV81aLSsNi05VQ`, MFSYNC `_KVHXWchv22AT6vWyjAYeA`, SYNCHRONIZED `LB42amr2UjmCPsqZYCDhDw`, USAGE `orn0QZ4XgkL2ETAB_kfGIw`, Computer Memory Natural Boundaries `Db5HBKCaSkXQZ2eBDb04gA` | what 12.0 says |
+
+The Japanese pages of 10.0 are the files of 8.0 and 9.0, so they do not count for 10.0.
 
 Everything is parsed whatever the version; versions only matter for strict mode. A warning names the version only where versions of that dialect differ.
 

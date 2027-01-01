@@ -12,6 +12,7 @@ use std::ops::Range;
 use cobaltite_rules::unspecified::Policy;
 use cobaltite_runtime::calls::TextFunction;
 use cobaltite_rules::libraries::shown;
+use cobaltite_runtime::performs::KeptMarks;
 use cobaltite_runtime::undefined::{self, Marks, Register, Taken};
 use cobaltite_runtime::unknown::{self, Unknown};
 
@@ -115,7 +116,38 @@ impl Undefined {
         }
     }
 
-    /// What is put there is known.
+    /// See [`Marks::put_back`].
+    pub(crate) fn put_back(&mut self, ptr: *const u8, was: &[u8], now: &[u8]) {
+        self.marks.put_back(ptr as usize, was, now);
+    }
+
+    /// Whether a byte has a mark of what is undefined, also one whose use is only told.
+    pub(crate) fn has_marks(&self, ptr: *const u8, len: u64) -> bool {
+        self.marks.has_any(&(ptr as usize..ptr as usize + len as usize))
+    }
+
+    /// See [`Marks::reorder`].
+    pub(crate) fn reorder(&mut self, start: usize, stride: usize, from: &[usize]) {
+        self.marks.reorder(start, stride, from);
+    }
+
+    /// Whether the bytes are known and none has a mark of any kind.
+    pub(crate) fn has_nothing(&self, ptr: *const u8, len: usize) -> bool {
+        let range = ptr as usize..ptr as usize + len;
+        self.unknown.first(&range).is_none() && !self.marks.has_any(&range)
+    }
+
+    /// The marks of these ranges of a frame, which a PERFORM keeps with their bytes.
+    pub(crate) fn of_frame(&self, ranges: impl Iterator<Item = Range<usize>>) -> Option<KeptMarks> {
+        KeptMarks::of(&self.marks, &self.unknown, ranges)
+    }
+
+    /// They have their bytes again, and the marks of these.
+    pub(crate) fn frame_is_back(&mut self, kept: Option<KeptMarks>, ranges: impl Iterator<Item = Range<usize>>) {
+        KeptMarks::give_back(kept, &mut self.marks, &mut self.unknown, ranges);
+    }
+
+    /// What is put there is known. Alone this is right only where the marks of undefined bytes go at another place: who calls it says where.
     pub(crate) fn knows(&mut self, ptr: *const u8, len: u64) {
         self.unknown.knows(ptr as usize..ptr as usize + len as usize);
     }
@@ -347,6 +379,13 @@ pub unsafe extern "C" fn cbl_defines(ctx: *mut Ctx, ptr: *const u8, len: u64) {
     (*ctx).undefined.defines(ptr, len);
 }
 
+/// Before INITIALIZE fills the item `name` at `ptr`, `len` long: what it leaves out can be used from then on ([`Marks::pass_over`]).
+#[no_mangle]
+pub unsafe extern "C" fn cbl_passed_over(ctx: *mut Ctx, ptr: *const u8, len: u64, name: u32) {
+    let ctx = &mut *ctx;
+    ctx.undefined.marks.pass_over(ptr as usize..ptr as usize + len as usize, &ctx.meta.texts[name as usize]);
+}
+
 /// [MF] The item for the result of a function of the user, which is activated next: it has no value until the function gives it one
 /// (UCA081). `text` tells so.
 #[no_mangle]
@@ -354,16 +393,6 @@ pub unsafe extern "C" fn cbl_no_value(ctx: *mut Ctx, ptr: *const u8, len: u64, t
     let ctx = &mut *ctx;
     let text = ctx.text(text).to_string();
     ctx.undefined.mark_point(ptr, len, "UCA081", &text, false);
-}
-
-/// [MF] HOSTFD (HRCDRHCDIR8S): the marks of READ and ACCEPT ... FROM ENVIRONMENT in this range are
-/// forgotten; those of nothing filled since OPEN stay.
-#[no_mangle]
-pub unsafe extern "C" fn cbl_forget_reads(ctx: *mut Ctx, ptr: *const u8, len: u64) {
-    let ctx = &mut *ctx;
-    if !ctx.undefined.marks.is_empty() {
-        ctx.undefined.marks.forget_reads(ptr as usize..ptr as usize + len as usize);
-    }
 }
 
 /// [MF] HOSTFD (HRCDRHCDIR8S): `place` is an item of the record area of `file`, which is there only
@@ -440,6 +469,20 @@ pub unsafe extern "C" fn cbl_carry_take(ctx: *mut Ctx, ptr: *const u8, len: u64,
         Ok(t) => ctx.undefined.taken = t,
         Err(text) => ctx.fail(&text),
     }
+}
+
+/// Before the copy which FASTINIT of INITIALIZE makes from the FILLER items of the first element of a
+/// table to another element (`cobaltite_ir::undefined::first_element_copy`), of `len` bytes at `ptr`:
+/// takes their marks, also those of ACCEPT ... FROM ENVIRONMENT, which are not a use of the bytes: the
+/// copy puts them on the receiving item as they are (HRLHLHPDF90B).
+#[no_mangle]
+pub unsafe extern "C" fn cbl_first_element_take(ctx: *mut Ctx, ptr: *const u8, len: u64) {
+    let ctx = &mut *ctx;
+    ctx.undefined.taken = if ctx.undefined.marks.is_empty() {
+        Taken::default()
+    } else {
+        ctx.undefined.marks.kept(&(ptr as usize..ptr as usize + len as usize))
+    };
 }
 
 /// After that MOVE put them into the receiving item at `ptr`, `len` long, `justified` or not: it

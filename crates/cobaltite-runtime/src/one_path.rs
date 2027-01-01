@@ -442,7 +442,7 @@ fn without_locks(refused: &str) -> String {
 
 fn programs_differ(name: &str) -> String {
     format!(
-        "AUTOLOCK, FILESHARE, RM, MS, WRITELOCK, DETECTLOCK, RETRYLOCK or the LOCKING or LOCK MODE clause is not the same in the programs which have \
+        "AUTOLOCK, FILESHARE, RM, MS, WRITELOCK, DETECTLOCK or the LOCKING or LOCK MODE clause is not the same in the programs which have \
          the EXTERNAL file {name}, and no page tells by which of them its records are locked (HRLHLHPDF409, HRLHLHPDF209)"
     )
 }
@@ -1784,7 +1784,7 @@ mod tests {
         // LOCKING with MS and LOCK MODE are here as AUTOLOCK, see `sharing`.
         let all = [None, Some(Shares::Directive), Some(Shares::NoOther), Some(Shares::ReadOnly), Some(Shares::AllOther)];
         let keyed = KeyedLayout { is_relative: true, organization: Organization::Fixed, largest: 4, keys: Vec::new() };
-        let lock = RecordLocks { by: Locks::Automatic, is_multiple: false, on_write: false, detects: true, retries: false };
+        let lock = RecordLocks { by: Locks::Automatic, is_multiple: false, on_write: false, detects: true };
         // Each at the same time in a folder of its own, as an OPEN waits before it finds that it cannot have the file.
         let beside = |i: usize, theirs: Option<Shares>, is_settled: bool| {
             let mut policy = Policy::default();
@@ -1911,7 +1911,7 @@ mod tests {
         std::fs::create_dir_all(&folder).unwrap();
         let path = folder.join("data");
         std::fs::write(&path, b"").unwrap();
-        let locks = |by| RecordLocks { by, is_multiple: false, on_write: false, detects: true, retries: false };
+        let locks = |by| RecordLocks { by, is_multiple: false, on_write: false, detects: true };
         let by = |locks: &[RecordLocks]| {
             OnePath { is_told: true, shares: vec![Some(Shares::LockMode)], locks: locks.to_vec(), is_lines: false, policy: Policy::default() }
         };
@@ -1981,7 +1981,7 @@ mod tests {
         for own in 0..2 {
             let (names, told) = (names.clone(), told.clone());
             std::thread::spawn(move || {
-                let locks = RecordLocks { by: Locks::Manual, is_multiple: false, on_write: false, detects: true, retries: false };
+                let locks = RecordLocks { by: Locks::Manual, is_multiple: false, on_write: false, detects: true };
                 let rule = OnePath { is_told: true, shares: vec![Some(Shares::LockMode)], locks: vec![locks], is_lines: false, policy: Policy::default() };
                 let open = |path: &PathBuf| {
                     let Ok(Elsewhere::Free(lease)) = rule.take("F", path, OpenMode::Both, None, LAYOUT, false, None) else { panic!("{}", path.display()) };

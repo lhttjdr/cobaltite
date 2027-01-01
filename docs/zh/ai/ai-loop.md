@@ -16,7 +16,7 @@ AI 开发 COBOL 时把 `cobaltite` 当作反馈：改代码，然后读 `check -
 
 ![AI 开发闭环与增量索引](../../ai/ai-loop.svg)
 
-闭环：智能体修改项目，读取每个命令的退出码和 JSON，再查询图。`analyze --base` 只写出键与基础层不同的单元，并在 `changes.json` 中列出；键的组成见[单元、键与清单](graph-export/units.md#单元键与清单)。
+闭环：智能体修改项目，读取每个命令的退出码和 JSON，再查询图。`analyze --base` 只写出键与底层不同的单元，并在 `changes.json` 中列出；键的组成见[单元、键与清单](graph-export/units.md#单元键与清单)。
 
 **结论。** 闭环的每个操作在样例上都走通了：每次改动后，AI 都能拿到退出码、可解析的 JSON、ID/位置/复制链齐全的诊断、
 位置带复制链的覆盖率（解释执行、本机编译，以及经 JaCoCo 的 Java，用 `cobaltite coverage jacoco` 映回 COBOL 行），以及只
@@ -128,7 +128,7 @@ layout 中不一致的项、图的顶点和边、control 和 summary 档位是�
 每个阶段的两个档位都符合预期：control 是全量图去掉 REACHES 边（生成的项目 3499 行到 3013 行，486 条 REACHES；删除后 3434 到
 2957），summary 是裁到 234 行（生成的项目：24 个 Program、1 个 Routine、10 个 Copybook、2 个 FileDescription、2 个 File、
 5 个 Table、13 个 Column、11 个 Paragraph、41 个 CALL 语句，以及 52 条 CONTAINS、28 条 COPIES、2 条 ASSIGNED_TO、2 条 DEFINES、
-41 条 CALLS）。SQL005 的字面量 `EXECUTE IMMEDIATE`（`statement:SQL005//#6`）在每个阶段都有 `WRITES table:AUDIT_LOG` 和
+41 条 CALLS）。格式 30 中它有 240 行：11 个 Copybook（多了 `<builtin>/oracle/SQLCA.cpy`）和 33 条 COPIES，其中 5 条来自 `EXEC SQL INCLUDE SQLCA`。SQL005 的字面量 `EXECUTE IMMEDIATE`（`statement:SQL005//#6`）在每个阶段都有 `WRITES table:AUDIT_LOG` 和
 `READS column:AUDIT_LOG.SEQ_NO`，没有 `sql-dynamic`。
 
 每个阶段 `analyze --program` 给出的都是全量图中该程序单元的部分，不含其它单元：`--program ORD001` 为 662 行（`src/batch/ORD001.cbl`

@@ -626,7 +626,7 @@ impl<'a> Executes for Machine<'a> {
         self.check_known_at(&(at..at + length), &a.place.name)
     }
 
-    /// What CICS puts there is known and not undefined any more, and only that (`undefined::end_forgotten`).
+    /// What CICS puts there is known and not undefined any more, and only that.
     fn bytes_mut(&mut self, at: usize, length: usize) -> &mut [u8] {
         self.defines(&(at..at + length));
         &mut self.memory[at..at + length]

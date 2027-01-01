@@ -303,7 +303,7 @@
   | `LITVAL-SIZE`（HRCDRHCDIR47）、`PROTOTYPE`（HRCDRHCDIR7K）、`DEFAULTCALLS`（HRCDRHCDIR2M） | 後の `CALL`。`DEFAULTCALLS` は `PROCEDURE DIVISION` の見出しにも効く |
   | `RDW`（HRCDRHCDIR95） | 後の `FD` 記述 |
   | `KEYCHECK`（HRCDRHCDIR3Z） | 後の `SELECT` 句。ファイルを開く文の設定がその `SELECT` と違うときは拒否する。どちらが効くかを述べるページがないため |
-  | `RETRYLOCK`（HRCDRHCDIR5P） | 後の `READ` 文。一つのファイルにこれがある `READ` とない `READ` があるときは拒否する：まだ対応していない |
+  | `RETRYLOCK`（HRCDRHCDIR5P） | 後の `READ` 文。外側のプログラムが記述したファイルや、別のプログラムも記述する `EXTERNAL` ファイルでも同じ |
   | `REMAINDER`（HRCDRHCDIR96） | 後の `DIVIDE` 文。Server Express では最初のコード行より前だけ（cyadir） |
   | `SWITCH-TYPE`（HRCDRHCDIR6V） | 後の文。別の値のものの前と後ろの両方でスイッチを使うプログラムは拒否する：まだ対応していない |
 

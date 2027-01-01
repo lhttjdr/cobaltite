@@ -109,9 +109,8 @@ impl<'a> Machine<'a> {
 
     pub(crate) fn sort_table(&mut self, table: &Place, stride: usize, keys: &[SortKey]) -> Result1<()> {
         let range = self.range(table)?;
-        let mut all: Vec<Vec<u8>> = self.memory[range.clone()].chunks(stride).map(<[u8]>::to_vec).collect();
-        sorting::in_order(&mut all, keys).map_err(Problem::Text)?;
-        self.memory[range].copy_from_slice(&all.concat());
+        let from = sorting::table_in_order(&mut self.memory[range.clone()], stride, keys).map_err(Problem::Text)?;
+        self.undefined.reorder(range.start, stride, &from);
         Ok(())
     }
 

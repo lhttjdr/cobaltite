@@ -1018,7 +1018,8 @@ fn the_text_of_an_editor_is_read_as_its_settings_say_usr001_guid_69ac447d() {
 /// At a version of Micro Focus whose storage pages were not read (cobaltite_rules::storage_checked; 3.0 is not
 /// known), the backend gives no offsets and lengths, in the
 /// layouts and the declarations alike, and says why once, as `cobaltite layout` refuses such a version (T0415,
-/// T0425). The names, the rows of the records and the clauses stay. At 11.0, whose pages were read, they are there.
+/// T0425). The names, the rows of the records and the clauses stay. At 8.0 to 11.0, whose
+/// pages were read (10.0: orn0QZ4XgkL2ETAB_kfGIw), they are there.
 #[test]
 fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
     let b = CobaltiteBackend::new();
@@ -1037,12 +1038,17 @@ fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
     let at = |syntax: &str| ParserSettings { dialect: Dialect::Mf, syntax: syntax.to_string(), ..Default::default() };
     let r = b.parse_text("t.cbl", text.to_string(), &at("MF:VC-11.0")).unwrap();
 
-    let s = b.semantics(r.parse_id, &at("MF:VC-11.0")).unwrap();
-    assert_eq!(s.storage_unknown, None);
-    let rows: Vec<_> = s.layouts[0].rows.iter().map(|r| (r.name.as_str(), r.offset, r.size)).collect();
-    assert_eq!(rows, [("R", Some(0), Some(5)), ("A", Some(0), Some(3)), ("B", Some(3), Some(2))]);
-    assert!(s.definitions.iter().any(|d| d.layout.as_deref() == Some("offset 3, length 2")), "{:?}", s.definitions);
-    assert!(!s.messages.iter().any(|m| m.text.contains("storage rules")), "{:?}", s.messages);
+    for syntax in ["MF:VC-8.0", "MF:VC-9.0", "MF:VC-10.0", "MF:LEVEL-22", "MF:VC-11.0"] {
+        let s = b.semantics(r.parse_id, &at(syntax)).unwrap();
+        assert_eq!(s.storage_unknown, None, "{syntax}");
+        let rows: Vec<_> = s.layouts[0].rows.iter().map(|r| (r.name.as_str(), r.offset, r.size)).collect();
+        assert_eq!(rows, [("R", Some(0), Some(5)), ("A", Some(0), Some(3)), ("B", Some(3), Some(2))], "{syntax}");
+        assert!(s.definitions.iter().any(|d| d.layout.as_deref() == Some("offset 3, length 2")), "{syntax}: {:?}", s.definitions);
+        assert!(!s.messages.iter().any(|m| m.text.contains("storage rules")), "{syntax}: {:?}", s.messages);
+        let names = b.names(r.parse_id, &at(syntax)).unwrap();
+        assert!(names.definitions.iter().any(|d| d.layout.as_deref() == Some("offset 3, length 2")), "{syntax}");
+        assert!(!names.messages.iter().any(|m| m.text.contains("storage rules")), "{syntax}");
+    }
 
     let s = b.semantics(r.parse_id, &at("MF:VC-3.0")).unwrap();
     let why = s.storage_unknown.clone().expect("the storage rules of MF:VC-3.0 are not known");
@@ -1060,9 +1066,6 @@ fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
     let names = b.names(r.parse_id, &at("MF:VC-3.0")).unwrap();
     assert!(names.definitions.iter().any(|d| d.name == "B OF R") && names.definitions.iter().all(|d| d.layout.is_none()));
     assert_eq!(names.messages.iter().filter(|m| m.text.contains("storage rules")).count(), 1, "{:?}", names.messages);
-    let names = b.names(r.parse_id, &at("MF:VC-11.0")).unwrap();
-    assert!(names.definitions.iter().any(|d| d.layout.as_deref() == Some("offset 3, length 2")));
-    assert!(!names.messages.iter().any(|m| m.text.contains("storage rules")));
 }
 
 /// [MF] A class gets the data of a class in another file by WITH DATA (HRLHLHOOXT02; 11.3.2.1 of "OO Programming with Object

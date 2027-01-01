@@ -4,7 +4,7 @@
 
 本文是英文版 [`docs/ai/graph-export/units.md`](../../../ai/graph-export/units.md) 的翻译，以英文版为准。
 
-属于 [图导出：控制流与数据流的 JSON lines（格式 29）](README.md)。相关：[文档目录](../../README.md#文档目录)
+属于 [图导出：控制流与数据流的 JSON lines（格式 30）](README.md)。相关：[文档目录](../../README.md#文档目录)
 
 ## 单元、键与清单
 
@@ -54,7 +54,7 @@
 
 ```json
 {
-  "format": 29,
+  "format": 30,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -88,11 +88,11 @@
 
 单元条目的 `bad_bytes` 列出源文件及其包含的文件中不是该编码字符的字节，每一处为 `{"file", "line", "column", "text", "in"}`（`in` 为 `comment` 或 `program`），位置是其 U+FFFD 所在处；图中那里是 U+FFFD（[input.md](../../using/input/README.md#源程序的编码)）。
 
-单元条目的 `warnings` 列出读取中图所不显示的警告和错误，每条采用 `check --json` 给出的诊断的形式（[json.md](../../using/json.md)）：`severity`、`kind`、`id`、`text` 和 `position`；预处理问题带其语句的 `line` 和 `column`，而 `check --json` 不给出。`analyze` 也把它所解析的单元的警告输出到标准错误（使用 `--base` 时，从基础层复用的单元在 manifest 中保留其警告，不再输出）：
+单元条目的 `warnings` 列出读取中图所不显示的警告和错误，每条采用 `check --json` 给出的诊断的形式（[json.md](../../using/json.md)）：`severity`、`kind`、`id`、`text` 和 `position`；预处理问题带其语句的 `line` 和 `column`，而 `check --json` 不给出。`analyze` 也把它所解析的单元的警告输出到标准错误（使用 `--base` 时，从底层复用的单元在 manifest 中保留其警告，不再输出）：
 
 - 因换行符而被接受的、没有手册规定的行为的点 `USR001` 或 `USR002`：`{"severity": "warning", "kind": "unspecified", "id", "name", "class", "level", "source", "text", "position"}`；
 - 其所在行后面还有文本的单独 CR：`{"severity": "warning", "kind": "source", "id": "check.source.lone-cr", "text", "position"}`；
-- 预处理的问题，如缺失或被拒绝的 copybook：`{"severity": "warning", "kind": "preprocessing", "id": "check.preprocessing.problem", "text", "position"}`。`id` 是 `check --json` 给出的代码，`text` 是它的消息。对于没有带入 copybook 的 COPY 语句（缺失或被拒绝，图中为 `found: false`），`position` 的 `file`、`line`、`column` 就是其 `COPIES` 边的位置，紧挨着它的 `copybook:?<NAME>` 顶点（[顶点](README.md#顶点)）。不做预处理的文件（`expand = false`）对其中所有的 COPY、REPLACE 和 EXEC SQL INCLUDE 语句只有一条这样的警告，带有第一条语句的文本和 `position` 以及其余语句的数量；每条 COPY 语句仍有自己的 `COPIES` 边和顶点。
+- 预处理的问题，如缺失或被拒绝的 copybook：`{"severity": "warning", "kind": "preprocessing", "id": "check.preprocessing.problem", "text", "position"}`。`id` 是 `check --json` 给出的代码，`text` 是它的消息。对于没有带入 copybook 的语句（`COPY`、`EXEC SQL INCLUDE`、`-INC` 或 `++INCLUDE`，copybook 缺失或被拒绝，图中为 `found: false`），`position` 的 `file`、`line`、`column` 就是其 `COPIES` 边或 [`unplaced_copies`](#没有边的复制语句) 中那一项的位置，紧挨着它的 `copybook:?<NAME>` 顶点（[顶点](README.md#顶点)）。不做预处理的文件（`expand = false`）对其中所有的 COPY、REPLACE 和 EXEC SQL INCLUDE 语句只有一条这样的警告，带有第一条语句的文本和 `position` 以及其余语句的数量；除 REPLACE 外，每条语句仍有自己的 `COPIES` 边。
 - 解析器的消息，如不支持的行：`{"severity", "kind": "syntax", "id", "text", "position"}`，`id` 为 `check.syntax.warning`；源程序无法解析时 `severity` 为 `error`，`id` 为 `check.syntax.error`；
 - 使用 `strict` 时，方言没有的词：`{"severity": "error", "kind": "dialect", "id": "check.dialect.strict", "text", "position"}`。程序的图照常输出；
 - 分析程序时被接受的、没有手册规定的行为的其他点：`kind` 为 `unspecified`，形式与换行符的相同，只有 `file`。
@@ -113,13 +113,27 @@
 - `graph.ndjson.gz`（`--compress none` 时为 `graph.ndjson`）：以上全部合成一个文件，顶点在前，供导入器使用。不用 `.jsonl`：ArcadeDB 把以 `.jsonl` 结尾的文件当作它自己的导出格式，而不是 Neo4j 的；
 - `schema.sql`：类型和 `id` 上的唯一索引（[导入](arcadedb.md#导入-arcadedb)）。
 
+### 没有边的复制语句
+
+**单元条目的 `unplaced_copies` 列出复制 copybook（`COPY`、`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE`）却没有 `COPIES` 边的语句，因为它们属于哪个程序只能靠猜。** 没有这种语句时不写这一项。它和边合起来包含源文件里的每一条这种语句，各个 `--level` 都一样，用不用 `expand = false` 也一样：它们是在源文件的文本里查找的，与解析器如何理解无关。
+
+```json
+{"form": "COPY", "book": "copybook:copy/PAR.cpy", "position": {"file": "src/BRK.cbl", "line": 17, "column": 12, "end_line": 17, "end_column": 20, "copy": []}}
+```
+
+- `form` 与边的相同；`book` 是 [`Copybook`](README.md#顶点) 顶点具有或应有的 id（没找到的为 `copybook:?<NAME>`）；`position` 的形式与 `warnings` 里的相同。
+- 其中有源文件无法继续读取的位置之后的语句，以及没有程序或完全无法读取的源文件的全部语句。如 `errors` 所说被整个拒绝的源文件没有这一项：它什么也没有读。
+- 对 `kept` 里的程序（[不完整的单元](#不完整的单元)）带有 `program`：该程序的边属于写底层时的文本，而这里是现在的源程序里的语句。
+- 没有别的原因能解释该项时，`reason` 为 `not placed`：源文件已解析到末尾，而语句仍不在任何程序里。这是 Cobaltite 的错误。
+- 从底层重用的单元保留它的列表。
+
 ### 不完整的单元
 
 **带 `"incomplete": true` 的单元没有其文件的全部程序：源程序无法解析到结尾，或被拒绝，原因在 `errors` 中；或者它是无法单独读取的 copybook，见 `warnings`。** 完整单元的条目没有 `incomplete`。
 
 - 单元有出错位置之前的程序，该位置在 `warnings` 中。之后的程序缺失。被拒绝的源程序没有任何程序。
 - 单元的 `cut` 列出被该错误截断的程序，如 `["program:B"]`，图中每个这样的程序带 `cut: true`：出错位置之后的语句、调用和数据都缺失。它是读到的最后一个程序，以及其中的最后一个嵌套程序，只要没有读到其 END PROGRAM；没有 END PROGRAM 就无法判断程序是否完整，所以也列出。不要根据被截断的程序断定某项没有被使用或调用。
-- 不要把那里缺失的程序当作已删除。在上层中，底层有而源程序现在给不出、或只给出截断部分的程序保持底层中的样子，包括其顶点、边和对它的调用。在底层中也被截断的程序和新的程序取自现在的源程序，并标为截断。单元的 `kept` 列出这些程序，如 `["program:B"]`；它们的行号是写底层时的源程序的行号。现在在另一个单元中的程序是移到了那里，不保留。
+- 不要把那里缺失的程序当作已删除。在上层中，底层有而源程序现在给不出、或只给出截断部分的程序保持底层中的样子，包括其顶点、边和对它的调用。在底层中也被截断的程序和新的程序取自现在的源程序，并标为截断。单元的 `kept` 列出这些程序，如 `["program:B"]`；它们的行号是写底层时的源程序的行号。现在的源程序在这种程序里复制什么，见 [`unplaced_copies`](#没有边的复制语句)。现在在另一个单元中的程序是移到了那里，不保留。
 - `changes.json` 中该单元也带 `"incomplete": true`。
 - `analyze` 仍以状态 0 结束，并在标准错误上输出该错误。请修正源程序或 `cobaltite.toml` 中的设置，直到 `cobaltite check` 能解析它：单元就重新完整。
 

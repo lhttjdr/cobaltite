@@ -264,6 +264,38 @@ HELLO.....
 - **`STOP RUN` looks at it too**, as `RETURN-CODE` is the status of the run. `MOVE 0 TO RETURN-CODE`, or the next `CALL` of such a routine, gives it a new value.
 - **The status** is 0 or two bytes, a file status: 12592 (1/0) at the end of the file, 14605 (9/013) for a missing file, 14657 (9/065) if another one has the file. For other failures no page has the number: `IF RETURN-CODE NOT = 0` runs, a look at the number is `UCA053`.
 - **After flags 128** the buffer has what it had before the call. Remove a setting for `UCA052`, which is no longer a point: with it the command stops and says so.
+- **`check`, `lint` and `analyze` know that after flags 128 the buffer is unchanged.** The flags have to be the literal `X"80"`.
+  - **A buffer which is read without a value** is `DAT003` at the use (`BUFFER is used, but never given a value`): in `check` info with exit status 0, in `lint` a warning with exit status 1. So also where it is read before the `CALL`, instead of `DAT002`.
+  - **Through a program which passes its parameter on to the buffer,** `DAT003` is at the use in the caller.
+  - **The graph** has no `USES` edge from the `CALL` to the buffer or to that parameter.
+  - **To have no remark,** give the buffer a value, as `VALUE SPACES`.
+  - **Flags in an item or in a level-78 constant:** the `CALL` counts as writing the buffer.
+  - **`BY CONTENT` with flags `X"80"`:** a buffer has no `CAL002`; a `file-offset` has one, as the size which it receives is lost.
+
+  ```cobol
+  identification division.
+  program-id. SIZE.
+  data division.
+  working-storage section.
+  01 file-handle pic x(4) comp-5 value 0.
+  01 file-offset pic x(8) comp-x value 0.
+  01 byte-count pic x(4) comp-x value 0.
+  01 buffer pic x(5).
+  procedure division.
+      call "CBL_READ_FILE" using file-handle file-offset byte-count x"80" buffer
+      display buffer
+      stop run.
+  ```
+
+  ```
+  cobaltite check --format FREE --dialect MF SIZE.cbl
+  ```
+
+  ```
+  SIZE.cbl:11:13: remark: BUFFER is used, but never given a value [DAT003]
+  ```
+
+  With `01 buffer pic x(5) value spaces.` the command prints nothing and exits 0.
 - **With `--input`** a file which the description does not name ends the run, unless it has `other-files = "environment"`.
 - **Not yet:** a file in a library (`.lbr`), and the locks on bytes (`CBL_GET_RECORD_LOCK` and the two others).
 - **Two runs** have a file together only if both read it with deny-mode 1 or 3. Where the deny-modes would allow more, the second run is refused, and it says so.

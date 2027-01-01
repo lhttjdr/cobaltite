@@ -8,6 +8,9 @@
 //! a queue manager in crates/cobaltite-description/tests/mq.rs.
 
 mod native;
+#[cfg(all(feature = "mq", target_os = "linux"))]
+mod parallel;
+mod selection;
 
 use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
@@ -484,9 +487,8 @@ fn returning_of_a_call_uca040_hrlhlhpdf804_p201() {
     assert!(messages.contains("not supported: INTS after RETURNING of CALL \"MQCONN\", a routine of the run-time system") && messages.contains("(UCA040 unspecified.calls."), "{messages}");
 }
 
-/// [IBM] MQ answers a CALL whose argument is a part of a record which READ gave shorter: how much of the rest it uses is not known here, so the
-/// CALL ends the run where that is undefined (Language Reference of Enterprise COBOL 6.4, pp. 320, 429). With the rest filled, as
-/// docs/using/other-results.md has it, the CALL is made (MQCONN, IBM MQ 9.4 q101760_).
+/// [IBM] MQCONN uses the 48 bytes of QMgrName and not what is behind them in the record, which READ of a shorter one left undefined (IBM MQ 9.4
+/// q101760_; Language Reference of Enterprise COBOL 6.4, p. 429). So the CALL is made, also without a value there (MQI-040).
 #[cfg(all(feature = "mq", target_os = "linux"))]
 #[test]
 #[ignore = "needs an IBM MQ queue manager: set COBALTITE_MQ, see tools/mq-test.sh"]
@@ -503,7 +505,8 @@ fn rest_of_a_shorter_record_p320_q101760_() {
         ))
     };
     let env = qm_env(&server, &lib);
-    for (fill, expected) in [("CONTINUE", ""), ("MOVE SPACES TO R2", "CONNECTED\n")] {
+    // MQCONN uses the 48 bytes of QMgrName and not what is behind them (MQI-040).
+    for (fill, expected) in [("CONTINUE", "CONNECTED\n"), ("MOVE SPACES TO R2", "CONNECTED\n")] {
         p.write("t.cbl", &program(fill));
         let mut all = vec![p.command(&["run", "--dialect", "IBM", "--input", "in.toml", "t.cbl"]).envs(env.iter().copied()).output().unwrap()];
         if let Ok(options) = native::options() {
@@ -512,8 +515,7 @@ fn rest_of_a_shorter_record_p320_q101760_() {
             all.push(Command::new(p.0.join("h")).env("COBALTITE_INPUT", p.0.join("in.toml")).current_dir(&p.0).stdin(Stdio::null()).envs(env.iter().copied()).output().unwrap());
         }
         for (code, out, messages) in all.into_iter().map(shown) {
-            assert_eq!((code == 0, out.as_str()), (!expected.is_empty(), expected), "{messages}");
-            assert!(code == 0 || messages.contains("what is after QM in its record can be used by \"MQCONN\", which is no program of the run"), "{messages}");
+            assert_eq!((code, out.as_str()), (0, expected), "{messages}");
         }
     }
 }
@@ -838,4 +840,265 @@ fn arguments_are_looked_for_only_while_some_bytes_are_not_known_q101830_() {
         assert!(code != 0 && out == "BEFORE\n" && messages.contains("a subscript of RCS is 0"), "{code} {out} {messages}");
         assert_eq!(messages.contains("CALL 'MQGET': a subscript"), is_of_the_call, "{messages}");
     }
+}
+
+// -- the bytes which a call uses (design/mqi.md) ------------------------------
+
+/// A program of `tests/mq/cases.txt`.
+struct Case {
+    title: String,
+    stops: bool,
+    dialect: String,
+    arguments: Vec<String>,
+    /// What the description has besides `[mq]`, and whether it has that.
+    input: String,
+    has_mq: bool,
+    source: String,
+    out: String,
+    told: Option<String>,
+}
+
+impl Case {
+    fn id(&self) -> &str {
+        self.title.split(' ').next().unwrap()
+    }
+}
+
+fn mq_cases() -> Vec<Case> {
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/mq/cases.txt")).unwrap().replace("\r\n", "\n");
+    let (_, text) = text.split_once("=== FRAME\n").unwrap();
+    let mut parts = text.split("=== ");
+    let frame = parts.next().unwrap();
+    parts
+        .map(|case| {
+            let (title, rest) = case.split_once('\n').unwrap();
+            let (before, after) = rest.split_once("--- out\n").unwrap();
+            let mut c = Case { title: title.into(), stops: false, dialect: "MF".into(), arguments: Vec::new(), input: String::new(), has_mq: true, source: String::new(), out: String::new(), told: None };
+            let (mut data, mut linkage, mut lines, mut other) = (String::new(), String::new(), String::new(), "");
+            // The part to which the lines without `--- ` belong.
+            let mut part = "";
+            for line in before.lines() {
+                let Some(fact) = line.strip_prefix("--- ") else {
+                    let into = match part {
+                        "data" => &mut data,
+                        "linkage" => &mut linkage,
+                        "do" => &mut lines,
+                        "program" => &mut c.source,
+                        _ => panic!("{title}: {line}"),
+                    };
+                    *into += &format!("{line}\n");
+                    continue;
+                };
+                let (what, value) = fact.split_once(' ').unwrap_or((fact, ""));
+                match what {
+                    "status" => c.stops = value == "stops",
+                    "dialect" => c.dialect = value.into(),
+                    "args" => c.arguments = value.split(' ').map(str::to_string).collect(),
+                    "input" => c.input = value.replace("\\n", "\n") + "\n",
+                    "without" => c.has_mq = false,
+                    // A program which is called with the arguments of an MQPUT, and makes it with them.
+                    "other" => other = PUTS,
+                    _ => part = what,
+                }
+            }
+            if c.source.is_empty() {
+                let filled = frame.replace("{data}\n", &data).replace("{linkage}\n", &linkage).replace("{do}\n", &lines);
+                c.source = if other.is_empty() { filled } else { format!("{filled}end program T.\n{other}") };
+            }
+            for line in after.lines() {
+                match line.strip_prefix("--- told ") {
+                    Some(told) => c.told = Some(told.into()),
+                    None => c.out += &format!("{line}\n"),
+                }
+            }
+            c
+        })
+        .collect()
+}
+
+const PUTS: &str = "identification division.
+program-id. PUTS.
+data division.
+linkage section.
+01 h pic s9(9) binary.
+01 o pic s9(9) binary.
+01 md.
+    copy cmqmdl.
+01 pmo.
+    copy cmqpmol.
+01 l pic s9(9) binary.
+01 buf pic x(20).
+01 cc pic s9(9) binary.
+01 rc pic s9(9) binary.
+procedure division using h o md pmo l buf cc rc.
+    call 'MQPUT' using h o md pmo l buf cc rc
+    goback.
+end program PUTS.
+";
+
+/// Each row of `design/cases/mqi.tsv` which names `calls_ask_only_for_the_bytes_which_they_use` has its programs, and the other way round.
+#[test]
+fn rows_of_the_mqi_have_their_programs() {
+    let table = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../design/cases/mqi.tsv")).unwrap().replace("\r\n", "\n");
+    let selection = selection::Selection::given();
+    let rows: Vec<&str> = table.lines().filter(|l| l.contains("mq_mode.rs::calls_ask_only_for_the_bytes_which_they_use")).map(|l| l.split('\t').next().unwrap()).filter(|id| selection.has(id)).collect();
+    let mut ids: Vec<String> = mq_cases().iter().map(|c| c.id().trim_end_matches(|c: char| c.is_ascii_lowercase()).to_string()).filter(|id| selection.has(id)).collect();
+    ids.dedup();
+    assert_eq!(ids, rows);
+}
+
+/// The rows of `design/cases/mqi.tsv`: a CALL of the MQI asks for the bytes which its page tells the program to fill and for no others, and only what
+/// the client writes is known afterwards (IBM MQ 9.4 Developing Applications Reference, the pages of the rows). Run and compiled, with the client of
+/// `tests/mq/client.c` in the place of that of IBM MQ.
+#[cfg(all(feature = "mq", target_os = "linux"))]
+#[test]
+fn calls_ask_only_for_the_bytes_which_they_use_p339_p391_p444_p464_p689_p846_() {
+    let client = Place::new("stand-in");
+    let made = Command::new("cc").args(["-shared", "-fPIC", "-o"]).arg(client.0.join("libmqic_r.so")).arg(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/mq/client.c")).output().expect("cc has to be on the PATH");
+    assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+    let options = native::options();
+    if let Err(why) = options {
+        eprintln!("Skipped: compiled programs: {why}.");
+    }
+    let cases = selection::selected(mq_cases(), |c| c.id());
+    let wrong: Vec<String> = parallel::each(&cases, || (), |_, case| {
+        let p = Place::new(case.id());
+        p.write("unix.toml", &format!("format = 1\nname = \"unix\"\nextends = [\"{}\"]\nplatform = \"unix\"\n", case.dialect));
+        // A part of the description is a table of its own, so it stands behind the keys.
+        let (keys, tables) = if case.input.starts_with("[[") { ("", case.input.as_str()) } else { (case.input.as_str(), "") };
+        let mq = if case.has_mq { "[mq]\nmode = \"ibm-mq\"\n" } else { "" };
+        p.write("in.toml", &format!("format = 1\nenvironment = {{ NOPE_X = false }}\n{keys}{mq}{tables}"));
+        // A line of directives has its $ in column 7.
+        p.write("t.cbl", &fixed(&case.source).replace("       $", "      $"));
+        let arguments = |command: &str| [vec![command.to_string()], ["--preprocess", "--dialect", &case.dialect, "--rules", "unix.toml"].map(String::from).to_vec(), case.arguments.clone()].concat();
+        let env = |c: &mut Command| {
+            c.env("LD_LIBRARY_PATH", &client.0).env_remove("NOPE_X");
+        };
+        let differs = |way: &str, (code, out, messages): (i32, String, String)| {
+            let is_told = case.told.as_ref().is_none_or(|t| messages.contains(t.as_str()));
+            let is_other = (code == 0) == case.stops || out.trim_end() != case.out.trim_end() || !is_told;
+            is_other.then(|| format!("{way}: {code}\n{out}{messages}"))
+        };
+        let run: Vec<String> = arguments("run");
+        let mut c = p.command(&run.iter().map(String::as_str).collect::<Vec<_>>());
+        c.args(["--input", "in.toml", "t.cbl"]);
+        env(&mut c);
+        let mut all: Vec<String> = differs("run", shown(c.output().unwrap())).into_iter().collect();
+        if let Ok(options) = options {
+            let compile = arguments("compile");
+            let made = p.command(&compile.iter().map(String::as_str).collect::<Vec<_>>()).args(options).args(["t.cbl", "-o", "t"]).output().unwrap();
+            if made.status.success() {
+                let mut c = Command::new(p.0.join("t"));
+                c.env("COBALTITE_INPUT", p.0.join("in.toml")).current_dir(&p.0).stdin(Stdio::null());
+                env(&mut c);
+                all.extend(differs("compiled", shown(c.output().unwrap())));
+            } else {
+                all.push(format!("compile: {}", String::from_utf8_lossy(&made.stderr)));
+            }
+        }
+        std::fs::remove_dir_all(&p.0).unwrap();
+        (!all.is_empty()).then(|| format!("{}\n{}", case.title, all.join("\n")))
+    })
+    .into_iter()
+    .flatten()
+    .collect();
+    assert!(wrong.is_empty(), "{} of {} cases differ:\n{}", wrong.len(), cases.len(), wrong.join("\n\n"));
+}
+
+/// MQI-045: the example of docs/execution/communication.md, "The bytes which a call uses", in three languages, what the page says to write, and a
+/// connection which fails (IBM MQ 9.4 Developing Applications Reference, p. 638, 667, 668).
+#[cfg(all(feature = "mq", target_os = "linux"))]
+#[test]
+fn the_example_of_the_guide_p638_p667_p668_() {
+    let docs = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs"));
+    let headings = [("", "The bytes which a call uses"), ("zh/", "调用使用的字节"), ("ja/", "呼び出しが使うバイト")];
+    let parts = headings.map(|(folder, heading)| {
+        let page = std::fs::read_to_string(docs.join(folder).join("execution/communication.md")).unwrap().replace("\r\n", "\n");
+        page.split_once(&format!("### {heading}\n")).unwrap().1.split_once("\n### ").unwrap().0.to_string()
+    });
+    let programs = parts.each_ref().map(|p| p.split_once("```cobol\n").unwrap().1.split_once("```").unwrap().0.to_string());
+    assert!(programs.iter().all(|b| *b == programs[0]));
+    let (shown_first, stops) = (format!("{:<20}|", "HELLO"), "BUF is used, but what is in it is not known");
+    let of_hconn = "H is used, but what is in it is not known, as it comes from CALL 'MQCONN', which failed";
+    for text in [&*shown_first, stops, of_hconn, "MOVE SPACES TO BUF", "MOVE 0 TO H", "cobaltite run --preprocess --dialect MF --input mq.toml REPLY.cbl"] {
+        assert!(parts.iter().all(|p| p.contains(&format!("`{text}`"))), "{text}");
+    }
+    let client = Place::new("guide-client");
+    let made = Command::new("cc").args(["-shared", "-fPIC", "-o"]).arg(client.0.join("libmqic_r.so")).arg(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/mq/client.c")).output().expect("cc has to be on the PATH");
+    assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+    let changed = |a: &str, b: &str| {
+        assert!(programs[0].contains(a), "{a}");
+        programs[0].replace(a, b)
+    };
+    let get = "           CALL 'MQGET'";
+    let check = "           IF CC = 2 DISPLAY 'NO CONNECTION ' RC STOP RUN END-IF\n";
+    let fails = |then: &str| changed("'QM1'", "'BAD'").replace(check, then);
+    for (name, source, lines, told) in [
+        ("page", programs[0].clone(), format!("{shown_first}\n"), Some(stops)),
+        ("spaces", changed(get, &format!("           MOVE SPACES TO BUF\n{get}")), format!("{shown_first}\n{:<100}\n", "HELLO"), None),
+        ("failed", changed("'QM1'", "'BAD'"), "NO CONNECTION +000002059\n".into(), None),
+        ("hconn", fails("           DISPLAY H\n           STOP RUN.\n"), String::new(), Some(of_hconn)),
+        ("zero", fails("           MOVE 0 TO H\n           DISPLAY H\n           STOP RUN.\n"), "+000000000\n".into(), None),
+    ] {
+        let p = Place::new(&format!("guide-{name}"));
+        p.write("in.toml", MQ);
+        p.write("reply.cbl", &source);
+        let (code, out, messages) = run_both(&p, &["reply.cbl"], &[("LD_LIBRARY_PATH", client.0.as_os_str())]);
+        assert_eq!((code == 0, out.as_str()), (told.is_none(), lines.as_str()), "{name}: {messages}");
+        assert!(told.is_none_or(|t| messages.contains(t)), "{name}: {messages}");
+    }
+}
+
+/// MQI-044: what the client of IBM MQ writes, and what it leaves as it was, which the pages tell and `tests/mq/client.c` only repeats: MQGET with
+/// 2033 and 2080, MQINQ with elements left over, with 2008 and with 2022, and MQPUT with 2030 (IBM MQ 9.4 Developing Applications Reference, p. 667, 689,
+/// 690, 846). Each program shows what has a value, and stops at what has none (but for the integers left over, which have one).
+#[cfg(all(feature = "mq", target_os = "linux"))]
+#[test]
+#[ignore = "needs an IBM MQ queue manager: set COBALTITE_MQ, see tools/mq-test.sh"]
+fn what_the_client_of_ibm_mq_writes_p667_p689_p846_() {
+    let (server, name, lib) = queue_manager();
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/mq/cases.txt")).unwrap().replace("\r\n", "\n");
+    let frame = text.split_once("=== FRAME\n").unwrap().1.split_once("=== ").unwrap().0;
+    let put = "    move 'HELLO' to buf move 5 to l perform put-it\n    move nk(1:20) to buf\n";
+    let array = "01 selg.\n   05 sel pic s9(9) binary occurs 2.\n01 sc pic s9(9) binary value 2.\n01 iag.\n   05 ia pic s9(9) binary occurs 3.\n01 ic pic s9(9) binary value 1.\n01 cl pic s9(9) binary value 48.\n01 ca pic x(60).\n";
+    // MQIA_CURRENT_Q_DEPTH and MQCA_Q_NAME.
+    let inquire = |counts: &str| format!("    move 3 to sel(1) move 2016 to sel(2)\n    move nk(1:12) to iag move nk(1:60) to ca\n    {counts}\n    call 'MQINQ' using h o sc selg ic iag cl ca cc rc\n    perform codes\n");
+    let not_known = |item: &str| format!("{item} is used, but what is in it is not known");
+    let programs = [
+        ("2033", "", "    move nk(1:20) to buf move nk(1:4) to dg\n    move nk(1:48) to mqmd-replytoq\n    move 20 to l perform get-it\n    move d to n\n".to_string(), " 2 2033\n".to_string(), not_known("D")),
+        ("2033-reply", "", "    move nk(1:48) to mqmd-replytoq\n    move 20 to l perform get-it\n    display mqmd-replytoq\n".into(), " 2 2033\n".into(), not_known("MQMD-REPLYTOQ")),
+        ("2033-buffer", "", "    move nk(1:20) to buf\n    move 20 to l perform get-it\n    display buf(1:1)\n".into(), " 2 2033\n".into(), not_known("BUF")),
+        // "The excess elements are unchanged" (p. 689), but the client writes 0 into them (9.4.5.1, measured): so they have a value.
+        ("excess", array, format!("{}    display '[' ca(1:14) ']'\n    move ia(1) to n display n\n    move ia(2) to n display 'second' n\n    move ia(3) to n display 'third' n\n", inquire("move 3 to ic move 60 to cl")), " 0 0000\n[CBL.MQPK.QUEUE]\n     0\nsecond     0\nthird     0\n".into(), String::new()),
+        ("excess-characters", array, format!("{}    display '[' ca(1:14) ']'\n    display '49 [' ca(49:12) ']'\n", inquire("move 3 to ic move 60 to cl")), " 0 0000\n[CBL.MQPK.QUEUE]\n".into(), not_known("CA")),
+        ("2008", array, format!("{}    move ia(1) to n display n\n    display ca(41:1)\n", inquire("move 40 to cl")), " 1 2008\n     0\n".into(), not_known("CA")),
+        ("2022", array, format!("{}    move ia(2) to n\n", inquire("move 20 to sel(2) move 0 to cl")), " 1 2022\n".into(), not_known("IA")),
+        ("2030", "", "    move nk(1:48) to pmo(33:48)\n    move 11 to l perform put-it\n    display mqpmo-resolvedqname\n".into(), " 2 2030\n".into(), not_known("MQPMO-RESOLVEDQNAME")),
+        // The last one, as the message stays in the queue.
+        ("2080", "", format!("{put} move 3 to l perform get-it\n    move d to n display n ' ' buf(1:3)\n    display buf(4:1)\n"), " 0 0000\n 1 2080\n     5 HEL\n".into(), not_known("BUF")),
+    ];
+    let mut wrong = Vec::new();
+    for (what, data, lines, shown_first, told) in programs {
+        let p = Place::new(&format!("ibm-{what}"));
+        p.write("unix.toml", "format = 1\nname = \"unix\"\nextends = [\"MF\"]\nplatform = \"unix\"\n");
+        p.write("in.toml", MQ);
+        // MQOO_INPUT_AS_Q_DEF, MQOO_OUTPUT and MQOO_INQUIRE.
+        let source = frame.replace("{data}\n", data).replace("{linkage}\n", "").replace("{do}\n", &lines).replace("value 'QM'", &format!("value '{name}'")).replace("binary value 17.", "binary value 49.");
+        let queue = if what == "2030" { "CBL.MQPS.QUEUE" } else { "CBL.MQPK.QUEUE" };
+        let source = source.replace("    call 'MQOPEN' using h od", &format!("    move '{queue}' to mqod-objectname\n    call 'MQOPEN' using h od"));
+        p.write("t.cbl", &fixed(&source));
+        let env = qm_env(&server, &lib);
+        let mut all = vec![p.command(&["run", "--preprocess", "--dialect", "MF", "--rules", "unix.toml", "--input", "in.toml", "t.cbl"]).envs(env.iter().copied()).output().unwrap()];
+        if let Ok(options) = native::options() {
+            let made = p.command(&["compile", "--preprocess", "--dialect", "MF", "--rules", "unix.toml"]).args(options).args(["t.cbl", "-o", "t"]).output().unwrap();
+            assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+            all.push(Command::new(p.0.join("t")).env("COBALTITE_INPUT", p.0.join("in.toml")).current_dir(&p.0).stdin(Stdio::null()).envs(env.iter().copied()).output().unwrap());
+        }
+        for (code, out, messages) in all.into_iter().map(shown) {
+            if (code == 0) != told.is_empty() || out != shown_first || !messages.contains(&told) {
+                wrong.push(format!("{what}: {code}\n{out}{messages}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }

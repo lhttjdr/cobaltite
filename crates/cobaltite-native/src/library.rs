@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use cobaltite_rules::libraries::{answered, executed, leads, Does, Executed, Usage};
 use cobaltite_rules::unspecified::{registry, Policy};
 use cobaltite_runtime::byte_files::{self, Caller, Located, Status};
-use cobaltite_runtime::library::{execute, At};
+use cobaltite_runtime::library::{execute, puts_back, At};
 use cobaltite_runtime::files::os_path_of;
 use cobaltite_runtime::memory::{self, Asked};
 use cobaltite_runtime::outside::os_name;
@@ -95,8 +95,8 @@ pub unsafe extern "C" fn cbl_library_is(ctx: &mut Ctx, caller: u32, call: u32, n
 
 /// Whether a CALL in program `caller` of the name in an item, or of a literal which is given as one, is one of a routine which is
 /// executed, as `calls_routine` of the interpreter: no program and no entry point has the name, and it is a routine of the library
-/// which no answer of `[[calls]]` is before, of the unit tests, of SQLLIB if the program is one of Pro*COBOL (`is_oracle`), or one
-/// of DL/I where it is executed (design/dli.md, "Which call it holds for"). Such a routine asks itself for the bytes which it reads.
+/// which no answer of `[[calls]]` is before, of the unit tests, of SQLLIB if the program is one of Pro*COBOL (`is_oracle`), one
+/// of DL/I where it is executed (design/dli.md, "Which call it holds for"), or one of the MQI which the run makes (design/mqi.md). Such a routine asks itself for the bytes which it reads.
 /// What is wrong with the name is told where the CALL looks for it.
 ///
 /// # Safety
@@ -111,7 +111,7 @@ pub unsafe extern "C" fn cbl_calls_routine(ctx: &mut Ctx, caller: u32, name: *co
     let Some(name) = ctx.name_if_read(bytes(name, len), from.library) else { return false };
     let is_routine = match executed(from.library, &name) {
         Some(_) => !ctx.is_described(caller, &name),
-        None => answered(&name).is_some() && (cobaltite_runtime::unit_test::routine(&name).is_some() || is_oracle) || ctx.asks_for_dli(&name),
+        None => answered(&name).is_some() && (cobaltite_runtime::unit_test::routine(&name).is_some() || is_oracle) || ctx.asks_for_dli(&name) || ctx.asks_for_mq(&name),
     };
     // The CALL settles the reading of a name without quotation marks, or ends the run, before anything asks for its arguments.
     let wanted = cobaltite_runtime::letters::Wanted { name: &name, in_capitals: None, by: cobaltite_runtime::programs::By::Call, is_dynamic };
@@ -190,7 +190,13 @@ pub unsafe extern "C" fn cbl_library_call(
         Err(text) => ctx.fail(&text),
     };
     let (start, size) = ((at[changed.which].start + changed.start) as *mut u8, changed.bytes.len() as u64);
-    ctx.undefined.defines(start, size);
+    match puts_back(e) {
+        true => {
+            ctx.undefined.knows(start, size);
+            ctx.undefined.put_back(start, bytes(start, size), &changed.bytes);
+        }
+        false => ctx.undefined.defines(start, size),
+    }
     bytes_mut(start, size).copy_from_slice(&changed.bytes);
     // The status, which is always 0 (HRCLRHCALL18).
     if status.is_null() || is_code && !e.sets_return_code {

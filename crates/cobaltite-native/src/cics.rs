@@ -406,6 +406,7 @@ impl Ctx {
                 return Err(Problem::Text(given::cannot_set(name, item_name)));
             }
             let kind = self.meta.kinds[kind as usize].clone();
+            // Undefined ones lost their marks before the LINK, as it is within the COMMAREA (`undefined::call_forgotten_before`).
             self.undefined.knows(range.start as *const u8, range.len() as u64);
             // SAFETY: it is within the COMMAREA.
             let target = unsafe { bytes_mut(range.start as *mut u8, range.len() as u64) };
@@ -785,7 +786,7 @@ impl Executes for Run<'_> {
     }
 
     fn bytes_mut(&mut self, at: usize, length: usize) -> &mut [u8] {
-        // What CICS puts there is not undefined any more, and only that (`undefined::end_forgotten`).
+        // What CICS puts there is not undefined any more, and only that.
         self.ctx_mut().undefined.defines(at as *const u8, length as u64);
         // SAFETY: as `bytes`.
         unsafe { bytes_mut(at as *mut u8, length as u64) }

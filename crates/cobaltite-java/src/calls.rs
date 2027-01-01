@@ -8,7 +8,7 @@
 //! called again before it came back.
 
 use cobaltite_description::services::{no_address, no_call};
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
@@ -98,6 +98,10 @@ pub(crate) struct World<'a> {
     pub run: Vec<crate::run_unit::RunRules>,
     /// [MF] The programs which keep where they were left, see `find_told`.
     tells_leaving: HashSet<usize>,
+    /// Some program has a file of which READ can leave bytes undefined (`undefined::can_leave_short`).
+    pub leaves_short: bool,
+    /// The parameters of each program for which a CALL tells in which storage they are: see `undefined::carried`.
+    pub carried: Vec<BTreeSet<usize>>,
 }
 
 /// A parameter of a program.
@@ -131,6 +135,8 @@ pub(crate) struct Interface<'a> {
     pub returning: Option<Parameter>,
     /// The field which gets the number of arguments, see `missing.rs`.
     arguments_given: Option<String>,
+    /// The fields which get the storage that a parameter is in, by its number: see `undefined::carried`.
+    pub behind: BTreeMap<usize, String>,
 }
 
 impl<'a> World<'a> {
@@ -252,6 +258,8 @@ impl<'a> World<'a> {
         }
         out.find_sharing(&direct);
         out.tells_leaving = out.find_told();
+        out.leaves_short = ir::undefined::can_leave_short(out.all.iter().map(|(_, l)| *l));
+        out.carried = if out.leaves_short { crate::undefined::carried(&out) } else { vec![BTreeSet::new(); out.all.len()] };
         Ok(out)
     }
 
@@ -789,7 +797,7 @@ impl<'a> Translator<'a> {
         let returning = self.ir.returning.as_ref().map(|r| described(r.item.expect("it is an item"), n, true, is_set_first));
         let declaratives = self.declaratives.clone();
         let parameters = sharing.parameters[self.id].iter().enumerate().map(parameter).collect();
-        Interface { program: p, ir: self.ir, returning, parameters, declaratives, arguments_given: self.arguments_given.clone() }
+        Interface { program: p, ir: self.ir, returning, parameters, declaratives, arguments_given: self.arguments_given.clone(), behind: self.behind.clone() }
     }
 
     /// [MF] The programs which an entryCallback can call from this program, by their names in an
@@ -2438,7 +2446,10 @@ impl<'a> Translator<'a> {
                     }
                     // Its bytes need not be a number, and the program does not read them.
                     None if p.is_set_first && !p.is_area && p.size == a.size && a.part.is_none() => continue,
-                    None => self.pass(id, p, a, &object)?,
+                    None => match self.text_to_parameter(id, call, p, a)? {
+                        Some(text) => self.give(id, p, &a.name, text, &object)?,
+                        None => self.pass(id, p, a, &object)?,
+                    },
                 },
             };
             match is_again {
@@ -2450,6 +2461,9 @@ impl<'a> Translator<'a> {
         if let Some(a) = self.returned_at.clone() {
             self.check_returned_is_there(&a)?;
         }
+        // What is after them, now that it is known what is called.
+        self.check_behind(id, call)?;
+        later.extend(self.give_behind(id, call, &object)?);
         self.keeps_given = false;
         for code in later.into_iter().chain(returned) {
             self.method.line(code + ";");
@@ -2939,7 +2953,7 @@ impl<'a> Translator<'a> {
     }
 
     /// `value`, in a local variable if the program which is called can be running: see `keeps_given`.
-    fn kept(&mut self, value: String) -> String {
+    pub(crate) fn kept(&mut self, value: String) -> String {
         if !self.keeps_given {
             return value;
         }
@@ -3099,7 +3113,7 @@ impl<'a> Translator<'a> {
 
     /// Where a part starts and how many characters it has, in local variables, which are declared here. The program ends here if it is not
     /// within the item `a`, which has `whole` characters, or [MF] in the storage there if it can go beyond the item.
-    fn measured_part(&mut self, a: &Place, part: &ir::Part, whole: impl std::fmt::Display) -> Result<(String, String)> {
+    pub(crate) fn measured_part(&mut self, a: &Place, part: &ir::Part, whole: impl std::fmt::Display) -> Result<(String, String)> {
         let (at, length) = (self.method.names.add("at"), self.method.names.add("length"));
         let start = self.integer_of_part(&part.start)?.code;
         self.method.line(format!("int {at} = {start};"));
@@ -4004,7 +4018,7 @@ fn is_told_apart(program: &ir::Program, n: usize) -> bool {
 }
 
 /// The number of a parameter of a program.
-fn parameter_number(to: &Interface, p: &Parameter) -> usize {
+pub(crate) fn parameter_number(to: &Interface, p: &Parameter) -> usize {
     // That of RETURNING is after them, see `parameter_of`.
     to.parameters.iter().position(|q| q.item == p.item).unwrap_or(to.parameters.len())
 }

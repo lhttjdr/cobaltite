@@ -322,11 +322,25 @@ pub struct Value {
     /// The number through which it goes, with the bytes it has.
     pub through: Option<(Rc<Kind>, usize)>,
     pub to: Rc<Kind>,
+    /// The bytes of the parameter.
+    pub size: usize,
+    /// The bytes of a longer record which redefines the parameter, where the move copies characters from the left: those of the operand
+    /// behind the parameter are there then.
+    pub most: Option<usize>,
+}
+
+impl Value {
+    /// How many bytes the parameter has in the new run unit, `passed` being those of the operand: as many as it has itself, and what was passed as
+    /// far as a longer record over it shows it (HRLHLHDPF602: what a description has beyond "the corresponding data item" is unpredictable). Behind
+    /// a value which was converted nothing is told.
+    pub fn storage(&self, passed: usize) -> usize {
+        self.most.map_or(self.size, |most| passed.clamp(self.size, most))
+    }
 }
 
 /// [MF] What the MOVE of the operand `from` of a CHAIN to the parameter `to` does (HRLHLHPDF806), or why it cannot be. `rules` are those of the
-/// CHAIN. What the page allows and only MOVE does not do yet is done.
-pub(crate) fn of_chain(from: Seen, to: Seen, rules: &MoveRules, policy: &Policy) -> Answer<Value> {
+/// CHAIN. What the page allows and only MOVE does not do yet is done. `longest`: the bytes of the longest record at the parameter.
+pub(crate) fn of_chain(from: Seen, to: Seen, longest: usize, rules: &MoveRules, policy: &Policy) -> Answer<Value> {
     let (a, b) = (from.place, to.place);
     match (&*a.kind, &*b.kind) {
         (Kind::Object, Kind::Object) => {}
@@ -358,10 +372,12 @@ pub(crate) fn of_chain(from: Seen, to: Seen, rules: &MoveRules, policy: &Policy)
     };
     let mut stops = stops(a, rules);
     stops.extend(kinds.has_digits_only.then(|| all_digits(a, rules, policy)));
-    Ok(match through {
-        Some((number, size)) => Value { stops, from: kinds.from, through: Some((number, size)), to: b.kind.clone() },
-        None => Value { stops, from: kinds.from, through: None, to: kinds.to },
-    })
+    let from_the_left = match (&*kinds.from, &*kinds.to) {
+        (_, Kind::Text) | (Kind::Dbcs(_, DbcsForm::Left, _), Kind::Dbcs(_, DbcsForm::Left, _)) => through.is_none(),
+        _ => false,
+    };
+    let to = if through.is_some() { b.kind.clone() } else { kinds.to };
+    Ok(Value { stops, from: kinds.from, through, to, size: b.size, most: (from_the_left && longest > b.size).then_some(longest) })
 }
 
 /// Whether MOVE takes the item for a group: a group, and a level 66 which "RENAMES ... THRU" several items or renames a group (HRLHLHPDF40L;

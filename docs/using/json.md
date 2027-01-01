@@ -249,6 +249,7 @@ not by the text.
 | `run.program.not-given` | `ADDRESS OF PROGRAM` of a program which was not given, so that its value is `NULL` ([program-names.md](program-names.md#address-of-program)); from `run`, `test`, and `check` with `--for run` or `compile`; `compile` and `java` tell the same text |
 | `run.program.routine-address` | `SET ... TO ENTRY` of a routine of the run-time system, such as `MQCONN`, which no pointer can call, so that a `CALL` of this address ends the run ([program-names.md](program-names.md#set-to-entry-of-a-routine)); from `run`, `test`, and `check` with `--for run` or `compile`; `compile` and `java` tell the same text |
 | `run.input.unused` | what the description of the input has, and the program did not need |
+| `run.data.undefined-bytes` | a use of bytes which `READ` of a shorter record or `ACCEPT ... FROM ENVIRONMENT` left undefined and `INITIALIZE` left as they were ([other-results.md](other-results.md#undefined-bytes-after-sort-cancel-initialize-and-other-statements)); from `run` and `test`; compiled programs and Java tell the same text |
 | `run.sql.sqlda-order` | an item or an indicator behind an SQLDA of OpenESQL or Db2 whose bytes are taken in the other order, as SQLTYPE is for another `USAGE` ([openesql.md](input/openesql.md#sqlda-order-of-bytes)); from `run` and `test` |
 | `run.sql.not-done` | what an SQL statement asked for beside its result, and was not done, as a trace |
 

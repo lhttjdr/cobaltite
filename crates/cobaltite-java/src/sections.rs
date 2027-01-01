@@ -126,6 +126,7 @@ impl<'a> Translator<'a> {
         }
         for o in arguments {
             self.declare_temporaries(o, &mut declared)?;
+            self.defined_before_part(o)?;
             self.operation(o, s)?;
         }
         let saved = self.save_locals(section)?;

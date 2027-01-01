@@ -1253,7 +1253,10 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   of Micro Focus and a table whose first element gives its `FILLER` items or pointers to the others, an item
   after `BY` is refused, as there is no group to copy them in.
 - **FASTINIT** of Micro Focus: the IR copies the `FILLER` items of the first element of a table to the others before
-  `INITIALIZE`. The record is then a `Cobol.Area`, and these copies are copies of its characters (`fast_copy`).
+  `INITIALIZE`. The record is then a `Cobol.Area`, and these copies are copies of its bytes (`fast_copy`,
+  `cobaltite_ir::undefined::first_element_copy`), with the marks of undefined bytes and of bytes not known: `Cobol.copyMarks`
+  gives the receiving part the marks of the source, also those of `ACCEPT ... FROM ENVIRONMENT` and of a NULL, and the
+  source is no use of its bytes (HRLHLHPDF90B).
 - **`PROGRAM COLLATING SEQUENCE`** is a field `collation`, a `Cobol.Order` with the position of each character
   and the first character at each position. Comparisons of characters use it (`collation.compare(a, b)`), and
   so do `MAX`, `MIN`, `ORD-MAX` and `ORD-MIN` of characters; `ORD` and `CHAR` where `run.ord-and-char` is
@@ -1331,11 +1334,15 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   interpreter ends it, by the rules of `cobaltite_ir::undefined` (`undefined.rs`). The records of such
   a file are an area, and `Cobol` keeps the undefined bytes of areas: `Cobol.readTo` after `READ`,
   `Cobol.used` for what a statement uses, checked at its start, `Cobol.defined` in a condition,
-  `checking` before `WRITE` and `REWRITE`, and `Cobol.forget` at the start of a statement which the
-  interpreter does not follow, such as `ACCEPT`. What is put into an area is not undefined any more;
-  a `MOVE` to a part of such an item puts only that part. A `CALL` with a part of such a record is not yet
-  as with `run`: it uses the whole record, whatever the program called describes, and the item of `RETURNING` is defined
-  from the `CALL` on, also in `ON EXCEPTION` ([the guide](../using/other-results.md#a-call-with-a-part-of-a-shorter-record)).
+  `checking` before `WRITE` and `REWRITE`, and `Cobol.passedOver` before `INITIALIZE`, which leaves
+  the marks as they are and tells when such bytes are used. No statement forgets the marks of bytes
+  which it does not store. What is put into an area is not undefined any more; a `MOVE` to a part of
+  such an item puts only that part.
+- **A `CALL` with a part of such a record** asks with `Cobol.usedBehind`, before the program is entered, for what is after the argument,
+  as far as the parameter of the program called goes. A parameter which is passed on to a longer one has a second field, as `behindA`,
+  in which each `CALL` puts the record from the argument on (`undefined::carried`). A part as `R(1:N)` for a longer parameter gets the
+  bytes of the record behind it (`Cobol.charactersFrom`). Not yet: a longer parameter which the program called uses
+  ([the guide](../using/other-results.md#a-call-with-a-part-of-a-shorter-record)).
 - **`SAME RECORD AREA`**: the records of the files which share it are in one `Cobol.Area`, as large as the
   largest of them; a smaller record is a part of it. `READ` fills it also where the program only names the record of
   another of the files. Also those of a `SORT` file. The area is declared before the

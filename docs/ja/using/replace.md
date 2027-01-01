@@ -51,7 +51,7 @@ old
 | 文字列 | 結果 | これまでの別の結果 | ページ |
 | --- | --- | --- | --- |
 | 別々に翻訳されるプログラムの `END PROGRAM` より後の `REPLACE`。`END PROGRAM` が前の文と同じ行にあるときも同じ（`GOBACK. END PROGRAM ORDERS.`） | そこで終わる。次のプログラムにもう一度書く | 最後の行が `new` | HRLHLHCOMP03 |
-| `AUTHOR.` の後などの注記項の中の `REPLACE` や `COPY` | 注記の一部。`OSVS` では `COPY` を処理する | 実行していた | HRLHLHCOMP03、HRLHLHCOMP02 |
+| `AUTHOR.` の後などの注記項の中の `REPLACE` や `COPY` | 注記の一部。`OSVS` と `DOSVS` では `COPY` を処理する | 実行していた | HRLHLHCOMP03、HRLHLHCOMP02、HRLHLHDDVS01 |
 | `==(1:2)==`、`==W(1:==` | コロンは単独の原文語なので一致する | 一致しなかった | HRLHLHGLOS01、HRLHLHCLANU904 |
 | `==:TAG==`、`==TAG:==`、`==:==` と `:TAG:` | `:TAG:` は三つの原文語なので一致する。`==:TAG:==` と `==TAG==` はこれまでどおり一致する | `==:TAG==` は一致せず、`==:==` は二つ目のコロンにだけ一致した | HRLHLHCLANU904 |
 | `>=` に対する `==>==`、`**` に対する `==*==` | 置き換えない。`>=`、`<=`、`<>`、`**` はそれぞれ一つの原文語 | `<=` | HRLHLHGLOS01 |

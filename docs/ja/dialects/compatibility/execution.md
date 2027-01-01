@@ -1040,6 +1040,9 @@ Java とコンパイルしたプログラムも同じ動作をします。テス
 - 待つことになる `READ` は拒否します。ロックを持つファイルが同じ実行の中にあり、解除できないからです。`WITH WAIT`（HRLHLHPDFB03）と、`RETRYLOCK`（`RM` も設定します）でのすべての `READ` です（HRCDRHCDIR5P）。次のファイルには `RETRYLOCK` の効果がなく、`READ` は指令がないときと同じく 9/068 になります。`ON INPUT` のようにモードに対する `USE` は、ファイルを指定したことにはなりません：
   - 2.3 Update 1 以降：`RM` のプログラムで、`FILE STATUS` と、そのファイルを指定した `USE` があるファイル。3 つすべてが必要です。レベル 18 までは `RM` での `FILE STATUS` を拒否するので、3 つがそろうのは 3.0（レベル 19）以降のプログラムだけです。
   - Server Express と、2.3 まで：`FILE STATUS` のないファイル、またはそのファイルを指定した `USE` があるファイル。
+- どの `READ` も、ソースでその前にある最後の `RETRYLOCK` か `NORETRYLOCK` に従います（HRCDRHCDIR5P、HHBUCHCOMP08）。二つのプログラムがそのファイルを持つとき、どちらの `FILE STATUS` と `USE` が数えられるかを述べたページはなく、次はこのプロジェクトの決まりです（[根拠](../../../evidence/README.md)）：
+  - `GLOBAL`：`USE` は、ファイルを記述したプログラムにあるものを数えます。`GLOBAL` の有無は問いません。内側のプログラムにあるものは数えません。
+  - `EXTERNAL`：`READ` のあるプログラムの `FILE STATUS`、`USE`、指令を数えます。
 - `MS` では `WAIT` は注釈です（HRLHLHDMSO01U915）。
 - 状態の 2 バイト目は値 68、つまり X"44" です。`FILE STATUS` も宣言部分もなければ、実行は `failed with the status 9/068` で終わります。
 

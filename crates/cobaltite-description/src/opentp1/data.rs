@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 
 use toml_edit::{Item, TableLike};
 
-use super::super::mq::Arguments;
+use super::super::mq::WholeArguments as Arguments;
 use super::super::{choice, integer, tables, text, unknown, yes_or_no, Read};
 use super::{field, long_at, refusal, set_long_at, set_status, Around, Does, OpenTp1, Session, State, REQUESTS};
 use cobaltite_rules::unspecified::{registry, Policy};

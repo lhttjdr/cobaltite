@@ -6,7 +6,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_rules::{FirstValue, RecordHeader, RecordLengths, VariableContents};
 use cobaltite_runtime::files::{Mapping, PlainRecord};
 use cobaltite_runtime::one_path::{Locking, Shares};
-use cobaltite_runtime::record_locks::{Locks, ReadLock, RecordLocks};
+use cobaltite_runtime::record_locks::{Locks, ReadLock, ReadLocking, RecordLocks};
 use cobaltite_runtime::{Number, Repr};
 use cobaltite_semantics::assigned::{device_of, AssignedTo, Device, FileIdClause, OnlyAssigned};
 use cobaltite_semantics::{Definition, ItemId, Outcome, Section, Target, Usage};
@@ -1714,7 +1714,7 @@ impl Lowerer<'_> {
             _ => on.unwrap_or(Reading::Next),
         };
         self.check_locks(file, by, &locks, s)?;
-        let lock = self.phrase_for_locks(file, &locks);
+        let lock = ReadLocking { phrase: self.phrase_for_locks(file, &locks), retries: self.repeats_read(file, s) };
         let (failed, succeeded, others) = match by {
             Reading::Next | Reading::Previous => ("atEnd", "notAtEnd", ["invalidKey", "notInvalidKey"]),
             Reading::Key(_) => ("invalidKey", "notInvalidKey", ["atEnd", "notAtEnd"]),
@@ -1749,8 +1749,17 @@ impl Lowerer<'_> {
             _ if settings.ms || settings.shares_files || settings.rm.is_some() => (Locks::Automatic, false),
             _ => (Locks::Unknown, false),
         };
-        // Whether RETRYLOCK is for the file depends on its declaratives, which are not known yet: see `assign_declaratives`.
-        RecordLocks { by, is_multiple, on_write: settings.write_locks, detects: settings.detects_locks, retries: false }
+        RecordLocks { by, is_multiple, on_write: settings.write_locks, detects: settings.detects_locks }
+    }
+
+    /// [MF] Whether RETRYLOCK, "$SET: 任意", has this READ repeated until its record is free (HRCDRHCDIR5P): by the last directive before it, FILE STATUS of
+    /// the file, and its declaratives. An EXTERNAL file goes by its description in the program with the READ, which no page tells.
+    fn repeats_read(&self, file: FileId, s: &Tree) -> bool {
+        let has_status = match &self.files[file] {
+            Some(f) if f.record_locks.is_some() => f.status.is_some(),
+            _ => return false,
+        };
+        self.program.settings_at(s).repeats_reads(has_status, self.has_declarative_for(file))
     }
 
     /// [MF] What the words of the phrase for locks of a READ, which [`Self::check_locks`] took, are. With MS, WAIT is documentary (HRLHLHDMSO01U915).
