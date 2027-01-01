@@ -2,14 +2,14 @@
 id: T1285
 title: "Graph: CBL_READ_FILE with the literal flags 128 does not write the buffer"
 short: "流程图：标志 128 的 CBL_READ_FILE 被当成写了缓冲区"
-state: running
+state: merge-queue
 priority: high
 size: S
 estimate_h: 1
 batch: 311
 depends: [T1269, T1236]
 claims: []
-progress: 40
+progress: 100
 actual_min: 76
 started: 2026-12-31 13:18
 updated: 2027-01-01 07:12

@@ -1930,3 +1930,4 @@ EQUAL 386 r exit=0 out=''
 EQUAL 386 c exit=0 out=''
 EQUAL 386 J exit=0 out=''
 TOTAL 245 runs, judged 245, equal 245, different 0
+RUNS 370: EQUAL 216 runs beside 9, 216 different ones, expected 216, 0 wrong
