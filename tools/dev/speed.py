@@ -256,6 +256,22 @@ LOOPS = {"MOVES": (MOVES, 150, 150), "MEMORY": (MEMORY, 150, 30), "WORK": (WORK,
 OPTIONS = ["--dialect", "MF", "--format", "FREE"]
 
 
+def functions_of(annotated):
+    """Of what callgrind_annotate prints: function -> instructions. A name has the hash of its build behind it, which both versions differ in."""
+    out = {}
+    for line in annotated.split("\n"):
+        if m := re.match(r" *([\d,]+) \( *[\d.]+%\) +\S*?:(.+?)(?: \[[^\]]*\])?$", line):
+            name = re.sub(r"::h[0-9a-f]{16}|'\d+$", "", m[2]).strip()
+            out[name] = out.get(name, 0) + int(m[1].replace(",", ""))
+    return out
+
+
+def grown(old, new, most=10):
+    """The functions which take most of what is more."""
+    more = sorted(((new.get(f, 0) - old.get(f, 0), f) for f in {*old, *new}), reverse=True)
+    return [(n, f) for n, f in more[:most] if n > 0]
+
+
 class Measured:
     def __init__(self, old, new):
         self.of = {"old": os.path.abspath(old), "new": os.path.abspath(new)}
@@ -292,17 +308,26 @@ class Measured:
         main = next(f[:-6] for f in os.listdir(d + "/j") if f.lower() == name.lower() + ".class")
         return ["java", "-Xint", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-Xshare:auto", "-cp", "j", main]
 
-    def one(self, way, name, which):
-        """(instructions or None, exit code and output or what failed)"""
+    def one(self, way, name, which, profile="/dev/null"):
+        """(instructions or None, exit code and output or what failed). `profile`: where the count of each function goes."""
         d = f"{self.folder}/{which}/{way}-{name}"
+        shutil.rmtree(d, ignore_errors=True)
         os.makedirs(d)
         command = self.command(way, name, which, d)
         if isinstance(command, str):
             return None, command
-        options = ["--tool=callgrind", "--callgrind-out-file=/dev/null"] + (["--smc-check=all-non-file"] if way == "java" else [])
+        options = ["--tool=callgrind", f"--callgrind-out-file={profile}"] + (["--smc-check=all-non-file"] if way == "java" else [])
         p = subprocess.run([self.valgrind, *options, *command], cwd=d, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", env=self.environment)
         count = re.search(r"Collected : (\d+)", p.stderr)
         return (int(count[1]), (p.returncode, p.stdout.replace(d, ""))) if count else (None, p.stderr[-300:])
+
+    def functions(self, way, name, which):
+        """Function -> its own instructions. Java has none: the program is data of the JVM."""
+        profile = f"{self.folder}/{which}.profile"
+        self.one(way, name, which, profile)
+        tool = os.path.join(os.path.dirname(self.valgrind), "callgrind_annotate")
+        p = subprocess.run([tool, "--threshold=100", profile], capture_output=True, text=True, errors="replace", env=self.environment)
+        return functions_of(p.stdout)
 
     def rows(self):
         return [("check", "BIG"), ("check", "MIXED"), ("analyze", "both")] + [(way, name) for name in LOOPS for way in ("run", "compiled", "java")]
@@ -327,6 +352,12 @@ class Measured:
                 if word == "OVER":
                     over.append(f"{title} {percent:+.1f} %")
                 print(f"{title:18} old {a:>15,}  new {b:>15,}  {percent:+6.2f} %  {word}{'' if x == y else '  (another output)'}".rstrip(), flush=True)
+        for way, name in [r for r in rows if r[0] != "java" and any(o.startswith(f"{r[0]} {r[1]} ") for o in over)][:3]:
+            with ThreadPoolExecutor(2) as pool:
+                old, new = pool.map(lambda w: self.functions(way, name, w), self.of)
+            print(f"where {way} {name} has them, in millions of its own, old and new:")
+            for more, function in grown(old, new):
+                print(f"  {more / 1e6:+9.1f}  {old.get(function, 0) / 1e6:9.1f} {new.get(function, 0) / 1e6:9.1f}  {function}", flush=True)
         shutil.rmtree(self.folder, ignore_errors=True)
         if missing:
             return f"not measured: {', '.join(missing)}", 2

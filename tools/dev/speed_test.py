@@ -32,6 +32,22 @@ class Paths(unittest.TestCase):
             self.assertLessEqual(max(len(line) for line in text.split("\n")), 72)
 
 
+class Functions(unittest.TestCase):
+    TEXT = """--------------------------------------------------------------------------------
+Ir                     file:function
+--------------------------------------------------------------------------------
+11,640,647,303 (100.0%)  PROGRAM TOTALS
+
+1,342,000,000 (11.5%)  ???:cobaltite_semantics::uses::Uses::place::h0123456789abcdef [/home/ubuntu/t/speed/bin/new/cobaltite]
+    161,500 ( 0.0%)  ???:<alloc::string::String as core::clone::Clone>::clone'2 [/x/cobaltite]
+"""
+
+    def test_what_a_profile_says(self):
+        found = speed.functions_of(self.TEXT)
+        self.assertEqual(found, {"cobaltite_semantics::uses::Uses::place": 1342000000, "<alloc::string::String as core::clone::Clone>::clone": 161500})
+        self.assertEqual(speed.grown({"a": 5, "b": 9, "gone": 3}, {"a": 7, "b": 9, "new": 4}), [(4, "new"), (2, "a")])
+
+
 class Commits(unittest.TestCase):
     def setUp(self):
         self.folder, self.before = tempfile.TemporaryDirectory(), os.getcwd()
