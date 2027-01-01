@@ -1578,6 +1578,16 @@ RAN
            STOP RUN.
 --- out
 RAN
+=== STR-419 GnuCOBOL: an OPTIONS paragraph after a text line in area A behind AUTHOR is read, not swallowed as text
+--- dialects gc
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       THIS IS A COMMENT.
+       OPTIONS. ARITHMETIC IS NATIVE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told * 3:8 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header; begin it in column 12, or make it a comment line with * in column 7
 === STR-420 MF, IBM, ISO 1985, RM: OPTIONS. ARITHMETIC IS NATIVE. in area A behind AUTHOR is text
 --- dialects mf ibm iso:1985 rm
        PROGRAM-ID. A.
@@ -1837,6 +1847,414 @@ RAN
            STOP RUN.
 --- out
 RAN
+=== STR-422 Fujitsu and Hitachi: OPTIONS. ARITHMETIC IS NATIVE. in area A behind AUTHOR stays a comment and runs
+--- dialects fujitsu hitachi
+--- options --rules GC
+--- ways run
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS. ARITHMETIC IS NATIVE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-422 Fujitsu and Hitachi: OPTIONS. ARITHMETIC IS NONSENSE. in area A behind AUTHOR stays a comment and runs
+--- dialects fujitsu hitachi
+--- options --rules GC
+--- ways run
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS. ARITHMETIC IS NONSENSE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-422 Fujitsu and Hitachi: bare OPTIONS. in area A behind AUTHOR stays a comment and runs
+--- dialects fujitsu hitachi
+--- options --rules GC
+--- ways run
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       OPTIONS.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NATIVE. in columns 2 to 5 of the next line is read
+--- dialects mf ibm iso:1985 rm hitachi gc
+--- options --format tandem
+ PROGRAM-ID. A.
+ OPTIONS. ARITHMETIC IS NATIVE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NATIVE. in columns 2 to 5 of the next line is read in ISO 2002 and later, ACUCOBOL-GT, NonStop, ILE and Fujitsu
+--- dialects iso:2002 iso:2014 iso:2023 acu tandem ile fujitsu
+--- options --format tandem --rules GC
+--- ways run
+ PROGRAM-ID. A.
+ OPTIONS. ARITHMETIC IS NATIVE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NATIVE. in columns 6 to 11 of the next line is read
+--- dialects mf ibm iso:1985 rm hitachi gc
+--- options --format tandem
+ PROGRAM-ID. A.
+     OPTIONS. ARITHMETIC IS NATIVE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NATIVE. in columns 6 to 11 of the next line is read in ISO 2002 and later, ACUCOBOL-GT, NonStop, ILE and Fujitsu
+--- dialects iso:2002 iso:2014 iso:2023 acu tandem ile fujitsu
+--- options --format tandem --rules GC
+--- ways run
+ PROGRAM-ID. A.
+     OPTIONS. ARITHMETIC IS NATIVE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: bare OPTIONS. in columns 2 to 5 of the next line runs
+--- dialects mf ibm iso:1985 rm hitachi gc
+--- options --format tandem
+ PROGRAM-ID. A.
+ OPTIONS.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: bare OPTIONS. in columns 2 to 5 of the next line runs in ISO 2002 and later, ACUCOBOL-GT, NonStop, ILE and Fujitsu
+--- dialects iso:2002 iso:2014 iso:2023 acu tandem ile fujitsu
+--- options --format tandem --rules GC
+--- ways run
+ PROGRAM-ID. A.
+ OPTIONS.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: bare OPTIONS. in columns 6 to 11 of the next line runs
+--- dialects mf ibm iso:1985 rm hitachi gc
+--- options --format tandem
+ PROGRAM-ID. A.
+     OPTIONS.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: bare OPTIONS. in columns 6 to 11 of the next line runs in ISO 2002 and later, ACUCOBOL-GT, NonStop, ILE and Fujitsu
+--- dialects iso:2002 iso:2014 iso:2023 acu tandem ile fujitsu
+--- options --format tandem --rules GC
+--- ways run
+ PROGRAM-ID. A.
+     OPTIONS.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: a bad clause in column 2 of the next line is refused at NONSENSE
+--- dialects mf ibm iso:1985 rm acu tandem ile fujitsu hitachi gc iso:2002
+--- options --format tandem --rules GC
+ PROGRAM-ID. A.
+ OPTIONS. ARITHMETIC IS NONSENSE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- told-begins * 2:25 error: Incomplete parse.
+=== STR-422 TANDEM format: a bad clause in column 6 of the next line is refused at NONSENSE
+--- dialects mf ibm iso:1985 rm acu tandem ile fujitsu hitachi gc iso:2002
+--- options --format tandem --rules GC
+ PROGRAM-ID. A.
+     OPTIONS. ARITHMETIC IS NONSENSE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- told-begins * 2:29 error: Incomplete parse.
+=== STR-422 TANDEM format: OPTIONS. NONE. in column 2 of the next line is refused at NONE
+--- dialects mf ibm iso:1985 rm acu tandem ile fujitsu hitachi gc iso:2002
+--- options --format tandem --rules GC
+ PROGRAM-ID. A.
+ OPTIONS. NONE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- told-begins * 2:11 error: Incomplete parse.
+=== STR-422 TANDEM format: OPTIONS. NONE. in column 6 of the next line is refused at NONE
+--- dialects mf ibm iso:1985 rm acu tandem ile fujitsu hitachi gc iso:2002
+--- options --format tandem --rules GC
+ PROGRAM-ID. A.
+     OPTIONS. NONE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- told-begins * 2:15 error: Incomplete parse.
+=== STR-422 TANDEM format: a clause without its closing period in column 2 is refused at the next word
+--- dialects mf ibm iso:1985 rm acu tandem ile fujitsu hitachi gc iso:2002
+--- options --format tandem --rules GC
+ PROGRAM-ID. A.
+ OPTIONS. ARITHMETIC IS NATIVE
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- told-begins * 3:2 error: Incomplete parse.
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NATIVE. on the line of PROGRAM-ID stays a comment and runs
+--- dialects mf ibm iso:1985 rm hitachi
+--- options --format tandem
+ PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NATIVE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NONSENSE. on the line of PROGRAM-ID stays a comment and runs
+--- dialects mf ibm iso:1985 rm hitachi
+--- options --format tandem
+ PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NONSENSE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NATIVE. from column 12 of the next line stays a comment and runs
+--- dialects mf ibm iso:1985 rm hitachi
+--- options --format tandem
+ PROGRAM-ID. A.
+           OPTIONS. ARITHMETIC IS NATIVE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NONSENSE. from column 12 of the next line stays a comment and runs
+--- dialects mf ibm iso:1985 rm hitachi
+--- options --format tandem
+ PROGRAM-ID. A.
+           OPTIONS. ARITHMETIC IS NONSENSE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NATIVE. on the line of PROGRAM-ID stays a comment and runs in ACUCOBOL-GT, NonStop, ILE and Fujitsu
+--- dialects acu tandem ile fujitsu
+--- options --format tandem --rules GC
+--- ways run
+ PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NATIVE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NONSENSE. on the line of PROGRAM-ID stays a comment and runs in ACUCOBOL-GT, NonStop, ILE and Fujitsu
+--- dialects acu tandem ile fujitsu
+--- options --format tandem --rules GC
+--- ways run
+ PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NONSENSE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NATIVE. from column 12 of the next line stays a comment and runs in ACUCOBOL-GT, NonStop, ILE and Fujitsu
+--- dialects acu tandem ile fujitsu
+--- options --format tandem --rules GC
+--- ways run
+ PROGRAM-ID. A.
+           OPTIONS. ARITHMETIC IS NATIVE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NONSENSE. from column 12 of the next line stays a comment and runs in ACUCOBOL-GT, NonStop, ILE and Fujitsu
+--- dialects acu tandem ile fujitsu
+--- options --format tandem --rules GC
+--- ways run
+ PROGRAM-ID. A.
+           OPTIONS. ARITHMETIC IS NONSENSE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NATIVE. on the line of PROGRAM-ID is read in GnuCOBOL and ISO 2002
+--- dialects gc iso:2002
+--- options --format tandem --rules GC
+ PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NATIVE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: a bad clause on the line of PROGRAM-ID is refused in GnuCOBOL and ISO 2002
+--- dialects gc iso:2002
+--- options --format tandem --rules GC
+ PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NONSENSE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- told-begins * 1:40 error: Incomplete parse.
+=== STR-422 TANDEM format: OPTIONS. ARITHMETIC IS NATIVE. from column 12 of the next line is read in GnuCOBOL and ISO 2002
+--- dialects gc iso:2002
+--- options --format tandem --rules GC
+ PROGRAM-ID. A.
+           OPTIONS. ARITHMETIC IS NATIVE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- out
+RAN
+=== STR-422 TANDEM format: a bad clause from column 12 of the next line is refused in GnuCOBOL and ISO 2002
+--- dialects gc iso:2002
+--- options --format tandem --rules GC
+ PROGRAM-ID. A.
+           OPTIONS. ARITHMETIC IS NONSENSE.
+ PROCEDURE DIVISION.
+     DISPLAY "RAN".
+     STOP RUN.
+--- told-begins * 2:35 error: Incomplete parse.
+=== STR-422 free format: OPTIONS. ARITHMETIC IS NATIVE. on the line of PROGRAM-ID is read in every dialect
+--- dialects mf ibm iso:1985 rm hitachi gc
+--- options --format free
+PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NATIVE.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-422 free format: OPTIONS. ARITHMETIC IS NATIVE. on the line of PROGRAM-ID is read in every dialect with the storage rules of GnuCOBOL
+--- dialects iso:2002 iso:2014 iso:2023 acu tandem ile fujitsu
+--- options --format free --rules GC
+PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NATIVE.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-422 free format: OPTIONS. ARITHMETIC IS NATIVE. on the next line is read in every dialect
+--- dialects mf ibm iso:1985 rm hitachi gc
+--- options --format free
+PROGRAM-ID. A.
+OPTIONS. ARITHMETIC IS NATIVE.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-422 free format: OPTIONS. ARITHMETIC IS NATIVE. on the next line is read in every dialect with the storage rules of GnuCOBOL
+--- dialects iso:2002 iso:2014 iso:2023 acu tandem ile fujitsu
+--- options --format free --rules GC
+PROGRAM-ID. A.
+OPTIONS. ARITHMETIC IS NATIVE.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-422 free format: bare OPTIONS. on the line of PROGRAM-ID runs
+--- dialects mf ibm iso:1985 rm hitachi gc
+--- options --format free
+PROGRAM-ID. A. OPTIONS.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-422 free format: bare OPTIONS. on the line of PROGRAM-ID runs with the storage rules of GnuCOBOL
+--- dialects iso:2002 iso:2014 iso:2023 acu tandem ile fujitsu
+--- options --format free --rules GC
+PROGRAM-ID. A. OPTIONS.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-422 free format: bare OPTIONS. on the next line runs
+--- dialects mf ibm iso:1985 rm hitachi gc
+--- options --format free
+PROGRAM-ID. A.
+OPTIONS.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-422 free format: bare OPTIONS. on the next line runs with the storage rules of GnuCOBOL
+--- dialects iso:2002 iso:2014 iso:2023 acu tandem ile fujitsu
+--- options --format free --rules GC
+PROGRAM-ID. A.
+OPTIONS.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- out
+RAN
+=== STR-422 free format: OPTIONS. NONE. on the line of PROGRAM-ID is refused at NONE
+--- dialects mf ibm iso:1985 rm acu tandem ile fujitsu hitachi gc iso:2002
+--- options --format free --rules GC
+PROGRAM-ID. A. OPTIONS. NONE.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told-begins * 1:25 error: Incomplete parse.
+=== STR-422 free format: OPTIONS. NONE. on the next line is refused at NONE
+--- dialects mf ibm iso:1985 rm acu tandem ile fujitsu hitachi gc iso:2002
+--- options --format free --rules GC
+PROGRAM-ID. A.
+OPTIONS. NONE.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told-begins * 2:10 error: Incomplete parse.
+=== STR-422 free format: a bad clause on the line of PROGRAM-ID is refused at NONSENSE
+--- dialects mf ibm iso:1985 rm acu tandem ile fujitsu hitachi gc iso:2002
+--- options --format free --rules GC
+PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NONSENSE.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told-begins * 1:39 error: Incomplete parse.
+=== STR-422 free format: a bad clause on the next line is refused at NONSENSE
+--- dialects mf ibm iso:1985 rm acu tandem ile fujitsu hitachi gc iso:2002
+--- options --format free --rules GC
+PROGRAM-ID. A.
+OPTIONS. ARITHMETIC IS NONSENSE.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told-begins * 2:24 error: Incomplete parse.
+=== STR-422 free format: a clause without its closing period on the line of PROGRAM-ID is refused at the next word
+--- dialects mf ibm iso:1985 rm acu tandem ile fujitsu hitachi gc iso:2002
+--- options --format free --rules GC
+PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NATIVE
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told-begins * 2:1 error: Incomplete parse.
+=== STR-422 free format: a clause without its closing period on the next line is refused at the next word
+--- dialects mf ibm iso:1985 rm acu tandem ile fujitsu hitachi gc iso:2002
+--- options --format free --rules GC
+PROGRAM-ID. A.
+OPTIONS. ARITHMETIC IS NATIVE
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told-begins * 3:1 error: Incomplete parse.
 === STR-423 SPECIAL-NAMES. DECIMAL-POINT IS COMMA. in area A behind AUTHOR counts
 --- dialects mf ibm gc iso:1985
        PROGRAM-ID. A.

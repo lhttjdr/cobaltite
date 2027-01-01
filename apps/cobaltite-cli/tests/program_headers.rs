@@ -559,32 +559,55 @@ fn text_behind_a_comment_entry_in_every_command_hrlhlhpdfx01() {
     assert!(done.out.contains("THIS IS A COMMENT"), "{done:?}");
 }
 
-/// STR-425 (HRLHLHPDFX01, HRLHLHARES04): `--strict` tells the OPTIONS paragraph on a line of its own in Micro Focus, IBM and ISO 1985,
-/// and nothing for GnuCOBOL, ISO 2002, Fujitsu and Hitachi; with ISO 2002 the AUTHOR is told as metadata outside the dialect.
+/// STR-425 (HRLHLHPDFX01, HRLHLHARES04, RM p. 69, ACU p. 23, ILE p. 98, NonStop p. 97): `--strict` tells the OPTIONS paragraph on a line
+/// of its own in Micro Focus, IBM, ISO 1985, RM/COBOL, ACUCOBOL-GT, NonStop and ILE, and nothing for GnuCOBOL, ISO 2002, Fujitsu and
+/// Hitachi; the same in TANDEM format in columns 2 to 5 and 6 to 11 of the next line, and in free format behind the program name on its
+/// line and on the next line; with ISO 2002 the AUTHOR is told as metadata outside the dialect; behind AUTHOR in fixed format Fujitsu
+/// and Hitachi say nothing.
 #[test]
 fn strict_mode_tells_the_options_paragraph_in_mf_ibm_and_iso_1985_hrlhlhpdfx01() {
     let f = Folder::new("strict-options");
-    let plain = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       OPTIONS. ARITHMETIC IS NATIVE.\n       PROCEDURE DIVISION.\n           DISPLAY \"RAN\".\n           STOP RUN.\n";
-    f.write("a.cbl", plain);
-    for (dialect, told) in [("mf", true), ("ibm", true), ("iso:1985", true), ("gc", false), ("iso:2002", false), ("fujitsu", false), ("hitachi", false)] {
-        let done = f.cobaltite(&["check", "--strict", "--dialect", dialect, "a.cbl"]);
-        let all = done.out.clone() + &done.err;
-        let lines: Vec<&str> = all.lines().filter(|l| l.contains("does not have this options paragraph")).collect();
-        if told {
-            assert!(lines.len() == 1 && lines[0].contains(" warning: 3:8: OPTIONS:"), "{dialect}: {all}");
-        } else {
-            assert!(lines.is_empty(), "{dialect}: {all}");
+    let dialects = [
+        ("mf", true), ("ibm", true), ("iso:1985", true), ("rm", true), ("acu", true), ("tandem", true), ("ile", true),
+        ("gc", false), ("iso:2002", false), ("fujitsu", false), ("hitachi", false),
+    ];
+    let check = |source: &str, extra: &[&str], place: &str| {
+        f.write("a.cbl", source);
+        for &(dialect, warn) in &dialects {
+            let mut args = vec!["check", "--strict", "--dialect", dialect];
+            args.extend_from_slice(extra);
+            args.push("a.cbl");
+            let done = f.cobaltite(&args);
+            let all = done.out.clone() + &done.err;
+            let lines: Vec<&str> = all.lines().filter(|l| l.contains("does not have this options paragraph")).collect();
+            if warn {
+                assert!(lines.len() == 1 && lines[0].contains(&format!(" warning: {place}: OPTIONS:")), "{dialect}: {all}");
+            } else {
+                assert!(lines.is_empty(), "{dialect}: {all}");
+            }
         }
-    }
+    };
+    check("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       OPTIONS. ARITHMETIC IS NATIVE.\n       PROCEDURE DIVISION.\n           DISPLAY \"RAN\".\n           STOP RUN.\n", &[], "3:8");
+    check(" IDENTIFICATION DIVISION.\n PROGRAM-ID. A.\n OPTIONS. ARITHMETIC IS NATIVE.\n PROCEDURE DIVISION.\n     DISPLAY \"RAN\".\n     STOP RUN.\n", &["--format", "tandem"], "3:2");
+    check(" IDENTIFICATION DIVISION.\n PROGRAM-ID. A.\n     OPTIONS. ARITHMETIC IS NATIVE.\n PROCEDURE DIVISION.\n     DISPLAY \"RAN\".\n     STOP RUN.\n", &["--format", "tandem"], "3:6");
+    check("PROGRAM-ID. A. OPTIONS. ARITHMETIC IS NATIVE.\nPROCEDURE DIVISION.\nDISPLAY \"RAN\".\nSTOP RUN.\n", &["--format", "free"], "1:16");
+    check("PROGRAM-ID. A.\nOPTIONS. ARITHMETIC IS NATIVE.\nPROCEDURE DIVISION.\nDISPLAY \"RAN\".\nSTOP RUN.\n", &["--format", "free"], "2:1");
     let author = "       IDENTIFICATION DIVISION.\n       AUTHOR. ME.\n       OPTIONS. ARITHMETIC IS NATIVE.\n       PROCEDURE DIVISION.\n           DISPLAY \"RAN\".\n           STOP RUN.\n";
     f.write("a.cbl", author);
     let done = f.cobaltite(&["check", "--strict", "--dialect", "iso:2002", "a.cbl"]);
     let all = done.out.clone() + &done.err;
     assert!(all.lines().any(|l| l.contains("does not have this metadata, which 2002 removed")) && !all.contains("does not have this options paragraph") && !all.contains("Incomplete parse"), "{all}");
+    // Behind AUTHOR in fixed format Fujitsu and Hitachi keep OPTIONS in the comment-entry: nothing is told.
+    for dialect in ["fujitsu", "hitachi"] {
+        let done = f.cobaltite(&["check", "--strict", "--dialect", dialect, "a.cbl"]);
+        let all = done.out.clone() + &done.err;
+        assert!(done.status == Some(0) && !all.contains("options paragraph") && !all.contains("Incomplete parse"), "{dialect}: {all}");
+    }
 }
 
-/// STR-420 (ACU p. 23, ILE p. 98, NonStop p. 97): ACUCOBOL-GT, NonStop and ILE have no OPTIONS paragraph, and the line behind AUTHOR is
-/// no header there either.
+/// STR-420 (ACU p. 23, ILE p. 98, NonStop p. 97) and STR-426 (HRLHLHPDFX01): ACUCOBOL-GT, NonStop and ILE have no OPTIONS paragraph, and
+/// the line behind AUTHOR is no header there either; in free format the next line behind AUTHOR is refused for Fujitsu and Hitachi too, and
+/// the line with `*>` before it runs.
 #[test]
 fn options_behind_author_is_text_for_acu_nonstop_and_ile_acu_p23_ile_p98_tandem_p97() {
     let f = Folder::new("options-check");
@@ -606,6 +629,40 @@ fn options_behind_author_is_text_for_acu_nonstop_and_ile_acu_p23_ile_p98_tandem_
             "{dialect}: {done:?}"
         );
     }
+    let free = "PROGRAM-ID. A.\nAUTHOR. ME.\nOPTIONS. ARITHMETIC IS NATIVE.\nPROCEDURE DIVISION.\nDISPLAY \"RAN\".\nSTOP RUN.\n";
+    f.write("a.cbl", free);
+    for dialect in ["acu", "tandem", "ile", "fujitsu", "hitachi"] {
+        let done = f.cobaltite(&["check", "--format", "free", "--dialect", dialect, "a.cbl"]);
+        assert!(
+            done.status == Some(1)
+                && done.out.lines().any(|l| {
+                    l.contains("a.cbl:3:1: problem: ")
+                        && l.contains("in free format the comment-entry of AUTHOR ends with its line, and this line is no header; write *> before it")
+                }),
+            "{dialect}: {done:?}"
+        );
+    }
+    let comment = free.replace("OPTIONS. ARITHMETIC IS NATIVE.", "*> OPTIONS. ARITHMETIC IS NATIVE.");
+    f.write("a.cbl", &comment);
+    for dialect in ["acu", "tandem", "ile", "fujitsu", "hitachi"] {
+        let done = f.cobaltite(&["check", "--format", "free", "--dialect", dialect, "a.cbl"]);
+        assert!(done.status == Some(0) && !done.out.contains("problem") && !done.err.contains("problem"), "{dialect}: {done:?}");
+    }
+}
+
+/// STR-419 (design/program-structure.md, "Text behind a comment-entry ..."): an OPTIONS paragraph after a text line in area A behind
+/// AUTHOR ends the text behind the comment and is read as the OPTIONS paragraph (GnuCOBOL grammar manual, p. 55); `unknown` lists the text
+/// of the refused line alone, not the OPTIONS line it would swallow without `optionsParagraphHere` in `anyPart`.
+#[test]
+fn an_options_paragraph_after_a_text_line_behind_author_is_read_gnucobol_p55() {
+    let f = Folder::new("options-limiter");
+    f.write("a.cbl", "       PROGRAM-ID. A.\n       AUTHOR. ME.\n       THIS IS A COMMENT.\n       OPTIONS. ARITHMETIC IS NATIVE.\n       PROCEDURE DIVISION.\n           DISPLAY \"RAN\".\n           STOP RUN.\n");
+    let done = f.cobaltite(&["check", "--dialect", "gc", "a.cbl"]);
+    let told = "this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header; begin it in column 12, or make it a comment line with * in column 7";
+    assert!(done.status == Some(1) && done.out.lines().count() == 1 && done.out.starts_with("a.cbl:3:8: problem: ") && done.out.contains(told) && done.err.is_empty(), "{done:?}");
+    let done = f.cobaltite(&["unknown", "--dialect", "gc", "a.cbl"]);
+    assert!(done.out.contains("THIS IS A COMMENT"), "{done:?}");
+    assert!(!done.out.contains("OPTIONS"), "the OPTIONS paragraph was read as text behind the comment: {}", done.out);
 }
 
 /// The warnings of `analyze` for the source, and the text of the graph.
