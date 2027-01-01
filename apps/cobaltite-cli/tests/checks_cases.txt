@@ -3567,7 +3567,7 @@ stop run.
 in
 after 1 0007 211    
 === CHK-098 short-call-not-there: CALL "NOSUCH" USING E(K) ON EXCEPTION, K = 0: nothing reaches the record (Language Reference of Enterprise COBOL 6.4, pp. 320 and 429)
---- status 0 dialect IBM run yes compiled yes java wrong
+--- status 0 dialect IBM run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.

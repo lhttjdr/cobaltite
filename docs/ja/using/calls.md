@@ -326,7 +326,6 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 **内容の分からないバイトがあるときは、** どの方法でも[内容の分からないバイトがあるときの受け取り側と添字](other-results.md#receivers-and-subscripts-while-bytes-are-not-known)のとおりに続くか止まります。例外は次のとおりです。
 
-- 短いレコードの後、`K` が 0 のとき、Java は `CALL "NOSUCH" USING E(K) ON EXCEPTION` で止まります。`CALL` の前にレコード全体を要求するためです。
 - `K` が 0 で `Q` がアドレスのないレコードのとき、コンパイルしたプログラムは `COMPUTE C = 1 / K + Q ON SIZE ERROR` で止まります。
 - コンパイルしたプログラムは `rest = "unknown"` のある入力の記述を受け付けません。始めに `not supported in compiled programs: ` と、そのパラメーターの `rest = "unknown"` を示して終わります。
 
