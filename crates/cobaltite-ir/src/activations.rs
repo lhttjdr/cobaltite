@@ -106,13 +106,19 @@ impl Lowerer<'_> {
                 return error(&a.node, not_yet(&a.name, "with coverage", "run it without coverage"));
             }
             let mut by_reference = Vec::new();
+            let mut leaves = Vec::new();
             for argument in a.arguments.iter().filter(|x| x.way == Way::Reference) {
-                by_reference.push(self.any_place(&alone(&argument.node), Length::Passed)?);
+                let place = self.any_place(&alone(&argument.node), Length::Passed)?;
+                // [MF] A parameter which the function can leave reaches the whole level 01 of its argument (design/mf-user-functions.md, slice 2b).
+                if callee.program.leaves_parameters.contains(&argument.parameter) {
+                    leaves.push(self.record_place(&place));
+                }
+                by_reference.push(place);
             }
             for (place, argument) in by_reference.iter().zip(a.arguments.iter().filter(|x| x.way == Way::Reference)) {
                 self.check_subscripts_beside(place, &argument.node, &a.name)?;
             }
-            let reached = Rc::new(self.reached_by(&a, &by_reference));
+            let reached = Rc::new(self.reached_by(&a, &by_reference, leaves));
             // From left to right (vka1742953022502).
             let mut places = by_reference.into_iter();
             let mut arguments = Vec::new();
@@ -297,6 +303,28 @@ impl Lowerer<'_> {
     }
 
     // -- what the function can reach -------------------------------------------
+
+    /// [MF] The whole level 01 record in which `place` is, in the area of `place`: what an argument reaches when the function can
+    /// leave the parameter it is given to (design/mf-user-functions.md, slice 2b).
+    pub(crate) fn record_place(&self, place: &Place) -> Place {
+        let owner = self.owner(place);
+        let Some(item) = place.item.map(|i| owner.program.record_of(i)) else { return place.clone() };
+        let Some(&(_, start)) = owner.records.get(&item) else { return place.clone() };
+        let end = owner.extents.get(&start).copied().unwrap_or_else(|| start + owner.program.items[item].layout.map_or(place.size, |l| l.total() as usize));
+        let name = owner.program.items[item].name.clone().unwrap_or_else(|| "FILLER".into());
+        Place {
+            name,
+            area: place.area,
+            address: start,
+            size: end.saturating_sub(start),
+            kind: place.kind.clone(),
+            subscripts: Vec::new(),
+            cut: None,
+            slides: None,
+            part: None,
+            item: Some(item),
+        }
+    }
 
     /// Refuses what stands beside the reference and what the function can reach: it is not told whether the statement takes its value before
     /// the function or after it. The arguments themselves are fixed when they are evaluated. `scope`: the nodes to look at, of one of the
@@ -484,32 +512,6 @@ impl Lowerer<'_> {
             return error(node, not_yet(function, &what, "give BOUND"));
         }
         Ok(())
-    }
-
-    /// In a function: a table on a parameter whose subscript is not checked can go on in the storage behind the argument (HRLHLHEXAM04).
-    /// `name` is the name of the item, `area` that of its record.
-    pub(crate) fn check_table_of_function(&self, area: &Area, subscripts: &[Expression], name: &Tree) -> Result<()> {
-        let is_own = matches!(area, Area::Own | Area::External(_));
-        if is_own || !self.is_user_function() || !self.has_free_subscripts() || subscripts.iter().all(|s| matches!(s, Expression::Number(_))) {
-            return Ok(());
-        }
-        let written = name.parent().filter(|p| p.is_node_named("qualifiedDataName")).map_or_else(|| shortened(name), |p| shortened(&p));
-        let what = format!("has {written}, whose subscript is not checked with NOBOUNDOPT");
-        error(name, not_yet(&self.program.name, &what, "give BOUND in front of the function"))
-    }
-
-    /// In a function: a part of a LINKAGE item which can end behind it, `m`. From 3.0 on SSRANGE"2" checks its end; before, a table does,
-    /// whose subscript is checked (HRCDRHCDIR6Q, the point UDI073).
-    pub(crate) fn check_part_of_function(&self, item: &str, m: &Rc<Tree>) -> Result<()> {
-        if !self.is_user_function() {
-            return Ok(());
-        }
-        let written = m.parent().map_or_else(|| shortened(m), |p| shortened(&p));
-        let remedy = match self.program.settings.rules.dialect().ssrange_2_checks_parts {
-            false => format!("a table which redefines {item}, 01 V REDEFINES {item} with 05 C PIC X OCCURS, has the characters as C (I)"),
-            true => "with SSRANGE\"2\" in the function its end is checked".into(),
-        };
-        error(m, not_yet(&self.program.name, &format!("has {written}, which can go beyond {item}"), &remedy))
     }
 
     /// The errors of all programs of a source with one which is told of its functions: nothing else which lowering would tell of it is

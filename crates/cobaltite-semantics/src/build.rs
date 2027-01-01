@@ -275,6 +275,8 @@ fn program(
         pending: Vec::new(),
         gives_away: Vec::new(),
         can_leave: false,
+        leaves_parameters: Default::default(),
+        leaves_returning: false,
         prototyped: HashMap::new(),
         has_first_prototype: false,
         return_code: Default::default(),

@@ -292,9 +292,6 @@ impl Lowerer<'_> {
         }
         let mut part = crate::Part { width: if is_wide { 2 } else { 1 }, ..self.modifier(m)? };
         part.can_leave_item = self.can_leave_item(&place, &part);
-        if part.can_leave_item {
-            self.check_part_of_function(&place.name, m)?;
-        }
         place.part = Some(Box::new(part));
         place.kind = Rc::new(match dbcs {
             Some((space, code)) => Kind::Dbcs(space, cobaltite_runtime::DbcsForm::Left, code),

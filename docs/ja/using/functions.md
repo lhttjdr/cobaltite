@@ -118,12 +118,87 @@ not supported: the returning item R of the function PRICE is used, but nothing h
 | `UCA081` | 関数が値を与えていない結果を使った | すべての分岐で返却項目に値を与えます。`--unspecified UCA081=unguaranteed` は、数字ならゼロ、ほかは空白とし、警告を出します |
 | `UCA079` | 関数の名前に対する `CALL` または `CANCEL` | 関数を参照してください。受け入れるレベルはありません |
 | `UCA080` | 同じ名前のプログラムと関数 | どちらかの名前を変えてください。受け入れるレベルはありません |
+| `UCA067` | 二つのパラメーター、またはパラメーターと返却項目が一つの記憶域を共有する | [引数ごとに自分の記憶域を与える](#二つの記憶域の参照)か、その点を受け入れる |
 
 レベルの設定は[マニュアルが決めていない動作](../unspecified-behaviour.md)にあります。
 
+### 二つの記憶域の参照
+
+関数の `USING` が項目とそれを再定義する項目を名指すとき、またはパラメーターが返却項目を再定義するとき、ヘッダーは使えます（HRLHLHDPF602）。参照が二つの名前に二つの記憶域を与えるときは、`CALL` と同じく点 `UCA067` を問います（[calls](calls.md#一つのパラメーターに二つの引数)）：参照は実行の前に拒否されます。`--unspecified UCA067=unguaranteed` では各名前に自分の引数があり警告が出て、コンパイルしたプログラムは書き出す前にそのレベルを拒否します。両方に同じ項目を渡すか、最後のパラメーターを省けば記憶域は一つで、実行されます。
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. DIFF.
+DATA DIVISION.
+LINKAGE SECTION.
+01 A PIC X(4).
+01 B REDEFINES A PIC X(4).
+01 R PIC 9(4).
+PROCEDURE DIVISION USING A B RETURNING R.
+    MOVE 1 TO R.
+    GOBACK.
+END FUNCTION DIFF.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION DIFF.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(4) VALUE "abcd".
+01 Y PIC X(4) VALUE "efgh".
+01 Z PIC 9(4).
+PROCEDURE DIVISION.
+    MOVE DIFF (X Y) TO Z.
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+not supported: A and B, which have the same storage, are both after USING of DIFF, and the reference to DIFF gives them two storages, X as argument 1 and Y as argument 2: no page tells which one counts (HRLHLHDPF602) (UCA067 …
+```
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. DIFF.
+DATA DIVISION.
+LINKAGE SECTION.
+01 A PIC X(4).
+01 B REDEFINES A PIC X(4).
+01 R PIC 9(4).
+PROCEDURE DIVISION USING A B RETURNING R.
+    MOVE 1 TO R.
+    GOBACK.
+END FUNCTION DIFF.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION DIFF.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(4) VALUE "abcd".
+01 Z PIC 9(4).
+PROCEDURE DIVISION.
+    MOVE DIFF (X X) TO Z.
+    DISPLAY Z X.
+    MOVE DIFF (X) TO Z.
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+0001abcd
+0001
+```
+
 ## パラメーターの一部
 
-`P (1:N)` のように、パラメーターを越えうる部分がある関数には、まだ対応していません。3.0 以降では、関数の前に `$SET SSRANGE"2"` を書いてください。項目を越える部分で実行が終わるようになります（HRCDRHCDIR6Q）。
+パラメーターまたは返却項目の一部（`P (1:N)` や `R (1:4)` など）が使えます。パラメーターのより長い再定義、およびパラメーターの記憶域にあって添字が検査されない表も使えます。パラメーターを離れうる関数は、引数を含むレベル 01 のレコード全体に及びます。そのレコードで引数の隣にある項目は実行の前に拒否されます（HRLHLHEXAM04）。メッセージは `the function F can change the operand B beside it` で、回避策は前の文で結果を項目に `MOVE` することです。関数の中の `SSRANGE"2"` は、項目を越える部分で従来どおり実行を終わらせます（HRCDRHCDIR6Q）。
 
 ```cobol
 $SET SSRANGE"2"
@@ -165,7 +240,85 @@ END PROGRAM MAIN.
 P(1:4) is not within its 3 characters
 ```
 
-3.0 より前では、パラメーターの上に表 `01 V REDEFINES P. 05 C PIC X OCCURS n.` を記述し、`C (I)` を使ってください（HRCDRHCDIR1H）。
+`SSRANGE"2"` がなければその部分は使え、パラメーターの後ろのバイトは引数の周りのレコードのものになります。参照の隣にある項目は実行の前に拒否されます。
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. PUT9.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X.
+01 N PIC 9.
+01 R PIC 9(4).
+PROCEDURE DIVISION USING P N RETURNING R.
+    MOVE "z9" TO P (1:N).
+    MOVE 1 TO R.
+    GOBACK.
+END FUNCTION PUT9.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION PUT9.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X VALUE "a".
+   05 B PIC 9 VALUE 2.
+01 N PIC 9 VALUE 2.
+01 Z PIC 9(4).
+PROCEDURE DIVISION.
+    COMPUTE Z = B + PUT9 (A N).
+    DISPLAY Z A B.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+not supported yet: the function PUT9 can change the operand B beside it; MOVE its result to an item in a statement before, and use the item
+```
+
+前の文で結果を項目に `MOVE` すれば、参照は実行されます。
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. PUT9.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X.
+01 N PIC 9.
+01 R PIC 9(4).
+PROCEDURE DIVISION USING P N RETURNING R.
+    MOVE "z9" TO P (1:N).
+    MOVE 1 TO R.
+    GOBACK.
+END FUNCTION PUT9.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION PUT9.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X VALUE "a".
+   05 B PIC 9 VALUE 2.
+01 N PIC 9 VALUE 2.
+01 Z PIC 9(4).
+PROCEDURE DIVISION.
+    MOVE PUT9 (A N) TO Z.
+    DISPLAY Z A B.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+0001z9
+```
+
+3.0 より前は、パラメーターの後ろの文字に届く方法は、その上に表 `01 V REDEFINES P. 05 C PIC X OCCURS n.` を置き `C (I)` を使うことでした（HRCDRHCDIR1H）。これも使え、添字はほかの表と同じく実行時に検査されます。拒否される隣の項目を避ける方法ではなくなりました。
 
 ```cobol
 IDENTIFICATION DIVISION.
@@ -207,6 +360,8 @@ END PROGRAM MAIN.
 a*c
 a subscript of C is 4, and has to be from 1 to 3
 ```
+
+以前動いていたプログラムは止まりません。これらの形と、形同士が一つの記憶域を共有するヘッダーは、以前は実行の前に拒否されていました。`check`、`lint` とグラフでは、パラメーターを離れうる関数は要約に `can_leave` を、自分の文に `linkage-memory` を表示します。呼び出し側の注記は従来のままです。
 
 ## プログラムを呼び出す関数
 
@@ -268,7 +423,7 @@ END PROGRAM TARIFF.
 | 参照の後でプログラムの `RETURN-CODE` を見て、[関数がその `CALL` から別の値を得ている](#関数の後の-return-code) | `RETURN-CODE is used after the function F, …`。見る所で | 関数の中で `CALL … GIVING` に項目を書く |
 | 呼び出されたプログラムが、関数が戻る前にその関数をまた参照する | `not supported yet: the function F is activated again by S before it came back; write it as a loop`。2 回目の参照で | ループにする |
 | 返却項目を、値を持つ前に渡す | `the returning item R of the function F is used, but nothing has given it a value in this activation; MOVE a value to it first, also in front of a CALL which passes it (UCA081 …)`。`CALL` で | `CALL` の前に `MOVE 0 TO R` または `MOVE SPACES TO R` を書く |
-| `CALL` が `P (1:N)`、`ADDRESS OF P` または `RETURN-CODE` を渡す | 関数は `has P (1:N), which can go beyond P`、`has ADDRESS OF`、`uses RETURN-CODE`。実行の前 | 代わりに `WORKING-STORAGE` の項目を使う |
+| `ADDRESS OF P` または `RETURN-CODE` | 関数は `has ADDRESS OF`、`uses RETURN-CODE`。実行の前 | 代わりに `WORKING-STORAGE` の項目を使う |
 
 ### 呼び出されたプログラムが変えることのできるもの
 
@@ -960,7 +1115,7 @@ X AS BEFORE
 - **参照の場所：** 参照を書けるのは、`MOVE`、`COMPUTE`、`ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`DISPLAY`、任意の条件の `IF`、`PERFORM UNTIL` と `PERFORM VARYING ... UNTIL`、`SEARCH` の `WHEN`、`EVALUATE` の主題、`WHEN` の条件と選択オブジェクトです。ほかの文、添字、関数の引数、`ON SIZE ERROR` のある文では、前の文で結果を項目に `MOVE` し、その項目を使ってください。
 - **参照の隣にあるもの：** `X + CHANGE (X)` のように、関数が引数を通じて変えうる項目と、[計算以外もする二つ目の関数](#参照の横のオペランドとほかの関数)です。代わりの書き方は同じです。
 - **プログラムの `WORKING-STORAGE` にない引数。** たとえば `LINKAGE` の項目です：`not supported yet: the function F with X as argument, which is not in WORKING-STORAGE but in LINKAGE`。`WORKING-STORAGE` の項目に `MOVE` し、その項目を引数にしてください。関数がパラメーターを変えるなら、その文の後で項目を `MOVE` し戻します。
-- **検査されない添字。** [`NOBOUND` と `NOBOUNDOPT`](table-bounds.md) が有効なときです。引数または参照の隣にある `T (I)` は `the function F beside T (I), whose subscript is not checked with NOBOUNDOPT` となり、関数の中でパラメーターを再定義する表も同じです。`BOUND` を指定してください。関数の場合は、その関数の前に書きます。`T (1)` のようなリテラルの添字は使えます。
+- **検査されない添字。** [`NOBOUND` と `NOBOUNDOPT`](table-bounds.md) が有効なときです。引数または参照の隣にある `T (I)` は `the function F beside T (I), whose subscript is not checked with NOBOUNDOPT` となります。`BOUND` を指定してください。`T (1)` のようなリテラルの添字は使えます。関数の中でパラメーター上の表は使え、引数のレベル 01 のレコードに及びます。
 - **関数の中にあるもの：** ファイル、`ACCEPT`、`SORT`、`EXEC SQL`、`EXEC CICS`、`RETURN-CODE`、`LOCAL-STORAGE`、`EXTERNAL` と `GLOBAL` の項目、ポインター、自分自身への参照、`DEFAULTCALLS` の呼び出し規約 1024。
 - **パラメーターと結果：** パラメーターとしての集団項目、編集項目、国別文字の項目、`COMP-1`、`COMP-2`、`BY VALUE`、`OPTIONAL`、`OMITTED`。`SIGN` 句のあるパラメーターと結果も使えません（例：`the function F gives back R, which has SIGN`）。この句なしで記述してください。レベル 88、`BIT`、`OCCURS UNBOUNDED`、`GROUP-USAGE NATIONAL`、ポインターまたはオブジェクト参照のある集団項目と、ほかのレコードが再定義する集団項目は、結果としても使えません。使えるのは `PIC X` と、ほかのすべての数字です。`DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、`COMP-X`、`COMP-6`、`COMP-5` か `COMP-X` を指定した `PIC X(n)`、`BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG`、`BINARY-DOUBLE` が含まれます。
 - **ほかのソース：** プロトタイプ、`AS`、指令 `REPOSITORY` による外部リポジトリー。定義は `COPY` でプログラムの前に置いてください。

@@ -186,9 +186,9 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 
 对 Micro Focus，每个被包含的程序有自己的 `RETURN-CODE`（HRLHLHCLANU020）；对 IBM 和 GnuCOBOL，外层程序和其中的程序共用一个（[受影响的程序](../../using/directive-results.md#被包含的程序的-return-code)）。
 
-一个形参得到两个实参时，按程序的首部（[怎么做](../../using/calls.md#一个参数得到两个实参)）：
+一个形参得到两个实参时，按程序和函数的首部（[怎么做](../../using/calls.md#一个参数得到两个实参)）：
 
-- Micro Focus：允许 `USING` 之后把一个名称写多次，或写存储相同的两个数据项（一个重定义另一个，或两者是同一记录区的记录）（HRLHLHDPF602）。`CALL` 给两者同一个存储时，程序运行。两个存储按 [`UCA066` 和 `UCA067`](../../unspecified-behaviour.md#已登记的点) 拒绝，因为没有页面说明哪个有效。
+- Micro Focus：允许 `USING` 之后把一个名称写多次，或写存储相同的两个数据项（一个重定义另一个，或两者是同一记录区的记录）（HRLHLHDPF602）。`CALL` 或对函数的引用给两者同一个存储时，程序运行。两个存储按 [`UCA066` 和 `UCA067`](../../unspecified-behaviour.md#已登记的点) 拒绝，因为没有页面说明哪个有效；对函数，引用在运行前被拒绝，形参与返回项之间也是如此。
 - IBM：最后传递的值有效，每个名称有自己的实参（Enterprise COBOL 6.4 Language Reference，p. 261）。
 - GnuCOBOL：两者都拒绝，与 cobc 3.2 相同。其他方言：拒绝。
 - Micro Focus：`USING` 之后最多 62 个名称（HRLHLHDPF602、HRLHLHPDF902）。

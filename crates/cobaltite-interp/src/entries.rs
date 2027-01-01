@@ -97,7 +97,12 @@ impl<'a> Machine<'a> {
             }
         };
         for ask in &taken.asks {
-            if ask.is_known || start(&arguments[ask.first])? != start(&arguments[ask.second])? {
+            // `second` is None for the returning item of a function reference: always a second storage.
+            let is_two = match ask.second {
+                Some(second) => ask.is_known || start(&arguments[ask.first])? != start(&arguments[second])?,
+                None => true,
+            };
+            if is_two {
                 match &ask.decision {
                     Ok(notice) => cobaltite_rules::unspecified::note(notice),
                     Err(text) => return Err(Problem::Text(text.clone())),

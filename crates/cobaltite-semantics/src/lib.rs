@@ -87,7 +87,7 @@ mod xml_syntax;
 #[cfg(test)]
 mod rm_dialect_tests;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -375,6 +375,10 @@ pub struct Program {
     pub gives_away: Vec<given::Given>,
     /// [MF] A part in it can go beyond an item of LINKAGE, or it invokes a method, which can do so. What its CALLs do is not in it.
     pub can_leave: bool,
+    /// [MF] Parameters of the header (by `ItemId`) whose storage the function can leave.
+    pub leaves_parameters: BTreeSet<ItemId>,
+    /// [MF] The function can leave its returning item: a part beyond it, or a table in it whose subscript is not checked.
+    pub leaves_returning: bool,
     /// [MF] What its CALL statements take from the call prototype of the name they call, by the address of the
     /// `callStatement` (`Rc::as_ptr`): see [`prototypes`].
     pub prototyped: HashMap<usize, prototypes::Prototyped>,

@@ -37,27 +37,35 @@ impl Gen<'_> {
     /// `asks_for_storages`. If a level accepts the point, whose warning compiled programs cannot give, a CALL by a literal
     /// (`is_literal`) with two storages which are known to differ is not compiled. False if the CALL ends the run in any case:
     /// then the code after this is not reached.
-    pub(super) fn asks_for_storages(&mut self, ask: &cobaltite_ir::Ask, arguments: &[cobaltite_ir::Argument], called: &str, is_literal: bool) -> bool {
+    pub(super) fn asks_for_storages(&mut self, ask: &cobaltite_ir::Ask, arguments: &[cobaltite_ir::Argument], called: &str, is_literal: bool, is_function: bool) -> bool {
         let text = match &ask.decision {
             Err(text) => text.clone(),
             Ok(notice) => {
-                let what = format!(
-                    "a CALL of {called} which gives one parameter two storages: {} is accepted, which compiled programs do not follow yet, as they \
-                     cannot give its warning",
-                    notice.code
-                );
+                let what = match is_function {
+                    true => format!(
+                        "a reference to the function {called} which gives one parameter two storages: {} is accepted, which compiled programs do not \
+                         follow yet, as they cannot give its warning",
+                        notice.code
+                    ),
+                    false => format!(
+                        "a CALL of {called} which gives one parameter two storages: {} is accepted, which compiled programs do not follow yet, as they \
+                         cannot give its warning",
+                        notice.code
+                    ),
+                };
                 if ask.is_known && is_literal {
                     self.refuse(&what);
                 }
                 format!("not supported in a compiled program yet: {what}")
             }
         };
-        if ask.is_known {
+        if ask.is_known || ask.second.is_none() {
             self.fail(&text);
             return false;
         }
+        let second = ask.second.expect("known or Some");
         // Null for a parameter of this program which was omitted.
-        let [first, second] = [ask.first, ask.second].map(|i| match arguments[i].passing {
+        let [first, second] = [ask.first, second].map(|i| match arguments[i].passing {
             cobaltite_ir::Passing::Omitted => "null".to_string(),
             _ => self.argument(&arguments[i]).0,
         });

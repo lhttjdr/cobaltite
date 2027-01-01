@@ -291,6 +291,28 @@ pub fn refused_calls(programs: &[Program], routine: &dyn Fn(&str, &Policy) -> Op
         // That of the source file of the CALL.
         let policy = &p.unspecified;
         for b in &p.blocks {
+            // [MF] A reference to a function of the user which gives two storages to a parameter and its returning item (UCA067).
+            if let End::Activate { function, arguments, .. } = &b.end {
+                if let Some(id) = crate::programs::function_named(programs, i, function) {
+                    let refused = match crate::taking::taken(p, &programs[id], None, arguments) {
+                        Ok(mapped) => match crate::taking::known_doubt(mapped.clone()) {
+                            Some(text) => Some(text),
+                            None => {
+                                let given: &[Argument] = match &mapped {
+                                    Some(t) => t.arguments.as_slice(),
+                                    None => arguments.as_slice(),
+                                };
+                                (0..given.len()).find_map(|k| crate::not_told_for(&programs[id], k, &given[k]))
+                            }
+                        },
+                        Err(text) => Some(text),
+                    };
+                    if let Some(text) = refused {
+                        out.push((i, b.end_position.clone(), text));
+                    }
+                }
+                continue;
+            }
             let End::Call { program: Operand::Text(bytes), arguments, returning, convention, otherwise, letters, .. } = &b.end else { continue };
             // What else is wrong with the name is told when the CALL is executed.
             let Ok(name) = p.called_name(bytes) else { continue };

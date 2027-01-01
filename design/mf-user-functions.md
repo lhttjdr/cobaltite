@@ -709,10 +709,10 @@ Per parameter, not all arguments: `F (X Z)` where only P can leave widens the pl
 | File | Change |
 | --- | --- |
 | `crates/cobaltite-semantics/src/user_functions.rs` | `header_of` gates (976-999; A opens 985-999, B opens 976-984); leaves computed in `check` before `computes_only` (367-376); `computes_only_function` false when leaves; transitive leaves over `found.activations` |
-| `crates/cobaltite-semantics/src/parts.rs` | new `use_leaves`; `goes_beyond_linkage` for a function asks only `leaves_parameters` through the owner rule, not `name_goes_beyond` nor the returning item (D4) |
+| `crates/cobaltite-semantics/src/parts.rs` | new `use_leaves`, `bound_number`, `owner_of`; `goes_beyond_linkage` for a function asks only `leaves_parameters` through the owner rule, not `name_goes_beyond` nor the returning item (D4); `constant_expressions::integer` is `pub(crate)` for it |
 | `crates/cobaltite-semantics/src/lib.rs` | `Program` fields `leaves_parameters`, `leaves_returning` (377, built in `build.rs` false/empty) |
 | `crates/cobaltite-ir/src/operands.rs` | `with_part` no longer calls `check_part_of_function` (296) |
-| `crates/cobaltite-ir/src/lower.rs` | `numbered` no longer calls `check_table_of_function` (3811); `takes_of` (930) fills `Takes::returning` from `l.is_function` (917) and `l.returning` (872), before `unit` is computed (934-945) |
+| `crates/cobaltite-ir/src/lower.rs` | `numbered` no longer calls `check_table_of_function` (3811); `takes_of` (930) fills `Takes::returning` from `l.is_function` (917) and `l.returning` (872), before `unit` is computed (934-945); `extents` is `pub(crate)` for `record_place` |
 | `crates/cobaltite-ir/src/activations.rs` | `check_part_of_function`, `check_table_of_function` removed; `Reached` gets `leaves`, `record_place`, `reached_by` reads `callee.program.leaves_parameters` |
 | `crates/cobaltite-ir/src/reach.rs` | `Reached::leaves`; `is_reached` asks it with `can_share` |
 | `crates/cobaltite-ir/src/taking.rs` | `Takes::returning`; `Ask::second: Option<usize>`; `taken` returning pair pushed after the pair loop (i ascending) and function words; `known_doubt` unchanged (first `Err` in push order) |

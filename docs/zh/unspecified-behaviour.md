@@ -877,9 +877,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA076`：`CBL_FREE_MEM` 的地址不是 `CBL_ALLOC_MEM` 所给内存的地址，或者该内存已经释放（HRCLRHCALL27）。任何级别都不接受。
   - `UCA077`：`INITIAL` 程序结束之后，使用或释放它用 `CBL_ALLOC_MEM` 得到的内存（HRCLRHCALL1B、HRLHLHPDF907、HRLHLHPDF805）。`unguaranteed`：内存还在，可以释放。
   - `UCA057` 到 `UCA059` 在程序查看状态或详细信息时询问，运行结束时对运行的状态也是如此。其他的在 `CALL` 处询问，在文件改变之前。编译的程序和 Java 也是如此。
-- `UCA066` 和 `UCA067`（MF）：一次 `CALL` 给同一个参数两处存储。处理办法见[调用](using/calls.md#一个参数得到两个实参)。检索记录见证据：[名称写了两次](../evidence/micro-focus.md#mf-parameter-named-twice)、[同一存储](../evidence/micro-focus.md#mf-parameter-which-redefines)。
+- `UCA066` 和 `UCA067`（MF）：一次 `CALL` 或对函数的引用给同一个参数两处存储。处理办法见[调用](using/calls.md#一个参数得到两个实参)、[函数](using/functions.md#两个存储的引用)。检索记录见证据：[名称写了两次](../evidence/micro-focus.md#mf-parameter-named-twice)、[同一存储](../evidence/micro-focus.md#mf-parameter-which-redefines)。
   - `UCA066`：首部的 `USING` 之后同一个名字出现多次（HRLHLHDPF602）。`unguaranteed`：以最后一个实参为准。
-  - `UCA067`：`USING` 之后有存储相同的两个数据项：某个数据项和重定义它的数据项，或同一记录区的记录（HRLHLHDPF602）。`unguaranteed`：每个名字使用自己的实参；同一记录区的记录得到最后一个实参。
+  - `UCA067`：`USING` 之后有存储相同的两个数据项（两个形参，或形参与返回项）：某个数据项和重定义它的数据项，或同一记录区的记录（HRLHLHDPF602）。`unguaranteed`：每个名字使用自己的实参；同一记录区的记录得到最后一个实参。
   - 用字面量的 `CALL`，如果已知实参不同，在运行之前拒绝；其他的在 `CALL` 处拒绝。两个实参从同一个字节开始时不询问。编译的程序和 Java 还不支持 `unguaranteed`。
 - `UCA078`（MF、IBM）：几个记录通过 `REDEFINES` 共用一个存储，程序设置或读取其中一个的地址，而结果取决于其中的形参这时在哪里：有两个或更多形参，或使用 `STICKY-LINKAGE`。处理办法见[调用](using/calls.md#address-beside-redefined-parameters)。检索记录见[证据](../evidence/micro-focus.md#mf-parameter-which-redefines)。
   - 在运行之前拒绝，每个这样的存储一次。IBM 较早的手册中所有记录共用一个寄存器（Enterprise COBOL 3.2 Language Reference，p. 11），较新的手册中每个名称有自己的实参（Enterprise COBOL 6.4 Language Reference，p. 261）。对 Micro Focus，HRLHLHPDFC03 只说明所写数据项的地址。
