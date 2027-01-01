@@ -950,7 +950,7 @@ fn examples_of_the_user_guide_by_the_rules_of_ibm_and_mvs() {
     for std in ["GC+IBM", "GC+MVS"] {
         assert_eq!(all(&["GC", std]), ["BACK\n", "BACK\n", "O\nBACK\n", "O\nBACK\n"], "{std}");
     }
-    // The program which IBM refuses is RECURSIVE, which GnuCOBOL does not run; the program with GO TO ... DEPENDING ON runs.
+    // The program which IBM refuses is RECURSIVE, which Cobaltite does not run under the rules of GnuCOBOL yet (GnuCOBOL has RECURSIVE, but what it does with the storage was not measured; crates/cobaltite-rules/rules/GC-run.toml); the program with GO TO ... DEPENDING ON runs.
     for rules in [&["GC"][..], &["GC", "GC+IBM"][..], &["GC", "GC+MVS"][..]] {
         let errors = lowered_with(&format!("IDENTIFICATION DIVISION.\n{}", free(&examples[4])), rules_of(rules)).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains("R is RECURSIVE")), "{rules:?}: {errors:?}");
