@@ -566,7 +566,14 @@ fn end_read_places<'p>(end: &'p End, program: &'p Program, out: &mut Vec<&'p Pla
                 }
             }
         }
-        _ => {}
+        End::Jump(_)
+        | End::Altered { .. }
+        | End::Perform { .. }
+        | End::Return { .. }
+        | End::Declare { .. }
+        | End::StopSort { implied: true, .. }
+        | End::Leave { given: None, .. }
+        | End::Stop { given: None } => {}
     }
     out.append(&mut r.places);
 }
