@@ -1,0 +1,44 @@
+== T1443 today's state (measured 2027-01-02T03:40:12+09:00, HEAD f24aad9ff4)
+-- versions
+2.1.358 (Claude Code)
+v26.15.1
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+-- live service /api/health
+{"change":11952,"version":"0.1.0","zone":32400}
+-- live /api/wake: kinds and counts
+at 1798828812 lines 42 load {'in_work': 35, 'reviews': {}, 'through': 18}
+kinds {'BLOCKED': 17, 'BOX': 1, 'JOIN': 2, 'LOST': 1, 'MACHINE': 1, 'NOBODY': 8, 'PAUSED': 5, 'PEOPLE': 1, 'RESUME': 3, 'TAKEOVER': 3}
+CONDUCTOR lines 0
+MACHINE: the dispatcher has not looked for 223 minutes: pm resume dispatcher
+-- live /api/users: system users and roles (names only, no tokens)
+users 46
+ids with kind system: [('server', '服务', 'system'), ('pool', '测试机池', 'system')]
+roles containing dispatcher: []
+-- people.toml: roles with a member (dispatcher?)
+      4 role = "design-reviewer";      1 role = "docs-writer";      2 role = "feasibility-checker";      3 role = "grammar-engineer";      2 role = "helper";      1 role = "integration-designer";      4 role = "internal-designer";      2 role = "java-engineer";      1 role = "manual-researcher";      2 role = "merge-tester";      1 role = "pm";      1 role = "process-coach";      2 role = "procobol-engineer";      3 role = "rules-reviewer";      6 role = "runtime-engineer";      3 role = "task-investigator";      2 role = "test-reviewer";      1 role = "wbs-planner";      2 role = "web-engineer";
+0
+-- pm.db tables (read only)
+conductor tables: []
+system user rows: [('pool', 'system', None), ('server', 'system', None)]
+change seq 11952
+-- hooks: the agent test today (grep of agent_id)
+.claude/hooks/guard.mjs:70:      if (input.agent_id) return ["deny", `Only the PM runs box.sh ${box}. Report to the PM instead.`];
+tools/pm/hooks/pm-hello.mjs:2:// never a subagent (DESIGN.md, 2.4). A subagent has `agent_id` in the input of the hook. A trial with a service of its own
+tools/pm/hooks/pm-hello.mjs:26:  if (typeof text !== "string" || !input.agent_id) return null;
+-- the PM's dispatch today: the Agent tool (pm.md)
+10:Dispatch with the Agent tool, one task per agent, independent tasks in parallel in one message:
+-- wake kinds count in core
+213:const KINDS: [&str; 28] = [
+214-    "SWITCH", "FOREIGN", "BACKUP", "COPY", "SEARCH", "TYPES", "WORKFLOW", "PEOPLE", "AGENT",
+215-    "EPICS", "TAKEOVER", "MACHINE", "BLOCKED", "RESUME", "DEAD-RUN", "LOST", "STALE", "BOX", "RED",
+216-    "CAUSE", "RETURNED", "REVIEW", "NOBODY", "CLOSE", "JOIN", "GOAL", "REPORT", "PAUSED",
+217-];
+-- conductor.toml today: none
+ls: cannot access 'tools/pm/conductor.toml': No such file or directory
+ls: cannot access 'tools/pm/conductor': No such file or directory
+-- claude -p auth and modes: claude auth status (no secret)
+  "loggedIn": true,   "authMethod": "oauth_token",   "apiProvider": "firstParty", 
+-- probes (full outputs in studies/T1443.md): json keys, stream-json init permissionMode, auto Bash allowed, transcript path
+json output keys: ['api_error_status', 'duration_api_ms', 'duration_ms', 'fast_mode_state', 'first_content_frame_ms', 'input_attachments_detail', 'is_error', 'message_normalization_detail', 'modelUsage', 'num_turns', 'permission_denials', 'process_turn_index'] ... total 35
+stream-json init permissionMode auto version 2.1.358 agents ['claude', 'claude-code-guide', 'Explore', 'general-purpose', 'Plan', 'statusline-setup']
+auto probe (echo via Bash): ['success']

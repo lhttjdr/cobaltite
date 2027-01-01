@@ -1,0 +1,94 @@
+CD1	PASS	enabled=false starts nothing	
+CD1	PASS	enabled=true evaluates current state, no replay	
+CD2	PASS	12 config faults each stop the conductor with a CONDUCTOR note	
+CD3	PASS	one system user conductor; not a member; one insert path	core/tests/conductor.rs::conductor_user
+CD4	PASS	set.conductor allowed/refused	
+CD5	PASS	two tables, in TABLES, replay, not exported	core/tests/conductor.rs::tables_and_export
+CD6	PASS	one CONDUCTOR line per open note	core/tests/conductor.rs::note_lines
+CD7	PASS	GET /api/conductor, close by PM/human, member refused	server/tests/conductor.rs::api_and_cli
+CD8	PASS	today has no CONDUCTOR line, no conductor user; dispatcher line names no member	today.log
+CD9	PASS	submit -> dispatch reviewer role design-reviewer, start	
+CD10	PASS	first fitting role with a free member (docs review: rules-reviewer)	
+CD11	PASS	no free reviewer -> note no_member with remedy, no dispatch	T4-2 design waits for a design-reviewer (design-reviewer): nobody is free; pm person add <id> --role design-reviewer --why "…"
+CD11	PASS	member added -> note gone, dispatch made	
+CD12	PASS	pass -> next task code author dispatched	
+CD13	PASS	all passed -> PM wake CLOSE, no dispatch	
+CD14	PASS	return (round 1) -> resume author session, kind return, once	
+CD14	PASS	same return not told twice	
+CD15	PASS	second return without cause: no resume, PM CAUSE line	
+CD15	PASS	after pm cause: resume once	
+CD16	PASS	returned, author gone -> dispatch new author	
+CD17	PASS	new dispatch -> new session id; same run -> resume	model §session; CD30
+CD18	PASS	role pm/many never dispatched; PM wake	
+CD19	PASS	issue in todo: no dispatch (new work is the PM's)	
+CD20	PASS	delivery itdesign passed -> merge dispatched to merge-tester	
+CD21	PASS	sprint boundary: pm result not dispatched; coach dispatched for retro	
+CD22	PASS	blocked issue: no dispatch	
+CD23	PASS	mention idle conductor session -> resume	
+CD23	PASS	mention of a running member -> nothing (pm read on its command)	
+CD24	PASS	DEAD-RUN -> resume with the line text, not running	model §relay deadrun
+CD25	PASS	command line and env of a start; PM cwd is main	
+CD26	PASS	prompt on stdin file 0600, token only in the prompt file then	args hold no prompt or token
+CD27	PASS	init permissionMode default -> stop, note config, no retry	
+CD28	PASS	LinkRun as conductor at start; agent_taken honoured; no resume of non-conductor runs	core/tests/conductor.rs::link_at_start
+CD29	PASS	Agents::find overlay: running -> not finished; ended -> finished; one place	core/tests/agents.rs
+CD30	PASS	resume: --resume, no --session-id, same agent	
+CD31	PASS	success result of a specialist -> one report	[('report', 'T20-2', 'T20-2 done')]
+CD31	PASS	PM result is no report	['no_report(pm)']
+CD31	PASS	no task -> UNPLACED	['UNPLACED']
+CD32	PASS	LOST -> retry resume (try 1 of 2)	
+CD32	PASS	retries exhausted -> note retry, no resume	
+CD33	PASS	error_max_turns retry=0 -> note	[('note', 'stuck', 'error_max_turns'), 'no_retry']
+CD33	PASS	error_max_budget_usd retry=0 -> note	[('note', 'stuck', 'error_max_budget_usd'), 'no_retry']
+CD33	PASS	error_during_execution retry=0 -> retry	[('retry', 'error_during_execution')]
+CD33	PASS	error_during_execution retry=2 -> note	[('note', 'retry', 'error_during_execution'), 'no_retry_after_note']
+CD33	PASS	is_error true -> retry	[('retry', 'success')]
+CD34	PASS	permission_denials -> note permission, no retry	['UNPLACED', ('note', 'permission', ['Bash(rm -rf /tmp/x)', 'Edit(/etc/x)'])]
+CD35	PASS	PM_CONDUCTOR=1 non-pm: hello and pool.sh up denied; PM allowed; manual unchanged	('Only the session of the PM registers as the PM. Your token stands in the first line of your brief; when it is void, report to the PM.', 'Only the PM runs pool.sh up/down. Report to the PM instead.', None)
+CD36	PASS	settings.json deny list + add-dir ledger + worktree cwd	model §permission
+CD37	PASS	no worktree -> note no_worktree, no dispatch	T22 has no worktree: pm set T22 worktree=<folder> branch=<name>; the agent runs there.
+CD38	PASS	79%: no warn, dispatch goes	
+CD38	PASS	80%: warn note once, dispatch still goes	
+CD39	PASS	100%: no dispatch; note budget with remedy words	The day's tokens reached the limit (1000 of 1000, Tokyo 2027-01-02): no agent is
+CD39	PASS	remedy raise limit -> dispatch goes, no budget note	
+CD39	PASS	remedy next day (09:00 Tokyo, tokens 0) -> dispatch goes	
+CD38	PASS	USD limit with a model without price: counts only, note config	
+CD38	PASS	USD limit with a price: at 11 of 10 no start	
+CD40	PASS	max_concurrent=1: one start, the next pending (order stable)	pending=0
+CD40	PASS	order: review dispatch is queued before next-task dispatch	None
+CD41	PASS	130 min quiet, no test run -> stop	
+CD41	PASS	31 min quiet -> STALE, no stop	
+CD41	PASS	130 min quiet with a test run going on -> no stop	
+CD41	PASS	max_hours 3 -> stop when solid over 3 h	model §stuck max_hours
+CD42	PASS	stuck note wakes the PM with its words	
+CD43	PASS	KillMode=process; running rows adopted by pid/cmdline; result read from output file	core/tests/conductor.rs::adopt_after_restart
+CD44	PASS	PM wake carries the PM item once	
+CD45	PASS	line gone and back -> told again	
+CD44	PASS	PM session busy: items wait	
+CD46	PASS	manual PM session owns the run: conductor does not wake its PM	
+CD47	PASS	ready=false: nothing	
+CD47	PASS	ready, idle conductor session: claim + resume + sent	
+CD47	PASS	member running: pending, no claim	
+CD47	PASS	member with no run: pending + PM CHAT line	
+CD47	PASS	retired member: never woken	
+CD48	PASS	failed with why, tries+1, 3 tries -> note retry; claim 300 s free again	core/tests/conductor.rs::chat_failed
+CD49	PASS	chat group for PM: claimed and carried in the PM wake once	
+CD50	PASS	dispatcher owns reporter/memory/long_wait; idle and silent go to PM	[('machine', 'reporter', '', 1, 'restart pm-pool-report'), ('machine', 'memory', 'i-1', 2, 'drain'), ('machine', 'long_wait', '', 3, 'propose_up')]
+CD51	PASS	off: nothing; on: current state acted on	
+CD52	PASS	a run whose agent is a manual subagent: never resumed by the conductor	
+CD53	PASS	modelUsage four counts; usd estimate nullable; usage import skips conductor session files	core/tests/conductor.rs::tokens_and_audit
+CD54	PASS	a refused dispatch starts no session and writes one note error	
+CD55	PASS	texts listed in 17.14 told lines	selfcheck/T1443-design.tsv told
+CD56	PASS	user messages to PM from outbox in the PM wake; PM answers with pm chat send	core/tests/conductor.rs::chat_outbox_pm
+CD57	PASS	idle -> wake (how=wake); running -> pending; no run -> PM line	model §chat
+CD58	PASS	edge values	[]
+CD59	PASS	KillMode=process in the unit; claude path/auth env; failure -> note config	install_test.py; server/tests/conductor.rs::claude_missing_and_version
+CD60	PASS	notes reach the PM; closed notes stay; no auto action after stuck	core/tests/conductor.rs::stuck_paths
+CD11	PASS	remedy pm person add: note closed, dispatch made	
+CD37	PASS	remedy pm set worktree: note gone, dispatch made	
+CD42	PASS	remedy pm resume d --new: new run, new session, return resume goes to it	
+CD35	PASS	remedy: the token in the brief, no pm hello pm -> allowed	
+CD27	PASS	remedy: check the model/organization; no agent runs in Manual	config note
+CD34	PASS	remedy: resume the session to look (a wake resume is possible)	model §pm
+
+summary: 92 PASS, 0 FAIL, rows 60 of CD1..CD60 touched

@@ -1,0 +1,23 @@
+== hooks today (node --test), 2027-01-02T03:40:18+09:00
+-- node --test .claude/hooks/guard.test.mjs tools/pm/hooks/pm-hello.test.mjs
+✔ the private folder is refused, excluding it is not (0.155214ms)
+✔ only the PM starts and stops the box (0.140934ms)
+✔ each tool which runs commands is meant (1.667353ms)
+✔ a subagent does not register as the PM (4.424309ms)
+✔ the session of the PM does (0.138811ms)
+✔ everything else passes (0.235616ms)
+✔ as the program is called (81.619835ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 142.365517
+-- fabricated inputs today (node -e): a subagent vs a top-level conductor session
+subagent hello pm -> ["deny","Only the session of the PM registers as the PM. Your token stands in the first line of your brief; when it is void, report to the PM."]
+top-level conductor session (no agent_id) hello pm -> null
+subagent pool.sh up -> null
+top-level conductor session (no agent_id) pool.sh up -> null
+env PM_CONDUCTOR today is read by the hooks? false
