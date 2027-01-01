@@ -12,7 +12,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1297
 branch: t1297-pm-service
 depends: []
 claims: []
-progress: 0
+progress: 75
 sprint: 2027-01-01
 ---
 
