@@ -2112,7 +2112,12 @@ fn initialize_of_micro_focus() {
                 01 T.\n  05 TE OCCURS 3.\n    10 FILLER PIC X.\n    10 TX PIC X.\n01 TV REDEFINES T PIC X(6).\n\
                 01 N.\n  05 NO OCCURS 2.\n    10 FILLER PIC X.\n    10 NI OCCURS 2.\n      15 FILLER PIC X.\n      15 NX PIC X.\n\
                 01 NV REDEFINES N PIC X(10).\n\
-                01 U.\n  05 UE OCCURS 2.\n    10 UPT USAGE POINTER.\n    10 UX PIC X.";
+                01 U.\n  05 UE OCCURS 2.\n    10 UPT USAGE POINTER.\n    10 UX PIC X.\n\
+                01 VN PIC X(8) VALUE 'NOPE_311'.\n\
+                01 M1 PIC X(6) VALUE 'aBcDeF'.\n01 M REDEFINES M1.\n  05 ME OCCURS 3.\n    10 FILLER PIC X.\n    10 MV PIC X.\n\
+                01 N1 PIC X(6) VALUE 'a1b2c3'.\n01 NM REDEFINES N1.\n  05 NE OCCURS 3.\n    10 FILLER PIC X.\n    10 NN PIC 9.\n\
+                01 K1 PIC X(10) VALUE '0123456789'.\n01 K REDEFINES K1.\n  05 KO OCCURS 2.\n    10 FILLER PIC X.\n\
+                  10 KI OCCURS 2.\n      15 FILLER PIC X.\n      15 KV PIC X.";
     // Each statement on a line of its own, in area B.
     let execute = |options: &str, statements: &[&str]| {
         let procedure: Vec<String> = statements.iter().map(|s| format!("    {s}")).collect();
@@ -2138,6 +2143,19 @@ fn initialize_of_micro_focus() {
     let pointers = ["SET UPT(1) TO ADDRESS OF R", "INITIALIZE U", "IF UPT(2) = ADDRESS OF R DISPLAY 'COPIED' END-IF"];
     assert_eq!(execute("NOINITPTR", &pointers), "COPIED\n");
     assert_eq!(execute("NOINITPTR NOFASTINIT", &pointers), "");
+    // FASTINIT copies the FILLER items of the first element with the marks of undefined bytes, also those of ACCEPT ... FROM
+    // ENVIRONMENT: what the first has undefined is so in all, and only the named items are used without a word (CHK-267, 268;
+    // HRLHLHPDF90B). The marks go through the copies of a nested table (CHK-270), and through REPLACING, which fills the numbers
+    // (CHK-271).
+    let undefined = ["ACCEPT M1 FROM ENVIRONMENT VN", "INITIALIZE M", "DISPLAY '[' M ']'"];
+    assert_eq!(execute("", &undefined), "[a a a ]\n");
+    assert_eq!(execute("NOFASTINIT", &undefined), "[a c e ]\n");
+    let named = ["ACCEPT M1 FROM ENVIRONMENT VN", "INITIALIZE M", "DISPLAY '[' MV(1) MV(2) MV(3) ']'"];
+    assert_eq!(execute("", &named), "[   ]\n");
+    let nested = ["ACCEPT K1 FROM ENVIRONMENT VN", "INITIALIZE K", "DISPLAY '[' K ']'"];
+    assert_eq!(execute("", &nested), "[01 1 01 1 ]\n");
+    let replacing = ["ACCEPT N1 FROM ENVIRONMENT VN", "INITIALIZE NM REPLACING NUMERIC DATA BY 7", "DISPLAY '[' NM ']'"];
+    assert_eq!(execute("", &replacing), "[a7a7a7]\n");
 
     let refused = |statement: &str, expected: &str| {
         let errors = lowered_as(&fixed("", data, &format!("    {statement}")), SourceFormat::FIXED, None).map(|p| p[0].to_string()).unwrap_err();

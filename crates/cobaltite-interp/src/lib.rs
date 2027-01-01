@@ -2487,7 +2487,11 @@ impl<'a> Machine<'a> {
                     _ => of_function,
                 };
                 // The marks of the bytes it moves as they are, see [`cobaltite_ir::undefined::carries`].
+                // [MF] FASTINIT copies the FILLER items of the first element of a table to the other elements: their marks go with the
+                // bytes, also those of ACCEPT ... FROM ENVIRONMENT, and the source is no use of its bytes (HRLHLHPDF90B).
+                let fast_copy = !self.undefined.is_empty() && undefined::first_element_copy(operation).is_some();
                 let mut carried = match from {
+                    Operand::Item(p) if fast_copy => Some(self.undefined.kept(&self.range(p)?)),
                     Operand::Item(p) if !self.undefined.is_empty() && undefined::carries(&self.programs[self.current.program], p, to) => {
                         Some(self.undefined.take(self.range(p)?, &p.name).map_err(Problem::Text)?)
                     }

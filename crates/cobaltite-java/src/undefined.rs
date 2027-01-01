@@ -609,6 +609,10 @@ impl<'a> Translator<'a> {
 
     /// The sending item of a MOVE which carries the marks of its bytes, if it can have some.
     pub(crate) fn carried<'o>(&self, o: &'o Operation) -> Option<&'o Place> {
+        // [MF] The marks of the copy which FASTINIT makes go with its bytes where it is written, which needs no place of an item.
+        if undefined::first_element_copy(o).is_some() {
+            return None;
+        }
         match o {
             Operation::Move { from: Operand::Item(from), to } if undefined::carries(self.ir, from, to) && undefined::is_watched(self.ir, from) => Some(from),
             _ => None,

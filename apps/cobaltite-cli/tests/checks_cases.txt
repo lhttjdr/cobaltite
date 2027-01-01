@@ -8592,3 +8592,318 @@ stop run.
 in
 on
 --- told nothing
+=== CHK-267a fastinit-undefined: INITIALIZE G with FASTINIT at 9.0 over what ACCEPT left undefined: the first FILLER is undefined, so all are (HRLHLHPDF90B)
+--- status 0 dialect MF:VC-9.0 run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(8) value "NOPE_311".
+01 g1 pic x(6) value "aBcDeF".
+01 g redefines g1.
+ 05 e occurs 3.
+  10 filler pic x.
+  10 v pic x.
+procedure division.
+main section.
+accept g1 from environment vn.
+initialize g.
+display "[" g "]".
+stop run.
+--- out
+[a a a ]
+--- told G is used, with bytes which INITIALIZE of G left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-267b fastinit-shorter-undefined: INITIALIZE G with FASTINIT over a shorter record which left the first FILLER undefined (HRLHLHPDF90B)
+--- status 0 dialect MF:VC-9.0 run yes compiled yes java yes
+--- in undef.toml format = 1\nname = "MF rest undefined"\nextends = ["MF"]\n[run.files]\nrest-of-area = "undefined"\n
+--- args --rules undef.toml
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 1 to 6.
+01 g.
+ 05 e occurs 3.
+  10 v pic x.
+  10 filler pic x.
+01 r2 pic x(1).
+procedure division.
+main section.
+m1.
+open output f move "aBcDeF" to g write g move "X" to r2 write r2 close f.
+open input f read f read f.
+initialize g.
+display "[" g "]".
+stop run.
+--- out
+[      ]
+--- told G is used, with bytes which INITIALIZE of G left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-268a fastinit-named: INITIALIZE G with FASTINIT at 9.0 over what ACCEPT left undefined, and only the named items are used (HRLHLHPDF90B)
+--- status 0 dialect MF:VC-9.0 run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(8) value "NOPE_311".
+01 g1 pic x(6) value "aBcDeF".
+01 g redefines g1.
+ 05 e occurs 3.
+  10 filler pic x.
+  10 v pic x.
+procedure division.
+main section.
+accept g1 from environment vn.
+initialize g.
+display "[" v(1) v(2) v(3) "]".
+stop run.
+--- out
+[   ]
+--- told nothing
+=== CHK-268b fastinit-shorter-named: INITIALIZE G with FASTINIT over a shorter record whose first FILLER is undefined, and only the named items are used (HRLHLHPDF90B)
+--- status 0 dialect MF:VC-9.0 run yes compiled yes java yes
+--- in undef.toml format = 1\nname = "MF rest undefined"\nextends = ["MF"]\n[run.files]\nrest-of-area = "undefined"\n
+--- args --rules undef.toml
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 1 to 6.
+01 g.
+ 05 e occurs 3.
+  10 v pic x.
+  10 filler pic x.
+01 r2 pic x(1).
+procedure division.
+main section.
+m1.
+open output f move "aBcDeF" to g write g move "X" to r2 write r2 close f.
+open input f read f read f.
+initialize g.
+display "[" v(1) v(2) v(3) "]".
+stop run.
+--- out
+[   ]
+--- told nothing
+=== CHK-269a fastinit-shorter-first-has-value: with HOSTFD, INITIALIZE G with FASTINIT over a shorter record whose first FILLER has a value and a later one does not (HRLHLHPDF90B)
+--- status 0 dialect MF:VC-9.0 run yes compiled yes java yes
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 6 depending on ul.
+01 g.
+ 05 e occurs 3.
+  10 filler pic x.
+  10 v pic x.
+working-storage section.
+01 ul pic 9(4) comp value 4.
+procedure division.
+main section.
+m1.
+open output uf.
+move "aBcD" to g.
+write g.
+close uf.
+open input uf.
+read uf.
+display "in".
+initialize g.
+display "[" g "]".
+display "after".
+stop run.
+--- out
+in
+[a a a ]
+after
+--- told nothing
+=== CHK-269b fastinit-shorter-first-undefined: with HOSTFD, INITIALIZE G with FASTINIT over a shorter record whose first FILLER is undefined: all are, and the use of G says so (HRLHLHPDF90B, HRLHLHPDFB02)
+--- status stops dialect MF:VC-9.0 run yes compiled yes java yes
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 1 to 6 depending on ul.
+01 g.
+ 05 e occurs 3.
+  10 v pic x.
+  10 filler pic x.
+working-storage section.
+01 ul pic 9(4) comp value 6.
+procedure division.
+main section.
+m1.
+open output uf.
+move "aBcDeF" to g.
+move 6 to ul.
+write g.
+move 1 to ul.
+write g.
+close uf.
+open input uf.
+read uf.
+read uf.
+display "in".
+initialize g.
+display "[" g "]".
+display "after".
+stop run.
+--- out
+in
+--- told G is used, but READ left it undefined
+=== CHK-270a fastinit-nested-table: with HOSTFD, INITIALIZE G with FASTINIT of a nested table over a shorter record whose first element has a value (HRLHLHPDF90B)
+--- status 0 dialect MF:VC-9.0 run yes compiled yes java yes
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 4 to 10 depending on ul.
+01 g.
+ 05 o occurs 2.
+  10 filler pic x.
+  10 i occurs 2.
+   15 filler pic x.
+   15 v pic x.
+working-storage section.
+01 ul pic 9(4) comp value 4.
+procedure division.
+main section.
+m1.
+open output uf.
+move "01x3" to g.
+write g.
+close uf.
+open input uf.
+read uf.
+display "in".
+initialize g.
+display "[" g "]".
+display "after".
+stop run.
+--- out
+in
+[01 1 01 1 ]
+after
+--- told nothing
+=== CHK-270b fastinit-nested-accepted: INITIALIZE G with FASTINIT of a nested table over what ACCEPT left undefined: the marks go through the inner and the outer copies (HRLHLHPDF90B)
+--- status 0 dialect MF:VC-9.0 run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(8) value "NOPE_311".
+01 g1 pic x(10) value "0123456789".
+01 g redefines g1.
+ 05 o occurs 2.
+  10 filler pic x.
+  10 i occurs 2.
+   15 filler pic x.
+   15 v pic x.
+procedure division.
+main section.
+accept g1 from environment vn.
+initialize g.
+display "[" g "]".
+stop run.
+--- out
+[01 1 01 1 ]
+--- told G is used, with bytes which INITIALIZE of G left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-271a fastinit-replacing: INITIALIZE G REPLACING NUMERIC DATA BY 7 with FASTINIT at 9.0 over what ACCEPT left undefined (HRLHLHPDF90B)
+--- status 0 dialect MF:VC-9.0 run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(8) value "NOPE_311".
+01 g1 pic x(6) value "a1b2c3".
+01 g redefines g1.
+ 05 e occurs 3.
+  10 filler pic x.
+  10 n pic 9.
+procedure division.
+main section.
+accept g1 from environment vn.
+initialize g replacing numeric data by 7.
+display "[" g "]".
+stop run.
+--- out
+[a7a7a7]
+--- told G is used, with bytes which INITIALIZE of G left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-271b fastinit-shorter-replacing: INITIALIZE G REPLACING NUMERIC DATA BY 7 with FASTINIT over a shorter record whose first FILLER is undefined (HRLHLHPDF90B)
+--- status 0 dialect MF:VC-9.0 run yes compiled yes java yes
+--- in undef.toml format = 1\nname = "MF rest undefined"\nextends = ["MF"]\n[run.files]\nrest-of-area = "undefined"\n
+--- args --rules undef.toml
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 1 to 6 depending on ul.
+01 g.
+ 05 e occurs 3.
+  10 n pic 9.
+  10 filler pic x.
+working-storage section.
+01 ul pic 9(4) comp value 6.
+procedure division.
+main section.
+m1.
+move "1a2b3c" to g.
+open output f.
+move 6 to ul.
+write g.
+move 1 to ul.
+write g.
+close f.
+open input f.
+read f.
+read f.
+display "in".
+initialize g replacing numeric data by 7.
+display "[" g "]".
+display "after".
+stop run.
+--- out
+in
+[7 7 7 ]
+after
+--- told G is used, with bytes which INITIALIZE of G left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)

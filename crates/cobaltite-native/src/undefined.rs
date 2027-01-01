@@ -471,6 +471,20 @@ pub unsafe extern "C" fn cbl_carry_take(ctx: *mut Ctx, ptr: *const u8, len: u64,
     }
 }
 
+/// Before the copy which FASTINIT of INITIALIZE makes from the FILLER items of the first element of a
+/// table to another element (`cobaltite_ir::undefined::first_element_copy`), of `len` bytes at `ptr`:
+/// takes their marks, also those of ACCEPT ... FROM ENVIRONMENT, which are not a use of the bytes: the
+/// copy puts them on the receiving item as they are (HRLHLHPDF90B).
+#[no_mangle]
+pub unsafe extern "C" fn cbl_first_element_take(ctx: *mut Ctx, ptr: *const u8, len: u64) {
+    let ctx = &mut *ctx;
+    ctx.undefined.taken = if ctx.undefined.marks.is_empty() {
+        Taken::default()
+    } else {
+        ctx.undefined.marks.kept(&(ptr as usize..ptr as usize + len as usize))
+    };
+}
+
 /// After that MOVE put them into the receiving item at `ptr`, `len` long, `justified` or not: it
 /// gets their marks.
 #[no_mangle]

@@ -6958,6 +6958,29 @@ final class Cobol {
         taken.clear();
     }
 
+    /**
+     * After FASTINIT copied the bytes of `from` to `to` of a table, which have the same size: `to` gets the marks of
+     * undefined bytes which `from` has, also those of ACCEPT ... FROM ENVIRONMENT, and its own go (HRLHLHPDF90B).
+     */
+    static void copyMarks(Area from, Area to) {
+        from.checkAddress();
+        to.checkAddress();
+        if (undefined.isEmpty()) {
+            return;
+        }
+        List<Undefined> marks = marksOf(from);
+        defines(to);
+        int at = to.offset();
+        char[] all = to.root();
+        for (Undefined u : marks) {
+            int start = Math.max(u.from, 0);
+            int end = Math.min(u.to, to.size);
+            if (start < end) {
+                undefined.add(new Undefined(all, at + start, at + end, u.file, u.point, u.passed));
+            }
+        }
+    }
+
     /** How many characters an area has. */
     static int sizeOf(Area area) {
         return area.size;

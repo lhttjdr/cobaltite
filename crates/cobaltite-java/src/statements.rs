@@ -758,7 +758,6 @@ impl<'a> Translator<'a> {
         // initialized, in the area of the group which the INITIALIZE after them is of.
         let mut copies: Vec<(&Place, &Place)> = Vec::new();
         let mut of_copies: Vec<&'a Operation> = Vec::new();
-        let mut copied: Vec<&'a Operation> = Vec::new();
         for o in self.after_held(s)? {
             // The looks for those copies stand where the copies are written.
             if crate::areas::fast_copy(o).is_some() {
@@ -767,9 +766,6 @@ impl<'a> Translator<'a> {
                 for of in std::mem::take(&mut of_copies).into_iter().chain([o]) {
                     self.begin_operation(of, s)?;
                     self.passed_over(of)?;
-                    if !std::ptr::eq(of, o) {
-                        copied.push(of);
-                    }
                 }
             }
             if let Operation::CheckOccurrences { cut, name } = o {
@@ -795,13 +791,17 @@ impl<'a> Translator<'a> {
                 for (from, to) in copies.drain(..) {
                     let at = |p: &Place| p.address.checked_sub(group.address).filter(|a| a + p.size <= group.size).map(|a| a + 1);
                     let (Some(a), Some(b)) = (at(from), at(to)) else { return unsupported(s) };
-                    self.method.line(format!("{area}.part({b}, {}).set({area}.part({a}, {}).text());", to.size, from.size));
-                }
-                for of in copied.drain(..) {
-                    self.moving = Some(of);
-                    for t in if let Operation::Move { to, .. } = of { &to[..] } else { &[] } {
-                        let marks = self.area_for_marks(t)?;
-                        self.give_marks(t, marks);
+                    if self.tracks_undefined() {
+                        // [MF] FASTINIT copies the FILLER items of the first element with their marks of undefined bytes, also those
+                        // of ACCEPT ... FROM ENVIRONMENT: what the first has undefined is so in all, and what it has a value for
+                        // defines the others (HRLHLHPDF90B).
+                        let (src, dst) = (self.method.names.add("copyFrom"), self.method.names.add("copyTo"));
+                        self.method.line(format!("Cobol.Area {src} = {area}.part({a}, {});", from.size));
+                        self.method.line(format!("Cobol.Area {dst} = {area}.part({b}, {});", to.size));
+                        self.method.line(format!("{dst}.set({src}.text());"));
+                        self.method.line(format!("Cobol.copyMarks({src}, {dst});"));
+                    } else {
+                        self.method.line(format!("{area}.part({b}, {}).set({area}.part({a}, {}).text());", to.size, from.size));
                     }
                 }
                 self.moving = Some(o);

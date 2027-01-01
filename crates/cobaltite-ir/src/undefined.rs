@@ -737,7 +737,7 @@ pub fn used_at<'a>(program: &'a Program, operation: &'a Operation, first: usize,
 fn as_moved<'a>(program: &'a Program, operation: &'a Operation, uses: Vec<&'a Place>) -> Vec<Cow<'a, Place>> {
     let mut out: Vec<Cow<Place>> = uses.into_iter().map(Cow::Borrowed).collect();
     if let Operation::Move { from: Operand::Item(from), to } = operation {
-        if carries(program, from, to) {
+        if first_element_copy(operation).is_some() || carries(program, from, to) {
             out.retain(|p| !std::ptr::eq(&**p, from));
         } else if let Some(n) = moved_bytes(from, to) {
             if let Some(i) = out.iter().position(|p| std::ptr::eq(&**p, from)) {
@@ -785,6 +785,17 @@ fn moved_bytes(from: &Place, to: &[Place]) -> Option<usize> {
 pub fn carries(program: &Program, from: &Place, to: &[Place]) -> bool {
     let own = |t: &Place| t.area == Area::Own && !program.global_storage.iter().any(|r| r.start < t.extent().end && t.extent().start < r.end);
     program.carries_undefined && !is_number(program, from) && *from.kind == Kind::Text && to.iter().all(|t| matches!(*t.kind, Kind::Text | Kind::RightText) && own(t))
+}
+
+/// [MF] Whether the operation is the copy which FASTINIT makes in INITIALIZE: the bytes of the FILLER items of the first element of a table
+/// go to the same items of the other elements (HRLHLHPDF90B). Both places are `FILLER` in the storage of the program, without an item of
+/// their own. Their bytes go as they are and the marks of undefined bytes go with them, with no use of the source; the interpreter,
+/// compiled programs and Java carry them, also in a program which does not [carry](carries) marks of a MOVE.
+pub fn first_element_copy(operation: &Operation) -> Option<(&Place, &Place)> {
+    let Operation::Move { from: Operand::Item(from), to } = operation else { return None };
+    let [to] = &to[..] else { return None };
+    let is_filler = |p: &Place| p.item.is_none() && p.name == "FILLER" && p.area == Area::Own;
+    (is_filler(from) && is_filler(to)).then_some((from, to))
 }
 
 /// Whether marks can go with a MOVE in this program: when none of its statements can read or show bytes without asking for their
