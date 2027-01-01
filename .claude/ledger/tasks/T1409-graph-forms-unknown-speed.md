@@ -15,7 +15,7 @@ after: []
 claims:
   - crates/cobaltite-graph/src/data.rs
 kind: code
-batch: 310
+batch: -
 phases: [code, unit]
 sprint: 2027-01-01
 ---
@@ -55,3 +55,4 @@ actual_min: 31
 
 - 2027-01-01 11:15 runtime-engineer: starting speed fix; local check + pool build/measure planned
 - 2027-01-01 11:47 pm: the attribution timing of T1409 (pool4.log, optional) was ended with the machine (daily budget): the fix is measured (22.25 s, +1.9 % vs 308).
+- 2027-01-01 11:58 pm: batch: - (a correction inside delivery 310, no gates, as 4b2cd3e09b and ef1febf3bd): closed with the push of 310.

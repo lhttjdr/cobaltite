@@ -1679,5 +1679,288 @@
 "stdin": "",
 "stops": null,
 "exit": false
+},
+{
+"id": "h-display",
+"src": "identification division.\nprogram-id. M.\nenvironment division.\ninput-output section.\nfile-control.\nselect F assign to \"f.dat\" organization sequential.\ndata division.\nfile section.\nfd F.\n01 RF pic x(4).\nworking-storage section.\n01 W pic x(8) value \"w\".\n01 N pic s9(4) comp-5 value 2.\n01 Z pic -(6)9.\nlocal-storage section.\n01 U pic x(3).\n01 V pic 9(3).\n01 C pic s9(4) comp-5.\n01 H pic s9(4) comp.\n01 K pic s9(3) comp-3.\n01 G.\n  05 G1 pic x(2) value \"AB\".\n  05 G2 pic x(2).\n  05 filler pic x(2).\n01 T.\n  05 E pic x(2) occurs 3.\n01 P pointer.\n01 S88 pic x.\n  88 ON-S value \"Y\".\nprocedure division.\ndisplay \"BEGIN\".\ndisplay \"[\" U \"]\".\nstop run.\n",
+"told": [
+"U"
+],
+"input": "",
+"opt": "--directives HOSTFD",
+"stdin": "",
+"stops": null,
+"exit": false
+},
+{
+"id": "h-move",
+"src": "identification division.\nprogram-id. M.\nenvironment division.\ninput-output section.\nfile-control.\nselect F assign to \"f.dat\" organization sequential.\ndata division.\nfile section.\nfd F.\n01 RF pic x(4).\nworking-storage section.\n01 W pic x(8) value \"w\".\n01 N pic s9(4) comp-5 value 2.\n01 Z pic -(6)9.\nlocal-storage section.\n01 U pic x(3).\n01 V pic 9(3).\n01 C pic s9(4) comp-5.\n01 H pic s9(4) comp.\n01 K pic s9(3) comp-3.\n01 G.\n  05 G1 pic x(2) value \"AB\".\n  05 G2 pic x(2).\n  05 filler pic x(2).\n01 T.\n  05 E pic x(2) occurs 3.\n01 P pointer.\n01 S88 pic x.\n  88 ON-S value \"Y\".\nprocedure division.\ndisplay \"BEGIN\".\nmove U to G2 display \"[\" G2 \"]\".\nstop run.\n",
+"told": [
+"U"
+],
+"input": "",
+"opt": "--directives HOSTFD",
+"stdin": "",
+"stops": null,
+"exit": false
+},
+{
+"id": "h-string-first",
+"src": "identification division.\nprogram-id. M.\nenvironment division.\ninput-output section.\nfile-control.\nselect F assign to \"f.dat\" organization sequential.\ndata division.\nfile section.\nfd F.\n01 RF pic x(4).\nworking-storage section.\n01 W pic x(8) value \"w\".\n01 N pic s9(4) comp-5 value 2.\n01 Z pic -(6)9.\nlocal-storage section.\n01 U pic x(3).\n01 V pic 9(3).\n01 C pic s9(4) comp-5.\n01 H pic s9(4) comp.\n01 K pic s9(3) comp-3.\n01 G.\n  05 G1 pic x(2) value \"AB\".\n  05 G2 pic x(2).\n  05 filler pic x(2).\n01 T.\n  05 E pic x(2) occurs 3.\n01 P pointer.\n01 S88 pic x.\n  88 ON-S value \"Y\".\nprocedure division.\ndisplay \"BEGIN\".\nstring \"a\" delimited by size into U display U(1:1).\nstop run.\n",
+"told": [],
+"input": "",
+"opt": "--directives HOSTFD",
+"stdin": "",
+"stops": null,
+"exit": false
+},
+{
+"id": "u-string-first",
+"src": "identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n01 W pic x(8) value \"w\".\n01 N pic s9(4) comp-5 value 2.\n01 Z pic -(6)9.\nlocal-storage section.\n01 U pic x(3).\n01 V pic 9(3).\n01 C pic s9(4) comp-5.\n01 H pic s9(4) comp.\n01 K pic s9(3) comp-3.\n01 G.\n  05 G1 pic x(2) value \"AB\".\n  05 G2 pic x(2).\n  05 filler pic x(2).\n01 T.\n  05 E pic x(2) occurs 3.\n01 P pointer.\n01 S88 pic x.\n  88 ON-S value \"Y\".\nprocedure division.\ndisplay \"BEGIN\".\nstring \"a\" delimited by size into U display U(1:1).\nstop run.\n",
+"told": [],
+"input": "",
+"opt": "",
+"stdin": "",
+"stops": null,
+"exit": false
+},
+{
+"id": "h-string-all",
+"src": "identification division.\nprogram-id. M.\nenvironment division.\ninput-output section.\nfile-control.\nselect F assign to \"f.dat\" organization sequential.\ndata division.\nfile section.\nfd F.\n01 RF pic x(4).\nworking-storage section.\n01 W pic x(8) value \"w\".\n01 N pic s9(4) comp-5 value 2.\n01 Z pic -(6)9.\nlocal-storage section.\n01 U pic x(3).\n01 V pic 9(3).\n01 C pic s9(4) comp-5.\n01 H pic s9(4) comp.\n01 K pic s9(3) comp-3.\n01 G.\n  05 G1 pic x(2) value \"AB\".\n  05 G2 pic x(2).\n  05 filler pic x(2).\n01 T.\n  05 E pic x(2) occurs 3.\n01 P pointer.\n01 S88 pic x.\n  88 ON-S value \"Y\".\nprocedure division.\ndisplay \"BEGIN\".\nstring \"a\" delimited by size into U display \"[\" U \"]\".\nstop run.\n",
+"told": [
+"U"
+],
+"input": "",
+"opt": "--directives HOSTFD",
+"stdin": "",
+"stops": null,
+"exit": false
+},
+{
+"id": "h-unstring",
+"src": "identification division.\nprogram-id. M.\nenvironment division.\ninput-output section.\nfile-control.\nselect F assign to \"f.dat\" organization sequential.\ndata division.\nfile section.\nfd F.\n01 RF pic x(4).\nworking-storage section.\n01 W pic x(8) value \"w\".\n01 N pic s9(4) comp-5 value 2.\n01 Z pic -(6)9.\nlocal-storage section.\n01 U pic x(3).\n01 V pic 9(3).\n01 C pic s9(4) comp-5.\n01 H pic s9(4) comp.\n01 K pic s9(3) comp-3.\n01 G.\n  05 G1 pic x(2) value \"AB\".\n  05 G2 pic x(2).\n  05 filler pic x(2).\n01 T.\n  05 E pic x(2) occurs 3.\n01 P pointer.\n01 S88 pic x.\n  88 ON-S value \"Y\".\nprocedure division.\ndisplay \"BEGIN\".\nmove \"ab,cd\" to W unstring W delimited by \",\" into U G2 display U G2.\nstop run.\n",
+"told": [],
+"input": "",
+"opt": "--directives HOSTFD",
+"stdin": "",
+"stops": null,
+"exit": false
+},
+{
+"id": "h-string-delim",
+"src": "identification division.\nprogram-id. M.\nenvironment division.\ninput-output section.\nfile-control.\nselect F assign to \"f.dat\" organization sequential.\ndata division.\nfile section.\nfd F.\n01 RF pic x(4).\nworking-storage section.\n01 W pic x(8) value \"w\".\n01 N pic s9(4) comp-5 value 2.\n01 Z pic -(6)9.\nlocal-storage section.\n01 U pic x(3).\n01 V pic 9(3).\n01 C pic s9(4) comp-5.\n01 H pic s9(4) comp.\n01 K pic s9(3) comp-3.\n01 G.\n  05 G1 pic x(2) value \"AB\".\n  05 G2 pic x(2).\n  05 filler pic x(2).\n01 T.\n  05 E pic x(2) occurs 3.\n01 P pointer.\n01 S88 pic x.\n  88 ON-S value \"Y\".\nprocedure division.\ndisplay \"BEGIN\".\nstring \"abc\" delimited by U into W display W.\nstop run.\n",
+"told": [
+"U"
+],
+"input": "",
+"opt": "--directives HOSTFD",
+"stdin": "",
+"stops": null,
+"exit": false
+},
+{
+"id": "h-comp5",
+"src": "identification division.\nprogram-id. M.\nenvironment division.\ninput-output section.\nfile-control.\nselect F assign to \"f.dat\" organization sequential.\ndata division.\nfile section.\nfd F.\n01 RF pic x(4).\nworking-storage section.\n01 W pic x(8) value \"w\".\n01 N pic s9(4) comp-5 value 2.\n01 Z pic -(6)9.\nlocal-storage section.\n01 U pic x(3).\n01 V pic 9(3).\n01 C pic s9(4) comp-5.\n01 H pic s9(4) comp.\n01 K pic s9(3) comp-3.\n01 G.\n  05 G1 pic x(2) value \"AB\".\n  05 G2 pic x(2).\n  05 filler pic x(2).\n01 T.\n  05 E pic x(2) occurs 3.\n01 P pointer.\n01 S88 pic x.\n  88 ON-S value \"Y\".\nprocedure division.\ndisplay \"BEGIN\".\nadd 1 to C move C to Z display Z.\nstop run.\n",
+"told": [
+"C"
+],
+"input": "",
+"opt": "--directives HOSTFD",
+"stdin": "",
+"stops": null,
+"exit": false
+},
+{
+"id": "h-zoned",
+"src": "identification division.\nprogram-id. M.\nenvironment division.\ninput-output section.\nfile-control.\nselect F assign to \"f.dat\" organization sequential.\ndata division.\nfile section.\nfd F.\n01 RF pic x(4).\nworking-storage section.\n01 W pic x(8) value \"w\".\n01 N pic s9(4) comp-5 value 2.\n01 Z pic -(6)9.\nlocal-storage section.\n01 U pic x(3).\n01 V pic 9(3).\n01 C pic s9(4) comp-5.\n01 H pic s9(4) comp.\n01 K pic s9(3) comp-3.\n01 G.\n  05 G1 pic x(2) value \"AB\".\n  05 G2 pic x(2).\n  05 filler pic x(2).\n01 T.\n  05 E pic x(2) occurs 3.\n01 P pointer.\n01 S88 pic x.\n  88 ON-S value \"Y\".\nprocedure division.\ndisplay \"BEGIN\".\nadd 1 to V display V.\nstop run.\n",
+"told": [
+"V"
+],
+"input": "",
+"opt": "--directives HOSTFD",
+"stdin": "",
+"stops": "163",
+"exit": false
+},
+{
+"id": "n-subscript-display",
+"src": "identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n01 W pic x(8) value \"w\".\n01 N pic s9(4) comp-5 value 2.\n01 Z pic -(6)9.\nlocal-storage section.\n01 U pic x(3).\n01 V pic 9(3).\n01 C pic s9(4) comp-5.\n01 H pic s9(4) comp.\n01 K pic s9(3) comp-3.\n01 G.\n  05 G1 pic x(2) value \"AB\".\n  05 G2 pic x(2).\n  05 filler pic x(2).\n01 T.\n  05 E pic x(2) occurs 3.\n01 P pointer.\n01 S88 pic x.\n  88 ON-S value \"Y\".\n01 T2.\n  05 E2 pic x(2) occurs 10000.\n01 C2 pic s9(4) comp-5.\n01 T3.\n  05 E3 pic x(2) value \"zz\" occurs 10000.\nprocedure division.\ndisplay \"BEGIN\".\ndisplay \"[\" E3(C2) \"]\".\nstop run.\n",
+"told": [
+"C2"
+],
+"input": "",
+"opt": "",
+"stdin": "",
+"stops": null,
+"exit": false
+},
+{
+"id": "n-subscript-move",
+"src": "identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n01 W pic x(8) value \"w\".\n01 N pic s9(4) comp-5 value 2.\n01 Z pic -(6)9.\nlocal-storage section.\n01 U pic x(3).\n01 V pic 9(3).\n01 C pic s9(4) comp-5.\n01 H pic s9(4) comp.\n01 K pic s9(3) comp-3.\n01 G.\n  05 G1 pic x(2) value \"AB\".\n  05 G2 pic x(2).\n  05 filler pic x(2).\n01 T.\n  05 E pic x(2) occurs 3.\n01 P pointer.\n01 S88 pic x.\n  88 ON-S value \"Y\".\n01 T2.\n  05 E2 pic x(2) occurs 10000.\n01 C2 pic s9(4) comp-5.\nprocedure division.\ndisplay \"BEGIN\".\nmove \"x\" to E2(C2) display \"[\" E2(C2) \"]\".\nstop run.\n",
+"told": [
+"C2"
+],
+"input": "",
+"opt": "",
+"stdin": "",
+"stops": null,
+"exit": false
+},
+{
+"id": "f-linage",
+"src": "identification division.\nprogram-id. M.\nenvironment division.\ninput-output section.\nfile-control.\nselect F assign to \"f.dat\" organization sequential.\ndata division.\nfile section.\nfd F linage is LG lines.\n01 RF pic x(4).\nworking-storage section.\n01 W pic x(8) value \"w\".\n01 N pic s9(4) comp-5 value 2.\n01 Z pic -(6)9.\nlocal-storage section.\n01 U pic x(3).\n01 V pic 9(3).\n01 C pic s9(4) comp-5.\n01 H pic s9(4) comp.\n01 K pic s9(3) comp-3.\n01 G.\n  05 G1 pic x(2) value \"AB\".\n  05 G2 pic x(2).\n  05 filler pic x(2).\n01 T.\n  05 E pic x(2) occurs 3.\n01 P pointer.\n01 S88 pic x.\n  88 ON-S value \"Y\".\n01 LG pic 9(3) comp-5.\nprocedure division.\ndisplay \"BEGIN\".\nopen output F move \"a\" to RF write RF after advancing 9000 lines close F.\nstop run.\n",
+"told": [
+"LG"
+],
+"input": "format = 1\n[files]\n\"f.dat\" = \"f.dat\"\n",
+"opt": "",
+"stdin": "",
+"stops": null,
+"exit": false
+},
+{
+"id": "f-sort-return",
+"src": "identification division.\nprogram-id. M.\nenvironment division.\ninput-output section.\nfile-control.\nselect S assign to \"s.tmp\".\ndata division.\nfile section.\nsd S.\n01 SR pic x(3).\nworking-storage section.\n01 W pic x(8) value \"w\".\n01 N pic s9(4) comp-5 value 2.\n01 Z pic -(6)9.\nlocal-storage section.\n01 U pic x(3).\n01 V pic 9(3).\n01 C pic s9(4) comp-5.\n01 H pic s9(4) comp.\n01 K pic s9(3) comp-3.\n01 G.\n  05 G1 pic x(2) value \"AB\".\n  05 G2 pic x(2).\n  05 filler pic x(2).\n01 T.\n  05 E pic x(2) occurs 3.\n01 P pointer.\n01 S88 pic x.\n  88 ON-S value \"Y\".\nprocedure division.\ndisplay \"BEGIN\".\nsort S on ascending key SR input procedure INP output procedure OUTP stop run.\nINP. release SR from W.\nOUTP. move 16 to SORT-RETURN return S into U at end display \"E\" end-return display \"[\" U \"]\".\nstop run.\n",
+"told": [],
+"input": "",
+"opt": "",
+"stdin": "",
+"stops": null,
+"exit": false
+},
+{
+"id": "c-retrieve-into",
+"src": "identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n01 W pic x(8) value \"w\".\n01 N pic s9(4) comp-5 value 2.\n01 Z pic -(6)9.\n01 R pic s9(8) comp-5.\nlocal-storage section.\n01 U pic x(3).\n01 V pic 9(3).\n01 C pic s9(4) comp-5.\n01 H pic s9(4) comp.\n01 K pic s9(3) comp-3.\n01 G.\n  05 G1 pic x(2) value \"AB\".\n  05 G2 pic x(2).\n  05 filler pic x(2).\n01 T.\n  05 E pic x(2) occurs 3.\n01 P pointer.\n01 S88 pic x.\n  88 ON-S value \"Y\".\nprocedure division.\ndisplay \"BEGIN\".\nexec cics retrieve into(U) resp(R) end-exec display \"[\" U \"]\" display R.\nstop run.\n",
+"told": [],
+"input": "format = 1\n[cics]\nretrieve = [ { data = \"hello\" } ]\n",
+"opt": "",
+"stdin": "",
+"stops": null,
+"exit": false
+},
+{
+"id": "r-string-accept",
+"src": "identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n01 W pic x(8) value \"w\".\n01 N pic s9(4) comp-5 value 2.\n01 Z pic -(6)9.\n01 EV pic x(10) value \"T1340_NONE\".\nlocal-storage section.\n01 U pic x(3).\n01 V pic 9(3).\n01 C pic s9(4) comp-5.\n01 H pic s9(4) comp.\n01 K pic s9(3) comp-3.\n01 G.\n  05 G1 pic x(2) value \"AB\".\n  05 G2 pic x(2).\n  05 filler pic x(2).\n01 T.\n  05 E pic x(2) occurs 3.\n01 P pointer.\n01 S88 pic x.\n  88 ON-S value \"Y\".\nprocedure division.\ndisplay \"BEGIN\".\naccept U from environment EV on exception display \"NO\" end-accept string \"a\" delimited by size into U.\nstop run.\n",
+"told": [],
+"input": "",
+"opt": "",
+"stdin": "",
+"stops": "left it undefined",
+"exit": false
+},
+{
+"id": "k-returning-fail",
+"src": "identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n01 W pic x(8) value \"w\".\n01 N pic s9(4) comp-5 value 2.\n01 Z pic -(6)9.\nlocal-storage section.\n01 U pic x(3).\n01 V pic 9(3).\n01 C pic s9(4) comp-5.\n01 H pic s9(4) comp.\n01 K pic s9(3) comp-3.\n01 G.\n  05 G1 pic x(2) value \"AB\".\n  05 G2 pic x(2).\n  05 filler pic x(2).\n01 T.\n  05 E pic x(2) occurs 3.\n01 P pointer.\n01 S88 pic x.\n  88 ON-S value \"Y\".\n01 C4 pic s9(4) comp-5.\nprocedure division.\ndisplay \"BEGIN\".\ncall \"NONE\" using N returning C4 on exception display \"NO\" end-call display \"[\" C4 \"]\".\nstop run.\n",
+"told": [
+"C4"
+],
+"input": "",
+"opt": "",
+"stdin": "",
+"stops": null,
+"exit": false
+},
+{
+"id": "h-call-ref",
+"src": "identification division.\nprogram-id. M.\nenvironment division.\ninput-output section.\nfile-control.\nselect F assign to \"f.dat\" organization sequential.\ndata division.\nfile section.\nfd F.\n01 RF pic x(4).\nworking-storage section.\n01 W pic x(8) value \"w\".\n01 N pic s9(4) comp-5 value 2.\n01 Z pic -(6)9.\nlocal-storage section.\n01 U pic x(3).\n01 V pic 9(3).\n01 C pic s9(4) comp-5.\n01 H pic s9(4) comp.\n01 K pic s9(3) comp-3.\n01 G.\n  05 G1 pic x(2) value \"AB\".\n  05 G2 pic x(2).\n  05 filler pic x(2).\n01 T.\n  05 E pic x(2) occurs 3.\n01 P pointer.\n01 S88 pic x.\n  88 ON-S value \"Y\".\nprocedure division.\ndisplay \"BEGIN\".\ncall \"SUB\" using U display \"DONE\".\nstop run.\nend program M.\nidentification division.\nprogram-id. SUB.\ndata division.\nlinkage section.\n01 L pic x(3).\nprocedure division using L.\ndisplay \"[\" L \"]\"\ngoback.\nend program SUB.\n",
+"told": [],
+"input": "",
+"opt": "--directives HOSTFD",
+"stdin": "",
+"stops": null,
+"exit": false
+},
+{
+"id": "h-call-content",
+"src": "identification division.\nprogram-id. M.\nenvironment division.\ninput-output section.\nfile-control.\nselect F assign to \"f.dat\" organization sequential.\ndata division.\nfile section.\nfd F.\n01 RF pic x(4).\nworking-storage section.\n01 W pic x(8) value \"w\".\n01 N pic s9(4) comp-5 value 2.\n01 Z pic -(6)9.\nlocal-storage section.\n01 U pic x(3).\n01 V pic 9(3).\n01 C pic s9(4) comp-5.\n01 H pic s9(4) comp.\n01 K pic s9(3) comp-3.\n01 G.\n  05 G1 pic x(2) value \"AB\".\n  05 G2 pic x(2).\n  05 filler pic x(2).\n01 T.\n  05 E pic x(2) occurs 3.\n01 P pointer.\n01 S88 pic x.\n  88 ON-S value \"Y\".\n01 U2 pic x(3).\nprocedure division.\ndisplay \"BEGIN\".\ncall \"SUB\" using by content U2 display \"[\" U2 \"]\".\nstop run.\nend program M.\nidentification division.\nprogram-id. SUB.\ndata division.\nlinkage section.\n01 L pic x(3).\nprocedure division using L.\ndisplay \"[\" L \"]\"\ngoback.\nend program SUB.\n",
+"told": [
+"U2"
+],
+"input": "",
+"opt": "--directives HOSTFD",
+"stdin": "",
+"stops": null,
+"exit": false
+},
+{
+"id": "h-subscript",
+"src": "identification division.\nprogram-id. M.\nenvironment division.\ninput-output section.\nfile-control.\nselect F assign to \"f.dat\" organization sequential.\ndata division.\nfile section.\nfd F.\n01 RF pic x(4).\nworking-storage section.\n01 W pic x(8) value \"w\".\n01 N pic s9(4) comp-5 value 2.\n01 Z pic -(6)9.\nlocal-storage section.\n01 U pic x(3).\n01 V pic 9(3).\n01 C pic s9(4) comp-5.\n01 H pic s9(4) comp.\n01 K pic s9(3) comp-3.\n01 G.\n  05 G1 pic x(2) value \"AB\".\n  05 G2 pic x(2).\n  05 filler pic x(2).\n01 T.\n  05 E pic x(2) occurs 3.\n01 P pointer.\n01 S88 pic x.\n  88 ON-S value \"Y\".\n01 T2.\n  05 E2 pic x(2) occurs 10000.\n01 C2 pic s9(4) comp-5.\nprocedure division.\ndisplay \"BEGIN\".\ndisplay \"[\" E2(C2) \"]\".\nstop run.\n",
+"told": [
+"C2",
+"E2"
+],
+"input": "",
+"opt": "--directives HOSTFD",
+"stdin": "",
+"stops": null,
+"exit": false
+},
+{
+"id": "h-group",
+"src": "identification division.\nprogram-id. M.\nenvironment division.\ninput-output section.\nfile-control.\nselect F assign to \"f.dat\" organization sequential.\ndata division.\nfile section.\nfd F.\n01 RF pic x(4).\nworking-storage section.\n01 W pic x(8) value \"w\".\n01 N pic s9(4) comp-5 value 2.\n01 Z pic -(6)9.\nlocal-storage section.\n01 U pic x(3).\n01 V pic 9(3).\n01 C pic s9(4) comp-5.\n01 H pic s9(4) comp.\n01 K pic s9(3) comp-3.\n01 G.\n  05 G1 pic x(2) value \"AB\".\n  05 G2 pic x(2).\n  05 filler pic x(2).\n01 T.\n  05 E pic x(2) occurs 3.\n01 P pointer.\n01 S88 pic x.\n  88 ON-S value \"Y\".\nprocedure division.\ndisplay \"BEGIN\".\ndisplay \"[\" G \"]\".\nstop run.\n",
+"told": [
+"G"
+],
+"input": "",
+"opt": "--directives HOSTFD",
+"stdin": "",
+"stops": null,
+"exit": false
+},
+{
+"id": "q-initialize",
+"src": "identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n01 W pic x(8) value \"w\".\n01 N pic s9(4) comp-5 value 2.\n01 Z pic -(6)9.\nlocal-storage section.\n01 U pic x(3).\n01 V pic 9(3).\n01 C pic s9(4) comp-5.\n01 H pic s9(4) comp.\n01 K pic s9(3) comp-3.\n01 G.\n  05 G1 pic x(2) value \"AB\".\n  05 G2 pic x(2).\n  05 filler pic x(2).\n01 T.\n  05 E pic x(2) occurs 3.\n01 P pointer.\n01 S88 pic x.\n  88 ON-S value \"Y\".\nprocedure division.\ndisplay \"BEGIN\".\ninitialize G display \"[\" G \"]\".\nstop run.\n",
+"told": [
+"G"
+],
+"input": "",
+"opt": "",
+"stdin": "",
+"stops": null,
+"exit": false
+},
+{
+"id": "q-initialize-filler",
+"src": "identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n01 W pic x(8) value \"w\".\n01 N pic s9(4) comp-5 value 2.\n01 Z pic -(6)9.\nlocal-storage section.\n01 U pic x(3).\n01 V pic 9(3).\n01 C pic s9(4) comp-5.\n01 H pic s9(4) comp.\n01 K pic s9(3) comp-3.\n01 G.\n  05 G1 pic x(2) value \"AB\".\n  05 G2 pic x(2).\n  05 filler pic x(2).\n01 T.\n  05 E pic x(2) occurs 3.\n01 P pointer.\n01 S88 pic x.\n  88 ON-S value \"Y\".\nprocedure division.\ndisplay \"BEGIN\".\ninitialize G with filler display \"[\" G \"]\".\nstop run.\n",
+"told": [],
+"input": "",
+"opt": "",
+"stdin": "",
+"stops": null,
+"exit": false
+},
+{
+"id": "k-invoke-ref",
+"src": "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       class-control.\n           K is class \"k\".\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 O USAGE OBJECT REFERENCE K.\n       LOCAL-STORAGE SECTION.\n       01 U PIC X(3).\n       01 U2 PIC X(3).\n       01 C PIC S9(4) COMP-5.\n       PROCEDURE DIVISION.\n           INVOKE K \"NEW\" RETURNING O\n           INVOKE O \"M1\" USING BY REFERENCE U\n           DISPLAY \"AFTER\"\n           GOBACK.\n       END PROGRAM M.\n       IDENTIFICATION DIVISION.\n       CLASS-ID. K INHERITS FROM Base.\n       class-control.\n           Base is class \"base\"\n           K is class \"k\".\n       OBJECT.\n       METHOD-ID. \"M1\".\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 L PIC X(3).\n       PROCEDURE DIVISION USING BY REFERENCE L.\n           DISPLAY \"[\" L \"]\"\n           GOBACK.\n       END METHOD \"M1\".\n       METHOD-ID. \"M2\".\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 L2 PIC X(3).\n       PROCEDURE DIVISION USING BY REFERENCE L2.\n           DISPLAY \"[\" L2 \"]\"\n           GOBACK.\n       END METHOD \"M2\".\n       METHOD-ID. \"M3\".\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 L3 PIC S9(4) COMP-5.\n       PROCEDURE DIVISION USING BY VALUE L3.\n           DISPLAY L3\n           GOBACK.\n       END METHOD \"M3\".\n       END OBJECT.\n       END CLASS K.\n",
+"told": [],
+"input": "",
+"opt": "",
+"stdin": "",
+"stops": null,
+"exit": false
+},
+{
+"id": "k-invoke-content",
+"src": "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       class-control.\n           K is class \"k\".\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 O USAGE OBJECT REFERENCE K.\n       LOCAL-STORAGE SECTION.\n       01 U PIC X(3).\n       01 U2 PIC X(3).\n       01 C PIC S9(4) COMP-5.\n       PROCEDURE DIVISION.\n           INVOKE K \"NEW\" RETURNING O\n           INVOKE O \"M2\" USING BY CONTENT U2\n           DISPLAY \"AFTER\"\n           GOBACK.\n       END PROGRAM M.\n       IDENTIFICATION DIVISION.\n       CLASS-ID. K INHERITS FROM Base.\n       class-control.\n           Base is class \"base\"\n           K is class \"k\".\n       OBJECT.\n       METHOD-ID. \"M1\".\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 L PIC X(3).\n       PROCEDURE DIVISION USING BY REFERENCE L.\n           DISPLAY \"[\" L \"]\"\n           GOBACK.\n       END METHOD \"M1\".\n       METHOD-ID. \"M2\".\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 L2 PIC X(3).\n       PROCEDURE DIVISION USING BY REFERENCE L2.\n           DISPLAY \"[\" L2 \"]\"\n           GOBACK.\n       END METHOD \"M2\".\n       METHOD-ID. \"M3\".\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 L3 PIC S9(4) COMP-5.\n       PROCEDURE DIVISION USING BY VALUE L3.\n           DISPLAY L3\n           GOBACK.\n       END METHOD \"M3\".\n       END OBJECT.\n       END CLASS K.\n",
+"told": [
+"U2"
+],
+"input": "",
+"opt": "",
+"stdin": "",
+"stops": null,
+"exit": false
+},
+{
+"id": "k-invoke-value",
+"src": "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       class-control.\n           K is class \"k\".\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 O USAGE OBJECT REFERENCE K.\n       LOCAL-STORAGE SECTION.\n       01 U PIC X(3).\n       01 U2 PIC X(3).\n       01 C PIC S9(4) COMP-5.\n       PROCEDURE DIVISION.\n           INVOKE K \"NEW\" RETURNING O\n           INVOKE O \"M3\" USING BY VALUE C\n           DISPLAY \"AFTER\"\n           GOBACK.\n       END PROGRAM M.\n       IDENTIFICATION DIVISION.\n       CLASS-ID. K INHERITS FROM Base.\n       class-control.\n           Base is class \"base\"\n           K is class \"k\".\n       OBJECT.\n       METHOD-ID. \"M1\".\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 L PIC X(3).\n       PROCEDURE DIVISION USING BY REFERENCE L.\n           DISPLAY \"[\" L \"]\"\n           GOBACK.\n       END METHOD \"M1\".\n       METHOD-ID. \"M2\".\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 L2 PIC X(3).\n       PROCEDURE DIVISION USING BY REFERENCE L2.\n           DISPLAY \"[\" L2 \"]\"\n           GOBACK.\n       END METHOD \"M2\".\n       METHOD-ID. \"M3\".\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 L3 PIC S9(4) COMP-5.\n       PROCEDURE DIVISION USING BY VALUE L3.\n           DISPLAY L3\n           GOBACK.\n       END METHOD \"M3\".\n       END OBJECT.\n       END CLASS K.\n",
+"told": [
+"C"
+],
+"input": "",
+"opt": "",
+"stdin": "",
+"stops": null,
+"exit": false
 }
 ]

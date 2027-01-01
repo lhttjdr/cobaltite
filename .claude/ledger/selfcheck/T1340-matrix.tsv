@@ -65,8 +65,8 @@ any	any	function of the user, method	no	MF	run	none: not in this slice; Program:
 any	any	function of the user, method	no	MF	compiled	none: not in this slice; Program::unset is empty there
 any	other commands of EXEC CICS, EXEC DLI, messages of a CD, parameters of a section	first program	no	MF	run	none: read, not tried: CICS and DLI commands and message areas ask for their bytes where they take them (design/unknown-contents.md, Statements that send or receive an area); a parameter of a section is kept by KeptMarks (design/mf-local-storage.md, Known limits)
 any	other commands of EXEC CICS, EXEC DLI, messages of a CD, parameters of a section	first program	no	MF	compiled	none: read, not tried: CICS and DLI commands and message areas ask for their bytes where they take them (design/unknown-contents.md, Statements that send or receive an area); a parameter of a section is kept by KeptMarks (design/mf-local-storage.md, Known limits)
-any	speed: section or not, set first, left over, called often	each	no	MF	run	LCS-032
-any	speed: section or not, set first, left over, called often	each	no	MF	compiled	LCS-032
+any	speed: section or not, set first, left over, called often, STRING into a buffer without a value in a loop	each	no	MF	run	LCS-032
+any	speed: section or not, set first, left over, called often, STRING into a buffer without a value in a loop	each	no	MF	compiled	LCS-032
 any	run --json, cobaltite test	test case	no	MF	run	LCS-033
 any	any	each	no	MF	java	LCS-034
 any	example of the guide	first program	no	MF	run	LCS-035
