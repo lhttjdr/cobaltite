@@ -1,0 +1,21 @@
+# T1340 slice 1, branch t1340 (base t1228; the trial tree was batch311 a4d28f7137, where the code should begin)
+reader	P1: each use of an unset item is told and goes on: LCS-001 to 014, 018 to 029; output and status compared with the same binary without the rule; zoned and packed keep the error 163: LCS-007	selfcheck/T1340-logs/sweep.log
+reader	P2: bytes unchanged, cleared is not touched; DEFAULTBYTE and INIT-BY-TYPE: LCS-030; IBM, GnuCOBOL, HITACHI: LCS-031	../../../koopa-rs-t1340/crates/cobaltite-ir/src/lower.rs:2255
+reader	P3: where an activation begins: start, enter_program_at, called_by_runner, cics.rs (run), cbl_activation and cbl_memories (compiled): LCS-021 to 024; the outer one is left alone: LCS-021, 023	../../../koopa-rs-t1340/crates/cobaltite-interp/src/lib.rs:1018 ../../../koopa-rs-t1340/crates/cobaltite-native/src/programs.rs:599
+reader	P4: stores go through Marks::defines, which T1228 settled for each statement; the inline arithmetic of compiled programs is new here (takes_unset): LCS-008, 013, 016, 019, 026 to 029; a store through a pointer: the record is left out: LCS-015	../../../koopa-rs-t1340/crates/cobaltite-runtime/src/undefined.rs ../../../koopa-rs-t1340/crates/cobaltite-llvm/src/emit/inline.rs:562
+reader	who else asks carries_undefined, is_watched, has_tracked: the compiled code, run, Java (emptied there), inlines: has_tracked alone, so a program with the section keeps its arithmetic in the code	../../../koopa-rs-t1340/crates/cobaltite-llvm/src/emit/inline.rs:100
+reader	T1350 (in work): the index of a table and what statements keep are no items of the section, so not in unset; its moved base of %local stays right, as unset has addresses of the program like local	../../../koopa-rs-t1350/design/control-flow.md
+valid	P5: BY REFERENCE is no use, BY CONTENT and VALUE are: LCS-017, 018; examples nyj1742953333578, kpn1742952481535	selfcheck/T1340-logs/sweep.log
+valid	P6: CALL, STRING INTO, UNSTRING INTO, a group which receives: nothing told, none stops: LCS-004, 010, 016, 017	selfcheck/T1340-logs/sweep.log
+valid	P7: VALUE of an item or group, REDEFINES, RENAMES, OCCURS, DEPENDING ON: LCS-012, 013; object references are taken out, not tried	selfcheck/T1340-logs/sweep.log
+valid	P8: same words, names and number of lines in run and compiled for each of the programs; once for each name, with a number, as the warning of T1228	selfcheck/T1340-logs/sweep.log
+valid	P9: a program without other marks carries none, a MOVE is a use; a program with others keeps what it did, and take() tells; existing tests: see the log	selfcheck/T1340-logs/existing-tests.log
+refusal	none is new: nothing stops which ran; the remedies VALUE, MOVE, INITIALIZE WITH FILLER were tried	selfcheck/T1340-logs/guide-example.log
+claim	P10: cost by instructions (callgrind, release), eight programs, run and compiled, with each part taken away: without first statements, without the quick test	selfcheck/T1340-logs/speed.log
+claim	a program without the section: no byte of unset, so no code and no look: the same instructions	selfcheck/T1340-logs/speed.log
+told	P11: words in en, zh, ja, json.md, ids.rs, compatibility page, three_ways, Changed-results	selfcheck/T1340-guide.md
+told	evidence: the page settles that the bytes are undefined; nothing is refused and no point is registered, so no web search	studies/T1340.md
+when	Micro Focus, a program (no function, no method), a byte without VALUE which a statement reads, not GLOBAL, no address taken	../../../koopa-rs-t1340/design/mf-local-storage.md
+control	first statements: q-use-before, q-goto-back, q-perform-out, a-entry would be silent if it went further; GLOBAL: a-global; given by VALUE: g-table-value, g-value-group; passed_on: k-ref-nothing; STRING INTO: u-string-into; once: u-loop	selfcheck/T1340-logs/cases.json
+question	second start in one process: a test case, LCS-033, by reading called_by_runner; recursion and CANCEL tried	../../../koopa-rs-t1340/crates/cobaltite-interp/src/testing.rs:87
+question	what reads later than at its statement: exit status, RETURN-CODE, keys, lengths, ASSIGN, report, screen, SQL: LCS-020, 026 to 029 (the sweep of T1379)	selfcheck/T1340-logs/sweep.log

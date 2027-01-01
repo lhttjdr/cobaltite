@@ -42,7 +42,7 @@ def graph(name, change):  # change: what is done with g, the lines of the graph 
 RUN = lambda name, text: B(wrap(name, f"if a[0] == 'run':\n    " + text))
 JAVA = lambda name, text: B(wrap(name, f"if a[0] == 'java':\n    " + text))
 HAS = os.environ.get('WITH', '').replace('all', 'T1402,T1390,T1228').split(',')
-sound('465 466 467 468 469 473 476 477 478' + (' 461 463' if 'T1402' in HAS else '') + (' 470 471 472' if 'T1390' in HAS else '') + (' 418 419' if 'T1228' in HAS else '') + (' 462' if {'T1402', 'T1228'} <= set(HAS) else ''))
+sound('465 466 467 468 469 473 476 477 478' + (' 461 463 474 475' if 'T1402' in HAS else '') + (' 470 471 472' if 'T1390' in HAS else '') + (' 418 419 464' if 'T1228' in HAS else '') + (' 462' if {'T1402', 'T1228'} <= set(HAS) else ''))
 fault('ways', 'a new case is lost', '476', 'FAULT 476: 3 ways, expected 6', copy=('cases311.py', "case('476-status'", "if 0: case('476-status'"))
 fault('T1391', 'the value goes over the whole longer record', '467', "output '[000", env=RUN('whole', "out = out.replace(b'[AB1]', b'[000]')"))
 fault('T1391', 'the record is used beyond what was passed', '467', 'exit 0, expected 255', env=RUN('beyond', "code, err, out = (0, b'', out + b'[AB12   ]\\n') if code == 255 else (code, err, out)"))
@@ -57,11 +57,27 @@ fault('T1339', 'the operand without a value is taken as it is', '477', 'exit 0, 
 if 'T1402' in HAS:
     fault('T1402', '9.0 is refused as it was', '461', 'exit 1, expected 0', env=RUN('refused9', "code, err, out = (1, b'storage rules are not known', b'') if 'MF:VC-9.0' in a else (code, err, out)"))
     fault('T1402', '9.0 does as 2.3 Update 2', '461', "output '[  AAA]", env=RUN('as23', "out = out.replace(b'[     ]', b'[  AAA]')"))
+    fault('T1402', 'FASTINIT of 9.0 is not done', '474', "output '[a c e ]", env=RUN('fast', "out = out.replace(b'[a a a ]', b'[a c e ]')"))
+    fault('T1402', 'the sign of 9.0 stands behind the number', '475', "output 'AMOUNT 00120-", env=RUN('sign', "out = out.replace(b'0012}', b'00120-')"))
     fault('T1402', 'one case of the old ones is another at 9.0', '460', "DIFF  410-fits r", env=RUN('one9', "out = out.replace(b'abcd', b'abcx') if 'MF:VC-9.0' in a else out"))
 if 'T1390' in HAS:
     fault('T1390', 'the program does nothing, without a word', '471', "output ''", env=RUN('nothing', "code, err, out = 0, b'', b''"))
     fault('T1390', 'the header in a comment is not told', '472', 'not told: PROCEDURE DIVISION', env=B(wrap('untold', "out = b'' if a[0] == 'check' else out; err = b'' if a[0] == 'run' else err")))
 if 'T1228' in HAS:
+    fault('T1228 x T1232', 'Java stops the CALL for bytes which INITIALIZE only passed over', '464', "exit 3, expected 0", env=B(tool('java-told', f"""#!/usr/bin/env python3
+# the class of the runtime with the fault of usedBehind: the mark which is only told stops the run
+import subprocess, sys
+a = sys.argv[1:]; r = subprocess.run(['{REAL}', *a]); 
+if a[0] == 'java' and r.returncode == 0:
+    d = a[a.index('-o') + 1]; w = open(d + '/Told.java', 'w'); w.write('public class Told {{}}'); w.close()
+    import glob, os
+    m = [f for f in glob.glob(d + '/M.class')]
+    if m and b'TAKES' in open(m[0], 'rb').read():
+        open(d + '/M.java', 'w').write('public class M {{ public static void main(String[] a) {{ System.err.println("what is after K in its record is used by TAKES"); System.exit(3); }} }}')
+        subprocess.run(['javac', '-d', d, d + '/M.java'])
+sys.exit(r.returncode)
+""")))
+    fault('T1228 x T1369', 'CHAIN does not tell of what INITIALIZE passed over', '466', 'not told: G is used, with bytes which INITIALIZE', env=RUN('chaintold', "err = err.split(b'warning: G is used')[0] if code == 0 else err"))
     fault('T1228', 'CANCEL forgets the marks', '418', 'exit 0, expected 3', env=RUN('forgets', "code, err, out = (0, b'', out + b'ALL  AB          |\\n') if code == 3 else (code, err, out)"))
     fault('T1228', 'the use of what INITIALIZE left is not told', '418', 'not told: R is used, with bytes which INITIALIZE', env=RUN('nowarn', "err = b'' if code == 0 else err"))
 shutil.rmtree(W); print(f"FAULTS: {'all red' if not wrong else str(wrong) + ' MISSED'}"); sys.exit(1 if wrong else 0)

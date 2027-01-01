@@ -16,5 +16,7 @@ OUT=$(mktemp -d /tmp/it311-XXXXXX); trap 'rm -rf "$OUT"' EXIT
 bad=0; ids=(); release=no; [ $# = 0 ] && [[ ,${WITH:-}, == *,T1402,* || ${WITH:-} == all ]] && release=yes
 for i in "$@"; do [ "$i" = 460 ] && release=yes || ids+=("$i"); done
 if [ $# = 0 ] || [ ${#ids[@]} -gt 0 ]; then python3 -B it311/ways.py "$BIN" "$LIB" "$OUT" ${ids[@]+"${ids[@]}"} || bad=1; fi
-if [ $release = yes ]; then echo "== 460: as MF:VC-9.0"; IT_RELEASE=MF:VC-9.0 python3 -B it311/ways.py "$BIN" "$LIB" "$OUT" || bad=1; fi
+if [ $release = yes ]; then echo "== 460: as MF:VC-9.0"; IT_RELEASE=MF:VC-9.0 python3 -B it311/ways.py "$BIN" "$LIB" "$OUT" || bad=1
+  [ -e it308/ways.py ] || { echo "GO: it308/ is not there: the cases of 308 at 9.0 were not asked"; bad=1; }
+  echo "== 460: the cases of 308 as MF:VC-9.0"; IT_RELEASE=MF:VC-9.0 WITH=T1135,T1125 python3 -B it308/ways.py "$BIN" "$LIB" "$OUT" || bad=1; fi
 if [ $bad = 0 ]; then echo "GO: all equal"; else echo "GO: FAILED"; exit 1; fi
