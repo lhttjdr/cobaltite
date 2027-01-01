@@ -57,6 +57,7 @@
 | Pro\*COBOL：[条目或组被 `REPLACE` 改动的宿主变量](replace.md#exec-sql-中的-replace)，使用 COMP5=YES 时也包括其他二进制项；以及被 `REPLACE` 改动的 `EXEC ORACLE` | 可以运行 | 运行前拒绝（`USR013`） | 按最终内容写出文本；`--unspecified USR013=unguaranteed` 保持原来的结果 |
 | Micro Focus、IBM、ISO 1985、Fujitsu、RM/COBOL、ACUCOBOL-GT 和 NonStop：[`REPLACE` 与 `END PROGRAM` 在同一行](replace.md#end-of-replace)，后面还有第二个程序；除 Micro Focus 外，`END PROGRAM` 单独一行时也一样 | 第二个程序也被替换 | `REPLACE` 随其程序结束。由它在那里生成的名字现在没有定义 | 在第二个程序之前重新书写 `REPLACE` |
 | IBM、ILE COBOL、GnuCOBOL、Fujitsu、RM/COBOL、NonStop 和 ISO 1985，以及不带 `--dialect` 时：[注释项里的 `COPY`](copybooks.md#注释项里的-copy)，如 `AUTHOR. COPY WHO.` | 复制了其副本，或报告副本找不到 | 这个词是注释的一部分 | 把 `COPY` 写在注释项之后，另起一行，从 A 区开始 |
+| 带 `DOSVS` 的 Micro Focus：[注释项里的 `COPY`](copybooks.md#注释项里的-copy)，如 `AUTHOR. COPY WHO.` | 该词是注释的一部分，不查找 copybook | 它是一条 `COPY` 语句，与 `OSVS` 相同：复制 copybook，或报告找不到 | 注释项里不写 `COPY` 和数据项名 |
 | 所有方言：[注释项中的 `REPLACE`](replace.md#end-of-replace)，如 `AUTHOR. SMITH. REPLACE …`；Micro Focus 只在另一个 `REPLACE` 写在同一行的 `AUTHOR.` 之前，或写在前一行的另一个词之后时受影响 | 会被执行 | 是注释的一部分 | 把 `REPLACE` 写在注释项之前 |
 | 同一行上前一个 `EXEC SQL INCLUDE` 因成员缺失而没有执行时，它后面的 `EXEC SQL INCLUDE` | 其成员也丢失，`check` 把其中的数据项报告为未定义 | 读入其成员；程序仍因前一个而被拒绝 | 改正前一个 |
 | Pro\*COBOL：[条目有一部分在 `COPY` 副本文件中的宿主变量](input/procobol-options.md#procobol-host-partly-in-copy)，如 `01 P COPY M.`，或条目在其 `REPLACING` 中 | 可以运行 | 运行前拒绝 | 把整个条目写在程序中，或写在 `EXEC SQL INCLUDE` 的成员中；副本文件中只有 `VALUE`、句点或注释时，`--unspecified USQ140=unguaranteed` 保持原来的结果 |
@@ -141,7 +142,7 @@
 | Pro\*COBOL：`CALL "SQLADR"` 的缓冲区以这样的项开头 | SQLLIB 得到错误的长度 | 在运行前被拒绝（[`USQ145`](../unspecified-behaviour.md#已登记的点)） | 长度使用 `COMP-5 (n)`；或 `USQ145=unguaranteed` |
 | `COMP (n)` 与 `COMP"DISPLAY"`、`COMP"PACKED"`、`COMP"UNPACKED"` 或 `MS` 一起使用 | 当时是一个 n 字节的二进制项 | 在运行前被拒绝（`COBCH1804`） | 用字节数相同的 `BINARY (n)`；或 `COMP"BINARY"` |
 | 带字节数的程序的 `check` 和 `lint` | 漏掉了发现的问题 | 会报告这些问题，`check` 可能以 1 结束 | 按提示修改 |
-| 图 | `usage` 原为 `other`；方法 id 中的 USAGE 按原样书写 | 为 `binary`、`native-binary`；`BINARY(4)` | 重新生成基础层 |
+| 图 | `usage` 原为 `other`；方法 id 中的 USAGE 按原样书写 | 为 `binary`、`native-binary`；`BINARY(4)` | 重新生成底层 |
 | GnuCOBOL：使用被拒绝的 `COMP-X` 数据项，如 `01 A PIC 9(4) COMP-X` | 消息中的用法写作 `CompX` | 按程序所写的 `COMP-X` | 无需处理 |
 | Micro Focus，级别 23 起：[带 `TYPEDEF` 名称的 `SET … AS`](#set-和-move-中带-typedef-的-as) | 以 `the types must match` 拒绝，除非名称以 `TYPE` 这样的词开头 | 可以运行 | 无 |
 | 所有方言：[内含程序的首部](#属于外层程序的形参)在 `USING`、`RETURNING` 或 `GIVING` 之后写了外层程序的数据项 | Cobaltite 以内部错误结束，或把实参与另一个数据项比较 | `run`、`compile` 和 `java` 拒绝；`check`、`lint` 和图说明不知道对实参做了什么 | 在内含程序的 `LINKAGE SECTION` 中描述该数据项 |
@@ -2576,7 +2577,7 @@ W IS A
 | `READ` 或 `ACCEPT` 与使用之间的语句 | 以前的 Cobaltite | 现在 |
 | --- | --- | --- |
 | **`SORT`、`MERGE`、`RETURN AT END`、表的 `SORT`、`ALLOCATE` 和 `FREE`、`CANCEL`、`XML PARSE`、报表的 `INITIATE` 到 `TERMINATE`、带参数的节的 `PERFORM`** | 按字节中的内容继续运行 | 在使用处停止 |
-| 含有 `FILLER`、索引数据项或指针的组的 `INITIALIZE`，或带 `REPLACING` 的 `INITIALIZE`；之后使用它没有改变的内容或整个组，包括 `WRITE` | 继续运行，没有消息 | 继续运行，并给出警告：`INITIALIZE` 不改变这些数据项，带 `REPLACING` 时也不改变其他类别的数据项（第 351 页；HRLHLHPDF90B）。在 Micro Focus 3.0 及以后（`FASTINIT` 是默认值），表的其他元素得到第一个元素的 `FILLER` 数据项：第一个 `FILLER` 未定义时全部未定义，使用整个组时如上给出一次警告（带 `HOSTFD` 时在该使用处停止，与上表所述由文件记录留下的情况一样，为 UFI040 或 UFI041）；第一个有值时其他元素得到该值，不给出警告（HRLHLHPDF90B）；使用 `NOFASTINIT` 时每个元素保留自己的内容。如果 `INITIALIZE` 没有可填的数据项，例如对没有数字项的组使用 `REPLACING NUMERIC`，它什么也不做：使用时运行仍然停止。带 `HOSTFD` 时，如果记录在 `OPEN` 或 `READ` 之后没有被填入内容，运行仍然停止 |
+| 含有 `FILLER`、索引数据项或指针的组的 `INITIALIZE`，或带 `REPLACING` 的 `INITIALIZE`；之后使用它没有改变的内容或整个组，包括 `WRITE` | 继续运行，没有消息 | 继续运行，并给出警告：`INITIALIZE` 不改变这些数据项，带 `REPLACING` 时也不改变其他类别的数据项（第 351 页；HRLHLHPDF90B）。在 Micro Focus 3.0 及以后（`FASTINIT` 是默认值），表的其他元素得到第一个元素的 `FILLER` 数据项：第一个 `FILLER` 未定义时全部未定义，使用整个组时如上给出一次警告（带 `HOSTFD` 时在该使用处停止，为 UFI040 或 UFI041，与文件记录留下这些字节时相同）；第一个有值时其他元素得到该值，不给出警告（HRLHLHPDF90B）；使用 `NOFASTINIT` 时每个元素保留自己的内容。如果 `INITIALIZE` 没有可填的数据项，例如对没有数字项的组使用 `REPLACING NUMERIC`，它什么也不做：使用时运行仍然停止。带 `HOSTFD` 时，如果记录在 `OPEN` 或 `READ` 之后没有被填入内容，运行仍然停止 |
 | **在屏幕上 `DISPLAY` 这样的字节，如 `DISPLAY G AT 0101`；屏幕的 `DISPLAY`、`ACCEPT` 或 `CALL` 用这样的数据项作下标、位置或长度，如 `DISPLAY E(GN) AT 0101`** | 显示这些字节，或采用字节恰好指到的元素 | 在该语句停止 |
 | 以 `CBL_ALLOC_MEM` 的新内存作这种下标 | 停止，消息为 `a subscript of E is 0, and has to be from 1 to 3` | 停止，消息为 `K is used, but what is in it is not known` |
 | **Micro Focus，从 Net Express 4.0 和 Server Express 4.0 SP1 到 6.0，如 `MF:VC-2.3-U2`：对含有 `OCCURS DEPENDING ON` 的组执行 `INITIALIZE`，之后使用超出当时次数的表元素** | 继续运行 | 在使用处停止：这些版本的 `INITIALIZE` 只[设置到当前次数为止](initialize-depending.md)（HRLHLHPDF40F）。请在 `INITIALIZE` 之前把次数设为最大值，之后再改回；对该组执行 `MOVE` 没有用，因为它同样只到当前次数为止。不带版本的 `MF` 以及 7.0 及以后设置所有表元素 |

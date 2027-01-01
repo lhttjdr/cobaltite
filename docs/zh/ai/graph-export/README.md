@@ -4,7 +4,7 @@
 
 相关：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文档目录](../../README.md#文档目录)
 
-状态：格式 30。旧格式的基础层会被拒绝（退出状态 3），请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
+状态：格式 30。旧格式的底层会被拒绝（退出状态 3），请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -605,7 +605,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 - `DataItem`：没有 `offset`、`length`、`offset_varies` 和 `assumed`，代之以 `unknown: ["storage-rules"]`。名字、层号、picture、usage、OCCURS、REDEFINES 和各条边保留。
 - 方法 ID：组参数写作 `G?` 而不是 `G<字节数>`：MF:VC-3.0 下是 `show(G?)`，MF:VC-11.0 下是 `show(G5)`。
 - 只在组的大小上不同的重载这时签名相同，源里的第二个是 `show(G?)~2`（[程序的名字](#程序的名字)）。它们的 ID 于是取决于方法的顺序：移动其中一个会使两者互换。以这些 ID 为键的索引工具不应在重排之后把这样的 ID 当作同一个方法。
-- 一旦规则已知（通过 `rules`，或所用的 Cobaltite 已知该版本的规则：Micro Focus 2.1 到 2.3 Update 2 和 8.0 到 12.0），`show(G?)` 就成为 `show(G5)`，该方法内所有内容的 ID 也随之改变。基础层的格式相同时，`analyze --base` 把该单元列入 `changed` 并整体删除；格式较旧的基础层会被拒绝，需要重新生成整个图（[units.md](units.md)）。两种情况下图中都不会留下旧内容。您在图之外按这种 ID 保存的数据需要重新生成。
+- 一旦规则已知（通过 `rules`，或所用的 Cobaltite 已知该版本的规则：Micro Focus 2.1 到 2.3 Update 2 和 8.0 到 12.0），`show(G?)` 就成为 `show(G5)`，该方法内所有内容的 ID 也随之改变。底层的格式相同时，`analyze --base` 把该单元列入 `changed` 并整体删除；格式较旧的底层会被拒绝，需要重新生成整个图（[units.md](units.md)）。两种情况下图中都不会留下旧内容。您在图之外按这种 ID 保存的数据需要重新生成。
 
 ## 其他类的数据
 
@@ -664,11 +664,11 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 
 ## 旧版本写出的图
 
-**旧格式的基础层会被拒绝，请用 `analyze -o` 重新写并重新导入。** 源程序中有下表所列内容时，同样的源程序得到不同的图（由 `apps/cobaltite-cli/tests/graph/cases` 和 `apps/cobaltite-cli/tests/graph_warnings.rs` 的用例测试）。
+**旧格式的底层会被拒绝，请用 `analyze -o` 重新写并重新导入。** 源程序中有下表所列内容时，同样的源程序得到不同的图（由 `apps/cobaltite-cli/tests/graph/cases` 和 `apps/cobaltite-cli/tests/graph_warnings.rs` 的用例测试）。
 
 ### 格式 30：哪个程序复制哪个 copybook
 
-**图里有每一条复制 copybook 的语句，不再只有程序里的 `COPY`。** 请用 `analyze -o` 写出新的基础层；之后上层照旧工作，`delete.jsonl` 不列出 `COPIES`，因为边随其程序的单元一起删除。
+**图里有每一条复制 copybook 的语句，不再只有程序里的 `COPY`。** 请用 `analyze -o` 写出新的底层；之后上层照旧工作，`delete.jsonl` 不列出 `COPIES`，因为边随其程序的单元一起删除。
 
 | 源程序中 | 旧的图 | 格式 30 的图 |
 | --- | --- | --- |
@@ -687,11 +687,18 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 - LIBRARIAN 和 PANVALET 的级别 1 忽略各自的语句（HRCDRHCDIR8W、HRCDRHCDIR93），所以图里没有它们。ACUCOBOL-GT 的 `COPY RESOURCE` 和 BASIS 语句不复制文本，图里也没有。
 - 用 `expand = false` 时不查找 copybook：每条语句都是 `found: false`，级别 1 忽略的语句也一样。注释项里的 `COPY` 对多数方言只是文本，没有边（[哪些方言](../../using/copybooks.md#注释项里的-copy)）。
 
+### 格式 30：Micro Focus 8.0 到 10.0 的存储规则，以及 `CBL_READ_FILE` 的标志 128
+
+**还有两项变化会让同样的源程序得到另一个格式 30 的图。** 用 `analyze -o` 一次写出新的底层即可涵盖这些变化和上面复制 copybook 的边；之后在图之外按改变了的方法或边的 ID 保存的数据需要重新生成。
+
+- **`MF:VC-8.0`、`MF:VC-9.0` 和 `MF:VC-10.0` 有了存储规则**（级别 22 和 23 也是）：每个 `DataItem` 有 `offset` 和 `length`，不再带 `unknown: ["storage-rules"]`；带组参数的方法，其 ID 中有组的大小，如 `show(G5)` 而不是 `show(G?)`（[存储规则未知](#存储规则未知)）。
+- **使用字面量 `X"80"` 作为标志的 `CALL "CBL_READ_FILE"` 没有 `USES` 边**：从 `CALL` 到缓冲区没有，到继续传递它的参数也没有（[字节流文件](../../using/library-routines.md#字节流文件)）。使用其他标志，或标志在数据项、78 级常量中时，这条边仍然存在。
+
 ### 格式 29 及更早
 
 `unknown` 的 `form` 一行和改变答案的各行是格式 29 新增的。
 
-格式 29 在 `unknown` 的词中增加了 `form`。索引器要用 `analyze -o` 写出新的基础层并重新加载；语句带有 `form` 时，其中的名字按不知道对它做了什么（`any`）处理。
+格式 29 在 `unknown` 的词中增加了 `form`。索引器要用 `analyze -o` 写出新的底层并重新加载；语句带有 `form` 时，其中的名字按不知道对它做了什么（`any`）处理。
 
 | 源程序中 | 旧的图 | 格式 29 的图 |
 | --- | --- | --- |

@@ -47,8 +47,8 @@
   - そのようなバージョンでは、言語サーバーとデスクトップアプリケーションはオフセットと長さを表示しません。名前、句、レコードの行は残り、ファイルに一つの警告が理由を示します。
     - データ項目のホバーは "Offset and length not shown" と理由を表示します。
     - デスクトップアプリケーションのインスペクターとレイアウトの表は、バイトの代わりに理由を表示します。
-    - テスト：`storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`（backend）、`hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q`（言語サーバー）、それぞれ `MF:VC-3.0` と、`MF:VC-8.0` から `MF:VC-11.0` で。
-  - インデクサーが読む `analyze` のグラフ出力も、そのようなバージョンではオフセット、長さ、集団項目のサイズを書きません。各 `Program` は理由を `storage_unknown` として持ち、各 `DataItem` は `unknown: ["storage-rules"]` を持ちます（[グラフ出力](../ai/graph-export/README.md#記憶域規則が分からないとき)）。テスト：`apps/cobaltite-cli/tests/graph.rs` の `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`、`MF:VC-3.0` と、`MF:VC-8.0` から `MF:VC-11.0` で。
+    - テスト：`storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`（backend）、`hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q`（言語サーバー）、それぞれ規則がわからない `MF:VC-3.0` と、規則がわかる `MF:VC-8.0` から `MF:VC-11.0` で。
+  - インデクサーが読む `analyze` のグラフ出力も、そのようなバージョンではオフセット、長さ、集団項目のサイズを書きません。各 `Program` は理由を `storage_unknown` として持ち、各 `DataItem` は `unknown: ["storage-rules"]` を持ちます（[グラフ出力](../ai/graph-export/README.md#記憶域規則が分からないとき)）。テスト：`apps/cobaltite-cli/tests/graph.rs` の `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`、規則がわからない `MF:VC-3.0` と、規則がわかる `MF:VC-8.0` から `MF:VC-11.0` で。
 
 Micro Focus 2.1 から 2.3 Update 2 の記憶域のページ（各版の日本語の Enterprise Developer のマニュアルと Visual COBOL 2.3 Update 2）。どのページも 7 つの版で同じことを述べ、MF.toml とも一致します：
 

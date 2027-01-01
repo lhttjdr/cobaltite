@@ -45,8 +45,8 @@ For those who work on it. What can be chosen is in the [README](../../README.md#
   - The language server and the desktop application show no offsets or lengths at such a version. The names, clauses and rows of the records stay; one warning for the file says why.
     - Hover on a data item says "Offset and length not shown" with the reason.
     - The inspector and the table of layouts in the desktop application show the reason instead of the bytes.
-    - Tests: `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q` (backend), `hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q` (language server), each at `MF:VC-3.0` and `MF:VC-8.0` to `MF:VC-11.0`.
-  - The graph export of `analyze`, which indexers read, has no offsets, lengths or group sizes at such a version either; each `Program` has the reason as `storage_unknown` and each `DataItem` `unknown: ["storage-rules"]` ([graph export](../ai/graph-export/README.md#storage-rules-not-known)). Test: `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q` in `apps/cobaltite-cli/tests/graph.rs`, at `MF:VC-3.0` and `MF:VC-8.0` to `MF:VC-11.0`.
+    - Tests: `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q` (backend), `hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q` (language server), each at `MF:VC-3.0`, whose rules are not known, and at `MF:VC-8.0` to `MF:VC-11.0`, whose rules are known.
+  - The graph export of `analyze`, which indexers read, has no offsets, lengths or group sizes at such a version either; each `Program` has the reason as `storage_unknown` and each `DataItem` `unknown: ["storage-rules"]` ([graph export](../ai/graph-export/README.md#storage-rules-not-known)). Test: `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q` in `apps/cobaltite-cli/tests/graph.rs`, at `MF:VC-3.0`, whose rules are not known, and at `MF:VC-8.0` to `MF:VC-11.0`, whose rules are known.
 
 The storage pages of Micro Focus 2.1 to 2.3 Update 2 (Japanese Enterprise Developer books of each, and Visual COBOL 2.3 Update 2). Each says the same in all seven, and what MF.toml has:
 
