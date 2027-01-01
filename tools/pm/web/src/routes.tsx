@@ -1,4 +1,5 @@
 import { createRootRoute, createRoute, createRouter, Link, redirect } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
 import { AgesPage } from "./ages";
 import { type BacklogFilter, BacklogPage } from "./backlog";
 import { type BoardFilter, BoardPage } from "./board";
@@ -18,6 +19,7 @@ import { ReturnsPage } from "./returns";
 import { KINDS, type SearchFilter, SearchPage } from "./search";
 import { TimePage } from "./time";
 import { WbsPage } from "./wbs";
+import type { CodeSearch } from "./code/page";
 import { WorkflowPage } from "./workflow";
 
 const word = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) || undefined : undefined);
@@ -75,6 +77,20 @@ const file = createRoute({
   component: FilePage,
 });
 const commit = createRoute({ getParentRoute: () => root, path: "/commit/$sha", component: CommitPage });
+const CodePage = lazy(() => import("./code/page").then((m) => ({ default: m.CodePage })));
+const code = createRoute({
+  getParentRoute: () => root,
+  path: "/code",
+  validateSearch: (s: Record<string, unknown>): CodeSearch => ({
+    place: word(s.place), path: word(s.path), line: typeof s.line === "number" ? s.line : word(s.line), of: word(s.of), rev: word(s.rev),
+    view: word(s.view), from: word(s.from), to: word(s.to),
+  }),
+  component: () => (
+    <Suspense fallback={<main className="page"><p className="muted">正在读取</p></main>}>
+      <CodePage />
+    </Suspense>
+  ),
+});
 const burn = createRoute({ getParentRoute: () => root, path: "/burn", component: BurnPage });
 const burnup = createRoute({ getParentRoute: () => root, path: "/burnup", component: BurnUpPage });
 const daily = createRoute({ getParentRoute: () => root, path: "/daily", component: DailyPage });
@@ -86,7 +102,7 @@ const load = createRoute({ getParentRoute: () => root, path: "/load", component:
 const critical = createRoute({ getParentRoute: () => root, path: "/path", component: PathPage });
 const wbs = createRoute({ getParentRoute: () => root, path: "/wbs", component: WbsPage });
 
-export const routeTree = root.addChildren([home, board, backlog, issue, task, file, commit, start, time, burn, burnup, daily, flow, returned, ages, estimates, load, critical, wbs, cost, pool, people, member, pages, page, search, workflow]);
+export const routeTree = root.addChildren([home, board, backlog, issue, task, file, commit, code, start, time, burn, burnup, daily, flow, returned, ages, estimates, load, critical, wbs, cost, pool, people, member, pages, page, search, workflow]);
 export const router = createRouter({ routeTree, scrollRestoration: true });
 
 declare module "@tanstack/react-router" {

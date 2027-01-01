@@ -369,6 +369,11 @@ fn what_only_the_branch_of_the_issue_has() {
         of(later, None, Some("T0001"), None).unwrap()["where"],
         "worktree"
     );
+    // Tracked file of the worktree (not only what is uncommitted) is served by its place.
+    let tracked = of("docs/a.md", None, None, Some("koopa-rs-t0001")).unwrap();
+    assert_eq!(tracked["where"], "worktree");
+    let unknown = of("docs/a.md", None, None, Some("nope")).unwrap_err();
+    assert_eq!(unknown, Code::NotFound);
     for (path, rev, tree) in [
         (later, None, None),
         ("a.hid", None, Some("koopa-rs-t0001")),
@@ -451,6 +456,7 @@ fn files_are_shown_and_never_those_which_no_list_has() {
     assert!(
         manual["text"].is_null()
             && manual["where"] == "reference"
+            && manual["masked"] == false
             && !manual.to_string().contains("vendor")
     );
     assert_eq!(world.at("reference/README.md").unwrap()["text"], "# ours");

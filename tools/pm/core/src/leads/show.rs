@@ -1,6 +1,6 @@
 //! The text of a file, and a commit with its difference.
 
-use super::{Asked, LEDGER, Leads, is_hex, is_secret, none};
+use super::{Asked, LEDGER, Leads, PlaceKind, is_hex, is_secret, none};
 use crate::{Hidden, Reader, Result, bad, internal};
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -28,47 +28,65 @@ impl Leads {
         if !parts_are_fine || path.contains('\0') || is_secret(path) {
             return Err(none("没有这个文件。"));
         }
-        let main = self.commit_of(&self.revision)?;
+        if let Some(rev) = &asked.rev
+            && !is_hex(rev, 4)
+        {
+            return Err(bad("rev is the number of a commit."));
+        }
         let on_disk = |root: &std::path::Path| From::Disk(root.join(path));
+        let mut main: Option<String> = None;
         let (at, from) = if let Some(rev) = &asked.rev {
-            if !is_hex(rev, 4) {
-                return Err(bad("rev is the number of a commit."));
-            }
             let commit = self.commit_of(rev)?;
             if !self.tree(&commit)?.has(path) {
                 return Err(none(format!("提交 {} 里没有这个文件。", &commit[..10])));
             }
             ("branch", From::Commit(commit))
         } else if let Some(tree) = &asked.tree {
-            let root = self.worktrees()?.remove(tree.as_str());
-            let there = root.filter(|r| self.disk(r, false).is_ok_and(|t| t.has(path)));
-            let root = there.ok_or_else(|| none("工作树里没有这个文件，或者工作树已经删掉了。"))?;
-            ("worktree", on_disk(&root))
-        } else if let Some(name) = path.strip_prefix("logs/")
-            && self.is_shown_log(reader, name)?
-        {
-            ("log", From::Disk(self.logs.join(name)))
-        } else if path.starts_with(LEDGER) && self.ledger()?.has(path) {
-            ("disk", on_disk(&self.repository))
-        } else if self.tree(&main)?.has(path) {
-            ("main", From::Commit(main.clone()))
-        } else if self.is_manual(path) {
-            let size = std::fs::metadata(self.repository.join(path)).map_or(0, |m| m.len());
-            return Ok(json!({
-                "path": path, "where": "reference", "rev": null, "commit": null, "size": size, "lines": null, "from": null, "to": null,
-                "text": null, "more": false, "binary": false, "page": null, "change": null, "note": MANUAL,
-            }));
+            let place = self
+                .place_root(tree)?
+                .ok_or_else(|| none(format!("没有这个位置：{tree}。")))?;
+            if !self.working_tree(&place.root)?.has(path) {
+                return Err(none("没有这个文件。"));
+            }
+            let at = match place.kind {
+                PlaceKind::Main => "working",
+                PlaceKind::Worktree => "worktree",
+            };
+            (at, on_disk(&place.root))
         } else {
-            let own = self.own(reader, asked.of.as_deref())?;
-            let found = self.in_branch(&own, path)?;
-            let place = found
-                .into_iter()
-                .find(|p| p.path == path)
-                .ok_or_else(|| none("没有这个文件。"))?;
-            match (place.commit, own.worktree) {
-                (Some(commit), _) => (place.at, From::Commit(commit)),
-                (None, Some(root)) => (place.at, on_disk(&root)),
-                (None, None) => return Err(none("没有这个文件。")),
+            let at_main = self.commit_of(&self.revision)?;
+            let found = if let Some(name) = path.strip_prefix("logs/")
+                && self.is_shown_log(reader, name)?
+            {
+                Some(("log", From::Disk(self.logs.join(name))))
+            } else if path.starts_with(LEDGER) && self.ledger()?.has(path) {
+                Some(("disk", on_disk(&self.repository)))
+            } else if self.tree(&at_main)?.has(path) {
+                Some(("main", From::Commit(at_main.clone())))
+            } else {
+                None
+            };
+            main = Some(at_main);
+            if let Some((at, from)) = found {
+                (at, from)
+            } else if self.is_manual(path) {
+                let size = std::fs::metadata(self.repository.join(path)).map_or(0, |m| m.len());
+                return Ok(json!({
+                    "path": path, "where": "reference", "rev": null, "commit": null, "size": size, "lines": null, "from": null, "to": null,
+                    "text": null, "more": false, "binary": false, "masked": false, "page": null, "change": null, "note": MANUAL,
+                }));
+            } else {
+                let own = self.own(reader, asked.of.as_deref())?;
+                let found = self.in_branch(&own, path)?;
+                let place = found
+                    .into_iter()
+                    .find(|p| p.path == path)
+                    .ok_or_else(|| none("没有这个文件。"))?;
+                match (place.commit, own.worktree) {
+                    (Some(commit), _) => (place.at, From::Commit(commit)),
+                    (None, Some(root)) => (place.at, on_disk(&root)),
+                    (None, None) => return Err(none("没有这个文件。")),
+                }
             }
         };
         let hidden = reader.hidden()?;
@@ -77,15 +95,19 @@ impl Leads {
             From::Commit(commit) => Some(commit.as_str()),
             From::Disk(_) => None,
         };
+        let at_main = match main {
+            Some(main) => main,
+            None => self.commit_of(&self.revision)?,
+        };
         let change = if at == "log" {
             None
         } else {
-            self.last_change(commit.unwrap_or(&main), path, &hidden)?
+            self.last_change(commit.unwrap_or(&at_main), path, &hidden)?
         };
-        let is_page = matches!(at, "main" | "disk") && self.search.pages()?.contains_key(path);
+        let is_page = matches!(at, "main" | "disk" | "working") && self.search.pages()?.contains_key(path);
         let mut file = json!({
-            "path": path, "where": at, "rev": commit.filter(|_| at != "main").map(|c| &c[..10]), "commit": commit, "size": content.len(),
-            "lines": null, "from": null, "to": null, "text": null, "more": false, "binary": false,
+            "path": path, "where": at, "rev": commit.filter(|_| at != "main" && at != "working").map(|c| &c[..10]), "commit": commit, "size": content.len(),
+            "lines": null, "from": null, "to": null, "text": null, "more": false, "binary": false, "masked": false,
             "page": is_page.then(|| format!("/pages/{}", super::quoted(path))), "change": change, "note": null,
         });
         if content[..content.len().min(8000)].contains(&0) {
@@ -93,7 +115,7 @@ impl Leads {
             file["note"] = json!("不是文本文件。");
             return Ok(file);
         }
-        let text = match String::from_utf8(content) {
+        let raw = match String::from_utf8(content) {
             Ok(text) => text,
             Err(error) => {
                 file["note"] = json!("不是 UTF-8，按 Shift_JIS 显示。");
@@ -103,23 +125,34 @@ impl Leads {
                     .into_owned()
             }
         };
-        let text = hidden.mask(text.replace("\r\n", "\n"));
+        let raw = raw.replace("\r\n", "\n");
+        let text = hidden.mask(raw.clone());
+        file["masked"] = json!(text != raw);
         let (from, count) = (asked.from.max(1), text.lines().count());
         let mut shown: Vec<&str> = Vec::new();
-        let mut size = 0;
+        let mut size = 0usize;
+        let mut cut = false;
         for line in text.lines().skip(from - 1).take(LINES) {
-            size += line.len() + 1;
-            if size > BYTES && !shown.is_empty() {
+            let add = line.len() + 1;
+            if size + add > BYTES {
+                if shown.is_empty() && line.len() >= BYTES {
+                    let end = line.floor_char_boundary(BYTES);
+                    shown.push(&line[..end]);
+                    cut = end < line.len();
+                } else if !shown.is_empty() {
+                    cut = true;
+                }
                 break;
             }
-            shown.push(&line[..line.floor_char_boundary(BYTES)]);
+            size += add;
+            shown.push(line);
         }
         let to = from - 1 + shown.len();
         file["lines"] = json!(count);
         file["from"] = json!(from);
         file["to"] = json!(to);
         file["text"] = json!(shown.join("\n"));
-        file["more"] = json!(to < count);
+        file["more"] = json!(to < count || cut);
         Ok(file)
     }
 
@@ -140,7 +173,7 @@ impl Leads {
     }
 
     /// The first bytes of what git says. It is ended then: a difference can have hundreds of megabytes.
-    fn beginning(&self, words: &[&str], most: u64) -> Result<Vec<u8>> {
+    pub(super) fn beginning(&self, words: &[&str], most: u64) -> Result<Vec<u8>> {
         let mut child = Command::new("git")
             .arg("--no-optional-locks")
             .arg("-C")
@@ -261,7 +294,7 @@ impl Leads {
         }))
     }
 
-    fn files_of(&self, numbers: &[&str], names: &[&str]) -> Result<Vec<Changed>> {
+    pub(super) fn files_of(&self, numbers: &[&str], names: &[&str]) -> Result<Vec<Changed>> {
         let out = self.git(None, numbers, b"")?;
         let mut parts = out.split('\0');
         let mut lines = HashMap::new();
@@ -300,10 +333,10 @@ impl Leads {
     }
 }
 
-struct Changed {
-    path: String,
-    was: Option<String>,
-    change: &'static str,
+pub(super) struct Changed {
+    pub(super) path: String,
+    pub(super) was: Option<String>,
+    pub(super) change: &'static str,
     /// Added and deleted; none of a file without lines.
-    lines: (Option<i64>, Option<i64>),
+    pub(super) lines: (Option<i64>, Option<i64>),
 }

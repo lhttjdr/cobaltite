@@ -82,6 +82,13 @@ impl Tree {
         self.by.get(name).is_some_and(|all| all.contains(path))
     }
 
+    /// Every path of the list, in byte order.
+    pub fn paths(&self) -> impl Iterator<Item = &str> {
+        self.by
+            .values()
+            .flat_map(|all| all.iter().map(String::as_str))
+    }
+
     /// The files which a word can mean: the path itself, else those which end with it, else those which have its folders in
     /// this order. `…`, `...` and `*` stand for anything; `ir/undefined.rs` is found in `crates/cobaltite-ir/src`.
     pub fn fit(&self, word: &str) -> Vec<&str> {

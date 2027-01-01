@@ -9,7 +9,7 @@ export type Target = { to: string; label: string } & (
   | { kind: "file"; path: string; line: number | null; last_line: number | null; rev: string | null; where: Where }
 );
 /** `main`, the ledger on the disk, the branch or the worktree of an issue, a log of the pool, a manual of a vendor. */
-export type Where = "main" | "disk" | "branch" | "worktree" | "log" | "reference";
+export type Where = "main" | "disk" | "working" | "branch" | "worktree" | "log" | "reference";
 
 /** Word -> where it leads; none: plain text, several: the user chooses. */
 export interface Resolved {
@@ -33,6 +33,8 @@ export interface FileText {
   binary: boolean;
   /** Its address in 知识. */
   page: string | null;
+  /** Private words or keys were covered by ▇▇▇. */
+  masked: boolean;
   change: { commit: string; at: number; subject: string } | null;
   note: string | null;
 }
