@@ -220,6 +220,7 @@ test("while the files rule the role page shows no state, no counts, and its add 
   expect([add.disabled, add.title]).toEqual([true, "现在以台账文件为准，切换后可用"]);
 });
 
+// C16, C17 (DESIGN 2.7): the role select of 添加 and 改 shows label · agent type, and （内置） for a built-in.
 test("the role select of 添加 and 改 shows the label, the agent type and a built-in mark", async () => {
   answers["/api/people"] = { ...all, roles: [...all.roles, helper] };
   open("/people");
@@ -235,6 +236,7 @@ test("the role select of 添加 and 改 shows the label, the agent type and a bu
   expect(change.value).toBe("Java 工程师 · java-engineer");
 });
 
+// C16, C17 (DESIGN 2.7): 添加成员 on a role page opens the dialog with that role chosen, a built-in included.
 test("添加成员 on a role page opens the dialog with that role chosen", async () => {
   answers["/api/people"] = { ...all, roles: [...all.roles, helper] };
   open("/role/java-engineer");

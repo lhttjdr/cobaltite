@@ -57,6 +57,27 @@ fn copy_agents(own: &Path, repository: &Path) {
     }
 }
 
+/// Replaces the loose object of `object` (e.g. `main:.claude/agents`) with bytes which are no git object,
+/// so that reading it is a git fault.
+fn corrupt_loose_object(repository: &Path, object: &str) {
+    let done = Command::new("git")
+        .arg("-C")
+        .arg(repository)
+        .args(["rev-parse", object])
+        .output()
+        .unwrap();
+    assert!(
+        done.status.success(),
+        "{object}: {}",
+        String::from_utf8_lossy(&done.stderr)
+    );
+    let sha = String::from_utf8(done.stdout).unwrap().trim().to_owned();
+    let file = repository.join(format!(".git/objects/{}/{}", &sha[..2], &sha[2..]));
+    assert!(file.is_file(), "{} is no loose object", file.display());
+    std::fs::remove_file(&file).unwrap();
+    std::fs::write(&file, b"not a git object").unwrap();
+}
+
 /// The lines of `wake` but that of the members, who came a moment ago.
 fn without_people(wake: &Value) -> Vec<Value> {
     let all = wake["lines"].as_array().unwrap().iter();
@@ -2846,4 +2867,111 @@ async fn a_git_fault_in_load_from_is_the_answer_before_any_item() {
     assert_eq!(people["head"]["roles_fault"], Value::Null);
     assert_eq!(people["roles"].as_array().unwrap().len(), 21);
     assert!(without_people(&client.get("/api/wake").await.1).is_empty());
+}
+
+/// C24 (2.7): a git fault which reads the tree of `main:.claude/agents` is the answer before any item,
+/// while `roles.toml` is readable; it is not an empty agent list.
+#[actix_web::test]
+async fn a_git_fault_in_agent_files_is_the_answer_before_any_item() {
+    let client = Client::new();
+    let repository = client.folder.path().join("repository");
+    let before = client.last_change().await;
+    corrupt_loose_object(&repository, "main:.claude/agents");
+    let shown = Command::new("git")
+        .arg("-C")
+        .arg(&repository)
+        .args(["show", "main:tools/pm/roles.toml"])
+        .output()
+        .unwrap();
+    assert!(
+        shown.status.success(),
+        "roles.toml reads: {}",
+        String::from_utf8_lossy(&shown.stderr)
+    );
+    let refused = client.service.load(&server()).unwrap_err();
+    assert!(
+        refused
+            .message
+            .starts_with("git ls-tree main .claude/agents/ in "),
+        "{refused}"
+    );
+    assert_eq!(client.last_change().await, before, "nothing was stored");
+    let (_, people) = client.get("/api/people").await;
+    assert_eq!(people["head"]["roles_fault"], Value::Null);
+    assert_eq!(people["roles"].as_array().unwrap().len(), 21);
+    assert!(without_people(&client.get("/api/wake").await.1).is_empty());
+}
+
+/// C21 (2.7): a `main` without `.claude/agents` is an empty listing (exit 0), so `agents: Some([])` refuses
+/// every non-built-in role with its missing-file line; it is no git fault.
+#[actix_web::test]
+async fn an_absent_agents_folder_refuses_as_an_empty_list() {
+    let client = Client::new();
+    let repository = client.folder.path().join("repository");
+    let before = client.last_change().await;
+    git(&repository, &["rm", "-r", "-q", ".claude/agents"]);
+    git(&repository, &["commit", "-qm", "no agents folder"]);
+    let refused = client.service.load(&server()).unwrap_err();
+    assert!(!refused.message.starts_with("git "), "{refused}");
+    assert_eq!(refused.details.len(), 20, "{refused}");
+    assert!(
+        !refused.details.iter().any(|l| l.contains("helper")),
+        "{refused}"
+    );
+    assert!(
+        refused.details.iter().any(|l| l
+            == "tools/pm/roles.toml line 57: runtime-engineer runs as runtime-engineer, but .claude/agents/runtime-engineer.md is not there"),
+        "{refused}"
+    );
+    assert_eq!(refused.message, refused.details[0]);
+    assert_eq!(client.last_change().await, before, "the roles before stay");
+    let joined = refused.details.join("; ");
+    let (_, people) = client.get("/api/people").await;
+    assert_eq!(people["head"]["roles_fault"], json!(joined));
+    assert_eq!(people["roles"].as_array().unwrap().len(), 21);
+    let wake = client.get("/api/wake").await.1;
+    let lines = without_people(&wake);
+    assert_eq!(lines.len(), 1, "{wake}");
+    assert_eq!(lines[0]["kind"], json!("AGENTS"));
+    assert_eq!(lines[0]["text"], json!(joined));
+}
+
+/// C24 (7.9): a git fault while `load::workflow`, `load::epics` or `load::people` reads its file returns
+/// after the items before it were sent; they stay loaded.
+#[actix_web::test]
+async fn a_git_fault_of_a_later_file_keeps_the_items_before() {
+    for file in [
+        "tools/pm/workflow.toml",
+        "tools/pm/epics.toml",
+        "tools/pm/people.toml",
+    ] {
+        let client = Client::new();
+        let repository = client.folder.path().join("repository");
+        let words = repository.join("tools/pm/private-words.txt");
+        let original = std::fs::read_to_string(&words).unwrap();
+        std::fs::write(&words, format!("{original}\nnot-a-secret-word\n")).unwrap();
+        let text = if file.ends_with("people.toml") {
+            "[[person]]\nid = \"x\"\n"
+        } else {
+            "x = 1\n"
+        };
+        std::fs::write(repository.join(file), text).unwrap();
+        git(&repository, &["add", "."]);
+        git(&repository, &["commit", "-qm", "words and a later file"]);
+        let before = client.last_change().await;
+        let object = format!("main:{file}");
+        corrupt_loose_object(&repository, &object);
+        let refused = client.service.load(&server()).unwrap_err();
+        assert!(
+            refused
+                .message
+                .starts_with(&format!("git show {object} in ")),
+            "{file}: {refused}"
+        );
+        assert_eq!(
+            client.last_change().await,
+            before + 1,
+            "{file}: the words item before it stayed loaded"
+        );
+    }
 }
