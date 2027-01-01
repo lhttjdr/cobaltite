@@ -2,7 +2,7 @@
 id: T1282
 title: "RETRYLOCK by statement (cut out of T1195)"
 short: "Micro Focus：RETRYLOCK 按语句生效"
-state: running
+state: merge-queue
 priority: high
 size: S
 estimate_h: 3
@@ -10,7 +10,7 @@ batch: 311
 depends: [T1195]
 worktree: koopa-rs-t1272
 claims: []
-progress: 45
+progress: 100
 updated: 2027-01-01 09:04
 parent: T1195
 kind: code
