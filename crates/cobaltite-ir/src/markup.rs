@@ -1027,7 +1027,7 @@ impl<'a> Lowerer<'a> {
             true => root.owner.whole_table(root.id, &name.node, subscripts.clone())?.0,
             false => root.owner.place_by_items(root.id, &name.node, subscripts.clone())?,
         };
-        let place = self.seen(place, root.up);
+        let place = self.with_unset(self.seen(place, root.up));
         let mut names = Vec::new();
         let Some(element) = self.element(root, root.id, &phrases, &subscripts, &mut names)? else {
             return error(node, format!("{} has no items which count here", root.name(root.id)));

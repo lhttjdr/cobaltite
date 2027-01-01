@@ -158,7 +158,7 @@ impl Lowerer<'_> {
             subscripts = self.indexes_around(program, owner, id, &node)?;
         }
         let (table, stride) = owner.whole_table(id, &name.node, subscripts)?;
-        let table = self.seen(table, up);
+        let table = self.with_unset(self.seen(table, up));
         let mut keys = Vec::new();
         // Those in the description of the table, if there are none here.
         if phrases.is_empty() {

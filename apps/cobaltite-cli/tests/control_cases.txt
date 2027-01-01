@@ -8832,6 +8832,8 @@ END PROGRAM S.
 --- out
 F
 --
+--- told
+the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start
 
 === CTL-393 IBM with RECURSIVE: the program of CTL-387 (Enterprise COBOL 6.4 Language Reference, pp. 74, 203; ours: a use goes on and is told, the two others stop; the number is ours)
 --- status 0 dialect IBM run yes compiled yes java yes
@@ -10273,3 +10275,77 @@ F
 --
 F
 000000002
+
+=== CTL-432 MF with a LOCAL-STORAGE SECTION: S has the table T of 5 in LINKAGE under the group G with index X, is called twice, does SET X TO 2 in the first CALL only, then SEARCH T OF G AT END … WHEN T(X) = 3 (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); Enterprise COBOL 6.4 Language Reference, pp. 74, 203; HRLHLHPDFC01 (ED 2.1 en): it begins at the value of the index; ours: a use goes on and is told, the two others stop; the number is ours)
+--- status 3 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(5) VALUE "12345".
+PROCEDURE DIVISION.
+CALL "S" USING A
+DISPLAY "--"
+CALL "S" USING A
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 L PIC X.
+LINKAGE SECTION.
+01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+PROCEDURE DIVISION USING G.
+ADD 1 TO D
+IF D = 1 SET X TO 2 END-IF
+SEARCH T OF G AT END DISPLAY "END"
+WHEN T(X) = 3 DISPLAY "F" END-SEARCH
+GOBACK.
+END PROGRAM S.
+--- out
+F
+--
+--- told
+the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start
+
+
+=== CTL-433 MF with a LOCAL-STORAGE SECTION: S has the outer table O of 2 with index X and its inner table T of 3 in LINKAGE, is called twice, SETs X to 2 in the first CALL only, then SORT T ASCENDING KEY T and DISPLAY G (HRLHLHCPRO01U052, HRLHLHPDF306, HRLHLHPDF40F (ED 7.0 en); HRLHLHPDFC04 (ED 2.1 en); ours: a use goes on and is told, the two others stop; the number is ours)
+--- status 255 windows 32 dialect MF run yes compiled yes java no
+--- not yet not supported in Java: SORT T ASCENDING KEY T
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(6) VALUE "321654".
+PROCEDURE DIVISION.
+CALL "S" USING A
+DISPLAY "--"
+CALL "S" USING A
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 L PIC X.
+LINKAGE SECTION.
+01 G.
+05 O OCCURS 2 INDEXED BY X.
+10 T PIC 9 OCCURS 3 INDEXED BY Y.
+PROCEDURE DIVISION USING G.
+ADD 1 TO D
+IF D = 1 SET X TO 2 END-IF
+SORT T ASCENDING KEY T
+DISPLAY G
+GOBACK.
+END PROGRAM S.
+--- out
+321456
+--
+--- told
+the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start

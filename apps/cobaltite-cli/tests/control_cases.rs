@@ -92,7 +92,7 @@ enum Did {
 /// Whether the case is one of the index of each call (T1350), whose three ways give the same words byte for byte.
 fn is_index_case(id: &str) -> bool {
     let row = id.trim_end_matches(|c: char| c.is_ascii_lowercase());
-    matches!(row.strip_prefix("CTL-").and_then(|n| n.parse::<u32>().ok()), Some(n) if (373..=401).contains(&n) || (415..=431).contains(&n))
+    matches!(row.strip_prefix("CTL-").and_then(|n| n.parse::<u32>().ok()), Some(n) if (373..=401).contains(&n) || (415..=433).contains(&n))
 }
 
 /// The files of a folder which the runtime does not have already.

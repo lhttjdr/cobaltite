@@ -260,10 +260,6 @@ impl<'a> Translator<'a> {
                 let owner = self.world.owner(self.id, p.area);
                 self.world.all[owner].1.is_unset_flag(p.address)
             }
-            Condition::Texts(Operand::Item(p), Relation::Equal, Operand::Text(t)) if p.item.is_none() && t.len() == 1 && t[0] == b'0' => {
-                let owner = self.world.owner(self.id, p.area);
-                self.world.all[owner].1.is_unset_flag(p.address)
-            }
             _ => false,
         };
         let found = ends.into_iter().flatten().find_map(|e| match e {
