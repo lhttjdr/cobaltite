@@ -1088,6 +1088,44 @@ STOP RUN.
            DISPLAY "RAN".
            STOP RUN.
 --- told-not * area A
+=== STR-413 78TH is one character-string, no level 78 (HRLHLHPDFX01 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       78TH STREET, LONDON.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told * 3:8 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header{page}; begin it in column 12, or make it a comment line with * in column 7
+=== STR-413 78-80 is one character-string, no level 78 (HRLHLHPDFX01 (ED 2.1 en))
+--- dialects mf ibm gc iso:1985
+       PROGRAM-ID. A.
+       AUTHOR. ME.
+       78-80 MAIN STREET.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           STOP RUN.
+--- told * 3:8 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header{page}; begin it in column 12, or make it a comment line with * in column 7
+=== STR-413 78TH in free format is one character-string, no level 78
+--- dialects mf ibm gc
+--- options --format free
+PROGRAM-ID. A.
+AUTHOR. ME.
+78TH STREET, LONDON.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told * 3:1 in free format the comment-entry of AUTHOR ends with its line, and this line is no header{free}; write *> before it
+=== STR-413 78-80 in free format is one character-string, no level 78
+--- dialects mf ibm gc
+--- options --format free
+PROGRAM-ID. A.
+AUTHOR. ME.
+78-80 MAIN STREET.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+STOP RUN.
+--- told * 3:1 in free format the comment-entry of AUTHOR ends with its line, and this line is no header{free}; write *> before it
 === STR-414 variable format is as fixed format: text in area A (HRLHLHPDFX01 (ED 2.1 en))
 --- dialects mf ibm gc
 --- options --format variable

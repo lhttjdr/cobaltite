@@ -298,12 +298,12 @@ private def omittedFileControlHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONM
 private def omittedDataDivisionHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at (%not COPY) end
 private def omittedFileSectionHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at (FD | SD) end
 # [MF] 5.0 to 7.0 only (GUID-CDE1F36E); 3.0 and 4.0 (lrcpro03) and 8.0 to 11.0 (HRLHLHPDF330IMG) do not box the header.
-private def omittedWorkingStorageSectionHeader = %only(MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %except(MF>=22) %at (levelNumber | 78) end
+private def omittedWorkingStorageSectionHeader = %only(MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %except(MF>=22) %at (levelNumber | level78) end
 # [MF] Object COBOL 4.x: the class library of Personal COBOL 1.1 (1996) leaves out both headers in a method, with
 # its constants right after METHOD-ID and LOCAL-STORAGE SECTION after them (guibase.cbl, "ConvertErrorCode").
 # lrcpro03 of Object COBOL 4.1 does not box the header; the source shipped with the product is the evidence.
-# Level 10 (Object COBOL 4.1), and 20 and 21 as above. levelNumber does not take 78, which a constant can start with.
-private def omittedMethodWorkingStorageSectionHeader = %only(MF<11 MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %except(MF<10 MF>=22) %at (levelNumber | 78) end
+# Level 10 (Object COBOL 4.1), and 20 and 21 as above. levelNumber does not take 78, which a constant can start with: level78 does.
+private def omittedMethodWorkingStorageSectionHeader = %only(MF<11 MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %except(MF<10 MF>=22) %at (levelNumber | level78) end
 
 private def typeStart =
     ( 'CLASS-ID' | 'INTERFACE-ID' | 'ENUM-ID' | 'DELEGATE-ID' | 'VALUETYPE-ID' | 'ATTRIBUTE-ID'
@@ -754,8 +754,7 @@ private def typeBodyStart =
     ( [(ID | IDENTIFICATION) DIVISION .] ('STATIC' | 'FACTORY' | 'OBJECT' | 'CLASS-OBJECT') ('.' | 'IMPLEMENTS')
     | [(ID | IDENTIFICATION) DIVISION .] typeStart
     | 'END' ('CLASS' | 'OBJECT' | 'CLASS-OBJECT' | 'FACTORY' | 'STATIC' | 'INTERFACE' | 'VALUETYPE' | 'ATTRIBUTE' | 'PROGRAM' | 'FUNCTION')
-    | levelNumber
-    | 78                                # A level 78 constant is no levelNumber (design/program-structure.md, STR-413)
+    | (levelNumber | level78)          # A level 78 constant is no levelNumber (design/program-structure.md, STR-413)
     )
 end
 

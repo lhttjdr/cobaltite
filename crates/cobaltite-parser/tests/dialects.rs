@@ -2519,6 +2519,17 @@ fn micro_focus_entries_without_data_division_and_section_headers_guid_cde1f36e()
     let alone = "01 A PIC X.\n77 B PIC X.\nPROCEDURE DIVISION.\nDISPLAY A B.\n";
     let xml = parse(alone, "MF:LEVEL-20").to_xml(false);
     assert!(!xml.contains("<workingStorageSection>"), "{xml}");
+    // A word which begins 78 is no level 78: `78TH VALUE 1.` and `78-80 MAIN STREET.` begin no entry
+    // (ISO 1989:1985 4.2.1; HRLHLHCLANU904, HRLHLHCLANU905), so the program is refused at its
+    // identification division, not taken for data without its headers (design/program-structure.md; STR-413).
+    for text in ["78TH VALUE 1.", "78-80 MAIN STREET."] {
+        let source = format!("{identification}{text}\nPROCEDURE DIVISION.\nDISPLAY \"RAN\".\nSTOP RUN.\n");
+        for level in ["MF:LEVEL-20", "MF:LEVEL-21"] {
+            let r = parse(&source, level);
+            assert!(!r.valid, "{level} {text}: {:?}", r.errors);
+            assert!(r.errors[0].text.contains("Last successful match: programIdParagraph < programDefinition"), "{level} {text}: {}", r.errors[0].text);
+        }
+    }
 }
 
 /// A call prototype with its entries without the header of the data division or of a section, and its
@@ -6259,6 +6270,23 @@ fn micro_focus_method_without_data_headers() {
     assert!(parse(constant_first, "MF").to_xml(false).contains("<workingStorageSection>"));
     assert_eq!(objections(constant_first, "MF:LEVEL-20"), [""; 0]);
     assert_ne!(objections(constant_first, "MF:LEVEL-19"), [""; 0]);
+    // A word which begins 78 is no level 78: `78TH` and `78-80` are one character-string each
+    // (ISO 1989:1985 4.2.1; HRLHLHCLANU904, HRLHLHCLANU905), so where neither header is present the
+    // omitted header does not begin at them and the method is refused (design/program-structure.md; STR-413).
+    for data in ["78TH VALUE 1. 78 E2 VALUE 2.", "78-80 MAIN STREET. 78 E2 VALUE 2."] {
+        for level in ["MF:OC-4.1", "MF:LEVEL-10", "MF:LEVEL-20", "MF:LEVEL-21"] {
+            let r = parse(&class(data), level);
+            assert!(!r.valid, "{level} {data}: {:?}", r.errors);
+        }
+    }
+    // With DATA DIVISION. and no section header the body is looked for at the line: the omitted
+    // header of the working-storage section does not take 78TH there either, and the message names
+    // the sections of the data division, not an entry under a header it took.
+    for level in ["MF:OC-4.1", "MF:LEVEL-10", "MF:LEVEL-20", "MF:LEVEL-21"] {
+        let r = parse(&class("DATA DIVISION.\n78TH VALUE 1. 78 E2 VALUE 2."), level);
+        assert!(!r.valid, "{level}: {:?}", r.errors);
+        assert!(r.errors[0].text.contains("Last successful match: fileSection < body < dataDivision < methodData"), "{level}: {}", r.errors[0].text);
+    }
 }
 
 /// What 5.0 added, which level 19 (3.0 and 4.0) reports and level 20 takes: `FROM` a literal in
