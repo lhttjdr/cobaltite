@@ -13,7 +13,7 @@
 //! is `wrong` is run too: one which holds fails the test, so who corrects the defect writes `yes` and `ok`.
 //! `--- in <name> <text>` is a file which is there before, `--- protected <name> <text>` one which may only be read, `--- env <name>
 //! <text>` a variable of the environment, `--- platform windows` the rules of Windows instead of UNIX, `--- file <name> <text>` a file which has to be there afterwards, `--- told <text>` what the
-//! run says on its error output, `--- missing <name>` a file which must not be there, `--- input <name>` the file with the description of the input, `--- args <arguments>` more arguments for `cobaltite`, `--- unguaranteed <code>` a point of
+//! run says on its error output, `--- told nothing` that it gives no warning, `--- missing <name>` a file which must not be there, `--- input <name>` the file with the description of the input, `--- args <arguments>` more arguments for `cobaltite`, `--- unguaranteed <code>` a point of
 //! behaviour no manual settles which is accepted so. \\, \n, \r, \t, \0 and \x with two hexadecimal
 //! digits, up to \x7f, are written so in the texts and the names of files, a space in a name as \x20.
 
@@ -49,6 +49,8 @@ struct Case {
     source: String,
     out: String,
     told: Option<String>,
+    /// No warning is given.
+    tells_nothing: bool,
     before: Vec<(String, String)>,
     protected: Vec<(String, String)>,
     variables: Vec<(String, String)>,
@@ -113,6 +115,7 @@ fn cases(name: &str) -> Vec<Case> {
             source: source.to_string(),
             out: String::new(),
             told: None,
+            tells_nothing: false,
             before: facts("--- in "),
             protected: facts("--- protected "),
             variables: facts("--- env "),
@@ -123,7 +126,9 @@ fn cases(name: &str) -> Vec<Case> {
             missing: Vec::new(),
         };
         for line in rest.lines() {
-            if let Some(told) = line.strip_prefix("--- told ") {
+            if line == "--- told nothing" {
+                case.tells_nothing = true;
+            } else if let Some(told) = line.strip_prefix("--- told ") {
                 case.told = Some(told.to_string());
             } else if let Some(after) = line.strip_prefix("--- file ") {
                 case.after.push(file(after));
@@ -158,7 +163,9 @@ fn differs(case: &Case, o: &Output, folder: &Path) -> Option<String> {
         status => o.status.code() == status.parse().ok(),
     };
     let out = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n");
-    if !is_status || out.trim_end_matches('\n') != case.out.trim_end_matches('\n') || case.told.as_ref().is_some_and(|t| !String::from_utf8_lossy(&o.stderr).contains(t.as_str())) {
+    let errors = String::from_utf8_lossy(&o.stderr);
+    let is_told = case.told.as_ref().is_none_or(|t| errors.contains(t.as_str())) && !(case.tells_nothing && errors.lines().any(|l| l.starts_with("warning: ")));
+    if !is_status || out.trim_end_matches('\n') != case.out.trim_end_matches('\n') || !is_told {
         return Some(shown(o));
     }
     // By the names in the folder: Windows takes `o.dat ` for `o.dat`.
