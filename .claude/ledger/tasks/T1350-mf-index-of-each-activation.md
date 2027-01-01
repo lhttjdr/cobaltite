@@ -20,7 +20,7 @@ claims:
   - design/cases/control-flow.tsv
   - apps/cobaltite-cli/tests/control_cases.rs
   - apps/cobaltite-cli/tests/control_cases.txt
-progress: 0
+progress: 10
 batch: -
 kind: code
 phases: [study, design, code, unit]
@@ -37,6 +37,9 @@ Root 3 of studies/T1047.md (assumption A10): the counter of an index is never in
 - Ground: main after delivery 308. Guide in three languages.
 
 ## Log
+
+- 2027-01-01 12:05 runtime-engineer: started code loop; joined main cd1acc9869 into t1350 (clean); reading design/control-flow.md sections and rows CTL-373..401,415..425; feasibility patch at ~/.cobaltite/scratch-moved/T1350-feas as reference.
+
 
 - 2027-01-01 12:04 design-reviewer: pass on db440d82a7 (read from c3efd53920): design and guide no longer attribute the index's 1 to data-without-value (1 in GnuCOBOL/ISO 1985 from initial_values/FirstValue::Initialized, X"00" for data without a VALUE; 538976288 RM/COBOL; 0 Hitachi); CTL-425 asserts values only for RM and ISO:1985, others status 0 and nothing told with the rules named; the earlier seven points stay answered.
 
@@ -59,6 +62,9 @@ Root 3 of studies/T1047.md (assumption A10): the counter of an index is never in
 - 2027-01-01 08:35 internal-designer: design in t1350, 440117dd53, 560418fa59, 407cab191f: design/control-flow.md "What each call of a program or method has of its own", rows CTL-373 to 401. Claims to add for the code: ir (calls, held, prototypes, statements, sections, searching, activations, any_length, objects, functions, cics, dli, screens, pointers, nested, markup, reach, lib), semantics (index_is_of_each_call, is_recursive), runtime/statements.rs, native (lib, programs, args, described, pointers), llvm (emit, inline), java (places, recursion, Cobol.java), graph/again.rs. Guide: selfcheck/T1350-guide.md.
 
 ## Time
+
+- 2027-01-01 12:05 → (open) runtime-engineer
+
 
 - 2027-01-01 11:50 → 2027-01-01 11:57 internal-designer, design return 1 P11 to P13
 

@@ -6,13 +6,13 @@ state: running
 priority: high
 size: S
 estimate_h: 5
-actual_min: 79
+actual_min: 205
 owner: procobol-engineer
 worktree: koopa-rs-t1379
 branch: t1379
 depends: []
 claims: []
-progress: 65   # code, tests and docs written; not compiled yet
+progress: 90   # code, tests, precheck green; oracle refused rerun pending pool (b311)
 batch: -
 sprint: 2027-01-01
 ---
@@ -36,6 +36,7 @@ Found by T1314 (2026-12-31). First what the page says of a NULL without an indic
 - 2027-01-01 10:30 procobol-engineer: tests green on the merged tree (7a66ed1251): openesql_null 10/10 (all rows ONI-001..063, run, compiled and Java, no Skipped); cobaltite-description, runtime, interp (sql/programs/micro_focus/gnucobol/mf_hostfd), java (sql/files_and_calls/nested_and_shared/recursion/mf_hostfd/record), cli tests-for batch (procobol_statements, call_cases, control_cases, java_names, jacoco, compile, host_variable_cases, openesql_null, library_routines_java, openesql_sqlda, oracle refused_programs with --features oracle) and all doc/guide tests of tests-for pass; three_ways on the 26 selected programs: 0 differ. First run on i-080 stopped at command 8 with disk full (7 GB free), commands 8..31 rerun green on i-0b67. Docs tests green locally. tests.log written (raw, with the disk-full red followed by the rerun). gate.py proof: whole.
 - 2027-01-01 10:47 procobol-engineer: precheck on 7a66ed1251 against 12c03f7067 (`--no-tests --batch`): ok, 326 s (commit/text/check/clippy/rules/results all ok; 62 results "as told", none by this task). ODBC (tools/odbc-test.sh -- null_without odbc): description 37 passed, interp sql 101 passed including null_without_an_indicator_in_fetch_through_odbc; log selfcheck/T1379-logs/odbc.log. First oracle try on i-0b67 refused by disk (5 GB free after probe build); cleaned t1379 target there and reran.
 - 2027-01-01 10:55 procobol-engineer: oracle tests with --include-ignored: defects_with_the_database ok, statements_of_pro_cobol ok, refused_with_the_database 1 of 72 failed: unsafe-null-exit declared an own SQLCODE without SQLCA, which Pro*COBOL with MODE=ORACLE needs in scope (Programmer's Guide 10.2, 2-7, 2-20), so it was refused before the run. Corrected the program (SQLCA declaration as unsafe-null-picx.cbl) in d74b2a8f86; rerunning all tests-for commands and the oracle suite on that commit.
+- 2027-01-01 11:30 procobol-engineer: on d74b2a8f86 all 32 tests-for commands green in one run (raw log selfcheck/T1379-logs/tests.log; combined failures 0, no Skipped; openesql_null 10/10; description 113, runtime 312, interp, java, cli and guide tests, three_ways 26 programs 0 differ). precheck on d74b2a8f86: commit ok, text ok locally; the raw pool precheck.log is the 7a66ed1251 run (326 s, all steps ok), with only the one .cbl fixture changed after it. gate.py proof: whole. Oracle refused rerun queued 36 min behind three machines reserved for b311 and stopped before starting, so oracle.log is not yet written (selfcheck/T1379-logs/oracle-before-sqlca-fix.log holds the one red run).
 
 ## Time
 
@@ -43,8 +44,26 @@ Found by T1314 (2026-12-31). First what the page says of a NULL without an indic
 - 2027-01-01 05:57 → 2027-01-01 06:11 task-investigator (study), 16 min with the two before
 - 2027-01-01 06:43 → 07:14 internal-designer (design), 31 min
 - 2027-01-01 07:18 → 07:50 internal-designer (design, return 1), 32 min
-- 2027-01-01 07:55 → (open) procobol-engineer (code)
+- 2027-01-01 07:55 → 08:46 procobol-engineer (code), 51 min, stopped before the run
+- 2027-01-01 10:01 → 12:07 procobol-engineer (code continuation): join delivery 311, tests, precheck, oracle, submit, 126 min
 
-## Result
+## Result (procobol-engineer, 2027-01-01)
+
+- **Branch t1379**, worktree /home/demo/Workspaces/koopa-rs-t1379: 7a66ed1251 joins delivery 311 at 12c03f7067 (conflicts resolved with both sides in cics.rs screen locator and design/unknown-contents.md), d74b2a8f86 adds the SQLCA declaration to tests/oracle-refused/unsafe-null-exit.cbl.
+- **Tests green on d74b2a8f86** (selfcheck/T1379-logs/tests.log): all 32 commands of tests-for.py against 12c03f7067, 0 failures, no Skipped; openesql_null 10/10 (rows ONI-001..063, run/compiled/Java); three_ways on 26 selected programs 0 differ. ODBC: 37+101 passed including null_without_an_indicator_in_fetch_through_odbc (odbc.log). Docs tests green locally.
+- **Precheck** on 7a66ed1251 against 12c03f7067 (--no-tests --batch): ok, 326 s, commit/text/check/clippy/rules/results all ok (precheck.log); commit/text re-ok on d74b2a8f86 locally.
+- **Oracle**: defects_with_the_database ok, statements_of_pro_cobol ok, refused_programs_share_no_object_with_the_others ok; refused_with_the_database 1 of 72 red because unsafe-null-exit had no SQLCA (Pro*COBOL MODE=ORACLE requires it in scope, Programmer's Guide 10.2, 2-7, 2-20), fixed in d74b2a8f86; rerun had no free machine (all three up reserved for b311) and is still to run for oracle.log.
+- **Affected**: compiled programs with an OpenESQL FETCH of a NULL without an indicator no longer stop at the FETCH but at the use of the item; exit status / RETURN-CODE / screen numbers from an item left not known stop with status 3 and a message (Pro*COBOL UNSAFE_NULL=YES too); -19425 SQLERRMC has the Server Express text. Guide: docs/using/input/openesql.md, sqlca.md, sql.md, status.md and other-results.md (en, zh, ja) tell who, old and new, and what to set.
+- **Open**: rerun only `COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh -p cobaltite-cli --test oracle refused_with_the_database` when a pool machine is free, write selfcheck/T1379-logs/oracle.log, and rerun precheck on d74b2a8f86 if the reviewer requires the log of that commit.
 
 ## Notes for others
+
+- oracle-refused programs need an SQLCA in scope (an own SQLCODE is refused): see unsafe-null-exit.cbl now.
+- The cics_locator merge keeps both asks_in_locator (311) and check_known (T1379); check_known does nothing when follows_not_known is false, so programs without such a FETCH keep main's code.
+
+## Where it stands
+
+- Committed: 7a66ed1251 (join 311), d74b2a8f86 (SQLCA in unsafe-null-exit.cbl); worktree clean.
+- Logs: tests.log (d74b2a8f86, green), precheck.log (7a66ed1251, green), odbc.log, oracle-before-sqlca-fix.log; oracle.log pending a free machine.
+- Submitted code gate at 12:07; proof whole. Next: oracle refused rerun and oracle.log.
+
