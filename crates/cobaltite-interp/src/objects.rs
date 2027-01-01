@@ -563,10 +563,12 @@ impl<'a> Machine<'a> {
             let at = if program.is_local(myself.address) { local } else { base };
             self.put_object(at + myself.address..at + myself.address + myself.size, object);
         }
+        // Where each value is, for the address of a parameter (`tell_addresses`).
+        let parameters = program.by_value.iter().flatten().map(|p| Some(local + p.address..local + p.address + p.size)).collect();
         let frame = Frame {
             program: id,
             base,
-            parameters: Vec::new(),
+            parameters,
             returning: Some(&invoke.returning),
             performs: Vec::new(),
             ends: Default::default(),

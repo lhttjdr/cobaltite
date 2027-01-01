@@ -27,7 +27,7 @@ Cobaltite 因调用原型（`IS EXTERNAL`）、程序原型（`IS PROTOTYPE`）�
 | `the address of …, as the parameters … and … have one storage by REDEFINES`（`UCA078`），或 `… are parameters with one storage: …` | 两个形参共用一个存储，旁边有 `SET` 或 `ADDRESS OF` | [从 `USING` 中去掉其中一个](#address-beside-redefined-parameters)，或接受该点 |
 | `CALL PROGRAM: PROGRAM after CALL is syntax of Data General Interactive COBOL` | `CALL` 之后有 `PROGRAM` 一词 | [去掉该词](#the-word-program-after-call)：`CALL "SUB"` |
 | `the address of … cannot be set: it has to be a whole record, one of the LINKAGE SECTION` | `SET ADDRESS OF` 作用于带 `REDEFINES` 但不在 `LINKAGE SECTION` 的数据项、从属数据项，或不是 01 级或 77 级的数据项 | [设置整个记录的地址](#setting-the-address-of-a-redefining-item)；对 `LINKAGE SECTION` 之外的数据项，先在 `LINKAGE SECTION` 中描述一个 01 级数据项 |
-| `not supported yet: setting the address of …, as it redefines …, which is after RETURNING`，`…, which is a parameter of a method`，或 `…, and the parameter … of the method has the same storage` | 对某个数据项使用 `SET ADDRESS OF`，而它的存储属于一个没有自己地址的数据项 | [在 `LINKAGE SECTION` 中描述一个不带 `REDEFINES` 的 01 级数据项](#setting-the-address-of-a-redefining-item)并设置它的地址 |
+| `not supported yet: setting the address of …, as it redefines …, which is after RETURNING`，`…, which is a parameter of a method`（Micro Focus），或 `…, and the parameter … of the method has the same storage`（Micro Focus） | 对某个数据项使用 `SET ADDRESS OF`，而它的存储属于一个没有自己地址的数据项 | [在 `LINKAGE SECTION` 中描述一个不带 `REDEFINES` 的 01 级数据项](#setting-the-address-of-a-redefining-item)并设置它的地址 |
 | `… names after USING, of which there can be at most 62` | 名称多于 Language Reference 允许的个数（HRLHLHDPF602） | 把几个数据项作为一个组传递 |
 
 <a id="the-item-after-returning-is-of-another-class"></a>
@@ -660,7 +660,7 @@ Berta,Berta
 | `USING A B`，B 重定义 A，或 `USING B C`，两者都重定义 A；设置（`SET`、`ALLOCATE`，对 Micro Focus 还有带 `RETURNING` 或 `GIVING ADDRESS OF` 的 `CALL`）或读取 A 的地址，并且使用另一个形参 | 从 `USING` 中去掉其中一个，或接受 `UCA078`。如果每个 `CALL` 都为两者传递同一个实参，接受后的结果与以前相同 |
 | `USING B C`，两者都重定义 A，而 A 不在 `USING` 之后；只读取 A 的地址 | 同上 |
 | 同样的首部，使用 `BY REFERENCE ADDRESS OF A`，或用 `EXEC CICS` 的选项设置 A 的地址：`not supported yet: … are parameters with one storage: the called program sets one address, and each of them has its own` | 从 `USING` 中去掉其中一个。接受 `UCA078` 没有帮助 |
-| `USING B`，B 重定义 A；只读取 A 的地址，并在运行不会到达的语句中把 A 作为数据使用：`not supported: A …, as it does not have storage of its own, nor is it a parameter` | 使用 B。读取地址不会给 A 存储（Enterprise COBOL 6.4 Language Reference，p. 264；HRLHLHPDF307） |
+| `USING B`，B 重定义 A；只读取 A 的地址，并在运行不会到达的语句中把 A 作为数据使用：`not supported: A …, as it does not have storage of its own, nor is it a parameter; the parameter B has its storage: …` | 使用 B，或在它之前写 `SET ADDRESS OF A TO ADDRESS OF B`。读取地址不会给 A 存储（Enterprise COBOL 6.4 Language Reference，p. 264；HRLHLHPDF307） |
 
 判断时看整个程序，不看语句的顺序，也不看调用者传递什么。因此下列程序虽然结果确定，也会被拒绝；接受 `UCA078` 会得到这个结果：
 
@@ -728,7 +728,7 @@ Berta,Berta
 A 1234 B 1234
 ```
 
-**对 IBM 和 Micro Focus，存储中并非每个数据项都能当数据使用**（Enterprise COBOL 6.4 Language Reference，p. 264；HRLHLHPDF307，ED 2.1 en）。可以使用的是：写在 `USING` 之后的数据项，由语句赋予地址的数据项（`SET ADDRESS OF`、`ALLOCATE`、`BY REFERENCE ADDRESS OF`、`EXEC CICS ... SET(ADDRESS OF ...)`，对 Micro Focus 还有 `CALL ... RETURNING` 或 `GIVING ADDRESS OF`），以及重定义这类数据项的数据项。B 和 D 都重定义 A 且只设置 B 时，A 和 D 不能使用：`not supported: A, as it does not have storage of its own, nor is it a parameter`。请同样设置它们的地址，或者使用 B。可以读取 `ADDRESS OF D`，得到的是 B 的地址。
+**对 IBM 和 Micro Focus，存储中并非每个数据项都能当数据使用**（Enterprise COBOL 6.4 Language Reference，p. 264；HRLHLHPDF307，ED 2.1 en）。可以使用的是：写在 `USING` 之后的数据项，由语句赋予地址的数据项（`SET ADDRESS OF`、`ALLOCATE`、`BY REFERENCE ADDRESS OF`、`EXEC CICS ... SET(ADDRESS OF ...)`，对 Micro Focus 还有 `CALL ... RETURNING` 或 `GIVING ADDRESS OF`），以及重定义这类数据项的数据项。B 和 D 都重定义 A 且只设置 B 时，A 和 D 不能使用：`not supported: A, as it does not have storage of its own, nor is it a parameter`。请同样设置它们的地址，或者使用 B；如果该存储属于某个参数，消息会指名它。可以读取 `ADDRESS OF D`，得到的是 B 的地址。
 
 **对 GnuCOBOL，存储中的每个数据项都能使用**（用 cobc 3.2 实测）。参数不能带 `REDEFINES`：`B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)`。`ALLOCATE B` 被拒绝并提示 `B has to be BASED for ALLOCATE`；请改写 `SET ADDRESS OF B`。运行时消息指名存储中的第一个数据项：只询问了 `ADDRESS OF B` 然后使用 B 时，消息是 `A is used, but it has no address`。
 
@@ -743,8 +743,8 @@ A 1234 B 1234
 **存储没有可以设置的自己的地址时被拒绝：**
 
 - 写在过程部首部 `RETURNING` 之后：`not supported yet: setting the address of B, as it redefines A, which is after RETURNING`；
-- 方法的参数：`not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`。Micro Focus 请写 `SET ADDRESS OF A`，B 随之移动（Java 的情况见下文）；IBM 请使用一个不是参数的 `LINKAGE SECTION` 记录；
-- 其存储属于方法的参数，而该参数自身带有 `REDEFINES`：`not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage`。请使用一个不带 `REDEFINES`、也不是参数的 `LINKAGE SECTION` 记录。
+- 对 Micro Focus，方法的参数：`not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`。请写 `SET ADDRESS OF A`，B 随之移动（Java 的情况见下文）；
+- 对 Micro Focus，其存储属于方法的参数，而该参数自身带有 `REDEFINES`：`not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage`。请使用一个不带 `REDEFINES`、也不是参数的 `LINKAGE SECTION` 记录。
 
 **在 Java 中**，上面的程序与 `run` 一样执行。以下各项 `run` 和编译程序能执行，Java 拒绝：
 
@@ -755,6 +755,73 @@ A 1234 B 1234
 Java 尚不支持，且翻译时没有提示：Micro Focus 的方法取它自己的 `LOCAL-STORAGE` 中数据项的地址，例如 `SET P TO ADDRESS OF W`。生成的 Java 类无法编译（`cannot find symbol`，`forgetStorage()`）。请使用 `run` 或编译程序。
 
 **`LINKAGE SECTION` 之外的数据项：消息已改变。** 当 B 在 `WORKING-STORAGE` 或 `LOCAL-STORAGE` 中带 `REDEFINES` 时，`SET ADDRESS OF B` 被拒绝并提示 `the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION`（GnuCOBOL：`... a BASED one or one of the LINKAGE SECTION`）；早先的 Cobaltite 提示 `not supported: setting the address of B, as it has REDEFINES`。从属数据项以及不是 `LINKAGE SECTION` 完整记录的数据项也得到同样的消息。对从属数据项，设置整个记录 B 的地址；对 `LINKAGE SECTION` 之外的数据项，把它描述为 `LINKAGE SECTION` 的 01 级数据项；或者把 `ADDRESS OF B` 用作发送项。
+
+<a id="address-of-a-parameter-of-an-ibm-method"></a>
+### IBM 方法参数的地址
+
+**在 IBM 类的方法中，从每次 `INVOKE` 开始，参数就在自己的存储中持有实参的值，即使该方法使用它的 `ADDRESS OF`**（Enterprise COBOL 6.4 Language Reference，p. 262 和 364：“only a temporary copy”）。它的 `ADDRESS OF` 不是 NULL。执行 `SET ADDRESS OF` 之后，它位于新地址，直到方法结束；下一次 `INVOKE` 重新得到实参（p. 18）。这适用于 `run`；编译程序和 Java 不支持 IBM 的类。
+
+```cobol
+       identification division.
+       program-id. "M" recursive.
+       environment division.
+       configuration section.
+       repository.
+       class K is "K".
+       data division.
+       working-storage section.
+       01 o usage object reference K.
+       01 v pic s9(9) binary value 7.
+       procedure division.
+       invoke K new returning o
+       invoke o "m1" using by value v
+       goback.
+       end program "M".
+       identification division.
+       class-id. K inherits Base.
+       environment division.
+       configuration section.
+       repository.
+       class Base is "java.lang.Object"
+       class K is "K".
+       identification division.
+       object.
+       procedure division.
+       identification division.
+       method-id. "m1".
+       data division.
+       local-storage section.
+       01 z pic s9(9) binary value 55.
+       01 w pic s9(9) binary value 42.
+       linkage section.
+       01 a pic s9(9) binary.
+       procedure division using by value a.
+       if address of a = null
+           set address of a to address of w
+       end-if
+       display "A " a
+       display "Z " z " W " w
+       goback.
+       end method "m1".
+       end object.
+       end class K.
+```
+
+`cobaltite run --dialect IBM` 显示：
+
+```text
+A 000000007
+Z 000000055 W 000000042
+```
+
+把整个 `IF` 换成 `SET ADDRESS OF A TO ADDRESS OF W` 后，显示 `A 000000042`。
+
+| 受影响者（IBM，方法使用参数的 `ADDRESS OF`，或使用与它同一存储的数据项的 `ADDRESS OF`） | 早先的 Cobaltite | 现在 | 处理方法 |
+| --- | --- | --- | --- |
+| 任何对其 `ADDRESS OF` 的使用 | 实参的值写到该方法存储的第一个数据项上，没有消息；或者运行停止并提示 `A is used, but it has no address` | 该数据项保持原值，A 持有实参 | 无需处理；请检查这种运行写出的数据 |
+| `IF ADDRESS OF A = NULL SET ADDRESS OF A TO ADDRESS OF W` | 条件为真：A 就是 W | 条件不为真：A 是实参 | 如果 A 应当是 W，请去掉 `IF`，只写 `SET` |
+| 参数 B 重定义 A，而 A，或同样重定义 A 的 D，在 `IF ADDRESS OF D = NULL … ELSE` 之后当作数据使用 | 条件为真，所以从未执行到该使用；或者运行在该处停止 | 在运行之前被拒绝：`not supported: D, as it does not have storage of its own, nor is it a parameter; the parameter B has its storage: use B, or write SET ADDRESS OF D TO ADDRESS OF B before it`（p. 264） | 按消息处理 |
+| 对重定义参数 A 的 B，或对与带 `REDEFINES` 的参数同一存储的数据项使用 `SET ADDRESS OF` | 被拒绝：`not supported yet: setting the address of B, …` | 可以运行 | 无需处理 |
 
 <a id="the-word-program-after-call"></a>
 ## CALL 之后的 PROGRAM 一词

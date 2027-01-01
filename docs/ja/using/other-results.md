@@ -179,6 +179,8 @@
 | Micro Focus：flags が `X"80"` の `CALL "CBL_READ_FILE"` のバッファーを、値を与えずに使うプログラムの `lint`（[バイトストリームファイル](library-routines.md)） | 終了ステータス 0、指摘なし | 警告 `DAT003`、終了ステータス 1（`check`：info、ステータス 0） | バッファーに `VALUE SPACES` などの値を与える |
 | Micro Focus、IBM、ISO 1985、GnuCOBOL：[`RECORD CONTAINS` や `RECORD VARYING` の後の定数](#record-句の定数)、`78 KK VALUE 4` など | 無視され、ファイルに可変長レコードのヘッダーが付いた | 値が使われ、レコードは同じ長さになる。整数でないものは拒否される | そこにあるプログラムで古いファイルを書き直す |
 | `--debugging` を指定した GnuCOBOL：`RECORD` 句がレコードより長いファイルの、`READ` での `DEBUG-CONTENTS` | 読んだレコードの後ろは X"00" だった | 空白になる。cobc 3.2 と同じ | 何もしなくてよい |
+| IBM：メソッドが[自分のパラメーターの `ADDRESS OF`](calls.md#address-of-a-parameter-of-an-ibm-method) を使う | 引数が、メソッドの記憶域の最初の項目にメッセージなしで上書きされた。または `A is used, but it has no address` で実行が止まった | その項目は値を保ち、パラメーターは引数を持つ | 不要。そのような実行が書いたデータを確認する |
+| IBM：メソッドの中の [`IF ADDRESS OF A = NULL SET ADDRESS OF A TO …`](calls.md#address-of-a-parameter-of-an-ibm-method) で、A がパラメーターの場合 | `SET` を実行した | 実行しない：パラメーターのアドレスは NULL ではない。そのような判定の後で、パラメーターが再定義する項目を使うと、実行の前に拒否する | `IF` なしで `SET` を書く。拒否された項目は、メッセージのとおりにする |
 
 ## 30 桁を超える途中の結果
 

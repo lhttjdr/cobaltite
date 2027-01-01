@@ -6338,144 +6338,6 @@ goback.
 end program R.
 --- out
 WXYZ
-=== calls-1923-ibm SET ADDRESS OF B, which redefines A, a parameter of a method (valid by Enterprise COBOL 6.4 Language Reference, pp. 261, 443, HRLHLHDPF602 HRLHLHPDFC03: not supported yet)
---- status stops dialect IBM compiled yes java yes
-identification division.
-program-id. "M" recursive.
-environment division.
-configuration section.
-repository.
-class K is "K".
-data division.
-working-storage section.
-01 o usage object reference K.
-01 v pic s9(9) binary value 7.
-procedure division.
-invoke K new returning o
-invoke o "m1" using by value v
-goback.
-end program "M".
-identification division.
-class-id. K inherits Base.
-environment division.
-configuration section.
-repository.
-class Base is "java.lang.Object"
-class K is "K".
-identification division.
-object.
-procedure division.
-identification division.
-method-id. "m1".
-data division.
-local-storage section.
-01 w pic s9(9) binary value 42.
-linkage section.
-01 a pic s9(9) binary.
-01 b redefines a pic s9(9) binary.
-01 d redefines a pic s9(9) binary.
-procedure division using by value a.
-set address of b to address of w
-goback.
-end method "m1".
-end object.
-end class K.
---- out
-
---- told
-not supported yet: setting the address of B, as it redefines A, which is a parameter of a method
-=== calls-1927-ibm SET ADDRESS OF D in a method whose parameter B redefines A, as D does (valid by Enterprise COBOL 6.4 Language Reference, pp. 261, 443, HRLHLHDPF602 HRLHLHPDFC03: not supported yet)
---- status stops dialect IBM compiled yes java yes
-identification division.
-program-id. "M" recursive.
-environment division.
-configuration section.
-repository.
-class K is "K".
-data division.
-working-storage section.
-01 o usage object reference K.
-01 v pic s9(9) binary value 7.
-procedure division.
-invoke K new returning o
-invoke o "m1" using by value v
-goback.
-end program "M".
-identification division.
-class-id. K inherits Base.
-environment division.
-configuration section.
-repository.
-class Base is "java.lang.Object"
-class K is "K".
-identification division.
-object.
-procedure division.
-identification division.
-method-id. "m1".
-data division.
-local-storage section.
-01 w pic s9(9) binary value 42.
-linkage section.
-01 a pic s9(9) binary.
-01 b redefines a pic s9(9) binary.
-01 d redefines a pic s9(9) binary.
-procedure division using by value b.
-set address of d to address of w
-goback.
-end method "m1".
-end object.
-end class K.
---- out
-
---- told
-not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage
-=== calls-1927-b-ibm SET ADDRESS OF B, the parameter of a method, which redefines A (valid by Enterprise COBOL 6.4 Language Reference, pp. 261, 443, HRLHLHDPF602 HRLHLHPDFC03: not supported yet)
---- status stops dialect IBM compiled yes java yes
-identification division.
-program-id. "M" recursive.
-environment division.
-configuration section.
-repository.
-class K is "K".
-data division.
-working-storage section.
-01 o usage object reference K.
-01 v pic s9(9) binary value 7.
-procedure division.
-invoke K new returning o
-invoke o "m1" using by value v
-goback.
-end program "M".
-identification division.
-class-id. K inherits Base.
-environment division.
-configuration section.
-repository.
-class Base is "java.lang.Object"
-class K is "K".
-identification division.
-object.
-procedure division.
-identification division.
-method-id. "m1".
-data division.
-local-storage section.
-01 w pic s9(9) binary value 42.
-linkage section.
-01 a pic s9(9) binary.
-01 b redefines a pic s9(9) binary.
-01 d redefines a pic s9(9) binary.
-procedure division using by value b.
-set address of b to address of w
-goback.
-end method "m1".
-end object.
-end class K.
---- out
-
---- told
-not supported yet: setting the address of B, as it redefines A, and the parameter B of the method has the same storage
 === calls-1928-asked-ibm D is used in a method, and only B is given an address (Enterprise COBOL 6.4 Language Reference, p. 264; HRLHLHPDF307)
 --- status stops dialect IBM compiled yes java yes
 identification division.
@@ -6525,7 +6387,7 @@ end class K.
 
 --- told
 not supported: D, as it does not have storage of its own, nor is it a parameter
-=== calls-1923-mf SET ADDRESS OF B, which redefines A, a parameter of a method (valid by Enterprise COBOL 6.4 Language Reference, pp. 261, 443, HRLHLHDPF602 HRLHLHPDFC03: not supported yet)
+=== calls-1923-mf SET ADDRESS OF B, which redefines A, a parameter of a method (valid by HRLHLHDPF602 HRLHLHPDFC03: not supported yet)
 --- status stops dialect MF compiled yes java yes
 $set ooctrl(+w)
 identification division.
@@ -6572,7 +6434,7 @@ end class K.
 
 --- told
 not supported yet: setting the address of B, as it redefines A, which is a parameter of a method
-=== calls-1927-mf SET ADDRESS OF D in a method whose parameter B redefines A, as D does (valid by Enterprise COBOL 6.4 Language Reference, pp. 261, 443, HRLHLHDPF602 HRLHLHPDFC03: not supported yet)
+=== calls-1927-mf SET ADDRESS OF D in a method whose parameter B redefines A, as D does (valid by HRLHLHDPF602 HRLHLHPDFC03: not supported yet)
 --- status stops dialect MF compiled yes java yes
 $set ooctrl(+w)
 identification division.
@@ -6619,7 +6481,7 @@ end class K.
 
 --- told
 not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage
-=== calls-1927-b-mf SET ADDRESS OF B, the parameter of a method, which redefines A (valid by Enterprise COBOL 6.4 Language Reference, pp. 261, 443, HRLHLHDPF602 HRLHLHPDFC03: not supported yet)
+=== calls-1927-b-mf SET ADDRESS OF B, the parameter of a method, which redefines A (valid by HRLHLHDPF602 HRLHLHPDFC03: not supported yet)
 --- status stops dialect MF compiled yes java yes
 $set ooctrl(+w)
 identification division.
@@ -8024,3 +7886,2880 @@ end class K.
 in
 null
 B=7
+=== calls-2100 SET ADDRESS OF A, a parameter BY VALUE of a method, at the first INVOKE only (Enterprise COBOL 6.4 Language Reference, pp. 18, 262, 443)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v f
+move 8 to v move 2 to f
+invoke o "m1" using by value v f
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 f pic s9(9) binary.
+procedure division using by value a f.
+display "in " a
+if f = 1 set address of a to address of w end-if
+display "A " a
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+in 000000007
+A 000000042
+Z 000000055 W 000000042
+in 000000008
+A 000000008
+Z 000000055 W 000000042
+=== calls-2100-ws SET ADDRESS OF A, a parameter BY VALUE of a method, at the first INVOKE only; the items are in WORKING-STORAGE (Enterprise COBOL 6.4 Language Reference, pp. 18, 262, 443)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v f
+move 8 to v move 2 to f
+invoke o "m1" using by value v f
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+working-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 f pic s9(9) binary.
+procedure division using by value a f.
+display "in " a
+if f = 1 set address of a to address of w end-if
+display "A " a
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+in 000000007
+A 000000042
+Z 000000055 W 000000042
+in 000000008
+A 000000008
+Z 000000055 W 000000042
+=== calls-2100-factory SET ADDRESS OF A, a parameter BY VALUE of a method, at the first INVOKE only; a FACTORY method (Enterprise COBOL 6.4 Language Reference, pp. 18, 262, 443)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke K "m1" using by value v f
+move 8 to v move 2 to f
+invoke K "m1" using by value v f
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+factory.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 f pic s9(9) binary.
+procedure division using by value a f.
+display "in " a
+if f = 1 set address of a to address of w end-if
+display "A " a
+display "Z " z " W " w
+goback.
+end method "m1".
+end factory.
+end class K.
+--- out
+in 000000007
+A 000000042
+Z 000000055 W 000000042
+in 000000008
+A 000000008
+Z 000000055 W 000000042
+=== calls-2101 The address of A, a parameter of a method, is only asked (Enterprise COBOL 6.4 Language Reference, pp. 18, 262)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+procedure division using by value a.
+if address of a = null display "null" else display "addr" end-if
+display "A " a
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+addr
+A 000000007
+Z 000000055 W 000000042
+=== calls-2101-never The SET ADDRESS OF A of a method is never reached (Enterprise COBOL 6.4 Language Reference, pp. 18, 262)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+procedure division using by value a.
+if a = 9 set address of a to address of w end-if
+display "A " a
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+A 000000007
+Z 000000055 W 000000042
+=== calls-2102 Two parameters of 4 and 8 bytes of a method, whose addresses are both used (Enterprise COBOL 6.4 Language Reference, p. 262)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+01 x pic s9(18) binary value 9.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v x
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 g pic s9(18) binary.
+procedure division using by value a g.
+display "Z " z " W " w
+display "A " a " G " g
+set address of a to address of w
+set address of g to null
+display "A " a
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+Z 000000055 W 000000042
+A 000000007 G 000000000000000009
+A 000000042
+Z 000000055 W 000000042
+=== calls-2103 SET ADDRESS OF A, which the parameter B of a method redefines, at the first INVOKE only (Enterprise COBOL 6.4 Language Reference, pp. 225, 262, 443)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v f
+move 8 to v move 2 to f
+invoke o "m1" using by value v f
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 b redefines a pic s9(9) binary.
+01 f pic s9(9) binary.
+procedure division using by value b f.
+display "in " b
+if f = 1 set address of a to address of w end-if
+display "A " a " B " b
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+in 000000007
+A 000000042 B 000000042
+Z 000000055 W 000000042
+in 000000008
+A 000000008 B 000000008
+Z 000000055 W 000000042
+=== calls-2104 The parameter B of a method and D redefine A, and ADDRESS OF D is only asked (Enterprise COBOL 6.4 Language Reference, pp. 225, 262)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 b redefines a pic s9(9) binary.
+01 d redefines a pic s9(9) binary.
+procedure division using by value b.
+set q to address of b
+if address of d = null display "null" else display "addr" end-if
+if address of d = q display "one" else display "two" end-if
+display "B " b
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+addr
+one
+B 000000007
+Z 000000055 W 000000042
+=== calls-2105 IF ADDRESS OF A = NULL before SET ADDRESS OF A, a parameter of a method, is not true (Enterprise COBOL 6.4 Language Reference, p. 262)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+procedure division using by value a.
+if address of a = null set address of a to address of w end-if
+display "A " a
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+A 000000007
+Z 000000055 W 000000042
+=== calls-2105-remedy The remedy: SET ADDRESS OF A without the IF (ours: the remedy of the guide)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+procedure division using by value a.
+set address of a to address of w
+display "A " a
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+A 000000042
+Z 000000055 W 000000042
+=== calls-2106 A is used behind IF ADDRESS OF A = NULL, and the parameter B of the method redefines it (Enterprise COBOL 6.4 Language Reference, p. 264)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 b redefines a pic s9(9) binary.
+procedure division using by value b.
+if address of a = null display "null" else display a end-if
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+
+--- told
+not supported: A, as it does not have storage of its own, nor is it a parameter; the parameter B has its storage: use B, or write SET ADDRESS OF A TO ADDRESS OF B before it
+=== calls-2106-d D is used behind IF ADDRESS OF D = NULL, and the parameter B of the method and D redefine A (Enterprise COBOL 6.4 Language Reference, p. 264)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 b redefines a pic s9(9) binary.
+01 d redefines a pic s9(9) binary.
+procedure division using by value b.
+if address of d = null display "null" else display d end-if
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+
+--- told
+not supported: D, as it does not have storage of its own, nor is it a parameter; the parameter B has its storage: use B, or write SET ADDRESS OF D TO ADDRESS OF B before it
+=== calls-2106-remedy The remedy: SET ADDRESS OF D TO ADDRESS OF B, the parameter, before D is used (ours: the remedy of the guide)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 b redefines a pic s9(9) binary.
+01 d redefines a pic s9(9) binary.
+procedure division using by value b.
+set address of d to address of b
+if address of d = null display "null" else display d end-if
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+000000007
+Z 000000055 W 000000042
+=== calls-2106-parameter The remedy: the parameter B is used behind IF ADDRESS OF D = NULL (ours: the remedy of the guide)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 b redefines a pic s9(9) binary.
+01 d redefines a pic s9(9) binary.
+procedure division using by value b.
+if address of d = null display "null" else display b end-if
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+000000007
+Z 000000055 W 000000042
+=== calls-2107 A longer record on the storage of the parameter B of a method: its first bytes are those of B (Enterprise COBOL 6.4 Language Reference, pp. 225, 262)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic x(12).
+01 b redefines a pic s9(9) binary.
+procedure division using by value b.
+set address of a to address of a
+move low-values to a(1:4)
+display "B " b
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+B 000000000
+Z 000000055 W 000000042
+=== calls-2107-behind The bytes of a longer record behind the parameter of a method do not exist (Enterprise COBOL 6.4 Language Reference, pp. 225, 262)
+--- status stops dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 b redefines a pic x(12).
+procedure division using by value a.
+set q to address of a
+display "A " a
+display b(5:2)
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+A 000000007
+--- told
+B goes up to byte 6, but there are only 4 bytes from the address of its record on
+=== calls-2108 A COMP-5 parameter of a method whose address is used has the bytes of its argument (Enterprise COBOL 6.4 Language Reference, p. 262)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using by value a.
+set q to address of a
+if a = 7 display "seven" else display "other" end-if
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+seven
+Z 000000055 W 000000042
+=== calls-2108-kinds COMP-2, PIC X, PIC N and object references as parameters of a method whose addresses are used (Enterprise COBOL 6.4 Language Reference, p. 262)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+01 e comp-2 value 2.5e0.
+01 c pic x value "k".
+01 n pic n usage national value n"m".
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value e c n o
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a comp-2.
+01 c pic x.
+01 n pic n usage national.
+01 p usage object reference K.
+procedure division using by value a c n p.
+set q to address of a
+set q to address of c
+set q to address of n
+set q to address of p
+if a = 2.5e0 and c = "k"
+and n = n"m" and p = self
+display "all" else display "not" end-if
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+all
+Z 000000055 W 000000042
+=== calls-2109 A pointer to the parameter of a method: what is stored there is in the parameter and not in the argument (Enterprise COBOL 6.4 Language Reference, pp. 18, 262)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v
+display "V " v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 l pic s9(9) binary.
+procedure division using by value a.
+set q to address of a
+set address of l to q
+add 1 to l
+display "A " a
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+A 000000008
+Z 000000055 W 000000042
+V 000000007
+=== calls-2109-call The address of the parameter of a method is passed on by CALL (Enterprise COBOL 6.4 Language Reference, pp. 18, 262)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v
+display "V " v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+procedure division using by value a.
+set q to address of a
+call "S" using q
+display "A " a
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+identification division.
+program-id. "S" recursive.
+data division.
+linkage section.
+01 p usage pointer.
+01 l pic s9(9) binary.
+procedure division using p.
+set address of l to p
+add 1 to l
+goback.
+end program "S".
+--- out
+A 000000008
+Z 000000055 W 000000042
+V 000000007
+=== calls-2109-reference BY REFERENCE ADDRESS OF the parameter of a method (Enterprise COBOL 6.4 Language Reference, pp. 18, 262)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v
+display "V " v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+procedure division using by value a.
+call "S" using by reference address of a
+display "A " a
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+identification division.
+program-id. "S" recursive.
+data division.
+linkage section.
+01 p usage pointer.
+01 l pic s9(9) binary.
+procedure division using p.
+set address of l to p
+add 1 to l
+goback.
+end program "S".
+--- out
+A 000000008
+Z 000000055 W 000000042
+V 000000007
+=== calls-2110 The address of the parameter of a method is used after the method has ended (Enterprise COBOL 6.4 Language Reference, p. 262: the copy is temporary)
+--- status stops dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+01 r usage pointer external.
+linkage section.
+01 l pic s9(9) binary.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v
+set address of l to r
+display l
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+working-storage section.
+01 r usage pointer external.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+procedure division using by value a.
+set r to address of a
+display "A " a
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+A 000000007
+--- told
+L is used, but its address is not that of any storage, or of storage which is gone
+=== calls-2111 A method which uses the address of its parameter is invoked again before it came back (ours: refused, as its links would have to be kept)
+--- status stops dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+procedure division using by value a.
+set q to address of a
+if a > 5 subtract 5 from a end-if
+display "A " a
+display "Z " z " W " w
+invoke self "m1" using by value a
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+A 000000002
+Z 000000055 W 000000042
+--- told
+not supported: m1 is called again before it came back, and it uses pointers
+=== calls-2112 Two parameters of a method have one storage, and the address of one is set (Enterprise COBOL 6.4 Language Reference, pp. 225, 262)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v f
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 b redefines a pic s9(9) binary.
+procedure division using by value a b.
+set address of a to address of w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+
+--- told
+not supported: B beside A, which has the same storage, after USING of a method, which is only executed for programs
+=== calls-2113 ALLOCATE A, a parameter of a method (Enterprise COBOL 6.4 Language Reference, pp. 262, 313)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+procedure division using by value a.
+display "in " a
+allocate a
+move 3 to a
+display "A " a
+set q to address of a
+free q
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+in 000000007
+A 000000003
+Z 000000055 W 000000042
+=== calls-2114 SET ADDRESS OF B, which redefines the parameter A of a method, at the first INVOKE only (Enterprise COBOL 6.4 Language Reference, pp. 225, 262, 443)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v f
+move 8 to v move 2 to f
+invoke o "m1" using by value v f
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 b redefines a pic s9(9) binary.
+01 f pic s9(9) binary.
+procedure division using by value a f.
+display "in " a
+if f = 1 set address of b to address of w end-if
+display "A " a " B " b
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+in 000000007
+A 000000042 B 000000042
+Z 000000055 W 000000042
+in 000000008
+A 000000008 B 000000008
+Z 000000055 W 000000042
+=== calls-2115 SET ADDRESS OF D, which redefines A as the parameter B of a method does, at the first INVOKE only (Enterprise COBOL 6.4 Language Reference, pp. 225, 262, 443)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v f
+move 8 to v move 2 to f
+invoke o "m1" using by value v f
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 b redefines a pic s9(9) binary.
+01 d redefines a pic s9(9) binary.
+01 f pic s9(9) binary.
+procedure division using by value b f.
+display "in " b
+if f = 1 set address of d to address of w end-if
+display "B " b " D " d
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+in 000000007
+B 000000042 D 000000042
+Z 000000055 W 000000042
+in 000000008
+B 000000008 D 000000008
+Z 000000055 W 000000042
+=== calls-2115-b SET ADDRESS OF B, the parameter of a method, which redefines A as D does, at the first INVOKE only (Enterprise COBOL 6.4 Language Reference, pp. 225, 262, 443)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v f
+move 8 to v move 2 to f
+invoke o "m1" using by value v f
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 b redefines a pic s9(9) binary.
+01 d redefines a pic s9(9) binary.
+01 f pic s9(9) binary.
+procedure division using by value b f.
+display "in " b
+if f = 1 set address of b to address of w end-if
+display "B " b
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+in 000000007
+B 000000042
+Z 000000055 W 000000042
+in 000000008
+B 000000008
+Z 000000055 W 000000042
+=== calls-2115-other SET ADDRESS OF B, the parameter of a method; D, which is on its storage, is used (Enterprise COBOL 6.4 Language Reference, p. 264)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 b redefines a pic s9(9) binary.
+01 d redefines a pic s9(9) binary.
+procedure division using by value b.
+set address of b to address of w display b d
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+
+--- told
+not supported: D, as it does not have storage of its own, nor is it a parameter; the parameter B has its storage: use B, or write SET ADDRESS OF D TO ADDRESS OF B before it
+=== calls-2116 BY REFERENCE ADDRESS OF A, the parameter of a method: the called program sets it (Enterprise COBOL 6.4 Language Reference, pp. 18, 225, 262)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+01 g pic s9(9) binary value 0.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v f
+display "V " v
+move 8 to v
+move 2 to f
+invoke o "m1" using by value v f
+display "V " v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 f pic s9(9) binary.
+01 k pic s9(9) binary.
+procedure division using by value a f.
+display "in " a
+call "TS" using by reference address of a
+display "P " a
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+identification division.
+program-id. "TS".
+data division.
+working-storage section.
+01 t1 pic s9(9) binary value 42.
+linkage section.
+01 p usage pointer.
+01 l pic s9(9) binary.
+procedure division using p.
+set p to address of t1
+goback.
+end program "TS".
+--- out
+in 000000007
+P 000000042
+Z 000000055 W 000000042
+V 000000007
+in 000000008
+P 000000042
+Z 000000055 W 000000042
+V 000000008
+=== calls-2116-value BY VALUE ADDRESS OF A, the parameter of a method: the called program adds 1 there (Enterprise COBOL 6.4 Language Reference, pp. 18, 225, 262)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+01 g pic s9(9) binary value 0.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v f
+display "V " v
+move 8 to v
+move 2 to f
+invoke o "m1" using by value v f
+display "V " v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 f pic s9(9) binary.
+01 k pic s9(9) binary.
+procedure division using by value a f.
+display "in " a
+call "TV" using by value address of a
+display "P " a
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+identification division.
+program-id. "TV".
+data division.
+working-storage section.
+01 t1 pic s9(9) binary value 42.
+linkage section.
+01 p usage pointer.
+01 l pic s9(9) binary.
+procedure division using by value p.
+set address of l to p
+add 1 to l
+goback.
+end program "TV".
+--- out
+in 000000007
+P 000000008
+Z 000000055 W 000000042
+V 000000007
+in 000000008
+P 000000009
+Z 000000055 W 000000042
+V 000000008
+=== calls-2116-b BY REFERENCE ADDRESS OF B, which redefines the parameter A of a method: the called program sets it (Enterprise COBOL 6.4 Language Reference, pp. 18, 225, 262)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+01 g pic s9(9) binary value 0.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v f
+display "V " v
+move 8 to v
+move 2 to f
+invoke o "m1" using by value v f
+display "V " v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 b redefines a pic s9(9) binary.
+01 f pic s9(9) binary.
+01 k pic s9(9) binary.
+procedure division using by value a f.
+display "in " a
+call "TS" using by reference address of b
+display "P " a
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+identification division.
+program-id. "TS".
+data division.
+working-storage section.
+01 t1 pic s9(9) binary value 42.
+linkage section.
+01 p usage pointer.
+01 l pic s9(9) binary.
+procedure division using p.
+set p to address of t1
+goback.
+end program "TS".
+--- out
+in 000000007
+P 000000042
+Z 000000055 W 000000042
+V 000000007
+in 000000008
+P 000000042
+Z 000000055 W 000000042
+V 000000008
+=== calls-2116-b-value BY VALUE ADDRESS OF B, which redefines the parameter A of a method: the called program adds 1 there (Enterprise COBOL 6.4 Language Reference, pp. 18, 225, 262)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+01 g pic s9(9) binary value 0.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v f
+display "V " v
+move 8 to v
+move 2 to f
+invoke o "m1" using by value v f
+display "V " v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 b redefines a pic s9(9) binary.
+01 f pic s9(9) binary.
+01 k pic s9(9) binary.
+procedure division using by value a f.
+display "in " a
+call "TV" using by value address of b
+display "P " a
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+identification division.
+program-id. "TV".
+data division.
+working-storage section.
+01 t1 pic s9(9) binary value 42.
+linkage section.
+01 p usage pointer.
+01 l pic s9(9) binary.
+procedure division using by value p.
+set address of l to p
+add 1 to l
+goback.
+end program "TV".
+--- out
+in 000000007
+P 000000008
+Z 000000055 W 000000042
+V 000000007
+in 000000008
+P 000000009
+Z 000000055 W 000000042
+V 000000008
+=== calls-2116-d BY REFERENCE ADDRESS OF D, which redefines A as the parameter B of a method does: the called program sets it (Enterprise COBOL 6.4 Language Reference, pp. 18, 225, 262)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+01 g pic s9(9) binary value 0.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v f
+display "V " v
+move 8 to v
+move 2 to f
+invoke o "m1" using by value v f
+display "V " v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 b redefines a pic s9(9) binary.
+01 d redefines a pic s9(9) binary.
+01 f pic s9(9) binary.
+01 k pic s9(9) binary.
+procedure division using by value b f.
+display "in " b
+call "TS" using by reference address of d
+display "P " b
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+identification division.
+program-id. "TS".
+data division.
+working-storage section.
+01 t1 pic s9(9) binary value 42.
+linkage section.
+01 p usage pointer.
+01 l pic s9(9) binary.
+procedure division using p.
+set p to address of t1
+goback.
+end program "TS".
+--- out
+in 000000007
+P 000000042
+Z 000000055 W 000000042
+V 000000007
+in 000000008
+P 000000042
+Z 000000055 W 000000042
+V 000000008
+=== calls-2116-d-value BY VALUE ADDRESS OF D, which redefines A as the parameter B of a method does: the called program adds 1 there (Enterprise COBOL 6.4 Language Reference, pp. 18, 225, 262)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+01 g pic s9(9) binary value 0.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v f
+display "V " v
+move 8 to v
+move 2 to f
+invoke o "m1" using by value v f
+display "V " v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 b redefines a pic s9(9) binary.
+01 d redefines a pic s9(9) binary.
+01 f pic s9(9) binary.
+01 k pic s9(9) binary.
+procedure division using by value b f.
+display "in " b
+call "TV" using by value address of d
+display "P " b
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+identification division.
+program-id. "TV".
+data division.
+working-storage section.
+01 t1 pic s9(9) binary value 42.
+linkage section.
+01 p usage pointer.
+01 l pic s9(9) binary.
+procedure division using by value p.
+set address of l to p
+add 1 to l
+goback.
+end program "TV".
+--- out
+in 000000007
+P 000000008
+Z 000000055 W 000000042
+V 000000007
+in 000000008
+P 000000009
+Z 000000055 W 000000042
+V 000000008
+=== calls-2117 FREE of a pointer with the address of the parameter of a method (Enterprise COBOL 6.4 Language Reference, pp. 262, 345)
+--- status stops dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+01 g pic s9(9) binary value 0.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v f
+display "V " v
+move 8 to v
+move 2 to f
+invoke o "m1" using by value v f
+display "V " v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 f pic s9(9) binary.
+01 k pic s9(9) binary.
+procedure division using by value a f.
+display "in " a
+set q to address of a
+free q
+display "P " a
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+in 000000007
+--- told
+FREE for Q, which does not have the address of storage from ALLOCATE
+=== calls-2118 SET ADDRESS OF R, which is after RETURNING of a method, is not done yet (Enterprise COBOL 6.4 Language Reference, pp. 225, 443)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+01 g pic s9(9) binary value 0.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v f returning g
+display "V " v
+move 8 to v
+move 2 to f
+invoke o "m1" using by value v f returning g
+display "V " v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 r pic s9(9) binary.
+01 s redefines r pic s9(9) binary.
+01 f pic s9(9) binary.
+01 k pic s9(9) binary.
+procedure division using by value a f returning r.
+display "in " a
+set address of r to address of w
+display "X " r
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+
+--- told
+not supported: setting the address of R, which is after RETURNING
+=== calls-2118-s SET ADDRESS OF S, which redefines the item after RETURNING of a method, is not done yet (Enterprise COBOL 6.4 Language Reference, pp. 225, 443)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+01 g pic s9(9) binary value 0.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v f returning g
+display "V " v
+move 8 to v
+move 2 to f
+invoke o "m1" using by value v f returning g
+display "V " v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 r pic s9(9) binary.
+01 s redefines r pic s9(9) binary.
+01 f pic s9(9) binary.
+01 k pic s9(9) binary.
+procedure division using by value a f returning r.
+display "in " a
+set address of s to address of w
+display "X " s
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+
+--- told
+not supported yet: setting the address of S, as it redefines R, which is after RETURNING
+=== calls-2118-allocate ALLOCATE of the item after RETURNING of a method, is not done yet (Enterprise COBOL 6.4 Language Reference, pp. 225, 443)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+01 g pic s9(9) binary value 0.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v f returning g
+display "V " v
+move 8 to v
+move 2 to f
+invoke o "m1" using by value v f returning g
+display "V " v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 r pic s9(9) binary.
+01 s redefines r pic s9(9) binary.
+01 f pic s9(9) binary.
+01 k pic s9(9) binary.
+procedure division using by value a f returning r.
+display "in " a
+allocate r
+move 3 to r
+display "X " r
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+
+--- told
+not supported: setting the address of R, which is after RETURNING
+=== calls-2118-reference BY REFERENCE ADDRESS OF an item which redefines the one after RETURNING of a method, is not done yet (Enterprise COBOL 6.4 Language Reference, pp. 225, 443)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+01 g pic s9(9) binary value 0.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v f returning g
+display "V " v
+move 8 to v
+move 2 to f
+invoke o "m1" using by value v f returning g
+display "V " v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 r pic s9(9) binary.
+01 s redefines r pic s9(9) binary.
+01 f pic s9(9) binary.
+01 k pic s9(9) binary.
+procedure division using by value a f returning r.
+display "in " a
+call "T" using by reference address of s
+display "Z " z " W " w
+move 1 to r
+goback.
+end method "m1".
+end object.
+end class K.
+identification division.
+program-id. "T".
+data division.
+working-storage section.
+01 t1 pic s9(9) binary value 42.
+linkage section.
+01 p usage pointer.
+01 l pic s9(9) binary.
+procedure division using p.
+set address of l to p
+add 1 to l
+goback.
+end program "T".
+--- out
+
+--- told
+not supported yet: setting the address of S, as it redefines R, which is after RETURNING
+=== calls-2118-asked The address of R, which is after RETURNING of a method, is only asked (Enterprise COBOL 6.4 Language Reference, pp. 225, 443)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+01 g pic s9(9) binary value 0.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v f returning g
+display "V " v
+move 8 to v
+move 2 to f
+invoke o "m1" using by value v f returning g
+display "V " v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 r pic s9(9) binary.
+01 s redefines r pic s9(9) binary.
+01 f pic s9(9) binary.
+01 k pic s9(9) binary.
+procedure division using by value a f returning r.
+display "in " a
+if address of r = null display "null" else display "addr" end-if
+display "Z " z " W " w
+move 1 to r
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+in 000000007
+addr
+Z 000000055 W 000000042
+V 000000007
+in 000000008
+addr
+Z 000000055 W 000000042
+V 000000008
+=== calls-2118-asked-s The address of S, which redefines the item after RETURNING of a method, is only asked (Enterprise COBOL 6.4 Language Reference, pp. 225, 443)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+01 g pic s9(9) binary value 0.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v f returning g
+display "V " v
+move 8 to v
+move 2 to f
+invoke o "m1" using by value v f returning g
+display "V " v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 r pic s9(9) binary.
+01 s redefines r pic s9(9) binary.
+01 f pic s9(9) binary.
+01 k pic s9(9) binary.
+procedure division using by value a f returning r.
+display "in " a
+if address of s = null display "null" else display "addr" end-if
+display "Z " z " W " w
+move 1 to r
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+in 000000007
+addr
+Z 000000055 W 000000042
+V 000000007
+in 000000008
+addr
+Z 000000055 W 000000042
+V 000000008
+=== calls-2118-pointer A pointer gets the address of S, which redefines the item after RETURNING of a method (Enterprise COBOL 6.4 Language Reference, pp. 225, 443)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+01 g pic s9(9) binary value 0.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v f returning g
+display "V " v
+move 8 to v
+move 2 to f
+invoke o "m1" using by value v f returning g
+display "V " v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 r pic s9(9) binary.
+01 s redefines r pic s9(9) binary.
+01 f pic s9(9) binary.
+01 k pic s9(9) binary.
+procedure division using by value a f returning r.
+display "in " a
+set q to address of s
+set address of k to q
+add 1 to k
+display "Z " z " W " w
+move 1 to r
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+in 000000007
+Z 000000055 W 000000042
+V 000000007
+in 000000008
+Z 000000055 W 000000042
+V 000000008
+=== calls-2119-inherited The address of the parameter of an inherited method, on an object of the subclass (Enterprise COBOL 6.4 Language Reference, pp. 262, 364)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K"
+class K2 is "K2".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+01 o2 usage object reference K2.
+procedure division.
+invoke K new returning o
+invoke K2 new returning o2
+invoke o2 "m1" using by value v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+procedure division using by value a.
+display "in " a
+set address of a to address of w
+display "A " a
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+identification division.
+class-id. K2 inherits K.
+environment division.
+configuration section.
+repository.
+class K is "K"
+class K2 is "K2".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m2".
+procedure division.
+display "m2"
+goback.
+end method "m2".
+end object.
+end class K2.
+--- out
+in 000000007
+A 000000042
+Z 000000055 W 000000042
+=== calls-2119 A method which uses the address of its parameter invokes the one which it overrides, which does so too (Enterprise COBOL 6.4 Language Reference, pp. 262, 364)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K"
+class K2 is "K2".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+01 o2 usage object reference K2.
+procedure division.
+invoke K new returning o
+invoke K2 new returning o2
+invoke o2 "m1" using by value v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+procedure division using by value a.
+display "in " a
+set address of a to address of w
+display "A " a
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+identification division.
+class-id. K2 inherits K.
+environment division.
+configuration section.
+repository.
+class K is "K"
+class K2 is "K2".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 11.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+procedure division using by value a.
+set q to address of a
+display "sub " a
+add 1 to a
+invoke super "m1" using by value a
+display "sub " a " Z " z
+goback.
+end method "m1".
+end object.
+end class K2.
+--- out
+sub 000000007
+in 000000008
+A 000000042
+Z 000000055 W 000000042
+sub 000000008 Z 000000011
+=== calls-2120 An argument of another length than the parameter whose address is used finds no method (ours: the methods are found by the types of Java)
+--- status stops dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+01 f pic s9(9) binary value 1.
+01 x pic s9(18) binary value 9.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v x
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 z pic s9(9) binary value 55.
+01 w pic s9(9) binary value 42.
+01 q usage pointer.
+linkage section.
+01 a pic s9(9) binary.
+01 b pic s9(9) binary.
+procedure division using by value a b.
+display "in " a
+set address of a to address of w
+display "A " a
+display "Z " z " W " w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+
+--- told
+an object of K has no method "m1" with the parameters (int, long)
+=== calls-1180-remedy SET ADDRESS OF A TO ADDRESS OF B, the parameter, and A can be used (ours: the remedy of the message)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+01 z pic x(4) value "5678".
+procedure division.
+call "S" using x y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 c pic x(4).
+procedure division using b c.
+set address of b to address of c
+set address of a to address of b
+display "A " a " B " b
+goback.
+end program S.
+--- out
+A 1234 B 1234
+=== calls-1180-mf-remedy SET ADDRESS OF A TO ADDRESS OF B, the parameter, and A can be used (ours: the remedy of the message)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+01 z pic x(4) value "5678".
+procedure division.
+call "S" using x y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 c pic x(4).
+procedure division using b c.
+set address of b to address of c
+set address of a to address of b
+display "A " a " B " b
+goback.
+end program S.
+--- out
+A 1234 B 1234
+=== calls-1931-asked STICKY-LINKAGE"1": the address of D is only asked, and D is used, where UCA078 is accepted (HRCDRHCDIR6S HRLHLHPDF307)
+--- status stops dialect MF compiled yes java yes unspecified UCA078
+$SET STICKY-LINKAGE"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x y call "S" using x y
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+01 v pic x(4) value "vvvv".
+01 q usage pointer.
+01 n pic 9 value 0.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 d redefines a pic x(4).
+01 e redefines a pic x(4).
+01 c pic x(4).
+procedure division using b c.
+if address of d = null display "null" else display d end-if
+goback.
+end program S.
+--- out
+--- told
+not supported: D, as it does not have storage of its own, nor is it a parameter; the parameter B has its storage, and only B can be used

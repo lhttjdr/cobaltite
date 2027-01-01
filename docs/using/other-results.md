@@ -177,6 +177,8 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Micro Focus: `lint` of a program which uses the buffer of `CALL "CBL_READ_FILE"` with flags `X"80"` without having given it a value ([byte-stream files](library-routines.md)) | Exit status 0, no remark | Warning `DAT003`, exit status 1 (`check`: info, status 0) | Give the buffer a value, as `VALUE SPACES` |
 | Micro Focus, IBM, ISO 1985 and GnuCOBOL: [a constant after `RECORD CONTAINS` or `RECORD VARYING`](#a-constant-in-the-record-clause), such as `78 KK VALUE 4` | Ignored: headers in the file for records of several lengths | Its value counts, and the records have one length; what is no integer is refused | Write old files anew with the program there |
 | GnuCOBOL with `--debugging`: `DEBUG-CONTENTS` at `READ` of a file with a `RECORD` clause longer than its records | X"00" behind the record which was read | Spaces, as with cobc 3.2 | Nothing |
+| IBM: a method which uses [`ADDRESS OF` one of its parameters](calls.md#address-of-a-parameter-of-an-ibm-method) | The argument was written over the first item of the storage of the method, without a message; or the run stopped with `A is used, but it has no address` | That item keeps its value, and the parameter has its argument | Nothing; check the data which such a run wrote |
+| IBM: [`IF ADDRESS OF A = NULL SET ADDRESS OF A TO …`](calls.md#address-of-a-parameter-of-an-ibm-method) in a method, where A is a parameter | The `SET` was done | It is not done: the address of a parameter is not NULL. An item which the parameter redefines, used behind such a test, is refused before the run | Write the `SET` without the `IF`; for the refused item what the message says |
 
 ## More than 30 digits on the way
 

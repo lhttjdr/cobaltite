@@ -179,6 +179,8 @@
 | Micro Focus：程序使用了 flags 为 `X"80"` 的 `CALL "CBL_READ_FILE"` 的缓冲区，而没有给过它值时的 `lint`（[字节流文件](library-routines.md)） | 退出状态 0，没有提示 | 警告 `DAT003`，退出状态 1（`check`：info，状态 0） | 给缓冲区一个值，例如 `VALUE SPACES` |
 | Micro Focus、IBM、ISO 1985 和 GnuCOBOL：[`RECORD CONTAINS` 或 `RECORD VARYING` 后的常量](#record-子句中的常量)，例如 `78 KK VALUE 4` | 被忽略：文件中有不同长度记录的头部 | 使用它的值，记录长度相同；不是整数的写法被拒绝 | 用那里的程序重写旧文件 |
 | 使用 `--debugging` 的 GnuCOBOL：`RECORD` 子句比记录长的文件，`READ` 时的 `DEBUG-CONTENTS` | 读入的记录后面是 X"00" | 是空格，与 cobc 3.2 相同 | 无需处理 |
+| IBM：方法使用[自己参数的 `ADDRESS OF`](calls.md#address-of-a-parameter-of-an-ibm-method) | 实参写到该方法存储的第一个数据项上，没有消息；或者运行停止并提示 `A is used, but it has no address` | 该数据项保持原值，参数持有实参 | 无需处理；请检查这种运行写出的数据 |
+| IBM：方法中的 [`IF ADDRESS OF A = NULL SET ADDRESS OF A TO …`](calls.md#address-of-a-parameter-of-an-ibm-method)，其中 A 是参数 | 执行了 `SET` | 不执行：参数的地址不是 NULL。在这种判断之后使用被参数重定义的数据项，会在运行之前被拒绝 | 去掉 `IF`，只写 `SET`；对被拒绝的数据项，按消息处理 |
 
 ## 中间结果超过 30 位
 

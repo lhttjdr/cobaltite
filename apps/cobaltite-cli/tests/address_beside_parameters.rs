@@ -330,6 +330,38 @@ fn the_guide_on_setting_the_address_of_a_redefining_item_p443() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// CALLS-2105, CALLS-2106: the program of the guide (docs/using/calls.md, "The address of a parameter of an IBM method") in each language, what it
+/// shows, and with the line which the page says; and what `D` behind the parameter is told (Enterprise COBOL 6.4 Language Reference, pp. 262, 264, 364).
+#[test]
+fn the_guide_on_the_address_of_a_parameter_of_an_ibm_method_p262() {
+    let dir = folder("ibm-method");
+    for page in [include_str!("../../../docs/using/calls.md"), include_str!("../../../docs/zh/using/calls.md"), include_str!("../../../docs/ja/using/calls.md")] {
+        let page = page.replace("\r\n", "\n");
+        let section = page.split_once("<a id=\"address-of-a-parameter-of-an-ibm-method\"></a>").unwrap().1.split_once("<a id=").unwrap().0;
+        let source = section.split_once("```cobol\n").unwrap().1.split_once("```").unwrap().0;
+        let out = section.split_once("```text\n").unwrap().1.split_once("```").unwrap().0.trim_end().to_string();
+        let shown = |source: &str| {
+            let ran = done(&dir, &["run"], "ibm", &[], source);
+            assert_eq!(ran.status.code(), Some(0), "{}", told(&ran));
+            String::from_utf8_lossy(&ran.stdout).replace('\r', "").trim_end().to_string()
+        };
+        assert_eq!(shown(source), out);
+        let test = "if address of a = null\n           set address of a to address of w\n       end-if\n";
+        assert!(source.contains(test) && section.contains("`SET ADDRESS OF A TO ADDRESS OF W`"));
+        let set = shown(&source.replace(test, "set address of a to address of w\n"));
+        assert!(set.starts_with("A 000000042\n") && section.contains("`A 000000042`"), "{set}");
+        // B is the parameter, and D is on its storage.
+        let behind = source.replace("01 a pic s9(9) binary.", "01 a pic s9(9) binary.\n       01 b redefines a pic s9(9) binary.\n       01 d redefines a pic s9(9) binary.");
+        let behind = behind.replace("using by value a.", "using by value b.").replace(test, "if address of d = null display \"null\" else display d end-if\n").replace("display \"A \" a\n", "");
+        let refused = done(&dir, &["run"], "ibm", &[], &behind);
+        let message = section.split("`not supported: D").nth(1).unwrap().split_once('`').unwrap().0;
+        assert!(refused.status.code() == Some(1) && told(&refused).contains(&format!("not supported: D{message}")), "{}", told(&refused));
+        let remedy = shown(&behind.replace("if address of d = null display", "set address of d to address of b\n       if address of d = null display"));
+        assert!(remedy.starts_with("000000007\n"), "{remedy}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// CALLS-1198, CALLS-1889, CALLS-1890: `check --json --for` tells the changed message of an item with REDEFINES outside the LINKAGE
 /// SECTION, and nothing of a redefining parameter; `check` without `--for` and `lint` tell nothing of either (Enterprise COBOL 6.4
 /// Language Reference, p. 443; HRLHLHPDFC03, ED 2.1 en).

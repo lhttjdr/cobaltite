@@ -268,7 +268,7 @@ So with B and D redefining A, and `SET ADDRESS OF B` only: D shares B's pointer 
 
 `Based::records` has what has the place, so A is not in it where A has none. Java and compiled programs read `records`.
 
-**Use as data.** `is_only_asked_for` (`one_storage.rs`), which refuses data use of a record whose address is only read where a parameter has the storage, holds also for a storage without a parameter of which a statement gives some record an address. A record which has a place by rule 3 but is not of the second row of the table is refused with `not supported: D, as it does not have storage of its own, nor is it a parameter`. It does not hold for GnuCOBOL, nor for a method where a parameter has the storage, which are as they were.
+**Use as data.** `is_only_asked_for` (`one_storage.rs`), which refuses data use of a record whose address is only read where a parameter has the storage, holds also for a storage without a parameter of which a statement gives some record an address. A record which has a place by rule 3 but is not of the second row of the table is refused with `not supported: D, as it does not have storage of its own, nor is it a parameter`. It does not hold for GnuCOBOL, nor for a method of Micro Focus where a parameter has the storage.
 
 **Several parameters on one storage.** UCA078 is counted as it is: nothing is added. `Addresses::used` has the operand of ADDRESS OF too, so with `USING B C`, B and C redefining A, a SET of A or of a further D and a read of `ADDRESS OF B` is already refused with UCA078 (CALLS-1917, CALLS-1919), and accepted gives one address. Where the point is not counted (only B used, as in `USING A B C`), each parameter has its own argument and A stays `Area::Parameter` (CALLS-1186); the records which belong to no parameter share one `Based` record by rule 3. Where UCA078 is accepted, each parameter has its own `Based` record, and a statement which gives an address sets all of them (`moved_with`).
 
@@ -277,12 +277,10 @@ So with B and D redefining A, and `SET ADDRESS OF B` only: D shares B's pointer 
 | Case | Result |
 | --- | --- |
 | A after RETURNING of a program's header (IBM, Micro Focus), B redefines A | `not supported yet: setting the address of B, as it redefines A, which is after RETURNING` (CALLS-1922). SET ADDRESS OF A keeps its own message |
-| A a parameter of a method (IBM BY VALUE, Micro Focus), only B set | `not supported yet: setting the address of B, as it redefines A, which is a parameter of a method` (CALLS-1923). Micro Focus: `SET ADDRESS OF A` runs, and B follows it. IBM: use a LINKAGE record which is no parameter |
-| B a parameter of a method, B and D redefine A; SET ADDRESS OF B or of D | `not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage` (CALLS-1927): D and B would have two addresses. In a method no rule of `redefining_parameter` gives the first record the place of the parameter |
+| Micro Focus: A a parameter of a method, only B set | `not supported yet: setting the address of B, as it redefines A, which is a parameter of a method` (CALLS-1923). `SET ADDRESS OF A` runs, and B follows it. IBM runs it (CALLS-2114, below) |
+| Micro Focus: B a parameter of a method, B and D redefine A; SET ADDRESS OF B or of D | `not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage` (CALLS-1927): D and B would have two addresses. In a method of Micro Focus no rule of `redefining_parameter` gives the first record the place of the parameter. IBM runs it (CALLS-2115, below) |
 | FUNCTION-ID with RETURNING A, B redefines A | unchanged: Micro Focus refuses it at the header (`the function F gives back A, which B redefines`); user functions of IBM and GnuCOBOL are not executed |
 | PROGRAM-ID with RETURNING, GnuCOBOL | unchanged: refused at the header |
-
-An IBM method which has `SET ADDRESS OF A`, A a BY VALUE parameter, is not changed by this: A has no value from the ENTRY on, also where the statement is never reached. That is a defect of its own.
 
 **A second CALL.** The layout changes nothing of it. A parameter is at its argument again. For an item which is none, the address is one for the whole storage, and it lasts as it does for any LINKAGE record:
 
@@ -309,6 +307,37 @@ An IBM method which has `SET ADDRESS OF A`, A a BY VALUE parameter, is not chang
 **ALLOCATE and BY REFERENCE ADDRESS OF B.** `ALLOCATE B` gives B new storage, at which all of the storage is (p. 313); for GnuCOBOL it needs BASED. For IBM and Micro Focus `BY REFERENCE ADDRESS OF B` passes the pointer of the storage, so the called program moves all of it (CALLS-1192); GnuCOBOL passes a copy of the address (CALLS-1885, 1897).
 
 **CICS and RETURNING/GIVING ADDRESS OF B** go through `cics_pointer` (CICS TS 5.3 Application Programming Guide, pp. 30, 799; CALLS-1194) and `returning_phrase` (HRLHLHPDF804, VC 11.0 ja; CALLS-1195).
+
+### The address of a parameter of an IBM method
+
+**A parameter of an IBM method is at a copy of the argument which is the method's own, from the entry of each INVOKE on, whether or not the program asks for its address.** The method "has access only to a temporary copy of the sending data item", and a register ADDRESS OF lasts "only for the span of the particular program or method invocation" (Enterprise COBOL 6.4 Language Reference, pp. 262, 364 and 18). An IBM method has its parameters BY VALUE only. Only `run` has classes of IBM: compiled programs refuse them with `not supported when compiling: object-oriented COBOL of IBM`, Java with `not supported in Java: classes and methods`.
+
+The rules of a program for the records on one storage hold for an IBM method with the copy as its argument: each statement which takes, sets or passes on an address gives what it gives in an IBM program with the same LINKAGE SECTION and a parameter BY VALUE. There is no second way of setting an address. Three parts, all needed:
+
+1. **Storage for the value** (`lower.rs`, behind `passed_in_header` and before `takes_of` and `method_unit`). In a method which is not of Micro Focus, each place of `by_value` whose area is `Area::Based` gets a `temporary` of its size. Its range goes into `local`, so each activation has its own and it is gone when the method ends. The place in `by_value` keeps its kind, name and size, and gets `Area::Own` and the address of the temporary. `Program::by_value` names it, so `enter` writes the value there and turns the bytes round only where the argument and the parameter have different byte orders (`is_other_order`, `objects.rs`, compares `is_little` of both: an argument BINARY big-endian with a parameter COMP-5 little-endian differs, though the parameter is of the native order); under the IBM rules BINARY and COMP-5 have the big-endian order (`is_little` is `Some(false)`, `IBM-run.toml`), so that reversal is not reached, and CALLS-2108 and 2108-kinds have the copy take the bytes of the argument as they are (`followed_numbers` of `undefined.rs` compares the right extents). A parameter whose place is `Area::Own` already keeps it. `Takes::by_value` is for programs: no INVOKE of IBM reads it.
+2. **Its place in the frame** (`enter`, `crates/cobaltite-interp/src/objects.rs`). `Frame::parameters` has, for each entry of `by_value` in its order, the range `local + address .. local + address + size`. `tell_addresses`, called there after the frame is made, then gives each `Based` with a parameter number this address, at every INVOKE. The end of the range is that of the copy (CALLS-2107).
+3. **One storage** (`one_storage.rs`). `is_method()` in `is_not_looked_at`, `redefining_parameter`, `address_not_given` and `is_only_asked_for` asks for a method of Micro Focus alone: `is_micro_focus_method()`. So A, which the parameter B redefines, and D beside them have the pointer with the number of B. With part 1 and 2 alone A keeps a pointer without a number, and `SET ADDRESS OF A` with B after USING ends with `A is used, but it has no address` (CALLS-2103). The other uses of `is_method()` stay, also the two in `storage`: `redefining_parameter` is asked before them.
+
+**Order at an INVOKE**: storage of LOCAL-STORAGE as at first; the values into their copies; the object of SELF; the frame with its parameters; `tell_addresses`. An address which the invocation before set does not last (CALLS-2100). `Based::unlinked` is for records which are no parameter: `tell_addresses` looks at the number first, so what a later change does to those cannot take the address of a parameter away.
+
+**Refused, all before the run but the last two**:
+
+| Program | Words |
+| --- | --- |
+| B the parameter; the address of A or D is only asked, and A or D is used as data, also behind that test | `not supported: D, as it does not have storage of its own, nor is it a parameter; the parameter B has its storage: use B, or write SET ADDRESS OF D TO ADDRESS OF B before it` (p. 264; CALLS-2106), as in a program (CALLS-1180). `use_in_its_place` of `one_storage.rs` adds what to do, where one parameter has the storage. With STICKY-LINKAGE, where UCA078 is accepted, it says that only B can be used (CALLS-1931) |
+| B the parameter, only B set, and D is used | the same (CALLS-2115) |
+| Two parameters with one storage | `not supported: B beside A, which has the same storage, after USING of a method, which is only executed for programs` (CALLS-2112), by `check_repeated`, so UCA078 is never asked for a method |
+| An address given to R, the item after RETURNING, or to S which redefines it | as in a program: `not supported: setting the address of R, which is after RETURNING`, and `not supported yet: setting the address of S, as it redefines R, which is after RETURNING` (CALLS-2118, CALLS-1922). To ask for either address runs |
+| A method invoked again before it came back, which uses pointers | `not supported: m1 is called again before it came back, and it uses pointers`, at that INVOKE (CALLS-2111) |
+| FREE of a pointer with the address of the parameter | `FREE for Q, which does not have the address of storage from ALLOCATE`, at the FREE, as in a program (p. 345: "the behavior is undefined"; CALLS-2117) |
+
+The copy belongs to the method and not to the class: an inherited method has it on an object of the subclass, and a method which invokes SUPER with its own name has another one than that (CALLS-2119). An argument of another length finds no method, as methods are found by the types of Java, so `enter` never writes a value of another length into the copy (CALLS-2120).
+
+`check --for run` tells the refusals before the run, as they come from the lowering; `check` without it, `lint` and the graph say nothing of an address in a method. EXEC CICS cannot be in such a program (Enterprise COBOL 6.4 Programming Guide, p. 679).
+
+**Micro Focus methods stay as they are**, by reference and BY VALUE, in `run`, compiled and in Java: they do not go through `enter` of IBM, and `is_method()` holds for them in part 3 (CALLS-1923, 1927, 1932, 1937, 1938). Not yet: the same rules of programs for them, which end the refusals of CALLS-1923 and 1927.
+
+A record of an IBM method which is no parameter is not changed by this: it keeps its address from one INVOKE to the next (CALLS-1925).
 
 ### One mapping from an item to its record
 

@@ -27,7 +27,7 @@ Related: [what is checked, with the evidence](../dialects/compatibility/executio
 | `the address of …, as the parameters … and … have one storage by REDEFINES` (`UCA078`), or `… are parameters with one storage: …` | `SET` or `ADDRESS OF` beside two parameters with one storage | [Take one of them out of `USING`](#address-beside-redefined-parameters), or accept the point |
 | `CALL PROGRAM: PROGRAM after CALL is syntax of Data General Interactive COBOL` | The word `PROGRAM` after `CALL` | [Take the word away](#the-word-program-after-call): `CALL "SUB"` |
 | `the address of … cannot be set: it has to be a whole record, one of the LINKAGE SECTION` | `SET ADDRESS OF` an item with `REDEFINES` outside the LINKAGE SECTION, a subordinate item, or an item which is not level 01 or 77 | [Set the address of the whole record](#setting-the-address-of-a-redefining-item); for an item outside the LINKAGE SECTION, describe a level 01 item there first |
-| `not supported yet: setting the address of …, as it redefines …, which is after RETURNING`, `…, which is a parameter of a method`, or `…, and the parameter … of the method has the same storage` | `SET ADDRESS OF` an item whose storage is that of an item which has no address of its own | [Describe a level 01 item without `REDEFINES`](#setting-the-address-of-a-redefining-item) in the LINKAGE SECTION and set its address |
+| `not supported yet: setting the address of …, as it redefines …, which is after RETURNING`, `…, which is a parameter of a method` (Micro Focus), or `…, and the parameter … of the method has the same storage` (Micro Focus) | `SET ADDRESS OF` an item whose storage is that of an item which has no address of its own | [Describe a level 01 item without `REDEFINES`](#setting-the-address-of-a-redefining-item) in the LINKAGE SECTION and set its address |
 | `… names after USING, of which there can be at most 62` | More names than the Language Reference allows (HRLHLHDPF602) | Pass several items as one group |
 
 ## The item after RETURNING is of another class
@@ -648,7 +648,7 @@ Programs which ran with an earlier Cobaltite and are refused now:
 | `USING A B`, B redefines A, or `USING B C`, both redefine A; the address of A is set (`SET`, `ALLOCATE`, for Micro Focus `CALL` with `RETURNING` or `GIVING ADDRESS OF`) or read, and another of the parameters is used | Take one of them out of `USING`, or accept `UCA078`. If each `CALL` passes one argument for both, accepting gives the result of before |
 | `USING B C`, both redefine A, which is not after `USING`; the address of A is only read | The same |
 | The same headers with `BY REFERENCE ADDRESS OF A`, or an option of `EXEC CICS` which sets the address of A: `not supported yet: … are parameters with one storage: the called program sets one address, and each of them has its own` | Take one of them out of `USING`. Accepting `UCA078` does not help |
-| `USING B`, B redefines A; the address of A is only read, and A is used as data in a statement which the run does not reach: `not supported: A …, as it does not have storage of its own, nor is it a parameter` | Use B. To read an address gives A no storage (Enterprise COBOL 6.4 Language Reference, p. 264; HRLHLHPDF307) |
+| `USING B`, B redefines A; the address of A is only read, and A is used as data in a statement which the run does not reach: `not supported: A …, as it does not have storage of its own, nor is it a parameter; the parameter B has its storage: …` | Use B, or write `SET ADDRESS OF A TO ADDRESS OF B` before it. To read an address gives A no storage (Enterprise COBOL 6.4 Language Reference, p. 264; HRLHLHPDF307) |
 
 The whole program is looked at, not the order of its statements, nor what its callers pass. So these are refused too, though their result is certain; `UCA078` accepted gives it:
 
@@ -716,7 +716,7 @@ Not affected:
 A 1234 B 1234
 ```
 
-**For IBM and Micro Focus, not every item of the storage can be used as data** (Enterprise COBOL 6.4 Language Reference, p. 264; HRLHLHPDF307, ED 2.1 en). An item can be used if it is after `USING`, or a statement gives it an address (`SET ADDRESS OF`, `ALLOCATE`, `BY REFERENCE ADDRESS OF`, `EXEC CICS ... SET(ADDRESS OF ...)`, and for Micro Focus `CALL ... RETURNING` or `GIVING ADDRESS OF`), or it redefines such an item. With B and D redefining A, and only B set, A and D cannot be used: `not supported: A, as it does not have storage of its own, nor is it a parameter`. Set their address too, or use B. Reading `ADDRESS OF D` is possible and gives the address of B.
+**For IBM and Micro Focus, not every item of the storage can be used as data** (Enterprise COBOL 6.4 Language Reference, p. 264; HRLHLHPDF307, ED 2.1 en). An item can be used if it is after `USING`, or a statement gives it an address (`SET ADDRESS OF`, `ALLOCATE`, `BY REFERENCE ADDRESS OF`, `EXEC CICS ... SET(ADDRESS OF ...)`, and for Micro Focus `CALL ... RETURNING` or `GIVING ADDRESS OF`), or it redefines such an item. With B and D redefining A, and only B set, A and D cannot be used: `not supported: A, as it does not have storage of its own, nor is it a parameter`. Set their address too, or use B; where a parameter has the storage, the message names it. Reading `ADDRESS OF D` is possible and gives the address of B.
 
 **For GnuCOBOL every item of the storage can be used** (measured with cobc 3.2). A parameter cannot have `REDEFINES`: `B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)`. `ALLOCATE B` is refused with `B has to be BASED for ALLOCATE`; write `SET ADDRESS OF B` instead. A run-time message names the first item of the storage: where only `ADDRESS OF B` is asked for and B is then used, it says `A is used, but it has no address`.
 
@@ -731,8 +731,8 @@ A 1234 B 1234
 **Refused where the storage has no address of its own which could be set:**
 
 - after `RETURNING` of the header: `not supported yet: setting the address of B, as it redefines A, which is after RETURNING`;
-- a parameter of a method: `not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`. With Micro Focus write `SET ADDRESS OF A`, and B follows (for Java see below); with IBM use a LINKAGE record which is no parameter;
-- an item whose storage is a parameter of a method which itself has `REDEFINES`: `not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage`. Use a LINKAGE record without `REDEFINES` which is no parameter.
+- for Micro Focus, a parameter of a method: `not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`. Write `SET ADDRESS OF A`, and B follows (for Java see below);
+- for Micro Focus, an item whose storage is a parameter of a method which itself has `REDEFINES`: `not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage`. Use a LINKAGE record without `REDEFINES` which is no parameter.
 
 **In Java** the program above runs as with `run`. Java refuses these, which `run` and compiled programs carry out:
 
@@ -743,6 +743,73 @@ A 1234 B 1234
 Not yet in Java, and not told by the translation: a Micro Focus method which takes the address of an item of its own `LOCAL-STORAGE`, as `SET P TO ADDRESS OF W`. The Java class which is written does not compile (`cannot find symbol`, `forgetStorage()`). Use `run` or a compiled program.
 
 **Changed message for an item outside the LINKAGE SECTION.** `SET ADDRESS OF B` where B has `REDEFINES` in WORKING-STORAGE or LOCAL-STORAGE is refused with `the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION` (GnuCOBOL: `... a BASED one or one of the LINKAGE SECTION`); an earlier Cobaltite said `not supported: setting the address of B, as it has REDEFINES`. A subordinate item, and any item which is not a whole record of the LINKAGE SECTION, gets the same message. For a subordinate item, set the address of its whole record B; for an item outside the LINKAGE SECTION, describe it at level 01 of the LINKAGE SECTION; or write `ADDRESS OF B` as the sending operand.
+
+<a id="address-of-a-parameter-of-an-ibm-method"></a>
+### The address of a parameter of an IBM method
+
+**In a method of an IBM class a parameter has the value of its argument from the start of each `INVOKE` on, in storage of its own, also if the method uses `ADDRESS OF` it** (Enterprise COBOL 6.4 Language Reference, pp. 262 and 364: "only a temporary copy"). `ADDRESS OF` it is not NULL. After `SET ADDRESS OF` it is at the new address until the method ends; the next `INVOKE` has its argument again (p. 18). This holds for `run`; compiled programs and Java do not do classes of IBM.
+
+```cobol
+       identification division.
+       program-id. "M" recursive.
+       environment division.
+       configuration section.
+       repository.
+       class K is "K".
+       data division.
+       working-storage section.
+       01 o usage object reference K.
+       01 v pic s9(9) binary value 7.
+       procedure division.
+       invoke K new returning o
+       invoke o "m1" using by value v
+       goback.
+       end program "M".
+       identification division.
+       class-id. K inherits Base.
+       environment division.
+       configuration section.
+       repository.
+       class Base is "java.lang.Object"
+       class K is "K".
+       identification division.
+       object.
+       procedure division.
+       identification division.
+       method-id. "m1".
+       data division.
+       local-storage section.
+       01 z pic s9(9) binary value 55.
+       01 w pic s9(9) binary value 42.
+       linkage section.
+       01 a pic s9(9) binary.
+       procedure division using by value a.
+       if address of a = null
+           set address of a to address of w
+       end-if
+       display "A " a
+       display "Z " z " W " w
+       goback.
+       end method "m1".
+       end object.
+       end class K.
+```
+
+`cobaltite run --dialect IBM` shows:
+
+```text
+A 000000007
+Z 000000055 W 000000042
+```
+
+With `SET ADDRESS OF A TO ADDRESS OF W` in place of the whole `IF` it shows `A 000000042`.
+
+| Who is affected (IBM, a method with `ADDRESS OF` a parameter, or of an item with its storage) | An earlier Cobaltite | Now | What to do |
+| --- | --- | --- | --- |
+| Any use of `ADDRESS OF` it | The value of the argument was written over the first item of the storage of the method, without a message; or the run stopped with `A is used, but it has no address` | The item keeps its value, and A has the argument | Nothing; check the data which such a run wrote |
+| `IF ADDRESS OF A = NULL SET ADDRESS OF A TO ADDRESS OF W` | True: A was W | Not true: A is the argument | If A is to be W, write the `SET` without the `IF` |
+| The parameter B redefines A, and A, or D which redefines A too, is used as data behind `IF ADDRESS OF D = NULL … ELSE` | True, so the use was never reached; or the run stopped there | Refused before the run: `not supported: D, as it does not have storage of its own, nor is it a parameter; the parameter B has its storage: use B, or write SET ADDRESS OF D TO ADDRESS OF B before it` (p. 264) | What the message says |
+| `SET ADDRESS OF` B which redefines the parameter A, or of an item beside the parameter which redefines it | Refused: `not supported yet: setting the address of B, …` | Runs | Nothing |
 
 <a id="the-word-program-after-call"></a>
 ## The word PROGRAM after CALL
