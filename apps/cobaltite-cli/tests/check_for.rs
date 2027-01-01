@@ -833,7 +833,7 @@ fn counts_of_tables_in_check_and_lint_p206_hrlhlhpdf40f() {
         }
     }
     // A count which changes between a write of one item and a read of another puts the bytes of one where the other is
-    // (SC27-8713-03, p. 206; HRLHLHPDF40F): DFL-993 to 1011, DFL-1081 to 1100 and DFL-1121 of design/cases/dataflow.tsv.
+    // (SC27-8713-03, p. 206; HRLHLHPDF40F): DFL-993 to 1011, DFL-1081 to 1100 and DFL-1121 to 1134 of design/cases/dataflow.tsv.
     let program = |data: &str, statements: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{statements}\nSTOP RUN.\n");
     let g = "01 N PIC 9.\n01 G.\n 05 A PIC X.\n 05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n 05 TAIL PIC XX.\n 05 TAIL2 PIC XX.";
     let uncovered = program(g, "MOVE 4 TO N. MOVE '1' TO T(1). MOVE '3' TO T(3). MOVE '4' TO T(4). MOVE 2 TO N. DISPLAY TAIL.");
