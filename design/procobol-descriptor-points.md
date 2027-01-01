@@ -82,13 +82,13 @@ What these pages leave open, and what is a reading of ours:
 
 | Part | What | Used by |
 | --- | --- | --- |
-| `crates/cobaltite-ir/src/looked_at.rs` | New `sqlda_reads` (called from `settle`, always): for each `DESCRIBE ... INTO` of Method 4 it sets `name_len_read` and `indicator_name_len_read` of the SQLDA from the places the program reads (operations, ends, host variables of `EXEC SQL` statements) which can run after the `DESCRIBE`. It uses the read places of `checks` and `hostfd`; `Looks::of` and `is_looked_at` for `URR071` do not change | run, compiled, Java (through the IR) |
+| `crates/cobaltite-ir/src/looked_at.rs` | New `sqlda_reads` (called from `settle`, always): for each `DESCRIBE ... INTO` of Method 4 it sets `name_len_read` and `indicator_name_len_read` of the SQLDA from the places the program reads (operations, ends, read hosts of `EXEC SQL` statements, declared hosts of an OPEN's cursor, `program.returning`) which can run after the `DESCRIBE`. It uses the read places of `checks` and `hostfd` and the text analysis `gives` of `cobaltite-runtime`; `Looks::of` and `is_looked_at` for `URR071` do not change | run, compiled, Java (through the IR) |
+| `crates/cobaltite-runtime/src/sql.rs` | `OracleSqlda` gets `name_len_read: bool` and `indicator_name_len_read: bool` (`#[serde(default)]`); `OracleSqlda::map` copies them. The PL/SQL text analysis `Gives`, `Use`, `given_values`, `only_given`, `gives_at` moves here from `crates/cobaltite-description/src/sql/to_database.rs` (with `literal_end` and `host_name_end` from `database.rs` and `is_plsql_block`), public, so the description and `sqlda_reads` ask one place; `to_database.rs` and `database.rs` import them from `cobaltite_runtime::sql` | all |
 | `crates/cobaltite-ir/src/sql.rs` | `oracle_sqlda` builds `OracleSqlda` with both flags `false`; `settle` fills them | all |
-| `crates/cobaltite-runtime/src/sql.rs` | `OracleSqlda` gets `name_len_read: bool` and `indicator_name_len_read: bool` (`#[serde(default)]`); `OracleSqlda::map` copies them | run, compiled, Java |
-| `crates/cobaltite-description/src/sql.rs` | `oracle_describe` checks all items before writing any (the pre-pass of "Steps"): each item's `MAX-VNAMEL`, `USQ160` when the flag of the table is set, the buffer address, and for the select list the answer's `oracle-type`/`oracle-length` and `nullable` per column; then it writes every item. `sqlda_put_name_bytes`/`sqlda_put_name` plan the cut bytes and the character count (complete characters of the stored bytes; `nls::code_at` and `Charset::decode`) and commit the write; `ansi_describe` asks `USQ161` for more items than `WITH MAX` (INPUT message names Sample Program 12 only, OUTPUT names Sample Program 12 and SQL-02149); `ansi_put_rows` skips the row-count check and stores nothing when `COUNT < 0`; `AnsiArea::unsure`, `TOO_FEW_ITEMS`, `after_too_few` are removed; the unit test `unknown_level_of_a_statement_is_a_defect` uses `USQ031` instead of `USQ030` | run, compiled |
-| `crates/cobaltite-java/src/CobolSql.java` | The same in Java: `OracleSqlda` fields read from the IR (`oracleSqlda`), `oracleDescribe` with the check-then-write pre-pass, `sqldaPutName` with the cut, the character count (`codeAt` and the charset decoding of a code) and the flag, `ansiDescribe` with `USQ161` and its two messages, `ansiPutRows` with `COUNT < 0`; `AnsiArea.unsure` and `afterTooFew` are removed | Java |
+| `crates/cobaltite-description/src/sql.rs` | `oracle_describe` checks all items before writing any (the pre-pass of "Steps"): each item's `MAX-VNAMEL`, `USQ160` when the flag of the table is set, the buffer address, and for the select list the answer's `oracle-type`/`oracle-length` and `nullable` per column; then it writes every item. `sqlda_put_name_bytes`/`sqlda_put_name` plan the cut bytes and the character count (complete characters of the stored bytes: step by `nls::code_at` over the stored bytes and count a code only when `Charset::decode` reads it) and commit the write; `ansi_describe` asks `USQ161` for more items than `WITH MAX` (INPUT message names Sample Program 12 only, OUTPUT names Sample Program 12 and SQL-02149); `ansi_put_rows` skips the row-count check and stores nothing when `COUNT < 0` (count >= 0 keeps today's check); `AnsiArea::unsure`, `TOO_FEW_ITEMS`, `after_too_few` are removed; the unit test `unknown_level_of_a_statement_is_a_defect` uses `USQ031` instead of `USQ030` | run, compiled |
+| `crates/cobaltite-java/src/CobolSql.java` | The same in Java: `OracleSqlda` fields `nameLenRead`, `indicatorNameLenRead` read in `oracleSqlda` from `name_len_read`, `indicator_name_len_read`; `oracleDescribe` with the check-then-write pre-pass and the per-table flag; `sqldaPutName` with the cut, the character count (`codeAt` and `Charset.decode` of each code) and the flag; `ansiDescribe` with `USQ161` and its two messages; `ansiPutRows` with `COUNT < 0`; `AnsiArea.unsure` and `afterTooFew` are removed | Java |
 | `crates/cobaltite-rules/unspecified/sql.toml`, `crates/cobaltite-java/src/Unspecified.java` | `USQ030` to `[retired]` and its old name to `[retired-names]`; new `USQ160` (`values = ["cut"]`) and `USQ161` (`values = ["minus-n"]`); no other point changes | all |
-| tests | `crates/cobaltite-interp/tests/sql/cases.rs` (which `crates/cobaltite-java/tests/sql.rs` runs too), `apps/cobaltite-cli/tests/statements/` cases `PST-114`, `PST-256`, `PST-257`, `crates/cobaltite-rules/tests/unspecified_sql.rs` and `unspecified.rs`, `apps/cobaltite-cli/tests/policy_of_file.rs`, `apps/cobaltite-cli/tests/graph.rs` | run, Java, check, graph |
+| tests | `crates/cobaltite-interp/tests/sql/cases.rs` (which `crates/cobaltite-java/tests/sql.rs` runs too), `apps/cobaltite-cli/tests/oracle-statements/` cases `PST-114`, `PST-256`, `PST-257`, `crates/cobaltite-rules/tests/unspecified_sql.rs` and `unspecified.rs`, `apps/cobaltite-cli/tests/policy_of_file.rs`, `apps/cobaltite-cli/tests/graph.rs` | run, Java, check, graph |
 
 ## Data and states
 
@@ -107,38 +107,70 @@ when one of the following holds:
 1. The SQLDA is not storage of the program itself: `place.area != Area::Own` (a LINKAGE parameter, an EXTERNAL item,
    the storage of an enclosing program), or `Looks::is_shared` says it is shared (a global or a file record area).
    Another program of the run unit could read it, so it counts as read.
-2. Some place of the program reads bytes of the `CUR-VNAMEL` item (any occurrence). A place reads it when its bytes,
-   in one occurrence of the SQLDA table, touch the bytes of the field in one occurrence of that table. The occurrences
-   of the field are at `name_len.address + k * stride` for `k` from 0 to `dimension - 1`, with `size =
-   name_len.size` and `stride` the stride of the SQLDA table (`name_len.subscripts.last().stride`). The bytes of a
-   place are `[address + offset, address + offset + size)` of its first occurrence, where `offset` is the sum
+2. Some place of the program reads the `CUR-VNAMEL` item (any occurrence), as bytes or as a number. A place reads it
+   when its bytes, in one occurrence of the SQLDA table, touch the bytes of the field in one occurrence of that table.
+   The occurrences of the field are at `name_len.address + k * stride` for `k` from 0 to `dimension - 1`, with
+   `stride` the stride of the SQLDA table (`name_len.subscripts.last().stride`). The bytes of a place are
+   `[address + offset, address + offset + size)` of its first occurrence, where `offset` is the sum
    `(n_i - 1) * stride_i` over its subscripts which are constant `Number`s and 0 for each which is not, and a
-   reference modification with constant start and length narrows them; without those, the item's own bytes. The read
-   places of one block are:
-   - every operation's places: for `Operation::Sql(s)`, **only the host variables the statement reads**: every host of
-     `s.uses`, expanded by `Host::map` (the item or VARYING length and text, the indicator, the `ARRAYLEN` dimension,
-     with their subscripts, cuts and parts). Not `s.into` (what the statement writes), not the places of `s.action`
-     which are results, and not the descriptor fields of `s.describes_oracle`, `s.using_oracle`, `s.into_oracle`,
-     `s.describes`, `s.through`, `s.describes_ansi`, `s.using_ansi`, `s.into_ansi`. So `EXEC SQL UPDATE ... SET N =
-     :WS-ALIAS` after the `DESCRIBE`, where `01 WS-ALIAS REDEFINES BNDDSC`, reads it (`true`), while `FETCH ... INTO
-     :WS-ALIAS` (a write) and `OPEN ... USING DESCRIPTOR BNDDSC`, `FETCH ... INTO DESCRIPTOR BNDDSC`,
-     `EXECUTE ... USING DESCRIPTOR BNDDSC` (descriptor fields, which SQLLIB reads without `CUR-VNAMEL`) do not
-     (`false`). A host variable `:BNDDH-CUR-VNAMEL(1)` in an `EXEC SQL` statement is refused before the run by the
-     rule of subscripted host variables (Pro*COBOL Programmer's Guide 10.2, 7-3); the readable form through a
-     statement is a host variable whose bytes cover the field. For every other operation, the places `Looks::operation`
-     collects (`checks::uses_of_operation`, `hostfd::special_operation_places`, and the Move/String/Unstring/Compute
-     cases).
-   - every place an end of the block reads or carries: the condition of `Branch`; the `on` of `Switch`; for `Call`,
-     the program operand, every argument (its place and a BY VALUE operand), and `Returning::Item`; for `Chain`, the
-     program operand and every argument; for `Activate`, every argument and `result`; for `Debug`, each subscript's
-     target `to` and expression; for `Invoke`, the object, method operands, arguments and `Returning::Item`; for
-     `Leave` and `Stop`, `given`; for `StopSort`, `sort_return`; and the places which `checks::uses_of_end` and
-     `hostfd::special_end_places` collect (`Cics`, `Dli`, `XmlEvent`). Other bytes are not reads:
-     `DISPLAY SELDVTYP(1)`, `DISPLAY SELDVLN(J)`, `DISPLAY BND-DH-VNAME` (the buffer, outside the SQLDA), `CALL
-     "SQLADR" USING ...`: `false`; `MOVE BNDDSC TO WS-COPY` (the group), `MOVE BNDDVAR(1) TO WS-ROW` (a row of the
-     table), `DISPLAY WS-ALIAS(1:8)`: `true`.
-3. The read can run after the `DESCRIBE`: it is a read place of an operation after the `DESCRIBE` in its block, of the
-   end of its block, or of any operation or end of a block reachable from that end through the successors of
+   reference modification with constant start and length narrows them; without those, the item's own bytes. The
+   places of the program which read are:
+   - every operation's places: for `Operation::Sql(s)`, the **read hosts** of the statement, expanded by `Host::map`
+     (the item or VARYING length and text, the indicator, the `ARRAYLEN` dimension, with their subscripts, cuts and
+     parts), which are:
+     * the hosts of `s.uses` whose `way` is sent (`HostWay::In`, `HostWay::InOut`; `HostWay::Out` and `Result` are
+       written only: only OpenESQL CALL arguments have them, since a Pro*COBOL CALL with a direction is refused at
+       lowering (today.log m4_call_out), so this filter is for the general rule and has no Pro*COBOL program);
+     * except the result hosts of `s.action`: the target hosts of `GetDescriptor` (`AnsiGet::Count` host and the
+       hosts of `AnsiGet::Value::items`), the `host` of `Allocate` (the new handle), the items whose flag is `true`
+       (`REF`) of `AnsiSet::Value` of `SetDescriptor` (the descriptor keeps their address, the values are not read),
+       and the hosts of role `LobRole::Into` of `Lob` (DESCRIBE's outputs). `Free` reads the old handle it frees, so
+       it stays a read;
+     * and, for a block of PL/SQL (`s.action == SqlAction::Call` and the text is a block, `is_plsql_block`), except
+       the hosts which the block's text only gives a value to: the text analysis `gives_at` (moved from
+       `cobaltite-description` to `cobaltite-runtime::sql`, see Parts) gives for each name its places with
+       `Use::reads`, and a host with no place that reads is not a read: `EXEC SQL EXECUTE BEGIN :WS-N := 1; END;
+       END-EXEC` is not a read of `:WS-N`, while a place of it in an expression, as the `UPDATE ... SET N =
+       :WS-ALIAS` of a block, is.
+     Not `s.into` (what the statement writes; it is never in `s.uses`), and not the descriptor fields of
+     `s.describes_oracle`, `s.using_oracle`, `s.into_oracle`, `s.describes`, `s.through`, `s.describes_ansi`,
+     `s.using_ansi`, `s.into_ansi` (none of these is in `s.uses`; a descriptor name which is a host variable is read
+     and stays). So `EXEC SQL UPDATE ... SET N = :WS-ALIAS` after the `DESCRIBE`, where `01 WS-ALIAS REDEFINES
+     BNDDSC`, reads it (`true`), while `FETCH ... INTO :WS-ALIAS` (a write), `EXEC SQL GET DESCRIPTOR 'd' :WS-N =
+     COUNT` with `WS-N` redefining `BNDDSC` at `CUR-VNAMEL`'s offset (its target is written), `EXEC SQL ALLOCATE
+     :WS-CUR`, `OPEN ... USING DESCRIPTOR BNDDSC`, `FETCH ... INTO DESCRIPTOR BNDDSC`, `EXECUTE ... USING
+     DESCRIPTOR BNDDSC` (descriptor fields, which SQLLIB reads without `CUR-VNAMEL`) do not (`false`). A host
+     variable `:BNDDH-CUR-VNAMEL(1)` in an `EXEC SQL` statement is refused before the run by the rule of
+     subscripted host variables (Pro*COBOL Programmer's Guide 10.2, 7-3); the readable form through a statement is
+     a host variable whose bytes cover the field.
+     * An `Operation::Sql(s)` whose action is `Open { cursor }` with `s.uses` empty (no USING) also reads the hosts
+       declared in the query of that cursor (`program.cursors[cursor]`, `Query::Text { uses }`, expanded by
+       `Host::map`): `EXEC SQL DECLARE C CURSOR FOR SELECT ... WHERE EMPNO = :WS-N` … `EXEC SQL OPEN C` sends the
+       value of `:WS-N` at the OPEN, though `OPEN`'s own `s.uses` is empty. With `OPEN C USING :B` the USING hosts
+       of `s.uses` are the values sent and the names in the declaration are place-holders only, so the declared
+       hosts are not added then.
+   - every other operation: the places `Looks::operation` collects (`checks::uses_of_operation`,
+     `hostfd::special_operation_places`, and the Move/String/Unstring/Compute cases).
+   - every place an end of the block reads: the condition of `Branch`; the `on` of `Switch`; for `Call`, the
+     program operand and every argument which is not OMITTED (its place and a BY VALUE operand; `Passing::Omitted`
+     is no place); for `Chain`, the program operand and every argument which is not OMITTED; for `Activate`, every
+     argument which is not OMITTED; for `Debug`, the expression `n` of each `(to, n)` of `subscripts` (the target
+     `to` is written by the interpreter, crates/cobaltite-interp/src/lib.rs:2337, and `checks::uses_of_end` adds only
+     what its subscripts depend on); for `Invoke`, the object, the method operand and every argument which is not
+     OMITTED (not `Returning::Item`, which is written); for `Leave` and `Stop`, `given`; for `StopSort`,
+     `sort_return` when `implied` is false; and the places which `checks::uses_of_end` and
+     `hostfd::special_end_places` collect (`Cics`, `Dli`, `XmlEvent`). `Returning::Item` of `Call`, `Activate`'s
+     `result` and `Invoke`'s `Returning::Item` are written places, not reads. Other bytes are not reads:
+     `DISPLAY SELDVTYP(1)`, `DISPLAY SELDVLN(J)`, `DISPLAY BNDDVTYP(J)`, `DISPLAY BNDDVLN(J)` in a loop, `DISPLAY
+     BND-DH-VNAME` (the buffer, outside the SQLDA), `CALL "SQLADR" USING ...`: `false`; `MOVE BNDDSC TO WS-COPY`
+     (the group), `MOVE BNDDVAR(1) TO WS-ROW` (a row of the table), `DISPLAY WS-ALIAS(1:8)`: `true`.
+   - the places of the program's `returning` item (`program.returning`, the item after `RETURNING` of its PROCEDURE
+     DIVISION header; it is `Area::Own`, so rule 1 does not catch it): when a place of it covers the bytes of the
+     field, the value of the `DESCRIBE` leaves the program to its caller when it returns, so the flag is `true` for
+     every `DESCRIBE` of the program. A program with `PROCEDURE DIVISION RETURNING BNDDSC` called by another
+     program (today.log q_calls_returning with m4_returning, m4_returning_fit).
+3. The read can run after the `DESCRIBE`: it is a read place of an operation after the `DESCRIBE` in its block, of
+   the end of its block, or of any operation or end of a block reachable from that end through the successors of
    `Block::end`:
    - `Jump(b)`: `b`.
    - `Branch { yes, no }`: `yes`, `no`.
@@ -147,23 +179,31 @@ when one of the following holds:
    - `Switch { targets, otherwise }`: every target, `otherwise`.
    - `Perform { first, last, then }`: `first`, `then`.
    - `Debug { first, last, then }`: `first`, `then`.
-   - `Return { procedure, next }`: `next`; the `then` of every `Perform`, `Debug` and `XmlEvent` whose `last ==
-     procedure` (control comes back to the PERFORM or the event); and the `then` of every `Declare` block whose file
-     has a declarative with `last == procedure` (a declarative returns to its `then`).
+   - `Return { procedure, next }`: `next`; the `then` of every `Perform` and `Debug` whose `last == procedure`; the
+     `ask` of every `XmlEvent` whose `last == procedure` (the processing procedure is started with `then: p.ask`,
+     crates/cobaltite-interp/src/markup.rs:159, and its end comes back to `p.ask`); and the `then` of every
+     `Declare` block whose file has a declarative with `last == procedure` (a declarative returns to its `then`).
    - `Declare { file, then, otherwise }`: `then`, `otherwise`, and the `first` of every declarative of the file.
-   - `StopSort { next }`: `next`.
+   - `StopSort { file, implied, next }`: `next`, and the `after` block of the `Operation::SortBegin { file, after }`
+     of the program (SORT-RETURN 16 ends the SORT and goes on after it,
+     crates/cobaltite-interp/src/sorting.rs:87-99).
    - `XmlEvent(p)`: `p.first`, `p.ask`, `p.done`.
    - `Call { then, otherwise }`: `then`, `otherwise`; `Chain { otherwise }`: `otherwise`; `Activate { then }`: `then`;
      `Cics { then }`: `then`; `Dli { then }`: `then`; `Invoke(i)`: `i.then`, `i.otherwise`; `Leave { or }`: `or`;
-     `Stop`: none.
+     `Stop`: none (a block which ends with `STOP RUN` reaches nothing after it: a read at the start of a performed
+     paragraph is not reached after a `DESCRIBE` which is followed by `STOP RUN`, today.log m4_perf_stop, PDC-046).
    The walk begins at the block of the `DESCRIBE` with only the operations after the `DESCRIBE` and its end; every
    block reached later, including the starting block when a successor returns to it, counts with all its operations
    and its end; a block counts once. So a paragraph performed again or in a loop counts with the read before its
-   `DESCRIBE` (the previous pass wrote the value), and a `DESCRIBE` at the end of a paragraph `P` reaches a read in
-   the caller after `PERFORM P` through `Return` → the `then` of the `Perform`, and a read in a paragraph performed
-   after the `DESCRIBE` through `Perform` → `first`.
+   `DESCRIBE` (the previous pass wrote the value), a `DESCRIBE` as the last statement of a paragraph `P` (its block
+   then ends in `Return { procedure: P }`) reaches a read in the caller after `PERFORM P` through `Return` → the
+   `then` of the `Perform` whose `last == P`, and a read in a paragraph performed after the `DESCRIBE` through
+   `Perform` → `first`; an inline `PERFORM 2 TIMES` whose body ends with the `DESCRIBE` goes by its block
+   `Jump(again)` → the test `Branch` → the body's start (today.log m4_inline_loop).
    - A read before the `DESCRIBE` in a straight line, with no way back to the block, does not count: the value which
-     the `DESCRIBE` writes is never read, so the program runs at the default.
+     the `DESCRIBE` writes is never read, so the program runs at the default. A read which the program makes in a
+     statement after a write of the alias (`DISPLAY WS-N` after `GET DESCRIPTOR ... :WS-N = COUNT`) still touches
+     the bytes of `CUR-VNAMEL` and counts: the rule is a byte test, not a value analysis (Known limits).
    - A `CALL "SUB" USING BNDDSC` after the `DESCRIBE` counts as a read through the argument place of the `CALL` end
      (the argument covers the SQLDA bytes; BY CONTENT copies it and BY REFERENCE lets the program called read it).
      A read of the SQLDA in another program through `LINKAGE` or `EXTERNAL` counts by rule 1 (shared storage).
@@ -265,7 +305,13 @@ No other place gives SQL-02149 or refuses a descriptor which `SQL-02149` had lef
   (4-33). A name which fits its buffer therefore counts characters, not bytes: `あ` (X'82A0' in JA16SJIS) into
   `MAX-VNAMEL` 10 gives 1, where the code today writes the byte length 2 (`oracle_method_4` pins `+0002` today). A
   cut name counts the complete characters of its stored bytes (`ours`), as an incomplete trailing code is no
-  character; `USQ160` covers whether that is the cut or the whole count.
+  character; `USQ160` covers whether that is the cut or the whole count. A multibyte name occurs only for the
+  select list (the column name of the answer, `c.name` or `c.name_chars`): the place-holders of a dynamic
+  statement are taken by `oracle_binds`, whose names are ASCII only (`is_name_start` and `is_word` take
+  `is_ascii_*`), so a Pro*COBOL bind name of multibyte characters is no place-holder (`:あ` in the statement of
+  m4_sjis_fit_sjis runs today with SQLDFND 0 and CUR-VNAMEL 0, today.log), and a non-ASCII character in a source
+  read as UTF-8 is refused before that (m4_sjis_bind1 in today.log). Bind and indicator names count the same
+  characters as bytes.
 - **`USQ160` covers both name tables, `SELD`/`BNDD` and the indicator names.** Pro*C 15.3.11 and 15.3.12 have the
   same truncation and the same length table for indicator names, and Pro*COBOL 11-10 and 11-11 write
   `BNDDI-CUR-VNAMEL` as it writes `BNDDH-CUR-VNAMEL`. The `unguaranteed` value is `cut`: the buffer holds the cut
@@ -275,11 +321,14 @@ No other place gives SQL-02149 or refuses a descriptor which `SQL-02149` had lef
   name, `BNDDI-CUR-VNAMEL` for an indicator name.
 - **`USQ160` is asked only where the program reads that `CUR-VNAMEL` table after the `DESCRIBE`.** A program whose
   result is the same under both readings runs at the default: a name cut and never read, or read only before the
-  `DESCRIBE` in a path which does not return there. The analysis is the reachability and byte test of "Data and
-  states", over operations, ends of blocks and the read host variables of `EXEC SQL` statements; it sees no value
-  which is moved from `CUR-VNAMEL` into another item afterwards, because taking the value out of the item is a read
-  of it. It does not follow a value passed to another program except through the argument place of a CALL and shared
-  storage (LINKAGE, EXTERNAL, GLOBAL); the reads of another program of the run unit are not looked at.
+  `DESCRIBE` in a path which does not return there; a `DESCRIBE` followed by `STOP RUN` (End::Stop reaches nothing
+  after it); a touch by a statement which only writes the alias (`GET DESCRIPTOR ... :WS-N = COUNT`, `ALLOCATE`, a
+  PL/SQL block which only gives `:WS-N`). The analysis is the reachability and byte test of "Data and states", over
+  operations, ends of blocks, the read host variables of `EXEC SQL` statements, the declared hosts of an `OPEN`'s
+  cursor and the `returning` item of the header; it sees no value which is moved from `CUR-VNAMEL` into another item
+  afterwards, because taking the value out of the item is a read of it. It does not follow a value passed to another
+  program except through the argument place of a CALL, the RETURNING item of the header and shared storage (LINKAGE,
+  EXTERNAL, GLOBAL); the reads of another program of the run unit are not looked at.
 - **`USQ161` covers both `DESCRIBE INPUT` and `DESCRIBE OUTPUT`; at `refuse` the program stops at the `DESCRIBE`
   and SQL-02149 is not given.** The pages disagree for output (SQL-02149 against Sample Program 12) and for input
   only the sample speaks, without the value; a program's result differs between the readings, so the default
@@ -358,7 +407,10 @@ No other place gives SQL-02149 or refuses a descriptor which `SQL-02149` had lef
 
 - **A program with a Method 4 name longer than `MAX-VNAMEL` that does not read that `CUR-VNAMEL` after the
   `DESCRIBE`** runs where today it stops at the `DESCRIBE` with `USQ030`: the buffer has the first `MAX-VNAMEL`
-  bytes of the name and the length table the complete characters of the stored prefix (the bytes for ASCII). The guide tells it with an example to copy.
+  bytes of the name and the length table the complete characters of the stored prefix (the bytes for ASCII). The guide tells it with an example to copy. This includes a program whose only later touch is `EXEC SQL GET
+  DESCRIPTOR 'd' :WS-N = COUNT` with `WS-N` redefining the SQLDA at `CUR-VNAMEL`'s offset, `ALLOCATE`, or a
+  PL/SQL block which only assigns `:WS-N`; a `DESCRIBE` followed by `STOP RUN` in a performed paragraph; and a
+  program which does not open the cursor whose declaration names the alias.
 - **The same program which reads `CUR-VNAMEL` after the `DESCRIBE`** stops at the `DESCRIBE` with `USQ160` where
   today it stops with `USQ030`; with `--unspecified USQ160=unguaranteed` it runs with the cut, `CUR-VNAMEL` =
   the complete characters of the stored prefix (`MAX-VNAMEL` for an ASCII name), and a warning.
@@ -377,7 +429,8 @@ No other place gives SQL-02149 or refuses a descriptor which `SQL-02149` had lef
 - **After an accepted `USQ161` (`--unspecified USQ161=unguaranteed`), a `FETCH ... INTO DESCRIPTOR` with `COUNT`
   below 0** stores nothing and ends as the FETCH itself did; today the program cannot get past the `DESCRIBE`
   (10-10 for INPUT, -2149 for OUTPUT), and with a `COUNT` of 0 the current code stops with the internal message
-  `a row of 3 has 3 values, but the descriptor out has COUNT 0`.
+  `a row of the description of the input has 3 values, but the descriptor out has COUNT 0: FETCH C INTO DESCRIPTOR
+  'out'` (today.log fetch0), which stays as today for every `COUNT >= 0`.
 - **A program with a name that fits its buffer which has multibyte characters and which reads `CUR-VNAMEL`** gives
   the number of characters now (Pro*C 19, 15.3.9; Pro*COBOL 10.2, 11-10), where today it gives the number of bytes:
   `あ` in JA16SJIS into `MAX-VNAMEL` 10 gives 1 now and 2 today; `あい` 4 bytes gives 2 now and 4 today. ASCII names
@@ -398,19 +451,28 @@ In `crates/cobaltite-interp/tests/sql/cases.rs` (the Java runtime runs them too,
     (`MOVE 3 TO BNDDH-MAX-VNAMEL(J)`, bind name `BONUS` cut to 3, `CUR-VNAMEL` read after the `DESCRIBE`) stops with
     `USQ160` at the default (words with `CUR-VNAMEL`, no longer `USQ030`), and with `USQ160=unguaranteed` runs with
     buffer `BON` and `CUR-VNAMEL` 3 (the `USQ031` check stays as it is).
-  - `errors_of_descriptors_sql_02145_to_02150` (lines 2806-2816): `DESCRIBE OUTPUT` of 3 columns into `WITH MAX 1`
-    stops at the `DESCRIBE` with `USQ161` at the default (no `-2149`, no second negative count, no after-SQL-02149
-    refusal for GET/SET/EXECUTE, and `WHENEVER SQLERROR` does not carry it); with `USQ161=unguaranteed` the
-    `DESCRIBE` gives SQLCODE 0 and COUNT -2, `GET DESCRIPTOR ... = COUNT` gives -2, `SET DESCRIPTOR COUNT = 1`
-    sets 1, a second `DESCRIBE` of 1 column into `WITH MAX 1` gives COUNT 1, and `EXECUTE S2 USING
-    DESCRIPTOR 'd'` (one bind, COUNT -2) stops with `USQ041` naming COUNT -2; the `WHENEVER SQLERROR` case for
-    `-2145` stays. The test's name and its sentence on line 96 of `design/procobol-statements.md` change to the new behaviour.
-- `describe_name_length_characters_15_3_9_11_10`: a name which fits its buffer: `あ` (2 bytes JA16SJIS) into
-  `MAX-VNAMEL` 10 -> `CUR-VNAMEL` 1, buffer X'82A0'; `あい` (4 bytes) into 10 -> 2; ASCII `DEPARTMENT` into 10 -> 10;
-  a cut name at `unguaranteed`: `あい` (4 bytes) into 2 -> buffer X'82A0', `CUR-VNAMEL` 1 (complete character of the
-  stored prefix), whole name 2 refused; `あいう` (6 bytes) into 5 -> buffer X'82A082A282', `CUR-VNAMEL` 2 (あ and い,
-  the incomplete trailing byte not counted), whole name 3; ASCII `DEPARTMENT` into 5 -> 5; `CUR-VNAMEL` read: `USQ160`
-  at the default.
+  - `errors_of_descriptors_sql_02145_to_02150` (lines 2806-2816; the answer has 2 columns `A`, `B` of `SELECT A, B
+    FROM T`, lines 2775-2777): today the test runs `ALLOCATE DESCRIPTOR 'd' WITH MAX 1`, `PREPARE S FROM 'SELECT A,
+    B FROM T'`, `DESCRIBE OUTPUT S USING DESCRIPTOR 'd'` twice, `DEALLOCATE DESCRIPTOR 'd'`, `ALLOCATE DESCRIPTOR
+    'd' WITH MAX 2` and `DESCRIBE OUTPUT S` again, and expects SQLCODE -2149 for the two DESCRIBEs into `WITH MAX 1`
+    and 0 for the others; then, after a -2149, each of `GET DESCRIPTOR 'd' :X = COUNT`, `SET DESCRIPTOR 'd' COUNT =
+    :N1` and `EXECUTE S2 USING DESCRIPTOR 'd'` (S2 has 1 bind variable) is refused with the after-SQL-02149
+    message. Changed: at the default the first `DESCRIBE OUTPUT S` (2 columns into `WITH MAX 1`) stops with `USQ161`
+    and nothing after it runs (no -2149, no second DESCRIBE, no after-SQL-02149 refusal, and `WHENEVER SQLERROR`
+    does not carry it); with `USQ161=unguaranteed` both DESCRIBEs of 2 columns into `WITH MAX 1` end with SQLCODE 0
+    and COUNT -2 (no -2149), `DEALLOCATE` and `ALLOCATE ... WITH MAX 2` succeed, and the last DESCRIBE (2 columns
+    into `WITH MAX 2`) gives SQLCODE 0 and COUNT 2; `GET DESCRIPTOR 'd' :X = COUNT` after the first DESCRIBE gives
+    -2; `SET DESCRIPTOR 'd' COUNT = :N1` sets 1 (`GET COUNT` gives 1); `EXECUTE S2 USING DESCRIPTOR 'd'` with COUNT
+    -2 stops with `USQ041` naming COUNT -2 (with COUNT 1 S2's one bind matches and it runs); the `WHENEVER
+    SQLERROR` case for `-2145` stays. The test's name and the sentence on line 96 of `design/procobol-statements.md`
+    change to the new behaviour.
+- `describe_name_length_characters_15_3_9_11_10`: select-list names (from the answer; a place-holder of the dynamic
+  text is ASCII only): a name which fits its buffer under `NLS_LANG` JA16SJIS: `あ` (2 bytes) into `MAX-VNAMEL` 10
+  -> `CUR-VNAMEL` 1, buffer X'82A0'; `あい` (4 bytes) into 10 -> 2, buffer X'82A082A2'; ASCII `DEPARTMENT` into 10
+  -> 10; a cut name at `unguaranteed`: `あい` (4 bytes) into 2 -> buffer X'82A0', `CUR-VNAMEL` 1 (complete
+  character of the stored prefix), whole name 2 refused; `あいう` (6 bytes) into 5 -> buffer X'82A082A282',
+  `CUR-VNAMEL` 2 (あ and い, the incomplete trailing byte not counted; cut at byte 5, ours), whole name 3; ASCII
+  `DEPARTMENT` into 5 -> 5; `CUR-VNAMEL` read: `USQ160` at the default.
 - `describe_cut_name_usq160_11_9_11_10_15_3_8` (name cut and `CUR-VNAMEL`):
   a bind name of 10 bytes into `MAX-VNAMEL` 5 (and 6 into 5) at the default without reading `CUR-VNAMEL`: SQLDFND 1,
   SQLCODE 0, the buffer `DEPAR`, no refusal; at the default reading `CUR-VNAMEL(1)`: refused at the `DESCRIBE` with
@@ -419,25 +481,38 @@ In `crates/cobaltite-interp/tests/sql/cases.rs` (the Java runtime runs them too,
   `CUR-VNAMEL` 10, no point; `MAX-VNAMEL` 0: buffer empty, `CUR-VNAMEL` 0 (read: `USQ160`); a select-list name
   `DEPARTMENT` from the answer into 5 (Method 4 has no `WITH MAX`): `DEPAR`, `USQ160` when `SELDH-CUR-VNAMEL(1)` is read;
   an indicator name `INDICATOR` 9 into `BNDDI-MAX-VNAMEL` 5 (bind name fits): `INDIC`, `BNDDI-CUR-VNAMEL` 5 when read
-  at `unguaranteed`, `USQ160` at the default; a name of `あい` under `NLS_LANG` JA16SJIS (4 bytes) into 2: the buffer
-  holds X'82A0' and `CUR-VNAMEL` 1; a name of `あいう` (6 bytes) into 5 at `ours`: X'82A082A282' and `CUR-VNAMEL` 2;
-  address 0 after `USQ160` at `unguaranteed` gives the address error; `most < 0` gives "the length of its buffer is -1".
+  at `unguaranteed`, `USQ160` at the default; address 0 after `USQ160` at `unguaranteed` gives the address error;
+  `most < 0` gives "the length of its buffer is -1"; a non-ASCII place-holder `:あ` in the dynamic statement is no
+  place-holder (SQLDFND 0, `CUR-VNAMEL` 0; the multibyte names are those of the select list in the test above).
 - `describe_cut_name_read_place_usq160_11_9_11_10`: reads which count and do not:
   `DISPLAY BNDDH-CUR-VNAMEL(1)` (refused at default; runs at `unguaranteed`); `MOVE BNDDSC TO WS-COPY`;
   `MOVE BNDDVAR(1) TO WS-ROW`; `01 WS-ALIAS REDEFINES BNDDSC`; a read in a `PERFORM`ed paragraph; a read after a
-  `CALL`; `DESCRIBE` at the end of a paragraph performed once, read in the caller after `PERFORM P`; `DESCRIBE` at
-  the end of a paragraph performed twice (a loop back through `Return` -> `Perform.then` -> `Perform` -> `first`), read
-  at its start; an inline `PERFORM 2 TIMES` with the read at its start and the `DESCRIBE` after; `CALL "SUB" USING
-  BNDDSC` after the `DESCRIBE` (argument of the `CALL` end); a read in an end: `GO TO A B DEPENDING ON
-  BNDDH-CUR-VNAMEL(1)` (`Switch.on`), and a `USE FOR DEBUGGING` subscript expression; a read by an `EXEC SQL`
-  statement: `EXEC SQL UPDATE T SET N = :WS-ALIAS` with `01 WS-ALIAS REDEFINES BNDDSC`; these run at the default:
-  `DISPLAY SELDVTYP(1)`, `DISPLAY SELDVLN(J)` in a loop, `DISPLAY BND-DH-VNAME`, `CALL "SQLADR"`, `EXEC SQL UPDATE
-  T SET N = :BND-DH-VNAME` (buffer, not CUR-VNAMEL), `EXEC SQL FETCH C INTO :WS-ALIAS` (a write into INTO),
-  `OPEN ... USING DESCRIPTOR BNDDSC`, `FETCH ... INTO DESCRIPTOR BNDDSC`, `EXECUTE ... USING DESCRIPTOR BNDDSC`, a
-  read of `CUR-VNAMEL` before the `DESCRIBE` only (with the old value printed before); read before and after:
-  refused; `DISPLAY BNDDI-CUR-VNAMEL(1)` with a cut bind name (main name cut, indicator table read): runs; `DISPLAY
-  BNDDH-CUR-VNAMEL(1)` with a cut indicator name (bind name fits, indicator name cut): runs; the SQLDA in LINKAGE:
-  refused at the default (another program can read it), runs at `unguaranteed`.
+  `CALL`; `DESCRIBE` as the last statement of a paragraph `P` performed once (no statement after it, so the block
+  ends in `Return { procedure: P }`), read in the caller after `PERFORM P`; `DESCRIBE` as the last statement of a
+  paragraph performed twice (a loop back through `Return` -> `Perform.then` -> the loop test -> `Perform` ->
+  `first`), read at its start; an inline `PERFORM 2 TIMES` with the read at its start and the `DESCRIBE` as its
+  last body statement (no period inside the inline PERFORM, which would end the PERFORM at the period);
+  `CALL "SUB" USING BNDDSC` after the `DESCRIBE` (argument of the `CALL` end); a read in an end: `GO TO A B
+  DEPENDING ON BNDDH-CUR-VNAMEL(1)` (`Switch.on`), and a `USE FOR DEBUGGING` subscript expression (its expression;
+  the target `to` is written); a read by an `EXEC SQL` statement: `EXEC SQL UPDATE T SET N = :WS-ALIAS` with `01
+  WS-ALIAS REDEFINES BNDDSC`; a read by a PL/SQL block: `EXEC SQL EXECUTE BEGIN UPDATE T SET N = :WS-ALIAS; END;
+  END-EXEC`; an `OPEN C` without USING of a cursor declared `... WHERE EMPNO = :WS-N` with `WS-N` redefining the
+  SQLDA at `CUR-VNAMEL`'s offset; a `PROCEDURE DIVISION RETURNING BNDDSC` header item (in LINKAGE, its own data) of
+  a program called by another; these run at the default: `DISPLAY SELDVTYP(1)`, `DISPLAY SELDVLN(J)` in a loop,
+  `DISPLAY BNDDVTYP(J)`, `DISPLAY BNDDVLN(J)`, `DISPLAY BND-DH-VNAME`, `CALL "SQLADR"`, `EXEC SQL UPDATE T SET N =
+  :BND-DH-VNAME` (buffer, not CUR-VNAMEL), `EXEC SQL FETCH C INTO :WS-ALIAS` (a write into INTO), `OPEN ... USING
+  DESCRIPTOR BNDDSC`, `FETCH ... INTO DESCRIPTOR BNDDSC`, `EXECUTE ... USING DESCRIPTOR BNDDSC`, `EXEC SQL GET
+  DESCRIPTOR 'out' :WS-N = COUNT` with `WS-N` redefining the SQLDA at `CUR-VNAMEL`'s offset and no later read of
+  `WS-N` (its target is written), `EXEC SQL EXECUTE BEGIN :WS-N := 1; END; END-EXEC` (the block only gives
+  `:WS-N`), `EXEC SQL SET DESCRIPTOR 'out' VALUE 1 REF DATA = :WS-ALIAS` (the address is kept, not the value),
+  `EXEC SQL OPEN C USING :B` where the cursor's declaration names `:WS-N` (the USING host is the value sent), a
+  `DESCRIBE` followed by `STOP RUN` in a paragraph performed twice (End::Stop reaches nothing after it), a read of
+  `CUR-VNAMEL` before the `DESCRIBE` only (with the old value printed before); read before and after: refused;
+  `EXEC SQL SET DESCRIPTOR 'out' COUNT = :WS-N` with `WS-N` at the offset: refused; `DISPLAY BNDDI-CUR-VNAMEL(1)`
+  with a cut bind name (main name cut, indicator table read): runs; `DISPLAY BNDDH-CUR-VNAMEL(1)` with a cut
+  indicator name (bind name fits, indicator name cut): runs; the SQLDA in LINKAGE: refused at the default (another
+  program can read it), runs at `unguaranteed`. `EXEC SQL CALL MYPROC(:WS-N OUT)` in Pro*COBOL is refused at
+  lowering as OpenESQL before any `USQ160` (unchanged; pinned by `cases.rs:11414`, `CALL P(:N OUT)`).
 - `describe_checks_all_items_before_writing_method4_11_9`: `DESCRIBE` with item 1 cut and unread and item 2 cut and
   read: at the default refused with `USQ160` at item 2, and after the refusal `SQLDFND` and item 1's buffer and
   `CUR-VNAMEL` are unchanged; at `unguaranteed` both items written; item 1 cut and read at `unguaranteed` with item 2's
@@ -555,15 +630,20 @@ Other places:
   marks the descriptor uncertain (and line 96, which names `cases.rs::errors_of_descriptors_sql_02145_to_02150`) and
   the row which lets only DESCRIBE and DEALLOCATE use it then go; rows `PST-114`, `PST-256` and `PST-257` change as
   under "Tests", and rows `PST-401` to `PST-406` are added.
-- `design/cases/procobol-descriptor-points.tsv`: the rows `PDC-001` to `PDC-034` get their tests and the state `ok`
+- `design/openesql-host-tables.md` (line 383): the sentence "Not touched: `sqlda_put_name_bytes` (USQ030), `ansi_describe`
+  (USQ041), ..." is corrected: this area changes `sqlda_put_name_bytes` (the cut and `USQ160`, `USQ030` retired) and
+  `ansi_describe` (now also `USQ161`); `fetched_into_tables` (USQ089), USQ038, USQ112 and USQ053 still do not change.
+- `design/cases/procobol-descriptor-points.tsv`: the rows `PDC-001` to `PDC-051` get their tests and the state `ok`
   or `refused` with the code.
 
 ## Known limits
 
 - The read flag of `USQ160` is over the control flow of `Block::end` and not a value analysis: a program which reads
   `CUR-VNAMEL` in a statement which can run after the `DESCRIBE` is refused at the default even where a branch in
-  between makes that read impossible at run time. `--unspecified USQ160=unguaranteed` runs it. A subscript which is
-  not a constant counts as every occurrence of its table.
+  between makes that read impossible at run time, and a `DISPLAY WS-N` after `EXEC SQL GET DESCRIPTOR 'd' :WS-N =
+  COUNT` (or `DISPLAY :WS-N` after a PL/SQL block which assigns `:WS-N`) counts, because the bytes of `WS-N` cover
+  `CUR-VNAMEL` and the rule does not follow that the statement wrote them. `--unspecified USQ160=unguaranteed` runs
+  such a program. A subscript which is not a constant counts as every occurrence of its table.
 - Java and compiled programs get the flags from the IR which the lowering built; they do not read COBOL again.
 - A name of more than one byte cut at byte `MAX-VNAMEL` can end inside a character; no page tells another boundary.
   The length table counts only its complete characters.
@@ -581,8 +661,11 @@ Other places:
   places in `sql.rs` and `CobolSql.java` keep their words.
 - `looked_at.rs` keeps `Looks::of` and `settle` for `URR071`; `sqlda_reads` adds a second walk over the same
   accesses (`Looks` per block) and no condition of `URR071` changes.
-- The fields added to `OracleSqlda` are serialized with the IR; `crates/cobaltite-native/src/sql.rs` maps places
-  through `OracleSqlda::map`, which copies both flags, so compiled programs see them; Java reads them in
-  `oracleSqlda`.
-- `design/openesql-host-tables.md` leaves `sqlda_put_name_bytes` and `ansi_describe` to this area; its
-  cases and tests (`USQ-151` to `USQ-155`) do not touch them.
+- The fields added to `OracleSqlda` are serialized with the IR; compiled programs build `Sql<u32>` with `s.map`
+  (crates/cobaltite-llvm/src/emit/sql.rs:72) and `OracleSqlda::map` copies both flags, so compiled programs see
+  them; Java reads them in `oracleSqlda` (crates/cobaltite-java/src/CobolSql.java:1323).
+- `design/openesql-host-tables.md` (line 383) leaves `sqlda_put_name_bytes` and `ansi_describe` to this area (corrected by
+  it, see "Docs which change with the code"); its cases and tests (`USQ-151` to `USQ-155`) do not touch them.
+- The PL/SQL text analysis `gives_at` moves to `cobaltite-runtime::sql` (Parts); `to_database.rs` and
+  `cobaltite-ir/src/looked_at.rs` both call it, so its reading of a block is one place (USQ051 and `USQ160` cannot
+  disagree). `literal_end`, `host_name_end` and `is_plsql_block` move with it; behaviour of USQ051 does not change.
