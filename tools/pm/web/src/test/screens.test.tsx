@@ -1,8 +1,8 @@
 import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, expect, test, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Card } from "../api/types";
 import { rank } from "../board";
 import { deliveriesOf } from "../home";
@@ -14,6 +14,7 @@ let answers: Record<string, unknown>;
 const asked = vi.fn();
 beforeEach(() => {
   asked.mockClear();
+  localStorage.clear();
   answers = { "/api/board": board, "/api/backlog": backlog, "/api/workflow": workflow, "/api/issues/B309": delivery };
   globalThis.fetch = (async (path: string, init?: RequestInit) => {
     asked(init?.method ?? "GET");
@@ -21,6 +22,7 @@ beforeEach(() => {
     return { ok: !!a, status: a ? 200 : 404, json: async () => a ?? { message: "没有 T9999。" } } as Response;
   }) as typeof fetch;
 });
+afterEach(() => vi.restoreAllMocks());
 
 function open(path: string) {
   const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [path] }) });
@@ -148,4 +150,200 @@ test("while the files rule every transition is shown and none can be done", asyn
 test("an unknown issue says so", async () => {
   open("/issue/T9999");
   expect((await screen.findByRole("alert")).textContent).toBe("没有 T9999。");
+});
+
+const MENU_LABELS = ["首页", "待办清单", "Sprint 看板", "时间线", "燃尽图", "燃起图", "新增与完成", "累积流量图", "退回分析", "停留过久", "估算准不准", "负荷与瓶颈", "关键路径", "工作分解", "成本", "测试机", "成员", "知识", "工作流"];
+const frameNode = () => document.querySelector(".frame")!;
+const menuNav = () => screen.getByRole("navigation", { name: "主菜单" });
+const menuLink = (label: string) => within(menuNav()).getByRole("link", { name: label });
+const sideLabels = () => [...document.querySelectorAll<HTMLElement>(".frame > aside .label")].map((s) => s.textContent);
+
+test("the menu folds: the toggle sets folded, keeps the labels in the DOM, stores it and asks nothing", async () => {
+  open("/board");
+  await screen.findByRole("region", { name: "T0001" });
+  const button = screen.getByRole("button", { name: "折叠侧边栏" });
+  expect(button.getAttribute("title")).toBe("折叠侧边栏");
+  expect(button.getAttribute("aria-expanded")).toBe("true");
+  const n = asked.mock.calls.length;
+  fireEvent.click(button);
+  expect(frameNode().className).toBe("frame folded");
+  expect(localStorage.getItem("pm.menu")).toBe("folded");
+  expect(sideLabels()).toEqual(["Cobaltite", ...MENU_LABELS.slice(0, 4), "报表", ...MENU_LABELS.slice(4)]);
+  const folded = screen.getByRole("button", { name: "展开侧边栏" });
+  expect(folded.getAttribute("title")).toBe("展开侧边栏");
+  expect(folded.getAttribute("aria-expanded")).toBe("false");
+  expect(folded).toBe(button);
+  expect(asked.mock.calls.length).toBe(n);
+});
+
+test("the menu unfolds: open removes folded, stores open and clears the titles of links, group and brand", async () => {
+  localStorage.setItem("pm.menu", "folded");
+  open("/board");
+  await screen.findByRole("region", { name: "T0001" });
+  expect(frameNode().className).toBe("frame folded");
+  const n = asked.mock.calls.length;
+  const button = screen.getByRole("button", { name: "展开侧边栏" });
+  fireEvent.click(button);
+  expect(frameNode().className).toBe("frame");
+  expect(localStorage.getItem("pm.menu")).toBe("open");
+  const openButton = screen.getByRole("button", { name: "折叠侧边栏" });
+  expect(openButton.getAttribute("title")).toBe("折叠侧边栏");
+  expect(openButton.getAttribute("aria-expanded")).toBe("true");
+  expect(document.querySelectorAll("#main-menu a[title], #main-menu .group[title], .frame > aside .brand[title]")).toHaveLength(0);
+  expect(asked.mock.calls.length).toBe(n);
+});
+
+test("the folded choice holds across views", async () => {
+  const router = open("/board");
+  await screen.findByRole("region", { name: "T0001" });
+  fireEvent.click(screen.getByRole("button", { name: "折叠侧边栏" }));
+  fireEvent.click(menuLink("待办清单"));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/backlog"));
+  expect(frameNode().className).toBe("frame folded");
+  expect(menuLink("待办清单").className).toContain("on");
+  fireEvent.click(menuLink("Sprint 看板"));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/board"));
+  expect(frameNode().className).toBe("frame folded");
+  expect(menuLink("Sprint 看板").className).toContain("on");
+  expect(localStorage.getItem("pm.menu")).toBe("folded");
+});
+
+test("a fresh mount starts from the stored value: folded or open", async () => {
+  localStorage.setItem("pm.menu", "folded");
+  open("/board");
+  await screen.findByRole("link", { name: "Cobaltite" });
+  expect(frameNode().className).toBe("frame folded");
+  cleanup();
+  localStorage.setItem("pm.menu", "open");
+  open("/board");
+  await screen.findByRole("link", { name: "Cobaltite" });
+  expect(frameNode().className).toBe("frame");
+});
+
+test("without a key, with another value or with storage which throws the menu starts open; a failed write still flips it", async () => {
+  open("/board");
+  await screen.findByRole("region", { name: "T0001" });
+  expect(frameNode().className).toBe("frame");
+  cleanup();
+
+  localStorage.setItem("pm.menu", "x");
+  open("/board");
+  await screen.findByRole("region", { name: "T0001" });
+  expect(frameNode().className).toBe("frame");
+  cleanup();
+  localStorage.clear();
+
+  const get = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+    throw new Error("blocked");
+  });
+  open("/board");
+  await screen.findByRole("region", { name: "T0001" });
+  expect(frameNode().className).toBe("frame");
+  fireEvent.click(screen.getByRole("button", { name: "折叠侧边栏" }));
+  expect(frameNode().className).toBe("frame folded");
+  get.mockRestore();
+  cleanup();
+  localStorage.clear();
+
+  const set = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new Error("full");
+  });
+  open("/board");
+  await screen.findByRole("region", { name: "T0001" });
+  fireEvent.click(screen.getByRole("button", { name: "折叠侧边栏" }));
+  expect(frameNode().className).toBe("frame folded");
+  expect(localStorage.getItem("pm.menu")).toBeNull();
+  set.mockRestore();
+});
+
+test("the toggle is a button for the main menu; folded, every label stays as DOM text in its span and every icon is aria-hidden", async () => {
+  open("/board");
+  await screen.findByRole("region", { name: "T0001" });
+  const nav = menuNav();
+  expect(nav.id).toBe("main-menu");
+  const button = screen.getByRole("button", { name: "折叠侧边栏" });
+  expect(button.getAttribute("aria-controls")).toBe("main-menu");
+  expect(document.getElementById(button.getAttribute("aria-controls")!)).toBe(nav);
+  expect(button.getAttribute("aria-expanded")).toBe("true");
+  fireEvent.click(button);
+  expect(button.getAttribute("aria-expanded")).toBe("false");
+  const links = within(nav).getAllByRole("link");
+  expect(links.map((a) => a.textContent)).toEqual(MENU_LABELS);
+  for (const [i, a] of links.entries()) expect(a.querySelector(".label")?.textContent).toBe(MENU_LABELS[i]);
+  expect(within(nav).queryByRole("link", { name: "报表" })).toBeNull();
+  const group = nav.querySelector(".group")!;
+  expect(group.tagName).toBe("SPAN");
+  expect(group.querySelector(".label")?.textContent).toBe("报表");
+  expect(group.querySelector("a, button")).toBeNull();
+  for (const svg of document.querySelectorAll(".frame > aside svg.icon")) expect(svg.getAttribute("aria-hidden")).toBe("true");
+  fireEvent.click(button);
+  expect(button.getAttribute("aria-expanded")).toBe("true");
+});
+
+test("folded every link and the 报表 group carries its label as title; open none does", async () => {
+  open("/board");
+  await screen.findByRole("region", { name: "T0001" });
+  for (const label of MENU_LABELS) expect(menuLink(label).getAttribute("title")).toBeNull();
+  expect(menuNav().querySelector(".group")?.getAttribute("title")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "折叠侧边栏" }));
+  for (const label of MENU_LABELS) expect(menuLink(label).getAttribute("title")).toBe(label);
+  expect(menuNav().querySelector(".group")?.getAttribute("title")).toBe("报表");
+  fireEvent.click(screen.getByRole("button", { name: "展开侧边栏" }));
+  for (const label of MENU_LABELS) expect(menuLink(label).getAttribute("title")).toBeNull();
+  expect(menuNav().querySelector(".group")?.getAttribute("title")).toBeNull();
+  expect(document.querySelector(".frame > aside .brand")?.getAttribute("title")).toBeNull();
+});
+
+test("folding and unfolding asks the server nothing", async () => {
+  open("/board");
+  await screen.findByRole("region", { name: "T0001" });
+  await waitFor(() => expect(asked.mock.calls.length).toBeGreaterThan(0));
+  await new Promise((r) => setTimeout(r, 20));
+  const n = asked.mock.calls.length;
+  const toggle = document.querySelector<HTMLButtonElement>(".menu-toggle")!;
+  fireEvent.click(toggle);
+  fireEvent.click(toggle);
+  expect(asked.mock.calls.length).toBe(n);
+});
+
+test("the 报表 group is a heading span, its label in a span in the DOM, its title only folded", async () => {
+  open("/board");
+  await screen.findByRole("region", { name: "T0001" });
+  const group = menuNav().querySelector(".group")!;
+  expect(group.tagName).toBe("SPAN");
+  expect(group.className).toBe("group");
+  expect(group.textContent).toBe("报表");
+  expect(group.querySelector(".label")?.textContent).toBe("报表");
+  expect(group.getAttribute("title")).toBeNull();
+  expect(group.getAttribute("tabindex")).toBeNull();
+  expect(group.querySelector("svg.icon")?.getAttribute("aria-hidden")).toBe("true");
+  expect(within(menuNav()).queryByRole("link", { name: "报表" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "折叠侧边栏" }));
+  expect(group.getAttribute("title")).toBe("报表");
+  expect(group.querySelector(".label")?.textContent).toBe("报表");
+  expect(group.querySelector("svg.icon")?.getAttribute("aria-hidden")).toBe("true");
+});
+
+test("the brand is a link home with the mark out of its name and its title only folded; the toggle is in the side head with it", async () => {
+  const router = open("/board");
+  await screen.findByRole("region", { name: "T0001" });
+  const brand = screen.getByRole("link", { name: "Cobaltite" });
+  expect(brand.getAttribute("href")).toBe("/home");
+  expect(brand.getAttribute("title")).toBeNull();
+  expect(brand.querySelector("i")?.getAttribute("aria-hidden")).toBe("true");
+  expect(brand.querySelector(".label")?.textContent).toBe("Cobaltite");
+  const head = document.querySelector(".frame > aside .side-head")!;
+  expect(head.contains(brand)).toBe(true);
+  expect(head.contains(screen.getByRole("button", { name: "折叠侧边栏" }))).toBe(true);
+  fireEvent.click(brand);
+  await waitFor(() => expect(router.state.location.pathname).toBe("/home"));
+  expect(await screen.findByRole("heading", { name: "首页" })).toBeTruthy();
+  fireEvent.click(menuLink("Sprint 看板"));
+  await screen.findByRole("region", { name: "T0001" });
+  fireEvent.click(screen.getByRole("button", { name: "折叠侧边栏" }));
+  expect(screen.getByRole("link", { name: "Cobaltite" }).getAttribute("title")).toBe("Cobaltite");
+  expect(brand.querySelector(".label")?.textContent).toBe("Cobaltite");
+  fireEvent.click(brand);
+  await waitFor(() => expect(router.state.location.pathname).toBe("/home"));
+  expect(await screen.findByRole("heading", { name: "首页" })).toBeTruthy();
 });
