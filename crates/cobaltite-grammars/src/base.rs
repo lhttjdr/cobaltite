@@ -305,9 +305,21 @@ fn is_level_number(text: &str) -> bool {
         return false;
     }
     match text.parse::<i32>() {
-        Ok(v) => (v > 0 && v <= 49) || v == 77 || v == 78,
+        Ok(v) => (v > 0 && v <= 49) || v == 77,
         Err(_) => false,
     }
+}
+
+/// Whether a level-number or a level 78 ends at a separator: the token after it is no word part.
+/// A level-number is a character-string too, so in 05E, 05-A, 05_A, 78TH, 78-80 or 78E a word part
+/// goes on right after the digits and the whole is one character-string, neither a level-number nor
+/// a level 78. ISO 1989:1985 4.2.1 (p. IV-4); [MF] Character-strings HRLHLHCLANU905, Separators
+/// HRLHLHCLANU904; cobc 3.2 takes 05E for a word.
+fn ends_at_a_separator(parse: &mut Parse<'_>) -> bool {
+    !matches!(
+        parse.peek(),
+        Some(Data::Token(next)) if next.has_tag(Tag::PROGRAM_TEXT_AREA) && is_cobol_word_part(&next)
+    )
 }
 
 const END_OF_COMMENT_ENTRY_MARKERS: &[&str] = &[
@@ -462,15 +474,23 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
         "levelNumber",
         native("levelNumber", |parse, g| {
             parse.skip_all(g);
-            // A level-number is a character-string too, so a separator ends it: in 05E, 05-A or
-            // 05_A a word goes on right after the digits, and the whole is one character-string,
-            // which is no level-number. ISO 1989:1985 4.2.1 (p. IV-4); [MF] Character-strings
-            // HRLHLHCLANU905, Separators HRLHLHCLANU904; cobc 3.2 takes 05E for a word.
             match parse.forward() {
-                Some(Data::Token(t)) if t.has_tag(Tag::NUMBER) && is_level_number(t.text()) => !matches!(
-                    parse.peek(),
-                    Some(Data::Token(next)) if next.has_tag(Tag::PROGRAM_TEXT_AREA) && is_cobol_word_part(&next)
-                ),
+                Some(Data::Token(t)) if t.has_tag(Tag::NUMBER) && is_level_number(t.text()) => ends_at_a_separator(parse),
+                _ => false,
+            }
+        }),
+    );
+    // A level 78 constant begins a level-78 entry, and 78 is no levelNumber (is_level_number takes
+    // 01 to 49 and 77): design/program-structure.md, "A number is no item because it is a level
+    // number"; STR-413. It ends at a separator as a level-number does, so 78TH, 78-80 and 78E are
+    // each one character-string and none is a level 78.
+    b.simple_rule(
+        g,
+        "level78",
+        native("level78", |parse, g| {
+            parse.skip_all(g);
+            match parse.forward() {
+                Some(Data::Token(t)) if t.has_tag(Tag::NUMBER) && t.text() == "78" => ends_at_a_separator(parse),
                 _ => false,
             }
         }),
@@ -567,7 +587,7 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
             let behind = parse.peek();
             parse.rewind();
             let is_word = |d: &Data| d.as_token().is_some_and(|t| t.has_tag(Tag::PROGRAM_TEXT_AREA) && is_cobol_word_part(t));
-            number.is_some_and(|t| t.has_tag(Tag::NUMBER) && is_level_number(t.text()) && !matches!(t.text(), "1" | "01" | "77" | "78")) && !behind.is_some_and(|d| is_word(&d))
+            number.is_some_and(|t| t.has_tag(Tag::NUMBER) && is_level_number(t.text()) && !matches!(t.text(), "1" | "01" | "77")) && !behind.is_some_and(|d| is_word(&d))
         }),
     );
     // A comment entry after the program name (HRLHLHPDFX02 of Enterprise Developer 11.0): to the
