@@ -2,12 +2,12 @@
 id: T1404
 title: "Micro Focus 9.0: new reserved words as names, and ASSIGN TO a word declared nowhere"
 short: "Micro Focus 9.0：新保留字当名字用、ASSIGN 到未声明的词时，提示要说清楚"
-state: planned
-updated: 2027-01-01 07:02
+state: running
+updated: 2027-01-01 13:26
 priority: high
 size: S
 estimate_h: 5
-owner: -
+owner: task-investigator
 depends: [T1402]
 after: []
 claims: []

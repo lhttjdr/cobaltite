@@ -21,8 +21,10 @@ phases: [study, design, code, unit]
 - Done: one rule for every statement which gives a value to a host variable, by the pages named there; guide in three languages; tests in three ways.
 
 ## Log
+- 2027-01-01 13:26 task-investigator: started (study); read T1398 brief, studies/T1379.md, design/openesql-null.md of T1379 and T1379-guide.md.
 
 ## Time
+- 2027-01-01 13:26 → (open) task-investigator
 
 ## Result
 
