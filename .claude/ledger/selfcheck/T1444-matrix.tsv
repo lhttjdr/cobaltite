@@ -198,37 +198,43 @@ decide asker human no delivery mirror mode	core+api	API	ask_open_human_asked	iss
 decide asker pm delivery mirror mode	core+api	API	ask_open_pm_asked	issue:open	human	mirror	none	423	PC12, PC35
 ask by member waits mirror mode	core+api	API	none	issue:open	member	mirror	none	423	PC12, PC34
 ask by human passed mirror mode	core+api	API	none	issue:open	human	mirror	none	423	PC12, PC34
-read channel latest	core+api	API	message	issue:open	human	service	none	ok:200	PC18, PC54
-read channel up_to	core+api	API	message	issue:open	member	service	none	ok:200	PC18, PC54
-read channel clamps	core+api	API	message	issue:open	member	service	none	ok:200:clamped	PC18, PC54
-read channel muted	core+api	API	message	issue:open	human	service	none	ok:200:muted	PC18, PC54
-read thread follow	core+api	API	message_reply	issue:open	member	service	none	ok:200	PC18, PC54
-read thread unfollow	core+api	API	message_reply	issue:open	member	service	none	ok:200	PC18, PC54
-read all	core+api	API	message	issue:open	member	service	none	ok:200:all	PC18, PC54
-read keys top-level	core+api	API	message	issue:open	member	service	none	ok:200:key	PC18, PC54
-read keys reply	core+api	API	message_reply	issue:open	member	service	none	ok:200:key	PC18, PC54
-read keys top-level entry	core+api	API	comment	issue:open	member	service	none	ok:200:key	PC18, PC54
-read keys reply entry	core+api	API	comment_reply	issue:open	member	service	none	ok:200:key	PC18, PC54
-read keys unplaced	core+api	API	sendmessage_unplaced	issue:open	member	service	none	400	PC18, PC54
-read keys group entry	core+api	API	comment	group:open	member	service	none	400	PC18, PC54
-read keys with channel	core+api	API	message	issue:open	member	service	none	400	PC18, PC54
-read keys empty	core+api	API	message	issue:open	member	service	none	400	PC18, PC54
-read keys unknown	core+api	API	message	issue:open	member	service	none	404	PC18, PC54
-read keys other's direct	core+api	API	message	direct:member_member	member_other	service	none	403	PC18, PC54
-read keys top-level mirror mode	core+api	API	message	issue:open	member	mirror	none	423	PC12, PC54
-read keys reply mirror mode	core+api	API	message_reply	issue:open	member	mirror	none	423	PC12, PC54
-read thread mirror mode	core+api	API	message_reply	issue:open	member	mirror	none	423	PC12, PC54
-read all mirror mode	core+api	API	message	issue:open	member	mirror	none	423	PC12, PC54
-read thread entry root	core+api	API	comment_reply	issue:open	member	service	none	ok:200	PC18, PC54
-read channel other's direct	core+api	API	message	direct:member_member	member_other	service	none	403	PC18, PC54
-read direct participant	core+api	API	message	direct:member_member	member	service	none	ok:200	PC18, PC54
-read thread withdrawn root	core+api	API	message_withdrawn	issue:open	member	service	none	ok:200	PC18, PC54
-read channel mirror mode	core+api	API	message	issue:open	human	mirror	none	423	PC12, PC54
-read channel and thread	core+api	API	message	issue:open	human	service	none	400	PC18, PC54
-read following with channel	core+api	API	message	issue:open	human	service	none	400	PC18, PC54
-read up_to with thread	core+api	API	message	issue:open	human	service	none	400	PC18, PC54
-read muted with neither	core+api	API	message	issue:open	human	service	none	400	PC18, PC54
-read thread unplaced root	core+api	API	sendmessage_unplaced	issue:open	human	service	none	400	PC18, PC54
+read channel latest	core+api	API	message	issue:open	human	service	none	ok:200	PC18
+read channel up_to	core+api	API	message	issue:open	member	service	none	ok:200	PC18
+read channel clamps	core+api	API	message	issue:open	member	service	none	ok:200:clamped	PC18
+read channel muted	core+api	API	message	issue:open	human	service	none	ok:200:muted	PC18
+read thread follow	core+api	API	message_reply	issue:open	member	service	none	ok:200	PC18
+read thread unfollow	core+api	API	message_reply	issue:open	member	service	none	ok:200	PC18
+read all	core+api	API	message	issue:open	member	service	none	ok:200:all	PC18
+read keys top-level	core+api	API	message	issue:open	member	service	none	ok:200:key	PC18
+read keys reply	core+api	API	message_reply	issue:open	member	service	none	ok:200:key	PC18
+read keys top-level entry	core+api	API	comment	issue:open	member	service	none	ok:200:key	PC18
+read keys reply entry	core+api	API	comment_reply	issue:open	member	service	none	ok:200:key	PC18
+read keys unplaced	core+api	API	sendmessage_unplaced	issue:open	member	service	none	400	PC18
+read keys group entry	core+api	API	comment	group:open	member	service	none	400	PC18
+read keys with channel	core+api	API	message	issue:open	member	service	none	400	PC18
+read keys empty	core+api	API	message	issue:open	member	service	none	400	PC18
+read keys unknown	core+api	API	message	issue:open	member	service	none	404	PC18
+read keys other's direct	core+api	API	message	direct:member_member	member_other	service	none	403	PC18
+read keys top-level mirror mode	core+api	API	message	issue:open	member	mirror	none	423	PC12
+read keys reply mirror mode	core+api	API	message_reply	issue:open	member	mirror	none	423	PC12
+read thread mirror mode	core+api	API	message_reply	issue:open	member	mirror	none	423	PC12
+read all mirror mode	core+api	API	message	issue:open	member	mirror	none	423	PC12
+read thread entry root	core+api	API	comment_reply	issue:open	member	service	none	ok:200	PC18
+read channel other's direct	core+api	API	message	direct:member_member	member_other	service	none	403	PC18
+read direct participant	core+api	API	message	direct:member_member	member	service	none	ok:200	PC18
+read thread withdrawn root	core+api	API	message_withdrawn	issue:open	member	service	none	ok:200	PC18
+read channel mirror mode	core+api	API	message	issue:open	human	mirror	none	423	PC12
+read channel and thread	core+api	API	message	issue:open	human	service	none	400	PC18
+read following with channel	core+api	API	message	issue:open	human	service	none	400	PC18
+read up_to with thread	core+api	API	message	issue:open	human	service	none	400	PC18
+read muted with neither	core+api	API	message	issue:open	human	service	none	400	PC18
+read thread unplaced root	core+api	API	sendmessage_unplaced	issue:open	human	service	none	400	PC18
+read thread group entry	core+api	API	comment	group:open	human	service	none	400	PC18
+read following no dest	core+api	API	message	issue:open	human	service	none	400	PC18
+read up_to_chat no dest	core+api	API	message	issue:open	human	service	none	400	PC18
+read up_to_entry no dest	core+api	API	message	issue:open	human	service	none	400	PC18
+read channel masked ack	core+api	API	sendmessage_secret	issue:open	pm	service	none	ok:200:masked_ack	PC11, PC18
+read keys masked ack	core+api	API	sendmessage_secret	issue:open	pm	service	none	ok:200:masked_ack	PC11, PC18
 unread counted kinds	core+api+web	API	message	issue:open	human	service	none	ok:200	PC4, PC18, PC54
 unread thread follower	core+api+web	API	message	issue:open	member	service	none	ok:200	PC4, PC18, PC54
 unread thread non-follower	core+api+web	API	message	issue:open	member_other	service	none	ok:200:0	PC4, PC18, PC54
@@ -258,6 +264,7 @@ GET thread	core+api	API	message_reply	issue:open	human	service	none	ok:200	PC5, 
 GET thread	core+api	API	message_reply	issue:open	human	mirror	none	ok:200	PC12
 GET thread	core+api	API	message_unknown	issue:open	human	service	none	404	PC5
 GET thread	core+api	API	sendmessage_unplaced	issue:open	human	service	none	400	PC5
+GET thread	core+api	API	comment_group	group:open	human	service	none	400	PC5
 GET thread	core+api	API	message_withdrawn	issue:open	human	service	none	ok:200	PC5
 GET unplaced	core+api	API	sendmessage_unplaced	all	pm	service	none	ok:200	PC29, PC46
 GET unplaced	core+api	API	sendmessage_unplaced	all	pm	mirror	none	ok:200	PC12
@@ -354,6 +361,7 @@ CHAT bad file	core+wake	CLI	sendmessage	delivery	pm	service	none	ok:line	PC37, P
 CHAT retired not woken	core+wake	CLI	sendmessage	delivery	pm	service	none	ok:no_line	PC37, PC43
 pm wake kinds order	core+wake	CLI	sendmessage	delivery	pm	service	none	ok:KINDS	PC43
 CHAT masked unplaced via move	core+wake	CLI	sendmessage_unplaced_secret	delivery	pm	service	none	ok:line_gone_after_move	PC11, PC37, PC43
+CHAT masked unplaced via move cursor ahead	core+wake	CLI	sendmessage_unplaced_secret_cursor_ahead	delivery	pm	service	none	ok:line_then_gone_ahead	PC11, PC37, PC43
 manual fallback deliver by hand	core+cli	CLI	delivery_pending	delivery	pm	service	none	ok:200	PC43
 mentions::scan @lin-zhou	core	API	message:strict	issue:open	member	service	none	ok:user:lin-zhou	PC19, PC24, PC65
 mentions::scan @林舟	core	API	message:strict	issue:open	member	service	none	ok:user:lin-zhou	PC19, PC24, PC65

@@ -191,11 +191,17 @@ for what, chan, actor, msg, out in [
     ("read up_to with thread", "issue:open", "human", "message", "400"),
     ("read muted with neither", "issue:open", "human", "message", "400"),
     ("read thread unplaced root", "issue:open", "human", "sendmessage_unplaced", "400"),
+    ("read thread group entry", "group:open", "human", "comment", "400"),
+    ("read following no dest", "issue:open", "human", "message", "400"),
+    ("read up_to_chat no dest", "issue:open", "human", "message", "400"),
+    ("read up_to_entry no dest", "issue:open", "human", "message", "400"),
+    ("read channel masked ack", "issue:open", "pm", "sendmessage_secret", "ok:200:masked_ack"),
+    ("read keys masked ack", "issue:open", "pm", "sendmessage_secret", "ok:200:masked_ack"),
 ]:
     mode = "mirror" if "mirror mode" in what else "service"
     out = "ok:200" if out == "200? no" else out
-    pc = "PC18" if what.startswith("read") else "PC6"
-    add(what, "core+api", "API", msg, chan, actor, mode, "none", out, "PC18, PC54" if mode == "service" else "PC12, PC54")
+    pcs = "PC12" if mode == "mirror" else ("PC11, PC18" if "masked" in what else "PC18")
+    add(what, "core+api", "API", msg, chan, actor, mode, "none", out, pcs)
 for sub, chan, actor, out in [
     ("unread counted kinds", "issue:open", "human", "ok:200"),
     ("unread thread follower", "issue:open", "member", "ok:200"),
@@ -228,6 +234,7 @@ add("GET thread", "core+api", "API", "message_reply", "issue:open", "human", "se
 add("GET thread", "core+api", "API", "message_reply", "issue:open", "human", "mirror", "none", "ok:200", "PC12")
 add("GET thread", "core+api", "API", "message_unknown", "issue:open", "human", "service", "none", "404", "PC5")
 add("GET thread", "core+api", "API", "sendmessage_unplaced", "issue:open", "human", "service", "none", "400", "PC5")
+add("GET thread", "core+api", "API", "comment_group", "group:open", "human", "service", "none", "400", "PC5")
 add("GET thread", "core+api", "API", "message_withdrawn", "issue:open", "human", "service", "none", "ok:200", "PC5")
 add("GET unplaced", "core+api", "API", "sendmessage_unplaced", "all", "pm", "service", "none", "ok:200", "PC29, PC46")
 add("GET unplaced", "core+api", "API", "sendmessage_unplaced", "all", "pm", "mirror", "none", "ok:200", "PC12")
@@ -302,6 +309,7 @@ for sub, out in [("CHAT for member no run", "ok:line"), ("CHAT for member open r
     add(sub, "core+wake", "CLI", "delivery_pending" if "delivered" in sub or "former" in sub else "sendmessage", "delivery", "pm", "service", "none", out, "PC37, PC43")
 add("pm wake kinds order", "core+wake", "CLI", "sendmessage", "delivery", "pm", "service", "none", "ok:KINDS", "PC43")
 add("CHAT masked unplaced via move", "core+wake", "CLI", "sendmessage_unplaced_secret", "delivery", "pm", "service", "none", "ok:line_gone_after_move", "PC11, PC37, PC43")
+add("CHAT masked unplaced via move cursor ahead", "core+wake", "CLI", "sendmessage_unplaced_secret_cursor_ahead", "delivery", "pm", "service", "none", "ok:line_then_gone_ahead", "PC11, PC37, PC43")
 add("manual fallback deliver by hand", "core+cli", "CLI", "delivery_pending", "delivery", "pm", "service", "none", "ok:200", "PC43")
 
 # H. mentions scanner and rows

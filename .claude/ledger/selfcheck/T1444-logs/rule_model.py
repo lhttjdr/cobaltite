@@ -220,7 +220,9 @@ def read_outcome(r):
              "read keys top-level entry": "ok:200:key", "read keys reply entry": "ok:200:key",
              "read keys unplaced": "400", "read keys group entry": "400", "read keys with channel": "400",
              "read keys empty": "400", "read keys unknown": "404", "read keys other's direct": "403",
-             "read thread entry root": "ok:200"}
+             "read thread entry root": "ok:200", "read thread group entry": "400",
+             "read following no dest": "400", "read up_to_chat no dest": "400", "read up_to_entry no dest": "400",
+             "read channel masked ack": "ok:200:masked_ack", "read keys masked ack": "ok:200:masked_ack"}
         return t.get(what)
     if what.startswith("unread "):
         t = {"unread counted kinds": "ok:200", "unread thread follower": "ok:200",
@@ -276,6 +278,8 @@ def delivery_outcome(r):
         return t2[what[len("user word heard "):]]
     if what == "CHAT masked unplaced via move":
         return "ok:line_gone_after_move"
+    if what == "CHAT masked unplaced via move cursor ahead":
+        return "ok:line_then_gone_ahead"
     if what.startswith("CHAT"):
         return "ok:no_line" if what == "CHAT retired not woken" else "ok:line"
     if what.startswith("mirror sender "):
@@ -352,6 +356,7 @@ def derive(r):
     if what == "GET thread":
         if msg == "message_unknown": return "404"
         if msg == "sendmessage_unplaced": return "400"
+        if msg == "comment_group": return "400"
         return "ok:200"
     if what == "GET unplaced":
         return "ok:200" if actor in ("pm", "conductor") else "403"
@@ -811,7 +816,7 @@ bcheck("PC18 PC44", "B27 read by keys: forward only, top/entry/reply/entry_reply
        and (r6, r7, r8, r9) == ("400", "400", "403", "404")
        and all(x in D16 for x in ("{key} is not in a channel: pm chat move {key} <channel> first.",
                                   "Give keys, or a channel or a thread, not both.",
-                                  "the root `e<r>`'s row gets `last_entry`",
+                                  "`last_entry = 0`, `following = 0`) gets `last_entry`",
                                   "The answer's `marked` is the reader's `unread_total` before minus after")),
        "m77 moves last_chat 70->77; m70 leaves 77; e5120 moves last_entry; m80 thread last_chat 80; e5125 thread last_entry 5125; refusals 400/400/403/404")
 bcheck("PC18 PC44", "B27 marked = unread_total before - after (never negative)",
@@ -829,6 +834,85 @@ i_takeover = next(i for i, l in enumerate(pre16) if l.startswith("| `TAKEOVER` |
 check("B29 6.1 CHAT line after ANSWER, MENTION and before TAKEOVER; DESIGN says after ANSWER, MENTION",
       i_answer < i_chat < i_takeover and "one line after `ANSWER`, `MENTION`" in D16 and "one line by `RESUME`" not in D16,
       f"6.1 lines {i_answer+1} < {i_chat+1} < {i_takeover+1}")
+# B30 masked mirror announcement state x cursor x operation
+def masked_line(mirrors, ack):
+    return [m["n"] for m in mirrors if m["channel"] and m["hidden"] > 0 and m["n"] not in ack]
+def key_read(n, channel, cursor, ack, hidden):
+    cursor = max(cursor, n)
+    if hidden > 0: ack = set(ack) | {n}
+    return cursor, ack
+def channel_read(cursor, mirrors, hidden, ack, read_to, is_pm):
+    cursor = max(cursor, read_to)
+    if is_pm:
+        ack = set(ack) | {m["n"] for m in mirrors if m["channel"] and m["hidden"] > 0 and m["n"] <= cursor}
+    return cursor, ack
+m100 = {"n": 100, "channel": False, "hidden": 1}
+m101 = {"n": 101, "channel": True, "hidden": 1}
+m102 = {"n": 102, "channel": True, "hidden": 0}
+# normal: placed at intake, cursor 0
+ack = set(); line = masked_line([m101], ack)
+c, ack = key_read(101, True, 0, ack, 1)
+ack_normal = set(ack)
+ck, ack2 = channel_read(0, [m101], 1, set(), 101, True)  # PM channel read up to it
+chk, ack3 = channel_read(0, [m101], 1, set(), 101, False)  # human channel read does not ack
+# cursor-ahead order: m100 spooled, PM reads channel to 110 (m100 unplaced so not acked), move m100, masked line, key read
+ack = set()
+c1, ack = channel_read(0, [m100], 1, ack, 110, True)
+assert masked_line([m100], ack) == []
+m100 = {"n": 100, "channel": True, "hidden": 1}  # pm chat move
+line_after_move = masked_line([m100], ack)
+c2, ack_after = key_read(100, True, c1, ack, 1)
+line_after_read = masked_line([m100], ack_after)
+bcheck("PC11 PC37", "B30 masked line by masked_ack whatever the PM cursor: placed, unplaced, cursor-ahead order, channel read acks, human read does not",
+       line == [101] and ack_normal == {101} and masked_line([m101], ack_normal) == [] and c == 101
+       and ck == 101 and ack2 == {101} and chk == 101 and ack3 == set()
+       and c1 == 110 and ack == set() and line_after_move == [100] and c2 == 110 and ack_after == {100} and line_after_read == []
+       and "masked_ack IS NULL" in D16 and "whatever the PM's cursor" in D16,
+       "m101 placed: line [101], read clears; m100 spooled, PM reads to 110, moved: line [100], pm chat read m100 acks, cursor stays 110")
+# B31 ReadChat forms
+def read_form(body):
+    hasf = lambda k: k in body and body[k] is not None
+    if hasf("keys"):
+        if not body["keys"]: return "400 No key is named."
+        if any(hasf(k) for k in ("channel", "thread", "following", "up_to_chat", "up_to_entry", "muted")):
+            return "400 Give keys, or a channel or a thread, not both."
+        return "ok"
+    if hasf("channel") and hasf("thread"): return "400 Give a channel or a thread, not both."
+    if hasf("channel"):
+        if hasf("following"): return "400 Following is of a thread."
+        return "ok"
+    if hasf("thread"):
+        if any(hasf(k) for k in ("up_to_chat", "up_to_entry", "muted")): return "400 A thread read knows only following."
+        return "ok"
+    if hasf("following"): return "400 Following is of a thread."
+    if hasf("up_to_chat"): return "400 Up to chat needs a channel."
+    if hasf("up_to_entry"): return "400 Up to entry needs a channel."
+    if hasf("muted"): return "400 Muting needs a channel."
+    return "ok"
+bcheck("PC18", "B31 ReadChat four forms: channel, thread, keys, all; no-destination following/up_to_chat/up_to_entry/muted refused in order with their words; valid forms ok",
+       read_form({}) == "ok" and read_form({"channel": "issue:T1444", "up_to_chat": 5, "up_to_entry": 3}) == "ok"
+       and read_form({"thread": "m77", "following": True}) == "ok" and read_form({"keys": ["m77"]}) == "ok"
+       and read_form({"keys": []}) == "400 No key is named." and read_form({"keys": ["m77"], "channel": "issue:T1444"}) == "400 Give keys, or a channel or a thread, not both."
+       and read_form({"channel": "issue:T1444", "thread": "m77"}) == "400 Give a channel or a thread, not both."
+       and read_form({"channel": "issue:T1444", "following": True}) == "400 Following is of a thread."
+       and read_form({"thread": "m77", "up_to_chat": 5}) == "400 A thread read knows only following."
+       and read_form({"following": True}) == "400 Following is of a thread."
+       and read_form({"up_to_chat": 5}) == "400 Up to chat needs a channel."
+       and read_form({"up_to_entry": 5}) == "400 Up to entry needs a channel."
+       and read_form({"muted": True}) == "400 Muting needs a channel."
+       and all(x in D16 for x in ("Following is of a thread.", "Up to chat needs a channel.", "Up to entry needs a channel.", "Muting needs a channel.")),
+       "all form refuses following/up_to_chat/up_to_entry/muted alone; channel/thread/keys forms ok")
+# B32 unplaced message root and group/page entry root in thread operations
+def thread_op(root, op):
+    if root == "unplaced_m": return "400 {key} is not in a channel: pm chat move {key} <channel> first."
+    if root == "group_e": return "400 {key} is not in a channel."
+    return "200"
+bcheck("PC5 PC18", "B32 unplaced message root and group/page entry root on reply, read thread and GET messages/<key>: 400 with move remedy / 400 not in a channel",
+       all(thread_op("unplaced_m", op) == "400 {key} is not in a channel: pm chat move {key} <channel> first." for op in ("reply", "read_thread", "get_thread"))
+       and all(thread_op("group_e", op) == "400 {key} is not in a channel." for op in ("reply", "read_thread", "get_thread"))
+       and thread_op("placed_m", "reply") == "200" and thread_op("placed_e", "read_thread") == "200"
+       and "{key} is not in a channel: pm chat move {key} <channel> first." in D16 and "{key} is not in a channel.`" in D16,
+       "reply/read {thread}/GET messages/<key> of m with channel NULL give the move remedy; entry of group/page gives not in a channel; placed roots ok")
 check("S31 read by keys in ReadChat, 16.2, prepare, apply and CLI; unplaced key refusal and marked",
       has(D16, "keys?: [String]") and has(D16, "Give keys, or a channel or a thread, not both.")
       and has(D16, "{key} is not in a channel: pm chat move {key} <channel> first.")
@@ -844,10 +928,36 @@ check("S34 human reply to a member's thread root gets reply; PM root user at onc
       has(D16, "A reply in a thread of a non-direct channel, by the human, a member or the PM")
       and has(D16, "When the human's reply answers the PM's own root there is no `reply` row")
       and has(D16, "A reply in a direct channel makes no `reply` row"))
-check("S35 masked wake line counts a mirror in a channel only; unplaced counted by CHAT-UNPLACED and moved first",
-      has(D16, "in a channel (`channel IS NOT NULL`) that the PM has not yet read")
+check("S35 masked wake line counts a mirror in a channel by masked_ack, whatever the PM cursor; unplaced counted by CHAT-UNPLACED and moved first",
+      has(D16, "masked_ack IS NULL")
+      and has(D16, "whatever the PM's cursor")
       and has(D16, "An unplaced masked mirror is counted here too")
-      and has(D16, "An unplaced masked mirror is moved by `CHAT-UNPLACED`'s remedy first"))
+      and has(D16, "An unplaced masked mirror is moved by `CHAT-UNPLACED`'s remedy first")
+      and has(D16, "masked_ack INTEGER"))
+check("S37 masked_ack mark in schema, 16.2 Reading, 16.10 apply, 16.11 line; move fence corrected; no stale fence or null last_entry claim",
+      has(D16, "`masked_ack = now`")
+      and has(D16, "The mirror's number is the global number given at hook intake")
+      and has(D16, "an existing row keeps its `first_chat`")
+      and "after the target's fence" not in D16 and "moved mirror is after it" not in D16
+      and "null on a thread of a message" not in D16 and "the PM's channel cursor is below its number" not in D16)
+check("S38 unplaced message root and group/page entry root refused in prepare for PostMessage thread, read thread, messages/<key>; 16.2 threads says it",
+      has(D16, "`m<n>` with `channel IS NULL` (an unplaced mirror) → 400 `{root} is not in a channel: pm chat move {root} <channel> first.`")
+      and has(D16, "for `read` thread and `messages/<key>`, an `m<n>` with `channel IS NULL` → 400 `{key} is not in a channel: pm chat move {key} <channel> first.`")
+      and has(D16, "on a reply with `thread`, on `read {thread}` and on `GET /api/chat/messages/<key>`"))
+check("S39 ReadChat four forms with all-form refusals in order and their words in the refusal table",
+      has(D16, "with none of `channel`, `thread`, `keys` (the all form), in this order: `following` → 400 `Following is of a thread.`; `up_to_chat` → 400 `Up to chat needs a channel.`; `up_to_entry` → 400 `Up to entry needs a channel.`; `muted` → 400 `Muting needs a channel.`")
+      and has(D16, "`Up to chat needs a channel.` · `Up to entry needs a channel.`"))
+check("S40 chat_thread_read last_chat and last_entry NOT NULL DEFAULT 0 and both forms say 0",
+      has(D16, "last_chat INTEGER NOT NULL DEFAULT 0,")
+      and has(D16, "last_entry INTEGER NOT NULL DEFAULT 0,")
+      and has(D16, "0 when none, also on a thread of a message")
+      and has(D16, "made when absent with `last_chat = 0`, `last_entry = 0`, `following = 0`"))
+check("S41 ReadChat type name only, no ChatRead", "ChatRead" not in D16 and has(D16, "a `ReadChat` is a change"))
+check("S42 matrix PC coverage of reads and GET thread: read rows name PC18/PC12 (no PC54); unplaced thread root PC18; GET thread unplaced PC5; cursor-ahead and no-dest rows present",
+      all("PC54" not in r[9] for r in matrix if r[0].startswith("read ") or r[0] == "GET thread")
+      and all(r[9] == "PC18" for r in matrix if r[0] == "read thread unplaced root")
+      and all(r[9] == "PC5" for r in matrix if r[0] == "GET thread" and r[3] in ("sendmessage_unplaced", "comment_group"))
+      and all(any(r[0] == w for r in matrix) for w in ("read following no dest", "read up_to_chat no dest", "read up_to_entry no dest", "read thread group entry", "GET thread", "CHAT masked unplaced via move cursor ahead", "read channel masked ack", "read keys masked ack")))
 check("S36 PC45 has no 'channels' command; list/show/unread need no token; entry reply key uses last_entry",
       "channels` need no token" not in PC["PC45"][2] and "`channels`" not in PC["PC45"][2]
       and has(D16, "`list`, `show` and `unread` are reads and need no token") and has(D16, "an entry reply key its root's `last_entry`"))
@@ -922,7 +1032,7 @@ for path in ("tools/pm/people.toml", "tools/pm/core/src/mentions.rs"):
         check("mentions.rs is new, carried by chat-1", "core/src/mentions.rs" in D16 and "carried by chat-1" in D16)
     else:
         check("people.toml has shen-yan", 'id = "shen-yan"' in open(os.path.join(ROOT, path), encoding="utf-8").read())
-for stale in ("direct:human:pm", "Strictness::Ignore", "look_through", "asked_json", "or `ask`? no"):
+for stale in ("direct:human:pm", "Strictness::Ignore", "look_through", "asked_json", "or `ask`? no", "ChatRead", "after the target's fence", "null on a thread of a message", "whose PM cursor is below its number"):
     check(f"stale phrase absent: {stale}", stale not in D16 and stale not in open(SC + "/T1444-cases.tsv", encoding="utf-8").read())
 
 lines.append(f"MODEL {total - fails}/{total} PASS")
