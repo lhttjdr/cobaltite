@@ -10,7 +10,11 @@ estimate_h: 3
 owner: -
 depends: [T1393]
 after: []
-claims: []
+claims:
+  - crates/cobaltite-lsp/src
+  - crates/cobaltite-backend/src
+  - design/
+  - docs/
 kind: code
 batch: -
 phases: [study, design, code, unit]

@@ -10,7 +10,10 @@ estimate_h: 2
 owner: -
 depends: [T1393]
 after: []
-claims: []
+claims:
+  - crates/cobaltite-lint/src
+  - design/
+  - docs/
 kind: code
 batch: -
 phases: [study, design, code, unit]

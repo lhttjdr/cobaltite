@@ -10,7 +10,11 @@ estimate_h: 3
 owner: -
 depends: [T1393]
 after: []
-claims: []
+claims:
+  - apps/cobaltite-gui/src
+  - crates/cobaltite-gui
+  - design/
+  - docs/
 kind: code
 batch: -
 phases: [study, design, code, unit]
