@@ -125,6 +125,11 @@ impl Program {
         self.items[item].most_occurrences()
     }
 
+    /// See `sem::Program::index_is_of_each_call`: `is_recursive` is that of the intermediate representation of the program.
+    pub fn index_is_of_each_call(&self, index: usize, is_recursive: bool) -> bool {
+        sem::index_is_of_each_call(&self.items, &self.indexes, &self.settings, &self.node, is_recursive, index)
+    }
+
     /// Whether a record is one which the callers of its program set: of the LINKAGE SECTION, or a parameter in another one.
     pub fn is_given(&self, record: sem::ItemId) -> bool {
         self.items[record].section == sem::Section::Linkage || self.copied.contains(&record)

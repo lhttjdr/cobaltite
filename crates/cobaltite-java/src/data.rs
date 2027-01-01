@@ -25,6 +25,10 @@ pub(crate) struct Fields {
     pub classes: HashMap<ItemId, String>,
     /// By the program which has it, and the COBOL name.
     pub indexes: HashMap<(usize, String), String>,
+    /// The field `xIsSet` of each index which is looked at (T1350), by the program which has it and the index's COBOL name.
+    pub index_set: HashMap<(usize, String), String>,
+    /// The same, by the program which has it and the address of the byte which says whether the call SET it.
+    pub flag_set: HashMap<(usize, usize), String>,
     /// The fields and methods for the places of reports, see `reports.rs`.
     pub report_places: HashMap<(usize, String), String>,
     pub report_lines: Vec<(String, usize)>,
@@ -720,6 +724,14 @@ impl<'a> Translator<'a> {
                 self.fields.indexes.insert(key, name);
             }
         }
+        // The indexes of each call which the program looks at, and the field `xIsSet` beside each (T1350).
+        for u in self.ir.unset_indexes.clone() {
+            let Some(cobol) = self.program.indexes.get(u.index).map(|x| x.name.clone()) else { continue };
+            let Some(field) = self.fields.indexes.get(&(self.id, cobol.clone())).cloned() else { continue };
+            let set = format!("{field}IsSet");
+            self.fields.index_set.insert((self.id, cobol), set.clone());
+            self.fields.flag_set.insert((self.id, u.flag), set);
+        }
         self.name_report_storage();
         self.name_report_routines();
         let mut scopes: HashMap<ItemId, Scope> = HashMap::new();
@@ -977,7 +989,8 @@ impl<'a> Translator<'a> {
             }
         }
         for i in self.program.own_indexes.clone() {
-            if let Some(name) = self.fields.indexes.get(&(self.id, self.program.indexes[i].name.clone())) {
+            let cobol_name = self.program.indexes[i].name.clone();
+            if let Some(name) = self.fields.indexes.get(&(self.id, cobol_name.clone())).cloned() {
                 if !self.fields.locals.contains(&Definition::Index(i)) {
                     // With spaces, the four bytes, or two with OLDINDEX of Micro Focus, are 0x20 in any order.
                     // [MF] With INIT-BY-TYPE those of the tables of the WORKING-STORAGE SECTION are 1 (GUID-FC6FFD2F).
@@ -991,7 +1004,21 @@ impl<'a> Translator<'a> {
                         FirstValue::Byte(b) => format!(" = 0x{b:02x}{b:02x}{b:02x}{b:02x}"),
                         FirstValue::LowValues => String::new(),
                     };
-                    fields.push(format!("    private int {name}{first};"));
+                    let per_call = self.program.index_is_of_each_call(i, self.ir.is_recursive);
+                    if per_call && self.fields.start_local_storage.is_some() {
+                        // An index of each call is set anew by `startLocalStorage` and kept by `saveFrame`.
+                        fields.push(format!("    private int {name};"));
+                        let value = if first.is_empty() { " = 0".to_string() } else { first };
+                        local.push(format!("        {name}{value};"));
+                        local_names.push(name.clone());
+                    } else {
+                        fields.push(format!("    private int {name}{first};"));
+                    }
+                    if let Some(set) = self.fields.index_set.get(&(self.id, cobol_name.clone())).cloned() {
+                        fields.push(format!("    private boolean {set};"));
+                        local.push(format!("        {set} = false;"));
+                        local_names.push(set.clone());
+                    }
                 }
             }
         }
@@ -1130,7 +1157,9 @@ impl<'a> Translator<'a> {
 
     /// Whether there are data which are new for each call.
     pub fn has_local_storage(&self) -> bool {
-        self.is_called() && self.fields.records.iter().any(|r| self.is_per_call(r.0) && !self.fields.hidden.contains(&r.0))
+        self.is_called()
+            && (self.fields.records.iter().any(|r| self.is_per_call(r.0) && !self.fields.hidden.contains(&r.0))
+                || self.program.own_indexes.clone().any(|i| self.program.index_is_of_each_call(i, self.ir.is_recursive)))
     }
 
     /// Whether each call has a record of its own, as at first: LOCAL-STORAGE, and in a recursive

@@ -416,7 +416,7 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let addresses: RefCell<pointers::Addresses> = Default::default();
     addresses.borrow_mut().set_pointer_size(cobaltite_ir::pointer_size(programs.iter()));
-    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, there_by, files: Vec::new(), externals: Vec::new(), current, callers, looks: Default::default(), had_undefined: false, chain_buffer, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses, follows_not_known: OnceCell::new(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), letters: Cell::new(None), has_open_names: cobaltite_runtime::letters::has_open_names(programs), undefined: Default::default(), unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), pending_lengths: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
+    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, there_by, files: Vec::new(), externals: Vec::new(), current, callers, looks: Default::default(), had_undefined: false, chain_buffer, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), quiet_index: Cell::new(false), sql: Default::default(), addresses, follows_not_known: OnceCell::new(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), letters: Cell::new(None), has_open_names: cobaltite_runtime::letters::has_open_names(programs), undefined: Default::default(), unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), pending_lengths: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
 }
 
 impl Machine<'_> {
@@ -645,6 +645,8 @@ struct Machine<'a> {
     is_checked: Cell<bool>,
     /// Whether it had zero to the power of zero, for GnuCOBOL.
     zero_power: Cell<bool>,
+    /// Reading the index of a subscript, whose warning for a table is told by the subscript itself (T1350).
+    quiet_index: Cell<bool>,
     sql: sql::Session<cobaltite_ir::Place>,
     addresses: RefCell<pointers::Addresses>,
     /// The [`Looks`] of the operations of the blocks, by where the operation is.
@@ -1032,7 +1034,7 @@ impl<'a> Machine<'a> {
             return Err(Problem::Text(statements::called_again_with_pointers(&p.name)));
         }
         // The frames of all which have not come back, what `activation` gave them, and what it gives this one.
-        let own = if p.local.is_empty() { 0 } else { p.memory.len() };
+        let own = if p.local.is_empty() { 0 } else { p.own_span().len() };
         let frames = self.callers.len().saturating_mul(std::mem::size_of::<Frame>());
         if frames.saturating_add(self.for_calls).saturating_add(own) > MOST_FOR_CALLS {
             return Err(Problem::Text(no_room_for_call(&p.name)));
@@ -1048,17 +1050,19 @@ impl<'a> Machine<'a> {
         if p.local.is_empty() {
             return self.loaded[id].as_ref().expect("it was called").base;
         }
-        self.for_calls += p.memory.len();
+        let span = p.own_span();
+        self.for_calls += span.len();
         let spare = self.loaded[id].as_mut().expect("it was called").spare.pop();
-        let start = spare.unwrap_or_else(|| {
+        // As if the storage began at address 0: `local` is its start less `span.start`, so address arithmetic stays.
+        let local = spare.unwrap_or_else(|| {
             let start = self.memory.len();
-            self.memory.resize(start + p.memory.len(), 0);
-            start
+            self.memory.resize(start + span.len(), 0);
+            start - span.start
         });
         for part in &p.local {
-            self.memory.renewed(start + part.start..start + part.end).copy_from_slice(&p.memory[part.clone()]);
+            self.memory.renewed(local + part.start..local + part.end).copy_from_slice(&p.memory[part.clone()]);
         }
-        start
+        local
     }
 
     fn parameter(&self, program: usize, n: usize) -> Option<&Range<usize>> {
@@ -1959,34 +1963,45 @@ impl<'a> Machine<'a> {
         self.programs[self.current.program].rules.performs_left == PerformsLeft::AnyEndComesBack
     }
 
+    /// Where a range of the current program's frames is: in the storage of the call if it is `is_local`, else in the program's memory.
+    fn frame_range(&self, r: &Range<usize>) -> Range<usize> {
+        let p = &self.programs[self.current.program];
+        if p.is_local(r.start) {
+            self.current.local + r.start..self.current.local + r.end
+        } else {
+            self.current.base + r.start..self.current.base + r.end
+        }
+    }
+
     /// Keeps one of the frames of the program which is executed.
     fn save_frame(&mut self, n: usize) {
-        let (base, programs) = (self.current.base, self.programs);
-        let (memory, ranges) = (&self.memory, &programs[self.current.program].frames[n]);
-        let parts = ranges.iter().map(|r| memory.peek(base + r.start..base + r.end));
+        let ranges = self.programs[self.current.program].frames[n].clone();
+        let memory = &self.memory;
+        let actual: Vec<Range<usize>> = ranges.iter().map(|r| self.frame_range(r)).collect();
+        let parts = actual.iter().map(|r| memory.peek(r.clone()));
         self.current.saved.keep(n, self.current.performs.len(), parts);
-        for r in ranges {
-            memory.writers(base + r.start..base + r.end).iter().for_each(|w| self.current.saved.add(&w.to_ne_bytes()));
+        for r in &actual {
+            memory.writers(r.clone()).iter().for_each(|w| self.current.saved.add(&w.to_ne_bytes()));
         }
-        let marks = KeptMarks::of(&self.undefined, &self.unknown, ranges.iter().map(|r| base + r.start..base + r.end));
+        let marks = KeptMarks::of(&self.undefined, &self.unknown, actual.iter().cloned());
         self.current.saved.keep_marks(marks);
     }
 
     /// Gives it back. What was kept by a PERFORM which did not come back is left.
     fn restore_frame(&mut self, n: usize) {
-        let (base, programs) = (self.current.base, self.programs);
-        let (memory, ranges) = (&mut self.memory, &programs[self.current.program].frames[n]);
-        let (undefined, unknown) = (&mut self.undefined, &mut self.unknown);
+        let ranges = self.programs[self.current.program].frames[n].clone();
+        let actual: Vec<Range<usize>> = ranges.iter().map(|r| self.frame_range(r)).collect();
+        let (memory, undefined, unknown) = (&mut self.memory, &mut self.undefined, &mut self.unknown);
         self.current.saved.give_back(n, self.current.performs.len(), |kept, marks| {
-            let (kept, writers) = kept.split_at(ranges.iter().map(|r| r.len()).sum());
+            let (kept, writers) = kept.split_at(actual.iter().map(|r| r.len()).sum());
             let writers: Vec<u32> = writers.chunks_exact(4).map(|w| u32::from_ne_bytes(w.try_into().unwrap())).collect();
             let mut at = 0;
-            for r in ranges {
+            for r in &actual {
                 let writers = writers.get(at..at + r.len()).unwrap_or_default();
-                memory.put_back(base + r.start..base + r.end, writers).copy_from_slice(&kept[at..at + r.len()]);
+                memory.put_back(r.clone(), writers).copy_from_slice(&kept[at..at + r.len()]);
                 at += r.len();
             }
-            KeptMarks::give_back(marks, undefined, unknown, ranges.iter().map(|r| base + r.start..base + r.end));
+            KeptMarks::give_back(marks, undefined, unknown, actual.iter().cloned());
         });
     }
 
@@ -2178,7 +2193,7 @@ impl<'a> Machine<'a> {
             self.forget(left.local + part.start..left.local + part.end);
         }
         if left.local != left.base {
-            self.for_calls -= self.programs[left.program].memory.len();
+            self.for_calls -= self.programs[left.program].own_span().len();
             self.loaded[left.program].as_mut().expect("it was called").spare.push(left.local);
         }
         for copy in left.copies {
@@ -3138,7 +3153,13 @@ impl<'a> Machine<'a> {
                 let mut is_outside = false;
                 let mut held = Vec::new();
                 for s in &to.subscripts {
-                    let n = self.evaluate(&s.value)?.to_integer();
+                    let prev = self.quiet_index.replace(s.index.is_some());
+                    let n = self.evaluate(&s.value).map(|d| d.to_integer());
+                    self.quiet_index.set(prev);
+                    let n = n?;
+                    if let Some(index) = &s.index {
+                        self.check_unset_subscript(index, n, s.max, s.is_asked, &to.name)?;
+                    }
                     held.push(match n.filter(|&n| s.within.is_some() && (n < 1 || n > s.max as i128)) {
                         Some(n) => {
                             is_outside = true;
@@ -3173,7 +3194,16 @@ impl<'a> Machine<'a> {
         for (i, s) in place.subscripts.iter().enumerate() {
             let n = match numbers.get(i) {
                 Some(&n) => Some(n as isize as i128 + 1),
-                None => self.evaluate(&s.value)?.to_integer(),
+                None => {
+                    let prev = self.quiet_index.replace(s.index.is_some());
+                    let n = self.evaluate(&s.value).map(|d| d.to_integer());
+                    self.quiet_index.set(prev);
+                    let n = n?;
+                    if let Some(index) = &s.index {
+                        self.check_unset_subscript(index, n, s.max, s.is_asked, &place.name)?;
+                    }
+                    n
+                }
             };
             if let (Some(within), Some(n)) = (s.within, n.filter(|&n| n < 1 || n > s.max as i128)) {
                 outside = outside.or(Some((within, n, s.max)));
@@ -3249,7 +3279,49 @@ impl<'a> Machine<'a> {
         })
     }
 
+    /// Whether the byte of the index at `flag` in program `owner` is 0 (not SET in this call). The byte is in its
+    /// LOCAL-STORAGE, which `local_of` gives as a base for addresses of that program.
+    fn index_unset(&self, owner: usize, flag: usize) -> bool {
+        let base = self.local_of(owner);
+        let at = base + flag;
+        self.memory[at..at + 1][0] != b'1'
+    }
+
+    /// Tells that an index of each call was read without SET in this call, unless a subscript tells of it itself.
+    fn tell_unset_read(&self, place: &Place) {
+        if place.item.is_some() || self.quiet_index.get() {
+            return;
+        }
+        let owner = match place.area {
+            Area::Own => self.current.program,
+            Area::Outer(up) => self.outer(up),
+            _ => return,
+        };
+        let Some(u) = self.programs[owner].unset_index_at(place.address) else { return };
+        if self.index_unset(owner, u.flag) {
+            cobaltite_rules::unspecified::tell(cobaltite_runtime::undefined::UNDEFINED_BYTES, statements::index_not_set(&u.name, None));
+        }
+    }
+
+    /// A subscript whose value is an index of each call which this call has not SET: outside its table the run stops
+    /// with the words for the table (a run-time error, or a limit with NOBOUND); inside it tells them and goes on.
+    fn check_unset_subscript(&self, index: &cobaltite_ir::UnsetIndexRef, n: Option<i128>, max: u64, is_asked: bool, table: &str) -> Result1<()> {
+        let owner = if index.owner == 0 { self.current.program } else { self.outer(index.owner) };
+        if !self.index_unset(owner, index.flag) {
+            return Ok(());
+        }
+        let text = statements::index_not_set(&index.name, Some(table));
+        if n.is_some_and(|n| n >= 1 && n <= max as i128) {
+            cobaltite_rules::unspecified::tell(cobaltite_runtime::undefined::UNDEFINED_BYTES, text);
+            Ok(())
+        } else {
+            let text = if is_asked { cobaltite_runtime::end_of_run::error(text) } else { cobaltite_runtime::end_of_run::limit(text) };
+            Err(Problem::Text(text))
+        }
+    }
+
     fn number(&self, place: &Place) -> Result1<Decimal> {
+        self.tell_unset_read(place);
         let bytes = &self.memory[self.range(place)?];
         match &*place.kind {
             Kind::Number(n) => n.get(bytes).map_err(|f| if f == Fault::NotNumeric { not_a_number(&place.name, bytes) } else { Problem::Fault(f) }),

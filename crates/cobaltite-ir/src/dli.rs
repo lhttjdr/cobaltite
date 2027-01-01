@@ -335,7 +335,7 @@ impl Lowerer<'_> {
                 Ok(Argument { end, place: Place { kind: Rc::new(Kind::Text), ..p }, passing: Passing::Reference, is_copy: false, null: false, below_01: false, length: ArgumentLength::OfPlace })
             }
             Value::Operand(Operand::Text(t)) => {
-                let place = self.temporary(&text_of(value), t.len());
+                let place = self.temporary(&text_of(value), t.len(), crate::lower::Lifetime::Statement);
                 self.add(Operation::Move { from: Operand::Text(t), to: vec![place.clone()] }, exec);
                 Ok(Argument { length: ArgumentLength::OfPlace, end: Some(place.address + place.size), place, passing: Passing::Reference, is_copy: false, null: false, below_01: false  })
             }
@@ -356,7 +356,7 @@ impl Lowerer<'_> {
                 self.fail(Error { position: crate::syntax::position(&r.node), text });
             }
         } else if uses.is_some() || has_command(division) {
-            self.dib = Some(self.temporary("DL/I interface block", DIB_SIZE));
+            self.dib = Some(self.temporary("DL/I interface block", DIB_SIZE, crate::lower::Lifetime::Program));
         }
     }
 

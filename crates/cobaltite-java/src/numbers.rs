@@ -634,6 +634,10 @@ impl Translator<'_> {
                 }
                 let (n, kind, mut max) = self.type_of(p)?;
                 let path = self.path(p)?;
+                let path = match self.unset_index_set(p) {
+                    Some((set, name)) if self.quiet_index == 0 => format!("Cobol.index({path}, {set}, {})", crate::encoded::quoted_text(&name)),
+                    _ => path,
+                };
                 if let Some((_, limit)) = self.limit.as_ref().filter(|l| l.0 == path) {
                     max = max.min(*limit);
                 }

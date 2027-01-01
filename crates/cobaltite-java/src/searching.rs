@@ -42,6 +42,7 @@ impl<'a> Translator<'a> {
             }
         };
         let index_code = self.path(index)?;
+        let index_set = self.unset_index_set(index);
         let mut last = self.number(highest)?;
         // A binary number of 4 bytes can be more than an int holds; the index is never above that.
         if last.kind == Type::Big || last.scale != 0 || last.max > u32::MAX as u128 {
@@ -61,6 +62,9 @@ impl<'a> Translator<'a> {
             self.method.searches += 1;
             let mut reach = self.at_end(s, &format!("{low} > {high}"))?;
             self.method.line(format!("{index_code} = ({low} + {high}) / 2;"));
+            if let Some((set, _)) = &index_set {
+                self.method.line(format!("{set} = true;"));
+            }
             let Some(when) = s.children_named("when").first().cloned() else { return unsupported(s) };
             self.position = position(&when);
             self.at_part(&when, |t| -> Result<()> {
@@ -86,6 +90,15 @@ impl<'a> Translator<'a> {
             self.method.close("");
             reach
         } else {
+            // SEARCH (format 1, serial) stops before it looks at anything if this call has not SET the index it begins at.
+            if let Some((set, name)) = &index_set {
+                let table = s.children_named("identifier").first().map(|n| upper(&n)).unwrap_or_default();
+                self.method.line(format!(
+                    "if (!{set}) throw new IllegalStateException(Cobol.indexNotSet({}, {}));",
+                    crate::encoded::quoted_text(name),
+                    crate::encoded::quoted_text(&table)
+                ));
+            }
             // The number of occurrences when the search starts.
             let limit = match counter {
                 None => last.code,

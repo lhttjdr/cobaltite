@@ -1169,7 +1169,7 @@ impl Lowerer<'_> {
                 continue;
             };
             // With the name of the item, which messages have.
-            let temporary = Place { kind, name: place.name.clone(), ..self.temporary("CUT", size) };
+            let temporary = Place { kind, name: place.name.clone(), ..self.temporary("CUT", size, crate::lower::Lifetime::Statement) };
             // URR061 is asked for the item itself (`check_shared`).
             self.cut_receivers.insert(temporary.address, place.clone());
             before.push((temporary.clone(), node.clone()));
@@ -1436,7 +1436,7 @@ impl Lowerer<'_> {
     /// A number with room for what goes to RETURN-CODE where its size is not told.
     fn untold_return_code(&mut self) -> Place {
         let number = Number { repr: Repr::Packed, digits: UNTOLD_DIGITS, scale: 0, signed: true, signs: Signs::Ascii };
-        Place { kind: Rc::new(Kind::Number(number)), ..self.temporary(crate::RETURN_CODE_NUMBER, UNTOLD_DIGITS as usize / 2 + 1) }
+        Place { kind: Rc::new(Kind::Number(number)), ..self.temporary(crate::RETURN_CODE_NUMBER, UNTOLD_DIGITS as usize / 2 + 1, crate::lower::Lifetime::Program) }
     }
 
     /// [MF] Whether `p` is an edited number which the statement `s` takes with DE-EDIT"1".
@@ -2580,6 +2580,8 @@ impl Lowerer<'_> {
             self.add(Operation::Move { from, to: vec![to] }, node);
             return;
         }
+        // An index of each call gets its byte here, unless the value is the index itself or begins with it.
+        let flag = self.unset_of_place(&to).filter(|_| !crate::value_begins_with(&to, &value));
         let target = Target { place: to, rounded: false, node: None };
         let r = crate::os_vs::Receiver {
             pair: crate::os_vs::operations(&value) == 1,
@@ -2592,6 +2594,10 @@ impl Lowerer<'_> {
         }
         let stores = vec![Store { asks_sign_of_zero: is_step && self.may_ask_sign_of_zero(&target.place), to: target.place, rounded: false, with: None }];
         self.add(Operation::Compute { value, stores, checked: false, continues: false, unchecked }, node);
+        if let Some((name, flag, owner)) = flag {
+            let place = self.flag_place(&name, flag, owner);
+            self.add(Operation::Move { from: Operand::Text(vec![b'1']), to: vec![place] }, node);
+        }
     }
 
     fn on_size_error(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
@@ -2913,7 +2919,7 @@ impl Lowerer<'_> {
             crate::conditions::SubjectForm::Truth(is_true) => Ok(HeldSubject::Truth(is_true)),
             crate::conditions::SubjectForm::Condition(inner) => {
                 let shape = self.with_mixed(true, || self.condition_shape(&inner))?;
-                let flag = self.counter("(condition)", 1);
+                let flag = self.counter("(condition)", 1, crate::lower::Lifetime::Statement);
                 let (set_one, set_zero, after) = (self.block(), self.block(), self.block());
                 self.compile_shape(shape, set_one, set_zero, after, outside)?;
                 self.current = set_one;
@@ -3119,7 +3125,7 @@ impl Lowerer<'_> {
                 let n = only(&phrase)?;
                 self.no_mentions(&n)?;
                 let times = self.integer_of(self.number_value(&n)?, &n)?;
-                let left = self.counter("(times)", 18);
+                let left = self.counter("(times)", 18, crate::lower::Lifetime::Statement);
                 self.sections.counts.push(left.address..left.address + left.size);
                 self.assign(left.clone(), times, s);
                 let (test, start) = (self.block(), self.block());
@@ -3435,7 +3441,7 @@ impl Lowerer<'_> {
             8 => 19,
             _ => return error(given, format!("not supported: a system area of {size} bytes")),
         };
-        let mut area = Place { kind: Rc::new(Kind::Number(self.native(digits))), ..self.temporary(&text_of(given), size) };
+        let mut area = Place { kind: Rc::new(Kind::Number(self.native(digits))), ..self.temporary(&text_of(given), size, crate::lower::Lifetime::Statement) };
         // The formats have an identifier or an integer here, a numeric literal without decimals (HRLHLHNOTN), also H"nn"
         // (HRLHLHCLANU014F002).
         let neither = |given: &Rc<Tree>| error(given, format!("{} after GIVING is neither an identifier nor an integer (HRLHLHPDF907, HRLHLHPDF908, HRLHLHPDFC06)", text_of(given)));

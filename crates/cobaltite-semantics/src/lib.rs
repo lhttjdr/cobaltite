@@ -75,6 +75,8 @@ pub mod return_code;
 pub mod sqlca;
 pub mod storage;
 pub mod water;
+pub mod without_set;
+pub use without_set::indexes_without_set;
 mod syntax;
 mod table_elements;
 mod texts;
@@ -331,6 +333,9 @@ pub struct Program {
     pub file_without_id: Option<String>,
     /// Its data is as new in every call (INITIAL).
     pub is_initial: bool,
+    /// It can be called again before its call came back: RECURSIVE or a method, and for Micro Focus a LOCAL-STORAGE SECTION
+    /// in the program or one around it (HRLHLHPDF40F, HRLHLHPDFX02; Enterprise COBOL 6.4 Language Reference, p. 103).
+    pub is_recursive: bool,
     /// Whether the names of intrinsic functions do not need the word FUNCTION.
     pub(crate) all_intrinsic: bool,
     pub pictures: PictureSettings,
@@ -436,6 +441,31 @@ pub enum LocalRole {
     Returning,
     /// Of this DECLARE statement, with the value it is given, if any.
     Declared { statement: Rc<Tree>, value: Option<Rc<Tree>> },
+}
+
+/// Whether an index is of each call: the table is in LOCAL-STORAGE (every program), in the WORKING-STORAGE of a Micro Focus
+/// method with OOCTRL(+W), which means LOCAL-STORAGE there, or in LINKAGE of a recursive program or a method. It is not for
+/// WORKING-STORAGE or a file, nor for LINKAGE of another program, nor for an index of an EXTERNAL record with EXTINDEX
+/// (HRLHLHPDF40F, ED 7.0 en; Enterprise COBOL 6.4 Language Reference, p. 203).
+pub fn index_is_of_each_call(items: &[DataItem], indexes: &[Index], settings: &Settings, node: &Tree, is_recursive: bool, index: usize) -> bool {
+    let Some(x) = indexes.get(index) else { return false };
+    let mut record = x.item;
+    while let Some(p) = items[record].parent {
+        record = p;
+    }
+    let item = &items[record];
+    if settings.external_indexes && item.external {
+        return false;
+    }
+    match item.section {
+        Section::LocalStorage => true,
+        Section::WorkingStorage => {
+            let is_method = node.is_node_named("methodDefinition") || node.is_node_named(crate::class_body::INITIALIZATION);
+            is_method && settings.rules.run.objects == Some(cobaltite_rules::Objects::MicroFocus) && settings.working_storage_of_objects() == Some(true)
+        }
+        Section::Linkage => is_recursive,
+        _ => false,
+    }
 }
 
 /// See [`Program::settings_at`]: the settings in `turned` of the innermost node around `node` which has some, or `settings`.
@@ -995,6 +1025,14 @@ impl Program {
             out.extend(self.items[area].name.as_deref());
         }
         out
+    }
+
+    /// Whether an index is of each call: the table is in LOCAL-STORAGE (every program), in the WORKING-STORAGE of a Micro Focus
+    /// method with OOCTRL(+W), which means LOCAL-STORAGE there, or in LINKAGE of a recursive program or a method. It is not for
+    /// WORKING-STORAGE or a file, nor for LINKAGE of another program, nor for an index of an EXTERNAL record with EXTINDEX
+    /// (HRLHLHPDF40F, ED 7.0 en; Enterprise COBOL 6.4 Language Reference, p. 203).
+    pub fn index_is_of_each_call(&self, index: usize) -> bool {
+        index_is_of_each_call(&self.items, &self.indexes, &self.settings, &self.node, self.is_recursive, index)
     }
 
     /// The level 01 or 77 item an item is in.

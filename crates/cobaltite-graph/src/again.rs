@@ -88,6 +88,10 @@ impl Again {
     /// Whether the storage of an item stays from one call of its program to the next one, of an entry.
     pub fn is_kept(&self, model: &Model, owner: usize, item: usize, entry: StepId) -> bool {
         let p = &model.programs[owner];
+        // An index of each call is not kept from one call to the next, whichever section its table is in (T1350).
+        if let Some(i) = p.indexes.iter().position(|x| Rc::ptr_eq(&x.name_node, &p.items[item].node)) {
+            return !p.index_is_of_each_call(i);
+        }
         match p.items[item].section {
             Section::LocalStorage | Section::Block => false,
             Section::Linkage => self.keeps_link(model, owner, item, entry),

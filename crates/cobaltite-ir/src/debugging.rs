@@ -226,7 +226,7 @@ impl Lowerer<'_> {
             return error(&first, "USE FOR DEBUGGING is for ALL PROCEDURES, and for single ones as well");
         }
         // There is a space before each but the first.
-        let item = self.temporary("DEBUG-ITEM", 56 + size);
+        let item = self.temporary("DEBUG-ITEM", 56 + size, crate::lower::Lifetime::Program);
         let part = |name: &str, at: usize, size: usize| Place { name: name.into(), address: item.address + at, size, ..item.clone() };
         let number = Number { repr: Repr::Zoned(SignPlace::Leading), digits: 4, scale: 0, signed: true, signs: Signs::Ascii };
         let subscript = |name: &str, at: usize| Place { kind: Rc::new(Kind::Number(number)), ..part(name, at, 5) };
@@ -237,9 +237,9 @@ impl Lowerer<'_> {
             subscripts: [subscript("DEBUG-SUB-1", 38), subscript("DEBUG-SUB-2", 44), subscript("DEBUG-SUB-3", 50)],
             contents: part("DEBUG-CONTENTS", 56, size),
             item,
-            last_line: self.temporary("(last line)", 6),
-            cause: self.temporary("(cause)", SHORTEST_CONTENTS),
-            kept: [self.temporary("(kept line)", 6), self.temporary("(kept cause)", SHORTEST_CONTENTS)],
+            last_line: self.temporary("(last line)", 6, crate::lower::Lifetime::Program),
+            cause: self.temporary("(cause)", SHORTEST_CONTENTS, crate::lower::Lifetime::Program),
+            kept: [self.temporary("(kept line)", 6, crate::lower::Lifetime::Program), self.temporary("(kept cause)", SHORTEST_CONTENTS, crate::lower::Lifetime::Program)],
             all,
             procedures,
             items,

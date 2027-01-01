@@ -346,6 +346,10 @@ pub struct Program {
     /// its own: LOCAL-STORAGE, the item after RETURNING, the parameters of a method, and the
     /// copies for programs which a RECURSIVE program calls.
     pub local: Vec<Range<usize>>,
+    /// The indexes of each call which the program can read before a call gave them a value (design/control-flow.md, "An index
+    /// which was not SET in this call"): its address, its name and the place of one byte more of `Lifetime::Call`, which is 0
+    /// until the call gives the index a value.
+    pub unset_indexes: Vec<UnsetIndex>,
     /// [MF] The parts of the memory of an OBJECT or CLASS-OBJECT paragraph which all its objects
     /// share, not each object with its own copy: its WORKING-STORAGE with OOCTRL(-W), "restricted
     /// to the factory (class object) or instance object in which the section appears" (opmfdi of
@@ -513,6 +517,16 @@ pub struct Entry {
     pub takes: Takes,
 }
 
+/// Whether a value is the index itself or a sum or difference which begins with it: it does not give the index a value (T1350).
+pub fn value_begins_with(to: &Place, value: &Expression) -> bool {
+    let is_it = |p: &Place| p.item.is_none() && p.area == to.area && p.address == to.address;
+    match value {
+        Expression::Item(p) => is_it(p),
+        Expression::Binary { operator: Operator::Add | Operator::Subtract, left, .. } => value_begins_with(to, left),
+        _ => false,
+    }
+}
+
 impl Program {
     /// The record of [`Program::based`] at whose pointer this one is, if any.
     pub fn based_with(&self, record: cobaltite_semantics::ItemId) -> Option<&Based> {
@@ -572,6 +586,28 @@ impl Program {
     /// has it of its own, also one before the program came back.
     pub fn is_local(&self, address: usize) -> bool {
         self.local.iter().any(|r| r.contains(&address))
+    }
+
+    /// The storage which a call has of its own: from the first to the last byte of [`Program::local`].
+    pub fn own_span(&self) -> Range<usize> {
+        let start = self.local.iter().map(|r| r.start).min().unwrap_or(0);
+        let end = self.local.iter().map(|r| r.end).max().unwrap_or(0);
+        start..end
+    }
+
+    /// The byte of [`UnsetIndex::flag`] at `address` of the program itself.
+    pub fn unset_index_at(&self, address: usize) -> Option<&UnsetIndex> {
+        self.unset_indexes.iter().find(|u| u.address == address)
+    }
+
+    /// The byte which says whether the index at `address` was SET in this call, if the index is looked at.
+    pub fn unset_flag_at(&self, address: usize) -> Option<usize> {
+        self.unset_index_at(address).map(|u| u.flag)
+    }
+
+    /// Whether `address` is the byte which says whether an index was SET in this call.
+    pub fn is_unset_flag(&self, address: usize) -> bool {
+        self.unset_indexes.iter().any(|u| u.flag == address)
     }
 
     /// Whether what is at this address of its memory is one of [`Program::shared`].
@@ -1476,10 +1512,33 @@ impl Cut {
     }
 }
 
+/// An index of each call which the program can read before a call gave it a value: its address, its name, and the address of
+/// the byte which says whether this call has given it one (0: not yet, "1": yes).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UnsetIndex {
+    pub address: usize,
+    pub name: String,
+    pub flag: usize,
+    /// Which of the program's [`Program::indexes`].
+    pub index: usize,
+}
+
+/// See [`Subscript::index`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UnsetIndexRef {
+    pub name: String,
+    /// The address of the byte in the program which has the index.
+    pub flag: usize,
+    /// How many programs further out that program is: 0 for this one.
+    pub owner: usize,
+}
+
 #[derive(Clone, Debug)]
 pub struct Subscript {
     /// From 1 to `max`.
     pub value: Expression,
+    /// The index of each call which the value is, or begins with, where the program looks at such an index.
+    pub index: Option<UnsetIndexRef>,
     pub max: u64,
     /// Bytes from one occurrence to the next.
     pub stride: usize,

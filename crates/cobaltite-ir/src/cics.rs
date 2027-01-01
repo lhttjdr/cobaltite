@@ -1026,7 +1026,7 @@ impl Lowerer<'_> {
             (Named(n), Value::Operand(Operand::Text(t))) => CicsValue::Name(Operand::Text(t), n),
             (Bytes | OptBytes, Value::Operand(Operand::Item(p))) => CicsValue::Area(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&p), place: text(p), passing: Passing::Reference, is_copy: false, null: false, below_01: false  }),
             (Bytes | OptBytes, Value::Operand(Operand::Text(t))) => {
-                let place = self.temporary(&text_of(node), t.len());
+                let place = self.temporary(&text_of(node), t.len(), crate::lower::Lifetime::Statement);
                 self.add(Operation::Move { from: Operand::Text(t), to: vec![place.clone()] }, exec);
                 // It has storage of its own.
                 CicsValue::Area(Argument { length: ArgumentLength::OfPlace, end: Some(place.address + place.size), place, passing: Passing::Reference, is_copy: false, null: false, below_01: false  })

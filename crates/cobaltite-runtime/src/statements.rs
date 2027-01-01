@@ -379,6 +379,21 @@ pub fn undefined_division(fault: Fault, checked: bool, refuses_division_by_zero:
     }
 }
 
+/// The words of an index of each call which is used before this call gave it a value (T1350). `table`: the table of a subscript
+/// inside or outside it, and of SEARCH; `None` for other uses. The same text in the interpreter, compiled programs and Java.
+pub fn index_not_set(index: &str, table: Option<&str>) -> String {
+    match table {
+        Some(table) => format!(
+            "the index {index} is used for {table}, but was not SET since this call began: each call has its own for a table of \
+             LOCAL-STORAGE or LINKAGE. SET {index} before {table} is used, such as SET {index} TO 1 at the start"
+        ),
+        None => format!(
+            "the index {index} is used, but was not SET since this call began: each call has its own for a table of \
+             LOCAL-STORAGE or LINKAGE. SET {index} before it is used, such as SET {index} TO 1 at the start"
+        ),
+    }
+}
+
 /// The occurrence which a subscript with the value `n` stands for, from 0.
 pub fn occurrence(n: Option<i128>, max: u64, name: &str) -> Result<usize, String> {
     occurrence_of(n, max, name, true)

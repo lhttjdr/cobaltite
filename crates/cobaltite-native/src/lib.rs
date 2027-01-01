@@ -2825,11 +2825,20 @@ pub unsafe extern "C" fn cbl_decide(ctx: *mut Ctx, program: i32, decision: i32, 
 pub unsafe extern "C" fn cbl_save_frame(p: *mut Performs, memory: *const u8, frame: u32) {
     let p = &mut *p;
     let ctx = &*p.ctx;
-    let ranges = &ctx.meta.programs[p.program as usize].frames[frame as usize];
-    let parts = ranges.iter().map(|&(start, end)| std::slice::from_raw_parts(memory.add(start as usize), (end - start) as usize));
+    let id = p.program as usize;
+    let program = &ctx.meta.programs[id];
+    let local = match ctx.activations[id].last() {
+        Some(a) => a.as_ptr().wrapping_sub(program.own_span().start),
+        None => memory,
+    };
+    let at = |start: u64| if program.is_local(start) { local.add(start as usize) } else { memory.add(start as usize) };
+    let ranges = &program.frames[frame as usize];
+    let parts = ranges.iter().map(|&(start, end)| std::slice::from_raw_parts(at(start), (end - start) as usize));
     p.frames.keep(frame as usize, p.all.len(), parts);
-    let base = memory as usize;
-    p.frames.keep_marks(ctx.undefined.of_frame(ranges.iter().map(|&(start, end)| base + start as usize..base + end as usize)));
+    p.frames.keep_marks(ctx.undefined.of_frame(ranges.iter().map(|&(start, end)| {
+        let ptr = at(start);
+        ptr as usize..ptr as usize + (end - start) as usize
+    })));
 }
 
 /// After it: gives back what the last cbl_save_frame of the frame kept. What a PERFORM which
@@ -2838,17 +2847,68 @@ pub unsafe extern "C" fn cbl_save_frame(p: *mut Performs, memory: *const u8, fra
 pub unsafe extern "C" fn cbl_restore_frame(p: *mut Performs, memory: *mut u8, frame: u32) {
     let p = &mut *p;
     let ctx = &mut *p.ctx;
+    let id = p.program as usize;
+    let span = ctx.meta.programs[id].own_span();
+    let local = match ctx.activations[id].last() {
+        Some(a) => a.as_ptr().wrapping_sub(span.start),
+        None => memory as *const u8,
+    };
     p.frames.give_back(frame as usize, p.all.len(), |kept, marks| {
         let mut at = 0;
-        let ranges = &ctx.meta.programs[p.program as usize].frames[frame as usize];
+        let program = &ctx.meta.programs[id];
+        let ranges = &program.frames[frame as usize];
+        let mut actual = Vec::with_capacity(ranges.len());
         for &(start, end) in ranges {
             let len = (end - start) as usize;
-            std::ptr::copy_nonoverlapping(kept[at..].as_ptr(), memory.add(start as usize), len);
+            let to = if program.is_local(start) { local.add(start as usize) as *mut u8 } else { memory.add(start as usize) };
+            std::ptr::copy_nonoverlapping(kept[at..].as_ptr(), to, len);
+            actual.push(to as usize..to as usize + len);
             at += len;
         }
-        let base = memory as usize;
-        ctx.undefined.frame_is_back(marks, ranges.iter().map(|&(start, end)| base + start as usize..base + end as usize));
+        ctx.undefined.frame_is_back(marks, actual.into_iter());
     });
+}
+
+/// The warning of an index of each call which was read before this call gave it a value (T1350); the program goes on.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_index_unset(ctx: *mut Ctx, text: u32) {
+    let ctx = &mut *ctx;
+    if ctx.skips() {
+        return;
+    }
+    let text = ctx.text(text).to_string();
+    cobaltite_rules::unspecified::tell(cobaltite_runtime::undefined::UNDEFINED_BYTES, text);
+}
+
+/// A subscript of a table whose value is an index of each call which this call has not SET (T1350): outside the table the
+/// run stops with the words for the table (a run-time error, or a limit with NOBOUND); inside it tells them and goes on.
+unsafe fn index_subscript(ctx: &mut Ctx, n: Option<i128>, max: u64, is_asked: bool, text: u32) {
+    if ctx.skips() {
+        return;
+    }
+    let text = ctx.text(text).to_string();
+    if n.is_some_and(|n| n >= 1 && n <= max as i128) {
+        cobaltite_rules::unspecified::tell(cobaltite_runtime::undefined::UNDEFINED_BYTES, text);
+    } else {
+        let text = if is_asked { end_of_run::error(text) } else { end_of_run::limit(text) };
+        ctx.fail(&text);
+    }
+}
+
+/// The same for a subscript which the code evaluated as a handle of `DECIMAL`.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_index_subscript(ctx: *mut Ctx, h: u32, max: u64, is_asked: bool, text: u32) {
+    let ctx = &mut *ctx;
+    let n = integer(ctx, h);
+    index_subscript(ctx, n, max, is_asked, text);
+}
+
+/// The same for a subscript which the code computed, of 128 bits in two halves.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_index_subscript_bits(ctx: *mut Ctx, lo: u64, hi: u64, max: u64, is_asked: bool, text: u32) {
+    let ctx = &mut *ctx;
+    let n = ((hi as u128) << 64 | lo as u128) as i128;
+    index_subscript(ctx, Some(n), max, is_asked, text);
 }
 
 /// The call is for the declarative whose last procedure is `last`, for a program in this one.

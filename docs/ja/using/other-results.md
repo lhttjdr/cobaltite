@@ -8,6 +8,13 @@
 
 | 影響を受けるプログラム | 以前の Cobaltite | 現在 | すること |
 | --- | --- | --- | --- |
+| `LOCAL-STORAGE SECTION` のある Micro Focus、`RECURSIVE` のある IBM：`LOCAL-STORAGE` または `LINKAGE` の表の指標をある CALL で SET し、次の CALL で使う（run、コンパイルしたプログラム、Java、終了状態は同じ） | 値を保った | `SEARCH` で止まり（状態 3）、添字が表の外なら止まる（実行時エラー：Micro Focus は 255、Windows は 32、他の方言は 3。`NOBOUND` なら 3）。他の使用は警告を出し、値も以前と違う。[詳細](calls.md#local-storage-または-linkage-の表の指標) | 各 CALL の始めに `SET` するか、値を `WORKING-STORAGE` に保存する |
+| 同じプログラムで、最初の CALL の最初の `SET` より前にその指標を使う（run、コンパイルしたプログラム、Java） | `SEARCH` は `AT END` を実行し（Micro Focus）、または `WHEN` で止まった（IBM）。他は何も言わずに進んだ | `SEARCH` はそのメッセージで止まり（状態 3）、他は警告を出す。`OLDINDEX` では表の内側の添字は警告を出して進む。[詳細](calls.md#local-storage-または-linkage-の表の指標) | 同じ |
+| GnuCOBOL、ISO 1985 以降：`LOCAL-STORAGE` の表の指標をある CALL で SET し、次の CALL で使う | 値を保った | 各 CALL の始めに 1、cobc 3.2 と同じ。何も告げない。[詳細](calls.md#local-storage-または-linkage-の表の指標) | 各 CALL の始めに `SET` するか、値を `WORKING-STORAGE` に保存する |
+| RM/COBOL、Hitachi と上の段落の他の方言：`LOCAL-STORAGE` の表の指標をある CALL で SET し、次の CALL で使う | 値を保った | 各 CALL で新しい。今日の最初の CALL と同じ（RM/COBOL は 538976288、Hitachi は 0。GnuCOBOL と ISO 1985 は 1）。何も告げない。[詳細](calls.md#local-storage-または-linkage-の表の指標) | 何もしない。バイトに頼らない |
+| Micro Focus と IBM：自分を呼び出すプログラムかメソッドが、CALL の後にその表の指標を使う | 内側の CALL の指標を得た | 自分の指標を持つ | 何もしない |
+| 同じく、CALL の外に `PERFORM … TIMES` がある場合、`run` とコンパイルしたプログラム | 内側の CALL の 1 回で終わった | すべての回が実行される | 何もしない |
+| Micro Focus：同じく、1 つの式で 2 つの節を関数として使う場合、または節が自分を実行する場合、`run` とコンパイルしたプログラム | 内側の CALL の結果か引数 | 自分の結果か引数 | 何もしない |
 | GnuCOBOL：レベル 88 のない `PIC X(n) COMP-5` の項目 | `MOVE 65` は文字 `65` を格納して `DISPLAY` し、`CORRESPONDING` はその組を飛ばし、集団項目を移すと文字が入った | cobc 3.2 と同じく数値です。`MOVE 65` は X"4100" を格納し `DISPLAY` は 00065 を出します。`CORRESPONDING` はその組を含め、集団項目を移すとそのバイトが入ります。[詳細](#gnucobolpic-xn-comp-5-は数値) | 以前の Cobaltite が書いたファイルは変換します。古いレコードを `PIC X(n)` で記述し、新しい項目へ個々に移してからレコードを書き直します |
 | GnuCOBOL：符号なしのカウンタが負に減る場合：`COMP-5`、`BINARY-SHORT UNSIGNED` など、`GC,GC+MF`、`GC,GC+IBM`、`GC,GC+MVS` の `COMP`、およびどの規則集合でも `PERFORM VARYING` の `COMP` | 1 になり、起点より大きい数を待つループは終わらない | cobc 3.2 と同じく 65535、ループは終わる。[詳細](#gnucobol-の-2-進項目に整数を一つ加える) | `COMPUTE N = N - 1` で以前の結果を保つか、`S` で項目を記述する |
 | GnuCOBOL：PICTURE の最大値まで数える `PERFORM VARYING N`：`UNTIL N > 99`、`N PIC 99 COMP`。`GC`、`GC,GC+ACU`、`GC,GC+RM` の `COMP-4` と `BINARY` も同じ | 99 の次が 0 になり、ループは終わらない | cobc 3.2 と同じく N は 100 になりループは終わる。`DISPLAY` は `GC` で 00、`GC,GC+RM` と `GC,GC+BS2000` で 00100、より大きい項目への `MOVE` は 100 になる | 何もしなくてよい |

@@ -25,6 +25,8 @@ struct Case {
     id: String,
     title: String,
     status: Option<i32>,
+    /// The status on Windows, where the rules of Micro Focus give 32 for a run-time error (design/exit-status.md).
+    windows: Option<i32>,
     dialect: String,
     marks: [String; 3],
     source: String,
@@ -42,10 +44,12 @@ fn cases() -> Vec<Case> {
         let fact = |name: &str| facts[facts.iter().position(|f| *f == name).unwrap_or_else(|| panic!("{title}: no {name}")) + 1].to_string();
         let (source, rest) = rest.split_once("--- out\n").unwrap();
         let (out, told) = rest.split_once("--- told\n").map_or((rest, None), |(out, told)| (out, Some(told.trim_end().to_string())));
+        let windows = facts.windows(2).find(|w| w[0] == "windows").and_then(|w| w[1].parse().ok());
         all.push(Case {
             id: title.split(' ').next().unwrap().to_string(),
             title: title.to_string(),
             status: fact("status").parse().ok(),
+            windows,
             dialect: fact("dialect"),
             marks: WAYS.map(fact),
             source: source.to_string(),
@@ -64,7 +68,8 @@ fn shown(o: &Output) -> String {
 
 /// Whether the program did what the case has.
 fn fits(case: &Case, o: &Output) -> bool {
-    let is_status = match case.status {
+    let wanted = if cfg!(windows) { case.windows.or(case.status) } else { case.status };
+    let is_status = match wanted {
         Some(status) => o.status.code() == Some(status),
         None => o.status.code().is_some_and(|c| c != 0),
     };
@@ -264,4 +269,34 @@ fn rows_and_programs() {
     // A program which needs more than its source has a test of its own.
     rows.retain(|_, row| row[7].contains("control_cases.rs"));
     assert!(rows.is_empty(), "rows without a program: {:?}", rows.keys());
+}
+
+/// CTL-424: `run --json` of the program of CTL-415 gives one diagnostic `run.data.undefined-bytes`, severity `warning`, kind
+/// `uncertain`, at the first use of the index; the same words in two lines are one diagnostic with the total count (T1350).
+#[test]
+fn index_json_is_run_data_undefined_bytes() {
+    let cases = cases();
+    let case = cases.iter().find(|c| c.id == "CTL-424").expect("CTL-424");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("control-json-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    fs::write(work.join("m.cbl"), &case.source).unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+        .args(["run", "--json", "--format", "FREE", "--dialect", "MF", "m.cbl"])
+        .current_dir(&work)
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "{}", shown(&o));
+    let document: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_else(|e| panic!("{e}: {}", shown(&o)));
+    let all = document["diagnostics"].as_array().unwrap();
+    let ours: Vec<&serde_json::Value> = all.iter().filter(|d| d["id"] == "run.data.undefined-bytes").collect();
+    assert_eq!(ours.len(), 1, "{}", document);
+    let d = ours[0];
+    let text = "the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start";
+    assert_eq!((&d["severity"], &d["kind"], &d["text"]), (&serde_json::json!("warning"), &serde_json::json!("uncertain"), &serde_json::json!(text)), "{d}");
+    let line = case.source.lines().position(|l| l.trim().starts_with("SET N TO X")).map(|i| i + 1).unwrap();
+    assert_eq!(d["position"]["line"], line, "{d}");
+    assert!(d["text"].as_str().unwrap().contains("this call began") && !d["text"].as_str().unwrap().contains("reached"), "{d}");
+    let _ = fs::remove_dir_all(&work);
 }

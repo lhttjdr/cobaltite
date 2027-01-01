@@ -522,7 +522,7 @@ impl<'a> Machine<'a> {
             let left = std::mem::replace(&mut self.current, self.callers.pop().expect("there are more"));
             // The frame of a GLOBAL declarative only looks at the storage of a call.
             if left.local != left.base && left.declarative.is_none() {
-                self.for_calls -= self.programs[left.program].memory.len();
+                self.for_calls -= self.programs[left.program].own_span().len();
             }
         }
         self.cics.left(depth);

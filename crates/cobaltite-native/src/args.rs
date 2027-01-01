@@ -80,7 +80,7 @@ impl<'c, 'a> Args<'c, 'a> {
         let memory = |id: usize| {
             let is_local = self.ctx.meta.programs[id].local.iter().any(|&(start, end)| (start..end).contains(&(address as u64)));
             match self.ctx.activations[id].last().filter(|_| is_local) {
-                Some(a) => a.as_ptr() as usize,
+                Some(a) => (a.as_ptr() as usize).wrapping_sub(self.ctx.meta.programs[id].own_span().start),
                 None => self.ctx.memories[id] as usize,
             }
         };

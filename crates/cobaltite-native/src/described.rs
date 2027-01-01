@@ -358,7 +358,7 @@ impl Ctx {
                     let id = ids[inside];
                     let is_local = p.local.iter().any(|&(start, end)| (start..end).contains(&(d.address as u64)));
                     match self.activations[id].last().filter(|_| is_local) {
-                        Some(a) => Ok(a.as_ptr() as usize),
+                        Some(a) => Ok((a.as_ptr() as usize).wrapping_sub(p.own_span().start)),
                         None => Ok(self.memories[id] as usize),
                     }
                 }

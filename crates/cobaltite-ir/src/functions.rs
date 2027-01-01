@@ -1039,7 +1039,7 @@ impl Lowerer<'_> {
             true => owner.whole_table(id, &name.node, subscripts)?.0,
             false => owner.place_of(Some(Definition::Item(id)), &name.node, subscripts, Length::Sent)?,
         };
-        Ok(Some(Operand::Item(self.seen(place, up))))
+        Ok(Some(Operand::Item(self.with_unset(self.seen(place, up)))))
     }
 
     /// DISPLAY of LENGTH OF an item of which the length varies, such as XML-TEXT. It
@@ -1050,7 +1050,7 @@ impl Lowerer<'_> {
         self.can_show_number(&text_of(node), node)?;
         let (Value::Expression(e), Some(digits)) = (length?, self.rules.length_digits) else { return Ok(None) };
         let number = Number { repr: Repr::Binary, signed: false, ..Number::counter(digits) };
-        let place = Place { kind: Rc::new(Kind::Number(number)), ..self.counter("LENGTH OF", digits) };
+        let place = Place { kind: Rc::new(Kind::Number(number)), ..self.counter("LENGTH OF", digits, crate::lower::Lifetime::Statement) };
         self.assign(place.clone(), e, s);
         Ok(Some(self.shown(Operand::Item(place))))
     }
@@ -1191,7 +1191,7 @@ impl Lowerer<'_> {
             let only = format!("only FROM CONSOLE, and for items of category national with up to {LONGEST} characters");
             return error(s, format!("not supported: ACCEPT for {}, which has national characters: {only}", to.name));
         }
-        let message = self.temporary("(message)", LONGEST);
+        let message = self.temporary("(message)", LONGEST, crate::lower::Lifetime::Statement);
         self.add(Operation::Accept { to: message.clone(), from: Input::Line }, s);
         // To the left, whatever its description is.
         let to = Place { kind: Rc::new(Kind::National), ..to };

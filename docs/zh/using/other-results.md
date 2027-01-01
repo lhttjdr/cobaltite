@@ -8,6 +8,13 @@
 
 | 受影响的程序 | 早期 Cobaltite | 现在 | 怎么做 |
 | --- | --- | --- | --- |
+| 带 `LOCAL-STORAGE SECTION` 的 Micro Focus、带 `RECURSIVE` 的 IBM：`LOCAL-STORAGE` 或 `LINKAGE` 中表的索引在一次 CALL 中 SET，在下一次 CALL 中使用（run、编译后的程序、Java，退出状态相同） | 保留其值 | 在 `SEARCH` 处停止（状态 3），在下标超出表时停止（运行时错误：Micro Focus 为 255，Windows 上为 32，其他方言为 3；带 `NOBOUND` 时为 3）；其他使用给出警告，数值也与以前不同。[详情](calls.md#local-storage-或-linkage-中表的索引) | 每次 CALL 开始时 `SET` 该索引，或把数值保存到 `WORKING-STORAGE` 中 |
+| 同样的程序，在第一次 CALL 的第一次 `SET` 之前使用这样的索引（run、编译后的程序、Java） | `SEARCH` 执行 `AT END`（Micro Focus）或在 `WHEN` 处停止（IBM）；其他使用不提示地继续 | `SEARCH` 以该消息停止（状态 3）；其他使用给出警告；带 `OLDINDEX` 时，表内的下标给出警告并继续。[详情](calls.md#local-storage-或-linkage-中表的索引) | 同上 |
+| GnuCOBOL、ISO 1985 及以后：`LOCAL-STORAGE` 中表的索引在一次 CALL 中 SET，在下一次 CALL 中使用 | 保留其值 | 每次 CALL 开始时为 1，与 cobc 3.2 相同；不给出任何提示。[详情](calls.md#local-storage-或-linkage-中表的索引) | 每次 CALL 开始时 `SET` 该索引，或把数值保存到 `WORKING-STORAGE` 中 |
+| RM/COBOL、Hitachi 和同一部分的其他方言：`LOCAL-STORAGE` 中表的索引在一次 CALL 中 SET，在下一次 CALL 中使用 | 保留其值 | 每次 CALL 都是新的，与今天第一次 CALL 时一样（RM/COBOL 为 538976288，Hitachi 为 0；GnuCOBOL 和 ISO 1985 为 1）；不给出任何提示。[详情](calls.md#local-storage-或-linkage-中表的索引) | 无需处理；不要依赖这些字节 |
+| Micro Focus 和 IBM：调用自身的程序或方法，在 CALL 之后使用这种表的索引 | 得到内层 CALL 的索引 | 有自己的索引 | 无需处理 |
+| 同上，在 CALL 外部有 `PERFORM … TIMES`，在 `run` 和编译后的程序中 | 在内层 CALL 的一轮之后结束 | 所有轮都执行 | 无需处理 |
+| Micro Focus：同上，在一个表达式中用两个节作函数，或一个节调用自身，在 `run` 和编译后的程序中 | 得到内层 CALL 的结果或参数 | 有自己的结果或参数 | 无需处理 |
 | GnuCOBOL：没有 88 级的 `PIC X(n) COMP-5` 数据项 | `MOVE 65` 存入字符 `65`，`DISPLAY` 显示它们；`CORRESPONDING` 跳过这一对；向它 `MOVE` 组项传送字符 | 与 cobc 3.2 相同，为数字：`MOVE 65` 存入 X"4100"，`DISPLAY` 显示 00065；`CORRESPONDING` 加上这一对；向它 `MOVE` 组项传送其字节。[详情](#gnucobolpic-xn-comp-5-是数字) | 早期 Cobaltite 写出的文件需要转换：用 `PIC X(n)` 描述旧记录并逐项移到新项，然后重新写入记录 |
 | GnuCOBOL：无符号计数器减到负数：`COMP-5`、`BINARY-SHORT UNSIGNED` 等，使用 `GC,GC+MF`、`GC,GC+IBM` 或 `GC,GC+MVS` 的 `COMP`，以及任何规则集下 `PERFORM VARYING` 中的 `COMP` | 结果为 1，等待数字超过起点的循环永远不会结束 | 与 cobc 3.2 相同，为 65535；循环会结束。[详情](#gnucobol-向二进制数据项加一个整数) | 用 `COMPUTE N = N - 1` 保持原来的结果；或用 `S` 描述数据项 |
 | GnuCOBOL：计数到 PICTURE 最大值的 `PERFORM VARYING N`：`UNTIL N > 99`、`N PIC 99 COMP`；`GC`、`GC,GC+ACU` 或 `GC,GC+RM` 下的 `COMP-4` 和 `BINARY` 也一样 | 99 之后变为 0，循环永远不会结束 | 与 cobc 3.2 相同，N 为 100，循环结束；`DISPLAY` 在 `GC` 下显示 00，在 `GC,GC+RM` 和 `GC,GC+BS2000` 下显示 00100；`MOVE` 到更大的数据项得到 100 | 无需处理 |

@@ -231,10 +231,17 @@ fn program(
     let contained = ["classDefinition", "valueTypeDefinition", "interfaceDefinition"];
     let is_object = contained.iter().any(|n| unit.has_child(n))
         || ["factoryDefinition", "classObjectDefinition", "instanceDefinition", "propertyDefinition"].iter().any(|n| unit.is_node_named(n));
+    let is_method = unit.is_node_named("methodDefinition") || unit.is_node_named(crate::class_body::INITIALIZATION);
+    let is_micro_focus = rules.run.recursion == Some(cobaltite_rules::Recursion::MicroFocus);
+    let says_recursive = part(unit, "programIdParagraph").is_some_and(|h| says(&h, "RECURSIVE"));
+    let by_storage = is_micro_focus
+        && (part(unit, "localStorageSection").is_some() || parent.and_then(|q| before.get(q)).is_some_and(|o| o.is_recursive));
+    let is_recursive = says_recursive || is_method || by_storage;
     let mut p = Program {
         name,
         parent,
         node: unit.clone(),
+        is_recursive,
         is_object,
         is_text: false,
         file_name: None,

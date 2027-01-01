@@ -193,9 +193,9 @@
 
 | 方式 | 限制 | 如何增加 |
 | --- | --- | --- |
-| `cobaltite run` | 所有尚未返回的调用共 1 GiB。有 `LOCAL-STORAGE SECTION` 的程序再次被调用时，每次占用该程序全部数据的大小，包括 `WORKING-STORAGE` | 没有设置 |
+| `cobaltite run` | 所有尚未返回的调用共 1 GiB。有 `LOCAL-STORAGE SECTION` 的程序再次被调用时，每次占用其 `LOCAL-STORAGE`、索引和语句保存的内容的大小 | 没有设置 |
 | 编译后的程序 | 栈，最多用 1 GiB | 在 Linux 和 macOS 上用 `ulimit -s`，最多到 1 GiB；更大的值或 `unlimited` 不会更多 |
-| 编译后的程序 | 同一个程序尚未返回的调用共 1 GiB 的 `LOCAL-STORAGE` | 没有设置 |
+| 编译后的程序 | 同一个程序尚未返回的调用共 1 GiB 的 `LOCAL-STORAGE`、索引和语句保存的内容 | 没有设置 |
 | Java | 512 MB 的栈 | 没有设置 |
 | Java | 堆，其中有每次调用的 `LOCAL-STORAGE` | `java -Xmx…` |
 

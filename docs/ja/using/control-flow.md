@@ -193,9 +193,9 @@
 
 | 方法 | 上限 | 増やすには |
 | --- | --- | --- |
-| `cobaltite run` | まだ戻っていないすべての呼び出しで 1 GiB。`LOCAL-STORAGE SECTION` のあるプログラムを再び呼び出すと、1 回ごとに `WORKING-STORAGE` を含むそのプログラムの全データの大きさを使う | 設定はない |
+| `cobaltite run` | まだ戻っていないすべての呼び出しで 1 GiB。`LOCAL-STORAGE SECTION` のあるプログラムを再び呼び出すと、1 回ごとにその `LOCAL-STORAGE`、指標、文が保存する内容の大きさを使う | 設定はない |
 | コンパイルしたプログラム | スタック。使うのは最大 1 GiB | Linux と macOS では `ulimit -s`。1 GiB まで有効で、それより大きい値や `unlimited` にしても増えない |
-| コンパイルしたプログラム | 1 つのプログラムのまだ戻っていない呼び出しで、`LOCAL-STORAGE` が合計 1 GiB | 設定はない |
+| コンパイルしたプログラム | 1 つのプログラムのまだ戻っていない呼び出しで、`LOCAL-STORAGE`、指標、文が保存する内容が合計 1 GiB | 設定はない |
 | Java | 512 MB のスタック | 設定はない |
 | Java | ヒープ。呼び出しごとの `LOCAL-STORAGE` が入る | `java -Xmx…` |
 

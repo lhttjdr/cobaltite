@@ -685,8 +685,7 @@ impl<'a> Lowerer<'a> {
         // exptnmgr.cbl).
         if self.is_class_initialization() {
             let size = self.reference_size();
-            let myself = Place { kind: Rc::new(Kind::Object), ..self.temporary("SELF", size) };
-            self.local.push(myself.address..myself.address + size);
+            let myself = Place { kind: Rc::new(Kind::Object), ..self.temporary("SELF", size, crate::lower::Lifetime::Call) };
             self.registers.push(("SELF", myself.clone()));
             let (name, position) = (CLASS_INITIALIZATION.to_string(), crate::syntax::position(&node));
             return Ok(Unit::Method(Method { name, is_factory: true, parameters: Vec::new(), returning: None, myself: Some(myself), selfclass: None, is_private: false, is_abstract: false, position }));
@@ -722,8 +721,7 @@ impl<'a> Lowerer<'a> {
         };
         let myself = (!is_factory).then(|| {
             let size = self.reference_size();
-            let place = Place { kind: Rc::new(Kind::Object), ..self.temporary("SELF", size) };
-            self.local.push(place.address..place.address + size);
+            let place = Place { kind: Rc::new(Kind::Object), ..self.temporary("SELF", size, crate::lower::Lifetime::Call) };
             self.registers.push(("SELF", place.clone()));
             place
         });
@@ -764,8 +762,7 @@ impl<'a> Lowerer<'a> {
         };
         let mut register = |name: &'static str| {
             let size = self.reference_size();
-            let place = Place { kind: Rc::new(Kind::Object), ..self.temporary(name, size) };
-            self.local.push(place.address..place.address + size);
+            let place = Place { kind: Rc::new(Kind::Object), ..self.temporary(name, size, crate::lower::Lifetime::Call) };
             self.registers.push((name, place.clone()));
             place
         };
@@ -1006,7 +1003,7 @@ impl<'a> Lowerer<'a> {
     /// (14.2.1), which a null object handle is (10.6.1). Nothing sets it.
     pub(crate) fn nil(&mut self) -> Place {
         let size = self.reference_size();
-        Place { kind: Rc::new(Kind::Object), ..self.temporary("NIL", size) }
+        Place { kind: Rc::new(Kind::Object), ..self.temporary("NIL", size, crate::lower::Lifetime::Program) }
     }
 
     /// [MF] The file of the class whose data item of CLASS-CONTROL this names, if it does: "It
@@ -1137,7 +1134,7 @@ impl<'a> Lowerer<'a> {
     /// [MF] An object reference made for the class object of a class.
     fn class_object_of(&mut self, class: String, s: &Rc<Tree>) -> Place {
         let size = self.reference_size();
-        let place = Place { kind: Rc::new(Kind::Object), ..self.temporary("class", size) };
+        let place = Place { kind: Rc::new(Kind::Object), ..self.temporary("class", size, crate::lower::Lifetime::Statement) };
         self.add(Operation::SetClass { to: place.clone(), class }, s);
         place
     }
@@ -1503,7 +1500,7 @@ impl<'a> Lowerer<'a> {
                 _ => return what(),
             }
         };
-        let place = Place { kind: Rc::new(kind), ..self.temporary("argument", size) };
+        let place = Place { kind: Rc::new(kind), ..self.temporary("argument", size, crate::lower::Lifetime::Statement) };
         let value = self.value(node)?;
         let from = match value {
             Value::Operand(o) => o,

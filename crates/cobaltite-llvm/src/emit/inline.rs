@@ -695,6 +695,9 @@ impl Gen<'_> {
         match e {
             Expression::Number(d) => d.value.to_string(),
             Expression::Item(p) => {
+                if self.quiet_index == 0 {
+                    self.check_unset_read(p);
+                }
                 let n = integer(p).expect("is a number");
                 self.load_integer(p, &n)
             }
@@ -872,7 +875,7 @@ impl Gen<'_> {
     /// The occurrence which a subscript stands for, from 0, as an `i64`, if it can be in the
     /// code: as `cbl_occurrence` finds it, with its message if it is not within the table.
     /// With `outside`, a number which is not from 1 to `max` is noted there, see `Gen::stays_within`, and does not end the run.
-    pub(super) fn inline_occurrence(&mut self, s: &cobaltite_ir::Subscript, name: u32, outside: Option<&str>) -> Option<String> {
+    pub(super) fn inline_occurrence(&mut self, s: &cobaltite_ir::Subscript, name: u32, table: &str, outside: Option<&str>) -> Option<String> {
         let (e, max) = (&s.value, s.max);
         if !self.may_inline() {
             return None;
@@ -880,7 +883,28 @@ impl Gen<'_> {
         if evaluated_bounds(self.rules(), e)?.scale != 0 {
             return None;
         }
+        let quiet = s.index.is_some();
+        if quiet {
+            self.quiet_index += 1;
+        }
         let v = self.inline_value(e, None);
+        if quiet {
+            self.quiet_index -= 1;
+        }
+        if let (Some(index), true) = (&s.index, self.absent.is_none()) {
+            let unset = self.flag_is_unset(index);
+            let (check, after) = (self.label(), self.label());
+            self.line(format!("br i1 {unset}, label %{check}, label %{after}"));
+            self.start(&check);
+            let (lo, shifted, hi) = (self.value(), self.value(), self.value());
+            self.line(format!("{lo} = trunc i128 {v} to i64"));
+            self.line(format!("{shifted} = ashr i128 {v}, 64"));
+            self.line(format!("{hi} = trunc i128 {shifted} to i64"));
+            let text = self.text(&cobaltite_runtime::statements::index_not_set(&index.name, Some(table)));
+            self.line(format!("call void @cbl_index_subscript_bits(ptr %ctx, i64 {lo}, i64 {hi}, i64 {max}, i1 zeroext {}, i32 {text})", s.is_asked));
+            self.line(format!("br label %{after}"));
+            self.start(&after);
+        }
         let (low, high, within) = (self.value(), self.value(), self.value());
         self.line(format!("{low} = icmp sge i128 {v}, 1"));
         self.line(format!("{high} = icmp sle i128 {v}, {max}"));

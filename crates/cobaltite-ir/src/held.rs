@@ -600,8 +600,7 @@ impl Lowerer<'_> {
             Expression::Number(n) => Some(usize::try_from(n.to_integer()?).ok()? * part.width),
             _ => None,
         });
-        let to = self.temporary(name, held.size.max(literal.unwrap_or(0)));
-        self.for_the_call(&to);
+        let to = self.temporary(name, held.size.max(literal.unwrap_or(0)), crate::lower::Lifetime::Statement);
         if name == SENDER_HELD {
             self.sender_items.push((to.address, held.clone()));
         } else {
@@ -614,8 +613,7 @@ impl Lowerer<'_> {
 
     /// A hidden item for what a function gives to this receiver, with its kind and its longest size.
     pub(crate) fn result_for(&mut self, to: &Place) -> Place {
-        let result = Place { kind: to.kind.clone(), ..self.temporary(RESULT_HELD, to.size) };
-        self.for_the_call(&result);
+        let result = Place { kind: to.kind.clone(), ..self.temporary(RESULT_HELD, to.size, crate::lower::Lifetime::Statement) };
         result
     }
 
@@ -685,9 +683,8 @@ impl Lowerer<'_> {
             _ => None,
         };
         let from = Place { size: all.size + own, kind: Rc::new(Kind::Text), subscripts: Vec::new(), cut, slides: None, part: None, ..e.place.clone() };
-        let to = self.temporary(ARGUMENT_HELD, from.size);
+        let to = self.temporary(ARGUMENT_HELD, from.size, crate::lower::Lifetime::Statement);
         self.argument_copies.push(to.address);
-        self.for_the_call(&to);
         self.add(Operation::Move { from: Operand::Item(from), to: vec![to.clone()] }, s);
         for subscript in &mut e.place.subscripts {
             // [MF] Where it may lead to with NOBOUND: only what was copied is there.
@@ -756,7 +753,6 @@ impl Lowerer<'_> {
                 }
                 self.hold(p, changed, s)?;
                 let now = self.item_held(p);
-                self.for_the_call(&now);
                 self.sender_items.push((now.address, p.clone()));
                 let then = std::mem::replace(e, Expression::Item(now.clone()));
                 self.assign(now, then, s);
@@ -857,7 +853,6 @@ impl Lowerer<'_> {
         match e {
             Expression::Item(p) => {
                 let now = self.item_held(p);
-                self.for_the_call(&now);
                 let then = std::mem::replace(e, Expression::Item(now.clone()));
                 self.assign(now, then, s);
             }
@@ -878,9 +873,9 @@ impl Lowerer<'_> {
         match &*p.kind {
             Kind::Number(n) if n.digits <= 18 && (0..=n.digits as i32).contains(&n.scale) => {
                 let kind = Rc::new(Kind::Number(Number { scale: n.scale, ..self.native(18) }));
-                Place { kind, ..self.temporary(NUMBER_HELD, 8) }
+                Place { kind, ..self.temporary(NUMBER_HELD, 8, crate::lower::Lifetime::Statement) }
             }
-            _ => Place { kind: p.kind.clone(), ..self.temporary(NUMBER_HELD, p.size) },
+            _ => Place { kind: p.kind.clone(), ..self.temporary(NUMBER_HELD, p.size, crate::lower::Lifetime::Statement) },
         }
     }
 }

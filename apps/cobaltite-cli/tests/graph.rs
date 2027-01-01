@@ -6156,3 +6156,94 @@ fn any_length_graph() {
     assert!(with_part.iter().any(|v| v["properties"]["text"].as_str().is_some_and(|t| t.contains("P (K:3)") || t.contains("P(K:3)"))), "{with_part:?}");
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// CTL-399: what a `SET` gives an index of each call does not reach the next CALL (T1350). An index of a table in LINKAGE is kept
+/// across calls of a program which is not recursive (S), and is not kept in a program with a LOCAL-STORAGE SECTION (R).
+#[test]
+fn index_of_each_call_reaches_hrlhlhpdf40f() {
+    let source = "\
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(5) VALUE \"12345\".
+PROCEDURE DIVISION.
+CALL \"R\" USING A
+CALL \"S\" USING A
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. R.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 L PIC X.
+LINKAGE SECTION.
+01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+PROCEDURE DIVISION USING G.
+IF D = 0
+SET X TO 1
+ELSE
+SET X UP BY 1
+END-IF
+MOVE 1 TO D
+DISPLAY T(X)
+GOBACK.
+END PROGRAM R.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC 9 VALUE 0.
+LINKAGE SECTION.
+01 G. 05 T PIC 9 OCCURS 5 INDEXED BY X.
+PROCEDURE DIVISION USING G.
+IF D = 0
+SET X TO 1
+ELSE
+SET X UP BY 1
+END-IF
+MOVE 1 TO D
+DISPLAY T(X)
+GOBACK.
+END PROGRAM S.
+";
+    let root = project_of("index_of_each_call", &[("index.cbl", source)]);
+    let out = root.join("out");
+    analyze(&root, &out);
+    let graph = read_text(&out.join("graph.ndjson"));
+    let values: Vec<serde_json::Value> = graph.lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
+    let statements: Vec<&serde_json::Value> = values
+        .iter()
+        .filter(|v| v["type"] == "node" && v["labels"].as_array().is_some_and(|a| a.iter().any(|x| x == "Statement")))
+        .collect();
+    let statement = |program: &str, text: &str| {
+        statements
+            .iter()
+            .find(|v| v["id"].as_str().is_some_and(|id| id.starts_with(&format!("statement:{program}/"))) && v["properties"]["text"] == text)
+            .and_then(|v| v["id"].as_str())
+            .unwrap_or_else(|| panic!("no statement {text} of {program}"))
+    };
+    let reaches = |from: &str, to: &str| {
+        values.iter().any(|v| {
+            v["type"] == "relationship"
+                && v["label"] == "REACHES"
+                && v["start"]["id"] == from
+                && v["end"]["id"] == to
+        })
+    };
+    let writers = |statement: &str| -> Vec<String> {
+        values
+            .iter()
+            .filter(|v| v["type"] == "relationship" && v["label"] == "DEFINES_INTO" && v["start"]["id"] == statement)
+            .filter_map(|v| v["end"]["id"].as_str().map(str::to_string))
+            .collect()
+    };
+    let (r_set, r_up) = (statement("R", "SET X TO 1"), statement("R", "SET X UP BY 1"));
+    assert!(!writers(r_set).is_empty(), "SET X TO 1 of R has no Definitions vertex");
+    assert!(!writers(r_set).iter().any(|d| reaches(d, r_up)), "R: the SET of one CALL reaches SET X UP BY 1 of the next CALL");
+    let (s_set, s_up) = (statement("S", "SET X TO 1"), statement("S", "SET X UP BY 1"));
+    assert!(writers(s_set).iter().any(|d| reaches(d, s_up)), "S: the SET of one CALL has to reach SET X UP BY 1 of the next CALL");
+    let _ = std::fs::remove_dir_all(&root);
+}

@@ -191,9 +191,9 @@ With `--rules GC,GC+IBM` and `GC,GC+MVS` the end of the range of every active `P
 
 | Way | Limit | To have more |
 | --- | --- | --- |
-| `cobaltite run` | 1 GiB for all calls which have not come back. A repeated call of a program with a `LOCAL-STORAGE SECTION` takes as much as all data of that program, `WORKING-STORAGE` included | no setting |
+| `cobaltite run` | 1 GiB for all calls which have not come back. A repeated call of a program with a `LOCAL-STORAGE SECTION` takes as much as its `LOCAL-STORAGE`, its indexes and what its statements keep | no setting |
 | compiled | the stack, at most 1 GiB of it | `ulimit -s` on Linux and macOS, up to 1 GiB; a larger value or `unlimited` gives no more |
-| compiled | 1 GiB of `LOCAL-STORAGE` for the open calls of one program | no setting |
+| compiled | 1 GiB of `LOCAL-STORAGE`, its indexes and what its statements keep for the open calls of one program | no setting |
 | Java | a stack of 512 MB | no setting |
 | Java | the heap, which has the `LOCAL-STORAGE` of each call | `java -Xmx…` |
 

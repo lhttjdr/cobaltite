@@ -249,7 +249,7 @@ pub(crate) struct Lowerer<'a> {
     pub returning_is_first: bool,
     /// [MF] The mnemonic names of CALL-CONVENTION, see `conventions_of`.
     pub call_conventions: Vec<(String, String)>,
-    pub local: Vec<Range<usize>>,
+    local: Vec<Range<usize>>,
     /// See [`Program::is_recursive`].
     pub is_recursive: bool,
     /// For each file of the program; `None` if it is not supported. Then
@@ -262,6 +262,10 @@ pub(crate) struct Lowerer<'a> {
     pub by_mode: Vec<(Declarative, bool)>,
     /// Where its index names are: in its own area, or with EXTINDEX of Micro Focus in an EXTERNAL one.
     pub(crate) indexes: Vec<(Area, usize)>,
+    /// The indexes of each call which the program can read before a call gave them a value (T1350).
+    pub(crate) unset_indexes: Vec<crate::UnsetIndex>,
+    /// By the address of an index of this program which `unset_indexes` has: its name and the address of its byte.
+    pub(crate) unset_by_address: HashMap<usize, (String, usize)>,
     size: usize,
     pub return_code: Place,
     pub sort_return: Option<Place>,
@@ -686,7 +690,8 @@ fn program<'a>(
     // and so does a recursive program which contains it (HRLHLHPDFX02, HRLHLHPDF306).
     let by_storage = rules.recursion == cobaltite_rules::Recursion::MicroFocus
         && (below(&p.node, "localStorageSection").is_some() || outer.as_ref().is_some_and(|o| o.is_recursive));
-    let is_recursive = says("RECURSIVE") || unit == Some("method") || by_storage;
+    // Moved to cobaltite-semantics (`Program::is_recursive`), which `index_is_of_each_call` asks there too.
+    let is_recursive = p.is_recursive;
     let dbcs_space_turned = outer.as_ref().map_or_else(Rc::default, |o| o.dbcs_space_turned.clone());
     let l = lowerer.insert(Lowerer {
         program: p,
@@ -768,6 +773,8 @@ fn program<'a>(
         is_recursive,
         files: Vec::new(),
         indexes: Vec::new(),
+        unset_indexes: Vec::new(),
+        unset_by_address: HashMap::new(),
         size: 0,
         return_code: hidden("RETURN-CODE", 0, crate::rules::return_code(&rules, p.settings.return_code_comp5).digits),
         sort_return: None,
@@ -1187,7 +1194,8 @@ fn program<'a>(
         unused_half: p.settings.rules.dialect().unused_half,
         ebcdic: p.settings.rules.storage.ebcdic == Some(true),
         source_encoding: l.source_encoding(),
-        local: std::mem::take(&mut l.local),
+        local: crate::lower::merged(std::mem::take(&mut l.local)),
+        unset_indexes: std::mem::take(&mut l.unset_indexes),
         shared,
         declared_counts: l.declared_counts(),
         frames: l.frame_ranges(),
@@ -1434,6 +1442,30 @@ fn last_digits(value: Expression, max: u64) -> Expression {
 /// Whether the value is 0, or a figurative constant, of which a COMP-1 or COMP-2 item can get no other.
 fn is_zero_or_figurative(value: &Operand) -> bool {
     matches!(value, Operand::Figurative(_)) || matches!(value, Operand::Number(n, _) if n.is_zero())
+}
+
+/// Whose a place which is made without an item of the program is (T1350).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Lifetime {
+    /// What a statement keeps while it is executed: each call has its own if the program is recursive.
+    Statement,
+    /// As at first at the start of each CALL: each call has its own at all times.
+    Call,
+    /// One for all calls.
+    Program,
+}
+
+/// The ranges of a list which touch or overlap joined, in the order of their starts.
+pub(crate) fn merged(mut all: Vec<Range<usize>>) -> Vec<Range<usize>> {
+    all.sort_by_key(|r| r.start);
+    let mut out: Vec<Range<usize>> = Vec::with_capacity(all.len());
+    for r in all {
+        match out.last_mut() {
+            Some(last) if last.end >= r.start => last.end = last.end.max(r.end),
+            _ => out.push(r),
+        }
+    }
+    out
 }
 
 pub(crate) fn hidden(name: &str, address: usize, digits: u32) -> Place {
@@ -1772,12 +1804,25 @@ impl<'a> Lowerer<'a> {
 
     // -- memory --------------------------------------------------------------
 
-    /// A number for the program's own use.
-    pub fn counter(&mut self, name: &str, digits: u32) -> Place {
+    /// A number for the program's own use. `lifetime`: whose it is, which decides if each call has one of its own.
+    pub fn counter(&mut self, name: &str, digits: u32, lifetime: Lifetime) -> Place {
         let place = hidden(name, self.size, digits);
         self.extents.insert(self.size, self.size + place.size);
         self.size += place.size;
+        self.own(&place, lifetime);
         place
+    }
+
+    /// Puts a place which each call has of its own into `local`.
+    fn own(&mut self, place: &Place, lifetime: Lifetime) {
+        let is_own = match lifetime {
+            Lifetime::Statement => self.is_recursive,
+            Lifetime::Call => true,
+            Lifetime::Program => false,
+        };
+        if is_own && place.size > 0 {
+            self.local.push(place.address..place.address + place.size);
+        }
     }
 
     /// Whether the address of the item is set or taken, see [`crate::one_storage::Addresses`].
@@ -1795,13 +1840,13 @@ impl<'a> Lowerer<'a> {
     fn register(&mut self, name: &str) -> Place {
         let make = if name == "SORT-RETURN" { crate::rules::sort_return } else { crate::rules::return_code };
         let number = make(&self.rules, self.program.settings.return_code_comp5);
-        Place { kind: Rc::new(Kind::Number(number)), ..self.counter(name, number.digits) }
+        Place { kind: Rc::new(Kind::Number(number)), ..self.counter(name, number.digits, Lifetime::Program) }
     }
 
     /// MS: LIN and COL, each PIC S9(4) COMP, which the system declares (HRLHLHDMSO01U902).
     fn screen_register(&mut self, name: &str) -> Place {
         let repr = if self.rules.cuts_binaries { Repr::Binary } else { Repr::WholeBinary };
-        Place { kind: Rc::new(Kind::Number(Number { repr, ..Number::counter(4) })), ..self.counter(name, 4) }
+        Place { kind: Rc::new(Kind::Number(Number { repr, ..Number::counter(4) })), ..self.counter(name, 4, Lifetime::Program) }
     }
 
     /// How much of its own memory the program has so far.
@@ -1809,15 +1854,65 @@ impl<'a> Lowerer<'a> {
         self.size
     }
 
-    /// Characters for the program's own use.
-    pub fn temporary(&mut self, name: &str, size: usize) -> Place {
+    /// Characters for the program's own use. `lifetime`: whose it is, which decides if each call has one of its own.
+    pub fn temporary(&mut self, name: &str, size: usize, lifetime: Lifetime) -> Place {
         let place = Place { size, kind: Rc::new(Kind::Text), ..hidden(name, self.size, 4) };
         if size > 0 {
             self.extents.insert(self.size, self.size + size);
         }
         self.size += size;
+        self.own(&place, lifetime);
         place
     }
+
+    /// A byte of one byte which says whether an index of this program was SET in this call: true as "1".
+    pub fn flag_place(&self, name: &str, flag: usize, owner: usize) -> Place {
+        let area = if owner == 0 { Area::Own } else { Area::Outer(owner) };
+        Place { name: format!("(set {name})"), area, address: flag, size: 1, kind: Rc::new(Kind::Text), subscripts: Vec::new(), cut: None, slides: None, part: None, item: None }
+    }
+
+    /// The name and flag of an index of a unit which is looked at, for the place of that index as this program sees it.
+    pub(crate) fn unset_of_place(&self, p: &Place) -> Option<(String, usize, usize)> {
+        if p.item.is_some() {
+            return None;
+        }
+        let up = match p.area {
+            Area::Own => 0,
+            Area::Outer(up) => up,
+            _ => return None,
+        };
+        let owner = self.outwards().nth(up)?;
+        let (name, flag) = owner.unset_by_address.get(&p.address)?;
+        Some((name.clone(), *flag, up))
+    }
+
+    /// The index of each call which a subscript value is, or begins with, when it is looked at.
+    fn unset_index_of_expression(&self, e: &Expression) -> Option<crate::UnsetIndexRef> {
+        let index = match e {
+            Expression::Item(p) if p.item.is_none() => p,
+            Expression::Binary { operator: Operator::Add | Operator::Subtract, left, right, .. }
+                if matches!(**right, Expression::Number(_)) =>
+            {
+                match &**left {
+                    Expression::Item(p) if p.item.is_none() => p,
+                    _ => return None,
+                }
+            }
+            _ => return None,
+        };
+        let (name, flag, owner) = self.unset_of_place(index)?;
+        Some(crate::UnsetIndexRef { name, flag, owner })
+    }
+
+    /// Sets in each subscript of the place the index of a call it is or begins with, where that index is looked at.
+    pub(crate) fn with_unset(&self, mut place: Place) -> Place {
+        for s in &mut place.subscripts {
+            s.index = self.unset_index_of_expression(&s.value);
+        }
+        place
+    }
+
+
 
     /// The SQLCA of HiRDB is EXTERNAL, so it is the same one in all programs.
     fn added_sqlca(&mut self, model: &sem::Model) {
@@ -1985,7 +2080,7 @@ impl<'a> Lowerer<'a> {
                 _ => {
                     // [MF] RDW: the length of the record comes right before the record area (HRCDRHCDIR95).
                     if item.file.is_some_and(|f| p.has_record_words(f)) {
-                        self.temporary("(length of the record, by RDW)", RECORD_WORD);
+                        self.temporary("(length of the record, by RDW)", RECORD_WORD, Lifetime::Program);
                     }
                     (Area::Own, self.size)
                 }
@@ -2091,6 +2186,7 @@ impl<'a> Lowerer<'a> {
                 }
             }
         }
+        let looked_at = cobaltite_semantics::indexes_without_set(self.model, self.id);
         for i in 0..p.indexes.len() {
             // With OLDINDEX of Micro Focus an index reaches 65535, and longer tables are not to have
             // one (HRCDRHCDIR4P). One with OCCURS UNBOUNDED has as many as fit into the greatest storage.
@@ -2108,7 +2204,15 @@ impl<'a> Lowerer<'a> {
                 self.indexes.push((Area::External(self.externals.len() - 1), 0));
                 continue;
             }
-            let address = self.counter(&p.indexes[i].name, self.index().digits).address;
+            let of_each_call = p.index_is_of_each_call(i);
+            let lifetime = if of_each_call { Lifetime::Call } else { Lifetime::Program };
+            let address = self.counter(&p.indexes[i].name, self.index().digits, lifetime).address;
+            if of_each_call && looked_at.contains(&i) {
+                let upper_name = p.indexes[i].name.to_uppercase();
+                let flag = self.temporary(&format!("(set {upper_name})"), 1, Lifetime::Call).address;
+                self.unset_indexes.push(crate::UnsetIndex { address, name: upper_name.clone(), flag, index: i });
+                self.unset_by_address.insert(address, (upper_name, flag));
+            }
             self.indexes.push((Area::Own, address));
         }
         self.note_records();
@@ -3828,7 +3932,7 @@ impl<'a> Lowerer<'a> {
             _ => None,
         };
         let is_cut = is_free && settings.cuts_subscripts;
-        let one = |((_, stride, max), value)| Subscript { value: if is_cut { last_digits(value, max) } else { value }, max, stride, within, is_asked: settings.checks_bounds };
+        let one = |((_, stride, max), value)| Subscript { index: None, value: if is_cut { last_digits(value, max) } else { value }, max, stride, within, is_asked: settings.checks_bounds };
         Ok(tables.into_iter().zip(values).map(one).collect())
     }
 

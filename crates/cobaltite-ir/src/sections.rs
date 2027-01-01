@@ -243,7 +243,7 @@ impl Lowerer<'_> {
         for i in 0..program.procedures.len() {
             let (_, Some(returning)) = program.signature(i) else { continue };
             let Ok(place) = self.local_place(returning.item) else { continue };
-            let transfer = Place { item: None, kind: place.kind.clone(), ..self.temporary("(value)", place.size) };
+            let transfer = Place { item: None, kind: place.kind.clone(), ..self.temporary("(value)", place.size, crate::lower::Lifetime::Program) };
             self.sections.transfers.insert(i, transfer);
         }
     }
@@ -308,7 +308,7 @@ impl Lowerer<'_> {
             let program = self.program;
             let (_, Some(returning)) = program.signature(section) else { return unsupported(&node) };
             let returned = self.local_place(returning.item)?;
-            let hold = Place { item: None, kind: returned.kind.clone(), ..self.temporary("(function)", returned.size) };
+            let hold = Place { item: None, kind: returned.kind.clone(), ..self.temporary("(function)", returned.size, crate::lower::Lifetime::Statement) };
             self.perform_section(section, given, Some((hold.clone(), node.clone())), &node, procedure, true)?;
             let key = self.function_key(&node).ok_or_else(|| unsupported::<()>(&node).unwrap_err())?;
             self.sections.values.insert(Rc::as_ptr(&key), hold);
@@ -490,7 +490,7 @@ impl Lowerer<'_> {
                 let text = format!("not supported: BY CONTENT to {name} from {name} itself, as its copy would be changed by the PERFORM in it");
                 return error(node, text);
             }
-            let copy = Place { item: None, kind: Rc::new(Kind::Text), subscripts: Vec::new(), cut: None, slides: None, part: None, ..self.temporary("(content)", place.size) };
+            let copy = Place { item: None, kind: Rc::new(Kind::Text), subscripts: Vec::new(), cut: None, slides: None, part: None, ..self.temporary("(content)", place.size, crate::lower::Lifetime::Statement) };
             let from = Place { kind: Rc::new(Kind::Text), ..place };
             self.add(Operation::Move { from: Operand::Item(from), to: vec![copy.clone()] }, node);
             return Ok(Pass::Point(to, copy));
@@ -531,7 +531,7 @@ impl Lowerer<'_> {
 
     /// The value of a parameter, before the PERFORM.
     fn section_argument(&mut self, to: &Place, value: Value, node: &Rc<Tree>) -> Result<Place> {
-        let temp = Place { item: None, kind: to.kind.clone(), subscripts: Vec::new(), cut: None, slides: None, part: None, ..self.temporary("(argument)", to.size) };
+        let temp = Place { item: None, kind: to.kind.clone(), subscripts: Vec::new(), cut: None, slides: None, part: None, ..self.temporary("(argument)", to.size, crate::lower::Lifetime::Statement) };
         match value {
             Value::Operand(o) => self.move_to(o, vec![(temp.clone(), node.clone())], node)?,
             Value::Expression(e) if matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) => self.assign(temp.clone(), e, node),
