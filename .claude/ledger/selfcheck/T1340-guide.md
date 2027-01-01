@@ -2,7 +2,9 @@
 
 ## docs/using/other-results.md: a line in the table of the page, and a part of its own behind "Undefined bytes after SORT, ..."
 
-Anchor `local-storage-without-a-value`. Line of the table, four columns (en; zh and ja alike from the first paragraph): `| Micro Focus: a program with a LOCAL-STORAGE SECTION which [uses an item before it has a value](#local-storage-without-a-value) | The program went on without a word | The same result, and a warning | Give the item a \`VALUE\`, or store into it before it is used; compile the program again |`
+Anchor `local-storage-without-a-value`. Line of the table, four columns (en; zh and ja alike from the first paragraph): `| Micro Focus: a program with a LOCAL-STORAGE SECTION which [uses an item before it has a value](#local-storage-without-a-value) | The program went on without a word | The same result, and a warning | Give the item a \`VALUE\`, or store into it before it is used |`
+
+The VERSION 61 refusal of compiled programs gets a row of its own in the same table, for every dialect and also a program without the section: `| Compiled programs built by an earlier Cobaltite | Ran | Refused before anything runs: the program was compiled for version 60 of the runtime, which is 61 | Compile the program again |`
 
 ### en
 
@@ -40,14 +42,13 @@ What to do, any of these:
 
 What else to know:
 
-- The directive `DEFAULTBYTE` does not apply to the section by its page. The bytes which Cobaltite has there are still those it fills: spaces and zeros without the directive, the byte of `DEFAULTBYTE` with it; no program can count on them.
+- The directive `DEFAULTBYTE` does not apply to the section by its page. The bytes which Cobaltite has there are still those it fills: spaces (X"20") in Micro Focus with its ASCII encoding, null for object references, the byte of `DEFAULTBYTE` with the directive; no program can count on them.
 - The warning is told once for the same bytes in each call of the program, and `(reached N times)` at its end says how often. A part of an item and the whole are told separately.
 - `STRING ... INTO` an item without a value tells nothing at the statement: it defines the characters it writes, and the rest of the item is told when it is used. `UNSTRING` into it fills it wholly and tells nothing.
 - Passing the item `BY REFERENCE` is no use, and after that nothing is told of it. A program which reads its parameter is not told either. `BY CONTENT` and `BY VALUE` are uses.
 - Not looked at: a `GLOBAL` record, and one whose address the program takes. An `EXTERNAL` item cannot be in the section (HRLHLHPDF402).
 - A zoned (`DISPLAY`) or packed (`COMP-3`) number in a calculation stops the run with error 163, as before.
 - Compiled programs with the section take up to 4 % more instructions, more where a short program is called very often. Items which the first statements of the program set cost nothing.
-- A compiled program built by an earlier Cobaltite is refused with `the program was compiled for version 60 of the runtime, which is 61`: compile every program again, also one without a `LOCAL-STORAGE SECTION`.
 
 ### zh
 
@@ -59,14 +60,13 @@ What else to know:
 
 其他说明：
 
-- 按其页面，指令 `DEFAULTBYTE` 不适用于这个节。Cobaltite 在那里放的仍是它填入的字节：没有该指令时是空格和零，有该指令时是指令的字节；程序不能依赖它们。
+- 按其页面，指令 `DEFAULTBYTE` 不适用于这个节。Cobaltite 在那里放的仍是它填入的字节：Micro Focus 使用 ASCII 编码时是空格（X"20"），对象引用是空（null），有 `DEFAULTBYTE` 指令时是指令的字节；程序不能依赖它们。
 - 在程序的每次调用中，同样的字节只警告一次，警告末尾的 `(reached N times)` 表示次数。项的一部分和整个项分别警告。
 - `STRING ... INTO` 一个没有值的项时，语句本身不警告：它给写入的字符赋值，项的其余部分在被使用时才警告。`UNSTRING` 写入该项会填满整个项，也不警告。
 - `BY REFERENCE` 传递该项不算使用，之后也不再警告。读取参数的程序也没有警告。`BY CONTENT` 和 `BY VALUE` 算使用。
 - 不检查：`GLOBAL` 记录，以及程序取了地址的记录。这个节里不能有 `EXTERNAL` 项（HRLHLHPDF402）。
 - `DISPLAY`（分区十进制）或 `COMP-3` 数字参与计算时，仍像以前一样以错误 163 停止。
 - 带有这个节的编译程序最多多执行约 4 % 的指令，很短的程序被频繁调用时更多。程序最初的语句所赋值的项没有开销。
-- 用旧版 Cobaltite 编译的程序会被拒绝，消息为 `the program was compiled for version 60 of the runtime, which is 61`：请重新编译，没有 `LOCAL-STORAGE SECTION` 的程序也一样。
 
 ### ja
 
@@ -78,21 +78,30 @@ What else to know:
 
 ほかに知っておくこと：
 
-- 指令 `DEFAULTBYTE` は、そのページによればこの節には適用されません。Cobaltite がそこに置くのは今もそれが埋めるバイトです：指令がなければ空白とゼロ、指令があればそのバイト。プログラムはそれに頼れません。
+- 指令 `DEFAULTBYTE` は、そのページによればこの節には適用されません。Cobaltite がそこに置くのは今もそれが埋めるバイトです：Micro Focus の ASCII では空白（X"20"）、オブジェクト参照は null、指令があればそのバイト。プログラムはそれに頼れません。
 - 同じバイトの警告は、プログラムの呼び出しごとに一度だけで、警告の末尾の `(reached N times)` が回数を示します。項目の一部と全体は別々に警告します。
 - 値のない項目に `STRING ... INTO` しても、文のところでは警告しません：書き込んだ文字に値を与え、残りの部分は使うときに警告します。`UNSTRING` でその項目に書き込むと全体が埋まり、警告しません。
 - 項目を `BY REFERENCE` で渡すことは使用ではなく、その後は警告しません。パラメーターを読むプログラムも警告されません。`BY CONTENT` と `BY VALUE` は使用です。
 - 調べないもの：`GLOBAL` のレコードと、プログラムがアドレスを取るレコード。この節には `EXTERNAL` の項目は置けません（HRLHLHPDF402）。
 - `DISPLAY`（ゾーン）や `COMP-3` の数を計算に使うと、これまでどおりエラー 163 で止まります。
 - この節のあるコンパイル済みプログラムは、命令が最大で約 4 % 増えます。とても短いプログラムが頻繁に呼ばれるときはもっと増えます。プログラムの最初の文が値を入れる項目には費用がかかりません。
-- 以前の Cobaltite でコンパイルしたプログラムは `the program was compiled for version 60 of the runtime, which is 61` で拒否されます。`LOCAL-STORAGE SECTION` のないプログラムも含め、コンパイルし直してください。
+
+## docs/using/compiled.md ("When a compiled program differs from an earlier one", en, zh and ja)
+
+Add a row to its table and a part of its own:
+
+| Program | earlier | now | What to do |
+| --- | --- | --- | --- |
+| Compiled by an earlier Cobaltite (version 60 of the runtime) | ran | ends before anything runs: `the program was compiled for version 60 of the runtime, which is 61`, also without a `LOCAL-STORAGE SECTION` | Compile the program again |
+
+**Compiled by an earlier Cobaltite.** A program made with `cobaltite compile` by an earlier Cobaltite stops before anything runs, with the message `the program was compiled for version 60 of the runtime, which is 61` (the version of the binary and its runtime). Every dialect is affected, and also a program without a `LOCAL-STORAGE SECTION`: the metadata written into every compiled program has a version and the new `unset` list. Compile the program again.
 
 ## Other places
 
 | Where | What |
 | --- | --- |
 | `docs/using/json.md:252` (en), `:246` (zh, ja), `crates/cobaltite-semantics/src/ids.rs:205`, `RUN_UNDEFINED_BYTES` | "..., or of `LOCAL-STORAGE` which has no value in this call" |
-| `crates/cobaltite-native/src/meta.rs` `VERSION` 61, `crates/cobaltite-native/src/lib.rs` `old_meta_version_is_refused`, `docs/using/other-results.md` row and the bullet above | compiled programs of version 60 are refused; compile them again |
+| `crates/cobaltite-native/src/meta.rs` `VERSION` 61, `crates/cobaltite-native/src/lib.rs` `old_meta_version_is_refused`, `docs/using/other-results.md` (two rows: LOCAL-STORAGE and VERSION), `docs/using/compiled.md` row and section | compiled programs of version 60 are refused; compile them again |
 | `docs/evidence/README.md` | nothing: the pages settle that the bytes are undefined, and nothing is refused |
 | `design/unknown-contents.md`, table of the kinds and "Data and states" | one line each, with the link to `mf-local-storage.md` (in this commit) |
 | `docs/dialects/compatibility/execution.md`, the line of `LOCAL-STORAGE` | link to the part of the guide |
