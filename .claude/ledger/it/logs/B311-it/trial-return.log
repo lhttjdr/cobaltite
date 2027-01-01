@@ -1,2 +1,73 @@
 pool-run: waiting, place 1: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311
 pool-run: took i-02bb2d3df670dd040: emptiest of 1: load 57 of 96, 4 runs
+    Finished `dev` profile [optimized] target(s) in 1m 20s
+EQUAL 396 r exit=0 out='3\n'
+EQUAL 396 c exit=0 out='3\n'
+EQUAL 396 J exit=0 out='3\n'
+EQUAL 396 k exit=0
+EQUAL 405-level r exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405-level c exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405-level J exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 464-passed r exit=0 out='TAKEN\nBACK ABC\n'
+EQUAL 464-passed c exit=0 out='TAKEN\nBACK ABC\n'
+EQUAL 464-passed J exit=0 out='TAKEN\nBACK ABC\n'
+EQUAL 464-spaces r exit=0 out='TAKEN\nBACK ABC\n'
+EQUAL 464-spaces c exit=0 out='TAKEN\nBACK ABC\n'
+EQUAL 464-spaces J exit=0 out='TAKEN\nBACK ABC\n'
+EQUAL 464-read r exit=3 out=''
+EQUAL 464-read c exit=3 out=''
+EQUAL 464-read J exit=3 out=''
+EQUAL 464-items r exit=3 out=''
+EQUAL 464-items c exit=3 out=''
+EQUAL 464-items J exit=3 out=''
+EQUAL 466 r exit=3 out=''
+EQUAL 466 c exit=3 out=''
+EQUAL 466 J exit=1 out=''
+EQUAL 466-given r exit=0 out='[new ]\n'
+EQUAL 466-given c exit=0 out='[new ]\n'
+EQUAL 466-given J exit=1 out=''
+EQUAL 466-filler r exit=0 out='[  D!]\n'
+EQUAL 466-filler c exit=0 out='[  D!]\n'
+EQUAL 466-filler J exit=1 out=''
+EQUAL 466-items r exit=3 out=''
+EQUAL 466-items c exit=3 out=''
+EQUAL 466-items J exit=1 out=''
+EQUAL 474-2.3 r exit=0 out='[a c e ]\n'
+EQUAL 474-2.3 c exit=0 out='[a c e ]\n'
+EQUAL 474-2.3 J exit=0 out='[a c e ]\n'
+EQUAL 474-undefined-2.3 r exit=0 out='[a c e ]\n'
+EQUAL 474-undefined-2.3 c exit=0 out='[a c e ]\n'
+EQUAL 474-undefined-2.3 J exit=1 out=''
+EQUAL 474-9.0 r exit=0 out='[a a a ]\n'
+EQUAL 474-9.0 c exit=0 out='[a a a ]\n'
+EQUAL 474-9.0 J exit=0 out='[a a a ]\n'
+DIFF  474-undefined-9.0 r exit=3 out=''
+      ! told besides on the standard error: M.cbl:13:12: FILLER is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+      ! exit 3, expected 0
+      ! output '', expected '[a a a ]\n'
+      ! not told: G is used, with bytes which INITIALIZE of G left as they were
+      err: M.cbl:13:12: FILLER is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+           
+DIFF  474-undefined-9.0 c exit=3 out=''
+      ! told besides on the standard error: M.cbl:13:12: FILLER is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+      ! exit 3, expected 0
+      ! output '', expected '[a a a ]\n'
+      ! not told: G is used, with bytes which INITIALIZE of G left as they were
+      err: M.cbl:13:12: FILLER is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+           
+EQUAL 474-undefined-9.0 J exit=1 out=''
+DIFF  475-2.3 r exit=0 out='AMOUNT 00120-\n'
+      ! assumed rules ['What the program does may depend on rules which are only assumed: run.display-numbers'], expected []
+      err: What the program does may depend on rules which are only assumed: run.display-numbers
+           
+DIFF  475-2.3 c exit=0 out='AMOUNT 00120-\n'
+      ! assumed rules ['What the program does may depend on rules which are only assumed: run.display-numbers'], expected []
+      err: What the program does may depend on rules which are only assumed: run.display-numbers
+           
+EQUAL 475-2.3 J exit=1 out=''
+EQUAL 475-9.0 r exit=0 out='AMOUNT 0012}\n'
+EQUAL 475-9.0 c exit=0 out='AMOUNT 0012}\n'
+EQUAL 475-9.0 J exit=1 out=''
+TOTAL 49 runs, judged 49, equal 45, different 4
+GO: FAILED
+    Finished `dev` profile [optimized] target(s) in 0.12s
