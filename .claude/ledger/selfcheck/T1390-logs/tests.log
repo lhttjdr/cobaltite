@@ -1,4 +1,4 @@
-# The state before the commit but for two test files: the sample's row and SRF-040, which are rerun below on the commit
+# The state before the commit but for two test files: the sample's row and SRF-040, which are rerun below on the commit. mdr-146 (directive_cases) compares the day with the month, so it is red on the first of January; it has nothing to do with this task
 pool-run: took i-02bb2d3df670dd040: emptiest of 1: load 45 of 96, 4 runs
 pool-run: t1390b starts from the build of none
 Thu Dec 31 23:59:51 UTC 2026
@@ -150,6 +150,7 @@ test by_the_rules_of_ibm ... ok
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 73.72s
     Finished `dev` profile [optimized] target(s) in 27.11s
 ==FEAS
+# The commit 8eae5ebdc0
 pool-run: took i-02bb2d3df670dd040: emptiest of 2: load 69 of 96, 3 runs
 Fri Jan  1 00:30:09 UTC 2027
 8eae5ebdc A header behind the program name is a header, and a comment which has swallowed one is told

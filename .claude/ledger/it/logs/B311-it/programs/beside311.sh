@@ -4,8 +4,8 @@
 # the programs of Micro Focus with Oracle as 9.0 (485) and the results of run (490), which by_rule.py judges. In a worktree of its own, so that batch311 stays clean. Ends with 1 if a result is not explained, if a step is red,
 # was skipped, or did not run. The speed is speed311.sh.
 set -euo pipefail
-# The one switch for a member which stays out: MEMBERS=T1402,T1228 leaves out the cases, the faults and the results of T1390 (470 to 472).
-MEMBERS=${MEMBERS:-T1402,T1390,T1228}; RULE=; [[ ,$MEMBERS, != *,T1390,* ]] || RULE=T1390=t1390
+# T1390 is not in this delivery: its cases (470 to 472), faults and results of run are left out. MEMBERS=T1402,T1390,T1228 asks for them.
+MEMBERS=${MEMBERS:-T1402,T1228}; RULE=; [[ ,$MEMBERS, != *,T1390,* ]] || RULE=T1390=t1390
 # The results of run of 310: of its first tip, and of its last one, with 255 for UNSTRING.
 OLD310=${OLD310:-$HOME/.cobaltite/logs/b310-results.log,$HOME/.cobaltite/logs/b310-after.log}; for f in ${OLD310//,/ }; do [ -s "$f" ] || { echo "beside311: $f, results of 310, is not there"; exit 1; }; done
 [ $# = 1 ] && [ "$1" != any ] || { echo "usage: beside311.sh <machine>, not that of speed311.sh"; exit 2; }

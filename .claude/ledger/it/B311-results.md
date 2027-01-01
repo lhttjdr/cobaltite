@@ -1,6 +1,6 @@
 # B311: joins and results
 
-State at 09:40, 2027-01-01. **Tip 37c2b78cb0**, branch batch311, worktree `/home/demo/Workspaces/koopa-rs-b311`, from batch310 at 6445da55d4. All members are joined; T1390 goes with 312. The workspace with its tests compiles with 0 warnings at 01745dc71c; the text step and the docs tests are green. No full test before the PM says so.
+State at 09:41, 2027-01-01. **Tip 12c03f7067**, branch batch311, worktree `/home/demo/Workspaces/koopa-rs-b311`, from batch310 at 6445da55d4, with its tip d2e968ad4b and main joined. All members are joined; T1390 goes with 312. The workspace with its tests compiles with 0 warnings at 01745dc71c; the text step and the docs tests are green. No full test before the PM says so.
 
 **Join check** (base 6445da55d4) on 218296dd69, ended 09:11: **red, 5 of 311 binaries**, 6550 tests passed. Left to the full test: golden, three_ways, NIST. Two earlier starts gave nothing: the source could not be unpacked, and a wrong base of mine.
 
@@ -30,6 +30,7 @@ State at 09:40, 2027-01-01. **Tip 37c2b78cb0**, branch batch311, worktree `/home
 | T1402 | 0e0776ebf8 | none; review running |
 | T1228, tests | a53230bb3e | a comment of `file_cases.rs`: both words |
 | b311-passed, rows of T1232 | 7417b23b16 | none; code pass running |
+| delivery 310, tip | d2e968ad4b | data_cases, its table: both blocks; differences.tsv: two lines as 310 has them, the 30 which T1232 took away stay away |
 
 **T1228 against 308, T1135 and T1232:**
 
@@ -48,4 +49,4 @@ Names of functions, cases and rows were compared with both sides after each join
 
 **Against the trial join of `B311.md`, "Found while writing" 1:** the places of code are settled in the same way there and here. The review of a4d28f7137 found one thing more: `Cobol.usedBehind` has to skip marks which are only told (`u.passed`); baa2f2e199 does that.
 
-**To come:** the gate of T1402, the tip of batch310, the pass of `B311.md`. Then a dry run of `beside311.sh` and `speed311.sh`, and the full test with `programs/full311.sh`, which refuses while batch310 is not in, the tree is not clean or fewer than 4 places are free.
+**To come:** the gate of T1402, the pass of `B311.md`. Then a dry run of `beside311.sh` and `speed311.sh`, and the full test with `programs/full311.sh`, which refuses while the tree is not clean or fewer than 4 places are free.
