@@ -1467,6 +1467,11 @@ pub struct Cut {
 }
 
 impl Cut {
+    /// Of the `size` characters of a record as many as `length` says, which READ set.
+    pub(crate) fn of_length(length: &Place, size: usize) -> Cut {
+        Cut { count: Expression::Item(length.clone()), max: size as u64, min: 0, least: 0, is_point: false, stride: 1, is_inside: false, within: Vec::new() }
+    }
+
     /// Adds whether each of the counts is in the group.
     pub(crate) fn are_inside(&self, out: &mut Vec<bool>) {
         if let Expression::Item(_) = self.count {

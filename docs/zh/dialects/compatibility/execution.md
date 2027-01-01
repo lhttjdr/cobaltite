@@ -1338,7 +1338,7 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | `SORT-RETURN` | ✔ 对 IBM，在手册未说明会发生什么的情况下不能放入 16 |
 | 程序的 `COLLATING SEQUENCE`、`SORT` 和 `MERGE` 的 `COLLATING SEQUENCE` | ✔ 不能是 `EBCDIC`，也不适用于索引文件 |
 | `LINAGE`、`LINAGE-COUNTER`、带 `END-OF-PAGE` 的 `WRITE` | ✔ 不适用于 `EXTERNAL` 文件，这类文件也不能被读取，程序也不能修改 `LINAGE-COUNTER` |
-| `RECORD CONTAINS`，包括长度与记录不同的情况 | ✔ |
+| `RECORD CONTAINS`，包括长度与记录不同的情况，数字也可以写成常量 | ✔ |
 | `RECORD DELIMITER`、`PADDING CHARACTER`、`VALUE OF`、`LABEL RECORDS` | ✔ Micro Focus 4.0 及以后的 `RECORD DELIMITER` 写了另一种文件时会被拒绝：[`UFI053`](../../using/record-delimiter.md) |
 | `VALUE OF FILE-ID` | ✔ 对 Micro Focus [决定文件名](../../using/file-id.md)，对 RM/COBOL 仅在 `ASSIGN` 只有设备时如此；其他方言以 `ASSIGN` 中的名称为准。不支持与单独的 `ASSIGN TO PRINTER` 同用 |
 | `CODE-SET` | ✔ 只适用于由 ASCII 字符构成的字母表 |

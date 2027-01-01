@@ -1338,7 +1338,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 | `SORT-RETURN` | ✔ IBM では、何が起こるかマニュアルが示していない場合に 16 が入っているときは不可 |
 | プログラム、`SORT`、`MERGE` の `COLLATING SEQUENCE` | ✔ `EBCDIC` は不可、索引ファイルについても不可 |
 | `LINAGE`、`LINAGE-COUNTER`、`END-OF-PAGE` 付きの `WRITE` | ✔ `EXTERNAL` ファイルは不可。そのようなファイルを読むことも、プログラムが `LINAGE-COUNTER` を変えることもできない |
-| `RECORD CONTAINS`。レコードと異なる長さのものも | ✔ |
+| `RECORD CONTAINS`。レコードと異なる長さのものと、数字の代わりに定数を書いたものも | ✔ |
 | `RECORD DELIMITER`、`PADDING CHARACTER`、`VALUE OF`、`LABEL RECORDS` | ✔ Micro Focus 4.0 以降の `RECORD DELIMITER` が別の種類のファイルを示すと拒否：[`UFI053`](../../using/record-delimiter.md) |
 | `VALUE OF FILE-ID` | ✔ Micro Focus では[ファイルの名前を決める](../../using/file-id.md)。RM/COBOL では `ASSIGN` に装置だけがある場合に限る。ほかの方言では `ASSIGN` の名前が有効。名前のない `ASSIGN TO PRINTER` との併用は不可 |
 | `CODE-SET` | ✔ ASCII の文字を持つアルファベットについてのみ |

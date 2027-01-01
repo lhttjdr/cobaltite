@@ -1034,24 +1034,7 @@ impl Lowerer<'_> {
             let is_plain = name.subscripts.is_empty() && name.modifier.is_none();
             let Some((_, there)) = self.around(program).filter(|_| is_plain) else { return unsupported(node) };
             let constant = &there.program.constants[i];
-            // [MF] A constant expression without a value for a point of the registry, which no level accepts, as no
-            // value is recorded for either (HRLHLHPDF40R).
-            if let Some(code) = constant.unknown {
-                let place = format!(
-                    "not supported: {}, a level 78 constant with {} (HRLHLHPDF40R)",
-                    constant.name,
-                    cobaltite_semantics::why_constant_has_no_value(code)
-                );
-                let decided = match code {
-                    "UDT047" => self.decide("UDT047", &place),
-                    "UDT059" => self.decide("UDT059", &place),
-                    _ => self.decide("UDT048", &place),
-                };
-                return match decided {
-                    Err(text) => error(node, text),
-                    Ok(value) => unreachable!("{code} has no value, so the registry accepts none: {value}"),
-                };
-            }
+            self.has_value(constant, node)?;
             // A concatenation expression is the literal which it makes (HRLHLHCLANU014F006).
             if let Some(joined) = crate::syntax::below(&constant.node, "literal").filter(|l| l.has_child("concatenatedLiteral")) {
                 return self.joined_literals(&joined);
@@ -1062,6 +1045,67 @@ impl Lowerer<'_> {
         let place = self.any_place(node, Length::Sent)?;
         self.needs_address_size(&place, node)?;
         Ok(Operand::Item(place))
+    }
+
+    /// [MF] Refuses a constant expression without a value for a point of the registry, which no level accepts, as no value is recorded
+    /// for either (HRLHLHPDF40R).
+    fn has_value(&self, constant: &cobaltite_semantics::Constant, node: &Tree) -> Result<()> {
+        let Some(code) = constant.unknown else { return Ok(()) };
+        let place = format!("not supported: {}, a level 78 constant with {} (HRLHLHPDF40R)", constant.name, cobaltite_semantics::why_constant_has_no_value(code));
+        let decided = match code {
+            "UDT047" => self.decide("UDT047", &place),
+            "UDT059" => self.decide("UDT059", &place),
+            _ => self.decide("UDT048", &place),
+        };
+        match decided {
+            Err(text) => error(node, text),
+            Ok(value) => unreachable!("{code} has no value, so the registry accepts none: {value}"),
+        }
+    }
+
+    /// The integer from 0 on which a node `integer` of a clause is: digits, or the value of a constant-name, which "can also be used wherever
+    /// a format requires an integer" (HRLHLHCLANU014F005). `what`: the clause, as a refusal names it, `the RECORD clause of F`. `before`: what
+    /// a constant has to be described in front of.
+    pub(crate) fn integer_in_clause(&self, node: &Rc<Tree>, what: &str, before: &str) -> Result<usize> {
+        let names_constants = self.program.settings.rules.pages_name_constants_for_integers();
+        let refused = |why: String, remedy: String| {
+            let needs = match names_constants {
+                true => "an integer or a constant-name with an integer for its value (HRLHLHNOTN, HRLHLHCLANU014F005)",
+                false => "an integer",
+            };
+            let remedy = if names_constants { remedy } else { "write the number".to_string() };
+            error(node, format!("{what} needs {needs}, and {why}: {remedy}"))
+        };
+        let written = text_of(node);
+        let written = written.trim();
+        let is_digits = |text: &str| { let digits = text.strip_prefix('+').unwrap_or(text); !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()) };
+        let fitting = |number: Option<u64>| match number.and_then(|n| usize::try_from(n).ok()) {
+            Some(n) => Ok(n),
+            None => error(node, "there is too much data"),
+        };
+        if is_digits(written) {
+            return fitting(written.parse().ok());
+        }
+        if let Some(name) = node.child_named("integerConstant") {
+            let Some(Target { program, definition }) = self.resolved(&self.name(&name)?.node)? else { return error(node, format!("{} is not defined", upper(&name))) };
+            let Definition::Constant(i) = definition else {
+                return refused(format!("{} is no constant", upper(&name)), format!("write the number, or the name of a constant of level 78 which is described before {before}"));
+            };
+            let Some((_, there)) = self.around(program) else { return unsupported(node) };
+            let constant = &there.program.constants[i];
+            self.has_value(constant, node)?;
+            let value = constant.value.trim();
+            return match cobaltite_semantics::integer_value(&there.program.settings, value) {
+                Some(n) => fitting(Some(n)),
+                None if is_digits(value) => fitting(None),
+                None => refused(format!("the constant {} has the value {value}", constant.name), format!("give it an integer, as VALUE 4 at level 78 or {}(4) in the directive CONSTANT", constant.name)),
+            };
+        }
+        if node.has_child("lengthOf") || node.has_child("byteLengthOf") {
+            let remedy = format!("write the number, or the name of a constant of level 78 with this for its VALUE, described behind the item and before {before}");
+            return refused(format!("{} is neither", upper(node)), remedy);
+        }
+        refused(format!("{written} is none"), "write the number of characters".into())
     }
 
     // -- expressions ---------------------------------------------------------

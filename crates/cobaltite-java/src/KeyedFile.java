@@ -556,6 +556,12 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
+    KeyedFile asWritten() {
+        super.asWritten();
+        return this;
+    }
+
+    @Override
     KeyedFile keepsRecord() {
         super.keepsRecord();
         return this;

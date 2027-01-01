@@ -184,11 +184,6 @@ fn semantics_and_ir_agree_on_plain_write_hrlhlhpdfc0e() {
     }
 }
 
-/// A case whose file the two find different: RECORD CONTAINS with a constant for its number. The remark takes it as RECORD CONTAINS, which leaves the
-/// file with records of fixed format (HRLHLHPDFB02). The lowering knows numbers only, and makes a file with records of variable length of it: a defect there,
-/// not yet corrected. Who corrects it takes the case out here.
-const KNOWN: &[(&str, bool, bool)] = &[("FILES-1090", true, false)];
-
 /// The programs of Micro Focus among the cases of files, which have files of all kinds. One which `run` executes has to be lowered.
 #[test]
 fn semantics_and_ir_agree_on_the_cases_of_files_hrlhlhpdfc0e() {
@@ -196,7 +191,7 @@ fn semantics_and_ir_agree_on_the_cases_of_files_hrlhlhpdfc0e() {
     let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/cobaltite-cli/tests/file_cases.txt");
     let text = std::fs::read_to_string(file).unwrap().replace("\r\n", "\n");
     let (mut files, mut whole, mut programs, mut refused) = (0, 0, 0, 0);
-    let (mut wrong, mut known) = (Vec::new(), Vec::new());
+    let mut wrong = Vec::new();
     for case in text.split("=== ").skip(1) {
         let (title, rest) = case.split_once('\n').unwrap();
         let (facts, rest) = rest.split_once('\n').unwrap();
@@ -215,8 +210,7 @@ fn semantics_and_ir_agree_on_the_cases_of_files_hrlhlhpdfc0e() {
                 files += all.len();
                 whole += all.iter().filter(|c| c.3).count();
                 for c in all.iter().filter(|c| c.2 != c.3) {
-                    let one = (title.split(' ').next().unwrap(), c.2, c.3);
-                    if KNOWN.contains(&one) { known.push(one) } else { wrong.push(format!("{title}: {c:?}")) }
+                    wrong.push(format!("{title}: {c:?}"));
                 }
             }
             (Err(why), true) => wrong.push(format!("{title}: refused: {why}")),
@@ -225,6 +219,5 @@ fn semantics_and_ir_agree_on_the_cases_of_files_hrlhlhpdfc0e() {
     }
     println!("{files} files of {programs} programs, {whole} with the record area alone; {refused} programs are refused");
     assert!(wrong.is_empty(), "{} are wrong:\n{}", wrong.len(), wrong.join("\n"));
-    assert_eq!(known, KNOWN, "known differences");
     assert!(files > 800 && whole > 300 && files - whole > 300, "{files} files, {whole}");
 }

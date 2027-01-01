@@ -1,0 +1,71 @@
+The RECORD clause of cobc 3.2.0 (cobc -x -std=default), measured on 2026-12-31. Each line: the clause of FD F, the constant before it, the
+records of the file, and what cobc says or the bytes which the program leaves. The program, with the clause in place of @:
+
+       identification division.
+       program-id. m.
+       environment division.
+       input-output section.
+       file-control.
+       select k0 assign to "k0.dat".
+       select f assign to "o.dat" organization sequential.
+       data division.
+       file section.
+       fd k0.
+       01 w pic x(4).
+       fd f @.
+       01 r pic x(4).
+       working-storage section.
+       01 n pic 9(4) value 3.
+       procedure division.
+       open output f
+       move "ABCD" to r write r        (with two records also: move "XY" to r2 write r2)
+       close f
+       stop run.
+
+
+record contains 4 | one record of 4 -> bytes 41424344
+record contains -4 | one record of 4 -> error: unsigned integer value expected
+record contains +4 | one record of 4 -> error: unsigned integer value expected
+record contains 0 | one record of 4 -> bytes 41424344
+record contains zero | one record of 4 -> error: syntax error, unexpected ZERO, expecting Literal
+record contains kk | 78 kk value 4.0. | one record of 4 -> error: unsigned integer value expected
+record contains kk | 78 kk value "4". | one record of 4 -> error: unsigned integer value expected
+record contains kk | 78 kk value -4. | one record of 4 -> error: unsigned integer value expected
+record contains kk | 78 kk value +4. | one record of 4 -> error: unsigned integer value expected
+record contains kk | 78 kk value 0. | one record of 4 -> bytes 41424344
+record contains kk | 78 kk value 2 * 2. | one record of 4 -> bytes 41424344
+record contains kk | 78 kk value 2 + 2. | one record of 4 -> bytes 41424344
+record contains kk | 78 kk value length of w. | one record of 4 -> bytes 41424344
+record contains length of w | one record of 4 -> error: syntax error, unexpected LENGTH OF, expecting Literal
+record contains n | one record of 4 -> error: syntax error, unexpected Identifier, expecting Literal
+record contains kk | 78 kk value h"04". | one record of 4 -> bytes 41424344
+record contains kk | 78 kk value x"04". | one record of 4 -> error: unsigned integer value expected
+record contains kk | 01 kk constant as 4. | one record of 4 -> bytes 41424344
+record contains 99999999999999999999 | one record of 4 -> error: numeric literal '99999999999999999999' exceeds limit '2147483647'
+record varying to 4 | records of 4 and 2 -> bytes 0004000041424344000200005859
+record varying to kk | 78 kk value 4. | records of 4 and 2 -> bytes 0004000041424344000200005859
+record varying to kk | 78 kk value 10. | records of 4 and 2 -> bytes 0004000041424344000200005859
+record varying to 2 | records of 4 and 2 -> warning: size of record 'r' (4) larger than maximum of file 'f' (2)
+record varying from kk | 78 kk value 2. | records of 4 and 2 -> bytes 0004000041424344000200005859
+record contains kk | 78 kk value 4. 78 kk value 10. | one record of 4 -> error: syntax error, unexpected Literal, expecting Identifier
+record varying to 10 | one record of 4 -> bytes 0004000041424344
+record varying to kk | 78 kk value 10. | one record of 4 -> bytes 0004000041424344
+record varying from 4 to 10 | one record of 4 -> bytes 0004000041424344
+record contains 10 | one record of 4 -> bytes 0004000041424344
+record contains kk | 78 kk value 10. | one record of 4 -> bytes 0004000041424344
+record contains 3 | one record of 4 -> warning: size of record 'r' (4) larger than maximum of file 'f' (3) ; bytes 41424344
+record varying to 0 | one record of 4 -> bytes 41424344
+record varying to 4 | one record of 4 -> bytes 41424344
+record varying to 2 | records of 4 and 2 -> warning: size of record 'r' (4) larger than maximum of file 'f' (2) ; bytes 0004000041424344000200005859
+record contains kk to kk | 78 kk value 4. | one record of 4 -> error: RECORD clause invalid
+record contains 4 to 4 | one record of 4 -> error: RECORD clause invalid
+record varying from kk to kk | 78 kk value 4. | one record of 4 -> error: RECORD clause invalid
+record contains 10 to 4 | one record of 4 -> error: RECORD clause invalid
+record varying from 4 to 3 | one record of 4 -> error: RECORD clause invalid
+
+DEBUG-CONTENTS at READ, measured on 2027-01-01 with SOURCE-COMPUTER ... WITH DEBUGGING MODE, USE FOR DEBUGGING ON F, COB_SET_DEBUG=1 and
+display debug-name (1:3) "[" debug-contents (1:12) "]"; one record ABCD of 4 is written and read:
+
+record contains 10 | f  [ABCD        ] at READ, f  [            ] at each OPEN and CLOSE; bytes 0004000041424344
+record varying to 10 | the same
+record contains kk | 78 kk value 10. | the same

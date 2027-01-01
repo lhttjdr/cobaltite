@@ -196,6 +196,27 @@ pub(crate) fn letters_by_file(p: &Program) -> Option<String> {
     base_of_file(&p.node).filter(|base| !has_paragraph && base.to_uppercase() == p.name)
 }
 
+/// The integer from 0 on which is the value of a constant-name, as every clause takes it that wants an integer (HRLHLHCLANU014F005): digits,
+/// with + or not, or H"nn". `settings`: those of the program which describes the constant. GnuCOBOL has H"nn" in such a value too (cobc 3.2,
+/// design/probes/record-clause/cobc-3.2.txt).
+pub fn integer_value(settings: &Settings, text: &str) -> Option<u64> {
+    let text = text.trim();
+    let is_known = || settings.rules.has_hexadecimal_constants() && !settings.acu;
+    text.parse().ok().or_else(|| is_known().then(|| hexadecimal(text))?)
+}
+
+/// [MF] "hexadecimal binary values can be attributed to numeric literals by expressing
+/// literals as: H"nn" ... nn can be repeated up to 8 times, but the number of hexadecimal
+/// digits must be even" (HRLHLHCLANU014F002): H"0FFFFFFF", the maxNumberBytes of base.cbl of
+/// Personal COBOL 1.1, is 268435455. With ACU H"..." is alphanumeric, as in cobaltite-ir.
+fn hexadecimal(text: &str) -> Option<u64> {
+    let quoted = text.strip_prefix(['H', 'h'])?;
+    let quote = quoted.chars().next().filter(|q| matches!(q, '"' | '\''))?;
+    let digits = quoted.strip_prefix(quote)?.strip_suffix(quote)?;
+    let even = digits.len() % 2 == 0 && (2..=16).contains(&digits.len()) && digits.chars().all(|c| c.is_ascii_hexdigit());
+    u64::from_str_radix(digits, 16).ok().filter(|_| even)
+}
+
 /// [MF] The word of PROGRAM-ID as it is written, where IDENTIFIERLEN has cut it (GUID-E0DE015B).
 pub fn whole_program_name(p: &Program) -> Option<String> {
     let name = part(&p.node, "identificationDivision").and_then(|d| first_below(&d, "programName").or_else(|| first_below(&d, "name")))?;
@@ -2589,7 +2610,7 @@ impl DataBuilder<'_> {
             let name = text.to_uppercase();
             let own = self.p.constants.iter().rfind(|c| c.name == name);
             let value = own.map(|c| c.value.clone()).or_else(|| self.constant_around(&name))?;
-            value.parse().ok().or_else(|| self.hexadecimal_number(&value))
+            integer_value(&self.p.settings, &value)
         })
     }
 
@@ -2605,20 +2626,9 @@ impl DataBuilder<'_> {
         self.rules.forbids_constants_which_change().then(|| self.constant_around(name))?
     }
 
-    /// [MF] "hexadecimal binary values can be attributed to numeric literals by expressing
-    /// literals as: H"nn" ... nn can be repeated up to 8 times, but the number of hexadecimal
-    /// digits must be even" (HRLHLHCLANU014F002): H"0FFFFFFF", the maxNumberBytes of base.cbl of
-    /// Personal COBOL 1.1, is 268435455. With ACU H"..." is alphanumeric, as in cobaltite-ir.
     fn hexadecimal_number(&self, text: &str) -> Option<u64> {
         let settings = &self.p.settings;
-        if !settings.rules.dialect().z_and_h_literals || settings.acu {
-            return None;
-        }
-        let quoted = text.strip_prefix(['H', 'h'])?;
-        let quote = quoted.chars().next().filter(|q| matches!(q, '"' | '\''))?;
-        let digits = quoted.strip_prefix(quote)?.strip_suffix(quote)?;
-        let even = digits.len() % 2 == 0 && (2..=16).contains(&digits.len()) && digits.chars().all(|c| c.is_ascii_hexdigit());
-        u64::from_str_radix(digits, 16).ok().filter(|_| even)
+        (settings.rules.dialect().z_and_h_literals && !settings.acu).then(|| hexadecimal(text))?
     }
 
     fn condition(&mut self, node: &Rc<Tree>, name_node: Option<Rc<Tree>>) {

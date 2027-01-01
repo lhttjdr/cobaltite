@@ -175,6 +175,8 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | `[mq]` in the description: [a call of the MQI with bytes which have no value](../execution/communication.md#the-bytes-which-a-call-uses), such as a buffer which is filled in part, or an MQMD for MQGET with only the fields which select | The run stopped at the `CALL` | The call is made if it does not use these bytes | Nothing |
 | `[mq]` in the description: [Hconn after a failed MQCONN or MQCONNX](../execution/communication.md#the-bytes-which-a-call-uses); DataLength after a failed MQGET and Hobj after a failed MQOPEN | The handle which the client left, and 0 | A use of Hconn stops the run; DataLength and Hobj keep what they had | Look at CompCode before you use them |
 | Micro Focus: `lint` of a program which uses the buffer of `CALL "CBL_READ_FILE"` with flags `X"80"` without having given it a value ([byte-stream files](library-routines.md)) | Exit status 0, no remark | Warning `DAT003`, exit status 1 (`check`: info, status 0) | Give the buffer a value, as `VALUE SPACES` |
+| Micro Focus, IBM, ISO 1985 and GnuCOBOL: [a constant after `RECORD CONTAINS` or `RECORD VARYING`](#a-constant-in-the-record-clause), such as `78 KK VALUE 4` | Ignored: headers in the file for records of several lengths | Its value counts, and the records have one length; what is no integer is refused | Write old files anew with the program there |
+| GnuCOBOL with `--debugging`: `DEBUG-CONTENTS` at `READ` of a file with a `RECORD` clause longer than its records | X"00" behind the record which was read | Spaces, as with cobc 3.2 | Nothing |
 
 ## More than 30 digits on the way
 
@@ -2657,3 +2659,312 @@ end-accept
 ```
 
 **Not yet so:** `ACCEPT G AT 0101` shows the undefined bytes in its field before something is typed. A `CALL` in a program with a `GLOBAL` file, or with a record which has `OCCURS DEPENDING ON`, asks for the whole record.
+## A constant in the RECORD clause
+
+**`RECORD CONTAINS KK` with `78 KK VALUE 4` means `RECORD CONTAINS 4`: "Its effect is as if the literal in the VALUE clause of its data description had been written instead" (HRLHLHCLANU014F005).** An earlier Cobaltite ignored the constant, without a message. The file then had records of several lengths, with a header for the file and one for each record.
+
+Affected are programs with a constant (level 78, `CONSTANT`, or the directive `CONSTANT`) behind `RECORD CONTAINS` or `RECORD VARYING`, with `run`, compiled and in Java:
+
+| In the program | An earlier Cobaltite | Now |
+| --- | --- | --- |
+| Micro Focus, IBM, ISO 1985: `RECORD CONTAINS KK` | Headers in the file | The records alone, one after the other |
+| GnuCOBOL: `RECORD CONTAINS KK`, more than the longest record; `RECORD VARYING TO 10`, also with a number | The records alone | Each record with its length before it, as with cobc 3.2 |
+| `RECORD VARYING FROM 2 TO KK DEPENDING ON N`, one record of 4 characters, 3 in `N` | Status 44, not written | Status 00, written |
+| All but GnuCOBOL: `KK` is less than the longest record, also in `RECORD VARYING TO KK` | Ran | Refused: `the records of F have from 4 to 4 bytes` |
+| GnuCOBOL: `RECORD CONTAINS KK TO KK`, or a range whose first number is not the smaller one | Ran | Refused with the same words; cobc 3.2 refuses it too. Write `RECORD CONTAINS KK` |
+| Indexed: `RECORD VARYING FROM K2`, and the key is not within the first `K2` characters; with GnuCOBOL also `RECORD CONTAINS K2 TO 4` | Ran | Refused: `RK is not in all records of F`. Give the length up to the end of the key |
+| Micro Focus with `HOSTCONTZERO`: `KK` is 0 | Ran | Refused, as `RECORD CONTAINS 0`. Give the length |
+| `SD` with `RECORD CONTAINS KK`, more than the record of the file after `GIVING` | Ran | Refused, as with a number: `the records of SF are longer than those of G`. Leave the clause out, or give the length of the record |
+| IBM: `78 KK VALUE 2 * 2`; IBM and ISO 1985: `78 KK VALUE H"04"` | Ran, with headers | Refused: write the number |
+
+**A file which the product of the vendor wrote, or another program, or Cobaltite with a number in the clause, is right as it is: do not convert it.** The new version reads such a file rightly, where an earlier one did not. To be converted are only files which an earlier Cobaltite wrote with a program that has a constant after `RECORD CONTAINS` or `RECORD VARYING`; with GnuCOBOL also those of `RECORD VARYING TO` a number.
+
+The first bytes tell which it is, `od -A d -t x1 -N 8 data.dat`. For records of 4 characters:
+
+| Dialect | Written by an earlier Cobaltite | Right for `RECORD CONTAINS KK` |
+| --- | --- | --- |
+| Micro Focus | Begins with `30 7e 00 00`, a header of 128 bytes | Begins with the first record; the size is a multiple of the length |
+| IBM | `00 08 00 00` before the first record: its length and 4 more | The same |
+| ISO 1985 | `00 04 00 00` before the first record: its length | The same |
+| GnuCOBOL, `KK` more than the record | Begins with the first record | `00 04 00 00` before the first record |
+
+**Convert these files before the first run of the new version.** A program which opens one without it can spoil it, and mostly no status tells it:
+
+| Old file | What happens without converting |
+| --- | --- |
+| Micro Focus, IBM and ISO 1985: sequential, `RECORD CONTAINS KK` | `INPUT` and `SORT` read the headers as data. `REWRITE` writes over them. **`OPEN EXTEND` gives status 00 and adds records without headers: after that no program reads the file rightly** |
+| The same, indexed | Micro Focus: status 39. IBM and ISO 1985: wrong records with status 00, and `WRITE` spoils the file |
+| GnuCOBOL: `RECORD CONTAINS KK` or `RECORD VARYING TO KK`, more than the records have, and all records have one length | Status 39, the file stays as it is |
+| Micro Focus: `RECORD VARYING FROM 2 TO KK` or `TO KK`, with `KK` more than the longest record | `INPUT` and `I-O` go on. `OPEN EXTEND` gives status 39; an indexed file stops the run at each `OPEN`, `INPUT` too |
+
+Nothing is to be done for relative files, for files with `RECORD VARYING` of IBM and ISO 1985, and for GnuCOBOL files with records of several lengths.
+
+1. Compile and translate all programs which use the file with the new version. An old and a new one cannot share it.
+2. Move the old file away and keep it: `mv -n data.dat old.dat`. If `data.dat` is still there afterwards, there was an `old.dat` already.
+3. Set in this program your dialect in `DIALECT`, the length of your longest record in `LONGEST`, and the number of your clause in `REC-LEN`. Compile it with the options of your programs, and run it once. It reads `old.dat` to its end before it writes anything, and makes `new.dat`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RENEW.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT RAW-FILE ASSIGN TO "old.dat" FILE STATUS RAW-STATUS.
+           SELECT OLD-FILE ASSIGN TO "old.dat" FILE STATUS OLD-STATUS.
+           SELECT NEW-FILE ASSIGN TO "new.dat" FILE STATUS NEW-STATUS.
+       DATA DIVISION.
+       FILE SECTION.
+       FD RAW-FILE RECORD CONTAINS 1.
+       01 RAW-BYTE PIC X.
+      * The length of your longest record, and that of the clause.
+       78 LONGEST VALUE 4.
+       78 REC-LEN VALUE 4.
+       FD OLD-FILE RECORD VARYING DEPENDING ON OLD-LENGTH.
+       01 OLD-RECORD PIC X(LONGEST).
+       FD NEW-FILE RECORD CONTAINS REC-LEN.
+       01 NEW-RECORD PIC X(LONGEST).
+       WORKING-STORAGE SECTION.
+      * The dialect: MF, IBM, ISO or GC. Without it nothing is done.
+       01 DIALECT PIC X(3) VALUE SPACES.
+       01 RAW-STATUS PIC XX VALUE SPACES.
+       01 OLD-STATUS PIC XX VALUE SPACES.
+       01 NEW-STATUS PIC XX VALUE SPACES.
+       01 OLD-LENGTH PIC 9(5) VALUE 0.
+       01 IS-SUCH-A-FILE PIC X VALUE "Y".
+       01 HAS-LENGTHS PIC X VALUE "Y".
+       01 IS-INDEXED PIC X VALUE "N".
+       01 FILE-SIZE PIC 9(15) VALUE 0.
+       01 BYTES-READ PIC 9(15) VALUE 0.
+       01 RECORDS-READ PIC 9(8) VALUE 0.
+       01 RECORDS-MADE PIC 9(8) VALUE 0.
+       01 RECORDS-THERE PIC 9(8) VALUE 0.
+       01 WHOLE-PARTS PIC 9(15) VALUE 0.
+       01 ODD-BYTES PIC 9(5) VALUE 0.
+       01 BLOCK-SIZE PIC 9(8) VALUE 0.
+       01 DATA-LEFT PIC 9(8) VALUE 0.
+       01 PLACE PIC 9 VALUE 0.
+       01 PREFIX PIC X(4) VALUE SPACES.
+       01 FIRST-BYTES PIC X(4) VALUE SPACES.
+       01 NUMBER-BYTES PIC X(4).
+       01 PREFIX-NUMBER REDEFINES NUMBER-BYTES PIC 9(8) COMP.
+       PROCEDURE DIVISION.
+       MAIN-PART.
+           IF DIALECT NOT = "MF" AND DIALECT NOT = "IBM"
+                 AND DIALECT NOT = "ISO" AND DIALECT NOT = "GC"
+              DISPLAY "set DIALECT to MF, IBM, ISO or GC, "
+                 "nothing is done"
+              PERFORM GIVE-UP
+           END-IF
+           OPEN INPUT NEW-FILE
+           IF NEW-STATUS NOT = "35"
+              DISPLAY "new.dat is there already, nothing is done"
+              PERFORM GIVE-UP
+           END-IF
+           PERFORM LOOK-AT-BYTES
+           PERFORM LOOK-AT-RECORDS
+           PERFORM MAKE-NEW-FILE
+           DISPLAY "new.dat is complete, records: " RECORDS-MADE
+           STOP RUN.
+      * Each byte: how many there are, and the lengths before records.
+       LOOK-AT-BYTES.
+           OPEN INPUT RAW-FILE
+           PERFORM UNTIL RAW-STATUS (1:1) NOT = "0"
+              READ RAW-FILE
+                 AT END CONTINUE
+                 NOT AT END PERFORM LOOK-AT-BYTE
+              END-READ
+           END-PERFORM
+           IF DIALECT = "MF" AND RAW-STATUS = "39"
+      * An indexed file: it is looked at in LOOK-AT-RECORDS.
+              MOVE "Y" TO IS-INDEXED
+           ELSE
+              IF RAW-STATUS NOT = "10"
+                 DISPLAY "old.dat: status " RAW-STATUS
+                    ", nothing is done"
+                 PERFORM GIVE-UP
+              END-IF
+              CLOSE RAW-FILE
+           END-IF
+           IF DATA-LEFT > 0 OR PLACE > 0 OR FILE-SIZE = 0
+              MOVE "N" TO HAS-LENGTHS
+           END-IF
+           DIVIDE FILE-SIZE BY LONGEST GIVING WHOLE-PARTS
+              REMAINDER ODD-BYTES
+           EVALUATE DIALECT
+              WHEN "MF"
+                 IF FIRST-BYTES NOT = X"307E0000"
+                       AND FIRST-BYTES NOT = X"3000007C"
+                       AND IS-INDEXED = "N"
+                    MOVE "N" TO IS-SUCH-A-FILE
+                 END-IF
+              WHEN "GC"
+                 IF HAS-LENGTHS = "Y" OR ODD-BYTES > 0
+                       OR FIRST-BYTES = X"307E0000"
+                       OR FIRST-BYTES = X"3000007C"
+                    MOVE "N" TO IS-SUCH-A-FILE
+                 END-IF
+              WHEN OTHER
+                 MOVE HAS-LENGTHS TO IS-SUCH-A-FILE
+           END-EVALUATE
+           PERFORM REFUSE-OTHER-FILES.
+       LOOK-AT-BYTE.
+           ADD 1 TO FILE-SIZE
+           IF FILE-SIZE < 5
+              MOVE RAW-BYTE TO FIRST-BYTES (FILE-SIZE:1)
+           END-IF
+           IF HAS-LENGTHS = "Y" AND DIALECT NOT = "MF"
+              IF DATA-LEFT > 0
+                 SUBTRACT 1 FROM DATA-LEFT
+              ELSE
+                 ADD 1 TO PLACE
+                 MOVE RAW-BYTE TO PREFIX (PLACE:1)
+                 IF PLACE = 4
+                    PERFORM LOOK-AT-PREFIX
+                 END-IF
+              END-IF
+           END-IF.
+       LOOK-AT-PREFIX.
+           MOVE 0 TO PLACE
+           MOVE LOW-VALUES TO NUMBER-BYTES
+           MOVE PREFIX (1:2) TO NUMBER-BYTES (3:2)
+           MOVE PREFIX-NUMBER TO DATA-LEFT
+           IF DIALECT = "IBM" AND DATA-LEFT > 3
+              SUBTRACT 4 FROM DATA-LEFT
+           END-IF
+           IF PREFIX (3:2) NOT = LOW-VALUES OR DATA-LEFT = 0
+                 OR DATA-LEFT > LONGEST
+              MOVE "N" TO HAS-LENGTHS
+           END-IF.
+      * Each record, to the end, before anything is written.
+       LOOK-AT-RECORDS.
+           IF DIALECT = "MF"
+              MOVE 128 TO BYTES-READ
+           END-IF
+           OPEN INPUT OLD-FILE
+           PERFORM UNTIL OLD-STATUS (1:1) NOT = "0"
+              READ OLD-FILE NEXT
+                 AT END CONTINUE
+                 NOT AT END PERFORM LOOK-AT-RECORD
+              END-READ
+           END-PERFORM
+           IF OLD-STATUS NOT = "10"
+              DISPLAY "old.dat: status " OLD-STATUS
+                 " behind record " RECORDS-READ ", nothing is done"
+              PERFORM GIVE-UP
+           END-IF
+           CLOSE OLD-FILE
+           IF BYTES-READ NOT = FILE-SIZE AND IS-INDEXED = "N"
+              MOVE "N" TO IS-SUCH-A-FILE
+           END-IF
+           PERFORM REFUSE-OTHER-FILES
+           IF RECORDS-READ = 0
+              DISPLAY "old.dat has no record, nothing is done"
+              PERFORM GIVE-UP
+           END-IF.
+       LOOK-AT-RECORD.
+           ADD 1 TO RECORDS-READ
+           IF OLD-LENGTH = 0 OR OLD-LENGTH > LONGEST
+              MOVE "N" TO IS-SUCH-A-FILE
+           END-IF
+           EVALUATE DIALECT
+              WHEN "MF"
+                 ADD 2 OLD-LENGTH GIVING BLOCK-SIZE
+                 IF LONGEST > 4094
+                    ADD 2 TO BLOCK-SIZE
+                 END-IF
+                 DIVIDE BLOCK-SIZE BY 4 GIVING WHOLE-PARTS
+                    REMAINDER ODD-BYTES
+                 IF ODD-BYTES > 0
+                    COMPUTE BLOCK-SIZE = BLOCK-SIZE + 4 - ODD-BYTES
+                 END-IF
+                 IF BLOCK-SIZE < 8
+                    MOVE 8 TO BLOCK-SIZE
+                 END-IF
+              WHEN "GC"
+                 MOVE OLD-LENGTH TO BLOCK-SIZE
+              WHEN OTHER
+                 ADD 4 OLD-LENGTH GIVING BLOCK-SIZE
+           END-EVALUATE
+           ADD BLOCK-SIZE TO BYTES-READ.
+       REFUSE-OTHER-FILES.
+           IF IS-SUCH-A-FILE = "N"
+              DISPLAY "old.dat is not such a file, "
+                 "nothing is done"
+              PERFORM GIVE-UP
+           END-IF.
+       MAKE-NEW-FILE.
+           OPEN INPUT OLD-FILE
+           OPEN OUTPUT NEW-FILE
+           PERFORM CHECK-NEW-STATUS
+           PERFORM UNTIL OLD-STATUS (1:1) NOT = "0"
+              READ OLD-FILE NEXT
+                 AT END CONTINUE
+                 NOT AT END
+                    MOVE OLD-RECORD (1:OLD-LENGTH) TO NEW-RECORD
+                    WRITE NEW-RECORD
+                    PERFORM CHECK-NEW-STATUS
+                    ADD 1 TO RECORDS-MADE
+              END-READ
+           END-PERFORM
+           CLOSE OLD-FILE
+           CLOSE NEW-FILE
+           PERFORM CHECK-NEW-STATUS
+      * What is there now is read and counted.
+           OPEN INPUT NEW-FILE
+           PERFORM UNTIL NEW-STATUS (1:1) NOT = "0"
+              READ NEW-FILE NEXT
+                 AT END CONTINUE
+                 NOT AT END ADD 1 TO RECORDS-THERE
+              END-READ
+           END-PERFORM
+           IF NEW-STATUS NOT = "10" OR RECORDS-MADE NOT = RECORDS-READ
+                 OR RECORDS-THERE NOT = RECORDS-READ
+              PERFORM NOT-COMPLETE
+           END-IF
+           CLOSE NEW-FILE.
+       CHECK-NEW-STATUS.
+           IF NEW-STATUS (1:1) NOT = "0"
+              PERFORM NOT-COMPLETE
+           END-IF.
+       NOT-COMPLETE.
+           DISPLAY "new.dat: status " NEW-STATUS
+              ", not complete, delete it"
+           PERFORM GIVE-UP.
+       GIVE-UP.
+           MOVE 1 TO RETURN-CODE
+           STOP RUN.
+```
+
+4. Only when it shows `new.dat is complete, records: ` and the right number, give the new file its name: `mv -n new.dat data.dat`. In every other case it ends with the exit status 1 and says what it met; `old.dat` is never changed. Keep `old.dat` until your programs have used the new file.
+
+| It shows | What to do |
+| --- | --- |
+| `set DIALECT to MF, IBM, ISO or GC, nothing is done` | Set it. It has to be the dialect with which the program is compiled |
+| `new.dat is there already, nothing is done` | Look at `new.dat` of an earlier run, and delete it if it is not needed |
+| `old.dat: status 35, nothing is done`, or `37` | The file is not there, or may not be read |
+| `old.dat is not such a file, nothing is done` | The file is right already, is of another dialect, is empty, has a longer record than `LONGEST`, or is damaged. Compare its first bytes with the table |
+| `old.dat: status 30 behind record 00000003, nothing is done`, or another status | It cannot be read to its end: it was cut off, or a program of the new version added records with `OPEN EXTEND`. Take a copy from before that. With `39 behind record 00000000` it is as in the line above, or it is an indexed file and the `SELECT` entries do not say so. `9)` is 9/041: the indexed file is damaged |
+| `old.dat has no record, nothing is done` | Delete it, and let your programs make a new one |
+| `new.dat: status 34, not complete, delete it`, or another status | It could not be written, as the disk is full or the folder may not be written (`37`), or a record is shorter than all which are described (`44`). Delete `new.dat`, correct the cause and run it again |
+
+- Two records `ABCD` and `EFGH` with headers become the 8 bytes `ABCDEFGH`. A short record gets spaces up to the length of `NEW-RECORD`.
+- It cannot tell who wrote a file: one which a program with `RECORD VARYING` wrote rightly has the same headers. And a GnuCOBOL file of the old kind has nothing which tells its length: with half of it in `LONGEST` each record becomes two. Compare the number of the records.
+- For an indexed file, write `ORGANIZATION INDEXED ACCESS DYNAMIC` and all keys of your programs in the `SELECT` entries of `OLD-FILE` and `NEW-FILE`.
+- If your programs have `RECORD VARYING FROM 2 TO KK` or `TO KK`, write that clause for `NEW-FILE`, with `DEPENDING ON OLD-LENGTH` behind it. The records keep their lengths then. With `TO KK` describe your shortest record for `NEW-FILE` too, as `01 NEW-SHORT PIC X(2).` behind `NEW-RECORD`: the clause has no least length, so a shorter record is not written.
+
+**What is no integer is refused before the run.** It was ignored too:
+
+| Behind `RECORD CONTAINS` | What to write |
+| --- | --- |
+| `LENGTH OF W` | The number, or with Micro Focus a constant behind `W` and before the `FD`: `78 W-LENGTH VALUE LENGTH OF W.`, then `RECORD CONTAINS W-LENGTH` |
+| A data item | The number or a constant |
+| A constant with the value `"4"`, `4.0`, `X"04"` or `-4`, or `$SET CONSTANT KK"4"` | `VALUE 4`, or `$SET CONSTANT KK(4)` |
+| `-4` | The number of characters |
+
+Micro Focus shows this for the first one; the other dialects say `needs an integer` and `write the number`:
+
+```text
+the RECORD clause of F needs an integer or a constant-name with an integer for its value (HRLHLHNOTN, HRLHLHCLANU014F005), and LENGTH OF W is neither: write the number, or the name of a constant of level 78 with this for its VALUE, described behind the item and before this entry
+```
+
+**`RECORD VARYING TO 4` runs with a number too.** It was refused where the shortest record is shorter than 4. A report whose file has `RECORD VARYING FROM 2` is no longer refused as having too short records.
