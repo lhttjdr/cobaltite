@@ -1,4 +1,4 @@
-BASE 4addfe2e07985f1bf7041531203d2c3a826c46ed
+BASE 6a70ec612957743b218adf63b996167e599b149c
 
 === crates/cobaltite-grammars/kg/Cobol.kg
 tests-for exit 0 | commands 5
@@ -294,11 +294,13 @@ tests-for exit 0 | commands 0
   crates: cobaltite-cli --test three_ways
   cases: 
 
-=== crates/cobaltite-console/src/lib.rs
-tests-for exit 0 | commands 1
-  TF: cargo test --locked --no-fail-fast -p cobaltite-console
-     why: # crates/cobaltite-console/src/lib.rs
-  crates: cobaltite-console --lib
+=== vendor/oracle/src/aq.rs
+tests-for exit 0 | commands 2
+  TF: cargo test --locked --no-fail-fast -p cobaltite-description
+     why: # vendor/oracle/src/aq.rs
+  TF: COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh statements_of_pro_cobol
+     why: # needs a database: vendor/oracle/src/aq.rs
+  crates: 
   cases: 
 
 === .claude/skills/task-work/SKILL.md

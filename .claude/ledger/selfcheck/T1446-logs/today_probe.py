@@ -29,7 +29,7 @@ PATHS = [
     "docs/using/gui-features.md",
     "docs/using/source-units.md",
     "apps/cobaltite-cli/tests/three_ways/not_yet.tsv",
-    "crates/cobaltite-console/src/lib.rs",
+    "vendor/oracle/src/aq.rs",
     ".claude/skills/task-work/SKILL.md",
 ]
 def insert(path, text):
