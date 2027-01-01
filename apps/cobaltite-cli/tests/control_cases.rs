@@ -294,7 +294,8 @@ fn rows_and_programs() {
         let ways = case.marks.clone().map(|m| if m == "wrong" { "yes".to_string() } else { m });
         assert_eq!(row[4..7], ways, "{}", case.id);
         assert!(case.marks.iter().all(|m| ["yes", "no", "wrong"].contains(&m.as_str())), "{}", case.id);
-        assert_eq!(row[7], "apps/cobaltite-cli/tests/control_cases.rs::control_cases", "{}", case.id);
+        // Other tests of the row come beside `control_cases`, with `; ` between them (design/README.md; CTL-424).
+        assert!(row[7].split("; ").any(|t| t == "apps/cobaltite-cli/tests/control_cases.rs::control_cases"), "{}", case.id);
         assert!(case.title.ends_with(&format!("({})", row[3])), "{}: other pages", case.id);
         // A way which refuses as not yet has `no`, also where the row is ok (design/README.md): Java for RM.
         let is_state = match row[8].as_str() {

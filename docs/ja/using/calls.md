@@ -1297,14 +1297,14 @@ the index X is used for T, but was not SET since this call began: each call has 
 
 **`OLDINDEX` では** 9000 回の表は CALL の始めに 8224（2 つの空白）で、表の内側にある。添字として使うと（`MOVE ... TO T(X)`）T のための文を出し `T(8224)` を変える。今と同じ。`SEARCH` は例 2 のとおり止まる（状態 3）。これは当方の決めであり、SET の前の指標の値を述べるページはない。
 
-**他のすべての方言**（GnuCOBOL、ISO 1985 以降、RM/COBOL、Hitachi、Fujitsu、ACUCOBOL-GT、NonStop）でも `LOCAL-STORAGE` の表の指標は CALL ごとに新しく、始めの値は今日の最初の CALL と同じである。GnuCOBOL と ISO 1985 は 1、RM/COBOL は 538976288（空白）、Hitachi は 0。このバイトは当方の決めである。GnuCOBOL と ISO 1985 では VALUE のないデータは X"00" で、1 は指標自身の最初の値である。これらの方言で SET の前の指標の値を述べるページは読んでいない。この部分は警告も停止もしない。表の外の添字は通常の添字メッセージで止まり、`SEARCH` は今と同じに実行される。
+**再帰のない規則**（`run.recursion` が none または not-supported）では `LOCAL-STORAGE` の表の指標の寿命は同じである。CALL ごとに新しい。プログラムを実行でき、そのような再帰をもつ組込み規則のうち、GnuCOBOL と ISO 1985 では始めの値は今日の最初の CALL のときと同じ 1 である（rules/GC-run.toml の `FirstValue::Initialized` による `initial_values()`。ただしそこでは VALUE のないデータは X"00"）。このバイトは当方の決めである。これらの方言で SET の前の指標の値を述べるページは読んでいない。この部分は警告も停止もしない。表の外の添字は通常の添字メッセージで止まり、`SEARCH` は今と同じに実行される。RM/COBOL、Hitachi、Fujitsu、ACUCOBOL-GT、NonStop、ISO 2002 以降は、組込み規則では CALL のあるプログラムを実行しない。RM/COBOL は CALL を拒否し（規則に `run.program-names` の値がない、URR042）、Hitachi と Fujitsu には完全な実行規則がなく、ACUCOBOL-GT、NonStop、ISO 2002 以降は `--rules` が要る。`--rules` を与えたときは、上の Micro Focus と IBM と同じく、与えた規則が何を告げるかと指標の値を決める。
 
 | 影響するプログラム | 以前の Cobaltite | 現在 | どうするか |
 | --- | --- | --- | --- |
 | `LOCAL-STORAGE SECTION` のある Micro Focus、`RECURSIVE` のある IBM：`LOCAL-STORAGE` または `LINKAGE` の表の指標をある CALL で SET し、次の CALL で使う（run、コンパイルしたプログラム、Java、状態は同じ） | 値を保った | `SEARCH` で止まり（状態 3）、添字が表の外なら止まる（実行時エラー：Micro Focus 255、Windows 32、他の方言 3。`NOBOUND` なら 3）。他の使用は警告を出し、値も以前と違う | 各 CALL の始めに `SET` するか、値を WORKING-STORAGE に保存する |
 | 同じプログラムで、最初の CALL の最初の `SET` より前にその指標を使う（run、コンパイルしたプログラム、Java） | `SEARCH` は `AT END` を実行し（Micro Focus）、または `WHEN` で止まった（IBM）。他は何も言わずに進んだ | `SEARCH` はそのメッセージで止まり（状態 3）、他は警告を出す。`OLDINDEX` では表の内側の添字は警告を出して進む | 同じ |
-| GnuCOBOL、ISO 1985 以降：`LOCAL-STORAGE` の表の指標をある CALL で SET し、次の CALL で使う | 値を保った | 各 CALL の始めに 1、cobc 3.2 と同じ。何も告げない | 同じ |
-| RM/COBOL、Hitachi と上の段落の他の方言：`LOCAL-STORAGE` の表の指標をある CALL で SET し、次の CALL で使う | 値を保った | 各 CALL で新しい。今日の最初の CALL と同じ（RM/COBOL 538976288、Hitachi 0。GnuCOBOL と ISO 1985 は 1）。何も告げない | 何もしない。バイトに頼らない |
+| GnuCOBOL、ISO 1985：`LOCAL-STORAGE` の表の指標をある CALL で SET し、次の CALL で使う | 値を保った | 各 CALL の始めに 1、cobc 3.2 と同じ。何も告げない | 同じ |
+| RM/COBOL、Hitachi、Fujitsu、ACUCOBOL-GT、NonStop、ISO 2002 以降：`LOCAL-STORAGE` の表の指標をある CALL で SET し、次の CALL で使う | 値を保った | 組込み規則では CALL のあるプログラムを実行しない。RM/COBOL は CALL を拒否し、Hitachi と Fujitsu は実行規則が足りず、他は `--rules` が要る。与えた規則が値と何を告げるかを決める | `--rules` のときは各 CALL の始めに `SET` するか、バイトに頼らない |
 | Micro Focus と IBM：自分を呼び出すプログラムかメソッドが、CALL の後にその表の指標を使う | 内側の CALL の指標を得た | 自分の指標を持つ | 何もしない |
 | 同じく、CALL の外に `PERFORM … TIMES` がある場合、`run` とコンパイルしたプログラム | 内側の CALL の 1 回で終わった | すべての回が実行される | 何もしない |
 | Micro Focus：同じく、1 つの式で 2 つの節を関数として使う場合、または節が自分を実行する場合、`run` とコンパイルしたプログラム | 内側の CALL の結果か引数 | 自分の結果か引数 | 何もしない |

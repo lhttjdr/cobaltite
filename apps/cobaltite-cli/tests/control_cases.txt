@@ -9498,7 +9498,7 @@ END PROGRAM S.
 --- told
 warning: the index X is used, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before it is used, such as SET X TO 1 at the start (reached 2 times)
 
-=== CTL-425 ISO:1985 (built-in rules): a program with a LOCAL-STORAGE SECTION has a table T of 5 in LOCAL-STORAGE with index X and is called twice, with `SET N TO X DISPLAY N`, `DISPLAY T(X)` and `SEARCH T AT END` in each CALL (GnuCOBOL measured with cobc 3.2 (CTL-396); HRLHLHPDF40F (ED 7.0 en) and Enterprise COBOL 6.4 Language Reference, p. 203, for the two dialects whose pages speak of an index of each call; measured on the binary today: 1 in GnuCOBOL and ISO 1985 (initial_values), 538976288 in RM/COBOL, 0 in Hitachi; for these dialects no page was read on an index before SET)
+=== CTL-425 ISO:1985 (built-in rules): a program with a LOCAL-STORAGE SECTION has a table T of 5 in LOCAL-STORAGE with index X and is called twice, with `SET N TO X DISPLAY N`, `DISPLAY T(X)` and `SEARCH T AT END` in each CALL (GnuCOBOL measured with cobc 3.2 (CTL-396); HRLHLHPDF40F (ED 7.0 en) and Enterprise COBOL 6.4 Language Reference, p. 203, for the two dialects whose pages speak of an index of each call; measured on our binary: 1 in GnuCOBOL and ISO 1985 (initial_values); no page of the standard was read on an index before SET)
 --- status 0 dialect ISO:1985 run yes compiled yes java yes quiet yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.

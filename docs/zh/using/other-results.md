@@ -10,8 +10,8 @@
 | --- | --- | --- | --- |
 | 带 `LOCAL-STORAGE SECTION` 的 Micro Focus、带 `RECURSIVE` 的 IBM：`LOCAL-STORAGE` 或 `LINKAGE` 中表的索引在一次 CALL 中 SET，在下一次 CALL 中使用（run、编译后的程序、Java，退出状态相同） | 保留其值 | 在 `SEARCH` 处停止（状态 3），在下标超出表时停止（运行时错误：Micro Focus 为 255，Windows 上为 32，其他方言为 3；带 `NOBOUND` 时为 3）；其他使用给出警告，数值也与以前不同。[详情](calls.md#local-storage-或-linkage-中表的索引) | 每次 CALL 开始时 `SET` 该索引，或把数值保存到 `WORKING-STORAGE` 中 |
 | 同样的程序，在第一次 CALL 的第一次 `SET` 之前使用这样的索引（run、编译后的程序、Java） | `SEARCH` 执行 `AT END`（Micro Focus）或在 `WHEN` 处停止（IBM）；其他使用不提示地继续 | `SEARCH` 以该消息停止（状态 3）；其他使用给出警告；带 `OLDINDEX` 时，表内的下标给出警告并继续。[详情](calls.md#local-storage-或-linkage-中表的索引) | 同上 |
-| GnuCOBOL、ISO 1985 及以后：`LOCAL-STORAGE` 中表的索引在一次 CALL 中 SET，在下一次 CALL 中使用 | 保留其值 | 每次 CALL 开始时为 1，与 cobc 3.2 相同；不给出任何提示。[详情](calls.md#local-storage-或-linkage-中表的索引) | 每次 CALL 开始时 `SET` 该索引，或把数值保存到 `WORKING-STORAGE` 中 |
-| RM/COBOL、Hitachi 和同一部分的其他方言：`LOCAL-STORAGE` 中表的索引在一次 CALL 中 SET，在下一次 CALL 中使用 | 保留其值 | 每次 CALL 都是新的，与今天第一次 CALL 时一样（RM/COBOL 为 538976288，Hitachi 为 0；GnuCOBOL 和 ISO 1985 为 1）；不给出任何提示。[详情](calls.md#local-storage-或-linkage-中表的索引) | 无需处理；不要依赖这些字节 |
+| GnuCOBOL 和 ISO 1985：`LOCAL-STORAGE` 中表的索引在一次 CALL 中 SET，在下一次 CALL 中使用 | 保留其值 | 每次 CALL 开始时为 1，与 cobc 3.2 相同；不给出任何提示。[详情](calls.md#local-storage-或-linkage-中表的索引) | 每次 CALL 开始时 `SET` 该索引，或把数值保存到 `WORKING-STORAGE` 中 |
+| RM/COBOL、Hitachi、Fujitsu、ACUCOBOL-GT、NonStop 以及 ISO 2002 及以后：`LOCAL-STORAGE` 中表的索引在一次 CALL 中 SET，在下一次 CALL 中使用 | 保留其值 | 在内置规则下不运行带 CALL 的程序：RM/COBOL 拒绝 CALL，Hitachi 和 Fujitsu 缺少运行规则，其他方言需要 `--rules`；由所给的规则决定数值以及是否给出提示。[详情](calls.md#local-storage-或-linkage-中表的索引) | 使用 `--rules` 时，每次 CALL 开始时 `SET` 该索引，或不要依赖这些字节 |
 | Micro Focus 和 IBM：调用自身的程序或方法，在 CALL 之后使用这种表的索引 | 得到内层 CALL 的索引 | 有自己的索引 | 无需处理 |
 | 同上，在 CALL 外部有 `PERFORM … TIMES`，在 `run` 和编译后的程序中 | 在内层 CALL 的一轮之后结束 | 所有轮都执行 | 无需处理 |
 | Micro Focus：同上，在一个表达式中用两个节作函数，或一个节调用自身，在 `run` 和编译后的程序中 | 得到内层 CALL 的结果或参数 | 有自己的结果或参数 | 无需处理 |
