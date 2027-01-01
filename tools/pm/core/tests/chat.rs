@@ -55,10 +55,17 @@ fn conductor_user_and_old_hello() {
     let r = test.store.reader().unwrap();
     let c: Value = serde_json::from_value(chat_api::channels_answer(r.connection(), "human", None, false, test.now.load(std::sync::atomic::Ordering::SeqCst), head(&test)).map(|a| serde_json::to_value(a).unwrap()).unwrap()).unwrap();
     assert!(c["head"].is_object());
-    let rows = r.connection().query_row("SELECT id || ' ' || name || ' ' || kind FROM user WHERE id = 'conductor'", [], |x| x.get::<_, String>(0)).unwrap();
-    assert_eq!(rows, "conductor 调度器 system");
+    let rows = r.connection().query_row("SELECT id || ' ' || name || ' ' || kind || ' ' || coalesce(role, '') FROM user WHERE id = 'conductor'", [], |x| x.get::<_, String>(0)).unwrap();
+    assert_eq!(rows, "conductor 调度器 system ");
     let changes: i64 = r.connection().query_row("SELECT count(*) FROM change WHERE verb = 'conductor_user' AND user = 'server'", [], |x| x.get(0)).unwrap();
     assert_eq!(changes, 1);
+    // No member was made by the open step and the conductor got no run or token.
+    let members: i64 = r.connection().query_row("SELECT count(*) FROM user WHERE kind = 'agent'", [], |x| x.get(0)).unwrap();
+    assert_eq!(members, 0, "the open step made a member");
+    let runs: i64 = r.connection().query_row("SELECT count(*) FROM run WHERE user = 'conductor'", [], |x| x.get(0)).unwrap();
+    assert_eq!(runs, 0, "the conductor got a run");
+    let form: i64 = r.connection().query_row("PRAGMA user_version", [], |x| x.get(0)).unwrap();
+    assert_eq!(form, 7, "chat takes the next free form after T1429's 0006");
     drop(r);
     // A second open adds nothing.
     let again = Store::open(&test.path).unwrap();
@@ -84,38 +91,241 @@ fn conductor_user_and_old_hello() {
     assert_eq!(agent, None);
 }
 
+fn human_chan(test: &Test, id: &str, now: i64) -> Result<ChannelAnswer, Refusal> {
+    let r = test.store.reader().unwrap();
+    chat_api::channel_answer(r.connection(), "human", id, now, head(test))
+}
+
 #[test]
 fn channels_and_their_ids() {
     let mut test = Test::with_issue();
     let now = test.now.load(std::sync::atomic::Ordering::SeqCst);
     test.done("pm", state("T0001", IssueState::Doing, None));
-    let r = test.store.reader().unwrap();
-    let conn = r.connection();
-    let chan = |id: &str| chat_api::channel_answer(conn, "human", id, now, head(&test));
     let today = "2026-12-31";
-    let c = chan(&format!("sprint:{today}")).unwrap().channel;
+    let c = human_chan(&test, &format!("sprint:{today}"), now).unwrap().channel;
     assert_eq!(c.kind, "sprint");
     assert!(c.title.starts_with("Sprint 12-31"), "{}", c.title);
-    let c = chan("sprint:2027-01-01").unwrap().channel;
+    let c = human_chan(&test, "sprint:2027-01-01", now).unwrap().channel;
     assert_eq!(c.state.as_deref(), Some("planned"));
     assert!(!c.closed);
     assert_eq!(c.title, "Sprint 01-01");
-    let c = chan("issue:T0001").unwrap().channel;
+    let c = human_chan(&test, "issue:T0001", now).unwrap().channel;
     assert_eq!(c.title, "T0001 Threads");
     assert_eq!(c.kind, "issue");
-    let c = chan("task:T0001-1").unwrap().channel;
+    let c = human_chan(&test, "task:T0001-1", now).unwrap().channel;
     assert!(c.title.starts_with("T0001-1 Study："), "{}", c.title);
-    let c = chan("direct:chief:human").unwrap().channel;
+    let c = human_chan(&test, "direct:chief:human", now).unwrap().channel;
     assert_eq!(c.kind, "direct");
     assert!(c.title.contains("chief") || c.title.contains("项目经理"), "{}", c.title);
-    for bad in ["direct:human", "direct:human:human", "direct:study-a:chief", "foo:1", "issue:T0001-1", "delivery:T0001", "task:T0001", "issue:T9999", "sprint:2020-01-01"] {
-        let e = chan(bad).unwrap_err();
+    assert!(!c.closed);
+    // A direct of the human and a member, and between two members: computed with no row.
+    let c = human_chan(&test, "direct:designer-a:human", now).unwrap().channel;
+    assert_eq!((c.kind.as_str(), c.closed, c.state.is_none()), ("direct", false, true));
+    assert!(c.title.contains("设计师甲"), "{}", c.title);
+    let c = human_chan(&test, "direct:designer-a:study-a", now).unwrap().channel;
+    assert_eq!((c.kind.as_str(), c.closed), ("direct", false));
+    assert!(c.title.contains("设计师甲") && c.title.contains("调查员甲"), "{}", c.title);
+    // An open issue, a dropped issue, an open task and a skipped task: closed flags.
+    let c = human_chan(&test, "issue:T0001", now).unwrap().channel;
+    assert_eq!((c.state.as_deref(), c.closed), (Some("doing"), false));
+    let c = human_chan(&test, "task:T0001-1", now).unwrap().channel;
+    assert_eq!((c.state.as_deref(), c.closed), (Some("todo"), false));
+    // A closed sprint row (cancelled) and tomorrow with a row.
+    test.done("human", Request::SetGoal { sprint: "2027-01-02".into(), goal: "old".into(), told: None, told_from: None, version: None });
+    test.done("human", Request::CancelSprint { sprint: "2027-01-02".into(), why: "holiday".into(), told: None, told_from: None });
+    let c = human_chan(&test, "sprint:2027-01-02", now).unwrap().channel;
+    assert_eq!((c.kind.as_str(), c.state.as_deref(), c.closed), ("sprint", Some("cancelled"), true));
+    test.done("human", Request::SetGoal { sprint: "2027-01-01".into(), goal: "next".into(), told: None, told_from: None, version: None });
+    let c = human_chan(&test, "sprint:2027-01-01", now).unwrap().channel;
+    assert_eq!((c.state.as_deref(), c.closed, c.title.as_str()), (Some("planned"), false, "Sprint 01-01 · 目标：next"));
+    for bad in ["direct:human", "direct:human:human", "direct:chief:chief", "direct:study-a:chief", "direct:study-a:designer-a", "direct:designer-a:nobody", "foo:1", "issue:T0001-1", "delivery:T0001", "task:T0001", "issue:T9999", "sprint:2020-01-01", "sprint:2026-12-29"] {
+        let e = human_chan(&test, bad, now).unwrap_err();
         assert_eq!(e.error, Code::NotFound, "{bad}");
         assert_eq!(e.message, format!("There is no chat channel #{bad}."));
     }
-    let list = chat_api::channels_answer(conn, "human", None, false, now, head(&test)).unwrap();
+    let list = {
+        let r = test.store.reader().unwrap();
+        chat_api::channels_answer(r.connection(), "human", None, false, now, head(&test)).unwrap()
+    };
     assert_eq!(list.direct[0].id, "direct:chief:human");
     assert!(list.issues.iter().any(|i| i.channel.id == "issue:T0001" && i.tasks.len() >= 4));
+    // A dropped issue and a skipped task are closed; a cancelled sprint is closed.
+    let dropped = test.add_issue(json!({ "title": "Dropped" }));
+    test.done("human", state(&dropped, IssueState::Dropped, Some("no")));
+    let c = human_chan(&test, &format!("issue:{dropped}"), now).unwrap().channel;
+    assert_eq!((c.state.as_deref(), c.closed), (Some("dropped"), true));
+    test.done("human", Request::Skip { task: "T0001-1".into(), why: "done already".into() });
+    let c = human_chan(&test, "task:T0001-1", now).unwrap().channel;
+    assert_eq!((c.state.as_deref(), c.closed), (Some("skipped"), true));
+    // A delivery channel: open, then given up (closed); its title has the item's title.
+    let mut t2 = Test::with_issue();
+    t2.ready("T0001");
+    t2.done("pm", Request::OpenDelivery { open: OpenDelivery::default() });
+    let n2 = Test::now(&t2);
+    {
+        let c = human_chan(&t2, "delivery:B001", n2).unwrap().channel;
+        assert_eq!((c.kind.as_str(), c.state.as_deref(), c.closed), ("delivery", Some("open"), false));
+        assert_eq!(c.title, "B001 交付：Delivery 1");
+    }
+    t2.done("pm", Request::GiveUpDelivery { delivery: "B001".into(), why: "stop".into() });
+    let c = human_chan(&t2, "delivery:B001", n2).unwrap().channel;
+    assert_eq!((c.state.as_deref(), c.closed), (Some("given_up"), true));
+}
+
+#[test]
+fn the_channel_list_orders_filters_and_caps() {
+    // Groups, directs and q on a small world.
+    let mut test = Test::with_issue();
+    test.done("pm", dispatch_to("T0001-1", "study-a"));
+    let now = Test::now(&test);
+    test.done("human", Request::SetGoal { sprint: "2026-12-31".into(), goal: "today".into(), told: None, told_from: None, version: None });
+    test.done("human", Request::ChooseIssue { sprint: "2026-12-31".into(), issue: "T0001".into(), why: None, version: None });
+    test.done("human", Request::StartSprint { sprint: "2026-12-31".into(), version: None });
+    test.done("human", Request::SetGoal { sprint: "2027-01-01".into(), goal: "tomorrow".into(), told: None, told_from: None, version: None });
+    test.done("human", Request::SetGoal { sprint: "2027-01-02".into(), goal: "gone".into(), told: None, told_from: None, version: None });
+    test.done("human", Request::CancelSprint { sprint: "2027-01-02".into(), why: "holiday".into(), told: None, told_from: None });
+    // Deliveries: B001 open, B002 given up.
+    let second = test.add_issue(json!({ "title": "Second" }));
+    test.ready(&second);
+    test.done("pm", Request::OpenDelivery { open: OpenDelivery::default() });
+    let third = test.add_issue(json!({ "title": "Third" }));
+    test.ready(&third);
+    test.done("pm", Request::OpenDelivery { open: OpenDelivery::default() });
+    test.done("pm", Request::GiveUpDelivery { delivery: "B002".into(), why: "later".into() });
+    // Directs: human-study-a, human-designer-a, designer-a-study-a; the PM direct has no row.
+    test.done("human", post(None, Some("study-a"), None, "to study"));
+    test.done("human", post(None, Some("designer-a"), None, "to designer"));
+    test.done("study-a", post(None, Some("designer-a"), None, "to designer too"));
+    // A closed issue found by q.
+    let zebra = test.add_issue(json!({ "title": "Zebra Closed" }));
+    test.done("human", state(&zebra, IssueState::Dropped, Some("no")));
+    let list = |test: &Test, reader: &str, q: Option<&str>, all: bool| -> ChannelsAnswer {
+        let r = test.store.reader().unwrap();
+        chat_api::channels_answer(r.connection(), reader, q, all, now, head(test)).unwrap()
+    };
+    let human = list(&test, "human", None, false);
+    assert_eq!(human.head.mode, "mirror");
+    assert_eq!(human.head.read_at, now);
+    assert!(human.head.change > 0);
+    assert_eq!(human.direct[0].id, "direct:chief:human");
+    for id in ["direct:human:study-a", "direct:designer-a:human", "direct:designer-a:study-a"] {
+        assert!(human.direct.iter().any(|c| c.id == id), "missing direct {id}: {:?}", human.direct.iter().map(|c| &c.id).collect::<Vec<_>>());
+    }
+    assert_eq!(human.sprint.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(), ["sprint:2026-12-31", "sprint:2027-01-01", "sprint:2027-01-02"]);
+    assert_eq!(human.delivery.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(), ["delivery:B001", "delivery:B002"]);
+    // A member token sees every non-direct channel and only its own direct rows.
+    let member = list(&test, "study-a", None, false);
+    assert!(member.direct.iter().any(|c| c.id == "direct:human:study-a"));
+    assert!(member.direct.iter().any(|c| c.id == "direct:designer-a:study-a"));
+    assert!(!member.direct.iter().any(|c| c.id == "direct:chief:human"));
+    assert!(!member.direct.iter().any(|c| c.id == "direct:designer-a:human"));
+    assert_eq!(member.direct[0].id, "direct:designer-a:study-a");
+    assert!(member.issues.iter().any(|i| i.channel.id == "issue:T0001"));
+    assert!(member.issues.iter().any(|i| i.channel.id == "issue:T0002"));
+    // q filters directs by participant id, name and role label.
+    let by_name = list(&test, "human", Some("设计师"), false);
+    let names: Vec<&str> = by_name.direct.iter().map(|c| c.id.as_str()).collect();
+    assert!(names.contains(&"direct:designer-a:human") && names.contains(&"direct:designer-a:study-a"), "{names:?}");
+    assert!(!names.contains(&"direct:chief:human") && !names.contains(&"direct:human:study-a"), "{names:?}");
+    let by_id = list(&test, "human", Some("study-a"), false);
+    let ids: Vec<&str> = by_id.direct.iter().map(|c| c.id.as_str()).collect();
+    assert!(ids.contains(&"direct:human:study-a") && ids.contains(&"direct:designer-a:study-a"), "{ids:?}");
+    assert!(!ids.contains(&"direct:designer-a:human"), "{ids:?}");
+    let by_role = list(&test, "human", Some("task-investigator"), false);
+    assert!(by_role.direct.iter().all(|c| c.id.contains("study-a")), "{:?}", by_role.direct.iter().map(|c| &c.id).collect::<Vec<_>>());
+    assert!(by_role.direct.iter().any(|c| c.id == "direct:human:study-a"));
+    // q on issues: id, title, open-assignment member id/name/role, and closed issues; trimmed and case-insensitive.
+    let q_title = list(&test, "human", Some("  THREADS "), false);
+    assert_eq!(q_title.issues.iter().map(|i| i.channel.id.as_str()).collect::<Vec<_>>(), ["issue:T0001"]);
+    let q_id = list(&test, "human", Some("T0001"), false);
+    assert!(q_id.issues.iter().any(|i| i.channel.id == "issue:T0001"));
+    let q_closed = list(&test, "human", Some("zebra"), false);
+    assert_eq!(q_closed.issues.iter().map(|i| i.channel.id.clone()).collect::<Vec<_>>(), vec![format!("issue:{zebra}")]);
+    for q in ["study-a", "调查员甲", "调查员", "task-investigator"] {
+        let found = list(&test, "human", Some(q), false);
+        assert!(found.issues.iter().any(|i| i.channel.id == "issue:T0001"), "q {q} missed T0001: {:?}", found.issues.iter().map(|i| &i.channel.id).collect::<Vec<_>>());
+    }
+    let none = list(&test, "human", Some("no such thing"), false);
+    assert!(none.issues.is_empty(), "{:?}", none.issues.iter().map(|i| &i.channel.id).collect::<Vec<_>>());
+    assert!(none.direct.is_empty());
+
+    // Issue ranking for the human: mentions/asks, then unread, running sprint, in work or recent chat; ordinary omitted.
+    let mut t = Test::new();
+    let mention = t.add_issue(json!({ "title": "Mention" }));
+    let ask = t.add_issue(json!({ "title": "Ask" }));
+    let unread = t.add_issue(json!({ "title": "Unread" }));
+    let in_sprint = t.add_issue(json!({ "title": "In sprint" }));
+    let working = t.add_issue(json!({ "title": "Working" }));
+    let recent = t.add_issue(json!({ "title": "Recent" }));
+    let ordinary = t.add_issue(json!({ "title": "Ordinary" }));
+    let t_helper = t.add_issue(json!({ "title": "Helper" }));
+    t.done("pm", dispatch_to(&format!("{t_helper}-1"), "study-a"));
+    t.done("pm", post(Some(&format!("issue:{mention}")), None, None, "for @user"));
+    let a = answer(&mut t, "study-a", post_ask(&format!("issue:{ask}"), "which?"));
+    t.done("pm", Request::ChatGive { give: GiveMention { key: a["key"].as_str().unwrap().to_owned(), to: "user".into() } });
+    t.done("study-a", post(Some(&format!("issue:{unread}")), None, None, "plain member words"));
+    t.done("human", Request::SetGoal { sprint: "2026-12-31".into(), goal: "ship".into(), told: None, told_from: None, version: None });
+    t.done("human", Request::ChooseIssue { sprint: "2026-12-31".into(), issue: in_sprint.clone(), why: None, version: None });
+    t.done("human", Request::StartSprint { sprint: "2026-12-31".into(), version: None });
+    t.done("human", state(&working, IssueState::Doing, None));
+    t.done("human", post(Some(&format!("issue:{recent}")), None, None, "hello there"));
+    let n_t = Test::now(&t);
+    let ranked = {
+        let r = t.store.reader().unwrap();
+        chat_api::channels_answer(r.connection(), "human", None, false, n_t, head(&t)).unwrap()
+    };
+    let order: Vec<String> = ranked.issues.iter().map(|i| i.channel.item.clone().unwrap()).collect();
+    assert_eq!(order, [mention.clone(), ask.clone(), unread.clone(), in_sprint.clone(), working.clone(), recent.clone(), t_helper.clone()]);
+    assert!(!order.contains(&ordinary), "ordinary issue listed: {order:?}");
+    assert!(!ranked.more);
+    assert_eq!(ranked.issues[0].tasks.len(), 4, "tasks folded under the issue");
+    // The PM: an ask not passed on comes first, then unread owed words, then in work; an old member's plain talk is omitted.
+    let mut p = Test::new();
+    let p_plain = p.add_issue(json!({ "title": "Plain talk" }));
+    let p_helper = p.add_issue(json!({ "title": "Helper" }));
+    p.done("pm", dispatch_to(&format!("{p_helper}-1"), "study-a"));
+    p.done("study-a", post(Some(&format!("issue:{p_plain}")), None, None, "plain chatter"));
+    p.later(25 * 3600);
+    let p_ask = p.add_issue(json!({ "title": "Member ask" }));
+    let p_user = p.add_issue(json!({ "title": "User word" }));
+    let p_work = p.add_issue(json!({ "title": "In work" }));
+    p.done("study-a", post_ask(&format!("issue:{p_ask}"), "may I?"));
+    p.done("human", post(Some(&format!("issue:{p_user}")), None, None, "word for the PM"));
+    p.done("human", state(&p_work, IssueState::Doing, None));
+    let n_p = Test::now(&p);
+    let pm_list = {
+        let r = p.store.reader().unwrap();
+        chat_api::channels_answer(r.connection(), "chief", None, false, n_p, head(&p)).unwrap()
+    };
+    let p_order: Vec<String> = pm_list.issues.iter().map(|i| i.channel.item.clone().unwrap()).collect();
+    assert_eq!(p_order, [p_ask.clone(), p_user.clone(), p_helper.clone(), p_work.clone()]);
+    assert!(!p_order.contains(&p_plain), "old member plain talk listed for the PM: {p_order:?}");
+
+    // The cap: 50 issue channels with more, in the plain list, with q, and with all=1.
+    let mut big = Test::new();
+    for i in 1..=52 {
+        let id = big.done("pm", Request::NewIssue { issue: from(json!({ "title": format!("Cap {i}"), "template": "plain" })) }).id;
+        big.done("human", state(&id, IssueState::Doing, None));
+    }
+    let n_big = Test::now(&big);
+    let listing = |q: Option<&str>, all: bool| -> ChannelsAnswer {
+        let r = big.store.reader().unwrap();
+        chat_api::channels_answer(r.connection(), "human", q, all, n_big, head(&big)).unwrap()
+    };
+    let plain = listing(None, false);
+    assert_eq!(plain.issues.len(), 50);
+    assert!(plain.more, "more must be true with 52 issues");
+    assert_eq!(plain.head.mode, "mirror");
+    assert!(plain.head.change > 0);
+    let cap_q = listing(Some("cap"), false);
+    assert_eq!(cap_q.issues.len(), 50);
+    assert!(cap_q.more);
+    let all = listing(None, true);
+    assert_eq!(all.issues.len(), 50);
+    assert!(all.more);
+    let one = listing(Some("Cap 52"), false);
+    assert_eq!(one.issues.len(), 1);
+    assert!(!one.more);
 }
 
 #[test]
@@ -418,6 +628,206 @@ fn notice_inputs_and_no_notice() {
 }
 
 #[test]
+fn notices_of_every_kind_and_no_notice() {
+    let texts = |test: &Test, chan: &str| -> Vec<String> {
+        let r = test.store.reader().unwrap();
+        r.connection()
+            .prepare("SELECT text FROM chat_message WHERE kind = 'notice' AND channel = ?1 ORDER BY number")
+            .unwrap()
+            .query_map([chan], |x| x.get(0))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect()
+    };
+    let notice_count = |test: &Test| -> i64 {
+        let r = test.store.reader().unwrap();
+        r.connection().query_row("SELECT count(*) FROM chat_message WHERE kind = 'notice'", [], |x| x.get(0)).unwrap()
+    };
+    let last_change_fields = |test: &Test| -> Value {
+        let r = test.store.reader().unwrap();
+        let seq = r.connection().query_row("SELECT max(seq) FROM change", [], |x| x.get::<_, i64>(0)).unwrap();
+        let text: String = r.connection().query_row("SELECT fields FROM change WHERE seq = ?1", [seq], |x| x.get(0)).unwrap();
+        serde_json::from_str(&text).unwrap()
+    };
+    let change_notice_rows = |fields: &Value| -> Vec<String> {
+        fields
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|f| f["table"] == "chat_message")
+            .filter_map(|f| f["after"]["text"].as_str().map(str::to_owned))
+            .collect()
+    };
+    // Flags, states and their change rows; notices are not unread and make no delivery.
+    let mut test = Test::with_issue();
+    test.done("pm", dispatch_to("T0001-1", "study-a"));
+    test.done("human", Request::SetFlag { item: "T0001".into(), set: pm_api::change::SetFlag { why: Some("waiting".into()), r#for: None } });
+    assert!(texts(&test, "issue:T0001").contains(&"T0001 受阻：waiting".to_owned()), "{:?}", texts(&test, "issue:T0001"));
+    let fields = last_change_fields(&test);
+    assert_eq!(change_notice_rows(&fields), ["T0001 受阻：waiting"], "the notice is in the same change row");
+    test.done("human", Request::TakeFlag { item: "T0001".into(), why: None });
+    assert!(texts(&test, "issue:T0001").contains(&"T0001 解除受阻".to_owned()));
+    test.done("human", Request::SetFlag { item: "T0001".into(), set: pm_api::change::SetFlag { why: Some("hold".into()), r#for: Some("  ".into()) } });
+    assert_eq!(texts(&test, "issue:T0001").last().unwrap(), "T0001 受阻：hold");
+    test.done("human", Request::TakeFlag { item: "T0001".into(), why: None });
+    test.done("human", Request::SetFlag { item: "T0001-1".into(), set: pm_api::change::SetFlag { why: Some("wait".into()), r#for: Some("T0001".into()) } });
+    assert!(texts(&test, "task:T0001-1").contains(&"T0001-1 受阻：wait（等 T0001）".to_owned()), "{:?}", texts(&test, "task:T0001-1"));
+    test.done("human", Request::TakeFlag { item: "T0001-1".into(), why: None });
+    assert!(texts(&test, "task:T0001-1").contains(&"T0001-1 解除受阻".to_owned()));
+    // The notice is not unread for a member watching the channel and makes no delivery.
+    {
+        let r = test.store.reader().unwrap();
+        let now = Test::now(&test);
+        let u = chat_api::unread_answer(r.connection(), "study-a", now, head(&test)).unwrap();
+        let delivering: i64 = r.connection().query_row("SELECT count(*) FROM chat_delivery d JOIN chat_message m ON m.number = d.message WHERE m.kind = 'notice'", [], |x| x.get(0)).unwrap();
+        assert_eq!((u.total, delivering), (0, 0), "{u:?}");
+    }
+    test.done("human", state("T0001", IssueState::Blocked, Some("later")));
+    assert_eq!(texts(&test, "issue:T0001").last().unwrap(), "T0001 → blocked（later）");
+    test.done("human", state("T0001", IssueState::Doing, None));
+    assert_eq!(texts(&test, "issue:T0001").last().unwrap(), "T0001 → 进行中");
+    // A retry with the same Idempotency-Key adds no notice; one row stays.
+    let who = test.actor("human");
+    let flag = Request::SetFlag { item: "T0001".into(), set: pm_api::change::SetFlag { why: Some("once".into()), r#for: None } };
+    let before = notice_count(&test);
+    let first = test.send(&who, Some("notice-key"), &flag).unwrap();
+    assert_eq!(notice_count(&test), before + 1);
+    let again = test.send(&who, Some("notice-key"), &flag).unwrap();
+    assert_eq!((again.change, notice_count(&test)), (first.change, before + 1));
+    assert_eq!(texts(&test, "issue:T0001").iter().filter(|t| t.as_str() == "T0001 受阻：once").count(), 1);
+    test.done("human", Request::TakeFlag { item: "T0001".into(), why: None });
+    // No notice for the other verbs.
+    let version = test.item("T0001", &[])["version"].as_i64().unwrap();
+    for (user, request) in [
+        ("pm", set("T0001", json!({ "priority": "high", "version": version }))),
+        ("pm", Request::SetMark { item: "T0001".into(), mark: from(json!({ "c": 6, "m": 2, "r": 6, "g": 0, "u": 6, "ground": "p. 31" })) }),
+        ("human", Request::SetFirst { item: "T0001".into(), words: Some("this first".into()), told: None, told_from: None }),
+        ("pm", claim("T0001", "crates/extra/**")),
+        ("pm", Request::RemoveClaim { item: "T0001".into(), pattern: "crates/extra/**".into() }),
+        ("pm", Request::AddLink { item: "T0001".into(), link: from(json!({ "kind": "page", "target": "p. 31", "label": "p" })) }),
+        ("pm", Request::RemoveLink { item: "T0001".into(), link: from(json!({ "kind": "page", "target": "p. 31" })) }),
+        ("pm", Request::Waive { item: "T0001".into(), rule: Code::ClaimMissing, why: "only docs".into() }),
+        ("pm", Request::WriteSection { item: "T0001".into(), name: "Brief".into(), write: WriteSection { version: None, text: "new brief".into() } }),
+        ("pm", Request::AppendSection { item: "T0001".into(), name: "Brief".into(), text: " more".into() }),
+        ("human", Request::Log { item: "T0001".into(), text: "a line".into() }),
+        ("human", Request::Comment { item: "T0001".into(), text: "a comment".into() }),
+        ("human", Request::AddPerson { person: NewPerson { id: "new-a".into(), name: "New A".into(), role: "java-engineer".into(), good_at: vec![] }, why: "more work".into() }),
+        ("human", Request::SetPerson { person: "new-a".into(), set: SetPerson { name: Some("New B".into()), ..Default::default() }, why: "a name".into() }),
+        ("human", post(Some("issue:T0001"), None, None, "a chat message")),
+        ("human", Request::ChatRead { read: ReadChat::default() }),
+        ("human", Request::ChatSettings { settings: ChatSettings { channel: "issue:T0001".into(), thread_only: Some(Some(false)), slow_seconds: None } }),
+    ] {
+        let before = notice_count(&test);
+        test.done(user, request);
+        assert_eq!(notice_count(&test), before, "{user} wrote a notice");
+    }
+    // Block writes no notice; Join writes none (its own change row has no chat_message).
+    let mut blk = Test::with_issue();
+    blk.done("pm", dispatch_to("T0001-1", "study-a"));
+    blk.done("study-a", start("T0001-1"));
+    let before = notice_count(&blk);
+    blk.done("study-a", Request::Block { task: "T0001-1".into(), why: "no manual".into() });
+    assert_eq!(notice_count(&blk), before);
+    assert!(change_notice_rows(&last_change_fields(&blk)).is_empty());
+    {
+        let r = blk.store.reader().unwrap();
+        let seq: i64 = r.connection().query_row("SELECT max(seq) FROM change", [], |x| x.get(0)).unwrap();
+        let verb: String = r.connection().query_row("SELECT verb FROM change WHERE seq = ?1", [seq], |x| x.get(0)).unwrap();
+        assert_eq!(verb, "block");
+    }
+    let mut j = Test::with_issue();
+    j.ready("T0001");
+    {
+        let r = j.store.reader().unwrap();
+        let seq: i64 = r.connection().query_row("SELECT max(seq) FROM change", [], |x| x.get(0)).unwrap();
+        let (verb, fields): (String, String) = r.connection().query_row("SELECT verb, fields FROM change WHERE seq = ?1", [seq], |x| Ok((x.get(0)?, x.get(1)?))).unwrap();
+        assert_eq!(verb, "join");
+        assert!(!fields.contains("chat_message"), "join wrote a notice: {fields}");
+    }
+
+    // Sprints: goal, choose, unchoose, start, end, cancel, set_reached (no notice), and clock start with no goal.
+    let mut s = Test::with_issue();
+    s.done("human", Request::SetGoal { sprint: "2026-12-31".into(), goal: "ship".into(), told: None, told_from: None, version: None });
+    assert_eq!(texts(&s, "sprint:2026-12-31").last().unwrap(), "Sprint 12-31 目标改为：ship");
+    s.done("human", Request::ChooseIssue { sprint: "2026-12-31".into(), issue: "T0001".into(), why: Some("small".into()), version: None });
+    assert_eq!(texts(&s, "sprint:2026-12-31").last().unwrap(), "Sprint 12-31 加入 T0001（small）");
+    s.done("human", Request::UnchooseIssue { sprint: "2026-12-31".into(), issue: "T0001".into(), why: Some("too big".into()), version: None });
+    assert_eq!(texts(&s, "sprint:2026-12-31").last().unwrap(), "Sprint 12-31 移出 T0001（too big）");
+    s.done("human", Request::ChooseIssue { sprint: "2026-12-31".into(), issue: "T0001".into(), why: None, version: None });
+    assert_eq!(texts(&s, "sprint:2026-12-31").last().unwrap(), "Sprint 12-31 加入 T0001");
+    s.done("human", Request::StartSprint { sprint: "2026-12-31".into(), version: None });
+    assert_eq!(texts(&s, "sprint:2026-12-31").last().unwrap(), "Sprint 12-31 开始，目标：ship");
+    s.done("human", Request::EndSprint { sprint: "2026-12-31".into(), reached: true, why: Some("done".into()), version: None });
+    assert_eq!(texts(&s, "sprint:2026-12-31").last().unwrap(), "Sprint 12-31 结束：达到目标（done）");
+    let before = notice_count(&s);
+    s.done("human", Request::SetReached { sprint: "2026-12-31".into(), reached: false, why: Some("late".into()) });
+    assert_eq!(notice_count(&s), before, "SetReached wrote a notice");
+    assert!(change_notice_rows(&last_change_fields(&s)).is_empty());
+    let mut s2 = Test::with_issue();
+    s2.done("human", Request::SetGoal { sprint: "2026-12-31".into(), goal: "ship".into(), told: None, told_from: None, version: None });
+    s2.done("human", Request::ChooseIssue { sprint: "2026-12-31".into(), issue: "T0001".into(), why: None, version: None });
+    s2.done("human", Request::StartSprint { sprint: "2026-12-31".into(), version: None });
+    s2.done("human", Request::EndSprint { sprint: "2026-12-31".into(), reached: false, why: None, version: None });
+    assert_eq!(texts(&s2, "sprint:2026-12-31").last().unwrap(), "Sprint 12-31 结束：未达到目标");
+    let mut s3 = Test::with_issue();
+    s3.done("human", Request::SetGoal { sprint: "2027-01-02".into(), goal: "x".into(), told: None, told_from: None, version: None });
+    s3.done("human", Request::CancelSprint { sprint: "2027-01-02".into(), why: "holiday".into(), told: None, told_from: None });
+    assert_eq!(texts(&s3, "sprint:2027-01-02").last().unwrap(), "Sprint 01-02 取消（holiday）");
+    let mut clk = Test::with_issue();
+    clk.done("human", Request::SetGoal { sprint: "2026-12-31".into(), goal: "today".into(), told: None, told_from: None, version: None });
+    clk.later(24 * 3600);
+    clk.done("server", Request::Clock {});
+    assert!(texts(&clk, "sprint:2026-12-31").contains(&"Sprint 12-31 结束：未达到目标".to_owned()), "{:?}", texts(&clk, "sprint:2026-12-31"));
+    assert!(texts(&clk, "sprint:2027-01-01").contains(&"Sprint 01-01 开始（还没有目标）".to_owned()), "{:?}", texts(&clk, "sprint:2027-01-01"));
+
+    // Deliveries: open, add and take out (two channels each), push and give up.
+    let mut d = Test::with_issue();
+    d.ready("T0001");
+    d.done("pm", Request::OpenDelivery { open: OpenDelivery::default() });
+    assert_eq!(texts(&d, "delivery:B001").last().unwrap(), "交付 B001 开始");
+    let extra = d.add_issue(json!({ "title": "Extra" }));
+    d.ready(&extra);
+    d.done("pm", Request::AddToDelivery { delivery: "B001".into(), issue: extra.clone() });
+    let added = format!("{extra} 加入交付 B001");
+    assert!(texts(&d, "delivery:B001").contains(&added));
+    assert!(texts(&d, &format!("issue:{extra}")).contains(&added));
+    let fields = last_change_fields(&d);
+    assert_eq!(change_notice_rows(&fields).iter().filter(|t| *t == &added).count(), 2, "add writes two notices in one change");
+    d.done("pm", Request::TakeOutOfDelivery { delivery: "B001".into(), issue: extra.clone(), taken: TakenOut { red: "red".into(), cause: "cause".into(), repeat: "repeat".into() } });
+    let taken = format!("{extra} 移出交付 B001（red）");
+    assert!(texts(&d, "delivery:B001").contains(&taken));
+    assert!(texts(&d, &format!("issue:{extra}")).contains(&taken));
+    let fields = last_change_fields(&d);
+    assert_eq!(change_notice_rows(&fields).iter().filter(|t| *t == &taken).count(), 2, "take out writes two notices in one change");
+    for n in 1..=4 {
+        d.done("human", Request::Move { task: format!("B001-{n}"), by: pm_api::change::Move { transition: "leave_out".into(), why: Some("skip".into()), ..Default::default() } });
+    }
+    d.done("human", Request::PushDelivery { delivery: "B001".into(), commit: "abc1234".into(), confirm: vec!["docs-read".into(), "precheck-clean".into()] });
+    assert_eq!(texts(&d, "delivery:B001").last().unwrap(), "交付 B001 推送完成 abc1234");
+    let mut g = Test::with_issue();
+    g.ready("T0001");
+    g.done("pm", Request::OpenDelivery { open: OpenDelivery::default() });
+    g.done("pm", Request::GiveUpDelivery { delivery: "B001".into(), why: "not needed".into() });
+    assert_eq!(texts(&g, "delivery:B001").last().unwrap(), "交付 B001 放弃：not needed");
+
+    // A notice bypasses thread-only and is not counted in a member's flood limit; a member flood of notices is none.
+    let mut l = Test::with_issue();
+    l.done("pm", dispatch_to("T0001-1", "study-a"));
+    for i in 0..19 {
+        l.done("study-a", post(Some("issue:T0001"), None, None, &format!("m{i}")));
+    }
+    l.done("human", Request::SetFlag { item: "T0001".into(), set: pm_api::change::SetFlag { why: Some("note".into()), r#for: None } });
+    l.done("study-a", post(Some("issue:T0001"), None, None, "m19"));
+    let e = l.refused("study-a", post(Some("issue:T0001"), None, None, "over"));
+    assert_eq!(e.message, "Too fast in #issue:T0001: wait 60 seconds (more than 20 messages a minute).");
+    l.done("human", Request::TakeFlag { item: "T0001".into(), why: None });
+    l.done("human", Request::ChatSettings { settings: ChatSettings { channel: "issue:T0001".into(), thread_only: Some(Some(true)), slow_seconds: None } });
+    let before = texts(&l, "issue:T0001").len();
+    l.done("human", Request::SetFlag { item: "T0001".into(), set: pm_api::change::SetFlag { why: Some("thread only".into()), r#for: None } });
+    assert_eq!(texts(&l, "issue:T0001").len(), before + 1, "a notice is written in a thread-only channel");
+}
+
+#[test]
 fn told_from_a_message_of_the_user() {
     let mut test = Test::with_issue();
     let m1 = answer(&mut test, "human", post(Some("issue:T0001"), None, None, "make it high"));
@@ -580,36 +990,103 @@ impl Test {
 #[test]
 fn entries_are_shown_and_not_copied() {
     let mut test = Test::with_issue();
+    test.done("pm", dispatch_to("T0001-1", "study-a"));
     test.done("human", Request::Comment { item: "T0001".into(), text: "a comment".into() });
     test.done("human", Request::Log { item: "T0001".into(), text: "a log".into() });
-    let r = test.store.reader().unwrap();
     let now = test.now.load(std::sync::atomic::Ordering::SeqCst);
-    let a = chat_api::messages_answer(r.connection(), "human", "issue:T0001", None, None, None, None, 50, now, head(&test)).unwrap();
-    assert_eq!(a.messages.len(), 2);
-    assert_eq!(a.messages[0].key, "e1");
-    assert_eq!(a.messages[0].kind, "comment");
-    assert_eq!(a.messages[1].kind, "log");
-    assert_eq!(a.messages[0].channel, "issue:T0001");
+    {
+        let r = test.store.reader().unwrap();
+        let a = chat_api::messages_answer(r.connection(), "human", "issue:T0001", None, None, None, None, 50, now, head(&test)).unwrap();
+        assert_eq!(a.messages.len(), 2);
+        assert_eq!((a.messages[0].key.as_str(), a.messages[0].kind.as_str()), ("e1", "comment"));
+        assert_eq!((a.messages[1].key.as_str(), a.messages[1].kind.as_str()), ("e2", "log"));
+        assert_eq!(a.messages[0].channel, "issue:T0001");
+        assert_eq!((a.messages[0].source.as_str(), a.messages[0].author.kind.as_str(), a.messages[0].author.name.as_str()), ("entry", "human", "您"));
+        // A log is shown but not unread: the comment is the one unread entry of the issue.
+        let c = chat_api::channel_answer(r.connection(), "study-a", "issue:T0001", now, head(&test)).unwrap().channel;
+        assert_eq!(c.unread, 1, "the log or the notice counted as unread");
+    }
     // A task's entry is not in the issue channel.
     test.done("human", Request::Comment { item: "T0001-1".into(), text: "task note".into() });
-    let a = chat_api::messages_answer(r.connection(), "human", "issue:T0001", None, None, None, None, 50, now, head(&test)).unwrap();
-    assert_eq!(a.messages.len(), 2);
-    let t = chat_api::messages_answer(r.connection(), "human", "task:T0001-1", None, None, None, None, 50, now, head(&test)).unwrap();
-    assert_eq!(t.messages.len(), 1);
-    assert_eq!(t.messages[0].key, "e3");
-    // Logs are shown but not unread.
-    let (u, m) = {
+    {
         let r = test.store.reader().unwrap();
-        let tx = pm_core::chat::unread_total(r.connection(), "human", now).unwrap();
-        (tx, 0)
-    };
-    let _ = (u, m);
-    // Edited and withdrawn at the item show at once.
-    test.done("human", Request::Comment { item: "T0001".into(), text: "changed".into() });
-    let r = test.store.reader().unwrap();
-    let a = chat_api::messages_answer(r.connection(), "human", "issue:T0001", None, None, None, None, 50, now, head(&test)).unwrap();
-    assert_eq!(a.messages.len(), 3);
-    assert_eq!(a.messages[2].text, "changed");
+        let a = chat_api::messages_answer(r.connection(), "human", "issue:T0001", None, None, None, None, 50, now, head(&test)).unwrap();
+        assert_eq!(a.messages.len(), 2);
+        let t = chat_api::messages_answer(r.connection(), "human", "task:T0001-1", None, None, None, None, 50, now, head(&test)).unwrap();
+        let entries: Vec<&ChatMessage> = t.messages.iter().filter(|m| m.source == "entry").collect();
+        assert_eq!(entries.len(), 1, "{:?}", t.messages.iter().map(|m| (&m.key, &m.source)).collect::<Vec<_>>());
+        assert_eq!(entries[0].key, "e3");
+    }
+    // Edits and withdrawals of the entry show at once, without a chat row; an old word of the ledger is a plain agent.
+    {
+        let own = rusqlite::Connection::open(&test.path).unwrap();
+        own.execute("UPDATE entry SET text = 'changed', edited = ?1, version = 2 WHERE number = 1", [now]).unwrap();
+        own.execute("INSERT INTO user (id, kind, name, role, active, created) VALUES ('old-ledger-word', 'old', '老账本', NULL, 1, 0)", []).unwrap();
+        own.execute("UPDATE entry SET user = 'old-ledger-word' WHERE number = 2", []).unwrap();
+        own.execute_batch("ALTER TABLE entry ADD COLUMN file INTEGER").unwrap();
+        own.execute("UPDATE entry SET file = 7 WHERE number = 3", []).unwrap();
+        own.execute_batch("PRAGMA ignore_check_constraints = ON").unwrap();
+        let next: i64 = own.query_row("SELECT coalesce(max(number), 0) + 1 FROM entry", [], |x| x.get(0)).unwrap();
+        own.execute(
+            "INSERT INTO entry (number, item, at, user, kind, text, version, file) VALUES (?1, 'T0001', ?2, 'human', 'report', 'a report', 1, 9)",
+            rusqlite::params![next, now],
+        )
+        .unwrap();
+        own.execute_batch("PRAGMA ignore_check_constraints = OFF").unwrap();
+    }
+    {
+        let r = test.store.reader().unwrap();
+        let a = chat_api::messages_answer(r.connection(), "human", "issue:T0001", None, None, None, None, 50, now, head(&test)).unwrap();
+        assert_eq!(a.messages.len(), 3, "{:?}", a.messages.iter().map(|m| &m.key).collect::<Vec<_>>());
+        let e1 = a.messages.iter().find(|m| m.key == "e1").unwrap();
+        assert_eq!((e1.text.as_str(), e1.edited, e1.version), ("changed", Some(now), 2));
+        let e2 = a.messages.iter().find(|m| m.key == "e2").unwrap();
+        assert_eq!((e2.author.kind.as_str(), e2.author.name.as_str(), e2.author.role.is_none()), ("agent", "old-ledger-word", true));
+        let report = a.messages.iter().find(|m| m.kind == "report").expect("the report entry");
+        assert_eq!((report.kind.as_str(), report.file.as_deref()), ("report", Some("D0009")));
+        let task = chat_api::messages_answer(r.connection(), "human", "task:T0001-1", None, None, None, None, 50, now, head(&test)).unwrap();
+        let task_entry = task.messages.iter().find(|m| m.key == "e3").unwrap();
+        assert_eq!(task_entry.file.as_deref(), Some("D0007"));
+        // No chat row was made for any of these entry changes.
+        let rows: i64 = r.connection().query_row("SELECT count(*) FROM chat_message WHERE channel = 'issue:T0001' AND kind <> 'notice'", [], |x| x.get(0)).unwrap();
+        assert_eq!(rows, 0);
+    }
+    // An entry is never edited or withdrawn from the chat.
+    let e = test.change("human", &Request::ChatEdit { edit: EditMessage { key: "e1".into(), text: "x".into(), version: 2 } }).unwrap_err();
+    assert_eq!((e.error, e.message.as_str()), (Code::BadRequest, "e1 is an entry: it is not a chat message."));
+    let e = test.change("human", &Request::ChatWithdraw { withdraw: WithdrawMessage { key: "e1".into(), version: 2 } }).unwrap_err();
+    assert_eq!((e.error, e.message.as_str()), (Code::BadRequest, "e1 is an entry: it is not a chat message."));
+    {
+        let own = rusqlite::Connection::open(&test.path).unwrap();
+        own.execute("UPDATE entry SET withdrawn = ?1 WHERE number = 1", [now]).unwrap();
+    }
+    {
+        let r = test.store.reader().unwrap();
+        let a = chat_api::messages_answer(r.connection(), "human", "issue:T0001", None, None, None, None, 50, now, head(&test)).unwrap();
+        let e1 = a.messages.iter().find(|m| m.key == "e1").unwrap();
+        assert_eq!(e1.withdrawn, Some(now));
+        assert_eq!(a.messages.len(), 3, "a withdrawn entry keeps its place");
+    }
+    // Entries of a sprint and of a delivery show in their own channels; a member's comment shows its role pair.
+    let mut s = Test::with_issue();
+    s.done("human", Request::SetGoal { sprint: "2026-12-31".into(), goal: "ship".into(), told: None, told_from: None, version: None });
+    s.done("human", Request::Comment { item: "2026-12-31".into(), text: "sprint note".into() });
+    s.ready("T0001");
+    s.done("pm", Request::OpenDelivery { open: OpenDelivery::default() });
+    let s_other = s.add_issue(json!({ "title": "Other" }));
+    s.done("pm", dispatch_to(&format!("{s_other}-1"), "study-a"));
+    s.done("study-a", Request::Comment { item: "B001".into(), text: "delivery note".into() });
+    let n_s = Test::now(&s);
+    {
+        let r = s.store.reader().unwrap();
+        let sp = chat_api::messages_answer(r.connection(), "human", "sprint:2026-12-31", None, None, None, None, 50, n_s, head(&s)).unwrap();
+        assert!(sp.messages.iter().any(|m| m.text == "sprint note"), "{:?}", sp.messages.iter().map(|m| &m.text).collect::<Vec<_>>());
+        let de = chat_api::messages_answer(r.connection(), "human", "delivery:B001", None, None, None, None, 50, n_s, head(&s)).unwrap();
+        let note = de.messages.iter().find(|m| m.text == "delivery note").expect("delivery entry");
+        assert_eq!((note.author.kind.as_str(), note.author.id.as_str(), note.author.role.as_ref().map(|r| r.label.as_str())), ("member", "study-a", Some("调查员")));
+        let issue = chat_api::messages_answer(r.connection(), "human", "issue:T0001", None, None, None, None, 50, n_s, head(&s)).unwrap();
+        assert!(!issue.messages.iter().any(|m| m.text == "delivery note"));
+    }
 }
 
 #[test]
@@ -632,6 +1109,12 @@ fn too_fast_and_slow_seconds() {
     assert_eq!(e.error, Code::TooFast);
     assert_eq!(e.message, "Too fast in #issue:T0001: wait 60 seconds (more than 20 messages a minute).");
     assert_eq!(e.retry_after, Some(60));
+    {
+        let r = test.store.reader().unwrap();
+        let written: i64 = r.connection().query_row("SELECT count(*) FROM chat_message WHERE text = 'over'", [], |x| x.get(0)).unwrap();
+        let deliveries: i64 = r.connection().query_row("SELECT count(*) FROM chat_delivery d JOIN chat_message m ON m.number = d.message WHERE m.text = 'over'", [], |x| x.get(0)).unwrap();
+        assert_eq!((written, deliveries), (0, 0), "a refused message wrote a row or a delivery");
+    }
     // The human is not throttled.
     for i in 0..25 {
         test.done("human", post(Some("issue:T0001"), None, None, &format!("h{i}")));
@@ -767,29 +1250,63 @@ fn the_tables_and_their_migration() {
     ] {
         assert!(indexes.iter().any(|i| i == index), "missing index {index}: {indexes:?}");
     }
-    let cols: Vec<String> = conn
-        .prepare("SELECT name FROM pragma_table_info('chat_message')")
-        .unwrap()
-        .query_map([], |x| x.get(0))
-        .unwrap()
-        .map(Result::unwrap)
-        .collect();
-    for col in [
-        "number", "channel", "root", "entry", "kind", "text", "source", "source_ref", "to_label", "asks",
-        "passed_on", "answers", "option", "told", "hidden", "masked_ack", "truncated", "version",
+    let table_cols = |table: &str| -> Vec<String> {
+        conn.prepare(&format!("SELECT name FROM pragma_table_info('{table}')"))
+            .unwrap()
+            .query_map([], |x| x.get(0))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect()
+    };
+    for (table, expected) in [
+        (
+            "chat_channel",
+            vec!["id", "kind", "a", "b", "created", "first_chat", "first_entry", "thread_only", "slow_seconds"],
+        ),
+        (
+            "chat_message",
+            vec![
+                "number", "channel", "root", "entry", "at", "user", "agent", "run", "kind", "text",
+                "source", "source_ref", "to_label", "edited", "withdrawn", "version", "asks",
+                "passed_on", "answers", "option", "told", "hidden", "masked_ack", "truncated",
+            ],
+        ),
+        ("chat_mention", vec!["number", "message", "word", "user", "role", "given_to", "by", "read_at"]),
+        ("chat_read", vec!["channel", "user", "last_chat", "last_entry", "muted"]),
+        ("chat_thread_read", vec!["root", "user", "last_chat", "last_entry", "following"]),
+        (
+            "chat_delivery",
+            vec![
+                "number", "message", "to_user", "reason", "state", "claimed_by", "claimed_at",
+                "sent_at", "how", "seen_at", "tries", "why", "created",
+            ],
+        ),
+        ("chat_edit", vec!["number", "message", "at", "text"]),
     ] {
-        assert!(cols.iter().any(|c| c == col), "chat_message has {col}");
+        let cols = table_cols(table);
+        for col in expected {
+            assert!(cols.iter().any(|c| c == col), "{table} has {col}: {cols:?}");
+        }
     }
-    let channel_cols: Vec<String> = conn
-        .prepare("SELECT name FROM pragma_table_info('chat_channel')")
-        .unwrap()
-        .query_map([], |x| x.get(0))
-        .unwrap()
-        .map(Result::unwrap)
-        .collect();
-    for col in ["id", "kind", "a", "b", "first_chat", "first_entry", "thread_only", "slow_seconds"] {
-        assert!(channel_cols.iter().any(|c| c == col), "chat_channel has {col}");
+    // The migration is 0007 after T1429's 0006; the files of the tree keep their numbers.
+    for n in ["0003", "0004", "0005", "0006", "0007"] {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("migrations/{n}.sql"));
+        assert!(path.is_file(), "missing migration {}", path.display());
     }
+    let migration = include_str!("../migrations/0007.sql");
+    for table in ["chat_channel", "chat_message", "chat_mention", "chat_read", "chat_thread_read", "chat_delivery", "chat_edit"] {
+        assert!(migration.contains(&format!("CREATE TABLE {table}")), "0007.sql lacks {table}");
+    }
+    // The table checks of 16.3 stand as written (a few of them, as SQLite stores them).
+    let sql_of = |table: &str| -> String {
+        conn.query_row("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?1", [table], |x| x.get(0)).unwrap()
+    };
+    assert!(sql_of("chat_channel").contains("CHECK (kind <> 'direct' OR (a <> '' AND b <> '' AND a < b))"));
+    assert!(sql_of("chat_message").contains("CHECK ((kind = 'sendmessage') = (source = 'hook'))"));
+    assert!(sql_of("chat_message").contains("CHECK (kind <> 'decision' OR (source = 'chat' AND user = 'human' AND told = 1 AND answers IS NOT NULL))"));
+    assert!(sql_of("chat_delivery").contains("UNIQUE (message, to_user, reason)"));
+    assert!(sql_of("chat_read").contains("PRIMARY KEY (channel, user)"));
+    assert!(sql_of("chat_thread_read").contains("PRIMARY KEY (root, user)"));
     // The seven tables are in TABLES with item None; the list has 33.
     assert_eq!(pm_core::TABLES.len(), 33);
     for name in ["chat_channel", "chat_message", "chat_mention", "chat_read", "chat_thread_read", "chat_delivery", "chat_edit"] {
@@ -885,6 +1402,87 @@ fn channels_start_at_a_fence() {
         let r = test.store.reader().unwrap();
         let rows: i64 = r.connection().query_row("SELECT count(*) FROM chat_channel WHERE id = 'direct:designer-a:human'", [], |x| x.get(0)).unwrap();
         assert_eq!(rows, 1);
+    }
+    // A direct row is also made at a read mark and at a settings change; before them the channel is computed.
+    {
+        let r = test.store.reader().unwrap();
+        assert!(chat_api::channel_answer(r.connection(), "human", "direct:human:study-a", Test::now(&test), head(&test)).is_ok());
+        assert!(chat_api::channel_answer(r.connection(), "human", "direct:designer-a:study-a", Test::now(&test), head(&test)).is_ok());
+    }
+    test.done("human", Request::ChatRead { read: ReadChat { channel: Some("direct:human:study-a".into()), ..Default::default() } });
+    test.done("human", Request::ChatSettings { settings: ChatSettings { channel: "direct:designer-a:study-a".into(), thread_only: None, slow_seconds: Some(Some(2)) } });
+    {
+        let r = test.store.reader().unwrap();
+        for id in ["direct:human:study-a", "direct:designer-a:study-a"] {
+            let row: (i64, i64) = r.connection().query_row("SELECT first_chat, first_entry FROM chat_channel WHERE id = ?1", [id], |x| Ok((x.get(0)?, x.get(1)?))).unwrap();
+            assert_eq!(row, (0, 0), "{id}");
+        }
+    }
+    // An item with old entries and no chat row: its old comments are not unread, a new comment is; a key read makes the
+    // row with first_entry = highest entry before it, and last_entry = the greater of first_entry and the key.
+    let old_no_row = test.add_issue(json!({ "title": "Old entries" }));
+    test.done("pm", dispatch_to(&format!("{old_no_row}-1"), "study-b"));
+    let (o1, o2) = {
+        let own = rusqlite::Connection::open(&test.path).unwrap();
+        let next: i64 = own.query_row("SELECT coalesce(max(number), 0) + 1 FROM entry", [], |x| x.get(0)).unwrap();
+        for (i, text) in [(0, "old comment one"), (1, "old comment two")] {
+            own.execute(
+                "INSERT INTO entry (number, item, at, user, kind, text, version) VALUES (?1, ?2, ?3, 'human', 'comment', ?4, 1)",
+                rusqlite::params![next + i, old_no_row, Test::now(&test), text],
+            )
+            .unwrap();
+        }
+        (next, next + 1)
+    };
+    {
+        let r = test.store.reader().unwrap();
+        let c = chat_api::channel_answer(r.connection(), "study-b", &format!("issue:{old_no_row}"), Test::now(&test), head(&test)).unwrap().channel;
+        assert_eq!((c.unread, c.mentions_unread), (0, 0), "an old comment became unread before any channel row");
+        let rows: i64 = r.connection().query_row("SELECT count(*) FROM chat_channel WHERE id = ?1", [&format!("issue:{old_no_row}")], |x| x.get(0)).unwrap();
+        assert_eq!(rows, 0);
+    }
+    test.done("human", Request::ChatRead { read: ReadChat { keys: Some(vec![format!("e{o1}")]), ..Default::default() } });
+    {
+        let r = test.store.reader().unwrap();
+        let row: (i64, Option<i64>) = r
+            .connection()
+            .query_row(
+                "SELECT chat_channel.first_entry, chat_read.last_entry FROM chat_channel JOIN chat_read ON chat_read.channel = chat_channel.id WHERE chat_channel.id = ?1 AND chat_read.user = 'human'",
+                [&format!("issue:{old_no_row}")],
+                |x| Ok((x.get(0)?, x.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(row, (o2, Some(o2)), "key read on a channel with no row takes first_entry and last_entry");
+    }
+    test.done("human", Request::Comment { item: old_no_row.clone(), text: "new comment".into() });
+    {
+        let r = test.store.reader().unwrap();
+        let c = chat_api::channel_answer(r.connection(), "study-b", &format!("issue:{old_no_row}"), Test::now(&test), head(&test)).unwrap().channel;
+        assert_eq!(c.unread, 1, "the new comment is unread and the old ones are not");
+        let row: (i64, i64) = r.connection().query_row("SELECT first_entry, (SELECT max(number) FROM entry WHERE item = ?2) FROM chat_channel WHERE id = ?1", rusqlite::params![format!("issue:{old_no_row}"), old_no_row], |x| Ok((x.get(0)?, x.get(1)?))).unwrap();
+        assert_eq!(row.0, o2, "first_entry stays the highest old entry");
+        assert!(row.1 > o2);
+    }
+    // A key read of a top-level entry on a channel whose row exists (the comment made it) moves last_entry as before.
+    // An item with no old entries: the comment makes its row with first_entry 0, and the key read sets last_entry to the key.
+    let new_no_row = test.add_issue(json!({ "title": "No old entries" }));
+    test.done("human", Request::Comment { item: new_no_row.clone(), text: "first comment".into() });
+    let en = {
+        let r = test.store.reader().unwrap();
+        r.connection().query_row("SELECT max(number) FROM entry WHERE item = ?1", [&new_no_row], |x| x.get::<_, i64>(0)).unwrap()
+    };
+    test.done("human", Request::ChatRead { read: ReadChat { keys: Some(vec![format!("e{en}")]), ..Default::default() } });
+    {
+        let r = test.store.reader().unwrap();
+        let row: (i64, Option<i64>) = r
+            .connection()
+            .query_row(
+                "SELECT chat_channel.first_entry, chat_read.last_entry FROM chat_channel JOIN chat_read ON chat_read.channel = chat_channel.id WHERE chat_channel.id = ?1 AND chat_read.user = 'human'",
+                [&format!("issue:{new_no_row}")],
+                |x| Ok((x.get(0)?, x.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(row, (0, Some(en)));
     }
 }
 
@@ -989,6 +1587,61 @@ fn threads_and_their_roots() {
             )
             .unwrap();
         assert_eq!(row, (4, 0, 1));
+    }
+    // An entry that answers the entry root shows among the replies; the thread keeps chat and entry counters apart.
+    let (entry_reply, entry_reply_key) = {
+        let own = rusqlite::Connection::open(&test.path).unwrap();
+        let next: i64 = own.query_row("SELECT coalesce(max(number), 0) + 1 FROM entry", [], |x| x.get(0)).unwrap();
+        own.execute(
+            "INSERT INTO entry (number, item, at, user, kind, text, version, answers) VALUES (?1, 'T0001', ?2, 'human', 'comment', 'entry reply', 1, 1)",
+            rusqlite::params![next, Test::now(&test)],
+        )
+        .unwrap();
+        (next, format!("e{next}"))
+    };
+    let now = Test::now(&test);
+    {
+        let r = test.store.reader().unwrap();
+        let t = chat_api::thread_answer(r.connection(), "human", "e1", now, head(&test)).unwrap();
+        let keys: Vec<&str> = t.replies.iter().map(|m| m.key.as_str()).collect();
+        assert!(keys.contains(&entry_reply_key.as_str()), "{keys:?}");
+        assert_eq!(t.cursor.entry, entry_reply, "the entry reply moves last_entry");
+        assert_eq!(t.cursor.chat, 8, "the chat replies keep last_chat");
+    }
+    test.done("human", Request::ChatRead { read: ReadChat { thread: Some("e1".into()), following: Some(true), ..Default::default() } });
+    {
+        let r = test.store.reader().unwrap();
+        let row: (i64, i64) = r
+            .connection()
+            .query_row(
+                "SELECT last_chat, last_entry FROM chat_thread_read WHERE root = 'e1' AND user = 'human'",
+                [],
+                |x| Ok((x.get(0)?, x.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(row, (8, entry_reply));
+    }
+    // An entry root of a group has no channel: 400 on a reply, on read {thread} and on the thread view, before permission.
+    let (group_entry_key, _) = {
+        let own = rusqlite::Connection::open(&test.path).unwrap();
+        let next: i64 = own.query_row("SELECT coalesce(max(number), 0) + 1 FROM entry", [], |x| x.get(0)).unwrap();
+        own.execute_batch("INSERT INTO item (id, kind, position, title, state) VALUES ('G0001', 'group', 99, 'A group', 'todo')").unwrap();
+        own.execute(
+            "INSERT INTO entry (number, item, at, user, kind, text, version) VALUES (?1, 'G0001', ?2, 'human', 'comment', 'group note', 1)",
+            rusqlite::params![next, Test::now(&test)],
+        )
+        .unwrap();
+        (format!("e{next}"), ())
+    };
+    let remedy = format!("{group_entry_key} is not in a channel.");
+    let e = test.change("human", &post(None, None, Some(&group_entry_key), "reply")).unwrap_err();
+    assert_eq!((e.error, e.message.clone()), (Code::BadRequest, remedy.clone()));
+    let e = test.change("human", &Request::ChatRead { read: ReadChat { thread: Some(group_entry_key.clone()), ..Default::default() } }).unwrap_err();
+    assert_eq!((e.error, e.message.clone()), (Code::BadRequest, remedy.clone()));
+    {
+        let r = test.store.reader().unwrap();
+        let e = chat_api::thread_answer(r.connection(), "human", &group_entry_key, now, head(&test)).unwrap_err();
+        assert_eq!((e.error, e.message.clone()), (Code::BadRequest, remedy.clone()));
     }
 }
 
@@ -2323,8 +2976,14 @@ fn the_outbox_and_its_delivery() {
         assert!(g.ready);
         assert_eq!((g.count, g.messages.len()), (1, 1));
     }
-    let claim = answer(&mut test, "pm", Request::ChatDelivery { delivery: DeliveryAct { act: "claim".into(), user: Some("study-a".into()), keys: None, how: None, why: None } });
+    // A how in the body of claim is ignored: the claim records no way of delivery (16.5, 16.10).
+    let claim = answer(&mut test, "pm", Request::ChatDelivery { delivery: DeliveryAct { act: "claim".into(), user: Some("study-a".into()), keys: None, how: Some(How::Wake), why: None } });
     assert_eq!(claim["claimed"], json!([k]));
+    {
+        let r = test.store.reader().unwrap();
+        let row: (String, Option<String>) = r.connection().query_row("SELECT state, how FROM chat_delivery WHERE message = (SELECT number FROM chat_message WHERE text = 'direct one') AND to_user = 'study-a'", [], |x| Ok((x.get(0)?, x.get(1)?))).unwrap();
+        assert_eq!((row.0.as_str(), row.1.as_deref()), ("claimed", None), "claim recorded how");
+    }
     let e = test.refused("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "claim".into(), user: Some("study-a".into()), keys: None, how: None, why: None } });
     assert_eq!((e.error, e.message.as_str()), (Code::BadTransition, "No pending delivery for study-a."));
     let e = test.refused("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "claim".into(), user: None, keys: None, how: None, why: None } });
@@ -2335,16 +2994,16 @@ fn the_outbox_and_its_delivery() {
     assert_eq!(e.message, "Give how: session, wake or manual.");
     let e = test.refused("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "failed".into(), user: None, keys: Some(vec![k.clone()]), how: None, why: Some(" ".into()) } });
     assert_eq!(e.message, "The reason is empty.");
-    test.done("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "failed".into(), user: None, keys: Some(vec![k.clone()]), how: None, why: Some("no answer".into()) } });
+    test.done("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "failed".into(), user: None, keys: Some(vec![k.clone()]), how: Some(How::Wake), why: Some("no answer".into()) } });
     {
         let r = test.store.reader().unwrap();
         let row: (String, i64, Option<String>) = r.connection().query_row("SELECT state, tries, why FROM chat_delivery WHERE message = (SELECT number FROM chat_message WHERE text = 'direct one') AND to_user = 'study-a'", [], |x| Ok((x.get(0)?, x.get(1)?, x.get(2)?))).unwrap();
         assert_eq!((row.0.as_str(), row.1, row.2.as_deref()), ("failed", 1, Some("no answer")));
     }
-    test.done("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "retry".into(), user: None, keys: Some(vec![k.clone()]), how: None, why: None } });
-    let e = test.refused("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "drop".into(), user: None, keys: Some(vec![k.clone()]), how: None, why: Some("".into()) } });
+    test.done("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "retry".into(), user: None, keys: Some(vec![k.clone()]), how: Some(How::Manual), why: None } });
+    let e = test.refused("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "drop".into(), user: None, keys: Some(vec![k.clone()]), how: Some(How::Manual), why: Some("".into()) } });
     assert_eq!(e.message, "The reason is empty.");
-    test.done("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "drop".into(), user: None, keys: Some(vec![k.clone()]), how: None, why: Some("not needed".into()) } });
+    test.done("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "drop".into(), user: None, keys: Some(vec![k.clone()]), how: Some(How::Manual), why: Some("not needed".into()) } });
     // Refusals of the states: retry of a dropped one is not failed, sent/failed of it are not claimed.
     let e = test.refused("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "retry".into(), user: None, keys: Some(vec![k.clone()]), how: None, why: None } });
     assert_eq!((e.error, e.message.clone()), (Code::BadTransition, format!("{k} is not failed.")));
@@ -2445,9 +3104,12 @@ fn the_permissions_of_chat() {
     test.done("pm", dispatch_to("T0001-1", "study-a"));
     let hd = answer(&mut test, "human", post(None, Some("designer-a"), None, "human to designer"));
     let hdc = hd["channel"].as_str().unwrap().to_owned();
-    // A member reads non-direct channels and its own direct; not another's direct.
+    let hd_key = hd["key"].as_str().unwrap().to_owned();
+    // A member reads non-direct channels and its own direct; not another's direct, also by a key (the one read check).
     test.done("study-a", read_channel("issue:T0001"));
     let e = test.refused("study-a", read_channel(&hdc));
+    assert_eq!((e.error, e.message.as_str()), (Code::NotAllowed, format!("#{hdc} is between designer-a and human.").as_str()));
+    let e = test.refused("study-a", Request::ChatRead { read: ReadChat { keys: Some(vec![hd_key]), ..Default::default() } });
     assert_eq!((e.error, e.message.as_str()), (Code::NotAllowed, format!("#{hdc} is between designer-a and human.").as_str()));
     // The human reads every direct.
     let now = Test::now(&test);
@@ -2475,27 +3137,94 @@ fn the_permissions_of_chat() {
     test.done("human", Request::ChatSettings { settings: ChatSettings { channel: "issue:T0001".into(), thread_only: Some(Some(false)), slow_seconds: None } });
     let e = test.refused("human", Request::ChatMove { r#move: MoveMessage { key: "m1".into(), channel: "issue:T0001".into() } });
     assert_eq!((e.error, e.message.as_str()), (Code::NotAllowed, "human may not do \"chat_move\": the PM does."));
-    // The conductor: delivery acts only; cannot post or read.
+    // The conductor: delivery acts only; cannot post or read. The system set has no Comment; the refusal is exact.
     let e = test.refused("conductor", post(Some("issue:T0001"), None, None, "as conductor"));
-    assert_eq!(e.error, Code::NotAllowed);
-    assert!(e.message.contains("may not comment: ask the PM."), "{}", e.message);
+    assert_eq!((e.error, e.message.as_str()), (Code::NotAllowed, "conductor may not comment: ask the PM."));
     let e = test.refused("conductor", read_channel("issue:T0001"));
-    assert_eq!(e.error, Code::NotAllowed);
+    assert_eq!((e.error, e.message.as_str()), (Code::NotAllowed, "conductor may not do \"chat_read\": the PM does."));
     let e = test.refused("conductor", Request::ChatDelivery { delivery: DeliveryAct { act: "claim".into(), user: Some("study-a".into()), keys: None, how: None, why: None } });
     assert_eq!((e.error, e.message.as_str()), (Code::BadTransition, "No pending delivery for study-a."));
     // Server writes hooks only, not messages or deliveries.
     let e = test.refused("server", post(Some("issue:T0001"), None, None, "as server"));
-    assert_eq!(e.error, Code::NotAllowed);
+    assert_eq!((e.error, e.message.as_str()), (Code::NotAllowed, "server may not comment: ask the PM."));
     let e = test.refused("server", Request::ChatDelivery { delivery: DeliveryAct { act: "claim".into(), user: Some("study-a".into()), keys: None, how: None, why: None } });
-    assert_eq!(e.error, Code::NotAllowed);
+    assert_eq!((e.error, e.message.as_str()), (Code::NotAllowed, "server may not do \"chat_delivery\": the PM does."));
     let hook = pm_api::ChatHook { at: Some(Test::now(&test)), tool_use_id: None, agent_id: None, session_id: None, to: None, message: "x".into() };
     let _ = test.done("server", Request::ChatHook { hook });
+    // The pool is a real system user and does nothing in the chat.
+    let e = test.refused("pool", post(Some("issue:T0001"), None, None, "as pool"));
+    assert_eq!((e.error, e.message.as_str()), (Code::NotAllowed, "pool may not comment: ask the PM."));
+    let e = test.refused("pool", read_channel("issue:T0001"));
+    assert_eq!((e.error, e.message.as_str()), (Code::NotAllowed, "pool may not do \"chat_read\": the PM does."));
+    let e = test.refused("pool", Request::ChatSettings { settings: ChatSettings { channel: "issue:T0001".into(), thread_only: Some(Some(true)), slow_seconds: None } });
+    assert_eq!((e.error, e.message.as_str()), (Code::NotAllowed, "pool may not do \"chat_settings\": the PM does."));
+    let e = test.refused("pool", Request::ChatDelivery { delivery: DeliveryAct { act: "claim".into(), user: Some("study-a".into()), keys: None, how: None, why: None } });
+    assert_eq!((e.error, e.message.as_str()), (Code::NotAllowed, "pool may not do \"chat_delivery\": the PM does."));
     // A retired member cannot act; an unlinked agent needs the token of its run.
     test.done("pm", Request::RetirePerson { person: "designer-a".into(), version: None, why: "left".into() });
     let e = test.refused("designer-a", post(Some("issue:T0001"), None, None, "still here"));
-    assert_eq!(e.error, Code::NoUser);
+    assert_eq!((e.error, e.message.as_str()), (Code::NoUser, "designer-a is retired."));
     let e = test.refused("designer-b", post(Some("issue:T0001"), None, None, "no run"));
-    assert_eq!(e.error, Code::NoUser);
+    assert_eq!((e.error, e.message.as_str()), (Code::NoUser, "designer-b acts only with the token of its run."));
+}
+
+#[test]
+fn the_conductor_delivery_acts_in_process() {
+    let conductor = Actor { user: "conductor".into(), run: None };
+    let mut test = Test::with_issue();
+    let members_before: i64 = {
+        let r = test.store.reader().unwrap();
+        r.connection().query_row("SELECT count(*) FROM user WHERE kind = 'agent'", [], |x| x.get(0)).unwrap()
+    };
+    test.done("pm", dispatch_to("T0001-1", "study-a"));
+    let d1 = answer(&mut test, "human", post(None, Some("study-a"), None, "one"));
+    let k1 = d1["key"].as_str().unwrap().to_owned();
+    let d2 = answer(&mut test, "human", post(None, Some("study-a"), None, "two"));
+    let k2 = d2["key"].as_str().unwrap().to_owned();
+    // The outbox is read in-process; the conductor reads only that.
+    {
+        let r = test.store.reader().unwrap();
+        let groups = chat_api::outbox_answer(r.connection(), Test::now(&test), head(&test)).unwrap().groups;
+        assert!(groups.iter().any(|g| g.user.id == "study-a" && g.count == 2), "{:?}", groups.iter().map(|g| &g.user.id).collect::<Vec<_>>());
+    }
+    let change_user = |test: &Test, change: Option<i64>| -> (String, String) {
+        let r = test.store.reader().unwrap();
+        r.connection().query_row("SELECT user, verb FROM change WHERE seq = ?1", [change.unwrap()], |x| Ok((x.get(0)?, x.get(1)?))).unwrap()
+    };
+    // claim, then sent with how manual.
+    let claim = test.send(&conductor, None, &Request::ChatDelivery { delivery: DeliveryAct { act: "claim".into(), user: Some("study-a".into()), keys: None, how: None, why: None } }).unwrap();
+    assert_eq!(claim.more["claimed"], json!([k1.clone(), k2.clone()]));
+    assert_eq!(change_user(&test, claim.change), ("conductor".into(), "chat_delivery".into()));
+    let sent = test.send(&conductor, None, &Request::ChatDelivery { delivery: DeliveryAct { act: "sent".into(), user: None, keys: Some(vec![k1.clone()]), how: Some(How::Manual), why: None } }).unwrap();
+    assert_eq!(change_user(&test, sent.change), ("conductor".into(), "chat_delivery".into()));
+    // failed, retry, failed again, drop: each a change by the conductor.
+    let failed = test.send(&conductor, None, &Request::ChatDelivery { delivery: DeliveryAct { act: "failed".into(), user: None, keys: Some(vec![k2.clone()]), how: None, why: Some("no answer".into()) } }).unwrap();
+    assert_eq!(change_user(&test, failed.change), ("conductor".into(), "chat_delivery".into()));
+    let retry = test.send(&conductor, None, &Request::ChatDelivery { delivery: DeliveryAct { act: "retry".into(), user: None, keys: Some(vec![k2.clone()]), how: None, why: None } }).unwrap();
+    assert_eq!(change_user(&test, retry.change), ("conductor".into(), "chat_delivery".into()));
+    let claim2 = test.send(&conductor, None, &Request::ChatDelivery { delivery: DeliveryAct { act: "claim".into(), user: Some("study-a".into()), keys: None, how: None, why: None } }).unwrap();
+    assert_eq!(claim2.more["claimed"], json!([k2.clone()]));
+    let failed2 = test.send(&conductor, None, &Request::ChatDelivery { delivery: DeliveryAct { act: "failed".into(), user: None, keys: Some(vec![k2.clone()]), how: None, why: Some("still no".into()) } }).unwrap();
+    assert_eq!(change_user(&test, failed2.change), ("conductor".into(), "chat_delivery".into()));
+    let drop = test.send(&conductor, None, &Request::ChatDelivery { delivery: DeliveryAct { act: "drop".into(), user: None, keys: Some(vec![k2.clone()]), how: None, why: Some("done".into()) } }).unwrap();
+    assert_eq!(change_user(&test, drop.change), ("conductor".into(), "chat_delivery".into()));
+    {
+        let r = test.store.reader().unwrap();
+        let rows: Vec<(String, Option<String>, i64)> = r
+            .connection()
+            .prepare("SELECT state, how, tries FROM chat_delivery ORDER BY number")
+            .unwrap()
+            .query_map([], |x| Ok((x.get(0)?, x.get(1)?, x.get(2)?)))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect();
+        assert_eq!(rows[0], ("sent".into(), Some("manual".into()), 1));
+        assert_eq!(rows[1].0, "dropped");
+        // The conductor wrote no token and made no member.
+        let runs: i64 = r.connection().query_row("SELECT count(*) FROM run WHERE user = 'conductor'", [], |x| x.get(0)).unwrap();
+        let members: i64 = r.connection().query_row("SELECT count(*) FROM user WHERE kind = 'agent'", [], |x| x.get(0)).unwrap();
+        assert_eq!((runs, members), (0, members_before));
+    }
 }
 
 /// Every `m<digits>` chat message key standing as a word of its own in text or bytes (16.3).
@@ -2701,6 +3430,88 @@ fn flood_of_each_kind_and_mirrors() {
     }
 }
 
+
+#[test]
+fn the_limits_of_delivery_and_task_and_the_wait_formula() {
+    // Delivery and task: 20 messages a minute each.
+    let mut task = Test::with_issue();
+    task.done("pm", dispatch_to("T0001-1", "study-a"));
+    for i in 0..20 {
+        task.done("study-a", post(Some("task:T0001-1"), None, None, &format!("t{i}")));
+    }
+    let e = task.refused("study-a", post(Some("task:T0001-1"), None, None, "over"));
+    assert_eq!((e.error, e.retry_after), (Code::TooFast, Some(60)));
+    assert_eq!(e.message, "Too fast in #task:T0001-1: wait 60 seconds (more than 20 messages a minute).");
+    let mut del = Test::with_issue();
+    del.ready("T0001");
+    del.done("pm", Request::OpenDelivery { open: OpenDelivery::default() });
+    let other = del.add_issue(json!({ "title": "Other" }));
+    del.done("pm", dispatch_to(&format!("{other}-1"), "study-a"));
+    for i in 0..20 {
+        del.done("study-a", post(Some("delivery:B001"), None, None, &format!("d{i}")));
+    }
+    let e = del.refused("study-a", post(Some("delivery:B001"), None, None, "over"));
+    assert_eq!((e.error, e.retry_after), (Code::TooFast, Some(60)));
+    assert_eq!(e.message, "Too fast in #delivery:B001: wait 60 seconds (more than 20 messages a minute).");
+
+    // N = oldest counted message that must expire + 60 - now (not always 60).
+    let mut old = Test::with_issue();
+    old.done("pm", dispatch_to("T0001-1", "study-a"));
+    for i in 0..20 {
+        old.done("study-a", post(Some("issue:T0001"), None, None, &format!("o{i}")));
+    }
+    old.later(20);
+    let e = old.refused("study-a", post(Some("issue:T0001"), None, None, "over-old"));
+    assert_eq!((e.error, e.retry_after), (Code::TooFast, Some(40)));
+    assert_eq!(e.message, "Too fast in #issue:T0001: wait 40 seconds (more than 20 messages a minute).");
+    {
+        let r = old.store.reader().unwrap();
+        let written: i64 = r.connection().query_row("SELECT count(*) FROM chat_message WHERE text = 'over-old'", [], |x| x.get(0)).unwrap();
+        assert_eq!(written, 0, "a 429 wrote a row");
+    }
+
+    // Slow only: last + slow - now, without the count parenthesis; the channel override returns to the default.
+    let mut slow = Test::with_issue();
+    slow.done("pm", dispatch_to("T0001-1", "study-a"));
+    slow.done("human", Request::ChatSettings { settings: ChatSettings { channel: "issue:T0001".into(), thread_only: None, slow_seconds: Some(Some(10)) } });
+    slow.done("study-a", post(Some("issue:T0001"), None, None, "a"));
+    slow.later(3);
+    let e = slow.refused("study-a", post(Some("issue:T0001"), None, None, "b"));
+    assert_eq!((e.error, e.retry_after), (Code::TooFast, Some(7)));
+    assert_eq!(e.message, "Too fast in #issue:T0001: wait 7 seconds.");
+    slow.done("human", Request::ChatSettings { settings: ChatSettings { channel: "issue:T0001".into(), thread_only: None, slow_seconds: Some(None) } });
+    slow.done("study-a", post(Some("issue:T0001"), None, None, "b"));
+
+    // Both a count and slow violated: the count's words carry the largest N (slow 80 - 20 = 60 over count 60 - 20 = 40).
+    let mut both = Test::with_issue();
+    both.done("pm", dispatch_to("T0001-1", "study-a"));
+    for i in 0..20 {
+        both.done("study-a", post(Some("issue:T0001"), None, None, &format!("b{i}")));
+    }
+    both.done("human", Request::ChatSettings { settings: ChatSettings { channel: "issue:T0001".into(), thread_only: None, slow_seconds: Some(Some(80)) } });
+    both.later(20);
+    let e = both.refused("study-a", post(Some("issue:T0001"), None, None, "over-both"));
+    assert_eq!((e.error, e.retry_after), (Code::TooFast, Some(60)));
+    assert_eq!(e.message, "Too fast in #issue:T0001: wait 60 seconds (more than 20 messages a minute).");
+
+    // All channels: 60 messages across three channels; the wait counts from the oldest of them.
+    let mut all = Test::with_issue();
+    all.done("pm", dispatch_to("T0001-1", "study-a"));
+    all.done("human", Request::ChatSettings { settings: ChatSettings { channel: "sprint:2026-12-31".into(), thread_only: None, slow_seconds: Some(Some(0)) } });
+    for i in 0..12 {
+        all.done("study-a", post(Some("sprint:2026-12-31"), None, None, &format!("s{i}")));
+    }
+    for i in 0..30 {
+        all.done("study-a", post(None, Some("pm"), None, &format!("d{i}")));
+    }
+    for i in 0..18 {
+        all.done("study-a", post(Some("issue:T0001"), None, None, &format!("i{i}")));
+    }
+    all.later(15);
+    let e = all.refused("study-a", post(Some("issue:T0001"), None, None, "sixty-one"));
+    assert_eq!((e.error, e.retry_after), (Code::TooFast, Some(45)));
+    assert_eq!(e.message, "Too fast: wait 45 seconds (more than 60 messages a minute).");
+}
 
 #[test]
 fn after_poll_stops_at_the_last_returned() {

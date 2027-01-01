@@ -1685,6 +1685,14 @@ fn work_of_every_kind(test: &mut Test) {
 /// A new column cannot be forgotten: each is written into the files and comes back from them, or stands in `NOT_BACK`.
 #[test]
 fn every_column_comes_back_from_the_files() {
+    // The chat lives in the database only: NO_WORK names all seven chat tables (16.3, PC1).
+    assert_eq!(NO_WORK.len(), 13);
+    for name in ["chat_channel", "chat_message", "chat_mention", "chat_read", "chat_thread_read", "chat_delivery", "chat_edit"] {
+        assert!(
+            NO_WORK.iter().any(|(table, why)| *table == name && *why == "the chat lives in the database only"),
+            "NO_WORK lacks {name}"
+        );
+    }
     let ledger = Ledger::new();
     let mut test = ledger.switched();
     test.done("pm", state("T0002", IssueState::Todo, Some("it came back")));

@@ -951,3 +951,84 @@ m32 is not a message of the user.
 $ pm -t {R0009} set T0002 priority=medium --told "x" --told-from m32
 m32 is not a message of the user.
 [1]
+# Chat reading: a member's inbox, read by a reply key, read all, brief, and the PM's wake
+$ pm -t {R0009} chat list --all
+直接消息
+  direct:chief:java-b  Java 工程师乙 Java 工程师  <time>  unread 0 @0  项目经理: direct hello
+Sprint
+  sprint:2027-01-01  Sprint 01-01  --:--  unread 0 @0  
+  sprint:2027-01-02  Sprint 01-02  --:--  unread 0 @0  
+  sprint:2100-01-01  Sprint 01-01 · 目标：Threads run  <time>  unread 0 @0  服务: Sprint 01-01 取消（holiday）
+交付
+  delivery:B001  B001 交付：Delivery 1  <time>  unread 0 @0  服务: 交付 B001 放弃：a new round
+事项
+  issue:T0001  T0001 Threads  unread 0 @0
+    task:T0001-1  T0001-1 设计：设计  unread 0 @0
+    task:T0001-2  T0001-2 实装：实装  unread 0 @0
+    task:T0001-3  T0001-3 测试：测试  unread 0 @0
+  issue:T0002  T0002 Java parity  unread 0 @0
+    task:T0002-1  T0002-1 调查：调查  unread 0 @0
+    task:T0002-2  T0002-2 设计：设计  unread 0 @0
+    task:T0002-3  T0002-3 实装：实装  unread 0 @0
+    task:T0002-4  T0002-4 测试：测试  unread 0 @0
+  issue:T0004  T0004 Sprint 01-01 收尾  unread 0 @0
+    task:T0004-1  T0004-1 报告：报告  unread 0 @0
+    task:T0004-2  T0004-2 回顾：回顾  unread 0 @0
+  issue:T0005  T0005 Joined  unread 0 @0
+    task:T0005-1  T0005-1 设计：设计  unread 0 @0
+    task:T0005-2  T0005-2 实装：实装  unread 0 @0
+    task:T0005-3  T0005-3 测试：测试  unread 0 @0
+  issue:T0003  T0003 Small one  unread 0 @0
+    task:T0003-1  T0003-1 调查：调查  unread 0 @0
+    task:T0003-2  T0003-2 设计：设计  unread 0 @0
+    task:T0003-3  T0003-3 实装：实装  unread 0 @0
+    task:T0003-4  T0003-4 测试：测试  unread 0 @0
+$ pm -t {R0009} chat send --to dispatcher "hello dispatcher"
+m36 #direct:chief:router
+$ pm -t {R0009} chat reply m36 "a reply in the direct"
+m37 #direct:chief:router
+$ pm -t {R0008} chat unread
+unread 2, mentions 0
+direct:chief:router  unread 2 @0
+2 new chat messages for you: pm chat read
+$ pm -t {R0008} brief
+You are 调度员 (router, dispatcher), run R0008.
+Give this with every command: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0008.…
+You have no task now.
+## 聊天 (unread 2)
+  m36 #direct:chief:router <time> 项目经理（项目经理）: hello dispatcher
+  m37 #direct:chief:router <time> 项目经理（项目经理）: a reply in the direct
+  pm chat inbox
+2 new chat messages for you: pm chat read
+$ pm -t {R0008} chat read m37
+marked 1
+$ pm -t {R0008} chat unread
+unread 1, mentions 0
+direct:chief:router  unread 1 @0
+1 new chat messages for you: pm chat read
+$ pm -t {R0008} brief
+You are 调度员 (router, dispatcher), run R0008.
+Give this with every command: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0008.…
+You have no task now.
+## 聊天 (unread 1)
+  m36 #direct:chief:router <time> 项目经理（项目经理）: hello dispatcher
+  pm chat inbox
+1 new chat messages for you: pm chat read
+$ pm -t {R0008} chat read
+marked 1
+$ pm -t {R0008} brief
+You are 调度员 (router, dispatcher), run R0008.
+Give this with every command: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0008.…
+You have no task now.
+$ pm human chats T0001 "a word from the human"
+$ pm -t {R0009} wake
+wake <time>: 8 lines · in work 3 · through, not pushed 1 · reviews waiting: none
+PEOPLE                       <day>  55 added (<commit> The first commit)
+TAKEOVER                     <day>  a session became the PM in the place of R0001, which was at work; last act <time>. Was it you? If not, tell the user
+MACHINE                                   1: router proposes ~/.cobaltite/ec2/pool.sh up 32: 2 machines of 7 up; 3.5 spent + 3.2 still to come + 2.4 for this one = 9.1 of 45 USD; within the limits
+CHAT                         <day>  CHAT for router (2 messages since <time>, direct): pm chat claim router
+CHAT                         <day>  CHAT 1 from the user in #T0001: "a word from the human"; pm chat show issue:T0001
+RETURNED  T0001-1 design     <day>  2 returns, nobody at it; was designer-a
+REPORT    T0004-1 result     <day>  yours: pm start T0004-1, then the text and pm submit
+PAUSED    T0002              <day>  later; waits for T0001 (doing)
+1 new chat messages for you: pm chat read
