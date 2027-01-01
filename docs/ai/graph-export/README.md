@@ -994,6 +994,7 @@ Where the storage rules of the dialect at its version are not known, the graph t
 - `DataItem`: no `offset`, `length`, `offset_varies` or `assumed`; `unknown: ["storage-rules"]` instead. Name, level, picture, usage, OCCURS, REDEFINES and the edges stay.
 - Method ids: a group parameter is `G?`, not `G<bytes>`: `show(G?)` at MF:VC-3.0 where MF:VC-11.0 has `show(G5)`.
 - Overloads that differ only in the size of a group then have the same signature, and the second in the source is `show(G?)~2` ([Names of programs](#names-of-programs)). Their ids then depend on the order of the methods: moving one swaps them. An indexer that keys on these ids should not take such an id as the same method after a reorder.
+- Once the rules are known, by `rules` or by a Cobaltite which knows them for the version (Micro Focus 2.1 to 2.3 Update 2 and 8.0 to 12.0), `show(G?)` is `show(G5)`, and the ids of all in that method change with it. With a base of the same format `analyze --base` has the unit in `changed` and deletes it whole; a base of an older format is refused, and the whole graph is made anew ([units.md](units.md)). Either way nothing old stays in the graph. What you keep outside by such an id has to be made anew.
 
 ## Data of other classes
 

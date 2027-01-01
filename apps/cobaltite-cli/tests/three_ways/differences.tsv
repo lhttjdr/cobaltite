@@ -3,6 +3,7 @@
 java out	apps/cobaltite-cli/tests/copied_text.rs::a_when_which_replace_writes_twice#6f94788d	a WHEN which REPLACE writes in two EVALUATE has one place: Java takes the subject of the first for both, a defect (CPT-044)
 java out	apps/cobaltite-cli/tests/input.rs::compiled_for_the_jvm_or_natively#b07462b5	$IF tells code for the JVM from native code: not a defect
 java out	crates/cobaltite-interp/tests/micro_focus.rs::compiled_as_native_code#19c6a030	$IF tells code for the JVM from native code: not a defect
+java out	crates/cobaltite-interp/tests/micro_focus.rs::compiled_as_native_code#d11dbe0c	$IF tells code for the JVM from native code: not a defect
 java out	crates/cobaltite-parser/tests/dialects.rs::constants_which_micro_focus_defines#8bf7a15d	$IF tells code for the JVM from native code: not a defect
 java status+out+errors+files	crates/cobaltite-java/tests/nested_and_shared.rs::files#d2e19b98	CANCEL of a program which another source has: Java stops
 java status+out+errors	crates/cobaltite-semantics/tests/uses.rs::how_statements_use_names#d99edabc	INSPECT REPLACING of a numeric item: Java stops as the result is no number

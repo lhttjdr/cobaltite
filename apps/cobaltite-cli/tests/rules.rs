@@ -173,7 +173,7 @@ fn showing_rules() {
 /// storage rules of its dialect where they are known to hold there (cobaltite_rules::storage_checked): the
 /// storage pages of Micro Focus 2.1 to 2.3 Update 2 say what MF.toml says (HRCDRHCDIR61, HRCDRHCDIR1T,
 /// HRCDRHCDIR83, HRLHLHPDF40N, HRLHLHPDF40Q, HRLHLHCLANU935, HRLHLHCLANU933, HRCDRHCDIR4N, HRLHLHEDBC0O);
-/// IBM.toml is of 6.4. layout,
+/// so do those of 8.0 to 10.0 (10.0: Db5HBKCaSkXQZ2eBDb04gA); IBM.toml is of 6.4. layout,
 /// rules, check and run take those, with --json too, as with --dialect MF. Other versions (MF:SX-4.0-SP2,
 /// IBM:6.2), and dialects without storage rules, are refused by layout, run and rules before anything is read,
 /// on the command line and through a project alike, with the setting which gives them; check goes on.
@@ -209,7 +209,9 @@ fn dialect_with_a_version_has_its_storage_rules() {
         let line = out.lines().find(|l| l.split_whitespace().any(|w| w == "A")).unwrap_or_else(|| panic!("{out}"));
         line.split_whitespace().filter_map(|w| w.parse::<u64>().ok()).nth(1)
     };
-    for dialect in ["MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-2.1", "MF:VC-2.3-U1", "IBM:6.4"] {
+    for dialect in [
+        "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-2.1", "MF:VC-2.3-U1", "MF:VC-8.0", "MF:VC-9.0", "MF:VC-9.0-PU3", "MF:VC-10.0", "MF:LEVEL-22", "MF:LEVEL-23", "IBM:6.4",
+    ] {
         let plain = dialect.split(':').next().unwrap();
         // layout: the storage rules of the dialect, 2 bytes for PIC 9(3) COMP in both.
         let (out, error, code) = cobaltite(&["layout", "--dialect", dialect, "P.cbl"]);
@@ -227,6 +229,8 @@ fn dialect_with_a_version_has_its_storage_rules() {
         // Without --json alike.
         let (out, error, code) = cobaltite(&["run", "--dialect", dialect, "P.cbl"]);
         assert_eq!((code, out.trim()), (Some(0), "251"), "{dialect}: {error}");
+        // A patch which is not listed is the release before it, and says so.
+        assert_eq!(error.contains("MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0"), dialect == "MF:VC-9.0-PU3", "{dialect}: {error}");
     }
     // FUJITSU:10.2, whose COBOL文法書 (B1WD-1361-03Z0, 1.3.5, 5.4.12, 5.4.15) FUJITSU.toml is: laid out as FUJITSU,
     // with no warning of check. Fujitsu has no rules for running.
@@ -243,11 +247,14 @@ fn dialect_with_a_version_has_its_storage_rules() {
     assert!(error.starts_with("--project is only for check,"), "{error}");
 
     // The same from cobaltite.toml.
-    std::fs::write(folder.join("cobaltite.toml"), "[source]\ndialect = \"MF:VC-2.3-U2\" # production\n").unwrap();
-    let (check, code) = json(&["check", "--json", "--project", ".", "P.cbl"]);
-    assert_eq!((code, &check["summary"]["errors"]), (Some(0), &serde_json::json!(0)), "{check}");
-    let (run, code) = json(&["run", "--json", "--project", ".", "P.cbl"]);
-    assert_eq!((code, &run["end"], &run["output"]), (Some(0), &serde_json::json!("returned"), &serde_json::json!("251\n")), "{run}");
+    for dialect in ["MF:VC-2.3-U2", "MF:VC-9.0"] {
+        std::fs::write(folder.join("cobaltite.toml"), format!("[source]\ndialect = \"{dialect}\" # production\n")).unwrap();
+        let (check, code) = json(&["check", "--json", "--project", ".", "P.cbl"]);
+        assert_eq!((code, &check["summary"]["errors"]), (Some(0), &serde_json::json!(0)), "{dialect}: {check}");
+        assert!(!has_storage_warning(&check), "{dialect}: {check}");
+        let (run, code) = json(&["run", "--json", "--project", ".", "P.cbl"]);
+        assert_eq!((code, &run["end"], &run["output"]), (Some(0), &serde_json::json!("returned"), &serde_json::json!("251\n")), "{dialect}: {run}");
+    }
     // A version which is not one: refused with its line, nothing run.
     std::fs::write(folder.join("cobaltite.toml"), "[source]\nformat = \"fixed\"\ndialect = \"MF:2.4\"\n").unwrap();
     let (out, error, code) = cobaltite(&["run", "--project", ".", "P.cbl"]);
@@ -278,6 +285,19 @@ fn dialect_with_a_version_has_its_storage_rules() {
         assert_eq!((out.as_str(), code), ("", Some(2)), "{command} {dialect}: {error}");
         assert!(error.contains(" are not known: give them with --rules") && error.contains("known to hold only at MF:VC-2.1,"), "{command} {dialect}: {error}");
     }
+    // The releases of Micro Focus between those which were read, and their levels, by every command which asks.
+    for dialect in ["MF:VC-3.0", "MF:VC-4.0", "MF:VC-5.0", "MF:VC-6.0", "MF:VC-7.0", "MF:LEVEL-19", "MF:LEVEL-20", "MF:LEVEL-21"] {
+        for command in [&["run"][..], &["compile", "--emit-llvm", "-o", "P"], &["java"], &["layout"], &["rules"]] {
+            let (out, error, code) = cobaltite(&[command, &["--dialect", dialect, "P.cbl"]].concat());
+            assert_eq!((out.as_str(), code), ("", Some(2)), "{command:?} {dialect}: {error}");
+            assert!(error.contains(" are not known: give them with --rules") && error.contains("MF:VC-2.3-U2, MF:VC-8.0, MF:VC-9.0, MF:VC-10.0, MF:VC-11.0, MF:VC-12.0,"), "{command:?} {dialect}: {error}");
+        }
+        assert!(!folder.join("P.ll").exists(), "{dialect}");
+        let (check, code) = json(&["check", "--json", "--dialect", dialect, "P.cbl"]);
+        assert!(code == Some(0) && has_storage_warning(&check), "{dialect}: {check}");
+        let (out, error, code) = cobaltite(&["run", "--dialect", dialect, "--rules", "MF", "P.cbl"]);
+        assert_eq!((code, out.trim()), (Some(0), "251"), "{dialect}: {error}");
+    }
     // check warns (check.dialect.storage-unchecked, uncertain), in the text and with --json.
     let (check, code) = json(&["check", "--json", "--dialect", "MF:SX-4.0-SP2", "P.cbl"]);
     assert_eq!((code, &check["summary"]["errors"]), (Some(0), &serde_json::json!(0)), "{check}");
@@ -298,6 +318,58 @@ fn dialect_with_a_version_has_its_storage_rules() {
     // With --rules they are known.
     let (out, error, code) = cobaltite(&["run", "--dialect", "ISO:2014", "--rules", "MF", "P.cbl"]);
     assert_eq!((code, out.trim()), (Some(0), "251"), "{error}");
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// From 8.0 on a release has the storage rules without --rules, and with them its own differences and refusals: with a mainframe dialect a
+/// PROCEDURE-POINTER has 8 bytes (HRLHLHCLANU945; 10.0: 0SyDa5msdaPYN38zjsxTmg), which depends on the platform at 2.3; a FUNCTION-POINTER has
+/// no size in any page, and DISPSIGN"ROCKET" came with 11.0.
+#[test]
+fn releases_from_8_0_have_storage_rules_hrlhlhclanu945() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-releases-storage-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let program = |set: &str, data: &str, statements: &str| {
+        format!("{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{data}       PROCEDURE DIVISION.\n{statements}           GOBACK.\n")
+    };
+    let set = "      $SET DIALECT\"ENTCOBOL\" NOOUTDD\n";
+    let pointer = "       01 G.\n         05 P PROCEDURE-POINTER.\n         05 Q PIC X.\n         05 R PIC N(2).\n";
+    std::fs::write(folder.join("pointer.cbl"), program(set, pointer, "")).unwrap();
+    std::fs::write(folder.join("function.cbl"), program("", "       01 P FUNCTION-POINTER.\n       01 N PIC 99.\n", "           MOVE LENGTH OF P TO N\n           DISPLAY N\n")).unwrap();
+    std::fs::write(folder.join("rocket.cbl"), program(&set.replace("NOOUTDD", "NOOUTDD DISPSIGN\"ROCKET\""), "       01 N PIC S9(3) VALUE -12.\n", "           DISPLAY N\n")).unwrap();
+    let cobaltite = |arguments: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(arguments).current_dir(&folder).env_remove("COBDIR").env_remove("COBOPT").output().unwrap();
+        (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap(), out.status.code())
+    };
+    // The words in front of the name of the item, below the name of the program: its offset and length.
+    let place = |out: &str, item: &str| {
+        let line = out.lines().skip(1).find(|l| l.split_whitespace().any(|w| w == item)).unwrap_or_else(|| panic!("{item}: {out}"));
+        line.split_whitespace().take(2).map(String::from).collect::<Vec<_>>()
+    };
+    for dialect in ["MF:VC-8.0", "MF:VC-9.0", "MF:VC-10.0"] {
+        let (out, error, code) = cobaltite(&["layout", "--dialect", dialect, "pointer.cbl"]);
+        assert_eq!(code, Some(0), "{dialect}: {out}{error}");
+        assert_eq!([place(&out, "P"), place(&out, "Q"), place(&out, "R")], [["0", "8"], ["8", "1"], ["9", "4"]], "{dialect}: {out}{error}");
+    }
+    let (out, error, _) = cobaltite(&["layout", "--dialect", "MF:VC-2.3-U2", "pointer.cbl"]);
+    assert_eq!(place(&out, "P")[1], "?", "{out}{error}");
+
+    let (function, rocket) = ("the length of P is not known: the rules of MF do not tell the size of USAGE FUNCTION-POINTER", "which came with Visual COBOL and Enterprise Developer 11.0");
+    for (file, dialect, why) in [("function.cbl", "MF:VC-9.0", function), ("rocket.cbl", "MF:VC-9.0", rocket), ("rocket.cbl", "MF:VC-10.0", rocket)] {
+        for command in [&["run"][..], &["compile", "--emit-llvm", "-o", "P"], &["java"]] {
+            for rules in [&[][..], &["--rules", "MF"]] {
+                let (out, error, code) = cobaltite(&[command, &["--dialect", dialect], rules, &[file]].concat());
+                assert!(out.is_empty() && code != Some(0), "{command:?} {dialect} {file} {rules:?}: {out}{error}");
+                assert!(error.contains(why) && !error.contains("The storage rules of"), "{command:?} {dialect} {file} {rules:?}: {error}");
+            }
+        }
+    }
+
+    // rules --why tells whether the pages of the release were read.
+    for (options, checked) in [(&["--dialect", "MF:VC-9.0"][..], true), (&["--dialect", "MF:VC-7.0", "--rules", "MF"], false)] {
+        let (out, error, code) = cobaltite(&[&["rules", "--why", "storage.address", "--json"], options].concat());
+        let document: serde_json::Value = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{options:?}: {e}: {out}{error}"));
+        assert_eq!((code, &document["storage_checked"]), (Some(0), &serde_json::json!(checked)), "{options:?}: {document}");
+    }
     std::fs::remove_dir_all(&folder).unwrap();
 }
 

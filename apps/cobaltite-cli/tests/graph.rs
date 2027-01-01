@@ -4083,26 +4083,28 @@ fn refused_options_are_on_the_programs_hrcdrhcdir35() {
     assert_eq!(of("program:C"), [""; 0]);
 }
 
+/// A program with a record, and a class with a method which has a group as its parameter: the storage rules decide their offsets and the id of the method.
+const SIZES_PROGRAM: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R.\n    05 A PIC X(3).\n    05 B PIC 9(4) COMP-X.\n01 S REDEFINES R PIC X(5).\n\
+    PROCEDURE DIVISION.\n    MOVE 'ABC' TO A.\n    MOVE 1 TO B.\n    DISPLAY A S.\n    GOBACK.\n";
+const SIZES_CLASS: &str = "IDENTIFICATION DIVISION.\nCLASS-ID. Shows INHERITS Base.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n\
+    CLASS Base IS \"java.lang.Object\".\nIDENTIFICATION DIVISION.\nOBJECT.\nPROCEDURE DIVISION.\n\
+    IDENTIFICATION DIVISION.\nMETHOD-ID. \"show\".\nDATA DIVISION.\nLINKAGE SECTION.\n01 G.\n    05 C PIC X(3).\n    05 D PIC 9(4) COMP-X.\n\
+    PROCEDURE DIVISION USING G.\n    DISPLAY C.\nEND METHOD \"show\".\nEND OBJECT.\nEND CLASS Shows.\n";
+
 /// At a version of Micro Focus whose storage pages were not read (cobaltite_rules::storage_checked: 3.0 is not
 /// known, 4.0 on lets COMP-X have 16 bytes, HRLHLHPDF40Q), `analyze` tells no offset or length of a data item and
 /// no size of a group parameter in the id of a method; each data item has `unknown: ["storage-rules"]` and each
 /// program the reason as `storage_unknown`, as `layout` refuses such a version and the backend withholds them
-/// (T0415, T0425, T0436). At 11.0, whose pages were read, they are there and no program has `storage_unknown`.
+/// (T0415, T0425, T0436). At 8.0 to 11.0, whose pages were read (10.0: orn0QZ4XgkL2ETAB_kfGIw), they are there and no program has `storage_unknown`.
 #[test]
 fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
-    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R.\n    05 A PIC X(3).\n    05 B PIC 9(4) COMP-X.\n01 S REDEFINES R PIC X(5).\n\
-                   PROCEDURE DIVISION.\n    MOVE 'ABC' TO A.\n    MOVE 1 TO B.\n    DISPLAY A S.\n    GOBACK.\n";
-    let class = "IDENTIFICATION DIVISION.\nCLASS-ID. Shows INHERITS Base.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n\
-                 CLASS Base IS \"java.lang.Object\".\nIDENTIFICATION DIVISION.\nOBJECT.\nPROCEDURE DIVISION.\n\
-                 IDENTIFICATION DIVISION.\nMETHOD-ID. \"show\".\nDATA DIVISION.\nLINKAGE SECTION.\n01 G.\n    05 C PIC X(3).\n    05 D PIC 9(4) COMP-X.\n\
-                 PROCEDURE DIVISION USING G.\n    DISPLAY C.\nEND METHOD \"show\".\nEND OBJECT.\nEND CLASS Shows.\n";
     let at = |dialect: &str| {
         let root = std::env::temp_dir().join(format!("cobaltite-graph-storage-{}-{}", dialect.replace([':', '.'], "-"), std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"t\"\nsources = [\".\"]\n\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n")).unwrap();
-        std::fs::write(root.join("t.cbl"), program).unwrap();
-        std::fs::write(root.join("shows.cbl"), class).unwrap();
+        std::fs::write(root.join("t.cbl"), SIZES_PROGRAM).unwrap();
+        std::fs::write(root.join("shows.cbl"), SIZES_CLASS).unwrap();
         let out = root.join("out");
         analyze(&root, &out);
         let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
@@ -4122,13 +4124,17 @@ fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
     };
     use serde_json::json;
 
-    let (programs, items, known_edges) = at("MF:VC-11.0");
-    assert!(programs.contains_key("program:SHOWS/OBJECT/show(G5)"), "{programs:?}");
-    assert!(programs.values().all(|p| p.get("storage_unknown").is_none()), "{programs:?}");
-    let place = |id: &str| (items[id]["offset"].clone(), items[id]["length"].clone(), items[id].get("unknown").cloned());
-    assert_eq!(place("data:T/R"), (json!(0), json!(5), None));
-    assert_eq!(place("data:T/R.B"), (json!(3), json!(2), None));
-    assert_eq!(place("data:SHOWS/OBJECT/show(G5)/G"), (json!(0), json!(5), None));
+    let (_, _, known_edges) = at("MF:VC-11.0");
+    for dialect in ["MF:VC-8.0", "MF:VC-9.0", "MF:VC-10.0", "MF:LEVEL-22", "MF:VC-11.0"] {
+        let (programs, items, edges) = at(dialect);
+        assert!(programs.contains_key("program:SHOWS/OBJECT/show(G5)"), "{dialect}: {programs:?}");
+        assert!(programs.values().all(|p| p.get("storage_unknown").is_none()), "{dialect}: {programs:?}");
+        let place = |id: &str| (items[id]["offset"].clone(), items[id]["length"].clone(), items[id].get("unknown").cloned());
+        assert_eq!(place("data:T/R"), (json!(0), json!(5), None), "{dialect}");
+        assert_eq!(place("data:T/R.B"), (json!(3), json!(2), None), "{dialect}");
+        assert_eq!(place("data:SHOWS/OBJECT/show(G5)/G"), (json!(0), json!(5), None), "{dialect}");
+        assert_eq!(edges, known_edges, "{dialect}");
+    }
 
     let (programs, items, edges) = at("MF:VC-3.0");
     assert_eq!(programs.keys().cloned().collect::<Vec<_>>(), ["program:SHOWS", "program:SHOWS/OBJECT", "program:SHOWS/OBJECT/show(G?)", "program:T"]);
@@ -4151,6 +4157,40 @@ fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
         assert!(edges.iter().any(|e| e.contains(label)), "{label}: {edges:?}");
     }
     assert!(edges.contains("data:T/S OVERLAPS data:T/R"), "{edges:?}");
+}
+
+/// Once the storage rules of a release are known, the id of a method with a group parameter changes from `show(G?)` to `show(G5)`; `analyze --base`
+/// has both units in `changed` and deletes them whole, so nothing with the old id stays (docs/ai/graph-export/README.md, "Storage rules not known").
+#[test]
+fn known_storage_rules_give_the_units_new_ids() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-storage-known-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    let project = |dialect: &str| {
+        std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"t\"\nsources = [\".\"]\n\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n")).unwrap();
+    };
+    std::fs::write(root.join("t.cbl"), SIZES_PROGRAM).unwrap();
+    std::fs::write(root.join("shows.cbl"), SIZES_CLASS).unwrap();
+    let (base, upper) = (outside(&root, "base"), outside(&root, "upper"));
+    project("MF:VC-7.0");
+    analyze(&root, &base);
+    assert!(read_text(&base.join("graph.ndjson")).contains("program:SHOWS/OBJECT/show(G?)"));
+    project("MF:VC-9.0");
+    analyze_with(&root, &upper, &["--base", base.join("manifest.json").to_str().unwrap()]);
+
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "changed"), ["shows.cbl", "t.cbl"]);
+    assert_eq!((changed_units(&changes, "added"), changed_units(&changes, "removed")), (Vec::new(), Vec::new()));
+    let text = changes.to_string();
+    assert!(text.contains("program:SHOWS/OBJECT/show(G5)") && !text.contains("show(G?)"), "{text}");
+    let mut deletes: Vec<String> = json_lines(&upper.join("delete.jsonl")).iter().filter_map(|d| d["unit"].as_str().map(String::from)).collect();
+    deletes.sort();
+    assert_eq!(deletes, ["shows.cbl", "t.cbl"]);
+    let upsert = read_text(&upper.join("upsert.jsonl"));
+    assert!(upsert.contains("data:SHOWS/OBJECT/show(G5)/G") && !upsert.contains("show(G?)"), "{upsert}");
+    for folder in [&root, &base, &upper] {
+        let _ = std::fs::remove_dir_all(folder);
+    }
 }
 
 /// A group parameter whose size cannot be told, as with a missing copybook in it (the `?` of `layout`), is `G?` in

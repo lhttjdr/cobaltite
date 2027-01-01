@@ -349,9 +349,9 @@ Options for all commands:
                                    MF:LEVEL-1 to MF:LEVEL-24.
                                    A version has the storage rules of its
                                    dialect only where its storage pages were
-                                   read (MF:VC-2.1 to MF:VC-2.3-U2, MF:VC-11.0,
-                                   MF:VC-12.0, IBM:6.4, FUJITSU:10.2); others
-                                   need --rules, and check warns.
+                                   read (MF:VC-2.1 to MF:VC-2.3-U2, MF:VC-8.0
+                                   to MF:VC-12.0, IBM:6.4, FUJITSU:10.2);
+                                   others need --rules, and check warns.
                                    The message for an unknown name lists them.
   --rules <names>                  Rules to use instead of those of the
                                    dialect, separated by commas: rule files
