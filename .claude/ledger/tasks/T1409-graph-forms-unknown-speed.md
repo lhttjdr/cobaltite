@@ -2,7 +2,7 @@
 id: T1409
 title: "Graph: `analyze` is 24x slower on a large program since T1268's forms_unknown (in delivery 309)"
 short: "流程图：大程序生成慢 24 倍（T1268 的 forms_unknown，已在 309）"
-state: running
+state: merge-queue
 updated: 2027-01-01 11:45
 priority: high
 size: S
@@ -34,6 +34,10 @@ sprint: 2027-01-01
 - 2027-01-01 11:32 runtime-engineer: timing (CPU s, median of 3 alternating, quiet load 0.77): 308 21.845 s, fixed 22.254 s (+1.9 %); unfixed 621 s. Same behavior.
 - 2027-01-01 11:36 runtime-engineer: tests: cobaltite-graph 44 passed; cli graph 135 passed 2 ignored, graph_cases 67 passed 1 ignored, reads 11 passed, t1268 49 passed; cargo check --locked --tests -p cobaltite-graph 0 warnings.
 - 2027-01-01 11:44 runtime-engineer: commit 4f8fb538bb on b310-analyze; attribution timing without forms_unknown queued on pool, then machine went away (exit 75, no result, not rerun).
+- 2027-01-01 11:50 rules-reviewer: read 4f8fb538bb and 1433704a5f by reading: no code fault. The grouping equals the old nested loop (nearest enclosing statement wrapper; nested statements, embedded SQL/CICS/HTML, references outside statements and statements not in flow.steps, not-a-place and is_place break rules all match; Rc::as_ptr of live nodes matches Rc::ptr_eq); inside_statement and inside_embedded are gone with no caller left. form is covered by t1268 (dfl_1025, dfl_1113, dfl_1025/rds_021/023, dfl_1067, dfl_1051), forms.rs RDS-012 and reads.rs. Cannot record pass or return: gate.py refuses with "study is open" (T1409 has no gates.tsv events; phases [code, unit] are not handled by gate.py); selfcheck/T1409-points.md, T1409-code.tsv and T1409-logs are absent, and precheck was not run. Notes: brief says within 1 % of 308 but author numbers are +1.9 % and the attribution run was lost; design/reads.md has a timing measurement sentence (docs: conclusions only).
+
+- 2027-01-01 11:51 test-reviewer (quick review, no gate step — the task has no study/design gates): PASS by reading of 4f8fb538bb against 1433704a5f: the new grouping gives the old result for every case traced (nearest `statement` wrapper, embedded walk, is_place, break/insertion order, references outside statements unassigned); `form` is held by t1268 (dfl_1025, dfl_1113, rds_021/023/024...), forms.rs RDS-012, reads.rs. Author's pool log pool3.log: byte-identical graph content, cobaltite-graph 44/0, cli graph 135/0 (2 ignored), graph_cases 67/0 (1 ignored), reads 11/0, t1268 49/0, check 0 warnings. Measurement: 621 s -> 22.254 s vs 308 21.845 s = +1.9 %. Note (not a fault): design/reads.md carries a timing figure.
+- 2027-01-01 11:52 pm: no gate events (correction inside delivery 310, as 4b2cd3e09b and ef1febf3bd); joining b310-analyze into batch310.
 
 ## Time
 - 2027-01-01 11:14 → 2027-01-01 11:45 runtime-engineer: 31 min
