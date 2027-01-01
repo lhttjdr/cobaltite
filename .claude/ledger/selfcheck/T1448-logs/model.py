@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Model of the T1448 design rules (DESIGN.md 18, public-surface notices), run against every case row SN-001..SN-166
+"""Model of the T1448 design rules (DESIGN.md 18, public-surface notices), run against every case row SN-001..SN-167
 and the matrix rows. No product code: a rule model which parses blocks, keeps the tables in memory and checks each
 expected value literally as the design words it."""
 import json, re, sys
@@ -115,6 +115,36 @@ def scan_blocks(text):
             continue
         i += 1
     return blocks
+
+def fault_rank(fault):
+    """The row of the table of DESIGN 18.4 which the fault line belongs to (lower is earlier)."""
+    rules = [
+        (8, 'expected field: value'),
+        (9, 'unknown field'),
+        (10, 'is given twice'),
+        (11, ' is empty.'),
+        (12, 'has an empty value'),
+        (13, 'name surface or files'),
+        (14, 'surface takes one id'),
+        (15, 'is not an id'),
+        (16, 'is not in design/interfaces.tsv'),
+        (17, 'files is missing'),
+        (18, ': no spaces'),
+        (19, 'paths are relative to the repository root'),
+        (20, 'fronts is missing'),
+        (21, 'fronts has "'),
+        (22, 'with others'),
+        (23, 'dialects is missing'),
+        (24, 'dialects has "'),
+        (25, 'must be none'),
+        (26, ': a code is letters'),
+        (27, 'codes has none with others'),
+    ]
+    for rank, part in rules:
+        if part in fault:
+            return rank
+    return 99
+
 
 def check_block(text, task, catalog, used_by=None):
     """Returns (parsed or None, faults). used_by: (other_task, version, line) for the reuse rule."""
@@ -284,6 +314,7 @@ def check_block(text, task, catalog, used_by=None):
                     if c not in codes:
                         codes.append(c)
         if errs:
+            errs.sort(key=fault_rank)
             faults.extend(errs)
         else:
             drafts.append({

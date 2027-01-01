@@ -1,0 +1,20 @@
+$ python3 tools/dev/tests-for.py --check
+every source file has its tests
+exit=0
+
+$ python3 tools/dev/precheck.py tables
+the three-way and reads tables are consistent
+exit=0
+
+$ python3 tools/dev/precheck.py text main
+exit=0
+
+$ python3 tools/dev/precheck.py mapped main
+cargo	-	cobaltite-cli	--test three_ways -- differences_need_a_line	-	-
+python	-	-	python3 tools/dev/tests-for.py --check	-	-
+exit=0
+
+$ python3 tools/dev/precheck.py notes main
+
+exit=0
+

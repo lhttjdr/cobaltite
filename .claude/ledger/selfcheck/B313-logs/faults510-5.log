@@ -1,0 +1,64 @@
+pool-run: took i-0076f39c21de2cd75: it ran there last, and it is at most half full: load 1 of 96, 0 runs
+
+===== fault 5: without_storage in refusals.rs back to ends_with =====
+--- code reversal applied ---
+diff --git a/apps/cobaltite-cli/src/refusals.rs b/apps/cobaltite-cli/src/refusals.rs
+index b511ba648..f4c62e1bc 100644
+--- a/apps/cobaltite-cli/src/refusals.rs
++++ b/apps/cobaltite-cli/src/refusals.rs
+@@ -513,7 +513,7 @@ impl Told {
+             self.without_length.insert(source.to_string());
+         }
+         // An item with a wrong description gets no storage, which each of its uses tells.
+-        let without_storage = text.contains(", as it does not have storage of its own, nor is it a parameter");
++        let without_storage = text.ends_with(", as it does not have storage of its own, nor is it a parameter");
+         let is_again = is_again || without_storage && self.without_length.contains(source);
+         // These name what is not done themselves, whatever else is wrong in the source.
+         let stands_alone = !without_storage && (text.starts_with("not supported") || text.starts_with("it is not known how"));
+
+$ bash it313/go.sh 515
+    Finished `dev` profile [optimized] target(s) in 8.95s
+EQUAL 515a r exit=1 out=''
+DIFF  515a K exit=1
+      ! told, but should only be withheld: the parameter B has its storage
+      ! told besides: [{"id": "run.program.not-executable", "kind": "not-executable", "position": {"column": 59, "copy": [], "file": "M.cbl", "line": 40}, "refused_by": ["run", "compile", "java"], "severity": "error", "text": "not supported: D, as it does not have storage of its own, nor is it a parameter; the parameter 
+      err: 
+EQUAL 515b r exit=1 out=''
+DIFF  515b K exit=1
+      ! told, but should only be withheld: the parameter B has its storage
+      ! told besides: [{"id": "run.program.not-executable", "kind": "not-executable", "position": {"column": 59, "copy": [], "file": "M.cbl", "line": 40}, "refused_by": ["run", "compile", "java"], "severity": "error", "text": "not supported: D, as it does not have storage of its own, nor is it a parameter; the parameter 
+      err: 
+TOTAL 4 runs, judged 4, equal 2, different 2
+GO: FAILED
+[exit 1]
+
+$ cargo test --locked --no-fail-fast -p cobaltite-cli --test address_beside_parameters -- --nocapture
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.10s
+  Executable tests/address_beside_parameters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f6ec66f0ffbb4a7e/out/address_beside_parameters-f6ec66f0ffbb4a7e)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/address_beside_parameters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f6ec66f0ffbb4a7e/out/address_beside_parameters-f6ec66f0ffbb4a7e)
+
+running 11 tests
+test the_length_of_an_address_which_is_not_known_hrcdrhcdir92 ... ok
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test check_for_tells_the_refusals_and_check_and_lint_do_not_p264 ... ok
+test the_guide_on_the_address_of_a_parameter_of_an_ibm_method_p262 ... ok
+test gnucobol_refusals_keep_every_message_p443 ... ok
+test check_for_tells_the_changed_message_p443 ... ok
+test the_other_refusals_stay_their_own_hrlhlhdpf602_hrlhlhpdf90d ... ok
+test an_address_which_another_program_sets_is_refused_at_each_level_hrlhlhpdf804 ... ok
+test sticky_linkage_and_one_parameter_hrcdrhcdir6s_hrlhlhpdf40k ... ok
+test the_point_uca078_and_its_warning_hrlhlhpdfc03 ... ok
+test the_guide_on_an_address_beside_parameters_hrlhlhpdfc03 ... ok
+test the_guide_on_setting_the_address_of_a_redefining_item_p443 ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.60s
+
+[exit 0]
+[fault 5] go 515: exit 1
+[fault 5] address_beside_parameters: exit 0
+[fault 5] as expected
+
+FAULTS510: as expected
+pool-run: sccache: Compile requests 7 Cache hits 5 Cache misses 0 Non-cacheable calls 2 

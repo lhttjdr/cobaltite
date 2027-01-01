@@ -1,0 +1,37 @@
+
+> pm-web@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /home/demo/Workspaces/koopa-rs-t1448/tools/pm/web
+
+
+ Test Files  11 passed (11)
+      Tests  90 passed (90)
+   Start at  07:15:29
+   Duration  6.87s (tests 37%, environment 29%, import 28%, setup 5%, transform 1%)
+
+Environment  jsdom was created 11 times · 5.58s total, 29% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+
+> pm-web@0.0.0 build
+> tsc --noEmit && vite build --outDir node_modules/.build --emptyOutDir && mkdir -p dist && cp -r node_modules/.build/. dist/
+
+vite v8.4.6 building client environment for production...
+transforming...
+✓ 1456 modules transformed.
+rendering chunks...
+computing gzip size...
+node_modules/.build/index.html                   0.44 kB │ gzip:   0.29 kB
+node_modules/.build/assets/index-BOR-3XIX.css  295.49 kB │ gzip:  45.27 kB
+node_modules/.build/assets/esm-CBfwjF7Z.js     287.29 kB │ gzip: 141.88 kB
+node_modules/.build/assets/index-Cv6fWNMv.js   940.96 kB │ gzip: 294.31 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 900 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 504ms

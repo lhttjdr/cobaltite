@@ -1,0 +1,17 @@
+
+> pm-web@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /home/demo/Workspaces/koopa-rs-merge-20270102-r3/tools/pm/web
+
+
+ Test Files  11 passed (11)
+      Tests  133 passed (133)
+   Start at  06:19:39
+   Duration  18.22s (tests 49%, import 23%, environment 22%, setup 4%, transform 2%)
+
+    Isolate  11 workers spawned · ~1.24s startup each (spawn + environment, per file)
+             at least ~3.31s faster with isolate: false — reuses workers across files instead of one per file
+
+VITEST_EXIT=0

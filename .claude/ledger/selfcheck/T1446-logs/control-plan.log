@@ -1,0 +1,74 @@
+$ python3 .claude/ledger/selfcheck/T1446-logs/trace_plan.py /home/demo/Workspaces/koopa-rs-t1446
+test_other_lints_only_on_added_lines (precheck_test.Clippy.test_other_lints_only_on_added_lines) ... ok
+test_wildcard_where_the_match_is_touched (precheck_test.Clippy.test_wildcard_where_the_match_is_touched) ... ok
+test_evidence_is_english_only (precheck_test.Docs.test_evidence_is_english_only) ... ok
+test_languages (precheck_test.Docs.test_languages) ... ok
+test_ledger_ids_and_dates (precheck_test.Docs.test_ledger_ids_and_dates) ... ok
+test_spacing (precheck_test.Docs.test_spacing) ... ok
+test_new_points_which_the_guide_does_not_name (precheck_test.Guide.test_new_points_which_the_guide_does_not_name) ... ok
+test_sites_of_new_rows (precheck_test.Inventory.test_sites_of_new_rows) ... ok
+test_totals (precheck_test.Inventory.test_totals) ... ok
+test_a_file_of_the_repository_searched_for_lf (precheck_test.LineEnds.test_a_file_of_the_repository_searched_for_lf) ... ok
+test_line_ends_taken_into_account (precheck_test.LineEnds.test_line_ends_taken_into_account) ... ok
+test_case_line_names_and_named_functions (precheck_test.Mapped.test_case_line_names_and_named_functions) ... ok
+test_changed_test_and_case_plan_is_kept (precheck_test.Mapped.test_changed_test_and_case_plan_is_kept) ... ok
+test_mapped_command_prints_the_plan (precheck_test.Mapped.test_mapped_command_prints_the_plan) ... ok
+test_named_function_rows_of_the_plan (precheck_test.Mapped.test_named_function_rows_of_the_plan) ... ok
+test_no_surface_maps_only_the_source_table (precheck_test.Mapped.test_no_surface_maps_only_the_source_table) ... ok
+test_other_commands_run_as_python (precheck_test.Mapped.test_other_commands_run_as_python) ... ok
+test_skips_and_three_way_selection (precheck_test.Mapped.test_skips_and_three_way_selection) ... ok
+test_the_selected_step_stays (precheck_test.Mapped.test_the_selected_step_stays) ... ok
+test_whole_crate_and_rules_targets (precheck_test.Mapped.test_whole_crate_and_rules_targets) ... ok
+test_a_name_which_windows_does_not_take (precheck_test.OnWindows.test_a_name_which_windows_does_not_take) ... ok
+test_a_path_in_a_message (precheck_test.OnWindows.test_a_path_in_a_message) ... ok
+test_a_status_of_8_bits (precheck_test.OnWindows.test_a_status_of_8_bits) ... ok
+test_a_diagram_drawn_anew (precheck_test.OpenForms.test_a_diagram_drawn_anew) ... ok
+test_a_list_only_gets_shorter (precheck_test.OpenForms.test_a_list_only_gets_shorter) ... ok
+test_a_merge_keeps_what_a_parent_answers (precheck_test.OpenForms.test_a_merge_keeps_what_a_parent_answers) ... ok
+test_a_renamed_diagram (precheck_test.OpenForms.test_a_renamed_diagram) ... ok
+test_the_rows_of_forms (precheck_test.OpenForms.test_the_rows_of_forms) ... ok
+test_what_to_look_at_again (precheck_test.OpenForms.test_what_to_look_at_again) ... ok
+test_which_diagrams_are_drawn_anew (precheck_test.OpenForms.test_which_diagrams_are_drawn_anew) ... ok
+test_of_a_repository (precheck_test.Refusals.test_of_a_repository) ... ok
+test_strings_of_rust (precheck_test.Refusals.test_strings_of_rust) ... ok
+test_words_around_what_a_message_fills_in (precheck_test.Refusals.test_words_around_what_a_message_fills_in) ... ok
+test_words_no_test_has (precheck_test.Refusals.test_words_no_test_has) ... ok
+test_a_changed_result_is_told_in_a_commit (precheck_test.Results.test_a_changed_result_is_told_in_a_commit) ... ok
+test_a_line_by_hand_is_told_and_shown (precheck_test.Results.test_a_line_by_hand_is_told_and_shown) ... ok
+test_a_list_taken_back_hides_nothing (precheck_test.Results.test_a_list_taken_back_hides_nothing) ... ok
+test_a_name_is_whole (precheck_test.Results.test_a_name_is_whole) ... ok
+test_a_program_which_does_not_run_any_more_is_told (precheck_test.Results.test_a_program_which_does_not_run_any_more_is_told) ... ok
+test_a_reason_is_asked_of_the_branch_only (precheck_test.Results.test_a_reason_is_asked_of_the_branch_only) ... ok
+test_nothing_compared_is_not_nothing_changed (precheck_test.Results.test_nothing_compared_is_not_nothing_changed) ... ok
+test_old_branches_are_forgiven_untold_changes_only (precheck_test.Results.test_old_branches_are_forgiven_untold_changes_only) ... ok
+test_only_a_batch_makes_the_list (precheck_test.Results.test_only_a_batch_makes_the_list) ... ok
+test_the_commits_since_the_list (precheck_test.Results.test_the_commits_since_the_list) ... ok
+test_what_a_program_does_depends_on_code (precheck_test.Results.test_what_a_program_does_depends_on_code) ... ok
+test_who_told_it (precheck_test.Results.test_who_told_it) ... ok
+test_a_case_which_no_table_ran (precheck_test.Selected.test_a_case_which_no_table_ran) ... ok
+test_a_row_without_a_program_of_its_id_is_told (precheck_test.Selected.test_a_row_without_a_program_of_its_id_is_told) ... ok
+test_a_table_without_any_is_no_failure (precheck_test.Selected.test_a_table_without_any_is_no_failure) ... ok
+test_an_id_of_which_no_test_says_anything (precheck_test.Selected.test_an_id_of_which_no_test_says_anything) ... ok
+test_each_table_has_some (precheck_test.Selected.test_each_table_has_some) ... ok
+test_the_parts_of_a_row_are_its_programs (precheck_test.Selected.test_the_parts_of_a_row_are_its_programs) ... ok
+test_a_missing_table_is_a_fault_and_an_empty_one_passes (precheck_test.Tables.test_a_missing_table_is_a_fault_and_an_empty_one_passes) ... ok
+test_differences_rows (precheck_test.Tables.test_differences_rows) ... ok
+test_messages_rows (precheck_test.Tables.test_messages_rows) ... ok
+test_not_lowered_rows (precheck_test.Tables.test_not_lowered_rows) ... ok
+test_not_yet_rows (precheck_test.Tables.test_not_yet_rows) ... ok
+test_the_four_committed_tables (precheck_test.Tables.test_the_four_committed_tables) ... ok
+test_the_real_differences_rows_are_all_accepted (precheck_test.Tables.test_the_real_differences_rows_are_all_accepted) ... ok
+test_a_bad_surface_row_fails_text_and_stops_the_run (precheck_test.TextStep.test_a_bad_surface_row_fails_text_and_stops_the_run) ... ok
+test_the_step_order_of_precheck_sh (precheck_test.TextStep.test_the_step_order_of_precheck_sh) ... ok
+test_changes_and_new_files_which_are_not_committed_are_checked (precheck_test.Uncommitted.test_changes_and_new_files_which_are_not_committed_are_checked) ... ok
+
+----------------------------------------------------------------------
+Ran 62 tests in 15.664s
+
+OK
+statement trace: precheck.py plan_lines(1031-1108)/runs_target(1045-1051)/runs_lib(1053-1054) over precheck_test 62 tests
+executable lines in the three code objects: 61
+hit: 60
+unhit: 1 -> [1031]
+tests run: 62, failures: 0, errors: 0
+rc=0

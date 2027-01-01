@@ -1,0 +1,222 @@
+pool-run: took i-0076f39c21de2cd75: it ran there last, and it is at most half full: load 1 of 96, 0 runs
+
+===== fault 7: in T1351 drop the restore in unwind (cics.rs) =====
+(it/B313.md row 510 words fault 7 "drop the restore in unwind" and pairs it with CTL-420, which on the merged tree is CTL-444 at alter_cics.rs::the_level_which_stays_keeps_its_alter_cics_ts_5_3 after the T1350 join; CTL-420 in control_cases is T1350's index case.)
+Two reversions are recorded: (a) the literal wording, the restore block removed; (b) the T1351 round-2 guard `at < leaving` dropped, which restores unconditionally as before that round and is what CTL-444 tests (T1351-code.tsv control).
+
+--- 7a: restore block in unwind removed (literal wording of row 510) ---
+diff --git a/crates/cobaltite-interp/src/cics.rs b/crates/cobaltite-interp/src/cics.rs
+index 093d2584a..873461d51 100644
+--- a/crates/cobaltite-interp/src/cics.rs
++++ b/crates/cobaltite-interp/src/cics.rs
+@@ -524,11 +524,6 @@ impl<'a> Machine<'a> {
+         while self.callers.len() > depth {
+             let at = self.callers.len();
+             let left = std::mem::replace(&mut self.current, self.callers.pop().expect("there are more"));
+-            if at < leaving {
+-                if let (Some(altered), Some(loaded)) = (&left.altered, self.loaded.get_mut(left.program).and_then(|l| l.as_mut())) {
+-                    loaded.altered = altered.clone();
+-                }
+-            }
+             // The frame of a GLOBAL declarative only looks at the storage of a call.
+             if left.local != left.base && left.declarative.is_none() {
+                 self.for_calls -= self.programs[left.program].own_span().len();
+
+$ cargo test --locked --no-fail-fast -p cobaltite-cli --test alter_cics -- --nocapture
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+warning: unused variable: `leaving`
+   --> crates/cobaltite-interp/src/cics.rs:517:13
+    |
+517 |         let leaving = self.cics.levels.iter().find(|l| l.depth > depth).map_or(usize::MAX, |l| l.depth);
+    |             ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_leaving`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `at`
+   --> crates/cobaltite-interp/src/cics.rs:525:17
+    |
+525 |             let at = self.callers.len();
+    |                 ^^ help: if this is intentional, prefix it with an underscore: `_at`
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+warning: `cobaltite-interp` (lib) generated 2 warnings (run `cargo fix --lib -p cobaltite-interp` to apply 2 suggestions)
+    Finished `test` profile [optimized] target(s) in 8.12s
+  Executable tests/alter_cics.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f528cda336b0977c/out/alter_cics-f528cda336b0977c)
+warning: unused variable: `leaving`
+   --> crates/cobaltite-interp/src/cics.rs:517:13
+    |
+517 |         let leaving = self.cics.levels.iter().find(|l| l.depth > depth).map_or(usize::MAX, |l| l.depth);
+    |             ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_leaving`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `at`
+   --> crates/cobaltite-interp/src/cics.rs:525:17
+    |
+525 |             let at = self.callers.len();
+    |                 ^^ help: if this is intentional, prefix it with an underscore: `_at`
+
+warning: `cobaltite-interp` (lib) generated 2 warnings (run `cargo fix --lib -p cobaltite-interp` to apply 2 suggestions)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/alter_cics.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f528cda336b0977c/out/alter_cics-f528cda336b0977c)
+
+running 2 tests
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test alter_in_create_and_abend_cics_ts_5_3 ... ok
+test the_level_which_stays_keeps_its_alter_cics_ts_5_3 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+[exit 0]
+
+--- 7b: guard `at < leaving` dropped, restore unconditional (T1351 round 2 reverted) ---
+diff --git a/crates/cobaltite-interp/src/cics.rs b/crates/cobaltite-interp/src/cics.rs
+index 093d2584a..be20e1fb1 100644
+--- a/crates/cobaltite-interp/src/cics.rs
++++ b/crates/cobaltite-interp/src/cics.rs
+@@ -524,10 +524,8 @@ impl<'a> Machine<'a> {
+         while self.callers.len() > depth {
+             let at = self.callers.len();
+             let left = std::mem::replace(&mut self.current, self.callers.pop().expect("there are more"));
+-            if at < leaving {
+-                if let (Some(altered), Some(loaded)) = (&left.altered, self.loaded.get_mut(left.program).and_then(|l| l.as_mut())) {
+-                    loaded.altered = altered.clone();
+-                }
++            if let Some(altered) = &left.altered {
++                self.loaded[left.program].as_mut().expect("it was called").altered = altered.clone();
+             }
+             // The frame of a GLOBAL declarative only looks at the storage of a call.
+             if left.local != left.base && left.declarative.is_none() {
+
+$ cargo test --locked --no-fail-fast -p cobaltite-cli --test alter_cics -- --nocapture
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+warning: unused variable: `leaving`
+   --> crates/cobaltite-interp/src/cics.rs:517:13
+    |
+517 |         let leaving = self.cics.levels.iter().find(|l| l.depth > depth).map_or(usize::MAX, |l| l.depth);
+    |             ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_leaving`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `at`
+   --> crates/cobaltite-interp/src/cics.rs:525:17
+    |
+525 |             let at = self.callers.len();
+    |                 ^^ help: if this is intentional, prefix it with an underscore: `_at`
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+warning: `cobaltite-interp` (lib) generated 2 warnings (run `cargo fix --lib -p cobaltite-interp` to apply 2 suggestions)
+    Finished `test` profile [optimized] target(s) in 8.06s
+  Executable tests/alter_cics.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f528cda336b0977c/out/alter_cics-f528cda336b0977c)
+warning: unused variable: `leaving`
+   --> crates/cobaltite-interp/src/cics.rs:517:13
+    |
+517 |         let leaving = self.cics.levels.iter().find(|l| l.depth > depth).map_or(usize::MAX, |l| l.depth);
+    |             ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_leaving`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `at`
+   --> crates/cobaltite-interp/src/cics.rs:525:17
+    |
+525 |             let at = self.callers.len();
+    |                 ^^ help: if this is intentional, prefix it with an underscore: `_at`
+
+warning: `cobaltite-interp` (lib) generated 2 warnings (run `cargo fix --lib -p cobaltite-interp` to apply 2 suggestions)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/alter_cics.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f528cda336b0977c/out/alter_cics-f528cda336b0977c)
+
+running 2 tests
+
+thread 'alter_in_create_and_abend_cics_ts_5_3' (992902) panicked at apps/cobaltite-cli/tests/alter_cics.rs:162:5:
+assertion `left == right` failed: run: Some(101)
+2 P1
+2 P3
+What the program does may depend on rules which are only assumed: run.program-names
+
+thread '<unnamed>' (992906) panicked at crates/cobaltite-interp/src/cics.rs:528:52:
+it was called
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+  left: Some(101)
+ right: Some(3)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test alter_in_create_and_abend_cics_ts_5_3 ... FAILED
+
+thread 'the_level_which_stays_keeps_its_alter_cics_ts_5_3' (992903) panicked at apps/cobaltite-cli/tests/alter_cics.rs:202:5:
+assertion `left == right` failed: run: Some(0)
+1 P2
+2 P1
+ABEND
+2 P3
+What the program does may depend on rules which are only assumed: run.program-names
+
+  left: "1 P2\n2 P1\nABEND\n2 P3"
+ right: "1 P2\n2 P1\nABEND\n2 P2"
+test the_level_which_stays_keeps_its_alter_cics_ts_5_3 ... FAILED
+
+failures:
+
+failures:
+    alter_in_create_and_abend_cics_ts_5_3
+    the_level_which_stays_keeps_its_alter_cics_ts_5_3
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test alter_cics`
+error: 1 target failed:
+    `-p cobaltite-cli --test alter_cics`
+[exit 101]
+
+$ cargo test --locked --no-fail-fast -p cobaltite-cli --test control_cases control_cases -- --exact --nocapture COBALTITE_CASES=CTL-420
+warning: unused variable: `leaving`
+   --> crates/cobaltite-interp/src/cics.rs:517:13
+    |
+517 |         let leaving = self.cics.levels.iter().find(|l| l.depth > depth).map_or(usize::MAX, |l| l.depth);
+    |             ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_leaving`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `at`
+   --> crates/cobaltite-interp/src/cics.rs:525:17
+    |
+525 |             let at = self.callers.len();
+    |                 ^^ help: if this is intentional, prefix it with an underscore: `_at`
+
+warning: `cobaltite-interp` (lib) generated 2 warnings (run `cargo fix --lib -p cobaltite-interp` to apply 2 suggestions)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.29s
+  Executable tests/control_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/177c23116c5b6113/out/control_cases-177c23116c5b6113)
+warning: unused variable: `leaving`
+   --> crates/cobaltite-interp/src/cics.rs:517:13
+    |
+517 |         let leaving = self.cics.levels.iter().find(|l| l.depth > depth).map_or(usize::MAX, |l| l.depth);
+    |             ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_leaving`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `at`
+   --> crates/cobaltite-interp/src/cics.rs:525:17
+    |
+525 |             let at = self.callers.len();
+    |                 ^^ help: if this is intentional, prefix it with an underscore: `_at`
+
+warning: `cobaltite-interp` (lib) generated 2 warnings (run `cargo fix --lib -p cobaltite-interp` to apply 2 suggestions)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/control_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/177c23116c5b6113/out/control_cases-177c23116c5b6113)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.11s
+1 of 381 cases (COBALTITE_CASES)
+test control_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 3.90s
+
+[exit 0]
+[fault 7] 7a alter_cics (restore block removed): exit 0
+[fault 7] 7b alter_cics (guard dropped): exit 101
+[fault 7] control_cases CTL-420 (T1350 index case): exit 0
+[fault 7] as expected: literal removal turns no test red; dropping the guard of the restore turns CTL-444 (alter_cics) red, CTL-420 stays green
+
+FAULTS510: as expected
+pool-run: sccache: Compile requests 9 Cache hits 4 Cache misses 0 Non-cacheable calls 5 

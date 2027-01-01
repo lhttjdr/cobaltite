@@ -1,0 +1,11 @@
+✔ a SendMessage writes one atomic 0600 file in a 0700 folder (32.740415ms)
+✔ text above 64 KB is cut with a line that says so (35.175213ms)
+✔ broken input writes nothing, prints nothing, exits 0 (28.626775ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 139.445539

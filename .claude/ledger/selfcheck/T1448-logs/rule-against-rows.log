@@ -118,7 +118,7 @@ MODEL PASS  SN-112 screen labels of the three states  got=['待评审', '已公�
 MODEL PASS  SN-113 pm show/notice line carries the state and the fields  got=(True, True) want=(True, True)
 MODEL PASS  SN-114 a task with no submission has no notice; nothing is backfilled  got=[] want=[]
 MODEL PASS  SN-117 migration takes the next free number of main (0006 today) and schema counts 25->27, MIGRATIONS 3->4  got=(['0003.sql', '0004.sql', '0005.sql'], 6, 27, 4) want=(['0003.sql', '0004.sql', '0005.sql'], 6, 27, 4)
-MODEL PASS  SN-118 skills today have no Public surface block or notices line (to add in this task)  got=(False, False, False) want=(False, False, False)
+MODEL PASS  SN-118 skills on main: task-work has the Public surface section (design 9ffc1cec23); task-flow has no notices line yet (added in this code task)  got=(True, False, False) want=(True, False, False)
 MODEL PASS  SN-119 a matching notice never refuses a dispatch or a submit  got=(None, 2) want=(None, 2)
 MODEL PASS  SN-120 design task text then code task text in one Result: the last block is the code task's  got=(1, ['crates/x']) want=(1, ['crates/x'])
 MODEL PASS  SN-116 submit writes one submit and its notices in the one change row  got=(1, [1, 1]) want=(1, [1, 1])
@@ -163,5 +163,7 @@ MODEL PASS  SN-162 catalog row with too many columns: <n> columns, the header ha
 MODEL PASS  SN-163 CLI empty messages and none/all fields on the notice line  got=('No surface notices yet.', 'No surface notice matches.', 'No surface notice matches nope/nothing.', True) want=('No surface notices yet.', 'No surface notice matches.', 'No surface notice matches nope/nothing.', True)
 MODEL PASS  SN-164 screen labels for all seven fronts and states; task page relevant assembled from surface_notices + relevant_notices equals surface::relevant(task)  got=(['check', 'compiled', 'format', 'graph', 'java', 'lint', 'run'], '待评审', '已公告', '已取代', True, 0) want=(['check', 'compiled', 'format', 'graph', 'java', 'lint', 'run'], '待评审', '已公告', '已取代', True, 0)
 MODEL PASS  SN-165 side.rs elsewhere: today neither table is written to the ledger files; DESIGN 18.2/18.8 add both names with the reason  got=(False, True, True, True, True) want=(False, True, True, True, True)
+MODEL PASS  SN-166 item part without field: value: refused naming the part  got=('surface_invalid', ['Public surface, item 1: expected field: value, got "oops".']) want=('surface_invalid', ['Public surface, item 1: expected field: value, got "oops".'])
+MODEL PASS  SN-167 dialect 9bad: refused naming the dialect and the remedy  got=('surface_invalid', ['Public surface, item 1: dialects has "9bad": write all, none, or a name such as MF, IBM, MF:VC-9.0.']) want=('surface_invalid', ['Public surface, item 1: dialects has "9bad": write all, none, or a name such as MF, IBM, MF:VC-9.0.'])
 
-SUMMARY: 165 rows, 165 MODEL PASS, 0 MODEL FAIL
+SUMMARY: 167 rows, 167 MODEL PASS, 0 MODEL FAIL

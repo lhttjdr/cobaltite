@@ -1,0 +1,20 @@
+
+> pm-web@0.0.0 build
+> tsc --noEmit && vite build --outDir node_modules/.build --emptyOutDir && mkdir -p dist && cp -r node_modules/.build/. dist/
+
+vite v8.4.6 building client environment for production...
+transforming...
+✓ 1456 modules transformed.
+rendering chunks...
+computing gzip size...
+node_modules/.build/index.html                   0.44 kB │ gzip:   0.29 kB
+node_modules/.build/assets/index-B5w9jY6B.css  297.89 kB │ gzip:  45.72 kB
+node_modules/.build/assets/esm-CBfwjF7Z.js     287.29 kB │ gzip: 141.88 kB
+node_modules/.build/assets/index-X4qrbJx8.js   948.25 kB │ gzip: 296.13 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 900 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 538ms

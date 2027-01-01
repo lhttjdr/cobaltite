@@ -1,0 +1,81 @@
+
+Running 30 tests using 1 worker
+
+  ✓   1 e2e/sidebar.spec.ts:47:1 › the menu folds to a 56 px column: every icon visible, every label clipped 1x1 with its link still named, focus on the toggle (619ms)
+  ✓   2 e2e/sidebar.spec.ts:63:1 › unfolding returns to 190 px with visible labels and hidden report icons, focus on the toggle (456ms)
+  ✓   3 e2e/sidebar.spec.ts:79:1 › the stored choice survives a reload and a new tab, and open is stored too (979ms)
+  ✓   4 e2e/sidebar.spec.ts:120:1 › Tab, Enter and Space reach and flip the toggle; focus style, chevron d, and folded links keep their names over clipped labels (539ms)
+  ✓   5 e2e/sidebar.spec.ts:149:1 › at 900 px the folded menu is a compact bar above the page with no horizontal overflow (762ms)
+  ✓   6 e2e/sidebar.spec.ts:209:1 › a tab opened before the fold keeps its state until it loads again (808ms)
+  ✓   7 e2e/sidebar.spec.ts:225:1 › the 报表 group shows its label open and only its icon folded (370ms)
+  ✓   8 e2e/sidebar.spec.ts:242:1 › the brand link and header row stand open, folded and open again, and the brand goes home in both states (616ms)
+  ✓   9 e2e/sidebar.spec.ts:299:1 › other views keep their own aside and tree nav unchanged when the frame menu folds (666ms)
+  ✓  10 e2e/write.spec.ts:11:1 › a card is dragged where a transition leads, with its dialog (497ms)
+  ✓  11 e2e/write.spec.ts:19:1 › where no transition leads the card stays, and the words say why (419ms)
+  ✓  12 e2e/write.spec.ts:27:1 › a card cannot be dropped in the lane of another issue (361ms)
+  ✓  13 e2e/write.spec.ts:34:1 › who begins a task names a free user (641ms)
+  ✓  14 e2e/write.spec.ts:46:1 › a member carries the role badge on a card and on a member row, and a narrow card wraps it inside (725ms)
+  ✓  15 e2e/write.spec.ts:66:1 › the menu of a task has the same transitions; one which a rule stops is grey and says why (578ms)
+  ✓  16 e2e/write.spec.ts:74:1 › a reason is asked for, and stands in the history (711ms)
+[WebServer] ----------------------------------------
+[WebServer] Exception occurred during processing of request from ('127.0.0.1', 43756)
+[WebServer] Traceback (most recent call last):
+[WebServer]   File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+[WebServer]     self.finish_request(request, client_address)
+[WebServer]     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]   File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+[WebServer]     self.RequestHandlerClass(request, client_address, self)
+[WebServer]     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]   File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+[WebServer]     self.handle()
+[WebServer]     ~~~~~~~~~~~^^
+[WebServer]   File "/usr/lib/python3.14/http/server.py", line 502, in handle
+[WebServer]     self.handle_one_request()
+[WebServer]     ~~~~~~~~~~~~~~~~~~~~~~~^^
+[WebServer]   File "/usr/lib/python3.14/http/server.py", line 468, in handle_one_request
+[WebServer]     self.raw_requestline = self.rfile.readline(65537)
+[WebServer]                            ~~~~~~~~~~~~~~~~~~~^^^^^^^
+[WebServer]   File "/usr/lib/python3.14/socket.py", line 729, in readinto
+[WebServer]     return self._sock.recv_into(b)
+[WebServer]            ~~~~~~~~~~~~~~~~~~~~^^^
+[WebServer] ConnectionResetError: [Errno 104] Connection reset by peer
+[WebServer] ----------------------------------------
+  ✓  17 e2e/write.spec.ts:86:1 › 受阻 from the menu of a card: with a reason and for what it waits; taken away on the page of the task (1.0s)
+  ✓  18 e2e/write.spec.ts:103:1 › 受阻 of an issue stands at its open tasks, and is taken away at the issue (930ms)
+  ✓  19 e2e/write.spec.ts:119:1 › a task which was changed meanwhile is not moved: what is there now is said, and the same can be done again (3.0s)
+  ✓  20 e2e/write.spec.ts:139:1 › the goal of a sprint which somebody else wrote meanwhile is shown before mine goes over it (6.8s)
+  ✓  21 e2e/write.spec.ts:157:1 › what has to be confirmed is ticked first, and goes with the change (693ms)
+  ✓  22 e2e/write.spec.ts:176:1 › a comment stands at once in the list, as the user's (456ms)
+  ✓  23 e2e/write.spec.ts:185:1 › @ opens the list of the members; the arrows and Enter choose, and the comment has the name (629ms)
+  ✓  24 e2e/write.spec.ts:212:1 › a member is added with an id from the name, changed, sent away and brought back, each with a reason (1.1s)
+  ✓  25 e2e/write.spec.ts:249:1 › an id which is taken is refused in the dialog (594ms)
+  ✓  26 e2e/write.spec.ts:261:1 › an issue is dragged into the running sprint, whose goal stands: with a reason (465ms)
+  ✓  27 e2e/write.spec.ts:270:1 › the next sprint: goal, an issue by the menu, no start while one runs (613ms)
+  ✓  28 e2e/write.spec.ts:285:1 › a sprint is ended with its result, then the next one begins (1.0s)
+  ✓  29 e2e/write.spec.ts:299:1 › a card which was dragged stands in its new column at once, while the lists are still being read (822ms)
+[WebServer] ----------------------------------------
+[WebServer] Exception occurred during processing of request from ('127.0.0.1', 59880)
+[WebServer] Traceback (most recent call last):
+[WebServer]   File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+[WebServer]     self.finish_request(request, client_address)
+[WebServer]     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]   File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+[WebServer]     self.RequestHandlerClass(request, client_address, self)
+[WebServer]     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]   File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+[WebServer]     self.handle()
+[WebServer]     ~~~~~~~~~~~^^
+[WebServer]   File "/usr/lib/python3.14/http/server.py", line 502, in handle
+[WebServer]     self.handle_one_request()
+[WebServer]     ~~~~~~~~~~~~~~~~~~~~~~~^^
+[WebServer]   File "/usr/lib/python3.14/http/server.py", line 468, in handle_one_request
+[WebServer]     self.raw_requestline = self.rfile.readline(65537)
+[WebServer]                            ~~~~~~~~~~~~~~~~~~~^^^^^^^
+[WebServer]   File "/usr/lib/python3.14/socket.py", line 729, in readinto
+[WebServer]     return self._sock.recv_into(b)
+[WebServer]            ~~~~~~~~~~~~~~~~~~~~^^^
+[WebServer] ConnectionResetError: [Errno 104] Connection reset by peer
+[WebServer] ----------------------------------------
+  ✓  30 e2e/write.spec.ts:319:1 › what the server refuses stands in the dialog, which stays open (776ms)
+
+  30 passed (29.7s)

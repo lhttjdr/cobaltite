@@ -122,7 +122,7 @@ SN-114	task with no submission	no notice; nothing backfilled	core/tests/notices.
 SN-115	NO_WORK of core/tests/ledger.rs and export	today 6 entries (core/tests/ledger.rs:1201), neither table named; changed to 8 with reason surface notices live in the service only; export has no row, no table	core/tests/notices.rs::sn_115_no_work_export
 SN-116	one submit with two items	one surface_submit + two notices in the one change row (verb submit)	core/tests/notices.rs::sn_116_one_change
 SN-117	migration and schema counts	next free number on main 0006; MIGRATIONS 3->4; TABLES 25->27 (item task for both); schema test updated to 27	core/tests/changes.rs::the_list_of_tables_is_that_of_the_database; core/tests/notices.rs::sn_117_migration
-SN-118	skills before this code	task-work has no Public surface block text; task-flow has no pm notices line (to add in T1448-2)	selfcheck/T1448-design.tsv::told
+SN-118	skills before this code	task-work already has the Public surface section (design 9ffc1cec23); task-flow has no pm notices line (added in T1448-2)	selfcheck/T1448-design.tsv::told
 SN-119	task with matching accepted notice submits and dispatches	no refusal from a notice; two notices after submit	core/tests/notices.rs::sn_119_never_refuses
 SN-120	design text then code text in one Result	last block is the code task's; one notice crates/x	core/tests/notices.rs::sn_120_append_result
 SN-126	Move submit (POST /api/tasks/{id}/move doing->review, hand_over)	same block check; one pending notice; commits []; user the author; more.notices 1	core/tests/notices.rs::sn_126_move_submit_ok; server/tests/notices.rs::move_submit
@@ -159,9 +159,11 @@ SN-156	21 files in one item	accepted; no file-count limit	core/tests/notices.rs:
 SN-157	multi-dot surface id ir.place.size from the catalog	accepted; files and consumers from the catalog row	core/tests/notices.rs::sn_157_multi_dot
 SN-158	CLI paging line	without terms `… more: pm notices --after 42`; with term and --limit echoed before --after	cli/tests/notices.rs::cli_paging_line
 SN-159	GET /api/items?with=notices of a delivery	notices of the tasks of the issues it carries (and its own tasks), newest by number	server/tests/notices.rs::item_notices_kinds
-SN-160	GET /api/items?with=notices of a sprint	notices of the tasks of its issues (and its own tasks), newest by number	server/tests/notices.rs::item_notices_kinds
+SN-160	GET /api/items?with=notices of a sprint	notices of the tasks of its issues (chosen = 'not' included, and its own tasks), newest by number	server/tests/notices.rs::item_notices_kinds
 SN-161	pm show B### (GET /api/deliveries/{id})	answer includes notices; block printed as heading + two lines per notice; hidden when empty	cli/tests/notices.rs::show_delivery_block
 SN-162	catalog row with too many columns	design/interfaces.tsv:2: 3 columns, the header has 4.	core/tests/notices.rs::sn_162_catalog_extra_columns
 SN-163	CLI empty messages and empty/all fields on the notice line	`No surface notices yet.` / `No surface notice matches.` / `No surface notice matches {terms}.`; empty fronts and dialects print none; [all] prints all	cli/tests/notices.rs::empty_messages_and_fields
 SN-164	screen labels and task-page relevant list	labels for seven fronts and three states; relevant assembled from surface_notices (siblings) + relevant_notices equals surface::relevant(task)	web/src/test/notices.test.tsx; core/tests/notices.rs::sn_164_screen_relevant
 SN-165	side.rs each_table_of_an_item_is_written and DESIGN 18.2/18.8	elsewhere gains surface_submit and surface_notice with reason `surface notices live in the service only`; real test names in 18.8	tools/pm/core/src/ledger/side.rs::each_table_of_an_item_is_written
+SN-166	item part without field: value	refused: `Public surface, item 1: expected field: value, got "oops".`	core/tests/notices.rs::sn_166_expected_field
+SN-167	dialect 9bad	refused: `Public surface, item 1: dialects has "9bad": write all, none, or a name such as MF, IBM, MF:VC-9.0.`	core/tests/notices.rs::sn_167_bad_dialect

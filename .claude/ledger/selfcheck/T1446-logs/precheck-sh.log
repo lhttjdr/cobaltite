@@ -1,0 +1,9 @@
+$ tools/dev/precheck.sh --no-tests 46bfea93c6
+commit   ok        0 s
+text     ok        5 s
+precheck: this machine does not compile; for check, clippy, rules and tests: tools/dev/pool-run.sh <machine> <worktree> tools/dev/precheck.sh
+
+precheck of 25963ff99 against 46bfea93c: FAILED: not run here: check clippy rules tests (7 s)
+  commit ok, text ok
+  without the tests of the changed crates (--no-tests)
+rc=1

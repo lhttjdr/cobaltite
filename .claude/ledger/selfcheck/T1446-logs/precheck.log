@@ -1,0 +1,22 @@
+$ git rev-parse HEAD
+25963ff99b24bfbb39118426801dcbf51fc4b714
+
+$ python3 tools/dev/tests-for.py --check
+every source file has its tests
+rc=0
+
+$ python3 tools/dev/precheck.py tables
+the three-way and reads tables are consistent
+rc=0
+
+$ python3 tools/dev/precheck.py text main
+rc=0
+
+$ python3 tools/dev/precheck.py mapped main
+cargo	-	cobaltite-cli	--test three_ways -- differences_need_a_line	-	-
+python	-	-	python3 tools/dev/tests-for.py --check	-	-
+rc=0
+
+$ python3 tools/dev/precheck.py notes main
+
+rc=0

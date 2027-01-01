@@ -1,0 +1,90 @@
+pool-run: took i-0a8a214193f8e4a45: emptiest of 1: load 51 of 96, 2 runs
+==== baseline (MUT unset)
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/openesql_null.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7980ecdc082d8946/out/openesql_null-7980ecdc082d8946)
+
+running 10 tests
+test selection::selection_for_several_tables ... ok
+test selection::selection_of_cases ... ok
+test rows_and_programs ... ok
+test selection::ids_of_the_tables_of_the_repository ... ok
+    Finished `dev` profile [optimized] target(s) in 0.17s
+test check_lint_and_graph_tell_nothing_of_the_null ... ok
+test accept_to_an_element_whose_number_is_not_known ... ok
+18 of 242 cases (COBALTITE_CASES)
+test code_without_such_a_fetch_has_no_look ... ok
+test text_of_a_dynamic_statement_which_is_not_known ... ok
+test null_without_an_indicator_wyi1742952484157 ... ok
+test example_of_the_guide ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.48s
+
+==== baseline exit: 0
+==== MUT=1
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/openesql_null.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7980ecdc082d8946/out/openesql_null-7980ecdc082d8946)
+
+running 10 tests
+test selection::selection_for_several_tables ... ok
+test selection::selection_of_cases ... ok
+test rows_and_programs ... ok
+test selection::ids_of_the_tables_of_the_repository ... ok
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test accept_to_an_element_whose_number_is_not_known ... ok
+test check_lint_and_graph_tell_nothing_of_the_null ... ok
+18 of 242 cases (COBALTITE_CASES)
+test code_without_such_a_fetch_has_no_look ... ok
+test text_of_a_dynamic_statement_which_is_not_known ... ok
+test null_without_an_indicator_wyi1742952484157 ... FAILED
+test example_of_the_guide ... ok
+
+failures:
+
+---- null_without_an_indicator_wyi1742952484157 stdout ----
+
+thread 'null_without_an_indicator_wyi1742952484157' (106657) panicked at apps/cobaltite-cli/tests/openesql_null.rs:89:5:
+4 of 18 cases differ:
+oni-064-goback-called (Pro*COBOL Programmer's Guide 10.2, 5-4)
+compiled: Some(5)
+BEFORE
+IN MID
+BACK
+RC         5
+
+
+oni-064-exit-called (Pro*COBOL Programmer's Guide 10.2, 5-4)
+compiled: Some(5)
+BEFORE
+IN MID
+BACK
+RC         5
+
+
+oni-065-goback-called (Pro*COBOL Programmer's Guide 10.2, 5-4)
+compiled: Some(5)
+BEFORE
+IN MID
+BACK
+RC         5
+
+
+oni-065-exit-called (Pro*COBOL Programmer's Guide 10.2, 5-4)
+compiled: Some(5)
+BEFORE
+IN MID
+BACK
+RC         5
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    null_without_an_indicator_wyi1742952484157
+
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.25s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test openesql_null`
+error: 1 target failed:
+    `-p cobaltite-cli --test openesql_null`
+==== MUT=1 exit: 101
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

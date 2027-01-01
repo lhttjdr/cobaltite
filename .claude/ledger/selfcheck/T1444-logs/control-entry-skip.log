@@ -1,0 +1,154 @@
+pool-run: took i-0076f39c21de2cd75: it ran there last, and it is at most half full: load 1 of 96, 0 runs
+   Compiling pm-core v0.1.0 (/home/ubuntu/src/tools/pm/core)
+    Finished `test` profile [unoptimized] target(s) in 10.05s
+  Executable tests/chat.rs (/home/ubuntu/t/debug/build/pm-core/67586da08fadd6fb/out/chat-67586da08fadd6fb)
+    Finished `test` profile [unoptimized] target(s) in 0.04s
+     Running tests/chat.rs (/home/ubuntu/t/debug/build/pm-core/67586da08fadd6fb/out/chat-67586da08fadd6fb)
+
+running 1 test
+test pm_skips_entries_in_a_channel_owed_a_delivery ... FAILED
+
+failures:
+
+---- pm_skips_entries_in_a_channel_owed_a_delivery stdout ----
+
+thread 'pm_skips_entries_in_a_channel_owed_a_delivery' (905236) panicked at core/tests/chat.rs:2130:5:
+an entry mirror entered the PM inbox: ["e1", "m2", "e2"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    pm_skips_entries_in_a_channel_owed_a_delivery
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 44 filtered out; finished in 0.15s
+
+error: test failed, to rerun pass `-p pm-core --test chat`
+   Compiling proc-macro2 v1.0.113
+   Compiling quote v1.0.47
+   Compiling libc v0.2.192
+   Compiling smallvec v1.16.7
+   Compiling pin-project-lite v0.2.19
+   Compiling stable_deref_trait v1.2.1
+   Compiling log v0.4.35
+   Compiling bytes v1.12.2
+   Compiling memchr v2.8.4
+   Compiling utf_types v1.0.0
+   Compiling futures-core v0.3.34
+   Compiling litemap v0.8.3
+   Compiling writeable v0.6.4
+   Compiling icu_normalizer_data v2.4.0
+   Compiling icu_properties_data v2.4.0
+   Compiling tracing-core v0.1.37
+   Compiling serde_core v1.0.230
+   Compiling foldhash v0.2.0
+   Compiling unicode-segmentation v1.14.0
+   Compiling lock_api v0.5.0
+   Compiling percent-encoding v2.3.2
+   Compiling serde v1.0.230
+   Compiling unicode-xid v0.2.6
+   Compiling futures-sink v0.3.34
+   Compiling httparse v1.10.1
+   Compiling regex-lite v0.1.9
+   Compiling fnv v1.0.7
+   Compiling slab v0.4.12
+   Compiling once_cell v1.21.4
+   Compiling futures-task v0.3.34
+   Compiling language-tags v0.3.2
+   Compiling powerfmt v0.2.1
+   Compiling deranged v0.5.9
+   Compiling form_urlencoded v1.2.3
+   Compiling mime v0.3.18
+   Compiling actix-utils v3.1.0
+   Compiling time-core v0.1.9
+   Compiling ryu v1.0.23
+   Compiling actix-service v2.1.1
+   Compiling httpdate v1.0.4
+   Compiling utf8_iter v1.1.0
+   Compiling impl-more v0.3.12
+   Compiling num-conv v0.2.2
+   Compiling hashbrown v0.17.2
+   Compiling tracing v0.1.45
+   Compiling futures-util v0.3.34
+   Compiling convert_case v0.10.0
+   Compiling http v0.2.12
+   Compiling bytestring v1.6.1
+   Compiling serde_json v1.0.158
+   Compiling aho-corasick v1.1.5
+   Compiling time v0.3.55
+   Compiling hashlink v0.12.3
+   Compiling regex-automata v0.4.19
+   Compiling rusqlite v0.44.0
+   Compiling syn v3.0.14
+   Compiling syn v2.0.119
+   Compiling regex v1.13.2
+   Compiling errno v0.3.15
+   Compiling parking_lot_core v0.10.0
+   Compiling mio v1.2.6
+   Compiling socket2 v0.6.7
+   Compiling getrandom v0.4.4
+   Compiling actix-router v0.5.10
+   Compiling signal-hook-registry v1.4.9
+   Compiling tempfile v3.27.0
+   Compiling parking_lot v0.13.0
+   Compiling derive_more-impl v2.1.1
+   Compiling synstructure v0.14.0
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling tokio-macros v2.7.2
+   Compiling serde_derive v1.0.230
+   Compiling tracing-attributes v0.1.32
+   Compiling hashify v0.3.3
+   Compiling actix-macros v0.2.5
+   Compiling actix-web-codegen v4.8.0
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling tokio v1.55.1
+   Compiling tokio-util v0.7.20
+   Compiling actix-rt v2.16.1
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling actix-codec v0.5.7
+   Compiling actix-server v2.11.0
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling derive_more v2.1.1
+   Compiling actix-http v3.25.1
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_collections v2.4.0
+   Compiling icu_locale_core v2.4.0
+   Compiling pm-api v0.1.0 (/home/ubuntu/src/tools/pm/api)
+   Compiling serde_urlencoded v0.7.1
+   Compiling icu_provider v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling url v2.5.9
+   Compiling actix-web v4.25.2
+   Compiling pm-core v0.1.0 (/home/ubuntu/src/tools/pm/core)
+   Compiling pm-server v0.1.0 (/home/ubuntu/src/tools/pm/server)
+    Finished `test` profile [unoptimized] target(s) in 17.10s
+  Executable tests/chat.rs (/home/ubuntu/t/debug/build/pm-server/e56878cd6e17b61e/out/chat-e56878cd6e17b61e)
+    Finished `test` profile [unoptimized] target(s) in 0.06s
+     Running tests/chat.rs (/home/ubuntu/t/debug/build/pm-server/e56878cd6e17b61e/out/chat-e56878cd6e17b61e)
+
+running 1 test
+test privacy_and_unread_are_consistent ... FAILED
+
+failures:
+
+---- privacy_and_unread_are_consistent stdout ----
+
+thread 'privacy_and_unread_are_consistent' (907437) panicked at server/tests/chat.rs:462:5:
+entry mirror in the PM inbox: {"chat_unread":3,"count":3,"head":{"change":23,"mode":"mirror","not_pushed":0,"notices":[],"read_at":1798841199,"roles_fault":null,"workflow":0,"workflow_fault":null},"messages":[{"answers":null,"ask":null,"at":1798841199,"author":{"id":"designer-a","kind":"member","name":"设计师甲","role":{"id":"internal-designer","label":"设计师"}},"channel":"issue:T0002","edited":null,"entry":2,"file":null,"hidden":0,"key":"e2","kind":"comment","number":null,"option":null,"replies":{"count":0,"following":false,"last_at":null,"last_author":null,"unread":0},"root":null,"source":"entry","text":"member comment in an owed channel","to_label":null,"told":false,"truncated":false,"version":1,"withdrawn":null},{"answers":null,"ask":null,"at":1798841199,"author":{"id":"human","kind":"human","name":"您","role":null},"channel":"issue:T0002","edited":null,"entry":null,"file":null,"hidden":0,"key":"m3","kind":"message","number":3,"option":null,"replies":{"count":0,"following":false,"last_at":null,"last_author":null,"unread":0},"root":null,"source":"chat","text":"not watched","to_label":null,"told":false,"truncated":false,"version":1,"withdrawn":null},{"answers":null,"ask":null,"at":1798841199,"author":{"id":"human","kind":"human","name":"您","role":null},"channel":"issue:T0002","edited":null,"entry":null,"file":null,"hidden":0,"key":"m4","kind":"message","number":4,"option":null,"replies":{"count":0,"following":false,"last_at":null,"last_author":null,"unread":0},"root":null,"source":"chat","text":"word for the PM","to_label":null,"told":false,"truncated":false,"version":1,"withdrawn":null}],"more":false}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    privacy_and_unread_are_consistent
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.48s
+
+error: test failed, to rerun pass `-p pm-server --test chat`
+pool-run: sccache: Compile requests 127 Cache hits 99 Cache misses 4 Non-cacheable calls 22 
