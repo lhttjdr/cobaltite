@@ -23,7 +23,7 @@
 //! or `open` (`unsettled` in the table: not run here). `run` can have them too, and is `yes` without. `unspecified URR061` is a point of
 //! `docs/unspecified-behaviour.md` which stops the program by default: each way is run so first, and then with the point accepted,
 //! which is what the case has; with several, as `UCA078,UCA067`, the first one stops it by default, and all are accepted then; `behind 1`
-//! is the number of lines which the program shows before it stops so. `today second` is what a defect shows now in each way. A line `*>file <name>` starts another file, given to the command after the first.
+//! is the number of lines which the program shows before it stops so. `--- today` at the end has the lines which a defect shows now, with status 0, in each way which is `wrong`. A line `*>file <name>` starts another file, given to the command after the first.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -66,7 +66,7 @@ struct Case {
     unspecified: Vec<String>,
     /// How many lines of `out` are shown before that point stops the program.
     behind: usize,
-    /// What a program which is `wrong` in each way shows now.
+    /// What a program shows now in each way which is `wrong`.
     today: Option<String>,
 }
 
@@ -79,6 +79,7 @@ fn cases(file: &str) -> Vec<Case> {
         let facts: Vec<&str> = facts.strip_prefix("--- ").unwrap().split(' ').collect();
         let fact = |name: &str| facts[facts.iter().position(|f| *f == name).unwrap_or_else(|| panic!("{title}: no {name}")) + 1].to_string();
         let (source, rest) = rest.split_once("--- out\n").unwrap();
+        let (rest, today) = rest.split_once("--- today\n").map_or((rest, None), |(rest, today)| (rest, Some(today.trim_end_matches('\n').to_string())));
         let (out, told) = rest.split_once("--- told\n").map_or((rest, None), |(out, told)| (out, Some(told.trim_end().to_string())));
         let mut files = source.split("*>file ");
         let source = files.next().unwrap();
@@ -104,7 +105,7 @@ fn cases(file: &str) -> Vec<Case> {
             told,
             unspecified: facts.iter().position(|f| *f == "unspecified").map_or(Vec::new(), |at| facts[at + 1].split(',').map(str::to_string).collect()),
             behind: if facts.contains(&"behind") { fact("behind").parse().unwrap() } else { 0 },
-            today: facts.contains(&"today").then(|| fact("today")),
+            today,
         });
     }
     all
@@ -163,7 +164,7 @@ fn table_and_cases() {
 fn compared(case: &Case, how: &str, mark: &str, o: &Output, accepts: bool) -> Option<String> {
     match (mark, fits(case, how, o, accepts)) {
         ("wrong" | "stops", true) => Some(format!("{how}: right now; write `yes` in the case and change its row in the table")),
-        ("wrong", false) if case.today.as_ref().is_some_and(|t| !o.status.success() || String::from_utf8_lossy(&o.stdout).trim_end() != t) => {
+        ("wrong", false) if case.today.as_ref().is_some_and(|t| !o.status.success() || String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n").trim_end_matches('\n') != t) => {
             Some(format!("{how}, which shows {} by the case: {}", case.today.as_deref().unwrap_or_default(), shown(o)))
         }
         ("wrong" | "stops", false) | (_, true) => None,

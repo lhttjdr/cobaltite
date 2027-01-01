@@ -23,8 +23,7 @@
 //! - Before a CALL its arguments are checked ([`call_uses`]), and then only the marks of what the
 //!   program called can change are forgotten ([`call_forgotten_before`]). What is after an argument
 //!   in its record is checked when it is known what is called, as far as that reaches ([`reach_behind`],
-//!   [`reach_of_answer`]). Java does not do so yet: it checks the whole record before the CALL
-//!   ([`end_uses`]). The item of RETURNING keeps its mark until it gets a value: whatever stores
+//!   [`reach_of_answer`]). The item of RETURNING keeps its mark until it gets a value: whatever stores
 //!   one there clears it, in each way ([`call_forgotten_before`]).
 //! - Before another EXEC CICS command or an EXEC DLI command its names and numbers are checked
 //!   ([`command_uses`]), and the bytes which it sends are checked where it takes them;

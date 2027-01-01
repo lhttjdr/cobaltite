@@ -254,6 +254,93 @@ end program SUB.
 --- out
 --- told
 what is after R in its record is used by SUB, whose parameter A is longer, but READ left it undefined, as the record of F was shorter
+=== ukc-139-passed INITIALIZE passed over a FILLER which READ left undefined: its bytes are only told, and the CALL goes on (Enterprise COBOL 6.4 Language Reference, pp. 320 and 352)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 8.
+01 R.
+   05 R1 pic x(4).
+   05 filler pic x(2).
+   05 R2 pic x(2).
+01 RS pic xx.
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+procedure division.
+open output F
+move "GH" to RS write RS
+close F
+open input F
+move all "-" to R
+read F
+initialize R
+move "XY" to R1(1:2)
+move 2 to N
+call "SUB" using R(1:N)
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(8).
+procedure division using A.
+display "SUB " A(1:4) "|" A(7:2) "|"
+goback.
+end program SUB.
+--- out
+SUB XY  |  |
+=== ukc-139-filler The same without INITIALIZE of the group, with the other items filled (Enterprise COBOL 6.4 Language Reference, pp. 320 and 352)
+--- status 3 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 8.
+01 R.
+   05 R1 pic x(4).
+   05 filler pic x(2).
+   05 R2 pic x(2).
+01 RS pic xx.
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+procedure division.
+open output F
+move "GH" to RS write RS
+close F
+open input F
+move all "-" to R
+read F
+move spaces to R1 R2
+move "XY" to R1(1:2)
+move 2 to N
+call "SUB" using R(1:N)
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(8).
+procedure division using A.
+display "SUB " A(1:4) "|" A(7:2) "|"
+goback.
+end program SUB.
+--- out
+--- told
+what is after R in its record is used by SUB, whose parameter A is longer, but READ left it undefined, as the record of F was shorter
 === ukc-140 A(1:N) of a parameter with N = 1 for a parameter of 2 (Enterprise COBOL 6.4 Language Reference, p. 320)
 --- status 0 dialect IBM compiled yes java yes
 identification division.
@@ -574,6 +661,8 @@ goback.
 end program SUB.
 --- out
 SUB XYZ|
+--- today
+SUB XY |
 === ukc-145 A(1:N) of a parameter in a run without such a file: Java passes a space for the second byte (Enterprise COBOL 6.4 Language Reference, p. 320)
 --- status 0 dialect IBM compiled yes java wrong
 identification division.
@@ -608,6 +697,8 @@ goback.
 end program SUB2.
 --- out
 SUB2 XY|
+--- today
+SUB2 X |
 === ukc-146 A binary parameter which is passed on and changed, the item in WORKING-STORAGE (Enterprise COBOL 6.4 Language Reference, p. 320)
 --- status 0 dialect IBM compiled yes java yes
 identification division.
@@ -1159,7 +1250,7 @@ goback.
 end program SUB.
 --- out
 SUB HIJ|
-=== ukc-156 A1(2:N) of a parameter for a parameter of 3: Java passes spaces behind A1 (Enterprise COBOL 6.4 Language Reference, p. 320)
+=== ukc-156 A1(2:N) of a parameter for a parameter of 3: Java passes a space behind A1 (Enterprise COBOL 6.4 Language Reference, p. 320)
 --- status 0 dialect IBM compiled yes java wrong
 identification division.
 program-id. M.
@@ -1216,6 +1307,8 @@ goback.
 end program SUB2.
 --- out
 SUB2 HIJ|
+--- today
+SUB2 HI |
 === ukc-157-there T(I)(1:N) of a table in the record, all of the element in what READ gave (Enterprise COBOL 6.4 Language Reference, pp. 320 and 429)
 --- status 0 dialect IBM compiled yes java yes
 identification division.
@@ -1968,6 +2061,8 @@ end program SUB.
 --- out
 --- told
 A goes up to byte 3, but the program was called with something of 2 bytes
+--- today
+SUB KL |
 === ukc-167 An item behind a table with OCCURS DEPENDING ON in a parameter is passed on to a longer one (Enterprise COBOL 6.4 Language Reference, p. 320)
 --- status 0 dialect IBM compiled yes java no
 --- not yet not supported in Java: X, as its place or length depends on an OCCURS DEPENDING ON which is not at the end

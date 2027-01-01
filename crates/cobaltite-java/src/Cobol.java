@@ -7079,7 +7079,8 @@ final class Cobol {
         int from = storage.offset() + start;
         int to = reach < 0 ? all.length : from + reach;
         for (Undefined u : undefined) {
-            if (u.all == all && u.from < to && from < u.to && u.point == null) {
+            // As `left_by_read`: not a mark which is only told, of what INITIALIZE passed over.
+            if (u.all == all && u.from < to && from < u.to && u.point == null && u.passed == null) {
                 throw leftUndefined("what is after " + name + " in its record is used by " + called + ", whose parameter " + parameter + " is longer", u.file);
             }
         }
