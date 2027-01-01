@@ -10,6 +10,7 @@
 
 - [README](../../README.zh.md#cobaltite)：Cobaltite 做什么、方言、命令行、crate 和测试。
 - [架构](start/architecture.md)：整个系统的六层结构，以及源码的处理流水线。
+- [研发与交付系统](start/delivery.md)：AI 团队中谁运行在哪台机器上：共享开发机、PM 服务、看板、EC2 Spot 池和 GitHub，以及与真人团队的对照。
 
 ## 2. 使用
 

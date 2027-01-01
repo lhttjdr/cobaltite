@@ -2,7 +2,7 @@
 
 本页说明 Cobaltite 的构成：整个系统的分层，以及源码经过的各个阶段。
 
-相关：[README](../../../README.zh.md#架构) · [input](../using/input/README.md) · [graph-export](../ai/graph-export/README.md) · [java](../translation/java.md) · [native](../translation/native.md) · [文档目录](../README.md#文档目录)
+相关：[README](../../../README.zh.md#架构) · [研发与交付系统](delivery.md) · [input](../using/input/README.md) · [graph-export](../ai/graph-export/README.md) · [java](../translation/java.md) · [native](../translation/native.md) · [文档目录](../README.md#文档目录)
 
 ## 分层
 
@@ -28,3 +28,5 @@
 - [格式化器](../using/formatter.md)，它不做预处理，只解析文件本身；
 - `check` 和 [lint](../using/lint.md)，为工具和智能体提供 [JSON](../using/json.md)；
 - `analyze` 的 [CFG 与 DFD 导出](../ai/graph-export/README.md)，按单元增量更新。
+
+开发和交付 Cobaltite 所用的机器与服务见[研发与交付系统](delivery.md)一页。

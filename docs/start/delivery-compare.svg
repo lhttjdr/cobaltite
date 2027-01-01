@@ -1,0 +1,233 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2980 1000" font-family="'Noto Sans CJK SC','Microsoft YaHei',sans-serif">
+  <rect width="2980" height="1000" fill="#ffffff"/>
+  <text x="20" y="40" font-size="24" font-weight="700" fill="#1a202c">同一套画法，两个团队并排：左 = 真人团队　右 = AI agent 团队（Cobaltite）</text>
+  <line x1="1488" y1="60" x2="1488" y2="960" stroke="#cbd5e0" stroke-width="2" stroke-dasharray="6 6"/>
+  <svg x="24" y="64" width="1460" height="860" viewBox="0 0 1460 860">
+  <defs>
+    <marker id="a" markerWidth="9" markerHeight="9" refX="8" refY="3.5" orient="auto"><path d="M0,0 L8,3.5 L0,7 z" fill="#4a5568"/></marker>
+    <style>
+      .t { font-size: 22px; font-weight: 700; fill: #1a202c; }
+      .h { font-size: 16px; font-weight: 700; fill: #1a202c; }
+      .s { font-size: 12.5px; fill: #2d3748; }
+      .b { font-size: 12px; font-weight: 700; fill: #2b6cb0; }
+      .al { font-size: 12px; fill: #4a5568; }
+      .zl { font-size: 13px; font-weight: 700; fill: #718096; }
+      .pm { fill: #faf5ff; stroke: #6b46c1; stroke-width: 2; rx: 12; }
+      .ag { fill: #fffaf0; stroke: #b7791f; stroke-width: 2; rx: 12; }
+      .hw { fill: #ebf8ff; stroke: #2b6cb0; stroke-width: 2; rx: 12; }
+      .gt { fill: #f0fff4; stroke: #2f855a; stroke-width: 2; rx: 12; }
+      .cf { fill: #f7fafc; stroke: #4a5568; stroke-width: 1.6; rx: 12; }
+      .zone { fill: #fbfbfd; stroke: #a0aec0; stroke-width: 1.6; stroke-dasharray: 8 5; rx: 16; }
+      .ln { stroke: #4a5568; stroke-width: 2; fill: none; marker-end: url(#a); }
+    </style>
+  </defs>
+  <rect width="1460" height="860" fill="#ffffff"/>
+  <text x="30" y="40" class="t">真人团队的研发与交付系统（参考模型 · 常见做法示意）</text>
+  <text x="30" y="62" class="al">谁跑在哪台机器上 · 蓝字 = AI 团队的对应物</text>
+
+  <!-- 产品负责人 -->
+  <rect x="30" y="96" width="290" height="80" class="zone"/>
+  <text x="46" y="118" class="zl">产品负责人 / 干系人（人）</text>
+  <text x="46" y="140" class="s">提要求 · 排优先级 · 裁决</text>
+  <text x="46" y="162" class="b">= 用户（看板 · 聊天）</text>
+
+  <!-- 办公室 区 -->
+  <rect x="30" y="200" width="1000" height="630" class="zone"/>
+  <text x="46" y="224" class="zl">办公室（参考模型）：每人一台 PC（典型 8–16 核，热缓存）· 每人一份 git 工作副本</text>
+
+  <rect x="60" y="250" width="240" height="110" class="cf"/>
+  <text x="76" y="278" class="h">浏览器</text>
+  <text x="76" y="300" class="s">Jira · Slack · Confluence</text>
+  <text x="76" y="322" class="s">看板、消息、wiki</text>
+  <text x="76" y="344" class="b">= 看板网页 :8774</text>
+
+  <rect x="340" y="250" width="360" height="130" class="hw"/>
+  <text x="356" y="278" class="h">IDE + 本地构建</text>
+  <text x="356" y="300" class="s">热缓存增量编译（几秒）· 跑单测</text>
+  <text x="356" y="322" class="s">每人一台，互不干扰</text>
+  <text x="356" y="344" class="s">重活不在这里做</text>
+  <text x="356" y="366" class="b">= 共享开发机（4 核）+ Spot 池</text>
+
+  <rect x="740" y="250" width="260" height="130" class="cf"/>
+  <text x="756" y="278" class="h">git 本地仓库</text>
+  <text x="756" y="300" class="s">每人一个分支 · 工作副本</text>
+  <text x="756" y="322" class="s">提交、变基、开 PR</text>
+  <text x="756" y="344" class="b">= 工作树 + 本机磁盘</text>
+
+  <rect x="60" y="470" width="940" height="110" class="ag"/>
+  <text x="76" y="498" class="h">团队成员（N 人）：开发 · 设计 · 评审 · QA · 发布经理 · PM · 教练</text>
+  <text x="76" y="520" class="s">同事互评（PR review）· QA 回归 · 发布经理打包打 tag</text>
+  <text x="76" y="542" class="s">站会 · 回顾 · 设计文档；规范与经验在文档与各人脑中</text>
+  <text x="76" y="564" class="b">= agent 子代理（一个 Claude Code 会话，在本机开发机上）</text>
+
+  <text x="60" y="612" class="al">注：并行靠“人多机多”——每人一台 PC，互不干扰；整仓/全量测试不在各自 PC 上跑，交给机房 CI。</text>
+  <text x="60" y="634" class="al">注：沟通与知识靠会议、消息、wiki；上下文在个人记忆里，交接靠文档与带人。</text>
+
+  <text x="46" y="676" class="s">同一套画法下与 AI 团队的差别：办公室 N 台 PC ↔ 一台共享开发机 + 按需 Spot 池；</text>
+  <text x="46" y="698" class="s">Jira + Slack + Confluence（云服务）↔ 一个 PM 服务 :8766；CI + 数据库测试机 ↔ Spot 机器 + 其上的容器。</text>
+  <text x="46" y="726" class="al">共同点：分支 + main、评审与检查、全量测试、手册为据、永不推红。</text>
+
+  <!-- 公司服务 区 -->
+  <rect x="1090" y="96" width="360" height="250" class="zone"/>
+  <text x="1106" y="118" class="zl">公司云服务（远端 SaaS）</text>
+  <rect x="1110" y="126" width="320" height="66" class="pm"/>
+  <text x="1126" y="148" class="h">Jira（任务 · 看板 · 冲刺）</text>
+  <text x="1126" y="168" class="s">状态与泳道人工维护</text>
+  <text x="1126" y="185" class="b">= PM 服务 :8766</text>
+  <rect x="1110" y="198" width="320" height="66" class="pm"/>
+  <text x="1126" y="220" class="h">Slack（消息 · 频道）</text>
+  <text x="1126" y="240" class="s">即时消息 · 口头同步</text>
+  <text x="1126" y="257" class="b">= 评论 · 聊天 · 公共面公告</text>
+  <rect x="1110" y="270" width="320" height="66" class="cf"/>
+  <text x="1126" y="292" class="h">Confluence（wiki · 文档）</text>
+  <text x="1126" y="312" class="s">手册 PDF · 设计文档</text>
+  <text x="1126" y="329" class="b">= .claude 规则 · design/ · PM 知识页/数据库</text>
+
+  <!-- GitHub 区 -->
+  <rect x="1090" y="370" width="360" height="180" class="zone"/>
+  <text x="1106" y="392" class="zl">GitHub（远端）</text>
+  <rect x="1110" y="410" width="320" height="120" class="gt"/>
+  <text x="1126" y="438" class="h">GitHub main（远端真源）</text>
+  <text x="1126" y="460" class="s">每人分支 · PR 评审 · main 保护</text>
+  <text x="1126" y="482" class="s">发布说明 · tag</text>
+  <text x="1126" y="508" class="b">= GitHub main</text>
+
+  <!-- CI 区 -->
+  <rect x="1090" y="574" width="360" height="246" class="zone"/>
+  <text x="1106" y="596" class="zl">机房（公司服务器）</text>
+  <rect x="1110" y="610" width="320" height="110" class="hw"/>
+  <text x="1126" y="638" class="h">公司 CI 服务器</text>
+  <text x="1126" y="660" class="s">全量构建 · 矩阵 · 集成测试</text>
+  <text x="1126" y="682" class="s">按 PR / 合并触发</text>
+  <text x="1126" y="704" class="b">= Spot 机器（整机测试 · golden · NIST）</text>
+  <rect x="1110" y="730" width="320" height="80" class="hw"/>
+  <text x="1126" y="756" class="h">数据库测试机：Oracle / MQ</text>
+  <text x="1126" y="778" class="s">专门的主机或容器</text>
+  <text x="1126" y="798" class="b">= 池机上的 Docker 容器</text>
+
+  <!-- 连线 -->
+  <path d="M320,136 L1110,136" class="ln"/><text x="700" y="128" class="al" text-anchor="middle">要求 · 裁决</text>
+
+  <path d="M60,320 L40,320 L40,186 L1130,186 L1130,198" class="ln"/><text x="700" y="180" class="al" text-anchor="middle">看板 · 消息</text>
+
+  <path d="M520,380 L520,440 L1110,440" class="ln"/><text x="800" y="432" class="al" text-anchor="middle">git push / 开 PR</text>
+
+  <path d="M1230,530 L1230,610" class="ln"/><text x="1222" y="574" class="al" text-anchor="end">触发全量</text>
+  <path d="M1310,610 L1310,530" class="ln"/><text x="1318" y="574" class="al">状态红绿</text>
+
+  <text x="30" y="848" class="al">图例：虚线框 = 位置（办公室、公司云服务、机房、GitHub）；实框 = 运行着的东西或一组人（IDE、仓库、Jira / Slack / Confluence、CI 服务器、数据库测试机、团队）；灰色文字 = 说明，不是实体。</text>
+</svg>
+  <svg x="1512" y="64" width="1460" height="860" viewBox="0 0 1460 860">
+  <defs>
+    <marker id="a" markerWidth="9" markerHeight="9" refX="8" refY="3.5" orient="auto"><path d="M0,0 L8,3.5 L0,7 z" fill="#4a5568"/></marker>
+    <marker id="b" markerWidth="9" markerHeight="9" refX="8" refY="3.5" orient="auto"><path d="M0,0 L8,3.5 L0,7 z" fill="#2b6cb0"/></marker>
+    <style>
+      .t { font-size: 22px; font-weight: 700; fill: #1a202c; }
+      .h { font-size: 16px; font-weight: 700; fill: #1a202c; }
+      .s { font-size: 12.5px; fill: #2d3748; }
+      .b { font-size: 12px; font-weight: 700; fill: #2b6cb0; }
+      .al { font-size: 12px; fill: #4a5568; }
+      .zl { font-size: 13px; font-weight: 700; fill: #718096; }
+      .pm { fill: #faf5ff; stroke: #6b46c1; stroke-width: 2; rx: 12; }
+      .ag { fill: #fffaf0; stroke: #b7791f; stroke-width: 2; rx: 12; }
+      .hw { fill: #ebf8ff; stroke: #2b6cb0; stroke-width: 2; rx: 12; }
+      .gt { fill: #f0fff4; stroke: #2f855a; stroke-width: 2; rx: 12; }
+      .cf { fill: #f7fafc; stroke: #4a5568; stroke-width: 1.6; rx: 12; }
+      .zone { fill: #fbfbfd; stroke: #a0aec0; stroke-width: 1.6; stroke-dasharray: 8 5; rx: 16; }
+      .ln { stroke: #4a5568; stroke-width: 2; fill: none; marker-end: url(#a); }
+      .lnb { stroke: #2b6cb0; stroke-width: 2; fill: none; marker-end: url(#b); }
+    </style>
+  </defs>
+  <rect width="1460" height="860" fill="#ffffff"/>
+  <text x="30" y="40" class="t">研发与交付系统（AI 团队）：谁跑在哪台机器上</text>
+  <text x="30" y="62" class="al">蓝字 = 真人团队的对应物</text>
+
+  <!-- 用户终端 -->
+  <rect x="30" y="96" width="290" height="80" class="zone"/>
+  <text x="46" y="118" class="zl">用户终端（你的电脑）</text>
+  <text x="46" y="140" class="s">浏览器 / VS Code → 8774 · 8766</text>
+  <text x="46" y="162" class="b">= 产品负责人</text>
+
+  <!-- 本机开发机 区 -->
+  <rect x="30" y="200" width="1000" height="630" class="zone"/>
+  <text x="46" y="224" class="zl">本机开发机（共享 · 固定 EC2 实例 · 4 核 · demo 12.5 GB 上限 · 一个仓库 + 每任务一个工作树）</text>
+
+  <rect x="60" y="250" width="240" height="110" class="cf"/>
+  <text x="76" y="278" class="h">看板网页 :8774</text>
+  <text x="76" y="300" class="s">release.sh 构建的页面</text>
+  <text x="76" y="322" class="s">读 PM 服务的数据</text>
+  <text x="76" y="344" class="b">= 发布看板</text>
+
+  <rect x="340" y="250" width="360" height="130" class="pm"/>
+  <text x="356" y="278" class="h">PM 服务 :8766（SQLite）</text>
+  <text x="356" y="300" class="s">任务 · 工作流/检查 · 评审 · 交付 · 冲刺 · 成本</text>
+  <text x="356" y="322" class="s">wake · 导出 .claude/ledger · 冲刺报告</text>
+  <text x="356" y="344" class="s">评论 · 聊天 · 知识页 · 公共面公告</text>
+  <text x="356" y="366" class="b">= Jira + Slack + Confluence</text>
+
+  <rect x="740" y="250" width="260" height="130" class="ag"/>
+  <text x="756" y="278" class="h">agent（子代理）</text>
+  <text x="756" y="300" class="s">一个 Claude Code 会话里派出</text>
+  <text x="756" y="322" class="s">按任务派单 · 名册 41 名成员</text>
+  <text x="756" y="344" class="s">合并测试员也在这里</text>
+  <text x="756" y="366" class="b">= 整个团队</text>
+
+  <rect x="60" y="470" width="940" height="110" class="cf"/>
+  <text x="76" y="498" class="h">本机磁盘：工作树 · PM 数据库 · .claude/ledger（导出）· design/ · git 仓库</text>
+  <text x="76" y="520" class="s">每任务一个工作树（分支 + 工作副本）；自检表与日志在主检出的 .claude/ledger/；合并后快进 main 并 git push</text>
+  <text x="76" y="542" class="s">规则 .claude/rules · 手册 reference/ · docs/ 三语 · PM 数据真源 ~/.cobaltite/pm/pm.db</text>
+  <text x="76" y="564" class="b">= 手册 + wiki + 个人记忆</text>
+
+  <text x="60" y="612" class="al">注：本机只做小活——编辑、小检查、docs/rules 测试、cargo check -j 2（一次一个）。</text>
+  <text x="60" y="632" class="al">注：整仓编译（9 分钟）、golden full、three_ways、Oracle / MQ 不在本机做（被杀 137 = 撞 12.5 GB 上限），全部去右边池子。</text>
+  <text x="46" y="676" class="s">进程与端口都在本机回环上：agent ↔ PM :8766 ↔ 看板 :8774 ← 你的浏览器（经 VS Code remote forwarding）。</text>
+  <text x="46" y="698" class="s">跨机主路径：① 本机 → 池子（ssh，pool-run.sh）跑重活；启停只由 PM 用 pool.sh（AWS API），sccache 走 S3；② 本机 → GitHub（git push）推 main。</text>
+  <text x="46" y="720" class="s">数据与成本在本机：PM 的 SQLite（~/.cobaltite/pm/pm.db）与 ~/.cobaltite；端口只监听 127.0.0.1，不经公网直达。</text>
+
+  <!-- 池子 区 -->
+  <rect x="1090" y="96" width="360" height="304" class="zone"/>
+  <text x="1106" y="118" class="zl">EC2 Spot 池（ap-northeast-1 东京 · 远端）</text>
+  <rect x="1110" y="130" width="320" height="250" class="hw"/>
+  <text x="1126" y="156" class="h">Spot 机器 8 / 16 / 32 核</text>
+  <text x="1126" y="178" class="s">按批启停 · 最多 7 台 · 3 小时/台</text>
+  <text x="1126" y="200" class="s">$45/天 · 整机测试 · golden full</text>
+  <text x="1126" y="218" class="s">NIST · three_ways 对拍</text>
+  <text x="1126" y="238" class="b">= CI + 每人 PC 的重活</text>
+  <rect x="1128" y="252" width="284" height="108" class="hw" fill="#f0f9ff"/>
+  <text x="1142" y="274" class="h">容器 Docker：Oracle / MQ</text>
+  <text x="1142" y="294" class="s">跑在这台 Spot 机器上</text>
+  <text x="1142" y="314" class="s">数据库与队列测试；不在开发机</text>
+  <text x="1142" y="338" class="b">= 数据库测试机</text>
+
+  <!-- GitHub 区 -->
+  <rect x="1090" y="440" width="360" height="180" class="zone"/>
+  <text x="1106" y="462" class="zl">GitHub（远端）</text>
+  <rect x="1110" y="480" width="320" height="120" class="gt"/>
+  <text x="1126" y="508" class="h">GitHub：main 分支（远端真源）</text>
+  <text x="1126" y="530" class="s">本地 main 快进后 git push 到此</text>
+  <text x="1126" y="552" class="s">永不推红；分支从 main 切</text>
+  <text x="1126" y="578" class="b">= 版本库 + 发布</text>
+
+  <!-- 连线 -->
+  <path d="M160,176 L160,250" class="ln"/><text x="168" y="193" class="al">:8774</text>
+  <path d="M310,136 L520,136 L520,250" class="ln"/><text x="518" y="128" class="al" text-anchor="end">:8766</text>
+
+  <path d="M300,300 L340,300" class="ln"/>
+  <path d="M340,330 L300,330" class="ln"/>
+
+  <path d="M740,300 L700,300" class="ln"/><text x="720" y="292" class="al" text-anchor="middle">派单</text>
+  <path d="M700,340 L740,340" class="ln"/><text x="720" y="358" class="al" text-anchor="middle">交回</text>
+
+  <path d="M870,380 L870,470" class="ln"/><text x="878" y="430" class="al">读写工作树</text>
+  <path d="M940,470 L940,380" class="ln"/>
+
+  <path d="M1000,290 L1050,290 L1050,180 L1110,180" class="ln"/><text x="1044" y="240" class="al" text-anchor="end">ssh</text>
+  <text x="1046" y="160" class="al" text-anchor="end">pool-run.sh</text>
+  <path d="M1110,224 L1075,224 L1075,345 L1000,345" class="ln"/><text x="1080" y="300" class="al">结果</text>
+
+  <path d="M1000,510 L1110,510" class="ln"/><text x="1055" y="502" class="al" text-anchor="middle">git push</text>
+  <path d="M1110,560 L1000,560" class="ln"/><text x="1055" y="578" class="al" text-anchor="middle">从 main 切分支</text>
+  <text x="30" y="848" class="al">图例：虚线框 = 位置（本机开发机、EC2 池、GitHub、用户终端）；实框 = 运行着的东西或一组人（服务、agent 子代理、磁盘、仓库、Spot 机器、Docker 容器）；灰色文字 = 说明，不是实体。</text>
+</svg>
+  <text x="20" y="984" font-size="13" fill="#2d3748">同一位置的对应：产品负责人 ↔ 用户终端｜办公室 N 台 PC ↔ 本机开发机 + Spot 池｜Jira+Slack+Confluence ↔ PM 服务 :8766｜团队成员 ↔ agent（一个 Claude Code 会话里的子代理）｜git 本地仓库 ↔ 工作树/本机磁盘｜GitHub main ↔ GitHub main｜CI 服务器 + 数据库测试机 ↔ Spot 机器 + Docker 容器（Oracle/MQ）。</text>
+</svg>
