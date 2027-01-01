@@ -1855,7 +1855,7 @@ When each one goes: 11.6.
 
 ## 9. Screens
 
-In Chinese; labels of states, columns, kinds and types come from `GET /api/workflow`. **The mock-up `tools/pm/mock/index.html`, which the user approved, shows how they look**; the sketches here say only what stands where. At the left the menu: 首页, 待办清单, Sprint 看板, 时间线, 报表 (成本, 测试机), 知识, 工作流. At the top the search, which opens with `/`, light and dark, and the user. There is no entry 交付: a delivery is an issue.
+In Chinese; labels of states, columns, kinds and types come from `GET /api/workflow`. **The mock-up `tools/pm/mock/index.html`, which the user approved, shows how they look**; the sketches here say only what stands where. At the left the menu: 首页, 待办清单, Sprint 看板, 时间线, 报表 (成本, 测试机), 知识, 工作流. At the top the search, which opens with `/`, light and dark, and the user. There is no entry 交付: a delivery is an issue. The menu folds to icons only; a button at its head changes it, and the browser keeps the choice (9.12).
 
 - The filter and what is open stand in the address, so a view can be linked.
 - Every change goes through the same API and the same rules as a command; a refusal shows its message where the change was tried.
@@ -2104,6 +2104,29 @@ Purpose: does the work converge, and what in the process should change. The coac
 | Estimates | Factor for each kind; actual against estimate, one point for each task |
 | Sprints | Goal reached or not, chosen, done, back, deliveries, hours, cost |
 | Improvements | Each with its state, the reason of a refusal, and its figure before and after |
+
+### 9.12 The menu folds
+
+Purpose: give the width to the work while every view stays at hand. The menu keeps its icons and drops the labels; the browser remembers the choice for every view.
+
+- **State and storage**: `folded` is a boolean of `Frame` (`tools/pm/web/src/frame.tsx`). The `localStorage` key `pm.menu` holds `"folded"` or `"open"`. Absent, another value, or storage which throws (blocked, private window) means open; a failed write is ignored. A click flips the state and writes at once. Nothing goes to the server: no endpoint, no type of the API. `localStorage` belongs to the origin, so the choice holds across all PM views, a reload and a new tab; a tab that was open before a change reads the stored value when it loads again (no `storage` event).
+- **Control**: a `<button type="button">` at the head of `<aside>`, with a chevron icon (`aria-hidden`), `aria-controls="main-menu"`, `aria-expanded` true open and false folded, and the name 折叠侧边栏 open or 展开侧边栏 folded, also as its `title`. `<nav id="main-menu" aria-label="主菜单">` keeps its role and name. The native button is reached with Tab, flipped with Enter and Space, and keeps the focus because the same element stays. It is shown open and folded, at every width.
+- **Folded menu**: each entry shows its icon; the label stays in the DOM in a span clipped visually, not `display: none`, so each link keeps its label as accessible name. When folded an entry's `title` is its label (hover tooltip); when open it has none. The twelve report entries which have no icon get one in the same 24 px line style, and `under` becomes an explicit property of `MENU` instead of the absence of an icon. Open, the look of those entries stays as it is (their icon hidden by CSS); folded, every entry has its icon. The 报表 group stays a heading without a link. The active entry keeps `.on`.
+- **Layout**: `.frame` gets the class `folded`. Open the sidebar column is 190 px, folded 56 px, with 6 px padding, entries centred, `a.under` without its left indent. The sidebar gets `overflow-y: auto` for a short window. Folded, the brand shows the 28 px "Co" mark above the toggle; open, "Cobaltite" with the toggle to its right. No animation. Only the existing colour variables (`--side`, `--hover`, `--accbg`, `--acc`, `--line`), so light and dark need nothing new.
+- **Small width**: at 1000 px or less the sidebar stands above the page in one column, as now. Folded there it is a compact bar: the header row, then the icons in a wrapping horizontal line, with labels hidden, tooltips, selection and toggle as above. The media rule names `.frame.folded` too, since `.frame.folded` would otherwise beat `.frame` there. Open it is unchanged.
+- **Tests**: Vitest (`src/test/screens.test.tsx`, jsdom; clear `pm.menu` before each case) for state, storage, names, attributes and no requests; Playwright (`e2e/sidebar.spec.ts`, real browser and CSS) for keys, reload, tooltip title and the width of 900 px. Only `tools/pm/web` changes; the screens are Chinese, so no doc under `docs/` and no zh or ja text changes.
+
+| # | Case | What is done | Expected | Test |
+| --- | --- | --- | --- | --- |
+| 1 | Fold | no stored value, menu open; click the toggle | `.frame` has `folded`; column 56 px; icons shown, labels clipped and still in the DOM; button named 展开侧边栏, `aria-expanded="false"`; focus remains on it; no fetch | Vitest |
+| 2 | Unfold | folded; click the toggle | open; labels visible; button named 折叠侧边栏, `aria-expanded="true"`; no `title` on entries | Vitest |
+| 3 | Remembered across views | fold; follow 待办清单 and back to Sprint 看板 | folded on each view; the entry of the view has `.on`; storage is still `folded` | Vitest |
+| 4 | Kept after reload and in a new tab | fold; reload; open a second page | folded after reload and in the second tab; unfold writes `open` and a reload stays open | Playwright (reload, second page); Vitest (a fresh mount reads storage) |
+| 5 | Default and unavailable storage | no key; key `"x"`; `getItem` and `setItem` throw | starts open; the toggle still changes the screen; no uncaught error | Vitest |
+| 6 | Keyboard and aria | Tab to the button; press Enter; press Space; read the roles and names | reached as a button; both keys flip it; `aria-expanded` flips; `aria-controls` leads to `<nav id="main-menu">`; folded, every link keeps its label as accessible name; icons `aria-hidden="true"` | Playwright (keys); Vitest (roles, names, attributes) |
+| 7 | Tooltip when folded | fold; read an entry's `title` | its label; no `title` when open | Vitest |
+| 8 | Small width | viewport 900×800: open, fold, reload | one column, sidebar above the page; open shows labels; folded is a horizontal row of icons only with the toggle; folded after reload; no horizontal overflow | Playwright |
+| 9 | No API change | fold and unfold on 看板 | no request beyond the screen's own GETs; API and Rust types unchanged | Vitest |
 
 ## 10. Libraries
 
