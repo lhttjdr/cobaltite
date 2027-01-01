@@ -165,3 +165,11 @@ role = "internal-designer"
 id = "bai-lu"
 name = "白露"
 role = "design-reviewer"
+[[person]]
+id = "wen-xi"
+name = "闻溪"
+role = "web-engineer"
+[[person]]
+id = "shen-qing"
+name = "沈青"
+role = "grammar-engineer"
