@@ -36,6 +36,14 @@ sprint: 2027-01-01
 
 - 2027-01-01 12:08 runtime-engineer: second code return (11:43) addressed in the worktree: the TRUNC"ACU" refusal of statements.rs:1148 kept (the two descriptions of one EXTERNAL record are one record, as one description always was) and told: row SHS-253 and cases (two descriptions refused, one description refused, two MOVEs show 0501234), guide rows/example en/zh/ja (10 blocks), design item 3/4 and affected table, RM/COBOL row and paragraph (EXTERNAL record refused by fill character, file needs run.files.*, UNSTRING names run.string-subscripts), selfcheck line 4/40 corrected. Docs tests green locally; on pool the changed tests queued behind batch311 (t1379, t1273 ahead); then precheck and the MUT=1 control of statements.rs:1148.
 
+- 2027-01-01 12:49 runtime-engineer: second correction committed f7e2a18c1d on t1338. Pool: the changed tests waited from 11:48 behind batch311 and its full test; at 12:48 all machines were ended (request ended: the last machine went away, nothing ran). Not done: shared_storage_cases subset + guide tests, full call_cases/user_function_cases, precheck against cb8d256493, MUT=1 control of statements.rs:1148 in koopa-rs-t1406ctl2 (script /tmp/t1406-runtime/t1406_control.sh), logs, gate proof/submit.
+
+## Where it stands
+
+- Commit f7e2a18c1d on t1338 (worktree clean): TRUNC"ACU" refusal told (SHS-253, cases and guide 10 blocks, design item 3/4/table), RM/COBOL told (design and guide rows/paragraph), selfcheck lines 4/40 and new reader/refusal/told/control/claim lines.
+- Local: docs tests pass (design_cases, docs_contents, manual_pages). Main binary verified one-description refusal message in run/compile/java and remedy 0501234; branch structural check of the 10 guide blocks and SHS-253 sources passes.
+- Blocked: no pool machine after 12:48 (batch311 full test ended all machines); next: subset test script /tmp/t1406-runtime/t1406r2_test.sh, precheck `tools/dev/precheck.sh cb8d256493`, control on /home/demo/Workspaces/koopa-rs-t1406ctl2, copy logs, gate proof/submit, update Result commit list.
+
 ## Time
 
 - 2027-01-01 10:05 → 2027-01-01 11:15 runtime-engineer (code correction; T1406)
