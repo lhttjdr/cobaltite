@@ -1,6 +1,8 @@
 # B311: joins and results
 
-State at 08:43, 2027-01-01. Tip 218296dd69, all members but T1402 and T1390 joined; the workspace with its tests compiles with 0 warnings, the text step is clean. Branch batch311, worktree `/home/demo/Workspaces/koopa-rs-b311`, from batch310 at 6445da55d4. The first join check never ran: the source could not be unpacked on the machine. It runs on 218296dd69 since 08:43, on i-080b1e9fad9866f98 (reserved b311), base 6445da55d4. No full test before the PM says so.
+State at 08:58, 2027-01-01. **Tip 15c3348563**, branch batch311, worktree `/home/demo/Workspaces/koopa-rs-b311`, from batch310 at 6445da55d4. All members but T1402 and T1390 are joined. The workspace with its tests compiles with 0 warnings; the text step and the docs tests are green. No full test before the PM says so.
+
+**Join check** (base 6445da55d4) on 218296dd69, on i-080b1e9fad9866f98 since 08:43: check ok, 373 test binaries built, the tests are running; it names failures only at its end. Two earlier starts gave nothing: the source could not be unpacked, and a wrong base of mine.
 
 | Member | Commit | Conflicts, and how they were resolved |
 | --- | --- | --- |
@@ -25,3 +27,9 @@ State at 08:43, 2027-01-01. Tip 218296dd69, all members but T1402 and T1390 join
 - `VERSION` of compiled programs is 60 (310 has 59).
 
 Names of functions, cases and rows were compared with both sides after each join, over every merge base: none lost, none double.
+
+**Changed results:** 15c3348563 is a commit without a change which tells those of T1339 (54 programs, `user_function_cases.rs`) and T1282 (1, `compile.rs`), which their branches did not tell.
+
+**Against the trial join of `B311.md`, "Found while writing" 1:** the places of code are settled in the same way there and here. The review of a4d28f7137 found one thing more: `Cobol.usedBehind` has to skip marks which are only told (`u.passed`); it comes with b311-passed.
+
+**To come, each when the PM names it:** b311-passed, T1285 (tests and guide), T1282 (one test), T1402, T1390, the later commits of batch310. Then a dry run of `beside311.sh` and `speed311.sh`; the second one asks that the tip of batch310 is in.
