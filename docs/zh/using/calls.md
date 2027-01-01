@@ -326,7 +326,6 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 **有内容未知的字节时，** 各种方式都按[有字节内容未知时的接收项和下标](other-results.md#receivers-and-subscripts-while-bytes-are-not-known)继续或停止，但以下情况例外：
 
-- 读到较短记录之后，`K` 为 0 时 Java 在 `CALL "NOSUCH" USING E(K) ON EXCEPTION` 处停止，因为它在 `CALL` 之前要求整条记录。
 - `K` 为 0 且 `Q` 是没有地址的记录时，编译后的程序在 `COMPUTE C = 1 / K + Q ON SIZE ERROR` 处停止。
 - 编译后的程序不接受带有 `rest = "unknown"` 的输入描述：它一开始就结束，消息是 `not supported in compiled programs: `，并指出该参数的 `rest = "unknown"`。
 

@@ -12182,7 +12182,7 @@ GOBACK.
 --- out
 second
 === shs-223-svk-ibm a subscript in the record which the statement moves is that of the first step (Enterprise COBOL 6.4 Language Reference, PDF p. 95)
---- status 0 dialect IBM run wrong compiled wrong java wrong today second
+--- status 0 dialect IBM run wrong compiled wrong java wrong
 IDENTIFICATION DIVISION.
 PROGRAM-ID. SVK.
 DATA DIVISION.
@@ -12207,6 +12207,8 @@ IF QE(2) = Q DISPLAY "second" END-IF
 GOBACK.
 --- out
 first
+--- today
+second
 === shs-224-svn-ibm no page tells which record NEXT-P is in (Enterprise COBOL 6.4 Language Reference, PDF p. 95)
 --- status 0 dialect IBM compiled yes java yes
 IDENTIFICATION DIVISION.
@@ -12262,7 +12264,7 @@ GOBACK.
 before
 set
 === shs-226-svq-ibm the same subscript with a pointer of its own among the receivers (Enterprise COBOL 6.4 Language Reference, PDF p. 95)
---- status 0 dialect IBM run wrong compiled wrong java wrong today second
+--- status 0 dialect IBM run wrong compiled wrong java wrong
 IDENTIFICATION DIVISION.
 PROGRAM-ID. SVQ.
 DATA DIVISION.
@@ -12288,6 +12290,8 @@ IF QE(2) = Q DISPLAY "second" END-IF
 GOBACK.
 --- out
 first
+--- today
+second
 === shs-227-svq-mf the same subscript with a pointer of its own among the receivers (HRLHLHPDFC03)
 --- status 0 dialect MF compiled yes java yes
 IDENTIFICATION DIVISION.
@@ -12316,7 +12320,7 @@ GOBACK.
 --- out
 second
 === shs-226-svr-ibm the same subscript with a pointer of its own among the receivers (Enterprise COBOL 6.4 Language Reference, PDF p. 95)
---- status 0 dialect IBM run wrong compiled wrong java wrong today second
+--- status 0 dialect IBM run wrong compiled wrong java wrong
 IDENTIFICATION DIVISION.
 PROGRAM-ID. SVR.
 DATA DIVISION.
@@ -12342,6 +12346,8 @@ IF QE(2) = Q DISPLAY "second" END-IF
 GOBACK.
 --- out
 first
+--- today
+second
 === shs-227-svr-mf the same subscript with a pointer of its own among the receivers (HRLHLHPDFC03)
 --- status 0 dialect MF compiled yes java yes
 IDENTIFICATION DIVISION.

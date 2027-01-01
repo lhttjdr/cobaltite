@@ -78,6 +78,7 @@ fn cases(file: &str) -> Vec<Case> {
         let (facts, rest) = rest.split_once('\n').unwrap();
         let facts: Vec<&str> = facts.strip_prefix("--- ").unwrap().split(' ').collect();
         let fact = |name: &str| facts[facts.iter().position(|f| *f == name).unwrap_or_else(|| panic!("{title}: no {name}")) + 1].to_string();
+        assert!(!facts.contains(&"today"), "{title}: what a defect shows now stands in lines of its own, behind `--- today` at the end");
         let (source, rest) = rest.split_once("--- out\n").unwrap();
         let (rest, today) = rest.split_once("--- today\n").map_or((rest, None), |(rest, today)| (rest, Some(today.trim_end_matches('\n').to_string())));
         let (out, told) = rest.split_once("--- told\n").map_or((rest, None), |(out, told)| (out, Some(told.trim_end().to_string())));
