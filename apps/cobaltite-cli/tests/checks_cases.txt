@@ -5394,6 +5394,7 @@ o1. return sf end-return. display "[" sr "]".
 --- out
 in
 [BBBB  ]
+--- told nothing
 === CHK-175 return-defines: MOVE R TO SR, whose rest READ left undefined, and RETURN gives SR a record (Language Reference of Enterprise COBOL 6.4, p. 444)
 --- status 0 dialect IBM run yes compiled yes java yes
 --- source
@@ -5429,6 +5430,7 @@ o1. move r to sr. return sf end-return. display "[" sr "]".
 --- out
 in
 [BBBB  ]
+--- told nothing
 === CHK-176 return-at-end: MOVE R TO SR, whose rest READ left undefined, and RETURN comes to the end (Language Reference of Enterprise COBOL 6.4, p. 429)
 --- status stops dialect IBM run yes compiled yes java yes
 --- source
@@ -5500,6 +5502,7 @@ o1. return sf end-return. display "[" sr "]".
 --- out
 in
 [GH]
+--- told nothing
 === CHK-177b release-from-short: RELEASE SR FROM R, whose rest READ left undefined, SR has 6 characters (Language Reference of Enterprise COBOL 6.4, p. 403, 429, 430)
 --- status stops dialect IBM run yes compiled yes java yes
 --- source
@@ -5563,6 +5566,7 @@ end program LOC.
 --- out
 [LLLLLL]
 [LLLLLL]
+--- told nothing
 === CHK-178b cancelled-again: L, which ACCEPT left undefined, has its VALUE after CANCEL (HRLHLHPDF801)
 --- status 0 dialect MF run yes compiled yes java no
 --- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
@@ -5591,6 +5595,7 @@ end program LOC.
 --- out
 [LLLLLL]
 [LLLLLL]
+--- told nothing
 === CHK-178c initial-again: L of an INITIAL program, which ACCEPT left undefined, has its VALUE in the next CALL (HRLHLHPDF801)
 --- status 0 dialect MF run yes compiled yes java no
 --- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
@@ -5618,6 +5623,7 @@ end program LOC.
 --- out
 [LLLLLL]
 [LLLLLL]
+--- told nothing
 === CHK-179 allocated-again: B1, which ACCEPT left undefined, is freed and allocated again with INITIALIZED (HRLHLHPDF801)
 --- status 0 dialect MF run yes compiled yes java no
 --- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
@@ -5639,6 +5645,7 @@ display "[" b1 "]".
 stop run.
 --- out
 [      ]
+--- told nothing
 === CHK-180 accepted-xml-parse: XML PARSE of another item, and then G, which ACCEPT left undefined (HRLHLHPDF801)
 --- status stops dialect MF run yes compiled yes java no
 --- not yet (java) not supported in Java: XML PARSE
@@ -5943,6 +5950,7 @@ if n = 1 move 2 to n perform p(value g2) display "[" h "]" else accept h from en
 --- out
 [GIVEN1]
 end
+--- told nothing
 === CHK-186 short-argument-of-section: with HOSTFD, PERFORM P(VALUE UR), whose rest READ left undefined (HRLHLHPDFB02)
 --- status stops dialect MF run yes compiled yes java yes
 --- source
@@ -6037,6 +6045,7 @@ if n = 2 perform p(value g2) else go to m2 end-if.
 --- out
 [GIVEN2]
 end
+--- told nothing
 === CHK-188 accept-at-defines: ACCEPT G AT 0101 with ABCDEF typed, G was undefined (HRLHLHPDF801)
 --- status 0 dialect MF run yes compiled yes java no
 --- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
@@ -6065,6 +6074,7 @@ OLDOLD
 --- screen at the end, cursor at 2,1 ---
 ABCDEF[ABCDEF]
 ---
+--- told nothing
 === CHK-189 accept-at-enter-alone: ACCEPT G AT 0101 with Enter alone, G was undefined (HRLHLHPDF801)
 --- status stops dialect MF run yes compiled yes java no
 --- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
@@ -6129,7 +6139,7 @@ in
 [    00    ]
 [    00      ]
 after
---- told R is used, with bytes which INITIALIZE of R left as they were, without a value
+--- told R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
 === CHK-190b initialize-filler-moved: INITIALIZE R, MOVE R TO W, and then W with what READ left undefined in the FILLER of R (Language Reference of Enterprise COBOL 6.4, p. 351, 403, 429)
 --- status 0 dialect IBM run yes compiled yes java yes
 --- source
@@ -6165,7 +6175,7 @@ stop run.
 --- out
 in
 [    00      ]
---- told W is used, with bytes which INITIALIZE of R left as they were, without a value
+--- told W is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
 === CHK-190c initialize-hostfd: with HOSTFD, OPEN OUTPUT, INITIALIZE R, and then R with its FILLER, which nothing has filled (HRCDRHCDIR8S)
 --- status stops dialect MF run yes compiled yes java yes
 --- source
@@ -6241,7 +6251,7 @@ in
 [    ]
 [GH  07      ]
 after
---- told R is used, with bytes which INITIALIZE of R left as they were, without a value
+--- told R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
 === CHK-192a accepted-initialize-filler: INITIALIZE R, then A and B, then R with its FILLER, which ACCEPT left undefined (HRLHLHPDF90B)
 --- status 0 dialect MF run yes compiled yes java no
 --- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
@@ -6270,7 +6280,7 @@ in
 [  00]
 [  DO00]
 after
---- told R is used, with bytes which INITIALIZE of R left as they were, without a value
+--- told R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
 === CHK-192b initialize-index-hostfd: with HOSTFD, OPEN OUTPUT, INITIALIZE R and WRITE R, whose index data item nothing has filled (HRCDRHCDIR8S)
 --- status stops dialect MF run yes compiled yes java read
 --- source
@@ -6334,7 +6344,7 @@ stop run.
 --- out
 in
 00000
---- told A is used, with bytes which INITIALIZE of R left as they were
+--- told A is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
 === CHK-192d initialize-index-and-pointer: INITIALIZE R leaves an index data item and a pointer as READ left them, and WRITE R (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
 --- status 0 dialect IBM run yes compiled yes java read
 --- source
@@ -6370,7 +6380,7 @@ stop run.
 --- out
 in
 after
---- told R is used, with bytes which INITIALIZE of R left as they were, without a value
+--- told R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
 === CHK-193a initialize-write: INITIALIZE R and WRITE R, whose FILLER READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
 --- status 0 dialect IBM run yes compiled yes java yes
 --- source
@@ -6407,7 +6417,7 @@ stop run.
 --- out
 in
 after
---- told R is used, with bytes which INITIALIZE of R left as they were, without a value
+--- told R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
 === CHK-193b initialize-rewrite: INITIALIZE R and REWRITE R of a relative file, whose FILLER READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
 --- status 0 dialect IBM run yes compiled yes java yes
 --- source
@@ -6445,7 +6455,7 @@ stop run.
 --- out
 in
 00
---- told R is used, with bytes which INITIALIZE of R left as they were, without a value
+--- told R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
 === CHK-194 accepted-initialize-with-filler: INITIALIZE R WITH FILLER, then R, which ACCEPT left undefined (HRLHLHPDF90B)
 --- status 0 dialect MF run yes compiled yes java no
 --- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
@@ -6470,6 +6480,7 @@ stop run.
 --- out
 in
 [    00]
+--- told nothing
 === CHK-195 initialize-redefined: INITIALIZE R, in which RB redefines B, then R, which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 351)
 --- status 0 dialect IBM run yes compiled yes java yes
 --- source
@@ -6503,6 +6514,7 @@ stop run.
 --- out
 in
 [    00      ]
+--- told nothing
 === CHK-196 initialize-one-element: INITIALIZE T(2), then E(2), then E(3), which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
 --- status stops dialect IBM run yes compiled yes java yes
 --- source
@@ -6574,6 +6586,7 @@ stop run.
 in
 [  ]
 after
+--- told nothing
 === CHK-197b initialize-depending-as-receiver: the same with initialize-depending = "as-receiver", E(3) is left undefined (HRLHLHPDF90B, HRLHLHPDFB02)
 --- status stops dialect MF run yes compiled yes java yes
 --- in as.toml format = 1\nname = "INITIALIZE as before"\nextends = ["MF"]\n[run]\ninitialize-depending = "as-receiver"\n
@@ -6683,6 +6696,7 @@ stop run.
 in
 [  ]
 after
+--- told nothing
 === CHK-197e accepted-depending-of-a-version: ACCEPT left R undefined, INITIALIZE R with T(1) to T(2), then E(3), with MF:VC-2.3-U2 (HRLHLHPDF40F, HRLHLHPDF801)
 --- status stops dialect MF:VC-2.3-U2 run yes compiled yes java no
 --- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
@@ -6746,6 +6760,7 @@ stop run.
 --- out
 in
 [    00      ]
+--- told nothing
 === CHK-199 null-initialize-replacing: with UNSAFE_NULL=YES and HOSTFD, a NULL for NAME, INITIALIZE of its record REPLACING NUMERIC, then NUM and NAME (Pro*COBOL Programmer's Guide 10.2, 5-4)
 --- status stops dialect MF run yes compiled yes java yes
 --- in in.toml format = 1\nother-files = "environment"\n[[sql]]\nstatement = "SELECT NAME INTO ... FROM CUST"\nrows = [[{ null = true }]]\n
@@ -7256,6 +7271,7 @@ bb
 bb
 ZZaaZZcc
 ---
+--- told nothing
 === CHK-207a accept-fills-subscript: ACCEPT of a screen fills GN, which ACCEPT left undefined, and then E(GN) (HRLHLHPDF801)
 --- status 0 dialect MF run yes compiled yes java no
 --- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
@@ -7290,6 +7306,7 @@ in
 2
 ZZaaZZcc
 ---
+--- told nothing
 === CHK-207b accept-leaves-subscript: ACCEPT of a screen, GN gets nothing and is undefined, and then E(GN) (HRLHLHPDF801)
 --- status stops dialect MF run yes compiled yes java no
 --- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
@@ -8085,12 +8102,14 @@ sort e ascending key k.
 display k(1) k(2) k(3) v(3).
 display "[" v(1) "]".
 display "[" v(2) "]".
+display v(3).
 stop run.
 --- out
 in
 AABV
 [ ]
 [ ]
+V
 --- told V is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 2 times)
 === CHK-259a upper-passed-over: CBL_TOUPPER of A, which INITIALIZE left as it was; then the letters which it changed, and the point which it did not (HRCLRHCALL53, HRLHLHPDF90B)
 --- status 0 dialect MF run yes compiled yes java no
@@ -8357,6 +8376,7 @@ stop run.
 --- out
 in
 on
+--- told nothing
 === CHK-263b initialize-nothing-behind-its-subscript: INITIALIZE I WE(I) REPLACING NUMERIC sets I, which was 2, and nothing of WE; then WE(2) (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
 --- status stops dialect IBM run yes compiled yes java yes
 --- source
@@ -8456,6 +8476,7 @@ stop run.
 --- out
 in
 on
+--- told nothing
 === CHK-263e initialize-nothing-without-an-address: INITIALIZE L REPLACING NUMERIC, L in LINKAGE has no address (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
 --- status 0 dialect IBM run yes compiled yes java yes
 --- source
@@ -8490,3 +8511,4 @@ stop run.
 --- out
 in
 on
+--- told nothing
