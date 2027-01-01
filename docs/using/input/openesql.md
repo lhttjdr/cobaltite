@@ -311,7 +311,6 @@ What the pages of Visual COBOL and Enterprise Developer 12.0 give for these stat
 | --- | --- | --- | --- |
 | Opens an open cursor again with `ANSI92ENTRY` | The run stops: "is open already" | -19516 and `07005` | Nothing |
 | Fetches from a cursor which is not open, with `ANSI92ENTRY` | The run stops: "is not open" or "is still open after" | -19519 and `24000` | Nothing |
-| Fetches a NULL without an indicator, interpreted or in Java | The run stops: "has NULL for" | The values of the table | Add an indicator if the program uses the value |
 | Fetches a NULL without an indicator, compiled | The run ends at the `FETCH`: "not supported in a compiled program" | The values of the table; the run ends where the item is used, and what the program displayed and wrote before that stays | Look at `SQLSTATE` before the item, or add an indicator |
 | Reads `SQLERRMC` or `MFSQLMESSAGETEXT` after -19425, or has an `ERRORMAP` which looks for a text of it | The run ends at the look; the record does not fit | The text above; the record fits if the text has what it looks for | Look at the records of the error map which are for any SQLCODE |
 | Ends the first program with `GOBACK RETURNING` or `GIVING` of an item which got such a NULL, with `run` | The value which the item had before was the exit status, without a word | The run ends there with "is used, but what is in it is not known", and the status 3 | Move a value to the item where `SQLSTATE` is `22002`, or add an indicator |

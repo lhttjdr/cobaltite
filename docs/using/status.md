@@ -11,7 +11,7 @@ Who is affected:
 - `STOP RUN GIVING` in every program.
 - `GOBACK GIVING` in the program which runs first, and `EXIT PROGRAM GIVING` there with `EXITPROGRAM"GOBACK"`.
 - Not affected: `GOBACK GIVING` and `EXIT PROGRAM GIVING` in a program which another one called, an integer, `RETURN-CODE` in every size, the statements without `GIVING`, and what a test case of [`cobaltite test`](../execution/mfunit.md) gives back, as the test runner calls it.
-- An item whose contents are not known, as after a NULL which came without an indicator variable ([OpenESQL](input/openesql.md#null-without-an-indicator), [Pro\*COBOL with UNSAFE_NULL=YES](input/sqlca.md#programs-whose-numbers-and-texts-change)), is no status: the run ends with a message and the status 3 where it is given back.
+- With `run` and compiled, an item whose contents are not known, as after a NULL which came without an indicator variable ([OpenESQL](input/openesql.md#null-without-an-indicator), [Pro\*COBOL with UNSAFE_NULL=YES](input/sqlca.md#programs-whose-numbers-and-texts-change)), is no status: the run ends with a message and the status 3 where it is given back.
 
 Nothing runs: the message comes before the first statement, from `run`, `compile` and the translated Java program. That is so for a `GOBACK GIVING` which the run would never reach too: it stops the program which runs first. Only a length which is computed, as in `X(1:N)`, is compared when the statement is reached.
 

@@ -11,7 +11,7 @@ Cobaltite 拒绝 `STOP RUN` 或 `GOBACK` 的 `GIVING` 或 `RETURNING` 之后的�
 - 任何程序中的 `STOP RUN GIVING`。
 - 最先运行的程序中的 `GOBACK GIVING`，以及带 `EXITPROGRAM"GOBACK"` 时该程序中的 `EXIT PROGRAM GIVING`。
 - 不受影响：被其他程序调用的程序中的 `GOBACK GIVING` 和 `EXIT PROGRAM GIVING`、整数、任何大小的 `RETURN-CODE`、没有 `GIVING` 的语句，以及 [`cobaltite test`](../execution/mfunit.md) 的测试用例返回的内容，因为它由测试运行器调用。
-- 内容未知的数据项不能作为状态，例如在没有指示变量时取到 NULL 之后（[OpenESQL](input/openesql.md#null-without-an-indicator)、UNSAFE_NULL=YES 的 [Pro\*COBOL](input/sqlca.md#数字和文本结果有变化的程序)）：运行在返回它的地方结束，给出消息，状态为 3。
+- 使用 `run` 和编译后的程序时，内容未知的数据项不能作为状态，例如在没有指示变量时取到 NULL 之后（[OpenESQL](input/openesql.md#null-without-an-indicator)、UNSAFE_NULL=YES 的 [Pro\*COBOL](input/sqlca.md#数字和文本结果有变化的程序)）：运行在返回它的地方结束，给出消息，状态为 3。
 
 什么都不会运行：`run`、`compile` 和翻译成 Java 的程序都在第一条语句之前给出消息。运行永远不会执行到的 `GOBACK GIVING` 也一样，它也会使最先运行的程序停止。只有计算出来的长度（如 `X(1:N)`）在执行到该语句时才比较。
 

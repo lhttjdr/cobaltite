@@ -311,7 +311,6 @@ sqlcode = -501
 | --- | --- | --- | --- |
 | 用 `ANSI92ENTRY` 再次打开已打开的游标 | 运行停止："is open already" | -19516 和 `07005` | 无需处理 |
 | 用 `ANSI92ENTRY` 从未打开的游标取行 | 运行停止："is not open" 或 "is still open after" | -19519 和 `24000` | 无需处理 |
-| 解释执行或在 Java 中，取到 NULL 而没有指示变量 | 运行停止："has NULL for" | 表中的值 | 程序使用该值时加上指示变量 |
 | 编译后，取到 NULL 而没有指示变量 | 运行在 `FETCH` 处结束："not supported in a compiled program" | 表中的值；运行在使用该项的地方结束，此前显示和写入的内容保留 | 使用该项之前先查看 `SQLSTATE`，或加上指示变量 |
 | 在 -19425 之后读取 `SQLERRMC` 或 `MFSQLMESSAGETEXT`，或有查找其文本的 `ERRORMAP` | 运行在查看处结束；记录不匹配 | 上面的文本；文本含有所查找的内容时记录匹配 | 检查错误映射中适用于任何 SQLCODE 的记录 |
 | 用 `run` 时，第一个程序以 `GOBACK RETURNING` 或 `GIVING` 结束，而该项取到了这样的 NULL | 退出状态是该项之前的值，没有任何提示 | 运行在那里结束，消息为 "is used, but what is in it is not known"，状态为 3 | `SQLSTATE` 为 `22002` 时给该项赋值，或加上指示变量 |

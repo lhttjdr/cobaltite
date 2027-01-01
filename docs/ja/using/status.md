@@ -11,7 +11,7 @@
 - どのプログラムでも `STOP RUN GIVING`。
 - 最初に実行されるプログラムの `GOBACK GIVING` と、`EXITPROGRAM"GOBACK"` があるときのそのプログラムの `EXIT PROGRAM GIVING`。
 - 影響を受けないもの：ほかのプログラムから呼び出されたプログラムの `GOBACK GIVING` と `EXIT PROGRAM GIVING`、整数、どの大きさの `RETURN-CODE` も、`GIVING` のない文、それに [`cobaltite test`](../execution/mfunit.md) のテスト ケースが返すもの。テスト ランナーが呼び出すからです。
-- 内容の分からない項目は状態になりません。たとえば標識変数なしに NULL を受け取った後の項目です（[OpenESQL](input/openesql.md#null-without-an-indicator)、UNSAFE_NULL=YES の [Pro\*COBOL](input/sqlca.md#数値とテキストの結果が変わるプログラム)）。それを返すところで、メッセージとともに実行が終わり、状態は 3 です。
+- `run` とコンパイルしたプログラムでは、内容の分からない項目は状態になりません。たとえば標識変数なしに NULL を受け取った後の項目です（[OpenESQL](input/openesql.md#null-without-an-indicator)、UNSAFE_NULL=YES の [Pro\*COBOL](input/sqlca.md#数値とテキストの結果が変わるプログラム)）。それを返すところで、メッセージとともに実行が終わり、状態は 3 です。
 
 何も実行されません。`run`、`compile`、Java に翻訳したプログラムは、最初の文の前にメッセージを出します。実行が決して達しない `GOBACK GIVING` も同じで、最初に実行されるプログラムを止めます。`X(1:N)` のように計算で決まる長さだけは、その文に達したときに比べます。
 
