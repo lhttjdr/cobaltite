@@ -585,6 +585,25 @@ fn names_reserved_newly_in_9_in_the_positions_of_defined_names_rad_097_to_146() 
         assert!(checked.valid, "{label}: {:?}", checked.errors);
         assert!(warnings(&checked).iter().all(|w| !w.contains("JSON")), "{label}: {:?}", warnings(&checked));
     }
+    // [MF] SELF in ITERATOR-ID SELF is the word of that syntax, not a name which the program defines
+    // (GUID-A1AEE158; GUID-CCCCC604 of 12.0 draws it): strict mode does not report it (RAD-104).
+    for version in ["MF:VC-4.0", "MF:VC-9.0", "MF:VC-12.0"] {
+        let d = Dialect::from_name(version).unwrap();
+        let source = unit("IDENTIFICATION DIVISION.\nCLASS-ID. C1.\nITERATOR-ID SELF YIELDING R AS STRING.\nGOBACK.\nEND ITERATOR.\nEND CLASS C1.");
+        let r = parse_unstrict(&source, d);
+        assert!(r.valid, "{version}: {:?}", r.errors);
+        assert!(r.warnings.is_empty(), "{version}: {:?}", warnings(&r));
+        let checked = parse(&source, d);
+        assert!(checked.valid, "{version}: {:?}", checked.errors);
+        assert_eq!(warnings(&checked), [""; 0], "{version}");
+    }
+    // Before 4.0 strict mode reports ITERATOR-ID SELF as syntax of 4.0, not SELF as a reserved name.
+    let source = unit("IDENTIFICATION DIVISION.\nCLASS-ID. C1.\nITERATOR-ID SELF YIELDING R AS STRING.\nGOBACK.\nEND ITERATOR.\nEND CLASS C1.");
+    let checked = parse(&source, Dialect::from_name("MF:VC-3.0").unwrap());
+    let said = warnings(&checked);
+    assert!(checked.valid, "{:?}", checked.errors);
+    assert!(said.iter().any(|w| w.contains("SELF: ") && w.contains("does not have this iterator id paragraph, which came with Visual COBOL and Enterprise Developer 4.0.")), "{said:?}");
+    assert!(said.iter().all(|w| !w.contains("is a reserved word")), "{said:?}");
     // ACCESS, reserved in 9.0 but not among the eight: in each of the sixteen positions, no warning without strict,
     // the old strict text with --strict (RAD-146).
     let access_units: [(&str, &str); 16] = [
