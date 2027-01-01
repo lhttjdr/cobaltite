@@ -8,14 +8,14 @@ import { rank } from "../board";
 import { deliveriesOf } from "../home";
 import { routeTree } from "../routes";
 import { why } from "../ui";
-import { backlog, board, delivery, workflow } from "./fixture";
+import { backlog, board, delivery, head, workflow } from "./fixture";
 
 let answers: Record<string, unknown>;
 const asked = vi.fn();
 beforeEach(() => {
   asked.mockClear();
   localStorage.clear();
-  answers = { "/api/board": board, "/api/backlog": backlog, "/api/workflow": workflow, "/api/issues/B309": delivery };
+  answers = { "/api/board": board, "/api/backlog": backlog, "/api/workflow": workflow, "/api/issues/B309": delivery, "/api/chat/unread": { head, total: 0, mentions: 0, channels: [] } };
   globalThis.fetch = (async (path: string, init?: RequestInit) => {
     asked(init?.method ?? "GET");
     const a = answers[path.split("?")[0]!];
@@ -152,7 +152,7 @@ test("an unknown issue says so", async () => {
   expect((await screen.findByRole("alert")).textContent).toBe("没有 T9999。");
 });
 
-const MENU_LABELS = ["首页", "待办清单", "Sprint 看板", "时间线", "燃尽图", "燃起图", "新增与完成", "累积流量图", "退回分析", "停留过久", "估算准不准", "负荷与瓶颈", "关键路径", "工作分解", "成本", "测试机", "成员", "知识", "工作流"];
+const MENU_LABELS = ["首页", "聊天", "待办清单", "Sprint 看板", "时间线", "燃尽图", "燃起图", "新增与完成", "累积流量图", "退回分析", "停留过久", "估算准不准", "负荷与瓶颈", "关键路径", "工作分解", "成本", "测试机", "成员", "知识", "工作流"];
 const frameNode = () => document.querySelector(".frame")!;
 const menuNav = () => screen.getByRole("navigation", { name: "主菜单" });
 const menuLink = (label: string) => within(menuNav()).getByRole("link", { name: label });
@@ -168,7 +168,7 @@ test("the menu folds: the toggle sets folded, keeps the labels in the DOM, store
   fireEvent.click(button);
   expect(frameNode().className).toBe("frame folded");
   expect(localStorage.getItem("pm.menu")).toBe("folded");
-  expect(sideLabels()).toEqual(["Cobaltite", ...MENU_LABELS.slice(0, 4), "报表", ...MENU_LABELS.slice(4)]);
+  expect(sideLabels()).toEqual(["Cobaltite", ...MENU_LABELS.slice(0, 5), "报表", ...MENU_LABELS.slice(5)]);
   const folded = screen.getByRole("button", { name: "展开侧边栏" });
   expect(folded.getAttribute("title")).toBe("展开侧边栏");
   expect(folded.getAttribute("aria-expanded")).toBe("false");

@@ -429,6 +429,7 @@ mod tests {
         }
         write!(Category LinkKind Direction Source NoticeCode Need Head Notice Named Board Scope Column Card Flag WaitsFor Holder TaskRow);
         write!(Backlog Sprint BacklogList IssueRow Issue IssueLink Reference Text Task Event Transition Entry WorkflowAnswer StateRow ColumnRow WorkflowRow TransitionRow);
+        crate::chat::write_types(&mut all, &config);
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../web/src/api/types.ts");
         let before = std::fs::read_to_string(path).unwrap_or_default();
         if before != all {

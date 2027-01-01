@@ -324,10 +324,18 @@ pub(crate) fn cancel(
 pub(crate) fn clock(tx: &mut Tx<'_>, roles: &Roles) -> Result<Done> {
     let due = "SELECT i.id FROM item i JOIN sprint s ON s.item = i.id WHERE i.state IN ('active', 'planned') AND s.\"to\" <= ?1 ORDER BY i.id";
     let mut last = None;
+    let mut notices: Vec<crate::chat::Notice> = Vec::new();
     for row in tx.query(due, &[&tx.now])? {
-        let sprint = the_sprint(tx, text(&row, "id"))?;
+        let day = text(&row, "id").to_owned();
+        let sprint = the_sprint(tx, &day)?;
+        let reached = sprint["reached"] == json!(1);
         end(tx, roles, &sprint, "closed")?;
-        last = Some(text(&row, "id").to_owned());
+        let short = day.get(5..).unwrap_or(&day);
+        notices.push(crate::chat::Notice::new(
+            format!("sprint:{day}"),
+            format!("Sprint {short} 结束：{}", if reached { "达到目标" } else { "未达到目标" }),
+        ));
+        last = Some(day);
     }
     // By its day: one which was begun by hand, before that, begins none for the day before it.
     let today = day_of(tx, tx.now)?;
@@ -342,13 +350,28 @@ pub(crate) fn clock(tx: &mut Tx<'_>, roles: &Roles) -> Result<Done> {
         }
         if the_item(tx, &today)?["state"] == json!("planned") {
             begin(tx, &today)?;
+            let goal = the_sprint(tx, &today)?.get("goal").and_then(|v| v.as_str()).unwrap_or_default().to_owned();
+            let short = today.get(5..).unwrap_or(&today);
+            notices.push(crate::chat::Notice::new(
+                format!("sprint:{today}"),
+                if goal.is_empty() {
+                    format!("Sprint {short} 开始（还没有目标）")
+                } else {
+                    format!("Sprint {short} 开始，目标：{goal}")
+                },
+            ));
             last = Some(today);
         }
     }
     Ok(match last {
-        Some(day) => of_item(&day, None),
+        Some(day) => {
+            let mut done = of_item(&day, None);
+            done.notices = notices;
+            done
+        }
         None => Done {
             id: "clock".into(),
+            notices,
             ..Done::default()
         },
     })

@@ -69,6 +69,7 @@ impl Page {
             spool: folder.path().join("spool"),
             revision: "main".into(),
             pool: folder.path().join("pool"),
+            chat: folder.path().join("chat"),
         })
     }
 

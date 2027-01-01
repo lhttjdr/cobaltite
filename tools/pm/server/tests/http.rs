@@ -120,6 +120,7 @@ impl Client {
             spool: folder.path().join("spool"),
             revision: "main".into(),
             pool: folder.path().join("pool"),
+            chat: folder.path().join("chat"),
         };
         let service = Service::start(paths).unwrap();
         service.load(&server()).unwrap();

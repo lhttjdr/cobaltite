@@ -21,6 +21,9 @@ use std::collections::HashMap;
 /// While the files of the ledger rule nothing is written on the board, the goal of a sprint neither. (The PM can write that one:
 /// it is in no file.)
 pub(crate) fn is_of_the_files(tx: &Tx<'_>, who: &Actor, request: &Request) -> Result<()> {
+    if crate::chat::is_chat(request) {
+        return Ok(());
+    }
     let on_the_board = match request {
         Request::Move { .. }
         | Request::SetFlag { .. }

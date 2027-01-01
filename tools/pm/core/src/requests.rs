@@ -20,9 +20,29 @@ pub(crate) struct Done {
     pub more: Fields,
     /// A token: only in the first answer, never in the database.
     pub secret: Option<String>,
+    /// Notices of the change, written in the same transaction (16.4).
+    pub notices: Vec<crate::chat::Notice>,
 }
 
 pub(crate) fn apply(
+    tx: &mut Tx<'_>,
+    roles: &Roles,
+    user: &Fields,
+    who: &Actor,
+    request: &Request,
+) -> Result<Done> {
+    let before = crate::chat::notice_before(tx, request)?;
+    let mut done = apply_inner(tx, roles, user, who, request)?;
+    if tx.changed() {
+        crate::chat::notice_after(tx, roles, user, who, request, &before, &mut done)?;
+        for notice in &done.notices {
+            crate::chat::write_notice(tx, notice)?;
+        }
+    }
+    Ok(done)
+}
+
+fn apply_inner(
     tx: &mut Tx<'_>,
     roles: &Roles,
     user: &Fields,
@@ -102,7 +122,7 @@ pub(crate) fn apply(
                 ..Done::default()
             })
         }
-        Request::Hello { take_over } => work::hello(tx, who, *take_over),
+        Request::Hello { take_over, session } => work::hello(tx, who, *take_over, session.as_deref()),
         Request::LoadPeople { text, why } => people::load(tx, who, roles, text, why),
         Request::LoadEpics { text } => {
             crate::board::Epics::parse(text)?;
@@ -131,7 +151,7 @@ pub(crate) fn apply(
             until,
         } => work::set_state(tx, roles, who, item, *to, why.as_deref(), until.as_deref()),
         Request::SetMark { item, mark } => points::set_mark(tx, who, item, mark),
-        Request::SetFirst { item, words, told } => {
+        Request::SetFirst { item, words, told, .. } => {
             points::set_first(tx, item, words.as_deref(), told.as_deref())
         }
         Request::Clock {} if user["kind"] == json!("system") => sprint::clock(tx, roles),
@@ -144,6 +164,7 @@ pub(crate) fn apply(
             goal,
             told,
             version,
+            ..
         } => {
             change::is_as_read(tx, sprint, "goal", *version)?;
             sprint::set_goal(tx, user, sprint, goal, told.as_deref())
@@ -166,7 +187,7 @@ pub(crate) fn apply(
             change::is_as_read(tx, issue, "sprint", *version)?;
             change::unchoose(tx, who, sprint, issue, why.as_deref())
         }
-        Request::CancelSprint { sprint, why, told } => {
+        Request::CancelSprint { sprint, why, told, .. } => {
             sprint::cancel(tx, roles, sprint, why, told.as_deref())
         }
         Request::SetReached {
@@ -272,6 +293,16 @@ pub(crate) fn apply(
             tx.delete("link", key)?;
             Ok(of_item(item, None))
         }
+        Request::ChatMessage { post } => crate::chat::post(tx, who, post),
+        Request::ChatEdit { edit } => crate::chat::edit(tx, who, edit),
+        Request::ChatWithdraw { withdraw } => crate::chat::withdraw(tx, who, withdraw),
+        Request::ChatDecide { decide } => crate::chat::decide(tx, who, decide),
+        Request::ChatGive { give } => crate::chat::give(tx, who, give),
+        Request::ChatRead { read } => crate::chat::read_change(tx, &who.user, read),
+        Request::ChatSettings { settings } => crate::chat::settings(tx, settings),
+        Request::ChatMove { r#move } => crate::chat::move_msg(tx, who, r#move),
+        Request::ChatDelivery { delivery } => crate::chat::delivery_act(tx, who, delivery),
+        Request::ChatHook { hook } => crate::chat::take_hook(tx, who, hook),
     }
 }
 
@@ -659,6 +690,7 @@ pub(crate) fn entry(
 ) -> Result<Done> {
     the_item(tx, item)?;
     not_empty("text", text)?;
+    crate::chat::before_entry(tx, item)?;
     let number = tx.next_number("entry")?;
     tx.insert("entry", json!({ "number": number, "item": item, "at": tx.now, "user": who.user, "run": who.run, "kind": kind, "text": text }))?;
     Ok(Done {

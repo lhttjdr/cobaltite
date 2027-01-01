@@ -1,12 +1,14 @@
 import { ActionIcon, useComputedColorScheme, useMantineColorScheme } from "@mantine/core";
 import { Link, Outlet } from "@tanstack/react-router";
 import { useState } from "react";
+import { useChatUnread } from "./api/chat";
 import { SearchField } from "./search";
 
 const KEY = "pm.menu";
 
 const MENU = [
   { to: "/home", label: "首页", icon: "M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z", under: false },
+  { to: "/chat", label: "聊天", icon: "M4 4h16v12H8l-4 4z", under: false },
   { to: "/backlog", label: "待办清单", icon: "M4 6h16M4 12h16M4 18h10", under: false },
   { to: "/board", label: "Sprint 看板", icon: "M4 4h4v16H4zM10 4h4v11h-4zM16 4h4v7h-4z", under: false },
   { to: "/time", label: "时间线", icon: "M3 6h9M8 12h9M13 18h8", under: false },
@@ -47,6 +49,8 @@ function readFolded() {
 
 export function Frame() {
   const { setColorScheme } = useMantineColorScheme();
+  const unread = useChatUnread();
+  const unreadTotal = unread.data?.total ?? 0;
   const dark = useComputedColorScheme("light") === "dark";
   const [folded, setFolded] = useState(readFolded);
   const flip = () => {
@@ -74,10 +78,20 @@ export function Frame() {
         <nav id="main-menu" aria-label="主菜单">
           {MENU.map((m) =>
             "to" in m ? (
+              m.to === "/chat" ? (
+                <span key={m.to} className="menu-chat">
+                  <Link to={m.to} className={m.under ? "under" : undefined} activeProps={{ className: "on" }} title={folded ? m.label : undefined}>
+                    <Icon d={m.icon} />
+                    <span className="label">{m.label}</span>
+                  </Link>
+                  {unreadTotal > 0 && <span className="unread" aria-label={`${unreadTotal} 条未读`}>{unreadTotal}</span>}
+                </span>
+              ) : (
               <Link key={m.to} to={m.to} className={m.under ? "under" : undefined} activeProps={{ className: "on" }} title={folded ? m.label : undefined}>
                 <Icon d={m.icon} />
                 <span className="label">{m.label}</span>
               </Link>
+              )
             ) : (
               <span key={m.label} className="group" title={folded ? m.label : undefined}>
                 <Icon d={m.icon} />

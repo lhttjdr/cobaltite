@@ -242,6 +242,9 @@ pub enum Command {
         /// The words of the user who named the priority
         #[arg(long)]
         told: Option<String>,
+        /// The chat message or comment the words are quoted from (16.7)
+        #[arg(long)]
+        told_from: Option<String>,
     },
     /// The first is done after the second: they change the same files
     After { id: String, on: String },
@@ -320,8 +323,11 @@ pub enum Command {
         id: String,
         words: Option<String>,
         /// The words with which the user took it back
-        #[arg(long, conflicts_with = "words", required_unless_present = "words")]
+        #[arg(long, conflicts_with = "words")]
         told: Option<String>,
+        /// The chat message or comment the words are quoted from
+        #[arg(long)]
+        told_from: Option<String>,
     },
     /// An issue which is through was joined into `next`
     Joined { id: String, commit: String },
@@ -346,6 +352,93 @@ pub enum Command {
     /// Files of the service
     #[command(subcommand)]
     Template(Template),
+    /// The chat of the board (DESIGN.md 16.11): list, show, unread need no token
+    #[command(subcommand)]
+    Chat(Chat),
+}
+
+#[derive(Subcommand)]
+pub enum Chat {
+    /// Channels, grouped: direct, sprint, delivery, issues
+    List {
+        #[arg(long)]
+        all: bool,
+        #[arg(long)]
+        q: Option<String>,
+    },
+    /// A channel or a thread: key m77/e5120
+    Show {
+        what: String,
+        #[arg(long)]
+        thread: Option<String>,
+        #[arg(long)]
+        after: Option<String>,
+    },
+    /// unread N, mentions M, and one line a channel
+    Unread,
+    /// Post a message to a channel, or --to a member, pm or user
+    Send {
+        #[arg(num_args = 1..=2, required = true, value_name = "CHANNEL|TEXT")]
+        words: Vec<String>,
+        #[arg(long)]
+        to: Option<String>,
+        #[arg(long)]
+        thread: Option<String>,
+        #[arg(long = "option", value_name = "TEXT")]
+        options: Vec<String>,
+        #[arg(long)]
+        recommend: Option<String>,
+    },
+    /// A reply in the thread of a key
+    Reply { key: String, text: String },
+    /// Your unread messages: at most 8, or all with --all
+    Inbox {
+        #[arg(long)]
+        all: bool,
+    },
+    /// Marks your unread read: all, or up to the keys
+    Read { keys: Vec<String> },
+    /// Changes your own message
+    Edit {
+        key: String,
+        text: String,
+        #[arg(long)]
+        version: i64,
+    },
+    /// Withdraws your own message
+    Withdraw {
+        key: String,
+        #[arg(long)]
+        version: i64,
+    },
+    /// Gives a role or user mention, or an ask, to a member or the user
+    Give { key: String, to: String },
+    /// Places an unplaced SendMessage mirror
+    Move { key: String, channel: String },
+    /// 仅线程回复 and 慢速秒数 of a channel
+    Settings {
+        channel: String,
+        #[arg(long = "thread-only", value_name = "on|off|default")]
+        thread_only: Option<String>,
+        #[arg(long, value_name = "SECONDS|default")]
+        slow: Option<String>,
+    },
+    /// Deliveries waiting for delivery by hand
+    Outbox,
+    /// Claims the pending deliveries of a member
+    Claim { member: String },
+    /// Marks claimed deliveries sent: --how session, wake or manual
+    Sent {
+        keys: Vec<String>,
+        #[arg(long)]
+        how: Option<String>,
+    },
+    /// Marks claimed deliveries failed with a reason
+    Failed { key: String, why: String },
+    /// Puts failed deliveries back to pending
+    Retry { key: String },
+    /// Drops pending, claimed or failed deliveries with a reason
+    Drop { key: String, why: String },
 }
 
 #[derive(Subcommand)]
@@ -476,6 +569,9 @@ pub enum Sprint {
         goal: String,
         #[arg(long)]
         told: Option<String>,
+        /// The chat message or comment the words are quoted from
+        #[arg(long)]
+        told_from: Option<String>,
     },
     /// Chooses issues for it
     Choose {
@@ -506,6 +602,9 @@ pub enum Sprint {
         why: String,
         #[arg(long)]
         told: Option<String>,
+        /// The chat message or comment the words are quoted from
+        #[arg(long)]
+        told_from: Option<String>,
     },
     /// Goal, issues and figures
     Show { day: String },

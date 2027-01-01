@@ -63,7 +63,7 @@ impl Cut {
     }
 
     /// The first line of a text, cut to a length; the whole text when all is wanted.
-    fn text(&self, text: &str, most: usize) -> String {
+    pub(crate) fn text(&self, text: &str, most: usize) -> String {
         let mut lines = text.lines().map(str::trim).filter(|l| !l.is_empty());
         if self.all {
             return lines.collect::<Vec<_>>().join("\n      ");
@@ -1417,4 +1417,33 @@ mod tests {
             ["a", "… 2 more lines: x"]
         );
     }
+}
+
+/// The section 聊天 of `pm brief` (DESIGN.md 16.11): at most 8 messages, then pm chat inbox.
+pub fn brief_chat(b: &Value, clock: &Clock, cut: &Cut) -> Vec<String> {
+    let Some(chat) = b.get("chat") else { return Vec::new() };
+    let messages = chat["messages"].as_array().map(Vec::as_slice).unwrap_or_default();
+    if messages.is_empty() && chat["unread"].as_i64().unwrap_or(0) == 0 {
+        return Vec::new();
+    }
+    let mut lines = vec![format!("## 聊天 (unread {})", chat["unread"])];
+    for m in messages {
+        let author = &m["author"];
+        let role = author["role"]["label"].as_str().map(|r| format!("（{r}）")).unwrap_or_default();
+        lines.push(format!(
+            "  {} #{} {} {}{}: {}",
+            word(m, "key"),
+            word(m, "channel"),
+            clock.time(&m["at"]),
+            word(author, "name"),
+            role,
+            cut.text(word(m, "text"), 200)
+        ));
+    }
+    let count = chat["count"].as_i64().unwrap_or(messages.len() as i64);
+    if count > messages.len() as i64 {
+        lines.push(format!("  … and {} more: pm chat read", count - messages.len() as i64));
+    }
+    lines.push("  pm chat inbox".into());
+    lines
 }

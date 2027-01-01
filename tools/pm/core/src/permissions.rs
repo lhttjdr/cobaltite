@@ -208,7 +208,7 @@ pub(crate) fn needed(request: &Request) -> Option<Permission> {
         | Request::Log { .. }
         | Request::AddLink { .. }
         | Request::RemoveLink { .. } => Permission::Write,
-        Request::Comment { .. } => Permission::Comment,
+        Request::Comment { .. } | Request::ChatMessage { .. } => Permission::Comment,
         Request::SetMark { .. } => Permission::Mark,
         Request::SetFirst { .. } => Permission::First,
         Request::CancelSprint { .. } => Permission::CancelSprint,
@@ -216,6 +216,15 @@ pub(crate) fn needed(request: &Request) -> Option<Permission> {
         Request::Clock {} => return None,
         // `workflow.toml` says who may: looked at where the task is known.
         Request::Move { .. } | Request::SetFlag { .. } | Request::TakeFlag { .. } => return None,
+        Request::ChatEdit { .. }
+        | Request::ChatWithdraw { .. }
+        | Request::ChatDecide { .. }
+        | Request::ChatGive { .. }
+        | Request::ChatRead { .. }
+        | Request::ChatSettings { .. }
+        | Request::ChatMove { .. }
+        | Request::ChatDelivery { .. }
+        | Request::ChatHook { .. } => return None,
         Request::SetGoal { .. }
         | Request::SetReached { .. }
         | Request::StartSprint { .. }
@@ -288,31 +297,39 @@ pub(crate) fn check(tx: &Tx<'_>, roles: &Roles, user: &Fields, request: &Request
     {
         return Ok(());
     }
-    let Some(permission) = needed(request) else {
-        return Ok(());
-    };
-    match roles.scope(set, permission) {
-        None => Err(not_allowed(user, permission)),
-        Some(Scope::Own) => assigned(tx, user, item_of(request).unwrap_or_default()),
-        Some(Scope::Told) if !told(request) => Err(Refusal::new(
-            Code::NotAllowed,
-            format!(
-                "{} does this only as the user told: --told \"<words of the user>\".",
-                called(user)
-            ),
-        )),
-        Some(Scope::All | Scope::Ended | Scope::Told) => match request {
-            Request::Waive { rule, .. } if roles.not_waived(set, *rule) => Err(Refusal::new(
-                Code::NotAllowed,
-                format!(
-                    "{} exempts nobody from {}: only the human can.",
-                    called(user),
-                    rule.name()
-                ),
-            )),
-            _ => Ok(()),
-        },
+    if let Some(permission) = needed(request) {
+        match roles.scope(set, permission) {
+            None => return Err(not_allowed(user, permission)),
+            Some(Scope::Own) => assigned(tx, user, item_of(request).unwrap_or_default())?,
+            Some(Scope::Told) if !told(request) => {
+                return Err(Refusal::new(
+                    Code::NotAllowed,
+                    format!(
+                        "{} does this only as the user told: --told \"<words of the user>\".",
+                        called(user)
+                    ),
+                ))
+            }
+            Some(Scope::All | Scope::Ended | Scope::Told) => {
+                if let Request::Waive { rule, .. } = request {
+                    if roles.not_waived(set, *rule) {
+                        return Err(Refusal::new(
+                            Code::NotAllowed,
+                            format!(
+                                "{} exempts nobody from {}: only the human can.",
+                                called(user),
+                                rule.name()
+                            ),
+                        ));
+                    }
+                }
+            }
+        }
     }
+    if crate::chat::is_chat(request) {
+        crate::chat::may(tx, user, request)?;
+    }
+    Ok(())
 }
 
 /// Does the request have the words of the user?

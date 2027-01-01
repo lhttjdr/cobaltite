@@ -760,6 +760,18 @@ pub(crate) fn set_active(
         fields(json!({ "active": i64::from(active) })),
         why,
     )?;
+    if !active {
+        for d in tx.query(
+            "SELECT number FROM chat_delivery WHERE to_user = ?1 AND state IN ('pending', 'claimed')",
+            &[&id],
+        )? {
+            tx.update(
+                "chat_delivery",
+                json!({ "number": d["number"] }),
+                json!({ "state": "failed", "why": format!("{id} has left") }),
+            )?;
+        }
+    }
     new_text(tx.connection())?;
     let now = row["version"].as_i64().map(|v| v + 1);
     Ok(told(&id, why, now))

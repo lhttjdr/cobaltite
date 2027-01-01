@@ -6,7 +6,7 @@ mod args;
 mod client;
 mod show;
 
-use args::{Cli, Command, Delivery, Ground, Machine, Person, Run, Sprint, Task, Template};
+use args::{Chat, Cli, Command, Delivery, Ground, Machine, Person, Run, Sprint, Task, Template};
 use clap::Parser;
 use client::{Client, Failed, part};
 use serde_json::{Map, Value, json};
@@ -316,11 +316,29 @@ impl Pm {
     }
 
     fn run(&self, command: Command) -> Done {
+        let skip_unread = matches!(&command, Command::Chat(Chat::Read { .. }));
+        let result = self.run_inner(command);
+        if result.is_ok() && !skip_unread && !self.json && self.client.token.is_some() {
+            if let Ok(answer) = self.client.get("/api/chat/unread") {
+                let n = answer["total"].as_i64().unwrap_or(0);
+                if n > 0 {
+                    show::out(&format!("{n} new chat messages for you: pm chat read"));
+                }
+            }
+        }
+        result
+    }
+
+    fn run_inner(&self, command: Command) -> Done {
         match command {
             Command::Brief => {
                 let token = self.client.token.as_deref().unwrap_or_default();
                 let path = if self.all { "/api/brief?all=true" } else { "/api/brief" };
-                self.read(path, usize::MAX, &format!("-t {token} brief"), |b, clock, cut| show::brief(b, clock, token, cut)).map(drop)
+                self.read(path, usize::MAX, &format!("-t {token} brief"), |b, clock, cut| {
+                    let mut lines = show::brief(b, clock, token, cut);
+                    lines.extend(show::brief_chat(b, &clock, cut));
+                    lines
+                }).map(drop)
             },
             Command::Start => {
                 let task = self.my_task(None)?;
@@ -442,7 +460,7 @@ impl Pm {
                 let body = json!({ "title": title, "template": template, "short": short, "parent": parent, "brief": brief, "small": small });
                 self.post("/api/items", body, |a| format!("{} {title}", word(a, "id")))
             }
-            Command::Set { id, fields, version, why, told } => self.set(&id, &fields, version, why, told),
+            Command::Set { id, fields, version, why, told, told_from } => self.set(&id, &fields, version, why, told, told_from),
             Command::After { id, on } => self.post(&format!("/api/items/{}/depends", part(&id)), json!({ "on": on, "kind": "order" }), |_| format!("{id} after {on}")),
             Command::State { id, to, why, until } => {
                 self.post(&format!("/api/items/{}/state", part(&id)), json!({ "to": to, "why": why, "until": until }), |a| format!("{id} is {to}{}", tested_again(a)))
@@ -488,11 +506,14 @@ impl Pm {
                 let body = json!({ "c": c, "m": m, "r": r, "g": g, "u": u, "ground": ground });
                 self.post(&format!("/api/items/{}/marks", part(&id)), body, |a| format!("{id}: {} points", show::number(&a["points"])))
             }
-            Command::First { id, words, told } => {
+            Command::First { id, words, told, told_from } => {
+                if words.is_none() && told.is_none() && told_from.is_none() {
+                    return Err(End::Wrong("Give the words, --told \"…\", or --told-from <key>.".into()));
+                }
                 // Nothing is put into the mouth of the user: who takes it back says with which words.
                 let line = format!("{id} {}", if words.is_some() { "is first" } else { "is back in its order" });
                 let told = told.or_else(|| words.clone());
-                self.post(&format!("/api/items/{}/first", part(&id)), json!({ "words": words, "told": told }), |_| line)
+                self.post(&format!("/api/items/{}/first", part(&id)), json!({ "words": words, "told": told, "told_from": told_from }), |_| line)
             }
             Command::Joined { id, commit } => self.post(&format!("/api/items/{}/join", part(&id)), json!({ "commit": commit }), |_| format!("{id} is joined into next: {commit}")),
             Command::Person(person) => self.person(person),
@@ -503,7 +524,8 @@ impl Pm {
                 if who != "pm" {
                     return Err(End::Wrong("Only the PM registers itself: pm hello pm. Others get their token from the PM.".into()));
                 }
-                let answer = self.client.send("POST", "/api/hello", Some(json!({ "take_over": take_over })))?;
+                let session = std::env::var("CLAUDE_CODE_SESSION_ID").ok().filter(|s| !s.is_empty());
+                let answer = self.client.send("POST", "/api/hello", Some(json!({ "take_over": take_over, "session": session })))?;
                 let run = word(&answer, "run");
                 // The first answer was lost, and a token is given only once.
                 let Some(token) = answer["token"].as_str() else {
@@ -519,7 +541,252 @@ impl Pm {
                 Ok(())
             }
             Command::Template(Template::Load) => self.post("/api/templates/load", json!({}), |a| format!("from main: {}", strings(a, "loaded").join(", "))),
+            Command::Chat(chat) => self.chat(chat),
         }
+    }
+
+    fn chat(&self, chat: Chat) -> Done {
+        let key = |k: &str| -> String {
+            if let Some(r) = k.strip_prefix('#') { format!("m{r}") } else { k.to_owned() }
+        };
+        match chat {
+            Chat::List { all, q } => {
+                let path = question("/api/chat/channels", &[("q", q), ("all", all.then(|| "1".into()))]);
+                self.read(&path, 80, &format!("chat list{}", if all { " --all" } else { "" }), |a, clock, cut| {
+                    let mut lines = Vec::new();
+                    let group = |name: &str, items: &[Value], lines: &mut Vec<String>| {
+                        if items.is_empty() { return; }
+                        lines.push(name.to_owned());
+                        for ch in items {
+                            let last = ch["last"].as_str().unwrap_or_default();
+                            let _ = last;
+                            let excerpt = ch["last"]["text"].as_str().unwrap_or_default();
+                            let who = ch["last"]["author"]["name"].as_str().unwrap_or_default();
+                            lines.push(format!("  {}  {}  {}  unread {} @{}  {}{}", word(ch, "id"), word(ch, "title"), clock.time(&ch["last"]["at"]), ch["unread"], ch["mentions_unread"], if who.is_empty() { String::new() } else { format!("{who}: ") }, cut.text(excerpt, 60)));
+                        }
+                    };
+                    group("直接消息", a["direct"].as_array().map(Vec::as_slice).unwrap_or_default(), &mut lines);
+                    group("Sprint", a["sprint"].as_array().map(Vec::as_slice).unwrap_or_default(), &mut lines);
+                    group("交付", a["delivery"].as_array().map(Vec::as_slice).unwrap_or_default(), &mut lines);
+                    let issues = a["issues"].as_array().map(Vec::as_slice).unwrap_or_default();
+                    if !issues.is_empty() {
+                        lines.push("事项".into());
+                        for it in issues {
+                            let ch = &it["channel"];
+                            lines.push(format!("  {}  {}  unread {} @{}", word(ch, "id"), word(ch, "title"), ch["unread"], ch["mentions_unread"]));
+                            for t in it["tasks"].as_array().into_iter().flatten() {
+                                lines.push(format!("    {}  {}  unread {} @{}", word(t, "id"), word(t, "title"), t["unread"], t["mentions_unread"]));
+                            }
+                        }
+                    }
+                    if a["more"] == json!(true) { lines.push(cut.left_out("more issues")); }
+                    lines
+                }).map(drop)
+            }
+            Chat::Show { what, thread, after } => {
+                let is_key = what.starts_with('m') || what.starts_with('e');
+                let path = if let Some(t) = thread.or(if is_key { Some(what.clone()) } else { None }) {
+                    format!("/api/chat/messages/{}", part(&key(&t)))
+                } else {
+                    let mut asked: Vec<(&str, Option<String>)> = Vec::new();
+                    if let Some(a) = after {
+                        if let Some((k, n)) = break_key(&a) {
+                            if k == 'm' { asked.push(("after_chat", Some(n.to_string()))); }
+                            else { asked.push(("after_entry", Some(n.to_string()))); }
+                        }
+                    }
+                    question(&format!("/api/chat/channels/{}/messages", part(&what)), &asked)
+                };
+                let path = if path.starts_with("/api/chat/messages/") { path } else { format!("{path}&limit=40") };
+                self.read(&path, if self.all { usize::MAX } else { 40 }, &format!("chat show {what}"), |a, clock, cut| {
+                    let mut lines = Vec::new();
+                    if let Some(root) = a.get("root") {
+                        lines.extend(show_chat_message(root, &clock, cut));
+                        for r in a["replies"].as_array().into_iter().flatten() {
+                            lines.extend(show_chat_message(r, &clock, cut));
+                        }
+                    } else {
+                        for m in a["messages"].as_array().into_iter().flatten() {
+                            lines.extend(show_chat_message(m, &clock, cut));
+                        }
+                    }
+                    lines
+                }).map(drop)
+            }
+            Chat::Unread => {
+                self.read("/api/chat/unread", 40, "chat unread", |a, _clock, cut| {
+                    let mut lines = vec![format!("unread {}, mentions {}", a["total"], a["mentions"])];
+                    for ch in a["channels"].as_array().into_iter().flatten() {
+                        let u = ch["unread"].as_i64().unwrap_or(0);
+                        let m = ch["mentions_unread"].as_i64().unwrap_or(0);
+                        if u > 0 || m > 0 {
+                            lines.push(format!("{}  unread {} @{}", word(ch, "id"), u, m));
+                        }
+                    }
+                    let _ = cut;
+                    lines
+                }).map(drop)
+            }
+            Chat::Send { words, to, thread, options, recommend } => {
+                let (channel, text) = match (to.is_some() || thread.is_some(), words.len()) {
+                    (true, 1) => (None, words[0].clone()),
+                    (_, 2) => (Some(words[0].clone()), words[1].clone()),
+                    (false, 1) => (Some(words[0].clone()), String::new()),
+                    _ => return Err(End::Wrong("Give a channel and the text, or --to and the text.".into())),
+                };
+                if text.is_empty() { return Err(End::Wrong("Give the text of the message.".into())); }
+                let ask = if options.is_empty() && recommend.is_none() {
+                    Value::Null
+                } else {
+                    let mut m = Map::new();
+                    if !options.is_empty() { m.insert("options".into(), json!(options)); }
+                    if let Some(r) = recommend { m.insert("recommend".into(), json!(r)); }
+                    Value::Object(m)
+                };
+                let mut body = Map::new();
+                if let Some(c) = channel { body.insert("channel".into(), json!(c)); }
+                if let Some(t) = to { body.insert("to".into(), json!(t)); }
+                if let Some(th) = thread { body.insert("thread".into(), json!(key(&th))); }
+                body.insert("text".into(), json!(text));
+                if !ask.is_null() { body.insert("ask".into(), ask); }
+                self.chat_post("/api/chat/messages", Value::Object(body), |a| format!("{} #{}", word(a, "key"), word(a, "channel")))
+            }
+            Chat::Reply { key: k, text } => {
+                self.chat_post("/api/chat/messages", json!({ "thread": key(&k), "text": text }), |a| format!("{} #{}", word(a, "key"), word(a, "channel")))
+            }
+            Chat::Inbox { all } => {
+                let path = if all { "/api/chat/inbox?all=1" } else { "/api/chat/inbox" };
+                let answer = self.client.get(path)?;
+                if self.json {
+                    show::out(&answer.to_string());
+                    return Ok(());
+                }
+                let clock = self.clock()?;
+                let mut lines = Vec::new();
+                for m in answer["messages"].as_array().into_iter().flatten() {
+                    let author = &m["author"];
+                    let role = author["role"]["label"].as_str().map(|r| format!("（{r}）")).unwrap_or_default();
+                    let tag = match word(m, "kind") {
+                        "comment" => "评论 ", "log" => "日志 ", "report" => "报告 ",
+                        "sendmessage" => "私信 ", "decision" => "决定 ", "notice" => "通知 ", _ => "",
+                    };
+                    let text = if m["withdrawn"].is_null() { word(m, "text").to_owned() } else { format!("~{}~", word(m, "text")) };
+                    lines.push(format!("{} #{} {} {}{}: {tag}{text}", word(m, "key"), word(m, "channel"), clock.time(&m["at"]), word(author, "name"), role));
+                }
+                let shown = answer["messages"].as_array().map_or(0, Vec::len) as i64;
+                let count = answer["count"].as_i64().unwrap_or(0);
+                if count > shown {
+                    lines.push(format!("… and {} more: pm chat read", count - shown));
+                }
+                lines.iter().for_each(|l| show::out(l));
+                Ok(())
+            }
+            Chat::Read { keys } => {
+                let keys: Vec<String> = keys.iter().map(|k| key(k)).collect();
+                let body = if keys.is_empty() { json!({}) } else { json!({ "keys": keys }) };
+                let answer = self.client.send("POST", "/api/chat/read", Some(body))?;
+                if self.json {
+                    show::out(&answer.to_string());
+                } else {
+                    show::out(&format!("marked {}", answer["marked"].as_i64().unwrap_or(0)));
+                }
+                Ok(())
+            }
+            Chat::Edit { key: k, text, version } => {
+                let k = key(&k);
+                self.chat_post(&format!("/api/chat/messages/{}/edit", part(&k)), json!({ "text": text, "version": version }), |a| format!("{} is changed (version {})", word(a, "key"), a["version"]))
+            }
+            Chat::Withdraw { key: k, version } => {
+                let k = key(&k);
+                self.chat_post(&format!("/api/chat/messages/{}/withdraw", part(&k)), json!({ "version": version }), |a| format!("{} is withdrawn", word(a, "key")))
+            }
+            Chat::Give { key: k, to } => {
+                let k = key(&k);
+                self.chat_post(&format!("/api/chat/messages/{}/give", part(&k)), json!({ "to": to }), |a| format!("{}: {}", word(a, "key"), word(a, "to")))
+            }
+            Chat::Move { key: k, channel } => {
+                let k = key(&k);
+                self.chat_post(&format!("/api/chat/messages/{}/move", part(&k)), json!({ "channel": channel }), |a| format!("{} in #{}", word(a, "key"), word(a, "channel")))
+            }
+            Chat::Settings { channel, thread_only, slow } => {
+                let mut body = Map::new();
+                if let Some(v) = thread_only {
+                    match v.as_str() {
+                        "on" | "true" => { body.insert("thread_only".into(), json!(true)); }
+                        "off" | "false" => { body.insert("thread_only".into(), json!(false)); }
+                        "default" => { body.insert("thread_only".into(), Value::Null); }
+                        _ => return Err(End::Wrong("--thread-only is on, off or default.".into())),
+                    }
+                }
+                if let Some(v) = slow {
+                    if v == "default" { body.insert("slow_seconds".into(), Value::Null); }
+                    else {
+                        let n: i64 = v.parse().map_err(|_| End::Wrong("--slow is seconds or default.".into()))?;
+                        body.insert("slow_seconds".into(), json!(n));
+                    }
+                }
+                let answer = self.client.send("POST", &format!("/api/chat/channels/{}/settings", part(&channel)), Some(Value::Object(body)))?;
+                if self.json {
+                    show::out(&answer.to_string());
+                } else {
+                    show::out(&format!("#{}: 仅线程回复 {}, slow {}", word(&answer, "channel"), if answer["thread_only"] == json!(true) { "on" } else { "off" }, answer["slow_seconds"]));
+                }
+                Ok(())
+            }
+            Chat::Outbox => {
+                self.read("/api/chat/outbox", 40, "chat outbox", |a, clock, cut| {
+                    let mut lines = Vec::new();
+                    for g in a["groups"].as_array().into_iter().flatten() {
+                        let ready = if g["ready"] == json!(true) {
+                            "ready".to_owned()
+                        } else {
+                            format!("{} until {}", word(g, "why_not"), g["ready_at"].as_i64().map_or_else(String::new, |t| clock.time(&json!(t))))
+                        };
+                        lines.push(format!("{} ({}) {} {}  {}  oldest {}", word(&g["user"], "id"), word(&g["user"], "label"), g["agent"].as_str().unwrap_or("-"), if g["run_open"] == json!(true) { "run open" } else { "no run" }, ready, clock.time(&g["oldest"])));
+                        for m in g["messages"].as_array().into_iter().flatten() {
+                            lines.push(format!("  {} #{} {}: {}: {}", word(m, "key"), word(m, "channel"), word(m, "reason"), cut.text(&word(m, "text").to_owned(), 120), word(m, "key")));
+                        }
+                    }
+                    lines
+                }).map(drop)
+            }
+            Chat::Claim { member } => {
+                self.chat_post("/api/chat/deliveries/claim", json!({ "user": member }), |a| {
+                    format!("claimed {} for {}: {}", a["claimed"].as_array().map_or(0, Vec::len), word(a, "user"), strings(a, "claimed").join(", "))
+                })
+            }
+            Chat::Sent { keys, how } => {
+                let how = match how.as_deref() {
+                    Some("session") | Some("wake") | Some("manual") => how.unwrap(),
+                    Some(other) => return Err(End::Wrong(format!("--how is session, wake or manual, not {other}."))),
+                    None => return Err(End::Wrong("Give --how session, wake or manual.".into())),
+                };
+                let keys: Vec<String> = keys.iter().map(|k| key(k)).collect();
+                self.chat_post("/api/chat/deliveries/sent", json!({ "keys": keys, "how": how }), |a| format!("sent {}", a["changed"]))
+            }
+            Chat::Failed { key: k, why } => {
+                let k = key(&k);
+                self.chat_post("/api/chat/deliveries/failed", json!({ "keys": [k], "why": why }), |a| format!("failed {}", a["changed"]))
+            }
+            Chat::Retry { key: k } => {
+                let k = key(&k);
+                self.chat_post("/api/chat/deliveries/retry", json!({ "keys": [k] }), |a| format!("retry {}", a["changed"]))
+            }
+            Chat::Drop { key: k, why } => {
+                let k = key(&k);
+                self.chat_post("/api/chat/deliveries/drop", json!({ "keys": [k], "why": why }), |a| format!("dropped {}", a["changed"]))
+            }
+        }
+    }
+
+    fn chat_post(&self, path: &str, body: Value, line: impl FnOnce(&Value) -> String) -> Done {
+        let answer = self.client.send("POST", path, Some(body))?;
+        if self.json {
+            show::out(&answer.to_string());
+        } else {
+            show::out(&line(&answer));
+        }
+        Ok(())
     }
 
     fn would_submit(&self, task: &str, body: Value) -> Done {
@@ -643,6 +910,7 @@ impl Pm {
         version: Option<i64>,
         why: Option<String>,
         told: Option<String>,
+        told_from: Option<String>,
     ) -> Done {
         let mut fields = Map::new();
         let mut lists: Vec<(&str, Vec<String>)> = Vec::new();
@@ -686,7 +954,7 @@ impl Pm {
                 "version".into(),
                 version.map_or(item["version"].clone(), |v| json!(v)),
             );
-            let words = [("why", why), ("told", told)]
+            let words = [("why", why), ("told", told), ("told_from", told_from)]
                 .into_iter()
                 .filter_map(|(name, value)| Some((name.to_owned(), json!(value?))));
             fields.extend(words);
@@ -919,10 +1187,10 @@ impl Pm {
     fn sprint(&self, sprint: Sprint) -> Done {
         let path = |day: &str| format!("/api/sprints/{}", part(day));
         match sprint {
-            Sprint::Goal { day, goal, told } => self.change(
+            Sprint::Goal { day, goal, told, told_from } => self.change(
                 "PATCH",
                 &path(&day),
-                json!({ "goal": text(goal)?, "told": told }),
+                json!({ "goal": text(goal)?, "told": told, "told_from": told_from }),
                 |_| format!("{day}: the goal is written"),
             ),
             Sprint::Choose { day, issues, why } => issues.iter().try_for_each(|issue| {
@@ -959,9 +1227,9 @@ impl Pm {
                     },
                 )
             }
-            Sprint::Cancel { day, why, told } => self.post(
+            Sprint::Cancel { day, why, told, told_from } => self.post(
                 &format!("{}/cancel", path(&day)),
-                json!({ "why": why, "told": told }),
+                json!({ "why": why, "told": told, "told_from": told_from }),
                 |_| format!("{day} is cancelled, its issues are back in the backlog"),
             ),
             Sprint::Show { day } => self.show(&day),
@@ -1054,4 +1322,44 @@ fn first_line(answer: &Value, user: &str) -> String {
         Some(token) => format!("first line for its agent: {PATH} -t {token} brief"),
         None => format!("its token was given once; pm resume {user} --new gives another"),
     }
+}
+
+fn break_key(key: &str) -> Option<(char, i64)> {
+    let key = if let Some(r) = key.strip_prefix('#') { format!("m{r}") } else { key.to_owned() };
+    let mut chars = key.chars();
+    let k = chars.next()?;
+    if !matches!(k, 'm' | 'e') { return None; }
+    let n: i64 = chars.as_str().parse().ok()?;
+    Some((k, n))
+}
+
+fn show_chat_message(m: &Value, clock: &Clock, cut: &Cut) -> Vec<String> {
+    let key = word(m, "key");
+    let at = clock.time(&m["at"]);
+    let author = &m["author"];
+    let name = word(author, "name");
+    let role = author["role"]["label"].as_str().map(|r| format!("（{r}）")).unwrap_or_default();
+    let tag = match word(m, "kind") {
+        "comment" => "评论 ",
+        "log" => "日志 ",
+        "report" => "报告 ",
+        "sendmessage" => "私信 ",
+        "decision" => "决定 ",
+        "notice" => "通知 ",
+        _ => "",
+    };
+    let mut marks = Vec::new();
+    if !m["edited"].is_null() { marks.push("已编辑"); }
+    if !m["withdrawn"].is_null() { marks.push("已撤回"); }
+    if m["truncated"] == serde_json::json!(true) { marks.push("已截断（16000 字符）"); }
+    let replies = m["replies"]["count"].as_i64().unwrap_or(0);
+    let reply_part = if replies > 0 { format!("  [{replies} 条回复]") } else { String::new() };
+    let mark_part = if marks.is_empty() { String::new() } else { format!("  [{}]", marks.join(", ")) };
+    vec![format!(
+        "{key} {at} {name}{role}: {tag}{}{}{}{}",
+        if m["withdrawn"].is_null() { cut.text(&word(m, "text").to_owned(), 160) } else { format!("~{}~", word(m, "text")) },
+        if m["to_label"].is_null() { String::new() } else { format!(" → {}", word(m, "to_label")) },
+        mark_part,
+        reply_part
+    )]
 }

@@ -59,3 +59,5 @@ export const workflow: WorkflowAnswer = {
   states: STATES.map(([id, label], n) => ({ id, label, category: id, column: n + 1 })),
   types: [{ id: "delivery", label: "交付" }], roles: [{ id: "internal-designer", label: "设计师" }],
 };
+
+export const chatUnread = { head, total: 0, mentions: 0, channels: [] };

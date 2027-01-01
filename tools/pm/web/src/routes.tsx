@@ -2,6 +2,7 @@ import { createRootRoute, createRoute, createRouter, Link, redirect } from "@tan
 import { AgesPage } from "./ages";
 import { type BacklogFilter, BacklogPage } from "./backlog";
 import { type BoardFilter, BoardPage } from "./board";
+import { ChatPage } from "./chat";
 import { CostPage } from "./cost";
 import { BurnPage, BurnUpPage, DailyPage, FlowPage } from "./burn";
 import { EstimatesPage } from "./estimates";
@@ -53,6 +54,12 @@ const backlog = createRoute({
 const issue = createRoute({ getParentRoute: () => root, path: "/issue/$id", component: IssuePage });
 const task = createRoute({ getParentRoute: () => root, path: "/task/$id", component: TaskPage });
 const start = createRoute({ getParentRoute: () => root, path: "/home", component: HomePage });
+const chat = createRoute({
+  getParentRoute: () => root,
+  path: "/chat",
+  validateSearch: (s: Record<string, unknown>): { c?: string; t?: string } => ({ c: word(s.c), t: word(s.t) }),
+  component: ChatPage,
+});
 const time = createRoute({ getParentRoute: () => root, path: "/time", validateSearch: (s: Record<string, unknown>): { view?: string } => ({ view: word(s.view) }), component: TimePage });
 const cost = createRoute({ getParentRoute: () => root, path: "/cost", validateSearch: (s: Record<string, unknown>): { day?: string } => ({ day: word(s.day) }), component: CostPage });
 const pool = createRoute({ getParentRoute: () => root, path: "/pool", component: PoolPage });
@@ -87,7 +94,7 @@ const load = createRoute({ getParentRoute: () => root, path: "/load", component:
 const critical = createRoute({ getParentRoute: () => root, path: "/path", component: PathPage });
 const wbs = createRoute({ getParentRoute: () => root, path: "/wbs", component: WbsPage });
 
-export const routeTree = root.addChildren([home, board, backlog, issue, task, file, commit, start, time, burn, burnup, daily, flow, returned, ages, estimates, load, critical, wbs, cost, pool, people, member, role, pages, page, search, workflow]);
+export const routeTree = root.addChildren([home, chat, board, backlog, issue, task, file, commit, start, time, burn, burnup, daily, flow, returned, ages, estimates, load, critical, wbs, cost, pool, people, member, role, pages, page, search, workflow]);
 export const router = createRouter({ routeTree, scrollRestoration: true });
 
 declare module "@tanstack/react-router" {

@@ -71,6 +71,21 @@ impl Agents {
         })
     }
 
+    /// The spawnDepth of the newest meta.json of an agent; None: no meta or no value.
+    pub fn spawn_depth(&self, agent: &str) -> Option<i64> {
+        if agent.is_empty()
+            || !agent.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        {
+            return None;
+        }
+        let paths = self
+            .sessions()
+            .map(|s| s.join(format!("agent-{agent}.meta.json")));
+        let (_, path) = paths.filter_map(|p| Some((changed(&p)?, p))).max()?;
+        let meta: Value = serde_json::from_str(&fs::read_to_string(path).ok()?).ok()?;
+        meta.get("spawnDepth").and_then(Value::as_i64)
+    }
+
     /// Finds the agents of runs which have none yet: `(run, hash of its token, start)`. The token stands in the first
     /// message of the agent.
     pub fn link(&self, runs: &[(String, String, i64)]) -> Vec<(String, String)> {

@@ -316,6 +316,10 @@ impl<'a> Tx<'a> {
         self.outside.agents.find(agent).is_some_and(|a| a.finished)
     }
 
+    pub fn spawn_depth(&self, agent: &str) -> Option<i64> {
+        self.outside.agents.spawn_depth(agent)
+    }
+
     /// `14:50`, in the zone of the machine.
     pub fn clock(&self, at: i64) -> Result<String> {
         self.transaction

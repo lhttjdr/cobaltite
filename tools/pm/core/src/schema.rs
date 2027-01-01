@@ -5,11 +5,12 @@ use rusqlite::Connection;
 use std::path::Path;
 
 /// A new one adds tables and columns. A table can be made anew with more columns; none gets another name or goes: the history names them, and is played again from the start.
-const MIGRATIONS: [&str; 4] = [
+const MIGRATIONS: [&str; 5] = [
     include_str!("../migrations/0003.sql"),
     include_str!("../migrations/0004.sql"),
     include_str!("../migrations/0005.sql"),
     include_str!("../migrations/0006.sql"),
+    include_str!("../migrations/0007.sql"),
 ];
 /// The number of the first of them. The forms before it had steps in the place of tasks: such a database is not converted but filled
 /// anew (DESIGN.md, 11.4).
@@ -32,7 +33,7 @@ const fn table(
 }
 
 /// All tables but `change`, which is the history itself. A test compares this list with the database.
-pub const TABLES: [Table; 26] = [
+pub const TABLES: [Table; 33] = [
     table("role", &["name"], None),
     table("agent", &["name"], None),
     table("user", &["id"], None),
@@ -59,6 +60,13 @@ pub const TABLES: [Table; 26] = [
     table("import_key", &["source", "key"], None),
     table("machine_action", &["number"], None),
     table("flag", &["number"], Some("item")),
+    table("chat_channel", &["id"], None),
+    table("chat_message", &["number"], None),
+    table("chat_mention", &["number"], None),
+    table("chat_read", &["channel", "user"], None),
+    table("chat_thread_read", &["root", "user"], None),
+    table("chat_delivery", &["number"], None),
+    table("chat_edit", &["number"], None),
 ];
 
 pub(crate) fn find(name: &str) -> Result<&'static Table> {

@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 // Each test gets a fresh context, so localStorage has no pm.menu at its start.
-const LABELS = ["首页", "待办清单", "Sprint 看板", "时间线", "燃尽图", "燃起图", "新增与完成", "累积流量图", "退回分析", "停留过久", "估算准不准", "负荷与瓶颈", "关键路径", "工作分解", "成本", "测试机", "成员", "知识", "工作流"];
+const LABELS = ["首页", "聊天", "待办清单", "Sprint 看板", "时间线", "燃尽图", "燃起图", "新增与完成", "累积流量图", "退回分析", "停留过久", "估算准不准", "负荷与瓶颈", "关键路径", "工作分解", "成本", "测试机", "成员", "知识", "工作流"];
 
 const frame = (page: Page) => page.locator(".frame");
 const aside = (page: Page) => page.locator(".frame > aside");
@@ -27,7 +27,7 @@ async function labelBoxes(page: Page) {
 
 async function labelsClipped(page: Page) {
   const boxes = await labelBoxes(page);
-  expect(boxes).toHaveLength(21);
+  expect(boxes).toHaveLength(22);
   for (const b of boxes) {
     expect(b.w).toBe(1);
     expect(b.h).toBe(1);
@@ -39,7 +39,7 @@ async function labelsClipped(page: Page) {
 
 async function labelsShown(page: Page) {
   const boxes = await labelBoxes(page);
-  expect(boxes).toHaveLength(21);
+  expect(boxes).toHaveLength(22);
   for (const b of boxes) expect(b.w).toBeGreaterThan(1);
   for (const label of await page.locator(".frame > aside .label").all()) await expect(label).toBeVisible();
 }
@@ -52,7 +52,7 @@ test("the menu folds to a 56 px column: every icon visible, every label clipped 
   await expect(frame(page)).toHaveClass(/folded/);
   expect((await aside(page).boundingBox())?.width).toBe(56);
   const icons = nav(page).locator("svg.icon");
-  await expect(icons).toHaveCount(20);
+  await expect(icons).toHaveCount(21);
   for (const icon of await icons.all()) await expect(icon).toBeVisible();
   await labelsClipped(page);
   for (const label of LABELS) await expect(nav(page).getByRole("link", { name: label, exact: true })).toBeVisible();

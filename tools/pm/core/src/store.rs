@@ -65,6 +65,7 @@ impl Store {
             outside: Outside::default(),
         };
         store.set_up()?;
+        store.ensure_conductor()?;
         Ok(store)
     }
 
@@ -126,9 +127,12 @@ impl Store {
         let who = &the_member(&self.connection, who)?;
         let now = (self.clock)();
         let tx = Tx::begin(&mut self.connection, &self.outside, now)?;
-        let user = known(&tx, who, request)?;
-        permissions::check(&tx, &roles_of(&tx, request)?, &user, request)?;
-        checks::of(&tx, request, &self.places)
+        let mut request = request.clone();
+        let user = known(&tx, who, &request)?;
+        crate::chat::prepare(&tx, who, &mut request)?;
+        crate::chat::resolve_told(&tx, &mut request)?;
+        permissions::check(&tx, &roles_of(&tx, &request)?, &user, &request)?;
+        checks::of(&tx, &request, &self.places)
     }
 
     /// A connection which only reads, also while a change is under way.
@@ -169,14 +173,20 @@ impl Store {
             return serde_json::from_str(first["answer"].as_str().unwrap_or_default())
                 .map_err(internal);
         }
-        let user = known(&tx, who, request)?;
-        let roles = roles_of(&tx, request)?;
-        permissions::check(&tx, &roles, &user, request)?;
-        words::check(&tx, request)?;
-        crate::change::is_of_the_files(&tx, who, request)?;
-        crate::ledger::may_change(&tx, request)?;
-        let needed = checks::of(&tx, request, &self.places)?;
-        let done: Done = requests::apply(&mut tx, &roles, &user, who, request)?;
+        let mut request = request.clone();
+        let user = known(&tx, who, &request)?;
+        crate::chat::prepare(&tx, who, &mut request)?;
+        let told_key = crate::chat::resolve_told(&tx, &mut request)?;
+        let roles = roles_of(&tx, &request)?;
+        permissions::check(&tx, &roles, &user, &request)?;
+        words::check(&tx, &request)?;
+        crate::change::is_of_the_files(&tx, who, &request)?;
+        crate::ledger::may_change(&tx, &request)?;
+        let needed = checks::of(&tx, &request, &self.places)?;
+        let mut done: Done = requests::apply(&mut tx, &roles, &user, who, &request)?;
+        if let Some(k) = told_key {
+            done.more.insert("told_from".into(), json!(k));
+        }
         checks::hold(needed.as_ref(), proof)?;
         let change = tx.changed().then_some(tx.seq);
         let mut answer = Answer {
@@ -359,14 +369,26 @@ impl Store {
         let who = &the_member(&self.connection, who)?;
         let now = (self.clock)();
         let mut tx = Tx::begin(&mut self.connection, &self.outside, now)?;
-        let user = known(&tx, who, request)?;
-        let roles = roles_of(&tx, request)?;
-        permissions::check(&tx, &roles, &user, request)?;
-        words::check(&tx, request)?;
-        crate::change::is_of_the_files(&tx, who, request)?;
-        crate::ledger::may_change(&tx, request)?;
-        requests::apply(&mut tx, &roles, &user, who, request)?;
+        let mut request = request.clone();
+        let user = known(&tx, who, &request)?;
+        crate::chat::prepare(&tx, who, &mut request)?;
+        crate::chat::resolve_told(&tx, &mut request)?;
+        let roles = roles_of(&tx, &request)?;
+        permissions::check(&tx, &roles, &user, &request)?;
+        words::check(&tx, &request)?;
+        crate::change::is_of_the_files(&tx, who, &request)?;
+        crate::ledger::may_change(&tx, &request)?;
+        requests::apply(&mut tx, &roles, &user, who, &request)?;
         Ok(()) // the transaction is given up here
+    }
+
+    fn ensure_conductor(&mut self) -> Result<()> {
+        let now = (self.clock)();
+        let mut tx = Tx::begin(&mut self.connection, &self.outside, now)?;
+        if crate::chat::ensure_conductor(&mut tx)? {
+            tx.commit(fields(json!({ "user": "server", "verb": "conductor_user", "fingerprint": "", "answer": "{}" })))?;
+        }
+        Ok(())
     }
 
     /// The users which are there before anybody can ask: the human, and two for what no person does.

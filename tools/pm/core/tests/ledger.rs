@@ -779,6 +779,7 @@ fn while_the_files_rule_only_the_team_and_the_goals_are_changed_here() {
             sprint: "2027-01-02".into(),
             goal: "All ways the same".into(),
             told: None,
+            told_from: None,
             version: None,
         },
     );
@@ -1198,7 +1199,7 @@ const NOT_BACK: [(&str, &str); 12] = [
     ("mark.finding", "comes with slice 3"),
 ];
 /// Tables which do not come back, each with its reason.
-const NO_WORK: [(&str, &str); 6] = [
+const NO_WORK: [(&str, &str); 13] = [
     (
         "machine_action",
         "about the test machines, of which no file of the ledger tells",
@@ -1214,6 +1215,13 @@ const NO_WORK: [(&str, &str); 6] = [
         "change",
         "the history stays in the database and its backups; the files have the last state, and git what they were",
     ),
+    ("chat_channel", "the chat lives in the database only"),
+    ("chat_message", "the chat lives in the database only"),
+    ("chat_mention", "the chat lives in the database only"),
+    ("chat_read", "the chat lives in the database only"),
+    ("chat_thread_read", "the chat lives in the database only"),
+    ("chat_delivery", "the chat lives in the database only"),
+    ("chat_edit", "the chat lives in the database only"),
 ];
 
 /// The template as it is on `main` later.
@@ -1238,6 +1246,7 @@ fn work_of_every_kind(test: &mut Test) {
             item: first.clone(),
             words: Some(words("before all others")),
             told: None,
+            told_from: None,
         },
     );
     test.done("pm", claim(&first, "crates/y/{a,b}.rs"));
@@ -1306,6 +1315,7 @@ fn work_of_every_kind(test: &mut Test) {
             sprint: words("2027-01-01"),
             goal: words("All ways the same"),
             told: None,
+            told_from: None,
             version: None,
         },
     );
@@ -1604,6 +1614,7 @@ fn work_of_every_kind(test: &mut Test) {
             sprint: words("2027-01-02"),
             why: words("a holiday"),
             told: Some(words("no work")),
+            told_from: None,
         },
     );
     test.done(
@@ -1911,6 +1922,7 @@ fn files_which_were_changed_after_the_way_back_rule() {
             item: "T0101".into(),
             words: Some("before all others".into()),
             told: None,
+            told_from: None,
         },
     );
     test.done("pm", set("T0101", json!({ "version": test.item("T0101", &[])["version"], "estimate_low_h": 3, "priority": "high", "told": "high" })));

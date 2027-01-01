@@ -87,6 +87,7 @@ impl World {
             spool: folder.path().join("spool"),
             revision: "main".into(),
             pool: folder.path().join("pool"),
+            chat: folder.path().join("chat"),
             repository,
         })
         .unwrap();
@@ -254,7 +255,7 @@ fn split(line: &str) -> Vec<String> {
     words.iter().map(|w| w.replace("\\n", "\n")).collect()
 }
 
-const GROUPS: [&str; 6] = ["person", "run", "sprint", "delivery", "template", "machine"];
+const GROUPS: [&str; 7] = ["person", "run", "sprint", "delivery", "template", "machine", "chat"];
 
 /// Every command of the program, as its help names them: `start`, `person add`.
 fn all_commands(world: &World) -> BTreeSet<String> {
@@ -281,7 +282,7 @@ fn all_commands(world: &World) -> BTreeSet<String> {
 }
 
 /// Those which only read, and the one with which a session of the PM begins.
-const WITHOUT_TOKEN: [&str; 21] = [
+const WITHOUT_TOKEN: [&str; 24] = [
     "named",
     "page",
     "tests",
@@ -303,6 +304,9 @@ const WITHOUT_TOKEN: [&str; 21] = [
     "wake",
     "brief",
     "resume",
+    "chat list",
+    "chat show",
+    "chat unread",
 ];
 
 /// Times, tokens and folders are different each time.

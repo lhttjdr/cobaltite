@@ -99,7 +99,7 @@ export function useChoices(worked: Worked) {
 const step = (box: ComboboxStore, key: string) => (key === "ArrowDown" ? box.selectNextOption() : box.selectPreviousOption());
 
 /** A field in which @ opens the list of the members and roles. */
-export function MentionArea({ all, empty, value, onText, ...rest }: Omit<TextareaProps, "value"> & { all: Choice[]; empty: string | null; value: string; onText: (text: string) => void }) {
+export function MentionArea({ all, empty, value, onText, onKeyDown, ...rest }: Omit<TextareaProps, "value"> & { all: Choice[]; empty: string | null; value: string; onText: (text: string) => void }) {
   const box = useCombobox();
   const field = useRef<HTMLTextAreaElement>(null);
   const [at, setAt] = useState<{ from: number; query: string } | null>(null);
@@ -150,12 +150,15 @@ export function MentionArea({ all, empty, value, onText, ...rest }: Omit<Textare
           onBlur={() => setAt(null)}
           onKeyDown={(e) => {
             // While Chinese is typed, the keys are of the input method.
-            if (!open || e.nativeEvent.isComposing) return;
-            if (e.key === "ArrowDown" || e.key === "ArrowUp") step(box, e.key);
-            else if (e.key === "Enter" || e.key === "Tab") box.clickSelectedOption();
-            else if (e.key === "Escape") setAt(null);
-            else return;
-            e.preventDefault();
+            if (open && !e.nativeEvent.isComposing) {
+              if (e.key === "ArrowDown" || e.key === "ArrowUp") step(box, e.key);
+              else if (e.key === "Enter" || e.key === "Tab") box.clickSelectedOption();
+              else if (e.key === "Escape") setAt(null);
+              else { onKeyDown?.(e); return; }
+              e.preventDefault();
+              return;
+            }
+            onKeyDown?.(e);
           }}
         />
       </Combobox.Target>
