@@ -934,6 +934,41 @@ fn counts_of_tables_in_check_and_lint_p206_hrlhlhpdf40f() {
         ("1090, a part of the group", "IBM", program("01 G.\n 05 N PIC 9.\n 05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n 05 TAIL PIC XX.", "MOVE 4 TO N. MOVE '3' TO T(3). MOVE '2' TO G(1:1). DISPLAY TAIL."), none),
         // A write beside the bytes of the count changes no count (the row DFL-1089).
         ("1089, a write beside the count", "IBM", program("01 G.\n 05 N PIC 9.\n 05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n 05 TAIL PIC XX.", "MOVE 4 TO N. MOVE '3' TO T(3). MOVE 'q' TO G(2:1). DISPLAY TAIL."), &["T DAT001"]),
+        // Items which share storage by name make no pair: what is said of them is as without the count.
+        (
+            "1011, a group read by name",
+            "IBM",
+            program("01 N PIC 9.\n01 R.\n 05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n 05 H.\n  10 TAIL PIC 9.", "MOVE 4 TO N. ADD 1 TO TAIL. MOVE 2 TO N. DISPLAY H."),
+            &["H DAT003", "TAIL DAT003"],
+        ),
+        // A MOVE of all of an item writes it anew, also where it is the write whose value is followed.
+        (
+            "1096, a MOVE of all of the item in a loop",
+            "IBM",
+            program("01 M PIC 9 VALUE 3.\n01 N PIC 9.\n01 G.\n 05 T1 PIC X OCCURS 1 TO 5 DEPENDING ON M.\n 05 W PIC XX.\n 05 T2 PIC X OCCURS 1 TO 2 DEPENDING ON N.\n 05 R PIC XX.", "PERFORM 2 TIMES MOVE 1 TO N MOVE 'aa' TO W DISPLAY R END-PERFORM."),
+            &["W DAT001", "R DAT003"],
+        ),
+        // A count of another program is none here, also where items of this one stand at its place.
+        (
+            "1099, a count of the outer program",
+            "IBM",
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 F1 PIC 9.\n01 N PIC 9 GLOBAL.\nPROCEDURE DIVISION.\nCALL 'INNER'. STOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 Z1 PIC 9.\n01 Z2 PIC 9.\n01 Z3 PIC 9.\n01 G2.\n 05 T2 PIC X OCCURS 2 TO 5 DEPENDING ON N.\n 05 TAIL2 PIC XX.\nPROCEDURE DIVISION.\nMOVE '3' TO T2(3). MOVE 2 TO Z1. MOVE 2 TO Z2. MOVE 2 TO Z3. DISPLAY Z1 Z2 Z3. DISPLAY TAIL2. STOP RUN.\nEND PROGRAM INNER.\nEND PROGRAM T.\n".to_string(),
+            &["T2 DAT001", "TAIL2 DAT003"],
+        ),
+        // The room of an element which literals tell is that of its subscripts, not of every element: A of the first one stays.
+        (
+            "1087, the first element",
+            "IBM",
+            program("01 M PIC 9.\n01 G.\n 05 E OCCURS 2.\n  10 A PIC X.\n  10 C PIC X OCCURS 1 TO 3 DEPENDING ON M.", "MOVE 3 TO M. MOVE 'x' TO C(2 1). MOVE 1 TO M. DISPLAY A(1)."),
+            &["C DAT001", "A DAT003"],
+        ),
+        // A part by a reference modifier has only its own bytes.
+        (
+            "1088, a part of a group with a table",
+            "IBM",
+            program("01 M PIC 9.\n01 G.\n 05 G1.\n  10 C PIC X OCCURS 1 TO 3 DEPENDING ON M.\n 05 B PIC X.", "MOVE 3 TO M. MOVE 'x' TO G1(1:1). MOVE 1 TO M. DISPLAY B."),
+            &["G1 DAT001", "B DAT003"],
+        ),
         ("1100 and 1008", "IBM", program(numbers, "MOVE 4 TO N. MOVE 3 TO T(3). SUBTRACT 2 FROM N TAIL."), &["TAIL DAT001"]),
     ];
     let mut wrong = Vec::new();

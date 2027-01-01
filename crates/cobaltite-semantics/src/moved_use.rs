@@ -43,13 +43,13 @@ impl<'a> MovedUses<'a> {
     /// The pairs of the items of one program for which `is_own` holds.
     pub(crate) fn new(p: &'a Program, id: ProgramId, moved: &HashMap<ItemId, Moved>, is_own: &dyn Fn(ItemId) -> bool, ways: &Ways) -> MovedUses<'a> {
         let mut out = MovedUses::default();
+        // A count of another program is an item of that one: this program's flow does not show its changes.
+        let counts_here = |m: &Moved| m.counts.iter().filter(|c| c.0 == id).map(|c| c.1).collect::<Vec<_>>();
         // The counts of the items which move, which this program changes, and at which steps.
         let mut changes: HashMap<ItemId, Vec<StepId>> = HashMap::new();
         for (_, m) in moved.iter().filter(|(&item, _)| is_own(item)) {
-            for &(owner, count) in &m.counts {
-                if owner == id {
-                    changes.entry(count).or_insert_with(|| change_steps(p, id, count));
-                }
+            for count in counts_here(m) {
+                changes.entry(count).or_insert_with(|| change_steps(p, id, count));
             }
         }
         changes.retain(|_, steps| !steps.is_empty());
@@ -60,19 +60,17 @@ impl<'a> MovedUses<'a> {
         // The bit of each changed count in the records which it moves something of.
         let mut records: HashMap<ItemId, Vec<ItemId>> = HashMap::new();
         for (&item, m) in moved.iter().filter(|(&item, _)| is_own(item)) {
-            for &(owner, count) in &m.counts {
-                if owner == id && changes.contains_key(&count) {
-                    let counts = records.entry(root(item)).or_default();
-                    if !counts.contains(&count) {
-                        counts.push(count);
-                    }
+            for count in counts_here(m).into_iter().filter(|c| changes.contains_key(c)) {
+                let counts = records.entry(root(item)).or_default();
+                if !counts.contains(&count) {
+                    counts.push(count);
                 }
             }
         }
         let spans = spans(p);
         let mut uses: HashMap<ItemId, Vec<&Use>> = HashMap::new();
         for u in &p.uses {
-            if u.program == id && u.step.is_some() && !u.implicit && p.items[u.item].level != 66 && is_own(u.item) {
+            if u.program == id && u.step.is_some() && !u.implicit && is_own(u.item) {
                 uses.entry(root(u.item)).or_default().push(u);
             }
         }
@@ -94,7 +92,7 @@ impl<'a> MovedUses<'a> {
                 let (room, changed) = match moved.get(&of.item) {
                     Some(m) => {
                         let room = element(p, of.item, at).map_or(m.room, |(from, to)| (from.max(m.room.0), to.min(m.room.1)));
-                        (room, m.counts.iter().filter(|c| c.0 == id).fold(0, |mask, c| mask | bit(c.1)))
+                        (room, counts_here(m).into_iter().fold(0, |mask, c| mask | bit(c)))
                     }
                     None => (at.unwrap_or(ANYWHERE), 0),
                 };
@@ -162,7 +160,8 @@ fn reached<'s, 'a>(
     let mut seen: HashSet<(StepId, u64)> = HashSet::new();
     let mut todo: Vec<(StepId, u64)> = next(from).into_iter().map(|s| (s, changed(from))).collect();
     while let Some((step, before)) = todo.pop() {
-        if !seen.insert((step, before)) || step != from && ends(step, before) {
+        // Also the statement of the write again: a MOVE of all of the item writes it anew.
+        if !seen.insert((step, before)) || ends(step, before) {
             continue;
         }
         let mask = before | changed(step);
@@ -293,7 +292,7 @@ fn whole(p: &Program, u: &Use) -> bool {
 /// all of `of` is before the tables of it which are counted from outside and whose end the MOVE does not reach.
 fn covers(p: &Program, moved: &HashMap<ItemId, Moved>, spans: &[(usize, usize)], by: ItemId, of: ItemId) -> bool {
     let is_in = std::iter::successors(Some(of), |&i| p.items[i].parent).any(|i| i == by);
-    is_in && p.items[of].level != 66 && moved.get(&by).is_none_or(|m| m.counted.iter().all(|&t| spans[of].1 <= spans[t].0))
+    is_in && moved.get(&by).is_none_or(|m| m.counted.iter().all(|&t| spans[of].1 <= spans[t].0))
 }
 
 /// Where each item of a program is in a walk of its records from the top: `(first, end)`, so that the items inside
