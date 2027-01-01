@@ -109,6 +109,25 @@ fn with_large_stack(f: impl FnOnce() + Send + 'static) {
     std::thread::Builder::new().stack_size(64 << 20).spawn(f).unwrap().join().unwrap();
 }
 
+/// PROGID-COMMENT (HRCDRHCDIR94) makes the header behind the program name a comment, also of a program behind another one, whose own text
+/// stays the same.
+#[test]
+fn a_directive_which_makes_a_header_a_comment_hrcdrhcdir94() {
+    with_large_stack(|| {
+        let grammars = Arc::new(cobaltite_grammars::build_grammars().0);
+        let dialect = cobaltite_parser::Dialect::from_name("MF");
+        let parser = CobolParser::with_grammars(ParserConfig { keep_tokens: true, dialect, ..ParserConfig::default() }, grammars).unwrap();
+        let program = |first: &str| format!("{first}\n       PROGRAM-ID. X.\n       END PROGRAM X.\n       PROGRAM-ID. A. PROCEDURE DIVISION.\n           DISPLAY 'RAN'.\n       END PROGRAM A.\n");
+        let mut kept = KeptParse::default();
+        for (first, is_header) in [("      * NONE", true), ("      $SET PROGID-COMMENT", false), ("      * NONE", true)] {
+            let text = program(first);
+            let again = parser.parse_again(None, &text, &mut kept);
+            assert_eq!(difference(&dump(&again), &dump(&parser.parse_text(None, &text))), "the length", "{first}");
+            assert_eq!(again.to_xml(false).contains("<procedureDivision>"), is_header, "{first}");
+        }
+    });
+}
+
 #[test]
 fn changes_to_small_programs() {
     with_large_stack(|| {

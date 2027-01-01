@@ -20,6 +20,7 @@
 pub mod base;
 pub mod decimal_comma;
 pub mod dialects;
+pub mod headers;
 pub mod long_words;
 pub mod notes;
 pub mod open_esql;

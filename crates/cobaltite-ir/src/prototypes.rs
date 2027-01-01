@@ -36,7 +36,7 @@ pub(crate) fn errors(p: &sem::Program) -> Vec<Error> {
     for (node, why) in &p.refused {
         fail(position(node), why.clone());
     }
-    for n in sem::not_understood(&p.node).iter().filter(|n| !crate::sql::is_only_text(n)) {
+    for n in sem::not_understood(&p.node).iter().filter(|n| !crate::sql::is_only_text(n) && !n.is_told_by_itself()) {
         let at = n.tokens.first().map(|t| {
             let p = t.start();
             Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line, copied_at: None }

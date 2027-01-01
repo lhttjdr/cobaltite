@@ -186,7 +186,7 @@ fn write_settings(out: &mut Out, before: Option<&Settings>, after: &Settings) {
         flag_cd zero_length_false rounds_after_floating rounds_with_floating_receiver call_names_cut
         comma_in_subscripts comma_in_xml comma_in_json return_code_comp5 no_mf given_mf_level folds_call_names folds_to_lower names_before_folding
         clears_after_write acu mf_dialect displays_on_crt de_edit_ignores_picture host_num_move host_num_compare spaces_zero constants_in_normal_order binary_literals_are_boolean current_date synchronizes_groups perform_depth
-        sticky_perform area_check keeps_links keeps_all_links identifier_length ignores_cancel maps_names executable_has_program_id executable_files
+        sticky_perform area_check keeps_links keeps_all_links identifier_length ignores_cancel maps_names executable_has_program_id program_id_comment executable_files
         byte_mode_move length_from_catalog record_words synchronizes_up_to native_floats converts_file_status hostfd indd outdd links_untold display_sign mainframe_words traces ignores_exec source_encoding
         runtime_encoding source_unknown tab_stop report_line rm sign_before_rm shown_before_dialect sequential_lines
         sequential_advancing names_printer_files printer_file print_extension exit_program_goes_back restricts_go_to

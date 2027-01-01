@@ -811,6 +811,7 @@ Micro Focus の文のない `ELSE` または `WHEN OTHER` は、`END-IF`、`END-
 
 - ファイルの最初のプログラムに見出し部または `PROGRAM-ID` がないもの：名前はファイル名です（HRLHLHPDFX01）。`CASE` では大文字と小文字もファイル名のとおりです（HRCDRHCDIR1R）。2 番目以降のプログラムでは拒否します。
 - 手続き部のないプログラム。何もしません（HRLHLHPDF601）。文だけで手続き部の見出しがないプログラムはまだ実行できず、拒否します。プログラムやクラスの見出しより前にある部は、名前のないそのようなプログラムになるので、実行を始めるソースでは拒否し、ほかのソースでは警告し、`PROGRAM-ID` を取り込むときは同じく拒否します（HRLHLHPDF101、[何も実行しないソース](../../using/source-units.md)）。
+- 固定形式と可変形式で、プログラム名の後ろの同じ行、または次の行の B 領域にある見出し（HRLHLHCPRO01U984 から U986）。すべての方言で同じです。`PROGID-COMMENT` があれば注記です（HRCDRHCDIR94）。`AUTHOR` などの注記項の中の見出しは知らせます。その後ろの A 領域にあるほかのテキストは拒否します（HRLHLHPDFX01）。ただし `OSVS` と `DOSVS` では拒否しません（[ガイド](../../using/source-units.md#a-header-behind-the-program-name-or-in-a-comment)）。
 - 見出し部より前、または `PROGRAM-ID` の直前にあり、テキストがない `COPY`：その後のプログラムは 1 つのプログラムになり、`PROGRAM-ID` を名前とするか、それがないときはファイル名を名前とし、`check` と `lint` はコピーブックを読まなかったことだけを報告します（HHCLCHCALL17）。原型（`IS EXTERNAL`、`IS PROTOTYPE`）や、ほかの部の後にある `PROGRAM-ID` では従来の結果のままです。
 - `FUNCTION` を付けない組込み関数。`REPOSITORY` 段落に `INTRINSIC` 付きでその関数があるか、`FUNCTION ALL INTRINSIC` がある場合です（HRLHLHPDF206）。Net Express 3.1 と Server Express 2.0 から使えます。プログラムの自分の名前が、設定した版の関数と同じなら拒否します。
 - `CURSOR IS` と `CRT STATUS IS` の修飾した名前（HRLHLHPDF205）。

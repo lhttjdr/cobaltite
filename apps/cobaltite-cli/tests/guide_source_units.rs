@@ -66,12 +66,56 @@ fn the_example_and_its_remedy() {
     }
 }
 
+/// "A header behind the program name or in a comment" (HRLHLHCPRO01U984, HRLHLHPDFX01, HRLHLHPDFX02, HRLHLHPDF307): the header which runs, the one in a
+/// comment with its warning, and each of the three kinds of programs which are refused, with its message and its remedy, in each way. What
+/// else the part says is in `program_headers_cases.txt`.
+#[test]
+fn a_header_behind_the_name_and_the_three_kinds_which_are_refused_hrlhlhpdfx01() {
+    let blocks = same(|page| page.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect());
+    let [runs, lost, warning, kinds @ ..] = &blocks[7..] else { panic!("{blocks:?}") };
+    assert_eq!(kinds.len(), 9);
+    let f = Folder::new("headers");
+    // A warning names the file by its whole path.
+    let here = format!("{}/", f.0.canonicalize().unwrap().display());
+    // What each way tells and what the program shows.
+    let ways = |source: &str, expected: (Option<i32>, &str), told: &str| {
+        let (status, out, err) = f.command(&["run", "--dialect", "MF", "SHOW.cbl"], source);
+        let err = err.replace(&here, "");
+        assert!((status, &*out) == expected && err.starts_with(told) && err.is_empty() == told.is_empty(), "{source}{status:?} {out} {err}");
+        let (status, _, err) = f.command(&["java", "--dialect", "MF", "-o", "out", "SHOW.cbl"], source);
+        let err = err.replace(&here, "");
+        assert!(status == expected.0 && err.starts_with(told), "java: {source}{status:?} {err}");
+        if let Ok(options) = native::options() {
+            let options: Vec<&str> = options.iter().map(|o| &**o).collect();
+            let (status, _, err) = f.command(&[&["compile", "--dialect", "MF", "-o", "show", "SHOW.cbl"], &options[..]].concat(), source);
+            let err = err.replace(&here, "");
+            assert!(status == expected.0 && err.starts_with(told), "compile: {source}{status:?} {err}");
+            assert!(status != Some(0) || Command::new(f.0.join("show")).output().unwrap().stdout == expected.1.as_bytes(), "{source}");
+        }
+    };
+    ways(runs, (Some(0), "shown\n"), "");
+    ways(lost, (Some(0), ""), warning);
+    for kind in kinds.chunks(3) {
+        let [refused, message, remedy] = kind else { unreachable!() };
+        ways(refused, (Some(1), ""), message.trim_end());
+        ways(remedy, (Some(0), "shown\n"), "");
+    }
+    // The header runs with every dialect; what else each does is in the cases.
+    for dialect in ["IBM", "GC", "ISO:1985", "RM", "HITACHI"] {
+        let (status, out, err) = f.command(&["run", "--dialect", dialect, "SHOW.cbl"], runs);
+        assert_eq!((status, &*out), (Some(0), "shown\n"), "{dialect}: {err}");
+    }
+    // PROGID-COMMENT keeps the comment of the second kind.
+    let (status, out, err) = f.command(&["run", "--dialect", "MF", "--directives", "PROGID-COMMENT", "SHOW.cbl"], &kinds[3]);
+    assert_eq!((status, &*out, &*err), (Some(0), "shown\n", ""));
+}
+
 /// The copybook of the guide which is a part of an entry: its folder is right with --preprocess, and as a project; without it the program
 /// has the warning which the page quotes; the program runs. The mistake it names is told in the program (HRLHLHCOMP02).
 #[test]
 fn the_copybook_of_the_guide_which_is_a_part_hrlhlhcomp02() {
     let blocks = same(|page| page.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect());
-    let [_, _, _, _, copybook, program, command] = &blocks[..] else { panic!("{blocks:?}") };
+    let [_, _, _, _, copybook, program, command, ..] = &blocks[..] else { panic!("{blocks:?}") };
     let quoted = same(|page| page.lines().filter(|l| l.contains("was not read")).map(|l| l.split('`').find(|t| t.contains("was not read")).unwrap().to_string()).collect());
     let [without] = &quoted[..] else { panic!("{quoted:?}") };
     assert!(PAGES.iter().all(|p| p.contains("`check.syntax.copybook-part`") && p.contains("`MVOE 2 TO A.`")));

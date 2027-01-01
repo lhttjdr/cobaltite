@@ -4131,12 +4131,12 @@ set = "first-line"
 
 [[PROGID-COMMENT.form]]
 plain = true
-nothing = true
+setting = { "program_id_comment" = true }
 
 [[PROGID-COMMENT.form]]
 no = true
 plain = true
-nothing = true
+setting = { "program_id_comment" = false }
 
 [PROGID-INT-NAME]
 has = false

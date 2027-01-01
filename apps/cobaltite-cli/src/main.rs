@@ -1940,6 +1940,12 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
             }
         }
     }
+    // Nor text which was not read, behind a comment-entry.
+    if !matches!(show, Show::Problems | Show::Lint) {
+        for (certainty, id, node, text) in semantic::issues(&model).filter(|(_, id, _, _)| *id == ids::SYNTAX_TEXT_BEHIND_COMMENT) {
+            found.errors.push_str(&format!("{}\n", semantic::issue_line(&semantic::place(file, node), certainty, id, text)));
+        }
+    }
     // Storage rules which are not known to hold at the version of the dialect: told once a file (T0415).
     if let Some(why) = read.storage.as_deref().filter(|_| matches!(show, Show::Problems)) {
         let text = cobaltite_rules::storage_unchecked(why);

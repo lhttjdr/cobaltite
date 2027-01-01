@@ -584,7 +584,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
 - 下标中索引名的 `+` 或 `-` 之后的数据名，78 级常量不算（HRLHLHCLANU045F002）。
 - 在 `FLAG"VSC2"` 加 `VSC2"3"` 或 `"4"`（默认）时，对非相对、非索引、非行顺序文件的 `WRITE` 中的 `NOT INVALID KEY` 和 `END-WRITE`，只有格式 3 才有它们（HRLHLHPDFC33IMG；格式 4 对所有方言都有）。
 - 省略头部的过程部（HRLHLHPDF602IMG）在其前一个词处报告；它只在程序的其他部分之后才被识别，一直到程序末尾，并且在固定格式和可变格式中只从 A 区的词（段名、节名或 `DECLARATIVES`）开始；因此只有语句（如副本文件中）不构成程序，前面的部无法接受的内容也不会被当作过程部来尝试。
-- 程序名之后的注释项，如 `PROGRAM-ID. P. THIS IS A COMMENT.`（HRLHLHPDFX05IMG；指令 `PROGID-COMMENT`，HRCDRHCDIR94），在其第一个词处报告；它从 B 区开始，第一个词不是 `IS`、`AS` 或属性词，在自由格式中到行尾结束，或者到开始另一个段或部的词之前（自由格式没有 A 区），其他格式中到下一个 A 区的词之前结束（Net Express 3.1，lrpdfx），因此其后 A 区的 `REPLACE OFF.` 仍是语句。
+- 程序名之后的注释项，如 `PROGRAM-ID. P. THIS IS A COMMENT.`（HRLHLHPDFX05IMG；指令 `PROGID-COMMENT`，HRCDRHCDIR94），在其第一个词处报告；它从 B 区开始，第一个词不是 `IS`、`AS` 或属性词，在自由格式中到行尾结束，或者到开始另一个段或部的词之前（自由格式没有 A 区），其他格式中到下一个 A 区的词之前结束（Net Express 3.1，lrpdfx），因此其后 A 区的 `REPLACE OFF.` 仍是语句。没有 `PROGID-COMMENT` 时，那里的头不是注释（[什么都不执行的源程序](../../using/source-units.md#a-header-behind-the-program-name-or-in-a-comment)）；它写在 B 区时，自己会被报告，因为“可以从 B 区开始”带有图标 `ISO2002` 和 `MF`（HRLHLHCPRO01U984）。
 - 功能名为 `C01` 到 `C12`（HRLHLHPDF205）。
 - 作为下标的算术表达式（如 `T(I * 2)`）会被报告：使用这些 `FLAG` 时无法定义函数（`REPOSITORY` 段落、原型和定义都会被报告），所以名字后面跟括号而没有 `FUNCTION` 的就是表（HRLHLHCLANU045F004）。
 - `NUMVAL-F`、`TEST-NUMVAL`、`TEST-NUMVAL-C` 和 `TEST-NUMVAL-F` 与 `ABS` 一样会被报告：它们的语法图没有框，但页面开头有 `ISO2002`、`ENT` 和 `MF` 图标（Visual COBOL 和 Enterprise Developer 6.0 至 11.0 的 GUID-5166B535、BDDC067E、3BEA678D、65449310）。

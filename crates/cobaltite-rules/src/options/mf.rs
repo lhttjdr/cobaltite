@@ -809,6 +809,7 @@ pub(crate) fn setting_effect(fields: &[(&'static str, SettingValue)], s: &Settin
         ("length_from_catalog", SettingValue::Bool(b)) => Some(Effect::LengthFromCatalog(b)),
         ("maps_names", SettingValue::Bool(b)) => Some(Effect::MapNames(b)),
         ("executable_has_program_id", SettingValue::Bool(b)) => Some(Effect::ExecutableHasProgramId(b)),
+        ("program_id_comment", SettingValue::Bool(b)) => Some(Effect::ProgramIdComment(b)),
         ("mf_alone", SettingValue::Bool(true)) => Some(Effect::MfAlone),
         ("ms", SettingValue::Bool(b)) => Some(Effect::Ms(b)),
         ("n_is_dbcs", SettingValue::Bool(b)) => Some(Effect::DbcsForN(b)),
@@ -866,7 +867,7 @@ pub(crate) fn knows_setting(key: &str) -> bool {
             | "detects_locks" | "display_at" | "display_sign" | "displays_on_crt" | "exit_program_goes_back" | "external_indexes" | "fast_init"
             | "file_share" | "file_type" | "flag" | "flag_as" | "flag_cd" | "flag_std" | "folds_call_names"
             | "host_num_compare" | "host_num_move" | "hostfd" | "indd" | "outdd" | "ignores_cancel" | "ignores_exec" | "init_by_type" | "init_pointers_given"
-            | "initial_one" | "iso_switches" | "length_from_catalog" | "maps_names" | "executable_has_program_id" | "mf_alone" | "ms" | "n_is_dbcs"
+            | "initial_one" | "iso_switches" | "length_from_catalog" | "maps_names" | "executable_has_program_id" | "program_id_comment" | "mf_alone" | "ms" | "n_is_dbcs"
             | "names_printer_files" | "native_ebcdic" | "native_floats" | "next_sentence_continues" | "no_mf" | "old_blank_line"
             | "open_esql" | "osvs" | "part_checks" | "perform_depth" | "preserves_case" | "print_extension" | "record_words" | "restricts_go_to" | "retries_locks"
             | "return_code_comp5" | "rm" | "rm_file_errors" | "rounds_after_floating" | "runtime_encoding"

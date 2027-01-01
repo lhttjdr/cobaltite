@@ -47,6 +47,7 @@ use cobaltite_cobol::sources::{Characters, CompilerDirectives, DebuggingPlace, D
 use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::names::Names;
+use cobaltite_core::parse::Comments;
 use cobaltite_core::trees::Tree;
 pub use cobaltite_rules::directives::Directives;
 use cobaltite_rules::releases;
@@ -738,6 +739,11 @@ pub fn copies_in_comment_entries(dialect: Option<Dialect>) -> bool {
     dialect.is_some_and(|d| !d.has_no_copy_in_comment_entries())
 }
 
+/// What the comments of the Identification Division are in `source` ([`Dialect::comments`]); without a dialect no page tells it.
+pub fn comments_of(dialect: Option<Dialect>, source: &[Data]) -> Comments {
+    dialect.map(|d| d.comments(source)).unwrap_or_default()
+}
+
 /// Whose rules about the operands of COPY REPLACING and REPLACE count, see [`Dialect::operand_rules`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OperandRules {
@@ -966,6 +972,29 @@ impl Dialect {
             "ISO" => self.version == Some("1985"),
             _ => false,
         }
+    }
+
+    /// What the comments of the Identification Division are, with the directives in the source (design/program-structure.md, "A header
+    /// behind the program name"). The text behind the program name is a comment of its own with PROGID-COMMENT (HRCDRHCDIR94,
+    /// HRLHLHPDFX02). The comment-entry of AUTHOR and its like is restricted to area B, so a line in area A ends it: Micro Focus
+    /// (HRLHLHPDFX01), but not with OSVS (its part with that icon, HRLHLHCLANU919), nor with DOSVS, which is as OSVS but for what
+    /// HRLHLHDDVS01 lists; IBM (Enterprise COBOL 6.4 Language Reference, p. 117; ILE COBOL 7.5, PDF p. 98); the standard of 1985
+    /// (X3.23-1985, IV-42 and IV-43); cobc 3.2 (measured); RM/COBOL (12 Language Reference, PDF p. 69); ACUCOBOL-GT (8.1.3 Reference
+    /// Manual, PDF p. 23); NonStop (COBOL Manual for TNS/E and TNS/X, PDF p. 97). No page read tells it for Hitachi and Fujitsu, and
+    /// the standards from 2002 on have no comment-entries, so there nothing which is taken is refused.
+    pub fn comments(&self, source: &[Data]) -> Comments {
+        let directives = source.iter().filter_map(|d| match d {
+            Data::Tree(t) => as_directive(t),
+            _ => None,
+        });
+        let set = self.with_directives(directives).word_directives;
+        let in_area_a = match self.name {
+            "MF" => set.osvs || set.dosvs,
+            "IBM" | "ILE" | "GC" | "RM" | "ACU" | "TANDEM" => false,
+            "ISO" => self.version != Some("1985"),
+            _ => true,
+        };
+        Comments { behind_program_name: self.name == "MF" && set.progid_comment, in_area_a }
     }
 
     /// Whether one COPY of those which are in each other can have REPLACING, and the text which it or REPLACE makes has no COPY and
@@ -2232,7 +2261,8 @@ impl Dialect {
             (word, say)
         });
         let syntax = this.objections(uses).into_iter().map(|u| {
-            let word = all_words.starting_with(&u.first);
+            // It takes nothing, and is about the word behind it.
+            let word = if u.mark.rule.ends_with(OUTSIDE_AREA_A) { all_words.behind(&u.first) } else { all_words.starting_with(&u.first) };
             let text = this.explain(&u.mark, word.text());
             (word, text)
         });
@@ -3034,6 +3064,13 @@ impl Words {
         words
     }
 
+    /// The word behind this token of the source.
+    fn behind(&self, token: &TokenRef) -> TokenRef {
+        let is_word = |t: &&TokenRef| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT) && t.text().chars().next().is_some_and(char::is_alphabetic);
+        let next = self.places.get(&token.range_id()).and_then(|&at| self.tokens[at + 1..].iter().find(is_word));
+        self.starting_with(next.unwrap_or(token))
+    }
+
     /// The word which starts with this token of the source, as one token. The
     /// token itself if it is something else.
     pub fn starting_with(&self, first: &TokenRef) -> TokenRef {
@@ -3348,11 +3385,17 @@ impl std::fmt::Display for WordDirectives {
     }
 }
 
+/// The end of the name of a rule for what begins outside area A.
+const OUTSIDE_AREA_A: &str = "OutsideAreaA";
+
 /// The name of a rule as words: `unlockStatement` is "unlock statement", and
-/// `screenPhraseWithoutWith` "screen phrase without WITH", the word of COBOL.
+/// `screenPhraseWithoutWith` "screen phrase without WITH", the word of COBOL, and `headerOutsideAreaA` "header outside area A".
 fn words(rule: &str) -> String {
     if let Some(phrase) = rule.strip_suffix("WithoutWith") {
         return format!("{} without WITH", words(phrase));
+    }
+    if let Some(what) = rule.strip_suffix(OUTSIDE_AREA_A) {
+        return format!("{} outside area A", words(what));
     }
     let mut out = String::new();
     let mut before = None;

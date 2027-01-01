@@ -592,6 +592,11 @@ impl NotUnderstood {
         cobaltite_core::placeholders::unfilled(&self.tokens).map_or_else(String::new, |p| format!("; {}", cobaltite_core::placeholders::advice(&p)))
     }
 
+    /// Whether it is told by itself why it is refused, as the issue `check.syntax.text-behind-comment`.
+    pub fn is_told_by_itself(&self) -> bool {
+        self.within.is_node_named("textBehindComment")
+    }
+
     pub fn word_count(&self) -> usize {
         self.tokens.iter().filter(|t| is_text(t)).count()
     }

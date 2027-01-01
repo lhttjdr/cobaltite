@@ -70,7 +70,8 @@ impl Places {
         let word = t.text().to_uppercase();
         self.comment_entry = match self.comment_entry {
             CommentEntry::Named if word == "." => CommentEntry::Inside,
-            _ if first && !self.after_identification && WITH_COMMENT_ENTRY.contains(&word.as_str()) => CommentEntry::Named,
+            // Its header can stand behind the program name too: `PROGRAM-ID. A. AUTHOR. ME.`
+            _ if (first || self.last.0 == ".") && !self.after_identification && WITH_COMMENT_ENTRY.contains(&word.as_str()) => CommentEntry::Named,
             _ => CommentEntry::No,
         };
         if word == "." && self.ending == Ending::Named {

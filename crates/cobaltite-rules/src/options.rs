@@ -2674,6 +2674,8 @@ mod tests {
         // Done here: OLDNEXTSENTENCE (HRCDRHCDIR4Q), ALPHASTART (HRCDRHCDIR15), OLDBLANKLINE (HRCDRHCDIR4O); what they
         // do is in the tests of cobaltite-interp.
         assert!(set("OLDNEXTSENTENCE").next_sentence_continues && !set("OLDNEXTSENTENCE NOOLDNEXTSENTENCE").next_sentence_continues);
+        // PROGID-COMMENT (HRCDRHCDIR94): the text behind the program name is a comment of its own.
+        assert!(!plain.program_id_comment && set("PROGID-COMMENT").program_id_comment && !set("PROGID-COMMENT NOPROGID-COMMENT").program_id_comment);
         // PROGID-INT-NAME (HRCDRHCDIR9H): the executable file has the name in PROGRAM-ID, not that of the source.
         assert!(!plain.executable_has_program_id && set("PROGID-INT-NAME").executable_has_program_id && !set("NOPROGID-INT-NAME").executable_has_program_id);
         // GNT, INT and OBJ (HRCDRHCDIR3R): the name of the executable file, each with its own directive.

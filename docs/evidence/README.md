@@ -3067,6 +3067,30 @@ Result: text for Micro Focus without OSVS and DOSVS, IBM, ILE COBOL, ISO 1985, F
 - **EXEC SQL INCLUDE in a comment-entry**: the Pro\*COBOL guides 8.0.5, 10.2, 19 and 26 and the SQL Reference of Db2 12 do not have the word "comment-entry".
 - The web was not searched.
 
+<a id="end-of-a-comment-entry"></a>
+
+## The end of a comment-entry, and a header behind the program name
+
+Question: does a line in area A end the comment-entry of `AUTHOR.` and its like, and what is a header behind the program name?
+
+Result: the line ends it, but not with OSVS or DOSVS of Micro Focus; for Hitachi and Fujitsu it is not told. A header behind the program name is a header, as it may begin in area B. The pages are in the table of [design/program-structure.md](../../design/program-structure.md#where-a-comment-entry-ends).
+
+- **Not told by a page**: where the comment behind the program name ends with PROGID-COMMENT. HRCDRHCDIR94 and HRLHLHPDFX02 do not say it; the rule here, the next word in area A, is that of `lrpdfx` (Net Express 3.1). None of the 2,594 pages of Micro Focus with a PROGRAM-ID in an example has a comment or a header of fixed format behind the name.
+- **Hitachi**: 3021-3-602-50, PDF pages 806 to 808, has these paragraphs with `-Compati85,IDParag`, and no word on areas. **BS2000** (HRLHLHDSNI01U915, U916), and MS, DG and RM as directives of Micro Focus: no page has the areas of a comment-entry.
+- **HRLHLHCLANU919** has the icon OSVS on "or encountering any character in area A", HRLHLHPDFX01 and the glossary (HRLHLHGLOS01 of VC 11.0, `lrglos` of Net Express 3.0) have MF there. The page of the paragraphs counts.
+- **GnuCOBOL**, measured with cobc 3.2:
+
+| Program | cobc 3.2 |
+| --- | --- |
+| `PROGRAM-ID. A. PROCEDURE DIVISION.`, and other headers there or in area B of the next line | runs; `-std=cobol85` refuses it |
+| `PROGRAM-ID. A. THIS IS A COMMENT.`; `DATA DIVISION. SEE THE BOOK.`, `WORKING-STORAGE SECTION. SEE THE BOOK.` or `SPECIAL-NAMES. NONE.` there | refused |
+| `PROGRAM-ID. A. DATA DIVISION. LINKAGE SECTION.` with an item which is no parameter | compiles, and ends without a word: a program to be called |
+| `AUTHOR. ME.`, and text in area A of the next line, also in column 11 | refused, with each of the 12 dialects of `-std` |
+| `-free`: `AUTHOR. ME.`, and text on the next line; `AUTHOR.` alone, and text on the next line | refused |
+| `AUTHOR. ME.`, `>>SOURCE FORMAT IS FREE`, and `PROCEDURE DIVISION.` in column 16; text there | runs; refused |
+
+- The web was not searched, as the browser did not start.
+
 <a id="hitachi-end-of-replace"></a>
 ## Hitachi: where a REPLACE ends
 

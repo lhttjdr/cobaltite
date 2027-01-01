@@ -1,10 +1,10 @@
 # 何も実行しないソース
 
-Micro Focus のプログラムが状態 0 で終わって何も表示せず、今は拒否されるとき、または `check` がプログラムがないと言うときに、何をするかを示します。記述項の一部だけの copybook の調べ方も示します。
+Micro Focus のプログラムが状態 0 で終わって何も表示せず、今は拒否されるとき、または `check` がプログラムがないと言うときに、何をするかを示します。見出しがプログラム名の後ろや注記の中にあるときに何をするかと、記述項の一部だけの copybook の調べ方も示します。
 
 関連：[CALL が見つけるプログラム](program-names.md) · [JSON 出力](json.md) · [グラフの出力](../ai/graph-export/units.md) · [文書の目次](../README.md#文書の目次)
 
-**新しく拒否されるのは、プログラムの前のテキストだけです。つまり、実行を始めるプログラムやクラスの見出しより前にある部、またはその一部です。** Micro Focus では以前、それが独立したプログラムとして実行されて何もせず、後ろのプログラムは始まりませんでした。**ほかのソースの結果は以前と同じです。ただし、ファイルの名前の `CALL` はそのようなテキストを見つけなくなりました。一部には新しい警告が出ます。** 記述項の一部だけの copybook は、エラーではなくなりました。
+**新しく拒否されるのは、プログラムの前のテキスト、つまり実行を始めるプログラムやクラスの見出しより前にある部またはその一部と、プログラム名の後ろや `AUTHOR.` などの後ろにテキストがある[三種類のプログラム](#three-kinds-of-programs-which-are-refused)です。** Micro Focus では以前、プログラムの前のテキストが独立したプログラムとして実行されて何もせず、後ろのプログラムは始まりませんでした。**ほかのソースの結果は以前と同じです。ただし、ファイルの名前の `CALL` はそのようなテキストを見つけなくなりました。一部には新しい警告が出ます。** 記述項の一部だけの copybook は、エラーではなくなりました。
 
 | ソースにあるもの | 方言 | 以前の結果 | 今の結果 | すること |
 | --- | --- | --- | --- | --- |
@@ -16,12 +16,16 @@ Micro Focus のプログラムが状態 0 で終わって何も表示せず、�
 | `END PROGRAM` のないプログラム `SHOW` が、環境部の節や段落、`FILE SECTION`、`SCREEN SECTION` のどれかで終わり、すぐ後ろに次のプログラムの `PROGRAM-ID` があるもの | Micro Focus | 拒否されたが、メッセージは原因を示さなかった。`FILE SECTION` と `SCREEN SECTION` では `check` は何も言わなかった | 拒否される。メッセージが原因を示す | その `PROGRAM-ID` の前に `END PROGRAM SHOW.` を書く |
 | そのほかの、手続き部も `END PROGRAM` もないプログラム `SHOW` と、その後ろの別のプログラム | Micro Focus | 状態 0 で、何も実行しない | 同じで、警告が出る：`SHOW has neither a PROCEDURE DIVISION nor END PROGRAM before …, so it does nothing` | 何もしないプログラムなら `END PROGRAM SHOW.` を書く。そうでなければその `PROCEDURE DIVISION` を書く |
 | 手続き部がないのに別のプログラムを含むプログラム `SHOW` | Micro Focus | 状態 0 で、何も実行しない | 同じで、警告が出る：`SHOW has no PROCEDURE DIVISION, so it does nothing, and … in it is not executed` | 内側のプログラムの前に `PROCEDURE DIVISION` を書く |
+| 固定形式か可変形式で、プログラム名の後ろの同じ行、または次の行の 12 桁目以降にある見出し：`PROGRAM-ID. SHOW. PROCEDURE DIVISION.` | すべて | 見出しは注記だった。Micro Focus では状態 0 で、何も実行しない。ほかの方言は拒否した：`SHOW has no PROCEDURE DIVISION`。そこにある `LOCAL-STORAGE SECTION` や `LINKAGE SECTION` の項目は WORKING-STORAGE SECTION のものになった | 見出しは有効で、プログラムは実行される | 直すものはない：[プログラム名の後ろの見出し](#a-header-behind-the-program-name-or-in-a-comment) |
+| 注記の中の見出し：`AUTHOR. ME. PROCEDURE DIVISION.`、または見出しなしでプログラム名の後ろにある文 | すべて | Micro Focus では状態 0 で、何も実行せず、何も知らせなかった。ほかの方言は拒否した：`SHOW has no PROCEDURE DIVISION` | 同じで、メッセージが場所を示す。Micro Focus では警告 | [見出しを独立した行に書く](#a-header-behind-the-program-name-or-in-a-comment) |
+| 前の行が `AUTHOR. ME.` で、8 から 11 桁目に、その部の見出しなしで節、またはレベル 01 か 77 の項目があるもの | すべて | 注記だった：`X is not defined` | 有効で、プログラムは実行される | 直すものはない |
+| プログラム名の後ろの、見出しの形をした注記。`AUTHOR. ME.` の後ろの 8 から 11 桁目で始まり、見出しでない行。プログラム名の後ろの `LINKAGE SECTION` で、項目がパラメーターでないもの | すべて。二つ目は Micro Focus の `OSVS` と `DOSVS`、Hitachi、Fujitsu を除く | 実行された | 状態 1 で拒否される | [拒否される三種類のプログラム](#three-kinds-of-programs-which-are-refused) |
 | 環境部またはデータ部だけのソース、またはそれに自分の `END PROGRAM` があるもの | Micro Focus | 状態 0 で、何も実行しない | 同じで、警告が出る：`a program without PROGRAM-ID and PROCEDURE DIVISION, which does nothing (HRLHLHPDF601)` | copybook なら直すものはない。そうでなければ `PROGRAM-ID` と `PROCEDURE DIVISION` を書く |
 | 最後の `END PROGRAM` の後ろの文、または `PROGRAM-ID` のない別のプログラムのテキスト | すべて | `run` は拒否し、`check` と `lint` は何も言わなかった | `check`、`lint`、`analyze` も知らせる | プログラムに `PROGRAM-ID` を書くか、テキストを消す |
 | プログラムがない：空のファイル、注記だけ、データ記述項だけ | すべて | `run` は拒否し、`check`、`lint`、`analyze` は何も言わなかった | `check`、`lint`、`analyze` が警告する：`there is no program; if this is a copybook, …`。状態は 0 のまま | copybook なら直すものはない。copybook の拡張子（`.cpy`）を付けるか、そのフォルダーを `-I` か `[copybooks]` の `paths` で指定すれば、何も出ない。`.cob` という名前の `EXEC SQL INCLUDE` のメンバーも同じ |
 | 記述項や文の一部だけの copybook（`PIC X(20).` など）を、単独で、またはフォルダーごと調べる場合 | すべて | `check` と `lint` は拒否した：`Could not parse NAMEPIC.cpy`、状態 1 | 何も出ず、状態は 0。`--json` では `info` になる | [プログラムを copybook と一緒に調べる](#a-copybook-which-is-a-part-of-an-entry) |
 
-最初の行のソースを実行するスクリプトは、以前は状態 0 を、今は 1 を受け取ります。プログラムの前にテキストがあるソースを `check` や `lint` で調べるスクリプトも同じです。ほかのソースにそのようなテキストがあると、以前は何もしなかった `CALL` で実行が止まることがあります。記述項の一部だけの copybook があるフォルダーでは、ほかに誤りがなければ、`check`、`lint`、`format`、`unknown`、`detect` の状態は以前の 1 から 0 に変わります。[理解できない記述項のテキスト](#a-copybook-which-is-a-part-of-an-entry)があるソースでは、`check` と `lint` の状態は以前の 0 から 1 に変わります。そのほかに状態が変わるものはありません。
+最初の行のソースを実行するスクリプトは、以前は状態 0 を、今は 1 を受け取ります。プログラムの前にテキストがあるソースを `check` や `lint` で調べるスクリプトも同じです。ほかのソースにそのようなテキストがあると、以前は何もしなかった `CALL` で実行が止まることがあります。記述項の一部だけの copybook があるフォルダーでは、ほかに誤りがなければ、`check`、`lint`、`format`、`unknown`、`detect` の状態は以前の 1 から 0 に変わります。[理解できない記述項のテキスト](#a-copybook-which-is-a-part-of-an-entry)があるソースでは、`check` と `lint` の状態は以前の 0 から 1 に変わります。上に挙げた三種類のプログラムの状態は、以前の 0 から 1 に変わります。そのほかに状態が変わるものはありません。
 
 <a id="text-before-the-program"></a>
 ## プログラムの前のテキスト
@@ -101,6 +105,124 @@ cobaltite check --dialect MF --preprocess src
 - **copybook のフォルダーにあって、見出しが一つもない Micro Focus のプログラム**は、copybook とみなされます。文だけのファイルや、`WORKING-STORAGE SECTION` で始まるファイルです。その誤りは以前は状態 1 で示されましたが、今は情報だけで、状態は 0 です。最初の部の見出し `PROCEDURE DIVISION.` か `DATA DIVISION.`、または `PROGRAM-ID` を書くか、copybook のフォルダーに置かないでください。そうすれば、またエラーになります。
 - **`run`、`compile`、`java`、`check --for` は**、ソースとして渡されたそのような copybook を以前と同じく拒否します。`layout`、`flow`、`uses`、`parse`、`query`、`dialects` も同じで、`batch` は失敗に数えます。
 - **`format`、`unknown`、`detect`** はその copybook の名前を示し、状態 0 で終わります（以前は 1）。`format` はそのままにして、整形しなかったファイルに数えます。`unknown` は別に数え、`detect` は `Failed` ではなく `Parts` の行に示します。言語サーバーとデスクトップアプリケーションは、このメッセージをエラーではなく情報として示します。
+
+<a id="a-header-behind-the-program-name-or-in-a-comment"></a>
+## プログラム名の後ろ、または注記の中の見出し
+
+**プログラム名のすぐ後ろにある見出しは、その部、節、段落を始めます。同じ行でも次の行でもよく、次の行では 12 桁目から始まってもかまいません。** 自由形式でも同じです。`SHOW.cbl` は `shown` を表示します：
+
+```cobol
+       PROGRAM-ID. SHOW. PROCEDURE DIVISION.
+           DISPLAY "shown"
+           GOBACK.
+```
+
+- **ページ：** 見出しは「B 領域から始めてもよい」（HRLHLHCPRO01U984）。プログラム名の後ろの注記は、`PROGID-COMMENT` が選ぶ書き方にだけあります（HRLHLHPDFX02、HRCDRHCDIR94）。IBM と ISO 1985 は見出しを 8 から 11 桁目に求めます。このようなプログラムは実行され、`--strict` が知らせます。
+- **変わること：** そこにある `LOCAL-STORAGE SECTION` のカウンターは、`CALL` のたびに最初から始まります。そこにある `SPECIAL-NAMES. DECIMAL-POINT IS COMMA.` は有効です。そこにある `COPY` の copybook が見つからないときは、`--preprocess` がなくても知らせます。
+- **今も注記であるもの：** 見出しの完全な形をしていない語、たとえば `PROCEDURE DIVISION OF THE OLD PROGRAM.` や `THIS IS A COMMENT.`。また、同じ部、節、段落が下の 8 から 11 桁目で始まる見出し。プログラムにはそれぞれ一つしかないためです。
+
+**`AUTHOR.` などの後ろの 12 桁目以降にあるものは、見出しも含めて注記です。** 次のプログラムは以前と同じく何もせず、今はそのことを知らせます。Micro Focus では状態は 0 のままです：
+
+```cobol
+       PROGRAM-ID. SHOW.
+       AUTHOR. SMITH. PROCEDURE DIVISION.
+           DISPLAY "shown"
+           GOBACK.
+```
+
+```text
+SHOW.cbl:2:23: warning: SHOW has no PROCEDURE DIVISION, so it does nothing: this one is in the comment behind AUTHOR (HRLHLHPDFX01); begin it in area A, columns 8 to 11, on a line of its own
+```
+
+- 注記の中のほかの部や節も、プログラムにほかになければ知らせます：`LOCAL-STORAGE SECTION is in the comment behind AUTHOR here`。
+- ほかの方言は、以前と同じく手続き部のないプログラムを拒否します。拒否のメッセージが場所を示します。
+- `check` と `lint` は `uncertain` として、ID `check.program.lost-header` で知らせます。
+
+<a id="three-kinds-of-programs-which-are-refused"></a>
+### 拒否される三種類のプログラム
+
+**これらは以前は実行され、今は `run`、`compile`、`java` が状態 1 で拒否します。**
+
+**1. プログラム名の後ろにデータ部の節があり、その中の記述項がその節のものでない場合。** 以前は WORKING-STORAGE SECTION の項目として読まれていました。LINKAGE SECTION の項目でパラメーターでないものには、記憶領域がありません（HRLHLHPDF307）：
+
+```cobol
+       PROGRAM-ID. SHOW. DATA DIVISION. LINKAGE SECTION.
+       01 WORD PIC X(5).
+       PROCEDURE DIVISION.
+           MOVE "shown" TO WORD
+           DISPLAY WORD
+           GOBACK.
+```
+
+```text
+SHOW.cbl:4:28: not supported: WORD, as it does not have storage of its own
+```
+
+- `FD`、`RD`、`CD` のない記述項がある `FILE`、`REPORT`、`COMMUNICATION SECTION` と、`SCREEN SECTION` も同じです。
+- **すること：** `WORKING-STORAGE SECTION` と書くか、その項目を `PROCEDURE DIVISION USING` に書きます：
+
+```cobol
+       PROGRAM-ID. SHOW. DATA DIVISION. WORKING-STORAGE SECTION.
+       01 WORD PIC X(5).
+       PROCEDURE DIVISION.
+           MOVE "shown" TO WORD
+           DISPLAY WORD
+           GOBACK.
+```
+
+**2. プログラム名の後ろの注記が見出しの形をしていて、その部、節、段落がプログラムの下のほうにない場合。** `PROGID-COMMENT` がなければ、どの方言もそこに注記を持ちません（HRLHLHPDFX02）：
+
+```cobol
+       PROGRAM-ID. SHOW. DATA DIVISION. SEE THE BOOK.
+       PROCEDURE DIVISION.
+           DISPLAY "shown"
+           GOBACK.
+```
+
+```text
+SHOW.cbl: error: 1:41: Incomplete parse.
+```
+
+- 段落の場合、たとえば `SPECIAL-NAMES. NONE.` では、メッセージは `not understood: NONE` です。
+- **すること：** 注記行にします。Micro Focus では、指令 `PROGID-COMMENT` でそのまま残すこともできます：
+
+```cobol
+       PROGRAM-ID. SHOW.
+      * DATA DIVISION. SEE THE BOOK.
+       PROCEDURE DIVISION.
+           DISPLAY "shown"
+           GOBACK.
+```
+
+**3. `AUTHOR.` などの後ろに、8 から 11 桁目で始まり、見出しではない行がある場合。** 「A 領域で始まる次の行が、注記でない次の項を始める」（HRLHLHPDFX01）：
+
+```cobol
+       PROGRAM-ID. SHOW.
+       AUTHOR. SMITH.
+       OF THE LONDON OFFICE.
+       PROCEDURE DIVISION.
+           DISPLAY "shown"
+           GOBACK.
+```
+
+```text
+SHOW.cbl:3:8: this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header (HRLHLHPDFX01); begin it in column 12, or make it a comment line with * in column 7
+```
+
+- Micro Focus の `OSVS` と `DOSVS` では、このような行は今も注記です。Hitachi と Fujitsu でも同じです。読んだページに別の記述がないためです。そこでも見出しは注記を終わらせます。
+- 自由形式では、注記は以前と同じくその行で終わります。メッセージは今は理由を示します：`in free format the comment-entry of AUTHOR ends with its line`。固定形式で始まった注記の後ろにある自由形式の行も同じで、これは以前は実行されました。
+- **すること：** その行を 12 桁目から始めます：
+
+```cobol
+       PROGRAM-ID. SHOW.
+       AUTHOR. SMITH.
+           OF THE LONDON OFFICE.
+       PROCEDURE DIVISION.
+           DISPLAY "shown"
+           GOBACK.
+```
+
+- `check`、`lint`、エディターは問題として、ID `check.syntax.text-behind-comment` で知らせます。
 
 ## 今もプログラムであるもの
 

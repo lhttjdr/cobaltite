@@ -524,11 +524,11 @@ pub fn lowered_together(each: Each, sink: &mut Sink) -> Result<Lowered, ExitCode
 /// Warnings of `check` which a command that executes or translates the program gives too, as it goes on: the SQLCA is moved as a
 /// whole or passed on, though the copy can be asked for fields which are not filled (docs/using/input/sql.md); and VALUE OF FILE-ID
 /// overrides the name in ASSIGN (docs/using/file-id.md); and the program shows the digits of a RETURN-CODE whose size is not told
-/// (docs/using/directives.md); and a program does nothing, though it may
+/// (docs/using/directives.md); and a program does nothing, or lacks a header which is in a comment, though it may
 /// be meant otherwise, as the text before the program in a source which does not start the run (docs/using/source-units.md).
 pub fn warn_as_check(model: &Model, file: &Path, sink: &mut Sink) {
     use cobaltite_cli::semantic;
-    for (_, id, node, text) in semantic::issues(model).filter(|(_, id, _, _)| [ids::SQL_SQLCA_NOT_FILLED, ids::FILES_ID_OVERRIDES, ids::LAYOUT_RETURN_CODE, ids::PROGRAM_DOES_NOTHING, ids::PROGRAM_LOST_TEXT].contains(id)) {
+    for (_, id, node, text) in semantic::issues(model).filter(|(_, id, _, _)| [ids::SQL_SQLCA_NOT_FILLED, ids::FILES_ID_OVERRIDES, ids::LAYOUT_RETURN_CODE, ids::PROGRAM_DOES_NOTHING, ids::PROGRAM_LOST_HEADER, ids::PROGRAM_LOST_TEXT].contains(id)) {
         sink.warning(&format!("{}: warning: {text}", semantic::place(file, node)), "uncertain", id, text, |p| p.node(file, node));
     }
 }

@@ -1,0 +1,940 @@
+# Every kind of line behind PROGRAM-ID. A., PROGRAM-ID. A. AUTHOR. ME. and AUTHOR. ME., in four places: on the same line, in area B, in column 11
+# and in column 8 of the next one. First the kinds, with | between two lines; then the result of each with MF, IBM, GC and ISO:1985, one if they are
+# the same: `runs`, `told X` where the header X is in a comment, `stops` with words of the message. By the rule in design/program-structure.md, "A header
+# behind the program name": each result is that of the program with the header on a line of its own in area A, which ran before the rule was there.
+kind	ID DIVISION	IDENTIFICATION DIVISION.
+kind	ENV DIVISION	ENVIRONMENT DIVISION.
+kind	DATA DIVISION	DATA DIVISION.
+kind	PROC DIVISION	PROCEDURE DIVISION.
+kind	PROC USING	PROCEDURE DIVISION USING Q.
+kind	CONFIGURATION	CONFIGURATION SECTION.
+kind	INPUT-OUTPUT	INPUT-OUTPUT SECTION.
+kind	FILE	FILE SECTION.
+kind	WORKING-STORAGE	WORKING-STORAGE SECTION. 01 X PIC X VALUE 'X'.
+kind	LOCAL-STORAGE	LOCAL-STORAGE SECTION. 01 X PIC X VALUE 'X'.
+kind	LINKAGE	LINKAGE SECTION. 01 X PIC X.
+kind	REPORT	REPORT SECTION.
+kind	SCREEN	SCREEN SECTION.
+kind	COMMUNICATION	COMMUNICATION SECTION.
+kind	AUTHOR	AUTHOR. YOU.
+kind	SECURITY	SECURITY. NONE.
+kind	REMARKS	REMARKS. NONE.
+kind	INSTALLATION	INSTALLATION. HERE.
+kind	DATE-WRITTEN	DATE-WRITTEN. TODAY.
+kind	DATE-COMPILED	DATE-COMPILED.
+kind	SOURCE-COMPUTER	SOURCE-COMPUTER. PC.
+kind	OBJECT-COMPUTER	OBJECT-COMPUTER. PC.
+kind	SPECIAL-NAMES ok	SPECIAL-NAMES. DECIMAL-POINT IS COMMA.
+kind	SPECIAL-NAMES text	SPECIAL-NAMES. NONE.
+kind	SOURCE-COMPUTER text	SOURCE-COMPUTER. ANY OF THEM.
+kind	FILE-CONTROL	FILE-CONTROL.
+kind	FILE-CONTROL text	FILE-CONTROL. NONE.
+kind	REPOSITORY text	REPOSITORY. NONE.
+kind	I-O-CONTROL	I-O-CONTROL.
+kind	I-O-CONTROL text	I-O-CONTROL. NONE.
+kind	OBJECT-COMPUTER text	OBJECT-COMPUTER. ANY OF THEM.
+kind	OPTIONS	OPTIONS.
+kind	item 01	01 X PIC X VALUE 'X'.
+kind	item 77	77 X PIC X VALUE 'X'.
+kind	DISPLAY	DISPLAY 'D'.
+kind	STOP RUN	STOP RUN.
+kind	paragraph	MAIN-PART.
+kind	own section	MAIN-PART SECTION.
+kind	comment	THIS IS A COMMENT.
+kind	comment DATA	DATA IS SMALL.
+kind	comment PROCEDURE	PROCEDURE IS SIMPLE.
+kind	comment header text	DATA DIVISION. SEE THE BOOK.
+kind	comment section text	WORKING-STORAGE SECTION. SEE THE BOOK.
+kind	comment AUTHOR	AUTHOR JOHN SMITH.
+kind	comment DIVISION OF	DATA DIVISION OF THE OLD ONE.
+kind	COPY	COPY NIX.
+kind	COPY text	COPY OF THE OLD PROGRAM.
+kind	REPLACE	REPLACE ==Q== BY ==Z==.
+kind	REPLACE OFF	REPLACE OFF.
+kind	REPLACE text	REPLACE THE OLD ONE.
+kind	END PROGRAM	END PROGRAM A.
+kind	star comment	*> TEXT
+kind	number	5 LINES.
+kind	literal	'TEXT'.
+kind	WORKING-STORAGE +entry	WORKING-STORAGE SECTION.|01 X PIC X VALUE 'X'.
+kind	LOCAL-STORAGE +entry	LOCAL-STORAGE SECTION.|01 X PIC X VALUE 'X'.
+kind	LINKAGE +entry	LINKAGE SECTION.|01 X PIC X.
+kind	SCREEN +entry	SCREEN SECTION.|01 X PIC X.
+kind	REPORT +entry	REPORT SECTION.|01 X PIC X.
+kind	COMMUNICATION +entry	COMMUNICATION SECTION.|01 X PIC X.
+kind	FILE +entry	FILE SECTION.|01 X PIC X.
+kind	DATA +entry	DATA DIVISION.|01 X PIC X VALUE 'X'.
+kind	DATA+LINKAGE +entry	DATA DIVISION. LINKAGE SECTION.|01 X PIC X.
+kind	DATA+LOCAL +entry	DATA DIVISION. LOCAL-STORAGE SECTION.|01 X PIC X VALUE 'X'.
+kind	DATA+SCREEN +entry	DATA DIVISION. SCREEN SECTION.|01 X PIC X.
+kind	DATA+FILE +entry	DATA DIVISION. FILE SECTION.|01 X PIC X.
+kind	CONFIGURATION +entry	CONFIGURATION SECTION.|SPECIAL-NAMES. DECIMAL-POINT IS COMMA.
+kind	ENV text +entry	ENVIRONMENT DIVISION. SEE THE BOOK.|WORKING-STORAGE SECTION. 01 X PIC X VALUE 'X'.
+kind	DATA text +entry	DATA DIVISION. SEE THE BOOK.|WORKING-STORAGE SECTION. 01 X PIC X VALUE 'X'.
+kind	PROC text +entry	PROCEDURE DIVISION. SEE THE BOOK.|DATA DIVISION. WORKING-STORAGE SECTION. 01 X PIC X VALUE 'X'.
+kind	SOURCE none +entry	SOURCE-COMPUTER. NONE.|OBJECT-COMPUTER. NONE.
+kind	EXEC	EXEC SQL INCLUDE NIX END-EXEC.
+name	same	ID DIVISION	runs
+name	same	ENV DIVISION	runs
+name	same	DATA DIVISION	runs
+name	same	PROC DIVISION	runs
+name	same	PROC USING	runs
+name	same	CONFIGURATION	runs
+name	same	INPUT-OUTPUT	runs
+name	same	FILE	runs
+name	same	WORKING-STORAGE	runs
+name	same	LOCAL-STORAGE	runs
+name	same	LINKAGE	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+name	same	REPORT	runs
+name	same	SCREEN	runs
+name	same	COMMUNICATION	runs
+name	same	AUTHOR	runs
+name	same	SECURITY	runs
+name	same	REMARKS	runs
+name	same	INSTALLATION	runs
+name	same	DATE-WRITTEN	runs
+name	same	DATE-COMPILED	runs
+name	same	SOURCE-COMPUTER	runs
+name	same	OBJECT-COMPUTER	runs
+name	same	SPECIAL-NAMES ok	runs
+name	same	SPECIAL-NAMES text	stops NONE. is not known in SPECIAL-NAMES: the grammar skips it
+name	same	SOURCE-COMPUTER text	runs
+name	same	FILE-CONTROL	runs
+name	same	FILE-CONTROL text	stops NONE. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+name	same	REPOSITORY text	stops NONE. is not known in the CONFIGURATION SECTION: the grammar skips it
+name	same	I-O-CONTROL	runs
+name	same	I-O-CONTROL text	stops NONE. is not known in I-O-CONTROL: the grammar skips it
+name	same	OBJECT-COMPUTER text	runs
+name	same	OPTIONS	runs
+name	same	item 01	stops X is not defined
+name	same	item 77	stops X is not defined
+name	same	DISPLAY	runs
+name	same	STOP RUN	runs
+name	same	paragraph	runs
+name	same	own section	runs
+name	same	comment	runs
+name	same	comment DATA	runs
+name	same	comment PROCEDURE	runs
+name	same	comment header text	stops Incomplete parse
+name	same	comment section text	stops Incomplete parse
+name	same	comment AUTHOR	runs
+name	same	comment DIVISION OF	runs
+name	same	COPY	stops something is missing here: COPY NIX.
+name	same	COPY text	runs
+name	same	REPLACE	stops something is missing here: REPLACE ==Q== BY ==Z==.
+name	same	REPLACE OFF	runs
+name	same	REPLACE text	runs
+name	same	END PROGRAM	runs
+name	same	star comment	runs
+name	same	number	runs
+name	same	literal	runs
+name	same	WORKING-STORAGE +entry	runs
+name	same	LOCAL-STORAGE +entry	runs
+name	same	LINKAGE +entry	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+name	same	SCREEN +entry	needs-screen	stops not supported: X here	needs-screen	stops not supported: X here
+name	same	REPORT +entry	stops Incomplete parse
+name	same	COMMUNICATION +entry	stops there is no CD before this record
+name	same	FILE +entry	stops Incomplete parse
+name	same	DATA +entry	runs
+name	same	DATA+LINKAGE +entry	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+name	same	DATA+LOCAL +entry	runs
+name	same	DATA+SCREEN +entry	needs-screen	stops not supported: X here	needs-screen	stops not supported: X here
+name	same	DATA+FILE +entry	stops Incomplete parse
+name	same	CONFIGURATION +entry	runs
+name	same	ENV text +entry	stops Incomplete parse
+name	same	DATA text +entry	stops Incomplete parse
+name	same	PROC text +entry	runs
+name	same	SOURCE none +entry	runs
+name	same	EXEC	runs
+name	B	ID DIVISION	runs
+name	B	ENV DIVISION	runs
+name	B	DATA DIVISION	runs
+name	B	PROC DIVISION	runs
+name	B	PROC USING	runs
+name	B	CONFIGURATION	runs
+name	B	INPUT-OUTPUT	runs
+name	B	FILE	runs
+name	B	WORKING-STORAGE	runs
+name	B	LOCAL-STORAGE	runs
+name	B	LINKAGE	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+name	B	REPORT	runs
+name	B	SCREEN	runs
+name	B	COMMUNICATION	runs
+name	B	AUTHOR	runs
+name	B	SECURITY	runs
+name	B	REMARKS	runs
+name	B	INSTALLATION	runs
+name	B	DATE-WRITTEN	runs
+name	B	DATE-COMPILED	runs
+name	B	SOURCE-COMPUTER	runs
+name	B	OBJECT-COMPUTER	runs
+name	B	SPECIAL-NAMES ok	runs
+name	B	SPECIAL-NAMES text	stops NONE. is not known in SPECIAL-NAMES: the grammar skips it
+name	B	SOURCE-COMPUTER text	runs
+name	B	FILE-CONTROL	runs
+name	B	FILE-CONTROL text	stops NONE. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+name	B	REPOSITORY text	stops NONE. is not known in the CONFIGURATION SECTION: the grammar skips it
+name	B	I-O-CONTROL	runs
+name	B	I-O-CONTROL text	stops NONE. is not known in I-O-CONTROL: the grammar skips it
+name	B	OBJECT-COMPUTER text	runs
+name	B	OPTIONS	runs
+name	B	item 01	stops X is not defined
+name	B	item 77	stops X is not defined
+name	B	DISPLAY	runs
+name	B	STOP RUN	runs
+name	B	paragraph	runs
+name	B	own section	runs
+name	B	comment	runs
+name	B	comment DATA	runs
+name	B	comment PROCEDURE	runs
+name	B	comment header text	stops Incomplete parse
+name	B	comment section text	stops Incomplete parse
+name	B	comment AUTHOR	runs
+name	B	comment DIVISION OF	runs
+name	B	COPY	stops something is missing here: COPY NIX.
+name	B	COPY text	runs
+name	B	REPLACE	stops something is missing here: REPLACE ==Q== BY ==Z==.
+name	B	REPLACE OFF	runs
+name	B	REPLACE text	runs
+name	B	END PROGRAM	runs
+name	B	star comment	runs
+name	B	number	runs
+name	B	literal	runs
+name	B	WORKING-STORAGE +entry	runs
+name	B	LOCAL-STORAGE +entry	runs
+name	B	LINKAGE +entry	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+name	B	SCREEN +entry	needs-screen	stops not supported: X here	needs-screen	stops not supported: X here
+name	B	REPORT +entry	stops Incomplete parse
+name	B	COMMUNICATION +entry	stops there is no CD before this record
+name	B	FILE +entry	stops Incomplete parse
+name	B	DATA +entry	runs
+name	B	DATA+LINKAGE +entry	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+name	B	DATA+LOCAL +entry	runs
+name	B	DATA+SCREEN +entry	needs-screen	stops not supported: X here	needs-screen	stops not supported: X here
+name	B	DATA+FILE +entry	stops Incomplete parse
+name	B	CONFIGURATION +entry	runs
+name	B	ENV text +entry	stops Incomplete parse
+name	B	DATA text +entry	stops Incomplete parse
+name	B	PROC text +entry	runs
+name	B	SOURCE none +entry	runs
+name	B	EXEC	runs
+name	col11	ID DIVISION	stops not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file ca	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION
+name	col11	ENV DIVISION	runs
+name	col11	DATA DIVISION	runs
+name	col11	PROC DIVISION	stops not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file ca	stops not supported: what starts here is not a program, as it has no PROGRAM-ID	stops not supported: what starts here is not a program, as it has no PROGRAM-ID	stops not supported: what starts here is not a program, as it has no PROGRAM-ID
+name	col11	PROC USING	stops Q is not defined
+name	col11	CONFIGURATION	runs
+name	col11	INPUT-OUTPUT	runs
+name	col11	FILE	runs
+name	col11	WORKING-STORAGE	runs
+name	col11	LOCAL-STORAGE	runs
+name	col11	LINKAGE	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+name	col11	REPORT	runs
+name	col11	SCREEN	runs
+name	col11	COMMUNICATION	runs
+name	col11	AUTHOR	runs
+name	col11	SECURITY	runs
+name	col11	REMARKS	runs
+name	col11	INSTALLATION	runs
+name	col11	DATE-WRITTEN	runs
+name	col11	DATE-COMPILED	runs
+name	col11	SOURCE-COMPUTER	runs
+name	col11	OBJECT-COMPUTER	runs
+name	col11	SPECIAL-NAMES ok	runs
+name	col11	SPECIAL-NAMES text	stops NONE. is not known in SPECIAL-NAMES: the grammar skips it
+name	col11	SOURCE-COMPUTER text	runs
+name	col11	FILE-CONTROL	runs
+name	col11	FILE-CONTROL text	stops NONE. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+name	col11	REPOSITORY text	stops NONE. is not known in the CONFIGURATION SECTION: the grammar skips it
+name	col11	I-O-CONTROL	runs
+name	col11	I-O-CONTROL text	stops NONE. is not known in I-O-CONTROL: the grammar skips it
+name	col11	OBJECT-COMPUTER text	runs
+name	col11	OPTIONS	stops Incomplete parse
+name	col11	item 01	runs
+name	col11	item 77	runs
+name	col11	DISPLAY	stops Incomplete parse
+name	col11	STOP RUN	stops Incomplete parse
+name	col11	paragraph	stops Incomplete parse
+name	col11	own section	stops Incomplete parse
+name	col11	comment	stops Incomplete parse
+name	col11	comment DATA	stops Incomplete parse
+name	col11	comment PROCEDURE	stops Incomplete parse
+name	col11	comment header text	stops Incomplete parse
+name	col11	comment section text	stops Incomplete parse
+name	col11	comment AUTHOR	runs
+name	col11	comment DIVISION OF	stops Incomplete parse
+name	col11	COPY	stops something is missing here: COPY NIX.
+name	col11	COPY text	stops Incomplete parse
+name	col11	REPLACE	stops something is missing here: REPLACE ==Q== BY ==Z==.
+name	col11	REPLACE OFF	runs
+name	col11	REPLACE text	stops Incomplete parse
+name	col11	END PROGRAM	stops not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file ca	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION
+name	col11	star comment	runs
+name	col11	number	stops level 05 item without a level 01 item
+name	col11	literal	stops Incomplete parse
+name	col11	WORKING-STORAGE +entry	runs
+name	col11	LOCAL-STORAGE +entry	runs
+name	col11	LINKAGE +entry	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+name	col11	SCREEN +entry	needs-screen	stops not supported: X here	needs-screen	stops not supported: X here
+name	col11	REPORT +entry	stops Incomplete parse
+name	col11	COMMUNICATION +entry	stops there is no CD before this record
+name	col11	FILE +entry	stops Incomplete parse
+name	col11	DATA +entry	runs
+name	col11	DATA+LINKAGE +entry	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+name	col11	DATA+LOCAL +entry	runs
+name	col11	DATA+SCREEN +entry	needs-screen	stops not supported: X here	needs-screen	stops not supported: X here
+name	col11	DATA+FILE +entry	stops Incomplete parse
+name	col11	CONFIGURATION +entry	runs
+name	col11	ENV text +entry	stops Incomplete parse
+name	col11	DATA text +entry	stops Incomplete parse
+name	col11	PROC text +entry	stops Incomplete parse
+name	col11	SOURCE none +entry	runs
+name	col11	EXEC	stops Incomplete parse
+name	A	ID DIVISION	stops not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file ca	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION
+name	A	ENV DIVISION	runs
+name	A	DATA DIVISION	runs
+name	A	PROC DIVISION	stops not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file ca	stops not supported: what starts here is not a program, as it has no PROGRAM-ID	stops not supported: what starts here is not a program, as it has no PROGRAM-ID	stops not supported: what starts here is not a program, as it has no PROGRAM-ID
+name	A	PROC USING	stops Q is not defined
+name	A	CONFIGURATION	runs
+name	A	INPUT-OUTPUT	runs
+name	A	FILE	runs
+name	A	WORKING-STORAGE	runs
+name	A	LOCAL-STORAGE	runs
+name	A	LINKAGE	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+name	A	REPORT	runs
+name	A	SCREEN	runs
+name	A	COMMUNICATION	runs
+name	A	AUTHOR	runs
+name	A	SECURITY	runs
+name	A	REMARKS	runs
+name	A	INSTALLATION	runs
+name	A	DATE-WRITTEN	runs
+name	A	DATE-COMPILED	runs
+name	A	SOURCE-COMPUTER	runs
+name	A	OBJECT-COMPUTER	runs
+name	A	SPECIAL-NAMES ok	runs
+name	A	SPECIAL-NAMES text	stops NONE. is not known in SPECIAL-NAMES: the grammar skips it
+name	A	SOURCE-COMPUTER text	runs
+name	A	FILE-CONTROL	runs
+name	A	FILE-CONTROL text	stops NONE. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+name	A	REPOSITORY text	stops NONE. is not known in the CONFIGURATION SECTION: the grammar skips it
+name	A	I-O-CONTROL	runs
+name	A	I-O-CONTROL text	stops NONE. is not known in I-O-CONTROL: the grammar skips it
+name	A	OBJECT-COMPUTER text	runs
+name	A	OPTIONS	stops Incomplete parse
+name	A	item 01	runs
+name	A	item 77	runs
+name	A	DISPLAY	stops Incomplete parse
+name	A	STOP RUN	stops Incomplete parse
+name	A	paragraph	stops Incomplete parse
+name	A	own section	stops Incomplete parse
+name	A	comment	stops Incomplete parse
+name	A	comment DATA	stops Incomplete parse
+name	A	comment PROCEDURE	stops Incomplete parse
+name	A	comment header text	stops Incomplete parse
+name	A	comment section text	stops Incomplete parse
+name	A	comment AUTHOR	runs
+name	A	comment DIVISION OF	stops Incomplete parse
+name	A	COPY	stops something is missing here: COPY NIX.
+name	A	COPY text	stops Incomplete parse
+name	A	REPLACE	stops something is missing here: REPLACE ==Q== BY ==Z==.
+name	A	REPLACE OFF	runs
+name	A	REPLACE text	stops Incomplete parse
+name	A	END PROGRAM	stops not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file ca	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION
+name	A	star comment	runs
+name	A	number	stops level 05 item without a level 01 item
+name	A	literal	stops Incomplete parse
+name	A	WORKING-STORAGE +entry	runs
+name	A	LOCAL-STORAGE +entry	runs
+name	A	LINKAGE +entry	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+name	A	SCREEN +entry	needs-screen	stops not supported: X here	needs-screen	stops not supported: X here
+name	A	REPORT +entry	stops Incomplete parse
+name	A	COMMUNICATION +entry	stops there is no CD before this record
+name	A	FILE +entry	stops Incomplete parse
+name	A	DATA +entry	runs
+name	A	DATA+LINKAGE +entry	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+name	A	DATA+LOCAL +entry	runs
+name	A	DATA+SCREEN +entry	needs-screen	stops not supported: X here	needs-screen	stops not supported: X here
+name	A	DATA+FILE +entry	stops Incomplete parse
+name	A	CONFIGURATION +entry	runs
+name	A	ENV text +entry	stops Incomplete parse
+name	A	DATA text +entry	stops Incomplete parse
+name	A	PROC text +entry	stops Incomplete parse
+name	A	SOURCE none +entry	runs
+name	A	EXEC	stops Incomplete parse
+name AUTHOR	same	ID DIVISION	runs
+name AUTHOR	same	ENV DIVISION	told ENVIRONMENT
+name AUTHOR	same	DATA DIVISION	told DATA
+name AUTHOR	same	PROC DIVISION	runs
+name AUTHOR	same	PROC USING	runs
+name AUTHOR	same	CONFIGURATION	told CONFIGURATION
+name AUTHOR	same	INPUT-OUTPUT	told INPUT-OUTPUT
+name AUTHOR	same	FILE	told FILE
+name AUTHOR	same	WORKING-STORAGE	stops X is not defined
+name AUTHOR	same	LOCAL-STORAGE	stops X is not defined
+name AUTHOR	same	LINKAGE	stops X is not defined
+name AUTHOR	same	REPORT	told REPORT
+name AUTHOR	same	SCREEN	told SCREEN
+name AUTHOR	same	COMMUNICATION	told COMMUNICATION
+name AUTHOR	same	AUTHOR	runs
+name AUTHOR	same	SECURITY	runs
+name AUTHOR	same	REMARKS	runs
+name AUTHOR	same	INSTALLATION	runs
+name AUTHOR	same	DATE-WRITTEN	runs
+name AUTHOR	same	DATE-COMPILED	runs
+name AUTHOR	same	SOURCE-COMPUTER	runs
+name AUTHOR	same	OBJECT-COMPUTER	runs
+name AUTHOR	same	SPECIAL-NAMES ok	runs
+name AUTHOR	same	SPECIAL-NAMES text	runs
+name AUTHOR	same	SOURCE-COMPUTER text	runs
+name AUTHOR	same	FILE-CONTROL	runs
+name AUTHOR	same	FILE-CONTROL text	runs
+name AUTHOR	same	REPOSITORY text	runs
+name AUTHOR	same	I-O-CONTROL	runs
+name AUTHOR	same	I-O-CONTROL text	runs
+name AUTHOR	same	OBJECT-COMPUTER text	runs
+name AUTHOR	same	OPTIONS	runs
+name AUTHOR	same	item 01	stops X is not defined
+name AUTHOR	same	item 77	stops X is not defined
+name AUTHOR	same	DISPLAY	runs
+name AUTHOR	same	STOP RUN	runs
+name AUTHOR	same	paragraph	runs
+name AUTHOR	same	own section	runs
+name AUTHOR	same	comment	runs
+name AUTHOR	same	comment DATA	runs
+name AUTHOR	same	comment PROCEDURE	runs
+name AUTHOR	same	comment header text	told DATA
+name AUTHOR	same	comment section text	told WORKING-STORAGE
+name AUTHOR	same	comment AUTHOR	runs
+name AUTHOR	same	comment DIVISION OF	runs
+name AUTHOR	same	COPY	runs
+name AUTHOR	same	COPY text	runs
+name AUTHOR	same	REPLACE	runs
+name AUTHOR	same	REPLACE OFF	runs
+name AUTHOR	same	REPLACE text	runs
+name AUTHOR	same	END PROGRAM	runs
+name AUTHOR	same	star comment	runs
+name AUTHOR	same	number	runs
+name AUTHOR	same	literal	runs
+name AUTHOR	same	WORKING-STORAGE +entry	runs
+name AUTHOR	same	LOCAL-STORAGE +entry	told LOCAL-STORAGE
+name AUTHOR	same	LINKAGE +entry	told LINKAGE
+name AUTHOR	same	SCREEN +entry	told SCREEN
+name AUTHOR	same	REPORT +entry	told REPORT
+name AUTHOR	same	COMMUNICATION +entry	told COMMUNICATION
+name AUTHOR	same	FILE +entry	told FILE
+name AUTHOR	same	DATA +entry	runs
+name AUTHOR	same	DATA+LINKAGE +entry	told LINKAGE
+name AUTHOR	same	DATA+LOCAL +entry	told LOCAL-STORAGE
+name AUTHOR	same	DATA+SCREEN +entry	told SCREEN
+name AUTHOR	same	DATA+FILE +entry	told FILE
+name AUTHOR	same	CONFIGURATION +entry	runs
+name AUTHOR	same	ENV text +entry	told ENVIRONMENT
+name AUTHOR	same	DATA text +entry	runs
+name AUTHOR	same	PROC text +entry	runs
+name AUTHOR	same	SOURCE none +entry	runs
+name AUTHOR	same	EXEC	runs
+name AUTHOR	B	ID DIVISION	runs
+name AUTHOR	B	ENV DIVISION	told ENVIRONMENT
+name AUTHOR	B	DATA DIVISION	told DATA
+name AUTHOR	B	PROC DIVISION	runs
+name AUTHOR	B	PROC USING	runs
+name AUTHOR	B	CONFIGURATION	told CONFIGURATION
+name AUTHOR	B	INPUT-OUTPUT	told INPUT-OUTPUT
+name AUTHOR	B	FILE	told FILE
+name AUTHOR	B	WORKING-STORAGE	stops X is not defined
+name AUTHOR	B	LOCAL-STORAGE	stops X is not defined
+name AUTHOR	B	LINKAGE	stops X is not defined
+name AUTHOR	B	REPORT	told REPORT
+name AUTHOR	B	SCREEN	told SCREEN
+name AUTHOR	B	COMMUNICATION	told COMMUNICATION
+name AUTHOR	B	AUTHOR	runs
+name AUTHOR	B	SECURITY	runs
+name AUTHOR	B	REMARKS	runs
+name AUTHOR	B	INSTALLATION	runs
+name AUTHOR	B	DATE-WRITTEN	runs
+name AUTHOR	B	DATE-COMPILED	runs
+name AUTHOR	B	SOURCE-COMPUTER	runs
+name AUTHOR	B	OBJECT-COMPUTER	runs
+name AUTHOR	B	SPECIAL-NAMES ok	runs
+name AUTHOR	B	SPECIAL-NAMES text	runs
+name AUTHOR	B	SOURCE-COMPUTER text	runs
+name AUTHOR	B	FILE-CONTROL	runs
+name AUTHOR	B	FILE-CONTROL text	runs
+name AUTHOR	B	REPOSITORY text	runs
+name AUTHOR	B	I-O-CONTROL	runs
+name AUTHOR	B	I-O-CONTROL text	runs
+name AUTHOR	B	OBJECT-COMPUTER text	runs
+name AUTHOR	B	OPTIONS	runs
+name AUTHOR	B	item 01	stops X is not defined
+name AUTHOR	B	item 77	stops X is not defined
+name AUTHOR	B	DISPLAY	runs
+name AUTHOR	B	STOP RUN	runs
+name AUTHOR	B	paragraph	runs
+name AUTHOR	B	own section	runs
+name AUTHOR	B	comment	runs
+name AUTHOR	B	comment DATA	runs
+name AUTHOR	B	comment PROCEDURE	runs
+name AUTHOR	B	comment header text	told DATA
+name AUTHOR	B	comment section text	told WORKING-STORAGE
+name AUTHOR	B	comment AUTHOR	runs
+name AUTHOR	B	comment DIVISION OF	runs
+name AUTHOR	B	COPY	runs
+name AUTHOR	B	COPY text	runs
+name AUTHOR	B	REPLACE	runs
+name AUTHOR	B	REPLACE OFF	runs
+name AUTHOR	B	REPLACE text	runs
+name AUTHOR	B	END PROGRAM	runs
+name AUTHOR	B	star comment	runs
+name AUTHOR	B	number	runs
+name AUTHOR	B	literal	runs
+name AUTHOR	B	WORKING-STORAGE +entry	runs
+name AUTHOR	B	LOCAL-STORAGE +entry	told LOCAL-STORAGE
+name AUTHOR	B	LINKAGE +entry	told LINKAGE
+name AUTHOR	B	SCREEN +entry	told SCREEN
+name AUTHOR	B	REPORT +entry	told REPORT
+name AUTHOR	B	COMMUNICATION +entry	told COMMUNICATION
+name AUTHOR	B	FILE +entry	told FILE
+name AUTHOR	B	DATA +entry	runs
+name AUTHOR	B	DATA+LINKAGE +entry	told LINKAGE
+name AUTHOR	B	DATA+LOCAL +entry	told LOCAL-STORAGE
+name AUTHOR	B	DATA+SCREEN +entry	told SCREEN
+name AUTHOR	B	DATA+FILE +entry	told FILE
+name AUTHOR	B	CONFIGURATION +entry	runs
+name AUTHOR	B	ENV text +entry	told ENVIRONMENT
+name AUTHOR	B	DATA text +entry	runs
+name AUTHOR	B	PROC text +entry	runs
+name AUTHOR	B	SOURCE none +entry	runs
+name AUTHOR	B	EXEC	runs
+name AUTHOR	col11	ID DIVISION	stops not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file ca	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION
+name AUTHOR	col11	ENV DIVISION	runs
+name AUTHOR	col11	DATA DIVISION	runs
+name AUTHOR	col11	PROC DIVISION	stops not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file ca	stops not supported: what starts here is not a program, as it has no PROGRAM-ID	stops not supported: what starts here is not a program, as it has no PROGRAM-ID	stops not supported: what starts here is not a program, as it has no PROGRAM-ID
+name AUTHOR	col11	PROC USING	stops Q is not defined
+name AUTHOR	col11	CONFIGURATION	runs
+name AUTHOR	col11	INPUT-OUTPUT	runs
+name AUTHOR	col11	FILE	runs
+name AUTHOR	col11	WORKING-STORAGE	runs
+name AUTHOR	col11	LOCAL-STORAGE	runs
+name AUTHOR	col11	LINKAGE	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+name AUTHOR	col11	REPORT	runs
+name AUTHOR	col11	SCREEN	runs
+name AUTHOR	col11	COMMUNICATION	runs
+name AUTHOR	col11	AUTHOR	runs
+name AUTHOR	col11	SECURITY	runs
+name AUTHOR	col11	REMARKS	runs
+name AUTHOR	col11	INSTALLATION	runs
+name AUTHOR	col11	DATE-WRITTEN	runs
+name AUTHOR	col11	DATE-COMPILED	runs
+name AUTHOR	col11	SOURCE-COMPUTER	runs
+name AUTHOR	col11	OBJECT-COMPUTER	runs
+name AUTHOR	col11	SPECIAL-NAMES ok	runs
+name AUTHOR	col11	SPECIAL-NAMES text	stops NONE. is not known in SPECIAL-NAMES: the grammar skips it
+name AUTHOR	col11	SOURCE-COMPUTER text	runs
+name AUTHOR	col11	FILE-CONTROL	runs
+name AUTHOR	col11	FILE-CONTROL text	stops NONE. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+name AUTHOR	col11	REPOSITORY text	stops NONE. is not known in the CONFIGURATION SECTION: the grammar skips it
+name AUTHOR	col11	I-O-CONTROL	runs
+name AUTHOR	col11	I-O-CONTROL text	stops NONE. is not known in I-O-CONTROL: the grammar skips it
+name AUTHOR	col11	OBJECT-COMPUTER text	runs
+name AUTHOR	col11	OPTIONS	stops TEXT
+name AUTHOR	col11	item 01	runs
+name AUTHOR	col11	item 77	runs
+name AUTHOR	col11	DISPLAY	stops TEXT
+name AUTHOR	col11	STOP RUN	stops TEXT
+name AUTHOR	col11	paragraph	stops TEXT
+name AUTHOR	col11	own section	stops TEXT
+name AUTHOR	col11	comment	stops TEXT
+name AUTHOR	col11	comment DATA	stops TEXT
+name AUTHOR	col11	comment PROCEDURE	stops TEXT
+name AUTHOR	col11	comment header text	stops Incomplete parse
+name AUTHOR	col11	comment section text	stops Incomplete parse
+name AUTHOR	col11	comment AUTHOR	runs
+name AUTHOR	col11	comment DIVISION OF	stops TEXT
+name AUTHOR	col11	COPY	stops something is missing here: COPY NIX.
+name AUTHOR	col11	COPY text	stops TEXT
+name AUTHOR	col11	REPLACE	stops something is missing here: REPLACE ==Q== BY ==Z==.
+name AUTHOR	col11	REPLACE OFF	runs
+name AUTHOR	col11	REPLACE text	stops TEXT
+name AUTHOR	col11	END PROGRAM	stops not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file ca	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION
+name AUTHOR	col11	star comment	runs
+name AUTHOR	col11	number	stops TEXT
+name AUTHOR	col11	literal	stops TEXT
+name AUTHOR	col11	WORKING-STORAGE +entry	runs
+name AUTHOR	col11	LOCAL-STORAGE +entry	runs
+name AUTHOR	col11	LINKAGE +entry	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+name AUTHOR	col11	SCREEN +entry	needs-screen	stops not supported: X here	needs-screen	stops not supported: X here
+name AUTHOR	col11	REPORT +entry	stops Incomplete parse
+name AUTHOR	col11	COMMUNICATION +entry	stops there is no CD before this record
+name AUTHOR	col11	FILE +entry	stops Incomplete parse
+name AUTHOR	col11	DATA +entry	runs
+name AUTHOR	col11	DATA+LINKAGE +entry	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+name AUTHOR	col11	DATA+LOCAL +entry	runs
+name AUTHOR	col11	DATA+SCREEN +entry	needs-screen	stops not supported: X here	needs-screen	stops not supported: X here
+name AUTHOR	col11	DATA+FILE +entry	stops Incomplete parse
+name AUTHOR	col11	CONFIGURATION +entry	runs
+name AUTHOR	col11	ENV text +entry	stops Incomplete parse
+name AUTHOR	col11	DATA text +entry	stops Incomplete parse
+name AUTHOR	col11	PROC text +entry	stops Incomplete parse
+name AUTHOR	col11	SOURCE none +entry	runs
+name AUTHOR	col11	EXEC	stops something is missing here: EXEC SQL INCLUDE NIX END-EXEC
+name AUTHOR	A	ID DIVISION	stops not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file ca	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION
+name AUTHOR	A	ENV DIVISION	runs
+name AUTHOR	A	DATA DIVISION	runs
+name AUTHOR	A	PROC DIVISION	stops not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file ca	stops not supported: what starts here is not a program, as it has no PROGRAM-ID	stops not supported: what starts here is not a program, as it has no PROGRAM-ID	stops not supported: what starts here is not a program, as it has no PROGRAM-ID
+name AUTHOR	A	PROC USING	stops Q is not defined
+name AUTHOR	A	CONFIGURATION	runs
+name AUTHOR	A	INPUT-OUTPUT	runs
+name AUTHOR	A	FILE	runs
+name AUTHOR	A	WORKING-STORAGE	runs
+name AUTHOR	A	LOCAL-STORAGE	runs
+name AUTHOR	A	LINKAGE	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+name AUTHOR	A	REPORT	runs
+name AUTHOR	A	SCREEN	runs
+name AUTHOR	A	COMMUNICATION	runs
+name AUTHOR	A	AUTHOR	runs
+name AUTHOR	A	SECURITY	runs
+name AUTHOR	A	REMARKS	runs
+name AUTHOR	A	INSTALLATION	runs
+name AUTHOR	A	DATE-WRITTEN	runs
+name AUTHOR	A	DATE-COMPILED	runs
+name AUTHOR	A	SOURCE-COMPUTER	runs
+name AUTHOR	A	OBJECT-COMPUTER	runs
+name AUTHOR	A	SPECIAL-NAMES ok	runs
+name AUTHOR	A	SPECIAL-NAMES text	stops NONE. is not known in SPECIAL-NAMES: the grammar skips it
+name AUTHOR	A	SOURCE-COMPUTER text	runs
+name AUTHOR	A	FILE-CONTROL	runs
+name AUTHOR	A	FILE-CONTROL text	stops NONE. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+name AUTHOR	A	REPOSITORY text	stops NONE. is not known in the CONFIGURATION SECTION: the grammar skips it
+name AUTHOR	A	I-O-CONTROL	runs
+name AUTHOR	A	I-O-CONTROL text	stops NONE. is not known in I-O-CONTROL: the grammar skips it
+name AUTHOR	A	OBJECT-COMPUTER text	runs
+name AUTHOR	A	OPTIONS	stops TEXT
+name AUTHOR	A	item 01	runs
+name AUTHOR	A	item 77	runs
+name AUTHOR	A	DISPLAY	stops TEXT
+name AUTHOR	A	STOP RUN	stops TEXT
+name AUTHOR	A	paragraph	stops TEXT
+name AUTHOR	A	own section	stops TEXT
+name AUTHOR	A	comment	stops TEXT
+name AUTHOR	A	comment DATA	stops TEXT
+name AUTHOR	A	comment PROCEDURE	stops TEXT
+name AUTHOR	A	comment header text	stops Incomplete parse
+name AUTHOR	A	comment section text	stops Incomplete parse
+name AUTHOR	A	comment AUTHOR	runs
+name AUTHOR	A	comment DIVISION OF	stops TEXT
+name AUTHOR	A	COPY	stops something is missing here: COPY NIX.
+name AUTHOR	A	COPY text	stops TEXT
+name AUTHOR	A	REPLACE	stops something is missing here: REPLACE ==Q== BY ==Z==.
+name AUTHOR	A	REPLACE OFF	runs
+name AUTHOR	A	REPLACE text	stops TEXT
+name AUTHOR	A	END PROGRAM	stops not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file ca	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION
+name AUTHOR	A	star comment	runs
+name AUTHOR	A	number	stops TEXT
+name AUTHOR	A	literal	stops TEXT
+name AUTHOR	A	WORKING-STORAGE +entry	runs
+name AUTHOR	A	LOCAL-STORAGE +entry	runs
+name AUTHOR	A	LINKAGE +entry	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+name AUTHOR	A	SCREEN +entry	needs-screen	stops not supported: X here	needs-screen	stops not supported: X here
+name AUTHOR	A	REPORT +entry	stops Incomplete parse
+name AUTHOR	A	COMMUNICATION +entry	stops there is no CD before this record
+name AUTHOR	A	FILE +entry	stops Incomplete parse
+name AUTHOR	A	DATA +entry	runs
+name AUTHOR	A	DATA+LINKAGE +entry	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+name AUTHOR	A	DATA+LOCAL +entry	runs
+name AUTHOR	A	DATA+SCREEN +entry	needs-screen	stops not supported: X here	needs-screen	stops not supported: X here
+name AUTHOR	A	DATA+FILE +entry	stops Incomplete parse
+name AUTHOR	A	CONFIGURATION +entry	runs
+name AUTHOR	A	ENV text +entry	stops Incomplete parse
+name AUTHOR	A	DATA text +entry	stops Incomplete parse
+name AUTHOR	A	PROC text +entry	stops Incomplete parse
+name AUTHOR	A	SOURCE none +entry	runs
+name AUTHOR	A	EXEC	stops something is missing here: EXEC SQL INCLUDE NIX END-EXEC
+AUTHOR	same	ID DIVISION	runs
+AUTHOR	same	ENV DIVISION	told ENVIRONMENT
+AUTHOR	same	DATA DIVISION	told DATA
+AUTHOR	same	PROC DIVISION	runs
+AUTHOR	same	PROC USING	runs
+AUTHOR	same	CONFIGURATION	told CONFIGURATION
+AUTHOR	same	INPUT-OUTPUT	told INPUT-OUTPUT
+AUTHOR	same	FILE	told FILE
+AUTHOR	same	WORKING-STORAGE	stops X is not defined
+AUTHOR	same	LOCAL-STORAGE	stops X is not defined
+AUTHOR	same	LINKAGE	stops X is not defined
+AUTHOR	same	REPORT	told REPORT
+AUTHOR	same	SCREEN	told SCREEN
+AUTHOR	same	COMMUNICATION	told COMMUNICATION
+AUTHOR	same	AUTHOR	runs
+AUTHOR	same	SECURITY	runs
+AUTHOR	same	REMARKS	runs
+AUTHOR	same	INSTALLATION	runs
+AUTHOR	same	DATE-WRITTEN	runs
+AUTHOR	same	DATE-COMPILED	runs
+AUTHOR	same	SOURCE-COMPUTER	runs
+AUTHOR	same	OBJECT-COMPUTER	runs
+AUTHOR	same	SPECIAL-NAMES ok	runs
+AUTHOR	same	SPECIAL-NAMES text	runs
+AUTHOR	same	SOURCE-COMPUTER text	runs
+AUTHOR	same	FILE-CONTROL	runs
+AUTHOR	same	FILE-CONTROL text	runs
+AUTHOR	same	REPOSITORY text	runs
+AUTHOR	same	I-O-CONTROL	runs
+AUTHOR	same	I-O-CONTROL text	runs
+AUTHOR	same	OBJECT-COMPUTER text	runs
+AUTHOR	same	OPTIONS	runs
+AUTHOR	same	item 01	stops X is not defined
+AUTHOR	same	item 77	stops X is not defined
+AUTHOR	same	DISPLAY	runs
+AUTHOR	same	STOP RUN	runs
+AUTHOR	same	paragraph	runs
+AUTHOR	same	own section	runs
+AUTHOR	same	comment	runs
+AUTHOR	same	comment DATA	runs
+AUTHOR	same	comment PROCEDURE	runs
+AUTHOR	same	comment header text	told DATA
+AUTHOR	same	comment section text	told WORKING-STORAGE
+AUTHOR	same	comment AUTHOR	runs
+AUTHOR	same	comment DIVISION OF	runs
+AUTHOR	same	COPY	runs
+AUTHOR	same	COPY text	runs
+AUTHOR	same	REPLACE	runs
+AUTHOR	same	REPLACE OFF	runs
+AUTHOR	same	REPLACE text	runs
+AUTHOR	same	END PROGRAM	runs
+AUTHOR	same	star comment	runs
+AUTHOR	same	number	runs
+AUTHOR	same	literal	runs
+AUTHOR	same	WORKING-STORAGE +entry	runs
+AUTHOR	same	LOCAL-STORAGE +entry	told LOCAL-STORAGE
+AUTHOR	same	LINKAGE +entry	told LINKAGE
+AUTHOR	same	SCREEN +entry	told SCREEN
+AUTHOR	same	REPORT +entry	told REPORT
+AUTHOR	same	COMMUNICATION +entry	told COMMUNICATION
+AUTHOR	same	FILE +entry	told FILE
+AUTHOR	same	DATA +entry	runs
+AUTHOR	same	DATA+LINKAGE +entry	told LINKAGE
+AUTHOR	same	DATA+LOCAL +entry	told LOCAL-STORAGE
+AUTHOR	same	DATA+SCREEN +entry	told SCREEN
+AUTHOR	same	DATA+FILE +entry	told FILE
+AUTHOR	same	CONFIGURATION +entry	runs
+AUTHOR	same	ENV text +entry	told ENVIRONMENT
+AUTHOR	same	DATA text +entry	runs
+AUTHOR	same	PROC text +entry	runs
+AUTHOR	same	SOURCE none +entry	runs
+AUTHOR	same	EXEC	runs
+AUTHOR	B	ID DIVISION	runs
+AUTHOR	B	ENV DIVISION	told ENVIRONMENT
+AUTHOR	B	DATA DIVISION	told DATA
+AUTHOR	B	PROC DIVISION	runs
+AUTHOR	B	PROC USING	runs
+AUTHOR	B	CONFIGURATION	told CONFIGURATION
+AUTHOR	B	INPUT-OUTPUT	told INPUT-OUTPUT
+AUTHOR	B	FILE	told FILE
+AUTHOR	B	WORKING-STORAGE	stops X is not defined
+AUTHOR	B	LOCAL-STORAGE	stops X is not defined
+AUTHOR	B	LINKAGE	stops X is not defined
+AUTHOR	B	REPORT	told REPORT
+AUTHOR	B	SCREEN	told SCREEN
+AUTHOR	B	COMMUNICATION	told COMMUNICATION
+AUTHOR	B	AUTHOR	runs
+AUTHOR	B	SECURITY	runs
+AUTHOR	B	REMARKS	runs
+AUTHOR	B	INSTALLATION	runs
+AUTHOR	B	DATE-WRITTEN	runs
+AUTHOR	B	DATE-COMPILED	runs
+AUTHOR	B	SOURCE-COMPUTER	runs
+AUTHOR	B	OBJECT-COMPUTER	runs
+AUTHOR	B	SPECIAL-NAMES ok	runs
+AUTHOR	B	SPECIAL-NAMES text	runs
+AUTHOR	B	SOURCE-COMPUTER text	runs
+AUTHOR	B	FILE-CONTROL	runs
+AUTHOR	B	FILE-CONTROL text	runs
+AUTHOR	B	REPOSITORY text	runs
+AUTHOR	B	I-O-CONTROL	runs
+AUTHOR	B	I-O-CONTROL text	runs
+AUTHOR	B	OBJECT-COMPUTER text	runs
+AUTHOR	B	OPTIONS	runs
+AUTHOR	B	item 01	stops X is not defined
+AUTHOR	B	item 77	stops X is not defined
+AUTHOR	B	DISPLAY	runs
+AUTHOR	B	STOP RUN	runs
+AUTHOR	B	paragraph	runs
+AUTHOR	B	own section	runs
+AUTHOR	B	comment	runs
+AUTHOR	B	comment DATA	runs
+AUTHOR	B	comment PROCEDURE	runs
+AUTHOR	B	comment header text	told DATA
+AUTHOR	B	comment section text	told WORKING-STORAGE
+AUTHOR	B	comment AUTHOR	runs
+AUTHOR	B	comment DIVISION OF	runs
+AUTHOR	B	COPY	runs
+AUTHOR	B	COPY text	runs
+AUTHOR	B	REPLACE	runs
+AUTHOR	B	REPLACE OFF	runs
+AUTHOR	B	REPLACE text	runs
+AUTHOR	B	END PROGRAM	runs
+AUTHOR	B	star comment	runs
+AUTHOR	B	number	runs
+AUTHOR	B	literal	runs
+AUTHOR	B	WORKING-STORAGE +entry	runs
+AUTHOR	B	LOCAL-STORAGE +entry	told LOCAL-STORAGE
+AUTHOR	B	LINKAGE +entry	told LINKAGE
+AUTHOR	B	SCREEN +entry	told SCREEN
+AUTHOR	B	REPORT +entry	told REPORT
+AUTHOR	B	COMMUNICATION +entry	told COMMUNICATION
+AUTHOR	B	FILE +entry	told FILE
+AUTHOR	B	DATA +entry	runs
+AUTHOR	B	DATA+LINKAGE +entry	told LINKAGE
+AUTHOR	B	DATA+LOCAL +entry	told LOCAL-STORAGE
+AUTHOR	B	DATA+SCREEN +entry	told SCREEN
+AUTHOR	B	DATA+FILE +entry	told FILE
+AUTHOR	B	CONFIGURATION +entry	runs
+AUTHOR	B	ENV text +entry	told ENVIRONMENT
+AUTHOR	B	DATA text +entry	runs
+AUTHOR	B	PROC text +entry	runs
+AUTHOR	B	SOURCE none +entry	runs
+AUTHOR	B	EXEC	runs
+AUTHOR	col11	ID DIVISION	stops not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file ca	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION
+AUTHOR	col11	ENV DIVISION	runs
+AUTHOR	col11	DATA DIVISION	runs
+AUTHOR	col11	PROC DIVISION	stops not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file ca	stops not supported: what starts here is not a program, as it has no PROGRAM-ID	stops not supported: what starts here is not a program, as it has no PROGRAM-ID	stops not supported: what starts here is not a program, as it has no PROGRAM-ID
+AUTHOR	col11	PROC USING	stops Q is not defined
+AUTHOR	col11	CONFIGURATION	runs
+AUTHOR	col11	INPUT-OUTPUT	runs
+AUTHOR	col11	FILE	runs
+AUTHOR	col11	WORKING-STORAGE	runs
+AUTHOR	col11	LOCAL-STORAGE	runs
+AUTHOR	col11	LINKAGE	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+AUTHOR	col11	REPORT	runs
+AUTHOR	col11	SCREEN	runs
+AUTHOR	col11	COMMUNICATION	runs
+AUTHOR	col11	AUTHOR	runs
+AUTHOR	col11	SECURITY	runs
+AUTHOR	col11	REMARKS	runs
+AUTHOR	col11	INSTALLATION	runs
+AUTHOR	col11	DATE-WRITTEN	runs
+AUTHOR	col11	DATE-COMPILED	runs
+AUTHOR	col11	SOURCE-COMPUTER	runs
+AUTHOR	col11	OBJECT-COMPUTER	runs
+AUTHOR	col11	SPECIAL-NAMES ok	runs
+AUTHOR	col11	SPECIAL-NAMES text	stops NONE. is not known in SPECIAL-NAMES: the grammar skips it
+AUTHOR	col11	SOURCE-COMPUTER text	runs
+AUTHOR	col11	FILE-CONTROL	runs
+AUTHOR	col11	FILE-CONTROL text	stops NONE. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+AUTHOR	col11	REPOSITORY text	stops NONE. is not known in the CONFIGURATION SECTION: the grammar skips it
+AUTHOR	col11	I-O-CONTROL	runs
+AUTHOR	col11	I-O-CONTROL text	stops NONE. is not known in I-O-CONTROL: the grammar skips it
+AUTHOR	col11	OBJECT-COMPUTER text	runs
+AUTHOR	col11	OPTIONS	stops TEXT
+AUTHOR	col11	item 01	runs
+AUTHOR	col11	item 77	runs
+AUTHOR	col11	DISPLAY	stops TEXT
+AUTHOR	col11	STOP RUN	stops TEXT
+AUTHOR	col11	paragraph	stops TEXT
+AUTHOR	col11	own section	stops TEXT
+AUTHOR	col11	comment	stops TEXT
+AUTHOR	col11	comment DATA	stops TEXT
+AUTHOR	col11	comment PROCEDURE	stops TEXT
+AUTHOR	col11	comment header text	stops Incomplete parse
+AUTHOR	col11	comment section text	stops Incomplete parse
+AUTHOR	col11	comment AUTHOR	runs
+AUTHOR	col11	comment DIVISION OF	stops TEXT
+AUTHOR	col11	COPY	stops something is missing here: COPY NIX.
+AUTHOR	col11	COPY text	stops TEXT
+AUTHOR	col11	REPLACE	stops something is missing here: REPLACE ==Q== BY ==Z==.
+AUTHOR	col11	REPLACE OFF	runs
+AUTHOR	col11	REPLACE text	stops TEXT
+AUTHOR	col11	END PROGRAM	stops not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file ca	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION
+AUTHOR	col11	star comment	runs
+AUTHOR	col11	number	stops TEXT
+AUTHOR	col11	literal	stops TEXT
+AUTHOR	col11	WORKING-STORAGE +entry	runs
+AUTHOR	col11	LOCAL-STORAGE +entry	runs
+AUTHOR	col11	LINKAGE +entry	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+AUTHOR	col11	SCREEN +entry	needs-screen	stops not supported: X here	needs-screen	stops not supported: X here
+AUTHOR	col11	REPORT +entry	stops Incomplete parse
+AUTHOR	col11	COMMUNICATION +entry	stops there is no CD before this record
+AUTHOR	col11	FILE +entry	stops Incomplete parse
+AUTHOR	col11	DATA +entry	runs
+AUTHOR	col11	DATA+LINKAGE +entry	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+AUTHOR	col11	DATA+LOCAL +entry	runs
+AUTHOR	col11	DATA+SCREEN +entry	needs-screen	stops not supported: X here	needs-screen	stops not supported: X here
+AUTHOR	col11	DATA+FILE +entry	stops Incomplete parse
+AUTHOR	col11	CONFIGURATION +entry	runs
+AUTHOR	col11	ENV text +entry	stops Incomplete parse
+AUTHOR	col11	DATA text +entry	stops Incomplete parse
+AUTHOR	col11	PROC text +entry	stops Incomplete parse
+AUTHOR	col11	SOURCE none +entry	runs
+AUTHOR	col11	EXEC	stops something is missing here: EXEC SQL INCLUDE NIX END-EXEC
+AUTHOR	A	ID DIVISION	stops not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file ca	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION
+AUTHOR	A	ENV DIVISION	runs
+AUTHOR	A	DATA DIVISION	runs
+AUTHOR	A	PROC DIVISION	stops not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file ca	stops not supported: what starts here is not a program, as it has no PROGRAM-ID	stops not supported: what starts here is not a program, as it has no PROGRAM-ID	stops not supported: what starts here is not a program, as it has no PROGRAM-ID
+AUTHOR	A	PROC USING	stops Q is not defined
+AUTHOR	A	CONFIGURATION	runs
+AUTHOR	A	INPUT-OUTPUT	runs
+AUTHOR	A	FILE	runs
+AUTHOR	A	WORKING-STORAGE	runs
+AUTHOR	A	LOCAL-STORAGE	runs
+AUTHOR	A	LINKAGE	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+AUTHOR	A	REPORT	runs
+AUTHOR	A	SCREEN	runs
+AUTHOR	A	COMMUNICATION	runs
+AUTHOR	A	AUTHOR	runs
+AUTHOR	A	SECURITY	runs
+AUTHOR	A	REMARKS	runs
+AUTHOR	A	INSTALLATION	runs
+AUTHOR	A	DATE-WRITTEN	runs
+AUTHOR	A	DATE-COMPILED	runs
+AUTHOR	A	SOURCE-COMPUTER	runs
+AUTHOR	A	OBJECT-COMPUTER	runs
+AUTHOR	A	SPECIAL-NAMES ok	runs
+AUTHOR	A	SPECIAL-NAMES text	stops NONE. is not known in SPECIAL-NAMES: the grammar skips it
+AUTHOR	A	SOURCE-COMPUTER text	runs
+AUTHOR	A	FILE-CONTROL	runs
+AUTHOR	A	FILE-CONTROL text	stops NONE. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+AUTHOR	A	REPOSITORY text	stops NONE. is not known in the CONFIGURATION SECTION: the grammar skips it
+AUTHOR	A	I-O-CONTROL	runs
+AUTHOR	A	I-O-CONTROL text	stops NONE. is not known in I-O-CONTROL: the grammar skips it
+AUTHOR	A	OBJECT-COMPUTER text	runs
+AUTHOR	A	OPTIONS	stops TEXT
+AUTHOR	A	item 01	runs
+AUTHOR	A	item 77	runs
+AUTHOR	A	DISPLAY	stops TEXT
+AUTHOR	A	STOP RUN	stops TEXT
+AUTHOR	A	paragraph	stops TEXT
+AUTHOR	A	own section	stops TEXT
+AUTHOR	A	comment	stops TEXT
+AUTHOR	A	comment DATA	stops TEXT
+AUTHOR	A	comment PROCEDURE	stops TEXT
+AUTHOR	A	comment header text	stops Incomplete parse
+AUTHOR	A	comment section text	stops Incomplete parse
+AUTHOR	A	comment AUTHOR	runs
+AUTHOR	A	comment DIVISION OF	stops TEXT
+AUTHOR	A	COPY	stops something is missing here: COPY NIX.
+AUTHOR	A	COPY text	stops TEXT
+AUTHOR	A	REPLACE	stops something is missing here: REPLACE ==Q== BY ==Z==.
+AUTHOR	A	REPLACE OFF	runs
+AUTHOR	A	REPLACE text	stops TEXT
+AUTHOR	A	END PROGRAM	stops not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file ca	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION	stops A has no PROCEDURE DIVISION
+AUTHOR	A	star comment	runs
+AUTHOR	A	number	stops TEXT
+AUTHOR	A	literal	stops TEXT
+AUTHOR	A	WORKING-STORAGE +entry	runs
+AUTHOR	A	LOCAL-STORAGE +entry	runs
+AUTHOR	A	LINKAGE +entry	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+AUTHOR	A	SCREEN +entry	needs-screen	stops not supported: X here	needs-screen	stops not supported: X here
+AUTHOR	A	REPORT +entry	stops Incomplete parse
+AUTHOR	A	COMMUNICATION +entry	stops there is no CD before this record
+AUTHOR	A	FILE +entry	stops Incomplete parse
+AUTHOR	A	DATA +entry	runs
+AUTHOR	A	DATA+LINKAGE +entry	stops not supported: X, as it does not have storage of its own, nor is it a parameter
+AUTHOR	A	DATA+LOCAL +entry	runs
+AUTHOR	A	DATA+SCREEN +entry	needs-screen	stops not supported: X here	needs-screen	stops not supported: X here
+AUTHOR	A	DATA+FILE +entry	stops Incomplete parse
+AUTHOR	A	CONFIGURATION +entry	runs
+AUTHOR	A	ENV text +entry	stops Incomplete parse
+AUTHOR	A	DATA text +entry	stops Incomplete parse
+AUTHOR	A	PROC text +entry	stops Incomplete parse
+AUTHOR	A	SOURCE none +entry	runs
+AUTHOR	A	EXEC	stops something is missing here: EXEC SQL INCLUDE NIX END-EXEC

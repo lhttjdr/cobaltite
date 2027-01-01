@@ -105,6 +105,7 @@
 | `check.syntax.copybook-part` | 単独で読めない copybook：記述項や文の一部であるか、誤りがある |
 | `check.syntax.skipped` | 文法が知らず、読み飛ばす句 |
 | `check.syntax.not-understood` | 記述項の中の、文法が知らず読み飛ばすテキスト |
+| `check.syntax.text-behind-comment` | AUTHOR などの注記項の後ろのテキストで、A 領域で始まるか、自由形式で独立した行にあるため注記ではなく、見出しでもないもの（[すること](source-units.md#three-kinds-of-programs-which-are-refused)） |
 | `check.preprocessing.problem` | 前処理の問題。copybook が見つからない、`COPY`、`REPLACE`、`EXEC SQL INCLUDE` 文を読んでいないなど |
 | `check.encoding.bytes` | ソース、copybook またはメンバーの中で、その符号化の文字でないバイト |
 | `check.source.lone-cr` | 行を終えない CR で、同じ行のその後に文字があるもの |
@@ -116,6 +117,7 @@
 | `check.program.none` | プログラムもクラスもほかのソース単位も見つからないソース（[何も実行しないソース](source-units.md)） |
 | `check.program.lost-text` | Micro Focus で、属するプログラムやクラスの見出しより前にある部。何もしない独立したプログラムになるか、その PROGRAM-ID を取り込む。次のプログラムの PROGRAM-ID を取り込むプログラムも含む。`run`、`compile`、`java` は実行を始めるソースでは拒否する。ほかのソースでは、PROGRAM-ID が取り込まれたものは同じく拒否し、そのほかはこの ID で警告するだけである（種類は `uncertain`） |
 | `check.program.not-executed` | PROGRAM-ID がなくプログラムではないテキスト、または文だけのプログラム。実行されない |
+| `check.program.lost-header` | 見出し部の注記の中にあり、プログラムのほかの場所にない見出し。または、手続き部のないプログラムで、プログラム名の後ろにある注記（[すること](source-units.md#a-header-behind-the-program-name-or-in-a-comment)） |
 | `check.program.does-nothing` | 手続き部のない Micro Focus のプログラムで、名前がないもの、別のプログラムを含むもの、または別のプログラムの前にあるもの |
 | `check.names.undefined` | 定義されていない名前 |
 | `check.names.no-procedure` | 存在しない節または段落 |

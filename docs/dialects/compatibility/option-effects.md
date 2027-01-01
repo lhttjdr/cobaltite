@@ -943,7 +943,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
 - `PROGID-COMMENT` of Micro Focus (HRCDRHCDIR94) makes `PROGRAM-ID` of its format 1, with a comment entry after the
   program name, in place of format 2, with `AS` and the attributes (HRLHLHPDFX02 of Enterprise Developer 11.0). So
   in strict mode a comment entry is reported without it, the default, and `AS` and the attributes with it; `FLAG`
-  reports a comment entry in any case. `FILETYPE` other than `"0"` and `"21"` (HRCDRHCDIR37) is refused, as files in
+  reports a comment entry in any case. A header there, as `PROGRAM-ID. P. PROCEDURE DIVISION.`, is a header without it
+  and a comment with it. `FILETYPE` other than `"0"` and `"21"` (HRCDRHCDIR37) is refused, as files in
   other formats are not done here; `"21"` is in [execution.md](execution.md#the-file-handler-configuration-of-micro-focus).
 - `ASSIGN-PRINTER` of Micro Focus with its empty value (HRCDRHCDIR1E; sej1742953123279 of 12.0) names the file of an
   `ASSIGN TO PRINTER` without a file name after its `SELECT`. `SELECT PRTOUT ASSIGN TO PRINTER` writes to

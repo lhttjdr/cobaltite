@@ -4,12 +4,14 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
+use cobaltite_cobol::sources::SourceFormat;
 use cobaltite_core::data::{Data, Tag, TokenRef};
 use cobaltite_core::decimal_comma::{CommaBetweenDigits, PictureEnd};
 use cobaltite_core::grammar::dsl::{native, not_a_keyword, r};
 use cobaltite_core::grammar::{Gid, GrammarBehavior, GrammarsBuilder, Visibility};
 use cobaltite_core::parse::Parse;
 
+use crate::headers::{self, Header};
 use crate::words::CobolWords;
 
 // ---------------------------------------------------------------------------
@@ -364,7 +366,7 @@ fn is_period_next(parse: &mut Parse<'_>, g: Gid) -> bool {
 }
 
 /// Rules of `CobolBaseGrammar`: `pictureString`, `levelNumber` and
-/// `commentEntry`. `exponent` and `inList` are not from there.
+/// `commentEntry`. `exponent`, `inList` and those behind it are not from there.
 pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
     // Whether a minus sign comes right after the closing quote of a literal without a prefix, or
     // with N or NC, the national prefixes: GnuCOBOL concatenates there (concatenatedLiteral of
@@ -535,39 +537,27 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
         true,
         native("titleOfDisplay", |parse, _g| parse.is_keyword_of("displayStatement", "TITLE")),
     );
-    b.simple_rule(
+    // The comment-entry of AUTHOR and its like (design/program-structure.md, "Where a comment-entry ends").
+    b.simple_rule(g, "commentEntry", native("commentEntry", |parse, _g| skip_comment_entry(parse)));
+    // Whether a header stands behind the program name, on its line or in area B; takes nothing.
+    b.rule(g, "headerBehindName", "headerBehindName", Visibility::Private, true, native("headerBehindName", |parse, _g| is_header_behind_name(parse)));
+    // Whether the text behind the program name is no comment by itself, as PROGID-COMMENT makes it; takes nothing. The marks of the
+    // grammar are looked at when the parse is over, so they do not tell it.
+    b.rule(g, "hasNoProgramIdComment", "hasNoProgramIdComment", Visibility::Private, true, native("hasNoProgramIdComment", |parse, _g| !parse.comments().behind_program_name));
+    // A level number which begins no division without its header, as 01, 77 and 78 do; takes nothing.
+    b.rule(
         g,
-        "commentEntry",
-        native("commentEntry", |parse, _g| {
-            let Some(Data::Token(peek)) = parse.peek() else { return false };
-            let free = peek.has_tag(Tag::FREE);
-            let fixed_or_variable = !free; // VARIABLE or FIXED (the default)
-            let mut saw_something = false;
-            loop {
-                let d = parse.forward();
-                let Some(data) = &d else { return saw_something };
-                // A listing directive such as SKIP1 may be in the middle.
-                let Data::Token(token) = data else { continue };
-                if free && token.has_tag(Tag::END_OF_LINE) {
-                    parse.rewind_data(d.as_ref().unwrap());
-                    return saw_something;
-                }
-                if !token.has_tag(Tag::PROGRAM_TEXT_AREA) || token.has_tag(Tag::COMMENT) {
-                    continue;
-                }
-                let text = token.text().to_uppercase();
-                if text.trim().is_empty() {
-                    continue;
-                }
-                if fixed_or_variable
-                    && token.start().column() < 11
-                    && END_OF_COMMENT_ENTRY_MARKERS.contains(&text.as_str())
-                {
-                    parse.rewind_data(d.as_ref().unwrap());
-                    return saw_something;
-                }
-                saw_something = true;
-            }
+        "lowerLevel",
+        "lowerLevel",
+        Visibility::Private,
+        true,
+        native("lowerLevel", |parse, _g| {
+            parse.bookmark();
+            let number = next_word(parse, &mut false);
+            let behind = parse.peek();
+            parse.rewind();
+            let is_word = |d: &Data| d.as_token().is_some_and(|t| t.has_tag(Tag::PROGRAM_TEXT_AREA) && is_cobol_word_part(t));
+            number.is_some_and(|t| t.has_tag(Tag::NUMBER) && is_level_number(t.text()) && !matches!(t.text(), "1" | "01" | "77")) && !behind.is_some_and(|d| is_word(&d))
         }),
     );
     // A comment entry after the program name (HRLHLHPDFX02 of Enterprise Developer 11.0): to the
@@ -581,16 +571,16 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
         g,
         "programIdComment",
         native("programIdComment", |parse, _g| {
-            let Some(Data::Token(peek)) = parse.peek() else { return false };
-            let free = peek.has_tag(Tag::FREE);
-            let fixed_or_variable = !free;
+            if !matches!(parse.peek(), Some(Data::Token(_))) {
+                return false;
+            }
             loop {
                 let Some(d) = parse.peek() else { return false };
                 let Data::Token(token) = &d else {
                     parse.skip();
                     continue;
                 };
-                if free && token.has_tag(Tag::END_OF_LINE) {
+                if is_free(token) && token.has_tag(Tag::END_OF_LINE) {
                     return false;
                 }
                 let text = token.text().to_uppercase();
@@ -606,6 +596,8 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
                 let d = parse.forward();
                 let Some(data) = &d else { return saw_something };
                 let Data::Token(token) = data else { continue };
+                // The format of each word counts, as a directive can change it in the middle.
+                let free = is_free(token);
                 if free && token.has_tag(Tag::END_OF_LINE) {
                     parse.rewind_data(data);
                     return saw_something;
@@ -617,7 +609,7 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
                 if text.trim().is_empty() {
                     continue;
                 }
-                let area_a = fixed_or_variable && token.start().column() <= 11;
+                let area_a = !free && token.start().column() <= 11;
                 let next_part = free && (END_OF_COMMENT_ENTRY_MARKERS.contains(&text.as_str()) || matches!(text.as_str(), "ID" | "IDENTIFICATION"));
                 if first {
                     let attribute = matches!(text.as_str(), "." | "IS" | "AS" | "COMMON" | "INITIAL" | "RECURSIVE" | "PROGRAM" | "RESIDENT");
@@ -660,6 +652,114 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
     // in area A, which starts the next paragraph or section. In free format there is no
     // area A, so it ends at the period.
     b.simple_rule(g, "paragraphNote", native("paragraphNote", |parse, _g| skip_note(parse, true)));
+}
+
+/// The next word or symbol of the program. `begins_line` is set where its line begins with it.
+fn next_word(parse: &mut Parse<'_>, begins_line: &mut bool) -> Option<TokenRef> {
+    loop {
+        // A listing directive such as SKIP1 may be in the middle.
+        let Data::Token(token) = parse.forward()? else { continue };
+        *begins_line |= token.has_tag(Tag::END_OF_LINE);
+        if token.has_tag(Tag::PROGRAM_TEXT_AREA) && !token.has_tag(Tag::COMMENT) && !token.text().trim().is_empty() {
+            return Some(token);
+        }
+    }
+}
+
+/// The header which begins with the next word, and nothing is taken.
+fn next_header(parse: &mut Parse<'_>) -> Option<Header> {
+    parse.bookmark();
+    let words: Vec<String> = (0..headers::WORDS).map_while(|_| next_word(parse, &mut false)).map(|t| t.text().to_uppercase()).collect();
+    parse.rewind();
+    headers::header_at(&words.iter().map(String::as_str).collect::<Vec<_>>())
+}
+
+fn is_free(token: &TokenRef) -> bool {
+    SourceFormat::for_token(token) == SourceFormat::FREE
+}
+
+/// Takes the comment-entry of AUTHOR and its like: to the end of the line in free format, and else to a line which begins in area A,
+/// or where the dialect has comment there ([`cobaltite_core::parse::Comments::in_area_a`]) to a header there. The format of each word
+/// counts, as a directive can change it in the middle.
+fn skip_comment_entry(parse: &mut Parse<'_>) -> bool {
+    let is_token = |d: Option<Data>| matches!(d, Some(Data::Token(_)));
+    if !is_token(parse.peek()) {
+        return false;
+    }
+    let mut saw_something = false;
+    loop {
+        let Some(data) = parse.forward() else { return saw_something };
+        let Data::Token(token) = &data else { continue };
+        let ends = if token.has_tag(Tag::END_OF_LINE) {
+            // Also that of the line with the directive which begins free format.
+            is_free(token)
+        } else if !token.has_tag(Tag::PROGRAM_TEXT_AREA) || token.has_tag(Tag::COMMENT) || token.text().trim().is_empty() {
+            continue;
+        } else if is_free(token) {
+            false
+        } else {
+            let (format, column) = (SourceFormat::for_token(token), token.start().column());
+            let is_area_a = format.area_a().is_some_and(|a| a.contains(&column));
+            if is_area_a && !parse.comments().in_area_a {
+                true
+            } else if column >= 11 && !is_area_a {
+                false
+            } else {
+                parse.rewind_data(&data);
+                let is_marker = column < 11 && END_OF_COMMENT_ENTRY_MARKERS.contains(&token.text().to_uppercase().as_str());
+                if is_marker || next_header(parse).is_some() {
+                    return saw_something;
+                }
+                parse.forward();
+                false
+            }
+        };
+        if ends {
+            parse.rewind_data(&data);
+            return saw_something;
+        }
+        saw_something |= !token.has_tag(Tag::END_OF_LINE);
+    }
+}
+
+/// Whether a header begins with the next word, which stands where a comment behind the program name can: not in area A, where it is the one
+/// which [`begins_later`] finds, nor in free format, in which `programIdComment` ends at a header by itself.
+fn is_header_behind_name(parse: &mut Parse<'_>) -> bool {
+    parse.bookmark();
+    let first = next_word(parse, &mut false);
+    parse.rewind();
+    if !first.is_some_and(|t| !is_free(&t)) {
+        return false;
+    }
+    let Some(header) = next_header(parse) else { return false };
+    parse.bookmark();
+    let begins_later = begins_later(parse, &header);
+    parse.rewind();
+    !begins_later
+}
+
+/// Whether the header, or that of its division, comes once more in this program: then the words behind the program name are a comment
+/// about it. A program ends at its end marker or the PROGRAM-ID of the next one, which has its own divisions.
+fn begins_later(parse: &mut Parse<'_>, header: &Header) -> bool {
+    // The word before, in capitals, and whether a header can begin with it: in area A, or in free format at the start of a line.
+    let mut last: Option<(String, bool)> = None;
+    loop {
+        let mut begins_line = false;
+        let Some(token) = next_word(parse, &mut begins_line) else { return false };
+        let word = token.text().to_uppercase();
+        if word == "PROGRAM-ID" {
+            return false;
+        }
+        if let Some((name, is_at_start)) = &last {
+            if name == "END" && word == "PROGRAM" {
+                return false;
+            }
+            if *is_at_start && header.is_again(name, &word) {
+                return true;
+            }
+        }
+        last = Some((word, if is_free(&token) { begins_line } else { token.start().column() <= 11 }));
+    }
 }
 
 /// Takes what is commented out by NOTE, see `noteText` and `paragraphNote`.

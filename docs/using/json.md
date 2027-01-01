@@ -111,6 +111,7 @@ not by the text.
 | `check.syntax.copybook-part` | a copybook which cannot be read alone, as it is a part of an entry or a statement, or has a mistake |
 | `check.syntax.skipped` | a clause which the grammar does not know, and skips |
 | `check.syntax.not-understood` | text of a data entry which the grammar does not know, and skips |
+| `check.syntax.text-behind-comment` | text behind the comment-entry of AUTHOR and its like which is neither comment, as it begins in area A or on a line of its own in free format, nor a header ([what to do](source-units.md#three-kinds-of-programs-which-are-refused)) |
 | `check.preprocessing.problem` | a problem of the preprocessor, such as a missing copybook, or `COPY`, `REPLACE` and `EXEC SQL INCLUDE` statements which were not read |
 | `check.encoding.bytes` | bytes of a source, copybook or member which are no character of its encoding |
 | `check.source.lone-cr` | a CR which ends no line, with text after it on its line |
@@ -122,6 +123,7 @@ not by the text.
 | `check.program.none` | a source in which no program is found, nor a class or another source unit ([sources which execute nothing](source-units.md)) |
 | `check.program.lost-text` | divisions of Micro Focus before the header of the program or class they are for, which are a program of their own that does nothing, or take in its PROGRAM-ID; and a program which takes in the PROGRAM-ID of the next one. `run`, `compile` and `java` refuse them in the source which starts. In another one they refuse a PROGRAM-ID which is taken in as well, and only warn of the others with this ID, kind `uncertain` |
 | `check.program.not-executed` | text without a PROGRAM-ID which is no program, or a program of sentences alone, which are not executed |
+| `check.program.lost-header` | a header in a comment of the Identification Division which the program lacks elsewhere, or a comment behind the program name where it has no Procedure Division ([what to do](source-units.md#a-header-behind-the-program-name-or-in-a-comment)) |
 | `check.program.does-nothing` | a program of Micro Focus without a Procedure Division which has no name, or contains or precedes another one |
 | `check.names.undefined` | a name which is not defined |
 | `check.names.no-procedure` | a section or paragraph which is not there |

@@ -678,7 +678,13 @@ fn program<'a>(
     if division.is_none() && !is_data && !can_be_without && !is_abstract() {
         // It can be in a copybook which was not read.
         let mut errors = crate::syntax::errors_of_gaps(p);
-        errors.extend(wrong(format!("{} has no PROCEDURE DIVISION", p.name)));
+        // Text behind a comment-entry tells what became of the header, if that is in the comment.
+        let behind: Vec<Error> = p.issues.iter().filter(|i| i.id == sem::ids::SYNTAX_TEXT_BEHIND_COMMENT).map(|i| Error { position: position(&i.node), text: i.text.clone() }).collect();
+        errors.extend(match sem::source_units::why_no_statements(p) {
+            _ if !behind.is_empty() => behind,
+            Some((node, text)) => vec![Error { position: position(&node), text }],
+            None => wrong(format!("{} has no PROCEDURE DIVISION", p.name)),
+        });
         return Err(errors);
     }
     let says = |word: &str| unit.is_none() && parts(&heading).iter().any(|p| matches!(p, crate::syntax::Part::Word(w) if w == word));
@@ -1677,7 +1683,7 @@ impl<'a> Lowerer<'a> {
         }
         // CALL P :N is of OpenESQL alone; for the others its parameters are as text which the grammar does not read.
         let of_calls = if self.open_esql.is_none() { sem::sql_calls_without_parentheses(&self.program.node) } else { Vec::new() };
-        for n in sem::not_understood(&self.program.node).iter().chain(&of_calls).filter(|n| !crate::sql::is_only_text(n)) {
+        for n in sem::not_understood(&self.program.node).iter().chain(&of_calls).filter(|n| !crate::sql::is_only_text(n) && !n.is_told_by_itself()) {
             let at = n.tokens.first().map(|t| {
                 let p = t.start();
                 Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line, copied_at: None }
