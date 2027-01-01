@@ -2,7 +2,7 @@
 id: T1393
 title: "Micro Focus CASE: find, export, SCP003, SCP004 and the search of the language server still take names of programs in any letters"
 short: "Micro Focus：查找、导出、检查和编辑器查程序名时还不分大小写"
-state: planned
+state: running
 priority: high
 size: M
 estimate_h: 3

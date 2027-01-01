@@ -2,11 +2,11 @@
 id: T1398
 title: "OpenESQL: a NULL without an indicator in SELECT INTO and CALL is refused in all three ways with misleading words"
 short: "OpenESQL：SELECT INTO 和 CALL 取到 NULL 且无指示变量时被误拒，提示也不对"
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3
-owner: -
+owner: task-investigator
 depends: [T1379]
 after: []
 claims: []

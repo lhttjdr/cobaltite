@@ -2,12 +2,12 @@
 id: T1403
 title: "Guide: a program of Micro Focus 2.3 Update 2 moves to 9.0: what is different"
 short: "指南：程序从 Micro Focus 2.3 搬到 9.0，哪些地方不同"
-state: planned
+state: running
 updated: 2027-01-01 07:02
 priority: high
 size: S
 estimate_h: 3
-owner: -
+owner: docs-writer
 depends: [T1402]
 after: []
 claims: []
