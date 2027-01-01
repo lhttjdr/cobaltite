@@ -20,6 +20,7 @@ A service for managing the work of this project: tasks, reviews, sprints and del
 14. [If other people or machines use it later](#14-if-other-people-or-machines-use-it-later)
 15. [Knowledge pages](#15-knowledge-pages)
 16. [Chat](#16-chat)
+17. [Conductor: the service dispatches the agents](#17-conductor-the-service-dispatches-the-agents)
 
 ## 1. Decisions in short
 
@@ -42,6 +43,7 @@ A service for managing the work of this project: tasks, reviews, sprints and del
 | Files and reports | Logs, patches and pictures lie in the service, not in git. The last message of each agent becomes its delivery report by a hook, with its cost and a short comment (4.9) |
 | Knowledge pages | The other half, as Confluence is to Jira: pages in a tree, linked with the issues in both directions, one search. Docs and design stay in git and are only shown (15) |
 | Chat | Talk in channels (sprint, delivery, issue, task, direct): the user (您), the members and the service in one screen, with threads, role badges, mentions, unread, and approvals by `--told`. The talk lies in the database, never in the export. It and the conductor replace the PM in VS Code; the language server of COBOL stays (16) |
+| Conductor | With `enabled = true` in `tools/pm/conductor.toml` the service dispatches and wakes the agents itself: headless `claude -p` sessions, one per run and one for the PM, a part of `pm-server` as the service user `conductor`; the PM session wakes only for judgment and to talk with the user; off by default (17) |
 | Generic and special | The server knows only issues, tasks, reviews, links and sprints. 调查, 设计, 实装, 测试 and what a delivery consists of come from the files of the types |
 | State | That of a task moves by its transitions; that of an issue is worked out from its tasks. Nobody sets it |
 | More than Jira | Cost, test machines with a queue, load, productivity. The tool records, computes and warns; **the PM decides**, but for one thing: which machine a waiting test takes is said by a rule (6.3) |
@@ -133,7 +135,7 @@ The PM, the WBS planner and the human are not bound to one task. The PM and the 
 3. The server finds the run number, which is part of the token, in a message of a transcript under `~/.claude/projects/…/subagents/`, and links the agent id by itself, from that message on; in the first one of a new agent, or in a later one when it goes on with a second issue (`pm dispatch … --agent`, 4.9). `pm run link su-cheng <agent id>` does it by hand. **An agent id belongs to one member for ever**: a link to a second one is refused (`agent_taken`), by hand, by `dispatch --agent` and by a token in a message; the last is told in `pm wake`, and the reports of that agent stay with the first.
 4. **Last activity** is the latest of: a call with its token, a write to its transcript.
 
-**How the server knows that an agent has ended.** Claude Code writes `"finished": true` into the file `agent-<id>.meta.json` beside the transcript. An agent that waits for its review has finished too, exactly like one that is gone; only the task tells them apart:
+**How the server knows that an agent has ended.** Claude Code writes `"finished": true` into the file `agent-<id>.meta.json` beside the transcript. A headless session of the conductor (17.5) has no such file: its finished state is that no invocation of it runs now, and its last activity its transcript's mtime; `Agents::find` is the one place for both. An agent that waits for its review has finished too, exactly like one that is gone; only the task tells them apart:
 
 | Agent | Its task | Meaning | Shown |
 | --- | --- | --- | --- |
@@ -231,6 +233,7 @@ A role is a set of permissions, in `tools/pm/roles.toml`. The server checks each
 - `feasibility-checker` may also write a design, as today.
 - `dispatcher` has only the row of the machines, and comments.
 - `process-coach` reads everything, as everybody does. It gives out no issues and changes no state, rule, mark or text of others.
+- The service user `conductor` (17.2) is not a member: its set `conductor` has `assign`, `comment` and `machines`, and the chat deliveries 16.8 gives it; nothing else.
 - What the user says in a chat is entered by the PM with `--told "<words of the user>"`. It is shown as "told to the PM", not as an act of the human.
 - Machines are started and ended by the PM with `pool.sh`; the hook refuses `up` and `down` to subagents. Whether the dispatcher may start them is asked of the user.
 
@@ -710,6 +713,8 @@ Slice 1g, in use from the switch on: before it nobody is dispatched here, so no 
 
 #### The report of an agent, by a hook
 
+A specialist session started by the conductor (17.5) gives its report as the result message of its invocation, filed through the same intake as this hook (a `file` of kind `report`, `by_hook = 0`, the same comment).
+
 `tools/pm/hooks/pm-report.mjs` runs in the project's Claude Code sessions. **Which event has the text** (Claude Code, [hooks reference](https://code.claude.com/docs/en/hooks), read 2027-01-01; version here 2.1.358):
 
 | Event | Text | Agent |
@@ -993,7 +998,7 @@ marks_pushed = true                   # this issue and all it carries
 
 ## 6. What the service works out itself
 
-The service records, computes and warns. It starts no agent, moves no issue and stops no test. The PM decides. One thing it says itself: which machine a waiting test takes (6.3). It starts and ends none.
+The service records, computes and warns. With the conductor off (the default) it starts no agent, moves no issue and stops no test. The PM decides. One thing it says itself: which machine a waiting test takes (6.3). It starts and ends none. With the conductor on (17) the service starts the agents itself through the conductor; the rules below are those of the wake lines and the state it reads.
 
 ### 6.1 Order, time and forecast
 
@@ -1036,6 +1041,7 @@ The service records, computes and warns. It starts no agent, moves no issue and 
 | `WINDOW`, `BOX` | A delivery should be opened; the hard stop of the open one is over |
 | `GOAL`, `RETRO`, `PROPOSAL` | The running sprint has no goal; the retrospective of the last one is missing; no improvement is chosen, or the 验证 of one is due |
 | `MACHINE`, `COST` | The warnings of 6.3 and 6.4 |
+| `CONDUCTOR` | What the conductor asks of the PM (17.7): its note, with the remedy |
 | `NO-REPORT`, `UNPLACED`, `FILES` | An agent is finished for 10 minutes and no report of it came; reports which belong to no run or cannot be read; the files reach 80 % of their limit (4.9) |
 | `NEEDS` | An agent asked something, `pm` or the user, and the PM has not answered or passed it on; an agent proposed an issue, and the PM has not decided; a report needs something, and no question was made of it (4.6) |
 | `FIRST` | An issue of the first class is in no sprint and has no reason why it waits (4.6) |
@@ -1204,7 +1210,7 @@ While the files rule there is no dispatcher: `resume` and all work of agents is 
 
 #### The dispatcher
 
-From the switch on. One user, `dispatcher`, bound to no issue, with a permission set of its own: test queue and machines, nothing of issues.
+From the switch on. One user, `dispatcher`, bound to no issue, with a permission set of its own: test queue and machines, nothing of issues. When the conductor is on it is the dispatcher, without a member (17.10).
 
 - **It costs nothing while all is well.** It runs `pm machine watch` in the background, a program which waits at `problems` and ends with the first one. Its end wakes the agent. After the action the agent starts it again. When no `watch` has asked for 10 minutes, `pm wake` says so.
 - It has the token of a run without a task (`pm resume dispatcher --new`).
@@ -1670,6 +1676,7 @@ $ pm tests
 | Coach | `improve "<title>"`: an issue of the type `ops` with 改进 (4.6) |
 | Dispatcher and PM: machines (slice 1f) | `machine watch`, `machine problems`, `machine take <number>`, `machine hold/free/drain/undrain/tidy`, `machine propose up`; each with `--problem <number>` or `--why` |
 | PM: other records | `range take/free/list`, `ask --pass #n`, `ask --withdraw`, `answer`, `answer --told`, `price`, `file move <D####> <id>` |
+| Conductor (17.12) | `conductor [status\|sessions\|notes] [--all]` (read); `conductor close <n> --why "…"` (PM) |
 | PM: first command of a session | `hello pm [--take-over]` |
 | Operation | `template load`. Those which work on the database while no server does are commands of `pm-server`: `mirror`, `figures`, `export --to`, `backup`, `restore --from`; `switch-table --to`, `switch --from`, `switch-back` |
 
@@ -2505,6 +2512,7 @@ All run on the development machine. The slice in which each begins is behind it.
 | Bottleneck, productivity | A made week with known waiting times. No answer of the API sorts or compares users | 2a, 5 |
 | Screens | Vitest for the parts which compute; Playwright for one way through each screen, among them a refusal and an event from another client. Always against `pm-server --test-data`: the test refuses to begin when the server has other data | 2a to 6 |
 | Screens in the binary | R1 to R15 of 9.13: `GET /` and every embedded file with its type and the three headers (`Cache-Control: no-cache`, `ETag`, `X-Content-Type-Options: nosniff`), SPA paths, missing `/assets/…` 404 and not the page, non-GET 404, `/api` 404 unchanged, wrong Host and empty Host, check order (Host, method, lookup, `If-None-Match`), `If-None-Match: *`, 304, HEAD headers, JSON refusals without the three headers, a change of `dist` rebuilt, the build without `dist` (also through `cargo test -p pm-cli`) and the borrowed data of a debug build; `install.sh` builds the screens after the recovery block and before cargo, with the exact refusal message and nothing more touched when they do not build (`install_test.py`); `cargo test -p pm-api` catches a stale `types.ts`, `tsc` catches a screen that does not follow | B-2 |
+| Conductor | The table of 17.13 with a fake `claude` script: config, identity, tables, wake line, review loops, sessions, report, signs, hooks, budget, concurrency, retries, stuck, restart, PM wake, chat, dispatcher, off; the model of 17.14 | cd-1, cd-2 |
 | Code API (places, tree, file by place, refs, diff, graph) | Rows C1 to C49 of 9.14 in `core/tests/code.rs` and `server/tests/code.rs`: places and issue mapping; tree of main and worktree with directories first, ignored, secret, symlink and deleted files absent; `/api/file?tree=` for tracked, modified, untracked, unknown place, traversal, secret, masked field, notes and chunks, and the existing leads tests unchanged; refs sorted and masked; diff list and unified text, renamed by old or new name, secret path absent, 500-file and 512 KB cuts, order of from, to, path; graph argv and project root, name check, tool missing, exit, timeout, no graph, caps, masking, two at once, temp folder removed | B-4 |
 | Code screen language service | Rows C50 to C56 in `server/tests/lsp.rs`: wrong Host 400, unknown place 404, missing/foreign Origin 403 before any spawn (fake lsp marker file absent), relay both ways over a real port with `awc`, cap 4 close 1013, missing binary 1011, child exit and client close, bad frames, two sessions; the LSP client in `web/src/test/lsp.test.ts` with a fake socket and a fake monaco adapter (initialize rootUri null, didOpen URI, didClose on switch, markers, definition, hover, server request null, close clears markers) | B-4 |
 | Code screen | Rows C57 to C73 in `web/src/test/cobol.test.ts`, `graph.test.ts`, `code.test.tsx`, `links.test.tsx` and `web/e2e/code.spec.ts`: tokenizer by `monaco.editor.tokenize` in jsdom; page with the editor module mocked; Playwright against `dev/trial.py` extended with the code fixture and no WebSocket: menu, lazy chunk (dist check: editor chunk >3 MB, worker, entry without Monaco), read-only editor, line highlight, masked/big notes and banner, place switch, diff (list, Monaco diff, unified fallback), graph panel, line comment, links to `/code`, 问题 panel; `npm run build` passes `tsc`, R12 of 9.13 stays green | B-4 |
@@ -2538,7 +2546,7 @@ Hours are active working hours of agents, reviews and corrections included. Basi
 | 7a to 7c | Knowledge pages: search, reading, pages (15.10) | Issues and knowledge in one tool | 8.5 to 13 | 15.10 |
 | | **All** | | **45.5 to 74.5, middle about 59** | |
 
-- **Order from now on**: B-1, B-2, the yes of the user, B-3 (begun while he looks), B-4 (the code screen, 9.14; high priority by the user), 1e, then 1g-1 and 7a at the same time, 2a, 7b, 1g-2, 7c, 2b, and 3 to 6. The chat of the board has its two slices in 16.15, beside these.
+- **Order from now on**: B-1, B-2, the yes of the user, B-3 (begun while he looks), B-4 (the code screen, 9.14; high priority by the user), 1e, then 1g-1 and 7a at the same time, 2a, 7b, 1g-2, 7c, 2b, and 3 to 6. The chat of the board has its two slices in 16.15, beside these; the conductor has its three slices in 17.15, after the switch and 1g-1.
 - Each slice is an issue of its own with the tasks of the type `tool`. Until the switch it is kept in the present ledger, and the results of its reviews in the Log of the issue.
 
 **What slice 1 has, and what comes later:**
@@ -3422,3 +3430,515 @@ Ids `PC1`.. (rows of `selfcheck/T1444-cases.tsv`, with expected and test).
 - **Order**: chat-1, then chat-2. The conductor's connection to `outbox`/`claim`/`sent` is in the conductor design; until it is there the manual PM delivers from `pm wake` (16.5), so chat-1 is usable by itself.
 - **Not in these slices**: the conductor itself; search of the chat and "Named in"; uploads from the chat; login and rights between people; connections to Slack, LINE, Teams or mail (16.1, 16.9).
 - **Claims**: chat-1 changes `tools/pm/core` (and its migrations), `tools/pm/api`, `tools/pm/server`, `tools/pm/cli`, `tools/pm/hooks`, `tools/pm/install.sh`; chat-2 changes `tools/pm/web` and `tools/pm/web/dev/trial.py`; both change `tools/pm/DESIGN.md`. The claims of the issue as written name only `DESIGN.md`, `api` and `web`: the PM adds the rest before the code task is dispatched (PC59).
+
+## 17. Conductor: the service dispatches the agents
+
+The PM service can run the specialist agents itself: as headless Claude Code sessions (`claude -p`, the CLI form of the Claude
+Agent SDK), started and resumed by `pm-server` from the service's own state, so that the PM session only wakes for judgment
+(waivers, priorities, splitting, returns with cause) and to talk with the user (in the chat of 16). Off by default
+(`tools/pm/conductor.toml`: `enabled = false`): then everything of 1 to 16 works as today, the manual PM session dispatches with
+the Agent tool. When it is on, the conductor is a part of `pm-server`'s round (15 s), not a second process; it acts as the service
+user `conductor` through the same requests, history and rules as every other client. The study, the documentation read
+(2027-01-02, Claude Code 2.1.358) and the measurements are in `studies/T1443.md`.
+
+### 17.1 Parts and process
+
+| Part | What it is |
+| --- | --- |
+| Conductor | A part of the service (`core/src/conductor/` and a call from the server's 15 s loop), no thread of its own: each round reads the state, takes endings, and does what 17.4 says; two rounds never overlap |
+| Invocation | One run of `claude -p` as a child process of `pm-server`, one message to one agent; its stdout/stderr go to files, its prompt is a file, no terminal, no tmux |
+| Session | One Claude Code conversation (`--session-id` at its first invocation, `--resume` at the later ones): one per open run of a specialist, one for the PM; a new run gets a new session (2.3: "a new run has no memory") |
+| Children after a restart | `pm-server.service` gets `KillMode=process`, so a restart of the service (install, crash) does not kill running agents; the new conductor adopts them by pid and output file (17.5) |
+| Identity | The service user `conductor` (17.2), no token, no HTTP: in-process it sends the same `Request`s as a client, as `Actor { user: "conductor", run: None }` |
+| Config | `tools/pm/conductor.toml`, read from `main` like `machines.toml` (`load.rs`): at start and after `main` changes, in the next round; never restarted for it |
+| Audit | `conductor_session` (one row for each invocation), `conductor_note` (what the conductor asks of the PM); in `pm.db` and its history, not exported (17.3) |
+
+Ruled out: a Node sidecar with `@anthropic-ai/claude-agent-sdk` (a second process, credential and route set for what the service
+does itself; the SDK names the CLI subprocess as its form for other languages; 16.5 and 16.8 already place the conductor
+in-process); streaming input (`--input-format stream-json`: queues, interrupts and a result for each turn; single-shot `-p` with
+`--resume` has the same semantics as a run that stays open); `claude --bg` (refused with `-p`, another supervisor, workspace
+trust); `--bypassPermissions` (grants full system access and subagents inherit it; auto mode is the guardrail the PM session has
+today); SDK hook callbacks or in-process MCP tools (only in the packages; the project's shell hooks and the `pm` CLI stay).
+
+### 17.2 Who the conductor is
+
+- **A system user**, `id = "conductor"`, `name = "调度器"`, `kind = "system"`, no role, made by one function at the open of a
+  database (in `set_up` for an empty one, an ensure step for an existing one) with one history row (user `server`, verb
+  `conductor_user`). Not a member: in no people list, not in `pm team`, `@调度器` names nobody, `people.toml` ignores it, no
+  dispatch, no token. A second open adds nothing; replay from an empty database gives the same row.
+- **Its permission set** `[set.conductor]` in `roles.toml`: `all = ["assign", "comment", "machines"]`; `set_of` names the set
+  `conductor` for that system user (kind system, id conductor). It may dispatch, open and link runs, comment, take up and answer
+  machine problems, and (16.8) claim, send, fail, retry and drop chat deliveries. Everything else is refused with the words of
+  today: no `create`, `state`, `plan`, `verdict`, `submit`, `waive`, `mark`, `first`, `cancel_sprint`, `load`. Every change it
+  makes is a `change` row with `user = "conductor"`; a dispatch by it shows the chosen member, a machine action `by: conductor`.
+- **No token**: the actor costs no run and cannot be named; it exists only inside the service. Its two tables are hidden of
+  private words on read as every answer is (4.9).
+
+### 17.3 Tables, config and the wake line
+
+**`tools/pm/conductor.toml`** (committed; limits like `machines.toml`; a missing file on `main` is `enabled = false` with no
+line; a fault gives one `CONDUCTOR` line with file and line and the conductor stays off until the file is valid):
+
+```toml
+enabled = false            # true: the service dispatches; false: today's manual PM (17.11)
+model = ""                 # empty: the CLI's model; else --model
+max_concurrent = 6         # specialist invocations at once (the PM session is one more)
+max_turns = 400            # --max-turns of one invocation
+max_budget_usd = 0.0       # 0: no --max-budget-usd; else the SDK's estimate (only meaningful with pm price)
+max_hours = 3.0            # wall clock of one invocation; then stopped (17.7)
+stale_minutes = 30         # quiet with a running process: STALE (2.3)
+stop_minutes = 120         # quiet with a running process and no test run going on: stopped (17.7)
+daily_tokens = 0           # 0: no limit; else input+output+cache read+cache write of the Tokyo day
+daily_usd = 0.0            # 0: no limit; enforced only when every model of the day has a price
+warn_at = 0.8              # share of a daily limit at which the PM is told once
+retry = 2                  # retries after the first try of one action (17.7)
+wake_minutes = 1           # wait of the second retry (then 5x, 15x)
+```
+
+Faults (each alone and all at once, named with line): an unknown key, a value of the wrong type, `max_concurrent < 1`,
+`max_turns < 1`, `max_hours <= 0`, `stale_minutes < 1`, `stop_minutes <= stale_minutes`, `retry < 0`, `warn_at` not in (0, 1],
+a negative `daily_tokens`, `daily_usd` or `max_budget_usd`.
+
+**Migration** (next free number of the merged tree; two tables; `schema::TABLES` gets both with `item: None`; history replays
+them; `ledger::side::TABLES` and the export do not change; chat and conductor rows never reach the ledger files or git, as 16.3):
+
+```sql
+CREATE TABLE conductor_session (
+  number INTEGER PRIMARY KEY,
+  at INTEGER NOT NULL,              -- when the invocation was started
+  run TEXT NOT NULL REFERENCES run (id),
+  user TEXT NOT NULL REFERENCES user (id),
+  role TEXT NOT NULL,               -- the --agent name
+  task TEXT,                        -- the assignment's task; null for the PM session
+  issue TEXT,
+  session TEXT NOT NULL,            -- Claude Code session id; run.agent_id is set to it at start
+  kind TEXT NOT NULL CHECK (kind IN ('start', 'review', 'next', 'return', 'retry', 'wake', 'chat', 'pm')),
+  why TEXT NOT NULL,                -- the wake kind or words that caused it
+  cwd TEXT NOT NULL,
+  pid INTEGER,
+  began INTEGER NOT NULL,
+  ended INTEGER,
+  exit_code INTEGER,
+  status TEXT NOT NULL CHECK (status IN ('running', 'success', 'error', 'max_turns', 'max_budget', 'stopped', 'crashed', 'not_started')),
+  subtype TEXT,
+  num_turns INTEGER,
+  tokens TEXT NOT NULL DEFAULT '{}', -- JSON {model: {input, output, cache_read, cache_write}} from modelUsage
+  usd REAL,                         -- total_cost_usd, the SDK's estimate; null when unknown
+  denials INTEGER NOT NULL DEFAULT 0,
+  result_file INTEGER,              -- the report file number, when one was made
+  error TEXT                        -- first line of the failure
+) STRICT;
+CREATE INDEX conductor_session_run ON conductor_session (run, at);
+CREATE INDEX conductor_session_session ON conductor_session (session, at);
+
+CREATE TABLE conductor_note (
+  number INTEGER PRIMARY KEY,
+  at INTEGER NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('budget', 'stuck', 'retry', 'permission', 'no_member', 'no_worktree', 'error', 'config', 'work')),
+  key TEXT NOT NULL,                -- stable: kind, item and cause; one open note a key
+  item TEXT,
+  text TEXT NOT NULL,
+  closed INTEGER,
+  by TEXT,                          -- conductor, pm, human
+  answer TEXT
+) STRICT;
+CREATE UNIQUE INDEX conductor_note_open ON conductor_note (key) WHERE closed IS NULL;
+```
+
+A row is inserted when an invocation starts (`status = 'running'`, `pid`), and updated when it ends (in one transaction, so the
+history has both). **The wake kind `CONDUCTOR`** (to `KINDS` after `MACHINE`): one line for each open note, `item`, `key`,
+`since = at`, words = `text`; a closed note gives none. It is the conductor's one way to ask the PM for something.
+
+### 17.4 What a round does, in which order
+
+Each round (15 s; nothing is replayed from history: the conductor reads the state of now, so a restart, turning on or off change
+nothing that is already done):
+
+1. **Endings**: take the invocations that ended (result read, audit row finished, report filed, signs changed; 17.5) and the
+   ones stopped by time or quiet (17.7). A slot is free now.
+2. **Budget gate**: if today's tokens or money are at the limit, no invocation starts this round; one note (17.7).
+3. **Chat outbox** (16.5, 17.9): for each group with `ready = true`, of a member (17.9) or the PM; claims, sends, failures.
+4. **Wake lines that are the conductor's** (below), each in the order: `REVIEW`, `RETURNED`/`LOST`/`DEAD-RUN`, `NOBODY`,
+   mentions; each action is "ensure done", never twice (17.4.1).
+5. **Dispatcher duties** of the test machines (17.10).
+6. **PM wake** last, so one prompt of 17.8 carries every new item of the round.
+
+**Who handles which line of `pm wake`:**
+
+| Line | Conductor | PM (the PM wake) |
+| --- | --- | --- |
+| `REVIEW` (in review, no reviewer) | dispatch a fitting reviewer role (17.4.1); none free → note `no_member` | only the note and the line |
+| `RETURNED` (returned, author bound, not told) | resume the author's session with the return message, once per review number | – |
+| `RETURNED` / `NOBODY` (task's turn, no author, issue in work) | dispatch the author role; only `many` roles or none free → PM / note | role pm or `many` (sprint result, docscheck with only pm free) |
+| `LOST` (agent ended before hand-over, or never started) | retry resume (17.7); after the retries a note `retry` | the note |
+| `STALE` | nothing; at `stop_minutes` stop and note `stuck` (17.7) | the note |
+| `DEAD-RUN` (agent waits for a killed test run) | resume its session with the line's words (`run it again`) | when the run is not a conductor session |
+| `CAUSE` (second return, no cause) | nothing: no resume | yes: the PM sets the cause, then the return resumes |
+| `BLOCKED`, `PAUSED`, `RESUME` | nothing | yes |
+| `USER`, `NEEDS`, `ASK`, `FIRST`, `ANSWER` | nothing | yes |
+| `MENTION` | a member whose run is a conductor session and whose invocation is not running: resume with the comment | role, user, PM, a member with no run, no conductor session |
+| `MACHINE` | the dispatcher actions of 17.10 | PM-owned problems, proposals (`up`), a problem taken up and still standing |
+| `CONDUCTOR` (notes) | – | yes |
+| `CHAT` (16.11) | the outbox deliveries of 17.9 | user messages to the PM, unplaced mirrors, a member without a run |
+| `CLOSE`, `JOIN`, `RED`, `BOX`, `GOAL`, `REPORT` | nothing | yes (state, join, push, sprint goal, the PM's own task) |
+| `WORKFLOW`, `PEOPLE`, `TYPES`, `EPICS`, `SWITCH`, `FOREIGN`, `BACKUP`, `COPY`, `SEARCH`, `AGENT`, `TAKEOVER` | nothing | yes |
+
+**Never done by the conductor**: waive a rule; set priority, first, sprint goal or issues; split an issue; state or plan; a
+verdict; a cause; a push or a confirm; start or hold the `pm` session's own commands; start, end or destroy a machine (`pool.sh`
+stays the PM's, 2.6); choose new work (an issue in 待办 stays until the PM starts it); change an issue's worktree; the words of
+the user. It also never acts on a run whose `agent_id` is not a session it started (`conductor_session`), so a manual PM's
+subagents and a mixed state are left alone (CD52 of 17.14).
+
+#### 17.4.1 Which member is dispatched, and how often
+
+- For a `REVIEW`: the fitting reviewer roles of the template, in their order; the first with a free member is dispatched; when
+  none has one, a note `no_member`. For a next task and for a returned task without author: the author roles of the template, in
+  their order, roles with `many` skipped. The request is `Request::Dispatch` as conductor, with `task` and `role`; the choice of
+  the member, `nobody_free`, `claim_overlap`, `depends_open`, `before_done`, `may_begin` and the issue's todo→doing are the
+  dispatch's own rules and checks, not the conductor's. A refused dispatch starts no process and writes one note `error` with the
+  refusal's words; it is not retried until the task state changes.
+- **Once**: a dispatch exists while a fitting assignment is open; a return is told once per review number (`count` of rows
+  `kind = 'return'` with `at >=` the review's time for that run and task); a retry counts from `conductor_session` rows since
+  the last success or state change; a note is one open row a `key`. So a second round with no change does nothing.
+
+### 17.5 Sessions: start, message, report, signs, restart
+
+**Where it runs.** `cwd = issue.worktree` for a specialist (set by the PM with `pm set T#### worktree=<folder>`; the folder must
+exist); the conductor never runs `git worktree add`; an empty field or a missing folder gives one note `no_worktree`. The PM
+session runs in the main checkout. `--add-dir /home/demo/Workspaces/koopa-rs/.claude/ledger`: the ledger (selfcheck, studies)
+stays at that absolute path (task-work); with it, edits there are inside working directories. Reads of the main checkout
+(`reference/`, 2.9 GB, not in worktrees) need no `--add-dir` in auto mode. The role's agent file, skills, rules and hooks come
+from the worktree's branch (the branch is cut from `main` or the batch tip); a worktree without `.claude/agents/<role>.md` gives
+the start failure's words as a note `error`.
+
+**The command line** of an invocation of role R for session S in folder W (a fake `claude` script is how the tests see it):
+
+```
+claude -p --agent R (--session-id <uuid> | --resume <S>)
+  --output-format stream-json --verbose --permission-mode auto --permission-prompts none
+  --max-turns <max_turns> [--max-budget-usd <max_budget_usd>] [--model <model>]
+  --settings /home/demo/Workspaces/koopa-rs/tools/pm/conductor/settings.json
+  --add-dir /home/demo/Workspaces/koopa-rs/.claude/ledger
+```
+
+- `cwd = W`; `stdin` = a file mode 0600 with the prompt (never the argument: no token in `ps`); `stdout` and `stderr` = files
+  mode 0600 under `~/.cobaltite/pm/conductor/` (folder 0700), named by the row number; environment adds `PM_CONDUCTOR=1`,
+  `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1`, `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=3`, `BASH_DEFAULT_TIMEOUT_MS=600000`,
+  `BASH_MAX_TIMEOUT_MS=1800000`, `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=3600000`, `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` and keeps
+  the service's `PATH` (mise shims) and Claude auth. A command that lasts passes its Bash timeout or moves to background and the
+  run waits for it (headless: background tasks at exit, the ceiling variable), so a test run is not cut at exit.
+- **The first line of a new session's prompt** is the line of 8.1: `first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t <token> brief`,
+  then one line what this is (`Task T####-k {kind label}. Work in {worktree}. Read the brief first.` for a specialist). The token
+  is in the prompt file only while the invocation runs; the file is deleted when it ends; a retry before the first init keeps
+  the same prompt in memory; after the first start the conductor forgets the token (the session holds it in its context). A
+  resume prompt is the message alone (the return, the retry, the chat group, the comment).
+- **Start checks.** The first `system` `init` line gives `permissionMode`, `model`, `claude_code_version`, `agents`, `cwd`,
+  `messaging_socket_path`. The conductor records version and model; `permissionMode` must be `auto`: anything else (auto mode
+  unavailable, so Manual started) stops the invocation at once (SIGINT), `status = 'error'`, no retry, note `config` with the
+  words `auto mode was not started (permissionMode {x}): no server-side agent runs without it; check the model and the
+  organization settings.`; no tool call of a server-side agent runs in Manual. No init line before the process ends is `not_started` (17.7).
+- **Link at start.** After init: `Request::LinkRun { run, agent: session }` as conductor: `run.agent_id` = session id at once
+  (2.3), so the team, chat authors (16.4) and reports find the member; `agent_taken` is refused as today and told as `AGENT`.
+  One session id belongs to one member; the conductor never gives a session to another.
+- **Which text is a report.** The last `result` message of a `success` invocation of a specialist with a non-empty `result`:
+  filed by the same intake as 4.9 (a `file` of kind `report`, `by_hook = 0`, `made` = end time, at the run's task and issue; the
+  comment entry with the lines parsed, `要点`, privacy masking, never a mention, not among the last 5 of `brief`); `result_file`
+  keeps its number. A result of the PM session makes no report. An invocation that ended otherwise makes none. A run without
+  task: `UNPLACED` as 4.9. `NO-REPORT` for a conductor session means its report intake failed: one retry, then a note `error`.
+- **Result and exit.** The conductor reads the child's stdout lines (only `{`-lines, a broken line is counted) and takes the
+  last `type: "result"`. `subtype` and `is_error` decide the status; the exit code is recorded beside; with no result line the
+  status is `crashed` (non-zero or 0) and the first line of stderr goes to `error`. SIGTERM (143) or a stop by the conductor is
+  `stopped`. Tokens: the four counts of `modelUsage` by model into `tokens` (subagents' spend included), `usd` = `total_cost_usd`
+  (estimate, nullable; never billing: 6.4); a crash without `modelUsage` leaves `tokens` `{}` — the day sums say how many rows
+  are unknown, never 0. `total_cost_usd` and the day's USD limit follow 6.4: money only with a price for every model.
+- **Signs.** `Agents::find` gains one overlay: the conductor sessions from `conductor_session` (finished = no invocation running
+  now; last_write = max of the transcript's mtime — `~/.claude/projects/<project of the cwd>/<session>.jsonl` — and began/ended;
+  a running process is not finished). Everything that asks 2.3's table (`team`, `wake` `LOST`/`RETURNED`/`STALE`/`DEAD-RUN`,
+  the board `holder`) asks it and needs no second rule: finished in review or passed = normal / 等审查; finished in doing or
+  returned = `LOST` / `RETURNED`; not finished and quiet 30 min = quiet, `STALE` after 120 without a test run going on; linked
+  at start, so no "no agent linked" 10 minutes after a dispatch. Subagents of the PM session are unchanged.
+- **Resume and one process.** A message to a session that has an invocation running is never started: the conductor waits (a
+  return or retry message is due; a chat message stays pending). A resume passes `--resume <session> --agent <role>`; a new run
+  passes `--session-id <new uuid>` and the token line. A message to a session whose run ended is not sent: the task's state
+  decides (the PM wake or a new dispatch).
+- **Restart of the service.** `pm-server.service` gets `KillMode=process` (kept in the rehearsal too; `install_test.py` reads
+  it). On start the conductor scans `conductor_session` rows with `status = 'running'`: pid alive and `/proc/<pid>/cmdline` is
+  the `claude` process of that session → the row is adopted (polled each round; when the pid is gone its output file is read and
+  the row finished as above); pid gone with a result line → finished from the file; pid gone without → `crashed`,
+  `error = "interrupted by a restart"`, the retry rules of 17.7. Never two processes for one session.
+
+### 17.6 Permissions, hooks and sandbox
+
+- **Mode**: `--permission-mode auto --permission-prompts none`. Auto is what the PM session runs in on this machine: routine
+  reads and edits inside the working directories, and ordinary shell commands, are approved; anything else goes to the
+  classifier; what it denies or cannot decide is denied (nobody is asked) and listed in the result's `permission_denials`; the
+  conductor records the count and writes one note `permission` with the tool names. A call the classifier blocks is the agent's
+  to go another way about, not a state of the task.
+- **Hooks**: `pm-hello.mjs` and `guard.mjs` today tell an agent from the PM by `agent_id`, which only subagents have; a
+  conductor session is top-level (`--agent <role>`, `agent_type` present, no `agent_id`), so both must use one predicate:
+  an **agent** is `agent_id` set, or `PM_CONDUCTOR=1` in the environment (which hooks inherit) and `agent_type != "pm"`. Then a
+  specialist's `pm hello pm` is denied with the words of `pm-hello.mjs`, and `pool.sh up|down` — beside `box.sh up|down|destroy`,
+  which guard.mjs knew but wrote only for `agent_id` — with the same words of `guard.mjs` (`Only the PM runs pool.sh up. Report to the PM instead.`); the PM session
+  (`agent_type = pm`) keeps the PM's rights as today; a manual session (no `PM_CONDUCTOR`) is unchanged. Tests in
+  `.claude/hooks/guard.test.mjs` and `tools/pm/hooks/pm-hello.test.mjs`.
+- **Settings file** `tools/pm/conductor/settings.json` (committed, passed with `--settings`): deny rules for `Read` and `Edit`
+  of the credentials and private files (`~/.claude/.credentials.json`, `~/.claude/projects/**`, `~/.cobaltite/pm/*.token`,
+  `~/.aws/**`, `~/.ssh/**`), and nothing else: `crossSessionInbound`, model and mode come from the command line or the project
+  settings. A shell command can still read those files: the rules stop slips, not intent (2.4).
+- **No container, no Bash sandbox in the first slice**: the children run as the same Unix account as the service; Claude Code's
+  Bash sandbox needs extra packages and the docs call it no security boundary. Said plainly as 2.4 says it: the boundary is the
+  account, the classifier, the deny rules and the hooks. A sandboxed agent belongs to a later slice when its packages are
+  measured.
+- **Giving up a session when stuck**: SIGINT first (ends the turn, the docs), then SIGTERM after 10 s (143, kills its Bash
+  tree), SIGKILL after 5 s more.
+
+### 17.7 Budget, concurrency, retries and stuck
+
+**The day's budget** is the sum of the four token counts of `conductor_session.tokens` (Tokyo day of `at`, the same day as
+6.4); rows with unknown tokens are counted and said ("n rows unknown"), never 0. `daily_tokens = 0`: no limit. At `warn_at` one
+note `budget` a day (key `budget:<day>:warn`) and the PM is told once. At the limit, or at `daily_usd` when every model of the
+day's rows has a price (else one note `config` a day naming the model without a price, and counts only): no invocation starts
+(any kind); running ones finish; one note `budget` (key `budget:<day>`), words: `The day's tokens reached the limit ({used} of
+{limit}, Tokyo {day}): no agent is started. Raise daily_tokens in tools/pm/conductor.toml on main, or wait for 09:00.` At the
+Tokyo day change the sums start at 0 and the notes close; a raised limit closes them at the next round. A per-invocation cap is
+`--max-turns` and `max_hours`; `--max-budget-usd` only when set (the SDK's estimate: 17.5).
+
+**Concurrency**: at most `max_concurrent` specialist invocations and one PM invocation at once; a due start waits in this order:
+review dispatch, return/resume (returned, lost, dead run, mention), next task, chat wake, PM wake, other; a slot freed starts the
+first waiting one in the next round; nothing running is ever stopped for another. An action waiting 10 minutes only for a slot
+writes one note `work` (key `work:<task>`) and the PM is told.
+
+**Retries** (one action = one run, task, round and cause; count from `conductor_session` rows since the last success or state
+change; the first retry is the next round, the second after `wake_minutes`, then 5× and 15×; at most `retry` of them):
+
+| What ended | Status | Retry | Note after the retries |
+| --- | --- | --- | --- |
+| no init line (start failed, `claude` not found, no auth) | `not_started` | yes, same `--session-id` and prompt; a sign-in/key error: no retry | `error` or `config` |
+| non-zero exit or 0 without a result line | `crashed` | yes (`--resume` if it had started) | `retry` |
+| `subtype: error_during_execution`, or `success` with `is_error: true` | `error` | yes (backoff) | `retry` |
+| `success` without hand-over and the task still doing (`LOST`) | `success` | yes: resume with `Your session stopped before the hand-over. Run pm brief and continue from your stands.` | `retry` |
+| `error_max_turns` | `max_turns` | no | `stuck` |
+| `error_max_budget_usd` | `max_budget` | no | `stuck` |
+| stopped by the conductor (quiet or time) | `stopped` | no | `stuck` |
+| `permission_denials` in a success | `success` | no; the run goes on | `permission` |
+
+**Stuck.** Not finished, transcript older than `stale_minutes`: the sign `STALE` (shown on the board; no stop). Older than
+`stop_minutes` and no test run of its issue waiting or going on (6.3 `goes_on`): the stop of 17.6, status `stopped`; with a
+test run going on: no stop, the run is waited for. Solid past `max_hours`: the stop. `stuck` note words: `the session of
+{user} stopped at {turn limit | budget | quiet for {n} minutes | after {n} hours} ({num_turns} turns, {tokens} tokens):
+{task} is not handed over; look at it, then pm resume {user} --new.`
+
+**What the conductor asks of the PM** (each is one open `conductor_note`, a `CONDUCTOR` line, and wakes the PM by 17.8):
+
+| Kind | Key | Words (the remedy is tried in the model of the design log) |
+| --- | --- | --- |
+| `budget` | `budget:<day>` / `…:warn` | 17.7 above |
+| `stuck` | `stuck:<run>:<at>` | 17.7 above |
+| `retry` | `retry:<task>:<cause>` | `{task} {kind}: the session of {user} ended without a hand-over {n} times: look at it, then pm resume {user} --new or pm withdraw {user}.` |
+| `permission` | `permission:<run>:<at>` | `{user}'s session asked for a permission that was denied ({tools}): look at its report or resume it.` |
+| `no_member` | `no_member:<task>:<role>` | `{task} {kind} waits for a {role label} ({role}): nobody is free; pm person add <id> --role {role} --why "…"` |
+| `no_worktree` | `no_worktree:<issue>` | `{issue} has no worktree: pm set {issue} worktree=<folder> branch=<name>; the agent runs there.` |
+| `error` | `error:<task or run>:<cause>` | the refusal's or failure's first words, and what to do (`pm dispatch` after the cause is gone) |
+| `config` | `config:<what>` | the file and line, or the auto-mode/auth words, and what to do |
+| `work` | `work:<task>` | `{task} waits for a free slot: {n} running of {limit} since {time}.` |
+
+A note closes by itself when its condition is gone (member free, worktree set, day changed, limit raised, state changed, a new
+run) or when the PM closes it (17.12); no new invocation for that run, task, round and cause is made after a `stuck`, `retry`,
+`error` or `permission` note until the state changes. The user hears of these through the PM (and the chat of 16.7), never
+directly from the conductor.
+
+### 17.8 The PM session and judgment
+
+- **What wakes the PM** (and only this): the PM-owned lines of the table of 17.4 — `USER`, `BLOCKED`, `PAUSED`, `RESUME`,
+  `CAUSE`, `CLOSE`, `JOIN`, `RED`, `BOX`, `GOAL`, `REPORT`, `NEEDS`, `ASK`, `FIRST`, `ANSWER`, `MENTION` (of a role, the user,
+  the PM, or a member without a run or conductor session), `CHAT` (a user message to the PM, unplaced mirrors), the PM-owned
+  `MACHINE` lines (17.10), `WORKFLOW`, `PEOPLE`, `TYPES`, `EPICS`, `SWITCH`, `FOREIGN`, `BACKUP`, `COPY`, `SEARCH`, `AGENT`,
+  `TAKEOVER` — the open `CONDUCTOR` notes, and the chat outbox group for `pm` when `ready`.
+- **How**: the PM session is one persistent session (`--agent pm`, cwd the main checkout, the same settings/env/limits/add-dir;
+  started with `--session-id` the first time, then `--resume`; it may run beside `max_concurrent` specialists). When the PM
+  session is not running and there is at least one new item, it is woken with one prompt: when the run is new, the first line
+  `first line for its agent: … -t <token> brief`; then `PM wake {HH:MM}. You are woken by the conductor (DESIGN 17.8). Judgment
+  items:` and one line an item (`{KIND} {item}: {text}`), the chat messages with key, channel, author and text, and, when a
+  group was claimed, its keys; at most 40 lines or 10,000 characters, the rest stays in `pm wake` for the next wake. A round in
+  which the PM session is running starts no second PM invocation: the items wait. The PM's result makes no report; its changes
+  are its own commands with its token.
+- **Not told twice**: the conductor keeps in memory `(kind, item, key)` of the PM items it told; an item still present at the
+  next wake is not told again; one that disappeared and came back is; after a restart the open items are told once more (at
+  most one repeat, never a loss). A PM turn that ended without acting on an item leaves the item; it is told again only when its
+  words change (a new round, a new count) — no wake loop.
+- **The PM's run and its token**: the conductor owns the PM's run as it owns a specialist's. When there is no open run of user
+  `pm`, or the open run's `agent_id` is the conductor's PM session, it sends `Request::Hello { take_over: true }` as user `pm`
+  (the same request `pm hello pm` sends) to open a run, puts the token in the first line of the wake prompt, and keeps it in
+  memory while the run is open (never in the database, the audit, the history, a log or a file after the prompt ends). When the
+  open run belongs to another session (a manual PM session took over with `--take-over`), the conductor sends no hello and
+  does not wake its PM session; the items stay in `pm wake` for the manual PM; when that run ends, the next item opens a run for
+  the conductor's PM session. `pm hello pm` without `--take-over` while the conductor's PM run is at work is refused as today.
+- **With the chat (16.5, 16.7)**: a message to the PM in a non-direct channel or a direct message is in the outbox group for
+  `pm`, ready per digest; the conductor claims it and the wake prompt carries it; the PM answers with `pm chat send`, passes an
+  ask to the user with `pm chat give`, and enters the user's words with `--told-from` as 16.7 says. A decision of the user on an
+  ask reaches the PM as an `answer` delivery through the same outbox. The user therefore needs no VS Code for either judgment or
+  talk; attaching a terminal to the PM session (`claude --resume <session>`) while the conductor may be using it is not part of
+  this design (one process a session).
+- **Manual PM during off** is 17.11. The texts of the PM (`pm.md`, `agent-view` workbench): when the conductor is on the PM
+  does not dispatch with the Agent tool; that change and the skills' three lines for chat (`pm-service`, `task-flow`) go with
+  the code slice (17.15).
+
+### 17.9 Chat delivery and relay
+
+The contract is 16.5; in-process the conductor calls the same requests as a client: `chat::outbox` (read), `chat::claim`,
+`chat::sent`, `chat::failed` (`Request::ChatDelivery`, 16.10), with `Actor { user: "conductor" }`; what 16.8 allows the
+conductor, and what it refuses. Each round:
+
+- For a member's group (`ready = true`; `ready = false` not yet due): if the member is active, has an open run linked to a
+  session the conductor started, and no invocation of that session is running: claim the group, then resume the session (or
+  start it when the run has no invocation yet) with the group's messages (key, channel, author, text, at most 20, then
+  `Read pm chat inbox`), and mark it `sent` with `how = wake` when the run's agent had ended (the usual case) or `session`
+  when it had run and was idle. If an invocation of that member is running: the group stays pending (not claimed); the agent
+  sees `N new chat messages for you: pm chat read` on its next `pm` command. A member with no open run, or with a run that
+  is not a conductor session: pending, and the PM wake gets the `CHAT for <member> …: pm resume <member>` line of 16.11. A
+  retired member is never woken (16.5, 16.10 `user_retired` at claim). One group at most 60 s apart is 16.6's
+  `wake_seconds` in `outbox`.
+- The group for `pm`: claimed and carried by the PM wake of 17.8 (never two claims: one transaction). A running PM session
+  leaves it pending.
+- Failures: a start that fails marks the keys `failed` with `why` (the error's first words; `tries + 1`); after 3 failed tries
+  the conductor leaves them failed and writes one note `retry` for the PM (`pm chat drop` or `pm chat retry`); a claim older
+  than 300 s is free again and claimed again; a crash between claim and sent is the same case; once `sent` no message is
+  claimed again.
+- **Mentions of comments** (4.7): a comment naming a member whose run is a conductor session and whose invocation is not
+  running is resumed with the comment (key `e<n>`, author, text, `pm read`) as kind `wake`; a running member reads it on its
+  next command; a role, the user, the PM, a member with no run or no conductor session: left to the `MENTION`/`NEEDS` lines of
+  the PM wake as today.
+- **`SendMessage`**: a `-p` session has an inbox socket only while it runs, and the PM session is not running between wakes;
+  the conductor does not deliver through `SendMessage` and does not rely on the socket. Agents of the conductor reach the PM
+  and each other through the service: comments, `pm block`, `pm ask`, `pm chat send`; the chat's `SendMessage` mirror (16.4)
+  works for what the harness does deliver (a message between two sessions that run at the same moment), and the code slice
+  says this in the agent texts.
+
+### 17.10 Dispatcher duties of the test machines
+
+When the conductor is on it is the `dispatcher` of 6.3: the role needs no member (there is none in `people.toml` today) and
+the wake line "the dispatcher has not looked for N minutes" disappears, since the conductor looks each round. For each problem
+of 6.3 that stands and is not taken up:
+
+| Problem | Owner in 6.3 | The conductor |
+| --- | --- | --- |
+| `reporter` | dispatcher | `systemctl --user restart pm-pool-report`, taken up with the problem number |
+| `memory`, `disk` | dispatcher | `pm machine drain <id>` (the request of 6.3; `drain` on an empty machine frees it) |
+| `delivery` | dispatcher | `pm machine hold <id> <delivery>` for the machine 6.3 names, or `propose up` when none fits |
+| `long_wait`, `near_end` | dispatcher | `propose up <size>` (the line in the PM wake; the PM starts machines, 2.6) |
+| `held_idle` | dispatcher | `pm machine free <id>` |
+| `network` | dispatcher | a note `error` for the PM ("look at the connection from here"; the conductor has no look to make) |
+| `silent`, `idle`, `stuck`, `money` | PM | nothing: the `MACHINE` line wakes the PM |
+
+Each action is the same request/function as the CLI's (`MachineAct`, `Take`), as `Actor { user: "conductor" }`, with the
+problem number; `machine_action` records `by = conductor`. `pool.sh up` and `down` are never run by the conductor.
+
+### 17.11 Off, and the manual PM
+
+`enabled = false` (the default, also when the file is missing): the conductor does nothing each round — no invocation, no note,
+no PM wake — and every manual command works unchanged: the PM session dispatches with the Agent tool, `pm wake` shows the
+lines as today (a `CHAT` line of 16.11, a `MENTION` line, no `CONDUCTOR` unless a config fault), the manual PM delivers chat
+from the outbox (16.5). Setting `enabled` to true on `main` takes effect at the next round and acts on the state of now (never
+a replay); setting it to false stops new invocations, lets the running ones finish and records them and their reports, closes
+the open notes with `by = "conductor"`, `answer = "the conductor is off"`. A manual PM session running while the conductor is
+on is treated as 17.8 says (its run is not the conductor's; its subagents are not resumed). Thus the conductor can be turned
+off at any time without a stranded run, and today's way of working is always there.
+
+### 17.12 API and command line
+
+- `GET /api/conductor` (read only, no token): `{ on, config: {...in force...}, day: { day, tokens, usd, limit_tokens, limit_usd, warned, unknown } , running: [...], sessions: [... last 50], notes: [... open] }`.
+- `POST /api/conductor/notes/{n}/close { why }` (PM or human, with `Permission::Comment` or the human): closes a note
+  (`closed`, `by`, `answer = why`), one change row; 409 `bad_transition` `note {n} is closed.` when already closed; 403
+  `not_allowed` for a member token as today. No other route: the conductor's actions have no HTTP form.
+- `pm conductor [status | sessions | notes] [--all]`, `pm conductor close <n> --why "…"` (PM), `pm conductor status` gives the
+  line `conductor on|off · running {n} of {max_concurrent} · today {tokens} tokens{ of limit} · {usd or "no price"} · notes {n}`
+  and the config in force; `sessions` lists the last 50 rows (time, user, task, role, kind, status, turns, tokens, usd) in the
+  style of 8; `notes` the open notes with kind, item and words; no line is cut without a word (`--all`).
+- No new refusal code for a request: the conductor's own decisions are table rows of 17.7 with their notes; the requests it
+  sends are refused with the codes of today (`nobody_free`, `claim_overlap`, `depends_open`, `bad_transition`, `agent_taken`,
+  `not_allowed`).
+- The wake kind `CONDUCTOR` is printed by `pm wake` (8) with `--json` `{kind: "CONDUCTOR", item, key, since, text}`.
+
+### 17.13 Tests
+
+All with `cargo test -p pm-core`, `-p pm-server`, `-p pm-cli` and `node --test`; no network and no API calls: a **fake `claude`**
+script on `PATH` (a small node or shell program that records argv, env, cwd and stdin, prints the init/assistant/result lines of
+a scenario, sleeps or exits as told) stands in for the CLI; the real CLI is only the trial of the slice (17.15).
+
+| What | Proof | Row |
+| --- | --- | --- |
+| Config | each fault alone and all at once with its line; boundaries; missing file; change on main read in the next round | CD1, CD2, CD58 |
+| Identity and set | one system user fresh/old/replay; not a member; each permission allowed and refused; history by conductor | CD3, CD4 |
+| Tables, export, wake line | migrate, replay, no export; one `CONDUCTOR` line an open note; closed gone | CD5, CD6 |
+| API and CLI | `GET /api/conductor`; close by PM/human, refused for a member; closed note 409; `pm conductor` texts and `--all` | CD7, CD58 |
+| Today kept | every command of 8 unchanged with the conductor off; manual PM dispatch and chat delivery | CD51, CD55 |
+| Review loop | submit → reviewer by template order; no member → note and its closing; pass → next task; all passed → PM; return → resume once; second return → CAUSE; returned without author → dispatch | CD9–CD16, CD18–CD22 |
+| Runtime choice | new run new session; resumes never cross runs; many roles never dispatched; todo issue not chosen; delivery chain; sprint result/retro | CD17–CD21 |
+| Session | fake `claude`: argv, env, cwd, stdin file 0600 (no token in argv), files 0600; first line; resume; init `permissionMode` must be auto; link at start and `agent_taken`; one process a session | CD25–CD30, CD52 |
+| Result and report | success → one report file and comment (as 4.9); PM result none; error none; no task UNPLACED; subtypes → status and note; denials; tokens from modelUsage, usd estimate, unknown never 0; usage file not counted twice | CD31–CD34, CD53 |
+| Signs and restart | `Agents::find` overlay: running, ended, review, doing, returned, quiet 30/120; adoption of a running child (spawn a fake child, reopen); pid gone with and without a result | CD29, CD41, CD43 |
+| Hooks and settings | `node --test`: agent = `agent_id` or `PM_CONDUCTOR=1` and `agent_type != pm`; `pm hello pm`, `pool.sh up|down`, `box.sh up|down|destroy`; PM session allowed; manual unchanged; deny list; add-dir ledger | CD35, CD36 |
+| Worktree | empty field, missing folder, missing agent file; never `git worktree add` | CD37 |
+| Budget, concurrency | warn at 0.8 once, stop at the limit, running finish, day change, raised limit; USD only with prices; slots and order; 10-minute note | CD38–CD40, CD58 |
+| Retries and stuck | each row of 17.7's table; backoff; count and reset; SIGINT/SIGTERM/SIGKILL order; test run going on no stop; max_hours; notes and their closing; nothing auto-restarts after a note | CD32, CD33, CD41, CD42, CD60 |
+| PM session | wake for each PM kind; dedupe, gone and back, restart; busy waits; hello owned, manual takeover; chat group in the PM wake; result no report | CD44–CD46, CD49, CD56 |
+| Chat | ready false; idle/running/no run/retired; how=wake/session; failure, 3 tries, expired claim, no double send; mention relay | CD23, CD47, CD48, CD57 |
+| Dispatcher | each problem of 17.10 with its action and `by = conductor`; PM-owned leave a `MACHINE` line; no `pool.sh` | CD50, CD24 |
+| Off/on | off at start, on→off with running, off→on on a state, manual PM | CD51 |
+
+The trial of the slice (not a unit test): one task in review dispatched to a real `claude -p` with a read-only role on a scratch
+issue, its report, tokens and link read back; then the same in auto mode with one denied command, to see `permission_denials`.
+
+### 17.14 Cases
+
+The full table is `selfcheck/T1443-cases.tsv` (CD1 to CD60, each with its planned test in `tests/conductor.rs`, `tests/api` or
+the hooks); the model of the rules against every row is `selfcheck/T1443-logs/model.py` and its log
+`selfcheck/T1443-logs/rule-against-rows.log` (92 checks, 0 failed). Summary:
+
+| Group | Rows | What |
+| --- | --- | --- |
+| Config, identity, tables | CD1–CD8 | config and faults, conductor user and set, tables and export, wake line, API/CLI, today measured |
+| Review loops and dispatch | CD9–CD22 | reviewer, several roles, no member, next task, all passed, return, second return, returned without author, new run, many roles, todo issue, delivery chain, sprint boundary, blocked |
+| Relay | CD23, CD24 | mentions of comments, DEAD-RUN |
+| Sessions | CD25–CD37 | command line, prompt and token, init permissionMode, link, signs, resume, report, retry lost/crash, subtypes, denials, hooks, settings, worktree |
+| Budget, concurrency, stuck, restart | CD38–CD43 | token and USD budgets and remedy, concurrency, quiet/stop, notes to PM, adoption |
+| PM, chat | CD44–CD49, CD56, CD57 | PM wake, dedupe, PM run and token, chat member and PM, PM in the chat, idle wake |
+| Dispatcher, fallback, limits | CD50–CD55, CD58–CD60 | dispatcher actions, off/on, look-alikes, audit and cost, refusal starts nothing, texts, install/auth, stuck paths |
+
+Valid look-alikes (must keep working): the manual PM with its Agent-tool subagents (CD51, CD52); a run whose agent id is a
+subagent's; an agent's own subagents counted in its invocation, no separate run; a wake that does nothing (immediate empty
+success, no report, sign per state); a template role that is `many` (pm) left to the PM; a manual session's hooks without
+`PM_CONDUCTOR`; a `conductor.toml` absent on main (off).
+
+### 17.15 Slices and order
+
+| Slice | Content | Usable for | Hours | Needs |
+| --- | --- | --- | --- | --- |
+| **cd-1** | Tables and migration, conductor user and set, `conductor.toml` and load, `CONDUCTOR` wake line and notes, conductor session and invocation (fake `claude` tests), `Agents::find` overlay, link, result/report, hook predicate (`PM_CONDUCTOR`), settings file, `KillMode=process`, API/CLI read, **review dispatch and return resume, dispatcher duties** only; off by default | The service dispatches reviewers and returns of tasks already in work and does the dispatcher's duties; the PM only for judgment; turned on by one line of `conductor.toml` | 4 to 6 | 1f, 1g-1 (reports), alive service; the 16 chat is not needed (judgment wakes go to `pm wake` and the PM session via `pm conductor notes`) |
+| **cd-2** | The PM session headless (wake, dedupe, hello/token, takeover), next-task dispatch, delivery chain, sprint retro, mentions and DEAD-RUN, budget and concurrency limits with their notes, retries and stuck, restart adoption | The PM session is woken by the conductor only; the whole loop runs without the manual PM dispatching | 4 to 6 | cd-1; chat-1 for the user's talk (16.5) |
+| **cd-3** | Chat outbox delivery for members and the PM, chat-wake, the texts of the skills and agents (the PM no longer dispatches with the Agent tool when on; chat commands), `docs/` where they speak of the PM dispatch; optional Bash sandbox after a measurement | The chat window and the conductor replace the PM workbench; the COBOL extension stays | 2 to 4 | cd-2; chat-1; chat-2 for the user's screen |
+
+- **Order**: cd-1 after the switch and 1g-1; cd-2 with chat-1; cd-3 after chat-2. The service can be run with the conductor off
+  until the first slice is tried; nothing of 1 to 16 waits for it.
+- **Design of the texts**: the skills `pm-service`, `task-flow`, `ec2-round` and `.claude/agents/pm.md` (dispatch) and
+  `dispatcher.md` change in cd-3, in the same commit as the design; DESIGN 6's sentence "The service records, computes and
+  warns. It starts no agent" gets its pointer to 17 here (it is true while `enabled = false`), and 6.3 gets "when the conductor
+  is on it is the dispatcher (17.10)".
+- **Claims** of the code task: `tools/pm/core` (conductor, schema, wake, agents, permissions, reports), `tools/pm/server`,
+  `tools/pm/cli`, `tools/pm/DESIGN.md`, `tools/pm/conductor.toml`, `tools/pm/conductor/settings.json`, `tools/pm/units`,
+  `tools/pm/install.sh`; cd-3 also `.claude/skills`, `.claude/agents`, `docs/`.
+
+### 17.16 Known limits
+
+- One machine, one Unix account: no container, no login; the conductor's boundary is what 2.4 already says (rules stop slips,
+  not intent).
+- Bash sandboxing is not turned on; an unsandboxed retry after a denial is the classifier's or auto mode's decision as today.
+- The agent file, skills and rules are those of the task's branch (worktree), not of `main`; a branch older than a change of an
+  agent file runs the older one until it is merged.
+- A session is never attached to a terminal while the conductor may use it; `claude --resume` for looking is for a session
+  whose run ended or while the conductor is off.
+- The classifier of auto mode costs a call per reviewed action and needs a supported model; without it the conductor refuses
+  to run (note `config`) rather than run in Manual.
+- `total_cost_usd` is an estimate of the CLI's price table; only tokens are counted always, USD only with `pm price`.
+- The PM session's own conversation grows across wakes (resume); it compacts by Claude Code's auto window as a long session
+  does; a new PM session is made only when the user or the PM starts one or the session is lost.
