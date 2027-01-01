@@ -177,12 +177,14 @@ impl World {
         let merge_parent = b.clone();
         git(&repository, &["branch", "-d", "feature"]);
 
-        // 501 changed files on a branch which is then deleted: a000.txt .. a499.txt and z.cbl.
+        // 501 non-secret changed files on a branch which is then deleted: a000.txt .. a499.txt and z.cbl;
+        // .env changes too and must be left out before the 500 cap (C35).
         git(&repository, &["checkout", "-q", "-b", "many", &a]);
         for n in 0..500 {
             write(&repository.join(format!("many/a{n:03}.txt")), format!("{n}\n"));
         }
         write(&repository.join("many/z.cbl"), "       DISPLAY 501\n");
+        write(&repository.join(".env"), "SECRET=many\n");
         git(&repository, &["add", "-A"]);
         git_env(&repository, &["commit", "-qm", "many files"], Some(&date(1900)));
         let many = git(&repository, &["rev-parse", "HEAD"]);
@@ -824,6 +826,9 @@ fn diff_many_files() {
     let files = answer["files"].as_array().unwrap();
     assert_eq!(files.len(), 500);
     assert_eq!(answer["more"], true);
+    // .env is a secret path and is left out before the cap: the 500 are a000 .. a499, not .env.
+    assert!(!files.iter().any(|f| f["path"] == ".env"));
+    assert!(files.iter().any(|f| f["path"] == "many/a499.txt"));
     // The 501st is not shown but is still reachable by path.
     assert!(!files.iter().any(|f| f["path"] == "many/z.cbl"));
     let z = world.diff(&world.a, &world.many, Some("many/z.cbl")).unwrap();
