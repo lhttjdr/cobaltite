@@ -68,3 +68,11 @@ State at 10:52, tip 12c03f7067: clean, compiles (per 09:41 note). T1228 FASTINIT
 - **main merged into batch311**: 35f35d44c1 "Join main, with the PM service and the ledger, into delivery 311" (from 12c03f7067; main at 4acb87fb6e). `git log batch311..main --name-only | grep -v '^.claude/' | grep -v '^tools/pm/'` is empty.
 - T1402: no new submit yet (last gate 10:08 return; author running suites on t1402).
 - Waiting on: T1228 pass + join, T1402 resubmit + pass, docs writer on final tree, beside311.sh machine, speed311.sh on quiet b311 machine, full311.sh (needs 4 free places by default / NEED=3; 2 free at 10:52). Ask PM for a second 32-core machine for the full test.
+
+### 11:43 update: T1228 joined
+
+- **T1228 joined**: `f785dda7dc` "Join T1228: FASTINIT copies the FILLER items of a table with the marks of undefined bytes" (parents 35f35d44c1 + 3b7fd24343). Code passed 11:34 and unit passed 11:40 on 3b7fd24343. No conflict; no Cargo.toml/Cargo.lock change; docs other-results.md and translation/java.md in en/zh/ja; rows CHK-267..277 once each (highest CHK-277; rows.py shows no TWICE). batch311 tip f785dda7dc, clean.
+- **T1402 verified**: of 0e0776ebf8's 35 files, no source code file differs in batch311; the 10 differing are shared tests/docs/design (data_cases.txt, graph.rs, differences.tsv, data-descriptions.tsv, graph-export README and compatibility README in en/zh/ja) differing by other members' additions; T1402's compatibility rows (8.0/9.0/10.0) are present.
+- **b311-docs** exists at /home/demo/Workspaces/koopa-rs-b311-docs, branch b311-docs, at f785dda7dc, clean: docs-writer not committed yet. Join it when it reports.
+- **Blocked on a machine**: pool has only i-0b0ad6ef0ef50a495 up (reserved b310speed; used now by T1340x and T1379 pool-runs). Nothing free for the joined tree's compile + tests (file_cases, CHK-267..277, interp/java initialize, table_cases, cobaltite-llvm) nor for precheck --no-tests --batch main. Spend 42.335 USD of 45 (Tokyo day, 11:40): a new day is 00:00 JST.
+- **Machines needed for the full test (full311.sh)**: 4 free places (NEED=4 default) or 3 machines with NEED=3; plus one machine for beside311.sh beside it, and a quiet machine for speed311.sh (i-0b0ad6ef0ef50a495 after 12:55 or T1409 done, if the PM frees it). At least one 32-core machine now for the joined-tree tests and precheck.

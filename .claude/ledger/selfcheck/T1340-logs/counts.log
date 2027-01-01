@@ -58,3 +58,82 @@
    warning: G is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
 -- compile rc=0 stdout='BEGIN\n[AB    ]\n'
    warning: G is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+=== g-table
+-- run rc=0 stdout='BEGIN\n[  ]\n[a ]\n[  ]\n'
+   warning: E is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 2 times)
+-- compile rc=0 stdout='BEGIN\n[  ]\n[a ]\n[  ]\n'
+   warning: E is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 2 times)
+=== g-table-n
+-- run rc=0 stdout='BEGIN\n[a ]\n[  ]\n'
+   warning: E is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+-- compile rc=0 stdout='BEGIN\n[a ]\n[  ]\n'
+   warning: E is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+=== k-ref-nothing
+-- run rc=0 stdout='BEGIN\nIN\n[   ]\n'
+-- compile rc=0 stdout='BEGIN\nIN\n[   ]\n'
+=== q-use-before
+-- run rc=0 stdout='BEGIN\n[   ]\nabc\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+-- compile rc=0 stdout='BEGIN\n[   ]\nabc\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+=== q-goto-back
+-- run rc=0 stdout='BEGIN\n[   ]\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+-- compile rc=0 stdout='BEGIN\n[   ]\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+=== q-perform-out
+-- run rc=0 stdout='BEGIN\n[   ]\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+-- compile rc=0 stdout='BEGIN\n[   ]\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+=== q-first-then-use
+-- run rc=0 stdout='BEGIN\nabc\n'
+-- compile rc=0 stdout='BEGIN\nabc\n'
+=== w-perform-loop
+-- run rc=0 stdout='BEGIN\n[   ]\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+-- compile rc=0 stdout='BEGIN\n[   ]\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+=== w-perform-use
+-- run rc=0 stdout='BEGIN\n[   ]\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+-- compile rc=0 stdout='BEGIN\n[   ]\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+=== d-defaultbyte
+-- run rc=0 stdout='BEGIN\n[000]\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+-- compile rc=0 stdout='BEGIN\n[000]\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+=== d-init-by-type
+-- run rc=0 stdout='BEGIN\n[   ]\n   8224\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+   warning: C is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+-- compile rc=0 stdout='BEGIN\n[   ]\n   8224\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+   warning: C is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+=== h-string-first
+-- run rc=0 stdout='BEGIN\na\n'
+-- compile rc=0 stdout='BEGIN\na\n'
+=== h-string-all
+-- run rc=0 stdout='BEGIN\n[a  ]\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+-- compile rc=0 stdout='BEGIN\n[a  ]\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+=== h-unstring
+-- run rc=0 stdout='BEGIN\nab cd\n'
+-- compile rc=0 stdout='BEGIN\nab cd\n'
+=== n-subscript-display
+-- run rc=0 stdout='BEGIN\n[zz]\n'
+   warning: C2 is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+-- compile rc=0 stdout='BEGIN\n[zz]\n'
+   warning: C2 is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+=== h-display
+-- run rc=0 stdout='BEGIN\n[   ]\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+-- compile rc=0 stdout='BEGIN\n[   ]\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+=== h-move
+-- run rc=0 stdout='BEGIN\n[  ]\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+-- compile rc=0 stdout='BEGIN\n[  ]\n'
+   warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)

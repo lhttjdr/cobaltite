@@ -44,7 +44,7 @@ What else to know:
 - The warning is told once for the same bytes in each call of the program, and `(reached N times)` at its end says how often. A part of an item and the whole are told separately.
 - `STRING ... INTO` an item without a value tells nothing at the statement: it defines the characters it writes, and the rest of the item is told when it is used. `UNSTRING` into it fills it wholly and tells nothing.
 - Passing the item `BY REFERENCE` is no use, and after that nothing is told of it. A program which reads its parameter is not told either. `BY CONTENT` and `BY VALUE` are uses.
-- Not looked at: a `GLOBAL` or `EXTERNAL` record, and one whose address the program takes.
+- Not looked at: a `GLOBAL` record, and one whose address the program takes. An `EXTERNAL` item cannot be in the section (HRLHLHPDF402).
 - A zoned (`DISPLAY`) or packed (`COMP-3`) number in a calculation stops the run with error 163, as before.
 - Compiled programs with the section take up to 4 % more instructions, more where a short program is called very often. Items which the first statements of the program set cost nothing.
 - A compiled program built by an earlier Cobaltite is refused with `the program was compiled for version 60 of the runtime, which is 61`: compile every program again, also one without a `LOCAL-STORAGE SECTION`.
@@ -63,7 +63,7 @@ What else to know:
 - 在程序的每次调用中，同样的字节只警告一次，警告末尾的 `(reached N times)` 表示次数。项的一部分和整个项分别警告。
 - `STRING ... INTO` 一个没有值的项时，语句本身不警告：它给写入的字符赋值，项的其余部分在被使用时才警告。`UNSTRING` 写入该项会填满整个项，也不警告。
 - `BY REFERENCE` 传递该项不算使用，之后也不再警告。读取参数的程序也没有警告。`BY CONTENT` 和 `BY VALUE` 算使用。
-- 不检查：`GLOBAL` 或 `EXTERNAL` 记录，以及程序取了地址的记录。
+- 不检查：`GLOBAL` 记录，以及程序取了地址的记录。这个节里不能有 `EXTERNAL` 项（HRLHLHPDF402）。
 - `DISPLAY`（分区十进制）或 `COMP-3` 数字参与计算时，仍像以前一样以错误 163 停止。
 - 带有这个节的编译程序最多多执行约 4 % 的指令，很短的程序被频繁调用时更多。程序最初的语句所赋值的项没有开销。
 - 用旧版 Cobaltite 编译的程序会被拒绝，消息为 `the program was compiled for version 60 of the runtime, which is 61`：请重新编译，没有 `LOCAL-STORAGE SECTION` 的程序也一样。
@@ -82,7 +82,7 @@ What else to know:
 - 同じバイトの警告は、プログラムの呼び出しごとに一度だけで、警告の末尾の `(reached N times)` が回数を示します。項目の一部と全体は別々に警告します。
 - 値のない項目に `STRING ... INTO` しても、文のところでは警告しません：書き込んだ文字に値を与え、残りの部分は使うときに警告します。`UNSTRING` でその項目に書き込むと全体が埋まり、警告しません。
 - 項目を `BY REFERENCE` で渡すことは使用ではなく、その後は警告しません。パラメーターを読むプログラムも警告されません。`BY CONTENT` と `BY VALUE` は使用です。
-- 調べないもの：`GLOBAL` や `EXTERNAL` のレコードと、プログラムがアドレスを取るレコード。
+- 調べないもの：`GLOBAL` のレコードと、プログラムがアドレスを取るレコード。この節には `EXTERNAL` の項目は置けません（HRLHLHPDF402）。
 - `DISPLAY`（ゾーン）や `COMP-3` の数を計算に使うと、これまでどおりエラー 163 で止まります。
 - この節のあるコンパイル済みプログラムは、命令が最大で約 4 % 増えます。とても短いプログラムが頻繁に呼ばれるときはもっと増えます。プログラムの最初の文が値を入れる項目には費用がかかりません。
 - 以前の Cobaltite でコンパイルしたプログラムは `the program was compiled for version 60 of the runtime, which is 61` で拒否されます。`LOCAL-STORAGE SECTION` のないプログラムも含め、コンパイルし直してください。
