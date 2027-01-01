@@ -1,0 +1,419 @@
+==== MUT build
+ 10 files changed, 49 insertions(+), 26 deletions(-)
+== MUT=0
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (1013225) panicked at apps/cobaltite-cli/tests/openesql_null.rs:259:9:
+assertion `left == right` failed: no indicator
+  left: (true, false)
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 57.37s
+error: test failed, to rerun pass `-p cobaltite-cli --test openesql_null`
+error: 1 target failed:
+== MUT=1
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (1069599) panicked at apps/cobaltite-cli/tests/openesql_null.rs:259:9:
+assertion `left == right` failed: no indicator
+  left: (true, false)
+thread 'null_without_an_indicator_wyi1742952484157' (1069600) panicked at apps/cobaltite-cli/tests/openesql_null.rs:89:5:
+oni-038-goback-ret goback ret (wyi1742952484157)
+run: Some(7)
+oni-038-goback-giv goback giv (wyi1742952484157)
+run: Some(7)
+oni-042-first first (wyi1742952484157)
+run: Some(5)
+oni-042-stop stop (wyi1742952484157)
+run: Some(5)
+oni-042-unsafe-null-first RETURN-CODE with the NULL is the exit status (Pro*COBOL Programmer's Guide 10.2, 5-4)
+run: Some(5)
+oni-045-goback-ret goback ret (Pro*COBOL Programmer's Guide 10.2, 5-4)
+run: Some(7)
+oni-045-goback-giv goback giv (Pro*COBOL Programmer's Guide 10.2, 5-4)
+run: Some(7)
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 7 filtered out; finished in 7.77s
+error: test failed, to rerun pass `-p cobaltite-cli --test openesql_null`
+error: 1 target failed:
+== MUT=2
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (1072800) panicked at apps/cobaltite-cli/tests/openesql_null.rs:259:9:
+assertion `left == right` failed: no indicator
+  left: (true, false)
+thread 'null_without_an_indicator_wyi1742952484157' (1072801) panicked at apps/cobaltite-cli/tests/openesql_null.rs:89:5:
+oni-042-called called (wyi1742952484157)
+run: Some(5)
+oni-042-unsafe-null-called RETURN-CODE with the NULL is given back by a called program (Pro*COBOL Programmer's Guide 10.2, 5-4)
+run: Some(5)
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 7 filtered out; finished in 8.40s
+error: test failed, to rerun pass `-p cobaltite-cli --test openesql_null`
+error: 1 target failed:
+== MUT=3
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (1080525) panicked at apps/cobaltite-cli/tests/openesql_null.rs:259:9:
+assertion `left == right` failed: no indicator
+  left: (true, false)
+thread 'null_without_an_indicator_wyi1742952484157' (1080526) panicked at apps/cobaltite-cli/tests/openesql_null.rs:89:5:
+oni-043-rc-ref-first rc ref first (wyi1742952484157)
+run: Some(3)
+oni-043-rc-ref-stop rc ref stop (wyi1742952484157)
+run: Some(3)
+oni-043-rc-ref rc ref (wyi1742952484157)
+run: Some(3)
+oni-043-rc-ref-unused rc ref unused (wyi1742952484157)
+run: Some(3)
+oni-043-rc-ref-giving rc ref giving (wyi1742952484157)
+run: Some(3)
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 7 filtered out; finished in 6.57s
+error: test failed, to rerun pass `-p cobaltite-cli --test openesql_null`
+error: 1 target failed:
+== MUT=4
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (1088091) panicked at apps/cobaltite-cli/tests/openesql_null.rs:259:9:
+assertion `left == right` failed: no indicator
+  left: (true, false)
+thread 'null_without_an_indicator_wyi1742952484157' (1088092) panicked at apps/cobaltite-cli/tests/openesql_null.rs:89:5:
+oni-044-rc-called rc called (Pro*COBOL Programmer's Guide 10.2, 5-4)
+run: Some(3)
+oni-044-rc-first rc first (Pro*COBOL Programmer's Guide 10.2, 5-4)
+run: Some(3)
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 7 filtered out; finished in 6.65s
+error: test failed, to rerun pass `-p cobaltite-cli --test openesql_null`
+error: 1 target failed:
+== MUT=5
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (1096215) panicked at apps/cobaltite-cli/tests/openesql_null.rs:259:9:
+assertion `left == right` failed: no indicator
+  left: (true, false)
+thread 'null_without_an_indicator_wyi1742952484157' (1096216) panicked at apps/cobaltite-cli/tests/openesql_null.rs:89:5:
+oni-042-called called (wyi1742952484157)
+compiled: Some(5)
+oni-042-unsafe-null-called RETURN-CODE with the NULL is given back by a called program (Pro*COBOL Programmer's Guide 10.2, 5-4)
+compiled: Some(5)
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 7 filtered out; finished in 9.67s
+error: test failed, to rerun pass `-p cobaltite-cli --test openesql_null`
+error: 1 target failed:
+== MUT=6
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (1105344) panicked at apps/cobaltite-cli/tests/openesql_null.rs:259:9:
+assertion `left == right` failed: no indicator
+  left: (true, false)
+thread 'null_without_an_indicator_wyi1742952484157' (1105345) panicked at apps/cobaltite-cli/tests/openesql_null.rs:89:5:
+oni-044-rc-first rc first (Pro*COBOL Programmer's Guide 10.2, 5-4)
+compiled: Some(3)
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 7 filtered out; finished in 6.21s
+error: test failed, to rerun pass `-p cobaltite-cli --test openesql_null`
+error: 1 target failed:
+== MUT=7
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (1112824) panicked at apps/cobaltite-cli/tests/openesql_null.rs:259:9:
+assertion `left == right` failed: no indicator
+  left: (true, false)
+thread 'accept_to_an_element_whose_number_is_not_known' (1112823) panicked at apps/cobaltite-cli/tests/openesql_null.rs:180:13:
+assertion `left == right` failed: keys = ["a{Enter}"], compiled: Some(0)
+  left: ("BEFORE\n--- screen for ACCEPT 1, cursor at 2,1 ---\n---\n--- screen at the end, cursor at 4,1 ---\na  TT [t  t  t  t  t  t  a  t  t  ]\nAFTER\n---", S
+thread 'null_without_an_indicator_wyi1742952484157' (1112825) panicked at apps/cobaltite-cli/tests/openesql_null.rs:89:5:
+oni-053-subscript subscript (wyi1742952484157)
+compiled: Some(0)
+oni-053-accept-subscript accept subscript (wyi1742952484157)
+compiled: Some(0)
+oni-053-unsafe-null-subscript a subscript on the screen with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+compiled: Some(0)
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 7 filtered out; finished in 6.06s
+error: test failed, to rerun pass `-p cobaltite-cli --test openesql_null`
+error: 1 target failed:
+== MUT=8
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (1118363) panicked at apps/cobaltite-cli/tests/openesql_null.rs:259:9:
+assertion `left == right` failed: no indicator
+  left: (true, false)
+thread 'null_without_an_indicator_wyi1742952484157' (1118364) panicked at apps/cobaltite-cli/tests/openesql_null.rs:89:5:
+oni-052-line line (wyi1742952484157)
+compiled: Some(0)
+oni-052-column column (wyi1742952484157)
+compiled: Some(0)
+oni-052-size size (wyi1742952484157)
+compiled: Some(0)
+oni-052-colour colour (wyi1742952484157)
+compiled: Some(0)
+oni-052-accept-line accept line (wyi1742952484157)
+compiled: Some(0)
+oni-052-accept-timeout accept timeout (wyi1742952484157)
+compiled: Some(0)
+oni-052-section-line section line (wyi1742952484157)
+compiled: Some(0)
+oni-052-section-colour section colour (wyi1742952484157)
+compiled: Some(0)
+oni-052-unsafe-null-line LINE with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+compiled: Some(0)
+oni-052-sqlerrd-line LINE is SQLERRD(3) after -19425 (wyi1742952484157)
+compiled: Some(0)
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 7 filtered out; finished in 6.24s
+error: test failed, to rerun pass `-p cobaltite-cli --test openesql_null`
+error: 1 target failed:
+== MUT=9
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (1123617) panicked at apps/cobaltite-cli/tests/openesql_null.rs:259:9:
+assertion `left == right` failed: no indicator
+  left: (true, false)
+thread 'null_without_an_indicator_wyi1742952484157' (1123618) panicked at apps/cobaltite-cli/tests/openesql_null.rs:89:5:
+oni-027-select SELECT INTO of a NULL is refused as before (ahi1742952516498)
+run: Some(0)
+compiled: Some(0)
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 7 filtered out; finished in 6.55s
+error: test failed, to rerun pass `-p cobaltite-cli --test openesql_null`
+error: 1 target failed:
+== MUT=10
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (1128803) panicked at apps/cobaltite-cli/tests/openesql_null.rs:259:9:
+assertion `left == right` failed: no indicator
+  left: (true, false)
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 4.54s
+error: test failed, to rerun pass `-p cobaltite-cli --test openesql_null`
+error: 1 target failed:
+== MUT=11
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (1131017) panicked at apps/cobaltite-cli/tests/openesql_null.rs:259:9:
+assertion `left == right` failed: no indicator
+  left: (true, false)
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 6.76s
+error: test failed, to rerun pass `-p cobaltite-cli --test openesql_null`
+error: 1 target failed:
+== MUT=12
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (1133346) panicked at apps/cobaltite-cli/tests/openesql_null.rs:259:9:
+assertion `left == right` failed: no indicator
+  left: (true, false)
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 5.77s
+error: test failed, to rerun pass `-p cobaltite-cli --test openesql_null`
+error: 1 target failed:
+== MUT=13
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (1135644) panicked at apps/cobaltite-cli/tests/openesql_null.rs:259:9:
+assertion `left == right` failed: no indicator
+  left: (true, false)
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 6.79s
+error: test failed, to rerun pass `-p cobaltite-cli --test openesql_null`
+error: 1 target failed:
+== MUT=14
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (1138056) panicked at apps/cobaltite-cli/tests/openesql_null.rs:259:9:
+assertion `left == right` failed: no indicator
+  left: (false, false)
+thread 'accept_to_an_element_whose_number_is_not_known' (1138055) panicked at apps/cobaltite-cli/tests/openesql_null.rs:180:13:
+assertion `left == right` failed: keys = ["a{Enter}"], compiled: Some(3)
+  left: ("", Some(3), false)
+thread 'null_without_an_indicator_wyi1742952484157' (1138057) panicked at apps/cobaltite-cli/tests/openesql_null.rs:89:5:
+oni-004-default an SQLCODE of the program, nothing of the SQLCA is named (wyi1742952484157)
+compiled: Some(3)
+oni-004-ansi an SQLCODE of the program, nothing of the SQLCA is named (wyi1742952484157)
+compiled: Some(3)
+oni-005-default the SQLCA is there and nothing of it is looked at (wyi1742952484157)
+compiled: Some(3)
+oni-005-ansi the SQLCA is there and nothing of it is looked at (wyi1742952484157)
+compiled: Some(3)
+oni-027-select SELECT INTO of a NULL is refused as before (ahi1742952516498)
+compiled: Some(3)
+oni-038-goback-ret goback ret (wyi1742952484157)
+compiled: Some(3)
+oni-038-goback-giv goback giv (wyi1742952484157)
+compiled: Some(3)
+oni-042-first first (wyi1742952484157)
+compiled: Some(3)
+oni-042-stop stop (wyi1742952484157)
+compiled: Some(3)
+oni-042-looked looked (wyi1742952484157)
+compiled: Some(3)
+oni-042-called called (wyi1742952484157)
+compiled: Some(3)
+oni-042-given-first given first (wyi1742952484157)
+compiled: Some(3)
+oni-042-unsafe-null-first RETURN-CODE with the NULL is the exit status (Pro*COBOL Programmer's Guide 10.2, 5-4)
+compiled: Some(3)
+oni-042-unsafe-null-called RETURN-CODE with the NULL is given back by a called program (Pro*COBOL Programmer's Guide 10.2, 5-4)
+compiled: Some(3)
+oni-043-rc-ref-first rc ref first (wyi1742952484157)
+compiled: Some(3)
+oni-043-rc-ref-stop rc ref stop (wyi1742952484157)
+compiled: Some(3)
+oni-043-rc-ref rc ref (wyi1742952484157)
+compiled: Some(3)
+oni-043-rc-ref-unused rc ref unused (wyi1742952484157)
+compiled: Some(3)
+oni-043-rc-ref-giving rc ref giving (wyi1742952484157)
+compiled: Some(3)
+oni-044-rc-called rc called (Pro*COBOL Programmer's Guide 10.2, 5-4)
+compiled: Some(3)
+oni-044-rc-first rc first (Pro*COBOL Programmer's Guide 10.2, 5-4)
+compiled: Some(3)
+oni-044-select select (Pro*COBOL Programmer's Guide 10.2, 5-4)
+compiled: Some(3)
+oni-045-goback-ret goback ret (Pro*COBOL Programmer's Guide 10.2, 5-4)
+compiled: Some(3)
+oni-045-goback-giv goback giv (Pro*COBOL Programmer's Guide 10.2, 5-4)
+compiled: Some(3)
+oni-045-stop-giv stop giv (Pro*COBOL Programmer's Guide 10.2, 5-4)
+compiled: Some(3)
+oni-045-given-first given first (Pro*COBOL Programmer's Guide 10.2, 5-4)
+compiled: Some(3)
+oni-045-called called (Pro*COBOL Programmer's Guide 10.2, 5-4)
+compiled: Some(3)
+oni-045-called-code called code (Pro*COBOL Programmer's Guide 10.2, 5-4)
+compiled: Some(3)
+oni-045-called-stop called stop (Pro*COBOL Programmer's Guide 10.2, 5-4)
+compiled: Some(3)
+oni-052-line line (wyi1742952484157)
+compiled: Some(3)
+oni-052-column column (wyi1742952484157)
+compiled: Some(3)
+oni-052-at at (wyi1742952484157)
+compiled: Some(3)
+oni-052-size size (wyi1742952484157)
+compiled: Some(3)
+oni-052-colour colour (wyi1742952484157)
+compiled: Some(3)
+oni-052-accept-line accept line (wyi1742952484157)
+compiled: Some(3)
+oni-052-accept-timeout accept timeout (wyi1742952484157)
+compiled: Some(3)
+oni-052-section-line section line (wyi1742952484157)
+compiled: Some(3)
+oni-052-section-colour section colour (wyi1742952484157)
+compiled: Some(3)
+oni-052-unsafe-null-line LINE with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+compiled: Some(3)
+oni-053-subscript subscript (wyi1742952484157)
+compiled: Some(3)
+oni-053-accept-subscript accept subscript (wyi1742952484157)
+compiled: Some(3)
+oni-053-unsafe-null-subscript a subscript on the screen with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+compiled: Some(3)
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 7 filtered out; finished in 4.56s
+error: test failed, to rerun pass `-p cobaltite-cli --test openesql_null`
+error: 1 target failed:
+==== MAIN build
+#### fourth.log: 9 to 14 with ONI-017-code-only
+== MUT=0
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (217617) panicked at apps/cobaltite-cli/tests/openesql_null.rs:256:9:
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 12.49s
+== MUT=9
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (224997) panicked at apps/cobaltite-cli/tests/openesql_null.rs:259:9:
+assertion `left == right` failed: SELECT INTO
+  left: true
+thread 'null_without_an_indicator_wyi1742952484157' (224998) panicked at apps/cobaltite-cli/tests/openesql_null.rs:89:5:
+oni-027-select SELECT INTO of a NULL is refused as before (ahi1742952516498)
+run: Some(0)
+compiled: Some(0)
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 8 filtered out; finished in 2.85s
+== MUT=10
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (227308) panicked at apps/cobaltite-cli/tests/openesql_null.rs:256:9:
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 3.72s
+== MUT=11
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (229980) panicked at apps/cobaltite-cli/tests/openesql_null.rs:259:9:
+assertion `left == right` failed: a descriptor
+  left: false
+thread 'null_without_an_indicator_wyi1742952484157' (229981) panicked at apps/cobaltite-cli/tests/openesql_null.rs:89:5:
+oni-017-code-only by SQLDA without an indicator; an SQLCODE of the program, nothing of the SQLCA is named (cck1742952470485)
+compiled: Some(3)
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 8 filtered out; finished in 3.15s
+== MUT=12
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (232009) panicked at apps/cobaltite-cli/tests/openesql_null.rs:259:9:
+assertion `left == right` failed: one without an indicator
+  left: false
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 3.40s
+== MUT=13
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (234424) panicked at apps/cobaltite-cli/tests/openesql_null.rs:259:9:
+assertion `left == right` failed: an indicator on each
+  left: true
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 3.17s
+== MUT=14
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (237684) panicked at apps/cobaltite-cli/tests/openesql_null.rs:259:9:
+assertion `left == right` failed: no indicator
+  left: false
+thread 'null_without_an_indicator_wyi1742952484157' (237685) panicked at apps/cobaltite-cli/tests/openesql_null.rs:89:5:
+oni-004-default an SQLCODE of the program, nothing of the SQLCA is named (wyi1742952484157)
+compiled: Some(3)
+oni-004-ansi an SQLCODE of the program, nothing of the SQLCA is named (wyi1742952484157)
+compiled: Some(3)
+oni-017-code-only by SQLDA without an indicator; an SQLCODE of the program, nothing of the SQLCA is named (cck1742952470485)
+compiled: Some(3)
+oni-027-select SELECT INTO of a NULL is refused as before (ahi1742952516498)
+compiled: Some(3)
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 8 filtered out; finished in 2.70s
+==== SAME
+#### fifth.log: 9, 10, 13 with ONI-033 corrected
+== MUT=0
+test code_without_such_a_fetch_has_no_look ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.78s
+== MUT=9
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (438915) panicked at apps/cobaltite-cli/tests/openesql_null.rs:267:9:
+assertion `left == right` failed: SELECT INTO
+  left: true
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.55s
+== MUT=10
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (439725) panicked at apps/cobaltite-cli/tests/openesql_null.rs:267:9:
+assertion `left == right` failed: Pro*COBOL
+  left: true
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.70s
+== MUT=13
+test code_without_such_a_fetch_has_no_look ... FAILED
+---- code_without_such_a_fetch_has_no_look stdout ----
+thread 'code_without_such_a_fetch_has_no_look' (440609) panicked at apps/cobaltite-cli/tests/openesql_null.rs:267:9:
+assertion `left == right` failed: an indicator on each
+  left: true
+    code_without_such_a_fetch_has_no_look
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.37s
+==== SAME

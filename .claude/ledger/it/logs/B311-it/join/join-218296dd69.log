@@ -1,0 +1,154 @@
+pool-run: took i-080b1e9fad9866f98: held for it: load 5 of 96, 1 runs
+pool-run: b311 starts from the build of none
+[29] check: ok
+[141] build: ok, 373 test binaries
+[161] not run here: statements_of_pro_cobol: needs a database
+[161] not run here: COBALTITE_GOLDEN=full cargo test --locked --release -p cobaltite-cli --test golden: left to the full test
+[161] not run here: three_ways: left to the full test
+  cobaltite-cli-library_routines_java: examples_of_the_guide_in_java, exit 101 (171 s, /home/ubuntu/pool/tasks/b311/join-check/cobaltite-cli-library_routines_java.log)
+  cobaltite-cli-arithmetic_cases: exit none after 900 s, no result (900 s, /home/ubuntu/pool/tasks/b311/join-check/cobaltite-cli-arithmetic_cases.log)
+  cobaltite-cli-call_cases: chain_values_cases, exit 101 (733 s, /home/ubuntu/pool/tasks/b311/join-check/cobaltite-cli-call_cases.log)
+  cobaltite-cli-file_cases: file_cases, exit 101 (835 s, /home/ubuntu/pool/tasks/b311/join-check/cobaltite-cli-file_cases.log)
+  cobaltite-cli-source_cases-source_cases: source_cases, exit 101 (0 s, /home/ubuntu/pool/tasks/b311/join-check/cobaltite-cli-source_cases-source_cases.log)
+[1682] tests: red, 6550 passed in 311 binaries
+[1682] ended
+join_check=red (tests)
+== join 1
+=== /home/ubuntu/pool/tasks/b311/join-check/cobaltite-cli-call_cases.log
+13:test chain_values_cases ... FAILED
+14-test contained_cases ... ok
+15-test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+16-test linkage_part_cases has been running for over 60 seconds
+17-test exit_status_cases ... ok
+18-test notes_of_a_set_are_those_of_what_it_sends_hrlhlhpdfc03 ... ok
+19-test mixed_dialects_cases has been running for over 60 seconds
+20-test name_letters_cases has been running for over 60 seconds
+21-test own_part_cases has been running for over 60 seconds
+22-test program_prototype_cases has been running for over 60 seconds
+23-test mixed_dialects_cases ... ok
+24-test file_name_cases ... ok
+25-test selection::ids_of_the_tables_of_the_repository ... ok
+26-test selection::selection_for_several_tables ... ok
+27-test selection::selection_of_cases ... ok
+28-test address_cases ... ok
+29-test linkage_part_cases ... ok
+30-test program_prototypes_in_check_lint_and_graph has been running for over 60 seconds
+31-test shared_storage_cases has been running for over 60 seconds
+32-test short_record_cases has been running for over 60 seconds
+33-test own_part_cases ... ok
+34-test table_and_cases ... ok
+35-test the_guide_on_move_measured ... ok
+36-test string_turn_cases has been running for over 60 seconds
+37-test name_letters_cases ... ok
+38-test program_prototype_cases ... ok
+39-test the_guide_on_return_code_of_another_dialect has been running for over 60 seconds
+40-test the_guide_on_return_code_of_another_dialect ... ok
+41-test short_record_cases ... ok
+42-test program_prototypes_in_check_lint_and_graph ... ok
+43-test string_turn_cases ... ok
+--
+51:thread 'chain_values_cases' (284203) panicked at apps/cobaltite-cli/tests/call_cases.rs:715:5:
+52:1 of 192 cases differ:
+53-calls-2055 both in WORKING-STORAGE: the longer record has its own storage (HRLHLHDPF602, HRLHLHPDF806)
+54-run: Some(0)
+55-[123]
+56-other
+57-[123]
+58-
+59-compiled: Some(0)
+60-[123]
+61-other
+62-[123]
+63-
+64-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+65-
+66-
+67-failures:
+68-    chain_values_cases
+69-
+70-test result: FAILED. 24 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 733.28s
+71-
+=== /home/ubuntu/pool/tasks/b311/join-check/cobaltite-cli-file_cases.log
+68:test file_cases ... FAILED
+69-
+70-failures:
+71-
+72----- file_cases stdout ----
+73-FILES-038 open-folder-input: OPEN INPUT of a folder: RT021 is only told for writing (emrunt fhscod): Some(0)
+74-37
+75-
+76-FILES-069 read-next-after-previous-end: READ PREVIOUS before the first record: at end; then READ NEXT may be used, which record it gives is not told (HRLHLHPDFB02): Some(3)
+77-end
+78-10
+79-/home/ubuntu/t/tmp/file-cases-526200/FILES-069/m.cbl:25:1: not supported: READ NEXT of the file F after READ PREVIOUS found no record before the first one (UFI038 unspecified.files.read-next-before-first-record, unknown: which record READ NEXT reads after READ PREVIOUS found no record before the first one is not settled by the manuals (searched: docs/evidence/README.md#mf-read-previous: HRLHLHPDFB03 of Enterprise Developer 2.1 to 4.0 (HRLHLHPDFB02 of 6.0 to 11.0) and lrpdfb of Object COBOL 4.
+80-
+81-FILES-094 read-previous-sequential: READ PREVIOUS of a record sequential file (HRLHLHPDFB02 has it for relative and indexed files) (HRLHLHPDFB02): Some(1)
+82-/home/ubuntu/t/tmp/file-cases-526200/FILES-094/m.cbl:17:28: F is a sequential file, and READ PREVIOUS is only for relative and indexed files (format 3 of HRLHLHPDFB03)
+83-
+84-FILES-205 ls-long-line: a line longer than the record: no page tells the status, nor what becomes of the rest (fhorgs): Some(3)
+85-/home/ubuntu/t/tmp/file-cases-526200/FILES-205/m.cbl:17:14: not supported: reading F, as it is not known what Micro Focus does with a line which is longer than the record
+86-
+87-FILES-207 ls-spaces-behind: a line with spaces behind the length of the record: no page tells whether they are a rest (fhorgs): Some(3)
+88-/home/ubuntu/t/tmp/file-cases-526200/FILES-207/m.cbl:17:14: not supported: reading F, as it is not known what Micro Focus does with a line which is longer than the record
+89-
+90-FILES-209 ls-advancing-after: AFTER ADVANCING 2 and 1: no page tells the bytes (UFI042) (HRLHLHPDFC0E): Some(1)
+91-/home/ubuntu/t/tmp/file-cases-526200/FILES-209/m.cbl:17:30: not supported: WRITE AFTER ADVANCING for the file F, which is LINE SEQUENTIAL (UFI042 unspecified.files.line-sequential-advancing, unknown: which control characters, and where, WRITE AFTER ADVANCING, WRITE BEFORE ADVANCING PAGE and WRITE BEFORE ADVANCING 0 LINES write to a file which is LINE SEQUENTIAL, in addition to the end of each record; on Windows also WRITE BEFORE ADVANCING 2 LINES and more is not settled by the manuals (search
+92-/home/ubuntu/t/tmp/file-cases-526200/FILES-209/m.cbl:17:77: not supported: WRITE AFTER ADVANCING for the file F, which is LINE SEQUENTIAL (UFI042 unspecified.files.line-sequential-advancing, unknown: which control characters, and where, WRITE AFTER ADVANCING, WRITE BEFORE ADVANCING PAGE and WRITE BEFORE ADVANCING 0 LINES write to a file which is LINE SEQUENTIAL, in addition to the end of each record; on Windows also WRITE BEFORE ADVANCING 2 LINES and more is not settled by the manuals (search
+93-
+94-FILES-211 ls-advancing-zero: BEFORE ADVANCING 0: no page tells the bytes (UFI042) (HRLHLHPDFC0E): Some(1)
+95-/home/ubuntu/t/tmp/file-cases-526200/FILES-211/m.cbl:17:30: not supported: WRITE BEFORE ADVANCING 0 LINES for the file F, which is LINE SEQUENTIAL (UFI042 unspecified.files.line-sequential-advancing, unknown: which control characters, and where, WRITE AFTER ADVANCING, WRITE BEFORE ADVANCING PAGE and WRITE BEFORE ADVANCING 0 LINES write to a file which is LINE SEQUENTIAL, in addition to the end of each record; on Windows also WRITE BEFORE ADVANCING 2 LINES and more is not settled by the manual
+96-
+97-FILES-214 ls-varying-no-effect: RECORD VARYING of a line sequential file, DEPENDING ON at a READ: HRLHLHPDF40I says that the clause has no effect there, not what the item gets (HRLHLHPDF40I): Some(0)
+98-2ab  .
+--
+164:thread 'file_cases' (526224) panicked at apps/cobaltite-cli/tests/file_cases.rs:319:5:
+165:1 of 1981 cases differ:
+166-CHK-098 short-call-not-there: CALL "NOSUCH" USING E(K) ON EXCEPTION, K = 0: nothing reaches the record (Language Reference of Enterprise COBOL 6.4, pp. 320 and 429)
+167-java is marked wrong and holds
+168-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+169-
+170-
+171-failures:
+172-    file_cases
+173-
+174-test result: FAILED. 45 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 835.02s
+175-
+=== /home/ubuntu/pool/tasks/b311/join-check/cobaltite-cli-library_routines_java.log
+8:test examples_of_the_guide_in_java ... FAILED
+9-test library_cases_in_java has been running for over 60 seconds
+10-test library_cases_in_java ... ok
+11-
+12-failures:
+13-
+14----- examples_of_the_guide_in_java stdout ----
+15-
+16:thread 'examples_of_the_guide_in_java' (92706) panicked at apps/cobaltite-cli/tests/library_routines_java.rs:126:9:
+17-Some(1)
+18-MEMCALL.cbl: error: 1:1: Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed starts at 1:4.
+19-Could not parse MEMCALL.cbl
+20-
+21-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+22-
+23-
+24-failures:
+25-    examples_of_the_guide_in_java
+26-
+27-test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 171.38s
+28-
+=== /home/ubuntu/pool/tasks/b311/join-check/cobaltite-cli-source_cases-source_cases.log
+3:test source_cases ... FAILED
+4-
+5-failures:
+6-
+7----- source_cases stdout ----
+8-
+9:thread 'source_cases' (782263) panicked at apps/cobaltite-cli/tests/selection/mod.rs:152:85:
+10-COBALTITE_CASES: there is no case source_cases in this table or another
+11-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+12-
+13-
+14-failures:
+15-    source_cases
+16-
+17-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.37s
+18-

@@ -24,11 +24,11 @@ What to do, any of these:
 What else to know:
 
 - The directive `DEFAULTBYTE` does not apply to the section by its page. The bytes which Cobaltite has there are still those of `DEFAULTBYTE`; no program can count on them.
-- The warning is told once for the same bytes in each call of the program, and the number behind it says how often.
+- The warning is told once for the same bytes in each call of the program, and the number behind it says how often. A part of an item and the whole are told separately.
 - Passing the item `BY REFERENCE` is no use, and after that nothing is told of it. A program which reads its parameter is not told either. `BY CONTENT` and `BY VALUE` are uses.
 - Not looked at: a `GLOBAL` record, and one whose address the program takes.
-- A `DISPLAY` or `COMP-3` number stops the run at a calculation as before, with the error 163.
-- Compiled programs with the section take up to 3 % more instructions, more where a short program is called very often (`T1340-logs/speed.log`). Items which the first statements of the program set cost nothing.
+- A zoned (`DISPLAY`) or packed (`COMP-3`) number in a calculation stops the run with error 163, as before.
+- Compiled programs with the section take up to 4 % more instructions, more where a short program is called very often (`T1340-logs/speed.log`). Items which the first statements of the program set cost nothing.
 
 ### zh
 
@@ -41,11 +41,11 @@ What else to know:
 其他说明：
 
 - 按其页面，指令 `DEFAULTBYTE` 不适用于这个节。Cobaltite 在那里放的仍是 `DEFAULTBYTE` 的字节；程序不能依赖它们。
-- 在程序的每次调用中，同样的字节只警告一次，后面的数字表示次数。
+- 在程序的每次调用中，同样的字节只警告一次，后面的数字表示次数。项的一部分和整个项分别警告。
 - `BY REFERENCE` 传递该项不算使用，之后也不再警告。读取参数的程序也没有警告。`BY CONTENT` 和 `BY VALUE` 算使用。
 - 不检查：`GLOBAL` 记录，以及程序取了地址的记录。
-- `DISPLAY` 或 `COMP-3` 数字在计算时仍像以前一样以错误 163 停止。
-- 带有这个节的编译程序最多多执行约 3 % 的指令，很短的程序被频繁调用时更多。程序最初的语句所赋值的项没有开销。
+- `DISPLAY`（分区十进制）或 `COMP-3` 数字参与计算时，仍像以前一样以错误 163 停止。
+- 带有这个节的编译程序最多多执行约 4 % 的指令，很短的程序被频繁调用时更多。程序最初的语句所赋值的项没有开销。
 
 ### ja
 
@@ -58,17 +58,17 @@ What else to know:
 ほかに知っておくこと：
 
 - 指令 `DEFAULTBYTE` は、そのページによればこの節には適用されません。Cobaltite がそこに置くのは今も `DEFAULTBYTE` のバイトですが、プログラムはそれに頼れません。
-- 同じバイトの警告は、プログラムの呼び出しごとに一度だけで、後ろの数が回数を示します。
+- 同じバイトの警告は、プログラムの呼び出しごとに一度だけで、後ろの数が回数を示します。項目の一部と全体は別々に警告します。
 - 項目を `BY REFERENCE` で渡すことは使用ではなく、その後は警告しません。パラメーターを読むプログラムも警告されません。`BY CONTENT` と `BY VALUE` は使用です。
 - 調べないもの：`GLOBAL` のレコードと、プログラムがアドレスを取るレコード。
-- `DISPLAY` と `COMP-3` の数は、計算でこれまでどおりエラー 163 で止まります。
-- この節のあるコンパイル済みプログラムは、命令が最大で約 3 % 増えます。とても短いプログラムが頻繁に呼ばれるときはもっと増えます。プログラムの最初の文が値を入れる項目には費用がかかりません。
+- `DISPLAY`（ゾーン）や `COMP-3` の数を計算に使うと、これまでどおりエラー 163 で止まります。
+- この節のあるコンパイル済みプログラムは、命令が最大で約 4 % 増えます。とても短いプログラムが頻繁に呼ばれるときはもっと増えます。プログラムの最初の文が値を入れる項目には費用がかかりません。
 
 ## Other places
 
 | Where | What |
 | --- | --- |
-| `docs/using/json.md:252` (en, zh, ja), `crates/cobaltite-semantics/src/ids.rs`, `RUN_UNDEFINED_BYTES` | "..., or of `LOCAL-STORAGE` which has no value in this call" |
+| `docs/using/json.md:252` (en), `:246` (zh, ja), `crates/cobaltite-semantics/src/ids.rs:205`, `RUN_UNDEFINED_BYTES` | "..., or of `LOCAL-STORAGE` which has no value in this call" |
 | `docs/evidence/README.md` | nothing: the pages settle that the bytes are undefined, and nothing is refused |
 | `design/unknown-contents.md`, table of the kinds and "Data and states" | one line each, with the link to `mf-local-storage.md` (in this commit) |
 | `docs/dialects/compatibility/execution.md`, the line of `LOCAL-STORAGE` | link to the part of the guide |

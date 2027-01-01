@@ -163,11 +163,11 @@ def one(way, name, v):
     m = re.search(r"Collected : (\d+)", p.stderr)
     if not m: return None, p.stderr[-400:]
     return (int(m[1])), (p.returncode, p.stdout.replace(d, "")[-200:] if way not in ("analyze",) else "")
-red = 0
+red = more = 0  # red: not measured, or another output; more: over 2 %, which the clock decides
 for way, name in ROWS:
     if ONLY and way not in ONLY and name not in ONLY: continue
     (a, x), (b, y) = one(way, name or "big", "310"), one(way, name or "big", "311"); title = f"{way} {name or 'big.cbl'}"
     if not a or not b: print(f"{title}: NOT MEASURED {x!r} {y!r}"); red += 1; continue
     p = 100 * (b / a - 1); word = "OVER" if p > 2 else "SMALLER" if p < -2 else "equal"
-    print(f"{title}: 310 {a:,}, 311 {b:,}, {p:+.2f} % {word}" + ("" if x == y else f"  ANOTHER OUTPUT {x!r} {y!r}"), flush=True); red += p > 2 or x != y
-shutil.rmtree(D); print("COUNTS:", "within the bound" if not red else f"{red} to be looked at"); sys.exit(1 if red else 0)
+    print(f"{title}: 310 {a:,}, 311 {b:,}, {p:+.2f} % {word}" + ("" if x == y else f"  ANOTHER OUTPUT {x!r} {y!r}"), flush=True); red += x != y; more += p > 2
+shutil.rmtree(D); print("COUNTS:", f"RED: {red} not measured or with another output" if red else f"{more} over 2 %: the clock decides" if more else "within the bound"); sys.exit(1 if red else 2 if more else 0)

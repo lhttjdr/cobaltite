@@ -2,6 +2,7 @@
 in each round, the order turned round from one round to the next, nothing beside it. Medians, and new against old."""
 import os, re, resource, shutil, statistics, subprocess, sys, tempfile, time
 V = {"310": sys.argv[1], "311": sys.argv[2]}; ROUNDS = int(sys.argv[3]) if len(sys.argv) > 3 else 9
+ONLY = sys.argv[4] if len(sys.argv) > 4 else None  # java: the rows of Java alone, which the counts do not have
 D = tempfile.mkdtemp(prefix="time311-"); CLANG = shutil.which("clang")
 b = "".join(f"           MOVE {i%10} TO N{i%500}\n           IF N{i%500} = {i%7} ADD 1 TO N{(i+1)%500} END-IF\n           DISPLAY \"LINE {i}\" N{i%500}.\n" for i in range(15000))
 w = "".join(f"       01 N{i} PIC 9.\n" for i in range(500))
@@ -79,7 +80,8 @@ def made(name, text, way, n, v):
     if way == "compiled": return ["./program"], d
     main = next(f[:-6] for f in os.listdir(d + "/j") if f.lower() == name.lower() + ".class")
     return ["java", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp", "j", main], d
-def measure(title, cmds):
+over = []
+def measure(title, cmds, again=True):
     t, out = {v: [] for v in V}, {}
     for v in V: cpu(*cmds[v])                                # one round which does not count
     for r in range(ROUNDS):
@@ -88,19 +90,24 @@ def measure(title, cmds):
     m = {v: statistics.median(t[v]) for v in V}
     print(f"{title}: 310 {m['310']:.3f} s, 311 {m['311']:.3f} s, {100 * (m['311'] / m['310'] - 1):+.1f} %", flush=True)
     for v in V: print(f"    {v}: " + " ".join(f"{x:.3f}" for x in t[v]) + f"   {sorted(out[v]) if title[0] != 'c' else [c for c, _ in out[v]]}", flush=True)
-    if out["310"] != out["311"]: print("    DIFFERENT RESULTS")
+    if out["310"] != out["311"]: print("    DIFFERENT RESULTS"); over.append(title + ": different results")
+    if m["311"] > 1.05 * m["310"]:  # one look more, so that a hiccup of the machine is no finding; the second counts
+        if again: print("    over 5 %: once more"); measure(title, cmds, False)
+        else: print("    OVER 5 %"); over.append(title)
 print("load", os.getloadavg(), "clang", CLANG, "rounds", ROUNDS, flush=True)
-measure("check big.cbl (45,505 lines)", {v: ([V[v] + "/cobaltite", "check", D + "/big.cbl", "--dialect", "MF"], D) for v in V})
+if not ONLY: measure("check big.cbl (45,505 lines)", {v: ([V[v] + "/cobaltite", "check", D + "/big.cbl", "--dialect", "MF"], D) for v in V})
 os.makedirs(D + "/project"); shutil.copy(D + "/big.cbl", D + "/project/big.cbl")
 open(D + "/project/cobaltite.toml", "w").write('[project]\nname = "p"\nsources = ["."]\n\n[source]\nformat = "fixed"\ndialect = "mf"\n')
-measure("analyze big.cbl", {v: ([V[v] + "/cobaltite", "analyze", "--project", D + "/project", "--compress", "none", "-o", f"{D}/graph-{v}"], D) for v in V})
+if not ONLY: measure("analyze big.cbl", {v: ([V[v] + "/cobaltite", "analyze", "--project", D + "/project", "--compress", "none", "-o", f"{D}/graph-{v}"], D) for v in V})
 for name, text in (("PLAIN", PLAIN), ("NEWMEM", NEW)):
     for way in ("run", "compiled", "java"):
+        if ONLY and way != ONLY: continue
         n = 20
         while True:                                          # so many rounds that the old version needs about 3 s
-            s, p = cpu(*made(name, text, way, n, "308"))
+            s, p = cpu(*made(name, text, way, n, "310"))
             if p.returncode: sys.exit(f"{name} {way}: {p.stdout.decode()} {p.stderr.decode()}")
             if s > 2.5 or n >= 80_000_000: break
             n = int(n * min(20, max(1.5, 3.2 / max(s, 0.01))))
         measure(f"{name} {way}, {n * 100:,} rounds", {v: made(name, text, way, n, v) for v in V})
 print("load", os.getloadavg()); shutil.rmtree(D)
+print("CLOCK:", "within the bound" if not over else "RED: " + "; ".join(over)); sys.exit(1 if over else 0)

@@ -1,0 +1,61 @@
+== TOTALS run
+What the program does may depend on rules which are only assumed: run.byte-order
+[     TOTAL]
++08225
+warning: LINE-OUT is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+warning: COUNTER is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+rc=0
+== TOTALS compiled
+What the program does may depend on rules which are only assumed: run.byte-order
+[     TOTAL]
++08225
+warning: LINE-OUT is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+warning: COUNTER is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+rc=0
+== TOTVAL run
+What the program does may depend on rules which are only assumed: run.byte-order
+[     TOTAL]
++00001
+rc=0
+== TOTVAL compiled
+What the program does may depend on rules which are only assumed: run.byte-order
+[     TOTAL]
++00001
+rc=0
+== TOTINI run
+What the program does may depend on rules which are only assumed: run.byte-order
+[     TOTAL]
++00001
+rc=0
+== TOTINI compiled
+What the program does may depend on rules which are only assumed: run.byte-order
+[     TOTAL]
++00001
+rc=0
+== json
+{"command":"run","diagnostics":[{"id":"run.rules.assumed","kind":"assumed","position":null,"severity":"info","text":"What the program does may depend on rules which are only assumed: run.byte-order"},{"id":"run.data.undefined-bytes","kind":"uncertain","position":{"column":12,"copy":[],"file":"TOTALS.cbl","line":11},"severity":"warning","text":"LINE-OUT is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md)"},{"id":"run.data.undefined-bytes","kind":"uncertain","position":{"column":12,"copy":[],"file":"TOTALS.cbl","line":12},"severity":"warning","text":"COUNTER is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md)"}],"end":"returned","errors":"","exit":0,"failure":null,"files":["TOTALS.cbl"],"output":"[     TOTAL]\n+08225\n","return_code":0,"sql":null,"unspecified":[],"version":1}
+rc=0
+== test suite run
+What the program does may depend on rules which are only assumed: run.byte-order
+PROGRAM [   ]val
+ONE [abc]abc
+warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+MFUT_ONE: passed
+PROGRAM [   ]val
+TWO [abc]abc
+warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+MFUT_TWO: passed
+2 run, 2 passed, 0 failed, 0 errored
+rc=0
+== test suite compiled
+What the program does may depend on rules which are only assumed: run.byte-order
+PROGRAM [   ]val
+ONE [abc]abc
+warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+MFUT_ONE: passed
+PROGRAM [   ]val
+TWO [abc]abc
+warning: U is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md) (reached 1 times)
+MFUT_TWO: passed
+2 run, 2 passed, 0 failed, 0 errored
+rc=0

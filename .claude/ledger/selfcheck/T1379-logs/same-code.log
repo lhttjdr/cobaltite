@@ -1,0 +1,38 @@
+==== SAME
+    Finished `dev` profile [optimized] target(s) in 0.19s
+    Finished `dev` profile [optimized] target(s) in 19.29s
+differs command-line-accept-memory-mf.cbl 0 0 calls on main: 3
+differs sql-ansi92-mf.cbl 0 0 calls on main: 7
+differs sql-connections-mf.cbl 0 0 calls on main: 0
+differs sql-describe-cursor-mf.cbl 0 0 calls on main: 0
+differs sql-gen-sqlca-mf.cbl 0 0 calls on main: 6
+differs sql-host-tables-fewer-usq086-mf.cbl 0 0 calls on main: 7
+differs sql-host-tables-mf.cbl 0 0 calls on main: 7
+differs sql-ibm.cbl 0 0 calls on main: 30
+--- 
++++ 
+@@ -348,0 +349 @@
++  call void @cbl_knows(ptr %ctx, ptr %v11, i64 2)
+differs sql-missing-ibm.cbl 0 0 calls on main: 0
+differs ansiraw-get-ansi.cbl 0 0 calls on main: 23
+differs ansiraw-get.cbl 0 0 calls on main: 23
+differs ansiraw.cbl 0 0 calls on main: 22
+differs ansivarmf.cbl 0 0 calls on main: 9
+differs comp5mf.cbl 0 0 calls on main: 19
+differs hostdisp.cbl 0 0 calls on main: 38
+differs hostfloat-digits.cbl 0 0 calls on main: 5
+differs hostfloat-fetched.cbl 0 0 calls on main: 5
+differs hostfloat-mf.cbl 0 0 calls on main: 5
+differs hostfloat-sent.cbl 0 0 calls on main: 5
+differs hostfloat-where.cbl 0 0 calls on main: 6
+differs hostfloat.cbl 0 0 calls on main: 5
+differs hostmf.cbl 0 0 calls on main: 22
+differs hosttextnum-cursor.cbl 0 0 calls on main: 22
+differs hosttextnum-time.cbl 0 0 calls on main: 5
+differs hosttextnum.cbl 0 0 calls on main: 26
+differs method4ind.cbl 0 0 calls on main: 38
+differs method4mf.cbl 0 0 calls on main: 73
+differs sqldaraw.cbl 0 0 calls on main: 34
+differs varmf.cbl 0 0 calls on main: 32
+862 programs 833 same 29 differ; not compiled 17
+pool-run: sccache: Compile requests 261 Cache hits 176 Cache misses 8 Non-cacheable calls 69 

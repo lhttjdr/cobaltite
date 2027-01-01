@@ -10,7 +10,7 @@ depends: [T1254]
 worktree: koopa-rs-t1272
 claims: []
 progress: 45
-updated: 2027-01-01 08:17
+updated: 2027-01-01 09:31
 kind: code
 phases: [study, design, code, unit]
 sprint: 2027-01-01
@@ -21,6 +21,7 @@ sprint: 2027-01-01
 found.md, 2026-12-30 T1254: 234567 for 034567. Use the one function which T1254 makes for MOVE, INTO and FROM; look for every other place which stores without it. Wrong result, rare directives. Batch 305.
 
 ## Time
+- 2027-01-01 06:53 → 2027-01-01 09:03 runtime-engineer (code; about half was waiting for the pool)
 - 2026-12-31 21:18 → 2026-12-31 22:06 task-investigator (48 min)
 - 2026-12-31 23:05 → 2027-01-01 00:07 internal-designer (T1272 and T1282 together; about 40 min were waiting for the pool)
 - 2027-01-01 00:15 → 2027-01-01 00:28 internal-designer (return, both designs)
@@ -34,3 +35,9 @@ found.md, 2026-12-30 T1254: 234567 for 034567. Use the one function which T1254 
 - 2026-12-31 23:04 pm: study passed for slice 1; the literal after BY is cut in `initial`; first find out why 11 IBM programs with COPY went from refused to stopped (P13).
 - 2027-01-01 00:07 internal-designer: design in branch t1272 (e8995bf03d, d4be2e38fe): move-arithmetic.md "Moves which another statement makes"; rows MDR-700 to 725, SCR-300 to 306; all tried three ways with a throwaway patch. New: the guard is asked once for a run of moves, as Java cannot compile 3000 of them; the 11 IBM programs are 0 changed on main and end before lowering (P13).
 - 2027-01-01 00:28 internal-designer: return answered (81e9f26926): the guard once for each sender, both programs of the reviewer compile, MDR-726 to 728; page of the cut corrected
+- 2027-01-01 09:03 runtime-engineer: code d28003bc26 and 7e5035f252 on the join with delivery 310 (299d04eff2); 45 programs of MDR-700 to 730, 10 of the screen; controls for 25 rules; found while coding: Java needs one packed number for each sender (MDR-729), in the design for the review. No program of the repository which both trees have gives another result with run. Progress 85%
+
+## Result
+
+- INITIALIZE REPLACING, SOURCE, FROM and USING of the screen and ACCEPT FROM DATE, DAY, DAY-OF-WEEK, TIME store by the rules of MOVE: HOST-NUMMOVE asks, TRUNC"ACU" cuts; run, compiled, Java.
+- Affected: docs/using/other-results.md, "Numbers which another statement moves": who, old, new, what to do, with tested examples.

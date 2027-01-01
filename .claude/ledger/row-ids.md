@@ -342,7 +342,7 @@
 | NUM | 786 to 789 | T1369 |
 | FILES | 1530 to 1565 | T1310 |
 | MFC | 048 to 056 | T1310 |
-| DAT | 940 to 979 | T1309 |
+| DAT | 940 to 979 | T1309; 979 delivery 310 |
 | GRF | 170 to 174 | T1309 |
 | MDR | 645 to 658 | T1282 |
 | MDR | 700 to 728 | T1272 |
@@ -358,8 +358,12 @@
 | STR | 371 to 416 | T1390 |
 | CALLS | 2100 to 2118 | T1328 |
 | ONI (openesql-null.tsv, new) | 001 to 062 | T1379; T1398 goes on from 070 |
+| LCS (mf-local-storage.tsv, new) | 001 to 035 | T1340 |
 | CTL | 373 to 401 | T1350 |
 | CTL | 402 to 414 | T1351 |
 | MUF | 658 | T1406 (T1338: 436 to 445 all taken) |
-| SHS | 241 to 249 | T1406 |
+| SHS | 241 to 250 | T1406 |
 | CTL | 415 to 424 | T1350 |
+| DAT | 982 to 984 | T1402 |
+| DFL | 1122 | T1406 |
+| CHK | 267 to 271 | T1228 (FASTINIT copy keeps the marks) |

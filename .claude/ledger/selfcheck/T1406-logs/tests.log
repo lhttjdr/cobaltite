@@ -1,0 +1,54 @@
+pool-run: waiting, place 9: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: t1406ctl, t1317, t1262, t1272, t1407, t1273, t1340b, t1402
+pool-run: waiting, place 8: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: t1317, t1262, t1272, t1407, t1273, t1340b, t1402
+pool-run: waiting, place 7: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: t1317, t1262, t1272, t1407, t1273, t1340b
+pool-run: waiting, place 7: 1 machine full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311, 1 machine with a full disk; before it: t1317, t1262, t1272, t1407, t1273, t1340b
+pool-run: waiting, place 6: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: t1262, t1272, t1407, t1273, t1340b
+pool-run: waiting, place 5: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: t1262, t1272, t1273, t1340b
+pool-run: waiting, place 2: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: t1340b
+pool-run: waiting, place 1: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311
+pool-run: took i-0b67e7eb23d279fbb: emptiest of 1: load 86 of 96, 4 runs
+pool-run: t1338 starts from the build of none
+/dev/root        96G   77G   20G  81% /
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.72s
+     Running tests/dialect_questions.rs (/home/ubuntu/t/debug/build/cobaltite-rules/109c60f7670477c7/out/dialect_questions-109c60f7670477c7)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.90s
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+     Running tests/every_form.rs (/home/ubuntu/t/debug/build/cobaltite-rules/cb525e3a21bed58c/out/every_form-cb525e3a21bed58c)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.52s
+     Running tests/old_names.rs (/home/ubuntu/t/debug/build/cobaltite-rules/7e7341e47cd4979f/out/old_names-7e7341e47cd4979f)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-rules/ded171cd1bee888e/out/unspecified-ded171cd1bee888e)
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/257ec50385bf2e49/out/call_cases-257ec50385bf2e49)
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 405.44s
+     Running tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f5341cc3f9185b44/out/graph-f5341cc3f9185b44)
+test result_of_an_entry_sc27_8713_03_p_264 ... ok
+test result_of_what_is_not_entered_hrlhlhpdf601 ... ok
+test result_which_only_comes_back_sc27_8713_03_p_323 ... ok
+test result_which_is_one_storage_hrlhlhpdf804_hrlhlhdpf602_hhmxchmixl19 ... ok
+test result_of_ile_acu_and_tandem_with_micro_focus_rules_rif_091 ... ok
+test result_which_is_not_known_sc27_8713_03_p_323_acucobol_8_1_3_p_6_116 ... ok
+test result_which_is_an_argument_rm_cobol_12_p_283 ... ok
+test result: ok. 135 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 27.62s
+     Running tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9439d1b4d407e757/out/graph_cases-9439d1b4d407e757)
+test result: ok. 69 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 12.18s
+     Running tests/user_function_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9863efae8e9c537e/out/user_function_cases-9863efae8e9c537e)
+test results ... ok
+test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.69s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-interp/0a58e7f23fd39f1b/out/cobaltite_interp-0a58e7f23fd39f1b)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-ir/34685dcc9045615b/out/cobaltite_ir-34685dcc9045615b)
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-java/c7e274b4ca4cef1e/out/cobaltite_java-c7e274b4ca4cef1e)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-llvm/9fca63cbd0308466/out/cobaltite_llvm-9fca63cbd0308466)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/74e81c953c0703b5/out/cobaltite_semantics-74e81c953c0703b5)
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+     Running tests/uses.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/6d307a8df5dce051/out/uses-6d307a8df5dce051)
+test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+pool-run: sccache: Compile requests 220 Cache hits 150 Cache misses 3 Non-cacheable calls 59 

@@ -1,6 +1,16 @@
 # B311: joins and results
 
-State at 08:43, 2027-01-01. Tip 218296dd69, all members but T1402 and T1390 joined; the workspace with its tests compiles with 0 warnings, the text step is clean. Branch batch311, worktree `/home/demo/Workspaces/koopa-rs-b311`, from batch310 at 6445da55d4. The first join check never ran: the source could not be unpacked on the machine. It runs on 218296dd69 since 08:43, on i-080b1e9fad9866f98 (reserved b311), base 6445da55d4. No full test before the PM says so.
+State at 09:41, 2027-01-01. **Tip 12c03f7067**, branch batch311, worktree `/home/demo/Workspaces/koopa-rs-b311`, from batch310 at 6445da55d4, with its tip d2e968ad4b and main joined. All members are joined; T1390 goes with 312. The workspace with its tests compiles with 0 warnings at 01745dc71c; the text step and the docs tests are green. No full test before the PM says so.
+
+**Join check** (base 6445da55d4) on 218296dd69, ended 09:11: **red, 5 of 311 binaries**, 6550 tests passed. Left to the full test: golden, three_ways, NIST. Two earlier starts gave nothing: the source could not be unpacked, and a wrong base of mine.
+
+| Red | Task | Cause | State |
+| --- | --- | --- | --- |
+| `call_cases` `chain_values_cases`: calls-2055, 1 of 192 | T1391 with T1276 (309) | the case expects X"00" behind the first description in WORKING-STORAGE; Micro Focus has spaces there (HRCDRHCDIR2L) | corrected by cf1c9a5a29; green with the same correction |
+| `file_cases`: CHK-098, 1 of 1981 | T1232 | Java was marked `wrong`, and holds now: T1232 corrected it | corrected by 7417b23b16; runs now |
+| `library_routines_java` `examples_of_the_guide_in_java` | T1285 | the test counts the blocks of `library-routines.md`, and T1285 added some | 7e8003c3d1 finds them by their content; joined, green |
+| `source_cases`: no case `source_cases` | the tool, by T1306 | `tests-for.py` takes the name of the changed table `source_cases.json` for the id of a case | no fault of the tree: the suite whole is green, 21 tests. The tool needs a task |
+| `arithmetic_cases`: no result | none | cut off after 900 s; the tests shown until then were `ok` | green when run alone |
 
 | Member | Commit | Conflicts, and how they were resolved |
 | --- | --- | --- |
@@ -13,7 +23,14 @@ State at 08:43, 2027-01-01. Tip 218296dd69, all members but T1402 and T1390 join
 | T1339 | 3c7149d9fc | other-results.md in three languages: both sides |
 | T1228, T1207 | 687db0733b | 11 files, below |
 | T1306, tests | 4b57c47f28 | none |
-| T1402, T1390 | | to come |
+| b311-passed (T1232 with T1228) | baa2f2e199 | none; four rows of T1232 follow on that branch |
+| b311-2055 (T1391 with T1276) | cf1c9a5a29 | none |
+| T1282, a test | a1ad1d4535, taken as one commit (9a6c172b5d): below it on t1272 lies d28003bc26 of T1272, which is not in | none |
+| T1285, guide and tests | 7e8003c3d1 | other-results.md in three languages, one row each: both sides |
+| T1402 | 0e0776ebf8 | none; review running |
+| T1228, tests | a53230bb3e | a comment of `file_cases.rs`: both words |
+| b311-passed, rows of T1232 | 7417b23b16 | none; code pass running |
+| delivery 310, tip | d2e968ad4b | data_cases, its table: both blocks; differences.tsv: two lines as 310 has them, the 30 which T1232 took away stay away |
 
 **T1228 against 308, T1135 and T1232:**
 
@@ -25,3 +42,22 @@ State at 08:43, 2027-01-01. Tip 218296dd69, all members but T1402 and T1390 join
 - `VERSION` of compiled programs is 60 (310 has 59).
 
 Names of functions, cases and rows were compared with both sides after each join, over every merge base: none lost, none double.
+
+**On 01745dc71c** (`logs/B311-it/join/after-01745dc71c.log`): library_routines_java 6, library_routines 22, library_byte_files 7, directive_cases MDR-655, chain_values_cases, docs_contents, manual_pages, design_cases: green. On ccd2ed59e0 with the correction of calls-2055: short_record_cases, table_and_cases, source_cases 21, arithmetic_cases: green. **One red is left: CHK-098**, a mark of a row, until the rows of T1232 come.
+
+**Changed results:** 15c3348563 is a commit without a change which tells those of T1339 (54 programs, `user_function_cases.rs`) and T1282 (1, `compile.rs`), which their branches did not tell.
+
+**Against the trial join of `B311.md`, "Found while writing" 1:** the places of code are settled in the same way there and here. The review of a4d28f7137 found one thing more: `Cobol.usedBehind` has to skip marks which are only told (`u.passed`); baa2f2e199 does that.
+
+**To come:** the gate of T1402, the pass of `B311.md`. Then a dry run of `beside311.sh` and `speed311.sh`, and the full test with `programs/full311.sh`, which refuses while the tree is not clean or fewer than 4 places are free.
+
+---
+
+## Continued after the provider change, 2027-01-01 10:44 (merge-tester)
+
+State at 10:52, tip 12c03f7067: clean, compiles (per 09:41 note). T1228 FASTINIT correction `4bf6445d69` on `b311-fastinit` (on top of 12c03f7067) submitted 10:38; rules-reviewer has not logged a pass yet (`gates.tsv` T1228 code). I am polling, and will merge it as one commit "Join T1228: FASTINIT ...", then merge `main` (only ledger and `tools/pm` since batch311's base: checked), then precheck `--no-tests --batch main` on i-02c2adf9610d80acd (reserved b311), and update this file.
+
+- T1402: files of `0e0776ebf8` (35) in batch311: code files equal to `0e0776ebf8`; 10 shared files (data_cases.txt, graph.rs, differences.tsv, data-descriptions.tsv, graph-export README en/zh/ja, compatibility README en/zh/ja) differ only by other members' additions (checked HEAD vs 0e0776ebf8). Awaiting its resubmission and pass; nothing to join.
+- T1228 correction check before testing: no Cargo.toml/Cargo.lock change; docs other-results.md in en, zh, ja together; rows CHK-267 to 271 in design/cases/checks-of-operations.tsv (highest CHK-271; no row twice against b311); design/checks-of-operations.md updated; no compatibility README change.
+- Machines: i-02c2adf9610d80acd reserved b311 (mine); i-0b0ad6ef0ef50a495 reserved b310speed, i-0b67e7eb23d279fbb and i-080b1e9fad9866f98 in use by other tasks (2 places free of 7 at 10:52). Spend to 10:xx: 40.07 USD of 45; after midnight a new day.
+- To come: docs writer on the final tree, beside311.sh (needs a free machine, not the speed one), speed311.sh on the quiet i-02c2adf9610d80acd once b310speed ends (12:55; already reserved b311), full311.sh (needs 4 free places by default, or NEED=3). Ask PM: a second 32-core machine for the full test, since only 2 places are free now.

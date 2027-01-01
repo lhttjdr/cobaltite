@@ -1,0 +1,27 @@
+callgrind, instructions in millions; off: the same binary without the rule; nofirst: without set_at_first; noquiet: without unset_uses
+ws      run       off    6636.0M  on -0.0%  nofirst +0.0%  noquiet -0.0% told 0
+ws      compiled  off    3297.0M  on -0.0%  nofirst -0.0%  noquiet -0.0% told 0
+ls      run       off    6645.3M  on +0.3%  nofirst +0.9%  noquiet +0.2% told 0
+ls      compiled  off    3297.2M  on +0.1%  nofirst +0.1%  noquiet +0.1% told 0
+left    run       off    6790.2M  on +1.6%  nofirst +3.1%  noquiet +21.9% told 0
+left    compiled  off    3297.3M  on +2.7%  nofirst +2.8%  noquiet +2.7% told 0
+calls   run       off    2427.9M  on +0.0%  nofirst +1.0%  noquiet +0.0% told 0
+calls   compiled  off     952.2M  on -0.0%  nofirst +3.6%  noquiet -0.0% told 0
+callc   run       off    2533.2M  on +0.9%  nofirst +0.9%  noquiet +6.7% told 0
+callc   compiled  off     954.3M  on +3.6%  nofirst +3.6%  noquiet +3.6% told 0
+filler  run       off    1360.8M  on +0.7%  nofirst +0.7%  noquiet +0.2% told 1
+filler  compiled  off     422.6M  on +0.2%  nofirst +0.2%  noquiet +0.2% told 1
+wide    run       off    8686.3M  on +0.5%  nofirst +1.1%  noquiet +16.0% told 0
+wide    compiled  off    3297.7M  on +1.6%  nofirst +1.7%  noquiet +1.6% told 0
+
+the first way, one list of marks (t1340-m1.log)
+ws      run       off    6576.6M on    6576.6M +0.0% told 0
+ws      compiled  off    3264.4M on    3264.4M -0.0% told 0
+ls      run       off    6585.9M on    6585.9M +0.0% told 0
+ls      compiled  off    3264.6M on    3276.2M +0.4% told 0
+left    run       off    6730.4M on   10723.9M +59.3% told 0
+left    compiled  off    3264.6M on    3620.1M +10.9% told 0
+calls   run       off    2367.8M on    3046.8M +28.7% told 0
+calls   compiled  off     917.8M on    1071.7M +16.8% told 0
+filler  run       off    1338.7M on    2165.6M +61.8% told 1
+filler  compiled  off     407.9M on     543.7M +33.3% told 1

@@ -43,8 +43,8 @@ any	EXEC SQL	first program	MF	run	LCS-027
 any	EXEC SQL	first program	MF	compiled	LCS-027
 any	JSON, XML	first program	MF	run	LCS-028
 any	JSON, XML	first program	MF	compiled	LCS-028
-any	screen	first program	MF	run	LCS-029
-any	screen	first program	MF	compiled	LCS-029
+any	screen, EXEC CICS SEND	first program	MF	run	LCS-029
+any	screen, EXEC CICS SEND	first program	MF	compiled	LCS-029
 alphanumeric	DISPLAY, MOVE	recursion, three deep	MF	run	LCS-021
 alphanumeric	DISPLAY, MOVE	recursion, three deep	MF	compiled	LCS-021
 alphanumeric	DISPLAY, MOVE	second CALL, after CANCEL, INITIAL	MF	run	LCS-022
@@ -63,8 +63,8 @@ index of a table	SET, subscript	each	MF	run	none: it is no item of the section; 
 index of a table	SET, subscript	each	MF	compiled	none: it is no item of the section; design/control-flow.md, what each call has of its own
 any	any	function of the user, method	MF	run	none: not in this slice; Program::unset is empty there
 any	any	function of the user, method	MF	compiled	none: not in this slice; Program::unset is empty there
-any	EXEC CICS, EXEC DLI, messages of a CD, INVOKE, parameters of a section	first program	MF	run	none: read, not tried: they ask for the bytes where they take them (design/unknown-contents.md, Statements that send or receive an area)
-any	EXEC CICS, EXEC DLI, messages of a CD, INVOKE, parameters of a section	first program	MF	compiled	none: read, not tried: they ask for the bytes where they take them (design/unknown-contents.md, Statements that send or receive an area)
+any	other commands of EXEC CICS, EXEC DLI, messages of a CD, INVOKE, parameters of a section	first program	MF	run	none: read, not tried: they ask for the bytes where they take them (design/unknown-contents.md, Statements that send or receive an area)
+any	other commands of EXEC CICS, EXEC DLI, messages of a CD, INVOKE, parameters of a section	first program	MF	compiled	none: read, not tried: they ask for the bytes where they take them (design/unknown-contents.md, Statements that send or receive an area)
 any	speed: section or not, set first, left over, called often	each	MF	run	LCS-032
 any	speed: section or not, set first, left over, called often	each	MF	compiled	LCS-032
 any	run --json, cobaltite test	test case	MF	run	LCS-033
@@ -74,3 +74,5 @@ any	example of the guide	first program	MF	compiled	LCS-035
 any	any	-	MF	check	none: check, lint and graph do not run the program; DAT002 and DAT003 stay as they are
 any	any	-	MF	lint	none: check, lint and graph do not run the program; DAT002 and DAT003 stay as they are
 any	any	-	MF	graph	none: check, lint and graph do not run the program; DAT002 and DAT003 stay as they are
+alphanumeric	MOVE to another item of the section and to WORKING-STORAGE, in a program which carries other marks (HOSTFD)	first program	MF	run	LCS-036
+alphanumeric	MOVE to another item of the section and to WORKING-STORAGE, in a program which carries other marks (HOSTFD)	first program	MF	compiled	LCS-036

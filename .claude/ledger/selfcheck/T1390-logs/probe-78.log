@@ -1,0 +1,86 @@
+pool-run: another run of t1390 is under way; waiting
+pool-run: took i-0b67e7eb23d279fbb: it ran there last, and it is at most half full: load 41 of 96, 2 runs
+    Finished `dev` profile [optimized] target(s) in 0.23s
+== a78
+-- mf
+5
+rc=0
+-- gc
+5
+rc=0
+-- rm
+5
+rc=0
+-- ibm
+5
+rc=0
+-- iso:1985
+5
+rc=0
+-- hitachi
+/tmp/p78/a78.cbl:5:20: X is not defined
+rc=1
+== c78
+-- mf
+5
+rc=0
+-- gc
+5
+rc=0
+-- rm
+5
+rc=0
+-- ibm
+5
+rc=0
+-- iso:1985
+5
+rc=0
+-- hitachi
+/tmp/p78/c78.cbl:4:20: it is not known how HITACHI executes this: there is no rule for run.display-numbers, and X is a number (URR070 unspecified.run.display-numbers-hi, unknown: what DISPLAY shows of a number (run.display-numbers) for Hitachi COBOL2002, also of one without a sign and of zero with a minus sign; an item with SIGN TRAILING SEPARATE shows its sign behind is not settled by the manuals (searched: docs/evidence/README.md#hitachi-data-in-files: ISO/IEC FCD 1989:2001, p. 442, rule 1 (the conversion is defined by the implementor); 3021-3-605-60, p. 107, and 3021-3-602-50, p. 674 (examples with a sign before items without one), and p. 837 (the display of zero with a sign can differ); no page has the rule, and no published output was found); [unspecified] in cobaltite.toml or --unspecified URR070=<level> accepts it with unguaranteed)
+rc=1
+== t12
+-- mf
+/tmp/p78/t12.cbl:3:8: this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header (HRLHLHPDFX01); begin it in column 12, or make it a comment line with * in column 7
+rc=1
+-- gc
+/tmp/p78/t12.cbl:3:8: this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header; begin it in column 12, or make it a comment line with * in column 7
+rc=1
+-- rm
+/tmp/p78/t12.cbl:3:8: this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header (RM/COBOL Language Reference 12, PDF p. 69); begin it in column 12, or make it a comment line with * in column 7
+rc=1
+-- ibm
+/tmp/p78/t12.cbl:3:8: this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header (Enterprise COBOL 6.4 Language Reference, p. 117); begin it in column 12, or make it a comment line with * in column 7
+rc=1
+-- iso:1985
+/tmp/p78/t12.cbl:3:8: this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header (X3.23-1985, IV-43); begin it in column 12, or make it a comment line with * in column 7
+rc=1
+-- hitachi
+RAN
+rc=0
+== t77
+-- mf
+/tmp/p78/t77.cbl:3:8: the length of HILL is not known: the rules of MF do not tell the size of USAGE ROAD
+rc=1
+-- gc
+/tmp/p78/t77.cbl:3:8: the length of HILL is not known: the rules of GC do not tell the size of USAGE ROAD
+rc=1
+-- rm
+/tmp/p78/t77.cbl:3:8: the length of HILL is not known: the rules of RM do not tell the size of USAGE ROAD
+rc=1
+-- ibm
+/tmp/p78/t77.cbl:3:8: the length of HILL is not known: the rules of IBM do not tell the size of USAGE ROAD
+rc=1
+-- iso:1985
+/tmp/p78/t77.cbl:3:8: the length of HILL is not known: the rules of ISO1985 do not tell the size of USAGE ROAD
+rc=1
+-- hitachi
+RAN
+rc=0
+== a78 acu --rules GC
+5
+rc=0
+== a78 fujitsu
+/tmp/p78/a78.cbl:0:0: it is not known how FUJITSU executes programs: there are no rules for run.division-by-zero, run.remainder and 35 others
+rc=1
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

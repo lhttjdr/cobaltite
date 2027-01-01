@@ -1,0 +1,111 @@
+pool-run: waiting, place 5: 2 machines ending too soon for a run of 20 minutes, 1 machine full, 2 machines held for b310; before it: t1285, t1390, t1232ctl, t1379
+pool-run: waiting, place 4: 2 machines ending too soon for a run of 20 minutes, 1 machine full, 2 machines held for b310; before it: t1390, t1232ctl, t1379
+pool-run: waiting, place 2: 2 machines ending too soon for a run of 20 minutes, 1 machine full, 2 machines held for b310; before it: t1379
+pool-run: waiting, place 1: 2 machines ending too soon for a run of 20 minutes, 1 machine full, 2 machines held for b310
+pool-run: took i-05d8e7c61401a68db (4 other runs there)
+== MUT=none
+test result: ok. 1 passed; 0 failed 
+== MUT=relation
+DFL-1000 and 1085 check DFL-1001 and 1086 check DFL-1006 and 1087 check DFL-1007 check DFL-1082 check DFL-1083 check DFL-1091 check DFL-1092 check DFL-1093 check DFL-1094 check DFL-1095 check DFL-1097 check DFL-1098 check DFL-1100 and 1008 check DFL-993 and 1011 check DFL-994 and 1080 check DFL-995 and 1084 check error: test failed, to rerun pass `-p cobaltite-cli --test check_for` test result: FAILED. 0 passed; 1 failed 
+== MUT=sources
+DFL-1000 and 1085 check DFL-1001 and 1086 check DFL-1006 and 1087 check DFL-1007 check DFL-1083 check DFL-1091 check DFL-1092 check DFL-1093 check DFL-1094 check DFL-1095 check DFL-1097 check DFL-993 and 1011 check DFL-994 and 1080 check DFL-995 and 1084 check error: test failed, to rerun pass `-p cobaltite-cli --test check_for` test result: FAILED. 0 passed; 1 failed 
+== MUT=used
+DFL-1000 and 1085 check DFL-1001 and 1086 check DFL-1007 check DFL-1082 check DFL-1083 check DFL-1091 check DFL-1092 check DFL-1093 check DFL-1094 check DFL-1095 check DFL-1097 check DFL-1098 check DFL-1100 and 1008 check DFL-993 and 1011 check DFL-994 and 1080 check DFL-995 and 1084 check error: test failed, to rerun pass `-p cobaltite-cli --test check_for` test result: FAILED. 0 passed; 1 failed 
+== MUT=changed
+DFL-1089 check error: test failed, to rerun pass `-p cobaltite-cli --test check_for` test result: FAILED. 0 passed; 1 failed 
+== MUT=rooms
+DFL-1088 check DFL-1092 check DFL-995 and 1084 check error: test failed, to rerun pass `-p cobaltite-cli --test check_for` test result: FAILED. 0 passed; 1 failed 
+== MUT=share
+test result: ok. 1 passed; 0 failed 
+== MUT=covering
+DFL-1090 check error: test failed, to rerun pass `-p cobaltite-cli --test check_for` test result: FAILED. 0 passed; 1 failed 
+== MUT=moved-away
+test result: ok. 1 passed; 0 failed 
+== MUT=before
+DFL-1091 check error: test failed, to rerun pass `-p cobaltite-cli --test check_for` test result: FAILED. 0 passed; 1 failed 
+== MUT=move
+test result: ok. 1 passed; 0 failed 
+== MUT=whole
+test result: ok. 1 passed; 0 failed 
+== MUT=own-cover
+test result: ok. 1 passed; 0 failed 
+== MUT=same-step
+DFL-1096 check error: test failed, to rerun pass `-p cobaltite-cli --test check_for` test result: FAILED. 0 passed; 1 failed 
+== MUT=own
+DFL-1097 check error: test failed, to rerun pass `-p cobaltite-cli --test check_for` test result: FAILED. 0 passed; 1 failed 
+== MUT=owner
+test result: ok. 1 passed; 0 failed 
+== MUT=level66
+test result: ok. 1 passed; 0 failed 
+== MUT=implicit
+DFL-1093 check error: test failed, to rerun pass `-p cobaltite-cli --test check_for` test result: FAILED. 0 passed; 1 failed 
+== MUT=count-bytes
+test result: ok. 1 passed; 0 failed 
+== MUT=element
+test result: ok. 1 passed; 0 failed 
+== MUT=literals
+DFL-1088 check DFL-1092 check error: test failed, to rerun pass `-p cobaltite-cli --test check_for` test result: FAILED. 0 passed; 1 failed 
+== MUT=refmod
+test result: ok. 1 passed; 0 failed 
+ALL done
+pool-run: sccache: Compile requests 11 Cache hits 0 Cache misses 9 Non-cacheable calls 2 
+pool-run: took i-020bc103dc1d38239: emptiest of 2: load 32 of 96, 1 runs
+pool-run: t1262 starts from the build of none
+== MUT=none
+DFL-1088, an element which moves check error: test failed, to rerun pass `-p cobaltite-cli --test check_for` test result: FAILED. 0 passed; 1 failed 
+== MUT=covering
+DFL-1088, an element which moves check DFL-1090 check error: test failed, to rerun pass `-p cobaltite-cli --test check_for` test result: FAILED. 0 passed; 1 failed 
+== MUT=moved-away
+DFL-1088, an element which moves check DFL-1090, a moved item written again check error: test failed, to rerun pass `-p cobaltite-cli --test check_for` test result: FAILED. 0 passed; 1 failed 
+== MUT=move
+DFL-1088, an element which moves check DFL-1090, ACCEPT of the group check error: test failed, to rerun pass `-p cobaltite-cli --test check_for` test result: FAILED. 0 passed; 1 failed 
+== MUT=whole
+DFL-1088, an element which moves check DFL-1090, a part of the group check error: test failed, to rerun pass `-p cobaltite-cli --test check_for` test result: FAILED. 0 passed; 1 failed 
+== MUT=owner
+DFL-1088, an element which moves check error: test failed, to rerun pass `-p cobaltite-cli --test check_for` test result: FAILED. 0 passed; 1 failed 
+== MUT=count-bytes
+DFL-1088, an element which moves check DFL-1089, a write beside the count check error: test failed, to rerun pass `-p cobaltite-cli --test check_for` test result: FAILED. 0 passed; 1 failed 
+== MUT=element
+DFL-1088, an element which moves check error: test failed, to rerun pass `-p cobaltite-cli --test check_for` test result: FAILED. 0 passed; 1 failed 
+ALL done
+pool-run: sccache: Compile requests 160 Cache hits 119 Cache misses 0 Non-cacheable calls 35 
+pool-run: waiting, place 5: 1 machine full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311, 1 machine with a full disk; before it: t1406ctl, t1350u, t1317, t1285
+pool-run: waiting, place 2: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: t1285
+pool-run: waiting, place 2: 1 machine full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311, 1 machine with a full disk; before it: t1285
+pool-run: waiting, place 3: 1 machine full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311, 1 machine with a full disk; before it: b309des2, t1285
+pool-run: waiting, place 1: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311
+pool-run: took i-02bb2d3df670dd040: emptiest of 1: load 39 of 96, 4 runs
+pool-run: t1262 starts from the build of none
+== MUT=none
+DFL-1087, the first element check error: test failed, to rerun pass `-p cobaltite-cli --test check_for` test result: FAILED. 0 passed; 1 failed 
+== MUT=element
+DFL-1087, the first element check error: test failed, to rerun pass `-p cobaltite-cli --test check_for` test result: FAILED. 0 passed; 1 failed 
+== MUT=owner
+DFL-1087, the first element check error: test failed, to rerun pass `-p cobaltite-cli --test check_for` test result: FAILED. 0 passed; 1 failed 
+ALL done
+pool-run: sccache: Compile requests 160 Cache hits 119 Cache misses 0 Non-cacheable calls 35 
+pool-run: waiting, place 8: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: b309des, t1285, t1402, t1228, t1406ctl, t1317, rv310into
+pool-run: waiting, place 4: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: t1228, t1406ctl, t1317
+pool-run: waiting, place 5: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: b309des2, t1228, t1406ctl, t1317
+pool-run: waiting, place 6: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: b309des2, b311-passed, t1228, t1406ctl, t1317
+pool-run: waiting, place 5: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: b309des2, t1228, t1406ctl, t1317
+pool-run: waiting, place 3: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: t1406ctl, t1317
+pool-run: waiting, place 2: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311; before it: t1317
+pool-run: waiting, place 2: 1 machine full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311, 1 machine with a full disk; before it: t1317
+pool-run: waiting, place 1: 2 machines full, 1 machine held for b310, 1 machine held for b310speed, 1 machine held for b311
+pool-run: took i-0b67e7eb23d279fbb: emptiest of 1: load 92 of 96, 4 runs
+pool-run: t1262 starts from the build of none
+DFL-1087, the first element check: [], not ["C DAT003", "K DAT001"]
+
+DFL-1087, the first element lint: [], not ["C DAT003", "K DAT001"]
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    counts_of_tables_in_check_and_lint_p206_hrlhlhpdf40f
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 46 filtered out; finished in 7.50s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test check_for`
+pool-run: sccache: Compile requests 160 Cache hits 119 Cache misses 0 Non-cacheable calls 35 

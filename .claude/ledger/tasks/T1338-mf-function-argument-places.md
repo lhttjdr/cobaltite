@@ -3,7 +3,7 @@ id: T1338
 title: "MF user functions: arguments from LINKAGE, FILE SECTION, EXTERNAL and GLOBAL items, and groups as parameters and arguments"
 short: "MF 自定义函数：参数可取自 LINKAGE、文件记录等，也可是组项"
 state: running
-updated: 2027-01-01 08:06
+updated: 2027-01-01 10:16
 priority: high
 size: L
 estimate_h: 5

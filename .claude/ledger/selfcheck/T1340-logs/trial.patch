@@ -1,0 +1,982 @@
+diff --git a/crates/cobaltite-interp/src/lib.rs b/crates/cobaltite-interp/src/lib.rs
+index 83e2544cca..1c3b149b75 100644
+--- a/crates/cobaltite-interp/src/lib.rs
++++ b/crates/cobaltite-interp/src/lib.rs
+@@ -416,7 +416,7 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
+     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
+     let addresses: RefCell<pointers::Addresses> = Default::default();
+     addresses.borrow_mut().set_pointer_size(cobaltite_ir::pointer_size(programs.iter()));
+-    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, there_by, files: Vec::new(), externals: Vec::new(), current, callers, looks: Default::default(), had_undefined: false, chain_buffer, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses, follows_not_known: OnceCell::new(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), letters: Cell::new(None), has_open_names: cobaltite_runtime::letters::has_open_names(programs), undefined: Default::default(), unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), pending_lengths: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
++    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, there_by, files: Vec::new(), externals: Vec::new(), current, callers, looks: Default::default(), had_undefined: false, chain_buffer, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses, follows_not_known: OnceCell::new(), is_quiet: false, never_quiet: std::env::var("MUT").as_deref() == Ok("noquiet"), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), letters: Cell::new(None), has_open_names: cobaltite_runtime::letters::has_open_names(programs), undefined: Default::default(), unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), pending_lengths: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
+ }
+ 
+ impl Machine<'_> {
+@@ -653,6 +653,8 @@ struct Machine<'a> {
+     had_undefined: bool,
+     /// Whether compiled programs would follow what is not known (`cobaltite_ir::unknown::can_arise`), found when it is asked for.
+     follows_not_known: OnceCell<bool>,
++    is_quiet: bool,
++    never_quiet: bool,
+     cics: cics::Session<'a>,
+     dli: crate::description::dli::exec::Session,
+     /// The C client of IBM MQ, for the mode "ibm-mq" of `[mq]`.
+@@ -800,10 +802,13 @@ impl<'a> Machine<'a> {
+             let repeats = std::mem::take(&mut self.repeats);
+             // [MF] SPZERO is compiled into each statement (HRCDRHCDIR64: Phase Both, $SET Any), so it is set again
+             // after anything which can run other statements.
+-            for (operation, position) in block.operations.iter().filter(|_| !repeats) {
++            let unset = self.programs[id].unset_uses.get(at);
++            for (n, (operation, position)) in block.operations.iter().enumerate().filter(|_| !repeats) {
++                self.is_quiet = unset.is_some_and(|u| self.is_quiet_for(&u.operations[n]));
+                 cobaltite_runtime::set_spaces_zero(block.spaces_zero);
+                 self.memory.at(id, self.callers.len(), position);
+                 let done = self.operation(operation, Some(operation), position);
++                self.is_quiet = false;
+                 // The points it reached and accepted, before a failure too.
+                 unspecified::place(id, position);
+                 done.map_err(|p| p.at(id, position))?;
+@@ -812,10 +817,12 @@ impl<'a> Machine<'a> {
+             self.memory.at(id, self.callers.len(), &block.end_position);
+             self.block = at;
+             ended_at = block.end_position.clone();
++            self.is_quiet = unset.and_then(|u| u.end.as_ref()).is_some_and(|u| self.is_quiet_for(u));
+             let next = match &block.end {
+                 End::Invoke(invoke) if repeats => self.invoke_again(invoke).and_then(|then| self.after_invoke(then)),
+                 end => self.next(at, end),
+             };
++            self.is_quiet = false;
+             unspecified::place(id, &block.end_position);
+             match next.map_err(|p| self.failed_inside.take().unwrap_or_else(|| p.at(id, &block.end_position)))? {
+                 Some(next) => {
+@@ -914,6 +921,7 @@ impl<'a> Machine<'a> {
+                     for part in &p.local {
+                         self.memory.renewed(base + part.start..base + part.end).copy_from_slice(&p.memory[part.clone()]);
+                     }
++                    self.undefined.mark_unset(base, p.unset.iter().cloned());
+                 }
+                 Ok(base)
+             }
+@@ -924,6 +932,7 @@ impl<'a> Machine<'a> {
+                 let files = p.files.iter().map(|f| self.connector(id, f)).collect::<Result1<_>>()?;
+                 let externals = p.externals.iter().map(|e| self.external(p, e)).collect::<Result1<_>>()?;
+                 self.loaded[id] = Some(Loaded { base, files, externals, altered: HashMap::new(), is_cancelled: false, spare: Vec::new(), sticky: Vec::new(), switches: first_switches });
++                self.undefined.mark_unset(base, p.unset.iter().cloned());
+                 Ok(base)
+             }
+         }
+@@ -1040,6 +1049,12 @@ impl<'a> Machine<'a> {
+         Ok(true)
+     }
+ 
++    /// [MF] Whether what comes next uses nothing which is undefined: there are no marks but those of LOCAL-STORAGE, and none where it looks.
++    fn is_quiet_for(&self, uses: &[Range<usize>]) -> bool {
++        let local = self.current.local;
++        !self.never_quiet && self.undefined.has_only_unset() && !uses.iter().any(|r| self.undefined.is_unset(&(local + r.start..local + r.end)))
++    }
++
+     /// The storage of a call of a program which was called again before it came back: where
+     /// it has what each call has of its own, as at first.
+     fn activation(&mut self, id: usize) -> usize {
+@@ -1058,6 +1073,7 @@ impl<'a> Machine<'a> {
+         for part in &p.local {
+             self.memory.renewed(start + part.start..start + part.end).copy_from_slice(&p.memory[part.clone()]);
+         }
++        self.undefined.mark_unset(start, p.unset.iter().cloned());
+         start
+     }
+ 
+@@ -2269,13 +2285,17 @@ impl<'a> Machine<'a> {
+         // [MF] A routine which is executed asks itself for the bytes which it reads, and forgets only the marks of those which it puts.
+         let mut is_routine = false;
+         // The marks can be forgotten before the CALL is executed.
+-        self.had_undefined = !self.undefined.is_empty();
++        self.had_undefined = !self.is_quiet && !self.undefined.is_empty();
+         if self.had_undefined {
+             let program = &self.programs[self.current.program];
+             if let End::Call { program: Operand::Item(name), .. } = end {
+                 self.check_all(&cobaltite_ir::unknown::place_uses(name))?;
+             }
+             is_routine = self.calls_routine(end);
++            if !is_routine && !self.programs[self.current.program].unset.is_empty() {
++                let passed: Vec<Range<usize>> = undefined::called(end).into_iter().flat_map(|c| c.arguments).filter(|(_, r)| *r).filter_map(|(p, _)| self.range_if_there(p).ok().flatten()).collect();
++                passed.into_iter().for_each(|r| self.undefined.passed_on(r));
++            }
+             let used = if is_routine { undefined::end_uses_of_routine(program, end) } else { undefined::end_uses_before_call(program, end) };
+             self.check_places(&used, checks::end_passes_over(end))?;
+         }
+@@ -2427,7 +2447,8 @@ impl<'a> Machine<'a> {
+             [undefined::uses(program, operation), cobaltite_ir::unknown::places(operation, Some(program)).unwrap_or_default()]
+         });
+         // None can come up later in the operation: a MOVE only moves on what is there.
+-        let has_bytes = !self.undefined.is_empty() || !self.unknown.is_empty();
++        let looks = !self.is_quiet && !self.undefined.is_empty();
++        let has_bytes = looks || !self.unknown.is_empty();
+         let first = if has_bytes { self.look_before(operation, lasting)? } else { usize::MAX };
+         let turns = Turns { operation, first };
+         match operation {
+@@ -2488,7 +2509,7 @@ impl<'a> Machine<'a> {
+                 };
+                 // The marks of the bytes it moves as they are, see [`cobaltite_ir::undefined::carries`].
+                 let mut carried = match from {
+-                    Operand::Item(p) if !self.undefined.is_empty() && undefined::carries(&self.programs[self.current.program], p, to) => {
++                    Operand::Item(p) if looks && undefined::carries(&self.programs[self.current.program], p, to) => {
+                         Some(self.undefined.take(self.range(p)?, &p.name).map_err(Problem::Text)?)
+                     }
+                     _ => None,
+@@ -2862,7 +2883,7 @@ impl<'a> Machine<'a> {
+         let looks = self.looks_of(operation, lasting);
+         let programs = self.programs;
+         let program = &programs[self.current.program];
+-        if !self.undefined.is_empty() {
++        if !self.is_quiet && !self.undefined.is_empty() {
+             match lasting {
+                 Some(lasting) => {
+                     let used = looks.defined.get_or_init(|| {
+@@ -3363,7 +3384,7 @@ impl<'a> Machine<'a> {
+         // [MF] HOSTFD (HRCDRHCDIR8S): files whose record area is there only while they are open.
+         self.check_hostfd_condition(c)?;
+         self.memory.listed(self.callers.len(), c, || [undefined::condition_uses(c), undefined::condition_uses(c)]);
+-        if !self.undefined.is_empty() {
++        if !self.is_quiet && !self.undefined.is_empty() {
+             // [MF] Of a status which is not 0 this is known without its number (UCA053).
+             match undefined::compared_with_zero(c).filter(|p| undefined::is_watched(&self.programs[self.current.program], p)) {
+                 Some(p) => {
+diff --git a/crates/cobaltite-ir/src/lib.rs b/crates/cobaltite-ir/src/lib.rs
+index 38b1420e82..aa90ec4774 100644
+--- a/crates/cobaltite-ir/src/lib.rs
++++ b/crates/cobaltite-ir/src/lib.rs
+@@ -447,6 +447,10 @@ pub struct Program {
+     pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
+     /// The storage which can have undefined bytes, see [`undefined::watched`].
+     pub watched: Vec<(Area, Range<usize>)>,
++    /// [MF] The bytes of the LOCAL-STORAGE SECTION which no VALUE gives a value: undefined in each activation until something is stored there.
++    pub unset: Vec<Range<usize>>,
++    /// [MF] Where each operation and the end of each block use bytes of `unset`, for `run` ([`undefined::unset_uses`]).
++    pub unset_uses: Vec<undefined::UnsetUses>,
+     /// Whether MOVE carries the marks of undefined bytes, see [`undefined::carries_marks`].
+     pub carries_undefined: bool,
+     /// The records of its own storage which other programs use too: GLOBAL ones, and EXTERNAL ones
+diff --git a/crates/cobaltite-ir/src/lower.rs b/crates/cobaltite-ir/src/lower.rs
+index 015d550687..439bb7d5de 100644
+--- a/crates/cobaltite-ir/src/lower.rs
++++ b/crates/cobaltite-ir/src/lower.rs
+@@ -952,10 +952,14 @@ fn program<'a>(
+     l.static_in_copies(model);
+     let shared = l.shared_by_objects(&unit);
+     let mut values = l.markup_registers(model);
++    let mut given: Vec<Range<usize>> = values.iter().map(|(a, b)| *a..*a + b.len()).collect();
+     values.extend(l.cleared());
++    let first_given = values.len();
+     values.extend(l.initial_values());
+     values.extend(std::mem::take(&mut l.any_length_values));
+     values.extend(std::mem::take(&mut l.sqlca_values));
++    given.extend(values[first_given..].iter().map(|(a, b)| *a..*a + b.len()));
++    let unset = if matches!(unit, Unit::Program) && std::env::var("MUT").as_deref() != Ok("off") { l.unset(given) } else { Vec::new() };
+     l.describe_files();
+     l.check_wide_currency();
+     l.describe_communications();
+@@ -1228,6 +1232,8 @@ fn program<'a>(
+         oracle: l.oracle,
+         unspecified: l.program.settings.rules.unspecified.clone(),
+         watched: Vec::new(),
++        unset,
++        unset_uses: Vec::new(),
+         carries_undefined: false,
+         global_storage: Vec::new(),
+         given_storage: Vec::new(),
+@@ -1254,17 +1260,21 @@ fn program<'a>(
+     // Each record of a storage which is given away begins where that does.
+     let given = &l.unknown.addresses.given_away[l.id];
+     program.given_storage = (l.records.iter()).filter(|(&i, r)| r.0 == Area::Own && given.contains(&cobaltite_semantics::first_there(p, i))).map(|(&i, r)| r.1..r.1 + size(i)).collect();
++    // What a pointer or another program reaches is not followed.
++    program.unset = crate::undefined::without(&program.unset, &program.global_storage);
+     program.addresses_linkage = (l.unknown.addresses.addressed.iter()).any(|&(of, i)| of == l.id && p.items[i].section == Section::Linkage);
+     crate::shared::keep_possible(&mut program);
+     // Of the files of `program`, which are those of `l` in their order; one of another program is no file of `p`.
+     let global: Vec<bool> = l.files.iter().enumerate().filter(|(_, f)| f.is_some()).map(|(i, _)| p.files.get(i).is_none_or(|f| f.global)).collect();
+     program.followed_numbers = crate::undefined::followed_numbers(&program, &global);
+-    program.carries_undefined = crate::undefined::carries_marks(&program);
++    program.carries_undefined = crate::undefined::has_tracked(&program) && crate::undefined::carries_marks(&program);
++    program.unset = crate::undefined::unset_which_is_read(&program);
+     // The first which is no prototype and no function starts the run.
+     if is_function || model.programs[..id].iter().any(|q| !q.is_prototype() && !sem::user_functions::is_function(q)) {
+         crate::undefined::not_first(&mut program);
+     }
+     program.watched = crate::undefined::watched(&program);
++    program.unset_uses = crate::undefined::unset_uses(&program);
+     Ok(program)
+ }
+ 
+@@ -2276,6 +2286,41 @@ impl<'a> Lowerer<'a> {
+         Number { repr: Repr::Native { is_little: self.rules.is_little_endian }, ..Number::counter(digits) }
+     }
+ 
++    /// [MF] The bytes of LOCAL-STORAGE which have no value at the start of an activation (HRLHLHCPRO01U052).
++    fn unset(&self, mut given: Vec<Range<usize>>) -> Vec<Range<usize>> {
++        let p = self.program;
++        if self.rules.surroundings != cobaltite_rules::Surroundings::MicroFocus {
++            return Vec::new();
++        }
++        for (i, item) in p.items.iter().enumerate() {
++            let size = item.layout.map_or(0, |l| l.size as usize);
++            if p.items[p.record_of(i)].section == Section::LocalStorage && (item.usage == Usage::ObjectReference || is_sql_handle(&item.usage)) {
++                given.extend(self.everywhere(i, Vec::new()).unwrap_or_default().into_iter().map(|(a, _)| a..a + size));
++            }
++        }
++        given.sort_by_key(|r| r.start);
++        let mut out: Vec<Range<usize>> = Vec::new();
++        let mut records: Vec<Range<usize>> = self.records.iter().filter(|(&i, r)| r.0 == Area::Own && p.items[i].section == Section::LocalStorage && !p.items[i].global && !p.items[i].external && p.items[i].redefines.is_none())
++            .map(|(&i, r)| r.1..r.1 + p.items[i].layout.map_or(0, |l| l.total() as usize)).collect();
++        records.sort_by_key(|r| r.start);
++        for r in records {
++            let mut at = r.start;
++            for g in given.iter().filter(|g| g.start < r.end && r.start < g.end) {
++                if g.start > at {
++                    out.push(at..g.start);
++                }
++                at = at.max(g.end);
++            }
++            if at < r.end {
++                match out.last_mut().filter(|l| l.end == at) {
++                    Some(l) => l.end = r.end,
++                    None => out.push(at..r.end),
++                }
++            }
++        }
++        out
++    }
++
+     /// What items have which are without a VALUE. Those which redefine others
+     /// do not count, nor do the records of files, but for Micro Focus.
+     fn cleared(&mut self) -> Vec<(usize, Vec<u8>)> {
+diff --git a/crates/cobaltite-ir/src/undefined.rs b/crates/cobaltite-ir/src/undefined.rs
+index eaf57c5acb..4328555d8f 100644
+--- a/crates/cobaltite-ir/src/undefined.rs
++++ b/crates/cobaltite-ir/src/undefined.rs
+@@ -315,7 +315,147 @@ pub use cobaltite_runtime::undefined::text as message;
+ 
+ /// Whether a place can have undefined bytes: one with bytes of [`watched`].
+ pub fn is_watched(program: &Program, place: &Place) -> bool {
+-    overlaps(&program.watched, place)
++    overlaps(&program.watched, place) || is_unset(program, place)
++}
++
++/// [MF] The bytes of [`Program::unset`] which the operations of a block can use, one list for each, and its end: `None` for an end which calls.
++#[derive(Clone, Debug, Default)]
++pub struct UnsetUses {
++    pub operations: Vec<Box<[Range<usize>]>>,
++    pub end: Option<Box<[Range<usize>]>>,
++}
++
++fn leaves<'a>(c: &'a Condition, out: &mut Vec<&'a Place>) {
++    match c {
++        Condition::Not(c) | Condition::Observed { inner: c, .. } => leaves(c, out),
++        Condition::And(a, b) | Condition::Or(a, b) => {
++            leaves(a, out);
++            leaves(b, out);
++        }
++        _ => out.extend(condition_uses(c)),
++    }
++}
++
++/// [MF] The bytes of [`Program::unset`] which each activation stores before anything else can use them: what the first statements of the program store
++/// one after another, along PERFORMs and GO TOs, up to the first which decides or calls. An activation which begins at an ENTRY has not come there.
++fn set_at_first(program: &Program) -> Vec<Range<usize>> {
++    let (mut set, mut used): (Vec<Range<usize>>, Vec<Range<usize>>) = (Vec::new(), Vec::new());
++    if !program.entries.is_empty() || std::env::var("MUT").as_deref() == Ok("nofirst") {
++        return set;
++    }
++    let is_whole = |p: &Place| p.subscripts.is_empty() && p.part.is_none() && p.cut.is_none() && p.slides.is_none();
++    let (mut at, mut performed, mut seen) = (program.entry, Vec::new(), 0);
++    'blocks: while seen < 1000 {
++        seen += 1;
++        let block = &program.blocks[at];
++        for (o, _) in &block.operations {
++            if tells_later(o) {
++                break 'blocks;
++            }
++            used.extend(uses(program, o).into_iter().filter(|p| is_unset(program, p)).map(|p| p.extent()));
++            let stored: Vec<Range<usize>> = match o {
++                Operation::Move { to, .. } => to.iter().filter(|t| is_whole(t) && is_unset(program, t)).map(|t| t.address..t.address + t.size).collect(),
++                Operation::Fill { to, pieces } if is_whole(to) && is_unset(program, to) => pieces.iter().map(|(n, b)| to.address + n..to.address + n + b.len()).collect(),
++                _ => Vec::new(),
++            };
++            set.extend(stored.into_iter().filter(|r| !used.iter().any(|u| u.start < r.end && r.start < u.end)));
++        }
++        at = match &block.end {
++            End::Jump(to) => *to,
++            End::Perform { first, last, then, .. } => {
++                performed.push((*last, *then));
++                *first
++            }
++            End::Return { procedure, next } => match performed.last() {
++                Some((last, then)) if last == procedure => {
++                    let then = *then;
++                    performed.pop();
++                    then
++                }
++                _ => *next,
++            },
++            _ => break,
++        };
++    }
++    set
++}
++
++fn tells_later(o: &Operation) -> bool {
++    matches!(o, Operation::Sql(_) | Operation::Markup(_) | Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) | Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } | Operation::SwitchPaths { .. } | Operation::MessageCount { .. } | Operation::Outside(_))
++}
++
++/// These bytes without those.
++pub fn without(all: &[Range<usize>], gone: &[Range<usize>]) -> Vec<Range<usize>> {
++    let mut out = all.to_vec();
++    for g in gone {
++        out = out.iter().flat_map(|u| [u.start..u.end.min(g.start), u.start.max(g.end)..u.end]).filter(|r| r.start < r.end).collect();
++    }
++    out
++}
++
++/// [MF] Of [`Program::unset`] the bytes which some statement can read: the others need no mark. All, if a statement tells only while it runs what it reads.
++pub fn unset_which_is_read(program: &Program) -> Vec<Range<usize>> {
++    if program.unset.is_empty() {
++        return Vec::new();
++    }
++    let left = without(&program.unset, &set_at_first(program));
++    if left.is_empty() || std::env::var("MUT").as_deref() == Ok("allread") {
++        return left;
++    }
++    let end_tells_later = |e: &End| matches!(e, End::Cics { .. } | End::Dli { .. } | End::Invoke(_) | End::XmlEvent(_));
++    if program.blocks.iter().any(|b| end_tells_later(&b.end) || b.operations.iter().any(|(o, _)| tells_later(o))) {
++        return left;
++    }
++    let mut read: Vec<Range<usize>> = Vec::new();
++    let mut add = |places: Vec<&Place>| read.extend(places.into_iter().filter(|p| is_unset(program, p)).map(|p| p.extent()));
++    for b in &program.blocks {
++        b.operations.iter().for_each(|(o, _)| add(uses(program, o)));
++        add(end_uses(program, &b.end));
++        if let End::Branch { condition, .. } = &b.end {
++            let mut all = Vec::new();
++            leaves(condition, &mut all);
++            add(all);
++        }
++    }
++    program.files.iter().for_each(|f| add(page_uses(f)));
++    read.sort_by_key(|r| r.start);
++    let mut joined: Vec<Range<usize>> = Vec::new();
++    for r in read {
++        match joined.last_mut().filter(|l| r.start <= l.end) {
++            Some(l) => l.end = l.end.max(r.end),
++            None => joined.push(r),
++        }
++    }
++    let part = |u: &Range<usize>, r: &Range<usize>| u.start.max(r.start)..u.end.min(r.end);
++    left.iter().flat_map(|u| joined.iter().map(|r| part(u, r)).filter(|p| p.start < p.end).collect::<Vec<_>>()).collect()
++}
++
++pub fn unset_uses(program: &Program) -> Vec<UnsetUses> {
++    if program.unset.is_empty() {
++        return Vec::new();
++    }
++    let of = |places: Vec<&Place>| -> Box<[Range<usize>]> {
++        let mut out: Vec<Range<usize>> = places.into_iter().filter(|p| is_unset(program, p)).map(|p| p.extent()).collect();
++        out.sort_by_key(|r| (r.start, r.end));
++        out.dedup();
++        out.into()
++    };
++    program.blocks.iter().map(|b| UnsetUses {
++        operations: b.operations.iter().map(|(o, _)| of(uses(program, o))).collect(),
++        end: called(&b.end).is_none().then(|| {
++            let mut all = end_uses(program, &b.end);
++            if let End::Branch { condition, .. } = &b.end {
++                leaves(condition, &mut all);
++            }
++            of(all)
++        }),
++    }).collect()
++}
++
++/// [MF] Whether a place has bytes of [`Program::unset`].
++pub fn is_unset(program: &Program, place: &Place) -> bool {
++    let e = place.extent();
++    place.area == Area::Own && program.unset.iter().any(|r| r.start < e.end && e.start < r.end)
+ }
+ 
+ /// Whether all which an operation changes in storage is followed, so that marks stay.
+@@ -382,8 +522,15 @@ fn without_filled<'a>(program: &'a Program, operation: &'a Operation, mut out: V
+         let filled: Vec<&Place> = into.iter().flat_map(|x| std::iter::once(&x.to).chain(&x.delimiter).chain(&x.count)).filter(|p| is_whole(p)).collect();
+         out.retain(|p| !filled.iter().any(|f| std::ptr::eq(*f, *p)));
+     }
++    if let Operation::Unstring { into, .. } = operation {
++        if !has_tracked(program) {
++            out.retain(|p| !into.iter().flat_map(|x| std::iter::once(&x.to).chain(&x.delimiter).chain(&x.count)).any(|f| std::ptr::eq(f, *p) && is_unset(program, f)));
++        }
++    }
+     if let Operation::String { into, .. } = operation {
+-        out.retain(|p| !(std::ptr::eq(*p, into) && is_returning(program, into)));
++        // [MF] Nor are those of LOCAL-STORAGE used which have no value: STRING stores some and leaves the others.
++        let is_only_told = is_unset(program, into) && !has_tracked(program);
++        out.retain(|p| !(std::ptr::eq(*p, into) && (is_only_told || is_returning(program, into))));
+     }
+     out
+ }
+@@ -620,7 +767,7 @@ pub fn call_forgotten<'a>(program: &Program, end: &'a End) -> Vec<&'a Place> {
+ /// the Language Reference of 6.4), so it loses its marks where it gets the value, and what is after an argument can be it.
+ pub fn call_forgotten_before<'a>(program: &Program, end: &'a End) -> Vec<&'a Place> {
+     let mut out = call_forgotten(program, end);
+-    let can_be_undefined = || program.files.iter().any(|f| tracks(&program.rules, f) || holds_marks(f)) || accepted(program).next().is_some();
++    let can_be_undefined = || program.files.iter().any(|f| tracks(&program.rules, f) || holds_marks(f)) || accepted(program).next().is_some() || !program.unset.is_empty();
+     if matches!(end, End::Call { .. } | End::Invoke(_)) && can_be_undefined() {
+         let returning = called(end).and_then(|c| c.returning);
+         out.retain(|p| !returning.is_some_and(|r| std::ptr::eq(*p, r)));
+@@ -742,9 +889,8 @@ fn as_moved<'a>(program: &'a Program, operation: &'a Operation, uses: Vec<&'a Pl
+             out.retain(|p| !std::ptr::eq(&**p, from));
+         } else if let Some(n) = moved_bytes(from, to) {
+             if let Some(i) = out.iter().position(|p| std::ptr::eq(&**p, from)) {
+-                let number = |n: usize| Expression::Number(Decimal::new(n as i128, 0));
+-                let part = Part { start: number(1), length: Some(number(n)), width: 1, may_be_empty: false, can_leave_item: false };
+-                out[i] = Cow::Owned(Place { part: Some(Box::new(part)), ..from.clone() });
++                // The first bytes of it, at the same place.
++                out[i] = Cow::Owned(Place { size: n, ..from.clone() });
+             }
+         }
+     }
+diff --git a/crates/cobaltite-java/src/lib.rs b/crates/cobaltite-java/src/lib.rs
+index f2239ee5f2..e4fa635464 100644
+--- a/crates/cobaltite-java/src/lib.rs
++++ b/crates/cobaltite-java/src/lib.rs
+@@ -398,7 +398,8 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
+                     errors.extend(syntax::error::<()>(&heading, format!("not supported yet: the user function {} in Java", p.name)).err());
+                 }
+             }
+-            Ok(programs) => {
++            Ok(mut programs) => {
++                programs.iter_mut().for_each(|p| p.unset.clear());
+                 let file = options.files.get(k).cloned().unwrap_or_default();
+                 for notice in programs.iter().flat_map(|p| &p.unspecified_notices) {
+                     if !accepted.iter().any(|(f, a)| *f == file && a.code == notice.code) {
+diff --git a/crates/cobaltite-llvm/src/emit.rs b/crates/cobaltite-llvm/src/emit.rs
+index 57bfcf9c4e..1b44ccfe89 100644
+--- a/crates/cobaltite-llvm/src/emit.rs
++++ b/crates/cobaltite-llvm/src/emit.rs
+@@ -397,6 +397,8 @@ pub(crate) struct Gen<'a> {
+     /// The EXEC SQL statements of that program, each with a function `@sql<n>` which finds
+     /// where its places are when the runtime uses them: its number in the metadata and its places.
+     sql_locators: Vec<(usize, Vec<Place>)>,
++    /// [MF] See `if_flagged`.
++    flags: std::collections::HashMap<usize, Vec<std::ops::Range<usize>>>,
+     cics_locators: Vec<(usize, Vec<cics::Entry>)>,
+     dli_locators: Vec<(usize, Vec<cics::Entry>)>,
+     screen_locators: Vec<(usize, Vec<cics::Entry>)>,
+@@ -506,6 +508,7 @@ impl<'a> Gen<'a> {
+             external_count: 0,
+             locators: BTreeSet::new(),
+             sql_locators: Vec::new(),
++            flags: Default::default(),
+             cics_locators: Vec::new(),
+             dli_locators: Vec::new(),
+             screen_locators: Vec::new(),
+@@ -786,6 +789,7 @@ impl<'a> Gen<'a> {
+                 is_recursive: p.is_recursive,
+                 has_pointers: p.uses_pointers || !p.based.is_empty(),
+                 local: p.local.iter().map(|r| (r.start as u64, r.end as u64)).collect(),
++                unset: p.unset.iter().map(|r| (r.start as u64, r.end as u64)).collect(),
+                 frames: p.frames.iter().map(|f| f.iter().map(|r| (r.start as u64, r.end as u64)).collect()).collect(),
+                 buckets: p.buckets.clone(),
+                 entries: p.entries.iter().map(|e| e.name.clone()).collect(),
+@@ -1112,7 +1116,7 @@ impl<'a> Gen<'a> {
+         self.screen_locators.clear();
+         self.markup_locators.clear();
+         self.labels = cics::labels(p);
+-        let tracks = cobaltite_ir::undefined::has_tracked(p);
++        let tracks = cobaltite_ir::undefined::has_tracked(p) || !p.unset.is_empty();
+         for (at, block) in p.blocks.iter().enumerate() {
+             self.start(&format!("b{at}"));
+             for (operation, position) in &block.operations {
+@@ -4445,6 +4449,9 @@ impl<'a> Gen<'a> {
+         // LOCAL-STORAGE and the like, as at first.
+         if !callee.local.is_empty() {
+             self.call("ptr", "cbl_activation", &format!("ptr %ctx, i32 {id}, ptr @m{id}, ptr @first{id}"));
++            if !callee.unset.is_empty() {
++                self.line(format!("call void @again{id}()"));
++            }
+         }
+         if let Some(is_new) = is_new {
+             let (fresh, on) = (self.label(), self.label());
+@@ -4484,6 +4491,9 @@ impl<'a> Gen<'a> {
+         self.start(&leaves);
+         if let Some((id, copies)) = called {
+             self.line(format!("call void @cbl_came_back(ptr %ctx, i32 {id})"));
++            if !self.programs[id].unset.is_empty() {
++                self.line(format!("call void @again{id}()"));
++            }
+             for p in copies {
+                 let at = self.place(p);
+                 self.line(format!("call void @cbl_forget_copy(ptr %ctx, ptr {}, i64 {})", at.ptr, at.len));
+@@ -5077,6 +5087,9 @@ impl<'a> Gen<'a> {
+             }
+         }
+         self.line(format!("call void @cbl_came_back(ptr %ctx, i32 {id})"));
++            if !self.programs[id].unset.is_empty() {
++                self.line(format!("call void @again{id}()"));
++            }
+         // The copies BY CONTENT and BY VALUE are not there for pointers any more.
+         let pointers = self.pointers;
+         for a in copied.iter().filter(|a| a.is_copy && pointers) {
+@@ -5560,6 +5573,10 @@ impl<'a> Gen<'a> {
+         out.push('\n');
+         out.push_str(&self.functions);
+         let unit_levels = if self.levels { self.main_levels() } else { String::new() };
++        for id in (0..self.programs.len()).filter(|&i| !self.programs[i].unset.is_empty()).collect::<Vec<_>>() {
++            let flags = self.flags_of(id);
++            out.push_str(&flags);
++        }
+         out.push_str(&self.unit_enter(unit_levels));
+         if self.has_chain {
+             let main = self.chain_main(meta.len(), self.external_count, area, rc.address, rc.size, kind, &alters, &stop_areas);
+@@ -5606,6 +5623,9 @@ impl<'a> Gen<'a> {
+             self.line(format!("{l} = load ptr, ptr {cl}"));
+             self.line(format!("call void @p{id}(ptr %ctx, ptr {a}, ptr {l}, i64 {c}, i1 true, i32 -1)"));
+             self.line(format!("call void @cbl_came_back(ptr %ctx, i32 {id})"));
++            if !self.programs[id].unset.is_empty() {
++                self.line(format!("call void @again{id}()"));
++            }
+             self.line("br label %dispatch");
+         }
+         self.program = saved_program;
+diff --git a/crates/cobaltite-llvm/src/emit/inline.rs b/crates/cobaltite-llvm/src/emit/inline.rs
+index 4063697410..0ab80108d0 100644
+--- a/crates/cobaltite-llvm/src/emit/inline.rs
++++ b/crates/cobaltite-llvm/src/emit/inline.rs
+@@ -584,6 +584,7 @@ impl Gen<'_> {
+         let a = self.place(to);
+         // Nothing is written inline in a program with undefined bytes (`inlines`).
+         self.knows(&a.ptr, &a.len);
++        self.takes_unset(to, &a);
+         if is_binary(n) {
+             let wraps = matches!(n.repr, Repr::Wrapped { .. });
+             // Without a sign it is the absolute value.
+diff --git a/crates/cobaltite-llvm/src/emit/undefined.rs b/crates/cobaltite-llvm/src/emit/undefined.rs
+index 7dd4a418e8..a2a913ce9e 100644
+--- a/crates/cobaltite-llvm/src/emit/undefined.rs
++++ b/crates/cobaltite-llvm/src/emit/undefined.rs
+@@ -22,6 +22,9 @@ declare void @cbl_used_by_answer(ptr, ptr, i64, ptr, i64, i32)
+ declare void @cbl_used_with_zero(ptr, ptr, i64, i32, i32)
+ declare void @cbl_passes(ptr, ptr, i64, ptr, i64)
+ declare void @cbl_defines(ptr, ptr, i64)
++declare void @cbl_passed_on(ptr, ptr, i64)
++declare zeroext i8 @cbl_used_unset(ptr, ptr, i64, i32, i32, ptr, i64)
++declare zeroext i8 @cbl_sets(ptr, ptr, i64, ptr, i64)
+ declare void @cbl_passed_over(ptr, ptr, i64, i32)
+ declare void @cbl_no_value(ptr, ptr, i64, i32)
+ declare void @cbl_writing(ptr, i32, i32)
+@@ -43,7 +46,7 @@ declare void @cbl_not_known_put(ptr, ptr, i64, i1)
+ 
+ impl Gen<'_> {
+     pub(super) fn program_tracks(&self) -> bool {
+-        undefined::has_tracked(&self.programs[self.program])
++        undefined::has_tracked(&self.programs[self.program]) || !self.programs[self.program].unset.is_empty()
+     }
+ 
+     /// Checks the places which are used, of those which can have undefined bytes. They are only found if there are such bytes, as in
+@@ -57,6 +60,20 @@ impl Gen<'_> {
+         let program = &self.programs[self.program];
+         let watched: Vec<&Place> = places.iter().copied().filter(|p| undefined::is_watched(program, p)).collect();
+         let which = self.program as u32;
++        if !undefined::has_tracked(program) {
++            for p in watched {
++                let (flag, on) = self.if_flagged(p);
++                self.look_at(p, passes_over, |g, a| {
++                    let name = g.text(&p.name);
++                    let (at, len) = g.whole_of(p);
++                    let left = g.call("i8", "cbl_used_unset", &format!("ptr %ctx, ptr {}, i64 {}, i32 {name}, i32 {which}, ptr {at}, i64 {len}", a.ptr, a.len));
++                    g.line(format!("store i8 {left}, ptr {flag}"));
++                });
++                self.line(format!("br label %{on}"));
++                self.start(&on);
++            }
++            return;
++        }
+         self.if_some_undefined(&watched, |g, p| {
+             g.look_at(p, passes_over, |g, a| {
+                 let name = g.text(&p.name);
+@@ -246,6 +263,8 @@ impl Gen<'_> {
+                     self.line("call void @cbl_read_marks(ptr %ctx)");
+                 }
+             }
++            // They put bytes back with their marks, or move them.
++            Operation::RestoreFrame(_) | Operation::SortTable { .. } if !self.programs[self.program].unset.is_empty() => self.line(format!("call void @again{}()", self.program)),
+             _ => {}
+         }
+     }
+@@ -264,6 +283,7 @@ impl Gen<'_> {
+             return;
+         }
+         if let Some(is_routine) = self.is_routine_called(end) {
++            let _ = ();
+             // [MF] A routine which is executed asks itself for the bytes which it reads, and forgets only the marks of those which it puts.
+             let (routine, program, on) = (self.label(), self.label(), self.label());
+             self.line(format!("br i1 {is_routine}, label %{routine}, label %{program}"));
+@@ -271,12 +291,14 @@ impl Gen<'_> {
+             self.check_used(&undefined::end_uses_of_routine(&self.programs[self.program], end));
+             self.line(format!("br label %{on}"));
+             self.start(&program);
++            self.passes_on(end);
+             self.check_used(&undefined::end_uses_before_call(&self.programs[self.program], end));
+             self.forget_called(end);
+             self.line(format!("br label %{on}"));
+             self.start(&on);
+             return;
+         }
++        self.passes_on(end);
+         self.check_used_places(&undefined::end_uses_before_call(&self.programs[self.program], end), checks::end_passes_over(end));
+         if undefined::called(end).is_some() {
+             self.forget_called(end);
+@@ -422,6 +444,62 @@ impl Gen<'_> {
+         }
+     }
+ 
++    /// [MF] Code of the program itself stores into `to`, which is at `a`: its bytes have a value then.
++    pub(super) fn takes_unset(&mut self, to: &Place, a: &Address) {
++        if undefined::is_unset(&self.programs[self.program], to) {
++            if undefined::has_tracked(&self.programs[self.program]) {
++                self.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
++                return;
++            }
++            let (flag, on) = self.if_flagged(to);
++            let (at, len) = self.whole_of(to);
++            let left = self.call("i8", "cbl_sets", &format!("ptr %ctx, ptr {}, i64 {}, ptr {at}, i64 {len}", a.ptr, a.len));
++            self.line(format!("store i8 {left}, ptr {flag}"));
++            self.line(format!("br label %{on}"));
++            self.start(&on);
++        }
++    }
++
++    /// What comes next is only done while bytes where this place can be may have no value: a byte of the code for each such storage, which is 1 when
++    /// an activation begins or comes back, and 0 once the runtime has said that none is left. Gives where that byte is, and the label after it.
++    fn if_flagged(&mut self, p: &Place) -> (String, String) {
++        let e = p.extent();
++        let all = self.flags.entry(self.program).or_default();
++        let k = all.iter().position(|r| *r == e).unwrap_or_else(|| {
++            all.push(e);
++            all.len() - 1
++        });
++        let flag = format!("getelementptr (i8, ptr @unset{}, i64 {k})", self.program);
++        let (v, c, look, on) = (self.value(), self.value(), self.label(), self.label());
++        self.line(format!("{v} = load i8, ptr {flag}"));
++        self.line(format!("{c} = icmp ne i8 {v}, 0"));
++        self.line(format!("br i1 {c}, label %{look}, label %{on}"));
++        self.start(&look);
++        (flag, on)
++    }
++
++    fn whole_of(&mut self, p: &Place) -> (String, usize) {
++        let e = p.extent();
++        let at = self.value();
++        self.line(format!("{at} = getelementptr i8, ptr %local, i64 {}", e.start));
++        (at, e.len())
++    }
++
++    /// The bytes of program `id` which [`Self::if_flagged`] asks, and what sets them.
++    pub(super) fn flags_of(&mut self, id: usize) -> String {
++        let n = self.flags.get(&id).map_or(0, |f| f.len()).max(1);
++        format!("@unset{id} = internal global [{n} x i8] [{}]\ndefine internal void @again{id}() {{\n  call void @llvm.memset.p0.i64(ptr @unset{id}, i8 1, i64 {n}, i1 false)\n  ret void\n}}\n", vec!["i8 1"; n].join(", "))
++    }
++
++    /// [MF] What a CALL passes BY REFERENCE is no use of what has no value.
++    fn passes_on(&mut self, end: &End) {
++        let program = &self.programs[self.program];
++        let passed: Vec<&Place> = undefined::called(end).into_iter().flat_map(|c| c.arguments).filter(|(p, r)| *r && undefined::is_unset(program, p)).map(|(p, _)| p).collect();
++        self.if_some_undefined(&passed, |g, p| {
++            g.look_at(p, true, |g, a| g.line(format!("call void @cbl_passed_on(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len)));
++        });
++    }
++
+     /// What is put at `ptr`, `len` long, is known. Alone this is right only where the marks of undefined bytes go at another place: who calls it
+     /// says where.
+     pub(super) fn knows(&mut self, ptr: &str, len: &str) {
+diff --git a/crates/cobaltite-native/src/described.rs b/crates/cobaltite-native/src/described.rs
+index 9b28835f28..f0aa68f42d 100644
+--- a/crates/cobaltite-native/src/described.rs
++++ b/crates/cobaltite-native/src/described.rs
+@@ -454,6 +454,9 @@ pub extern "C" fn cbl_parameter_lengths(ctx: &mut Ctx) -> *mut u64 {
+ pub unsafe extern "C" fn cbl_memories(ctx: &mut Ctx, programs: *const *mut u8, externals: *const *mut u8, count: u64) {
+     ctx.memories = std::slice::from_raw_parts(programs, ctx.meta.programs.len()).to_vec();
+     ctx.externals = if count == 0 { Vec::new() } else { std::slice::from_raw_parts(externals, count as usize).to_vec() };
++    if let Some(first) = ctx.meta.programs.first() {
++        ctx.undefined.marks.mark_unset(ctx.memories[0] as usize, first.unset.iter().map(|&(a, b)| a as usize..b as usize));
++    }
+     // Those of the programs which were loaded before their places were known: the one which runs first.
+     for (p, _) in ctx.meta.programs.iter().zip(&ctx.loaded).filter(|(_, is_loaded)| **is_loaded) {
+         for (g, _, size, start) in &p.externals {
+diff --git a/crates/cobaltite-native/src/meta.rs b/crates/cobaltite-native/src/meta.rs
+index 7bbe5a569b..6d8c464e01 100644
+--- a/crates/cobaltite-native/src/meta.rs
++++ b/crates/cobaltite-native/src/meta.rs
+@@ -195,6 +195,8 @@ pub struct ProgramMeta {
+     /// The parts of its memory which are as at first in every call, and which each call has of
+     /// its own, as `cobaltite_ir::Program::local`.
+     pub local: Vec<(u64, u64)>,
++    /// [MF] Those of LOCAL-STORAGE which have no value when a call begins.
++    pub unset: Vec<(u64, u64)>,
+     /// What a PERFORM of a parameterized section keeps, as `cobaltite_ir::Program::frames`.
+     #[serde(default)]
+     pub frames: Vec<Vec<(u64, u64)>>,
+diff --git a/crates/cobaltite-native/src/programs.rs b/crates/cobaltite-native/src/programs.rs
+index 933c081c19..4f7736a897 100644
+--- a/crates/cobaltite-native/src/programs.rs
++++ b/crates/cobaltite-native/src/programs.rs
+@@ -639,6 +639,7 @@ pub unsafe extern "C" fn cbl_activation(ctx: &mut Ctx, id: u32, memory: *mut u8,
+     for &(start, end) in &ctx.meta.programs[id].local {
+         std::ptr::copy_nonoverlapping(first.add(start as usize), to.add(start as usize), (end - start) as usize);
+     }
++    ctx.undefined.marks.mark_unset(to as usize, ctx.meta.programs[id].unset.iter().map(|&(a, b)| a as usize..b as usize));
+     to
+ }
+ 
+diff --git a/crates/cobaltite-native/src/undefined.rs b/crates/cobaltite-native/src/undefined.rs
+index 69b74df4e9..65e035acd5 100644
+--- a/crates/cobaltite-native/src/undefined.rs
++++ b/crates/cobaltite-native/src/undefined.rs
+@@ -21,7 +21,7 @@ use crate::Ctx;
+ /// What a compiled program knows about undefined bytes.
+ #[derive(Default)]
+ pub(crate) struct Undefined {
+-    marks: Marks,
++    pub(crate) marks: Marks,
+     /// What the last READ which gave a record read: where the record area is, its length, the
+     /// length of the record, and the file.
+     pub(crate) read: Option<(usize, usize, usize, u32)>,
+@@ -379,6 +379,31 @@ pub unsafe extern "C" fn cbl_defines(ctx: *mut Ctx, ptr: *const u8, len: u64) {
+     (*ctx).undefined.defines(ptr, len);
+ }
+ 
++/// [MF] The bytes of the item `name` are used, in a program with no marks but those of LOCAL-STORAGE. Gives whether one of the `whole_len` bytes at
++/// `whole`, where the item can be, still has no value.
++#[no_mangle]
++pub unsafe extern "C" fn cbl_used_unset(ctx: *mut Ctx, ptr: *const u8, len: u64, name: u32, program: u32, whole: *const u8, whole_len: u64) -> u8 {
++    let whole_of = whole as usize..whole as usize + whole_len as usize;
++    if !(*ctx).undefined.marks.is_unset(&whole_of) {
++        return 0;
++    }
++    cbl_used(ctx, ptr, len, name, program);
++    (*ctx).undefined.marks.is_unset(&(whole as usize..whole as usize + whole_len as usize)) as u8
++}
++
++/// [MF] The code stores into an item, and the same.
++#[no_mangle]
++pub unsafe extern "C" fn cbl_sets(ctx: *mut Ctx, ptr: *const u8, len: u64, whole: *const u8, whole_len: u64) -> u8 {
++    (*ctx).undefined.defines(ptr, len);
++    (*ctx).undefined.marks.is_unset(&(whole as usize..whole as usize + whole_len as usize)) as u8
++}
++
++/// [MF] See [`Marks::passed_on`].
++#[no_mangle]
++pub unsafe extern "C" fn cbl_passed_on(ctx: *mut Ctx, ptr: *const u8, len: u64) {
++    (*ctx).undefined.marks.passed_on(ptr as usize..ptr as usize + len as usize);
++}
++
+ /// Before INITIALIZE fills the item `name` at `ptr`, `len` long: what it leaves out can be used from then on ([`Marks::pass_over`]).
+ #[no_mangle]
+ pub unsafe extern "C" fn cbl_passed_over(ctx: *mut Ctx, ptr: *const u8, len: u64, name: u32) {
+diff --git a/crates/cobaltite-runtime/src/undefined.rs b/crates/cobaltite-runtime/src/undefined.rs
+index 3f087c9a9b..ca70bce4c8 100644
+--- a/crates/cobaltite-runtime/src/undefined.rs
++++ b/crates/cobaltite-runtime/src/undefined.rs
+@@ -33,6 +33,8 @@ enum Cause {
+     Point { code: &'static str, place: String, is_failure: bool },
+     /// READ or ACCEPT ... FROM ENVIRONMENT left them, and INITIALIZE of the item of this name passed over them: their use goes on, and is told ([`passed_text`]).
+     Passed(String),
++    /// [MF] LOCAL-STORAGE without a VALUE, since this activation (HRLHLHCPRO01U052).
++    Unset,
+ }
+ 
+ /// The ID of that warning (`cobaltite_semantics::ids::RUN_UNDEFINED_BYTES`).
+@@ -42,16 +44,92 @@ pub const UNDEFINED_BYTES: &str = "run.data.undefined-bytes";
+ #[derive(Default)]
+ pub struct Marks {
+     marks: Vec<(Range<usize>, Cause)>,
++    /// [MF] LOCAL-STORAGE without a value in its activation, in the order of the addresses, none next to another.
++    unset: std::cell::RefCell<Vec<Range<usize>>>,
++}
++
++/// Takes these bytes out of ranges in order. Whether one was there.
++fn take_from(all: &mut Vec<Range<usize>>, range: &Range<usize>) -> bool {
++    let mut i = all.partition_point(|u| u.end <= range.start);
++    let mut found = false;
++    while let Some(u) = all.get_mut(i).filter(|u| u.start < range.end) {
++        found = true;
++        match (u.start < range.start, range.end < u.end) {
++            (false, false) => {
++                all.remove(i);
++            }
++            (true, false) => {
++                u.end = range.start;
++                i += 1;
++            }
++            (false, true) => {
++                u.start = range.end;
++                break;
++            }
++            (true, true) => {
++                let rest = range.end..std::mem::replace(&mut u.end, range.start);
++                all.insert(i + 1, rest);
++                break;
++            }
++        }
++    }
++    found
++}
++
++/// [MF] What is told where `name` is used with bytes of LOCAL-STORAGE which nothing has given a value.
++pub fn unset_text(name: &str) -> String {
++    format!("{name} is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md)")
+ }
+ 
+ impl Marks {
+-    pub fn is_empty(&self) -> bool {
++    /// [MF] An activation begins, whose storage is at `base`: these bytes of its LOCAL-STORAGE have no value.
++    pub fn mark_unset(&mut self, base: usize, ranges: impl Iterator<Item = Range<usize>>) {
++        let all = self.unset.get_mut();
++        let mut at = usize::MAX;
++        for r in ranges {
++            let r = base + r.start..base + r.end;
++            if all.get(all.partition_point(|u| u.end <= r.start)).is_some_and(|u| u.start < r.end) {
++                take_from(all, &r);
++                at = usize::MAX;
++            }
++            if at == usize::MAX {
++                at = all.partition_point(|u| u.start < r.start);
++            }
++            all.insert(at, r);
++            at += 1;
++        }
++    }
++
++    /// [MF] Whether one of these bytes has no value in its activation.
++    pub fn is_unset(&self, range: &Range<usize>) -> bool {
++        let all = self.unset.borrow();
++        let i = all.partition_point(|u| u.end <= range.start);
++        all.get(i).is_some_and(|u| u.start < range.end)
++    }
++
++    /// [MF] These bytes have a value, or it was told that they have none: it is told once in an activation. Whether one had none.
++    fn is_set(&self, range: &Range<usize>) -> bool {
++        take_from(&mut self.unset.borrow_mut(), range)
++    }
++
++    /// [MF] A CALL passes these bytes BY REFERENCE, which is no use of them.
++    pub fn passed_on(&mut self, range: Range<usize>) {
++        self.is_set(&range);
++    }
++
++    /// Whether there is no mark but those of LOCAL-STORAGE.
++    pub fn has_only_unset(&self) -> bool {
+         self.marks.is_empty()
+     }
+ 
++    pub fn is_empty(&self) -> bool {
++        self.marks.is_empty() && self.unset.borrow().is_empty()
++    }
++
+     /// All are forgotten.
+     pub fn clear(&mut self) {
+         self.marks.clear();
++        self.unset.get_mut().clear();
+     }
+ 
+     pub fn mark(&mut self, range: Range<usize>, file: &str) {
+@@ -163,9 +241,13 @@ impl Marks {
+ 
+     /// What is put there is not undefined any more.
+     pub fn defines(&mut self, range: Range<usize>) {
++        take_from(self.unset.get_mut(), &range);
+         if self.marks.is_empty() {
+             return;
+         }
++        if !self.marks.iter().any(|(r, _)| r.start < range.end && range.start < r.end) {
++            return;
++        }
+         let mut rest = Vec::new();
+         for (r, cause) in std::mem::take(&mut self.marks) {
+             let (before, after) = (r.start..range.start.min(r.end), range.end.max(r.start)..r.end);
+@@ -183,7 +265,7 @@ impl Marks {
+     /// is still what was left there. So INSPECT, a routine of the library and the MQI do not make bytes defined to which they give nothing: a use
+     /// before does not mean that there is no mark, as it can be one which is only told ([`Marks::check`]).
+     pub fn put_back(&mut self, start: usize, was: &[u8], now: &[u8]) {
+-        if self.marks.is_empty() {
++        if self.is_empty() {
+             return;
+         }
+         let mut at = 0;
+@@ -211,7 +293,7 @@ impl Marks {
+ 
+     /// Whether a byte of `range` has a mark, also one which INITIALIZE passed over.
+     pub fn has_any(&self, range: &Range<usize>) -> bool {
+-        self.marks.iter().any(|(r, _)| r.start < range.end && range.start < r.end)
++        self.is_unset(range) || self.marks.iter().any(|(r, _)| r.start < range.end && range.start < r.end)
+     }
+ 
+     /// The marks of the bytes of `range`, the sending item `name`, from its start, which a MOVE of
+@@ -222,15 +304,22 @@ impl Marks {
+         if self.marks.iter().any(|(r, cause)| matches!(cause, Cause::Accept) && r.start < range.end && range.start < r.end) {
+             return Err(accepted_text(name));
+         }
+-        Ok(self.kept(&range))
++        if self.is_set(&range) {
++            cobaltite_rules::unspecified::tell(UNDEFINED_BYTES, unset_text(name));
++        }
++        let kept = self.kept(&range);
++        Ok(kept)
+     }
+ 
+     /// The marks of these bytes, from their start, with those of ACCEPT ... FROM ENVIRONMENT: for what keeps the bytes and gives them back
+     /// ([`crate::performs::KeptMarks`]), which is no use of them.
+     pub fn kept(&self, range: &Range<usize>) -> Taken {
++        let unset = self.unset.borrow();
++        let unset = unset.iter().filter(|r| r.start < range.end && range.start < r.end).map(|r| (r.start.max(range.start) - range.start..r.end.min(range.end) - range.start, Cause::Unset));
+         let marks = (self.marks.iter())
+             .filter(|(r, _)| r.start < range.end && range.start < r.end)
+             .map(|(r, cause)| (r.start.max(range.start) - range.start..r.end.min(range.end) - range.start, cause.clone()))
++            .chain(unset)
+             .collect();
+         Taken { len: range.len(), marks }
+     }
+@@ -244,7 +333,10 @@ impl Marks {
+         for (r, cause) in &taken.marks {
+             let start = (r.start as isize + shift).max(0) as usize;
+             let end = (r.end as isize + shift).clamp(0, to.len() as isize) as usize;
+-            if start < end {
++            if start < end && matches!(cause, Cause::Unset) {
++                self.is_set(&(to.start + start..to.start + end));
++                self.mark_unset(to.start, std::iter::once(start..end));
++            } else if start < end {
+                 self.marks.push((to.start + start..to.start + end, cause.clone()));
+             }
+         }
+@@ -252,7 +344,7 @@ impl Marks {
+ 
+     /// Where the first byte of `range` is, from its start, which has a mark, whatever a level says of it; not one which INITIALIZE passed over.
+     pub fn first(&self, range: &Range<usize>) -> Option<usize> {
+-        let there = self.marks.iter().filter(|(r, c)| r.start < range.end && range.start < r.end && !matches!(c, Cause::Passed(_)));
++        let there = self.marks.iter().filter(|(r, c)| r.start < range.end && range.start < r.end && !matches!(c, Cause::Passed(_) | Cause::Unset));
+         there.map(|(r, _)| r.start.max(range.start) - range.start).min()
+     }
+ 
+@@ -283,6 +375,7 @@ impl Marks {
+                 Cause::Accept => return Err(accepted_text(name)),
+                 Cause::Untold(text) => return Err(text.clone()),
+                 Cause::Passed(item) => passed = Some(item),
++                Cause::Unset => {}
+                 Cause::Point { is_failure: true, .. } if with_zero => {}
+                 Cause::Point { code, place, .. } => registry().decide(code, policy).noted().map(|_| ()).map_err(|r| r.with(place))?,
+                 Cause::Opened(file) => {
+@@ -303,6 +396,9 @@ impl Marks {
+             }
+         }
+         // Once for the look, and only where nothing stops the run.
++        if self.is_set(&range) {
++            cobaltite_rules::unspecified::tell(UNDEFINED_BYTES, unset_text(name));
++        }
+         if let Some(item) = passed {
+             cobaltite_rules::unspecified::tell(UNDEFINED_BYTES, passed_text(name, item));
+         }
