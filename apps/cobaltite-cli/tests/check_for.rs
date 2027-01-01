@@ -913,7 +913,7 @@ fn counts_of_tables_in_check_and_lint_p206_hrlhlhpdf40f() {
             file_program(
                 "H",
                 "FD H.\n01 H1.\n 05 HE OCCURS 2.\n  10 C PIC X OCCURS 1 TO 3 DEPENDING ON M.\n01 H2.\n 05 P2 PIC XX.",
-                "01 M PIC 9.\n01 N PIC 9.\n01 NE PIC 9 EXTERNAL.\n01 G.\n 05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n 05 P USAGE POINTER.\n01 G2.\n 05 T2 PIC X OCCURS 2 TO 5 DEPENDING ON LN.\n 05 TAIL2 PIC XX.\n01 G3.\n 05 T3 PIC X OCCURS 2 TO 5 DEPENDING ON NE.\n 05 TAIL3 PIC XX.",
+                "01 M PIC 9.\n01 N PIC 9.\n01 NE PIC 9 EXTERNAL.\n01 G.\n 05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n 05 PW PIC X.\n 05 P REDEFINES PW USAGE POINTER.\n01 G2.\n 05 T2 PIC X OCCURS 2 TO 5 DEPENDING ON LN.\n 05 TAIL2 PIC XX.\n01 G3.\n 05 T3 PIC X OCCURS 2 TO 5 DEPENDING ON NE.\n 05 TAIL3 PIC XX.",
                 "LINKAGE SECTION.\n01 LN PIC 9.\n",
                 "MOVE 'z' TO C(2 1). DISPLAY P2. MOVE 'x' TO T(3). MOVE 2 TO N. IF P = NULL DISPLAY 'n' END-IF.\nMOVE 'y' TO T2(3). MOVE 2 TO LN. DISPLAY TAIL2. MOVE 'w' TO T3(3). MOVE 2 TO NE. DISPLAY TAIL3.",
             ),
@@ -971,13 +971,14 @@ fn counts_of_tables_in_check_and_lint_p206_hrlhlhpdf40f() {
         ),
         ("1100 and 1008", "IBM", program(numbers, "MOVE 4 TO N. MOVE 3 TO T(3). SUBTRACT 2 FROM N TAIL."), &["TAIL DAT001"]),
         // A covering write is only a MOVE without CORRESPONDING: the matching item of a MOVE CORRESPONDING does not
-        // surely end the write before the count changes.
+        // surely end the write before the count changes. The count N2, changed before the CORRESPONDING MOVE, moves
+        // TAIL and not W, so the write of W which the CORRESPONDING MOVE gives itself has no count change after it.
         (
             "1131, a covering write by MOVE CORRESPONDING",
             "IBM",
             program(
-                "01 N PIC 9.\n01 SRC.\n 05 W PIC XX.\n01 G.\n 05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n 05 W PIC XX.\n 05 TAIL PIC XX.",
-                "MOVE 'y' TO W OF SRC. MOVE 4 TO N. MOVE 'x' TO W OF G. MOVE CORRESPONDING SRC TO G. MOVE 2 TO N. DISPLAY TAIL.",
+                "01 N1 PIC 9.\n01 N2 PIC 9.\n01 SRC.\n 05 W PIC XX.\n01 G.\n 05 T1 PIC X OCCURS 2 TO 5 DEPENDING ON N1.\n 05 W PIC XX.\n 05 T2 PIC X OCCURS 2 TO 5 DEPENDING ON N2.\n 05 TAIL PIC XX.",
+                "MOVE 'y' TO W OF SRC. MOVE 'x' TO W OF G. MOVE 4 TO N2. MOVE CORRESPONDING SRC TO G. DISPLAY TAIL.",
             ),
             none,
         ),
