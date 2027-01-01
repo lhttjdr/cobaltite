@@ -3,7 +3,7 @@ id: T1328
 title: SET ADDRESS OF an item whose storage is a RETURNING item or a parameter of a method
 short: "IBM 方法：用到传值参数的地址时改写了别的数据"
 state: running
-updated: 2027-01-01 08:46
+updated: 2027-01-01 10:46
 priority: high
 size: M
 estimate_h: 1.5
