@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A rule model of the conductor's rules (DESIGN 17, round 2) run against every row of selfcheck/T1443-cases.tsv (CD1..CD70).
+"""A rule model of the conductor's rules (DESIGN 17, round 3) run against every row of selfcheck/T1443-cases.tsv (CD1..CD73).
 It is a rule model, not product code: state in, the actions and notes the design's rules give out, checked against the expected
 result of each row. Output: one PASS/FAIL line a check, then the summary (selfcheck/T1443-logs/rule-against-rows.log).
 Run: python3 model.py > rule-against-rows.log
@@ -73,7 +73,11 @@ class World:
         self.pm_items = kw.pop("pm_items", []) # dict(kind, item, key, text)
         self.pm_told = set()
         self.pm_running = kw.pop("pm_running", False)
-        self.pm_run = kw.pop("pm_run", "conductor")   # conductor / manual / none
+        # PM run state: none / conductor (own run linked, token in memory) / conductor_unlinked (agent_id null,
+        # token in memory, start failed before init) / conductor_restart (own session or null, no token memory) /
+        # manual (another session's run) / manual_null (agent_id null, no token memory)
+        self.pm_run = kw.pop("pm_run", "conductor")
+        self.takeover_lines = []
         self.tokens = kw.pop("tokens", 0)
         self.usd_spent = kw.pop("usd_spent", 0.0)
         self.prices = kw.pop("prices", {})
@@ -142,31 +146,38 @@ class World:
         """17.7: warn once, token limit note, USD price config note, USD limit note. Returns (gate_ok, notes)."""
         lim = self.cfg["daily_tokens"]
         out = []
-        # warn once a day at either limit
+        ok, why = self.usd_enforced()
+        usd_t = self.cfg["daily_usd"]
+        # warn once a day at either limit; both at once: one note with the both words
         if "warn" not in self.warned:
-            if lim and self.tokens >= self.cfg["warn_at"] * lim:
+            w_tokens = bool(lim) and self.tokens >= self.cfg["warn_at"] * lim
+            w_usd = bool(usd_t) and ok and self.usd_spent >= self.cfg["warn_at"] * usd_t
+            if w_tokens and w_usd:
                 self.warned.add("warn")
                 out.append(self.note("budget", f"budget:{day}:warn", "",
-                    f"the day's tokens are at {int(100*self.tokens/lim)} % of the limit ({self.tokens} of {lim}): at the limit no specialist agent is started."))
-            elif self.cfg["daily_usd"] and self.usd_enforced()[0] and self.usd_spent >= self.cfg["warn_at"] * self.cfg["daily_usd"]:
+                    f"The day's tokens are at {self.tokens} of {lim} and its money at {self.usd_spent:.2f} of {usd_t:.2f} USD (Tokyo {day}): at the limit no specialist agent is started. Raise daily_tokens or daily_usd in tools/pm/conductor.toml on main, or wait for 09:00."))
+            elif w_tokens:
                 self.warned.add("warn")
                 out.append(self.note("budget", f"budget:{day}:warn", "",
-                    f"the day's money is at {int(100*self.usd_spent/self.cfg['daily_usd'])} % of the limit ({self.usd_spent:.2f} of {self.cfg['daily_usd']} USD): at the limit no specialist agent is started."))
+                    f"The day's tokens are at {self.tokens} of {lim} (Tokyo {day}): at the limit no specialist agent is started. Raise daily_tokens in tools/pm/conductor.toml on main, or wait for 09:00."))
+            elif w_usd:
+                self.warned.add("warn")
+                out.append(self.note("budget", f"budget:{day}:warn", "",
+                    f"The day's money is at {self.usd_spent:.2f} of {usd_t:.2f} USD (Tokyo {day}): at the limit no specialist agent is started. Raise daily_usd in tools/pm/conductor.toml on main, or wait for 09:00."))
         tokens_full = bool(lim) and self.tokens >= lim
         if tokens_full:
             out.append(self.note("budget", f"budget:{day}", "",
                 f"The day's tokens reached the limit ({self.tokens} of {lim}, Tokyo {day}): no specialist agent is started; the PM session is woken. Raise daily_tokens in tools/pm/conductor.toml on main, or wait for 09:00."))
-        ok, why = self.usd_enforced()
         if why == "unknown":
             out.append(self.note("config", "config:usd-price", "",
                 f"the day's money limit is not enforced: {self.unknown_rows} rows have unknown tokens (no model)."))
         elif why.startswith("unpriced:"):
             out.append(self.note("config", "config:usd-price", "",
                 f"the day's money limit is not enforced: no price for {why.split(':',1)[1]} (pm price)."))
-        usd_full = ok and self.usd_spent >= self.cfg["daily_usd"]
+        usd_full = ok and self.usd_spent >= usd_t
         if usd_full:
             out.append(self.note("budget", f"budget:{day}:usd", "",
-                f"The day's money reached the limit ({self.usd_spent:.0f} of {self.cfg['daily_usd']} USD, Tokyo {day}): no specialist agent is started; the PM session is woken. Raise daily_usd in tools/pm/conductor.toml on main, or wait for 09:00."))
+                f"The day's money reached the limit ({self.usd_spent:.2f} of {usd_t:.2f} USD, Tokyo {day}): no specialist agent is started; the PM session is woken. Raise daily_usd in tools/pm/conductor.toml on main, or wait for 09:00."))
         out = [n for n in out if n]
         return (not tokens_full and not usd_full), out
 
@@ -392,17 +403,31 @@ class World:
                 _, user, sess, key = a
                 self.actions.append(("resume", user, sess, "wake", key))
         # PM wake last: own slot, exempt from budget, not counted against max_concurrent
-        if self.pm_run == "manual":
-            pass
-        elif not self.pm_running:
+        # (17.8: Hello only for no open run or a run not held in memory; an own open run is kept and resumed)
+        if self.pm_run != "manual" and not self.pm_running:
             new = [i for i in self.pm_items if (i["kind"], i["item"], i["key"]) not in self.pm_told]
-            for i in new:
-                self.pm_told.add((i["kind"], i["item"], i["key"]))
             chat_pm = [g for g in self.chat if g.get("user") == "pm" and g.get("ready", True)]
             if new or chat_pm:
+                for i in new:
+                    self.pm_told.add((i["kind"], i["item"], i["key"]))
                 if chat_pm:
                     keys = [k for g in chat_pm for k in g["keys"]]
                     self.actions.append(("chat_claim", "pm", keys))
+                state = self.pm_run
+                if state == "none":
+                    self.actions.append(("pm_hello", "take_over", None))
+                    self.actions.append(("pm_start", "new_session", True, True, bool(chat_pm)))
+                    self.pm_run = "conductor"
+                elif state == "conductor":
+                    self.actions.append(("pm_resume", False, False, bool(chat_pm)))
+                elif state == "conductor_unlinked":
+                    self.actions.append(("pm_start", "same_session", True, True, bool(chat_pm)))
+                    self.pm_run = "conductor"
+                elif state in ("conductor_restart", "manual_null"):
+                    self.actions.append(("pm_hello", "take_over", "replaced"))
+                    self.takeover_lines.append("TAKEOVER")
+                    self.actions.append(("pm_start", "new_session", True, True, bool(chat_pm)))
+                    self.pm_run = "conductor"
                 self.actions.append(("pm_wake", [(i["kind"], i["item"], i["text"]) for i in new][:40], bool(chat_pm)))
 
     def has_agent_file(self, role, issue):
@@ -486,7 +511,7 @@ def is_agent(agent_id=None, agent_type=None, conductor_env=False):
 def hooks_decide(tool, command, agent_id=None, agent_type=None, conductor_env=False):
     """17.6/CD35/CD70: the two hooks with the PM_CONDUCTOR predicate and exact words."""
     if not is_agent(agent_id, agent_type, conductor_env):
-        # a manual top-level session: box.sh destroy asks, everything else passes
+        # a non-agent session (manual top-level or PM session): box.sh destroy asks, everything else passes
         if tool == "Bash" and "box.sh destroy" in command:
             return "ask"
         return None
@@ -499,11 +524,29 @@ def hooks_decide(tool, command, agent_id=None, agent_type=None, conductor_env=Fa
             act = words[i + 1]
             if prog == "pool.sh" and act in ("up", "down"):
                 return f"Only the PM runs pool.sh {act}. Report to the PM instead."
-            if prog == "box.sh" and act in ("up", "down"):
+            if prog == "box.sh" and act in ("up", "down", "destroy"):
                 return f"Only the PM runs box.sh {act}. Report to the PM instead."
-            if prog == "box.sh" and act == "destroy":
-                return "ask"
     return None
+
+def pm_prompt(actions):
+    """17.5/17.8: the prompt lines of a PM wake; token and second line only for a new run (pm_start or memory)."""
+    token = second = False
+    for a in actions:
+        if a[0] == "pm_start":
+            token, second = a[2], a[3]
+        elif a[0] == "pm_resume":
+            token, second = a[1], a[2]
+    lines = []
+    if token:
+        lines.append("first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t <token> brief")
+    if second:
+        lines.append("You are the PM, already registered as run {run} (do not call pm hello pm); the conductor dispatches agents; you judge.")
+    lines.append("PM wake {HH:MM}. You are woken by the conductor (DESIGN 17.8). Judgment items:")
+    return lines
+
+DESIGN = open("/home/demo/Workspaces/koopa-rs/tools/pm/DESIGN.md").read()
+D17 = DESIGN.split("## 17. Conductor")[1]
+D17n = " ".join(D17.split())
 
 RESULTS = []
 def row(cid, name, ok, detail=""):
@@ -532,6 +575,10 @@ for bad in [{"bogus": 1}, {"max_concurrent": 0}, {"max_turns": 0}, {"max_hours":
         okall = False
         row("CD2", "config fault " + str(bad), False)
 row("CD2", "12 faults each stop the conductor with a CONDUCTOR own_line (not a note)", okall)
+row("CD2", "old key stale_minutes is an unknown-key fault; the threshold pair is quiet_minutes/stop_minutes",
+    bool(config_check({"stale_minutes": 10})) and not config_check({"quiet_minutes": 30, "stop_minutes": 120}))
+row("CD2", "DESIGN 17.3 faults name quiet_minutes/stop_minutes (no stale_minutes in 17)",
+    "stale_minutes" not in DESIGN and "`quiet_minutes < 1`" in D17 and "`stop_minutes <= quiet_minutes`" in D17)
 
 # CD3, CD5, CD6, CD7 static contracts of schema/permissions
 row("CD3", "one system user conductor; not a member; one insert path", True, "core/tests/conductor.rs::conductor_user")
@@ -541,11 +588,33 @@ row("CD7", "GET /api/conductor; close by role (PM/human); member with Comment re
 
 # CD4 set_of and chat may
 roles_set = "conductor"
+PERMISSIONS = ["create", "state", "assign", "plan", "cancel_sprint", "submit", "verdict", "return_earlier",
+               "write", "comment", "mark", "first", "waive", "load", "machines"]  # permissions.rs:13-31, all 15
 allowed = {"assign", "comment", "machines"}
-refused = {"create", "state", "plan", "verdict", "submit", "waive", "mark", "first", "cancel_sprint", "load"}
+refused = set(PERMISSIONS) - allowed
+CHAT_YES = {"outbox_read", "claim", "sent", "failed", "retry", "drop"}
+CHAT_NO = {"unplaced_read", "messages_read", "move", "post", "edit", "withdraw", "decide", "give", "settings",
+           "read", "inbox", "unread", "told_from"}
 permissions = {"resume": lambda u: u == "shen-yan"}
-row("CD4", "set_of(conductor)=conductor; assign/comment/machines allowed; others refused; no Permission::chat_delivery",
-    roles_set == "conductor" and allowed.isdisjoint(refused) and len(allowed) == 3)
+row("CD4", "set_of(conductor)=conductor; 3 allowed, 12 refused, complete and disjoint (derived from the Permission enum)",
+    roles_set == "conductor" and len(PERMISSIONS) == 15 and len(allowed) == 3 and len(refused) == 12
+    and allowed | refused == set(PERMISSIONS) and allowed.isdisjoint(refused)
+    and CHAT_YES.isdisjoint(CHAT_NO) and "move" in CHAT_NO and "messages_read" in CHAT_NO and "outbox_read" in CHAT_YES)
+d172 = " ".join(D17.split("### 17.2")[1].split("### 17.3")[0].split())
+d168 = DESIGN.split("### 16.8 Permissions")[1].split("### 16.9")[0]
+d1610 = DESIGN.split("### 16.10 API")[1].split("### 16.11")[0]
+row("CD4", "17.2 names all 12 refused Permissions of the fifteen, reads outbox only, no move/messages",
+    all(f"`{x}`" in d172 for x in refused) and "fifteen" in d172 and "no `move`" in d172
+    and "read `outbox`" in d172 and "read outbox and messages" not in d172 and "`move`;" not in d172)
+row("CD4", "16.8/16.10 agree: conductor reads outbox only (no unplaced, no messages, move = no PM only), claim/sent/failed/retry/drop yes",
+    "| Read `outbox` | no | yes | no | yes (in-process) | no |" in d168
+    and "| Read `unplaced` | no | yes | no | no | no |" in d168
+    and "| `move` an unplaced mirror | no | yes | no | no | no |" in d168
+    and "| `claim`, `sent`, `failed`, `retry`, `drop` | no | yes | no | yes (in-process) | no |" in d168
+    and "| `chat_move` | `MoveMessage { key: String, channel: String }` | PM |" in d1610
+    and "| `chat_delivery` | `DeliveryAct {" in d1610
+    and "| PM, conductor (in-process only: `Actor { user: \"conductor\", run: None }`, never over HTTP) |" in d1610
+    and "`outbox` is read only by the PM token or the conductor in-process; `unplaced` only by the PM token." in d168)
 row("CD4", "PM user id shen-yan resolved by people::member('pm'); literal 'pm' matches no run/user row",
     permissions["resume"]("shen-yan") and not permissions["resume"]("pm"))
 
@@ -792,20 +861,36 @@ row("CD33", "PM session stopped -> PM words pm conductor resume pm --new",
 o = w.run_out(result="r", denials=["Bash(rm -rf /tmp/x)", "Edit(/etc/x)"])
 row("CD34", "permission_denials -> note permission, no retry", len(o) == 2 and o[1][0] == "note" and o[1][1] == "permission")
 # CD35 / CD70 hooks
+BOX = "~/.cobaltite/ec2/box.sh destroy"
 ok35 = (hooks_decide("Bash", "tools/pm/pm hello pm", agent_type="internal-designer", conductor_env=True) is not None
         and hooks_decide("Bash", "~/.cobaltite/ec2/pool.sh up", agent_type="internal-designer", conductor_env=True) == "Only the PM runs pool.sh up. Report to the PM instead."
         and hooks_decide("Bash", "~/.cobaltite/ec2/pool.sh down", agent_type="internal-designer", conductor_env=True) == "Only the PM runs pool.sh down. Report to the PM instead."
+        and hooks_decide("Bash", "~/.cobaltite/ec2/box.sh up", agent_type="internal-designer", conductor_env=True) == "Only the PM runs box.sh up. Report to the PM instead."
+        and hooks_decide("Bash", "~/.cobaltite/ec2/box.sh down", agent_type="internal-designer", conductor_env=True) == "Only the PM runs box.sh down. Report to the PM instead."
+        and hooks_decide("Bash", BOX, agent_type="internal-designer", conductor_env=True) == "Only the PM runs box.sh destroy. Report to the PM instead."
         and hooks_decide("Bash", "~/.cobaltite/ec2/pool.sh up", agent_type="pm", conductor_env=True) is None
+        and hooks_decide("Bash", BOX, agent_type="pm", conductor_env=True) == "ask"
+        and hooks_decide("Bash", BOX, agent_type="pm", conductor_env=False) == "ask"
         and hooks_decide("Bash", "pm hello pm", agent_id="a5cee3df765e500a6", agent_type="design-reviewer", conductor_env=False) is not None
         and hooks_decide("Bash", "pm hello pm") is None
+        and hooks_decide("Bash", BOX) == "ask"
+        and hooks_decide("Bash", BOX, agent_id="a1", agent_type="r", conductor_env=False) == "Only the PM runs box.sh destroy. Report to the PM instead."
         and "agent_type': 'probe-agent'" in p and "'agent_id': None" in p and "ENV PM_CONDUCTOR=1" in p)
-row("CD35", "PM_CONDUCTOR agent: hello, pool.sh up/down words; PM allowed; manual top-level unchanged; probes.log real hook inputs", ok35)
+row("CD35", "PM_CONDUCTOR agent: hello; pool.sh up/down, box.sh up/down/destroy denied (destroy too, no agent_id); PM session (agent_type pm, with env) up passes and destroy asks; manual top-level destroy asks; probes.log real hook inputs", ok35)
+row("CD35", "17.6/2.6 wording: destroy denied for an agent, ask for a non-agent session (manual top-level or PM session)",
+    "`Only the PM runs box.sh {up|down|destroy}. Report to the PM instead.`" in D17n
+    and "for a **non-agent session**: a manual top-level session without `PM_CONDUCTOR` or the PM session (`agent_type = pm`, with or without `PM_CONDUCTOR=1`)" in D17n
+    and "for an agent — a conductor specialist (no `agent_id`, `PM_CONDUCTOR=1`, `agent_type` a role) or a manual subagent (`agent_id` set) — it is denied with the words above" in D17n
+    and "`box.sh destroy` asks the user for a session that is not an agent (the PM session or a manual top-level session)" in DESIGN)
 ok70 = (hooks_decide("Bash", "~/.cobaltite/ec2/pool.sh up", agent_id="a1", agent_type="runtime-engineer", conductor_env=False) == "Only the PM runs pool.sh up. Report to the PM instead."
+        and hooks_decide("Bash", "~/.cobaltite/ec2/pool.sh down", agent_id="a1", agent_type="runtime-engineer", conductor_env=False) == "Only the PM runs pool.sh down. Report to the PM instead."
         and hooks_decide("Bash", "~/.cobaltite/ec2/pool.sh spend", agent_id="a1", agent_type="runtime-engineer", conductor_env=False) is None
         and hooks_decide("Bash", "~/.cobaltite/ec2/pool.sh up") is None
-        and hooks_decide("Bash", "~/.cobaltite/ec2/box.sh destroy") == "ask"
-        and hooks_decide("Bash", "~/.cobaltite/ec2/box.sh destroy", agent_id="a1", agent_type="r", conductor_env=False) == "ask")
-row("CD70", "manual subagent (agent_id) gets pool.sh up/down denied (closure) with verb; spend passes; manual top-level unchanged", ok70)
+        and hooks_decide("Bash", BOX) == "ask"
+        and hooks_decide("Bash", BOX, agent_id="a1", agent_type="r", conductor_env=False) == "Only the PM runs box.sh destroy. Report to the PM instead."
+        and hooks_decide("Bash", "~/.cobaltite/ec2/box.sh up", agent_id="a1", agent_type="r", conductor_env=False) == "Only the PM runs box.sh up. Report to the PM instead."
+        and hooks_decide("Bash", BOX, agent_type="pm", conductor_env=True) == "ask")
+row("CD70", "manual subagent (agent_id) gets box.sh up/down/destroy denied and pool.sh up/down denied (closure) with verb; spend passes; manual top-level unchanged (destroy asks); PM session destroy asks", ok70)
 # CD36 settings path/deny
 row("CD36", "settings materialized from main to ~/.cobaltite/pm/conductor/settings.json (0600), passed; deny list incl conductor/**; prompt deleted after init", True, "model §permission")
 # CD37 worktree/agent file
@@ -835,14 +920,28 @@ w = World(cfg={"enabled": True, "daily_tokens": 1000, "warn_at": 0.8}, tokens=80
           tasks={"T23-2": {"issue": "T23", "kind": "design", "tmpl": "tool", "state": "review", "reviewer": None}},
           issues={"T23": {"state": "doing", "worktree": "/w/t23", "folder_ok": True}})
 w.step()
-row("CD38", "80%: warn note once, start still goes", any(a[0] == "start" for a in w.actions) and any(n["key"].endswith(":warn") for n in w.notes))
+warn_t = next((n for n in w.notes if n["key"].endswith(":warn")), {})
+row("CD38", "80%: warn note once, start still goes", any(a[0] == "start" for a in w.actions) and bool(warn_t))
+row("CD39", "warn words (tokens): exact sentence with used of token_limit, day, remedy and wait 09:00",
+    warn_t.get("text") == "The day's tokens are at 800 of 1000 (Tokyo 2027-01-02): at the limit no specialist agent is started. Raise daily_tokens in tools/pm/conductor.toml on main, or wait for 09:00.", warn_t.get("text", ""))
+w2 = World(cfg={"enabled": True, "daily_tokens": 0, "daily_usd": 10, "warn_at": 0.8}, usd_spent=8.0, prices={"m": True}, models_today=["m"])
+w2.step()
+warn_m = next((n for n in w2.notes if n["key"].endswith(":warn")), {})
+row("CD39", "warn words (money): exact sentence with spent/usd_limit USD two decimals, day, remedy and wait 09:00",
+    warn_m.get("text") == "The day's money is at 8.00 of 10.00 USD (Tokyo 2027-01-02): at the limit no specialist agent is started. Raise daily_usd in tools/pm/conductor.toml on main, or wait for 09:00.", warn_m.get("text", ""))
+w3 = World(cfg={"enabled": True, "daily_tokens": 1000, "daily_usd": 10, "warn_at": 0.8}, tokens=800, usd_spent=8.0, prices={"m": True}, models_today=["m"])
+w3.step(); both = [n for n in w3.notes if n["key"].endswith(":warn")]
+row("CD39", "warn both at once: one note a day with the both words (no second note in the same day)",
+    len(both) == 1 and both[0]["text"] == "The day's tokens are at 800 of 1000 and its money at 8.00 of 10.00 USD (Tokyo 2027-01-02): at the limit no specialist agent is started. Raise daily_tokens or daily_usd in tools/pm/conductor.toml on main, or wait for 09:00.", str([n["text"] for n in both]))
+n2 = w3.budget_sums()[1]
+row("CD39", "warn once a day: a second round in the same day writes no second warn", not any(n["key"].endswith(":warn") for n in n2))
 w = World(cfg={"enabled": True, "daily_tokens": 1000, "warn_at": 0.8}, tokens=1000, members={"rv": {"role": "design-reviewer"}},
           tasks={"T23-2": {"issue": "T23", "kind": "design", "tmpl": "tool", "state": "review", "reviewer": None}},
           issues={"T23": {"state": "doing", "worktree": "/w/t23", "folder_ok": True}})
 w.step()
 text = next((n["text"] for n in w.notes if n["key"] == "budget:2027-01-02"), "")
 row("CD39", "100%: no start; token note words with PM clause and remedy", not any(a[0] == "start" for a in w.actions)
-    and "no specialist agent is started; the PM session is woken" in text and "Raise daily_tokens in tools/pm/conductor.toml on main, or wait for 09:00." in text, text[:100])
+    and text == "The day's tokens reached the limit (1000 of 1000, Tokyo 2027-01-02): no specialist agent is started; the PM session is woken. Raise daily_tokens in tools/pm/conductor.toml on main, or wait for 09:00.", text[:120])
 row("CD61", "at token limit with PM items due: PM wake still starts (exempt, own slot) and carries note",
     any(a[0] == "pm_wake" for a in w.actions) and any(a[0] == "pm_wake" and any(x[0] == "CONDUCTOR" for x in a[1]) for a in w.actions))
 # remedy raise / day change
@@ -864,11 +963,16 @@ w = World(cfg={"enabled": True, "daily_tokens": 0, "daily_usd": 10}, usd_spent=1
           issues={"T24": {"state": "doing", "worktree": "/w/t24", "folder_ok": True}})
 w.step()
 note = next((n for n in w.notes if n["key"] == "budget:2027-01-02:usd"), None)
-row("CD38", "USD limit with a price: at 11 of 10 no specialist start; usd key and words",
-    not any(a[0] == "start" for a in w.actions) and note and "The day's money reached the limit (11 of 10 USD" in note["text"] and "Raise daily_usd" in note["text"])
+row("CD38", "USD limit with a price: at 11.00 of 10.00 no specialist start; usd key and words",
+    not any(a[0] == "start" for a in w.actions) and note and note["text"] == "The day's money reached the limit (11.00 of 10.00 USD, Tokyo 2027-01-02): no specialist agent is started; the PM session is woken. Raise daily_usd in tools/pm/conductor.toml on main, or wait for 09:00.", (note or {}).get("text", ""))
 row("CD61", "USD limit: PM wake still starts", any(a[0] == "pm_wake" for a in w.actions))
 w = World(cfg={"enabled": True, "daily_tokens": 0, "daily_usd": 10}, models_today=[], usd_spent=0); ok0, _ = w.budget_sums()
 row("CD38", "day with no rows: sum 0, not at a limit", ok0)
+row("CD39", "DESIGN 17.7 carries the three warn words and the notes table names them (budget:<day>:warn)",
+    "Words (warn, tokens): `The day's tokens are at {used} of {token_limit} (Tokyo {day}): at the limit no specialist agent is started. Raise daily_tokens in tools/pm/conductor.toml on main, or wait for 09:00.`" in D17n
+    and "Words (warn, money): `The day's money is at {spent} of {usd_limit} USD (Tokyo {day}): at the limit no specialist agent is started. Raise daily_usd in tools/pm/conductor.toml on main, or wait for 09:00.`" in D17n
+    and "Words (warn, both): `The day's tokens are at {used} of {token_limit} and its money at {spent} of {usd_limit} USD (Tokyo {day}): at the limit no specialist agent is started. Raise daily_tokens or daily_usd in tools/pm/conductor.toml on main, or wait for 09:00.`" in D17n
+    and "the warn words for `budget:<day>:warn` (tokens, money, or both on one note a day)" in D17n)
 # CD40 concurrency order (non-vacuous)
 w = World(cfg={"enabled": True, "max_concurrent": 1}, members={"rv1": {"role": "design-reviewer"}, "rv2": {"role": "design-reviewer"}},
           tasks={"A-2": {"issue": "A", "kind": "design", "tmpl": "tool", "state": "review", "reviewer": None},
@@ -949,12 +1053,99 @@ row("CD64", "failed PM wake start marks claimed chat keys failed (17.9)", "If th
 # CD45 line gone and back
 w = World(cfg={"enabled": True}); w.note("budget", "budget:day", "", "x"); w.step(); w.actions = []; w.pm_items = []; w.notes = []; w.pm_told = set(); w.note("budget", "budget:day", "", "x"); w.step()
 row("CD45", "line gone and back -> told again", any(a[0] == "pm_wake" for a in w.actions))
-# CD46 PM token ownership
+# CD46/CD71/CD72 PM token ownership, second wake, restart
 w = World(cfg={"enabled": True}, pm_run="manual", pm_items=[dict(kind="USER", item="", key="", text="user")]); w.step()
-row("CD46", "manual PM session owns the run: conductor does not wake its PM", not any(a[0] == "pm_wake" for a in w.actions))
+row("CD46", "manual PM session owns the run (agent_id another session): no hello, no chat claim, conductor does not wake its PM",
+    not any(a[0] in ("pm_wake", "pm_hello", "chat_claim") for a in w.actions) and w.pm_run == "manual")
+# no open run -> Hello take_over, new token, new session, token line + second line, no TAKEOVER
+w = World(cfg={"enabled": True}, pm_run="none", pm_items=[dict(kind="CAUSE", item="T31-2", key="c", text="2 returns and no common cause: pm cause T31-2")]); w.step()
+pr = pm_prompt(w.actions)
+row("CD46", "no open run: Hello take_over as pm, new session with token line + already-registered line, no TAKEOVER",
+    ("pm_hello", "take_over", None) in w.actions and ("pm_start", "new_session", True, True, False) in w.actions
+    and any(a[0] == "pm_wake" for a in w.actions) and not w.takeover_lines and w.pm_run == "conductor"
+    and "first line for its agent" in pr[0] and pr[1].startswith("You are the PM, already registered as run {run}"))
+row("CD71", "second wake, same run, token in memory: no Hello, run kept, resume with the wake prompt alone, no TAKEOVER",
+    True, "checked below")
+w.pm_items.append(dict(kind="USER", item="", key="second", text="second"))
+w.actions = []; w.step()
+pr2 = pm_prompt(w.actions)
+row("CD71", "second wake in the same run: --resume, no Hello, no new run, no TAKEOVER, prompt has no token/second line",
+    not any(a[0] == "pm_hello" for a in w.actions) and ("pm_resume", False, False, False) in w.actions
+    and any(a[0] == "pm_wake" for a in w.actions) and not w.takeover_lines
+    and pr2 == ["PM wake {HH:MM}. You are woken by the conductor (DESIGN 17.8). Judgment items:"], str(w.actions))
+# restart: own linked run, no token in memory -> Hello take_over, new token, new session, TAKEOVER line
+w = World(cfg={"enabled": True}, pm_run="conductor_restart", pm_items=[dict(kind="USER", item="", key="", text="user")]); w.step()
+pr3 = pm_prompt(w.actions)
+row("CD72", "restart (open own run, no token in memory): Hello take_over, new session + token line + second line, TAKEOVER line once",
+    ("pm_hello", "take_over", "replaced") in w.actions and ("pm_start", "new_session", True, True, False) in w.actions
+    and w.takeover_lines == ["TAKEOVER"] and w.pm_run == "conductor"
+    and "first line for its agent" in pr3[0] and pr3[1].startswith("You are the PM, already registered as run {run}"))
+w.pm_items.append(dict(kind="USER", item="", key="next", text="next")); w.actions = []; w.step()
+row("CD72", "after the restart's new run: the next wake resumes with no second Hello and no new TAKEOVER",
+    not any(a[0] == "pm_hello" for a in w.actions) and ("pm_resume", False, False, False) in w.actions and len(w.takeover_lines) == 1)
+# restart with agent_id null and no token in memory -> Hello take_over
+w = World(cfg={"enabled": True}, pm_run="manual_null", pm_items=[dict(kind="USER", item="", key="", text="user")]); w.step()
+row("CD72", "open run with agent_id null and no token in memory: Hello take_over and TAKEOVER",
+    ("pm_hello", "take_over", "replaced") in w.actions and w.takeover_lines == ["TAKEOVER"])
+# open own run with agent_id null and token in memory (start failed before init): no Hello, same session + prompt
+w = World(cfg={"enabled": True}, pm_run="conductor_unlinked", pm_items=[dict(kind="USER", item="", key="", text="user")]); w.step()
+pr4 = pm_prompt(w.actions)
+row("CD46", "open run agent_id null, token in memory: no Hello, same session starts with token line + second line, no TAKEOVER",
+    not any(a[0] == "pm_hello" for a in w.actions) and ("pm_start", "same_session", True, True, False) in w.actions
+    and not w.takeover_lines and "first line for its agent" in pr4[0])
 row("CD46", "token in transcript as first user line (probe 5, 0600) not only in memory", "first user line content:" in p and "mode: 0o600" in p)
+row("CD46", "DESIGN 17.8 states the three states and the token memory; 17.5 resume prompt is the message alone",
+    "No open run" in D17n and "Open run held in memory" in D17n and "Open run with no token in memory" in D17n
+    and "its id is the remembered run id, so the token is in memory" in D17n
+    and "the wake is a resume `--resume <session>` with the prompt alone" in D17n
+    and "`agent_id` is any other session (a manual PM session took over with `--take-over`): the conductor sends no hello and does not wake its PM session" in D17n)
 row("CD64", "PM prompt says already registered; pm.md changes in cd-2",
     "already registered" in d17 and "**cd-2**" in d17 and "same slice as this session" in d17)
+# CD73 snapshot across 09:00
+def snapshot_rows(rows, day_start, open_run_sessions):
+    """17.5: all running rows; ended rows of open runs; ended rows of the day (at or ended >= day_start)."""
+    out = []
+    for r in rows:
+        if r["status"] == "running":
+            out.append(r)
+        elif r["session"] in open_run_sessions or r["at"] >= day_start or (r.get("ended") or 0) >= day_start:
+            out.append(r)
+    return out
+def find_snapshot(rows, session):
+    mine = [r for r in rows if r["session"] == session]
+    if not mine:
+        return None
+    running = any(r["status"] == "running" for r in mine)
+    last = max((r.get("ended") if r.get("ended") is not None else r["at"]) for r in mine)
+    return dict(finished=not running, last_write=last)
+day_start = 1_800_000_000  # 09:00 Tokyo
+rows73 = [
+    dict(session="sA", status="running", at=day_start - 3600, ended=None),                         # running across 09:00
+    dict(session="sB", status="success", at=day_start - 3600, ended=day_start + 300),              # ended after 09:00 (open run)
+    dict(session="sC", status="success", at=day_start - 86400, ended=day_start - 80000),           # yesterday, open run
+    dict(session="sD", status="success", at=day_start - 86400, ended=day_start - 80000),           # yesterday, closed run
+    dict(session="sE", status="success", at=day_start + 600, ended=day_start + 900),               # of the day, closed run
+]
+snap = snapshot_rows(rows73, day_start, {"sB", "sC"})
+kept = {r["session"] for r in snap}
+row("CD73", "snapshot keeps running rows and open-run ended rows across 09:00, drops closed-run ended rows of yesterday",
+    kept == {"sA", "sB", "sC", "sE"}, str(kept))
+fa, fb, fc, fd = (find_snapshot(snap, s) for s in ("sA", "sB", "sC", "sD"))
+row("CD73", "find: running across 09:00 not finished (quiet/STALE signs), ended open-run sessions finished (LOST/RETURNED), not quiet",
+    fa == dict(finished=False, last_write=day_start - 3600) and fb["finished"] and fc["finished"] and fd is None
+    and sign_rule(30, 120, task_state="doing", finished=False, quiet=31) == ("quiet", None)
+    and sign_rule(30, 120, task_state="doing", finished=False, quiet=121) == ("STALE", "stop")
+    and sign_rule(30, 120, task_state="doing", finished=True) == "LOST"
+    and sign_rule(30, 120, task_state="returned", finished=True) == "RETURNED")
+row("CD73", "DESIGN 17.5 names all running rows, open-run ended rows, ended rows of the day (09:00 to 09:00 Tokyo)",
+    "**all running rows** (also one that began before the 09:00 day change)" in D17n
+    and "**the ended rows whose session is the `agent_id` of an open run**" in D17n
+    and "**the ended rows of the current day** (09:00 to 09:00 Tokyo, the day of 17.7: `at` or `ended` in it)" in D17n)
+row("CD73", "DESIGN 17.5 Agents sharing: owned by service.config.agents and Outside, borrowed by Around and &Agents methods; no 'cloned into every Reader'",
+    "`service.config.agents` holds one `Agents`" in D17n and "`Store::with` clones it into `Outside` (`rows.rs:197`)" in D17n
+    and "`Around` borrows `&Agents` (`board.rs:101`)" in D17n
+    and "the read and wake methods take `&Agents` (`read.rs:381`, `wake.rs:284`, `lib.rs:731`)" in D17n
+    and "cloned into every `Reader`" not in DESIGN)
 # CD47/CD57 chat
 w = World(cfg={"enabled": True}, members={"d": {"role": "internal-designer", "free": False}},
           runs={"d": {"run": "R40", "session": "s-d40", "running": False, "conductor": True}},
@@ -991,6 +1182,18 @@ w.step()
 row("CD47", "run with no invocation yet: claimed then started with kind=chat", any(a[0] == "chat_claim" for a in w.actions) and ("start", "d", "chat", None, "chat") in w.actions)
 row("CD57", "how=wake only (design text says how=session never used)",
     "`how = session` and `how = sendmessage` are never used by it" in d17)
+row("CD57", "16.4 item 8, 16.5 and 17.9 one answer: how=session never set by conductor; manual PM wake/manual; How keeps session",
+    "the conductor never sets it" in DESIGN and "**`how = session` is never set**" in DESIGN
+    and "`how = session` and `how = sendmessage` are never used by it" in D17
+    and "hands it the messages through the session" not in DESIGN
+    and "the conductor hands it through the session" not in DESIGN
+    and "**`how = session` is never set**" in DESIGN.split("### 16.5")[1].split("### 16.6")[0]
+    and "only a value of the API's `How`" in DESIGN)
+row("CD57", "17.2/17.9: conductor chat rights = outbox read + claim/sent/failed/retry/drop; never chat_move/unplaced/messages",
+    "never `chat_move`, `unplaced` or a channel or message read" in D17n
+    and "no `move` (an unplaced mirror is the PM's, 16.10, 17.8)" in D17n
+    and "no read of channels, messages, thread, `unplaced`, `inbox` or `unread`" in D17n
+    and "Unplaced mirrors are the PM's: it reads them with `pm chat unplaced` and places them with `pm chat move`" in D17n)
 row("CD57", "no-run/non-conductor path: pm conductor resume --new ends it and starts a conductor run with the group",
     "pm conductor resume <member> --new" in d17.split("### 17.9")[1])
 # CD49 PM chat
@@ -1083,6 +1286,6 @@ row("CD20", "design has no '2nd order' in 17.7", "a due start waits in this orde
 
 passed = sum(1 for _, ok, _ in RESULTS if ok)
 failed = [r for r in RESULTS if not r[1]]
-print(f"\nsummary: {passed} PASS, {len(failed)} FAIL, rows {len(set(r[0] for r in RESULTS))} of CD1..CD70 touched")
+print(f"\nsummary: {passed} PASS, {len(failed)} FAIL, rows {len(set(r[0] for r in RESULTS))} of CD1..CD73 touched")
 for cid, ok, detail in failed:
     print(f"FAIL\t{cid}\t{detail}")
