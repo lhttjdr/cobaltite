@@ -1,11 +1,12 @@
 ---
 name: daily-scrum
-description: 每日站会 (Daily Scrum) — the PM's short mid-sprint stand-up with the members at work: each gives three lines (done since the sprint start, next, blockers), the PM resolves blockers on the spot and records it. Use every day mid-sprint (13:35 JST), in one-day sprints; a sprint being short compresses the events, it does not remove them.
+description: 每日站会 (Daily Scrum) — the PM's short stand-ups with the members at work: each gives three lines (done since the last scrum, next, blockers), the PM resolves blockers on the spot and records it. Twice per one-day sprint (13:35 and 20:35 JST), because the sprint is 24 h: a sprint being short compresses the intervals, it does not remove the event.
 ---
 
 # 每日站会（Daily Scrum）
 
-sprint 是一天（09:00 → 次日 09:00），事件压缩但不省略：09:05 Sprint Planning（PM 定目标与任务）、13:35 Daily Scrum（本节）、批次推送即 Sprint Review（增量被评审并接受）、08:35 KPT 振り返り（Sprint Retrospective，见 skill daily-kpt）。
+sprint 是一天（09:00 → 次日 09:00），事件压缩但不省略；sprint 缩短，站会间隔也随之缩短：**每个 sprint 两次站会**（13:35 与 20:35，间隔约 7 小时；真实 Scrum 里 10 天 sprint 每天一次即约 10%，24 小时 sprint 按比例约 2–4 小时一次，但每问一次都花成员的上下文，两次是与收益相称的上限，其余时间由 PM 的 15 分钟巡检和 30 分钟进度报告持续对齐）。
+顺序：09:05 Sprint Planning（PM 定目标与任务）→ 13:35 站会 → 20:35 站会 → 批次推送即 Sprint Review（增量被评审并接受）→ 08:35 KPT 振り返り（Sprint Retrospective，见 skill daily-kpt）。
 
 ## 步骤（15 分钟）
 
