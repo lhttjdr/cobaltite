@@ -7,7 +7,7 @@ speed.py <old folder> <new folder> [<rows>]     the measurement itself; speed.sh
 What makes a program slow is found in the task which brings it, by counting instructions: valgrind tells the same number each time, whatever runs
 beside it. Each folder has cobaltite and libcobaltite_native.a of one build, made at paths of one length. Rows: check and analyze of large
 sources, and loops with run, compiled and Java. A row of more than 2 % is OVER for a task, and 5 % for a delivery
-(SPEED_BOUND=5; ours, no page); a bound is a finite number >= 0. Java runs without its compilers (-Xint), so its count is that of the code
+(SPEED_BOUND=5; ours, no page); a bound is a finite number >= 0, compared exactly from its text (Fraction). Java runs without its compilers (-Xint), so its count is that of the code
 which was written and not of what the JVM makes of it. The remote run is cut at 600 s. Without valgrind nothing is measured (exit 2).
 
 The paths which need it are in the line `=speed` of tests-for.tsv: beginnings, and with `-` names of parts which no row reaches.
@@ -21,9 +21,10 @@ import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
+from fractions import Fraction
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BOUND = 2.0
+BOUND = Fraction(2)
 
 
 class Refused(Exception):
@@ -31,12 +32,17 @@ class Refused(Exception):
 
 
 def number(text):
-    """A textual bound: float(text) when it is finite and at least 0, else None."""
+    """A textual bound: its exact value (Fraction of the text) when float(text) is finite and at least 0, else None."""
     try:
         value = float(text)
     except (TypeError, ValueError):
         return None
-    return value if math.isfinite(value) and value >= 0 else None
+    if not (math.isfinite(value) and value >= 0):
+        return None
+    try:
+        return Fraction(text)
+    except ValueError:
+        return Fraction(value)
 
 
 def bound():
@@ -422,7 +428,8 @@ def main(args):
     if args[:1] == ["--needed"] and len(args) in (2, 3):
         base, files = needed(*args[1:])
         if not base:
-            sys.exit(f"speed.py: no base is known for {args[1]}: name it")
+            print(f"speed.py: no base is known for {args[1]}: name it", file=sys.stderr)
+            return 2
         print(base, *files, sep="\n")
         return 0
     if args[:1] == ["--log"] and len(args) == 3:

@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from fractions import Fraction
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -386,6 +387,12 @@ class Bounds(unittest.TestCase):
             (10000, 10499, "5", "within 5 %, 2 rows", 0, None),
             (10000, 10500, "5", "within 5 %, 2 rows", 0, None),
             (10000, 10501, "5", "over the 5 % bound: check BIG +5.0 %, check MIXED +5.0 %", 1, "OVER"),
+            # Any accepted decimal bound is compared exactly from its text: 2.01 * 10000 is 20100, not a float.
+            (10000, 10201, "2.01", "within 2.01 %, 2 rows", 0, None),
+            (10000, 10202, "2.01", "over the 2.01 % bound: check BIG +2.0 %, check MIXED +2.0 %", 1, "OVER"),
+            (1000000000, 1020100000, "2.01", "within 2.01 %, 2 rows", 0, None),
+            (10000, 9799, "2.01", "within 2.01 %, 2 rows", 0, None),
+            (10000, 9798, "2.01", "within 2.01 %, 2 rows", 0, "less"),
         ]
         for old, new, limit, words, code, word in cases:
             got_words, got_code, lines = self.measured(fake, old, new, bound=limit)
@@ -405,6 +412,10 @@ class Bounds(unittest.TestCase):
             self.assertEqual(speed.number(value), expected)
             with fake.use(SPEED_BOUND=value):
                 self.assertEqual(speed.bound(), expected)
+        # The value is kept exactly as its text says, not as the nearest binary float.
+        self.assertEqual(speed.number("2.01"), Fraction(201, 100))
+        with fake.use(SPEED_BOUND="2.01"):
+            self.assertEqual(speed.bound(), Fraction(201, 100))
         for value in ("abc", "nan", "inf", "-inf", "-5"):
             words = f"SPEED: not measured, SPEED_BOUND {value} is no finite number >= 0"
             self.assertIsNone(speed.number(value))
@@ -422,7 +433,7 @@ class Bounds(unittest.TestCase):
                     self.assertEqual(speed.main([fake.old, fake.new, "check"]), 2)
                 self.assertEqual((err.getvalue(), out.getvalue()), (words + "\n", ""))
                 self.assertEqual(fake.calls(), [])
-        for value in (None, "", "0", "2", "2.5", "5"):
+        for value in (None, "", "0", "2", "2.5", "2.01", "5"):
             err, out = io.StringIO(), io.StringIO()
             with fake.use(SPEED_BOUND=value), contextlib.redirect_stderr(err), contextlib.redirect_stdout(out):
                 self.assertEqual(speed.main(["--bound"]), 0)
@@ -444,7 +455,7 @@ class Bounds(unittest.TestCase):
             self.assertEqual(p.stdout, "")
             self.assertEqual(kit.called(), [])
             self.assertFalse(os.path.exists(os.path.join(kit.repo, ".claude")))
-        for value in (None, "", "0", "2", "2.5", "5"):
+        for value in (None, "", "0", "2", "2.5", "2.01", "5"):
             shutil.rmtree(os.path.join(kit.repo, ".claude"), ignore_errors=True)
             p = kit.run(kit.repo, env={"SPEED_BOUND": value})
             self.assertEqual(p.returncode, 0, (value, p.stderr))
@@ -535,9 +546,9 @@ class Commits(unittest.TestCase):
         code, out, err = self.says("--needed", "t0001")
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(out.split(), [self.batch, "crates/cobaltite-ir/src/c.rs", "crates/cobaltite-semantics/src/new.rs"])
-        self.assertEqual(self.says("--needed", "nobody"), (1, "", "speed.py: no base is known for nobody: name it\n"))
+        self.assertEqual(self.says("--needed", "nobody"), (2, "", "speed.py: no base is known for nobody: name it\n"))
         self.git("checkout", "-q", "main")
-        self.assertEqual(self.says("--needed", "HEAD"), (1, "", "speed.py: no base is known for HEAD: name it\n"))
+        self.assertEqual(self.says("--needed", "HEAD"), (2, "", "speed.py: no base is known for HEAD: name it\n"))
 
     def test_log_check_from_the_command_line(self):
         path = "speed.log"
@@ -587,6 +598,12 @@ class Measurement(unittest.TestCase):
             self.assertEqual((got, code), (f"within 2 %, {count} rows", 0), words)
             row_lines = [line for line in lines if not line.startswith(("SPEED: ", "where "))]
             self.assertEqual(len(row_lines), count, words)
+        # No row selection measures every row, old and new: 12 rows and 24 Callgrind runs.
+        before = len(fake.calls())
+        got, code, lines, m = self.rows(fake, (), OLD=10000, NEW=10000)
+        self.assertEqual((got, code), ("within 2 %, 12 rows", 0))
+        self.assertEqual(len([line for line in lines if not line.startswith(("SPEED: ", "where "))]), 12)
+        self.assertEqual(len(fake.calls()) - before, 24)
         # A selection of no row measures nothing and is not measured.
         before = len(fake.calls())
         got, code, lines, m = self.rows(fake, ("bogus",), OLD=10000, NEW=10201)
@@ -745,6 +762,12 @@ class Measurement(unittest.TestCase):
         self.assertEqual((code, err), (2, ""))
         self.assertRegex(lines[-2], r"^measured in \d+ s$")
         self.assertEqual(lines[-1], "SPEED: not measured: check BIG")
+        # No row selection: every row is measured.
+        before = len(fake.calls())
+        code, lines, err = main(OLD=10000, NEW=10000)
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(lines[-1], "SPEED: within 2 %, 12 rows")
+        self.assertEqual(len(fake.calls()) - before, 24)
         before = len(fake.calls())
         code, lines, err = main("bogus")
         self.assertEqual((code, lines, err), (2, ["measured in 0 s", "SPEED: not measured: no row matches bogus"], ""))
@@ -959,6 +982,20 @@ class SpeedSh(unittest.TestCase):
             self.assertEqual(p.returncode, 0, p.stderr)
             self.assertEqual(len(notask.called()), before + 1)
             self.assertEqual(notask.called()[-1]["tree"], os.path.realpath(notask.repo))
+
+    def test_a_failure_of_needed_is_not_a_missing_base(self):
+        kit = Kit()
+        self.addCleanup(kit.close)
+        os.remove(os.path.join(kit.kit, "tests-for.tsv"))
+        p = kit.run(kit.repo)
+        self.assertEqual(p.returncode, 2)
+        self.assertEqual(p.stdout, "")
+        self.assertIn("FileNotFoundError", p.stderr)
+        self.assertIn("tests-for.tsv", p.stderr)
+        self.assertEqual(p.stderr.splitlines()[-1], "speed: not measured: speed.py --needed failed, status 1")
+        self.assertNotIn("no base is known", p.stderr)
+        self.assertEqual(kit.called(), [])
+        self.assertFalse(os.path.exists(os.path.join(kit.repo, ".claude")))
 
     def test_the_measurement_is_cut_at_ten_minutes(self):
         kit = Kit()

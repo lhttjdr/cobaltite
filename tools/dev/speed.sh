@@ -27,9 +27,18 @@ if [ -n "${2:-}" ]; then
   base=$(git rev-parse --verify -q "$2^{commit}" 2>/dev/null) || base=""
   [ -n "$base" ] || { say "the base $2 is no commit before ${tip:0:10}"; exit 2; }
 else
-  needed=$(python3 -B "$here/speed.py" --needed HEAD 2>/dev/null || true)
+  # --needed exits 2 when no base is known, and 1 on a failure of the tool itself (kept on stderr, not called a missing base).
+  status=0 errfile=$(mktemp)
+  needed=$(python3 -B "$here/speed.py" --needed HEAD 2>"$errfile") || status=$?
+  if [ "$status" = 2 ]; then
+    rm -f "$errfile"; say "no base is known for ${tip:0:10}: name it"; exit 2
+  fi
+  if [ "$status" != 0 ]; then
+    cat "$errfile" >&2; rm -f "$errfile"
+    say "not measured: speed.py --needed failed, status $status"; exit 2
+  fi
+  rm -f "$errfile"
   base=${needed%%$'\n'*}
-  [ -n "$base" ] || { say "no base is known for ${tip:0:10}: name it"; exit 2; }
 fi
 git merge-base --is-ancestor "$base" "$tip" || { say "the base $base is no commit before ${tip:0:10}"; exit 2; }
 [ "$base" != "$tip" ] || { say "the base is the commit itself: name the one on which the work began"; exit 2; }
