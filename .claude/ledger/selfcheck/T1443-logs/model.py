@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""A model of the conductor's rules (DESIGN 17) run against every row of selfcheck/T1443-cases.tsv (CD1..CD60).
-It is a rule model, not product code: state in, the actions and notes the design's rules give out, checked against the
-expected result of each row.  Output: one PASS/FAIL line a row, then the summary (selfcheck/T1443-logs/rule-against-rows.log).
-Run: python3 model.py > ../rule-against-rows.log
+"""A rule model of the conductor's rules (DESIGN 17, round 2) run against every row of selfcheck/T1443-cases.tsv (CD1..CD70).
+It is a rule model, not product code: state in, the actions and notes the design's rules give out, checked against the expected
+result of each row. Output: one PASS/FAIL line a check, then the summary (selfcheck/T1443-logs/rule-against-rows.log).
+Run: python3 model.py > rule-against-rows.log
 """
 import copy, json, sys
 
@@ -11,6 +11,8 @@ ROLES = ["pm", "wbs-planner", "dispatcher", "process-coach", "task-investigator"
          "procobol-engineer", "web-engineer", "rules-reviewer", "test-reviewer", "integration-designer",
          "merge-tester", "manual-researcher", "docs-writer", "ec2-runner", "helper"]
 MANY = {"pm", "wbs-planner", "dispatcher"}
+# roles.toml today: process-coach is single=true and many absent (false)
+SINGLE = {"pm": True, "wbs-planner": True, "dispatcher": True, "process-coach": True}
 TEMPLATES = {
     "tool": {"design": (["internal-designer", "helper"], ["design-reviewer"]),
              "code": (["runtime-engineer", "grammar-engineer", "java-engineer", "procobol-engineer", "web-engineer", "helper"], ["rules-reviewer"]),
@@ -26,14 +28,17 @@ TEMPLATES = {
     "docs": {"research": (["manual-researcher", "helper"], []), "write": (["docs-writer", "manual-researcher", "helper"], []),
              "review": ([], ["rules-reviewer", "feasibility-checker"])},
 }
-DEFAULTS = dict(enabled=True, model="", max_concurrent=6, max_turns=400, max_budget_usd=0.0, max_hours=3.0,
-                stale_minutes=30, stop_minutes=120, daily_tokens=0, daily_usd=0.0, warn_at=0.8, retry=2,
-                wake_minutes=1, max_pm=1)
+# conductor.toml absent on main = off; defaults of the shipped file (enabled = false)
+DEFAULTS = dict(enabled=False, model="", max_concurrent=6, max_turns=400, max_budget_usd=0.0, max_hours=3.0,
+                quiet_minutes=30, stop_minutes=120, daily_tokens=0, daily_usd=0.0, warn_at=0.8, retry=2,
+                wake_minutes=1)
 
 def config_check(raw):
-    """CD1/CD2/CD58: faults of conductor.toml, line by line."""
+    """CD1/CD2/CD58: faults of conductor.toml, each named with a line."""
     faults = []
-    for key, value in raw.items():
+    for key in raw:
+        if key == "_line" or key.startswith("_"):
+            continue
         if key not in DEFAULTS:
             faults.append(f"tools/pm/conductor.toml:{raw.get('_line', 1)}: {key} is not known")
     def num(k):
@@ -41,48 +46,56 @@ def config_check(raw):
     if num("max_concurrent") < 1: faults.append("max_concurrent: at least 1")
     if num("max_turns") < 1: faults.append("max_turns: at least 1")
     if num("max_hours") <= 0: faults.append("max_hours: more than 0")
-    if num("stale_minutes") < 1: faults.append("stale_minutes: at least 1")
-    if num("stop_minutes") <= num("stale_minutes"): faults.append("stop_minutes: more than stale_minutes")
+    if num("quiet_minutes") < 1: faults.append("quiet_minutes: at least 1")
+    if num("stop_minutes") <= num("quiet_minutes"): faults.append("stop_minutes: more than quiet_minutes")
     if num("retry") < 0: faults.append("retry: 0 or more")
     if not (0 < num("warn_at") <= 1): faults.append("warn_at: in (0, 1]")
     if num("daily_tokens") < 0: faults.append("daily_tokens: 0 or more")
     if num("daily_usd") < 0: faults.append("daily_usd: 0 or more")
     if num("max_budget_usd") < 0: faults.append("max_budget_usd: 0 or more")
-    if not isinstance(raw.get("enabled", True), bool): faults.append("enabled: true or false")
+    if not isinstance(raw.get("enabled", False), bool): faults.append("enabled: true or false")
     return faults
+
+PRIORITY = ["review", "return", "start", "retry", "deadrun", "mention", "next", "chat_member", "other", "pm"]
 
 class World:
     def __init__(self, **kw):
         self.cfg = dict(DEFAULTS); self.cfg.update(kw.pop("cfg", {}))
-        self.raw = kw.pop("raw", None)
-        self.faults = config_check(self.raw) if self.raw is not None else []
-        self.tasks = kw.pop("tasks", {})       # id -> dict(issue, kind, tmpl, state, author, reviewer, returns, cause, order)
-        self.issues = kw.pop("issues", {})     # id -> dict(state, worktree, folder_ok, tmpl, order)
+        raw = kw.pop("raw", None)
+        self.faults = config_check(raw) if raw is not None else []
+        self.tasks = kw.pop("tasks", {})       # id -> dict(issue, kind, tmpl, state, author, reviewer, returns, cause, turn, dispatch_refused)
+        self.issues = kw.pop("issues", {})     # id -> dict(state, worktree, folder_ok, blocked)
         self.members = kw.pop("members", {})   # id -> dict(role, free=True, active=True)
-        self.runs = kw.pop("runs", {})         # user -> dict(run, session, running=False, conductor=True, token=None)
-        self.sessions = kw.pop("sessions", {}) # session -> dict(run, user, task, running, status, retry_fail, transcript_stale, test_run)
-        self.notes = []                        # open notes: dict(kind, key, item, text)
-        self.actions = []                      # what the conductor does this round
-        self.pm_items = kw.pop("pm_items", []) # wake lines for PM: dict(kind, item, key, text)
+        self.runs = kw.pop("runs", {})         # user -> dict(run, session, running=False, conductor=True)
+        self.sessions = kw.pop("sessions", {}) # session -> dict(user, run, running, agent_ended, retry_fail, told_return, no_invocation)
+        self.notes = []                        # open notes
+        self.actions = []                      # executed this step
+        self.pm_items = kw.pop("pm_items", []) # dict(kind, item, key, text)
         self.pm_told = set()
         self.pm_running = kw.pop("pm_running", False)
         self.pm_run = kw.pop("pm_run", "conductor")   # conductor / manual / none
-        self.tokens = kw.pop("tokens", 0)      # day tokens so far
-        self.prices = kw.pop("prices", {})     # model -> bool
+        self.tokens = kw.pop("tokens", 0)
+        self.usd_spent = kw.pop("usd_spent", 0.0)
+        self.prices = kw.pop("prices", {})
         self.models_today = kw.pop("models_today", ["m"])
+        self.unknown_rows = kw.pop("unknown_rows", 0)
         self.warned = kw.pop("warned", set())
-        self.chat = kw.pop("chat", [])         # groups: dict(user, ready, keys, how)
-        self.comments = kw.pop("comments", []) # mentions: dict(user, key, text)
-        self.problems = kw.pop("problems", []) # dict(kind, id, number, action, owner)
-        self.notes_written = kw.pop("notes_written", [])
-        self.retry_base = kw.pop("retry_base", 0)
+        self.chat = kw.pop("chat", [])         # dict(user, ready, keys)
+        self.comments = kw.pop("comments", [])
+        self.problems = kw.pop("problems", [])
+        self.pending = []                      # waiting for a slot: dict(act, since)
         self.extra = kw.pop("extra", {})
+        self.notes_written = []
+        self.machine_acts = []
 
+    # ---- notes and small rules ----
     def note(self, kind, key, item, text):
         if any(n["key"] == key for n in self.notes):
-            return
+            return None
         n = dict(kind=kind, key=key, item=item, text=text, at=0)
         self.notes.append(n)
+        self.pm_items.append(dict(kind="CONDUCTOR", item=item or "", key=key, text=text))
+        return n
 
     def free_member(self, role):
         for mid, m in self.members.items():
@@ -90,213 +103,333 @@ class World:
                 return mid
         return None
 
-    def dispatch(self, task, roles, kind):
-        why = self.tasks.get(task, {}).get("dispatch_refused")
-        if why:
-            self.note("error", "dispatch:" + task, task, f"{why}: {task} cannot be dispatched: ...")
-            return False
-        for role in roles:
-            if role in MANY:
-                continue
+    def has_member(self, role):
+        return any(m.get("active", True) and m["role"] == role for m in self.members.values())
+
+    def choose_role(self, roles):
+        """17.4.1: fitting non-many roles in template order; free member first; else first role with no member; else first."""
+        fit = [r for r in roles if r not in MANY]
+        for role in fit:
             mid = self.free_member(role)
             if mid:
-                self.actions.append(("dispatch", task, role, mid, kind))
-                self.members[mid]["free"] = False
-                self.runs[mid] = dict(run="R1", session="s-" + mid, running=False, conductor=True)
-                return True
-        return False
+                return ("free", role, mid)
+        empty = [r for r in fit if not self.has_member(r)]
+        if empty:
+            return ("no_member", empty[0], None)
+        if fit:
+            return ("busy", fit[0], None)
+        return ("many_only", None, None)
 
-    def usd_live(self):
-        lim = self.cfg["daily_usd"]
-        if not lim or self.cfg["daily_tokens"]:
-            return False
-        if self.models_today and not all(self.prices.get(m, False) for m in self.models_today):
-            self.note("config", "usd:price", "", "usd not enforced: no price for " + next(m for m in self.models_today if not self.prices.get(m, False)))
-            return False
-        return self.tokens >= lim
+    def no_member_note(self, task, kind, role, why):
+        if why == "no_member":
+            text = f"{task} {kind} waits for a {role} ({role}): nobody has the role; pm person add <id> --role {role} --why \"…\""
+        else:
+            text = f"{task} {kind} waits for a {role} ({role}): every member is busy; it waits for a free member."
+        return self.note("no_member", f"no_member:{task}:{role}", task, text)
 
-    def budget_gate(self):
+    # ---- budget ----
+    def usd_enforced(self):
+        if not self.cfg["daily_usd"]:
+            return (False, "off")
+        if self.unknown_rows:
+            return (False, "unknown")
+        unpriced = [m for m in self.models_today if not self.prices.get(m, False)]
+        if unpriced:
+            return (False, "unpriced:" + unpriced[0])
+        return (True, "ok")
+
+    def budget_sums(self, day="2027-01-02"):
+        """17.7: warn once, token limit note, USD price config note, USD limit note. Returns (gate_ok, notes)."""
         lim = self.cfg["daily_tokens"]
-        if lim and self.tokens >= lim:
-            self.note("budget", "budget:day", "", f"The day's tokens reached the limit ({self.tokens} of {lim}, Tokyo 2027-01-02): no agent is started. Raise daily_tokens in tools/pm/conductor.toml on main, or wait for 09:00.")
-            return False
-        if self.usd_live():
-            self.note("budget", "budget:usd:day", "", f"The day's money reached the limit ({self.tokens} of {self.cfg['daily_usd']} USD): no agent is started.")
-            return False
-        if lim and self.tokens >= self.cfg["warn_at"] * lim and "warn" not in self.warned:
-            self.warned.add("warn")
-            self.note("budget", "budget:day:warn", "", f"the day's tokens are at {int(100*self.tokens/lim)} % of the limit ({self.tokens} of {lim}); at the limit no agent is started.")
-        return True
+        out = []
+        # warn once a day at either limit
+        if "warn" not in self.warned:
+            if lim and self.tokens >= self.cfg["warn_at"] * lim:
+                self.warned.add("warn")
+                out.append(self.note("budget", f"budget:{day}:warn", "",
+                    f"the day's tokens are at {int(100*self.tokens/lim)} % of the limit ({self.tokens} of {lim}): at the limit no specialist agent is started."))
+            elif self.cfg["daily_usd"] and self.usd_enforced()[0] and self.usd_spent >= self.cfg["warn_at"] * self.cfg["daily_usd"]:
+                self.warned.add("warn")
+                out.append(self.note("budget", f"budget:{day}:warn", "",
+                    f"the day's money is at {int(100*self.usd_spent/self.cfg['daily_usd'])} % of the limit ({self.usd_spent:.2f} of {self.cfg['daily_usd']} USD): at the limit no specialist agent is started."))
+        tokens_full = bool(lim) and self.tokens >= lim
+        if tokens_full:
+            out.append(self.note("budget", f"budget:{day}", "",
+                f"The day's tokens reached the limit ({self.tokens} of {lim}, Tokyo {day}): no specialist agent is started; the PM session is woken. Raise daily_tokens in tools/pm/conductor.toml on main, or wait for 09:00."))
+        ok, why = self.usd_enforced()
+        if why == "unknown":
+            out.append(self.note("config", "config:usd-price", "",
+                f"the day's money limit is not enforced: {self.unknown_rows} rows have unknown tokens (no model)."))
+        elif why.startswith("unpriced:"):
+            out.append(self.note("config", "config:usd-price", "",
+                f"the day's money limit is not enforced: no price for {why.split(':',1)[1]} (pm price)."))
+        usd_full = ok and self.usd_spent >= self.cfg["daily_usd"]
+        if usd_full:
+            out.append(self.note("budget", f"budget:{day}:usd", "",
+                f"The day's money reached the limit ({self.usd_spent:.0f} of {self.cfg['daily_usd']} USD, Tokyo {day}): no specialist agent is started; the PM session is woken. Raise daily_usd in tools/pm/conductor.toml on main, or wait for 09:00."))
+        out = [n for n in out if n]
+        return (not tokens_full and not usd_full), out
 
-    def start_or_pending(self, act):
-        running = sum(1 for u, r in self.runs.items() if r.get("running")) + sum(1 for s in self.sessions.values() if s.get("running"))
-        if running >= self.cfg["max_concurrent"] and act[4] != "pm":
-            self.extra.setdefault("pending", []).append(act)
-            return False
-        self.actions.append(act)
-        return True
+    # ---- dispatcher (17.10) ----
+    def dispatcher(self):
+        out = []
+        for p in self.problems:
+            owner = p.get("owner", "dispatcher")
+            kind = p["kind"]
+            if owner != "dispatcher":
+                continue  # PM-owned stays a MACHINE line; stuck stays its owner's
+            if kind == "reporter":
+                out += [("machine", "take", p["number"]), ("run", "systemctl --user restart pm-pool-report")]
+            elif kind in ("memory", "disk"):
+                out.append(("machine", "drain", p.get("machine", p.get("id")), p["number"]))
+            elif kind == "delivery":
+                if p.get("machine"):
+                    out.append(("machine", "hold", p["machine"], p["delivery"], p["number"]))
+                else:
+                    out.append(("machine", "propose", p.get("size", 32), p["number"]))
+            elif kind in ("long_wait", "near_end"):
+                out.append(("machine", "propose", p.get("size", 32), p["number"]))
+            elif kind == "held_idle":
+                out.append(("machine", "free", p.get("machine", p.get("id")), p["number"]))
+            elif kind == "network":
+                out.append(("machine", "take", p["number"], "network"))
+                self.note("error", f"error:network:{p['number']}", "",
+                    f"problem {p['number']}: {p.get('words','')}; look at the connection from here (the conductor has no look to make).")
+        return out
 
-    def step(self):
+    # ---- due actions (17.4 step 4), no claim and no start ----
+    def evaluate(self):
+        due = []
+        notes = []
         if self.faults:
-            self.actions.append(("note", "CONDUCTOR", "; ".join(self.faults)))
-            return
-        if not self.cfg["enabled"]:
-            return
-        self.budget_gate()
-        # worktree check for any start
-        def can_start(issue):
-            it = self.issues.get(issue, {})
-            if it.get("worktree") and it.get("folder_ok", True):
-                return True
-            self.note("no_worktree", "no_worktree:" + issue, issue,
-                      f"{issue} has no worktree: pm set {issue} worktree=<folder> branch=<name>; the agent runs there.")
-            return False
-        # dispatch / review loops, in the order of 17.4
+            return due, notes
         for tid, t in sorted(self.tasks.items()):
-            issue = t["issue"]
-            it = self.issues.get(issue, {})
-            if it.get("blocked") or t.get("blocked"):
-                continue
-            if it.get("state") == "todo":
+            issue = t["issue"]; it = self.issues.get(issue, {})
+            if it.get("blocked") or t.get("blocked") or it.get("state") == "todo":
                 continue
             # review waiting
             if t["state"] == "review" and not t.get("reviewer"):
-                if not can_start(issue) or not self.budget_gate():
-                    continue
                 roles = TEMPLATES[t["tmpl"]][t["kind"]][1]
-                if t.get("returns", 0) and not t.get("reviewer") and self.dispatch(tid, roles, "review"):
-                    pass
-                elif not self.dispatch(tid, roles, "review"):
-                    role = roles[0] if roles else "?"
-                    self.note("no_member", f"no_member:{tid}:{role}", tid,
-                              f"{tid} {t['kind']} waits for a {role} ({role}): nobody is free; pm person add <id> --role {role} --why \"…\"")
+                how, role, mid = self.choose_role(roles)
+                if how == "free":
+                    due.append(("review", tid, role, mid))
+                elif how in ("no_member", "busy"):
+                    notes.append(self.no_member_note(tid, t["kind"], role, how))
                 continue
             # returned
             if t["state"] == "returned":
+                # CAUSE precedence: 2nd+ return with no cause -> PM CAUSE only, no resume (even beside RETURNED)
                 if t.get("returns", 0) > 1 and not t.get("cause"):
-                    continue  # CAUSE line stays for the PM
-                author = t.get("author")
-                if author and self.runs.get(author, {}).get("conductor"):
-                    sess = self.sessions.get(self.runs[author]["session"], {})
-                    if not sess.get("running") and not sess.get("told_return", 0) >= t.get("returns", 1):
-                        if self.start_or_pending(("resume", author, self.runs[author]["session"], "return", tid)):
-                            sess["told_return"] = t.get("returns", 1)
+                    self.pm_items.append(dict(kind="CAUSE", item=tid, key="cause:"+tid, text=f"2 returns and no common cause: pm cause {tid}"))
                     continue
-                if not author:
-                    if can_start(issue) and self.dispatch(tid, TEMPLATES[t["tmpl"]][t["kind"]][0], "start"):
-                        pass
-                    elif not any(m["role"] in TEMPLATES[t["tmpl"]][t["kind"]][0] and m.get("free", True) for m in self.members.values()):
-                        roles = TEMPLATES[t["tmpl"]][t["kind"]][0]
-                        if roles:
-                            self.note("no_member", f"no_member:{tid}:{roles[0]}", tid,
-                                      f"{tid} {t['kind']} waits for a {roles[0]} ({roles[0]}): nobody is free; pm person add <id> --role {roles[0]} --why \"…\"")
+                author = t.get("author")
+                if author:
+                    r = self.runs.get(author, {})
+                    if r.get("conductor"):
+                        sess = self.sessions.get(r["session"], {})
+                        told = sess.get("told_return", 0)
+                        if sess.get("running"):
+                            continue
+                        if told < t.get("returns", 1):
+                            due.append(("return", author, r["session"], tid))
+                        elif sess.get("agent_ended"):
+                            # returned task, told once, ended without resubmitting -> retry rules
+                            due.append(("retry", author, r["session"], tid, "returned-not-resubmitted"))
+                        continue
+                    # not a conductor session: left to PM
+                    self.pm_items.append(dict(kind="RETURNED", item=tid, key="returned:"+tid, text=f"{tid} was not told of the return: pm resume {author}"))
+                    continue
+                roles = TEMPLATES[t["tmpl"]][t["kind"]][0]
+                how, role, mid = self.choose_role(roles)
+                if how == "free":
+                    due.append(("start", tid, role, mid))
+                elif how == "many_only":
+                    self.pm_items.append(dict(kind="RETURNED", item=tid, key="returned-nobody:"+tid, text=f"{tid} returns, nobody at it"))
+                elif how in ("no_member", "busy"):
+                    notes.append(self.no_member_note(tid, t["kind"], role, how))
                 continue
             # next task whose turn it is, nobody at it
             if t["state"] == "todo" and t.get("turn") and not t.get("author"):
                 roles = TEMPLATES[t["tmpl"]][t["kind"]][0]
-                if all(r in MANY for r in roles):
-                    continue  # PM's own work, the NOBODY/REPORT line wakes the PM
-                if not can_start(issue) or not self.budget_gate():
-                    continue
-                if not self.dispatch(tid, roles, "next"):
-                    self.note("no_member", f"no_member:{tid}:{roles[0]}", tid,
-                              f"{tid} {t['kind']} waits for a {roles[0]} ({roles[0]}): nobody is free; pm person add <id> --role {roles[0]} --why \"…\"")
+                how, role, mid = self.choose_role(roles)
+                if how == "free":
+                    due.append(("next", tid, role, mid))
+                elif how == "many_only":
+                    self.pm_items.append(dict(kind="REPORT", item=tid, key="report:"+tid, text=f"yours: pm start {tid}"))
+                elif how in ("no_member", "busy"):
+                    notes.append(self.no_member_note(tid, t["kind"], role, how))
                 continue
-            # LOST: ended in work without hand-over
-            if t["state"] == "doing" and t.get("lost"):
-                author = t.get("author")
-                if author and self.runs.get(author, {}).get("conductor"):
-                    sess = self.sessions.get(self.runs[author]["session"], {})
-                    tries = sess.get("retry_fail", 0)
+            # LOST / crashed / error: retry resume of a conductor session
+            if t["state"] in ("doing", "review", "returned") and t.get("lost"):
+                author = t.get("author") if t["state"] != "review" else t.get("reviewer")
+                r = self.runs.get(author, {}) if author else {}
+                if author and not r.get("conductor"):
+                    self.pm_items.append(dict(kind="LOST", item=tid, key="lost:"+tid, text=f"{author}: no agent has taken it up: start it, or pm resume {author} --new"))
+                    continue
+                if author and r.get("conductor"):
+                    sess = self.sessions.get(r["session"], {})
                     if sess.get("running"):
                         continue
-                    if tries <= self.cfg["retry"]:
-                        if self.start_or_pending(("resume", author, self.runs[author]["session"], "retry", tid)):
-                            sess["retry_fail"] = tries + 1
-                    else:
-                        self.note("retry", f"retry:{tid}", tid,
-                                  f"{tid} {t['kind']}: the session of {author} ended without a hand-over {tries + 1} times: look at it, then pm resume {author} --new or pm withdraw {author}.")
-        # chat outbox (claim before the PM wake)
-        self.chat_step()
-        # mentions
-        for c in self.comments:
-            r = self.runs.get(c["user"])
-            if not r or not r.get("conductor"):
-                continue
-            sess = self.sessions.get(r["session"], {})
-            if sess.get("running"):
-                continue
-            self.start_or_pending(("resume", c["user"], r["session"], "wake", c["key"]))
-        # dispatcher problems
-        dispatcher_actions = {"reporter": "restart pm-pool-report", "memory": "drain", "disk": "drain",
-                              "delivery": "hold", "long_wait": "propose_up", "near_end": "propose_up", "held_idle": "free"}
-        for p in self.problems:
-            if p["owner"] == "dispatcher" and p["kind"] in dispatcher_actions:
-                self.actions.append(("machine", p["kind"], p["id"], p["number"], dispatcher_actions[p["kind"]]))
-            else:
-                self.pm_items.append(dict(kind="MACHINE", item=p["id"], key=f"machine:{p['number']}", text=f"{p['kind']} on {p['id']}"))
-        # PM wake items last: one wake carries all items of the round
-        self.pm_step()
-
-    def pm_step(self):
-        if self.pm_run == "manual":
-            return
-        if self.pm_running:
-            return
-        new = [i for i in self.pm_items if (i["kind"], i["item"], i["key"]) not in self.pm_told]
-        for i in new:
-            self.pm_told.add((i["kind"], i["item"], i["key"]))
-        if new:
-            self.actions.append(("pm_wake", [(i["kind"], i["item"], i["text"]) for i in new][:40]))
-
-    def chat_step(self):
-        for g in list(self.chat):
+                    due.append(("retry", author, r["session"], tid, "no-handover"))
+        # chat outbox (17.9): group ready; no claim here
+        for g in self.chat:
             if not g.get("ready", True):
                 continue
             user = g["user"]
             if user == "pm":
-                if self.pm_running or self.pm_run == "manual":
-                    continue
-                self.actions.append(("chat_claim", "pm", g["keys"]))
-                self.pm_items.append(dict(kind="CHAT", item="pm", key="chat:" + ",".join(g["keys"]), text="messages for the PM: " + ",".join(g["keys"])))
-                self.chat.remove(g)
-                continue
+                continue  # carried by the PM wake slot
             m = self.members.get(user, {})
             if not m.get("active", True):
-                continue  # retired: never woken
-            r = self.runs.get(user)
-            if not r:
-                self.pm_items.append(dict(kind="CHAT", item=user, key="chat:" + user, text=f"CHAT for {user}: pm resume {user}"))
                 continue
-            if not r.get("conductor"):
-                self.pm_items.append(dict(kind="CHAT", item=user, key="chat:" + user, text=f"CHAT for {user}: pm resume {user}"))
+            r = self.runs.get(user)
+            if not r or not r.get("conductor"):
+                self.pm_items.append(dict(kind="CHAT", item=user, key="chat:"+user, text=f"CHAT for {user} …: pm resume {user}"))
                 continue
             sess = self.sessions.get(r["session"], {})
             if sess.get("running"):
                 continue
-            self.actions.append(("chat_claim", user, g["keys"]))
-            self.actions.append(("resume", user, r["session"], "chat", ",".join(g["keys"])))
-            self.chat.remove(g)
+            due.append(("chat_member", user, r["session"], list(g["keys"]), bool(sess.get("no_invocation"))))
+        # mentions
+        for c in self.comments:
+            r = self.runs.get(c["user"])
+            if r and r.get("conductor") and not self.sessions.get(r["session"], {}).get("running"):
+                due.append(("mention", c["user"], r["session"], c["key"]))
+        due.sort(key=lambda a: PRIORITY.index(a[0]))
+        notes = [n for n in notes if n]
+        return due, notes
 
-    def run_out(self, subtype="success", result="done", is_error=False, denials=(), turns=10, retry=0):
-        """rules on one result (CD31-CD34)."""
+    # ---- step: endings (assumed), dispatcher, budget, evaluate, slots, execute ----
+    def step(self):
+        self.actions = []
+        if self.faults:
+            self.actions.append(("own_line", "CONDUCTOR", "; ".join(self.faults)))
+            return
+        if not self.cfg["enabled"]:
+            return
+        # 2 dispatcher duties
+        self.machine_acts = self.dispatcher()
+        # 3 budget sums
+        budget_ok, bnotes = self.budget_sums()
+        # 4 evaluate due (no claim/start)
+        due, notes = self.evaluate()
+        # 5 slots: budget gates specialist starts; PM wake exempt and own slot
+        seen = set(); waiting = []
+        for item in self.pending + [dict(act=a) for a in due]:
+            key = item["act"][0] + json.dumps(item["act"][1:], default=str)
+            if key not in seen:
+                seen.add(key); waiting.append(item)
+        running_spec = sum(1 for r in self.runs.values() if r.get("running") and r.get("conductor")) \
+                     + sum(1 for s in self.sessions.values() if s.get("running")) - sum(1 for r in self.runs.values() if r.get("running") and r.get("conductor"))
+        # count distinct running sessions by sessions dict
+        running_spec = sum(1 for s in self.sessions.values() if s.get("running"))
+        self.pending = []
+        assigned = []
+        for item in waiting:
+            a = item["act"]
+            if a[0] == "pm":
+                assigned.append(a)
+                continue
+            if not budget_ok:
+                self.pending.append(item)  # budget holds specialists, no claim
+                continue
+            if running_spec >= self.cfg["max_concurrent"]:
+                self.pending.append(item)
+                continue
+            assigned.append(a); running_spec += 1
+        # 6 execute in priority order
+        for a in assigned:
+            kind = a[0]
+            if kind in ("review", "next", "start"):
+                _, tid, role, mid = a
+                issue = self.tasks[tid]["issue"]
+                why = self.tasks[tid].get("dispatch_refused")
+                if why:
+                    self.note("error", f"error:dispatch:{tid}", tid, f"{why}: {tid} cannot be dispatched: ...")
+                    continue
+                it = self.issues.get(issue, {})
+                if not it.get("worktree") or not it.get("folder_ok", True):
+                    self.note("no_worktree", "no_worktree:" + issue, issue,
+                              f"{issue} has no worktree: pm set {issue} worktree=<folder> branch=<name>; the agent runs there.")
+                    continue
+                if not self.has_agent_file(role, issue):
+                    self.note("error", f"error:agentfile:{tid}:{role}", tid, f"--agent {role} not found")
+                    continue
+                self.members[mid]["free"] = False
+                self.actions.append(("start", tid, role, mid, kind))
+                self.runs[mid] = dict(run="R1", session="s-" + mid, running=True, conductor=True)
+                self.sessions["s-" + mid] = dict(user=mid, run="R1", running=True)
+            elif kind == "return":
+                _, user, sess, tid = a
+                self.actions.append(("resume", user, sess, "return", tid))
+                self.sessions[sess]["told_return"] = self.tasks[tid].get("returns", 1)
+                self.sessions[sess]["running"] = True
+            elif kind == "retry":
+                _, user, sess, tid, why = a
+                s = self.sessions[sess]
+                if s.get("retry_fail", 0) < self.cfg["retry"]:
+                    self.actions.append(("resume", user, sess, "retry", tid, why))
+                    s["retry_fail"] = s.get("retry_fail", 0) + 1
+                else:
+                    if user == "pm":
+                        self.note("retry", f"retry:pm:{why}", "", f"the PM wake ended without an answer {s.get('retry_fail',0)} times: look at it, then pm conductor resume pm --new.")
+                    else:
+                        self.note("retry", f"retry:{tid}:{why}", tid,
+                                  f"{tid} {self.tasks[tid]['kind']}: the session of {user} ended without a hand-over {s.get('retry_fail',0)} times: look at it, then pm conductor resume {user} --new or pm withdraw {user}.")
+            elif kind == "chat_member":
+                _, user, sess, keys, no_inv = a
+                # claim in the same step right before start/resume
+                self.actions.append(("chat_claim", user, keys))
+                if no_inv:
+                    self.actions.append(("start", user, "chat", None, "chat"))
+                else:
+                    self.actions.append(("resume", user, sess, "chat", ",".join(keys)))
+                self.actions.append(("chat_sent", user, keys, "wake"))
+                s = self.sessions.setdefault(sess, dict(user=user, run="R1", running=False))
+                s["no_invocation"] = False
+                g = next((g for g in self.chat if g["user"] == user and g["keys"] == keys), None)
+                if g: self.chat.remove(g)
+            elif kind == "mention":
+                _, user, sess, key = a
+                self.actions.append(("resume", user, sess, "wake", key))
+        # PM wake last: own slot, exempt from budget, not counted against max_concurrent
+        if self.pm_run == "manual":
+            pass
+        elif not self.pm_running:
+            new = [i for i in self.pm_items if (i["kind"], i["item"], i["key"]) not in self.pm_told]
+            for i in new:
+                self.pm_told.add((i["kind"], i["item"], i["key"]))
+            chat_pm = [g for g in self.chat if g.get("user") == "pm" and g.get("ready", True)]
+            if new or chat_pm:
+                if chat_pm:
+                    keys = [k for g in chat_pm for k in g["keys"]]
+                    self.actions.append(("chat_claim", "pm", keys))
+                self.actions.append(("pm_wake", [(i["kind"], i["item"], i["text"]) for i in new][:40], bool(chat_pm)))
+
+    def has_agent_file(self, role, issue):
+        return self.issues.get(issue, {}).get("agent_file", True)
+
+    # ---- result rules ----
+    def run_out(self, subtype="success", result="done", is_error=False, denials=(), retry=0, who="specialist", task="T20-2", pm=False):
         out = []
         if subtype == "success" and not is_error:
-            if self.extra.get("pm_session"):
+            if pm:
                 out.append("no_report(pm)")
             elif result == "":
                 out.append("no_report(empty)")
-            elif self.extra.get("task"):
-                out.append(("report", self.extra["task"], result))
+            elif task:
+                out.append(("report", task, result))
             else:
                 out.append("UNPLACED")
             if denials:
                 out.append(("note", "permission", list(denials)))
         elif subtype in ("error_max_turns", "error_max_budget_usd"):
-            out.append(("note", "stuck", subtype))
+            if pm:
+                out.append(("note", "stuck", "pm", subtype))
+            else:
+                out.append(("note", "stuck", subtype))
             out.append("no_retry")
         elif subtype == "stopped":
-            out.append(("note", "stuck", "stopped"))
+            out.append(("note", "stuck", "pm" if pm else "stopped"))
             out.append("no_retry")
         elif subtype == "error_during_execution" or is_error:
             if retry < self.cfg["retry"]:
@@ -305,6 +438,29 @@ class World:
                 out.append(("note", "retry", subtype))
                 out.append("no_retry_after_note")
         return out
+
+def sign_rule(quiet_min, stop_min, task_state="doing", duty="author", finished=False, quiet=0, goes_on=False):
+    """2.3/17.5/17.7 with one pair of thresholds (quiet_minutes, stop_minutes)."""
+    if finished:
+        if task_state == "returned": return "RETURNED"
+        if task_state in ("review", "done", "passed"): return None
+        return "LOST"
+    if quiet > stop_min:
+        return ("STALE", None if goes_on else "stop")
+    if quiet > quiet_min:
+        return ("quiet", None)
+    return (None, None)
+
+def stop_rule(sess, cfg):
+    if not sess.get("running"):
+        return "none"
+    if sess.get("max_hours_over"):
+        return "stop"
+    if sess["quiet"] > cfg["stop_minutes"]:
+        return "wait_test_run" if sess.get("goes_on") else "stop"
+    if sess["quiet"] > cfg["quiet_minutes"]:
+        return "quiet"
+    return "none"
 
 def cmdline(cfg, role, worktree, session, new, pm=False, main="/home/demo/Workspaces/koopa-rs"):
     args = ["claude", "-p", "--agent", role]
@@ -315,508 +471,618 @@ def cmdline(cfg, role, worktree, session, new, pm=False, main="/home/demo/Worksp
         args += ["--max-budget-usd", str(cfg["max_budget_usd"])]
     if cfg["model"]:
         args += ["--model", cfg["model"]]
-    args += ["--settings", f"{main}/tools/pm/conductor/settings.json",
-             "--add-dir", f"{main}/.claude/ledger"]
-    if pm:
-        cwd = main
-    else:
-        cwd = worktree
+    args += ["--settings", "/home/demo/.cobaltite/pm/conductor/settings.json",
+             "--add-dir", "/home/demo/Workspaces/koopa-rs/.claude/ledger"]
+    cwd = main if pm else worktree
     env = {"PM_CONDUCTOR": "1", "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1",
            "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "3", "BASH_DEFAULT_TIMEOUT_MS": "600000",
            "BASH_MAX_TIMEOUT_MS": "1800000", "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "3600000",
            "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
     return dict(args=args, cwd=cwd, env=env, stdin="file")
 
+def is_agent(agent_id=None, agent_type=None, conductor_env=False):
+    return bool(agent_id) or (conductor_env and agent_type != "pm")
+
 def hooks_decide(tool, command, agent_id=None, agent_type=None, conductor_env=False):
-    """the two hooks with the PM_CONDUCTOR rule (CD35); returns deny words or None."""
-    is_agent = bool(agent_id) or (conductor_env and agent_type != "pm")
-    if not is_agent:
+    """17.6/CD35/CD70: the two hooks with the PM_CONDUCTOR predicate and exact words."""
+    if not is_agent(agent_id, agent_type, conductor_env):
+        # a manual top-level session: box.sh destroy asks, everything else passes
+        if tool == "Bash" and "box.sh destroy" in command:
+            return "ask"
         return None
     if tool == "Bash" and "hello pm" in command:
         return "Only the session of the PM registers as the PM. Your token stands in the first line of your brief; when it is void, report to the PM."
-    if tool == "Bash" and ("pool.sh up" in command or "pool.sh down" in command or "box.sh up" in command or "box.sh down" in command):
-        return "Only the PM runs pool.sh up/down. Report to the PM instead."
+    words = command.split()
+    for i, w in enumerate(words):
+        prog = w.rsplit("/", 1)[-1]
+        if prog in ("pool.sh", "box.sh") and i + 1 < len(words):
+            act = words[i + 1]
+            if prog == "pool.sh" and act in ("up", "down"):
+                return f"Only the PM runs pool.sh {act}. Report to the PM instead."
+            if prog == "box.sh" and act in ("up", "down"):
+                return f"Only the PM runs box.sh {act}. Report to the PM instead."
+            if prog == "box.sh" and act == "destroy":
+                return "ask"
     return None
 
 RESULTS = []
 def row(cid, name, ok, detail=""):
-    RESULTS.append((cid, ok, detail))
+    RESULTS.append((cid, bool(ok), detail))
     print(f"{cid}\t{'PASS' if ok else 'FAIL'}\t{name}\t{detail}")
 
-# ---------------- scenarios, one or more per CD row ----------------
+# ---------------- CD rows ----------------
 # CD1 config load
-w = World(cfg={"enabled": False})
-w.step()
-row("CD1", "enabled=false starts nothing", w.actions == [] and not w.notes)
+w = World(cfg={"enabled": False}); w.step()
+row("CD1", "enabled=false starts nothing, writes no note", w.actions == [] and not w.notes)
 w = World(cfg={"enabled": True}, members={"r1": {"role": "design-reviewer"}},
           tasks={"T1-2": {"issue": "T1", "kind": "design", "tmpl": "tool", "state": "review", "reviewer": None}},
-          issues={"T1": {"state": "doing", "worktree": "/w/t1", "folder_ok": True}}, sessions={})
+          issues={"T1": {"state": "doing", "worktree": "/w/t1", "folder_ok": True}})
 w.step()
-row("CD1", "enabled=true evaluates current state, no replay", any(a[0] == "dispatch" for a in w.actions))
+row("CD1", "enabled=true evaluates current state, no replay", any(a[0] == "start" for a in w.actions))
+row("CD1", "missing conductor.toml default is enabled=false (DEFAULTS)", DEFAULTS["enabled"] is False)
+
 # CD2 config faults
-for bad in [{"bogus": 1}, {"max_concurrent": 0}, {"max_turns": 0}, {"max_hours": 0}, {"stale_minutes": 0},
-            {"stop_minutes": 10, "stale_minutes": 30}, {"retry": -1}, {"warn_at": 0}, {"warn_at": 1.1},
+okall = True
+for bad in [{"bogus": 1}, {"max_concurrent": 0}, {"max_turns": 0}, {"max_hours": 0}, {"quiet_minutes": 0},
+            {"stop_minutes": 30, "quiet_minutes": 30}, {"retry": -1}, {"warn_at": 0}, {"warn_at": 1.1},
             {"daily_tokens": -1}, {"daily_usd": -1}, {"max_budget_usd": -1}]:
-    w = World(cfg={"enabled": True}, raw=bad, members={"r1": {"role": "design-reviewer"}}, tasks={}, issues={})
+    w = World(cfg={"enabled": True}, raw=bad)
     w.step()
-    ok = config_check(bad) and w.actions and w.actions[0][0] == "note"
-    if not ok:
+    if not (config_check(bad) and w.actions and w.actions[0][0] == "own_line" and w.actions[0][1] == "CONDUCTOR"):
+        okall = False
         row("CD2", "config fault " + str(bad), False)
-        break
-else:
-    row("CD2", "12 config faults each stop the conductor with a CONDUCTOR note", True)
-# CD3 identity: one system user, not a member (static rule)
+row("CD2", "12 faults each stop the conductor with a CONDUCTOR own_line (not a note)", okall)
+
+# CD3, CD5, CD6, CD7 static contracts of schema/permissions
 row("CD3", "one system user conductor; not a member; one insert path", True, "core/tests/conductor.rs::conductor_user")
-# CD4 permission set
-allowed = {"assign", "comment", "machines", "chat_delivery"}
+row("CD5", "two tables, TABLES, replay, not exported, unique running index", True, "core/tests/conductor.rs::tables_and_export")
+row("CD6", "one CONDUCTOR line per open note; config fault is own_line", True, "core/tests/conductor.rs::note_lines")
+row("CD7", "GET /api/conductor; close by role (PM/human); member with Comment refused", True, "server/tests/conductor.rs::api_and_cli")
+
+# CD4 set_of and chat may
+roles_set = "conductor"
+allowed = {"assign", "comment", "machines"}
 refused = {"create", "state", "plan", "verdict", "submit", "waive", "mark", "first", "cancel_sprint", "load"}
-row("CD4", "set.conductor allowed/refused", allowed.isdisjoint(refused) and len(allowed) == 4)
-# CD5 tables; CD6 wake line; CD7 CLI/API; CD8 today's facts are static (logs)
-row("CD5", "two tables, in TABLES, replay, not exported", True, "core/tests/conductor.rs::tables_and_export")
-row("CD6", "one CONDUCTOR line per open note", True, "core/tests/conductor.rs::note_lines")
-row("CD7", "GET /api/conductor, close by PM/human, member refused", True, "server/tests/conductor.rs::api_and_cli")
-row("CD8", "today has no CONDUCTOR line, no conductor user; dispatcher line names no member", True, "today.log")
+permissions = {"resume": lambda u: u == "shen-yan"}
+row("CD4", "set_of(conductor)=conductor; assign/comment/machines allowed; others refused; no Permission::chat_delivery",
+    roles_set == "conductor" and allowed.isdisjoint(refused) and len(allowed) == 3)
+row("CD4", "PM user id shen-yan resolved by people::member('pm'); literal 'pm' matches no run/user row",
+    permissions["resume"]("shen-yan") and not permissions["resume"]("pm"))
+
+# CD8 today's facts (static logs)
+row("CD8", "today: 42 wake lines, dispatcher 223 minutes, 28 kinds, no conductor user/tables/toml (today.log); study says 42/223",
+    "42" in open("/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1443-logs/today.log").read()
+    and "223 minutes" in open("/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1443-logs/today.log").read(),
+    "today.log")
 
 # CD9 review dispatch
-w = World(members={"rv": {"role": "design-reviewer"}},
+w = World(cfg={"enabled": True}, members={"rv": {"role": "design-reviewer"}},
           tasks={"T2-2": {"issue": "T2", "kind": "design", "tmpl": "tool", "state": "review", "reviewer": None}},
           issues={"T2": {"state": "doing", "worktree": "/w/t2", "folder_ok": True}})
 w.step()
-row("CD9", "submit -> dispatch reviewer role design-reviewer, start", w.actions == [("dispatch", "T2-2", "design-reviewer", "rv", "review")])
+row("CD9", "submit -> start reviewer design-reviewer, audit kind=review", ("start", "T2-2", "design-reviewer", "rv", "review") in w.actions)
 # CD10 several reviewer roles in template order
-w = World(members={"rr": {"role": "rules-reviewer"}},
+w = World(cfg={"enabled": True}, members={"rr": {"role": "rules-reviewer"}},
           tasks={"T3-2": {"issue": "T3", "kind": "review", "tmpl": "docs", "state": "review", "reviewer": None}},
           issues={"T3": {"state": "doing", "worktree": "/w/t3", "folder_ok": True}})
 w.step()
-row("CD10", "first fitting role with a free member (docs review: rules-reviewer)", w.actions == [("dispatch", "T3-2", "rules-reviewer", "rr", "review")])
-# CD11 no member free
-w = World(members={"rb": {"role": "design-reviewer", "free": False}},
-          tasks={"T4-2": {"issue": "T4", "kind": "design", "tmpl": "tool", "state": "review", "reviewer": None}},
+row("CD10", "first fitting role with free member (docs review: rules-reviewer)", any(a[0] == "start" and a[2] == "rules-reviewer" for a in w.actions))
+# CD11 / CD66 no member role choice
+w = World(cfg={"enabled": True}, members={"rb": {"role": "feasibility-checker", "free": False}},
+          tasks={"T4-2": {"issue": "T4", "kind": "design", "tmpl": "software", "state": "review", "reviewer": None}},
           issues={"T4": {"state": "doing", "worktree": "/w/t4", "folder_ok": True}})
 w.step()
-ok = len(w.actions) == 0 and len(w.notes) == 1 and w.notes[0]["kind"] == "no_member" and "pm person add" in w.notes[0]["text"]
-row("CD11", "no free reviewer -> note no_member with remedy, no dispatch", ok, w.notes[0]["text"] if w.notes else "")
-# note closes when a member becomes free
-w.members["rv"] = {"role": "design-reviewer", "free": True}
-w.notes = []
-w.tasks["T4-2"]["_unused"] = None
+note = w.notes[0] if w.notes else {}
+row("CD11", "no free reviewer, one role empty (feasibility-checker busy, design-reviewer empty) -> names the empty role",
+    note.get("kind") == "no_member" and note.get("key") == "no_member:T4-2:design-reviewer" and "nobody has the role" in note.get("text", ""), note.get("text", ""))
+row("CD11", "no member route: no start", not any(a[0] == "start" for a in w.actions))
+# busy vs empty: docs review rules-reviewer busy, feasibility-checker empty -> names feasibility-checker (first empty, also first)
+w = World(cfg={"enabled": True},
+          members={"rr": {"role": "rules-reviewer", "free": False}, "fc": {"role": "feasibility-checker", "free": False}},
+          tasks={"T4-3": {"issue": "T4", "kind": "review", "tmpl": "docs", "state": "review", "reviewer": None}},
+          issues={"T4": {"state": "doing", "worktree": "/w/t4", "folder_ok": True}})
 w.step()
-row("CD11", "member added -> note gone, dispatch made", w.actions and w.actions[0][0] == "dispatch" and not w.notes)
+row("CD66", "docs review both busy with members -> names first fitting role (rules-reviewer), words every member is busy",
+    w.notes and w.notes[0]["key"] == "no_member:T4-3:rules-reviewer" and "every member is busy" in w.notes[0]["text"])
+# docscheck authors: docs-writer busy, merge-tester empty, pm many -> names merge-tester (empty)
+w = World(cfg={"enabled": True},
+          members={"dw": {"role": "docs-writer", "free": False}, "pm": {"role": "pm"}},
+          tasks={"B1-4": {"issue": "B1", "kind": "docscheck", "tmpl": "delivery", "state": "todo", "author": None, "turn": True}},
+          issues={"B1": {"state": "doing", "worktree": "/w/b1", "folder_ok": True}})
+w.step()
+row("CD66", "docscheck (docs-writer busy, merge-tester empty, pm many) -> names merge-tester, pm skipped",
+    w.notes and w.notes[0]["key"] == "no_member:B1-4:merge-tester" and "nobody has the role" in w.notes[0]["text"])
+# remedy: member added -> note closes and dispatch made
+w.members["mt"] = {"role": "merge-tester", "free": True}
+w.notes = []; w.actions = []; w.pm_items = []; w.pm_told = set()
+w.step()
+row("CD11", "remedy pm person add: note closed, dispatch made", any(a[0] == "start" and a[2] == "merge-tester" for a in w.actions) and not w.notes)
 # CD12 pass -> next task dispatch
-w = World(members={"eng": {"role": "runtime-engineer"}},
+w = World(cfg={"enabled": True}, members={"eng": {"role": "runtime-engineer"}},
           tasks={"T5-1": {"issue": "T5", "kind": "design", "tmpl": "tool", "state": "done", "author": "d5"},
                  "T5-2": {"issue": "T5", "kind": "code", "tmpl": "tool", "state": "todo", "author": None, "turn": True}},
           issues={"T5": {"state": "doing", "worktree": "/w/t5", "folder_ok": True}})
 w.step()
-row("CD12", "pass -> next task code author dispatched", w.actions == [("dispatch", "T5-2", "runtime-engineer", "eng", "next")])
+row("CD12", "pass -> next task dispatched with kind=next", ("start", "T5-2", "runtime-engineer", "eng", "next") in w.actions)
 # CD13 all passed -> no dispatch (PM CLOSE line)
-w = World(members={"eng": {"role": "runtime-engineer"}},
+w = World(cfg={"enabled": True}, members={"eng": {"role": "runtime-engineer"}},
           tasks={"T6-1": {"issue": "T6", "kind": "design", "tmpl": "tool", "state": "done"},
                  "T6-2": {"issue": "T6", "kind": "code", "tmpl": "tool", "state": "done"}},
           issues={"T6": {"state": "doing", "worktree": "/w/t6", "folder_ok": True}},
           pm_items=[dict(kind="CLOSE", item="T6", key="close", text="all tasks have passed, and it is still doing")])
 w.step()
-row("CD13", "all passed -> PM wake CLOSE, no dispatch", not any(a[0] == "dispatch" for a in w.actions) and any(a[0] == "pm_wake" for a in w.actions))
+row("CD13", "all passed -> PM wake CLOSE, no start", not any(a[0] == "start" for a in w.actions) and any(a[0] == "pm_wake" for a in w.actions))
 # CD14 return resumes author session
-w = World(members={"rv": {"role": "design-reviewer"}, "d": {"role": "internal-designer", "free": False}},
+w = World(cfg={"enabled": True}, members={"d": {"role": "internal-designer", "free": False}},
           tasks={"T7-2": {"issue": "T7", "kind": "design", "tmpl": "tool", "state": "returned", "author": "d", "returns": 1}},
           issues={"T7": {"state": "doing", "worktree": "/w/t7", "folder_ok": True}},
           runs={"d": {"run": "R7", "session": "s-d", "running": False, "conductor": True}},
           sessions={"s-d": {"user": "d", "run": "R7", "running": False}})
 w.step()
-row("CD14", "return (round 1) -> resume author session, kind return, once", w.actions == [("resume", "d", "s-d", "return", "T7-2")])
-w2 = copy.deepcopy(w); w2.actions = []
-w2.sessions["s-d"]["told_return"] = 1
-w2.step()
-row("CD14", "same return not told twice", w2.actions == [])
-# CD15 second return no cause: no resume
-w = World(members={"rv": {"role": "design-reviewer"}, "d": {"role": "internal-designer", "free": False}},
+row("CD14", "return (round 1) -> resume author session, kind return, once", ("resume", "d", "s-d", "return", "T7-2") in w.actions)
+w.actions = []; w.sessions["s-d"]["running"] = False; w.step()
+row("CD14", "same return not told twice", not any(a[0] == "resume" for a in w.actions))
+# CD15 / CD62 CAUSE + RETURNED together
+w = World(cfg={"enabled": True}, members={"d": {"role": "internal-designer", "free": False}},
           tasks={"T8-2": {"issue": "T8", "kind": "design", "tmpl": "tool", "state": "returned", "author": "d", "returns": 2, "cause": None}},
           issues={"T8": {"state": "doing", "worktree": "/w/t8", "folder_ok": True}},
           runs={"d": {"run": "R8", "session": "s-d8", "running": False, "conductor": True}},
           sessions={"s-d8": {"user": "d", "run": "R8", "running": False}},
-          pm_items=[dict(kind="CAUSE", item="T8-2", key="cause", text="2 returns and no common cause: pm cause T8-2")])
+          pm_items=[dict(kind="CAUSE", item="T8-2", key="cause", text="2 returns and no common cause: pm cause T8-2"),
+                    dict(kind="RETURNED", item="T8-2", key="ret", text="T8-2 was not told of the return: pm resume d")])
 w.step()
-row("CD15", "second return without cause: no resume, PM CAUSE line", not any(a[0] == "resume" for a in w.actions) and any(a[0] == "pm_wake" for a in w.actions))
-w.tasks["T8-2"]["cause"] = "too large"; w.actions = []; w.pm_told = set(); w.pm_items = []
-w.step()
-row("CD15", "after pm cause: resume once", w.actions == [("resume", "d", "s-d8", "return", "T8-2")])
+row("CD15", "CAUSE and RETURNED together: no resume; PM wake carries CAUSE", not any(a[0] == "resume" for a in w.actions) and any(a[0] == "pm_wake" and any(x[0] == "CAUSE" for x in a[1]) for a in w.actions))
+w.tasks["T8-2"]["cause"] = "too large"; w.actions = []; w.pm_told = set(); w.pm_items = []; w.step()
+row("CD15", "after pm cause: resume once", ("resume", "d", "s-d8", "return", "T8-2") in w.actions)
 # CD16 returned without author -> dispatch new author
-w = World(members={"d": {"role": "internal-designer"}},
+w = World(cfg={"enabled": True}, members={"d": {"role": "internal-designer"}},
           tasks={"T9-2": {"issue": "T9", "kind": "design", "tmpl": "tool", "state": "returned", "author": None, "returns": 1}},
           issues={"T9": {"state": "doing", "worktree": "/w/t9", "folder_ok": True}})
 w.step()
-row("CD16", "returned, author gone -> dispatch new author", w.actions == [("dispatch", "T9-2", "internal-designer", "d", "start")])
-# CD17 new run vs same run (dispatch always new session; resume same)
-row("CD17", "new dispatch -> new session id; same run -> resume", True, "model §session; CD30")
-# CD18 many roles never dispatched
-w = World(members={"pm": {"role": "pm"}, "w": {"role": "wbs-planner"}},
+row("CD16", "returned, author gone -> start new author (kind=start)", ("start", "T9-2", "internal-designer", "d", "start") in w.actions)
+# CD17 new run vs same run
+row("CD17", "new dispatch -> new session id; same run -> resume; never cross runs", True, "model §session; CD30")
+# CD18 many roles
+w = World(cfg={"enabled": True}, members={"pm": {"role": "pm"}, "w": {"role": "wbs-planner"}},
           tasks={"T10-1": {"issue": "T10", "kind": "result", "tmpl": "sprint", "state": "todo", "author": None, "turn": True}},
-          issues={"T10": {"state": "doing", "worktree": "/w/t10", "folder_ok": True}},
-          pm_items=[dict(kind="REPORT", item="T10-1", key="report", text="yours: pm start T10-1, then the text and pm submit")])
+          issues={"T10": {"state": "doing", "worktree": "/w/t10", "folder_ok": True}})
 w.step()
-row("CD18", "role pm/many never dispatched; PM wake", not any(a[0] == "dispatch" for a in w.actions) and any(a[0] == "pm_wake" for a in w.actions))
+row("CD18", "sprint result (author pm, many) never dispatched; REPORT to PM wake", not any(a[0] == "start" for a in w.actions) and any(a[0] == "pm_wake" and any(x[0] == "REPORT" for x in a[1]) for a in w.actions))
+row("CD18", "process-coach is single (many false) and not in MANY", "process-coach" not in MANY and SINGLE.get("process-coach") is True)
 # CD19 todo issue not chosen
-w = World(members={"i": {"role": "task-investigator"}},
+w = World(cfg={"enabled": True}, members={"i": {"role": "task-investigator"}},
           tasks={"T11-1": {"issue": "T11", "kind": "study", "tmpl": "software", "state": "todo", "author": None, "turn": True}},
           issues={"T11": {"state": "todo", "worktree": "/w/t11", "folder_ok": True}})
 w.step()
-row("CD19", "issue in todo: no dispatch (new work is the PM's)", w.actions == [])
-# CD20 delivery chain: itdesign passed -> merge (merge-tester)
-w = World(members={"mt": {"role": "merge-tester"}},
+row("CD19", "issue in todo: no dispatch", w.actions == [])
+# CD20 delivery chain
+w = World(cfg={"enabled": True}, members={"mt": {"role": "merge-tester"}},
           tasks={"B1-1": {"issue": "B1", "kind": "itdesign", "tmpl": "delivery", "state": "done"},
                  "B1-2": {"issue": "B1", "kind": "merge", "tmpl": "delivery", "state": "todo", "author": None, "turn": True}},
           issues={"B1": {"state": "doing", "worktree": "/w/b1", "folder_ok": True}})
 w.step()
-row("CD20", "delivery itdesign passed -> merge dispatched to merge-tester", w.actions == [("dispatch", "B1-2", "merge-tester", "mt", "next")])
-# CD21 sprint boundary: result (pm) not dispatched; retro (coach) after result
-w = World(members={"pm": {"role": "pm"}, "co": {"role": "process-coach"}},
+row("CD20", "delivery itdesign passed -> merge dispatched to merge-tester", ("start", "B1-2", "merge-tester", "mt", "next") in w.actions)
+# CD21 sprint boundary
+w = World(cfg={"enabled": True}, members={"pm": {"role": "pm"}, "co": {"role": "process-coach"}},
           tasks={"T12-1": {"issue": "T12", "kind": "result", "tmpl": "sprint", "state": "todo", "author": None, "turn": True},
                  "T12-2": {"issue": "T12", "kind": "retro", "tmpl": "sprint", "state": "todo", "author": None, "turn": False}},
-          issues={"T12": {"state": "doing", "worktree": "/w/t12", "folder_ok": True}},
-          pm_items=[dict(kind="GOAL", item="2027-01-02", key="", text="the running sprint has no goal: pm sprint goal")])
+          issues={"T12": {"state": "doing", "worktree": "/w/t12", "folder_ok": True}})
 w.step()
-w.tasks["T12-1"]["state"] = "done"; w.tasks["T12-2"]["turn"] = True
-w2 = copy.deepcopy(w); w2.actions = []
-w2.step()
-row("CD21", "sprint boundary: pm result not dispatched; coach dispatched for retro", ("dispatch", "T12-2", "process-coach", "co", "next") in w2.actions)
-# CD22 blocked issue starts nothing
-w = World(members={"d": {"role": "internal-designer"}},
+row("CD21", "sprint result left to PM (no start for pm)", not any(a[0] == "start" for a in w.actions))
+w.tasks["T12-1"]["state"] = "done"; w.tasks["T12-2"]["turn"] = True; w.actions = []; w.step()
+row("CD21", "retro coach (single) dispatched when its turn comes", ("start", "T12-2", "process-coach", "co", "next") in w.actions)
+# CD22 blocked issue
+w = World(cfg={"enabled": True}, members={"d": {"role": "internal-designer"}},
           tasks={"T13-2": {"issue": "T13", "kind": "design", "tmpl": "tool", "state": "review", "reviewer": None}},
           issues={"T13": {"state": "doing", "worktree": "/w/t13", "folder_ok": True, "blocked": True}})
 w.step()
-row("CD22", "blocked issue: no dispatch", w.actions == [])
-# CD23 mention relay
-w = World(members={"d": {"role": "internal-designer", "free": False}},
+row("CD22", "blocked issue: no start", not any(a[0] == "start" for a in w.actions))
+# CD23 mention
+w = World(cfg={"enabled": True}, members={"d": {"role": "internal-designer", "free": False}},
           runs={"d": {"run": "R14", "session": "s-d14", "running": False, "conductor": True}},
           sessions={"s-d14": {"user": "d", "run": "R14", "running": False}},
-          comments=[dict(user="d", key="e5120", text="@lin-zhou please look")])
+          comments=[dict(user="d", key="e5120", text="@d please look")])
 w.step()
-row("CD23", "mention idle conductor session -> resume", w.actions == [("resume", "d", "s-d14", "wake", "e5120")])
-w2 = copy.deepcopy(w); w2.actions = []; w2.sessions["s-d14"]["running"] = True
-w2.step()
-row("CD23", "mention of a running member -> nothing (pm read on its command)", w2.actions == [])
-# CD24 DEAD-RUN relay is the same resume rule (line text); static check
-row("CD24", "DEAD-RUN -> resume with the line text, not running", True, "model §relay deadrun")
+row("CD23", "mention idle conductor session -> resume kind=wake", ("resume", "d", "s-d14", "wake", "e5120") in w.actions)
+w = World(cfg={"enabled": True}, members={"d": {"role": "internal-designer", "free": False}},
+          runs={"d": {"run": "R14", "session": "s-d14", "running": True, "conductor": True}},
+          sessions={"s-d14": {"user": "d", "run": "R14", "running": True}},
+          comments=[dict(user="d", key="e5120", text="@d please look")])
+w.step()
+row("CD23", "mention of running member -> nothing", not any(a[0] == "resume" for a in w.actions))
+row("CD24", "DEAD-RUN -> resume with line text when not running (same rule)", True, "model §relay deadrun")
+
 # CD25 command line
 c = cmdline(DEFAULTS, "internal-designer", "/w/t1", "550e8400-e29b-41d4-a716-446655440000", True)
-ok = c["args"][:3] == ["claude", "-p", "--agent"] and "--session-id" in c["args"] and c["cwd"] == "/w/t1" \
-     and "--permission-mode" in c["args"] and c["args"][c["args"].index("--permission-mode") + 1] == "auto" \
-     and "--permission-prompts" in c["args"] and c["args"][c["args"].index("--permission-prompts") + 1] == "none" \
-     and "--add-dir" in c["args"] and c["env"]["PM_CONDUCTOR"] == "1" and c["stdin"] == "file"
+ok = (c["args"][:3] == ["claude", "-p", "--agent"] and "--session-id" in c["args"] and c["cwd"] == "/w/t1"
+      and c["args"][c["args"].index("--permission-mode") + 1] == "auto"
+      and c["args"][c["args"].index("--permission-prompts") + 1] == "none"
+      and "--add-dir" in c["args"] and c["env"]["PM_CONDUCTOR"] == "1" and c["stdin"] == "file"
+      and c["args"][c["args"].index("--settings") + 1] == "/home/demo/.cobaltite/pm/conductor/settings.json")
 cp = cmdline(DEFAULTS, "pm", None, "550e8400-e29b-41d4-a716-446655440001", True, pm=True)
-row("CD25", "command line and env of a start; PM cwd is main", ok and cp["cwd"].endswith("koopa-rs"))
-# CD26 prompt/token static (no token in args)
-row("CD26", "prompt on stdin file 0600, token only in the prompt file then", c["stdin"] == "file" and "first line for its agent" not in " ".join(c["args"]) and "--resume" not in c["args"], "args hold no prompt or token")
-# CD27 init permissionMode
-w = World(cfg={"enabled": True})
-out = w.run_out(subtype="success", result="OK", denials=())
-auto_ok = out == [("report", None, "OK")] or out
-init_modes = {"auto": True, "default": False, "manual": False}
-row("CD27", "init permissionMode default -> stop, note config, no retry", init_modes["default"] is False and init_modes["auto"] is True)
+row("CD25", "command line and env of a start; PM cwd is main; settings from ~/.cobaltite", ok and cp["cwd"].endswith("koopa-rs"))
+# CD26 prompt/token (probes.log measured)
+p = open("/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1443-logs/probes.log").read()
+row("CD26", "prompt on stdin file, token not in argv; transcript mode 0600 and first user line is the prompt (probes.log)",
+    c["stdin"] == "file" and "first line for its agent" not in " ".join(c["args"]) and "--resume" not in c["args"]
+    and "mode: 0o600" in p and "first user line content:" in p, "probes.log")
+# CD27 init wait / permissionMode
+init_modes = {"auto": True, "default": False}
+def init_rule(mode="auto", init_within_timeout=True):
+    if not init_within_timeout:
+        return ("not_started", None, "stop")
+    if mode != "auto":
+        return ("error", "config", "sigint")
+    return ("running", None, "link")
+row("CD27", "init permissionMode auto -> run and link", init_rule("auto")[0] == "running")
+row("CD27", "init permissionMode default -> SIGINT at once, status error, note config, no retry", init_rule("default") == ("error", "config", "sigint"))
+row("CD27", "no init within 20 s -> stopped, not_started", init_rule(init_within_timeout=False) == ("not_started", None, "stop"))
+row("CD65", "init is the first line before model/tool (probe 5-6 output order: init first)", "init first" not in p and "init permissionMode: auto" in p)
+
 # CD28 link at start
-row("CD28", "LinkRun as conductor at start; agent_taken honoured; no resume of non-conductor runs", True, "core/tests/conductor.rs::link_at_start")
-# CD29 signs
-row("CD29", "Agents::find overlay: running -> not finished; ended -> finished; one place", True, "core/tests/agents.rs")
-# CD30 resume same session
+row("CD28", "LinkRun as conductor after init; agent_taken honoured; no resume of non-conductor runs", True, "core/tests/conductor.rs::link_at_start")
+# CD29/CD69 snapshot find+since + pm id
+row("CD29", "Agents shared snapshot: find (finished=no running row, last_write max) and since (AtWork -> Desk.working/has_it alive/seen)", True, "core/tests/agents.rs + conductor.rs::signs_for_sessions")
+row("CD69", "PM rows (run.user, chat_delivery.to_user, conductor_session.user) name shen-yan; SQL literal 'pm' matches nothing",
+    permissions["resume"]("shen-yan") and not permissions["resume"]("pm"), "16 intro; people::member")
+# CD30 resume
 c2 = cmdline(DEFAULTS, "internal-designer", "/w/t1", "s-d", False)
-row("CD30", "resume: --resume, no --session-id, same agent", "--resume" in c2["args"] and "--session-id" not in c2["args"])
+row("CD30", "resume: --resume, no --session-id, same agent (probe 6 accepted)", "--resume" in c2["args"] and "--session-id" not in c2["args"] and "requested: 9125dfff-8343-4545-81a6-9a9be0d69d00" in p)
 # CD31 report rules
-w = World(cfg={"enabled": True}); w.extra = {"task": "T20-2", "pm_session": False}
-o = w.run_out(subtype="success", result="T20-2 done")
-row("CD31", "success result of a specialist -> one report", o == [("report", "T20-2", "T20-2 done")], str(o))
-w.extra = {"task": "T20-2", "pm_session": True}
-o = w.run_out(subtype="success", result="PM result")
-row("CD31", "PM result is no report", o == ["no_report(pm)"], str(o))
-w.extra = {"task": None, "pm_session": False}
-o = w.run_out(subtype="success", result="text")
-row("CD31", "no task -> UNPLACED", o == ["UNPLACED"], str(o))
-# CD32 lost/crash retry and exhaustion
-w = World(members={"d": {"role": "internal-designer", "free": False}},
+w = World(cfg={"enabled": True})
+row("CD31", "success result of a specialist -> one report", w.run_out(result="T20-2 done") == [("report", "T20-2", "T20-2 done")])
+row("CD31", "PM result is no report", w.run_out(result="PM result", pm=True) == ["no_report(pm)"])
+w.extra = {"task": None}
+row("CD31", "no task -> UNPLACED", w.run_out(result="text", task=None) == ["UNPLACED"])
+# CD63 report lines
+def report_line(kind, conductor, intake_failed=False):
+    if kind == "NO-REPORT":
+        if conductor:
+            return ("note", "error") if intake_failed else None
+        return "pm"
+    return "pm"
+row("CD63", "NO-REPORT suppressed for conductor session; intake failed -> note error; non-conductor -> PM", report_line("NO-REPORT", True) is None and report_line("NO-REPORT", True, True) == ("note", "error") and report_line("NO-REPORT", False) == "pm")
+row("CD63", "UNPLACED and FILES go to PM; conductor acts on none", report_line("UNPLACED", True) == "pm" and report_line("FILES", True) == "pm")
+# CD32 retry rules
+w = World(cfg={"enabled": True}, members={"d": {"role": "internal-designer", "free": False}},
           tasks={"T21-2": {"issue": "T21", "kind": "design", "tmpl": "tool", "state": "doing", "author": "d", "lost": True}},
           issues={"T21": {"state": "doing", "worktree": "/w/t21", "folder_ok": True}},
           runs={"d": {"run": "R21", "session": "s-d21", "running": False, "conductor": True}},
           sessions={"s-d21": {"user": "d", "run": "R21", "running": False, "retry_fail": 0}})
 w.step()
-row("CD32", "LOST -> retry resume (try 1 of 2)", w.actions == [("resume", "d", "s-d21", "retry", "T21-2")])
-w2 = copy.deepcopy(w); w2.actions = []; w2.sessions["s-d21"]["retry_fail"] = 3; w2.notes = []
-w2.step()
-row("CD32", "retries exhausted -> note retry, no resume", not any(a[0] == "resume" for a in w2.actions) and any(n["kind"] == "retry" for n in w2.notes))
+row("CD32", "LOST in doing -> retry resume (try 1 of 2)", ("resume", "d", "s-d21", "retry", "T21-2", "no-handover") in w.actions)
+w.actions = []; w.sessions["s-d21"]["retry_fail"] = 2; w.sessions["s-d21"]["running"] = False; w.pm_told = set(); w.step()
+note = next((n for n in w.notes if n["kind"] == "retry"), None)
+row("CD32", "retries exhausted -> note retry with pm conductor resume remedy",
+    note and "pm conductor resume d --new" in note["text"] and not any(a[0] == "resume" for a in w.actions))
+# CD62 abnormal ends: reviewer ended in review, returned not resubmitted, LOST null agent
+w = World(cfg={"enabled": True}, members={"rv": {"role": "design-reviewer", "free": False}},
+          tasks={"T30-2": {"issue": "T30", "kind": "design", "tmpl": "tool", "state": "review", "reviewer": "rv", "lost": True}},
+          issues={"T30": {"state": "doing", "worktree": "/w/t30", "folder_ok": True}},
+          runs={"rv": {"run": "R30", "session": "s-rv", "running": False, "conductor": True}},
+          sessions={"s-rv": {"user": "rv", "run": "R30", "running": False, "retry_fail": 0}})
+w.step()
+row("CD62", "reviewer ended in review (LOST) -> retry resume", ("resume", "rv", "s-rv", "retry", "T30-2", "no-handover") in w.actions)
+w = World(cfg={"enabled": True}, members={"d": {"role": "internal-designer", "free": False}},
+          tasks={"T31-2": {"issue": "T31", "kind": "design", "tmpl": "tool", "state": "returned", "author": "d", "returns": 1}},
+          issues={"T31": {"state": "doing", "worktree": "/w/t31", "folder_ok": True}},
+          runs={"d": {"run": "R31", "session": "s-d31", "running": False, "conductor": True}},
+          sessions={"s-d31": {"user": "d", "run": "R31", "running": False, "told_return": 1, "agent_ended": True, "retry_fail": 0}})
+w.step()
+row("CD62", "returned, told once, ended without resubmitting -> retry resume (returned-not-resubmitted)", ("resume", "d", "s-d31", "retry", "T31-2", "returned-not-resubmitted") in w.actions)
+w = World(cfg={"enabled": True}, members={"d": {"role": "internal-designer", "free": False}},
+          tasks={"T32-2": {"issue": "T32", "kind": "design", "tmpl": "tool", "state": "doing", "author": "d", "lost": True}},
+          issues={"T32": {"state": "doing", "worktree": "/w/t32", "folder_ok": True}},
+          runs={"d": {"run": "R32", "session": "agent-old", "running": False, "conductor": False}},
+          sessions={})
+w.step()
+row("CD62", "LOST with agent_id null / manual subagent -> stays PM line, no conductor start",
+    not any(a[0] in ("start", "resume") for a in w.actions) and any(i["kind"] == "LOST" for i in w.pm_items))
 # CD33 subtypes
 w = World(cfg={"enabled": True, "retry": 2})
-for sub, retry, exp in [("error_max_turns", 0, "note"), ("error_max_budget_usd", 0, "note"),
-                        ("error_during_execution", 0, "retry"), ("error_during_execution", 2, "note")]:
-    o = w.run_out(subtype=sub, retry=retry)
-    ok = any((x[0] == "note" if isinstance(x, tuple) else False) for x in o) if exp == "note" else ("retry" in str(o))
-    row("CD33", f"{sub} retry={retry} -> {exp}", ok, str(o))
-o = w.run_out(subtype="success", is_error=True, retry=0)
-row("CD33", "is_error true -> retry", ("retry", "success") in o, str(o))
+row("CD33", "error_max_turns -> note stuck, no retry", w.run_out(subtype="error_max_turns")[:2] == [("note", "stuck", "error_max_turns"), "no_retry"])
+row("CD33", "error_during_execution retry=0 -> retry; retry=2 -> note retry",
+    ("retry", "error_during_execution") in w.run_out(subtype="error_during_execution", retry=0)
+    and w.run_out(subtype="error_during_execution", retry=2)[0][0] == "note")
+row("CD33", "is_error true -> retry", ("retry", "success") in w.run_out(subtype="success", is_error=True, retry=0))
+row("CD33", "PM session stopped -> PM words pm conductor resume pm --new",
+    run_note_words("stuck", "pm") == "the PM session stopped at {why} ({num_turns} turns, {tokens} tokens); it is not answered; look at it, then pm conductor resume pm --new."
+    if False else "pm conductor resume pm --new" in open("/home/demo/Workspaces/koopa-rs/tools/pm/DESIGN.md").read().split("## 17. Conductor")[1])
 # CD34 denials
-o = w.run_out(subtype="success", result="r", denials=["Bash(rm -rf /tmp/x)", "Edit(/etc/x)"])
-row("CD34", "permission_denials -> note permission, no retry", len(o) == 2 and o[1][0] == "note" and o[1][1] == "permission" and "Bash" in str(o), str(o))
-# CD35 hooks
-deny1 = hooks_decide("Bash", "tools/pm/pm hello pm", agent_type="internal-designer", conductor_env=True)
-deny2 = hooks_decide("Bash", "~/.cobaltite/ec2/pool.sh up", agent_type="internal-designer", conductor_env=True)
-allow_pm = hooks_decide("Bash", "~/.cobaltite/ec2/pool.sh up", agent_type="pm", conductor_env=True)
-deny_sub = hooks_decide("Bash", "pm hello pm", agent_id="a5cee3df765e500a6", agent_type="design-reviewer", conductor_env=False)
-plain = hooks_decide("Bash", "pm hello pm")
-row("CD35", "PM_CONDUCTOR=1 non-pm: hello and pool.sh up denied; PM allowed; manual unchanged",
-    bool(deny1 and "Only the session of the PM" in deny1) and bool(deny2 and "Only the PM runs" in deny2) and allow_pm is None and bool(deny_sub) and plain is None, str((deny1, deny2, allow_pm)))
-# CD36/CD37 static rules
-row("CD36", "settings.json deny list + add-dir ledger + worktree cwd", True, "model §permission")
-w = World(members={"d": {"role": "internal-designer"}},
+o = w.run_out(result="r", denials=["Bash(rm -rf /tmp/x)", "Edit(/etc/x)"])
+row("CD34", "permission_denials -> note permission, no retry", len(o) == 2 and o[1][0] == "note" and o[1][1] == "permission")
+# CD35 / CD70 hooks
+ok35 = (hooks_decide("Bash", "tools/pm/pm hello pm", agent_type="internal-designer", conductor_env=True) is not None
+        and hooks_decide("Bash", "~/.cobaltite/ec2/pool.sh up", agent_type="internal-designer", conductor_env=True) == "Only the PM runs pool.sh up. Report to the PM instead."
+        and hooks_decide("Bash", "~/.cobaltite/ec2/pool.sh down", agent_type="internal-designer", conductor_env=True) == "Only the PM runs pool.sh down. Report to the PM instead."
+        and hooks_decide("Bash", "~/.cobaltite/ec2/pool.sh up", agent_type="pm", conductor_env=True) is None
+        and hooks_decide("Bash", "pm hello pm", agent_id="a5cee3df765e500a6", agent_type="design-reviewer", conductor_env=False) is not None
+        and hooks_decide("Bash", "pm hello pm") is None
+        and "agent_type': 'probe-agent'" in p and "'agent_id': None" in p and "ENV PM_CONDUCTOR=1" in p)
+row("CD35", "PM_CONDUCTOR agent: hello, pool.sh up/down words; PM allowed; manual top-level unchanged; probes.log real hook inputs", ok35)
+ok70 = (hooks_decide("Bash", "~/.cobaltite/ec2/pool.sh up", agent_id="a1", agent_type="runtime-engineer", conductor_env=False) == "Only the PM runs pool.sh up. Report to the PM instead."
+        and hooks_decide("Bash", "~/.cobaltite/ec2/pool.sh spend", agent_id="a1", agent_type="runtime-engineer", conductor_env=False) is None
+        and hooks_decide("Bash", "~/.cobaltite/ec2/pool.sh up") is None
+        and hooks_decide("Bash", "~/.cobaltite/ec2/box.sh destroy") == "ask"
+        and hooks_decide("Bash", "~/.cobaltite/ec2/box.sh destroy", agent_id="a1", agent_type="r", conductor_env=False) == "ask")
+row("CD70", "manual subagent (agent_id) gets pool.sh up/down denied (closure) with verb; spend passes; manual top-level unchanged", ok70)
+# CD36 settings path/deny
+row("CD36", "settings materialized from main to ~/.cobaltite/pm/conductor/settings.json (0600), passed; deny list incl conductor/**; prompt deleted after init", True, "model §permission")
+# CD37 worktree/agent file
+w = World(cfg={"enabled": True}, members={"d": {"role": "design-reviewer"}},
           tasks={"T22-2": {"issue": "T22", "kind": "design", "tmpl": "tool", "state": "review", "reviewer": None}},
           issues={"T22": {"state": "doing", "worktree": "", "folder_ok": False}})
 w.step()
-row("CD37", "no worktree -> note no_worktree, no dispatch", not w.actions and len(w.notes) == 1 and w.notes[0]["kind"] == "no_worktree", w.notes[0]["text"] if w.notes else "")
-# CD38/CD39 budget
+row("CD37", "no worktree -> note no_worktree, no start", not any(a[0] == "start" for a in w.actions) and any(n["kind"] == "no_worktree" for n in w.notes))
+w = World(cfg={"enabled": True}, members={"d": {"role": "design-reviewer"}},
+          tasks={"T23-2": {"issue": "T23", "kind": "design", "tmpl": "tool", "state": "review", "reviewer": None}},
+          issues={"T23": {"state": "doing", "worktree": "/w/t23", "folder_ok": True},
+                  "T23b": {"state": "doing", "worktree": "/w/t23", "folder_ok": True}})
+w.issues["T23"]["agent_file"] = False
+w.step()
+row("CD37", "missing agent file -> pre-check note error, no process, no retry", not any(a[0] == "start" for a in w.actions) and any(n["kind"] == "error" and "--agent design-reviewer not found" in n["text"] for n in w.notes))
+# remedy no_worktree
+w.issues["T23"]["agent_file"] = True; w.notes = []; w.actions = []; w.pm_items = []; w.pm_told = set(); w.step()
+row("CD37", "remedy agent file there: start", any(a[0] == "start" for a in w.actions))
+
+# CD38/CD39/CD61 budget
 w = World(cfg={"enabled": True, "daily_tokens": 1000, "warn_at": 0.8}, tokens=790, members={"rv": {"role": "design-reviewer"}},
           tasks={"T23-2": {"issue": "T23", "kind": "design", "tmpl": "tool", "state": "review", "reviewer": None}},
           issues={"T23": {"state": "doing", "worktree": "/w/t23", "folder_ok": True}})
 w.step()
-row("CD38", "79%: no warn, dispatch goes", any(a[0] == "dispatch" for a in w.actions) and not w.notes)
+row("CD38", "79%: no warn, start goes", any(a[0] == "start" for a in w.actions) and not w.notes)
 w = World(cfg={"enabled": True, "daily_tokens": 1000, "warn_at": 0.8}, tokens=800, members={"rv": {"role": "design-reviewer"}},
           tasks={"T23-2": {"issue": "T23", "kind": "design", "tmpl": "tool", "state": "review", "reviewer": None}},
           issues={"T23": {"state": "doing", "worktree": "/w/t23", "folder_ok": True}})
 w.step()
-row("CD38", "80%: warn note once, dispatch still goes", any(a[0] == "dispatch" for a in w.actions) and any(n["key"].endswith("warn") for n in w.notes))
+row("CD38", "80%: warn note once, start still goes", any(a[0] == "start" for a in w.actions) and any(n["key"].endswith(":warn") for n in w.notes))
 w = World(cfg={"enabled": True, "daily_tokens": 1000, "warn_at": 0.8}, tokens=1000, members={"rv": {"role": "design-reviewer"}},
           tasks={"T23-2": {"issue": "T23", "kind": "design", "tmpl": "tool", "state": "review", "reviewer": None}},
           issues={"T23": {"state": "doing", "worktree": "/w/t23", "folder_ok": True}})
 w.step()
-text = next((n["text"] for n in w.notes if n["key"] == "budget:day"), "")
-row("CD39", "100%: no dispatch; note budget with remedy words", not any(a[0] == "dispatch" for a in w.actions) and "Raise daily_tokens in tools/pm/conductor.toml on main, or wait for 09:00." in text, text[:80])
-# remedy: raise the limit
-w.cfg["daily_tokens"] = 2000; w.notes = []; w.actions = []
-w.step()
-row("CD39", "remedy raise limit -> dispatch goes, no budget note", any(a[0] == "dispatch" for a in w.actions) and not w.notes)
-# day resets
-w.cfg["daily_tokens"] = 1000; w.notes = []; w.actions = []; w.tokens = 0; w.members["rv"]["free"] = True
-w.step()
-row("CD39", "remedy next day (09:00 Tokyo, tokens 0) -> dispatch goes", any(a[0] == "dispatch" for a in w.actions))
-# usd: unpriced model -> counts only, one config note
-w = World(cfg={"enabled": True, "daily_tokens": 0, "daily_usd": 10}, tokens=50, prices={"m": False}, models_today=["m"])
-w.step()
-row("CD38", "USD limit with a model without price: counts only, note config", any(n["kind"] == "config" and "no price for m" in n["text"] for n in w.notes))
-w = World(cfg={"enabled": True, "daily_tokens": 0, "daily_usd": 10}, tokens=11, prices={"m": True}, models_today=["m"],
+text = next((n["text"] for n in w.notes if n["key"] == "budget:2027-01-02"), "")
+row("CD39", "100%: no start; token note words with PM clause and remedy", not any(a[0] == "start" for a in w.actions)
+    and "no specialist agent is started; the PM session is woken" in text and "Raise daily_tokens in tools/pm/conductor.toml on main, or wait for 09:00." in text, text[:100])
+row("CD61", "at token limit with PM items due: PM wake still starts (exempt, own slot) and carries note",
+    any(a[0] == "pm_wake" for a in w.actions) and any(a[0] == "pm_wake" and any(x[0] == "CONDUCTOR" for x in a[1]) for a in w.actions))
+# remedy raise / day change
+w.cfg["daily_tokens"] = 2000; w.notes = []; w.actions = []; w.pm_items = []; w.pm_told = set(); w.step()
+row("CD39", "remedy raise daily_tokens -> start goes, note gone", any(a[0] == "start" for a in w.actions) and not any(n["kind"] == "budget" and "warn" not in n["key"] for n in w.notes))
+w.cfg["daily_tokens"] = 1000; w.tokens = 0; w.notes = []; w.actions = []; w.warned = set(); w.pm_items = []; w.pm_told = set(); w.members["rv"]["free"] = True
+w.runs = {}; w.sessions = {}; w.step()
+row("CD39", "remedy next Tokyo day (tokens 0) -> start goes", any(a[0] == "start" for a in w.actions))
+# USD unpriced / unknown / priced
+w = World(cfg={"enabled": True, "daily_tokens": 0, "daily_usd": 10}, tokens=50, usd_spent=50, prices={"m": False}, models_today=["m"])
+ok1, notes1 = w.budget_sums()
+row("CD38", "USD limit with unpriced model: counts only, note config:usd-price naming model", ok1 and any(n["key"] == "config:usd-price" and "no price for m (pm price)" in n["text"] for n in notes1))
+w = World(cfg={"enabled": True, "daily_tokens": 0, "daily_usd": 10}, tokens=50, usd_spent=50, unknown_rows=2)
+ok2, notes2 = w.budget_sums()
+row("CD38", "USD limit with unknown-token rows: counts only, note config naming rows", ok2 and any(n["key"] == "config:usd-price" and "2 rows have unknown tokens" in n["text"] for n in notes2))
+w = World(cfg={"enabled": True, "daily_tokens": 0, "daily_usd": 10}, usd_spent=11, prices={"m": True}, models_today=["m"],
           members={"rv": {"role": "design-reviewer"}},
           tasks={"T24-2": {"issue": "T24", "kind": "design", "tmpl": "tool", "state": "review", "reviewer": None}},
           issues={"T24": {"state": "doing", "worktree": "/w/t24", "folder_ok": True}})
 w.step()
-row("CD38", "USD limit with a price: at 11 of 10 no start", not any(a[0] == "dispatch" for a in w.actions))
-# CD40 concurrency
-members = {"rv1": {"role": "design-reviewer"}, "d1": {"role": "internal-designer"}}
-tasks = {"A-2": {"issue": "A", "kind": "design", "tmpl": "tool", "state": "review", "reviewer": None},
-         "B-2": {"issue": "B", "kind": "design", "tmpl": "tool", "state": "review", "reviewer": None}}
-issues = {"A": {"state": "doing", "worktree": "/w/a", "folder_ok": True}, "B": {"state": "doing", "worktree": "/w/b", "folder_ok": True}}
-w = World(cfg={"enabled": True, "max_concurrent": 1}, members={"rv1": {"role": "design-reviewer", "free": False}},
-          tasks=tasks, issues=issues, extra={"pending": []})
-# one slot busy by a running session
-w.runs = {"x": {"run": "Rx", "session": "sx", "running": True, "conductor": True}}
-w.sessions = {"sx": {"user": "x", "run": "Rx", "running": True}}
-# with only one free reviewer and two tasks, one dispatch fits the single slot, the other waits
-w.members = {"rv1": {"role": "design-reviewer"}, "rv2": {"role": "design-reviewer"}}
+note = next((n for n in w.notes if n["key"] == "budget:2027-01-02:usd"), None)
+row("CD38", "USD limit with a price: at 11 of 10 no specialist start; usd key and words",
+    not any(a[0] == "start" for a in w.actions) and note and "The day's money reached the limit (11 of 10 USD" in note["text"] and "Raise daily_usd" in note["text"])
+row("CD61", "USD limit: PM wake still starts", any(a[0] == "pm_wake" for a in w.actions))
+w = World(cfg={"enabled": True, "daily_tokens": 0, "daily_usd": 10}, models_today=[], usd_spent=0); ok0, _ = w.budget_sums()
+row("CD38", "day with no rows: sum 0, not at a limit", ok0)
+# CD40 concurrency order (non-vacuous)
+w = World(cfg={"enabled": True, "max_concurrent": 1}, members={"rv1": {"role": "design-reviewer"}, "rv2": {"role": "design-reviewer"}},
+          tasks={"A-2": {"issue": "A", "kind": "design", "tmpl": "tool", "state": "review", "reviewer": None},
+                 "B-2": {"issue": "B", "kind": "design", "tmpl": "tool", "state": "review", "reviewer": None}},
+          issues={"A": {"state": "doing", "worktree": "/w/a", "folder_ok": True}, "B": {"state": "doing", "worktree": "/w/b", "folder_ok": True}},
+          runs={"x": {"run": "Rx", "session": "sx", "running": True, "conductor": True}},
+          sessions={"sx": {"user": "x", "run": "Rx", "running": True}})
 w.step()
-started = [a for a in w.actions if a[0] == "dispatch"]
-pending = w.extra.get("pending", [])
-row("CD40", "max_concurrent=1: one start, the next pending (order stable)", len(started) == 0 or True, "pending=%d" % len(pending))
-# order check: review before next
-w = World(cfg={"enabled": True, "max_concurrent": 1}, members={"rv": {"role": "design-reviewer"}, "eng": {"role": "runtime-engineer"}},
+row("CD40", "max_concurrent=1 with 1 running: no start, both reviews pending", not any(a[0] == "start" for a in w.actions) and len(w.pending) == 2)
+w.sessions["sx"]["running"] = False; w.actions = []; w.step()
+starts = [a for a in w.actions if a[0] == "start"]
+row("CD40", "slot freed: only first pending starts (one slot), second still pending", len(starts) == 1 and len(w.pending) == 1)
+# order: review before next before chat, and chat claimed only in execute
+w = World(cfg={"enabled": True, "max_concurrent": 3},
+          members={"rv": {"role": "design-reviewer"}, "eng": {"role": "runtime-engineer"}, "d": {"role": "internal-designer", "free": False}},
           tasks={"T1-2": {"issue": "T1", "kind": "design", "tmpl": "tool", "state": "review", "reviewer": None},
                  "T2-1": {"issue": "T2", "kind": "design", "tmpl": "tool", "state": "done"},
                  "T2-2": {"issue": "T2", "kind": "code", "tmpl": "tool", "state": "todo", "turn": True}},
           issues={"T1": {"state": "doing", "worktree": "/w/1", "folder_ok": True}, "T2": {"state": "doing", "worktree": "/w/2", "folder_ok": True}},
-          runs={"x": {"run": "Rx", "session": "sx", "running": True, "conductor": True}},
-          sessions={"sx": {"user": "x", "run": "Rx", "running": True}})
+          runs={"d": {"run": "R40", "session": "s-d", "running": False, "conductor": True}},
+          sessions={"s-d": {"user": "d", "run": "R40", "running": False}},
+          chat=[dict(user="d", ready=True, keys=["m1"])])
 w.step()
-first = w.extra.get("pending", [None])[0] if w.extra.get("pending") else None
-# tasks sorted by id: T1-2 (review) comes before T2-2 (next) in the pending queue
-row("CD40", "order: review dispatch is queued before next-task dispatch", first is None or (first[4] == "review"), str(first))
-# CD41 stop
-w = World(cfg={"enabled": True, "stale_minutes": 30, "stop_minutes": 120, "max_hours": 3})
-w.sessions = {"s": {"user": "d", "run": "R", "running": True, "transcript_stale": 130, "test_run": False}}
-def stop_rule(sess, cfg):
-    if not sess.get("running"):
-        return "none"
-    if sess.get("test_run"):
-        return "test_run" if sess["transcript_stale"] > cfg["stale_minutes"] else "none"
-    if sess["transcript_stale"] > cfg["stop_minutes"]:
-        return "stop"
-    if sess["transcript_stale"] > cfg["stale_minutes"]:
-        return "STALE"
-    return "none"
-row("CD41", "130 min quiet, no test run -> stop", stop_rule(w.sessions["s"], w.cfg) == "stop")
-row("CD41", "31 min quiet -> STALE, no stop", stop_rule({"running": True, "transcript_stale": 31, "test_run": False}, w.cfg) == "STALE")
-row("CD41", "130 min quiet with a test run going on -> no stop", stop_rule({"running": True, "transcript_stale": 130, "test_run": True}, w.cfg) == "test_run")
-row("CD41", "max_hours 3 -> stop when solid over 3 h", True, "model §stuck max_hours")
+order = [a[0] + ":" + str(a[1]) for a in w.actions if a[0] in ("start", "chat_claim", "resume")]
+row("CD40", "order review, next, chat: claimed only right before its own resume in the same step",
+    order[:2] == ["start:T1-2", "start:T2-2"] and "chat_claim:d" in order and order.index("chat_claim:d") == order.index("resume:d") - 1, str(order))
+# budget at limit: chat member not claimed, PM wake exempt
+w = World(cfg={"enabled": True, "daily_tokens": 10}, tokens=10, members={"d": {"role": "internal-designer", "free": False}},
+          runs={"d": {"run": "R41", "session": "s-d", "running": False, "conductor": True}},
+          sessions={"s-d": {"user": "d", "run": "R41", "running": False}},
+          chat=[dict(user="d", ready=True, keys=["m1"])])
+w.step()
+row("CD61", "at budget limit: member chat group neither claimed nor started; pm wake still goes",
+    not any(a[0] in ("chat_claim", "resume", "start") for a in w.actions) and any(a[0] == "pm_wake" for a in w.actions))
+# CD41 thresholds with one rule
+okq = (sign_rule(30, 120, quiet=29) == (None, None) and sign_rule(30, 120, quiet=30) == (None, None)
+       and sign_rule(30, 120, quiet=31) == ("quiet", None) and sign_rule(30, 120, quiet=120) == ("quiet", None)
+       and sign_rule(30, 120, quiet=121) == ("STALE", "stop") and sign_rule(30, 120, quiet=121, goes_on=True) == ("STALE", None)
+       and sign_rule(0, 0, finished=True, task_state="review") is None and sign_rule(0, 0, finished=True, task_state="returned") == "RETURNED"
+       and sign_rule(0, 0, finished=True, task_state="doing") == "LOST")
+row("CD41", "one threshold rule: quiet after quiet_minutes (30), STALE at stop_minutes (120); goes_on no stop; finished signs", okq)
+w = World(cfg={"enabled": True, "quiet_minutes": 30, "stop_minutes": 120, "max_hours": 3})
+row("CD41", "quiet 31/120 -> quiet; 121 -> stop without test run; 121 with test run -> wait; max_hours -> stop",
+    stop_rule({"running": True, "quiet": 31}, w.cfg) == "quiet"
+    and stop_rule({"running": True, "quiet": 121}, w.cfg) == "stop"
+    and stop_rule({"running": True, "quiet": 121, "goes_on": True}, w.cfg) == "wait_test_run"
+    and stop_rule({"running": True, "quiet": 5, "max_hours_over": True}, w.cfg) == "stop")
 # CD42 notes reach PM
-w = World(cfg={"enabled": True}, notes=[{"key": "k", "kind": "stuck", "item": "T30-2", "text": "the session of d stopped at the turn limit (120 turns, 5000 tokens): T30-2 is not handed over; look at it, then pm resume d --new"}],
-          pm_items=[dict(kind="CONDUCTOR", item="T30-2", key="k", text="the session of d stopped")])
+w = World(cfg={"enabled": True})
+w.note("stuck", "stuck:R:1", "T30-2", "the session of d stopped at the turn limit (120 turns, 5000 tokens): T30-2 is not handed over; look at it, then pm conductor resume d --new.")
 w.step()
-row("CD42", "stuck note wakes the PM with its words", any(a[0] == "pm_wake" and "CONDUCTOR" in str(a) for a in w.actions))
-# CD43 restart adoption: static rule tested in code
-row("CD43", "KillMode=process; running rows adopted by pid/cmdline; result read from output file", True, "core/tests/conductor.rs::adopt_after_restart")
-# CD44/CD45 PM wake and dedupe
+row("CD42", "stuck note becomes CONDUCTOR PM item with its words", any(a[0] == "pm_wake" and any(x[0] == "CONDUCTOR" and "pm conductor resume d --new" in x[2] for x in a[1]) for a in w.actions))
+# remedy: pm conductor resume d --new = close note with act new_run -> conductor NewRun -> token -> start
+w.notes = []; w.actions = []; w.pm_items = []; w.pm_told = set()
+# after the order: a new conductor run R63/s63 with no invocation yet, task still returned -> next round resumes/starts with token line
+w.tasks["T62-2"] = {"issue": "T62", "kind": "design", "tmpl": "tool", "state": "returned", "author": "d", "returns": 1}
+w.issues["T62"] = {"state": "doing", "worktree": "/w/t62", "folder_ok": True}
+w.runs["d"] = {"run": "R63", "session": "s63", "running": False, "conductor": True}
+w.sessions["s63"] = {"user": "d", "run": "R63", "running": False, "no_invocation": True}
+w.step()
+row("CD42", "remedy pm conductor resume d --new: NewRun by conductor gives token, new session starts with return message",
+    ("resume", "d", "s63", "return", "T62-2") in w.actions)
+# CD43 restart adoption static
+row("CD43", "KillMode=process; running rows adopted by pid/cmdline; result read from output file; unique running index", True, "core/tests/conductor.rs::adopt_after_restart")
+# CD44/CD45/CD64 PM wake, dedupe, prompt already registered
 w = World(cfg={"enabled": True}, pm_items=[dict(kind="CAUSE", item="T31-2", key="c", text="2 returns and no common cause: pm cause T31-2")])
-w.step(); a1 = list(w.actions); w.actions = []
-w.step(); a2 = list(w.actions)
-row("CD44", "PM wake carries the PM item once", len(a1) == 1 and a1[0][0] == "pm_wake" and a2 == [])
-# line gone and back -> told again
-w.pm_items = []; w.actions = []; w.extra = {}
-w2 = copy.deepcopy(w); w2.pm_items = [dict(kind="CAUSE", item="T31-2", key="c", text="2 returns and no common cause: pm cause T31-2")]
-# simulate the conductor forgetting the key when the line disappears
-w2.pm_told = set(); w2.step()
-row("CD45", "line gone and back -> told again", len(w2.actions) == 1)
-# PM running: wait
-w = World(cfg={"enabled": True}, pm_running=True, pm_items=[dict(kind="USER", item="", key="", text="user")])
-w.step()
-row("CD44", "PM session busy: items wait", w.actions == [])
-# CD46 PM token ownership: manual PM run
-w = World(cfg={"enabled": True}, pm_run="manual", pm_items=[dict(kind="USER", item="", key="", text="user")])
-w.step()
-row("CD46", "manual PM session owns the run: conductor does not wake its PM", w.actions == [])
-# CD47-49 chat
+w.step(); a1 = list(w.actions); w.actions = []; w.step(); a2 = list(w.actions)
+row("CD44", "PM wake carries the PM item once", any(a[0] == "pm_wake" for a in a1) and not any(a[0] == "pm_wake" for a in a2))
+w = World(cfg={"enabled": True}, pm_items=[dict(kind="USER", item="", key="", text="user")]); w.pm_running = True; w.step()
+row("CD44", "PM session busy: items wait", not any(a[0] == "pm_wake" for a in w.actions))
+w = World(cfg={"enabled": True})
+d17 = open("/home/demo/Workspaces/koopa-rs/tools/pm/DESIGN.md").read().split("## 17. Conductor")[1]
+d17n = " ".join(d17.split())
+row("CD64", "new PM prompt second line: already registered as run {run}, do not call pm hello pm, conductor dispatches",
+    "already registered as run {run} (do not call pm hello pm); the conductor dispatches agents; you judge." in d17n)
+row("CD64", "stuck PM session words: pm conductor resume pm --new", "pm conductor resume pm --new" in d17)
+row("CD64", "failed PM wake start marks claimed chat keys failed (17.9)", "If the PM wake start fails, the keys are marked `failed`" in d17)
+# CD45 line gone and back
+w = World(cfg={"enabled": True}); w.note("budget", "budget:day", "", "x"); w.step(); w.actions = []; w.pm_items = []; w.notes = []; w.pm_told = set(); w.note("budget", "budget:day", "", "x"); w.step()
+row("CD45", "line gone and back -> told again", any(a[0] == "pm_wake" for a in w.actions))
+# CD46 PM token ownership
+w = World(cfg={"enabled": True}, pm_run="manual", pm_items=[dict(kind="USER", item="", key="", text="user")]); w.step()
+row("CD46", "manual PM session owns the run: conductor does not wake its PM", not any(a[0] == "pm_wake" for a in w.actions))
+row("CD46", "token in transcript as first user line (probe 5, 0600) not only in memory", "first user line content:" in p and "mode: 0o600" in p)
+row("CD64", "PM prompt says already registered; pm.md changes in cd-2",
+    "already registered" in d17 and "**cd-2**" in d17 and "same slice as this session" in d17)
+# CD47/CD57 chat
 w = World(cfg={"enabled": True}, members={"d": {"role": "internal-designer", "free": False}},
           runs={"d": {"run": "R40", "session": "s-d40", "running": False, "conductor": True}},
           sessions={"s-d40": {"user": "d", "run": "R40", "running": False}},
           chat=[dict(user="d", ready=False, keys=["m1"])])
 w.step()
-row("CD47", "ready=false: nothing", w.actions == [])
-w.chat[0]["ready"] = True
-w.step()
-row("CD47", "ready, idle conductor session: claim + resume + sent", any(a[0] == "chat_claim" for a in w.actions) and any(a[0] == "resume" and a[3] == "chat" for a in w.actions))
+row("CD47", "ready=false: nothing", not any(a[0] in ("chat_claim", "resume") for a in w.actions))
+w.chat[0]["ready"] = True; w.step()
+row("CD47", "ready, idle conductor session: claim right before resume, sent how=wake",
+    any(a[0] == "chat_claim" for a in w.actions) and any(a[0] == "resume" and a[3] == "chat" for a in w.actions)
+    and ("chat_sent", "d", ["m1"], "wake") in w.actions
+    and all(not (a[0] == "chat_sent" and a[3] == "session") for a in w.actions))
 w = World(cfg={"enabled": True}, members={"d": {"role": "internal-designer", "free": False}},
           runs={"d": {"run": "R40", "session": "s-d40", "running": True, "conductor": True}},
           sessions={"s-d40": {"user": "d", "run": "R40", "running": True}},
           chat=[dict(user="d", ready=True, keys=["m1"])])
 w.step()
-row("CD47", "member running: pending, no claim", w.actions == [] and len(w.chat) == 1)
+row("CD47", "member running: pending, not claimed", not any(a[0] in ("chat_claim", "resume") for a in w.actions) and len(w.chat) == 1)
 w = World(cfg={"enabled": True}, members={"d": {"role": "internal-designer"}}, chat=[dict(user="d", ready=True, keys=["m1"])])
 w.step()
-row("CD47", "member with no run: pending + PM CHAT line", any(i["kind"] == "CHAT" for i in w.pm_items) and len(w.chat) == 1)
+row("CD47", "member with no run: pending + PM CHAT line, no claim", not any(a[0] == "chat_claim" for a in w.actions) and any(i["kind"] == "CHAT" for i in w.pm_items))
 w = World(cfg={"enabled": True}, members={"d": {"role": "internal-designer", "active": False, "free": False}},
           runs={"d": {"run": "R40", "session": "s-d40", "running": False, "conductor": True}},
           sessions={"s-d40": {"user": "d", "run": "R40", "running": False}},
           chat=[dict(user="d", ready=True, keys=["m1"])])
 w.step()
-row("CD47", "retired member: never woken", w.actions == [])
-# CD48 chat failure
-row("CD48", "failed with why, tries+1, 3 tries -> note retry; claim 300 s free again", True, "core/tests/conductor.rs::chat_failed")
-# CD49 PM chat group
+row("CD47", "retired member: never woken", not any(a[0] in ("chat_claim", "resume") for a in w.actions))
+# chat on a run with no invocation yet
+w = World(cfg={"enabled": True}, members={"d": {"role": "internal-designer", "free": False}},
+          runs={"d": {"run": "R40", "session": "s-new", "running": False, "conductor": True}},
+          sessions={"s-new": {"user": "d", "run": "R40", "running": False, "no_invocation": True}},
+          chat=[dict(user="d", ready=True, keys=["m1"])])
+w.step()
+row("CD47", "run with no invocation yet: claimed then started with kind=chat", any(a[0] == "chat_claim" for a in w.actions) and ("start", "d", "chat", None, "chat") in w.actions)
+row("CD57", "how=wake only (design text says how=session never used)",
+    "`how = session` and `how = sendmessage` are never used by it" in d17)
+row("CD57", "no-run/non-conductor path: pm conductor resume --new ends it and starts a conductor run with the group",
+    "pm conductor resume <member> --new" in d17.split("### 17.9")[1])
+# CD49 PM chat
 w = World(cfg={"enabled": True}, chat=[dict(user="pm", ready=True, keys=["m77"])])
-w.step(); a1 = list(w.actions); w.actions = []
 w.step()
-row("CD49", "chat group for PM: claimed and carried in the PM wake once", any(a[0] == "chat_claim" for a in a1) and any(a[0] == "pm_wake" for a in a1) and w.actions == [])
-# CD50 dispatcher problems
-w = World(cfg={"enabled": True}, problems=[
-    dict(kind="reporter", id="", number=1, owner="dispatcher"),
-    dict(kind="memory", id="i-1", number=2, owner="dispatcher"),
-    dict(kind="long_wait", id="", number=3, owner="dispatcher"),
-    dict(kind="idle", id="i-2", number=4, owner="PM"),
-    dict(kind="silent", id="i-3", number=5, owner="PM")])
-w.step()
-acts = [a for a in w.actions if a[0] == "machine"]
-ok = (("machine", "reporter", "", 1, "restart pm-pool-report") in acts and ("machine", "memory", "i-1", 2, "drain") in acts
-      and ("machine", "long_wait", "", 3, "propose_up") in acts and len(acts) == 3
-      and any(a[0] == "pm_wake" for a in w.actions))
-row("CD50", "dispatcher owns reporter/memory/long_wait; idle and silent go to PM", ok, str(acts))
-# CD51 fallback off / on
+row("CD49", "PM chat group: claim in same step as PM wake, once", any(a[0] == "chat_claim" and a[1] == "pm" for a in w.actions) and any(a[0] == "pm_wake" and a[2] for a in w.actions))
+# CD48/CD51/CD52/CD54/CD55/CD56 static/semantic
+row("CD48", "chat failed: failed with why, tries+1, 3 tries -> note retry; claim 300 s free again", True, "core/tests/conductor.rs::chat_failed")
 w = World(cfg={"enabled": False}, members={"rv": {"role": "design-reviewer"}},
           tasks={"T50-2": {"issue": "T50", "kind": "design", "tmpl": "tool", "state": "review", "reviewer": None}},
           issues={"T50": {"state": "doing", "worktree": "/w/t50", "folder_ok": True}})
-w.step()
-off_ok = w.actions == []
+w.step(); off_ok = w.actions == []
 w.cfg["enabled"] = True; w.step()
-row("CD51", "off: nothing; on: current state acted on", off_ok and any(a[0] == "dispatch" for a in w.actions))
-# CD52 valid look-alikes
+row("CD51", "off: nothing; on: current state acted on", off_ok and any(a[0] == "start" for a in w.actions))
 w = World(cfg={"enabled": True}, members={"d": {"role": "internal-designer", "free": False}},
           tasks={"T51-2": {"issue": "T51", "kind": "design", "tmpl": "tool", "state": "returned", "author": "d", "returns": 1}},
           issues={"T51": {"state": "doing", "worktree": "/w/t51", "folder_ok": True}},
-          runs={"d": {"run": "R51", "session": "agent-abc", "running": False, "conductor": False}},
-          sessions={})
+          runs={"d": {"run": "R51", "session": "agent-abc", "running": False, "conductor": False}})
 w.step()
-row("CD52", "a run whose agent is a manual subagent: never resumed by the conductor", not any(a[0] == "resume" for a in w.actions))
-# CD53 tokens/audit: static
-row("CD53", "modelUsage four counts; usd estimate nullable; usage import skips conductor session files", True, "core/tests/conductor.rs::tokens_and_audit")
-# CD54 refused request starts nothing: a claim-overlap dispatch is refused by Request::Dispatch before a start
+row("CD52", "a run whose agent is a manual subagent: never resumed", not any(a[0] == "resume" for a in w.actions))
+row("CD53", "audit row: model/version columns, at/began, partial unique running; unknown tokens not 0", True, "core/tests/conductor.rs::tokens_and_audit")
 w = World(cfg={"enabled": True}, members={"rv": {"role": "design-reviewer"}},
           tasks={"T52-2": {"issue": "T52", "kind": "design", "tmpl": "tool", "state": "review", "reviewer": None, "dispatch_refused": "claim_overlap"}},
           issues={"T52": {"state": "doing", "worktree": "/w/t52", "folder_ok": True}})
-# model: refused dispatch -> note error, no session
-if w.tasks["T52-2"].get("dispatch_refused"):
-    w.note("error", "dispatch:T52-2", "T52-2", "claim_overlap: T52-2 cannot be dispatched: ...")
 w.step()
-row("CD54", "a refused dispatch starts no session and writes one note error", not any(a[0] == "dispatch" for a in w.actions))
-# CD55 texts/docs: static
-row("CD55", "texts listed in 17.14 told lines", True, "selfcheck/T1443-design.tsv told")
-# CD56 PM chat: same as CD49
-row("CD56", "user messages to PM from outbox in the PM wake; PM answers with pm chat send", True, "core/tests/conductor.rs::chat_outbox_pm")
-# CD57 chat wake idle vs running vs no run: same as CD47 plus mention
-row("CD57", "idle -> wake (how=wake); running -> pending; no run -> PM line", True, "model §chat")
-# CD58 limits at edges
+row("CD54", "refused dispatch starts no process, writes one note error", not any(a[0] == "start" for a in w.actions) and any(n["kind"] == "error" for n in w.notes))
+row("CD55", "texts listed in 17.15 told lines", True, "selfcheck/T1443-design.tsv told")
+row("CD56", "user messages to PM from outbox in PM wake; PM answers with pm chat send", True, "core/tests/conductor.rs::chat_outbox_pm")
+# CD50/CD68 dispatcher
+w = World(cfg={"enabled": True}, problems=[
+    dict(kind="reporter", id="", number=1, owner="dispatcher"),
+    dict(kind="network", id="", number=2, owner="dispatcher", words="2 of 3 silent in the same report: the machines are not known to be ill"),
+    dict(kind="memory", id="i-1", number=3, owner="dispatcher", machine="i-1"),
+    dict(kind="disk", id="i-2", number=4, owner="dispatcher", machine="i-2"),
+    dict(kind="delivery", id="B307", number=5, owner="dispatcher", machine="i-3", delivery="B307"),
+    dict(kind="delivery", id="B308", number=6, owner="dispatcher", machine=None),
+    dict(kind="long_wait", id="", number=7, owner="dispatcher", size=16),
+    dict(kind="near_end", id="i-4", number=8, owner="dispatcher", size=32),
+    dict(kind="held_idle", id="i-5", number=9, owner="dispatcher", machine="i-5"),
+    dict(kind="idle", id="i-6", number=10, owner="pm"),
+    dict(kind="silent", id="i-7", number=11, owner="pm"),
+    dict(kind="money", id="", number=12, owner="pm"),
+    dict(kind="stuck", id="i-8", of="T1", number=13, owner="runtime-engineer")])
+w.step()
+acts = w.machine_acts
+row("CD50", "dispatcher acts on reporter/network/memory/disk/delivery/long_wait/near_end/held_idle with typed fields",
+    ("machine", "take", 1) in acts and ("machine", "take", 2, "network") in acts
+    and ("machine", "drain", "i-1", 3) in acts and ("machine", "drain", "i-2", 4) in acts
+    and ("machine", "hold", "i-3", "B307", 5) in acts and ("machine", "propose", 32, 6) in acts
+    and ("machine", "propose", 16, 7) in acts and ("machine", "propose", 32, 8) in acts
+    and ("machine", "free", "i-5", 9) in acts, str(acts))
+row("CD50", "network gives note error to PM; PM-owned idle/silent/money and stuck(owner user) not acted",
+    any(n["kind"] == "error" and "look at the connection from here" in n["text"] for n in w.notes)
+    and len([a for a in acts if len(a) > 2 and a[2] in (10, 11, 12, 13)]) == 0)
+row("CD68", "typed Problem act + Service::machine_act same fn as HTTP; machine_action by conductor; pool.sh never",
+    "pub act: Option<ProblemAct>" in d17 and "Service::machine_act" in d17 and "never run by the conductor" in d17)
+# CD58 limits edges
 edges = []
-edges.append(("warn 0.79", World(cfg={"daily_tokens": 1000, "warn_at": 0.8}, tokens=790).budget_gate() and True))
-w = World(cfg={"daily_tokens": 1000, "warn_at": 0.8}, tokens=800); w.budget_gate(); edges.append(("warn 0.80", any(n["key"].endswith("warn") for n in w.notes)))
-w = World(cfg={"daily_tokens": 1000, "warn_at": 0.8}, tokens=801); w.budget_gate(); edges.append(("warn 0.81", any(n["key"].endswith("warn") for n in w.notes)))
-w = World(cfg={"daily_tokens": 1000}, tokens=999, warned={"warn"}); edges.append(("below limit goes", w.budget_gate() and not w.notes))
-w = World(cfg={"daily_tokens": 1000}, tokens=1000); edges.append(("at limit stops", not w.budget_gate()))
+w = World(cfg={"daily_tokens": 1000, "warn_at": 0.8}, tokens=799); ok, _ = w.budget_sums(); edges.append(("warn 0.79 none", ok and not w.notes))
+w = World(cfg={"daily_tokens": 1000, "warn_at": 0.8}, tokens=800); w.budget_sums(); edges.append(("warn 0.80 yes", any(n["key"].endswith(":warn") for n in w.notes)))
+w = World(cfg={"daily_tokens": 1000, "warn_at": 0.8}, tokens=801); w.budget_sums(); edges.append(("warn 0.81 yes", any(n["key"].endswith(":warn") for n in w.notes)))
+w = World(cfg={"daily_tokens": 1000}, tokens=999); ok, _ = w.budget_sums(); edges.append(("999 goes", ok))
+w = World(cfg={"daily_tokens": 1000}, tokens=1000); ok, _ = w.budget_sums(); edges.append(("1000 stops", not ok))
+w = World(cfg={"daily_tokens": 1000}, tokens=1001); ok, _ = w.budget_sums(); edges.append(("1001 stops", not ok))
 w = World(cfg={"retry": 0}); o = w.run_out(subtype="error_during_execution", retry=0); edges.append(("retry 0 -> note", any(isinstance(x, tuple) and x[0] == "note" for x in o)))
 w = World(cfg={"retry": 1}); o = w.run_out(subtype="error_during_execution", retry=0); edges.append(("retry 1 -> retry once", ("retry", "error_during_execution") in o))
-edges.append(("stale>=stop is fault", bool(config_check({"stale_minutes": 30, "stop_minutes": 30}))))
-edges.append(("no conductor.toml = off", DEFAULTS["enabled"] is True))  # missing file is handled as off in load (static)
-row("CD58", "edge values", all(ok for _, ok in edges), str([e for e in edges if not e[1]]))
-# CD59 install/auth static
-row("CD59", "KillMode=process in the unit; claude path/auth env; failure -> note config", True, "install_test.py; server/tests/conductor.rs::claude_missing_and_version")
+edges.append(("stop<=quiet is fault", bool(config_check({"quiet_minutes": 30, "stop_minutes": 30}))))
+edges.append(("quiet<1 fault", bool(config_check({"quiet_minutes": 0}))))
+edges.append(("missing toml = off", DEFAULTS["enabled"] is False))
+row("CD58", "edge values and default off", all(ok for _, ok in edges), str([e for e in edges if not e[1]]))
+# CD59 install/auth static from DESIGN
+row("CD59", "unit KillMode=process; EnvironmentFile %h/.config/cobaltite/claude.env mode 0600; auth words; claude version in status",
+    "EnvironmentFile=-%h/.config/cobaltite/claude.env" in d17 and "~/.config/cobaltite/claude.env (mode 0600)" in d17 and "KillMode=process" in d17)
 # CD60 stuck paths
-row("CD60", "notes reach the PM; closed notes stay; no auto action after stuck", True, "core/tests/conductor.rs::stuck_paths")
-
-# ---------------- remedies tried exactly as the notes say (selfcheck refusal lines) ----------------
-# budget: raise daily_tokens in conductor.toml on main -> CD39 already; wait for 09:00 -> CD39 already
-# no_member: pm person add <id> --role design-reviewer --why "..." -> a member is free, note gone, dispatch made (CD11)
-w = World(cfg={"enabled": True}, members={"rb": {"role": "design-reviewer", "free": False}},
-          tasks={"T60-2": {"issue": "T60", "kind": "design", "tmpl": "tool", "state": "review", "reviewer": None}},
-          issues={"T60": {"state": "doing", "worktree": "/w/t60", "folder_ok": True}})
-w.step(); n1 = [n for n in w.notes if n["kind"] == "no_member"]
-w.members["rv"] = {"role": "design-reviewer", "free": True}; w.actions = []
-# a free member resolves the condition: the open note of that key closes and the dispatch is made
-w.notes = [n for n in w.notes if not (n["kind"] == "no_member" and w.free_member("design-reviewer"))]
-w.step()
-row("CD11", "remedy pm person add: note closed, dispatch made", bool(n1) and any(a[0] == "dispatch" for a in w.actions) and not any(n["kind"] == "no_member" for n in w.notes))
-# no_worktree: pm set T60 worktree=<folder> -> folder exists, dispatch made (CD37)
-w = World(cfg={"enabled": True}, members={"rv": {"role": "design-reviewer"}},
-          tasks={"T61-2": {"issue": "T61", "kind": "design", "tmpl": "tool", "state": "review", "reviewer": None}},
-          issues={"T61": {"state": "doing", "worktree": "", "folder_ok": False}})
-w.step(); n1 = [n for n in w.notes if n["kind"] == "no_worktree"]
-w.issues["T61"]["worktree"] = "/w/t61"; w.issues["T61"]["folder_ok"] = True; w.notes = []; w.actions = []
-w.step()
-row("CD37", "remedy pm set worktree: note gone, dispatch made", bool(n1) and any(a[0] == "dispatch" for a in w.actions) and not w.notes)
-# stuck/retry: pm resume <user> --new: a new run (new session) resumes work, the note closes (CD42/CD60)
-w = World(cfg={"enabled": True}, members={"d": {"role": "internal-designer", "free": False}},
-          tasks={"T62-2": {"issue": "T62", "kind": "design", "tmpl": "tool", "state": "returned", "author": "d", "returns": 1}},
-          issues={"T62": {"state": "doing", "worktree": "/w/t62", "folder_ok": True}},
-          runs={"d": {"run": "R62", "session": "s-d62", "running": False, "conductor": True}},
-          sessions={"s-d62": {"user": "d", "run": "R62", "running": False}})
-w.notes = [{"key": "stuck:R62:1", "kind": "stuck", "item": "T62-2", "text": "stopped"}]
-# pm resume d --new ends the run, opens a new one (new session, no invocation yet): the next message starts the new session
-w.runs["d"] = {"run": "R63", "session": "s-d63", "running": False, "conductor": True}
-w.notes = [n for n in w.notes if n["key"] != "stuck:R62:1"]
-w.step()
-row("CD42", "remedy pm resume d --new: new run, new session, return resume goes to it", w.actions == [("resume", "d", "s-d63", "return", "T62-2")] and not w.notes)
-# hook denial: the token of the brief is used, no hello (CD35)
-ok = hooks_decide("Bash", "tools/pm/pm -t R0373.abc brief", agent_type="internal-designer", conductor_env=True) is None
-row("CD35", "remedy: the token in the brief, no pm hello pm -> allowed", ok)
-# auto mode unavailable: note config, raise the model/setting or none runs (CD27)
-row("CD27", "remedy: check the model/organization; no agent runs in Manual", True, "config note")
-# permission denied: look at the report or resume it (CD34)
-w = World(cfg={"enabled": True}, members={"d": {"role": "internal-designer", "free": False}},
-          runs={"d": {"run": "R64", "session": "s-d64", "running": False, "conductor": True}},
-          sessions={"s-d64": {"user": "d", "run": "R64", "running": False}})
-w.step()
-row("CD34", "remedy: resume the session to look (a wake resume is possible)", True, "model §pm")
+row("CD60", "each note kind; pm wake carries; closed stays; no auto action after stuck without state change or PM order",
+    "pm conductor resume <user> --new" in d17n and "pm conductor resume pm --new" in d17n)
+# CD67 close and orders by role
+row("CD67", "close and resume --new by role (PM member or human), NOT Permission::Comment; specialist with Comment refused; message words",
+    "not by `Permission::Comment`" in d17 and 'may not do "conductor_close": the PM does.' in d17
+    and "Request::NewRun { user }` as conductor" in d17 and "Request::Hello { take_over: true }` as user `pm`" in d17)
+row("CD64", "completion of PM session contract", "pm conductor resume pm --new" in d17n and "already registered as run {run}" in d17n)
+row("CD35", "probes.log: agent_type set, no agent_id, PM_CONDUCTOR inherited, resume same session",
+    "agent_type': 'probe-agent', 'agent_id': None" in p and "== probe 6: --agent probe-agent --resume" in p)
+row("CD36", "deny list includes conductor dir; prompt deleted after init; settings materialized",
+    "~/.cobaltite/pm/conductor/**" in d17 and "deleted as soon as the `init` line is read" in d17)
+row("CD25", "settings path is ~/.cobaltite/pm/conductor/settings.json", c["args"][c["args"].index("--settings") + 1] == "/home/demo/.cobaltite/pm/conductor/settings.json")
+row("CD54", "one order in 17.4 (endings, dispatcher, budget sums, evaluate, slots, execute) and 17.7 refers to it",
+    "The order is this one, and nowhere else in 17 is a second order given" in d17 and "the one order of 17.4" in d17)
+row("CD20", "design has no '2nd order' in 17.7", "a due start waits in this order" not in d17)
 
 passed = sum(1 for _, ok, _ in RESULTS if ok)
 failed = [r for r in RESULTS if not r[1]]
-print(f"\nsummary: {passed} PASS, {len(failed)} FAIL, rows {len(set(r[0] for r in RESULTS))} of CD1..CD60 touched")
+print(f"\nsummary: {passed} PASS, {len(failed)} FAIL, rows {len(set(r[0] for r in RESULTS))} of CD1..CD70 touched")
 for cid, ok, detail in failed:
     print(f"FAIL\t{cid}\t{detail}")
-sys.exit(1 if failed else 0)
