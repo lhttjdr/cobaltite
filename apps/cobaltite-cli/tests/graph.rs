@@ -6109,3 +6109,40 @@ fn any_length_graph() {
     assert!(with_part.iter().any(|v| v["properties"]["text"].as_str().is_some_and(|t| t.contains("P (K:3)") || t.contains("P(K:3)"))), "{with_part:?}");
     let _ = std::fs::remove_dir_all(&root);
 }
+
+
+/// A program with a cut name of Method 4 (which reads CUR-VNAMEL) and a DESCRIBE OUTPUT above WITH MAX 2: check --for run,compile,java
+/// and lint report no refusal (the points USQ160 and USQ161 are asked when a statement runs), and the graph has the SQL statements and
+/// the SQLCA. Pro*C/C++ Programmer's Guide 19, 15.3.8, 15.3.9; Pro*COBOL Programmer's Guide 10.2, 10-22 to 10-23, 11-9, 11-10.
+#[test]
+fn descriptor_points_in_check_lint_and_graph() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-descriptors-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(
+        root.join("cobaltite.toml"),
+        "[project]\nname = \"p\"\nsources = [\"src\"]\n[source]\ndialect = \"mf\"\nsql = \"oracle\"\nprecompiler-options = [\"DYNAMIC=ANSI\"]\n",
+    )
+    .unwrap();
+    let program = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           EXEC SQL INCLUDE SQLCA END-EXEC.\n       01 BNDDSC.\n           05 SQLDNUM PIC S9(9) COMP.\n           05 SQLDFND PIC S9(9) COMP.\n           05 BNDDVAR OCCURS 1 TIMES.\n           10 BNDDV PIC S9(9) COMP.\n           10 BNDDFMT PIC S9(9) COMP.\n           10 BNDDVLN PIC S9(9) COMP.\n           10 BNDDFMTL PIC S9(4) COMP.\n           10 BNDDVTYP PIC S9(4) COMP.\n           10 BNDDI PIC S9(9) COMP.\n           10 BNDDH-VNAME PIC S9(9) COMP.\n           10 BNDDH-MAX-VNAMEL PIC S9(4) COMP.\n           10 BNDDH-CUR-VNAMEL PIC S9(4) COMP.\n           10 BNDDI-VNAME PIC S9(9) COMP.\n           10 BNDDI-MAX-VNAMEL PIC S9(4) COMP.\n           10 BNDDI-CUR-VNAMEL PIC S9(4) COMP.\n           10 BNDDFCLP PIC S9(9) COMP.\n           10 BNDDFCRCP PIC S9(9) COMP.\n       01 XBNDDHVNAME.\n           05 BND-DH-VNAME PIC X(10).\n       01 DYN PIC X(80) VALUE\n           \"SELECT 1 FROM DUAL WHERE :DEPARTMENT IS NOT NULL\".\n       PROCEDURE DIVISION.\n           EXEC SQL WHENEVER SQLERROR CONTINUE END-EXEC.\n           MOVE 5 TO BNDDH-MAX-VNAMEL(1).\n           CALL \"SQLADR\" USING BND-DH-VNAME BNDDH-VNAME(1) END-CALL.\n           EXEC SQL PREPARE S FROM :DYN END-EXEC.\n           EXEC SQL DESCRIBE BIND VARIABLES FOR S INTO BNDDSC\n           END-EXEC.\n           DISPLAY BNDDH-CUR-VNAMEL(1).\n           EXEC SQL ALLOCATE DESCRIPTOR 'out' WITH MAX 2 END-EXEC.\n           EXEC SQL PREPARE S2 FROM 'SELECT 1, 2, 3 FROM DUAL'\n           END-EXEC.\n           EXEC SQL DESCRIBE OUTPUT S2 USING DESCRIPTOR 'out'\n           END-EXEC.\n           STOP RUN.\n";
+    std::fs::write(root.join("src/p.cbl"), program).unwrap();
+    let out = cobaltite().args(["check", "--json", "--for", "run,compile,java", "--project", ".", "src/p.cbl"]).current_dir(&root).output().unwrap();
+    let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    assert_eq!(out.status.code(), Some(0), "check: {text}");
+    assert!(!text.contains("\"error\"") && !text.contains("\"warning\""), "check: {text}");
+    let out = cobaltite().args(["lint", "--project", ".", "src/p.cbl"]).current_dir(&root).output().unwrap();
+    let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    // No refusal of the points USQ160 or USQ161: only the style warnings of the program (SQL005, and SCP001 without END-CALL).
+    assert!(!text.contains("USQ160") && !text.contains("USQ161") && !text.contains("not supported"), "lint: {text}");
+    let out = root.join("out");
+    let run = cobaltite().args(["analyze", "--units-plain", "--project"]).arg(&root).arg("-o").arg(&out).output().unwrap();
+    assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
+    let lines: Vec<serde_json::Value> = read_text(&out.join("graph.ndjson")).lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    let has = |prefix: &str| lines.iter().any(|l| l["properties"]["text"].as_str().is_some_and(|t| t.starts_with(prefix)));
+    assert!(has("EXEC SQL PREPARE S FROM"), "no PREPARE in the graph");
+    assert!(has("EXEC SQL DESCRIBE BIND VARIABLES FOR S"), "no DESCRIBE BIND VARIABLES in the graph");
+    assert!(has("EXEC SQL DESCRIBE OUTPUT S2"), "no DESCRIBE OUTPUT in the graph");
+    let sqlca = |v: &serde_json::Value| v["type"] == "node" && v["id"].as_str().is_some_and(|i| i.starts_with("data:P/SQLCA")) || v["properties"]["name"].as_str() == Some("SQLCA");
+    assert!(lines.iter().any(sqlca), "no SQLCA in the graph");
+    let _ = std::fs::remove_dir_all(&root);
+}

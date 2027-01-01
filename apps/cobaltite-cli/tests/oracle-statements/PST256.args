@@ -1,1 +1,1 @@
---precompiler-option DYNAMIC=ANSI
+--precompiler-option DYNAMIC=ANSI --unspecified USQ161=unguaranteed

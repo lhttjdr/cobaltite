@@ -1,0 +1,23 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PRG.
+      * DESCRIBE OUTPUT of 3 columns into WITH MAX 2 at the default:
+      * USQ161 at the DESCRIBE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCA.
+          05 SQLCODE PIC S9(9) COMP-5.
+          05 SQLERRM.
+             49 SQLERRML PIC S9(4) COMP-5.
+             49 SQLERRMC PIC X(70).
+          05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+          05 SQLWARN.
+             10 SQLWARN0 PIC X.
+       01 CNT PIC S9(9) COMP.
+       01 DISP PIC -(8)9.
+       PROCEDURE DIVISION.
+           EXEC SQL ALLOCATE DESCRIPTOR 'out' WITH MAX 2 END-EXEC.
+           EXEC SQL PREPARE S FROM 'SELECT A, B, C FROM T' END-EXEC.
+           EXEC SQL DESCRIBE OUTPUT S USING DESCRIPTOR 'out' END-EXEC.
+           MOVE SQLCODE TO DISP. DISPLAY "CODE " DISP.
+           DISPLAY "AFTER".
+           STOP RUN.

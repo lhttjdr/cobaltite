@@ -10,6 +10,7 @@ use cobaltite_plsql_base::Zoned;
 
 use super::database::{national_chars, national_refused, national_text, raw_bytes, Answered, Bind, BindKind, Bound, Chars, ColumnType, Columns, LobData, LobDone, LobInto, LobKind, LobOp, LobType, Database, Described, Failed, Fetched, Returning, Scroll, SessionNls, TableKind};
 use super::nls::Charset;
+use cobaltite_runtime::sql::{given_values, only_given};
 use super::sizes::{client_bind, given_bytes, long_element, plsql_bytes, short_char, short_char_text, table_size, text_chars, widest, DPI_MAX_BASIC_BUFFER_SIZE, TABLE_TEXT, TEXT_BIND};
 use crate::{Cell, Value};
 
@@ -274,7 +275,7 @@ impl Oracle {
         // NLS_LANG has one of the sets of `client_bind` (`Charset::of_nls_lang` refuses AL16UTF16, the
         // only other one of `Charset`).
         let widest = self.widest() as usize;
-        let given = super::to_database::given_values(&super::database::Texts(self.codec.0).shown(text));
+        let given = given_values(&super::database::Texts(self.codec.0).shown(text));
         for (i, b) in binds.enumerate() {
             let Some(b) = b.filter(|b| b.kind == BindKind::Text && given.get(i).copied().unwrap_or(true)) else { continue };
             let bind = sizes.get(i).copied().unwrap_or(0);
@@ -346,7 +347,7 @@ impl Oracle {
             return;
         }
         let widest = (client_bind(self.client.as_deref().unwrap_or("AL32UTF8")).unwrap_or(0) / TEXT_BIND) as usize;
-        let given = super::to_database::given_values(&super::database::Texts(self.codec.0).shown(text));
+        let given = given_values(&super::database::Texts(self.codec.0).shown(text));
         for (i, b) in binds.iter().enumerate() {
             let Bound::Table { kind: TableKind::Varchar2, elements, .. } = b else { continue };
             if !given.get(i).copied().unwrap_or(true) {
@@ -376,7 +377,7 @@ impl Oracle {
     /// ODPI-C, is not cut by the client (T0551).
     fn national_given<'b>(&mut self, text: &Chars, binds: impl Iterator<Item = Option<&'b Bind>>, sizes: &[u32]) {
         self.national_cut = None;
-        let given = super::to_database::given_values(&super::database::Texts(self.codec.0).shown(text));
+        let given = given_values(&super::database::Texts(self.codec.0).shown(text));
         for (i, b) in binds.enumerate() {
             let Some(b) = b.filter(|b| b.kind == BindKind::National && given.get(i).copied().unwrap_or(true)) else { continue };
             if sizes.get(i).is_some_and(|&n| n > DPI_MAX_BASIC_BUFFER_SIZE) {
@@ -920,7 +921,7 @@ impl Database for Oracle {
             for (i, b) in binds.iter().enumerate() {
                 let Bound::Table { kind, elements, .. } = b else { continue };
                 // One of which the block only gives the elements a value does not read them.
-                if let Some((j, bytes, most)) = short_char(*kind, elements, client).filter(|_| !super::to_database::only_given(&shown, &(i + 1).to_string())) {
+                if let Some((j, bytes, most)) = short_char(*kind, elements, client).filter(|_| !only_given(&shown, &(i + 1).to_string())) {
                     return Err(Failed::Refused(short_char_text(i + 1, j + 1, bytes, most, client, &self.charset().unwrap_or_default())));
                 }
             }

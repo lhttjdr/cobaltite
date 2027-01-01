@@ -1,0 +1,5 @@
+format = 1
+other-sql = { sqlcode = 0 }
+[[sql]]
+statement = 'DESCRIBE OUTPUT S ...'
+columns = [{ name = 'A', oracle-type = 1, oracle-length = 10, nullable = 1 }, { name = 'B', oracle-type = 1, oracle-length = 10, nullable = 1 }, { name = 'C', oracle-type = 1, oracle-length = 10, nullable = 1 }]

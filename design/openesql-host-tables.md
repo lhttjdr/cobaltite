@@ -380,5 +380,4 @@ Other ways and places:
 - The calls of stored procedures in `to_odbc.rs` (`called_procedure`) and the SQLDA changes in `sql.rs`
   (`in_sqlda`) share no line with `several_rows`, the table branch of `answered` or `selected_into_tables`;
   when those changes meet this one, the functions named here keep their names and the tests their names.
-- Not touched: `sqlda_put_name_bytes` (USQ030), `ansi_describe` (USQ041), `fetched_into_tables` (USQ089),
-  the texts of USQ038 and USQ112, and USQ053.
+- Changed later by `design/procobol-descriptor-points.md`: `sqlda_put_name_bytes` (the cut and USQ160, USQ030 retired) and `ansi_describe` (now also USQ161). Not touched: `fetched_into_tables` (USQ089), USQ038, USQ112 and USQ053.

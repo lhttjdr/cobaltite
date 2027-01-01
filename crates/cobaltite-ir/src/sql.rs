@@ -2054,6 +2054,8 @@ impl Lowerer<'_> {
             indicator_name: optional("I-VNAME")?,
             indicator_name_max: optional("I-MAX-VNAMEL")?,
             indicator_name_len: optional("I-CUR-VNAMEL")?,
+            name_len_read: false,
+            indicator_name_len_read: false,
             is_little: self.rules.is_little_endian,
             binary_floats: self.rules.has_binary_floats,
         })

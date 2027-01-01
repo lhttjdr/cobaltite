@@ -6016,14 +6016,12 @@ final class CobolDatabase {
 
     /** Whether a text is a block of PL/SQL, which [`wrapped`] takes. */
     private static boolean isBlock(String text) {
-        List<String> w = CobolDescription.words(text);
-        return !w.isEmpty() && (w.get(0).equals("BEGIN") || w.get(0).equals("DECLARE"));
+        return CobolSql.isPlsqlBlock(text);
     }
 
     /** Whether the database takes a text as PL/SQL, whose bind variables give values back: a block, or CALL. */
     static boolean isPlsql(String text) {
-        List<String> w = CobolDescription.words(text);
-        return !w.isEmpty() && (w.get(0).equals("BEGIN") || w.get(0).equals("DECLARE") || w.get(0).equals("CALL"));
+        return isBlock(text) || CobolSql.isCall(text);
     }
 
     /**

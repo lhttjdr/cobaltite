@@ -932,7 +932,6 @@ What is refused, as the manuals do not tell it:
   - Looked for in the Programmer's Guide 8.1.5 to 26 (chapter 10, appendix E, Table 8-4), the
   Release Notes 12.1 to 23, Getting Started 8.1.6 to 10.2, the Pro\*COBOL Supplement and the Pro\*C/C++ Programmer's
   Guide 1.8, and the SQL Language Reference 19, 23 and 26;
-- what a descriptor has after SQL-02149, so only DESCRIBE and DEALLOCATE take it then.
 
 `FETCH ... USING DESCRIPTOR` is taken as `INTO DESCRIPTOR`: the example on 10-7 writes USING, the syntax on 10-19
 INTO.
@@ -947,10 +946,11 @@ These statements end with an error in SQLCODE and SQLERRMC, which `WHENEVER SQLE
 | -2146 | ALLOCATE of a descriptor which is allocated | `PST102`, `PST253` |
 | -2147 | SET VALUE n with n below 1 or above WITH MAX; GET VALUE n with n below 1 | `PST110`, `PST111`, `PST254` |
 | -2148 | SET COUNT below 1 or above WITH MAX | `PST112`, `PST113`, `PST255` |
-| -2149 | DESCRIBE OUTPUT of more columns than WITH MAX | `PST114`, `PST256`, `PST257` |
 | -2150 | SET with LENGTH = 0 | `PST258` |
 
 GET VALUE n with n above COUNT, up to WITH MAX, is "no data found", 1403 or 100 (10-11). Above WITH MAX it is open: SQL-02147 is of GET too, but the number is above COUNT as well, and no page says which counts. The program stops there (`USQ124`, `PST254`); with `--unspecified USQ124=unguaranteed` it gets "no data found", with a warning (`PST263`). The examples are programs of `apps/cobaltite-cli/tests/oracle-statements/`; test `errors_of_descriptors_sql_02145_to_02150`.
+
+DESCRIBE INPUT or OUTPUT of more items than WITH MAX is the point `USQ161`: Sample Program 12 (10-22 to 10-23) reads a `COUNT` below 0 after both, while SQL-02149 (Database Error Messages 19, 154-7) speaks of output items (or columns) only. By default the program stops at the `DESCRIBE` and the descriptor keeps its `COUNT` and items. With `--unspecified USQ161=unguaranteed` the statement ends with SQLCODE 0, SQLSTATE 00000, `COUNT` = minus the number of items and no items, with a warning; a `FETCH ... INTO DESCRIPTOR` with `COUNT` below 0 then stores nothing and ends as the FETCH itself did.
 
 ### RETURNING into a descriptor
 
@@ -1001,9 +1001,18 @@ More of Method 4, as it is here:
   SQLDA does.
 - DESCRIBE BIND VARIABLES FOR sets SQLDFND (negative when there are more than SQLDNUM, 11-5), the names of
   the placeholders and their lengths (and those of indicators, written `:NAME:IND`), and the datatype codes
-  to zero (11-11). A `?` placeholder, whose name is not told, gets `?`. A name longer than MAX-VNAMEL is
-  refused, as the manual does not tell what Oracle writes then (11-9). A statement with RETURNING ... INTO
-  is refused: Method 4 does not support DML RETURNING (11-1).
+  to zero (11-11). A `?` placeholder, whose name is not told, gets `?`. A name longer than MAX-VNAMEL is cut
+  to its buffer: the buffer holds the first MAX-VNAMEL bytes of the name (Pro\*C/C++ Programmer's Guide 19,
+  15.3.8 and 15.3.11; the same SQLDA as Pro\*COBOL Programmer's Guide 10.2, 11-9 and 11-10; the same holds
+  for an indicator name and BNDDI-MAX-VNAMEL). The table of lengths gets the number of complete characters
+  of what was stored, in the character set of NLS_LANG (15.3.9 and 15.3.12; 11-10 and 11-11): for a name
+  which fits its buffer `あ` (X'82A0' in JA16SJIS) into MAX-VNAMEL 10 gives 1, and a cut name counts the
+  complete characters of its stored bytes (X'82A0' of `あい` into 2 gives 1; X'82A082A282' of `あいう`
+  into 5 gives 2). Whether the length of a cut name is the truncated one or the whole one is the point
+  `USQ160`: by default the program stops at the `DESCRIBE` if it reads that CUR-VNAMEL table after it, and
+  with `--unspecified USQ160=unguaranteed` it runs with the complete characters of the stored cut prefix,
+  with a warning. A statement with RETURNING ... INTO is refused: Method 4 does not support DML RETURNING
+  (11-1).
 - DESCRIBE SELECT LIST FOR sets SQLDFND, the names, the internal datatype codes of Table 11-1 with the high
   bit set when the column allows NULL (11-8, 11-15), and SELDVLN: `oracle-length`, or for NUMBER the
   precision in the next-higher byte and the scale in the low byte (11-7, 11-14). The manual does not tell how
@@ -1050,6 +1059,83 @@ More of Method 4, as it is here:
 - The names SELLN, SELTYP, SELPREC, SELSCL, SELNUL and SELNAM, which a short list of the fields of Method 4
   had, are in no SQLDA of Method 4 of the Programmer's Guide 8.0.5 to 26: SELTYP, SELPREC, SELLEN and SELNAME
   are items of ANSI dynamic SQL (10-6), and SELSCL and SELNUL do not occur at all.
+
+<a id="procobol-descriptor-points"></a>
+
+### The name cut and DESCRIBE above WITH MAX
+
+A name of Oracle dynamic SQL Method 4 which is longer than its buffer is cut to MAX-VNAMEL bytes, and its table of lengths gets the number of complete characters of the name in the character set of NLS_LANG: `あ` of JA16SJIS into MAX-VNAMEL 10 gives 1 (Pro\*C/C++ Programmer's Guide 19, 15.3.8, 15.3.9; Pro\*COBOL Programmer's Guide 10.2, 11-9, 11-10). Whether CUR-VNAMEL of a cut name is the length of the cut name or of the whole name is the point `USQ160`: the program stops at the DESCRIBE where it reads that table after it, and with `--unspecified USQ160=unguaranteed` it gets the complete characters of the stored cut prefix, with a warning. A DESCRIBE INPUT or OUTPUT of more items than WITH MAX (Pro\*COBOL with `--precompiler-option DYNAMIC=ANSI` for its descriptor) is the point `USQ161`: the program stops at the DESCRIBE by default; with `--unspecified USQ161=unguaranteed` COUNT is minus the number of items, SQLCODE 0 and SQLSTATE 00000, with no items, and a FETCH into that descriptor stores nothing.
+
+The reads of CUR-VNAMEL which count are those of a statement, of an end of a block, or of a host variable of an EXEC SQL statement whose bytes cover the field: a PL/SQL block (with or without `<< label >>` labels) in an expression or a call argument, a cursor variable of CLOSE or FETCH, a text host of PREPARE or EXECUTE IMMEDIATE, a context, an AT host of a statement or of the declared cursor, a descriptor name host, and the declared hosts of a cursor at OPEN when the hosts of USING apart from the FOR host are empty. A block which only gives the host variable a value (`:WS-N := 1`), a GET DESCRIPTOR target, ALLOCATE and LOB READ into the host variable do not count. A labeled block of PL/SQL is a block as any other, also at a database where it is sent as an unlabeled one is, and the rows of a labeled block in SQLERRD(3) after EXECUTE IMMEDIATE or PREPARE and EXECUTE are 1.
+
+```cobol
+01 DISP PIC -(8)9.
+01 BNDDSC.
+    05 SQLDNUM PIC S9(9) COMP.
+    05 SQLDFND PIC S9(9) COMP.
+    05 BNDDVAR OCCURS 1 TIMES.
+       10 BNDDV PIC S9(9) COMP.
+       10 BNDDFMT PIC S9(9) COMP.
+       10 BNDDVLN PIC S9(9) COMP.
+       10 BNDDFMTL PIC S9(4) COMP.
+       10 BNDDVTYP PIC S9(4) COMP.
+       10 BNDDI PIC S9(9) COMP.
+       10 BNDDH-VNAME PIC S9(9) COMP.
+       10 BNDDH-MAX-VNAMEL PIC S9(4) COMP.
+       10 BNDDH-CUR-VNAMEL PIC S9(4) COMP.
+       10 BNDDI-VNAME PIC S9(9) COMP.
+       10 BNDDI-MAX-VNAMEL PIC S9(4) COMP.
+       10 BNDDI-CUR-VNAMEL PIC S9(4) COMP.
+       10 BNDDFCLP PIC S9(9) COMP.
+       10 BNDDFCRCP PIC S9(9) COMP.
+01 XBNDDV. 05 BND-DV PIC X(10).
+01 XBNDDHVNAME. 05 BND-DH-VNAME PIC X(10).
+01 XBNDDIVNAME. 05 BND-DI-VNAME PIC X(10).
+01 WS-ALIAS REDEFINES BNDDSC.
+    05 FILLER PIC X(34).
+    05 WS-N PIC S9(9) COMP.
+01 DYN-STATEMENT PIC X(80) VALUE
+    "SELECT ENAME FROM EMP WHERE COMM < :DEPARTMENT".
+01 CNT PIC S9(9) COMP VALUE 77.
+PROCEDURE DIVISION.
+    MOVE 1 TO SQLDNUM IN BNDDSC.
+    MOVE SPACES TO BND-DV BND-DH-VNAME BND-DI-VNAME.
+    MOVE 5 TO BNDDH-MAX-VNAMEL(1).
+    MOVE 5 TO BNDDI-MAX-VNAMEL(1).
+    CALL "SQLADR" USING BND-DH-VNAME BNDDH-VNAME(1).
+    EXEC SQL PREPARE SQLSTMT FROM :DYN-STATEMENT END-EXEC.
+    EXEC SQL DESCRIBE BIND VARIABLES FOR SQLSTMT INTO BNDDSC END-EXEC.
+    MOVE SQLDFND IN BNDDSC TO DISP.
+    DISPLAY "DFND " DISP.
+    DISPLAY "NAME [" BND-DH-VNAME "]".
+    MOVE BNDDH-CUR-VNAMEL(1) TO DISP.
+    DISPLAY "CUR " DISP.
+    EXEC SQL EXECUTE <<LBL>> BEGIN :WS-N := 1; END; END-EXEC.
+    EXEC SQL ALLOCATE DESCRIPTOR 'out' WITH MAX 2 END-EXEC.
+    EXEC SQL PREPARE S FROM 'SELECT A, B, C FROM T' END-EXEC.
+    EXEC SQL DESCRIBE OUTPUT S USING DESCRIPTOR 'out' END-EXEC.
+    EXEC SQL GET DESCRIPTOR 'out' :CNT = COUNT END-EXEC.
+    MOVE CNT TO DISP.
+    DISPLAY "COUNT " DISP.
+    STOP RUN.
+```
+
+The answers of a description of the input for it:
+
+```toml
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = 'EXECUTE <<LBL>> BEGIN :WS-N := 1; END'
+sqlcode = 0
+sets = { WS-N = 1 }
+
+[[sql]]
+statement = 'DESCRIBE OUTPUT S ...'
+columns = [{ name = 'A', oracle-type = 1, oracle-length = 10, nullable = 1 }, { name = 'B', oracle-type = 1, oracle-length = 10, nullable = 1 }, { name = 'C', oracle-type = 1, oracle-length = 10, nullable = 1 }]
+```
+
+With `--unspecified USQ160=unguaranteed USQ161=unguaranteed` the program runs and shows `DFND` 1, `NAME [DEPAR     ]`, `CUR` 5 and `COUNT` -3; with the default it stops at the DESCRIBE of the cut name which it reads, or at the DESCRIBE OUTPUT above WITH MAX. See [unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql).
 
 ## WHENEVER of Pro*COBOL
 
@@ -1508,7 +1594,9 @@ These are refused before the run, as the precompiler gives no program for them. 
 | sets an item with `VALUE` above WITH MAX in a descriptor, or gets one with `VALUE` 0 | the program stopped | -2147, and the program goes on | Give a number from 1 to WITH MAX; test SQLCODE | `PST110`, `PST111` |
 | gets an item with `VALUE` above WITH MAX from a descriptor | 1403 | the program stops at the `GET` (`USQ124`) | Get the items up to COUNT only, or accept 1403 with `--unspecified USQ124=unguaranteed` | `PST254`, `PST263` |
 | sets `COUNT` above WITH MAX in a descriptor | the program stopped | -2148, and the program goes on; COUNT stays | Allocate the descriptor with a larger WITH MAX; test SQLCODE | `PST112` |
-| describes a statement with more columns than WITH MAX | the program stopped | -2149, and the program goes on | Allocate the descriptor with a larger WITH MAX; test SQLCODE | `PST114` |
+| describes a statement with more columns than WITH MAX | the program stopped | the program stops at the DESCRIBE (`USQ161`) | Allocate the descriptor with a larger WITH MAX, or give `--unspecified USQ161=unguaranteed`, with which COUNT is -n and SQLCODE 0, with a warning | `PST114`, `PST256`, `PST257` |
+| has a name of Method 4 longer than MAX-VNAMEL | the program stopped at the DESCRIBE (`USQ030`) | the name is cut to MAX-VNAMEL; when the program reads that CUR-VNAMEL after the DESCRIBE, it stops there (`USQ160`) | Nothing where CUR-VNAMEL is not read; otherwise read no CUR-VNAMEL, or give `--unspecified USQ160=unguaranteed`, with which CUR-VNAMEL is the complete characters of the stored cut name, with a warning | `PST-401` to `PST-416` |
+| a project file or the command line sets `USQ030` or its old name `unspecified.sql.describe-name-too-long` | the setting was accepted | refused before the run: `USQ030 is no longer a point, so remove this setting: ...` | Remove the setting | `retired_usq030_setting_is_refused` |
 | sets `COUNT = 0` in a descriptor | 0 | -2148; COUNT stays | Give the number of items; leave out `USING` where there is none | `PST113`, `PST255` |
 | sets `LENGTH = 0` in a descriptor | 0 | -2150; the statement sets nothing | Give the length of the host variable | `PST258` |
 | uses a descriptor which is not allocated, or allocates one twice | the program stopped | -2145 or -2146, and the program goes on | Test SQLCODE, or have WHENEVER SQLERROR in force | `PST108`, `PST259` |

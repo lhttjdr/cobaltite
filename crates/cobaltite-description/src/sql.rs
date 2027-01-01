@@ -7,7 +7,7 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use cobaltite_runtime::calls::written;
-use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, AreasUse, Codes, Cursor, Descriptor, External, ExternalType, FetchFrom, HandleKind, Host, HostValue, HostWay, Occurrence, OracleSqlda, Query, Sql, SqlAction, SqlArea, SqlForm, SqlFormKind, SqlNumber, SqlOutcome, SqlRows, SqlText, SqldaOrder, SQLDA_ORDER};
+use cobaltite_runtime::sql::{is_plsql_block, literal_end, only_given, plsql_block_start, AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, AreasUse, Codes, Cursor, Descriptor, External, ExternalType, FetchFrom, HandleKind, Host, HostValue, HostWay, Occurrence, OracleSqlda, Query, Sql, SqlAction, SqlArea, SqlForm, SqlFormKind, SqlNumber, SqlOutcome, SqlRows, SqlText, SqldaOrder, SQLDA_ORDER};
 use cobaltite_runtime::pointer::RecordNumber;
 use cobaltite_runtime::statements::{self, Wrong};
 use cobaltite_runtime::unknown::PART;
@@ -887,16 +887,6 @@ struct Result2 {
 }
 
 /// What comes after `FOR :N`.
-/// Whether a text of dynamic SQL is a block of PL/SQL, which begins with BEGIN or DECLARE.
-fn is_plsql_block(text: &str) -> bool {
-    let words = words(text);
-    match words.first().map(String::as_str) {
-        Some("BEGIN" | "DECLARE") => true,
-        Some("EXECUTE") => matches!(words.get(1).map(String::as_str), Some("BEGIN" | "DECLARE")),
-        _ => false,
-    }
-}
-
 /// Whether a text of SQL is a CALL of a routine.
 fn is_call(text: &str) -> bool {
     words(text).first().is_some_and(|w| w == "CALL")
@@ -920,10 +910,7 @@ fn same_connection(a: Option<&str>, b: Option<&str>) -> bool {
 /// text after EXECUTE IMMEDIATE which does it or defines data. It counts wherever it is in the block, reached or not, but not in an
 /// autonomous part (`autonomous_parts`). What a stored subprogram or a text in a variable does is not seen.
 fn block_ends_transaction(words: &[String]) -> bool {
-    let from = usize::from(words.first().is_some_and(|w| w == "EXECUTE"));
-    if !words.get(from).is_some_and(|w| w == "BEGIN" || w == "DECLARE") {
-        return false;
-    }
+    let Some(from) = plsql_block_start(words) else { return false };
     let autonomous = autonomous_parts(words, from);
     (from..words.len()).filter(|i| !autonomous.iter().any(|part| part.contains(i))).any(|i| match words[i].as_str() {
         // The name of a field or of a host variable is none.
@@ -6202,39 +6189,70 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok(room as u64)
     }
 
-    /// Puts the name of the `j`th item into the buffer whose address is in `address`, which has
-    /// `max` bytes, and its length into `length` (Pro*COBOL Programmer's Guide 11-6, 11-9,
-    /// 11-10).
-    fn sqlda_put_name(&mut self, address: &M::Place, max: &M::Place, length: &M::Place, j: u64, name: &str, what: &str) -> Done<()> {
-        // In the character set of NLS_LANG, as the text of host variables (4-33).
-        let name = self.host_bytes(name, what)?;
-        self.sqlda_put_name_bytes(address, max, length, j, &name, what)
+    /// The number of complete characters which the bytes `bytes` of a name have in the character set of
+    /// the client: a code of `nls::code_at` is counted only when `Charset::decode` reads it.
+    fn sqlda_name_characters(&self, bytes: &[u8]) -> Done<usize> {
+        if bytes.is_ascii() {
+            return Ok(bytes.len());
+        }
+        let set = self.client_charset(false)?.map(|(_, set)| set);
+        let (mut at, mut chars) = (0, 0);
+        while at < bytes.len() {
+            let n = nls::code_at(set, &bytes[at..]);
+            let code = &bytes[at..at + n];
+            let reads = match set {
+                Some(set) => set.decode(code).is_ok(),
+                // UTF-8 when the description does not tell NLS_LANG, as `nls::code_at` takes it (`None`).
+                None => std::str::from_utf8(code).is_ok(),
+            };
+            if reads {
+                chars += 1;
+            }
+            at += n;
+        }
+        Ok(chars)
     }
 
-    /// The same with the bytes of the name.
-    fn sqlda_put_name_bytes(&mut self, address: &M::Place, max: &M::Place, length: &M::Place, j: u64, name: &[u8], what: &str) -> Done<()> {
+    /// What DESCRIBE puts into the buffer of a name and into the table of its lengths, planned before
+    /// anything of the SQLDA is written.
+    fn sqlda_put_name_bytes(&self, address: &M::Place, max: &M::Place, j: u64, name: &[u8], what: &str, table: &str, read: bool) -> Done<SqldaName> {
         let most = self.sqlda_number(&max.occurrence(j))?;
-        let addr = self.sqlda_number(&address.occurrence(j))?;
         if most < 0 {
             return wrong(format!("{what}: the length of its buffer is {most}"));
         }
-        if name.len() > most as usize {
+        let mut notice = None;
+        if name.len() > most as usize && read {
             let place = format!(
-                "not supported: {what} is {} bytes, but its buffer has {most}: the manual does not tell what DESCRIBE puts there when the name is longer (Pro*COBOL Programmer's Guide 11-9)",
+                "not supported: {what} is {} bytes, but its buffer has {most}: the manual does not tell whether {table} gets the number of characters of the cut name or of the whole name (Pro*COBOL Programmer's Guide 10.2, 11-9, 11-10; Pro*C/C++ Programmer's Guide 19, 15.3.8, 15.3.9, 15.3.11, 15.3.12)",
                 name.len()
             );
-            return wrong(refused_at(self.decide("USQ030"), place));
+            match self.decide("USQ160") {
+                Ok(Decision::Accept { value: "cut", notice: n }) => notice = Some(n),
+                decision => return wrong(refused_at(decision, place)),
+            }
         }
+        let addr = self.sqlda_number(&address.occurrence(j))?;
         if addr == 0 {
             return wrong(format!("{what}: the address of its buffer is 0, and CALL \"SQLADR\" has not set it (Pro*COBOL Programmer's Guide 11-10)"));
         }
-        let p = self.m.at_number_address(addr as u64, most as usize, Kind::Text, what)?;
-        self.m.bytes_mut_part(&p, 0, name.len())?.copy_from_slice(name);
-        self.set_place(&length.occurrence(j), &Value::Number(Decimal::new(name.len() as i128, 0)))
+        let stored = name[..name.len().min(most as usize)].to_vec();
+        let chars = self.sqlda_name_characters(&stored)? as i128;
+        Ok(SqldaName { stored, chars, addr, most, notice })
+    }
+
+    /// Writes the name of one item into the buffer whose address `plan` has, and its length into
+    /// `length` (Pro*COBOL Programmer's Guide 11-6, 11-9, 11-10). No later byte of the buffer is touched.
+    fn put_sqlda_name(&mut self, length: &M::Place, j: u64, plan: &SqldaName, what: &str) -> Done<()> {
+        if !plan.stored.is_empty() {
+            let p = self.m.at_number_address(plan.addr as u64, plan.most as usize, Kind::Text, what)?;
+            self.m.bytes_mut_part(&p, 0, plan.stored.len())?.copy_from_slice(&plan.stored);
+        }
+        self.set_place(&length.occurrence(j), &Value::Number(Decimal::new(plan.chars, 0)))
     }
 
     /// What DESCRIBE puts into the SQLDA of Oracle dynamic SQL Method 4 (Pro*COBOL
     /// Programmer's Guide 11-4 to 11-10, 11-19 to 11-27). `is_bind`: DESCRIBE BIND VARIABLES.
+    /// Checks every item before it writes anything, so that a refusal leaves the SQLDA as it was.
     fn oracle_describe(&mut self, s: &Sql<M::Place>, d: &OracleSqlda<M::Place>, is_bind: bool, text: &str, columns: Option<&[Column]>) -> Done<()> {
         let room = self.sqlda_room(d)?;
         let number = |n: i128| Value::Number(Decimal::new(n, 0));
@@ -6247,18 +6265,51 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 ));
             }
             let found = names.len();
-            self.set_place(&d.found, &number(if found as u64 > room { -(found as i128) } else { found as i128 }))?;
+            let mut plans: Vec<(u64, SqldaName, bool, Option<SqldaName>)> = Vec::new();
+            let mut notices = Vec::new();
             for (i, (name, indicator)) in names.iter().take(room as usize).enumerate() {
                 let j = i as u64 + 1;
-                self.sqlda_put_name(&d.name, &d.name_max, &d.name_len, j, name, "the name of a bind variable")?;
-                // "DESCRIBE BIND VARIABLES sets the table of datatype codes to zeros" (11-11).
-                self.set_place(&d.kind.occurrence(j), &number(0))?;
-                if let (Some(address), Some(max), Some(length)) = (&d.indicator_name, &d.indicator_name_max, &d.indicator_name_len) {
-                    match indicator {
-                        Some(indicator) => {
-                            self.sqlda_put_name(address, max, length, j, indicator, "the name of an indicator variable")?
+                // In the character set of NLS_LANG, as the text of host variables (4-33).
+                let bytes = self.host_bytes(name, "the name of a bind variable")?;
+                let plan = self.sqlda_put_name_bytes(&d.name, &d.name_max, j, &bytes, "the name of a bind variable", "CUR-VNAMEL", d.name_len_read)?;
+                if let Some(n) = &plan.notice {
+                    notices.push(n.clone());
+                }
+                let has_indicator = d.indicator_name.is_some() && d.indicator_name_max.is_some() && d.indicator_name_len.is_some();
+                let indicator_plan = match (indicator, has_indicator) {
+                    (Some(text), true) => {
+                        let bytes = self.host_bytes(text, "the name of an indicator variable")?;
+                        let plan = self.sqlda_put_name_bytes(
+                            d.indicator_name.as_ref().expect("checked above"),
+                            d.indicator_name_max.as_ref().expect("checked above"),
+                            j,
+                            &bytes,
+                            "the name of an indicator variable",
+                            "BNDDI-CUR-VNAMEL",
+                            d.indicator_name_len_read,
+                        )?;
+                        if let Some(n) = &plan.notice {
+                            notices.push(n.clone());
                         }
-                        None => self.set_place(&length.occurrence(j), &number(0))?,
+                        Some(plan)
+                    }
+                    _ => None,
+                };
+                plans.push((j, plan, indicator.is_some(), indicator_plan));
+            }
+            // Everything passed: write SQLDFND, the notices and the items.
+            self.set_place(&d.found, &number(if found as u64 > room { -(found as i128) } else { found as i128 }))?;
+            for n in &notices {
+                cobaltite_rules::unspecified::note(n);
+            }
+            for (j, plan, has_indicator, indicator_plan) in &plans {
+                self.put_sqlda_name(&d.name_len, *j, plan, "the name of a bind variable")?;
+                // "DESCRIBE BIND VARIABLES sets the table of datatype codes to zeros" (11-11).
+                self.set_place(&d.kind.occurrence(*j), &number(0))?;
+                if let Some(length) = &d.indicator_name_len {
+                    match (has_indicator, indicator_plan) {
+                        (true, Some(plan)) => self.put_sqlda_name(length, *j, plan, "the name of an indicator variable")?,
+                        _ => self.set_place(&length.occurrence(*j), &number(0))?,
                     }
                 }
             }
@@ -6277,7 +6328,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 return wrong(format!("the description of the input needs an answer with `columns` for {}", short(&s.text)));
             };
             let found = columns.len();
-            self.set_place(&d.found, &number(if found as u64 > room { -(found as i128) } else { found as i128 }))?;
+            let mut plans: Vec<(u64, SqldaName, i16, i128)> = Vec::new();
+            let mut notices = Vec::new();
             for (i, c) in columns.iter().take(room as usize).enumerate() {
                 let j = i as u64 + 1;
                 let Some(o) = &c.oracle else {
@@ -6294,14 +6346,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         short(&s.text)
                     ));
                 };
-                match &c.name_chars {
+                let bytes = match &c.name_chars {
                     // As the database gave it, in the character set of NLS_LANG (4-33).
-                    Some(chars) => self.sqlda_put_name_bytes(&d.name, &d.name_max, &d.name_len, j, &chars.0, "the name of a select-list item")?,
-                    None => self.sqlda_put_name(&d.name, &d.name_max, &d.name_len, j, &c.name, "the name of a select-list item")?,
+                    Some(chars) => chars.0.clone(),
+                    None => self.host_bytes(&c.name, "the name of a select-list item")?,
+                };
+                let plan = self.sqlda_put_name_bytes(&d.name, &d.name_max, j, &bytes, "the name of a select-list item", "CUR-VNAMEL", d.name_len_read)?;
+                if let Some(n) = &plan.notice {
+                    notices.push(n.clone());
                 }
                 let code = (o.kind & 0x7FFF) as u16;
                 let typed = if nullable != 0 { code | 0x8000 } else { code };
-                self.set_place(&d.kind.occurrence(j), &number(typed as i16 as i128))?;
                 let length: i128 = if o.kind == 2 {
                     let (Some(precision), Some(scale)) = (o.precision, o.scale) else {
                         return wrong(format!(
@@ -6314,7 +6369,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 } else {
                     o.length as i128
                 };
-                self.set_place(&d.vlen.occurrence(j), &number(length))?;
+                plans.push((j, plan, typed as i16, length));
+            }
+            self.set_place(&d.found, &number(if found as u64 > room { -(found as i128) } else { found as i128 }))?;
+            for n in &notices {
+                cobaltite_rules::unspecified::note(n);
+            }
+            for (j, plan, typed, length) in &plans {
+                self.put_sqlda_name(&d.name_len, *j, plan, "the name of a select-list item")?;
+                self.set_place(&d.kind.occurrence(*j), &number(*typed as i128))?;
+                self.set_place(&d.vlen.occurrence(*j), &number(*length))?;
             }
             Ok(())
         }
@@ -8100,7 +8164,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             given.push((h.clone(), value.clone()));
         }
         if s.oracle.is_some() {
-            given.extend(Self::elements_before(s, &elements, |at| to_database::only_given(s.sent(), &s.uses[at].name)));
+            given.extend(Self::elements_before(s, &elements, |at| only_given(s.sent(), &s.uses[at].name)));
         }
         self.rounded_by_block(s.sent(), &mut given);
         let all = self.give_back(s, &given)?;
@@ -8166,7 +8230,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         // The bind variables of the block, one for each appearance, are the host variables of USING in their order (9-22).
         let names = database::bound_dynamic(text).map(|(_, n)| n).unwrap_or_default();
-        given.extend(Self::elements_before(s, &elements, |at| names.get(at).is_some_and(|n| to_database::only_given(text, n))));
+        given.extend(Self::elements_before(s, &elements, |at| names.get(at).is_some_and(|n| only_given(text, n))));
         self.rounded_by_block(text, &mut given);
         let all = self.give_back(s, &given)?;
         self.undefined_by_block(s, a)?;
@@ -8416,7 +8480,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::Call if is_block => return Ok(Some(Rows::Set(1))),
             SqlAction::Call | SqlAction::Execute => &s.text,
             SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } => match executes {
-                Some(t) if matches!(first(t).as_str(), "BEGIN" | "DECLARE") => return Ok(Some(Rows::Set(1))),
+                Some(t) if is_plsql_block(t) => return Ok(Some(Rows::Set(1))),
                 Some(t) => t,
                 None => return Ok(None),
             },
@@ -9237,6 +9301,16 @@ fn outcome<P>(description: &Description, s: &Sql<P>, ending: &Ending, warned: bo
 
 // -- ANSI dynamic SQL of Pro*COBOL ---------------------------------------------
 
+/// One name which DESCRIBE puts into an SQLDA of Method 4: the bytes stored, the number of their
+/// complete characters, the address and length of its buffer, and the notice of USQ160 if any.
+struct SqldaName {
+    stored: Vec<u8>,
+    chars: i128,
+    addr: i64,
+    most: i64,
+    notice: Option<cobaltite_rules::unspecified::Notice>,
+}
+
 /// A descriptor of ANSI dynamic SQL, which the session keeps (Pro*COBOL Programmer's Guide
 /// 10.2, chapter 10).
 struct AnsiArea<P> {
@@ -9247,8 +9321,6 @@ struct AnsiArea<P> {
     /// COUNT.
     count: i64,
     items: Vec<AnsiEntry<P>>,
-    /// After a DESCRIBE which ended with SQL-02149: no page says what it left in the descriptor.
-    unsure: bool,
 }
 
 /// The errors of SQLLIB for the statements of descriptors, with their texts (Database Error Messages 10.2, 58-6, 58-7; 19,
@@ -9257,7 +9329,6 @@ const NOT_ALLOCATED: (i32, &str) = (-2145, "SQL-02145: Invalid dynamic descripto
 const ALLOCATED: (i32, &str) = (-2146, "SQL-02146: Attempt to allocate an existing descriptor");
 const VALUE_RANGE: (i32, &str) = (-2147, "SQL-02147: ANSI Dynamic occurrence value out of range");
 const COUNT_RANGE: (i32, &str) = (-2148, "SQL-02148: ANSI Dynamic count value out of range");
-const TOO_FEW_ITEMS: (i32, &str) = (-2149, "SQL-02149: ANSI Dynamic insufficient item descriptor areas");
 const NO_LENGTH: (i32, &str) = (-2150, "SQL-02150: Encountered zero length in ANSI dynamic SET statement");
 
 struct AnsiEntry<P> {
@@ -9412,13 +9483,6 @@ fn ansi_number(n: i64) -> Value {
     Value::Number(Decimal::new(n as i128, 0))
 }
 
-/// The next use of a descriptor after SQL-02149.
-fn after_too_few(statement: &str, name: &str) -> String {
-    format!(
-        "not supported: {statement}, as the last DESCRIBE into the descriptor {name} ended with SQL-02149 (Database Error Messages 19, 154-7), and no page says what is in it then: deallocate it and allocate it WITH MAX of more items"
-    )
-}
-
 fn ansi_not_set(what: &str) -> Wrong {
     Wrong::Text(format!("not supported: {what}, which is not set"))
 }
@@ -9464,7 +9528,7 @@ fn binds(text: &str) -> (Vec<Option<String>>, Vec<Option<String>>, bool) {
     let mut i = 0;
     while i < b.len() {
         match b[i] {
-            '\'' | '"' => i = database::literal_end(&b, i),
+            '\'' | '"' => i = literal_end(&b, i),
             '-' if b.get(i + 1) == Some(&'-') => {
                 while i < b.len() && b[i] != '\n' {
                     i += 1;
@@ -9554,7 +9618,7 @@ fn oracle_binds(text: &str) -> (Vec<(String, Option<String>)>, bool) {
     let mut i = 0;
     while i < b.len() {
         match b[i] {
-            '\'' | '"' => i = database::literal_end(&b, i),
+            '\'' | '"' => i = literal_end(&b, i),
             '-' if b.get(i + 1) == Some(&'-') => {
                 while i < b.len() && b[i] != '\n' {
                     i += 1;
@@ -9660,7 +9724,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         for d in s.using_ansi.iter().chain(&s.into_ansi).chain(s.describes_ansi.iter().map(|(d, _)| d)) {
             let key = self.ansi_key(d)?;
             match self.session.descriptors.get(&key) {
-                Some(area) if area.unsure && !is_describe => return wrong(after_too_few(&short(&s.text), &key.1)),
                 Some(area) if !is_describe => self.ansi_storage(area, &short(&s.text), &key.1)?,
                 Some(_) => {}
                 None => return Ok(Some(self.ansi_error(NOT_ALLOCATED))),
@@ -9794,7 +9857,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if array.is_some_and(|a| a < 1) {
                     return wrong(format!("not supported: ALLOCATE DESCRIPTOR {} with FOR {array:?}, which has to be at least 1", key.1));
                 }
-                self.session.descriptors.insert(key, AnsiArea { most: *most, array, count: 0, items: Vec::new(), unsure: false });
+                self.session.descriptors.insert(key, AnsiArea { most: *most, array, count: 0, items: Vec::new() });
                 Ok(ok)
             }
             SqlAction::DeallocateDescriptor { name } => {
@@ -9810,7 +9873,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let key = self.ansi_key(name)?;
                 match self.session.descriptors.get(&key) {
                     None => return Ok(self.ansi_error(NOT_ALLOCATED)),
-                    Some(area) if area.unsure => return wrong(after_too_few(&short(&s.text), &key.1)),
                     Some(_) => {}
                 }
                 let mut area = self.ansi_area(&key)?;
@@ -9822,7 +9884,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let key = self.ansi_key(name)?;
                 match self.session.descriptors.get(&key) {
                     None => return Ok(self.ansi_error(NOT_ALLOCATED)),
-                    Some(area) if area.unsure => return wrong(after_too_few(&short(&s.text), &key.1)),
                     Some(_) => {}
                 }
                 let area = self.ansi_area(&key)?;
@@ -10454,6 +10515,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return wrong(format!("not supported: {} rows for the descriptor {}, which has FOR {a}: {}", rows.len(), key.1, short(&s.text)));
                 }
             }
+            // After an accepted DESCRIBE above WITH MAX (USQ161), COUNT is below 0 and there are no items:
+            // no host variable is set, the cursor advances and the statement ends as the FETCH itself did.
+            if area.count < 0 {
+                return Ok(true);
+            }
             // What the data of each item is for, which does not change from row to row.
             let mut kinds = Vec::new();
             for (j, entry) in area.items.iter().enumerate() {
@@ -10692,17 +10758,30 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 items
             };
             if items.len() as i64 > area.most {
-                // SQL-02149 is of "more output items (or columns) than were allocated in the descriptor" (Database Error Messages 19,
-                // 154-7); of the bind variables of DESCRIBE INPUT no page says it.
-                if is_input {
-                    return wrong(format!("not supported: {} items for the descriptor {}, which has WITH MAX {} (Pro*COBOL Programmer's Guide 10.2, 10-10)", items.len(), key.1, area.most));
+                let n = items.len();
+                let place = if is_input {
+                    format!(
+                        "not supported: DESCRIBE INPUT of {n} place-holders into the descriptor {}, which has WITH MAX {}: Sample Program 12 reads a COUNT below 0 after it, and no page tells what the descriptor holds then (Pro*COBOL Programmer's Guide 10.2, 10-22 to 10-23)",
+                        key.1, area.most
+                    )
+                } else {
+                    format!(
+                        "not supported: DESCRIBE OUTPUT of {n} columns into the descriptor {}, which has WITH MAX {}: the pages disagree on what it leaves (Pro*COBOL Programmer's Guide 10.2, 10-22 to 10-23, Sample Program 12: COUNT below 0; Database Error Messages 19, 154-7: SQL-02149)",
+                        key.1, area.most
+                    )
+                };
+                match self.decide("USQ161") {
+                    Ok(Decision::Accept { value: "minus-n", notice }) => {
+                        cobaltite_rules::unspecified::note(&notice);
+                        area.count = -(n as i64);
+                        area.items = Vec::new();
+                        return Ok(None);
+                    }
+                    decision => return wrong(refused_at(decision, place)),
                 }
-                area.unsure = true;
-                return Ok(Some(TOO_FEW_ITEMS));
             }
             area.count = items.len() as i64;
             area.items = items;
-            area.unsure = false;
             Ok(None)
         })();
         self.session.descriptors.insert(key, area);
@@ -10795,9 +10874,9 @@ mod tests {
     /// defect of Cobaltite, not a panic (docs/unspecified-behaviour.md); a known one is taken.
     #[test]
     fn unknown_level_of_a_statement_is_a_defect() {
-        let text = refused_at(decide_at("USQ030", &[("USQ030".into(), "often".into())]), "not supported: X".into());
-        assert_eq!(text, "not supported: X (USQ030: the statement carries the level \"often\", which is not a level of the policy, which is a defect of Cobaltite)");
-        assert!(matches!(decide_at("USQ030", &[("USQ030".into(), "unguaranteed".into())]), Ok(Decision::Refuse(_))));
+        let text = refused_at(decide_at("USQ031", &[("USQ031".into(), "often".into())]), "not supported: X".into());
+        assert_eq!(text, "not supported: X (USQ031: the statement carries the level \"often\", which is not a level of the policy, which is a defect of Cobaltite)");
+        assert!(matches!(decide_at("USQ031", &[("USQ031".into(), "unguaranteed".into())]), Ok(Decision::Refuse(_))));
     }
 
     /// What the database gives as the bytes of NLS_LANG (Pro*COBOL Programmer's Guide 12.2, 4-33)

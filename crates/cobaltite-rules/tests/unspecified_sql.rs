@@ -28,18 +28,21 @@ fn policy(argument: &str) -> Policy {
 fn sql_points_and_their_scopes() {
     let codes: Vec<(&str, &str)> = sql_points().iter().map(|p| (p.code.as_str(), p.scope.as_str())).collect();
     let of = |scope: &str| codes.iter().filter(|(_, s)| *s == scope).map(|(c, _)| *c).collect::<Vec<_>>();
-    assert_eq!(codes.len(), 109);
+    assert_eq!(codes.len(), 110);
     assert_eq!(of("ORACLE"), ["USQ006", "USQ007", "USQ008", "USQ051", "USQ056", "USQ060", "USQ061", "USQ062", "USQ068", "USQ120", "USQ122", "USQ126", "USQ127", "USQ129", "USQ133", "USQ134", "USQ137", "USQ138", "USQ139", "USQ140", "USQ141"]);
     assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064", "USQ065", "USQ072", "USQ074", "USQ075", "USQ079", "USQ081", "USQ082", "USQ083", "USQ084", "USQ086", "USQ087", "USQ088", "USQ089", "USQ090", "USQ091", "USQ092", "USQ094", "USQ098", "USQ099", "USQ100", "USQ101", "USQ102", "USQ103", "USQ110", "USQ111", "USQ112", "USQ113", "USQ114", "USQ130", "USQ131", "USQ135", "USQ136", "USQ143"]);
     assert_eq!(of("IBM"), ["USQ029"]);
-    assert_eq!(of("SQL").len(), 45);
-    assert_eq!(of("SQL").last(), Some(&"USQ145"));
+    assert_eq!(of("SQL").len(), 46);
+    assert_eq!(of("SQL").last(), Some(&"USQ161"));
     // USQ085 is settled by the pages (SELECT INTO host tables of OpenESQL with more rows than the elements it is for).
     assert!(registry().retired.contains_key("USQ085"));
     // RETURNING of no row: no place reaches it (Oracle Database Free 23ai, docs/unspecified-behaviour.md).
     assert!(registry().retired.contains_key("USQ013"));
     // RETURNING with INTO DESCRIPTOR is executed (Pro*COBOL Programmer's Guide 10.2, 10-18).
     assert!(registry().retired.contains_key("USQ027"));
+    // A name longer than its buffer: the URLs of the point USQ160 cover the length of a cut name.
+    assert!(registry().retired.contains_key("USQ030"));
+    assert_eq!(registry().retired_names["unspecified.sql.describe-name-too-long"], "USQ030");
     for p in sql_points() {
         // Each names its search record in docs/evidence/sql.md; USQ052 to USQ055 and USQ058 have their own sections there.
         let record = if p.code == "USQ052" {
@@ -48,6 +51,8 @@ fn sql_points_and_their_scopes() {
             "docs/evidence/sql.md, procobol-var-length-field-byte-order"
         } else if p.code == "USQ055" || p.code == "USQ058" {
             "docs/evidence/sql.md, changes without COMMIT at DISCONNECT, CONNECT RESET and the end of a run"
+        } else if p.code == "USQ160" || p.code == "USQ161" {
+            "docs/evidence/sql.md, Pro*COBOL: the name cut of Method 4 and DESCRIBE above WITH MAX"
         } else {
             "docs/evidence/sql.md, points of EXEC SQL"
         };
@@ -62,7 +67,7 @@ fn sql_points_and_their_scopes() {
 /// unguaranteed no choice.
 #[test]
 fn sql_points_are_refused_at_every_level() {
-    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ056", "USQ057", "USQ058", "USQ059", "USQ060", "USQ061", "USQ062", "USQ063", "USQ064", "USQ067", "USQ068", "USQ072", "USQ074", "USQ075", "USQ076", "USQ077", "USQ079", "USQ080", "USQ086", "USQ094", "USQ095", "USQ096", "USQ097", "USQ098", "USQ099", "USQ101", "USQ103", "USQ113", "USQ115", "USQ118", "USQ119", "USQ120", "USQ121", "USQ122", "USQ124", "USQ125", "USQ126", "USQ127", "USQ128", "USQ129", "USQ133", "USQ134", "USQ135", "USQ136", "USQ137", "USQ138", "USQ139", "USQ140", "USQ141", "USQ142", "USQ143", "USQ144", "USQ145"].contains(&p.code.as_str())) {
+    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ056", "USQ057", "USQ058", "USQ059", "USQ060", "USQ061", "USQ062", "USQ063", "USQ064", "USQ067", "USQ068", "USQ072", "USQ074", "USQ075", "USQ076", "USQ077", "USQ079", "USQ080", "USQ086", "USQ094", "USQ095", "USQ096", "USQ097", "USQ098", "USQ099", "USQ101", "USQ103", "USQ113", "USQ115", "USQ118", "USQ119", "USQ120", "USQ121", "USQ122", "USQ124", "USQ125", "USQ126", "USQ127", "USQ128", "USQ129", "USQ133", "USQ134", "USQ135", "USQ136", "USQ137", "USQ138", "USQ139", "USQ140", "USQ141", "USQ142", "USQ143", "USQ144", "USQ145", "USQ160", "USQ161"].contains(&p.code.as_str())) {
         assert!(p.values.is_empty() && p.levels().is_empty(), "{}", p.code);
         let why = |argument: Option<&str>| match registry().decide(&p.code, &argument.map(policy).unwrap_or_default()) {
             Decision::Refuse(r) => {
@@ -1156,4 +1161,48 @@ fn the_inventory_names_the_functions_of_opentp1() {
     let told: std::collections::BTreeSet<_> = rows.flat_map(|r| r[4].split("; ").map(|place| (r[0].to_string(), place.to_string())).collect::<Vec<_>>()).collect();
     assert!(told.len() >= 40, "{told:?}");
     assert_eq!(told, asked);
+}
+
+/// USQ160: the value of CUR-VNAMEL (or BNDDI-CUR-VNAMEL) when the name was cut (Pro*C/C++ Programmer's Guide 19, 15.3.8, 15.3.9, 15.3.11 and 15.3.12; Pro*COBOL Programmer's Guide 10.2, 11-9, 11-10, 11-11). Refused by default; `measured`
+/// has no source; `unguaranteed` takes `cut`, the complete characters of the stored cut name, with a notice which names its pages. The
+/// places are tested in crates/cobaltite-interp/tests/sql/cases.rs (`describe_cut_name_usq160_11_9_11_10` and the others of that test).
+#[test]
+fn the_cut_name_length_usq160_15_3_8_15_3_9_11_10() {
+    match registry().decide("USQ160", &Policy::default()) {
+        Decision::Refuse(r) => assert_eq!(r.why, Why::Refused, "{}", r.text),
+        d => panic!("USQ160 is accepted by default: {d:?}"),
+    }
+    match registry().decide("USQ160", &policy("USQ160=measured")) {
+        Decision::Refuse(r) => assert_eq!(r.why, Why::NoSource, "{}", r.text),
+        d => panic!("USQ160 is accepted at measured: {d:?}"),
+    }
+    match registry().decide("USQ160", &policy("USQ160=unguaranteed")) {
+        Decision::Accept { value, notice } => {
+            assert_eq!(value, "cut");
+            assert!(notice.text.contains("which no manual guarantees") && notice.text.contains("15.3.8") && notice.text.contains("15.3.9"), "{}", notice.text);
+        }
+        d => panic!("USQ160 is not accepted at unguaranteed: {d:?}"),
+    }
+}
+
+/// USQ161: what DESCRIBE INPUT or DESCRIBE OUTPUT leaves in an ANSI descriptor when the statement has more items than WITH MAX (Pro*COBOL
+/// Programmer's Guide 10.2, 10-22 to 10-23, Sample Program 12; Database Error Messages 19, 154-7, SQL-02149). Refused by default;
+/// `measured` has no source; `unguaranteed` takes `minus-n` with a notice which names its pages.
+#[test]
+fn the_count_above_max_usq161_10_22_10_23_154_7() {
+    match registry().decide("USQ161", &Policy::default()) {
+        Decision::Refuse(r) => assert_eq!(r.why, Why::Refused, "{}", r.text),
+        d => panic!("USQ161 is accepted by default: {d:?}"),
+    }
+    match registry().decide("USQ161", &policy("USQ161=measured")) {
+        Decision::Refuse(r) => assert_eq!(r.why, Why::NoSource, "{}", r.text),
+        d => panic!("USQ161 is accepted at measured: {d:?}"),
+    }
+    match registry().decide("USQ161", &policy("USQ161=unguaranteed")) {
+        Decision::Accept { value, notice } => {
+            assert_eq!(value, "minus-n");
+            assert!(notice.text.contains("which no manual guarantees") && notice.text.contains("SQL-02149"), "{}", notice.text);
+        }
+        d => panic!("USQ161 is not accepted at unguaranteed: {d:?}"),
+    }
 }

@@ -14,6 +14,7 @@
 //! INTO of a query, whose host variables get the rows.
 
 use crate::{Cell, LongNumber, Value};
+use cobaltite_runtime::sql::{host_name_end, is_host_char, literal_end};
 use cobaltite_runtime::Decimal;
 
 pub use cobaltite_plsql_base::{BindKind, LobType};
@@ -1222,35 +1223,6 @@ impl Database for Logged {
     }
 }
 
-/// Where the literal or quoted identifier which begins at `i` of `chars`, a quote, ends: after its closing
-/// quote. A text literal after Q or NQ ends with its own delimiter and a quote, and a quote in it is a
-/// character: q'[it's]' (SQL Language Reference 19, "Text Literals").
-pub(super) fn literal_end(chars: &[char], i: usize) -> usize {
-    let c = chars[i];
-    let word = chars[..i].iter().rev().take_while(|c| c.is_alphanumeric() || matches!(c, '_' | '$' | '#')).count();
-    let q = c == '\'' && matches!(chars[i - word..i], ['q' | 'Q'] | ['n' | 'N', 'q' | 'Q']);
-    if let (true, Some(open)) = (q, chars.get(i + 1)) {
-        let close = match open {
-            '[' => ']',
-            '{' => '}',
-            '<' => '>',
-            '(' => ')',
-            other => *other,
-        };
-        return (i + 2..chars.len()).find(|&j| chars[j] == close && chars.get(j + 1) == Some(&'\'')).map_or(chars.len(), |j| j + 2);
-    }
-    let mut j = i + 1;
-    while j < chars.len() {
-        if chars[j] == c {
-            if chars.get(j + 1) != Some(&c) {
-                return j + 1;
-            }
-            j += 1;
-        }
-        j += 1;
-    }
-    chars.len()
-}
 
 /// Each `PATTERN (...)` of a MATCH_RECOGNIZE in the text of a statement, from its word to its closing parenthesis, where `?` is a
 /// quantifier and no placeholder (row_pattern_quantifier::= of SELECT, SQL Language Reference 26, page 62 of chapter 19). As
@@ -1314,23 +1286,6 @@ pub(super) fn row_patterns(chars: &[char]) -> Vec<std::ops::Range<usize>> {
     out
 }
 
-/// Whether `c` is a character of the name of a host variable.
-fn is_host_char(c: char) -> bool {
-    c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '$' | '#') || !c.is_ascii()
-}
-
-/// Where the name of a host variable, qualified or not, ends which begins at `start` of `chars`, after its colon. The two dots of a range do not
-/// belong to it, as in `FORALL i IN :lower..:upper` (PL/SQL Language Reference 19, Example 12-28), nor a hyphen at the end, the sign in `:A-:B`.
-pub(super) fn host_name_end(chars: &[char], start: usize) -> usize {
-    let mut i = start;
-    while i < chars.len() && (is_host_char(chars[i]) || chars[i] == '.' && chars.get(i + 1).is_some_and(|&c| is_host_char(c) && c != '-')) {
-        i += 1;
-    }
-    while i > start && chars[i - 1] == '-' {
-        i -= 1;
-    }
-    i
-}
 
 /// The text of a statement for the database, from the text in the program: each host variable,
 /// with its indicator, is a bind variable `:1`, `:2` and so on, and the INTO of a query is left
