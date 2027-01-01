@@ -3159,3 +3159,22 @@ Result: the pages give `NOCASE` up to level 14 (cyadir of Object COBOL 4.1 and S
 - **Level 14:** REUZE Developer 6.0d `rhcdir1r.htm` in `reference/micro-focus/reuze-developer-6.0d/t0424/`, Default `NOCASE`, Phase Generate.
 - **Phase Generate and `.int`:** a community answer, Old KB# 3791, Rocket Forum, Rocket Net Express/Server Express, by Dominique Sacre, posted 2013-02-15 10:40 PM UTC, address `https://community.rocketsoftware.com/forums/thread/why-does-int-give-a-163-errror-and-gnt-does-not-3272` (saved as `reference/micro-focus/community/why-does-int-give-a-163-errror-and-gnt-does-not-3272.html`). It tells that `.int` code is not created for speed, that .gnt code does fewer checks by default, and that "there are quite a few directives that affect the behavior, size and speed of the .gnt code, these directives only affect to the generation phase, so they have no effect in .int code"; its example is `CHECKNUM` (Phase Generate). It is a community answer, not a manual, and it names neither `CASE` nor program names. The guide says that `run` takes the names of the generated code, citing this answer only and claiming no page.
 - **Not found:** an example with a result or a note of the change of the default at a version whose default is `CASE`; what `CASE` does in phase Generate.
+
+## Pro*COBOL: the name cut of Method 4 and DESCRIBE above WITH MAX (`USQ030`, `USQ160`, `USQ161`) (2027-01-01)
+
+Questions: whether the truncation of a name longer than `MAX-VNAMEL` of the Pro*C/C++ guide holds for Pro*COBOL; whether `CUR-VNAMEL` of a cut name is the cut or the whole length; what `COUNT` `DESCRIBE INPUT` or `DESCRIBE OUTPUT` leaves when the statement has more items than `WITH MAX`, and what SQLCODE and SQLSTATE come with it.
+
+Local `reference/oracle/`:
+
+- Pro*C/C++ Programmer's Guide 19 (`pro-c-19-programmers-guide/Oracle-dynamic-SQL-method-4.html`) and 26: 15.3.8 and 15.3.11 "truncated to the length in M[i] (Y[i]) if necessary"; 15.3.9 and 15.3.12 the arrays of current lengths, "the number of characters in each select-list or placeholder (indicator-variable) name".
+- Pro*COBOL Programmer's Guide 10.2, 19 and 26 (11-9, 11-10, 11-11; PDFs and the 19 Japanese HTML): the maximum and the actual lengths of the name buffers, "the number of characters in each select-list or place-holder name"; no truncation sentence in any of them.
+- Pro*COBOL Programmer's Guide 10.2 and 19, 10-22 to 10-23: Sample Program 12, `GET COUNT` and `IF BNDCNT < 0` and `IF SELCNT < 0`, with `WHENEVER SQLERROR GOTO` in force.
+- Database Error Messages 19 (`database-error-messages-19.pdf`), 154-7: SQL-02149 for more output items (or columns) than were allocated; nothing of place-holders (input).
+- Pro*COBOL Programmer's Guide 10.2 and 19, 11-6: `SQLDFND` is `-11` when SQLDNUM is 10 and DESCRIBE finds 11; 10-10: `WITH MAX` 0 to 64K, default 100; 10-11: `GET DESCRIPTOR ... = COUNT`.
+- Programs: `procobol-samples/sample12.cbl`; `procobol-samples/sample10.cbl` (README addendum: declares CUR-VNAMEL, does not read it; MAX-VNAMEL 80); Pro*COBOL 1.8 Supplement chapter 4 (`ch4.htm`: the Method 4 example with MAX-VNAMEL 5 and names of at most 5 characters, so it shows neither the cut nor its result).
+
+The web, with the Playwright browser, 2027-01-01:
+
+- Google: HTTP 429; DuckDuckGo: the challenge page; Bing (English, cc=us): unrelated results; Yahoo! JAPAN (English, Japanese, Chinese): the Oracle guides above and no result on the length of a cut name or on COUNT below 0. Opened `https://docs.oracle.com/cd/A97630_01/appdev.920/a96109/pco11ody.htm` (Pro*COBOL 9.2.0.1, Method 4): the same CUR-VNAMEL wording, no truncation sentence.
+
+What is left: the cut rests on the Pro*C page for the same SQLDA (a reading); the length of a cut name is USQ160; `COUNT = -n` and the ending of a DESCRIBE above WITH MAX are USQ161, with SQL-02149 against Sample Program 12. See [sql.md](sql.md).
