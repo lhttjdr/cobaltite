@@ -226,6 +226,7 @@ Every line comes from a review return. Go through the common part and the part o
 - A row whose rule is set by a rule file: which versions have it by default (MF-run.toml, the releases)? Those programs are affected without any file. (T1228, 2027-01-01: fourth return)
 - A row which says that nothing is told, or that something is told once: the test must be able to go red for a word too many (a false warning, a second time), not only for one that is missing. (T1228, 2027-01-01)
 - A row marked as a known defect holds the output of today, byte for byte; "not the right result" stays green for a crash too. (T1232, 2027-01-01)
+- An equality was made wider or narrower: list each comparison which uses it together with a second key (area with item number, name with program), and say for each why it still holds. (T1406, 2027-01-01)
 
 ## Files and locks
 
