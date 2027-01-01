@@ -34,6 +34,8 @@ sprint: 2027-01-01
 
 - 2027-01-01 10:29 runtime-engineer: correction cb8d256493 on t1338 (the code return of 1baac7ae76): ItemEntry (area description and item) for every comparison of an area with an item number or name (P18 search fix, shared/held/when/looked_at/pointers/statements/java); P19 ISO 1985 changes for an EXTERNAL record or file described again (4000 twice, END, no point; GnuCOBOL unchanged), design/guide/rows; P20 MOVE T (K) TO N G1: 33 twice (main 33 then 35), design/guide/rows; rows SHS-251, 252 and 16 new cases; sweep 25 statements x 21 ways x 13 dialects against main on pool: 63 differences, all told (T1406: initialize/unstring/movesendergroup/sum/sum2 for EXTERNAL ways; batch310: MF exit 3->255 and RM string-subscripts message). Tests to run: tests-for list and precheck.
 
+- 2027-01-01 12:08 runtime-engineer: second code return (11:43) addressed in the worktree: the TRUNC"ACU" refusal of statements.rs:1148 kept (the two descriptions of one EXTERNAL record are one record, as one description always was) and told: row SHS-253 and cases (two descriptions refused, one description refused, two MOVEs show 0501234), guide rows/example en/zh/ja (10 blocks), design item 3/4 and affected table, RM/COBOL row and paragraph (EXTERNAL record refused by fill character, file needs run.files.*, UNSTRING names run.string-subscripts), selfcheck line 4/40 corrected. Docs tests green locally; on pool the changed tests queued behind batch311 (t1379, t1273 ahead); then precheck and the MUT=1 control of statements.rs:1148.
+
 ## Time
 
 - 2027-01-01 10:05 → 2027-01-01 11:15 runtime-engineer (code correction; T1406)
