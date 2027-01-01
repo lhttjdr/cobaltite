@@ -802,6 +802,27 @@ async fn item_notices_kinds() {
         .map(|n| n["task"].as_str().unwrap())
         .collect();
     assert_eq!(tasks, [carried_task.as_str()], "{sprint}");
+    // An issue finished in the sprint though nobody chose it (chosen = 'not') counts in it (DESIGN 18.5).
+    let db = rusqlite::Connection::open(client.folder.path().join("pm.db")).unwrap();
+    db.execute(
+        "INSERT INTO sprint_issue (sprint, issue, chosen, outcome) VALUES (?1, ?2, 'not', 'done')",
+        rusqlite::params![day, planned],
+    )
+    .unwrap();
+    drop(db);
+    let (_, sprint) = client.get(&format!("/api/items/{day}?with=notices")).await;
+    let planned_task = format!("{planned}-2");
+    let tasks: Vec<&str> = sprint["notices"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| n["task"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        tasks,
+        [planned_task.as_str(), carried_task.as_str()],
+        "{sprint}"
+    );
     // A delivery: its carried issues (planned links count for nothing) and its own tasks (SN-159).
     let db = rusqlite::Connection::open(client.folder.path().join("pm.db")).unwrap();
     db.execute(
