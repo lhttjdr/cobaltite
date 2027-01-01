@@ -926,6 +926,14 @@ fn counts_of_tables_in_check_and_lint_p206_hrlhlhpdf40f() {
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 GLOBAL.\n01 G1.\n 05 T1 PIC X OCCURS 2 TO 5 DEPENDING ON N.\n 05 TAIL1 PIC XX.\nPROCEDURE DIVISION.\nMOVE '3' TO T1(3). CALL 'SUB' USING N. CALL 'INNER'. DISPLAY TAIL1. STOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G2.\n 05 T2 PIC X OCCURS 2 TO 5 DEPENDING ON N.\n 05 TAIL2 PIC XX.\nPROCEDURE DIVISION.\nMOVE '3' TO T2(3). MOVE 2 TO N. DISPLAY TAIL2. STOP RUN.\nEND PROGRAM INNER.\nEND PROGRAM T.\n".to_string(),
             &["T1 DAT001", "TAIL1 DAT003", "T2 DAT001", "TAIL2 DAT003"],
         ),
+        // Variants, each at the edge of one condition of a row.
+        // A write of an item which the count has moved does not end what was written before it (the row DFL-1090).
+        ("1090, a moved item written again", "IBM", program(g, "MOVE 2 TO N. MOVE 'aa' TO TAIL. MOVE 4 TO N. MOVE 'bb' TO TAIL. DISPLAY TAIL2."), none),
+        // Only a MOVE ends it, and only one of the whole item.
+        ("1090, ACCEPT of the group", "IBM", program("01 G.\n 05 N PIC 9.\n 05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n 05 TAIL PIC XX.", "MOVE 4 TO N. MOVE '3' TO T(3). ACCEPT G. DISPLAY TAIL."), none),
+        ("1090, a part of the group", "IBM", program("01 G.\n 05 N PIC 9.\n 05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n 05 TAIL PIC XX.", "MOVE 4 TO N. MOVE '3' TO T(3). MOVE '2' TO G(1:1). DISPLAY TAIL."), none),
+        // A write beside the bytes of the count changes no count (the row DFL-1089).
+        ("1089, a write beside the count", "IBM", program("01 G.\n 05 N PIC 9.\n 05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n 05 TAIL PIC XX.", "MOVE 4 TO N. MOVE '3' TO T(3). MOVE 'q' TO G(2:1). DISPLAY TAIL."), &["T DAT001"]),
         ("1100 and 1008", "IBM", program(numbers, "MOVE 4 TO N. MOVE 3 TO T(3). SUBTRACT 2 FROM N TAIL."), &["TAIL DAT001"]),
     ];
     let mut wrong = Vec::new();
