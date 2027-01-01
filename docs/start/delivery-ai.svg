@@ -49,7 +49,7 @@
   <rect x="740" y="250" width="260" height="130" class="ag"/>
   <text x="756" y="278" class="h">agent（子代理）</text>
   <text x="756" y="300" class="s">一个 Claude Code 会话里派出</text>
-  <text x="756" y="322" class="s">按任务派单 · 名册 41 名成员</text>
+  <text x="756" y="322" class="s">按任务派单 · 成员名册上的成员</text>
   <text x="756" y="344" class="s">合并测试员也在这里</text>
   <text x="756" y="366" class="b">= 整个团队</text>
 

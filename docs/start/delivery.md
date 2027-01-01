@@ -14,7 +14,7 @@ Who runs on which machine in the AI team; blue text names the counterpart in a h
 
 ## The machines and services
 
-The team's work runs on one shared development machine, a fixed EC2 instance, and on Spot machines which exist only while a test batch runs.
+The team's work runs on one shared development machine (a fixed EC2 instance); Spot machines exist only while a test batch runs.
 
 - **Development machine**: a fixed Amazon EC2 m7i.xlarge instance (host `dev`), 4 cores; the user `demo` has a memory cap of 12.5 GB. It holds the main checkout and one worktree per task.
 - **Local work only**: editing, reading, the `docs` and `rules` tests and a `cargo check` of one crate with two jobs run here; one build of the whole program takes 9 minutes on this machine.
@@ -23,7 +23,7 @@ The team's work runs on one shared development machine, a fixed EC2 instance, an
 - **Ledger files**: `.claude/ledger/` in the main checkout is an export of the PM database; the copy inside a worktree is ignored. Self-check tables and logs live in `.claude/ledger/selfcheck/` in the main checkout, not in each worktree.
 - **PM skills**: the daily scrum and the KPT retrospective are PM skills, not screens of the service; their reports go to files under `.claude/ledger/sprints/` and, when possible, to knowledge pages.
 - **Board web**: the page is built by `tools/pm/web/dev/release.sh` and served on `127.0.0.1:8774`; it forwards `/api` to the PM service and shows its data. Both ports are loopback only and are reached from the user's computer through the VS Code remote session and port forwarding.
-- **Agents**: agents are subagents of one Claude Code session process on the development machine, dispatched per task. The roster has 41 active members, and only a few run at once. The merge-tester is such an agent on the development machine; the full merge test runs on a pool machine.
+- **Agents**: agents are subagents of one Claude Code session process on the development machine, dispatched per task from the members on the roster; only a few run at once. The merge-tester is such an agent on the development machine; the full merge test runs on a pool machine.
 - **EC2 Spot pool**: in `ap-northeast-1` (Tokyo); machines have 8, 16 or 32 cores, at most 7 run at once, each for up to 3 hours, with a daily limit of 45 USD. The PM starts and ends them with `pool.sh`; worktrees go over ssh with `pool-run.sh`; sccache uses S3.
 - **Pool work**: full tests, the full golden suite, NIST, `three_ways`, and Oracle and MQ tests.
 - **Oracle and MQ**: they run in Docker containers on pool machines (`gvenzl/oracle-free` and `cobaltite-mq`); they never run on the development machine. In the full merge test, Oracle data is loaded from prepared files in memory first and the container is the fallback.
