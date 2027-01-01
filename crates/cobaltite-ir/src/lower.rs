@@ -687,9 +687,12 @@ fn program<'a>(
     }
     let says = |word: &str| unit.is_none() && parts(&heading).iter().any(|p| matches!(p, crate::syntax::Part::Word(w) if w == word));
     // For Micro Focus a LOCAL-STORAGE SECTION makes a program recursive, even without records,
-    // and so does a recursive program which contains it (HRLHLHPDFX02, HRLHLHPDF306).
+    // and so does a recursive program which contains it (HRLHLHPDFX02, HRLHLHPDF306). The one around it counts even
+    // where it was refused and so has no lowering: `Program::is_recursive` of the analysis has it.
     let by_storage = rules.recursion == cobaltite_rules::Recursion::MicroFocus
-        && (below(&p.node, "localStorageSection").is_some() || outer.as_ref().is_some_and(|o| o.is_recursive));
+        && (below(&p.node, "localStorageSection").is_some()
+            || outer.as_ref().is_some_and(|o| o.is_recursive)
+            || p.parent.and_then(|q| model.programs.get(q)).is_some_and(|o| o.is_recursive));
     // Moved to cobaltite-semantics (`Program::is_recursive`), which `index_is_of_each_call` asks there too.
     let is_recursive = p.is_recursive;
     let dbcs_space_turned = outer.as_ref().map_or_else(Rc::default, |o| o.dbcs_space_turned.clone());

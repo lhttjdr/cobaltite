@@ -367,7 +367,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 - **有三类程序在 Java 中尚不能与 `run` 一样执行：**
   - `CALL` 的 `RETURNING` 与被调用的程序不符：即使该 `CALL` 从不执行，`cobaltite java` 也以 `CALL of S with BY VALUE or RETURNING where its header has something else` 拒绝整个程序。请把两个数据项描述成一致。
-  - 第一个程序也被调用，由它自己或由排在它之后的程序调用：`run` 不带参数启动它，而它的类没有 `main`。请把调用它的程序放在最前，或用 `cobaltite run` 启动它。
+  - 第一个程序被排在它之后的程序调用：`run` 不带参数启动它，而它的类没有 `main`。请把调用它的程序放在最前，或用 `cobaltite run` 启动它。
   - 第一个程序使用参数，而类库可以调用程序，例如有 `entryCallback` 时：该类在第一条语句之前以 `not supported in Java: T, which the program was called without, is used, and the class library can call programs too` 停止。请从调用它的程序开始运行。
 - **把被调用的程序逐个翻译的人** 得到的类与以前作用相同：只有它们自己的 `main` 没有参数。调用该类的 Java 代码或翻译出的程序会给出参数。
 

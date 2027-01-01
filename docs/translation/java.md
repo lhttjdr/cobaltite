@@ -857,7 +857,8 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   twice in a source unit, apart from `run` and `closeFiles`.
 - **LOCAL-STORAGE** are fields which `run()` sets first, with `startLocalStorage()`. The index of a table in `LOCAL-STORAGE` or `LINKAGE` of a program with its own call (Micro Focus with a `LOCAL-STORAGE SECTION`, IBM with `RECURSIVE`, a method), and the field `xIsSet` beside it when the program looks at the index, are such fields too.
 - **Recursive programs** have one object as well.
-  - Not yet: a run of which no class has a `main`, because the first program is called by a program of the run, itself for one, and every other program is called too. `cobaltite java` tells so: `DEEP is called by a program of the run, so no class has a main and none can start a run; start it by a program which calls it`.
+  - A first program which calls itself and is recursive has `main` and starts the run as `run` does.
+  - Not yet: a run of which no class has a `main`, because the first program is called by another program of the run, and every other program is called too. `cobaltite java` tells so: `A is called by a program of the run, so no class has a main and none can start a run; start it by a program which calls it`.
   - A `CALL` of one which can be running keeps what the running call has of its own with
     `saveFrame()`: its LOCAL-STORAGE and the items of `DECLARE` and of parameterized sections
     (the objects which `startLocalStorage()` made), its indexes of each call with `xIsSet`, its
