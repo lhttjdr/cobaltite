@@ -326,6 +326,35 @@ fn the_channel_list_orders_filters_and_caps() {
     let one = listing(Some("Cap 52"), false);
     assert_eq!(one.issues.len(), 1);
     assert!(!one.more);
+
+    // The 7-day cutoffs: a closed sprint before today-7 and a given-up delivery opened before now-7 are dropped;
+    // a closed sprint on the cutoff day and an open delivery stay.
+    let mut old = Test::with_issue();
+    old.done("human", Request::SetGoal { sprint: "2026-12-31".into(), goal: "closing".into(), told: None, told_from: None, version: None });
+    old.done("human", Request::ChooseIssue { sprint: "2026-12-31".into(), issue: "T0001".into(), why: None, version: None });
+    old.done("human", Request::StartSprint { sprint: "2026-12-31".into(), version: None });
+    old.done("human", Request::EndSprint { sprint: "2026-12-31".into(), reached: true, why: None, version: None });
+    old.done("human", Request::SetGoal { sprint: "2027-01-01".into(), goal: "edge".into(), told: None, told_from: None, version: None });
+    let a1 = old.add_issue(json!({ "title": "Delivery one" }));
+    old.ready(&a1);
+    old.done("pm", Request::OpenDelivery { open: OpenDelivery::default() });
+    old.done("pm", Request::GiveUpDelivery { delivery: "B001".into(), why: "old".into() });
+    let a2 = old.add_issue(json!({ "title": "Delivery two" }));
+    old.ready(&a2);
+    old.done("pm", Request::OpenDelivery { open: OpenDelivery::default() });
+    let a3 = old.add_issue(json!({ "title": "Delivery three" }));
+    old.ready(&a3);
+    old.later(8 * 86400);
+    old.done("server", Request::Clock {});
+    old.done("pm", Request::OpenDelivery { open: OpenDelivery::default() });
+    old.done("pm", Request::GiveUpDelivery { delivery: "B003".into(), why: "new".into() });
+    let n_old = Test::now(&old);
+    let aged = {
+        let r = old.store.reader().unwrap();
+        chat_api::channels_answer(r.connection(), "human", None, false, n_old, head(&old)).unwrap()
+    };
+    assert_eq!(aged.sprint.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(), ["sprint:2027-01-08", "sprint:2027-01-09", "sprint:2027-01-01"]);
+    assert_eq!(aged.delivery.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(), ["delivery:B002", "delivery:B003"]);
 }
 
 #[test]
@@ -721,6 +750,40 @@ fn notices_of_every_kind_and_no_notice() {
         test.done(user, request);
         assert_eq!(notice_count(&test), before, "{user} wrote a notice");
     }
+    // No notice for the other chat verbs either: a chat ask, give, decide, edit, withdraw, a mirror and its move,
+    // and every delivery act.
+    let mut c = Test::with_issue();
+    c.done("pm", dispatch_to("T0001-1", "study-a"));
+    let keep = |test: &mut Test, user: &str, request: Request| {
+        let before = notice_count(test);
+        test.done(user, request);
+        assert_eq!(notice_count(test), before, "{user} wrote a notice");
+    };
+    let base = notice_count(&c);
+    let ask = answer(&mut c, "study-a", post_ask("issue:T0001", "which?"));
+    let ask_key = ask["key"].as_str().unwrap().to_owned();
+    assert_eq!(notice_count(&c), base, "a chat ask wrote a notice");
+    keep(&mut c, "pm", Request::ChatGive { give: GiveMention { key: ask_key.clone(), to: "user".into() } });
+    keep(&mut c, "human", Request::ChatDecide { decide: DecideMessage { key: ask_key, option: Some(0), words: None } });
+    let own = answer(&mut c, "human", post(Some("issue:T0001"), None, None, "to edit"));
+    let own_key = own["key"].as_str().unwrap().to_owned();
+    keep(&mut c, "human", Request::ChatEdit { edit: EditMessage { key: own_key.clone(), text: "edited".into(), version: 1 } });
+    keep(&mut c, "human", Request::ChatWithdraw { withdraw: WithdrawMessage { key: own_key, version: 2 } });
+    let hook = pm_api::ChatHook { at: Some(Test::now(&c)), tool_use_id: Some("toolu_notice".into()), agent_id: None, session_id: Some("nnnnnnnn".into()), to: Some("pm".into()), message: "unplaced mirror".into() };
+    let mirror = c.done("server", Request::ChatHook { hook }).more["key"].as_str().unwrap().to_owned();
+    assert_eq!(notice_count(&c), base, "a mirror wrote a notice");
+    keep(&mut c, "pm", Request::ChatMove { r#move: MoveMessage { key: mirror, channel: "issue:T0001".into() } });
+    let d1 = answer(&mut c, "human", post(None, Some("study-a"), None, "delivery one"));
+    let k1 = d1["key"].as_str().unwrap().to_owned();
+    let d2 = answer(&mut c, "human", post(None, Some("study-a"), None, "delivery two"));
+    let k2 = d2["key"].as_str().unwrap().to_owned();
+    assert_eq!(notice_count(&c), base, "a direct message wrote a notice");
+    keep(&mut c, "pm", Request::ChatDelivery { delivery: DeliveryAct { act: "claim".into(), user: Some("study-a".into()), keys: None, how: None, why: None } });
+    keep(&mut c, "pm", Request::ChatDelivery { delivery: DeliveryAct { act: "failed".into(), user: None, keys: Some(vec![k1.clone()]), how: None, why: Some("no answer".into()) } });
+    keep(&mut c, "pm", Request::ChatDelivery { delivery: DeliveryAct { act: "retry".into(), user: None, keys: Some(vec![k1.clone()]), how: None, why: None } });
+    keep(&mut c, "pm", Request::ChatDelivery { delivery: DeliveryAct { act: "claim".into(), user: Some("study-a".into()), keys: None, how: None, why: None } });
+    keep(&mut c, "pm", Request::ChatDelivery { delivery: DeliveryAct { act: "sent".into(), user: None, keys: Some(vec![k1]), how: Some(How::Manual), why: None } });
+    keep(&mut c, "pm", Request::ChatDelivery { delivery: DeliveryAct { act: "drop".into(), user: None, keys: Some(vec![k2]), how: None, why: Some("not needed".into()) } });
     // Block writes no notice; Join writes none (its own change row has no chat_message).
     let mut blk = Test::with_issue();
     blk.done("pm", dispatch_to("T0001-1", "study-a"));
@@ -1002,6 +1065,7 @@ fn entries_are_shown_and_not_copied() {
         assert_eq!((a.messages[1].key.as_str(), a.messages[1].kind.as_str()), ("e2", "log"));
         assert_eq!(a.messages[0].channel, "issue:T0001");
         assert_eq!((a.messages[0].source.as_str(), a.messages[0].author.kind.as_str(), a.messages[0].author.name.as_str()), ("entry", "human", "您"));
+        assert_eq!((a.messages[0].file.as_deref(), a.messages[1].file.as_deref()), (None, None), "an entry without a file showed one");
         // A log is shown but not unread: the comment is the one unread entry of the issue.
         let c = chat_api::channel_answer(r.connection(), "study-a", "issue:T0001", now, head(&test)).unwrap().channel;
         assert_eq!(c.unread, 1, "the log or the notice counted as unread");
@@ -1042,6 +1106,7 @@ fn entries_are_shown_and_not_copied() {
         assert_eq!((e1.text.as_str(), e1.edited, e1.version), ("changed", Some(now), 2));
         let e2 = a.messages.iter().find(|m| m.key == "e2").unwrap();
         assert_eq!((e2.author.kind.as_str(), e2.author.name.as_str(), e2.author.role.is_none()), ("agent", "old-ledger-word", true));
+        assert_eq!((e1.file.as_deref(), e2.file.as_deref()), (None, None), "an entry without a file showed one");
         let report = a.messages.iter().find(|m| m.kind == "report").expect("the report entry");
         assert_eq!((report.kind.as_str(), report.file.as_deref()), ("report", Some("D0009")));
         let task = chat_api::messages_answer(r.connection(), "human", "task:T0001-1", None, None, None, None, 50, now, head(&test)).unwrap();
@@ -1297,14 +1362,33 @@ fn the_tables_and_their_migration() {
     for table in ["chat_channel", "chat_message", "chat_mention", "chat_read", "chat_thread_read", "chat_delivery", "chat_edit"] {
         assert!(migration.contains(&format!("CREATE TABLE {table}")), "0007.sql lacks {table}");
     }
-    // The table checks of 16.3 stand as written (a few of them, as SQLite stores them).
+    // Every CHECK and UNIQUE constraint of 0007.sql is in the table SQLite stored (16.3): 25 CHECKs and 2 UNIQUEs.
     let sql_of = |table: &str| -> String {
         conn.query_row("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?1", [table], |x| x.get(0)).unwrap()
     };
-    assert!(sql_of("chat_channel").contains("CHECK (kind <> 'direct' OR (a <> '' AND b <> '' AND a < b))"));
-    assert!(sql_of("chat_message").contains("CHECK ((kind = 'sendmessage') = (source = 'hook'))"));
-    assert!(sql_of("chat_message").contains("CHECK (kind <> 'decision' OR (source = 'chat' AND user = 'human' AND told = 1 AND answers IS NOT NULL))"));
-    assert!(sql_of("chat_delivery").contains("UNIQUE (message, to_user, reason)"));
+    let mut current: Option<String> = None;
+    let mut checks = 0;
+    let mut constraints = 0;
+    for raw in migration.lines() {
+        let line = raw.split("--").next().unwrap_or("").trim();
+        if let Some(rest) = line.strip_prefix("CREATE TABLE ") {
+            current = Some(rest.split_whitespace().next().unwrap_or("").to_owned());
+            continue;
+        }
+        if line.starts_with(')') {
+            current = None;
+        }
+        let Some(table) = current.as_deref() else { continue };
+        let at = line.find("CHECK (").or_else(|| line.find("UNIQUE"));
+        let Some(at) = at else { continue };
+        if line[at..].starts_with("CHECK (") {
+            checks += 1;
+        }
+        let clause = line[at..].trim_end_matches(',').trim_end();
+        assert!(sql_of(table).contains(clause), "{table} lacks {clause}");
+        constraints += 1;
+    }
+    assert_eq!((checks, constraints), (25, 27), "0007.sql has {checks} CHECKs and {constraints} CHECK and UNIQUE constraints checked");
     assert!(sql_of("chat_read").contains("PRIMARY KEY (channel, user)"));
     assert!(sql_of("chat_thread_read").contains("PRIMARY KEY (root, user)"));
     // The seven tables are in TABLES with item None; the list has 33.
@@ -2976,7 +3060,7 @@ fn the_outbox_and_its_delivery() {
         assert!(g.ready);
         assert_eq!((g.count, g.messages.len()), (1, 1));
     }
-    // A how in the body of claim is ignored: the claim records no way of delivery (16.5, 16.10).
+    // A how in the body of claim, failed, retry or drop is ignored: only sent records the way of delivery (16.5, 16.10).
     let claim = answer(&mut test, "pm", Request::ChatDelivery { delivery: DeliveryAct { act: "claim".into(), user: Some("study-a".into()), keys: None, how: Some(How::Wake), why: None } });
     assert_eq!(claim["claimed"], json!([k]));
     {
@@ -2997,13 +3081,23 @@ fn the_outbox_and_its_delivery() {
     test.done("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "failed".into(), user: None, keys: Some(vec![k.clone()]), how: Some(How::Wake), why: Some("no answer".into()) } });
     {
         let r = test.store.reader().unwrap();
-        let row: (String, i64, Option<String>) = r.connection().query_row("SELECT state, tries, why FROM chat_delivery WHERE message = (SELECT number FROM chat_message WHERE text = 'direct one') AND to_user = 'study-a'", [], |x| Ok((x.get(0)?, x.get(1)?, x.get(2)?))).unwrap();
-        assert_eq!((row.0.as_str(), row.1, row.2.as_deref()), ("failed", 1, Some("no answer")));
+        let row: (String, i64, Option<String>, Option<String>) = r.connection().query_row("SELECT state, tries, why, how FROM chat_delivery WHERE message = (SELECT number FROM chat_message WHERE text = 'direct one') AND to_user = 'study-a'", [], |x| Ok((x.get(0)?, x.get(1)?, x.get(2)?, x.get(3)?))).unwrap();
+        assert_eq!((row.0.as_str(), row.1, row.2.as_deref(), row.3.as_deref()), ("failed", 1, Some("no answer"), None), "failed recorded how");
     }
     test.done("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "retry".into(), user: None, keys: Some(vec![k.clone()]), how: Some(How::Manual), why: None } });
+    {
+        let r = test.store.reader().unwrap();
+        let row: (String, Option<String>, Option<String>) = r.connection().query_row("SELECT state, how, why FROM chat_delivery WHERE message = (SELECT number FROM chat_message WHERE text = 'direct one') AND to_user = 'study-a'", [], |x| Ok((x.get(0)?, x.get(1)?, x.get(2)?))).unwrap();
+        assert_eq!((row.0.as_str(), row.1.as_deref(), row.2.as_deref()), ("pending", None, None), "retry recorded how or kept why");
+    }
     let e = test.refused("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "drop".into(), user: None, keys: Some(vec![k.clone()]), how: Some(How::Manual), why: Some("".into()) } });
     assert_eq!(e.message, "The reason is empty.");
     test.done("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "drop".into(), user: None, keys: Some(vec![k.clone()]), how: Some(How::Manual), why: Some("not needed".into()) } });
+    {
+        let r = test.store.reader().unwrap();
+        let row: (String, Option<String>, Option<String>) = r.connection().query_row("SELECT state, how, why FROM chat_delivery WHERE message = (SELECT number FROM chat_message WHERE text = 'direct one') AND to_user = 'study-a'", [], |x| Ok((x.get(0)?, x.get(1)?, x.get(2)?))).unwrap();
+        assert_eq!((row.0.as_str(), row.1.as_deref(), row.2.as_deref()), ("dropped", None, Some("not needed")), "drop recorded how");
+    }
     // Refusals of the states: retry of a dropped one is not failed, sent/failed of it are not claimed.
     let e = test.refused("pm", Request::ChatDelivery { delivery: DeliveryAct { act: "retry".into(), user: None, keys: Some(vec![k.clone()]), how: None, why: None } });
     assert_eq!((e.error, e.message.clone()), (Code::BadTransition, format!("{k} is not failed.")));

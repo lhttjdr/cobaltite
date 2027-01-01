@@ -632,6 +632,30 @@ async fn the_addresses_and_the_order() {
         let how: Option<String> = db.query_row("SELECT how FROM chat_delivery WHERE message = ?1 AND to_user = 'designer-a'", [hd_num], |x| x.get(0)).unwrap();
         assert_eq!(how, None, "claim recorded how");
     }
+    // A how on failed, retry or drop is ignored too: only sent records the way of delivery.
+    let (status, failed) = client.with(&pm, Method::POST, "/api/chat/deliveries/failed", json!({ "keys": [hd_key], "how": "wake", "why": "no answer" })).await;
+    assert_eq!(status, 200, "{failed}");
+    {
+        let db = rusqlite::Connection::open(client.folder.path().join("pm.db")).unwrap();
+        let row: (String, Option<String>) = db.query_row("SELECT state, how FROM chat_delivery WHERE message = ?1 AND to_user = 'designer-a'", [hd_num], |x| Ok((x.get(0)?, x.get(1)?))).unwrap();
+        assert_eq!((row.0.as_str(), row.1.as_deref()), ("failed", None), "failed recorded how");
+    }
+    let (status, retry) = client.with(&pm, Method::POST, "/api/chat/deliveries/retry", json!({ "keys": [hd_key], "how": "manual" })).await;
+    assert_eq!(status, 200, "{retry}");
+    {
+        let db = rusqlite::Connection::open(client.folder.path().join("pm.db")).unwrap();
+        let row: (String, Option<String>) = db.query_row("SELECT state, how FROM chat_delivery WHERE message = ?1 AND to_user = 'designer-a'", [hd_num], |x| Ok((x.get(0)?, x.get(1)?))).unwrap();
+        assert_eq!((row.0.as_str(), row.1.as_deref()), ("pending", None), "retry recorded how");
+    }
+    let (status, claim) = client.with(&pm, Method::POST, "/api/chat/deliveries/claim", json!({ "user": "designer-a" })).await;
+    assert_eq!(status, 200, "{claim}");
+    let (status, drop) = client.with(&pm, Method::POST, "/api/chat/deliveries/drop", json!({ "keys": [hd_key], "how": "wake", "why": "not needed" })).await;
+    assert_eq!(status, 200, "{drop}");
+    {
+        let db = rusqlite::Connection::open(client.folder.path().join("pm.db")).unwrap();
+        let row: (String, Option<String>) = db.query_row("SELECT state, how FROM chat_delivery WHERE message = ?1 AND to_user = 'designer-a'", [hd_num], |x| Ok((x.get(0)?, x.get(1)?))).unwrap();
+        assert_eq!((row.0.as_str(), row.1.as_deref()), ("dropped", None), "drop recorded how");
+    }
 }
 
 #[actix_web::test]
