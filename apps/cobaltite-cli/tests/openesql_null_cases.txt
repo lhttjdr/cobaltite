@@ -5462,7 +5462,7 @@ BEFORE
        data division.
        working-storage section.
            exec sql include sqlca end-exec.
-       01 N2 pic s9(9) comp-5 value 1.
+       01 N2 pic s9(4) comp-5 value 1.
        procedure division.
            move 5 to return-code
            call "SUB" using return-code returning N2 display "IN MID"
@@ -5474,8 +5474,8 @@ BEFORE
        working-storage section.
            exec sql include sqlca end-exec.
        linkage section.
-       01 PN pic s9(9) comp-5.
-       01 PR pic s9(9) comp-5.
+       01 PN pic s9(4) comp-5.
+       01 PR pic s9(4) comp-5.
        procedure division using PN returning PR.
            exec sql select N into :PN from T end-exec
            move 0 to PR
@@ -5515,7 +5515,7 @@ BEFORE
        data division.
        working-storage section.
            exec sql include sqlca end-exec.
-       01 N2 pic s9(9) comp-5 value 1.
+       01 N2 pic s9(4) comp-5 value 1.
        procedure division.
            move 5 to return-code
            call "SUB" using return-code returning N2 display "IN MID"
@@ -5527,8 +5527,8 @@ BEFORE
        working-storage section.
            exec sql include sqlca end-exec.
        linkage section.
-       01 PN pic s9(9) comp-5.
-       01 PR pic s9(9) comp-5.
+       01 PN pic s9(4) comp-5.
+       01 PR pic s9(4) comp-5.
        procedure division using PN returning PR.
            exec sql select N into :PN from T end-exec
            move 0 to PR
@@ -5568,7 +5568,7 @@ BEFORE
        data division.
        working-storage section.
            exec sql include sqlca end-exec.
-       01 N2 pic s9(9) comp-5 value 1.
+       01 N2 pic s9(4) comp-5 value 1.
        procedure division.
            move 5 to return-code
            call "SUB" using return-code returning N2 display "IN MID"
@@ -5580,8 +5580,8 @@ BEFORE
        working-storage section.
            exec sql include sqlca end-exec.
        linkage section.
-       01 PN pic s9(9) comp-5.
-       01 PR pic s9(9) comp-5.
+       01 PN pic s9(4) comp-5.
+       01 PR pic s9(4) comp-5.
        procedure division using PN returning PR.
            exec sql select N into :PN from T end-exec
            move 0 to PR
@@ -5608,7 +5608,7 @@ BEFORE
        data division.
        working-storage section.
            exec sql include sqlca end-exec.
-       01 N2 pic s9(9) comp-5 value 1.
+       01 N2 pic s9(4) comp-5 value 1.
        procedure division.
            display "BEFORE"
            move 5 to return-code
@@ -5622,8 +5622,8 @@ BEFORE
        working-storage section.
            exec sql include sqlca end-exec.
        linkage section.
-       01 PN pic s9(9) comp-5.
-       01 PR pic s9(9) comp-5.
+       01 PN pic s9(4) comp-5.
+       01 PR pic s9(4) comp-5.
        procedure division using PN returning PR.
            exec sql select N into :PN from T end-exec
            move 0 to PR
@@ -5650,7 +5650,7 @@ BEFORE
        data division.
        working-storage section.
            exec sql include sqlca end-exec.
-       01 N2 pic s9(9) comp-5 value 1.
+       01 N2 pic s9(4) comp-5 value 1.
        procedure division.
            display "BEFORE"
            move 5 to return-code
@@ -5664,8 +5664,8 @@ BEFORE
        working-storage section.
            exec sql include sqlca end-exec.
        linkage section.
-       01 PN pic s9(9) comp-5.
-       01 PR pic s9(9) comp-5.
+       01 PN pic s9(4) comp-5.
+       01 PR pic s9(4) comp-5.
        procedure division using PN returning PR.
            exec sql select N into :PN from T end-exec
            move 0 to PR
@@ -5692,7 +5692,7 @@ BEFORE
        data division.
        working-storage section.
            exec sql include sqlca end-exec.
-       01 N2 pic s9(9) comp-5 value 1.
+       01 N2 pic s9(4) comp-5 value 1.
        procedure division.
            display "BEFORE"
            move 5 to return-code
@@ -5707,8 +5707,8 @@ BEFORE
        working-storage section.
            exec sql include sqlca end-exec.
        linkage section.
-       01 PN pic s9(9) comp-5.
-       01 PR pic s9(9) comp-5.
+       01 PN pic s9(4) comp-5.
+       01 PR pic s9(4) comp-5.
        procedure division using PN returning PR.
            exec sql select N into :PN from T end-exec
            move 0 to PR
@@ -5733,7 +5733,7 @@ BEFORE
        data division.
        working-storage section.
            exec sql include sqlca end-exec.
-       01 N2 pic s9(9) comp-5 value 1.
+       01 N2 pic s9(4) comp-5 value 1.
        procedure division.
            display "BEFORE"
            move 5 to return-code
@@ -5749,8 +5749,8 @@ BEFORE
        working-storage section.
            exec sql include sqlca end-exec.
        linkage section.
-       01 PN pic s9(9) comp-5.
-       01 PR pic s9(9) comp-5.
+       01 PN pic s9(4) comp-5.
+       01 PR pic s9(4) comp-5.
        procedure division using PN returning PR.
            exec sql select N into :PN from T end-exec
            move 0 to PR
@@ -5788,7 +5788,7 @@ BEFORE
        data division.
        working-storage section.
            exec sql include sqlca end-exec.
-       01 N2 pic s9(9) comp-5 value 1.
+       01 N2 pic s9(4) comp-5 value 1.
        procedure division.
            move 5 to return-code
            call "SUB" using return-code returning N2 display "IN MID"
@@ -5800,8 +5800,8 @@ BEFORE
        working-storage section.
            exec sql include sqlca end-exec.
        linkage section.
-       01 PN pic s9(9) comp-5.
-       01 PR pic s9(9) comp-5.
+       01 PN pic s9(4) comp-5.
+       01 PR pic s9(4) comp-5.
        procedure division using PN returning PR.
            exec sql select N into :PN from T end-exec
            move 0 to PR
@@ -5841,7 +5841,7 @@ BEFORE
        data division.
        working-storage section.
            exec sql include sqlca end-exec.
-       01 N2 pic s9(9) comp-5 value 1.
+       01 N2 pic s9(4) comp-5 value 1.
        procedure division.
            move 5 to return-code
            call "SUB" using return-code display "IN MID"
@@ -5853,7 +5853,7 @@ BEFORE
        working-storage section.
            exec sql include sqlca end-exec.
        linkage section.
-       01 PN pic s9(9) comp-5.
+       01 PN pic s9(4) comp-5.
        procedure division using PN.
            exec sql select N into :PN from T end-exec
            goback.
