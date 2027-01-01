@@ -1,5 +1,5 @@
-:root { --bg: #fff; --side: #f7f8f9; --sunk: #f1f2f4; --line: #dcdfe4; --line2: #ebecf0; --mute: #56627a; --hover: #eceef2; --card: #fff; --bad: #ad2a1c; --warn: #8a4a00; --warnbg: #fcf0db; --acc: #0c5fd0; --accbg: #e6effc; --ok: #22915a; --idle: #9aa5b8; }
-:root[data-mantine-color-scheme="dark"] { --bg: #1b1f25; --side: #15181d; --sunk: #14171b; --line: #3a424d; --line2: #2c333c; --mute: #a3aebd; --hover: #2b313a; --card: #242930; --bad: #f69d93; --warn: #f0bb74; --warnbg: #3d2d12; --acc: #82b3f8; --accbg: #1f3554; --ok: #5fc58d; --idle: #66738a; }
+:root { --bg: #fff; --side: #f7f8f9; --sunk: #f1f2f4; --line: #dcdfe4; --line2: #ebecf0; --mute: #56627a; --hover: #eceef2; --card: #fff; --bad: #ad2a1c; --warn: #8a4a00; --warnbg: #fcf0db; --acc: #0c5fd0; --accbg: #e6effc; --ok: #22915a; --idle: #9aa5b8; --role-0: #0072B2; --role-1: #E69F00; --role-2: #009E73; --role-3: #CC79A7; --role-4: #56B4E9; --role-5: #D55E00; --role-6: #000000; --role-7: #8B949E; }
+:root[data-mantine-color-scheme="dark"] { --bg: #1b1f25; --side: #15181d; --sunk: #14171b; --line: #3a424d; --line2: #2c333c; --mute: #a3aebd; --hover: #2b313a; --card: #242930; --bad: #f69d93; --warn: #f0bb74; --warnbg: #3d2d12; --acc: #82b3f8; --accbg: #1f3554; --ok: #5fc58d; --idle: #66738a; --role-0: #3B93E6; --role-1: #F2AE3C; --role-2: #2FCB96; --role-3: #E08FBF; --role-4: #7CD0F7; --role-5: #F07A44; --role-6: #E6EDF3; --role-7: #9AA5B8; }
 body { background: var(--bg); font-size: 14px; line-height: 1.5; }
 a { color: var(--acc); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -91,7 +91,8 @@ nav a.on { background: var(--accbg); color: var(--acc); font-weight: 600; }
 .two-lines { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .more { border: 0; background: none; padding: 2px 0; color: var(--acc); font-size: 13px; cursor: pointer; }
 .card .blocked { margin: 3px 0 0; display: block; }
-.person { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.person { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; white-space: normal; }
+.person .live { flex: none; }
 .live { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
 
 .block { background: var(--sunk); border-radius: 6px; padding: 4px 8px 8px; margin-bottom: 16px; }
@@ -353,12 +354,22 @@ mark { background: color-mix(in srgb, #f5c518 42%, transparent); color: inherit;
 .choice-row[data-combobox-selected] .muted { color: inherit; }
 .choice-row[data-combobox-selected] .sign { background: transparent; border: 1px solid; }
 
+/* 角色徽标: the dot is the tone, the label is always text in the ink of the page. */
+.role-badge { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px 0 5px; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--role) 45%, var(--line)); background: color-mix(in srgb, var(--role) 12%, var(--card)); color: inherit; font-size: 11px; line-height: 17px; font-weight: 500; white-space: nowrap; flex: none; vertical-align: middle; }
+.role-badge i { width: 6px; height: 6px; border-radius: 50%; background: var(--role); flex: none; }
+.role-badge.tone-0 { --role: var(--role-0); } .role-badge.tone-1 { --role: var(--role-1); } .role-badge.tone-2 { --role: var(--role-2); } .role-badge.tone-3 { --role: var(--role-3); }
+.role-badge.tone-4 { --role: var(--role-4); } .role-badge.tone-5 { --role: var(--role-5); } .role-badge.tone-6 { --role: var(--role-6); } .role-badge.tone-7 { --role: var(--role-7); }
+.member-name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; vertical-align: middle; max-width: 100%; min-width: 0; }
+.role-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 8px 0 14px; }
+.role-legend-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.role-legend a { color: inherit; text-decoration: none; }
+
 /* 成员 */
 .team { margin: 14px 0; }
 .team h2 { display: flex; align-items: center; gap: 10px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
 .team.named h2 { color: var(--acc); }
 .team ul { list-style: none; margin: 0; padding: 0; }
-.team li { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto auto auto; gap: 14px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--line2); }
+.team li { display: grid; grid-template-columns: minmax(110px, max-content) minmax(0, 1fr) auto auto auto; gap: 14px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--line2); }
 .team li:hover { background: var(--hover); }
 .team > p { margin: 6px 0 0; }
 .now { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }

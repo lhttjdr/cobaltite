@@ -7,6 +7,7 @@ import { type Member, type MemberPage, type People, type RolePage, useMember, us
 import { Ask } from "./change";
 import { Names } from "./links";
 import { MemberName } from "./member";
+import { RoleBadge, RoleLegend } from "./role-badge";
 import { age, Epic, hours, IdLink, Loaded, READ_ONLY, ReadOnly, State, when, worked } from "./ui";
 
 const STATE = { free: "空闲", working: "工作中", waiting: "等评审", retired: "已离开" } as const;
@@ -38,7 +39,7 @@ export function MemberDialog({ data, member, role, close }: { data: Pick<People,
   const busy = member?.task != null;
   return (
     <Ask
-      title={member ? `改成员：${member.name}` : "添加成员"}
+      title={member ? <span className="member-name">改成员：{member.name}<RoleBadge id={member.role.id} label={member.role.label} /></span> : "添加成员"}
       action={member ? "保存" : "添加"}
       close={close}
       read={versionOf(member)}
@@ -86,7 +87,7 @@ export function LeaveDialog({ member, close }: { member: Member; close: () => vo
   const leaves = member.active;
   return (
     <Ask
-      title={`${leaves ? "离开" : "回来"}：${member.name}`}
+      title={<span className="member-name">{leaves ? "离开：" : "回来："}{member.name}<RoleBadge id={member.role.id} label={member.role.label} /></span>}
       action={leaves ? "离开" : "回来"}
       close={close}
       read={versionOf(member)}
@@ -155,7 +156,7 @@ export function PeopleView({ data }: { data: People }) {
   const told = here.some((m) => m.state);
   const row = (m: Member) => (
     <li key={m.id} aria-label={m.name}>
-      <Link to="/people/$id" params={{ id: m.id }} className="who">{m.name}</Link>
+      <MemberName id={m.id} className="who" />
       <span className="now"><Doing member={m} now={data.head.read_at} /></span>
       <span className="good">{m.good_at.map((e) => <Epic key={e.id} epic={e} />)}</span>
       {!m.in_file && <span className="muted">还没有写进 people.toml</span>}
@@ -182,6 +183,7 @@ export function PeopleView({ data }: { data: People }) {
       <p className="muted">
         {told ? `工作中 ${count("working")}，等评审 ${count("waiting")}，空闲 ${count("free")}` : "台账里只有角色，没有成员的名字。谁在做什么，切换后按成员显示。"}
       </p>
+      <RoleLegend roles={data.roles} />
       {left && (
         <section className="team" aria-label="已离开">
           <h2>已离开</h2>
@@ -263,9 +265,9 @@ export function MemberView({ data, people }: { data: MemberPage; people: People 
     <main className="page">
       <p className="crumb"><Link to="/people">成员</Link> › {m.role.label}</p>
       <div className="title">
-        <h1>{m.name}</h1>
+        <h1><MemberName id={m.id} link={false} /></h1>
         <ReadOnly head={data.head} />
-        {m.state && m.active && <Link to="/board" search={{ person: m.id }}>看板上的任务</Link>}
+        {m.state && m.active && <Link to="/board" search={{ person: m.name }}>看板上的任务</Link>}
         {people && canWrite(data.head) && <Actions data={people} member={m} />}
       </div>
       {!m.in_file && <p className="stale">最近的改动还没有写进 people.toml。</p>}
@@ -350,7 +352,7 @@ export function RoleView({ data, people }: { data: RolePage; people: People | un
   const rest = data.members.filter((m) => m.state !== "free");
   const row = (m: Member) => (
     <li key={m.id} aria-label={m.name}>
-      <Link to="/people/$id" params={{ id: m.id }} className="who">{m.name}</Link>
+      <MemberName id={m.id} className="who" />
       <span className="now">
         {mirror ? (m.state === "retired" ? "已离开" : null) : <Doing member={m} now={data.head.read_at} />}
       </span>

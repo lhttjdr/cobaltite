@@ -4,7 +4,8 @@ import { type Change, newKey, useChange, versionOf } from "./api/change";
 import { ApiError, useIssue, useUsers } from "./api/client";
 import type { Flag, Need, Task, Transition } from "./api/types";
 import { Names } from "./links";
-import { issueOf, READ_ONLY, State, useLabels, why } from "./ui";
+import { nameAndRole, RoleBadge } from "./role-badge";
+import { issueOf, READ_ONLY, State, useLabels, Waits } from "./ui";
 
 export const NEED: Record<Need, string> = {
   reason: "要写原因",
@@ -45,7 +46,7 @@ export function Ask({
   change,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   action: string;
   close: () => void;
   read?: number;
@@ -141,7 +142,17 @@ export function MoveDialog({ task, transition, close }: { task: Task; transition
           required
           searchable
           placeholder={users.isError ? "读不到成员" : "选一个成员"}
-          data={team.map((u) => ({ value: u.id, label: u.name, disabled: !u.free }))}
+          data={team.map((u) => ({ value: u.id, label: nameAndRole(u.name, u.role_label, u.role), disabled: !u.free }))}
+          renderOption={({ option }) => {
+            const u = team.find((x) => x.id === option.value);
+            return u ? (
+              <>
+                {u.name} <span className="muted">·</span> <RoleBadge id={u.role!} label={u.role_label ?? undefined} />
+              </>
+            ) : (
+              option.label
+            );
+          }}
           nothingFoundMessage="没有这个成员"
         />
       )}
@@ -166,7 +177,7 @@ export function FlagDialog({ item, flag, close }: { item: string; flag: Flag | n
     const at = flag.of_issue ? issueOf(item) : item;
     return (
       <Ask title={`解除受阻：${at}`} action="解除" close={close} change={(f) => ({ what: "unflag", item: at, why: word(f, "why") })}>
-        <p><Names>{why(flag)}</Names></p>
+        <p><Waits flag={flag} /></p>
         <Textarea name="why" label="说明" description="可以不写" autosize minRows={2} />
       </Ask>
     );

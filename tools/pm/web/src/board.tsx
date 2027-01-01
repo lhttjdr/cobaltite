@@ -2,11 +2,12 @@ import { Badge, Button, Group, Menu, Select, Tooltip } from "@mantine/core";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import { canWrite, versionOf } from "./api/change";
-import { useBoard } from "./api/client";
+import { type User, useBoard } from "./api/client";
 import { useTeam } from "./api/people";
 import type { Board, Column, Card as Lane, TaskRow } from "./api/types";
 import { DropDialog, FlagDialog } from "./change";
 import { Drag, Drop } from "./drag";
+import { RoleBadge, nameAndRole } from "./role-badge";
 import { EndSprint } from "./sprint";
 import { age, Blocked, choices, Delivery, Epic, hours, IdLink, Loaded, Person, personOf, PRIORITIES, READ_ONLY, ReadOnly, when } from "./ui";
 
@@ -14,8 +15,14 @@ const route = getRouteApi("/board");
 export type BoardFilter = { person?: string; epic?: string; kind?: string; priority?: string };
 
 const over = (t: TaskRow) => t.category === "done" || t.category === "out";
-const fits = (t: TaskRow, i: Lane, f: BoardFilter) =>
-  (!f.person || personOf(t) === f.person) && (!f.epic || i.epic?.id === f.epic) && (!f.kind || t.kind.id === f.kind) && (!f.priority || i.priority === f.priority);
+/** A filter value as the list of members names it: a member by id or name gives his name, else the word as it is. */
+export function nameOfPerson(p: string, team: User[] | undefined) {
+  const u = team?.find((x) => x.kind === "agent" && (x.id === p || x.name === p));
+  return u ? u.name : p;
+}
+const memberOf = (p: string, team: User[] | undefined) => team?.find((x) => x.kind === "agent" && (x.id === p || x.name === p));
+const fits = (t: TaskRow, i: Lane, f: BoardFilter, team: User[] | undefined) =>
+  (!f.person || (personOf(t) != null && nameOfPerson(personOf(t)!, team) === nameOfPerson(f.person, team))) && (!f.epic || i.epic?.id === f.epic) && (!f.kind || t.kind.id === f.kind) && (!f.priority || i.priority === f.priority);
 
 type Dropped = { task: string; column: Column };
 
@@ -137,13 +144,17 @@ export function BoardView({ data, filter, set }: { data: Board; filter: BoardFil
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const isOpen = (i: Lane) => open[i.issue] ?? !i.tasks.every(over);
   const [dropped, setDropped] = useState<Dropped | null>(null);
+  const { data: team } = useTeam();
   const all = data.cards.flatMap((i) => i.tasks);
-  const lanes = data.cards.map((issue) => ({ issue, tasks: issue.tasks.filter((t) => fits(t, issue, filter)) })).filter((l) => l.tasks.length).sort((a, b) => rank(a.issue) - rank(b.issue));
+  const lanes = data.cards.map((issue) => ({ issue, tasks: issue.tasks.filter((t) => fits(t, issue, filter, team)) })).filter((l) => l.tasks.length).sort((a, b) => rank(a.issue) - rank(b.issue));
   const visible = lanes.flatMap((l) => l.tasks);
   const anyOpen = lanes.some((l) => isOpen(l.issue));
-  const { data: team } = useTeam();
-  const people = [...new Set([...all.map(personOf), filter.person].filter((p) => p != null))]
-    .map((p) => ({ value: p, label: team?.find((u) => u.id === p)?.name ?? p }))
+  const person = filter.person != null ? nameOfPerson(filter.person, team) : null;
+  const people = [...new Set([...all.map(personOf), filter.person].filter((p): p is string => p != null).map((p) => nameOfPerson(p, team)))]
+    .map((p) => {
+      const u = memberOf(p, team);
+      return { value: p, label: u ? nameAndRole(u.name, u.roleLabel, u.role) : p };
+    })
     .sort((a, b) => a.label.localeCompare(b.label, "zh"));
   const { scope } = data;
   const lane = ({ issue, tasks }: Shown) => (
@@ -177,7 +188,26 @@ export function BoardView({ data, filter, set }: { data: Board; filter: BoardFil
         </p>
       )}
       <Group gap="xs" mb="sm">
-        <Select size="xs" aria-label="成员" placeholder="所有成员" clearable searchable data={people} value={filter.person ?? null} onChange={(v) => set({ ...filter, person: v ?? undefined })} />
+        <Select
+          size="xs"
+          aria-label="成员"
+          placeholder="所有成员"
+          clearable
+          searchable
+          data={people}
+          value={person}
+          onChange={(v) => set({ ...filter, person: v ?? undefined })}
+          renderOption={({ option }) => {
+            const u = memberOf(option.value, team);
+            return u ? (
+              <>
+                {u.name} <span className="muted">·</span> <RoleBadge id={u.role!} label={u.roleLabel ?? undefined} />
+              </>
+            ) : (
+              option.label
+            );
+          }}
+        />
         <Select size="xs" aria-label="大目标" placeholder="所有大目标" clearable data={choices(data.cards.map((i) => i.epic))} value={filter.epic ?? null} onChange={(v) => set({ ...filter, epic: v ?? undefined })} />
         <Select size="xs" aria-label="作业" placeholder="所有作业" clearable data={choices(all.map((t) => t.kind))} value={filter.kind ?? null} onChange={(v) => set({ ...filter, kind: v ?? undefined })} />
         <Select size="xs" aria-label="优先级" placeholder="所有优先级" clearable data={PRIORITIES} value={filter.priority ?? null} onChange={(v) => set({ ...filter, priority: v ?? undefined })} />

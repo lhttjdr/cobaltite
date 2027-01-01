@@ -1,8 +1,9 @@
 import { Badge, Loader, Tooltip } from "@mantine/core";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import { useWorkflow } from "./api/client";
+import { Fragment, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type User, useWorkflow } from "./api/client";
+import { useTeam } from "./api/people";
 import { Names } from "./links";
 import { MemberName, RoleName } from "./member";
 import type { Category, Flag, Head, Named, TaskRow } from "./api/types";
@@ -57,19 +58,74 @@ export function age(since: number, now: number) {
   return m < 60 ? `${m} 分钟` : m < 2880 ? `${Math.floor(m / 60)} 小时` : `${Math.floor(m / 1440)} 天`;
 }
 
-/** For what something waits, and why. Only what is recorded is said. */
-export function why(flag: Flag) {
-  const waits = flag.for.map((f) => f.item ?? f.words ?? f.user ?? (f.comment != null ? `评论 ${f.comment} 的回答` : null)).filter((w) => w != null && !flag.reason?.includes(w));
+/** What one flag waits for: a user wait (drawn by MemberName) or a text (item, words, a comment, kept as a link through Names). */
+export type Wait = { kind: "user"; id: string } | { kind: "text"; text: string };
+
+/** For what something waits, and why: the entries of a flag that its reason does not already carry. */
+export function waitsOf(flag: Flag): Wait[] {
+  const out: Wait[] = [];
+  for (const f of flag.for) {
+    const raw = f.item ?? f.words ?? f.user ?? (f.comment != null ? `评论 ${f.comment} 的回答` : null);
+    if (raw == null || flag.reason?.includes(raw)) continue;
+    out.push(f.user != null && f.item == null && f.words == null ? { kind: "user", id: f.user } : { kind: "text", text: raw });
+  }
+  return out;
+}
+
+/** For what something waits, and why. Only what is recorded is said. `nameOf` names a user wait; without it the id stands. */
+export function why(flag: Flag, nameOf: (id: string) => string = (id) => id) {
+  const waits = waitsOf(flag).map((e) => (e.kind === "user" ? nameOf(e.id) : e.text));
   return [waits.length ? `等 ${waits.join("、")}` : null, flag.reason].filter(Boolean).join("，") || "未写原因";
 }
 
+/** The same entries as markup: a user wait is a member name with his badge, a text keeps its links. */
+export function Waits({ flag }: { flag: Flag }) {
+  const waits = waitsOf(flag);
+  return (
+    <>
+      {waits.length > 0 && (
+        <>
+          等{" "}
+          {waits.map((e, n) => (
+            <Fragment key={n}>
+              {n > 0 && "、"}
+              {e.kind === "user" ? <MemberName id={e.id} /> : <Names>{e.text}</Names>}
+            </Fragment>
+          ))}
+        </>
+      )}
+      {waits.length > 0 && flag.reason ? "，" : null}
+      {flag.reason ? <Names>{flag.reason}</Names> : waits.length === 0 ? "未写原因" : null}
+    </>
+  );
+}
+
+const nameOfUser = (team: User[] | undefined, id: string) => {
+  const u = team?.find((x) => x.id === id) ?? team?.find((x) => x.name === id);
+  return !u ? id : u.kind === "human" ? "您" : u.name;
+};
+
+/** A flag which waits for a user: only here is the team read, for the name in the title. */
+function BlockedWait({ flag, short }: { flag: Flag; short?: boolean }) {
+  const { data: team } = useTeam();
+  return (
+    <span className="blocked" title={why(flag, (id) => nameOfUser(team, id))}>
+      <b>⚑ 受阻</b>
+      {!short && <> <Waits flag={flag} /></>}
+    </span>
+  );
+}
+
 /** `short`: the reason stands elsewhere on the screen, or in the title. */
-export const Blocked = ({ flag, short }: { flag: Flag; short?: boolean }) => (
-  <span className="blocked" title={why(flag)}>
-    <b>⚑ 受阻</b>
-    {!short && <> <Names>{why(flag)}</Names></>}
-  </span>
-);
+export const Blocked = ({ flag, short }: { flag: Flag; short?: boolean }) => {
+  if (waitsOf(flag).some((e) => e.kind === "user")) return <BlockedWait flag={flag} short={short} />;
+  return (
+    <span className="blocked" title={why(flag)}>
+      <b>⚑ 受阻</b>
+      {!short && <> <Names>{why(flag)}</Names></>}
+    </span>
+  );
+};
 
 /** Two lines of a long text, the rest on demand. */
 export function Long({ children }: { children: ReactNode }) {

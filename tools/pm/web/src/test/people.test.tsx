@@ -107,7 +107,9 @@ test("a change by the file has its commit once", async () => {
 
 test("the page of a member: tasks, reviews, record, runs and the changes of the entry", async () => {
   open("/people/zhou-mu");
-  expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("周牧");
+  const h1 = await screen.findByRole("heading", { level: 1 });
+  expect(h1.textContent).toBe("周牧运行时工程师");
+  expect(h1.querySelector(".role-badge")?.textContent).toBe("运行时工程师");
   await screen.findByText("您");
   const text = document.querySelector("main")!.textContent!;
   for (const t of ["实装 文件名", "评审设计 索引", "1,234,567", "1.50 USD", "您 擅长 加 Micro Focus", "原因：做过 T1213"]) expect(text).toContain(t);
