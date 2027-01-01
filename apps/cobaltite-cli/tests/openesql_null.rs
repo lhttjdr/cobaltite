@@ -210,8 +210,9 @@ fn check_lint_and_graph_tell_nothing_of_the_null() {
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// ONI-033: the code of a compiled program looks for what is not known only where such a NULL can come: a FETCH of OpenESQL with an item without
-/// an indicator, or with a descriptor. Any other program has no look, and nothing which ends a mark.
+/// ONI-033, ONI-067: the code of a compiled program looks for what is not known where such a NULL can come (a FETCH of OpenESQL with an item
+/// without an indicator, or with a descriptor), and in every program of the run when any statement or use of it can leave something not known,
+/// as a look at SQLSTATE; a run with none of these has no look, and nothing which ends a mark.
 #[test]
 fn code_without_such_a_fetch_has_no_look() {
     let work = work("openesql-null-code");
@@ -226,12 +227,14 @@ fn code_without_such_a_fetch_has_no_look() {
     let pro: &[&str] = &["--dialect", "MF", "--sql", "oracle", "--preprocess"];
     let db2: &[&str] = &["--dialect", "IBM", "--sql", "db2"];
     let unsafe_null: &[&str] = &["--dialect", "MF", "--sql", "oracle", "--preprocess", "--precompiler-option", "UNSAFE_NULL=YES"];
-    let programs: [(&str, &str, String, &[&str], bool); 13] = [
+    let sqlca_state = "01 SQLCODE pic s9(9) comp-5.\n01 SQLSTATE pic x(5).\n";
+    let programs: [(&str, &str, String, &[&str], bool); 14] = [
         ("no indicator", sqlca, into(":D, :N"), openesql, true),
         ("no indicator, and no SQLCODE", "", into(":D, :N"), openesql, true),
         ("one without an indicator", sqlca, into(":D:I, :N"), openesql, true),
         ("a descriptor", &format!("{sqlca}{sqlda}"), cursor("exec sql fetch C1 using descriptor :SQLDA end-exec\n"), openesql, true),
         ("an indicator on each", sqlca, into(":D:I, :N:J"), openesql, false),
+        ("an indicator on each, and SQLSTATE looked at", sqlca_state, format!("{}if SQLSTATE = \"22002\" display \"NULL\" end-if\n", into(":D:I, :N:J")), openesql, true),
         ("no FETCH", sqlca, cursor(""), openesql, false),
         ("SELECT INTO", sqlca, "exec sql select D into :D from T end-exec\n".into(), openesql, false),
         ("CALL", sqlca, "exec sql call P(:D out) end-exec\n".into(), openesql, false),
@@ -312,6 +315,37 @@ fn example_of_the_guide() {
             }
         }
         before = Some(blocks);
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// ONI-063: `GOBACK GIVING` or `STOP RUN GIVING` of an item in a part of a parameter which the description of the input leaves not known, with
+/// `run` and compiled. Compiled programs refuse the description before the program starts, with status 3 (`described.rs`, `fill_parameters`);
+/// Java: crates/cobaltite-java/tests/sql.rs::an_exit_status_which_is_not_known.
+#[test]
+fn exit_status_of_a_rest_which_is_not_known() {
+    let work = work("openesql-null-rest");
+    let options = options();
+    let why = "N is used, but what is in it is not known, as it comes from the parameter P, of which the description of the input does not tell all";
+    let input = "format = 1\n[[parameters]]\nname = 'P'\nrest = 'unknown'\n[parameters.values]\nK = 'k'\n";
+    let refused = "not supported in compiled programs: `rest = \"unknown\"` for the parameter P";
+    for (number, (end, told)) in [("GOBACK GIVING N", Some(why)), ("STOP RUN GIVING N", Some(why)), ("MOVE 0 TO N GOBACK GIVING N", None)].into_iter().enumerate() {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P.\n  05 K PIC X.\n  05 N PIC S9(9) COMP-5.\n\
+             PROCEDURE DIVISION USING P.\nDISPLAY \"BEFORE\".\n{end}.\n"
+        );
+        let here = work.join(format!("p{number}"));
+        fs::create_dir_all(&here).unwrap();
+        fs::write(here.join("M.cbl"), &source).unwrap();
+        fs::write(here.join("in.toml"), input).unwrap();
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--format", "FREE", "--dialect", "MF", "M.cbl", "--input", "in.toml"]).current_dir(&here).stdin(Stdio::null()).env_remove("COBALTITE_INPUT").output().unwrap();
+        assert!(is_right(&o, "BEFORE", told), "run {end}: {}", shown(&o));
+        if let Ok(options) = options {
+            let made = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["compile", "--dialect", "MF", "--format", "FREE"]).args(options).args(["-o", "program", "M.cbl"]).current_dir(&here).output().unwrap();
+            assert!(made.status.success(), "compile {end}: {}", shown(&made));
+            let o = Command::new(here.join("program")).current_dir(&here).stdin(Stdio::null()).env("COBALTITE_INPUT", here.join("in.toml")).output().unwrap();
+            assert!(o.status.code() == Some(3) && String::from_utf8_lossy(&o.stdout).is_empty() && String::from_utf8_lossy(&o.stderr).contains(refused), "compiled {end}: {}", shown(&o));
+        }
     }
     fs::remove_dir_all(&work).unwrap();
 }

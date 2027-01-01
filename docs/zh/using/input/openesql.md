@@ -314,13 +314,14 @@ sqlcode = -501
 | 编译后，取到 NULL 而没有指示变量 | 运行在 `FETCH` 处结束："not supported in a compiled program" | 表中的值；运行在使用该项的地方结束，此前显示和写入的内容保留 | 使用该项之前先查看 `SQLSTATE`，或加上指示变量 |
 | 在 -19425 之后读取 `SQLERRMC` 或 `MFSQLMESSAGETEXT`，或有查找其文本的 `ERRORMAP` | 运行在查看处结束；记录不匹配 | 上面的文本；文本含有所查找的内容时记录匹配 | 检查错误映射中适用于任何 SQLCODE 的记录 |
 | 用 `run` 时，第一个程序以 `GOBACK RETURNING` 或 `GIVING` 结束，而该项取到了这样的 NULL | 退出状态是该项之前的值，没有任何提示 | 运行在那里结束，消息为 "is used, but what is in it is not known"，状态为 3 | `SQLSTATE` 为 `22002` 时给该项赋值，或加上指示变量 |
-| 用 `run` 时，或在没有系统区的方言中编译后，用带 `RETURNING` 的 `CALL` 把 RETURN-CODE 传给把这样的 NULL 取入其中的程序，然后不带数据项结束或返回 | 返回 RETURN-CODE 之前的值，没有任何提示 | 运行在那里结束，消息相同 | 在 `CALL` 之后给 RETURN-CODE 赋值 |
+| 用 `run` 时，用带 `RETURNING` 的 `CALL` 把 RETURN-CODE 传给把这样的 NULL 取入其中的程序，然后不带数据项结束或返回 | 在第一个程序和有系统区（Micro Focus）的方言中被调用的程序中，退出状态是 RETURN-CODE 之前的值，没有任何提示；没有系统区的方言中被调用的程序已经以该消息结束 | 运行在那里结束，消息相同，状态为 3 | 在 `CALL` 之后给 RETURN-CODE 赋值 |
+| 同上，编译后 | 运行在 `FETCH` 处结束："not supported in a compiled program" | 运行在返回 RETURN-CODE 的地方结束，消息相同，状态为 3，所有方言均如此 | 在 `CALL` 之后给 RETURN-CODE 赋值 |
 | 使用答案，用 `EXECUTE IMMEDIATE` 执行查询 | 运行停止："has rows" | +1 | 无需处理 |
 | 在 `CHECKDUPCURSOR` 的 -19516 之后读取 `SQLERRMC` | 空格 | "Cursor is duplicated" | 无需处理 |
 | 使用答案，在第二次 `OPEN` 失败后读取或关闭该游标 | 第一次 `OPEN` 的行，以及 0 | 运行停止："the failed OPEN closed the cursor" | 在 `OPEN` 之后检查 SQLCODE，或为 `FETCH` 或 `CLOSE` 给出答案 |
 | 经 ODBC，在第二次 `OPEN` 失败后关闭该游标 | 0 | 运行停止："which is not open" | 在 `OPEN` 之后检查 SQLCODE |
 
-编译后的运行中，只要有一个 `FETCH` 带有没有指示变量的宿主变量或描述符，该运行的所有程序在每次使用某项之前都会检查其内容是否已知。用没有屏幕的程序实测，在没有取到 NULL 时占用 0 到 3 % 的时间。每个宿主变量都有指示变量时没有这种检查。
+编译后的运行中，只要某个语句或某个程序对某项的使用可能留下内容未知的数据项或 SQLCA 字段（例如 OpenESQL 的 `FETCH` 带有没有指示变量的宿主变量或描述符、`UNSAFE_NULL=YES`、或查看 `SQLCODE` 以外的 SQLCA 字段，如 `SQLSTATE` 或 `SQLWARN2`），该运行的所有程序在每次使用某项之前都会检查其内容是否已知。如果 OpenESQL 的 `FETCH` 的每个宿主变量都有指示变量，且运行中没有这样的其他语句或使用，则没有这种检查。用没有屏幕的程序实测，在没有取到 NULL 时占用 0 到 3 % 的时间；该条件针对整个运行，所以即使某个程序的每个宿主变量都有指示变量，只要运行中另一个语句或程序使它成立，该程序仍有这种检查。
 
 有了这个答案，不带指示变量的 `FETCH` 到 `:N, :NAME, :PRICE` 给出 0、`22002` 和 `SQLWARN2`，`:N` 和 `:PRICE` 得到 1 和 1.5。有 `ANSI92ENTRY` 时给出 -19425，`:PRICE` 保持原样：
 

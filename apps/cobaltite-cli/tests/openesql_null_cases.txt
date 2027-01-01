@@ -6286,3 +6286,89 @@ RC         0
 PN is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
 --- java out
 BEFORE
+=== oni-067-indicators-sqlstate an indicator on each item, and a look at SQLSTATE (wyi1742952484157)
+--- status 0 dialect MF sql openesql compiled yes java yes
+@head
+@items
+01 I pic s9(4) comp-5 value 4.
+01 J pic s9(4) comp-5 value 4.
+procedure division.
+exec sql declare C1 cursor for select D, N from T end-exec
+exec sql open C1 end-exec
+exec sql fetch C1 into :D:I, :N:J end-exec
+@codes
+if SQLSTATE = "22002"
+display "NULL"
+else
+display "NOT NULL"
+end-if
+move I to E display "I " E.
+move J to E display "J " E.
+move N to E display "N " E.
+display "D [" D "]".
+stop run.
+--- input
+@null-first
+--- out
+SQL         0 00000 [ ]
+NOT NULL
+I        -1
+J         0
+N         5
+D [old  ]
+=== oni-068-mid-returning RETURNING in the header, its item known while RETURN-CODE is not (Pro*COBOL Programmer's Guide 10.2, 5-4)
+--- status 0 dialect IBM format FIXED sql oracle preprocess yes precompiler UNSAFE_NULL=YES compiled yes java stops
+       identification division.
+       program-id. M.
+       data division.
+       working-storage section.
+           exec sql include sqlca end-exec.
+       01 N2 pic s9(4) comp-5 value 1.
+       procedure division.
+           display "BEFORE"
+           call "MID" returning N2
+           display "BACK"
+           move 0 to return-code
+           stop run.
+       end program M.
+       identification division.
+       program-id. MID.
+       data division.
+       working-storage section.
+           exec sql include sqlca end-exec.
+       01 N2 pic s9(4) comp-5 value 1.
+       linkage section.
+       01 PR pic s9(4) comp-5.
+       procedure division returning PR.
+           move 5 to return-code
+           call "SUB" using return-code returning N2
+           display "IN MID"
+           move 0 to PR
+           goback.
+       end program MID.
+       identification division.
+       program-id. SUB.
+       data division.
+       working-storage section.
+           exec sql include sqlca end-exec.
+       linkage section.
+       01 PN pic s9(4) comp-5.
+       01 PR pic s9(4) comp-5.
+       procedure division using PN returning PR.
+           exec sql select N into :PN from T end-exec
+           move 0 to PR
+           goback.
+       end program SUB.
+--- input
+format = 1
+[[sql]]
+statement = "SELECT N ..."
+rows = [[{ null = true }]]
+--- out
+BEFORE
+IN MID
+BACK
+--- java
+PN is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+--- java out
+BEFORE
