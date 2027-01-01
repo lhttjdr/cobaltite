@@ -4560,9 +4560,13 @@ pub fn defined_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
                 (t.name(), c.name()),
                 (Some("specialNameStatement" | "fileMnemonicIs" | "callConvention"), Some("mnemonicName"))
             ) && !is_device();
-            if defines {
+            // [MF] SELF of ITERATOR-ID SELF is the word of that syntax (the example of 4.0 to 11.0 in
+            // GUID-A1AEE158; drawn as an option by GUID-CCCCC604 of 12.0), not a name the program defines:
+            // the grammar keeps it in iteratorName for the diagram.
+            let self_word = t.is_node_named("iteratorIdParagraph") && c.is_node_named("iteratorName") && c.program_text().trim().eq_ignore_ascii_case("SELF");
+            if defines && !self_word {
                 found.push(c);
-            } else if c.has_children() {
+            } else if !defines && c.has_children() {
                 todo.push(c);
             }
         }

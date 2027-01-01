@@ -226,6 +226,10 @@ fn names_of_micro_focus_9_0_units_count_as_defined_names_rad_121() {
     // The call prototype name is a programName, dropped with the names of programs.
     let call = unit("IDENTIFICATION DIVISION.\nPROGRAM-ID. JSON IS EXTERNAL PROGRAM.\nPROCEDURE DIVISION.\nEND PROGRAM JSON.");
     assert!(as_name(&call).is_none(), "{:?}", as_name(&call));
+    // SELF in ITERATOR-ID SELF is the word of that syntax (GUID-A1AEE158), not a name the source defines.
+    let self_name = |source: &str| detect(SourceFormat::FIXED, &[source]).excluding.into_iter().find(|e| e.what == "SELF (as a name)");
+    let self_unit = unit("IDENTIFICATION DIVISION.\nCLASS-ID. C1.\nITERATOR-ID SELF YIELDING R AS STRING.\nGOBACK.\nEND ITERATOR.\nEND CLASS C1.");
+    assert!(self_name(&self_unit).is_none(), "{:?}", self_name(&self_unit));
     let plain = unit("IDENTIFICATION DIVISION.\nPROGRAM-ID. JSON.\nPROCEDURE DIVISION.\nSTOP RUN.");
     assert!(as_name(&plain).is_none(), "{:?}", as_name(&plain));
 }

@@ -654,12 +654,15 @@ fn micro_focus_managed_words_are_names_in_native_code_hrlhlhares01u005() {
     assert!(tried > 11 * 40, "{tried}");
     // Where the syntax of managed code would take the word by its text: an operand after another one, the start
     // of a sentence, the name of a paragraph.
-    let source = program(
-        "01 T. 05 E PIC X OCCURS 5. 01 NEW PIC 9. 01 RAISE PIC X. 01 DECIMAL PIC X. 01 CREATE PIC X.",
-        "P1. DISPLAY NEW E (1) RAISE. MOVE NEW TO DECIMAL. IF RAISE = CREATE DISPLAY CREATE T. PERFORM AWAIT. GO TO DECLARE.\nAWAIT. DISPLAY T.\nDECLARE SECTION. P2. STOP RUN.",
-    );
     for version in ["MF:SX-4.0-SP2", "MF:VC-2.3-U2", "MF:VC-9.0"] {
         let d = Dialect::from_name(version);
+        // DECLARE is a managed word, and a name in this native source, while the table of the version does not
+        // reserve it by level; 9.0 reserves it at level 21 (HRLHLHARES01U005), so there END-SYNC names the section.
+        let section = if d.unwrap().reserves("DECLARE") == Some(false) { "DECLARE" } else { "END-SYNC" };
+        let source = program(
+            "01 T. 05 E PIC X OCCURS 5. 01 NEW PIC 9. 01 RAISE PIC X. 01 DECIMAL PIC X. 01 CREATE PIC X.",
+            &format!("P1. DISPLAY NEW E (1) RAISE. MOVE NEW TO DECIMAL. IF RAISE = CREATE DISPLAY CREATE T. PERFORM AWAIT. GO TO {section}.\nAWAIT. DISPLAY T.\n{section} SECTION. P2. STOP RUN."),
+        );
         let r = CobolParser::new(ParserConfig { format: SourceFormat::FREE, dialect: d, strict: d, ..Default::default() }).unwrap().parse_string(&source);
         assert!(r.valid && r.warnings.is_empty(), "{version}: {:?} {:?}", r.errors, r.warnings);
         let tree = r.tree.unwrap();
