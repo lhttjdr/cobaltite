@@ -23,7 +23,7 @@ AI 团队的机器分布；蓝色文字是真人团队的对应物。[delivery-a
 - **台账文件**：主检出中的 `.claude/ledger/` 是 PM 数据库的导出；工作树里的那份会被忽略。自检表与日志在主检出的 `.claude/ledger/selfcheck/` 中，不在各工作树里。
 - **PM 技能**：每日站会和 KPT 回顾是 PM 技能，不是服务画面；报告写入 `.claude/ledger/sprints/` 下的文件，并在可能时写入知识页。
 - **看板网页**：页面由 `tools/pm/web/dev/release.sh` 构建，在 `127.0.0.1:8774` 上提供；它把 `/api` 转发给 PM 服务并显示其数据。两个端口都只监听回环，经 VS Code 远程会话和端口转发从用户电脑访问。
-- **agent**：agent 是运行在开发机上的一个 Claude Code 会话进程里派出的子代理，由成员名册上的成员按任务派单；同时只运行少数几个。合并测试员也是开发机上的这种 agent；完整合并测试在池机上进行。
+- **agent**：agent 是运行在开发机上的一个 Claude Code 会话进程里的子代理，由 PM 按任务把工作派给成员名册上的某个成员，派出的子代理就是这个成员本身；同时只运行少数几个。合并测试员也是开发机上的这种 agent；完整合并测试在池机上进行。
 - **EC2 Spot 池**：位于 `ap-northeast-1`（东京）；机器为 8、16 或 32 核，最多同时运行 7 台，每台最长 3 小时，每日上限 45 美元。由 PM 用 `pool.sh` 启停；工作树经 ssh 由 `pool-run.sh` 发送；sccache 使用 S3。
 - **池上的工作**：全量测试、完整 golden、NIST、`three_ways`，以及 Oracle 和 MQ 测试。
 - **Oracle 与 MQ**：以 Docker 容器运行在池机上（分别是 `gvenzl/oracle-free` 和 `cobaltite-mq`），从不在开发机上运行。完整合并测试先从内存中的准备文件加载 Oracle 数据，容器只作后备。
