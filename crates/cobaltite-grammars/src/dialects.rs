@@ -1963,6 +1963,13 @@ impl Dialect {
         if self.words.map_or(words.is_empty(), |w| *w == words) { self } else { self.changed(&words) }
     }
 
+    /// The dialect with the directives in the source of `root`, from its top, as [`Dialect::check`] applies them.
+    pub fn with_source_directives(self, root: &Tree) -> Dialect {
+        let mut directives = Vec::new();
+        directives_in(root, &mut directives);
+        self.with_directives(directives)
+    }
+
     /// What `$SET` or `>>SET` with this text after `SET` does to the reserved words, from
     /// where it is on. Gives what is wrong with it.
     /// For GnuCOBOL this is measured with cobc 3.2: `ADDRSV "word"` reserves a word, without
@@ -2247,12 +2254,17 @@ impl Dialect {
     /// `apart` are the trees of what was parsed on its own, as compiler directives and COPY
     /// statements, whose words the objections to them name.
     pub fn check(&self, uses: &[DialectUse], tree: Option<&Rc<Tree>>, apart: &[Rc<Tree>]) -> Vec<(TokenRef, String)> {
-        let mut directives = Vec::new();
-        if let Some(t) = tree {
-            directives_in(t, &mut directives);
-        }
-        let (window1, window1_set) = self.window1_directives(tree, &directives);
-        let this = self.with_directives(directives);
+        let (window1, window1_set) = {
+            let mut directives = Vec::new();
+            if let Some(t) = tree {
+                directives_in(t, &mut directives);
+            }
+            self.window1_directives(tree, &directives)
+        };
+        let (this, reserved_names) = match tree {
+            Some(t) => self.reserved_name_uses(t),
+            None => (*self, Vec::new()),
+        };
         let all_words = Words::of(tree.into_iter().chain(apart));
         // The limits of the window syntax of ACUCOBOL-GT (BKUIUIWNSYS004, see crate::window1).
         let window1 = window1.into_iter().chain(tree.filter(|_| self.name == "MF" && window1_set).map(|t| crate::window1::objections(t, apart, self.layout_checks)).unwrap_or_default());
@@ -2267,25 +2279,7 @@ impl Dialect {
             let text = this.explain(&u.mark, word.text());
             (word, text)
         });
-        let devices = tree.map(device_mnemonic_names).unwrap_or_default();
-        // ILGEN, DOTNET and JVMGEN come from outside the source only, so the message has to name them.
-        let mut native = *self;
-        let directives = &mut native.word_directives;
-        (directives.ilgen, directives.dotnet, directives.jvmgen) = (false, false, false);
-        let names = tree.map(defined_names).unwrap_or_default().into_iter().chain(devices).filter_map(|name| {
-            let text = name.program_text();
-            let text = text.trim();
-            // GnuCOBOL takes any word for the name of a program.
-            let any_word = self.name == "GC" && name.name() == Some("programName");
-            let objects = this.reserves(text) == Some(true) && !any_word && !text.eq_ignore_ascii_case("FILLER");
-            let by = if (this.word_directives.reserves_for_ibm(text) || this.reserves_for_managed(text)) && native.reserves(text) != Some(true) {
-                format!(" with {}", this.word_directives)
-            } else {
-                String::new()
-            };
-            let say = || format!("{} is a reserved word of {}{}.", text, self.full_title(), by);
-            objects.then(|| Some((all_words.starting_with(&name.start_token()?), say()))).flatten()
-        });
+        let names = reserved_names.into_iter().map(|r| (r.word, format!("{} is a reserved word of {}{}.", r.text, self.full_title(), r.by)));
         // cobc 3.2 does not compile anything with these.
         let has_own = self.name == "GC" && (self.list.is_some() || self.words.is_some());
         let freed = tree.filter(|_| has_own).map(|t| keywords(t, &[])).unwrap_or_default().into_iter().filter_map(|t| {
@@ -2527,6 +2521,62 @@ impl Dialect {
         marks.iter().filter(|m| !this.allows(m)).map(|m| format!("The source is empty. {}", this.explain(m, "").trim_start_matches(": "))).collect()
     }
 
+    /// The dialect with the directives of the source `tree`, and the names which the program defines, and those of
+    /// devices, which that dialect reserves: not `FILLER`, and not the name of a program for GnuCOBOL. The one list of
+    /// reserved names, for [`Dialect::check`] and [`Dialect::new_reserved_names`].
+    fn reserved_name_uses(&self, tree: &Rc<Tree>) -> (Dialect, Vec<ReservedName>) {
+        let mut directives = Vec::new();
+        directives_in(tree, &mut directives);
+        let this = self.with_directives(directives);
+        let words = Words::new(tree);
+        // ILGEN, DOTNET and JVMGEN come from outside the source only, so the message has to name them.
+        let mut native = *self;
+        let directives = &mut native.word_directives;
+        (directives.ilgen, directives.dotnet, directives.jvmgen) = (false, false, false);
+        let uses = defined_names(tree).into_iter().chain(device_mnemonic_names(tree)).filter_map(|name| {
+            let text = name.program_text();
+            let text = text.trim();
+            // GnuCOBOL takes any word for the name of a program.
+            let any_word = self.name == "GC" && name.name() == Some("programName");
+            let objects = this.reserves(text) == Some(true) && !any_word && !text.eq_ignore_ascii_case("FILLER");
+            let by = if (this.word_directives.reserves_for_ibm(text) || this.reserves_for_managed(text)) && native.reserves(text) != Some(true) {
+                format!(" with {}", this.word_directives)
+            } else {
+                String::new()
+            };
+            let word = words.starting_with(&name.start_token()?);
+            objects.then(|| ReservedName { word, text: text.to_string(), by })
+        }).collect();
+        (this, uses)
+    }
+
+    /// [MF] Whether the word is one of the eight which Micro Focus 9.0 reserves and 2.3 Update 2 does not
+    /// (HRLHLHARES01U005). Whether a dialect reserves it is [`Dialect::reserves`].
+    pub fn reserves_a_word_new_in_9(&self, word: &str) -> bool {
+        self.name == "MF"
+            && matches!(
+                word.to_ascii_uppercase().as_str(),
+                "ALLOCATE" | "FREE" | "JSON" | "END-JSON" | "JSON-CODE" | "JSON-STATUS" | "DECLARE" | "POINTER-32"
+            )
+    }
+
+    /// [MF] The names of the program which are words newly reserved in 9.0 (against 2.3 Update 2) at this dialect, with
+    /// the warning for each without `--strict` (ppu1743704978514; design/mf-9-names.md, text 1). For `FREE` and
+    /// `ALLOCATE` only `REMOVE` is named, as `$SET MFLEVEL"18"` does not stop the 9.0 grammar from taking
+    /// `MOVE FREE TO X` as the statement (text 1b).
+    pub fn new_reserved_names(&self, tree: &Rc<Tree>) -> Vec<(TokenRef, String)> {
+        let (this, uses) = self.reserved_name_uses(tree);
+        let title = self.full_title();
+        uses.into_iter().filter(|r| this.reserves_a_word_new_in_9(&r.text)).map(|r| {
+            let earlier = if matches!(r.text.to_ascii_uppercase().as_str(), "FREE" | "ALLOCATE") { "" } else { " or $SET MFLEVEL\"18\"" };
+            let text = format!(
+                "{} is a reserved word of {title} and is used as a name. Give it another name, or put $SET REMOVE\"{}\"{earlier} at the start of the source (ppu1743704978514).",
+                r.text, r.text
+            );
+            (r.word, text)
+        }).collect()
+    }
+
     /// Whether the word is reserved by GnuCOBOL, but not with the list or the words of
     /// the rules: as with `-freserved-words` and `-fnot-reserved`, measured with cobc 3.2.
     /// What directives change is not taken into account.
@@ -2670,8 +2720,16 @@ fn keywords(tree: &Rc<Tree>, skip: &[&str]) -> Vec<TokenRef> {
 const MANAGED_OR_ISO2002: &[&str] =
     &["AWAIT", "BIT", "CONDITION-VALUE", "CONSTANT", "CREATE", "DECIMAL", "DECLARE", "END-SYNC", "END-TRY", "EXCEPTION-OBJECT", "FLOAT-LONG", "FLOAT-SHORT", "NEW", "RAISE", "REPOSITORY"];
 
+/// A name which the program defines and the dialect reserves: its word as one token, its text, and the ` with …`
+/// suffix of directives from outside the source which change the words.
+struct ReservedName {
+    word: TokenRef,
+    text: String,
+    by: String,
+}
+
 /// The directives in a tree.
-fn directives_in(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
+fn directives_in(node: &Tree, out: &mut Vec<Rc<Tree>>) {
     for c in node.children().into_iter().filter(|c| c.is_node()) {
         if c.is_node_named("directive") {
             out.push(c);
@@ -4481,6 +4539,18 @@ pub fn defined_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
                     | (Some("selectClause"), Some("fileName"))
                     | (Some("indexedBy"), Some("indexName"))
                     | (Some("programIdParagraph"), Some("programName"))
+                    | (Some("declareStatement"), Some("dataName"))
+                    | (Some("functionIdParagraph"), Some("name"))
+                    | (Some("classIdParagraph" | "interfaceIdParagraph" | "methodIdParagraph" | "propertyIdParagraph"), Some("name"))
+                    | (Some("reportDescriptionEntry"), Some("reportName"))
+                    | (Some("reportGroupDescriptionEntry"), Some("dataName"))
+                    | (Some("delegateIdParagraph"), Some("delegateName"))
+                    | (Some("enumIdParagraph"), Some("enumName"))
+                    | (Some("iteratorIdParagraph"), Some("iteratorName"))
+                    | (Some("valueTypeIdParagraph"), Some("valuetypeName"))
+                    | (Some("attributeIdParagraph"), Some("attributeName"))
+                    | (Some("programPrototypeIdParagraph" | "functionPrototypeIdParagraph"), Some("name"))
+                    | (Some("callPrototypeIdParagraph"), Some("programName"))
                     | (Some("screenDescriptionEntry" | "windowDescriptionEntry"), Some("screenName"))
                     | (Some("alphabetIs" | "classIs"), Some("identifier"))
                     | (Some("symbolicChars"), Some("symbolicCharacter"))

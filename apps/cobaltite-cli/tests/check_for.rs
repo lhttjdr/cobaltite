@@ -1719,3 +1719,36 @@ fn alter_of_ibm_in_a_recursive_program_and_a_method() {
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
+
+/// `ASSIGN TO MYFILE` at Micro Focus 9.0, MYFILE declared nowhere and used in no statement: one diagnostic of class
+/// unknown, id UFI027, kind unspecified, level refuse, refused by run, compile and java, with the 9.0 text of
+/// eci1743705375553 and HRLHLHPDF209; plain check and lint do not report it (RAD-123, RAD-124).
+#[test]
+fn ufi027_at_micro_focus_9_0_says_pic_x_255_eci1743705375553_hrlhlhpdf209() {
+    let program = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. AS1.\n       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n\
+        \x20          SELECT F1 ASSIGN TO MYFILE\n               ORGANIZATION IS LINE SEQUENTIAL\n               FILE STATUS FS.\n\
+        \x20      DATA DIVISION.\n       FILE SECTION.\n       FD F1.\n       01 R PIC X(10).\n       WORKING-STORAGE SECTION.\n       01 FS PIC XX.\n\
+        \x20      PROCEDURE DIVISION.\n           OPEN OUTPUT F1\n           DISPLAY \"STATUS \" FS\n           CLOSE F1\n           STOP RUN.\n";
+    let dir = folder("ufi027-9-0", &[("P.cbl", program)]);
+    let (all, code) = document(&dir, &["check", "--json", "--dialect", "MF:VC-9.0", "--for", "run,java,compile", "P.cbl"]);
+    assert_eq!(code, Some(1), "{all}");
+    let found = refusals(&all);
+    assert_eq!(found.len(), 1, "{all}");
+    let d = found[0];
+    assert_eq!(
+        (&d["class"], &d["id"], &d["kind"], &d["level"], &d["severity"], &d["refused_by"]),
+        (&json!("unknown"), &json!("UFI027"), &json!("unspecified"), &json!("refuse"), &json!("error"), &json!(["run", "compile", "java"])),
+        "{all}"
+    );
+    let expected = "not supported: a file assigned to MYFILE, which the program neither declares nor has anywhere else: at 9.0 the compiler makes an item of PIC X(255) for it, and the program must set it before OPEN (eci1743705375553, HRLHLHPDF209). Write the literal \"MYFILE\" in place of the word, declare MYFILE and move the name to it before OPEN, or write EXTERNAL before MYFILE (HRLHLHPDF209)";
+    let text = d["text"].as_str().unwrap();
+    assert!(text.starts_with(expected) && text.contains("(UFI027 unspecified.files.assigned-word-only, unknown: "), "{d}");
+    for command in ["run", "compile", "java"] {
+        assert_eq!(all["for"][command]["complete"], json!(false), "{command}: {all}");
+    }
+    for command in ["check", "lint"] {
+        let (all, _) = document(&dir, &[command, "--json", "--dialect", "MF:VC-9.0", "P.cbl"]);
+        assert!(all["diagnostics"].as_array().unwrap().iter().all(|d| d["id"] != "UFI027"), "{command}: {all}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

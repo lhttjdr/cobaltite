@@ -1579,6 +1579,16 @@ PROGRAM PROG
   not supported: a file assigned to OUT-FILE, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if OUT-FILE is the name, write the literal "OUT-FILE" in place of the word, else declare OUT-FILE and move the name to it before OPEN … (UFI027 unspecified.files.assigned-word-only, unknown: …)
   ```
 
+- 在 Micro Focus 9.0（`--dialect MF:VC-9.0`）中，消息是另一条：编译器为该单词生成 `PIC X(255)` 的数据项，程序必须在 `OPEN` 之前给它赋值；消息给出字面量、声明的数据项和 `EXTERNAL` 这三种办法。下文的办法在 9.0 和其他版本相同。
+
+  ```
+  cobaltite run --dialect MF:VC-9.0 PROG.cbl
+  ```
+
+  ```
+  not supported: a file assigned to OUT-FILE, which the program neither declares nor has anywhere else: at 9.0 the compiler makes an item of PIC X(255) for it, and the program must set it before OPEN (eci1743705375553, HRLHLHPDF209). Write the literal "OUT-FILE" in place of the word, declare OUT-FILE and move the name to it before OPEN, or write EXTERNAL before OUT-FILE (HRLHLHPDF209) … (UFI027 unspecified.files.assigned-word-only, unknown: …)
+  ```
+
 - 如果该单词就是文件名：把同一名称写成文字。它在所有版本中都有效，文件也相同，这里是 `OUT-FILE`。只替换这个单词：它前面的 `PRINTER` 要保留，例如 `ASSIGN TO PRINTER "OUT-FILE"`，否则文件的字节会不同。
 
   ```cobol

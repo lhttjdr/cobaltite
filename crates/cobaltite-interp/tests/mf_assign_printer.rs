@@ -1179,3 +1179,52 @@ fn a_name_too_long_in_iso_2022_jp_is_refused_hrcdrhcdir1e_whatwg_12_2_2() {
         assert!(in_encoding(set, "Shift_JIS").is_ok(), "{set}");
     }
 }
+
+/// A word which only ASSIGN has at 9.0 (and LEVEL-22): the message says that the compiler makes an item of PIC X(255)
+/// which the program must set before OPEN, and names the literal, the declared item and EXTERNAL, with the registry
+/// suffix (UFI027; eci1743705375553, HRLHLHPDF209; design/mf-9-names.md, text 4; RAD-123, RAD-125 to RAD-130).
+#[test]
+fn a_word_which_only_assign_has_at_9_0_says_pic_x_255_eci1743705375553_hrlhlhpdf209() {
+    let text = |word: &str| format!(
+        "not supported: a file assigned to {word}, which the program neither declares nor has anywhere else: at 9.0 the compiler makes an item of PIC X(255) for it, and the program must set it before OPEN (eci1743705375553, HRLHLHPDF209). Write the literal \"{word}\" in place of the word, declare {word} and move the name to it before OPEN, or write EXTERNAL before {word} (HRLHLHPDF209)"
+    );
+    let old = |word: &str| format!(
+        "not supported: a file assigned to {word}, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if {word} is the name, write the literal \"{word}\" in place of the word, else declare {word} and move the name to it before OPEN (HRCDRHCDIR1D, HRLHLHPDF209)"
+    );
+    for (i, syntax) in ["MF:VC-9.0", "MF:LEVEL-22"].into_iter().enumerate() {
+        for (j, (to, word)) in [("MYFILE", "MYFILE"), ("UT-S-MYFILE", "UT-S-MYFILE"), ("PRINTER MYFILE", "MYFILE"), ("MYFILE 'other.txt'", "MYFILE")].into_iter().enumerate() {
+            let dir = folder(&format!("only-assigned-9-{i}{j}"));
+            let source = writes("", &format!("    SELECT DATAF ASSIGN TO {to}."), &["DATAF"], &format!("dd_{word}"), &dir.join("made").display().to_string());
+            for levels in [&[][..], &["UFI027=refuse"][..], &["UFI027=measured"][..]] {
+                refused(lowered_at(&source, syntax, levels), &[&text(word), "(UFI027 unspecified.files.assigned-word-only, unknown: "]);
+            }
+            // With unguaranteed it opens the file of the word with the warning, as today (RAD-129).
+            let programs = lowered_at(&source, syntax, &["UFI027=unguaranteed"]).unwrap();
+            assert_eq!(programs[0].unspecified_notices.iter().map(|n| n.code.as_str()).collect::<Vec<_>>(), ["UFI027"], "{syntax} {to}");
+            let written = if to.starts_with("PRINTER") { PRINTED } else { "AB  " };
+            assert_eq!(files(Ok(programs), &dir), [("made".to_string(), written.to_string())], "{syntax} {to}");
+            // RAD-125 and RAD-126: the ways out of the literal and the declared item.
+            if word == "MYFILE" {
+                let dir_literal = folder(&format!("only-assigned-9-{i}{j}-literal"));
+                let literal = writes("", "    SELECT DATAF ASSIGN TO \"MYFILE\".", &["DATAF"], "COBDATA", &dir_literal.display().to_string());
+                assert_eq!(files(lowered_at(&literal, syntax, &[]), &dir_literal), [("MYFILE".to_string(), "AB  ".to_string())], "{syntax} literal");
+                let dir_declared = folder(&format!("only-assigned-9-{i}{j}-declared"));
+                let declared = writes("", "    SELECT DATAF ASSIGN TO MYFILE.", &["DATAF"], "COBDATA", &dir_declared.display().to_string())
+                    .replace("01 S PIC XX.", "01 S PIC XX.\n01 MYFILE PIC X(255).")
+                    .replacen("    OPEN OUTPUT", "    MOVE \"MYFILE\" TO MYFILE OPEN OUTPUT", 1);
+                assert_eq!(files(lowered_at(&declared, syntax, &[]), &dir_declared), [("MYFILE".to_string(), "AB  ".to_string())], "{syntax} declared");
+            }
+        }
+    }
+    for (i, (set, clause)) in [("", "    SELECT DATAF ASSIGN TO EXTERNAL MYFILE."), ("$SET ASSIGN\"EXTERNAL\"", "    SELECT DATAF ASSIGN TO MYFILE.")].into_iter().enumerate() {
+        let dir = folder(&format!("only-assigned-9-external{i}"));
+        let source = writes(set, clause, &["DATAF"], "COBDATA", &dir.display().to_string());
+        assert_eq!(files(lowered_at(&source, "MF:VC-9.0", &[]), &dir), [("MYFILE".to_string(), "AB  ".to_string())], "{set} {clause}");
+    }
+    // RAD-130: the other releases which refuse UFI027 keep the message of today.
+    for (i, syntax) in ["MF:VC-3.0", "MF:VC-5.0", "MF:VC-7.0", "MF:VC-8.0", "MF:VC-10.0", "MF:VC-12.0", "MF"].into_iter().enumerate() {
+        let dir = folder(&format!("only-assigned-old{i}"));
+        let source = writes("", "    SELECT DATAF ASSIGN TO MYFILE.", &["DATAF"], "dd_MYFILE", &dir.join("made").display().to_string());
+        refused(lowered_at(&source, syntax, &[]), &[&old("MYFILE"), "(UFI027 unspecified.files.assigned-word-only, unknown: "]);
+    }
+}

@@ -15,7 +15,7 @@ macro_rules! ids {
 ids! {
     // What the parser and the preprocessor tell.
     SYNTAX_ERROR = "check.syntax.error", "an error of the parser";
-    SYNTAX_WARNING = "check.syntax.warning", "a warning of the parser";
+    SYNTAX_WARNING = "check.syntax.warning", "a warning of the parser, such as a reserved word of Micro Focus 9.0 used as a name";
     SYNTAX_UNPARSABLE = "check.syntax.unparsable", "the file could not be parsed";
     SYNTAX_COPYBOOK_PART = "check.syntax.copybook-part", "a copybook which cannot be read alone, as it is a part of an entry or a statement, or has a mistake";
     SYNTAX_SKIPPED = "check.syntax.skipped", "a clause which the grammar does not know, and skips";

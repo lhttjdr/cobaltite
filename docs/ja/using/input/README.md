@@ -1579,6 +1579,16 @@ Micro Focus の `ASSIGN` 句には、1 つのファイル名のほかにも書�
   not supported: a file assigned to OUT-FILE, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if OUT-FILE is the name, write the literal "OUT-FILE" in place of the word, else declare OUT-FILE and move the name to it before OPEN … (UFI027 unspecified.files.assigned-word-only, unknown: …)
   ```
 
+- Micro Focus 9.0（`--dialect MF:VC-9.0`）では、メッセージは別のものです。コンパイラはその語のために `PIC X(255)` の項目を作り、プログラムが `OPEN` の前に値を入れる必要があります。メッセージはリテラル、宣言した項目、`EXTERNAL` の三つの方法を示します。以下の方法は 9.0 でもほかの版と同じです。
+
+  ```
+  cobaltite run --dialect MF:VC-9.0 PROG.cbl
+  ```
+
+  ```
+  not supported: a file assigned to OUT-FILE, which the program neither declares nor has anywhere else: at 9.0 the compiler makes an item of PIC X(255) for it, and the program must set it before OPEN (eci1743705375553, HRLHLHPDF209). Write the literal "OUT-FILE" in place of the word, declare OUT-FILE and move the name to it before OPEN, or write EXTERNAL before OUT-FILE (HRLHLHPDF209) … (UFI027 unspecified.files.assigned-word-only, unknown: …)
+  ```
+
 - 語がファイルの名前である場合の書き方：同じ名前をリテラルで書きます。どの版でも有効で、ファイルも同じです。ここでは `OUT-FILE` です。置き換えるのは語だけです。前に `PRINTER` があれば、`ASSIGN TO PRINTER "OUT-FILE"` のように残します。なくすとファイルのバイトが変わります。
 
   ```cobol

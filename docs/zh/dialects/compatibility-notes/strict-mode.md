@@ -293,3 +293,11 @@ REUZE Developer 6.0d 的表（microfocus.com 上的 `lhares01`，2026-12-17）�
 - 与它相比，10.0 在 16 增加 `VALIDATING`，在 21 增加 `CONSTANT`、`LOC` 和 `UTF-8`，在 22 增加 `BOOL` 和 `BYTE-LENGTH`，在 23 增加 `CODEPAGE`，并且只把 `FIXED` 作为上下文相关词；11.0 在 24 增加 `CONDITION-VALUE` 和 `IGNORING`。
 
 没有找到 10.0 或 11.0 当年的英文表（查找记录见 [evidence.md](../../evidence/micro-focus.md#mf-reserved-words-10-11)），所以单个词没有当年的表来定日期，但所有有日期的证据都与这些表一致，而与 amc 的表不符（2026-12-18）。
+
+### 9.0 的单词在没有严格模式时当作名字
+
+- 不使用 `--strict` 时，9.0 新保留的八个单词（`ALLOCATE`、`FREE`、`JSON`、`END-JSON`、`JSON-CODE`、`JSON-STATUS`、`DECLARE`、`POINTER-32`；HRLHLHARES01U005）之一用作名字，会在名字处给出一次警告，`run`、`compile`、`java`、`check` 和 `lint` 都显示，且不阻止任何操作。警告给出该单词和 ppu1743704978514 的办法：六个单词可用 `$SET REMOVE"word"` 或 `$SET MFLEVEL"18"`，`FREE` 和 `ALLOCATE` 只能用 `$SET REMOVE"word"`，因为 `MFLEVEL"18"` 不能阻止 9.0 的语法把 `MOVE FREE TO X` 读成 `MOVE` 和 `FREE TO X`。版本的表中不保留该单词时（2.3 Update 2 及更早、`MF:LEVEL-18`）没有警告；从 6.0 起的表加入 `JSON-CODE`、`JSON-STATUS` 和 `DECLARE`，8.0 的表加入 `POINTER-32`。
+- 严格模式报告 `defined_names` 现在覆盖的位置上的任何保留字：`DECLARE` 局部名、`FUNCTION-ID`、`RD` 和报表组、类、接口、方法、属性、委托、枚举、迭代器、值类型和特性名，以及程序、函数和调用原型名（`DECLARE ACCESS AS BINARY-LONG.`、`CLASS-ID. ACCESS.`、`RD ACCESS.`、`ITERATOR-ID. ACCESS.` 以前在 `--strict` 下不报告）。严格模式的文本本身不变：`{WORD} is a reserved word of {title}.`
+- 未定义的名字如果是 `JSON`、`END-JSON`、`DECLARE` 和 `POINTER-32` 之一，会说明原因和办法：声明它，并写 `$SET REMOVE"word"` 或 `$SET MFLEVEL"18"`。`MOVE FREE TO X` 或 `ADD FREE TO X` 的 `TO` 会点出 `FREE`、前面的裸动词以及办法 `01 FREE` 加 `$SET REMOVE"FREE"`（ppu1743704978514）。`JSON-CODE` 和 `JSON-STATUS` 是寄存器，`FREE` 和 `ALLOCATE` 会拆成语句，所以它们不会产生未定义名的消息。
+- 只在 9.0，`ASSIGN TO` 到完全没有声明的单词时，`UFI027` 的消息说明编译器为它生成 `PIC X(255)` 的数据项、程序必须在 `OPEN` 之前给它赋值，并给出字面量、声明的数据项和 `EXTERNAL`（eci1743705375553、HRLHLHPDF209）；2.3 Update 1、2.3 Update 2 和 6.0 仍打开以该单词为名的文件，其他版本保留原来的消息。
+- 在 9.0 及更低版本，指针解引用的消息引用 9.0 的 What's New（`GUID-66AAEFB6`），它说 `::` 可用于指针解引用，但没有 9.0 的页面给出其形式（Cumulative Changes 12.0，第 32 和 36 页）；拒绝方式与 10.0 以前相同。

@@ -293,3 +293,11 @@ REUZE Developer 6.0d の表（microfocus.com の `lhares01`、2026-12-17）は�
 - それと比べて 10.0 は 16 に `VALIDATING`、21 に `CONSTANT`、`LOC`、`UTF-8`、22 に `BOOL`、`BYTE-LENGTH`、23 に `CODEPAGE` を加え、`FIXED` を文脈依存語としてだけ持ち、11.0 は 24 に `CONDITION-VALUE` と `IGNORING` を加えます。
 
 10.0 と 11.0 のその年の英語の表は見つかりませんでした（探した記録は [evidence.md](../../evidence/micro-focus.md#mf-reserved-words-10-11)）。そのため個々の語はその年の表では日付が確かめられませんが、日付のあるものはすべてこれらの表と合い、amc の表とは合いません（2026-12-18）。
+
+### 厳格モードなしで名前として使われる 9.0 の語
+
+- `--strict` なしでは、9.0 が新たに予約する八つの語（`ALLOCATE`、`FREE`、`JSON`、`END-JSON`、`JSON-CODE`、`JSON-STATUS`、`DECLARE`、`POINTER-32`；HRLHLHARES01U005）の一つを名前として使うと、名前の位置に一度だけ警告が出て、`run`、`compile`、`java`、`check`、`lint` が表示し、何も止めません。警告はその語と ppu1743704978514 の方法を示します：六つの語には `$SET REMOVE"word"` か `$SET MFLEVEL"18"`、`FREE` と `ALLOCATE` には `$SET REMOVE"word"` だけです。`MFLEVEL"18"` は、9.0 の文法が `MOVE FREE TO X` を `MOVE` と `FREE TO X` として読むのを止めないからです。その版の表が語を予約していないとき（2.3 Update 2 以前、`MF:LEVEL-18`）は警告は出ません。6.0 からの表が `JSON-CODE`、`JSON-STATUS`、`DECLARE` を、8.0 の表が `POINTER-32` を加えます。
+- 厳格モードは、`defined_names` が覆うようになった位置のあらゆる予約語を報告します：`DECLARE` の局所名、`FUNCTION-ID`、`RD` と報告グループ、クラス、インターフェース、メソッド、プロパティ、デリゲート、列挙、イテレーター、値型、属性の名前、プログラム、関数、呼び出しプロトタイプの名前（`DECLARE ACCESS AS BINARY-LONG.`、`CLASS-ID. ACCESS.`、`RD ACCESS.`、`ITERATOR-ID. ACCESS.` は以前 `--strict` で黙っていました）。厳格モードの文面自体は変わりません：`{WORD} is a reserved word of {title}.`
+- 未定義の名前が `JSON`、`END-JSON`、`DECLARE`、`POINTER-32` の一つなら、理由と方法を示します：宣言し、`$SET REMOVE"word"` か `$SET MFLEVEL"18"` を書きます。`MOVE FREE TO X` や `ADD FREE TO X` の `TO` は `FREE`、その前の動詞、そして `01 FREE` と `$SET REMOVE"FREE"` という方法を示します（ppu1743704978514）。`JSON-CODE` と `JSON-STATUS` はレジスターで、`FREE` と `ALLOCATE` は文に分かれるため、未定義名のメッセージは出ません。
+- 9.0 のみで、`ASSIGN TO` に宣言していない語があるときの `UFI027` のメッセージは、コンパイラがその語のために `PIC X(255)` の項目を作り、プログラムが `OPEN` の前に値を入れる必要があることと、リテラル、宣言した項目、`EXTERNAL` の三つの方法を示します（eci1743705375553、HRLHLHPDF209）。2.3 Update 1、2.3 Update 2、6.0 は語の名前のファイルを開き、ほかの版は従来のメッセージのままです。
+- 9.0 以下では、ポインタ逆参照のメッセージは 9.0 の What's New（`GUID-66AAEFB6`）を引きます。ポインタを逆参照するときに `::` を使えると述べていますが、9.0 のページはその形式を示しません（Cumulative Changes 12.0、32 頁と 36 頁）。拒否は 10.0 より前と同じです。

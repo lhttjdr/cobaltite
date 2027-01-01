@@ -45,7 +45,7 @@
 - [other results](using/other-results.md)：哪些程序计算、写出或显示的内容与早期 Cobaltite 不同，以及应该怎么做。
 - [directives](using/directives.md)：Micro Focus 的指令或指令的值被拒绝时，应该修改或设置什么，`LINKAGE` 数据项的部分引用可以到哪里（`SSRANGE`），以及 `NATIVE"EBCDIC"` 按什么顺序比较和排序。
 - [指令与结果](using/directive-results.md)：Micro Focus 的哪些程序因指令而得到与旧版 Cobaltite 不同的结果，以及应该怎么做。
-- [严格模式](using/strict.md)：`--strict` 报告较晚版本的 Micro Focus 语法时，应改写或设置什么。
+- [严格模式](using/strict.md)：`--strict` 报告较晚版本的 Micro Focus 语法时，应改写或设置什么，以及 Micro Focus 9.0 保留的名字。
 - [版本的名字](using/versions.md)：设置中 Micro Focus 各版本的写法，附新旧名字对照表。
 - [从 2.3 Update 2 到 9.0 的程序](using/from-2-3-to-9-0.md)：程序在 9.0 下比 2.3 Update 2 给出另一种结果或被拒绝的地方，附示例。
 - [索引文件及其键](using/indexed-files.md)：键与文件不同时的状态 39（Micro Focus）、谁会受影响，以及怎样重新创建文件。

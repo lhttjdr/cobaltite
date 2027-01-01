@@ -11,7 +11,7 @@ What compilers do differently is written in files, not in `if` statements for a 
 
 The formats for users, key by key, are in [semantic-rules.md](../docs/execution/semantic-rules.md). What decides where no manual tells something is in [unspecified-behaviour.md](unspecified-behaviour.md). The options of IBM and GnuCOBOL have effects in Rust, not in a file. Fujitsu and Hitachi have no options here: a line of options is not looked at.
 
-Cases: [cases/rules-as-data.tsv](cases/rules-as-data.tsv).
+Cases: [cases/rules-as-data.tsv](cases/rules-as-data.tsv). Rows RAD-089 onwards are the names and messages of Micro Focus 9.0: [mf-9-names.md](mf-9-names.md).
 
 ## Parts
 

@@ -188,3 +188,44 @@ fn files_which_are_read_apart() {
     }
     assert_eq!(format!("{:?}", merged.report()), format!("{:?}", together.report()));
 }
+
+/// `defined_names` is the one list of names: a class, interface, method, property, delegate, enum, function, report,
+/// report group, iterator, valuetype or attribute name, and a program or function prototype name, count as defined
+/// names in detection, as a data item named JSON does, against the dialects which reserve the word (RAD-121, RAD-141
+/// to RAD-145). The call prototype name is a `programName`, dropped with program names by `names()`, so it does not
+/// count (RAD-145).
+#[test]
+fn names_of_micro_focus_9_0_units_count_as_defined_names_rad_121() {
+    let unit = |lines: &str| lines.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    let as_name = |source: &str| detect(SourceFormat::FIXED, &[source]).excluding.into_iter().find(|e| e.what == "JSON (as a name)");
+    let data = as_name(&program("", "01 JSON PIC X.\n01 X PIC X.", "MOVE JSON TO X.")).expect("a data item named JSON");
+    let positives: [(&str, &str); 15] = [
+        ("CLASS-ID", "IDENTIFICATION DIVISION.\nCLASS-ID. JSON.\nPROCEDURE DIVISION.\nSTOP RUN.\nEND CLASS JSON."),
+        ("INTERFACE-ID", "IDENTIFICATION DIVISION.\nINTERFACE-ID. JSON.\nPROCEDURE DIVISION.\nEND INTERFACE JSON."),
+        ("METHOD-ID", "IDENTIFICATION DIVISION.\nMETHOD-ID. JSON.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Y PIC X.\nPROCEDURE DIVISION.\nGOBACK.\nEND METHOD JSON."),
+        ("PROPERTY-ID", "IDENTIFICATION DIVISION.\nCLASS-ID. C1.\nPROCEDURE DIVISION.\nPROPERTY-ID. JSON BINARY-LONG.\nEND PROPERTY JSON.\nEND CLASS C1."),
+        ("DELEGATE-ID", "IDENTIFICATION DIVISION.\nDELEGATE-ID. JSON.\nPROCEDURE DIVISION.\nEND DELEGATE JSON."),
+        ("ENUM-ID", "IDENTIFICATION DIVISION.\nENUM-ID. JSON.\n78 RED VALUE 1.\nEND ENUM JSON."),
+        ("FUNCTION-ID", "IDENTIFICATION DIVISION.\nFUNCTION-ID. JSON.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC 9.\nPROCEDURE DIVISION RETURNING X.\nGOBACK.\nEND FUNCTION JSON."),
+        ("RD", "IDENTIFICATION DIVISION.\nPROGRAM-ID. RJ.\nDATA DIVISION.\nREPORT SECTION.\nRD JSON.\n01 G PIC X.\nPROCEDURE DIVISION.\nSTOP RUN."),
+        ("report group", "IDENTIFICATION DIVISION.\nPROGRAM-ID. RJ.\nDATA DIVISION.\nREPORT SECTION.\nRD R1.\n01 JSON PIC X.\nPROCEDURE DIVISION.\nSTOP RUN."),
+        ("ITERATOR-ID", "IDENTIFICATION DIVISION.\nITERATOR-ID. JSON.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X.\nPROCEDURE DIVISION RETURNING L.\nGOBACK.\nEND ITERATOR JSON."),
+        ("VALUETYPE-ID", "IDENTIFICATION DIVISION.\nVALUETYPE-ID. JSON.\nPROCEDURE DIVISION.\nEND VALUETYPE JSON."),
+        ("ATTRIBUTE-ID", "IDENTIFICATION DIVISION.\nATTRIBUTE-ID. JSON.\nPROCEDURE DIVISION.\nEND ATTRIBUTE JSON."),
+        ("program prototype", "IDENTIFICATION DIVISION.\nPROGRAM-ID. JSON IS PROTOTYPE.\nPROCEDURE DIVISION.\nEND PROGRAM JSON."),
+        ("function prototype", "IDENTIFICATION DIVISION.\nFUNCTION-ID. JSON IS PROTOTYPE.\nPROCEDURE DIVISION.\nEND FUNCTION JSON."),
+        ("index name", "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 T.\n05 G PIC X OCCURS 2 INDEXED BY JSON.\nPROCEDURE DIVISION.\nSTOP RUN."),
+    ];
+    for (label, text) in positives {
+        let e = as_name(&unit(text)).unwrap_or_else(|| panic!("{label}: no name JSON for detection"));
+        let line = text.lines().position(|l| l.contains("JSON")).unwrap() as i32 + 1;
+        assert_eq!((e.line, &e.dialects), (line, &data.dialects), "{label}");
+        assert!(!e.dialects.contains(&"MF:VC-9.0".to_string()), "{label}: {:?}", e.dialects);
+        assert!(e.dialects.contains(&"MF:VC-2.3-U2".to_string()), "{label}: {:?}", e.dialects);
+    }
+    // The call prototype name is a programName, dropped with the names of programs.
+    let call = unit("IDENTIFICATION DIVISION.\nPROGRAM-ID. JSON IS EXTERNAL PROGRAM.\nPROCEDURE DIVISION.\nEND PROGRAM JSON.");
+    assert!(as_name(&call).is_none(), "{:?}", as_name(&call));
+    let plain = unit("IDENTIFICATION DIVISION.\nPROGRAM-ID. JSON.\nPROCEDURE DIVISION.\nSTOP RUN.");
+    assert!(as_name(&plain).is_none(), "{:?}", as_name(&plain));
+}

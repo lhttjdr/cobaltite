@@ -500,6 +500,8 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 
 从级别 23 起：指针解引用（10.0，第 32 页），由解释器和 Java 执行，即指针所指地址上该指针 TYPEDEF 的存储（Pointer Dereferencing：10.0 英文页面的 la9sNSuv1cVrJ577_SFSKA，11.0 的 WoWFAJ7zUmUivFsBpzWUHQ，12.0 的 6fVuN8Enwj7ZJXsKAYELdw；Pointer Examples：10.0 的 SxqxYvQ3NfNo9YB4zwNvCw，12.0 的 qqNOPpe~Z704NBM_GMmKGw）。10.0 的页面已在 docs.rocketsoftware.com 以新的 ID 找到（[evidence.md](../../evidence/micro-focus.md#mf-pointer-dereferencing)）。
 
+- 在级别 23 以前，指针上的 `::`、`name AT pointer` 和带下标的指针被拒绝，消息引用 9.0 的 What's New（`GUID-66AAEFB6`）：它说 `::` 可用作数据名的限定符和指针解引用，但没有 9.0 的页面给出其形式。9.0 上 `DATA ... AT` 可以运行。
+
 - 有类型的指针：`USAGE POINTER [TO] typedef-name-1`，`TO` 无下划线（USAGE，10.0 的 orn0QZ4XgkL2ETAB_kfGIw）；11.0 和 12.0 把 `TO` 标为 ROCKET（GUID-2A637728）。
 - 写法 1，`pointer-1 [AS typedef-name-1] :: {typedef-name-1 | typedef-component-1 | DATA}`，组成项后可跟下标和引用修改，如 `p1::array1(2)(2:1)`。`pointer-1 :: name` 与限定写法 5 或托管 COBOL 的词相同，由分析判断出指针。
 - 写法 2，`{DATA | typedef-name-2 | typedef-component-2} AT pointer-2 [AS typedef-name-3]`。DISPLAY 和 ACCEPT 中 `AT` 前的名字按屏幕位置解析；`AT` 后的名字是指针时，分析把它当作解引用（示例中的 `display array1(2) at p1`）。

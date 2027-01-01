@@ -7107,3 +7107,177 @@ fn set_zero_with_blank_when_zero_udt061() {
     assert_eq!(noticed(&programs), ["UDT061"]);
     assert_eq!(shown(Ok(programs)), "BEFORE\n[   ]\n");
 }
+
+/// [MF] An undefined name which is one of the eight words that 9.0 reserves and 2.3 Update 2 does not says so, with
+/// the remedies of ppu1743704978514 (design/mf-9-names.md, text 2): DISPLAY JSON, END-JSON, DECLARE and POINTER-32,
+/// MOVE X TO JSON, FREE JSON, JSON OF G, and X OF JSON without a hint (RAD-109 to RAD-115, RAD-118, RAD-138, RAD-139).
+#[test]
+fn undefined_names_reserved_newly_in_9_ppu1743704978514_hrlhlhares01u005() {
+    let hint = |word: &str, title: &str| format!(
+        "{word} is not defined: {word} is a reserved word of {title}. Give it another name, or declare it and put $SET REMOVE\"{word}\" or $SET MFLEVEL\"18\" at the start of the source (ppu1743704978514)."
+    );
+    let title9 = "Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22)";
+    let errors = |data: &str, procedure: &str, syntax: &str| lowered_at(&fixed("", data, procedure), syntax).map(|_| ()).unwrap_err();
+    // RAD-109 to RAD-112: the four words which reach an undefined-name issue at 9.0.
+    for word in ["JSON", "END-JSON", "DECLARE", "POINTER-32"] {
+        assert_eq!(errors("01 X PIC X(4).", &format!("DISPLAY {word}."), "MF:VC-9.0"), [hint(word, title9)], "{word}");
+    }
+    // RAD-113: MOVE X TO JSON and FREE JSON.
+    for procedure in ["MOVE X TO JSON.", "FREE JSON."] {
+        assert_eq!(errors("01 X PIC X(4).", procedure, "MF:VC-9.0"), [hint("JSON", title9)], "{procedure}");
+    }
+    // RAD-138: JSON OF G has the hint on the qualified name of the analysis and on the bare name of the lowering.
+    let suffix = format!("JSON is a reserved word of {title9}. Give it another name, or declare it and put $SET REMOVE\"JSON\" or $SET MFLEVEL\"18\" at the start of the source (ppu1743704978514).");
+    assert_eq!(errors("01 G PIC X(4).", "DISPLAY JSON OF G.", "MF:VC-9.0"), [format!("JSON OF G is not defined: {suffix}"), hint("JSON", title9)]);
+    // RAD-139: X OF JSON has X undefined, and JSON as a qualifier gives no hint.
+    assert_eq!(errors("", "DISPLAY X OF JSON.", "MF:VC-9.0"), ["X OF JSON is not defined", "X is not defined"]);
+    // RAD-114: 2.3 Update 2, IBM:6.4 and GC have the plain message, without the hint.
+    assert_eq!(errors("01 X PIC X(4).", "DISPLAY JSON.", "MF:VC-2.3-U2"), ["JSON is not defined"]);
+    for dialect in [Dialect::Ibm, Dialect::GnuCobol] {
+        assert_eq!(refused_by(dialect, &fixed("", "01 X PIC X(4).", "DISPLAY JSON.")), ["JSON is not defined"], "{dialect:?}");
+    }
+    // RAD-115: REMOVE"JSON" or MFLEVEL"18" without a declaration leaves the plain message.
+    for options in ["REMOVE\"JSON\"", "MFLEVEL\"18\""] {
+        let e = lowered_at(&fixed(options, "01 X PIC X(4).", "DISPLAY JSON."), "MF:VC-9.0").map(|_| ()).unwrap_err();
+        assert_eq!(e, ["JSON is not defined"], "{options}");
+    }
+    // RAD-118: the hint comes only where the table of the version reserves the word, with the title of that version.
+    let json_titles = [
+        ("MF:VC-2.3-U2", None),
+        ("MF:LEVEL-18", None),
+        ("MF:VC-3.0", Some("Micro Focus Visual COBOL and Enterprise Developer 3.0 (MFLEVEL 19)")),
+        ("MF:VC-5.0", Some("Micro Focus Visual COBOL and Enterprise Developer 5.0 (MFLEVEL 20)")),
+        ("MF:VC-6.0", Some("Micro Focus Visual COBOL and Enterprise Developer 6.0 (MFLEVEL 21)")),
+        ("MF:VC-8.0", Some("Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22)")),
+        ("MF:VC-9.0", Some(title9)),
+        ("MF:LEVEL-22", Some(title9)),
+        ("MF:VC-10.0", Some("Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23)")),
+        ("MF:VC-12.0", Some("Micro Focus Visual COBOL and Enterprise Developer 12.0 (MFLEVEL 24)")),
+        ("MF", Some("Micro Focus Visual COBOL and Enterprise Developer 12.0 (MFLEVEL 24)")),
+    ];
+    for (syntax, title) in json_titles {
+        let expected = title.map_or_else(|| "JSON is not defined".to_string(), |t| hint("JSON", t));
+        assert_eq!(errors("01 X PIC X(4).", "DISPLAY JSON.", syntax), [expected], "{syntax}");
+    }
+    // DECLARE is reserved from 6.0 on, POINTER-32 from 8.0 on.
+    assert_eq!(errors("01 X PIC X(4).", "DISPLAY DECLARE.", "MF:VC-5.0"), ["DECLARE is not defined"]);
+    assert_eq!(errors("01 X PIC X(4).", "DISPLAY DECLARE.", "MF:VC-6.0"), [hint("DECLARE", "Micro Focus Visual COBOL and Enterprise Developer 6.0 (MFLEVEL 21)")]);
+    assert_eq!(errors("01 X PIC X(4).", "DISPLAY POINTER-32.", "MF:VC-7.0"), ["POINTER-32 is not defined"]);
+    assert_eq!(errors("01 X PIC X(4).", "DISPLAY POINTER-32.", "MF:VC-8.0"), [hint("POINTER-32", "Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22)")]);
+    // JSON-CODE and JSON-STATUS are registers: no hint, and they run (RAD-108, RAD-118).
+    assert_eq!(shown(lowered_at(&fixed("", "", "DISPLAY JSON-CODE \" \" JSON-STATUS"), "MF:VC-9.0")), "+000000000 +000000000\n");
+}
+
+/// [MF] `MOVE FREE TO X` and `ADD FREE TO X` at 9.0 read `FREE TO X` as a FREE statement, so TO is the undefined
+/// name of its operand: the message names FREE and the verb before it, and the boundary programs keep their messages
+/// (design/mf-9-names.md, text 3; ppu1743704978514; RAD-115 to RAD-117, RAD-147 to RAD-149).
+#[test]
+fn free_after_a_bare_verb_names_free_ppu1743704978514() {
+    // As `--dialect MF:VC-9.0` parses it: the directive `REMOVE"FREE"` and the declared name FREE take FREE out of the
+    // grammar of the 9.0 FREE statement, which the parser decides by the dialect and the names.
+    let lowered_mf9 = |source: &str, syntax: &str| -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, dialect: cobaltite_parser::Dialect::from_name(syntax), ..Default::default() }).unwrap();
+        let results = parser.parse_string(source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let mut rules = (*Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
+        tell_four_bytes(&mut rules);
+        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: std::sync::Arc::new(rules), ..Options::of(Dialect::MicroFocus) });
+        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+    };
+    let title9 = "Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22)";
+    let free_hint = |verb: &str| format!(
+        "TO is not defined: FREE is a reserved word of {title9} and starts a FREE statement, so {verb} has no operand. To use FREE as a name, give it another name, or declare FREE and put $SET REMOVE\"FREE\" at the start of the source (ppu1743704978514)."
+    );
+    let errors = |source: &str, syntax: &str| lowered_at(source, syntax).map(|_| ()).unwrap_err();
+    for verb in ["MOVE", "ADD"] {
+        let e = errors(&fixed("", "01 X PIC X(4).", &format!("{verb} FREE TO X.")), "MF:VC-9.0");
+        assert_eq!(e, [free_hint(verb), format!("not supported: {verb}")], "{verb}");
+    }
+    // The boundaries keep their messages (RAD-117).
+    assert_eq!(errors(&fixed("", "01 X PIC X.", "FREE P1."), "MF:VC-9.0"), ["P1 is not defined"]);
+    assert_eq!(errors(&fixed("", "01 X PIC X.", "FREE TO X."), "MF:VC-9.0"), ["TO is not defined"]);
+    let e = errors(&fixed("", "01 X PIC X(4).", "MOVE ALLOCATE TO X."), "MF:VC-9.0");
+    assert!(e.iter().any(|m| m == "not understood: TO X") && e.iter().any(|m| m == "not supported: MOVE") && e.iter().any(|m| m == "not supported: ALLOCATE"), "{e:?}");
+    assert!(e.iter().all(|m| !m.contains("reserved word")), "{e:?}");
+    let e = errors(&fixed("", "01 X PIC X(4).", "DISPLAY FREE."), "MF:VC-9.0");
+    assert!(e.iter().any(|m| m == "not supported: DISPLAY") && e.iter().any(|m| m == "not supported: FREE") && e.iter().all(|m| !m.contains("reserved word")), "{e:?}");
+    let e = errors(&fixed("", "", "PERFORM JSON."), "MF:VC-9.0");
+    assert!(e.iter().any(|m| m == "JSON is not defined") && e.iter().all(|m| !m.contains("reserved word")), "{e:?}");
+    // At 2.3 Update 2, IBM and GC the plain message stands.
+    assert_eq!(errors(&fixed("", "01 X PIC X(4).", "MOVE FREE TO X."), "MF:VC-2.3-U2"), ["TO is not defined", "not supported: MOVE"]);
+    for dialect in [Dialect::Ibm, Dialect::GnuCobol] {
+        let e = refused_by(dialect, &fixed("", "01 X PIC X(4).", "MOVE FREE TO X."));
+        assert!(e.iter().any(|m| m == "TO is not defined") && e.iter().all(|m| !m.contains("reserved word")), "{dialect:?}: {e:?}");
+    }
+    // After REMOVE"FREE" or MFLEVEL"18" FREE is no reserved word: no hint; REMOVE alone does not declare it (RAD-148).
+    for options in ["REMOVE\"FREE\"", "MFLEVEL\"18\""] {
+        assert_eq!(errors(&fixed(options, "01 X PIC X(4).", "MOVE FREE TO X."), "MF:VC-9.0"), ["TO is not defined", "not supported: MOVE"], "{options}");
+    }
+    // The remedies tried as written (RAD-148, RAD-149): 01 FREE with REMOVE"FREE" runs; MFLEVEL"18" with 01 FREE still splits.
+    let move_free = fixed("REMOVE\"FREE\"", "01 FREE PIC X(4) VALUE \"ABCD\".\n01 X PIC X(4).", "MOVE FREE TO X.\nDISPLAY X.");
+    assert_eq!(shown(lowered_mf9(&move_free, "MF:VC-9.0")), "ABCD\n");
+    let add_free = fixed("REMOVE\"FREE\"", "01 FREE PIC 9(2) VALUE 3.\n01 X PIC 9(2) VALUE 0.", "ADD FREE TO X.\nDISPLAY X.");
+    assert_eq!(shown(lowered_mf9(&add_free, "MF:VC-9.0")), "03\n");
+    let split = fixed("MFLEVEL\"18\"", "01 FREE PIC X(4) VALUE \"ABCD\".\n01 X PIC X(4).", "MOVE FREE TO X.");
+    assert_eq!(errors(&split, "MF:VC-9.0"), ["TO is not defined", "not supported: MOVE"]);
+    let alloc = fixed("REMOVE\"ALLOCATE\"", "01 ALLOCATE PIC X(4) VALUE \"ABCD\".\n01 X PIC X(4).", "MOVE ALLOCATE TO X.\nDISPLAY X.");
+    assert_eq!(shown(lowered_mf9(&alloc, "MF:VC-9.0")), "ABCD\n");
+    // RAD-147: DISPLAY JSON with 01 JSON and REMOVE"JSON" or MFLEVEL"18" runs, and the qualified name with REMOVE.
+    for options in ["REMOVE\"JSON\"", "MFLEVEL\"18\""] {
+        let source = fixed(options, "01 JSON PIC X(4) VALUE \"ABCD\".\n01 X PIC X(4).", "DISPLAY JSON.");
+        assert_eq!(shown(lowered_mf9(&source, "MF:VC-9.0")), "ABCD\n", "{options}");
+    }
+    let qualified = fixed("REMOVE\"JSON\"", "01 G.\n05 JSON PIC X(4) VALUE \"ABCD\".", "DISPLAY JSON OF G.");
+    assert_eq!(shown(lowered_mf9(&qualified, "MF:VC-9.0")), "ABCD\n");
+}
+
+/// [MF] The message of pointer dereferencing below 10.0 cites What's New 9.0, which names `::` when dereferencing
+/// pointers, but says that no page of 9.0 gives its form (GUID-66AAEFB6; Cumulative Changes 12.0, pp. 32 and 36;
+/// RAD-132 to RAD-136). `DATA AT P1` at 9.0 runs, and the messages of qualification stay.
+#[test]
+fn pointer_dereferencing_message_at_9_0_guid_66aaefb6() {
+    let reason = "pointer dereferencing came with 10.0, level 23 (Cumulative Changes 12.0, p. 32); What's New 9.0 (GUID-66AAEFB6) names :: as a qualifier for data names and when dereferencing pointers, but no page of 9.0 gives its form";
+    let data = "01 T1 TYPEDEF.\n05 C1 PIC X(8).\n01 P1 POINTER T1.\n01 G1 T1.";
+    let p1 = fixed("", &data, "SET P1 TO ADDRESS OF G1\nMOVE \"AB\" TO P1::C1\nDISPLAY P1::C1.");
+    let at_data = "01 T1 TYPEDEF.\n05 ARRAY1 PIC X(5) OCCURS 3.\n01 P1 POINTER T1.\n01 G1 T1.";
+    let at = fixed("", at_data, "SET P1 TO ADDRESS OF G1\nDISPLAY ARRAY1(2) AT P1.");
+    let subs_data = "01 T1 TYPEDEF.\n05 ARRAY1 PIC X(5) OCCURS 3.\n01 P1 POINTER T1.\n01 G1 T1.";
+    let subs = fixed("", subs_data, "SET P1 TO ADDRESS OF G1\nMOVE \"abcd\" TO P1::ARRAY1(2)(2:4)\nDISPLAY P1::ARRAY1(2)(2:1).");
+    // RAD-132, RAD-133, RAD-134 at 9.0.
+    let e = lowered_at(&p1, "MF:VC-9.0").map(|_| ()).unwrap_err();
+    assert_eq!(e, [format!("P1::C1: {reason}"), format!("P1::C1: {reason}")]);
+    let e = lowered_at(&at, "MF:VC-9.0").map(|_| ()).unwrap_err();
+    assert_eq!(e, [format!("ARRAY1(2): {reason}")]);
+    let e = lowered_at(&subs, "MF:VC-9.0").map(|_| ()).unwrap_err();
+    assert_eq!(e, [format!("P1::ARRAY1(2)(2:4): {reason}"), format!("P1::ARRAY1(2)(2:1): {reason}")]);
+    // RAD-135: the same text and no level or title at 8.0, LEVEL-21 and 2.3 Update 2.
+    for syntax in ["MF:VC-8.0", "MF:LEVEL-21", "MF:VC-2.3-U2"] {
+        let e = lowered_at(&p1, syntax).map(|_| ()).unwrap_err();
+        assert_eq!(e.iter().filter(|m| m.as_str() == format!("P1::C1: {reason}")).count(), 2, "{syntax}: {e:?}");
+        let e = lowered_at(&at, syntax).map(|_| ()).unwrap_err();
+        assert_eq!(e, [format!("ARRAY1(2): {reason}")], "{syntax}");
+        let e = lowered_at(&subs, syntax).map(|_| ()).unwrap_err();
+        assert_eq!(e, [format!("P1::ARRAY1(2)(2:4): {reason}"), format!("P1::ARRAY1(2)(2:1): {reason}")], "{syntax}");
+    }
+    // RAD-136: at 10.0 the forms run, and at 9.0 DATA AT P1 runs.
+    assert_eq!(shown(lowered_at(&p1, "MF:VC-10.0")), "AB      \n");
+    assert!(lowered_at(&at, "MF:VC-10.0").is_ok());
+    assert!(lowered_at(&subs, "MF:VC-10.0").is_ok());
+    let data_at = "01 T1 TYPEDEF.\n05 C1 PIC X(10).\n01 P1 POINTER T1.\n01 G1 T1.";
+    let data_at = fixed("", data_at, "MOVE \"abcdefghij\" TO G1\nSET P1 TO ADDRESS OF G1\nDISPLAY DATA(4:3) AT P1.");
+    assert_eq!(shown(lowered_at(&data_at, "MF:VC-9.0")), "def\n");
+    // RAD-137: `::` with subscripts keeps its message at 9.0, 8.0 and 2.3 Update 2.
+    let table_data = "01 TABLE1.\n03 GRP1 OCCURS 2.\n05 X1 PIC X.";
+    let table = fixed("", table_data, "MOVE \"1\" TO TABLE1::GRP1::X1(2).");
+    for syntax in ["MF:VC-9.0", "MF:VC-8.0", "MF:VC-2.3-U2"] {
+        let e = lowered_at(&table, syntax).map(|_| ()).unwrap_err();
+        assert!(e.iter().any(|m| m.contains("qualification with :: and subscripts came with 10.0, level 23") && m.contains("GUID-CC7AE3C9")), "{syntax}: {e:?}");
+    }
+    // A data-name qualification with :: at 9.0 runs (LEVEL-22 is 9.0).
+    let qual = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+        01 G1.\n 05 A1.\n  10 N1 PIC X(2).\n 05 A2.\n  10 N1 PIC X(2).\n01 G2.\n 05 N1 PIC X(2).\n\
+        PROCEDURE DIVISION.\n    MOVE 'AB' TO G1::A1::N1\n    MOVE 'CD' TO G1::A2::N1\n    MOVE 'EF' TO G2::N1\n\
+        DISPLAY A1::N1 G1::A2::N1\n    STOP RUN.\n";
+    let fixed_qual: String = qual.lines().map(|l| format!("       {}\n", l.trim_start())).collect();
+    assert_eq!(shown(lowered_at(&fixed_qual, "MF:LEVEL-22")), "ABCD\n");
+}

@@ -491,3 +491,24 @@ fn a_condition_of_which_both_branches_are_there_is_told_hrlhlhcomp0n() {
     let (units, err) = p.analyze("out", &[]);
     assert_eq!(units["A.cbl"]["warnings"], json!([]), "{err}");
 }
+
+/// A reserved word of Micro Focus 9.0 used as a name warns without `--strict` in `check --json` and in the warnings of
+/// the unit of `analyze`, at the name, severity warning, kind syntax, id `check.syntax.warning` (ppu1743704978514;
+/// RAD-120).
+#[test]
+fn name_reserved_newly_in_9_is_a_warning_of_check_and_analyze_ppu1743704978514() {
+    let p = Project::new("mf9name", &settings("MF:VC-9.0", "rules = [\"MF\"]\n"));
+    p.write(
+        "PROG.cbl",
+        b"       IDENTIFICATION DIVISION.\n       PROGRAM-ID. PROG.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 X PIC X(4).\n       01 JSON PIC X(4) VALUE \"ABCD\".\n       PROCEDURE DIVISION.\n           MOVE JSON TO X.\n           DISPLAY X.\n           STOP RUN.\n",
+    );
+    let told = p.check(&["PROG.cbl"]);
+    let warnings: Vec<&Value> = told.iter().filter(|d| d["id"] == "check.syntax.warning").collect();
+    assert_eq!(warnings.len(), 1, "{told:?}");
+    let d = warnings[0];
+    assert_eq!((&d["severity"], &d["kind"], &d["position"]["file"], &d["position"]["line"], &d["position"]["column"]), (&json!("warning"), &json!("syntax"), &json!("PROG.cbl"), &json!(6), &json!(11)), "{d}");
+    assert!(d["text"].as_str().unwrap().contains("ppu1743704978514"), "{d}");
+    let (units, err) = p.analyze("out", &[]);
+    assert_eq!(units["PROG.cbl"]["warnings"].as_array().unwrap().iter().collect::<Vec<_>>(), told.iter().collect::<Vec<_>>(), "{err}");
+    assert!(err.contains("PROG.cbl:6:11: warning: ") && err.contains("is used as a name"), "{err}");
+}

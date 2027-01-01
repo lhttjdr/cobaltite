@@ -45,7 +45,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [other results](using/other-results.md): which programs compute, write or show something else than with an earlier Cobaltite, and what to do.
 - [directives](using/directives.md): what to change or set when a directive of Micro Focus, or a value of one, is refused, how far a part of an item of `LINKAGE` can go (`SSRANGE`), and in which order `NATIVE"EBCDIC"` compares and sorts.
 - [results with directives](using/directive-results.md): which programs of Micro Focus give another result than with an older Cobaltite because of their directives, and what to do.
-- [strict mode](using/strict.md): what to write or set when `--strict` reports syntax of a later version of Micro Focus.
+- [strict mode](using/strict.md): what to write or set when `--strict` reports syntax of a later version of Micro Focus, and the names which Micro Focus 9.0 reserves.
 - [names of versions](using/versions.md): how the versions of Micro Focus are named in settings, with a table from the old names to the new ones.
 - [a program of 2.3 Update 2 at 9.0](using/from-2-3-to-9-0.md): what gives another result or is refused at 9.0 than at 2.3 Update 2, with examples.
 - [indexed files and their keys](using/indexed-files.md): the status 39 for other keys than those of the file (Micro Focus), who is affected, and how to make a file anew.

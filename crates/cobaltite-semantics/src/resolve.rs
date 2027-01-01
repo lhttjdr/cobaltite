@@ -508,7 +508,11 @@ impl Resolver<'_> {
     fn dereference_level(&mut self, node: &Rc<Tree>) {
         let text = text_of(node);
         if matches!(self.rules.dialect().colons, Colons::None | Colons::Names) {
-            let text = format!("{text}: pointer dereferencing came with 10.0, level 23 (Cumulative Changes 12.0, p. 32)");
+            let text = format!(
+                "{text}: pointer dereferencing came with 10.0, level 23 (Cumulative Changes 12.0, p. 32); \
+                 What's New 9.0 (GUID-66AAEFB6) names :: as a qualifier for data names and when dereferencing pointers, \
+                 but no page of 9.0 gives its form"
+            );
             self.issues.push(Issue { id: ids::DEREFERENCE_LEVEL, certainty: Certainty::Sure, text, node: node.clone() });
         }
         let (flag, flag_as) = (self.program().settings.flag.clone(), self.program().settings.flag_as);
@@ -1836,7 +1840,9 @@ impl Resolver<'_> {
                 Some(p) => format!("{full} is not defined; {}", cobaltite_core::placeholders::advice(&p)),
                 None => {
                     let p = &self.model.programs[self.id];
-                    let why = crate::forbidden::why_no_name_constant(p, &name).map(|why| format!("{full} is not defined: {why}"));
+                    let why = crate::forbidden::why_no_name_constant(p, &name)
+                        .or_else(|| crate::forbidden::why_reserved_word(self.model, p, node, &name))
+                        .map(|why| format!("{full} is not defined: {why}"));
                     crate::class_body::why_not_used(&p.node, &name).or(why).unwrap_or_else(|| format!("{full} is not defined"))
                 }
             }),

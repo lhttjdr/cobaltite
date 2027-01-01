@@ -45,7 +45,7 @@
 - [other results](using/other-results.md)：どのプログラムが以前の Cobaltite と違うものを計算し、書き、表示するか、そして何をするか。
 - [directives](using/directives.md)：Micro Focus の指令やその値が拒否されるとき、何を直し、何を設定するか。`LINKAGE` の項目の部分参照がどこまで届くか（`SSRANGE`）と、`NATIVE"EBCDIC"` がどの順序で比較し、整列するかも。
 - [指令と結果](using/directive-results.md)：指令のために以前の Cobaltite と結果が変わる Micro Focus のプログラムと、その対処。
-- [厳格モード](using/strict.md)：`--strict` が Micro Focus の後の版の構文を報告したときに、何を書き、何を設定するか。
+- [厳格モード](using/strict.md)：`--strict` が Micro Focus の後の版の構文を報告したときに、何を書き、何を設定するか、および Micro Focus 9.0 が予約する名前。
 - [バージョンの名前](using/versions.md)：設定での Micro Focus のバージョンの書き方と、古い名前と新しい名前の対照表。
 - [2.3 Update 2 のプログラムを 9.0 で](using/from-2-3-to-9-0.md)：9.0 で 2.3 Update 2 と違う結果になるか拒否される場所と、例。
 - [索引ファイルとそのキー](using/indexed-files.md)：ファイルと違うキーでの状態 39（Micro Focus）、影響を受けるプログラム、ファイルを作り直す方法。

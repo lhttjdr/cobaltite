@@ -82,8 +82,8 @@ impl Drop for Folder {
 }
 
 /// A folder of its own with the program of the guide, and the examples.
-fn with_program(name: &str) -> (Folder, [String; 7]) {
-    let all: [String; 7] = examples().try_into().unwrap_or_else(|all| panic!("{all:?}"));
+fn with_program(name: &str) -> (Folder, [String; 26]) {
+    let all: [String; 26] = examples().try_into().unwrap_or_else(|all| panic!("{all:?}"));
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-strict-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -184,7 +184,7 @@ fn strict_in_a_project() {
 /// warns. Not at the versions which the guide names. Rules change nothing of what strict mode reports.
 #[test]
 fn versions_whose_storage_rules_are_not_known() {
-    let (f, [_, check, messages, project, _, _, unknown]) = with_program("storage");
+    let (f, [_, check, messages, project, _, _, unknown, ..]) = with_program("storage");
     let unknown = unknown.trim();
     for command in EXECUTING {
         let without = command.replace("--strict ", "");
@@ -220,7 +220,7 @@ fn versions_whose_storage_rules_are_not_known() {
 /// The lines which the guide gives have the same values, and pass at every version.
 #[test]
 fn level_78_lines_for_every_version_hrlhlhpdf40r() {
-    let (f, [program, check, _, _, _, lines, _]) = with_program("lines");
+    let (f, [program, check, _, _, _, lines, ..]) = with_program("lines");
     let old = "       78 MAX-LEN VALUE (2 + 3) * 4.\n       78 CODE-LEN VALUE SIZE OF CODE-NO.\n";
     assert_eq!(program.matches(old).count(), 1);
     f.write("SIZES.cbl", &program.replace(old, &lines));
@@ -230,4 +230,46 @@ fn level_78_lines_for_every_version_hrlhlhpdf40r() {
         let (code, out, errors) = f.command(&run);
         assert_eq!((code, out.trim()), (Some(0), "20 4"), "{run}: {errors}");
     }
+}
+
+/// The section "Names which Micro Focus 9.0 reserves" of strict.md: the programs and the commands run as they are
+/// written there, in the three languages, with their messages and their output (ppu1743704978514; RAD-089, RAD-105,
+/// RAD-107, RAD-109, RAD-114, RAD-116, RAD-118, RAD-138, RAD-146).
+#[test]
+fn names_which_micro_focus_9_0_reserves_ppu1743704978514() {
+    let (f, all) = with_program("names");
+    let run = |block: usize, file: &str| {
+        f.write(file, &all[block]);
+        f.command(all[block + 1].trim())
+    };
+    // The warning of NAMES and its output.
+    let (code, out, err) = run(7, "NAMES.cbl");
+    assert_eq!((code, out.trim()), (Some(0), "ABCD"), "{err}");
+    assert!(has(&err, all[9].trim()), "{err}");
+    assert_eq!(err.matches(all[9].trim()).count(), 1, "{err}");
+    // With $SET REMOVE"JSON": ABCD, no warning.
+    let (code, out, err) = run(10, "NAMES.cbl");
+    assert_eq!((code, out.trim()), (Some(0), "ABCD"), "{err}");
+    assert!(!err.contains("is used as a name") && !err.contains("is a reserved word"), "{err}");
+    // The warning of FREE names REMOVE only.
+    assert_eq!(all[12].trim(), "FREE is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) and is used as a name. Give it another name, or put $SET REMOVE\"FREE\" at the start of the source (ppu1743704978514).");
+    // ALLOCATE: the warning with REMOVE only, and the output WXYZ.
+    let (code, out, err) = run(13, "ALLOC.cbl");
+    assert_eq!((code, out.trim()), (Some(0), "WXYZ"), "{err}");
+    assert!(has(&err, all[15].trim()), "{err}");
+    // DISPLAY JSON undefined: the message with the word as the reason.
+    let (code, _, err) = run(16, "UNDEF.cbl");
+    assert_eq!(code, Some(1), "{err}");
+    assert!(has(&err, all[18].trim()), "{err}");
+    // DISPLAY JSON with 01 JSON and $SET REMOVE"JSON": ABCD.
+    let (code, out, err) = run(19, "DECL.cbl");
+    assert_eq!((code, out.trim()), (Some(0), "ABCD"), "{err}");
+    assert!(!err.contains("is used as a name") && !err.contains("is not defined"), "{err}");
+    // MOVE FREE TO X: the message names FREE and MOVE; with 01 FREE and REMOVE"FREE" it prints ABCD.
+    let (code, _, err) = run(21, "FRX.cbl");
+    assert_eq!(code, Some(1), "{err}");
+    assert!(has(&err, all[23].trim()), "{err}");
+    let (code, out, err) = run(24, "FR.cbl");
+    assert_eq!((code, out.trim()), (Some(0), "ABCD"), "{err}");
+    assert!(!err.contains("is used as a name") && !err.contains("is not defined"), "{err}");
 }

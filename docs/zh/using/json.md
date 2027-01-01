@@ -100,7 +100,7 @@
 | ID | 含义 |
 |---|---|
 | `check.syntax.error` | 解析器的错误 |
-| `check.syntax.warning` | 解析器的警告 |
+| `check.syntax.warning` | 解析器的警告，例如把 Micro Focus 9.0 的保留字当作名字使用 |
 | `check.syntax.unparsable` | 文件无法解析 |
 | `check.syntax.copybook-part` | 无法单独读取的 copybook：它是描述项或语句的一部分，或者有错误 |
 | `check.syntax.skipped` | 语法不认识、被跳过的子句 |
