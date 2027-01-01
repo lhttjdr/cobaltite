@@ -13195,6 +13195,87 @@ END PROGRAM MAIN.
 7
 --- told
 STRING with K and N, which share storage
+=== shs-244-mf-string-itself STRING of an item into itself, one description: byte by byte (HRLHLHPDFC07)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL GLOBAL.
+   05 K PIC X(3).
+PROCEDURE DIVISION.
+    MOVE "abc" TO K
+    CALL "INNER"
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL.
+   05 N PIC X(3).
+01 TT.
+   05 T PIC 9 OCCURS 4 VALUE 0.
+01 S PIC X(3) VALUE "3,4".
+01 W PIC 9 VALUE 7.
+PROCEDURE DIVISION.
+    MOVE "abc" TO N
+    MOVE 2 TO W
+    STRING N (1:2) DELIMITED BY SIZE INTO N WITH POINTER W
+    DISPLAY N
+    GOBACK.
+END PROGRAM INNER.
+END PROGRAM MAIN.
+--- out
+aaa
+=== shs-244-mf-string-accepted STRING of the other description with the point accepted: what it had before, as with REDEFINES (HRLHLHPDF409 HRLHLHPDFC07)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL GLOBAL.
+   05 K PIC X(3).
+PROCEDURE DIVISION.
+    MOVE "abc" TO K
+    CALL "INNER"
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL.
+   05 N PIC X(3).
+01 TT.
+   05 T PIC 9 OCCURS 4 VALUE 0.
+01 S PIC X(3) VALUE "3,4".
+01 W PIC 9 VALUE 7.
+PROCEDURE DIVISION.
+    MOVE "abc" TO N
+    MOVE 2 TO W
+    STRING K (1:2) DELIMITED BY SIZE INTO N WITH POINTER W
+    DISPLAY N
+    GOBACK.
+END PROGRAM INNER.
+END PROGRAM MAIN.
+--- out
+aab
+=== shs-244-mf-string-redefines the same with REDEFINES (HRLHLHPDF40K HRLHLHPDFC07)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC X(3).
+01 K REDEFINES N PIC X(3).
+01 W PIC 9.
+PROCEDURE DIVISION.
+    MOVE "abc" TO N
+    MOVE 2 TO W
+    STRING K (1:2) DELIMITED BY SIZE INTO N WITH POINTER W
+    DISPLAY N
+    STOP RUN.
+--- out
+aab
 === shs-244-mf-set SET of a pointer to the one which is its storage by another description (HRLHLHPDF409 HRLHLHDPF60RU031)
 --- status stops dialect MF compiled yes java yes
 IDENTIFICATION DIVISION.
@@ -13841,7 +13922,7 @@ END PROGRAM MAIN.
 8 [  3   ]3
 9 1000000001
 10 4000000004
-=== shs-245-mf-external-file a counter and the element which it finds, one storage by the record of an EXTERNAL file described again: what each statement gives is what it gives with one name (HRLHLHPDFA02 HRLHLHPDFC07 HRLHLHPDF90C)
+=== shs-245-mf-external-file a counter and the element which it finds, one storage by the record of an EXTERNAL file described again: in Java the defect of SHS-247; what each statement gives is what it gives with one name (HRLHLHPDFA02 HRLHLHPDFC07 HRLHLHPDF90C)
 --- status 0 dialect MF compiled yes java wrong
 IDENTIFICATION DIVISION.
 PROGRAM-ID. MAIN.
@@ -14358,3 +14439,43 @@ PROCEDURE DIVISION.
 8 [  3   ]3
 9 1000000001
 10 4000000004
+=== shs-247-mf the contained program describes the record of an EXTERNAL GLOBAL file again and names the outer one, which the outer program does not (HRLHLHPDF409)
+--- status 0 dialect MF compiled yes java wrong
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F EXTERNAL GLOBAL.
+01 FR.
+   05 A PIC 9.
+PROCEDURE DIVISION.
+    CALL "INNER"
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F EXTERNAL.
+01 FN.
+   05 B PIC 9.
+WORKING-STORAGE SECTION.
+01 TT.
+   05 T PIC 9 OCCURS 3.
+PROCEDURE DIVISION.
+    MOVE "567" TO TT
+    MOVE 2 TO B
+    MOVE 3 TO A
+    DISPLAY T (B)
+    GOBACK.
+END PROGRAM INNER.
+END PROGRAM MAIN.
+--- out
+7
