@@ -482,15 +482,28 @@ fn operation_read_places<'p>(operation: &'p Operation, program: &'p Program, out
     out.append(&mut r.places);
 }
 
+/// The places which a condition reads, those inside NOT, AND and OR too, as [`Looks::condition`] walks them.
+fn condition_read_places<'p>(condition: &'p Condition, out: &mut impl checks::Places<'p>) {
+    match condition {
+        Condition::Not(c) => condition_read_places(c, out),
+        Condition::Observed { inner, .. } => condition_read_places(inner, out),
+        Condition::And(a, b) | Condition::Or(a, b) => {
+            condition_read_places(a, out);
+            condition_read_places(b, out);
+        }
+        _ => {
+            for (p, as_number) in checks::uses_of_condition(condition) {
+                out.add(p, as_number);
+            }
+        }
+    }
+}
+
 /// The places which the end of a block reads.
 fn end_read_places<'p>(end: &'p End, program: &'p Program, out: &mut Vec<&'p Place>) {
     let mut r = Reading { places: Vec::new() };
     match end {
-        End::Branch { condition, .. } => {
-            for (p, _) in checks::uses_of_condition(condition) {
-                r.places.push(p);
-            }
-        }
+        End::Branch { condition, .. } => condition_read_places(condition, &mut r),
         End::Switch { on, .. } => checks::expression(on, &mut r),
         End::Call { program: name, arguments, .. } | End::Chain { program: name, arguments, .. } => {
             checks::operand(name, &mut r);

@@ -199,19 +199,23 @@ when one of the following holds:
      a host variable whose bytes cover the field.
    - every other operation: the places `Looks::operation` collects (`checks::uses_of_operation`,
      `hostfd::special_operation_places`, and the Move/String/Unstring/Compute cases).
-   - every place an end of the block reads: the condition of `Branch`; the `on` of `Switch`; for `Call`, the
+   - every place an end of the block reads: the condition of `Branch`, with the conditions inside `NOT`, `AND`
+     and `OR` too (`condition_read_places`, as `Looks::condition` walks them); the `on` of `Switch`; for `Call`, the
      program operand and every argument which is not OMITTED (its place and a BY VALUE operand; `Passing::Omitted`
      is no place); for `Chain`, the program operand and every argument which is not OMITTED; for `Activate`, every
      argument which is not OMITTED; for `Debug`, the expression `n` of each `(to, n)` of `subscripts` (the target
      `to` is written by the interpreter, crates/cobaltite-interp/src/lib.rs:2337, and `checks::uses_of_end` adds only
-     what its subscripts depend on); for `Invoke`, the object, the method operand and every argument which is not
+     what its subscripts depend on; a program with USE FOR DEBUGGING for items refuses EXEC SQL at lowering,
+     crates/cobaltite-ir/src/debugging.rs:401, so no program with a DESCRIBE has these subscripts); for `Invoke`,
+     the object, the method operand and every argument which is not
      OMITTED (not `Returning::Item`, which is written); for `Leave` and `Stop`, `given`; for `StopSort`,
      `sort_return` when `implied` is false; and the places which `checks::uses_of_end` and
      `hostfd::special_end_places` collect (`Cics`, `Dli`, `XmlEvent`). `Returning::Item` of `Call`, `Activate`'s
      `result` and `Invoke`'s `Returning::Item` are written places, not reads. Other bytes are not reads:
      `DISPLAY SELDVTYP(1)`, `DISPLAY SELDVLN(J)`, `DISPLAY BNDDVTYP(J)`, `DISPLAY BNDDVLN(J)` in a loop, `DISPLAY
      BND-DH-VNAME` (the buffer, outside the SQLDA), `CALL "SQLADR" USING ...`: `false`; `MOVE BNDDSC TO WS-COPY`
-     (the group), `MOVE BNDDVAR(1) TO WS-ROW` (a row of the table), `DISPLAY WS-ALIAS(1:8)`: `true`.
+     (the group), `MOVE BNDDVAR(1) TO WS-ROW` (a row of the table), `DISPLAY WS-ALIAS(1:8)` (bytes 0 to 8, before
+     CUR-VNAMEL at offset 34): `false`; `DISPLAY WS-ALIAS(35:2)` (bytes 34 to 36): `true`.
    - the places of the program's `returning` item (`program.returning`, the item after `RETURNING` of its PROCEDURE
      DIVISION header; it is `Area::Own`, so rule 1 does not catch it): when a place of it covers the bytes of the
      field, the value of the `DESCRIBE` leaves the program to its caller when it returns, so the flag is `true` for

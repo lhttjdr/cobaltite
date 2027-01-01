@@ -136,6 +136,11 @@ fn with_unspecified<T>(argument: &str, f: impl FnOnce() -> T) -> T {
     out
 }
 
+/// Whether the last run unit reached the point `code` with its notice (cobaltite_interp::reached).
+fn reached_point(code: &str) -> bool {
+    cobaltite_interp::reached().reached.iter().any(|r| r.notice.code == code)
+}
+
 /// What the registry of behaviour no manual settles adds to the text of a place which refuses the
 /// point `code` (docs/unspecified-behaviour.md), at the level of `--unspecified argument`, if any.
 fn unspecified_text(code: &str, argument: Option<&str>) -> String {
@@ -23256,8 +23261,35 @@ fn describe_cut_name_read_place_usq160_11_9_11_10() {
     refused("", &format!("MOVE 77 TO BNDDH-CUR-VNAMEL(1).\nPERFORM P15 2 TIMES.\n{end}\nP15.\nDISPLAY BNDDH-CUR-VNAMEL(1).\nSQL{{DESCRIBE BIND VARIABLES FOR SQLSTMT INTO BNDDSC}}.\n"));
     let inline = format!("{}PERFORM 2 TIMES\n    DISPLAY BNDDH-CUR-VNAMEL(1)\n    SQL{{DESCRIBE BIND VARIABLES FOR SQLSTMT INTO BNDDSC}}\nEND-PERFORM.\n{end}", m4_bind_setup(5, 5));
     refused("", &inline);
-    // An end reads it: GO TO ... DEPENDING ON.
+    // An end reads it: GO TO ... DEPENDING ON, and the condition of a Branch, simple or inside AND, OR and NOT.
     refused("", &format!("GO TO A B DEPENDING ON BNDDH-CUR-VNAMEL(1).\n{end}\nA.\nDISPLAY \"A\".\nSTOP RUN.\nB.\nDISPLAY \"B\".\nSTOP RUN."));
+    let one = "01 WS-X PIC S9(4) COMP VALUE 1.";
+    for cond in ["BNDDH-CUR-VNAMEL(1) = 5", "WS-X = 1 AND BNDDH-CUR-VNAMEL(1) = 5", "WS-X = 2 OR BNDDH-CUR-VNAMEL(1) = 5", "NOT (BNDDH-CUR-VNAMEL(1) = 0)"] {
+        refused(one, &format!("IF {cond} DISPLAY \"CUT\" END-IF.\n{end}"));
+    }
+    let and_tail = format!("IF WS-X = 1 AND BNDDH-CUR-VNAMEL(1) = 5 DISPLAY \"CUT\" END-IF.\n{end}");
+    let (out, result, _) = run_with(one, "USQ160=unguaranteed", &format!("{pre}{and_tail}"), OracleOptions::default(), M4_TOML);
+    assert_eq!(result, Ok(0), "{out}");
+    assert!(out.contains("CUT") && out.contains("AFTER"), "{out}");
+    let before_cond = format!("IF WS-X = 1 AND BNDDH-CUR-VNAMEL(1) = 0 DISPLAY \"CUT\" END-IF.\n{pre}{end}");
+    let (out, result, _) = outcome_with(M4_TOML, &m4_program(one, M4_STATEMENT, &before_cond), Some(OracleOptions::default()));
+    assert_eq!(result, Ok(0), "{out}");
+    assert!(out.contains("CUT") && out.contains("AFTER"), "{out}");
+    // GOBACK GIVING is not lowered in the default dialect (the given place is the system area, not CUR-VNAMEL).
+    for giving in ["GOBACK GIVING BNDDH-CUR-VNAMEL(1).", "DISPLAY \"X\".\nGOBACK GIVING BNDDH-CUR-VNAMEL(1)."] {
+        let errors = lowered_for(&m4_program("", M4_STATEMENT, &format!("{pre}{giving}\n{end}")), true).unwrap_err();
+        assert!(errors.iter().any(|e| e == "not supported: GOBACK GIVING BNDDH-CUR-VNAMEL(1)"), "{errors:?}");
+    }
+    // A program with USE FOR DEBUGGING for items refuses EXEC SQL at lowering (debugging.rs:401), so no program with a
+    // DESCRIBE reaches End::Debug subscripts (the expression is a read place, the target DEBUG-SUB-1 is written).
+    let debug_body = format!("{pre}DISPLAY WS-TBL(BNDDH-CUR-VNAMEL(1)).\n{end}").replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+    let debug_program = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X WITH DEBUGGING MODE.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 SQLCA. 05 SQLCODE PIC S9(9) COMP.\n{M4_ONE}\n01 WS-TBL PIC X OCCURS 2.\n01 DYN-STATEMENT PIC X(80) VALUE \"{M4_STATEMENT}\".\nPROCEDURE DIVISION.\nDECLARATIVES.\nDS SECTION. USE FOR DEBUGGING ON WS-TBL.\nDP. CONTINUE.\nEND DECLARATIVES.\nMAIN SECTION.\n{debug_body}\n"
+    );
+    MICRO_FOCUS.with(|m| m.set(true));
+    let errors = lowered_for(&debug_program, true).unwrap_err();
+    MICRO_FOCUS.with(|m| m.set(false));
+    assert!(errors.iter().any(|e| e == "not supported: EXEC SQL in a program with USE FOR DEBUGGING for items"), "{errors:?}");
     // An EXEC SQL statement whose read host covers the bytes of CUR-VNAMEL (:WS-ALIAS redefines the SQLDA).
     let alias = "01 WS-ALIAS REDEFINES BNDDSC PIC X(52).\n";
     refused(alias, &format!("SQL{{UPDATE T SET N = :WS-ALIAS}}.\n{end}"));
@@ -23283,16 +23315,59 @@ fn describe_cut_name_read_place_usq160_11_9_11_10() {
     // CLOSE and FETCH of a cursor variable, the text host of PREPARE and EXECUTE IMMEDIATE, s.at, the cursor's at at OPEN, the context,
     // and the declared hosts of a cursor read at OPEN.
     let cursor_var = "01 WS-ALIAS REDEFINES BNDDSC.\n    05 FILLER PIC X(34).\n    05 WS-CUR SQL-CURSOR.\n";
+    let pre_fit = format!("{}SQL{{DESCRIBE BIND VARIABLES FOR SQLSTMT INTO BNDDSC}}.\n", m4_bind_setup(10, 5));
     refused(cursor_var, &format!("SQL{{CLOSE :WS-CUR}}.\n{end}"));
     refused(&format!("{cursor_var}01 WS-X PIC X(5).\n"), &format!("SQL{{FETCH :WS-CUR INTO :WS-X}}.\n{end}"));
+    // PDC-052/053: at unguaranteed and at fit the DESCRIBE passes and the handle read from the cut bytes is not allocated.
+    for (data, tail) in [(cursor_var.to_string(), "SQL{CLOSE :WS-CUR}.\n"), (format!("{cursor_var}01 WS-X PIC X(5).\n"), "SQL{FETCH :WS-CUR INTO :WS-X}.\n")] {
+        let _ = cobaltite_interp::reached();
+        let (out, result, _) = run_with(&data, "USQ160=unguaranteed", &format!("{pre}{tail}{end}"), OracleOptions::default(), M4_TOML);
+        let text = result.unwrap_err();
+        assert!(out.is_empty() && text.contains("the cursor variable :WS-CUR is not allocated") && text.contains("Pro*COBOL Programmer's Guide 10.2, 6-23, 6-25"), "{out}{text}");
+        assert!(reached_point("USQ160"), "no notice for {tail}");
+        let (out, result, _) = run_with(&data, "USQ160=refuse", &format!("{pre_fit}{tail}{end}"), OracleOptions::default(), M4_TOML);
+        let text = result.unwrap_err();
+        assert!(out.is_empty() && text.contains("the cursor variable :WS-CUR is not allocated"), "fit {tail}: {out}{text}");
+    }
     refused(alias, &format!("SQL{{PREPARE S2 FROM :WS-ALIAS}}.\n{end}"));
     refused(alias, &format!("SQL{{EXECUTE IMMEDIATE :WS-ALIAS}}.\n{end}"));
     refused(alias, &format!("SQL{{AT :WS-ALIAS UPDATE T SET N = 1}}.\n{end}"));
     refused(alias, &format!("SQL{{AT :WS-ALIAS DECLARE C CURSOR FOR SELECT ENAME FROM EMP}}.\nSQL{{OPEN C}}.\n{end}"));
+    // PDC-057: at unguaranteed and at fit the cut bytes are read as the AT host, with SQLCODE 0 and DONE.
+    let at_data = format!("{alias}01 WS-E PIC -(5)9.\n");
+    let at_tail = format!("SQL{{AT :WS-ALIAS UPDATE T SET N = 1}}.\nMOVE SQLCODE TO WS-E.\nDISPLAY \"SQLCODE=\" WS-E.\nDISPLAY \"DONE\".\nSTOP RUN.");
+    let _ = cobaltite_interp::reached();
+    let (out, result, _) = run_with(&at_data, "USQ160=unguaranteed", &format!("{pre}{at_tail}"), OracleOptions::default(), M4_TOML);
+    assert_eq!((out.as_str(), result), ("SQLCODE=     0\nDONE\n", Ok(0)));
+    assert!(reached_point("USQ160"));
+    let (out, result, _) = run_with(&at_data, "USQ160=refuse", &format!("{pre_fit}{at_tail}"), OracleOptions::default(), M4_TOML);
+    assert_eq!((out.as_str(), result), ("SQLCODE=     0\nDONE\n", Ok(0)));
+    // Look-alike: a separate AT host WS-DB.
+    let at_other_data = "01 WS-DB PIC X(10) VALUE \"DB1\".\n01 WS-E PIC -(5)9.\n";
+    let at_other = format!("{pre_fit}SQL{{AT :WS-DB UPDATE T SET N = 1}}.\nMOVE SQLCODE TO WS-E.\nDISPLAY \"SQLCODE=\" WS-E.\nDISPLAY \"DONE\".\nSTOP RUN.");
+    let (out, result, _) = run_with(at_other_data, "USQ160=refuse", &at_other, OracleOptions::default(), M4_TOML);
+    assert_eq!((out.as_str(), result), ("SQLCODE=     0\nDONE\n", Ok(0)));
+    // PDC-058: the cursor's AT host, read at OPEN; fit and unguaranteed run DONE with the answer for 'AT :WS-ALIAS OPEN C'.
+    let cursor_at_toml = format!("{M4_TOML}\n[[sql]]\nstatement = 'AT :WS-ALIAS OPEN C'\nrows = []\n");
+    let cursor_at = format!("SQL{{AT :WS-ALIAS DECLARE C CURSOR FOR SELECT ENAME FROM EMP}}.\nSQL{{OPEN C}}.\nDISPLAY \"DONE\".\nSTOP RUN.");
+    let (out, result, _) = outcome_with(&cursor_at_toml, &m4_program(alias, M4_STATEMENT, &format!("{pre_fit}{cursor_at}")), Some(OracleOptions::default()));
+    assert_eq!((out.as_str(), result), ("DONE\n", Ok(0)));
+    let _ = cobaltite_interp::reached();
+    let (out, result, _) = run_with(alias, "USQ160=unguaranteed", &format!("{pre}{cursor_at}"), OracleOptions::default(), &cursor_at_toml);
+    assert_eq!((out.as_str(), result), ("DONE\n", Ok(0)));
+    assert!(reached_point("USQ160"));
     refused(wt, &format!("SQL{{DECLARE C CURSOR FOR SELECT X FROM T WHERE N = :WS-N}}.\nSQL{{OPEN C}}.\n{end}"));
     // Look-alikes which run at the default: fields next to CUR-VNAMEL, its buffer, writes into the alias.
     runs("01 J PIC S9(4) COMP.", &format!("DISPLAY BNDDVTYP(1).\nPERFORM VARYING J FROM 1 BY 1 UNTIL J > 1 DISPLAY BNDDVLN(J) END-PERFORM.\nDISPLAY BND-DH-VNAME.\n{end}"));
     runs("", &format!("SQL{{UPDATE T SET N = :BND-DH-VNAME}}.\n{end}"));
+    // A reference modification with constant start and length narrows the bytes read: 1:8 is bytes 0 to 8 (before CUR-VNAMEL
+    // at offset 34), 35:2 is bytes 34 to 36 (CUR-VNAMEL).
+    runs(alias, &format!("IF WS-ALIAS(1:8) = WS-ALIAS(1:8) DISPLAY \"NARROW\" END-IF.\n{end}"));
+    refused(alias, &format!("IF WS-ALIAS(35:2) = X'0005' DISPLAY \"CUT\" END-IF.\n{end}"));
+    let narrow_cut = format!("{pre}IF WS-ALIAS(35:2) = X'0005' DISPLAY \"CUT\" END-IF.\n{end}");
+    let (out, result, _) = run_with(alias, "USQ160=unguaranteed", &narrow_cut, OracleOptions::default(), M4_TOML);
+    assert_eq!(result, Ok(0), "{out}");
+    assert!(out.contains("CUT") && out.contains("AFTER"), "{out}");
     let only_before = format!("MOVE 77 TO BNDDH-CUR-VNAMEL(1).\nDISPLAY \"CUR=\" BNDDH-CUR-VNAMEL(1).\n{pre}{end}");
     let (out, result, _) = outcome_with(M4_TOML, &m4_program("", M4_STATEMENT, &only_before), Some(OracleOptions::default()));
     assert_eq!(result, Ok(0), "{out}");
@@ -23312,8 +23387,26 @@ fn describe_cut_name_read_place_usq160_11_9_11_10() {
     assert!(result.unwrap_err().contains(&unspecified_text("USQ160", None)));
     // The declared hosts of a text cursor which OPEN reads: OPEN C without USING, and OPEN ... USING DESCRIPTOR.
     refused(wt, &format!("SQL{{DECLARE C CURSOR FOR SELECT X FROM T WHERE N = :WS-N}}.\nSQL{{OPEN C USING DESCRIPTOR BNDDSC}}.\n{end}"));
-    let wt_m = format!("{wt}01 WS-M PIC S9(4) COMP.\n");
+    let wt_m = format!("{wt}01 WS-M PIC S9(4) COMP VALUE 1.\n");
     refused(&wt_m, &format!("SQL{{DECLARE C CURSOR FOR SELECT X FROM T WHERE N = :WS-N}}.\nSQL{{FOR :WS-M OPEN C USING DESCRIPTOR BNDDSC}}.\n{end}"));
+    // PDC-064/067 Oracle SQLDA form: at unguaranteed and at fit OPEN reads the declared host and refuses 11-22.
+    let not_prepared = "as its cursor is not declared for a prepared statement (Pro*COBOL Programmer's Guide 11-22)";
+    let open_sqlda = format!("SQL{{DECLARE C CURSOR FOR SELECT X FROM T WHERE N = :WS-N}}.\nSQL{{OPEN C USING DESCRIPTOR BNDDSC}}.\n{end}");
+    let _ = cobaltite_interp::reached();
+    let (out, result, _) = run_with(wt, "USQ160=unguaranteed", &format!("{pre}{open_sqlda}"), OracleOptions::default(), M4_TOML);
+    let text = result.unwrap_err();
+    assert!(out.is_empty() && text.contains(not_prepared), "{out}{text}");
+    assert!(reached_point("USQ160"));
+    let (out, result, _) = run_with(wt, "USQ160=refuse", &format!("{pre_fit}{open_sqlda}"), OracleOptions::default(), M4_TOML);
+    assert!(out.is_empty() && result.unwrap_err().contains(not_prepared), "{out}");
+    let open_for = format!("SQL{{DECLARE C CURSOR FOR SELECT X FROM T WHERE N = :WS-N}}.\nSQL{{FOR :WS-M OPEN C USING DESCRIPTOR BNDDSC}}.\n{end}");
+    let _ = cobaltite_interp::reached();
+    let (out, result, _) = run_with(&wt_m, "USQ160=unguaranteed", &format!("{pre}{open_for}"), OracleOptions::default(), M4_TOML);
+    let text = result.unwrap_err();
+    assert!(out.is_empty() && text.contains(not_prepared), "{out}{text}");
+    assert!(reached_point("USQ160"));
+    let (out, result, _) = run_with(&wt_m, "USQ160=refuse", &format!("{pre_fit}{open_for}"), OracleOptions::default(), M4_TOML);
+    assert!(out.is_empty() && result.unwrap_err().contains(not_prepared), "{out}");
     // FOR :WS-M OPEN C without a descriptor of a text cursor is refused at lowering (E-52).
     let e52 = format!("{pre}SQL{{DECLARE C CURSOR FOR SELECT X FROM T WHERE N = :WS-N}}.\nSQL{{FOR :WS-M OPEN C}}.\n{end}");
     let errors = lowered_for(&m4_program(&wt_m, M4_STATEMENT, &e52), true).unwrap_err();
@@ -23331,12 +23424,39 @@ fn describe_cut_name_read_place_usq160_11_9_11_10() {
     let (out, result, _) = ansi_run(&ansi_alias, &format!("SQL{{PREPARE S FROM 'SELECT X FROM T WHERE N = :WS-N'}}.\nSQL{{DECLARE C CURSOR FOR S}}.\nSQL{{FOR :WS-M OPEN C USING DESCRIPTOR :WS-DESC}}.\n{end}"));
     let text = result.unwrap_err();
     assert!(out.is_empty() && text.contains(&unspecified_text("USQ160", None)), "{out}{text}");
-    // The context host of a later statement (THREADS=YES) is read.
-    let threads = OracleOptions::of(&[&["THREADS=YES".to_string()]]).unwrap();
-    let context = format!("SQL{{CONTEXT ALLOCATE :WS-CTX2}}.\nSQL{{CONTEXT USE :WS-CTX2}}.\n{pre}SQL{{UPDATE T SET N = 1}}.\n{end}");
-    let (out, result, _) = run_with("01 WS-RED REDEFINES BNDDSC.\n    05 FILLER PIC X(34).\n    05 WS-CTX2 SQL-CONTEXT.\n", "USQ160=refuse", &context, threads, M4_TOML);
+    // PDC-067 ANSI form of a text cursor: default refused with USQ160; unguaranteed and fit end SQLCODE -2145 and DONE.
+    let ansi_text_data = format!("{wt}01 WS-M PIC S9(9) COMP VALUE 1.\n01 WS-E PIC -(5)9.\n01 WS-DESC REDEFINES BNDDSC PIC X(52).\n");
+    let ansi_text_tail = "SQL{DECLARE C CURSOR FOR SELECT ENAME FROM EMP WHERE EMPNO = :WS-N}.\nSQL{FOR :WS-M OPEN C USING DESCRIPTOR :WS-DESC}.\nMOVE SQLCODE TO WS-E.\nDISPLAY \"SQLCODE=\" WS-E.\nDISPLAY \"DONE\".\nSTOP RUN.";
+    let (out, result, _) = run_with(&ansi_text_data, "USQ160=refuse", &format!("{pre}{ansi_text_tail}"), ansi.clone(), M4_TOML);
     let text = result.unwrap_err();
     assert!(out.is_empty() && text.contains(&unspecified_text("USQ160", None)), "{out}{text}");
+    let _ = cobaltite_interp::reached();
+    let (out, result, _) = run_with(&ansi_text_data, "USQ160=unguaranteed", &format!("{pre}{ansi_text_tail}"), ansi.clone(), M4_TOML);
+    assert_eq!((out.as_str(), result), ("SQLCODE= -2145\nDONE\n", Ok(0)));
+    assert!(reached_point("USQ160"));
+    let (out, result, _) = run_with(&ansi_text_data, "USQ160=refuse", &format!("{pre_fit}{ansi_text_tail}"), ansi.clone(), M4_TOML);
+    assert_eq!((out.as_str(), result), ("SQLCODE= -2145\nDONE\n", Ok(0)));
+    // The context host of a later statement (THREADS=YES) is read. PDC-056: at unguaranteed and at fit the cut bytes are read
+    // as the context handle and the later UPDATE stops with the runtime-context-not-allocated refusal; a separate WS-CTX runs.
+    let threads = OracleOptions::of(&[&["THREADS=YES".to_string()]]).unwrap();
+    let ctx_data = "01 WS-RED REDEFINES BNDDSC.\n    05 FILLER PIC X(34).\n    05 WS-CTX2 SQL-CONTEXT.\n";
+    let context = format!("SQL{{CONTEXT ALLOCATE :WS-CTX2}}.\nSQL{{CONTEXT USE :WS-CTX2}}.\n{pre}SQL{{UPDATE T SET N = 1}}.\n{end}");
+    let (out, result, _) = run_with(ctx_data, "USQ160=refuse", &context, threads.clone(), M4_TOML);
+    let text = result.unwrap_err();
+    assert!(out.is_empty() && text.contains(&unspecified_text("USQ160", None)), "{out}{text}");
+    let _ = cobaltite_interp::reached();
+    let (out, result, _) = run_with(ctx_data, "USQ160=unguaranteed", &context, threads.clone(), M4_TOML);
+    let text = result.unwrap_err();
+    assert!(out.is_empty() && text.contains("the runtime context in :WS-CTX2 of CONTEXT USE is not allocated") && text.contains("Pro*COBOL Programmer's Guide 10.2, 12-6, E-15"), "{out}{text}");
+    assert!(reached_point("USQ160"));
+    let context_fit = format!("SQL{{CONTEXT ALLOCATE :WS-CTX2}}.\nSQL{{CONTEXT USE :WS-CTX2}}.\n{pre_fit}SQL{{UPDATE T SET N = 1}}.\n{end}");
+    let (out, result, _) = run_with(ctx_data, "USQ160=refuse", &context_fit, threads.clone(), M4_TOML);
+    let text = result.unwrap_err();
+    assert!(out.is_empty() && text.contains("the runtime context in :WS-CTX2 of CONTEXT USE is not allocated"), "{out}{text}");
+    let ctx_other_data = "01 WS-CTX SQL-CONTEXT.\n01 WS-E PIC -(5)9.\n";
+    let ctx_other = format!("SQL{{CONTEXT ALLOCATE :WS-CTX}}.\nSQL{{CONTEXT USE :WS-CTX}}.\n{pre_fit}SQL{{UPDATE T SET N = 1}}.\nMOVE SQLCODE TO WS-E.\nDISPLAY \"SQLCODE=\" WS-E.\nDISPLAY \"DONE\".\nSTOP RUN.");
+    let (out, result, _) = run_with(ctx_other_data, "USQ160=refuse", &ctx_other, threads.clone(), M4_TOML);
+    assert_eq!((out.as_str(), result), ("SQLCODE=     0\nDONE\n", Ok(0)));
     // FETCH C INTO :WS-ALIAS is a write into INTO: it runs at the default.
     let fetch_toml = format!("{M4_TOML}\n[[sql]]\nstatement = 'SELECT X FROM T'\nrows = [['a']]\n");
     let fetch = format!("SQL{{DECLARE C CURSOR FOR SELECT X FROM T}}.\nSQL{{OPEN C}}.\n{pre}SQL{{FETCH C INTO :WS-ALIAS}}.\n{end}");
@@ -23385,12 +23505,16 @@ fn describe_cut_name_plsql_block_usq160_11_9_11_10() {
     let (out, result, _) = run("USQ160=refuse", "EXECUTE BEGIN MYPROC(:WS-N); END;");
     let text = result.unwrap_err();
     assert!(out.is_empty() && text.contains(&unspecified_text("USQ160", None)), "{out}{text}");
+    let _ = cobaltite_interp::reached();
     let (out, result, _) = run("USQ160=unguaranteed", "EXECUTE BEGIN MYPROC(:WS-N); END;");
     assert_eq!(result, Ok(0), "{out}");
+    assert!(reached_point("USQ160"));
     let (out, result, _) = run("USQ160=refuse", "EXECUTE BEGIN UPDATE T SET N = :WS-ALIAS; END;");
     assert!(result.unwrap_err().contains(&unspecified_text("USQ160", None)), "{out}");
+    let _ = cobaltite_interp::reached();
     let (out, result, _) = run("USQ160=unguaranteed", "EXECUTE BEGIN UPDATE T SET N = :WS-ALIAS; END;");
     assert_eq!(result, Ok(0), "{out}");
+    assert!(reached_point("USQ160"));
     let (out, result, _) = run("USQ160=refuse", "EXECUTE <<LBL>> BEGIN UPDATE T SET N = :WS-ALIAS; END;");
     assert!(result.unwrap_err().contains(&unspecified_text("USQ160", None)), "{out}");
     let (out, result, _) = run("USQ160=unguaranteed", "EXECUTE <<LBL>> BEGIN UPDATE T SET N = :WS-ALIAS; END;");
@@ -23401,9 +23525,21 @@ fn describe_cut_name_plsql_block_usq160_11_9_11_10() {
     let (out, result, _) = run("USQ160=unguaranteed", "EXECUTE <<LBL>> BEGIN MYPROC(:WS-N); END;");
     assert_eq!(result, Ok(0), "{out}");
     // A name which fits: no point even at the default.
-    let fits = format!("{}SQL{{DESCRIBE BIND VARIABLES FOR SQLSTMT INTO BNDDSC}}.\nSQL{{EXECUTE <<LBL>> BEGIN MYPROC(:WS-N); END;}}.\n{end}", m4_bind_setup(10, 5));
+    let pre_fit = format!("{}SQL{{DESCRIBE BIND VARIABLES FOR SQLSTMT INTO BNDDSC}}.\n", m4_bind_setup(10, 5));
+    let fits = format!("{pre_fit}SQL{{EXECUTE <<LBL>> BEGIN MYPROC(:WS-N); END;}}.\n{end}");
     let (out, result, _) = outcome_with(&with_blocks(M4_TOML, &["EXECUTE <<LBL>> BEGIN MYPROC(:WS-N); END"]), &m4_program(wt, M4_STATEMENT, &fits), Some(OracleOptions::default()));
     assert_eq!(result, Ok(0), "{out}");
+    // PDC-060 fit: the unlabeled block runs with its answer, which sets WS-N.
+    let call_fit = format!("{pre_fit}SQL{{EXECUTE BEGIN MYPROC(:WS-N); END;}}.\nDISPLAY \"N=\" WS-N.\n{end}");
+    let call_toml = format!("{M4_TOML}\n[[sql]]\nstatement = 'EXECUTE BEGIN MYPROC(:WS-N); END'\nsqlcode = 0\nsets = {{ WS-N = 1 }}\n");
+    let (out, result, _) = outcome_with(&call_toml, &m4_program(wt, M4_STATEMENT, &call_fit), Some(OracleOptions::default()));
+    assert_eq!(result, Ok(0), "{out}");
+    assert!(out.contains("N=+000000001") && out.contains("AFTER"), "{out}");
+    // PDC-061 fit: the block which reads :WS-ALIAS runs with its answer.
+    let block_fit = format!("{pre_fit}SQL{{EXECUTE BEGIN UPDATE T SET N = :WS-ALIAS; END;}}.\n{end}");
+    let (out, result, _) = outcome_with(&with_blocks(M4_TOML, &["EXECUTE BEGIN UPDATE T SET N = :WS-ALIAS; END"]), &m4_program(alias, M4_STATEMENT, &block_fit), Some(OracleOptions::default()));
+    assert_eq!(result, Ok(0), "{out}");
+    assert!(out.contains("AFTER"), "{out}");
 }
 
 /// A labeled PL/SQL text executed by EXECUTE IMMEDIATE or PREPARE/EXECUTE gives the rows which an unlabeled text gives in SQLERRD(3)
@@ -23451,6 +23587,16 @@ fn describe_checks_all_items_before_writing_method4_11_9() {
     // At unguaranteed both items are written.
     let (out, result, _) = with_unspecified("USQ160=unguaranteed", || outcome_with(toml, &program(&procedure), Some(OracleOptions::default())));
     assert_eq!((out.as_str(), result), ("DFND=+000000002\nCUR2=+0004\n", Ok(0)));
+    // PDC-045: item 1 cut and read, item 2's buffer address 0 at unguaranteed: the address error stops; item 1's buffer and
+    // length unchanged and no notice.
+    let setup2 = setup.replace("CALL \"SQLADR\" USING BND-DH-VNAME(2) BNDDH-VNAME(2)\n", "");
+    let procedure2 = format!("{setup2}DISPLAY \"BEFORE\".\nMOVE 77 TO BNDDH-CUR-VNAMEL(1).\nMOVE \"SENT\" TO BND-DH-VNAME(1).\nSQL{{DESCRIBE BIND VARIABLES FOR SQLSTMT INTO BNDDSC}}.\nDISPLAY \"DFND=\" SQLDFND IN BNDDSC.\nDISPLAY \"CUR1=\" BNDDH-CUR-VNAMEL(1).\nDISPLAY \"[\" BND-DH-VNAME(1) \"]\".\nSTOP RUN.");
+    let _ = cobaltite_rules::unspecified::take_reached();
+    let (out, result, _) = with_unspecified("USQ160=unguaranteed", || outcome_with(toml, &program(&procedure2), Some(OracleOptions::default())));
+    let text = result.unwrap_err();
+    assert_eq!(out, "BEFORE\n");
+    assert!(text.contains("the name of a bind variable: the address of its buffer is 0, and CALL \"SQLADR\" has not set it (Pro*COBOL Programmer's Guide 11-10)"), "{out}{text}");
+    assert!(cobaltite_rules::unspecified::take_reached().is_empty(), "a notice was written before the address error");
     // Per-column answer checks of DESCRIBE SELECT LIST: column 1 cut and read with column 2 missing nullable stops at column 1 first.
     // A 2-column answer with names NAME1, NAME2 (10 bytes each) into MAX-VNAMEL 4.
     let sel2 = "01 SELDSC.\n    05 SQLDNUM PIC S9(9) COMP.\n    05 SQLDFND PIC S9(9) COMP.\n    05 SELDVAR OCCURS 2 TIMES.\n       10 SELDV PIC S9(9) COMP.\n       10 SELDFMT PIC S9(9) COMP.\n       10 SELDVLN PIC S9(9) COMP.\n       10 SELDFMTL PIC S9(4) COMP.\n       10 SELDVTYP PIC S9(4) COMP.\n       10 SELDI PIC S9(9) COMP.\n       10 SELDH-VNAME PIC S9(9) COMP.\n       10 SELDH-MAX-VNAMEL PIC S9(4) COMP.\n       10 SELDH-CUR-VNAMEL PIC S9(4) COMP.\n       10 SELDFCLP PIC S9(9) COMP.\n       10 SELDFCRCP PIC S9(9) COMP.\n    01 XSELDV. 05 SEL-DV PIC X(10) OCCURS 2.\n    01 XSELDHVNAME. 05 SEL-DH-VNAME PIC X(10) OCCURS 2.\n    01 DYN-STATEMENT PIC X(80) VALUE \"SELECT A, B FROM T\".\n";
@@ -23576,7 +23722,7 @@ fn describe_above_max_then_statements_usq161() {
 #[test]
 fn describe_above_max_fetch_into_descriptor_usq161() {
     let ansi = OracleOptions::of(&[&["DYNAMIC=ANSI".to_string()]]).unwrap();
-    let data = "01 SQLCA. 05 SQLCODE PIC S9(9) COMP. 05 SQLSTATE PIC X(5). 05 SQLERRD PIC S9(9) COMP OCCURS 5 TIMES.\n    01 E PIC -(5)9.\n";
+    let data = "01 SQLCA. 05 SQLCODE PIC S9(9) COMP. 05 SQLSTATE PIC X(5). 05 SQLERRD PIC S9(9) COMP OCCURS 5 TIMES.\n    01 E PIC -(5)9.\n    01 CNT PIC S9(9) COMP VALUE 77.\n";
     let run = |toml: &str, procedure: &str| {
         let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
         let program = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\nSTOP RUN.\n");
@@ -23587,6 +23733,11 @@ fn describe_above_max_fetch_into_descriptor_usq161() {
     let (out, result, _) = run(toml, body);
     assert_eq!(result, Ok(0), "{out}");
     assert!(out.contains("DESC=     0") && out.contains("FETCH=     0 STATE=00000") && out.contains("END=") && out.contains("1403"), "{out}");
+    // PDC-039: the same FETCH C INTO DESCRIPTOR 'in' after an accepted DESCRIBE INPUT above WITH MAX (COUNT -3, no items).
+    let input_fetch = "SQL{ALLOCATE DESCRIPTOR 'in' WITH MAX 2}. SQL{PREPARE u FROM 'UPDATE T SET A = :A, B = :B, C = :C'}.\nSQL{DESCRIBE INPUT u USING DESCRIPTOR 'in'}. MOVE SQLCODE TO E. DISPLAY \"DESC=\" E \" STATE=\" SQLSTATE.\nSQL{GET DESCRIPTOR 'in' :CNT = COUNT}. DISPLAY \"COUNT=\" CNT.\nSQL{DECLARE C CURSOR FOR SELECT A, B, C FROM T}. SQL{OPEN C}.\nSQL{FETCH C INTO DESCRIPTOR 'in'}. MOVE SQLCODE TO E. DISPLAY \"FETCH=\" E \" STATE=\" SQLSTATE.\nSQL{GET DESCRIPTOR 'in' :CNT = COUNT}. DISPLAY \"KEEP=\" CNT.\nSQL{FETCH C INTO DESCRIPTOR 'in'}. MOVE SQLCODE TO E. DISPLAY \"END=\" E.";
+    let (out, result, _) = run(toml, input_fetch);
+    assert_eq!(result, Ok(0), "{out}");
+    assert!(out.contains("DESC=     0 STATE=00000") && out.contains("COUNT=-000000003") && out.contains("FETCH=     0 STATE=00000") && out.contains("KEEP=-000000003") && out.contains("END=") && out.contains("1403"), "{out}");
     // FOR 2 with the descriptor allocated FOR 3 fetches the rows, sets nothing; FOR 4 is refused as today.
     let array_toml = toml.replace("rows = [['a', 'b', 'c']]", "rows = [['a', 'b', 'c'], ['d', 'e', 'f']]");
     let array = "SQL{FOR 3 ALLOCATE DESCRIPTOR 'out' WITH MAX 2}. SQL{PREPARE s FROM 'SELECT A, B, C FROM T'}.\nSQL{DESCRIBE OUTPUT s USING DESCRIPTOR 'out'}. SQL{DECLARE C CURSOR FOR s}. SQL{OPEN C}.\nSQL{FOR 2 FETCH C INTO DESCRIPTOR 'out'}. MOVE SQLCODE TO E. DISPLAY \"FETCH=\" E. DISPLAY \"ROWS=\" SQLERRD(3).";

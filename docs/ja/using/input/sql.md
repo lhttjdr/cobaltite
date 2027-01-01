@@ -920,7 +920,7 @@ PROCEDURE DIVISION.
     STOP RUN.
 ```
 
-The answers of a description of the input for it:
+このプログラムの入力の記述の答え：
 
 ```toml
 other-sql = { sqlcode = 0 }

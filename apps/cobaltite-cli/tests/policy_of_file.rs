@@ -1142,8 +1142,6 @@ fn json_of_two_releases_and_external_records_guid_ea039140_hrlhlhclanu005() {
     }
 }
 
-/// USQ085 is settled by the pages (SELECT INTO, ahi1742952516498 of Visual COBOL 11.0/12.0; HRDBRHESQL0T; Host Arrays,
-/// lld1742952467952): SELECT INTO host tables of OpenESQL with more rows than the elements it is for, so a setting which still
 /// `USQ030` is retired: a page settles the cut of a name of Method 4 (Pro*C/C++ Programmer's Guide 19, 15.3.8; Pro*COBOL Programmer's
 /// Guide 10.2, 11-9). A project file or `--unspecified` which still sets it or its old long name stops before the run.
 #[test]
@@ -1160,6 +1158,8 @@ fn retired_usq030_setting_is_refused() {
     }
 }
 
+/// USQ085 is settled by the pages (SELECT INTO, ahi1742952516498 of Visual COBOL 11.0/12.0; HRDBRHESQL0T; Host Arrays,
+/// lld1742952467952): SELECT INTO host tables of OpenESQL with more rows than the elements it is for, so a setting which still
 /// names it or its old long name is refused when the policy is read, in a project file and on the command line.
 #[test]
 fn retired_usq085_setting_is_refused() {
