@@ -190,11 +190,24 @@ fn versions_whose_storage_rules_are_not_known() {
         let without = command.replace("--strict ", "");
         f.tells(&without.replace("MF:VC-2.3", "MF:VC-5.0"), unknown);
         f.tells(&command.replace("MF:VC-2.3", "MF:VC-5.0"), unknown);
-        for version in ["MF:VC-2.1", "MF:VC-2.3-U2", "MF:VC-11.0", "MF:VC-12.0", "MF"] {
+        for version in ["MF:VC-3.0", "MF:VC-7.0"] {
+            let (code, out, errors) = f.command(&without.replace("MF:VC-2.3", version));
+            assert!(code != Some(0) && out.is_empty() && errors.contains(" are not known: give them with --rules"), "{version}: {command}: {out}{errors}");
+            f.passes(&without.replace("MF:VC-2.3", &format!("{version} --rules MF")));
+        }
+        for version in ["MF:VC-2.1", "MF:VC-2.3-U2", "MF:VC-8.0", "MF:VC-9.0", "MF:VC-10.0", "MF:VC-11.0", "MF:VC-12.0", "MF"] {
             f.passes(&without.replace("MF:VC-2.3", version));
+            f.passes(&without.replace("MF:VC-2.3", &format!("{version} --rules MF")));
         }
         f.passes(&without.replace("MF:VC-2.3", "MF:VC-5.0 --rules MF"));
         f.passes(&without.replace("MF:VC-2.3", "MF:VC-4.0 --rules MF"));
+    }
+    // From 8.0 on the rules change nothing, so they can stay.
+    for version in ["MF:VC-8.0", "MF:VC-9.0", "MF:VC-10.0"] {
+        for rules in ["", " --rules MF"] {
+            let (code, out, errors) = f.command(&format!("cobaltite run --dialect {version}{rules} SIZES.cbl"));
+            assert_eq!((code, out.trim()), (Some(0), "20 4"), "{version}{rules}: {errors}");
+        }
     }
     f.warns("cobaltite check --dialect MF:VC-5.0 SIZES.cbl", unknown);
     f.write("cobaltite.toml", &project.replace("rules = [\"MF\"]\n", ""));

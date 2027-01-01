@@ -331,8 +331,23 @@ class Needed:
             self.selecting[root] = {id(i) for i in self.tree.tests_using(root, lambda i: "COBALTITE_CASES" in i.text or "selected" in i.uses, "COBALTITE_CASES")} if here else set()
         return id(test) in self.selecting[root]
 
+    def of_its_tables(self, root, test, ids):
+        """The ids without those which only tables have that the test does not name, while it names one itself: its helper reads such a
+        table beside that of the test (`all_ways("a_cases.txt")`), and the selection fails for an id which is not in the test's own."""
+        folder = root.rsplit("/", 1)[0]
+        own = {f"{folder}/{name}.txt" for name in re.findall(r'\b(\w+_cases)(?:\.txt\b|")', test.text)} & self.tree.files
+        if not own:
+            return ids
+        having = lambda files: {i.lower() for f in files for i in blocks(self.tree.read(f))}
+        others = having({f for f in self.tree.files if f.endswith("_cases.txt")} - own) - having(own)
+        return [i for i in ids if i.lower() not in others]
+
     def test(self, root, test, why, ids=()):
         crate, target = package(root), root.rsplit("/", 1)[1][:-3]
+        if ids and not test.is_ignored and self.takes_cases(root, test):
+            ids = self.of_its_tables(root, test, ids)
+            if not ids:
+                return
         if test.is_ignored:
             if target.startswith("oracle"):
                 self.databases[test.name].append(why)

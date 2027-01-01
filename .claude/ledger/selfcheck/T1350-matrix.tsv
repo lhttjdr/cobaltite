@@ -1,0 +1,686 @@
+place	how the inner call ends, or its use	unit	way	answered by
+index of a table in LOCAL-STORAGE	GOBACK	program MF	run	CTL-373
+index of a table in LOCAL-STORAGE	GOBACK	program MF	compiled	CTL-373
+index of a table in LOCAL-STORAGE	GOBACK	program MF	Java	CTL-373
+index of a table in LOCAL-STORAGE	GOBACK	program IBM	run	CTL-373
+index of a table in LOCAL-STORAGE	GOBACK	program IBM	compiled	CTL-373
+index of a table in LOCAL-STORAGE	GOBACK	program IBM	Java	CTL-373
+index of a table in LOCAL-STORAGE	GOBACK	method MF	run	CTL-373
+index of a table in LOCAL-STORAGE	GOBACK	method MF	compiled	CTL-373
+index of a table in LOCAL-STORAGE	GOBACK	method MF	Java	CTL-373
+index of a table in LOCAL-STORAGE	EXIT PROGRAM	program MF	run	CTL-373
+index of a table in LOCAL-STORAGE	EXIT PROGRAM	program MF	compiled	CTL-373
+index of a table in LOCAL-STORAGE	EXIT PROGRAM	program MF	Java	CTL-373
+index of a table in LOCAL-STORAGE	EXIT PROGRAM	program IBM	run	CTL-373
+index of a table in LOCAL-STORAGE	EXIT PROGRAM	program IBM	compiled	CTL-373
+index of a table in LOCAL-STORAGE	EXIT PROGRAM	program IBM	Java	CTL-373
+index of a table in LOCAL-STORAGE	EXIT PROGRAM	method MF	run	none: refused in a method, statements.rs, as today
+index of a table in LOCAL-STORAGE	EXIT PROGRAM	method MF	compiled	none: refused in a method, statements.rs, as today
+index of a table in LOCAL-STORAGE	EXIT PROGRAM	method MF	Java	none: refused in a method, statements.rs, as today
+index of a table in LOCAL-STORAGE	EXIT METHOD	program MF	run	none: EXIT METHOD is in methods only
+index of a table in LOCAL-STORAGE	EXIT METHOD	program MF	compiled	none: EXIT METHOD is in methods only
+index of a table in LOCAL-STORAGE	EXIT METHOD	program MF	Java	none: EXIT METHOD is in methods only
+index of a table in LOCAL-STORAGE	EXIT METHOD	program IBM	run	none: EXIT METHOD is in methods only
+index of a table in LOCAL-STORAGE	EXIT METHOD	program IBM	compiled	none: EXIT METHOD is in methods only
+index of a table in LOCAL-STORAGE	EXIT METHOD	program IBM	Java	none: EXIT METHOD is in methods only
+index of a table in LOCAL-STORAGE	EXIT METHOD	method MF	run	CTL-373
+index of a table in LOCAL-STORAGE	EXIT METHOD	method MF	compiled	CTL-373
+index of a table in LOCAL-STORAGE	EXIT METHOD	method MF	Java	CTL-373
+index of a table in LOCAL-STORAGE	the end of the program	program MF	run	CTL-373
+index of a table in LOCAL-STORAGE	the end of the program	program MF	compiled	CTL-373
+index of a table in LOCAL-STORAGE	the end of the program	program MF	Java	CTL-373
+index of a table in LOCAL-STORAGE	the end of the program	program IBM	run	CTL-373
+index of a table in LOCAL-STORAGE	the end of the program	program IBM	compiled	CTL-373
+index of a table in LOCAL-STORAGE	the end of the program	program IBM	Java	CTL-373
+index of a table in LOCAL-STORAGE	the end of the program	method MF	run	CTL-373
+index of a table in LOCAL-STORAGE	the end of the program	method MF	compiled	CTL-373
+index of a table in LOCAL-STORAGE	the end of the program	method MF	Java	CTL-373
+index of a table in LOCAL-STORAGE	STOP RUN in the second call	program MF	run	CTL-373
+index of a table in LOCAL-STORAGE	STOP RUN in the second call	program MF	compiled	CTL-373
+index of a table in LOCAL-STORAGE	STOP RUN in the second call	program MF	Java	CTL-373
+index of a table in LOCAL-STORAGE	STOP RUN in the second call	program IBM	run	CTL-373
+index of a table in LOCAL-STORAGE	STOP RUN in the second call	program IBM	compiled	CTL-373
+index of a table in LOCAL-STORAGE	STOP RUN in the second call	program IBM	Java	CTL-373
+index of a table in LOCAL-STORAGE	STOP RUN in the second call	method MF	run	CTL-373
+index of a table in LOCAL-STORAGE	STOP RUN in the second call	method MF	compiled	CTL-373
+index of a table in LOCAL-STORAGE	STOP RUN in the second call	method MF	Java	CTL-373
+index of a table in LOCAL-STORAGE	an error with USE in the third call	program MF	run	CTL-373, CTL-386
+index of a table in LOCAL-STORAGE	an error with USE in the third call	program MF	compiled	CTL-373, CTL-386
+index of a table in LOCAL-STORAGE	an error with USE in the third call	program MF	Java	CTL-373, CTL-386
+index of a table in LOCAL-STORAGE	an error with USE in the third call	program IBM	run	CTL-373, CTL-386
+index of a table in LOCAL-STORAGE	an error with USE in the third call	program IBM	compiled	CTL-373, CTL-386
+index of a table in LOCAL-STORAGE	an error with USE in the third call	program IBM	Java	CTL-373, CTL-386
+index of a table in LOCAL-STORAGE	an error with USE in the third call	method MF	run	CTL-373: the frame of the call is the same as in a program; the way it ends is CTL-386
+index of a table in LOCAL-STORAGE	an error with USE in the third call	method MF	compiled	CTL-373: the frame of the call is the same as in a program; the way it ends is CTL-386
+index of a table in LOCAL-STORAGE	an error with USE in the third call	method MF	Java	CTL-373: the frame of the call is the same as in a program; the way it ends is CTL-386
+index of a table in LOCAL-STORAGE	CALL and CANCEL of another program	program MF	run	CTL-373
+index of a table in LOCAL-STORAGE	CALL and CANCEL of another program	program MF	compiled	CTL-373
+index of a table in LOCAL-STORAGE	CALL and CANCEL of another program	program MF	Java	CTL-373
+index of a table in LOCAL-STORAGE	CALL and CANCEL of another program	program IBM	run	CTL-373
+index of a table in LOCAL-STORAGE	CALL and CANCEL of another program	program IBM	compiled	CTL-373
+index of a table in LOCAL-STORAGE	CALL and CANCEL of another program	program IBM	Java	CTL-373
+index of a table in LOCAL-STORAGE	CALL and CANCEL of another program	method MF	run	CTL-373: the frame of the call is the same as in a program; the way it ends is CTL-373
+index of a table in LOCAL-STORAGE	CALL and CANCEL of another program	method MF	compiled	CTL-373: the frame of the call is the same as in a program; the way it ends is CTL-373
+index of a table in LOCAL-STORAGE	CALL and CANCEL of another program	method MF	Java	CTL-373: the frame of the call is the same as in a program; the way it ends is CTL-373
+index of a table in LINKAGE	GOBACK	program MF	run	CTL-376
+index of a table in LINKAGE	GOBACK	program MF	compiled	CTL-376
+index of a table in LINKAGE	GOBACK	program MF	Java	CTL-376
+index of a table in LINKAGE	GOBACK	program IBM	run	CTL-376
+index of a table in LINKAGE	GOBACK	program IBM	compiled	CTL-376
+index of a table in LINKAGE	GOBACK	program IBM	Java	CTL-376
+index of a table in LINKAGE	GOBACK	method MF	run	CTL-376
+index of a table in LINKAGE	GOBACK	method MF	compiled	CTL-376
+index of a table in LINKAGE	GOBACK	method MF	Java	CTL-376
+index of a table in LINKAGE	EXIT PROGRAM	program MF	run	CTL-376
+index of a table in LINKAGE	EXIT PROGRAM	program MF	compiled	CTL-376
+index of a table in LINKAGE	EXIT PROGRAM	program MF	Java	CTL-376
+index of a table in LINKAGE	EXIT PROGRAM	program IBM	run	CTL-376
+index of a table in LINKAGE	EXIT PROGRAM	program IBM	compiled	CTL-376
+index of a table in LINKAGE	EXIT PROGRAM	program IBM	Java	CTL-376
+index of a table in LINKAGE	EXIT PROGRAM	method MF	run	none: refused in a method, statements.rs, as today
+index of a table in LINKAGE	EXIT PROGRAM	method MF	compiled	none: refused in a method, statements.rs, as today
+index of a table in LINKAGE	EXIT PROGRAM	method MF	Java	none: refused in a method, statements.rs, as today
+index of a table in LINKAGE	EXIT METHOD	program MF	run	none: EXIT METHOD is in methods only
+index of a table in LINKAGE	EXIT METHOD	program MF	compiled	none: EXIT METHOD is in methods only
+index of a table in LINKAGE	EXIT METHOD	program MF	Java	none: EXIT METHOD is in methods only
+index of a table in LINKAGE	EXIT METHOD	program IBM	run	none: EXIT METHOD is in methods only
+index of a table in LINKAGE	EXIT METHOD	program IBM	compiled	none: EXIT METHOD is in methods only
+index of a table in LINKAGE	EXIT METHOD	program IBM	Java	none: EXIT METHOD is in methods only
+index of a table in LINKAGE	EXIT METHOD	method MF	run	CTL-376
+index of a table in LINKAGE	EXIT METHOD	method MF	compiled	CTL-376
+index of a table in LINKAGE	EXIT METHOD	method MF	Java	CTL-376
+index of a table in LINKAGE	the end of the program	program MF	run	CTL-376
+index of a table in LINKAGE	the end of the program	program MF	compiled	CTL-376
+index of a table in LINKAGE	the end of the program	program MF	Java	CTL-376
+index of a table in LINKAGE	the end of the program	program IBM	run	CTL-376
+index of a table in LINKAGE	the end of the program	program IBM	compiled	CTL-376
+index of a table in LINKAGE	the end of the program	program IBM	Java	CTL-376
+index of a table in LINKAGE	the end of the program	method MF	run	CTL-376
+index of a table in LINKAGE	the end of the program	method MF	compiled	CTL-376
+index of a table in LINKAGE	the end of the program	method MF	Java	CTL-376
+index of a table in LINKAGE	STOP RUN in the second call	program MF	run	CTL-376
+index of a table in LINKAGE	STOP RUN in the second call	program MF	compiled	CTL-376
+index of a table in LINKAGE	STOP RUN in the second call	program MF	Java	CTL-376
+index of a table in LINKAGE	STOP RUN in the second call	program IBM	run	CTL-376
+index of a table in LINKAGE	STOP RUN in the second call	program IBM	compiled	CTL-376
+index of a table in LINKAGE	STOP RUN in the second call	program IBM	Java	CTL-376
+index of a table in LINKAGE	STOP RUN in the second call	method MF	run	CTL-376
+index of a table in LINKAGE	STOP RUN in the second call	method MF	compiled	CTL-376
+index of a table in LINKAGE	STOP RUN in the second call	method MF	Java	CTL-376
+index of a table in LINKAGE	an error with USE in the third call	program MF	run	CTL-376, CTL-386
+index of a table in LINKAGE	an error with USE in the third call	program MF	compiled	CTL-376, CTL-386
+index of a table in LINKAGE	an error with USE in the third call	program MF	Java	CTL-376, CTL-386
+index of a table in LINKAGE	an error with USE in the third call	program IBM	run	CTL-376, CTL-386
+index of a table in LINKAGE	an error with USE in the third call	program IBM	compiled	CTL-376, CTL-386
+index of a table in LINKAGE	an error with USE in the third call	program IBM	Java	CTL-376, CTL-386
+index of a table in LINKAGE	an error with USE in the third call	method MF	run	CTL-376: the frame of the call is the same as in a program; the way it ends is CTL-386
+index of a table in LINKAGE	an error with USE in the third call	method MF	compiled	CTL-376: the frame of the call is the same as in a program; the way it ends is CTL-386
+index of a table in LINKAGE	an error with USE in the third call	method MF	Java	CTL-376: the frame of the call is the same as in a program; the way it ends is CTL-386
+index of a table in LINKAGE	CALL and CANCEL of another program	program MF	run	CTL-376
+index of a table in LINKAGE	CALL and CANCEL of another program	program MF	compiled	CTL-376
+index of a table in LINKAGE	CALL and CANCEL of another program	program MF	Java	CTL-376
+index of a table in LINKAGE	CALL and CANCEL of another program	program IBM	run	CTL-376
+index of a table in LINKAGE	CALL and CANCEL of another program	program IBM	compiled	CTL-376
+index of a table in LINKAGE	CALL and CANCEL of another program	program IBM	Java	CTL-376
+index of a table in LINKAGE	CALL and CANCEL of another program	method MF	run	CTL-376: the frame of the call is the same as in a program; the way it ends is CTL-373
+index of a table in LINKAGE	CALL and CANCEL of another program	method MF	compiled	CTL-376: the frame of the call is the same as in a program; the way it ends is CTL-373
+index of a table in LINKAGE	CALL and CANCEL of another program	method MF	Java	CTL-376: the frame of the call is the same as in a program; the way it ends is CTL-373
+index of a table in WORKING-STORAGE	GOBACK	program MF	run	CTL-377
+index of a table in WORKING-STORAGE	GOBACK	program MF	compiled	CTL-377
+index of a table in WORKING-STORAGE	GOBACK	program MF	Java	CTL-377
+index of a table in WORKING-STORAGE	GOBACK	program IBM	run	CTL-377
+index of a table in WORKING-STORAGE	GOBACK	program IBM	compiled	CTL-377
+index of a table in WORKING-STORAGE	GOBACK	program IBM	Java	CTL-377
+index of a table in WORKING-STORAGE	GOBACK	method MF	run	CTL-377
+index of a table in WORKING-STORAGE	GOBACK	method MF	compiled	CTL-377
+index of a table in WORKING-STORAGE	GOBACK	method MF	Java	CTL-377
+index of a table in WORKING-STORAGE	EXIT PROGRAM	program MF	run	CTL-377
+index of a table in WORKING-STORAGE	EXIT PROGRAM	program MF	compiled	CTL-377
+index of a table in WORKING-STORAGE	EXIT PROGRAM	program MF	Java	CTL-377
+index of a table in WORKING-STORAGE	EXIT PROGRAM	program IBM	run	CTL-377
+index of a table in WORKING-STORAGE	EXIT PROGRAM	program IBM	compiled	CTL-377
+index of a table in WORKING-STORAGE	EXIT PROGRAM	program IBM	Java	CTL-377
+index of a table in WORKING-STORAGE	EXIT PROGRAM	method MF	run	none: refused in a method, statements.rs, as today
+index of a table in WORKING-STORAGE	EXIT PROGRAM	method MF	compiled	none: refused in a method, statements.rs, as today
+index of a table in WORKING-STORAGE	EXIT PROGRAM	method MF	Java	none: refused in a method, statements.rs, as today
+index of a table in WORKING-STORAGE	EXIT METHOD	program MF	run	none: EXIT METHOD is in methods only
+index of a table in WORKING-STORAGE	EXIT METHOD	program MF	compiled	none: EXIT METHOD is in methods only
+index of a table in WORKING-STORAGE	EXIT METHOD	program MF	Java	none: EXIT METHOD is in methods only
+index of a table in WORKING-STORAGE	EXIT METHOD	program IBM	run	none: EXIT METHOD is in methods only
+index of a table in WORKING-STORAGE	EXIT METHOD	program IBM	compiled	none: EXIT METHOD is in methods only
+index of a table in WORKING-STORAGE	EXIT METHOD	program IBM	Java	none: EXIT METHOD is in methods only
+index of a table in WORKING-STORAGE	EXIT METHOD	method MF	run	CTL-377
+index of a table in WORKING-STORAGE	EXIT METHOD	method MF	compiled	CTL-377
+index of a table in WORKING-STORAGE	EXIT METHOD	method MF	Java	CTL-377
+index of a table in WORKING-STORAGE	the end of the program	program MF	run	CTL-377
+index of a table in WORKING-STORAGE	the end of the program	program MF	compiled	CTL-377
+index of a table in WORKING-STORAGE	the end of the program	program MF	Java	CTL-377
+index of a table in WORKING-STORAGE	the end of the program	program IBM	run	CTL-377
+index of a table in WORKING-STORAGE	the end of the program	program IBM	compiled	CTL-377
+index of a table in WORKING-STORAGE	the end of the program	program IBM	Java	CTL-377
+index of a table in WORKING-STORAGE	the end of the program	method MF	run	CTL-377
+index of a table in WORKING-STORAGE	the end of the program	method MF	compiled	CTL-377
+index of a table in WORKING-STORAGE	the end of the program	method MF	Java	CTL-377
+index of a table in WORKING-STORAGE	STOP RUN in the second call	program MF	run	CTL-377
+index of a table in WORKING-STORAGE	STOP RUN in the second call	program MF	compiled	CTL-377
+index of a table in WORKING-STORAGE	STOP RUN in the second call	program MF	Java	CTL-377
+index of a table in WORKING-STORAGE	STOP RUN in the second call	program IBM	run	CTL-377
+index of a table in WORKING-STORAGE	STOP RUN in the second call	program IBM	compiled	CTL-377
+index of a table in WORKING-STORAGE	STOP RUN in the second call	program IBM	Java	CTL-377
+index of a table in WORKING-STORAGE	STOP RUN in the second call	method MF	run	CTL-377
+index of a table in WORKING-STORAGE	STOP RUN in the second call	method MF	compiled	CTL-377
+index of a table in WORKING-STORAGE	STOP RUN in the second call	method MF	Java	CTL-377
+index of a table in WORKING-STORAGE	an error with USE in the third call	program MF	run	CTL-377, CTL-386
+index of a table in WORKING-STORAGE	an error with USE in the third call	program MF	compiled	CTL-377, CTL-386
+index of a table in WORKING-STORAGE	an error with USE in the third call	program MF	Java	CTL-377, CTL-386
+index of a table in WORKING-STORAGE	an error with USE in the third call	program IBM	run	CTL-377, CTL-386
+index of a table in WORKING-STORAGE	an error with USE in the third call	program IBM	compiled	CTL-377, CTL-386
+index of a table in WORKING-STORAGE	an error with USE in the third call	program IBM	Java	CTL-377, CTL-386
+index of a table in WORKING-STORAGE	an error with USE in the third call	method MF	run	CTL-377: the frame of the call is the same as in a program; the way it ends is CTL-386
+index of a table in WORKING-STORAGE	an error with USE in the third call	method MF	compiled	CTL-377: the frame of the call is the same as in a program; the way it ends is CTL-386
+index of a table in WORKING-STORAGE	an error with USE in the third call	method MF	Java	CTL-377: the frame of the call is the same as in a program; the way it ends is CTL-386
+index of a table in WORKING-STORAGE	CALL and CANCEL of another program	program MF	run	CTL-377
+index of a table in WORKING-STORAGE	CALL and CANCEL of another program	program MF	compiled	CTL-377
+index of a table in WORKING-STORAGE	CALL and CANCEL of another program	program MF	Java	CTL-377
+index of a table in WORKING-STORAGE	CALL and CANCEL of another program	program IBM	run	CTL-377
+index of a table in WORKING-STORAGE	CALL and CANCEL of another program	program IBM	compiled	CTL-377
+index of a table in WORKING-STORAGE	CALL and CANCEL of another program	program IBM	Java	CTL-377
+index of a table in WORKING-STORAGE	CALL and CANCEL of another program	method MF	run	CTL-377: the frame of the call is the same as in a program; the way it ends is CTL-373
+index of a table in WORKING-STORAGE	CALL and CANCEL of another program	method MF	compiled	CTL-377: the frame of the call is the same as in a program; the way it ends is CTL-373
+index of a table in WORKING-STORAGE	CALL and CANCEL of another program	method MF	Java	CTL-377: the frame of the call is the same as in a program; the way it ends is CTL-373
+index in PERFORM VARYING	GOBACK	program MF	run	CTL-374
+index in PERFORM VARYING	GOBACK	program MF	compiled	CTL-374
+index in PERFORM VARYING	GOBACK	program MF	Java	CTL-374
+index in PERFORM VARYING	GOBACK	program IBM	run	CTL-374
+index in PERFORM VARYING	GOBACK	program IBM	compiled	CTL-374
+index in PERFORM VARYING	GOBACK	program IBM	Java	CTL-374
+index in PERFORM VARYING	GOBACK	method MF	run	CTL-374
+index in PERFORM VARYING	GOBACK	method MF	compiled	CTL-374
+index in PERFORM VARYING	GOBACK	method MF	Java	CTL-374
+index in PERFORM VARYING	EXIT PROGRAM	program MF	run	CTL-374
+index in PERFORM VARYING	EXIT PROGRAM	program MF	compiled	CTL-374
+index in PERFORM VARYING	EXIT PROGRAM	program MF	Java	CTL-374
+index in PERFORM VARYING	EXIT PROGRAM	program IBM	run	CTL-374
+index in PERFORM VARYING	EXIT PROGRAM	program IBM	compiled	CTL-374
+index in PERFORM VARYING	EXIT PROGRAM	program IBM	Java	CTL-374
+index in PERFORM VARYING	EXIT PROGRAM	method MF	run	none: refused in a method, statements.rs, as today
+index in PERFORM VARYING	EXIT PROGRAM	method MF	compiled	none: refused in a method, statements.rs, as today
+index in PERFORM VARYING	EXIT PROGRAM	method MF	Java	none: refused in a method, statements.rs, as today
+index in PERFORM VARYING	EXIT METHOD	program MF	run	none: EXIT METHOD is in methods only
+index in PERFORM VARYING	EXIT METHOD	program MF	compiled	none: EXIT METHOD is in methods only
+index in PERFORM VARYING	EXIT METHOD	program MF	Java	none: EXIT METHOD is in methods only
+index in PERFORM VARYING	EXIT METHOD	program IBM	run	none: EXIT METHOD is in methods only
+index in PERFORM VARYING	EXIT METHOD	program IBM	compiled	none: EXIT METHOD is in methods only
+index in PERFORM VARYING	EXIT METHOD	program IBM	Java	none: EXIT METHOD is in methods only
+index in PERFORM VARYING	EXIT METHOD	method MF	run	CTL-374
+index in PERFORM VARYING	EXIT METHOD	method MF	compiled	CTL-374
+index in PERFORM VARYING	EXIT METHOD	method MF	Java	CTL-374
+index in PERFORM VARYING	the end of the program	program MF	run	CTL-374
+index in PERFORM VARYING	the end of the program	program MF	compiled	CTL-374
+index in PERFORM VARYING	the end of the program	program MF	Java	CTL-374
+index in PERFORM VARYING	the end of the program	program IBM	run	CTL-374
+index in PERFORM VARYING	the end of the program	program IBM	compiled	CTL-374
+index in PERFORM VARYING	the end of the program	program IBM	Java	CTL-374
+index in PERFORM VARYING	the end of the program	method MF	run	CTL-374
+index in PERFORM VARYING	the end of the program	method MF	compiled	CTL-374
+index in PERFORM VARYING	the end of the program	method MF	Java	CTL-374
+index in PERFORM VARYING	STOP RUN in the second call	program MF	run	CTL-374
+index in PERFORM VARYING	STOP RUN in the second call	program MF	compiled	CTL-374
+index in PERFORM VARYING	STOP RUN in the second call	program MF	Java	CTL-374
+index in PERFORM VARYING	STOP RUN in the second call	program IBM	run	CTL-374
+index in PERFORM VARYING	STOP RUN in the second call	program IBM	compiled	CTL-374
+index in PERFORM VARYING	STOP RUN in the second call	program IBM	Java	CTL-374
+index in PERFORM VARYING	STOP RUN in the second call	method MF	run	CTL-374
+index in PERFORM VARYING	STOP RUN in the second call	method MF	compiled	CTL-374
+index in PERFORM VARYING	STOP RUN in the second call	method MF	Java	CTL-374
+index in PERFORM VARYING	an error with USE in the third call	program MF	run	CTL-374, CTL-386
+index in PERFORM VARYING	an error with USE in the third call	program MF	compiled	CTL-374, CTL-386
+index in PERFORM VARYING	an error with USE in the third call	program MF	Java	CTL-374, CTL-386
+index in PERFORM VARYING	an error with USE in the third call	program IBM	run	CTL-374, CTL-386
+index in PERFORM VARYING	an error with USE in the third call	program IBM	compiled	CTL-374, CTL-386
+index in PERFORM VARYING	an error with USE in the third call	program IBM	Java	CTL-374, CTL-386
+index in PERFORM VARYING	an error with USE in the third call	method MF	run	CTL-374: the frame of the call is the same as in a program; the way it ends is CTL-386
+index in PERFORM VARYING	an error with USE in the third call	method MF	compiled	CTL-374: the frame of the call is the same as in a program; the way it ends is CTL-386
+index in PERFORM VARYING	an error with USE in the third call	method MF	Java	CTL-374: the frame of the call is the same as in a program; the way it ends is CTL-386
+index in PERFORM VARYING	CALL and CANCEL of another program	program MF	run	CTL-374
+index in PERFORM VARYING	CALL and CANCEL of another program	program MF	compiled	CTL-374
+index in PERFORM VARYING	CALL and CANCEL of another program	program MF	Java	CTL-374
+index in PERFORM VARYING	CALL and CANCEL of another program	program IBM	run	CTL-374
+index in PERFORM VARYING	CALL and CANCEL of another program	program IBM	compiled	CTL-374
+index in PERFORM VARYING	CALL and CANCEL of another program	program IBM	Java	CTL-374
+index in PERFORM VARYING	CALL and CANCEL of another program	method MF	run	CTL-374: the frame of the call is the same as in a program; the way it ends is CTL-373
+index in PERFORM VARYING	CALL and CANCEL of another program	method MF	compiled	CTL-374: the frame of the call is the same as in a program; the way it ends is CTL-373
+index in PERFORM VARYING	CALL and CANCEL of another program	method MF	Java	CTL-374: the frame of the call is the same as in a program; the way it ends is CTL-373
+index in SEARCH, SEARCH ALL	GOBACK	program MF	run	CTL-375
+index in SEARCH, SEARCH ALL	GOBACK	program MF	compiled	CTL-375
+index in SEARCH, SEARCH ALL	GOBACK	program MF	Java	CTL-375
+index in SEARCH, SEARCH ALL	GOBACK	program IBM	run	CTL-375
+index in SEARCH, SEARCH ALL	GOBACK	program IBM	compiled	CTL-375
+index in SEARCH, SEARCH ALL	GOBACK	program IBM	Java	CTL-375
+index in SEARCH, SEARCH ALL	GOBACK	method MF	run	CTL-375
+index in SEARCH, SEARCH ALL	GOBACK	method MF	compiled	CTL-375
+index in SEARCH, SEARCH ALL	GOBACK	method MF	Java	CTL-375
+index in SEARCH, SEARCH ALL	EXIT PROGRAM	program MF	run	CTL-375
+index in SEARCH, SEARCH ALL	EXIT PROGRAM	program MF	compiled	CTL-375
+index in SEARCH, SEARCH ALL	EXIT PROGRAM	program MF	Java	CTL-375
+index in SEARCH, SEARCH ALL	EXIT PROGRAM	program IBM	run	CTL-375
+index in SEARCH, SEARCH ALL	EXIT PROGRAM	program IBM	compiled	CTL-375
+index in SEARCH, SEARCH ALL	EXIT PROGRAM	program IBM	Java	CTL-375
+index in SEARCH, SEARCH ALL	EXIT PROGRAM	method MF	run	none: refused in a method, statements.rs, as today
+index in SEARCH, SEARCH ALL	EXIT PROGRAM	method MF	compiled	none: refused in a method, statements.rs, as today
+index in SEARCH, SEARCH ALL	EXIT PROGRAM	method MF	Java	none: refused in a method, statements.rs, as today
+index in SEARCH, SEARCH ALL	EXIT METHOD	program MF	run	none: EXIT METHOD is in methods only
+index in SEARCH, SEARCH ALL	EXIT METHOD	program MF	compiled	none: EXIT METHOD is in methods only
+index in SEARCH, SEARCH ALL	EXIT METHOD	program MF	Java	none: EXIT METHOD is in methods only
+index in SEARCH, SEARCH ALL	EXIT METHOD	program IBM	run	none: EXIT METHOD is in methods only
+index in SEARCH, SEARCH ALL	EXIT METHOD	program IBM	compiled	none: EXIT METHOD is in methods only
+index in SEARCH, SEARCH ALL	EXIT METHOD	program IBM	Java	none: EXIT METHOD is in methods only
+index in SEARCH, SEARCH ALL	EXIT METHOD	method MF	run	CTL-375
+index in SEARCH, SEARCH ALL	EXIT METHOD	method MF	compiled	CTL-375
+index in SEARCH, SEARCH ALL	EXIT METHOD	method MF	Java	CTL-375
+index in SEARCH, SEARCH ALL	the end of the program	program MF	run	CTL-375
+index in SEARCH, SEARCH ALL	the end of the program	program MF	compiled	CTL-375
+index in SEARCH, SEARCH ALL	the end of the program	program MF	Java	CTL-375
+index in SEARCH, SEARCH ALL	the end of the program	program IBM	run	CTL-375
+index in SEARCH, SEARCH ALL	the end of the program	program IBM	compiled	CTL-375
+index in SEARCH, SEARCH ALL	the end of the program	program IBM	Java	CTL-375
+index in SEARCH, SEARCH ALL	the end of the program	method MF	run	CTL-375
+index in SEARCH, SEARCH ALL	the end of the program	method MF	compiled	CTL-375
+index in SEARCH, SEARCH ALL	the end of the program	method MF	Java	CTL-375
+index in SEARCH, SEARCH ALL	STOP RUN in the second call	program MF	run	CTL-375
+index in SEARCH, SEARCH ALL	STOP RUN in the second call	program MF	compiled	CTL-375
+index in SEARCH, SEARCH ALL	STOP RUN in the second call	program MF	Java	CTL-375
+index in SEARCH, SEARCH ALL	STOP RUN in the second call	program IBM	run	CTL-375
+index in SEARCH, SEARCH ALL	STOP RUN in the second call	program IBM	compiled	CTL-375
+index in SEARCH, SEARCH ALL	STOP RUN in the second call	program IBM	Java	CTL-375
+index in SEARCH, SEARCH ALL	STOP RUN in the second call	method MF	run	CTL-375
+index in SEARCH, SEARCH ALL	STOP RUN in the second call	method MF	compiled	CTL-375
+index in SEARCH, SEARCH ALL	STOP RUN in the second call	method MF	Java	CTL-375
+index in SEARCH, SEARCH ALL	an error with USE in the third call	program MF	run	CTL-375, CTL-386
+index in SEARCH, SEARCH ALL	an error with USE in the third call	program MF	compiled	CTL-375, CTL-386
+index in SEARCH, SEARCH ALL	an error with USE in the third call	program MF	Java	CTL-375, CTL-386
+index in SEARCH, SEARCH ALL	an error with USE in the third call	program IBM	run	CTL-375, CTL-386
+index in SEARCH, SEARCH ALL	an error with USE in the third call	program IBM	compiled	CTL-375, CTL-386
+index in SEARCH, SEARCH ALL	an error with USE in the third call	program IBM	Java	CTL-375, CTL-386
+index in SEARCH, SEARCH ALL	an error with USE in the third call	method MF	run	CTL-375: the frame of the call is the same as in a program; the way it ends is CTL-386
+index in SEARCH, SEARCH ALL	an error with USE in the third call	method MF	compiled	CTL-375: the frame of the call is the same as in a program; the way it ends is CTL-386
+index in SEARCH, SEARCH ALL	an error with USE in the third call	method MF	Java	CTL-375: the frame of the call is the same as in a program; the way it ends is CTL-386
+index in SEARCH, SEARCH ALL	CALL and CANCEL of another program	program MF	run	CTL-375
+index in SEARCH, SEARCH ALL	CALL and CANCEL of another program	program MF	compiled	CTL-375
+index in SEARCH, SEARCH ALL	CALL and CANCEL of another program	program MF	Java	CTL-375
+index in SEARCH, SEARCH ALL	CALL and CANCEL of another program	program IBM	run	CTL-375
+index in SEARCH, SEARCH ALL	CALL and CANCEL of another program	program IBM	compiled	CTL-375
+index in SEARCH, SEARCH ALL	CALL and CANCEL of another program	program IBM	Java	CTL-375
+index in SEARCH, SEARCH ALL	CALL and CANCEL of another program	method MF	run	CTL-375: the frame of the call is the same as in a program; the way it ends is CTL-373
+index in SEARCH, SEARCH ALL	CALL and CANCEL of another program	method MF	compiled	CTL-375: the frame of the call is the same as in a program; the way it ends is CTL-373
+index in SEARCH, SEARCH ALL	CALL and CANCEL of another program	method MF	Java	CTL-375: the frame of the call is the same as in a program; the way it ends is CTL-373
+count of TIMES	GOBACK	program MF	run	CTL-380
+count of TIMES	GOBACK	program MF	compiled	CTL-380
+count of TIMES	GOBACK	program MF	Java	CTL-380
+count of TIMES	GOBACK	program IBM	run	CTL-380
+count of TIMES	GOBACK	program IBM	compiled	CTL-380
+count of TIMES	GOBACK	program IBM	Java	CTL-380
+count of TIMES	GOBACK	method MF	run	CTL-380
+count of TIMES	GOBACK	method MF	compiled	CTL-380
+count of TIMES	GOBACK	method MF	Java	CTL-380
+count of TIMES	EXIT PROGRAM	program MF	run	CTL-380
+count of TIMES	EXIT PROGRAM	program MF	compiled	CTL-380
+count of TIMES	EXIT PROGRAM	program MF	Java	CTL-380
+count of TIMES	EXIT PROGRAM	program IBM	run	CTL-380
+count of TIMES	EXIT PROGRAM	program IBM	compiled	CTL-380
+count of TIMES	EXIT PROGRAM	program IBM	Java	CTL-380
+count of TIMES	EXIT PROGRAM	method MF	run	none: refused in a method, statements.rs, as today
+count of TIMES	EXIT PROGRAM	method MF	compiled	none: refused in a method, statements.rs, as today
+count of TIMES	EXIT PROGRAM	method MF	Java	none: refused in a method, statements.rs, as today
+count of TIMES	EXIT METHOD	program MF	run	none: EXIT METHOD is in methods only
+count of TIMES	EXIT METHOD	program MF	compiled	none: EXIT METHOD is in methods only
+count of TIMES	EXIT METHOD	program MF	Java	none: EXIT METHOD is in methods only
+count of TIMES	EXIT METHOD	program IBM	run	none: EXIT METHOD is in methods only
+count of TIMES	EXIT METHOD	program IBM	compiled	none: EXIT METHOD is in methods only
+count of TIMES	EXIT METHOD	program IBM	Java	none: EXIT METHOD is in methods only
+count of TIMES	EXIT METHOD	method MF	run	CTL-380
+count of TIMES	EXIT METHOD	method MF	compiled	CTL-380
+count of TIMES	EXIT METHOD	method MF	Java	CTL-380
+count of TIMES	the end of the program	program MF	run	CTL-380
+count of TIMES	the end of the program	program MF	compiled	CTL-380
+count of TIMES	the end of the program	program MF	Java	CTL-380
+count of TIMES	the end of the program	program IBM	run	CTL-380
+count of TIMES	the end of the program	program IBM	compiled	CTL-380
+count of TIMES	the end of the program	program IBM	Java	CTL-380
+count of TIMES	the end of the program	method MF	run	CTL-380
+count of TIMES	the end of the program	method MF	compiled	CTL-380
+count of TIMES	the end of the program	method MF	Java	CTL-380
+count of TIMES	STOP RUN in the second call	program MF	run	CTL-380
+count of TIMES	STOP RUN in the second call	program MF	compiled	CTL-380
+count of TIMES	STOP RUN in the second call	program MF	Java	CTL-380
+count of TIMES	STOP RUN in the second call	program IBM	run	CTL-380
+count of TIMES	STOP RUN in the second call	program IBM	compiled	CTL-380
+count of TIMES	STOP RUN in the second call	program IBM	Java	CTL-380
+count of TIMES	STOP RUN in the second call	method MF	run	CTL-380
+count of TIMES	STOP RUN in the second call	method MF	compiled	CTL-380
+count of TIMES	STOP RUN in the second call	method MF	Java	CTL-380
+count of TIMES	an error with USE in the third call	program MF	run	CTL-380, CTL-386
+count of TIMES	an error with USE in the third call	program MF	compiled	CTL-380, CTL-386
+count of TIMES	an error with USE in the third call	program MF	Java	CTL-380, CTL-386
+count of TIMES	an error with USE in the third call	program IBM	run	CTL-380, CTL-386
+count of TIMES	an error with USE in the third call	program IBM	compiled	CTL-380, CTL-386
+count of TIMES	an error with USE in the third call	program IBM	Java	CTL-380, CTL-386
+count of TIMES	an error with USE in the third call	method MF	run	CTL-380: the frame of the call is the same as in a program; the way it ends is CTL-386
+count of TIMES	an error with USE in the third call	method MF	compiled	CTL-380: the frame of the call is the same as in a program; the way it ends is CTL-386
+count of TIMES	an error with USE in the third call	method MF	Java	CTL-380: the frame of the call is the same as in a program; the way it ends is CTL-386
+count of TIMES	CALL and CANCEL of another program	program MF	run	CTL-380
+count of TIMES	CALL and CANCEL of another program	program MF	compiled	CTL-380
+count of TIMES	CALL and CANCEL of another program	program MF	Java	CTL-380
+count of TIMES	CALL and CANCEL of another program	program IBM	run	CTL-380
+count of TIMES	CALL and CANCEL of another program	program IBM	compiled	CTL-380
+count of TIMES	CALL and CANCEL of another program	program IBM	Java	CTL-380
+count of TIMES	CALL and CANCEL of another program	method MF	run	CTL-380: the frame of the call is the same as in a program; the way it ends is CTL-373
+count of TIMES	CALL and CANCEL of another program	method MF	compiled	CTL-380: the frame of the call is the same as in a program; the way it ends is CTL-373
+count of TIMES	CALL and CANCEL of another program	method MF	Java	CTL-380: the frame of the call is the same as in a program; the way it ends is CTL-373
+result, argument of a section function	GOBACK	program MF	run	CTL-381
+result, argument of a section function	GOBACK	program MF	compiled	CTL-381
+result, argument of a section function	GOBACK	program MF	Java	CTL-381
+result, argument of a section function	GOBACK	program IBM	run	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+result, argument of a section function	GOBACK	program IBM	compiled	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+result, argument of a section function	GOBACK	program IBM	Java	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+result, argument of a section function	GOBACK	method MF	run	CTL-381
+result, argument of a section function	GOBACK	method MF	compiled	CTL-381
+result, argument of a section function	GOBACK	method MF	Java	CTL-381
+result, argument of a section function	EXIT PROGRAM	program MF	run	CTL-381
+result, argument of a section function	EXIT PROGRAM	program MF	compiled	CTL-381
+result, argument of a section function	EXIT PROGRAM	program MF	Java	CTL-381
+result, argument of a section function	EXIT PROGRAM	program IBM	run	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+result, argument of a section function	EXIT PROGRAM	program IBM	compiled	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+result, argument of a section function	EXIT PROGRAM	program IBM	Java	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+result, argument of a section function	EXIT PROGRAM	method MF	run	none: refused in a method, statements.rs, as today
+result, argument of a section function	EXIT PROGRAM	method MF	compiled	none: refused in a method, statements.rs, as today
+result, argument of a section function	EXIT PROGRAM	method MF	Java	none: refused in a method, statements.rs, as today
+result, argument of a section function	EXIT METHOD	program MF	run	none: EXIT METHOD is in methods only
+result, argument of a section function	EXIT METHOD	program MF	compiled	none: EXIT METHOD is in methods only
+result, argument of a section function	EXIT METHOD	program MF	Java	none: EXIT METHOD is in methods only
+result, argument of a section function	EXIT METHOD	program IBM	run	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+result, argument of a section function	EXIT METHOD	program IBM	compiled	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+result, argument of a section function	EXIT METHOD	program IBM	Java	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+result, argument of a section function	EXIT METHOD	method MF	run	CTL-381
+result, argument of a section function	EXIT METHOD	method MF	compiled	CTL-381
+result, argument of a section function	EXIT METHOD	method MF	Java	CTL-381
+result, argument of a section function	the end of the program	program MF	run	CTL-381
+result, argument of a section function	the end of the program	program MF	compiled	CTL-381
+result, argument of a section function	the end of the program	program MF	Java	CTL-381
+result, argument of a section function	the end of the program	program IBM	run	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+result, argument of a section function	the end of the program	program IBM	compiled	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+result, argument of a section function	the end of the program	program IBM	Java	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+result, argument of a section function	the end of the program	method MF	run	CTL-381
+result, argument of a section function	the end of the program	method MF	compiled	CTL-381
+result, argument of a section function	the end of the program	method MF	Java	CTL-381
+result, argument of a section function	STOP RUN in the second call	program MF	run	CTL-381
+result, argument of a section function	STOP RUN in the second call	program MF	compiled	CTL-381
+result, argument of a section function	STOP RUN in the second call	program MF	Java	CTL-381
+result, argument of a section function	STOP RUN in the second call	program IBM	run	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+result, argument of a section function	STOP RUN in the second call	program IBM	compiled	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+result, argument of a section function	STOP RUN in the second call	program IBM	Java	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+result, argument of a section function	STOP RUN in the second call	method MF	run	CTL-381
+result, argument of a section function	STOP RUN in the second call	method MF	compiled	CTL-381
+result, argument of a section function	STOP RUN in the second call	method MF	Java	CTL-381
+result, argument of a section function	an error with USE in the third call	program MF	run	CTL-381, CTL-386
+result, argument of a section function	an error with USE in the third call	program MF	compiled	CTL-381, CTL-386
+result, argument of a section function	an error with USE in the third call	program MF	Java	CTL-381, CTL-386
+result, argument of a section function	an error with USE in the third call	program IBM	run	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+result, argument of a section function	an error with USE in the third call	program IBM	compiled	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+result, argument of a section function	an error with USE in the third call	program IBM	Java	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+result, argument of a section function	an error with USE in the third call	method MF	run	CTL-381: the frame of the call is the same as in a program; the way it ends is CTL-386
+result, argument of a section function	an error with USE in the third call	method MF	compiled	CTL-381: the frame of the call is the same as in a program; the way it ends is CTL-386
+result, argument of a section function	an error with USE in the third call	method MF	Java	CTL-381: the frame of the call is the same as in a program; the way it ends is CTL-386
+result, argument of a section function	CALL and CANCEL of another program	program MF	run	CTL-381
+result, argument of a section function	CALL and CANCEL of another program	program MF	compiled	CTL-381
+result, argument of a section function	CALL and CANCEL of another program	program MF	Java	CTL-381
+result, argument of a section function	CALL and CANCEL of another program	program IBM	run	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+result, argument of a section function	CALL and CANCEL of another program	program IBM	compiled	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+result, argument of a section function	CALL and CANCEL of another program	program IBM	Java	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+result, argument of a section function	CALL and CANCEL of another program	method MF	run	CTL-381: the frame of the call is the same as in a program; the way it ends is CTL-373
+result, argument of a section function	CALL and CANCEL of another program	method MF	compiled	CTL-381: the frame of the call is the same as in a program; the way it ends is CTL-373
+result, argument of a section function	CALL and CANCEL of another program	method MF	Java	CTL-381: the frame of the call is the same as in a program; the way it ends is CTL-373
+frame of a section which performs itself	GOBACK	program MF	run	CTL-382
+frame of a section which performs itself	GOBACK	program MF	compiled	CTL-382
+frame of a section which performs itself	GOBACK	program MF	Java	CTL-382
+frame of a section which performs itself	GOBACK	program IBM	run	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+frame of a section which performs itself	GOBACK	program IBM	compiled	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+frame of a section which performs itself	GOBACK	program IBM	Java	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+frame of a section which performs itself	GOBACK	method MF	run	CTL-382
+frame of a section which performs itself	GOBACK	method MF	compiled	CTL-382
+frame of a section which performs itself	GOBACK	method MF	Java	none: Java refuses PERFORM of such a procedure in a method, as today (selfcheck/T1350-logs/sweep.tsv)
+frame of a section which performs itself	EXIT PROGRAM	program MF	run	CTL-382
+frame of a section which performs itself	EXIT PROGRAM	program MF	compiled	CTL-382
+frame of a section which performs itself	EXIT PROGRAM	program MF	Java	CTL-382
+frame of a section which performs itself	EXIT PROGRAM	program IBM	run	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+frame of a section which performs itself	EXIT PROGRAM	program IBM	compiled	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+frame of a section which performs itself	EXIT PROGRAM	program IBM	Java	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+frame of a section which performs itself	EXIT PROGRAM	method MF	run	none: refused in a method, statements.rs, as today
+frame of a section which performs itself	EXIT PROGRAM	method MF	compiled	none: refused in a method, statements.rs, as today
+frame of a section which performs itself	EXIT PROGRAM	method MF	Java	none: refused in a method, statements.rs, as today
+frame of a section which performs itself	EXIT METHOD	program MF	run	none: EXIT METHOD is in methods only
+frame of a section which performs itself	EXIT METHOD	program MF	compiled	none: EXIT METHOD is in methods only
+frame of a section which performs itself	EXIT METHOD	program MF	Java	none: EXIT METHOD is in methods only
+frame of a section which performs itself	EXIT METHOD	program IBM	run	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+frame of a section which performs itself	EXIT METHOD	program IBM	compiled	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+frame of a section which performs itself	EXIT METHOD	program IBM	Java	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+frame of a section which performs itself	EXIT METHOD	method MF	run	CTL-382
+frame of a section which performs itself	EXIT METHOD	method MF	compiled	CTL-382
+frame of a section which performs itself	EXIT METHOD	method MF	Java	none: Java refuses PERFORM of such a procedure in a method, as today (selfcheck/T1350-logs/sweep.tsv)
+frame of a section which performs itself	the end of the program	program MF	run	CTL-382
+frame of a section which performs itself	the end of the program	program MF	compiled	CTL-382
+frame of a section which performs itself	the end of the program	program MF	Java	CTL-382
+frame of a section which performs itself	the end of the program	program IBM	run	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+frame of a section which performs itself	the end of the program	program IBM	compiled	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+frame of a section which performs itself	the end of the program	program IBM	Java	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+frame of a section which performs itself	the end of the program	method MF	run	CTL-382
+frame of a section which performs itself	the end of the program	method MF	compiled	CTL-382
+frame of a section which performs itself	the end of the program	method MF	Java	none: Java refuses PERFORM of such a procedure in a method, as today (selfcheck/T1350-logs/sweep.tsv)
+frame of a section which performs itself	STOP RUN in the second call	program MF	run	CTL-382
+frame of a section which performs itself	STOP RUN in the second call	program MF	compiled	CTL-382
+frame of a section which performs itself	STOP RUN in the second call	program MF	Java	CTL-382
+frame of a section which performs itself	STOP RUN in the second call	program IBM	run	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+frame of a section which performs itself	STOP RUN in the second call	program IBM	compiled	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+frame of a section which performs itself	STOP RUN in the second call	program IBM	Java	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+frame of a section which performs itself	STOP RUN in the second call	method MF	run	CTL-382
+frame of a section which performs itself	STOP RUN in the second call	method MF	compiled	CTL-382
+frame of a section which performs itself	STOP RUN in the second call	method MF	Java	none: Java refuses PERFORM of such a procedure in a method, as today (selfcheck/T1350-logs/sweep.tsv)
+frame of a section which performs itself	an error with USE in the third call	program MF	run	CTL-382, CTL-386
+frame of a section which performs itself	an error with USE in the third call	program MF	compiled	CTL-382, CTL-386
+frame of a section which performs itself	an error with USE in the third call	program MF	Java	CTL-382, CTL-386
+frame of a section which performs itself	an error with USE in the third call	program IBM	run	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+frame of a section which performs itself	an error with USE in the third call	program IBM	compiled	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+frame of a section which performs itself	an error with USE in the third call	program IBM	Java	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+frame of a section which performs itself	an error with USE in the third call	method MF	run	CTL-382: the frame of the call is the same as in a program; the way it ends is CTL-386
+frame of a section which performs itself	an error with USE in the third call	method MF	compiled	CTL-382: the frame of the call is the same as in a program; the way it ends is CTL-386
+frame of a section which performs itself	an error with USE in the third call	method MF	Java	CTL-382: the frame of the call is the same as in a program; the way it ends is CTL-386
+frame of a section which performs itself	CALL and CANCEL of another program	program MF	run	CTL-382
+frame of a section which performs itself	CALL and CANCEL of another program	program MF	compiled	CTL-382
+frame of a section which performs itself	CALL and CANCEL of another program	program MF	Java	CTL-382
+frame of a section which performs itself	CALL and CANCEL of another program	program IBM	run	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+frame of a section which performs itself	CALL and CANCEL of another program	program IBM	compiled	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+frame of a section which performs itself	CALL and CANCEL of another program	program IBM	Java	none: IBM has no sections with parameters (GUID-7241BE36, VC 9.0 ja: Micro Focus)
+frame of a section which performs itself	CALL and CANCEL of another program	method MF	run	CTL-382: the frame of the call is the same as in a program; the way it ends is CTL-373
+frame of a section which performs itself	CALL and CANCEL of another program	method MF	compiled	CTL-382: the frame of the call is the same as in a program; the way it ends is CTL-373
+frame of a section which performs itself	CALL and CANCEL of another program	method MF	Java	CTL-382: the frame of the call is the same as in a program; the way it ends is CTL-373
+frame with a count of TIMES	GOBACK	program MF	run	CTL-383
+frame with a count of TIMES	GOBACK	program MF	compiled	CTL-383
+frame with a count of TIMES	GOBACK	program MF	Java	CTL-383
+frame with a count of TIMES	GOBACK	program IBM	run	CTL-383
+frame with a count of TIMES	GOBACK	program IBM	compiled	CTL-383
+frame with a count of TIMES	GOBACK	program IBM	Java	CTL-383
+frame with a count of TIMES	GOBACK	method MF	run	CTL-383
+frame with a count of TIMES	GOBACK	method MF	compiled	CTL-383
+frame with a count of TIMES	GOBACK	method MF	Java	none: Java refuses PERFORM of such a procedure in a method, as today (selfcheck/T1350-logs/sweep.tsv)
+frame with a count of TIMES	EXIT PROGRAM	program MF	run	CTL-383
+frame with a count of TIMES	EXIT PROGRAM	program MF	compiled	CTL-383
+frame with a count of TIMES	EXIT PROGRAM	program MF	Java	CTL-383
+frame with a count of TIMES	EXIT PROGRAM	program IBM	run	CTL-383
+frame with a count of TIMES	EXIT PROGRAM	program IBM	compiled	CTL-383
+frame with a count of TIMES	EXIT PROGRAM	program IBM	Java	CTL-383
+frame with a count of TIMES	EXIT PROGRAM	method MF	run	none: refused in a method, statements.rs, as today
+frame with a count of TIMES	EXIT PROGRAM	method MF	compiled	none: refused in a method, statements.rs, as today
+frame with a count of TIMES	EXIT PROGRAM	method MF	Java	none: refused in a method, statements.rs, as today
+frame with a count of TIMES	EXIT METHOD	program MF	run	none: EXIT METHOD is in methods only
+frame with a count of TIMES	EXIT METHOD	program MF	compiled	none: EXIT METHOD is in methods only
+frame with a count of TIMES	EXIT METHOD	program MF	Java	none: EXIT METHOD is in methods only
+frame with a count of TIMES	EXIT METHOD	program IBM	run	none: EXIT METHOD is in methods only
+frame with a count of TIMES	EXIT METHOD	program IBM	compiled	none: EXIT METHOD is in methods only
+frame with a count of TIMES	EXIT METHOD	program IBM	Java	none: EXIT METHOD is in methods only
+frame with a count of TIMES	EXIT METHOD	method MF	run	CTL-383
+frame with a count of TIMES	EXIT METHOD	method MF	compiled	CTL-383
+frame with a count of TIMES	EXIT METHOD	method MF	Java	none: Java refuses PERFORM of such a procedure in a method, as today (selfcheck/T1350-logs/sweep.tsv)
+frame with a count of TIMES	the end of the program	program MF	run	CTL-383
+frame with a count of TIMES	the end of the program	program MF	compiled	CTL-383
+frame with a count of TIMES	the end of the program	program MF	Java	CTL-383
+frame with a count of TIMES	the end of the program	program IBM	run	CTL-383
+frame with a count of TIMES	the end of the program	program IBM	compiled	CTL-383
+frame with a count of TIMES	the end of the program	program IBM	Java	CTL-383
+frame with a count of TIMES	the end of the program	method MF	run	CTL-383
+frame with a count of TIMES	the end of the program	method MF	compiled	CTL-383
+frame with a count of TIMES	the end of the program	method MF	Java	none: Java refuses PERFORM of such a procedure in a method, as today (selfcheck/T1350-logs/sweep.tsv)
+frame with a count of TIMES	STOP RUN in the second call	program MF	run	CTL-383
+frame with a count of TIMES	STOP RUN in the second call	program MF	compiled	CTL-383
+frame with a count of TIMES	STOP RUN in the second call	program MF	Java	CTL-383
+frame with a count of TIMES	STOP RUN in the second call	program IBM	run	CTL-383
+frame with a count of TIMES	STOP RUN in the second call	program IBM	compiled	CTL-383
+frame with a count of TIMES	STOP RUN in the second call	program IBM	Java	CTL-383
+frame with a count of TIMES	STOP RUN in the second call	method MF	run	CTL-383
+frame with a count of TIMES	STOP RUN in the second call	method MF	compiled	CTL-383
+frame with a count of TIMES	STOP RUN in the second call	method MF	Java	none: Java refuses PERFORM of such a procedure in a method, as today (selfcheck/T1350-logs/sweep.tsv)
+frame with a count of TIMES	an error with USE in the third call	program MF	run	CTL-383, CTL-386
+frame with a count of TIMES	an error with USE in the third call	program MF	compiled	CTL-383, CTL-386
+frame with a count of TIMES	an error with USE in the third call	program MF	Java	CTL-383, CTL-386
+frame with a count of TIMES	an error with USE in the third call	program IBM	run	CTL-383, CTL-386
+frame with a count of TIMES	an error with USE in the third call	program IBM	compiled	CTL-383, CTL-386
+frame with a count of TIMES	an error with USE in the third call	program IBM	Java	CTL-383, CTL-386
+frame with a count of TIMES	an error with USE in the third call	method MF	run	CTL-383: the frame of the call is the same as in a program; the way it ends is CTL-386
+frame with a count of TIMES	an error with USE in the third call	method MF	compiled	CTL-383: the frame of the call is the same as in a program; the way it ends is CTL-386
+frame with a count of TIMES	an error with USE in the third call	method MF	Java	CTL-383: the frame of the call is the same as in a program; the way it ends is CTL-386
+frame with a count of TIMES	CALL and CANCEL of another program	program MF	run	CTL-383
+frame with a count of TIMES	CALL and CANCEL of another program	program MF	compiled	CTL-383
+frame with a count of TIMES	CALL and CANCEL of another program	program MF	Java	CTL-383
+frame with a count of TIMES	CALL and CANCEL of another program	program IBM	run	CTL-383
+frame with a count of TIMES	CALL and CANCEL of another program	program IBM	compiled	CTL-383
+frame with a count of TIMES	CALL and CANCEL of another program	program IBM	Java	CTL-383
+frame with a count of TIMES	CALL and CANCEL of another program	method MF	run	CTL-383: the frame of the call is the same as in a program; the way it ends is CTL-373
+frame with a count of TIMES	CALL and CANCEL of another program	method MF	compiled	CTL-383: the frame of the call is the same as in a program; the way it ends is CTL-373
+frame with a count of TIMES	CALL and CANCEL of another program	method MF	Java	CTL-383: the frame of the call is the same as in a program; the way it ends is CTL-373
+flag of EVALUATE	GOBACK	program MF	run	CTL-385
+flag of EVALUATE	GOBACK	program MF	compiled	CTL-385
+flag of EVALUATE	GOBACK	program MF	Java	CTL-385
+flag of EVALUATE	GOBACK	program IBM	run	CTL-385
+flag of EVALUATE	GOBACK	program IBM	compiled	CTL-385
+flag of EVALUATE	GOBACK	program IBM	Java	CTL-385
+flag of EVALUATE	GOBACK	method MF	run	CTL-385
+flag of EVALUATE	GOBACK	method MF	compiled	CTL-385
+flag of EVALUATE	GOBACK	method MF	Java	CTL-385
+flag of EVALUATE	EXIT PROGRAM	program MF	run	CTL-385
+flag of EVALUATE	EXIT PROGRAM	program MF	compiled	CTL-385
+flag of EVALUATE	EXIT PROGRAM	program MF	Java	CTL-385
+flag of EVALUATE	EXIT PROGRAM	program IBM	run	CTL-385
+flag of EVALUATE	EXIT PROGRAM	program IBM	compiled	CTL-385
+flag of EVALUATE	EXIT PROGRAM	program IBM	Java	CTL-385
+flag of EVALUATE	EXIT PROGRAM	method MF	run	none: refused in a method, statements.rs, as today
+flag of EVALUATE	EXIT PROGRAM	method MF	compiled	none: refused in a method, statements.rs, as today
+flag of EVALUATE	EXIT PROGRAM	method MF	Java	none: refused in a method, statements.rs, as today
+flag of EVALUATE	EXIT METHOD	program MF	run	none: EXIT METHOD is in methods only
+flag of EVALUATE	EXIT METHOD	program MF	compiled	none: EXIT METHOD is in methods only
+flag of EVALUATE	EXIT METHOD	program MF	Java	none: EXIT METHOD is in methods only
+flag of EVALUATE	EXIT METHOD	program IBM	run	none: EXIT METHOD is in methods only
+flag of EVALUATE	EXIT METHOD	program IBM	compiled	none: EXIT METHOD is in methods only
+flag of EVALUATE	EXIT METHOD	program IBM	Java	none: EXIT METHOD is in methods only
+flag of EVALUATE	EXIT METHOD	method MF	run	CTL-385
+flag of EVALUATE	EXIT METHOD	method MF	compiled	CTL-385
+flag of EVALUATE	EXIT METHOD	method MF	Java	CTL-385
+flag of EVALUATE	the end of the program	program MF	run	CTL-385
+flag of EVALUATE	the end of the program	program MF	compiled	CTL-385
+flag of EVALUATE	the end of the program	program MF	Java	CTL-385
+flag of EVALUATE	the end of the program	program IBM	run	CTL-385
+flag of EVALUATE	the end of the program	program IBM	compiled	CTL-385
+flag of EVALUATE	the end of the program	program IBM	Java	CTL-385
+flag of EVALUATE	the end of the program	method MF	run	CTL-385
+flag of EVALUATE	the end of the program	method MF	compiled	CTL-385
+flag of EVALUATE	the end of the program	method MF	Java	CTL-385
+flag of EVALUATE	STOP RUN in the second call	program MF	run	CTL-385
+flag of EVALUATE	STOP RUN in the second call	program MF	compiled	CTL-385
+flag of EVALUATE	STOP RUN in the second call	program MF	Java	CTL-385
+flag of EVALUATE	STOP RUN in the second call	program IBM	run	CTL-385
+flag of EVALUATE	STOP RUN in the second call	program IBM	compiled	CTL-385
+flag of EVALUATE	STOP RUN in the second call	program IBM	Java	CTL-385
+flag of EVALUATE	STOP RUN in the second call	method MF	run	CTL-385
+flag of EVALUATE	STOP RUN in the second call	method MF	compiled	CTL-385
+flag of EVALUATE	STOP RUN in the second call	method MF	Java	CTL-385
+flag of EVALUATE	an error with USE in the third call	program MF	run	CTL-385, CTL-386
+flag of EVALUATE	an error with USE in the third call	program MF	compiled	CTL-385, CTL-386
+flag of EVALUATE	an error with USE in the third call	program MF	Java	CTL-385, CTL-386
+flag of EVALUATE	an error with USE in the third call	program IBM	run	CTL-385, CTL-386
+flag of EVALUATE	an error with USE in the third call	program IBM	compiled	CTL-385, CTL-386
+flag of EVALUATE	an error with USE in the third call	program IBM	Java	CTL-385, CTL-386
+flag of EVALUATE	an error with USE in the third call	method MF	run	CTL-385: the frame of the call is the same as in a program; the way it ends is CTL-386
+flag of EVALUATE	an error with USE in the third call	method MF	compiled	CTL-385: the frame of the call is the same as in a program; the way it ends is CTL-386
+flag of EVALUATE	an error with USE in the third call	method MF	Java	CTL-385: the frame of the call is the same as in a program; the way it ends is CTL-386
+flag of EVALUATE	CALL and CANCEL of another program	program MF	run	CTL-385
+flag of EVALUATE	CALL and CANCEL of another program	program MF	compiled	CTL-385
+flag of EVALUATE	CALL and CANCEL of another program	program MF	Java	CTL-385
+flag of EVALUATE	CALL and CANCEL of another program	program IBM	run	CTL-385
+flag of EVALUATE	CALL and CANCEL of another program	program IBM	compiled	CTL-385
+flag of EVALUATE	CALL and CANCEL of another program	program IBM	Java	CTL-385
+flag of EVALUATE	CALL and CANCEL of another program	method MF	run	CTL-385: the frame of the call is the same as in a program; the way it ends is CTL-373
+flag of EVALUATE	CALL and CANCEL of another program	method MF	compiled	CTL-385: the frame of the call is the same as in a program; the way it ends is CTL-373
+flag of EVALUATE	CALL and CANCEL of another program	method MF	Java	CTL-385: the frame of the call is the same as in a program; the way it ends is CTL-373
+index of LINKAGE, first value: space, byte 1, byte 254, 0, OLDINDEX, INIT-BY-TYPE	used without SET	program MF	run, compiled, Java	CTL-387, CTL-388, CTL-389
+index of LINKAGE, first value 0	used without SET	program IBM	run, compiled, Java	CTL-389, CTL-393
+index of LOCAL-STORAGE, first value 1	used without SET	program GC	run, compiled, Java	CTL-396
+index without SET	NOBOUND, NOBOUNDOPT, table of tables	program MF	run, compiled, Java	CTL-390
+index with SET, outside	used	program MF	run, compiled, Java	CTL-391
+index without SET	SEARCH	program MF, IBM	run, compiled, Java	CTL-392
+index of LINKAGE	called again after it came back, not recursive	program MF, IBM	run, compiled, Java	CTL-394
+index of LINKAGE with REENTRANT	called again after it came back, not recursive	program MF	run, compiled, Java	CTL-400: not yet
+index, LOCAL-STORAGE SECTION without an item	GOBACK	program MF	run, compiled, Java	CTL-378
+index of WORKING-STORAGE with OOCTRL(+W)	GOBACK	method MF	run, compiled, Java	CTL-379
+GLOBAL index	contained program	program MF	run, compiled, Java	CTL-384
+index of LINKAGE of a contained program	GOBACK	program MF	run, compiled, Java	CTL-397
+index of each call	graph	program MF, IBM	graph	CTL-399
+index of each call	beside a function of the user	program MF	run, compiled, Java	CTL-401
+index of each call	check, lint	all	check, lint	none: no rule asks for the value of an index; searched for LocalStorage in cobaltite-semantics and cobaltite-graph
+memory of a call, WORKING-STORAGE of 4 MB	400 deep	program MF, IBM	run, compiled, Java	CTL-395
+what EXHIBIT showed last	GOBACK	program MF	run, compiled, Java	CTL-398: one for all calls
+index of an EXTERNAL table, EXTINDEX	GOBACK	program MF	run, compiled	none: unchanged, Area::External is taken before the lifetime (lower.rs:2105); Java refuses it
+any place	CANCEL of the program itself	program MF	run, compiled, Java	none: refused as today, F_wself in selfcheck/T1350-logs/sweep.tsv
+copies and result of a function of the user	recursion of the function	function MF	run, compiled, Java	none: refused as today, a function has one activation (T1352)
+any place with pointers	called again	program MF, IBM	run, compiled, Java	none: refused as today, F_secc in selfcheck/T1350-logs/sweep.tsv
+index of LINKAGE with THREAD	called again after it came back	program IBM	run, compiled, Java	none: a program with THREAD needs RECURSIVE (Enterprise COBOL 6.4 Language Reference, p. 103), CTL-376
+index without SET, SET N TO X	first CALL	program MF	run, compiled, Java	CTL-415: the byte of the look is 0 at the start of each call, the first one too
+index without SET, SET N TO X	first CALL	program IBM	run, compiled, Java	CTL-415: the byte of the look is 0 at the start of each call, the first one too
+index without SET, SET N TO X	later CALL	program MF	run, compiled, Java	CTL-415
+index without SET, SET N TO X	later CALL	program IBM	run, compiled, Java	CTL-415
+index without SET, IF, EVALUATE, behind a false AND	first CALL	program MF	run, compiled, Java	CTL-416: the byte of the look is 0 at the start of each call, the first one too
+index without SET, IF, EVALUATE, behind a false AND	first CALL	program IBM	run, compiled, Java	CTL-416: the byte of the look is 0 at the start of each call, the first one too
+index without SET, IF, EVALUATE, behind a false AND	later CALL	program MF	run, compiled, Java	CTL-416
+index without SET, IF, EVALUATE, behind a false AND	later CALL	program IBM	run, compiled, Java	CTL-416
+index without SET, PERFORM UNTIL, FROM of VARYING	first CALL	program MF	run, compiled, Java	CTL-417: the byte of the look is 0 at the start of each call, the first one too
+index without SET, PERFORM UNTIL, FROM of VARYING	first CALL	program IBM	run, compiled, Java	CTL-417: the byte of the look is 0 at the start of each call, the first one too
+index without SET, PERFORM UNTIL, FROM of VARYING	later CALL	program MF	run, compiled, Java	CTL-417
+index without SET, PERFORM UNTIL, FROM of VARYING	later CALL	program IBM	run, compiled, Java	CTL-417
+index without SET, SET UP BY, SET Y TO X	first CALL	program MF	run, compiled, Java	CTL-418: the byte of the look is 0 at the start of each call, the first one too
+index without SET, SET UP BY, SET Y TO X	first CALL	program IBM	run, compiled, Java	CTL-418: the byte of the look is 0 at the start of each call, the first one too
+index without SET, SET UP BY, SET Y TO X	later CALL	program MF	run, compiled, Java	CTL-418
+index without SET, SET UP BY, SET Y TO X	later CALL	program IBM	run, compiled, Java	CTL-418
+index without SET, subscript outside	first CALL	program MF	run, compiled, Java	CTL-387, CTL-388, CTL-389, CTL-390: the byte of the look is 0 at the start of each call, the first one too
+index without SET, subscript outside	first CALL	program IBM	run, compiled, Java	CTL-387, CTL-388, CTL-389, CTL-390: the byte of the look is 0 at the start of each call, the first one too
+index without SET, subscript outside	later CALL	program MF	run, compiled, Java	CTL-387, CTL-388, CTL-389, CTL-390
+index without SET, subscript outside	later CALL	program IBM	run, compiled, Java	CTL-387, CTL-388, CTL-389, CTL-390
+index without SET, subscript inside	first CALL	program MF	run, compiled, Java	CTL-389, CTL-419: the byte of the look is 0 at the start of each call, the first one too
+index without SET, subscript inside	first CALL	program IBM	run, compiled, Java	CTL-389, CTL-419: the byte of the look is 0 at the start of each call, the first one too
+index without SET, subscript inside	later CALL	program MF	run, compiled, Java	CTL-389, CTL-419
+index without SET, subscript inside	later CALL	program IBM	run, compiled, Java	CTL-389, CTL-419
+index without SET, SEARCH	first CALL	program MF	run, compiled, Java	CTL-392, CTL-419, CTL-421: the byte of the look is 0 at the start of each call, the first one too
+index without SET, SEARCH	first CALL	program IBM	run, compiled, Java	CTL-392, CTL-419, CTL-421: the byte of the look is 0 at the start of each call, the first one too
+index without SET, SEARCH	later CALL	program MF	run, compiled, Java	CTL-392, CTL-419, CTL-421
+index without SET, SEARCH	later CALL	program IBM	run, compiled, Java	CTL-392, CTL-419, CTL-421
+index which has a value on every way	all uses	program MF, IBM	run, compiled, Java	CTL-420
+index without SET	all uses	program GC	run, compiled, Java	CTL-422: it is 1
+index without SET, GLOBAL	contained program	program MF	run, compiled, Java	CTL-423
+index without SET	run --json	program MF	run, compiled	CTL-424
+index without SET	other dialects with LOCAL-STORAGE	HITACHI and others	all	none: run.recursion is none there, and no page was looked up: as today, nothing told

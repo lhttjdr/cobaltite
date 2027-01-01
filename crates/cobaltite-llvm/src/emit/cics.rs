@@ -269,9 +269,12 @@ impl Gen<'_> {
 
     /// The function which finds what `%which` of command `index` is, when the runtime uses it:
     /// as `cobaltite_native::cics::CicsLocate` tells; `with_numbers`: as
-    /// `cobaltite_native::markup::MarkupLocate` tells, with the numbers of occurrences.
+    /// `cobaltite_native::markup::MarkupLocate` tells, with the numbers of occurrences. For the screen (`scr`) what finds an item is looked at
+    /// here, where the runtime finds it: a field which ACCEPT filled can be the subscript of the next (as `find` of the interpreter). The others
+    /// have their look before the statement (`undefined::command_uses`), or in the runtime.
     pub(super) fn cics_locator(&mut self, prefix: &str, index: usize, entries: &[Entry], with_numbers: bool) {
         use cobaltite_native::cics::{ADDRESS, ARGUMENT};
+        let asks = prefix == "scr";
         self.body.clear();
         self.allocas.clear();
         self.next = 0;
@@ -282,6 +285,9 @@ impl Gen<'_> {
             self.start(&label);
             match e {
                 Entry::Place(p) => {
+                    if asks {
+                        self.asks_in_locator(&cobaltite_ir::undefined::finds(p));
+                    }
                     // Its subscripts are read here, not at the statement; the item itself where it is used.
                     if !with_numbers {
                         let uses = cobaltite_ir::unknown::place_uses(p);
@@ -292,7 +298,11 @@ impl Gen<'_> {
                     self.given_numbers = None;
                 }
                 Entry::Number(n) => {
-                    self.check_known(&cobaltite_ir::unknown::expression_uses(n));
+                    if asks {
+                        self.asks_in_locator(&cobaltite_ir::unknown::expression_uses(n));
+                    } else {
+                        self.check_known(&cobaltite_ir::unknown::expression_uses(n));
+                    }
                     let h = self.evaluate(n);
                     let wide = self.value();
                     self.line(format!("{wide} = zext i32 {h} to i64"));
@@ -322,6 +332,14 @@ impl Gen<'_> {
                 numbers = if with_numbers { "ptr %given, i64 %given.count, " } else { "" }
             ),
         );
+    }
+
+    /// These places are used: undefined bytes first, as the interpreter.
+    fn asks_in_locator(&mut self, places: &[&Place]) {
+        if self.program_tracks() {
+            self.check_used(places);
+        }
+        self.check_known(places);
     }
 
     /// Puts where place `p` is and its length at `%ptr` and `%len`.

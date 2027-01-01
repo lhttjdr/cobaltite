@@ -185,8 +185,9 @@ Searched for both: BKCICIADISS042 to BKCICIADISS046, HRLHLHPDF50N, uiadis, uikey
 | --- | --- | --- | --- |
 | A key which uses the place behind a text, if `refuse` is chosen | at that key | `USC053` | take the `refuse` away, or go to the start with Home first |
 | A key which uses the place after Undo, if `refuse` is chosen | at that key | `USC054` | the same |
+| `HOST-NUMMOVE`: `FROM` or `USING` of a number of `USAGE DISPLAY` whose characters are no number ([moves which another statement makes](move-arithmetic.md#moves-which-another-statement-makes)) | `move_to_screen` of `ir/src/screens.rs`: at `DISPLAY`, and at `ACCEPT` with `ACCEPTREFRESH`, before the screen shows anything of it | none | correct the digits, or send the group around the item |
 
-By default nothing which ran before stops.
+Of the keys nothing which ran before stops by default.
 
 ## What changes for programs which run
 

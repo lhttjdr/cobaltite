@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use cobaltite_ir::{library, undefined, unknown, Argument, End, Operand, Place, Returning};
 use cobaltite_rules::libraries::{answered, below_level_01, executed, leads, Does, Executed, Usage};
 use cobaltite_runtime::byte_files::{self, Caller, Located, Status};
-use cobaltite_runtime::library::{execute, At};
+use cobaltite_runtime::library::{execute, puts_back, At};
 use cobaltite_runtime::files::os_path_of;
 use cobaltite_runtime::memory::{self, Asked};
 use cobaltite_runtime::outside::os_name;
@@ -26,13 +26,13 @@ type StatusPlace<'p> = Option<(&'p Place, Range<usize>)>;
 
 impl Machine<'_> {
     /// Whether a CALL of this name, which no program and no entry point has, is one of a routine which is executed: of the library,
-    /// if no answer of `[[calls]]` is before it, of the unit tests, of SQLLIB for a program of Pro*COBOL, or one of DL/I where it is
-    /// executed (design/dli.md, "Which call it holds for"). Such a routine asks for the bytes which it reads ([`Machine::argument_bytes`]), so its arguments BY REFERENCE and BY CONTENT are not looked at before.
+    /// if no answer of `[[calls]]` is before it, of the unit tests, of SQLLIB for a program of Pro*COBOL, one of DL/I where it is
+    /// executed (design/dli.md, "Which call it holds for"), or one of the MQI which the run makes (design/mqi.md). Such a routine asks for the bytes which it reads ([`Machine::argument_bytes`]), so its arguments BY REFERENCE and BY CONTENT are not looked at before.
     pub(crate) fn is_routine(&self, name: &str) -> bool {
         let program = &self.programs[self.current.program];
         match executed(program.library, name) {
             Some(_) => !self.is_described(name),
-            None => answered(name).is_some() && (cobaltite_runtime::unit_test::routine(name).is_some() || program.oracle.is_some()) || self.asks_for_dli(name),
+            None => answered(name).is_some() && (cobaltite_runtime::unit_test::routine(name).is_some() || program.oracle.is_some()) || self.asks_for_dli(name) || self.asks_for_mq(name),
         }
     }
 
@@ -141,7 +141,14 @@ impl Machine<'_> {
         let encoding = program.source_encoding.as_deref();
         let changed = execute(e, &at, values.first().copied(), &read, &|| leads(encoding), self.policy()).map_err(Problem::Text)?;
         let start = at[changed.which].start + changed.start;
-        self.defines(&(start..start + changed.bytes.len()));
+        let range = start..start + changed.bytes.len();
+        match puts_back(e) {
+            true => {
+                self.unknown.knows(range.clone());
+                self.undefined.put_back(start, &self.memory[range], &changed.bytes);
+            }
+            false => self.defines(&range),
+        }
         self.memory[start..start + changed.bytes.len()].copy_from_slice(&changed.bytes);
         // The status, which is always 0 (HRCLRHCALL18).
         if let Some((to, range)) = status {

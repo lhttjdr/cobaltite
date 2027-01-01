@@ -51,7 +51,7 @@ old
 | 文本 | 结果 | 以前的不同结果 | 页面 |
 | --- | --- | --- | --- |
 | 单独编译的程序的 `END PROGRAM` 之后的 `REPLACE`，包括 `END PROGRAM` 与前一个句子写在同一行时（`GOBACK. END PROGRAM ORDERS.`） | 在那里结束。请在下一个程序中重新书写 | 最后一行为 `new` | HRLHLHCOMP03 |
-| 注释项中（如 `AUTHOR.` 之后）的 `REPLACE` 或 `COPY` | 是注释的一部分。使用 `OSVS` 时 `COPY` 会被处理 | 会被执行 | HRLHLHCOMP03、HRLHLHCOMP02 |
+| 注释项中（如 `AUTHOR.` 之后）的 `REPLACE` 或 `COPY` | 是注释的一部分。使用 `OSVS` 或 `DOSVS` 时 `COPY` 会被处理 | 会被执行 | HRLHLHCOMP03、HRLHLHCOMP02、HRLHLHDDVS01 |
 | `==(1:2)==`、`==W(1:==` | 冒号自成一个文本字，因此能够匹配 | 不匹配 | HRLHLHGLOS01、HRLHLHCLANU904 |
 | `==:TAG==`、`==TAG:==`、`==:==` 与 `:TAG:` | 能够匹配，因为 `:TAG:` 是三个文本字。`==:TAG:==` 和 `==TAG==` 与以前一样匹配 | `==:TAG==` 不匹配，`==:==` 只匹配第二个冒号 | HRLHLHCLANU904 |
 | `==>==` 遇到 `>=`，`==*==` 遇到 `**` | 不替换：`>=`、`<=`、`<>` 和 `**` 各是一个文本字 | `<=` | HRLHLHGLOS01 |

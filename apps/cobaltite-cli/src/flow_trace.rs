@@ -255,7 +255,7 @@ fn of_operation(p: &Program, o: &Operation) -> Vec<Used> {
         _ => p.files.iter().any(|f| matches!(&f.assigned, Operand::Item(name) if std::ptr::eq(name, x))),
     };
     reads.retain(|r| !unused(r));
-    let changes = undefined::stored_into(p, o).unwrap_or_default();
+    let changes = undefined::stored_into(p, o);
     let is_in = |all: &[&Place], one: &Place| all.iter().any(|a| std::ptr::eq(*a, one));
     // Those of `places` which are neither: for a file the areas and keys, which the statement gives to the file or gets.
     let all = unknown::places(o, Some(p)).unwrap_or_default();
@@ -408,7 +408,8 @@ fn graphs<'a>(models: &'a [(PathBuf, Model)], out: &mut impl Write) -> io::Resul
         let Some(first) = model.programs.first() else { continue };
         let root = source.parent().unwrap_or(Path::new(""));
         let unit = source.file_name().unwrap_or_default().to_string_lossy();
-        let of = cobaltite_graph::Source { unit: &unit, root, file: source, parse_sql: &|_| None, shared_names: &[], storage_unknown: None, is_broken: false };
+        // Nothing here looks at COPIES, so those which are not in the tree are left out.
+        let of = cobaltite_graph::Source { unit: &unit, root, file: source, parse_sql: &|_| None, shared_names: &[], storage_unknown: None, is_broken: false, inclusions: &cobaltite_core::trees::Inclusions::default() };
         let lines = cobaltite_graph::unit(&first.node.root(), model, &of).lines;
         // The graph has the items of each program in their order; the index-names behind them are none for the run.
         let mut items = lines.iter().filter(|l| l.contains("\"labels\":[\"DataItem\"]") && !l.contains("\"usage\":\"index-name\"")).map(|l| {

@@ -1,23 +1,35 @@
 //! The HTTP side (DESIGN.md, section 7). It translates requests and answers; what they mean is in `pm-core`.
 
+mod board;
+mod change;
+mod leads;
 mod load;
 mod machines;
+mod reports;
+mod search;
+mod switch;
 
 use actix_web::dev::{ServiceRequest, ServiceResponse};
 use actix_web::http::StatusCode;
 use actix_web::middleware::{Next, from_fn};
 use actix_web::web::{self, Bytes, Data, Path};
 use actix_web::{HttpRequest, HttpResponse, ResponseError};
-use pm_api::{Actor, Code, DependKind, Mode, Refusal, Request, TakenOut, TaskState};
+use pm_api::{Actor, Code, DependKind, IssueState, Mode, Refusal, Request, TakenOut};
 use pm_core::backup;
+use pm_core::leads::Leads;
 use pm_core::machines::{Folders, Limits, Machines};
-use pm_core::{Agents, Config, Export, ItemFilter, Pass, Places, Reader, Spool, Store, send};
+use pm_core::search::Search;
+use pm_core::{
+    Agents, Config, Export, Hidden, ItemFilter, Pass, Places, Reader, Spool, Store, send,
+};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::SystemTime;
 
 const NO_USER: &str = "No user: give your token (pm -t …). Without it you can only read. The token of an ended run is void; ask the PM.";
 /// Long texts are whole requests; the largest of the old ledger has less than 1 MB.
@@ -31,11 +43,25 @@ pub struct Service {
     spool: Arc<Spool>,
     revision: Arc<str>,
     machines: Arc<Mutex<Machines>>,
+    search: Arc<Search>,
+    leads: Arc<Leads>,
     pool_token: Arc<str>,
     /// `pool-tidy.sh`
     tidy: Arc<std::path::Path>,
     /// What the service has to say of itself in `wake`: files changed by hand, a backup which failed.
     own: Arc<Mutex<BTreeMap<&'static str, String>>>,
+    /// When the database was copied to another place.
+    copied: Arc<Mutex<Option<i64>>>,
+    goes_away: Arc<AtomicBool>,
+    /// `--write-ledger yes`
+    writes: Arc<AtomicBool>,
+    epics: Arc<Mutex<Arc<pm_core::board::Epics>>>,
+    usage: Arc<pm_core::reports::Usage>,
+    history: Arc<pm_core::charts::History>,
+    /// Another start can be another program, whose answers have another form.
+    started: SystemTime,
+    /// The folder `tools/pm` of `main` as it was taken up last.
+    loaded: Arc<Mutex<Option<String>>>,
     /// Held as long as this service lives: no other one works with the same database.
     _lock: Arc<std::fs::File>,
 }
@@ -59,6 +85,16 @@ pub struct Paths {
 impl Service {
     pub fn start(paths: Paths) -> pm_core::Result<Service> {
         let lock = Arc::new(backup::lock(&paths.database)?);
+        if let Some(renewed) = pm_core::renew(&paths.database, &|| {
+            load::types_are_there(&paths.repository, &paths.revision)
+        })? {
+            eprintln!(
+                "pm-server: a database with issues and tasks; {} users and {} sprints were carried over, the old one is {}",
+                renewed.users,
+                renewed.sprints,
+                renewed.aside.display()
+            );
+        }
         let programs = paths.database.with_file_name("checks");
         let places = Places {
             ledger: paths.repository.join(".claude/ledger"),
@@ -78,17 +114,38 @@ impl Service {
         };
         let limits = Limits::parse(include_str!("../../machines.toml"))?; // until `load` has those of main
         let machines = Machines::open(folders, limits, store.now(), Box::new(pm_core::is_script))?;
+        let index = paths.database.with_file_name("search.db");
+        let search = Search::open(
+            &index,
+            &paths.database,
+            config.places.clone(),
+            &paths.revision,
+        )?;
+        let search = Arc::new(search);
+        let logs = paths.pool.join("logs");
+        let leads = Leads::new(&config.places, &paths.revision, logs, search.clone());
         let pool_token: Arc<str> = pool_token(&paths.database.with_file_name("pool.token"))?.into();
+        let usage = pm_core::reports::Usage::new(paths.database.with_file_name("usage"));
         Ok(Service {
+            usage: Arc::new(usage),
+            history: Arc::new(pm_core::charts::History::new(config.places.ledger.clone())),
             store: Arc::new(Mutex::new(store)),
             path: Arc::new(paths.database),
             config: Arc::new(config),
             spool: Arc::new(Spool(paths.spool)),
             revision: paths.revision.into(),
             machines: Arc::new(Mutex::new(machines)),
+            search,
+            leads: Arc::new(leads),
             pool_token,
             tidy: paths.pool.join("pool-tidy.sh").into(),
             own: Arc::default(),
+            copied: Arc::default(),
+            goes_away: Arc::default(),
+            writes: Arc::default(),
+            epics: Arc::default(),
+            started: SystemTime::now(),
+            loaded: Arc::default(),
             _lock: lock,
         })
     }
@@ -97,15 +154,93 @@ impl Service {
         self.store.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    /// Holds the store, as a pass over the files does: for a test of what goes on meanwhile.
+    #[doc(hidden)]
+    pub fn hold(&self) -> impl Sized + '_ {
+        self.lock()
+    }
+
     /// Takes up roles, words and templates from `main`; what is as before changes nothing. Gives what it could not take.
     pub fn load(&self, who: &Actor) -> pm_core::Result<Vec<String>> {
         if let Some(limits) = load::limits(&self.config.places.repository, &self.revision)? {
             self.machines().set_limits(limits);
         }
-        load::from(&self.config.places.repository, &self.revision)?
-            .iter()
-            .map(|r| send(&self.store, who, None, r).map(|a| a.id))
-            .collect()
+        // A fault in one of them keeps no other back: it is told, and what was there before stays in force.
+        let (mut loaded, mut faults) = (Vec::new(), Vec::new());
+        for request in load::from(&self.config.places.repository, &self.revision)? {
+            match send(&self.store, who, None, &request) {
+                Ok(answer) => loaded.push(answer.id),
+                Err(refusal) => faults.push(refusal),
+            }
+        }
+        let words: Vec<_> = faults.iter().map(|r| r.message.as_str()).collect();
+        self.say("TYPES", (!words.is_empty()).then(|| words.join("; ")));
+        if let Some(request) = load::workflow(&self.config.places.repository, &self.revision)? {
+            let done = send(&self.store, who, None, &request);
+            let words = done.as_ref().err().map(|r| r.message.clone());
+            self.say(
+                "WORKFLOW",
+                words.map(|w| format!("{w} The one before stays in force")),
+            );
+            match done {
+                Ok(answer) => loaded.push(answer.id),
+                Err(refusal) => faults.push(refusal),
+            }
+        }
+        if let Some(text) = load::epics(&self.config.places.repository, &self.revision)? {
+            let epics = pm_core::board::Epics::parse(&text).and_then(|e| {
+                send(&self.store, who, None, &Request::LoadEpics { text }).map(|_| e)
+            });
+            self.say("EPICS", epics.as_ref().err().map(|r| r.message.clone()));
+            match epics {
+                Ok(epics) => {
+                    *self.epics.lock().unwrap_or_else(PoisonError::into_inner) = Arc::new(epics);
+                }
+                Err(refusal) => faults.push(refusal),
+            }
+        }
+        if let Some(request) = load::people(&self.config.places.repository, &self.revision)? {
+            let done = send(&self.store, who, None, &request);
+            self.say("PEOPLE", done.as_ref().err().map(|r| r.message.clone()));
+            match done {
+                Ok(answer) => loaded.push(answer.id),
+                Err(refusal) => faults.push(refusal),
+            }
+        }
+        faults.into_iter().next().map_or(Ok(loaded), Err)
+    }
+
+    /// Takes them up again when `main` has moved and any of them is another.
+    pub fn look_at_main(&self) -> pm_core::Result<()> {
+        let now = load::state(&self.config.places.repository, &self.revision)?;
+        let mut last = self.loaded.lock().unwrap_or_else(PoisonError::into_inner);
+        if last.as_ref() == Some(&now) {
+            return Ok(());
+        }
+        let first = last.is_none();
+        *last = Some(now); // one with a fault is told once, and tried again when it is another
+        drop(last);
+        if first {
+            return Ok(()); // the start has just taken them up
+        }
+        self.load(&server()).map(drop)
+    }
+
+    /// One request, for the programs which work with the database themselves.
+    pub fn request(&self, who: &Actor, request: &Request) -> pm_core::Result<pm_api::Answer> {
+        send(&self.store, who, None, request)
+    }
+
+    /// The user of a token.
+    pub fn identify(&self, token: &str) -> pm_core::Result<Actor> {
+        self.lock()
+            .identify(token)?
+            .ok_or_else(|| Refusal::new(Code::NoUser, NO_USER))
+    }
+
+    /// So that the first page does not wait for the files of all agents.
+    pub fn warm(&self) {
+        self.config.agents.warm();
     }
 
     /// Finds the agents of the runs which have none yet, by the token in their first message.
@@ -113,13 +248,19 @@ impl Service {
         let runs = self.lock().runs_without_agent()?;
         // Reading the transcripts takes its time: the store is free meanwhile.
         let found = self.config.agents.link(&runs);
+        let mut taken = Vec::new();
         for (run, agent) in &found {
             let request = Request::LinkRun {
                 run: run.clone(),
                 agent: agent.clone(),
             };
-            send(&self.store, &server(), None, &request)?;
+            match send(&self.store, &server(), None, &request) {
+                // Told until the run has ended; the reports of the agent stay with the first member.
+                Err(refusal) if refusal.error == Code::AgentTaken => taken.push(refusal.message),
+                other => drop(other?),
+            }
         }
+        self.say("AGENT", (!taken.is_empty()).then(|| taken.join("; ")));
         Ok(found.len())
     }
 
@@ -150,7 +291,7 @@ impl Service {
     /// Ends and begins sprints when it is time.
     pub fn look_at_the_clock(&self) -> pm_core::Result<()> {
         if self.lock().mirrors()? {
-            return Ok(()); // the files say which tasks a sprint has
+            return Ok(()); // the files say which issues a sprint has
         }
         send(&self.store, &server(), None, &Request::Clock {}).map(drop)
     }
@@ -166,6 +307,9 @@ impl Service {
     }
 
     fn own_lines(&self) -> Vec<(&'static str, String)> {
+        let half = self.is_half_switched().unwrap_or(false).then(|| ("SWITCH", "a switch was stopped on its way: the files rule, and nobody can write them. Stop the server, then pm-server switch-back".to_owned()));
+        let unwritten = self.rules_and_writes_nothing().then(|| ("SWITCH", "the service rules the ledger and writes none of its files: `--write-ledger yes` is missing in the unit of pm-server (tools/pm/SWITCH.md)".to_owned()));
+        let nowhere_else = self.no_copy_elsewhere();
         let lines = self.machine_lines().unwrap_or_else(|r| vec![r.message]);
         let of_machines = lines.into_iter().map(|l| ("MACHINE", l));
         self.own
@@ -174,7 +318,33 @@ impl Service {
             .iter()
             .map(|(kind, words)| (*kind, words.clone()))
             .chain(of_machines)
+            .chain(half)
+            .chain(unwritten)
+            .chain(nowhere_else)
+            .chain(self.search.line_for_wake().map(|l| ("SEARCH", l)))
             .collect()
+    }
+
+    /// Copies go to another place too (`copy_away`): then only one that failed is told.
+    pub fn copies_go_away(&self) {
+        self.goes_away.store(true, Ordering::Relaxed);
+    }
+
+    /// This server writes the files of the ledger, once the service rules it.
+    pub fn writes_the_ledger(&self) {
+        self.writes.store(true, Ordering::Relaxed);
+    }
+
+    /// After a switch, or a way back which was refused: what is done here would stand in no file.
+    fn rules_and_writes_nothing(&self) -> bool {
+        !self.writes.load(Ordering::Relaxed) && self.lock().rules().unwrap_or(false)
+    }
+
+    fn no_copy_elsewhere(&self) -> Option<(&'static str, String)> {
+        let zone = Reader::open(&self.path).and_then(|r| r.zone()).ok()?;
+        let told =
+            !self.goes_away.load(Ordering::Relaxed) && is_time_to_tell(self.lock().now(), zone);
+        told.then(|| ("COPY", "no copy of the database exists outside of this machine; beside it the last 7 days are kept".into()))
     }
 
     /// Says something in `wake` until it is not so any more.
@@ -194,13 +364,18 @@ impl Service {
             return Ok(Export::default());
         }
         let done = store.export()?;
-        let foreign = store.foreign()?;
+        let mut foreign = store.foreign()?;
+        let people = store.write_people();
+        if matches!(people, Ok(false)) {
+            foreign.push("tools/pm/people.toml".into());
+        }
         drop(store);
         let words = format!(
             "changed by hand, and not written over: {}",
             foreign.join(", ")
         );
         self.say("FOREIGN", (!foreign.is_empty()).then_some(words));
+        people?;
         Ok(done)
     }
 
@@ -214,33 +389,35 @@ impl Service {
         self.lock().export_to(folder)
     }
 
-    /// A copy of the database, looked at; with a command it goes to another place too, with the folders of the recorders.
-    pub fn back_up(&self, away: Option<&[String]>) -> pm_core::Result<Option<PathBuf>> {
-        let folder = self.path.with_file_name("backup");
-        let made = self.lock().backup(&folder);
-        let copied = match (&made, away) {
-            (Ok(_), Some(command)) => {
-                let newest = backup::list(&folder)?.pop();
-                let beside = [self.spool.0.clone(), self.path.with_file_name("usage")];
-                backup::copy_away(
-                    command,
-                    &newest
-                        .into_iter()
-                        .chain(beside.into_iter().filter(|p| p.exists()))
-                        .collect::<Vec<_>>(),
-                )
-            }
-            _ => Ok(()),
-        };
-        let failed = made
-            .as_ref()
-            .err()
-            .map(|r| r.message.clone())
-            .or(copied.err());
-        if away.is_some() || failed.is_some() || made.as_ref().is_ok_and(Option::is_some) {
-            self.say("BACKUP", failed);
-        }
+    /// A copy of the database beside it, looked at.
+    pub fn back_up(&self) -> pm_core::Result<Option<PathBuf>> {
+        let made = self.lock().backup(&self.path.with_file_name("backup"));
+        self.say("BACKUP", made.as_ref().err().map(|r| r.message.clone()));
         made
+    }
+
+    /// The newest copy goes to another place too, once a day; when it failed, again each time this is asked. Until one arrives
+    /// `wake` says so: a good copy beside the database takes nothing of it away.
+    pub fn copy_away(&self, command: &[String]) -> pm_core::Result<bool> {
+        let now = self.lock().now();
+        let mut last = self.copied.lock().unwrap_or_else(PoisonError::into_inner);
+        if last.is_some_and(|at| now - at < 23 * 3600) {
+            return Ok(false);
+        }
+        let Some(newest) = backup::list(&self.path.with_file_name("backup"))?.pop() else {
+            return Ok(false);
+        };
+        let done = backup::copy_away(command, &[newest]);
+        self.say(
+            "COPY",
+            done.as_ref()
+                .err()
+                .map(|why| format!("the database was not copied to the other place: {why}")),
+        );
+        if done.is_ok() {
+            *last = Some(now);
+        }
+        Ok(done.is_ok())
     }
 
     /// Points, `wake` and `next` as they are now, for a comparison with the scripts of the ledger.
@@ -292,10 +469,22 @@ impl Service {
         what: impl FnOnce(Reader) -> pm_core::Result<Value> + Send + 'static,
     ) -> Answered {
         let path = self.path.clone();
-        let found = web::block(move || what(Reader::open(&path)?))
-            .await
-            .map_err(stopped)?;
-        Ok(HttpResponse::Ok().json(found?))
+        let found = web::block(move || {
+            let reader = Reader::open(&path)?;
+            // An old text can have a private word or a key: it leaves this program with neither.
+            let hidden = Hidden::of(reader.connection())?;
+            let mut found = what(reader)?;
+            hidden.mask_all(&mut found);
+            Ok::<_, Refusal>(found)
+        });
+        Ok(HttpResponse::Ok().json(found.await.map_err(stopped)??))
+    }
+
+    /// An answer which does not come from the database, without what is hidden.
+    pub(crate) fn without_private(&self, mut answer: Value) -> Answered {
+        let hidden = Hidden::of(Reader::open(&self.path)?.connection())?;
+        hidden.mask_all(&mut answer);
+        Ok(HttpResponse::Ok().json(answer))
     }
 
     async fn change(&self, http: &HttpRequest, status: StatusCode, request: Request) -> Answered {
@@ -314,15 +503,30 @@ impl Service {
             Some(Ok(key)) if (1..=200).contains(&key.len()) => Some(key.to_owned()),
             Some(_) => return Err(bad("Idempotency-Key is 1 to 200 plain characters.").into()),
         };
-        let store = self.store.clone();
-        let done = web::block(move || send(&store, &who, key.as_deref(), &request))
-            .await
-            .map_err(stopped)?;
+        let service = self.clone();
+        let change = move || {
+            let mut answer =
+                send(&service.store, &who, key.as_deref(), &request).map_err(|mut refusal| {
+                    // After a conflict of versions it has the text as it is now.
+                    if let (Some(text), Ok(reader)) =
+                        (&mut refusal.current, Reader::open(&service.path))
+                        && let Ok(hidden) = Hidden::of(reader.connection())
+                    {
+                        hidden.mask_all(text);
+                    }
+                    refusal
+                })?;
+            service.tell_unknown(&request, &mut answer);
+            Ok::<_, Refusal>(answer)
+        };
+        let done = web::block(change).await.map_err(stopped)?;
         Ok(HttpResponse::build(status).json(done?))
     }
 }
 
 /// The service itself, for what no person does.
+pub use switch::compared;
+
 pub fn server() -> Actor {
     Actor {
         user: "server".into(),
@@ -363,6 +567,11 @@ impl ResponseError for Refused {
 
 fn bad(message: impl Into<String>) -> Refusal {
     Refusal::new(Code::BadRequest, message)
+}
+
+/// What is so every day is told for one hour of it, the first of a sprint, and not at each look.
+fn is_time_to_tell(now: i64, zone: i64) -> bool {
+    (now + zone).rem_euclid(24 * 3600) / 3600 == 9
 }
 
 /// A new token for the reporter and the scripts of the pool, in a file which only this account reads.
@@ -535,18 +744,19 @@ bodies! {
     Words { text: String }
     Why { why: String }
     What { what: String }
-    Role { role: String }
+    Added { id: String, name: String, role: String, #[serde(default)] good_at: Vec<String>, why: String }
+    Changed { name: Option<String>, role: Option<String>, good_at: Option<Vec<String>>, version: Option<i64>, why: String }
+    Left { version: Option<i64>, why: String }
     Points { points: String, fault: Option<String> }
     Withdrawn { user: Option<String>, why: Option<String> }
-    State { to: TaskState, why: Option<String>, until: Option<String> }
+    State { to: IssueState, why: Option<String>, until: Option<String> }
     First { words: Option<String>, told: Option<String> }
     Joined { commit: String }
     OfDelivery { delivery: Option<String> }
-    Goal { goal: Option<String>, reached: Option<bool>, why: Option<String>, told: Option<String> }
-    Chosen { task: String, why: Option<String> }
+    Goal { goal: Option<String>, reached: Option<bool>, why: Option<String>, told: Option<String>, version: Option<i64> }
     Cancelled { why: String, told: Option<String> }
-    Task { task: String }
-    Out { task: String, #[serde(default)] red: String, #[serde(default)] cause: String, #[serde(default)] repeat: String }
+    Issue { issue: String }
+    Out { issue: String, #[serde(default)] red: String, #[serde(default)] cause: String, #[serde(default)] repeat: String }
     Pushed { commit: String, #[serde(default)] confirm: Vec<String> }
     Checked { #[serde(default)] confirm: Vec<String> }
     Depend { on: String, kind: DependKind }
@@ -589,11 +799,82 @@ async fn load_templates(service: Data<Service>, http: HttpRequest) -> Answered {
     Ok(HttpResponse::Ok().json(json!({ "loaded": loaded })))
 }
 
-async fn new_user(service: Data<Service>, http: HttpRequest, bytes: Bytes) -> Answered {
-    let Role { role } = body(&bytes)?;
+async fn add_person(service: Data<Service>, http: HttpRequest, bytes: Bytes) -> Answered {
+    let Added {
+        id,
+        name,
+        role,
+        good_at,
+        why,
+    } = body(&bytes)?;
+    let person = pm_api::NewPerson {
+        id,
+        name,
+        role,
+        good_at,
+    };
     service
-        .change(&http, StatusCode::CREATED, Request::NewUser { role })
+        .change(
+            &http,
+            StatusCode::CREATED,
+            Request::AddPerson { person, why },
+        )
         .await
+}
+
+async fn set_person(
+    service: Data<Service>,
+    http: HttpRequest,
+    person: Path<String>,
+    bytes: Bytes,
+) -> Answered {
+    let Changed {
+        name,
+        role,
+        good_at,
+        version,
+        why,
+    } = body(&bytes)?;
+    let request = Request::SetPerson {
+        person: person.into_inner(),
+        set: pm_api::SetPerson {
+            name,
+            role,
+            good_at,
+            version,
+        },
+        why,
+    };
+    service.change(&http, StatusCode::OK, request).await
+}
+
+async fn person_verb(
+    service: Data<Service>,
+    http: HttpRequest,
+    at: Path<(String, String)>,
+    bytes: Bytes,
+) -> Answered {
+    let (person, verb) = at.into_inner();
+    let request = match verb.as_str() {
+        "retire" => {
+            let Left { version, why } = body(&bytes)?;
+            Request::RetirePerson {
+                person,
+                version,
+                why,
+            }
+        }
+        "activate" => {
+            let Left { version, why } = body(&bytes)?;
+            Request::ActivatePerson {
+                person,
+                version,
+                why,
+            }
+        }
+        _ => return no_such_address(http).await,
+    };
+    service.change(&http, StatusCode::OK, request).await
 }
 
 async fn user_verb(
@@ -604,14 +885,6 @@ async fn user_verb(
 ) -> Answered {
     let (user, verb) = at.into_inner();
     let request = match verb.as_str() {
-        "retire" => Request::RetireUser {
-            user,
-            why: body::<Why>(&bytes)?.why,
-        },
-        "activate" => {
-            body::<Nothing>(&bytes)?;
-            Request::ActivateUser { user }
-        }
         "resume" if !body::<Resume>(&bytes)?.new => {
             // Only asks which agent can go on.
             return service.read(move |r| r.open_run(&user)).await;
@@ -635,13 +908,13 @@ async fn link_run(
     service.change(&http, StatusCode::OK, request).await
 }
 
-async fn new_task(service: Data<Service>, http: HttpRequest, bytes: Bytes) -> Answered {
+async fn new_issue(service: Data<Service>, http: HttpRequest, bytes: Bytes) -> Answered {
     service
         .change(
             &http,
             StatusCode::CREATED,
-            Request::NewTask {
-                task: body(&bytes)?,
+            Request::NewIssue {
+                issue: body(&bytes)?,
             },
         )
         .await
@@ -751,7 +1024,7 @@ async fn to_item(
         "join" => (
             StatusCode::OK,
             Request::Join {
-                task: item,
+                issue: item,
                 commit: body::<Joined>(&bytes)?.commit,
             },
         ),
@@ -809,57 +1082,57 @@ async fn dispatch(service: Data<Service>, http: HttpRequest, bytes: Bytes) -> An
         .await
 }
 
-async fn step_verb(
+async fn task_verb(
     service: Data<Service>,
     http: HttpRequest,
     at: Path<(String, String)>,
     bytes: Bytes,
 ) -> Answered {
-    let (step, verb) = at.into_inner();
+    let (task, verb) = at.into_inner();
     let request = match verb.as_str() {
         "start" | "stop" => {
             body::<Nothing>(&bytes)?;
             if verb == "start" {
-                Request::Start { step }
+                Request::Start { task }
             } else {
-                Request::Stop { step }
+                Request::Stop { task }
             }
         }
         "submit" => Request::Submit {
-            step,
+            task,
             submit: body(&bytes)?,
         },
         "pass" => Request::Pass {
-            step,
+            task,
             what: body::<What>(&bytes)?.what,
         },
         "return" => {
             let Points { points, fault } = body(&bytes)?;
             Request::Return {
-                step,
+                task,
                 points,
                 fault,
             }
         }
         "block" => Request::Block {
-            step,
+            task,
             why: body::<Why>(&bytes)?.why,
         },
         "skip" => Request::Skip {
-            step,
+            task,
             why: body::<Why>(&bytes)?.why,
         },
         "reopen" => Request::Reopen {
-            step,
+            task,
             why: body::<Why>(&bytes)?.why,
         },
         "cause" => Request::Cause {
-            step,
+            task,
             text: body::<Words>(&bytes)?.text,
         },
         "withdraw" => {
             let Withdrawn { user, why } = body(&bytes)?;
-            Request::Withdraw { step, user, why }
+            Request::Withdraw { task, user, why }
         }
         _ => return no_such_address(http).await,
     };
@@ -870,11 +1143,11 @@ async fn step_verb(
 async fn try_submit(
     service: Data<Service>,
     http: HttpRequest,
-    step: Path<String>,
+    task: Path<String>,
     bytes: Bytes,
 ) -> Answered {
     let request = Request::Submit {
-        step: step.into_inner(),
+        task: task.into_inner(),
         submit: body(&bytes)?,
     };
     let (who, of) = (service.who(&http)?, service.clone());
@@ -891,7 +1164,7 @@ async fn try_submit(
 }
 
 /// What everybody may see of the runs: their last calls.
-fn outside(service: &Service) -> (std::collections::HashMap<String, i64>, i64) {
+pub(crate) fn outside(service: &Service) -> (std::collections::HashMap<String, i64>, i64) {
     let store = service.lock();
     (store.seen(), store.now())
 }
@@ -917,8 +1190,8 @@ async fn brief(service: Data<Service>, http: HttpRequest) -> Answered {
         .read(move |r| {
             let mut brief = r.brief(&who.user, who.run.as_deref(), all)?;
             brief["tree"] = worktree(&repository, brief["item"]["worktree"].as_str().unwrap_or_default());
-            let task = brief["task"].as_str().unwrap_or_default().to_owned();
-            let runs = spool.last_runs(now).remove(&task).unwrap_or_default();
+            let issue = brief["issue"].as_str().unwrap_or_default().to_owned();
+            let runs = spool.last_runs(now).remove(&issue).unwrap_or_default();
             let words = |run: &pm_core::LastRun| if run.ended { "ended" } else if run.goes_on() { "goes on" } else { "was killed" };
             brief["tests"] = runs.iter().map(|t| json!({ "asked": t.asked, "machine": t.machine, "command": t.command, "state": words(t), "exit_code": t.exit_code })).collect();
             Ok(brief)
@@ -993,12 +1266,19 @@ async fn set_sprint(
             reached: None,
             why: None,
             told,
-        } => Request::SetGoal { sprint, goal, told },
+            version,
+        } => Request::SetGoal {
+            sprint,
+            goal,
+            told,
+            version,
+        },
         Goal {
             goal: None,
             reached: Some(reached),
             why,
             told: None,
+            version: None,
         } => Request::SetReached {
             sprint,
             reached,
@@ -1017,14 +1297,6 @@ async fn sprint_verb(
 ) -> Answered {
     let (sprint, verb) = at.into_inner();
     let request = match verb.as_str() {
-        "choose" | "remove" => {
-            let Chosen { task, why } = body(&bytes)?;
-            if verb == "choose" {
-                Request::ChooseTask { sprint, task, why }
-            } else {
-                Request::UnchooseTask { sprint, task, why }
-            }
-        }
         "cancel" => {
             let Cancelled { why, told } = body(&bytes)?;
             Request::CancelSprint { sprint, why, told }
@@ -1060,18 +1332,18 @@ async fn delivery_verb(
     let request = match verb.as_str() {
         "add" => Request::AddToDelivery {
             delivery,
-            task: body::<Task>(&bytes)?.task,
+            issue: body::<Issue>(&bytes)?.issue,
         },
         "remove" => {
             let Out {
-                task,
+                issue,
                 red,
                 cause,
                 repeat,
             } = body(&bytes)?;
             Request::TakeOutOfDelivery {
                 delivery,
-                task,
+                issue,
                 taken: TakenOut { red, cause, repeat },
             }
         }
@@ -1152,11 +1424,12 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
     move |config| {
         let api = web::scope("/api")
             .wrap(from_fn(only_this_machine))
+            .configure(change::routes)
             .route("/health", web::get().to(health))
             .route("/hello", web::post().to(hello))
             .route("/mode", web::post().to(set_mode))
             .route("/items", web::get().to(items))
-            .route("/items", web::post().to(new_task))
+            .route("/items", web::post().to(new_issue))
             .route("/items/{id}", web::get().to(item))
             .route("/items/{id}", web::patch().to(set_fields))
             .route("/items/{id}/sections/{name}", web::put().to(write_section))
@@ -1167,10 +1440,14 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
             .route("/items/{id}/{part}", web::post().to(to_item))
             .route("/items/{id}/{part}", web::delete().to(from_item))
             .route("/dispatch", web::post().to(dispatch))
-            .route("/steps/{id}/submit/try", web::post().to(try_submit))
-            .route("/steps/{id}/{verb}", web::post().to(step_verb))
+            .route("/tasks/{id}/submit/try", web::post().to(try_submit))
+            .route("/tasks/{id}/{verb}", web::post().to(task_verb))
             .route("/me", web::get().to(me))
             .configure(machines::routes)
+            .configure(board::routes)
+            .configure(search::routes)
+            .configure(leads::routes)
+            .configure(reports::routes)
             .route("/brief", web::get().to(brief))
             .route("/wake", web::get().to(wake))
             .route("/next", web::get().to(next))
@@ -1182,7 +1459,9 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
             .route("/deliveries/{id}/{verb}", web::post().to(delivery_verb))
             .route("/changes", web::get().to(changes))
             .route("/users", web::get().to(users))
-            .route("/users", web::post().to(new_user))
+            .route("/people", web::post().to(add_person))
+            .route("/people/{id}", web::patch().to(set_person))
+            .route("/people/{id}/{verb}", web::post().to(person_verb))
             .route("/users/{id}/{verb}", web::post().to(user_verb))
             .route("/runs/{id}/link", web::post().to(link_run))
             .route("/templates/load", web::post().to(load_templates))
@@ -1191,5 +1470,23 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
             .app_data(Data::new(service))
             .app_data(web::PayloadConfig::new(LARGEST))
             .service(api);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_time_to_tell;
+
+    #[test]
+    fn once_a_day_from_nine_to_ten() {
+        let tokyo = 9 * 3600;
+        let midnight = 1_798_729_200; // 2027-01-01 00:00 there
+        let told: Vec<_> = (0..48 * 60)
+            .filter(|m| is_time_to_tell(midnight + m * 60, tokyo))
+            .collect();
+        assert_eq!(
+            (told.len(), told[0], told[59], told[60]),
+            (120, 540, 599, 24 * 60 + 540)
+        );
     }
 }

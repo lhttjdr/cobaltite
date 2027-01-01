@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 29)
+# Graph export: control flow and data flow as JSON lines (format 30)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 29. A base layer of an older format is refused, with exit status 3: write a new one with `analyze -o`. Size and speed:
+Status: format 30. A base layer of an older format is refused, with exit status 3: write a new one with `analyze -o`. Size and speed:
 [Compression and speed](speed.md#compression-and-speed). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
@@ -312,7 +312,7 @@ Only here are the properties flat.
 | `File` | an external file, shared by programs | `name` |
 | `Table` | an SQL table or view | `name`, `schema` |
 | `Column` | a column of a table | `name` |
-| `Copybook` | a copybook which a COPY statement names | `path` (relative to the project; `<builtin>/...` for one which comes with cobaltite), `found`, `builtin`; for one which was not found, `name` and `library` as written. The reason a COPY did not happen is in `warnings` of the unit in the manifest ([Units](units.md#units-keys-and-the-manifest)) |
+| `Copybook` | a book which a `COPY`, `EXEC SQL INCLUDE`, `-INC` or `++INCLUDE` names, done or not | `path` (relative to the project; `<builtin>/...` for one which comes with cobaltite), `found`, `builtin`; for one which was not found, `name` in capitals and `library`. A missing name is one vertex, `copybook:?<NAME>`, by whichever statement it is named. The reason why a statement was not done is in `warnings` of the unit in the manifest ([Units](units.md#units-keys-and-the-manifest)) |
 | `Routine` | a routine of the run-time system which a CALL names: of the Micro Focus Unit Testing Framework, of DL/I, of Pro*COBOL; a call of IBM MQ; a routine of the compiler's library | `name`, `kind` (`unit-test`, `dli`, `oracle`, `mq`; `mf-library`, `gc-library`, `ibm-library`, `rm-library`, `acu-library`), `page` for `mq` (the page of the IBM MQ reference) and for a library, there with `book` and `executed` (`true` for those which Cobaltite executes, as `CBL_TOUPPER`, and for `X"AF"`, of which some functions are) |
 | `Container` | a CICS container | `channel`, `name` |
 | `Transaction` | a CICS transaction | `name` |
@@ -354,7 +354,7 @@ The `text` of an `EXEC SQL CONNECT` has `***` for the password, in every form of
 | `REACHES` | Definitions | Statement (a read) | | the program |
 | `READS`, `WRITES` | Statement | FileDescription, Table, Column, Container | `host` (the ids of the host variables), `into`, `from` | the program |
 | `ASSIGNED_TO` | FileDescription | File | | the program |
-| `COPIES` | Program | Copybook | the position of the COPY statement (`file`, `line`, `column`, `copy` for one in a copybook) | the program |
+| `COPIES` | Program | Copybook | one for each statement: `form` (`COPY`, `INCLUDE`, `-INC` or `++INCLUDE`), and its position (`file`, `line`, `column`, `end_line`, `end_column`, `copy` for one in a copybook). `outside: true` where the statement stands in no program: the edge is then from the next program of the source, behind the last one from that | the program |
 | `CALLS` | Statement | Program, Routine | `static` (true for a literal target), `via` (`call`, `link`, `xctl`, `start`) | links |
 | `PASSES` | DataItem | DataItem | `order`, `passing` (`reference`, `content`, `value`, `commarea`, `returning`), `statement` (the id of the CALL) | links |
 | `STARTS` | Statement | Transaction | | the program |
@@ -994,6 +994,7 @@ Where the storage rules of the dialect at its version are not known, the graph t
 - `DataItem`: no `offset`, `length`, `offset_varies` or `assumed`; `unknown: ["storage-rules"]` instead. Name, level, picture, usage, OCCURS, REDEFINES and the edges stay.
 - Method ids: a group parameter is `G?`, not `G<bytes>`: `show(G?)` at MF:VC-3.0 where MF:VC-11.0 has `show(G5)`.
 - Overloads that differ only in the size of a group then have the same signature, and the second in the source is `show(G?)~2` ([Names of programs](#names-of-programs)). Their ids then depend on the order of the methods: moving one swaps them. An indexer that keys on these ids should not take such an id as the same method after a reorder.
+- Once the rules are known, by `rules` or by a Cobaltite which knows them for the version (Micro Focus 2.1 to 2.3 Update 2 and 8.0 to 12.0), `show(G?)` is `show(G5)`, and the ids of all in that method change with it. With a base of the same format `analyze --base` has the unit in `changed` and deletes it whole; a base of an older format is refused, and the whole graph is made anew ([units.md](units.md)). Either way nothing old stays in the graph. What you keep outside by such an id has to be made anew.
 
 ## Data of other classes
 
@@ -1096,7 +1097,30 @@ What the analysis cannot know is said so, never guessed.
 
 **A base layer of an older format is refused, so write a new one with `analyze -o` and load it anew.** The same sources give another graph where they have what this table names (tested by the cases of `apps/cobaltite-cli/tests/graph/cases` and `apps/cobaltite-cli/tests/graph_warnings.rs`).
 
-The rows on `form` and the answers which changed are new with format 29.
+### Format 30: which program copies which book
+
+**The graph has every statement which copies a book, not only `COPY` in a program.** Write a new base layer with `analyze -o`; upper layers then work as before, and `delete.jsonl` names no `COPIES`, as an edge goes with the unit of its program.
+
+| In the source | Older graph | Graph of format 30 |
+| --- | --- | --- |
+| `EXEC SQL INCLUDE`, `-INC` (LIBRARIAN), `++INCLUDE` (PANVALET), also of `SQLCA`, `ORACA` and `SQLDA` | nothing told | a `Copybook` vertex, and a `COPIES` edge with `form` |
+| `COPY` in a program | `COPIES` without `form` | `COPIES` with `form` `COPY` |
+| each of them before the first program, between two programs or behind the last, its book found or missing | nothing told, or an edge from the program which the parser took the statement into | `COPIES` with `outside: true` |
+| one whose book is missing, in EXEC SQL, in EXEC CICS or in text which is not understood, as `88 X COPY M.` | the warning in the manifest alone | `COPIES` to a `Copybook` with `found: false` |
+| one behind the place where the source could not be read, or in a source without a program | nothing told | an entry in [`unplaced_copies`](units.md#copies-without-an-edge) of the unit |
+| a book which copies another one, copied twice in a program | two edges with one id, which the unique index of ArcadeDB refuses | an id for each |
+| a second statement of a program for one book is told now | `COPIES` in the id | `COPIES[file:line:column]` |
+
+- The `COPY` statements alone are the edges with `form = 'COPY'`. Pro\*COBOL reads the text of an INCLUDE and not that of a COPY (Programmer's Guide 26, 2.2.8, GUID-0499C071), so a host variable counts in one and not in the other.
+- `outside: true` is no text of the program at the start of the edge. A missing book outside every program can give a `Program` of its own, `PROGRAM`, without a heading, which has no such edge if the source has another program; the next program can stand in it, with the id `program:PROGRAM/PB`. It goes when the book is found.
+- Read `file`, `line` and `copy` from the properties, not from the id. Where two statements of a program for one book have the same `file:line:column`, as those of a book copied twice, the id has the statements which copied them in before it: `COPIES[src/P.cbl:5:12>copy/NEST.cpy:1:12]`.
+- Before you conclude that no program copies a book, look at `unplaced_copies` too: with the edges it has every such statement of the sources.
+- Level 1 of LIBRARIAN and PANVALET ignores its statements (HRCDRHCDIR8W, HRCDRHCDIR93): they are not in the graph. `COPY RESOURCE` of ACUCOBOL-GT and the BASIS statement copy no text and are not there either.
+- With `expand = false` no book is looked for: each statement has `found: false`, also one which level 1 ignores. A `COPY` in a comment-entry is text for most dialects and has no edge ([which](../../using/copybooks.md#a-copy-in-a-comment-entry)).
+
+### Format 29 and before
+
+The rows on `form` of `unknown` and the answers which changed are new with format 29.
 
 Format 29 adds `form` to the words of `unknown`. An indexer writes a new base layer with `analyze -o`, loads it anew, and takes a name in a statement with `form` as one of which it is not known what is done with it (`any`).
 
@@ -1160,7 +1184,7 @@ NonStop COBOL and the standard of 1985 have no GOBACK: for them the lines on it 
 
 The older graph read the values of the rules standing in, not those of the source. With `dialect = "ibm"` and `rules = ["MF"]` the source is Micro Focus (the rules give the syntax when `syntax` is not set); with `syntax = "IBM"` and `rules = ["MF"]` the source is IBM and the rules of Micro Focus stand in, so the older graph took the MF line and the graph of format 28 gives one `PASSES` from the program to the CALL, `parameter` for a CALL with the phrase and a header without it, Q to R for `CALL "SUB" GIVING R`, CAL002 status 0 for `GIVING Q` alone, no `next-call`, and no read of RETURN-CODE at GOBACK. With the rules of IBM standing in for ACUCOBOL-GT or NonStop COBOL the older graph took the IBM line and the graph of format 28 gives none with `parameter` for both sides, CAL002 status 0, check says nothing, status 0, and `parameter` for `CALL "SUB" GIVING R`, no `next-call`, and a read of RETURN-CODE at GOBACK with every header. ISO:2002, ISO:2014 and ISO:2023 are read with the rules of IBM (one `PASSES`, CAL002 status 0, no read at GOBACK for `GIVING Q` alone, no next-call); in the older graph `GIVING Q` alone at GOBACK was read for GnuCOBOL and was not read for the standard of 1985; now both read it. A Micro Focus source with the rules of another dialect and `syntax = "MF"` took the rules' line in the older graph; the graph of format 28 has Storage but no `returning`, so result items give `parameter`, `GIVING Q` alone gives CAL002 status 0, `CALL "SUB" GIVING R` gives `parameter` with check status 0, a header with RETURNING has no next-call, and GOBACK with `GIVING Q` alone reads no RETURN-CODE.
 
-The number of the format does not rise when a result is corrected ([Units](units.md#units-keys-and-the-manifest)). So two graphs of format 29 can differ too, by the version of Cobaltite which wrote them; the key of each unit has that version, so an upper layer has the changed units.
+The number of the format does not rise when a result is corrected ([Units](units.md#units-keys-and-the-manifest)). So two graphs of format 30 can differ too, by the version of Cobaltite which wrote them; the key of each unit has that version, so an upper layer has the changed units.
 
 | In the source | Older version of Cobaltite | Now |
 | --- | --- | --- |

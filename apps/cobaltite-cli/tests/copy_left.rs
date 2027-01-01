@@ -149,7 +149,7 @@ fn cases() -> Vec<Case> {
     for preprocess in [false, true] {
         let way = if preprocess { "missing" } else { "not read" };
         let one = |name: &str, source: String, why: &str, told: Told, status: i32| Case { preprocess, status, ..case("CPL-014", &format!("{name}, {way}"), source, refused(&[why]), told) };
-        all.push(one("SELECT", file("SELECT F ASSIGN \"f.dat\" COPY NOTHERE.", "<FD F.\n<01 R PIC X."), "not understood: ", if preprocess { MISSING } else { Told::Nothing }, 1));
+        all.push(one("SELECT", file("SELECT F ASSIGN \"f.dat\" COPY NOTHERE.", "<FD F.\n<01 R PIC X."), "not understood: ", if preprocess { MISSING } else { Told::NotRead }, 1));
         all.push(one("88 without VALUE", working("<01 X PIC X.\n88 T1 COPY NOTHERE."), "not understood: ", if preprocess { MISSING } else { Told::NotRead }, 0));
         all.push(one("88", working("<01 X PIC X.\n88 T1 VALUE \"A\" COPY NOTHERE."), "Incomplete parse", Told::NoParse, 1));
     }
@@ -192,8 +192,7 @@ fn cases() -> Vec<Case> {
         ("statement", procedure(&format!("{SQL}\n{RAN}")), "INCLUDE NOTHERE"),
     ] {
         for preprocess in [false, true] {
-            let is_known = matches!(name, "entry" | "statement");
-            let told = if preprocess { Told::Why("Missing SQL include file NOTHERE") } else if is_known { Told::NotRead } else { Told::Nothing };
+            let told = if preprocess { Told::Why("Missing SQL include file NOTHERE") } else { Told::NotRead };
             all.push(Case { preprocess, sql: true, status: i32::from(name == "FD"), ..case("CPL-021", &format!("{name}, {}", if preprocess { "missing" } else { "not read" }), source.clone(), refused(&[why]), told) });
         }
     }
@@ -348,7 +347,7 @@ fn programs_with_a_copy_left() {
                 Told::Nothing => of_preprocessing.is_empty(),
                 Told::NotRead => matches!(of_preprocessing[..], [one] if one.contains(NOT_KNOWN)),
                 Told::Why(why) => matches!(of_preprocessing[..], [one] if one.contains(why)) && !told.contains(NOT_KNOWN),
-                Told::NoParse => told.contains("Incomplete parse") && !told.contains(NOT_KNOWN),
+                Told::NoParse => told.contains("Incomplete parse") && told.contains(NOT_KNOWN) != case.preprocess,
             };
             // Where nothing is told of a statement as not read, what refuses it is told of its place.
             let is_told = case.told != Told::Nothing || matches!(case.does, Does::Shows(_)) || ["NOTHERE", "was not understood"].iter().any(|t| told.contains(t));

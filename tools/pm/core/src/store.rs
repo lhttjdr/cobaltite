@@ -6,8 +6,8 @@ use crate::requests::{self, Done};
 use crate::rows::{Fields, Outside, Tx, fields, query};
 use crate::work::hash;
 use crate::{Agents, Reader, Result, bad, internal, schema, words};
-use crate::{Export, Pass, Snapshot};
-use pm_api::{Actor, Answer, Code, Refusal, Request};
+use crate::{Export, Given, Pass, Snapshot};
+use pm_api::{Actor, Answer, Code, Mode, Refusal, Request};
 use rusqlite::Connection;
 use serde_json::{Map, Value, json};
 use std::path::{Path, PathBuf};
@@ -71,6 +71,7 @@ impl Store {
     pub fn with(mut self, config: Config) -> Store {
         self.places = config.places;
         self.outside.agents = config.agents;
+        self.outside.repository.clone_from(&self.places.repository);
         self
     }
 
@@ -122,6 +123,7 @@ impl Store {
 
     /// The checks which a request needs, to be run before it without holding this store: [`Checks::run`].
     pub fn checks(&mut self, who: &Actor, request: &Request) -> Result<Option<Checks>> {
+        let who = &the_member(&self.connection, who)?;
         let now = (self.clock)();
         let tx = Tx::begin(&mut self.connection, &self.outside, now)?;
         let user = known(&tx, who, request)?;
@@ -145,6 +147,7 @@ impl Store {
         request: &Request,
         proof: Option<&Proof>,
     ) -> Result<Answer> {
+        let who = &the_member(&self.connection, who)?;
         let fingerprint = fingerprint(who, request)?;
         let now = (self.clock)();
         let mut tx = Tx::begin(&mut self.connection, &self.outside, now)?;
@@ -170,6 +173,7 @@ impl Store {
         let roles = roles_of(&tx, request)?;
         permissions::check(&tx, &roles, &user, request)?;
         words::check(&tx, request)?;
+        crate::change::is_of_the_files(&tx, who, request)?;
         crate::ledger::may_change(&tx, request)?;
         let needed = checks::of(&tx, request, &self.places)?;
         let done: Done = requests::apply(&mut tx, &roles, &user, who, request)?;
@@ -218,6 +222,15 @@ impl Store {
         crate::ledger::mirrors(&Tx::look(&self.connection, &self.outside, now)?)
     }
 
+    /// Has this service taken over from the files? A new database has not: nothing was said of it yet.
+    pub fn rules(&mut self) -> Result<bool> {
+        let now = (self.clock)();
+        crate::ledger::is_mode(
+            &Tx::look(&self.connection, &self.outside, now)?,
+            Mode::Service,
+        )
+    }
+
     /// A pass over files which were read already.
     pub fn mirror_of(&mut self, mut snapshot: Snapshot) -> Result<Option<Pass>> {
         let now = (self.clock)();
@@ -230,9 +243,16 @@ impl Store {
                 "This service rules, not the files: a pass over them would undo what was done here.",
             ));
         }
-        if first && !tx.query("SELECT 1 AS x FROM item LIMIT 1", &[])?.is_empty() {
+        if first
+            && !tx
+                .query(
+                    "SELECT 1 AS x FROM item WHERE kind <> 'sprint' LIMIT 1",
+                    &[],
+                )?
+                .is_empty()
+        {
             return Err(bad(
-                "This database has tasks of its own: the ledger is taken over into an empty one.",
+                "This database has issues of its own: the ledger is taken over into an empty one.",
             ));
         }
         snapshot.beside(&crate::sprint::day_of(&tx, now)?);
@@ -240,7 +260,8 @@ impl Store {
             return Ok(None);
         }
         let roles = Roles::of(tx.connection())?;
-        crate::ledger::pass(tx, &roles, &snapshot).map(Some)
+        let usage = self.places.programs.with_file_name("usage");
+        crate::ledger::pass(tx, &roles, &snapshot, &usage).map(Some)
     }
 
     /// Writes the whole ledger, as this database has it, into another folder.
@@ -261,6 +282,47 @@ impl Store {
         let tx = Tx::begin(&mut self.connection, &self.outside, now)?;
         let roles = Roles::of(tx.connection())?;
         crate::ledger::write_changed(tx, &roles, &self.places.ledger)
+    }
+
+    /// Writes the members whom the page changed into `people.toml`. False: somebody else has changed the file.
+    pub fn write_people(&mut self) -> Result<bool> {
+        let path = self.places.repository.join("tools/pm/people.toml");
+        let mut tx = self.begin()?;
+        let file = crate::people::look_at_file(&mut tx, &path)?;
+        if tx.changed() {
+            tx.commit(fields(json!({
+                "user": "server", "verb": "write_people", "fingerprint": "", "answer": "{}",
+            })))?;
+        }
+        // Killed here, the next look finds the old text, knows it, and writes.
+        if let crate::people::File::Write(words) = &file {
+            crate::people::write_file(&path, words)?;
+        }
+        Ok(!matches!(file, crate::people::File::Foreign))
+    }
+
+    /// The table which says who goes on with what, for the PM to fill (DESIGN.md, 11.2).
+    pub fn switch_table(&mut self) -> Result<String> {
+        let now = (self.clock)();
+        crate::switch::table(&Tx::look(&self.connection, &self.outside, now)?)
+    }
+
+    /// This service rules from now on, with this table; all of it or nothing. `keep` false: only a look whether it would go.
+    pub fn switch(
+        &mut self,
+        table: &str,
+        in_next: &dyn Fn(&str) -> bool,
+        kept: &crate::Kept,
+        keep: bool,
+    ) -> Result<Vec<Given>> {
+        let now = (self.clock)();
+        let mut tx = Tx::begin(&mut self.connection, &self.outside, now)?;
+        let roles = Roles::of(tx.connection())?;
+        let given = crate::switch::switch(&mut tx, &roles, table, in_next, kept)?;
+        if keep {
+            tx.keep()?;
+        }
+        Ok(given)
     }
 
     /// Files of the export which somebody else changed.
@@ -294,12 +356,14 @@ impl Store {
 
     /// Would this request be refused now? Does all of it and keeps nothing, so that the answer is the same.
     pub fn would(&mut self, who: &Actor, request: &Request) -> Result<()> {
+        let who = &the_member(&self.connection, who)?;
         let now = (self.clock)();
         let mut tx = Tx::begin(&mut self.connection, &self.outside, now)?;
         let user = known(&tx, who, request)?;
         let roles = roles_of(&tx, request)?;
         permissions::check(&tx, &roles, &user, request)?;
         words::check(&tx, request)?;
+        crate::change::is_of_the_files(&tx, who, request)?;
         crate::ledger::may_change(&tx, request)?;
         requests::apply(&mut tx, &roles, &user, who, request)?;
         Ok(()) // the transaction is given up here
@@ -327,9 +391,13 @@ impl Store {
         ))
     }
 
-    #[cfg(test)]
     pub(crate) fn connection(&mut self) -> &mut Connection {
         &mut self.connection
+    }
+
+    pub(crate) fn begin(&mut self) -> Result<Tx<'_>> {
+        let now = (self.clock)();
+        Tx::begin(&mut self.connection, &self.outside, now)
     }
 }
 
@@ -355,6 +423,14 @@ fn fingerprint(who: &Actor, request: &Request) -> Result<String> {
 }
 
 /// The user of a request. An agent acts only in a run; a new session of the PM begins one.
+/// `pm` in the place of a user is the member who is it.
+fn the_member(connection: &Connection, who: &Actor) -> Result<Actor> {
+    Ok(Actor {
+        user: crate::people::member(connection, &who.user)?,
+        run: who.run.clone(),
+    })
+}
+
 fn known(tx: &Tx<'_>, who: &Actor, request: &Request) -> Result<Fields> {
     let refuse = |why: String| Err(Refusal::new(Code::NoUser, why));
     let Some(user) = tx.row("user", json!({ "id": who.user }))? else {

@@ -175,7 +175,11 @@ fn examples_of_the_guide_on_library_routines() {
     let all = blocks("using/library-routines.md");
     assert_eq!(all, blocks("zh/using/library-routines.md"));
     assert_eq!(all, blocks("ja/using/library-routines.md"));
-    let [program, shown_of_it, stub, answer, number, missing, texts, shown_of_texts, faulty, told_of_faulty, held, shown_of_held, bytes, shown_of_bytes, files, shown_of_files, memory, shown_of_memory, called, shown_of_called, below, told_of_below] = &all[..] else { panic!("{} blocks", all.len()) };
+    assert_eq!(all.len(), 25, "blocks of the guide");
+    let at = all.iter().position(|b| b.contains("program-id. SIZE.")).expect("the block of SIZE");
+    let [sized, sized_command, told_of_sized] = &all[at..at + 3] else { unreachable!() };
+    let others: Vec<String> = all[..at].iter().chain(&all[at + 3..]).cloned().collect();
+    let [program, shown_of_it, stub, answer, number, missing, texts, shown_of_texts, faulty, told_of_faulty, held, shown_of_held, bytes, shown_of_bytes, files, shown_of_files, memory, shown_of_memory, called, shown_of_called, below, told_of_below] = &others[..] else { panic!("{} blocks", all.len()) };
     let work = work("library-guide");
     let write = |name: &str, block: &str| fs::write(work.join(name), block.split_once('\n').unwrap().1).unwrap();
     write("PRINTIT.cbl", program);
@@ -223,6 +227,17 @@ fn examples_of_the_guide_on_library_routines() {
     let out = run(&["HELD.cbl"]);
     assert_eq!((String::from_utf8_lossy(&out.stdout).replace('\r', ""), out.status.code()), (shown_of_held.to_string(), Some(0)), "{}", shown(&out));
     // Byte-stream files (HRCLRHCALL3K, HRCLRHCALL7C): the status of a read over the end is UCA051, asked where it is looked at.
+    // After flags 128 check knows that the buffer is as it was (MLB-081).
+    // The blocks stand in an item of a list, two columns in.
+    let [sized, sized_command, told_of_sized] = [sized, sized_command, told_of_sized].map(|b| b.replace("\n  ", "\n"));
+    write("SIZE.cbl", &sized);
+    let told = |out: &std::process::Output| String::from_utf8_lossy(&out.stdout).replace('\r', "").replace(&format!("{}/", work.display()), "");
+    let words: Vec<&str> = sized_command.split_whitespace().skip_while(|w| *w != "cobaltite").skip(1).collect();
+    let out = command(&work, &words);
+    assert_eq!((told(&out), out.status.code()), (told_of_sized.split_once('\n').unwrap().1.to_string(), Some(0)), "{}", shown(&out));
+    write("SIZE.cbl", &sized.replace("01 buffer pic x(5).", "01 buffer pic x(5) value spaces."));
+    let out = command(&work, &words);
+    assert_eq!((told(&out), out.status.code()), (String::new(), Some(0)), "{}", shown(&out));
     write("BYTES.cbl", bytes);
     let shown_of_bytes = shown_of_bytes.split_once('\n').unwrap().1;
     let out = run(&["BYTES.cbl"]);

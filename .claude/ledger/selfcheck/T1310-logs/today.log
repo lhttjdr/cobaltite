@@ -1,0 +1,123 @@
+T1310: today, program and runtime of main 2026-12-31 21:52
+== run
+two [run] 101 {} ['', "thread '<unnamed>' (558241) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', '
+same [run] 101 {} ['', "thread '<unnamed>' (558251) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', '
+all [run] 1 {} ['p.cbl:60:69: K is not defined', 'p.cbl:65:14: K is not defined', 'p.cbl:65:16: G is not an indexed or relative file', 'p.cbl:70:1: G is line sequential, so its READ cannot have WITH LOCK (format 2 of HRL
+rel [run] 101 {} ['', "thread '<unnamed>' (558363) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', '
+lin [run] 1 {} ['p.cbl:39:1: LINAGE is not possible for G, as it is not a sequential file', 'p.cbl:70:84: there is no LINAGE for this LINAGE-COUNTER']
+var [run] 101 {} ['', "thread '<unnamed>' (558471) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', '
+cls [run] 101 {} ['', "thread '<unnamed>' (558518) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', '
+clsobj [run] 101 {} ['', "thread '<unnamed>' (558565) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', '
+sub [run] 101 {} ['', "thread '<unnamed>' (558591) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', '
+subown [run] 101 {} ['', "thread '<unnamed>' (558605) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', '
+wdata [run] 1 {} ['p.cbl: not supported: WITH DATA of K with C, whose source does not come before it: the Checker takes the data of C from files which compiling it made, so it is compiled first (15.2.1)']
+wdfile [run] 1 {} ['p.cbl: not supported: WITH DATA of K with C, whose source does not come before it: the Checker takes the data of C from files which compiling it made, so it is compiled first (15.2.1)']
+extn [run] 101 {} ['', "thread '<unnamed>' (558883) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', '
+extwd [run] 1 {} ['p.cbl: not supported: WITH DATA of X2 with C, whose source does not come before it: the Checker takes the data of C from files which compiling it made, so it is compiled first (15.2.1)']
+extwf [run] 1 {} ['p.cbl: not supported: WITH DATA of X2 with C, whose source does not come before it: the Checker takes the data of C from files which compiling it made, so it is compiled first (15.2.1)']
+copyopen [run] 101 {} ['', "thread '<unnamed>' (558979) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', '
+copyclosed [run] 101 {} ['', "thread '<unnamed>' (559016) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', '
+copybasic [run] 101 {} ['', "thread '<unnamed>' (559038) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', '
+copyext [run] 101 {} ['', "thread '<unnamed>' (559049) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', '
+fin [run] 101 {} ['', "thread '<unnamed>' (559064) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', '
+finext [run] 101 {} ['', "thread '<unnamed>' (559143) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', '
+finown [run] 101 {} ['', "thread '<unnamed>' (559193) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', '
+again [run] 101 {} ['', "thread '<unnamed>' (559266) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', '
+left [run] 101 {} ['', "thread '<unnamed>' (559326) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', '
+leferr [run] 101 {} ['', "thread '<unnamed>' (559359) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', '
+decl [run] 1 {} ['p.cbl:45:1: not supported: declaratives. use after error procedure on g. d1. display nm...', 'p.cbl:47:1: not supported: use after error procedure on g. d1. display nm " use" st.']
+init [run] 101 {} ['', "thread '<unnamed>' (559483) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', '
+sd [run] 1 {} ['p.cbl:42:6: not supported: SW, which belongs to another program']
+sortm [run] 101 {} ['', "thread '<unnamed>' (559580) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', '
+sortb [run] 1 {} ['p.cbl:75:6: not supported: SW, which belongs to another program']
+rep [run] 1 {} ['p.cbl:48:24: R is not a report of this program']
+host [run] 1 {} ['p.cbl:19:2: not supported: the option hostfd, which is not before the first line of COBOL code (HRCDRHCDIR8S: "$SET: 最初の行", Initial, HRCDRHCDIR0X)', 'p.cbl:47:13: not supported: the GLOBAL file G of , w
+can [run] 101 {} ['', "thread '<unnamed>' (559799) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', '
+share [run] 101 {} ['', "thread '<unnamed>' (559861) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', '
+== compiled
+two [compile] 0 {'a.dat': b'AAAA\nBBBB\n'} ['a.dat o00', 'b.dat o41', 'a.dat w00', 'b.dat w00', 'a.dat c00', 'b.dat c42']
+same [compile] 0 {'a.dat': b'AAAA\nBBBB\n'} ['a.dat o00', 'a.dat o41', 'a.dat w00', 'a.dat w00', 'a.dat c00', 'a.dat c42']
+all [compile] 0 {} ['a.dat w00', 'b.dat w00', 'a.dat s00', 'b1b1 00', 'b.dat s00', 'b1b1 00', 'b1b1 00', 'b1b1 00']
+rel [compile] 0 {'a.dat': b'', 'b.dat': b'\x04\x00\x00\x00\x00\x00\x00\x00AAAA\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'} ['a.dat 1 w00', 'b.dat 3 w00', 'a.dat 1AAAA 00', '00', 'b.dat 3     47', '47']
+lin [compile] T1 {} ['p.cbl:70:84: there is no LINAGE for this LINAGE-COUNTER']
+var [compile] 0 {'a.dat': b'0~\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'} ['a.dat o00', 'b.dat o41', 'a.dat c00', 'b.dat c42', 'a.dat 400', 'b.dat 047']
+cls [compile] 0 {'a.dat': b'AAAA\nBBBB\n'} ['o00', 'o41', 'w00', 'w00', 'c00', 'c42']
+clsobj [compile] 0 {'a.dat': b'AAAA\n', 'b.dat': b'BBBB\n'} ['o00', 'a.dat o00', 'w00', 'a.dat w00', 'c00', 'a.dat c00']
+sub [compile] 0 {'a.dat': b'BBBB\nAAAA\n'} ['a.dat o00', 'b.dat o41', 'b.dat w00', 'a.dat w00', 'a.dat c00', 'b.dat c42']
+subown [compile] 0 {'a.dat': b'AAAA\n', 'k.dat': b'KKKK\n'} ['a.dat o00', 'ko00', 'a.dat w00', 'kw00', 'a.dat c00', 'kc00']
+wdata [compile] 3 {} ['p.cbl:12:1: the data of the class c is larger than the copy which a class has which inherits WITH DATA from it']
+wdfile [compile] T1 {} ['r.cbl:9:14: GR is not defined', 'r.cbl:9:23: GR is not defined']
+extn [compile] 3 {} ['p.cbl:87:1: the data of an object is used outside of its methods']
+extwd [compile] 0 {'a.dat': b'AAAA\nBBBB\n'} ['a.dat o00', 't.dat o41', 'a.dat w00', 't.dat w00', 'a.dat c00', 't.dat c42']
+extwf [compile] T1 {} ['r.cbl: the class extension X2 has data in the Object-Storage Section of its OBJECT paragraph, which is empty in a class extension (17.3)']
+copyopen [compile] 0 {'a.dat': b'BBBB\n'} ['a.dat o00', 'a.dat w00', 'a.dat c00']
+copyclosed [compile] 0 {'a.dat': b'AAAA\nBBBB\n'} ['a.dat o00', 'a.dat c00', 'a.dat o00', 'b.dat o41', 'a.dat w00', 'b.dat w00', 'a.dat c00', 'b.dat c42']
+copybasic [compile] 0 {'a.dat': b'BBBB\n'} ['a.dat o00', 'a.dat w00', 'a.dat c00']
+copyext [compile] 0 {'a.dat': b'BBBB\n'} ['a.dat o00', 'a.dat w00', 'a.dat c00']
+fin [compile] 0 {'a.dat': b'AAAA\nBBBB\n'} ['a.dat o00', 'a.dat w00', 'a.dat o41', 'a.dat w00', 'a.dat c00']
+finext [compile] 0 {'a.dat': b'BBBB\n'} ['a.dat o00', 'a.dat w00', 'a.dat c00']
+finown [compile] 0 {'a.dat': b''} ['a.dat o00', 'own', 'c00', 'a.dat o00']
+again [compile] 0 {'b.dat': b'1\nBBBB\n2\nself\n'} ['b.dat o00', 'b.dat w00', 'a.dat w00', 'a.dat c00', 'b.dat c42']
+left [compile] 0 {'a.dat': b'AAAA\nBBBB\n'} ['a.dat o00', 'b.dat o41', 'a.dat w00', 'b.dat w00']
+leferr [compile] 3 {'a.dat': b'AAAA\nBBBB\n'} ['a.dat o00', 'b.dat o41', 'a.dat w00', 'b.dat w00', 'p.cbl:19:13: not supported: division by zero without ON SIZE ERROR, whose result is undefined with this CHECKDIV or NOCHECKDIV of Micro Focus (Z6vC1BSsRIsd7rmAXRBZ4A, HRCDRHCDIR1U)']
+decl [compile] T1 {} ['p.cbl:45:1: not supported: declaratives. use after error procedure on g. d1. display nm...', 'p.cbl:47:1: not supported: use after error procedure on g. d1. display nm " use" st.']
+init [compile] 0 {'a.dat': b'AAAA\n'} ['init00', 'w00', 'c00']
+sd [compile] T1 {} ['p.cbl:42:6: not supported: SW, which belongs to another program']
+sortm [compile] 0 {'a.dat': b'BBBB\nAAAA\n', 's.dat': b'AAAA\nBBBB\n'} ['a.dat o00', 'a.dat w00', 'a.dat w00', 'a.dat c00', 's00']
+sortb [compile] T1 {} ['p.cbl:75:6: not supported: SW, which belongs to another program']
+rep [compile] T1 {} ['p.cbl:48:24: R is not a report of this program']
+host [compile] T1 {} ['p.cbl:19:2: not supported: the option hostfd, which is not before the first line of COBOL code (HRCDRHCDIR8S: "$SET: 最初の行", Initial, HRCDRHCDIR0X)', 'p.cbl:47:13: not supported: the GLOBAL file G of , whose record area is there only while it is open (HOSTFD, HRCDRHCDIR8S), use
+can [compile] 0 {'a.dat': b'AAAA\n'} ['a.dat o00', 'a.dat w00', 'a.dat c00']
+share [compile] 0 {'a.dat': b'AAAA\nBBBB\n'} ['a.dat o00', 'a.dat o41', 'a.dat w00', 'a.dat w00', 'a.dat c00', 'a.dat c42']
+all [run] 101 {} ['', "thread '<unnamed>' (641651) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', 'note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace']
+all [compile] 0 {} ['a.dat w00', 'b.dat w00', 'a.dat s00', 'b1b1 00', 'b.dat s00', 'b1b1 00', 'b1b1 00', 'b1b1 00', 'a.dat r00', 'b.dat r00', 'a.dat u00', 'b.dat u00', 'a.dat d00', 'b.dat d23', 'a.dat n23', 'a.dat f00', 'b.dat n47', 'b.dat f00']
+exts2 [run] 101 {'a.dat': b''} ['', "thread '<unnamed>' (642786) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', 'note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace']
+exts2 [compile] 0 {'a.dat': b''} ['x9A', 'm00', 'a.dat c42']
+ints2 [run] 101 {'a.dat': b''} ['', "thread '<unnamed>' (643699) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', 'note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace']
+ints2 [compile] 0 {'a.dat': b''} ['x00', 'm00', 'a.dat c00']
+wbody [run] 0 {'a.dat': b'AA\n'} ['00005 00008 000010000200003', '00005 00009']
+wbody [compile] 0 {'a.dat': b'AA\n'} ['00005 00008 000010000200003', '00005 00009']
+hun [run] 101 {} ['', "thread '<unnamed>' (645095) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', 'note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace']
+hun [compile] 0 {'a.dat': b'AA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\n'} ['end']
+hunfin [run] 101 {} ['', "thread '<unnamed>' (645318) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', 'note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace']
+hunfin [compile] 0 {'a.dat': b'AA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\n'} ['o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o41', 'o
+== IBM
+lin [run] 101 {} ['', "thread '<unnamed>' (716484) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', 'note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace']
+lin [compile] 0 {'a.dat': b'\nx   \nx   \nx   \nx   \nx  '} ['a.dat o00', 'b.dat o41', 'a.dat l2', 'b.dat l3', 'a.dat l4', 'b.dat l5', 'a.dat eop', 'a.dat l1', 'b.dat l2', 'a.dat c00', 'b.dat c42']
+host [run] 1 {} ['p.cbl:46:13: not supported: the GLOBAL file G of , whose record area is there only while it is open (HOSTFD, HRCDRHCDIR8S), used in the program  inside it, which is not followed; --unspecified UFI039=unguaranteed UFI040=unguaranteed UFI041=unguaranteed accepts it, as without HOSTFD
+host [compile] T1 {} ['p.cbl:46:13: not supported: the GLOBAL file G of , whose record area is there only while it is open (HOSTFD, HRCDRHCDIR8S), used in the program  inside it, which is not followed; --unspecified UFI039=unguaranteed UFI040=unguaranteed UFI041=unguaranteed accepts it, as without H
+extshare [run] 101 {} ['u', '', "thread '<unnamed>' (717235) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', 'note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace']
+extshare [compile] 0 {'a.dat': b'AAAA\nBBBB\n'} ['u', 'a.dat o00', 'a.dat o41', 'a.dat w00', 'a.dat w00', 'a.dat c00', 'a.dat c42']
+wnum [run] 101 {} ['', "thread '<unnamed>' (717660) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', 'note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace']
+wnum [compile] 0 {'a.dat': b'AA\n'} ['16705 08224 000050000200003', '00005 00002']
+wext [run] 101 {} ['', "thread '<unnamed>' (718073) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', 'note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace']
+wext [compile] 0 {'a.dat': b'AA\n'} ['00005 00008 000010000200003', '00005 00009']
+extnf [run] 101 {} ['', "thread '<unnamed>' (718488) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', 'note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace']
+extnf [compile] 3 {} ['p.cbl:79:1: the data of an object is used outside of its methods']
+extprog [run] 101 {'a.dat': b''} ['', "thread '<unnamed>' (718751) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', 'note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace']
+extprog [compile] 0 {'a.dat': b'AAAA\nBBBB\n'} ['a.dat w00', 'a.dat w00', 'a.dat c00', 'a.dat c42']
+deep [run] 101 {} ['', "thread '<unnamed>' (719635) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', 'note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace']
+deep [compile] 0 {'a.dat': b''} ['a.dat o00']
+extbody [run] 0 {'x.dat': b'xx\n'} ['x', 'x']
+extbody [compile] 0 {'x.dat': b'xx\n'} ['x', 'x']
+extdiff [run] 3 {} ['p.cbl:13:1: the EXTERNAL record g has 4 bytes in opn, but 9 bytes in the program before']
+extdiff [compile] 3 {} ['p.cbl:13:1: the EXTERNAL record g has 4 bytes in opn, but 9 bytes in the program before']
+extwd [run] 101 {} ['', "thread '<unnamed>' (720102) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', 'note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace']
+extwd [compile] 0 {'a.dat': b'AAAA\nBBBB\n'} ['a.dat o00', 't.dat o41', 'a.dat w00', 't.dat w00', 'a.dat c00', 't.dat c42']
+ibm run 101 {} ['', "thread '<unnamed>' (720223) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', 'note: run with `RUST_BACKTRACE=1` environment variabl
+ibm check 0 {} []
+in method run 0 {'g.dat': b'AA\n'} ['00']
+in method check 0 {} []
+unused run 0 {} ['unused']
+unused check 0 {} []
+factory run 0 {'g.dat': b'AA\n'} ['00']
+factory check 0 {} []
+ibm run 101 {} ['', "thread '<unnamed>' (728554) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', 'note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace']
+ibm check 0 {} []
+in method run 0 {'g.dat': b'AA\n'} ['00']
+in method check 0 {} []
+unused run 0 {} ['unused']
+unused check 0 {} []
+extco [run] 101 {} ['', "thread '<unnamed>' (728634) panicked at crates/cobaltite-interp/src/files.rs:131:39:", 'it and those around it were called', 'note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace']
+extco [compile] 3 {} ['p.cbl:115:1: the data of an object is used outside of its methods']
+extco [java] 0 {'x.dat': b'xx\n'} ['x']

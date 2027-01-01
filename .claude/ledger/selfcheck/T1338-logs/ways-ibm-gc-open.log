@@ -1,0 +1,150 @@
+dial ibm add__00 33 002000000                    00|
+dial ibm add__01 33 002000000                    00|
+dial ibm add__08 33 002000000                    00|
+dial ibm add__09 33 002000000                    00|
+dial ibm compute__00 55 000050000                    00|
+dial ibm compute__01 55 000050000                    00|
+dial ibm compute__08 55 000050000                    00|
+dial ibm compute__09 55 000050000                    00|
+dial ibm divide__00 33 001000000                    00|
+dial ibm divide__01 33 001000000                    00|
+dial ibm divide__08 33 001000000                    00|
+dial ibm divide__09 33 001000000                    00|
+dial ibm initfn__00 44 400000000                    00|
+dial ibm initfn__01 44 400000000                    00|
+dial ibm initfn__08 44 400000000                    00|
+dial ibm initfn__09 44 400000000                    00|
+dial ibm initialize__00 44 400000000                    00|
+dial ibm initialize__01 44 400000000                    00|
+dial ibm initialize__08 44 400000000                    00|
+dial ibm initialize__09 44 400000000                    00|
+dial ibm inspect__00 inspect__00.cbl:18:5: not supported: INSPECT with S and S, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item share|
+dial ibm inspect__01 inspect__01.cbl:19:5: not supported: INSPECT with S and S, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item share|
+dial ibm inspect__08 inspect__08.cbl:27:5: not supported: INSPECT with S and S, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item share|
+dial ibm inspect__09 inspect__09.cbl:38:5: not supported: INSPECT with S and S, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item share|
+dial ibm move__00 33 003000000                    00|
+dial ibm move__01 33 003000000                    00|
+dial ibm move__08 33 003000000                    00|
+dial ibm move__09 33 003000000                    00|
+dial ibm movearg__00 11 100000000                    00|
+dial ibm movearg__01 11 100000000                    00|
+dial ibm movearg__08 11 100000000                    00|
+dial ibm movearg__09 11 100000000                    00|
+dial ibm multiply__00 22 000000000                    00|
+dial ibm multiply__01 22 000000000                    00|
+dial ibm multiply__08 22 000000000                    00|
+dial ibm multiply__09 22 000000000                    00|
+dial ibm refmod__00 33 000000000   3                00|
+dial ibm refmod__01 33 000000000   3                00|
+dial ibm refmod__08 33 000000000   3                00|
+dial ibm refmod__09 33 000000000   3                00|
+dial ibm string__00 44 000000000           abx      00|
+dial ibm string__01 44 000000000           abx      00|
+dial ibm string__08 44 000000000           abx      00|
+dial ibm string__09 44 000000000           abx      00|
+dial ibm stringinto__00 44 000000000           abx      00|
+dial ibm stringinto__01 44 000000000           abx      00|
+dial ibm stringinto__08 44 000000000           abx      00|
+dial ibm stringinto__09 44 000000000           abx      00|
+dial ibm sum2__00 11 000000000                    00|
+dial ibm sum2__01 sum2__01.cbl:19:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares stor|
+dial ibm sum2__08 sum2__08.cbl:27:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares stor|
+dial ibm sum2__09 sum2__09.cbl:38:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares stor|
+dial ibm sum__00 22 000000000                    00|
+dial ibm sum__01 sum__01.cbl:19:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares st|
+dial ibm sum__08 sum__08.cbl:27:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares st|
+dial ibm sum__09 sum__09.cbl:38:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares st|
+dial ibm unstring__00 33 400000000                    00|
+dial ibm unstring__01 33 400000000                    00|
+dial ibm unstring__08 33 400000000                    00|
+dial ibm unstring__09 33 400000000                    00|
+dial ibm add__10 33 002000000                    00|
+dial ibm compute__10 55 000050000                    00|
+dial ibm divide__10 33 001000000                    00|
+dial ibm initfn__10 44 400000000                    00|
+dial ibm initialize__10 44 400000000                    00|
+dial ibm inspect__10 inspect__10.cbl:26:5: not supported: INSPECT with S and S, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item share|
+dial ibm move__10 33 003000000                    00|
+dial ibm movearg__10 11 100000000                    00|
+dial ibm multiply__10 22 000000000                    00|
+dial ibm refmod__10 33 000000000   3                00|
+dial ibm string__10 44 000000000           abx      00|
+dial ibm stringinto__10 44 000000000           abx      00|
+dial ibm sum2__10 sum2__10.cbl:26:5: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares stor|
+dial ibm sum__10 sum__10.cbl:26:5: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares st|
+dial ibm unstring__10 33 400000000                    00|
+dial gc add__00 33 002000000                    00|
+dial gc add__01 33 002000000                    00|
+dial gc add__08 33 002000000                    00|
+dial gc add__09 33 002000000                    00|
+dial gc compute__00 55 000050000                    00|
+dial gc compute__01 55 000050000                    00|
+dial gc compute__08 55 000050000                    00|
+dial gc compute__09 55 000050000                    00|
+dial gc divide__00 33 001000000                    00|
+dial gc divide__01 33 001000000                    00|
+dial gc divide__08 33 001000000                    00|
+dial gc divide__09 33 001000000                    00|
+dial gc initfn__00 44 400000000                    00|
+dial gc initfn__01 44 400000000                    00|
+dial gc initfn__08 44 400000000                    00|
+dial gc initfn__09 44 400000000                    00|
+dial gc initialize__00 44 000400000                    00|
+dial gc initialize__01 44 000400000                    00|
+dial gc initialize__08 44 000400000                    00|
+dial gc initialize__09 44 000400000                    00|
+dial gc inspect__00 55 000000000                    00|
+dial gc inspect__01 55 000000000                    00|
+dial gc inspect__08 55 000000000                    00|
+dial gc inspect__09 55 000000000                    00|
+dial gc move__00 33 003000000                    00|
+dial gc move__01 33 003000000                    00|
+dial gc move__08 33 003000000                    00|
+dial gc move__09 33 003000000                    00|
+dial gc movearg__00 11 100000000                    00|
+dial gc movearg__01 11 100000000                    00|
+dial gc movearg__08 11 100000000                    00|
+dial gc movearg__09 11 100000000                    00|
+dial gc multiply__00 22 000000000                    00|
+dial gc multiply__01 22 000000000                    00|
+dial gc multiply__08 22 000000000                    00|
+dial gc multiply__09 22 000000000                    00|
+dial gc refmod__00 33 000000000   3                00|
+dial gc refmod__01 33 000000000   3                00|
+dial gc refmod__08 33 000000000   3                00|
+dial gc refmod__09 33 000000000   3                00|
+dial gc string__00 44 000000000           abx      00|
+dial gc string__01 44 000000000           abx      00|
+dial gc string__08 44 000000000           abx      00|
+dial gc string__09 44 000000000           abx      00|
+dial gc stringinto__00 44 000000000           abx      00|
+dial gc stringinto__01 44 000000000           abx      00|
+dial gc stringinto__08 44 000000000           abx      00|
+dial gc stringinto__09 44 000000000           abx      00|
+dial gc sum2__00 11 000000000                    00|
+dial gc sum2__01 11 000000000                    00|
+dial gc sum2__08 11 000000000                    00|
+dial gc sum2__09 11 000000000                    00|
+dial gc sum__00 22 000000000                    00|
+dial gc sum__01 22 000000000                    00|
+dial gc sum__08 22 000000000                    00|
+dial gc sum__09 22 000000000                    00|
+dial gc unstring__00 33 004000000                    00|
+dial gc unstring__01 33 004000000                    00|
+dial gc unstring__08 33 004000000                    00|
+dial gc unstring__09 33 004000000                    00|
+dial gc add__10 33 002000000                    00|
+dial gc compute__10 55 000050000                    00|
+dial gc divide__10 33 001000000                    00|
+dial gc initfn__10 44 400000000                    00|
+dial gc initialize__10 44 000400000                    00|
+dial gc inspect__10 55 000000000                    00|
+dial gc move__10 33 003000000                    00|
+dial gc movearg__10 11 100000000                    00|
+dial gc multiply__10 22 000000000                    00|
+dial gc refmod__10 33 000000000   3                00|
+dial gc string__10 44 000000000           abx      00|
+dial gc stringinto__10 44 000000000           abx      00|
+dial gc sum2__10 11 000000000                    00|
+dial gc sum__10 22 000000000                    00|
+dial gc unstring__10 33 004000000                    00|

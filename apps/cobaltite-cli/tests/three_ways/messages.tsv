@@ -27,7 +27,5 @@ java	 is not within its 	 is not within 	Java does not name the function
 java	 goes up to byte 	a record is used up to byte 	Java does not name the item
 java	 gives back 	 cannot be called here	Java does not tell why a call does not fit
 compiled	division by zero	 is used, but the program was called without it	a compiled program reads each item of an expression before it computes
-java	what is after 	F is used, but READ left it undefined	not yet in Java: a CALL uses the whole record of its argument, whatever is called
-java	there is no program 	F is used, but READ left it undefined	not yet in Java: a CALL uses the whole record of its argument, whatever is called
-java	, which Cobaltite does not have. 	F is used, but READ left it undefined	not yet in Java: a CALL uses the whole record of its argument, whatever is called
+java	what is after 	 cannot be called here	not yet in Java: a longer parameter, for a CALL by a name in an item or by a pointer
 java	 is not within its 	 cannot be a position, a length or a number of lines	Java does not name the item

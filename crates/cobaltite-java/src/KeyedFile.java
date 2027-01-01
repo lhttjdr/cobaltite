@@ -252,9 +252,8 @@ final class KeyedFile extends CobolFile {
     private int writtenLength;
     /** [MF] What {@link #relativeKey} says for the READ which comes next. */
     private LongSupplier relativeKey;
-    /** [MF] Its item and the program which has it, if the uses of the item are followed: at a locked record it is marked, and the READ goes on. */
+    /** [MF] Its item, if the uses of the item are followed: at a locked record it is marked, and the READ goes on. */
     private Cobol.Area followedKey;
-    private String keyOwner;
     /** What {@code at} says. */
     private int wantedKey;
     private String wanted = "";
@@ -557,6 +556,12 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
+    KeyedFile keepsRecord() {
+        super.keepsRecord();
+        return this;
+    }
+
+    @Override
     KeyedFile withStatus() {
         super.withStatus();
         return this;
@@ -621,8 +626,8 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
-    KeyedFile locksRecords(Locks by, boolean isMultiple, boolean onWrite, boolean detects, boolean retries) {
-        super.locksRecords(by, isMultiple, onWrite, detects, retries);
+    KeyedFile locksRecords(Locks by, boolean isMultiple, boolean onWrite, boolean detects) {
+        super.locksRecords(by, isMultiple, onWrite, detects);
         return this;
     }
 
@@ -2178,7 +2183,12 @@ final class KeyedFile extends CobolFile {
 
     @Override
     KeyedFile reading(ReadLock lock) {
-        super.reading(lock);
+        return reading(lock, false);
+    }
+
+    @Override
+    KeyedFile reading(ReadLock lock, boolean isRepeated) {
+        super.reading(lock, isRepeated);
         return this;
     }
 
@@ -2193,10 +2203,9 @@ final class KeyedFile extends CobolFile {
         return this;
     }
 
-    /** [MF] The same with the item of the key in {@code owner}, whose uses are checked (cobaltite_ir::undefined::follows_number). */
-    KeyedFile relativeKey(LongSupplier key, Cobol.Area item, String owner) {
+    /** [MF] The same with the item of the key, whose uses are checked (cobaltite_ir::undefined::follows_number). */
+    KeyedFile relativeKey(LongSupplier key, Cobol.Area item) {
         followedKey = item;
-        keyOwner = owner;
         return relativeKey(key);
     }
 
@@ -2224,7 +2233,7 @@ final class KeyedFile extends CobolFile {
                 throw refusedRecord("READ", " WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait"
                         + " for ever (HRLHLHPDFB03)");
             }
-            if (locks.retries()) {
+            if (retries) {
                 throw refusedRecord("READ", ": another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is"
                         + " free, so for ever (HRCDRHCDIR5P); with NORETRYLOCK its status is 9/068");
             }
@@ -2234,16 +2243,16 @@ final class KeyedFile extends CobolFile {
                 throw refusedRecord("READ", " WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait"
                         + " for ever (HRLHLHPDFB03)");
             }
-            if (locks.retries()) {
+            if (retries) {
                 throw refusedRecord("READ", ": another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is"
                         + " free, so for ever (HRCDRHCDIR5P); with NORETRYLOCK its status is 9/068");
             }
         } else {
-            isWaitingKeyed = phrase == ReadLock.WAIT || locks.retries();
+            isWaitingKeyed = phrase == ReadLock.WAIT || retries;
         }
         if (!isWaitingKeyed && relativeKey != null && !isNumber(relativeKey, Long.parseLong(first))) {
             if (followedKey != null) {
-                markNumberOfLocked(followedKey, keyOwner);
+                markNumberOfLocked(followedKey);
             } else {
                 decideNumberOfLocked(!here && !isLockQueryFailed);
             }
@@ -2273,7 +2282,6 @@ final class KeyedFile extends CobolFile {
         reading(ReadLock.NONE);
         relativeKey = null;
         followedKey = null;
-        keyOwner = null;
     }
 
     /**

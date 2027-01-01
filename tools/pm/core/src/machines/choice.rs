@@ -57,7 +57,7 @@ pub(super) fn machines(n: usize) -> String {
 
 impl Machines {
     pub(super) fn starting(&self, m: &Sample, now: i64) -> bool {
-        m.state != "running" || !m.seeded && now - m.since < self.limits.starting * MINUTE
+        m.state != "running" || !m.ready && now - m.since < self.limits.starting * MINUTE
     }
 
     /// Seconds until its hours are over.

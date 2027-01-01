@@ -3,6 +3,9 @@
 Every line comes from a review return. Go through the common part and the part of your area when you write the case table; each line is a row, or "does not apply" with a reason. The PM adds a line for every new kind of miss.
 
 ## Common
+- 2027-01-01 T1369, reader: a shared predicate changed ("is it a group") was tried for the statement of the task only: list EVERY caller of it (`git grep`), and for each a row with the old and the new result, or why both are the same; the guide names each which changes.
+- a name which was ambiguous now finds one program: run the same program with the statement never reached (T1265: checks before the run count for each program which is found)
+- a guide or design table "which programs stop" states the RULE (what does not fit is refused before the run, reached or not) and gives kinds as examples ("for example"), never a list that reads as complete; try each kind also in a statement which is never reached (returned three times on 2027-01-01: T1265 P19 and P20, T1278 P24 and P25)
 - 2026-12-30 T1182, claim: a table on a page has notes: a row which takes a value from the table answers its note too (EIBRCODE of SESSIONERR: bytes 1 and 2 are never zero).
 - 2026-12-30 T1182, claim: "no page tells": also read the general text before the options of the statement in the oldest manual (NOTFND in a browse, CICS/MVS p. 95), and the last paragraphs of the page which is cited for something else (P with GE, IMS13 p. 222).
 - 2026-12-30 T1182, valid: a point for two options together: go through each default (RULES=LAST): where both readings give one place, it is not refused.
@@ -218,6 +221,11 @@ Every line comes from a review return. Go through the common part and the part o
 - A rule on names: the page of the scope as well as that of the statement, with the exceptions (recursive, COMMON, external name).
 - an analysis shared by run, check, graph and lint has a test at each output it changes, not only at the one the task is about
 - a rule on a range of procedures is tried with a THRU whose last name is a section with paragraphs, and with the section alone
+- Would the output of the test be the same if the statement did nothing, or did it for a part only? Start each receiver with another value than the expected one, and show every byte and every receiver the row is about. (T1391 and T1339, 2027-01-01: both units returned for this)
+- A row which goes on and is told: does the program go on with main? Run every such row, and every row which stops, on main first and note main's result beside it; a stop which became a warning is a change to be decided, not a rest. (T1228, 2027-01-01: third return)
+- A row whose rule is set by a rule file: which versions have it by default (MF-run.toml, the releases)? Those programs are affected without any file. (T1228, 2027-01-01: fourth return)
+- A row which says that nothing is told, or that something is told once: the test must be able to go red for a word too many (a false warning, a second time), not only for one that is missing. (T1228, 2027-01-01)
+- A row marked as a known defect holds the output of today, byte for byte; "not the right result" stays green for a crash too. (T1232, 2027-01-01)
 
 ## Files and locks
 
@@ -324,6 +332,7 @@ Every line comes from a review return. Go through the common part and the part o
 - SQLCA under its own name and as a copied or renamed item.
 
 ## Rules, directives, grammar
+- 2027-01-01 T1279: a rule about what a directive asks for (NOBOUND) hung on one form of the operand (`Reach`) which not every operand has: list each place which makes the operand without that form (ODOSLIDE, bit items) and give each a row; better let the operand carry the fact itself.
 
 - a rule read in the parser by `--dialect` and in semantics by the syntax of the rules: try `--rules` of another dialect
 - a word looked for beside a node: with a line number, a comment line and a line break between
@@ -654,3 +663,43 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-31 T1135, reader (code): a refusal is removed: search its words in all tests, rows and docs, not only in *_cases.txt, and try each kind of unit it covered (program, method, entry point). One Java class did not compile any more.
 - 2026-12-31 T1316, reader (code): a fact is now read from a field of the token instead of from its file or place: search every place which MAKES tokens (`Token::new`, `from_parts`, `tokens::join`) for one which drops the field, and run such text (continued literal, comment with a quotation mark in EXEC SQL, REPLACING LEADING and TRAILING) on the base and on the branch.
 - 2026-12-31 T1268, claim: a walk over names stops at the first kind of name: what stands inside it (LENGTH OF A within the `name` of SET ... TO) is asked by nobody; and an expected line made from our own output pins the loss.
+- 2026-12-31 T1135, valid (design, round 4): a new refusal which takes the place of a wider one: the old one had conditions (called, no STICKY-LINKAGE) under which it did not hold. Run on main the programs outside of them; and where the new condition asks for "has a pointer", try the address only read. A remedy "use run" is tried with the parameter used before and after the statement.
+- 2026-12-31 T1277, refusal: a remedy which moves a whole group there and back: the group without a name (FILLER), the table at level 01 with no group around it, and a second refused item in the same group whose own remedy (VARYING) gives the second group another length: follow all messages of one statement together and look at the bytes.
+- 2026-12-31 T1277, refusal: a remedy which tells the user to write a COBOL entry: read the page of that clause in EACH dialect (REDEFINES of a table: IBM no, Micro Focus yes); that Cobaltite runs it is no proof, as it does not refuse all that the compiler of the user does.
+- 2026-12-31 T1265, valid: a condition "the field is None, so the name is unknown": list every reason for None. `file_name` is also None for a source without PROGRAM-ID, whose name is certainly that of the file.
+- 2026-12-31 T1278, valid: a check is extended to another kind of prototype: every code which the check can give (UCA030, 034, 035, no code) gets a program which runs today, not only the codes the author thought of; and every class of parameter, not only alphanumeric.
+- 2026-12-31 T1278, reader (design, round 2): a message is put into an existing list (`misused`): read the place which prints the list for its own conditions (there: only where the called program is NOT among the files).
+- 2026-12-31 T1265, valid (design, round 2): a field which was None gets a value: search every reader of the field and try the letters of caller and called file mixed (CASE beside NOCASE), also behind ON EXCEPTION.
+- A statement which gets the rules of another one (CHAIN USING those of MOVE): is each new stop refused by the page, or only not done yet by our own code of the other statement? The second must not stop what runs today. Each remedy is tried with a sign, decimals and a group. (T1369, 2026-12-31)
+- An error of check over a folder: is it still one when the run is given only a part of the files (two programs of one name)? (T1305, 2026-12-31)
+- Java, two records of one file: one named only by FROM (no field, `find_passing_records`), the other with a field (a number, JUSTIFIED). A value taken from "the field of the record" is then old after WRITE or REWRITE FROM of the first. (T1336, 2026-12-31)
+- Bytes which are no number: also a separate sign which is neither + nor -, beside wrong digits. (T1291, 2026-12-31)
+- "As with cobc" in the guide: is it so for the file afterwards too, not only for the status? (T1334, 2026-12-31)
+- A default "else true" over the dialects: name each dialect of `DIALECTS` which falls under it, with its page or "no page"; also ILE and TANDEM. (T1323, 2026-12-31)
+- A refusal told by the semantics: which message of the parser comes first for the same cause ("Could not parse") and hides it? Try the usual content of the branches: `>>DEFINE` of one name in both. (T1331, 2026-12-31)
+- A statement which begins to ask for its bytes, or no longer keeps a program from carrying marks: does it also ask for what FINDS its items (subscript, reference modification, OCCURS DEPENDING ON), in run and compiled? (T1228, 2026-12-31)
+- A routine called through a variable of ours with a start value: what does the program get when the routine does not write it, after a failure too? Each output argument, not only the fields of structures. (T1207, 2026-12-31)
+- A refusal for two units which share a layout (WITH DATA, REDEFINES, a copied record): is the shift looked for in BOTH, that which gives the data and that which gets it? The file of the subclass was missed. (T1310, 2026-12-31)
+- An effect at the end of an object ("finalize"): also the elements which a collection finalizes, a second place in run and compiled. (T1310, 2026-12-31)
+- A form which came with a later version: does it run today at the earlier ones, behind the receiver as behind the sender? Then it stops, and the guide says so. Try each operand place at the oldest version which runs, and the other dialects which use the same function. (T1309, 2026-12-31)
+- 2027-01-01 T1272, reader: a check added before each operation of a statement written out for each item (INITIALIZE of a table): Java's limit of 65535 bytes for a method. Try two senders in turn and a table in LINKAGE, at the size which compiles today, not only one sender in a row.
+- 2027-01-01 T1282, claim: a condition "of the file" in a page (FILE STATUS, a USE for it) with a GLOBAL file: whose USE? Where no page tells, the answer of today stays; a page read literally for one row has to be read so for the rows beside it.
+- 2027-01-01 T1339, reader: storage which no operand names (a link, a kept address): the item can belong to a THIRD unit, which gave it to two functions; ask one function which reads it beside one which changes it, where neither gives nor names it. A model of a rule needs such a unit, else it finds nothing.
+- 2027-01-01 T1339, reader: "the function uses the parameter": also by a condition-name below it, an item below a redefinition, DEPENDING ON. "What a called program can enter": also by INVOKE, not only CALL. A rule which lists what counts has the default on the wrong side: count all, and list what is proved not to.
+- 2027-01-01 T1277 (missed by the author): a rule in semantics that mirrors a kind of the lowering: list every usage the lowering gives that kind (INDEX, SQL-CONTEXT, no picture), and test each at the release that refuses.
+- 2027-01-01 T1279 (missed by the author): an io error of INPUT (stdin a folder) beside one of output: the same status in run, compiled, Java; search every `e.to_string()` and `UncheckedIOException`.
+- A file, cursor or handle which each object has for itself: also what is chosen by its state and not by a statement on it (USE by name and by mode), and a sentence "leaves the status as it was" shown by a program. (T1310, 2027-01-01)
+- 2027-01-01 T1268, tests: a new test file with programs adds them to every corpus of three_ways (also those of analysis tests, in any dialect): run the WHOLE three_ways binary once without a selection and read its exit code; a selection does not see a count or a share which a new corpus moves (COV-016: 332 of 665).
+- A statement which gets another operation in the IR (MOVE of a pointer became `Point`): every point which is asked for the old one, by check and by the run (operands which share storage, URR061), is still told the same by both. (T1309, 2027-01-01)
+- A stop becomes a warning: which code relied on the stop, as "used, so it has no mark"? List every statement which reads its receiver and then stores into it, the store that stores nothing (POINTER outside of the text), and count the warnings in run, compiled, Java. (T1228, 2027-01-01)
+- 2027-01-01 T1306 (returned twice, one cause): a list of "every X of a source" put together from what each reader happens to find (nodes, blocks, skipped text, text behind an error) loses what lies between them (an INCLUDE behind a block without END-EXEC, a comment-entry). One search in the whole text finds them all; what is not placed is told by itself; a test with a search of its own asserts found = placed + told over every source of the tables, with and without preprocessing, books found and missing.
+- "Who is affected" by a new stop: list it for every kind which the table of kinds has, also those whose value was wrong or right by chance: a number read through a longer NUMBER was right and stops. And is the remedy tried for that kind? (T1391, 2027-01-01)
+- The correction added an operation where main has none: what else does that operation check? Its item without a place (subscript 0, no address), a subscript without a value, an item which cannot have what is looked for, the same in run, compiled, Java; an operation which only notes something asks for nothing. (T1228, 2027-01-01)
+- Text which one rule read as a comment is now read by another rule: where does EACH of the two end (every word in area A, or only a list)? Try what stands behind the text, not only the text. (T1390, 2027-01-01)
+- A rule of one dialect which "the others do not have": open the page of each other dialect for the same words before a row says that it does it. HRLHLHCOMP02 marks a COPY in a comment-entry as text for ANS85; the pages of IBM say the same. (T1306, 2027-01-01)
+- A rule for OSVS alone: also DOSVS, for which the same icon stands (HRLHLHDDVS01); the flag `osvs` is false there. (T1390, 2027-01-01)
+- A message which names columns or areas: is it told in free format too, by the same rule of the grammar? (T1390, 2027-01-01)
+- 2027-01-01 T1338, reader: "one storage" is answered in the semantics (`first_there`) and in the lowering (areas): try each way two items share storage (REDEFINES, records of an FD, SAME RECORD AREA, SAME AREA, EXTERNAL described twice) in both.
+- A row "goes on and is told" or "stops, as before": was its program run with main's binary? Put main's result beside each row; a difference is in the guide or a fault. (T1228, 2027-01-01)
+- "Stops at the first use": also the uses at the END of a program: GOBACK RETURNING and STOP RUN GIVING of the first program, whose value goes to the system as the exit status. (T1379, 2027-01-01)
+- A value "as at the first time": does a page give it, or does it say undefined? Then each use is tried, not only the one which stops by itself: SEARCH, SET from it, a comparison, a loop. (T1350, 2027-01-01)

@@ -318,7 +318,6 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 **While some bytes are not known,** all ways go on or stop as [Receivers and subscripts while bytes are not known](other-results.md#receivers-and-subscripts-while-bytes-are-not-known) tells, but for these:
 
-- After a shorter record Java stops at `CALL "NOSUCH" USING E(K) ON EXCEPTION` with 0 in `K`, as it asks for the whole record before the `CALL`.
 - A compiled program stops at `COMPUTE C = 1 / K + Q ON SIZE ERROR` with 0 in `K`, where `Q` is a record without an address.
 - A compiled program does not take a description of the input with `rest = "unknown"`: it ends at its start with `not supported in compiled programs: ` and `rest = "unknown"` for the parameter.
 
@@ -942,6 +941,7 @@ These stop:
 | `RM`: characters to `COMP`, `COMP-3` or `COMP-5` | The number | `not supported: moving characters to P with RM, as it is not of USAGE DISPLAY` | `MOVE FUNCTION NUMVAL(A)` to a number and give that |
 | `DE-EDIT"1"`: a numeric-edited item with a space, a point or a sign to a number | The number | `not supported: moving A with DE-EDIT"1", …` with `UDI033` | `MOVE FUNCTION NUMVAL(A)` to a number and give that |
 | `HOST-NUMMOVE`, also by `DIALECT"OS390"`: a number of `USAGE DISPLAY` with other characters in it | Its characters, or error 163 | `not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number` | Ask `IF A IS NOT NUMERIC` first, or give the item a value |
+| Any operand, where the program uses a longer record which redefines the parameter beyond what was passed | The value over the whole record, or blanks | `Q goes up to byte 10, but the program was called with something of 3 bytes` | [Move a number to a larger item, or name the longer record in the header](#a-longer-record-which-redefines-the-parameter) |
 
 These go on with another value:
 
@@ -954,6 +954,7 @@ These go on with another value:
 | `RM`: characters to `PIC 9` of `USAGE DISPLAY` | `0012` | `  12`, as `MOVE` | `FUNCTION NUMVAL` |
 | `TRUNC"ACU"`: a number with too many digits to `COMP-5` | All digits | Cut to the picture | A parameter with more digits |
 | A chained program which chains on with its parameters in another order, or whose called program chains back to it | One value twice | Each parameter its own | Nothing |
+| A number, an edited or floating-point item or `JUSTIFIED` as the parameter, with [a longer record which redefines it](#a-longer-record-which-redefines-the-parameter) | A wrong value such as `000`, error 163 or an internal error | The value of the `MOVE` | Nothing |
 
 For the binary types, the item which has all digits: `PIC S9(3)` for `BINARY-CHAR`, `S9(5)` for `BINARY-SHORT`, `S9(10)` for `BINARY-LONG`, `S9(19)` for `BINARY-DOUBLE`; with `UNSIGNED` `9(3)`, `9(5)`, `9(10)` and `9(20)`. The parameter has to be at least as long.
 
@@ -999,6 +1000,88 @@ LINKAGE SECTION.
 01 P PIC X(12).
 PROCEDURE DIVISION USING P.
 DISPLAY "[" P "]"
+GOBACK.
+END PROGRAM S.
+```
+
+#### A longer record which redefines the parameter
+
+**A chained program stops where it uses such a record beyond what was passed to it.** `01 Q REDEFINES P PIC X(10)` over `01 P PIC X(3)` is an example. The value goes to `P` alone, whatever kind of item it is, and behind it stands only what was passed:
+
+- Where `MOVE` copies characters, as to `PIC X`, `PIC A` or a group, the record can be used as far as the operand is long. With an operand `PIC X(10)` all of `Q` is there.
+- Where `MOVE` makes another value, as for a number, an edited item or `JUSTIFIED`, the record can be used as far as `P` is long, also with a longer operand.
+- This holds for every use: a `DISPLAY`, a `MOVE` to the record, `INITIALIZE`, or passing it on. A program which does not come to such a use runs.
+
+An older version wrote the value over the whole longer record. `P` could then be wrong, as `000` in `PIC 9(3)`, or the run ended with an internal error; `Q` showed the number with leading zeros, or blanks behind the characters.
+
+This shows `[123]` and then stops with `Q goes up to byte 10, but the program was called with something of 3 bytes`:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 B PIC 9(3) VALUE 123.
+PROCEDURE DIVISION.
+CHAIN "S" USING B.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC 9(3).
+01 Q REDEFINES P PIC 9(10).
+PROCEDURE DIVISION USING P.
+DISPLAY "[" P "]"
+DISPLAY "[" Q "]"
+GOBACK.
+END PROGRAM S.
+```
+
+- **A number:** move the parameter to an item with more digits, also where the operand is longer than the parameter. This shows `[0000000123]`:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 C PIC 9(3) VALUE 123.
+PROCEDURE DIVISION.
+CHAIN "S" USING C.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9(10).
+LINKAGE SECTION.
+01 P PIC 9(3).
+PROCEDURE DIVISION USING P.
+MOVE P TO N
+DISPLAY "[" N "]"
+GOBACK.
+END PROGRAM S.
+```
+
+- **Characters, also where the parameter was `JUSTIFIED`:** name the longer record in the header, and let the shorter one redefine it. This shows `[abc][abcde     ]`:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC X(5) VALUE "abcde".
+PROCEDURE DIVISION.
+CHAIN "S" USING D.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 Q PIC X(10).
+01 P REDEFINES Q PIC X(3).
+PROCEDURE DIVISION USING Q.
+DISPLAY "[" P "][" Q "]"
 GOBACK.
 END PROGRAM S.
 ```

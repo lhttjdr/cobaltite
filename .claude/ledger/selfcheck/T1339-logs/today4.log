@@ -1,0 +1,41 @@
+pool-run: took i-03a3b5b95f3c747e7: emptiest of 5: load 12 of 96, 3 runs
+    Finished `dev` profile [optimized] target(s) in 0.18s
+cond-ab	compiled	00137	
+cond-ab	run	00137	
+cond-ba	compiled	00127	
+cond-ba	run	00127	
+inv-move	compiled	00001 0006	
+inv-move	run	00001 0006	
+inv-sum	compiled	00007 0006	
+inv-sum	run	00007 0006	
+new-01	compiled		new-01.cbl:58:8: not supported yet: the function CHANGE can change Y, which COND keeps from a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a statement before, and use the item
+new-01	run		new-01.cbl:58:8: not supported yet: the function CHANGE can change Y, which COND keeps from a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a statement before, and use the item
+new-02	compiled		new-02.cbl:58:5: not supported yet: the functions COND and CHANGE in one statement; MOVE the result of the first to an item in a statement before, and use the item
+new-02	run		new-02.cbl:58:5: not supported yet: the functions COND and CHANGE in one statement; MOVE the result of the first to an item in a statement before, and use the item
+new-03	compiled	00116 0004 0030	
+new-03	run	00116 0004 0030	
+new-04	compiled	00031 0004 0030	
+new-04	run	00031 0004 0030	
+new-05	compiled	00031 0004 0030	
+new-05	run	00031 0004 0030	
+new-06	compiled	NO/00016 0004 0030	
+new-06	run	NO/00016 0004 0030	
+stays-01	compiled	00031 0004 0030	
+stays-01	run	00031 0004 0030	
+stays-02	compiled	00002 0004 0030	
+stays-02	run	00002 0004 0030	
+stays-03	compiled	YES/00016 0004 0030	
+stays-03	run	YES/00016 0004 0030	
+stays-04	compiled	00043 0004 0030	
+stays-04	run	00043 0004 0030	
+stays-05	compiled	00016 0001 0030	
+stays-05	run	00016 0001 0030	
+way-01	compiled	NO/00112 0004 0003	
+way-01	run	NO/00112 0004 0003	
+way-02	compiled	00031 0004 0030	
+way-02	run	00031 0004 0030	
+way-03	compiled	NO/00112 0003 0030	
+way-03	run	NO/00112 0003 0030	
+way-04	compiled	00119 0004 0003	
+way-04	run	00119 0004 0003	
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

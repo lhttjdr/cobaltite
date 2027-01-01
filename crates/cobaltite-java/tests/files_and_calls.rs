@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{check_group_started_by, check_groups, check_groups_by, interpreted_by, interpreted_failure, java_failures, java_shown, model_by, options, translated_together, with_files};
+use common::{check_group_started_by, check_groups, check_groups_by, interpreted_by, interpreted_failure, java_failures, model_by, options, translated_together, with_files};
 use cobaltite_semantics::Dialect;
 
 fn subprogram(name: &str, data: &str, linkage: &str, using: &str, procedure: &str) -> String {
@@ -792,7 +792,7 @@ fn undefined_rest_of_area() {
         ("DINIT", "INITIALIZE G. DISPLAY G '|'."),
         // Characters truncated on the right are not used (pp. 403, 405 of the Language Reference of 6.4).
         ("DSHORT", "MOVE R TO S G1. DISPLAY S '|' G1 '|'. MOVE G TO S. DISPLAY S '|'."),
-        // ACCEPT forgets only the marks of its item (`cobaltite_ir::undefined::stored_into`). STRING,
+        // ACCEPT takes only the marks of its item, as it fills nothing else. STRING,
         // UNSTRING and INSPECT check all they use, and a program with them carries no marks (p. 461
         // of the Language Reference of 6.4). No marks are carried into EXTERNAL or GLOBAL items.
         ("UACCEPT", "ACCEPT S FROM DATE. DISPLAY R(4:3) '|'."),
@@ -862,7 +862,7 @@ fn undefined_rest_of_area() {
                MOVE R TO K. DISPLAY 'MOVED'. CLOSE F. GOBACK.\n";
     check_groups("undefined moved to linkage", &[vec![main, sub.to_string()]], &[]);
     // Nor into its own WORKING-STORAGE, kept until the next call, as a program which can go back:
-    // the CALL in its caller forgets all marks.
+    // marks there are not followed across calls.
     let main = main_program("UKMAIN", "", "CALL 'UKSUB'. CALL 'UKSUB'. STOP RUN.");
     let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. UKSUB.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
                SELECT F ASSIGN TO '@/UKSUB.dat' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
@@ -883,7 +883,7 @@ fn undefined_rest_of_area() {
 /// A CALL uses its arguments, BY REFERENCE and BY CONTENT ("CALL statement", pp. 320 and 321 of the
 /// Language Reference of 6.4): passing bytes which READ left undefined is the error. After it only
 /// the marks of the arguments are forgotten. RELEASE ... FROM is a MOVE and then the RELEASE
-/// ("RELEASE statement", p. 430): the MOVE uses its sending item, and the marks stay after it.
+/// ("RELEASE statement", p. 430): the record of the SORT gets the marks and is then used, and those of the sending item stay after it (CHK-177).
 #[test]
 fn undefined_passed_and_released() {
     let main = |name: &str, procedure: &str| {
@@ -903,15 +903,11 @@ fn undefined_passed_and_released() {
         ("UPASSC", "CALL 'UPASSCS' USING BY CONTENT R. DISPLAY 'NO'."),
         ("UPASSW", "CALL 'UPASSWS' USING W. DISPLAY W '|'. DISPLAY R(3:2)."),
         ("UPASSB", "CALL 'UPASSBS' USING BY CONTENT R(1:3). DISPLAY R(4:1)."),
+        // A part of the record whose length the parameter has (p. 320: "the same number of character positions").
+        ("UPASSP", "CALL 'UPASSPS' USING R(1:3). DISPLAY R(1:3) '|'. DISPLAY R."),
     ];
     let groups: Vec<Vec<String>> = calls.iter().map(|(name, procedure)| vec![main(name, procedure), sub(&format!("{name}S"))]).collect();
     check_groups("undefined passed by call", &groups, &[]);
-    // A part of the record whose length the parameter has goes on with `run` (p. 320: "the same number of character positions"). Java
-    // does not ask yet how far the program called reaches: it uses the whole record, and stops at the CALL.
-    let part = [main("UPASSP", "CALL 'UPASSPS' USING R(1:3). DISPLAY R(1:3) '|'. DISPLAY R."), sub("UPASSPS")];
-    let shown = java_shown("undefined part passed by call", &[part.to_vec()], Dialect::default());
-    let stops = cobaltite_ir::undefined::message("F", "F");
-    assert!(!shown[0].contains("CALLED") && shown[0].contains(&stops), "{shown:?}");
     // STRING in a program called forgets only the marks of its own storage, not those of its caller.
     let callee = "IDENTIFICATION DIVISION.\nPROGRAM-ID. UKEPTS.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
                   SELECT G ASSIGN TO '@/UKEPTS.dat' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\

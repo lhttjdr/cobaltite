@@ -1,0 +1,39 @@
+pool-run: took i-03a3b5b95f3c747e7: emptiest of 1: load 38 of 96, 3 runs
+pool-run: b309des starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 1m 43s
+mv: not replacing 'o.dat'
+mv: not replacing 'o.dat'
+mv: not replacing 'o.dat'
+Traceback (most recent call last):
+  File "/home/ubuntu/src/it309/ways.py", line 242, in <module>
+    sys.modules['ways'] = sys.modules['__main__']; os.makedirs(OUT, exist_ok=True); sys.exit(main())
+                                                                                             ^^^^^^
+  File "/home/ubuntu/src/it309/ways.py", line 228, in main
+    with ThreadPoolExecutor(8) as p: all_ = [r for rs in p.map(one, todo) for r in rs]
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 619, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 317, in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+  File "/usr/lib/python3.12/concurrent/futures/thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/src/it309/ways.py", line 142, in one
+    cmd, code, out, err, d = way(c, w)
+                             ^^^^^^^^^
+  File "/home/ubuntu/src/it309/ways.py", line 64, in way
+    if c['pre']: subprocess.run(['bash', '-euc', c['pre']], cwd=d, check=True)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['bash', '-euc', "mv -n 'o.dat ' o.dat\n"]' returned non-zero exit status 1.
+GO: FAILED
+pool-run: sccache: Compile requests 150 Cache hits 93 Cache misses 19 Non-cacheable calls 33 
+exit 1

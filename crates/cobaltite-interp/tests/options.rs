@@ -614,7 +614,7 @@ fn ibm_rest_of_area_carried_by_move() {
 }
 
 /// ACCEPT puts its value into the whole of its item, as MOVE does, so it forgets only the marks of
-/// that item (`cobaltite_ir::undefined::stored_into`), and what a MOVE carried (pp. 174, 403 of the
+/// that item, and what a MOVE carried (pp. 174, 403 of the
 /// Language Reference of 6.4) stays undefined after ACCEPT of another item. STRING changes only the
 /// part of its item which it fills ("STRING statement", p. 461), and INSPECT REPLACING and
 /// CONVERTING only some characters, so what they and UNSTRING change is not known: all that they
@@ -693,7 +693,7 @@ fn ibm_rest_of_area_moved_to_linkage() {
 }
 
 /// A program which can go back to its caller does not carry marks into its own WORKING-STORAGE,
-/// which keeps its contents until the next call, as a CALL in the caller forgets all marks: the
+/// which keeps its contents until the next call, as marks there are not followed across calls: the
 /// MOVE is the error ("READ statement notes" of the Language Reference of 6.4). The first program
 /// of the run still carries them with GOBACK (the tests above).
 #[test]
@@ -890,8 +890,8 @@ fn ibm_rest_of_area_global_and_external_reads() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
-/// A statement of a program called which forgets all marks, such as STRING, forgets only those of
-/// its own storage: the bytes which READ left undefined in the record of its caller stay so, and a
+/// No statement of a program called, such as STRING, takes marks of storage which it does not
+/// fill: the bytes which READ left undefined in the record of its caller stay so, and a
 /// later use of them there is the error ("READ statement notes" of the Language Reference of 6.4).
 #[test]
 fn ibm_rest_of_area_kept_by_callee() {
@@ -919,8 +919,8 @@ fn ibm_rest_of_area_kept_by_callee() {
 }
 
 /// RELEASE ... FROM is "MOVE identifier-1 TO record-name-1" and then the RELEASE ("RELEASE
-/// statement", FROM phrase, p. 430 of the Language Reference of 6.4): the MOVE uses the bytes which
-/// READ left undefined ("READ statement notes"), as a program with SORT carries no marks. RELEASE
+/// statement", FROM phrase, p. 430 of the Language Reference of 6.4): SR gets the bytes which
+/// READ left undefined ("READ statement notes") as they are, and the RELEASE uses all of SR (CHK-177). RELEASE
 /// changes nothing else in storage, so the marks stay after it.
 #[test]
 fn ibm_rest_of_area_released() {
@@ -929,7 +929,7 @@ fn ibm_rest_of_area_released() {
     std::fs::create_dir_all(&folder).unwrap();
     let undefined = cobaltite_ir::undefined::message("R", "F");
     let cases = [
-        ("RELEASE SR FROM R", undefined.clone()),
+        ("RELEASE SR FROM R", cobaltite_ir::undefined::message("SR", "F")),
         ("RELEASE SR FROM R(1:3)", "ABC   |\n".to_string()),
         ("RELEASE SR FROM R(1:3)\n    DISPLAY R", undefined.clone()),
     ];

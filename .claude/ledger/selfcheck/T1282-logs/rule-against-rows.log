@@ -1,0 +1,207 @@
+# raw output of a throwaway trial of the rules in the pool (main 1c0187bce6 with a scratch patch, never handed over); programs: cases.txt, screens.txt. mdr-723b is row MDR-725; the `other` of Java, compiled SPZERO and mdr-654 are the refusals which the rows name (`no`); x-debug shows the same as main. In the tests mdr-490 is red because its program still expects the refusal.
+mdr-603	run	AS EXPECTED	3	'1 9068 aaa\n'	M.cbl:38:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-600	run	AS EXPECTED	0	'1 0048 aaa\n2 0048 bbb\n'		
+mdr-600b	run	AS EXPECTED	0	'1 0048 aaa\n2 0048 bbb\n'		
+mdr-601	run	AS EXPECTED	0	'1 9068 aaa\n2 0048 aaa\n'		
+mdr-601b	run	AS EXPECTED	0	'1 9068 aaa\n2 0048 aaa\n'		
+mdr-602	run	AS EXPECTED	0	'1 0048 aaa\n2 9068 bbb\n'		
+mdr-600c	run	AS EXPECTED	0	'1 0048 aaa\n2 0048 bbb\n'		
+mdr-602b	run	AS EXPECTED	0	'1 0048 aaa\n2 9068 bbb\n'		
+mdr-602c	run	AS EXPECTED	0	'1 0048 aaa\n2 9068 bbb\n'		
+mdr-601c	run	AS EXPECTED	0	'1 9068 aaa\n2 0048 aaa\n'		
+mdr-603b	run	AS EXPECTED	3	'1 9068 aaa\n'	M.cbl:38:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-603c	run	AS EXPECTED	3	'1 9068 aaa\n'	M.cbl:38:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-645	run	AS EXPECTED	3	'A\n'	M.cbl:35:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-646	run	AS EXPECTED	0	'A\nI 9068\nB\n'		
+mdr-645b	run	AS EXPECTED	3	'A\n'	M.cbl:35:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-606	run	AS EXPECTED	0	'S 0048\nR 9068\nD 9068\n1 9068 new\n2 9068 new\n'		
+mdr-647	run	AS EXPECTED	3	'A\n'	M.cbl:35:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-605	run	AS EXPECTED	0	'USE\n1 9068 aaa\nUSE\n2 9068 aaa\n'		
+mdr-648b	run	AS EXPECTED	0	'A\nUSE out\nI 9068\nB\n'		
+mdr-649	run	AS EXPECTED	0	'A\nUSE in\nI 9068\nB\n'		
+mdr-649b	run	AS EXPECTED	3	'A\n'	M.cbl:28:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-647b	run	AS EXPECTED	3	'A\n'	M.cbl:35:1: reading G (o) failed with the status 9/068	
+mdr-648	run	AS EXPECTED	0	'A\nI 9068\nB\n'		
+mdr-650	run	AS EXPECTED	3	'A\n'	M.cbl:46:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-651c	run	AS EXPECTED	3	'A\n'	M.cbl:41:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+x-649-remedy	run	AS EXPECTED	3	'A\n'	M.cbl:41:1: not supported: READ of a record of the file G WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait for ever (HRLHLHPDFB03)	
+mdr-651	run	AS EXPECTED	0	'A\nI 9068\nB\n'		
+mdr-651b	run	AS EXPECTED	3	'A\n'	M.cbl:35:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-651d	run	AS EXPECTED	0	'A\nUSE in\nI 9068\nB\n'		
+mdr-652	run	AS EXPECTED	0	'A\nS 0048 aaa\nB\n'		
+mdr-653	run	AS EXPECTED	3	'A\n'	M.cbl:49:1: not supported: READ of a record of the file F: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-653b	run	AS EXPECTED	3	'A\nS 9068 aaa\nB\n'	M.cbl:31:1: not supported: READ of a record of the file F: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-654	run	AS EXPECTED	3	'A\n'	M.cbl:49:1: not supported: READ of a record of the file F: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-654b	run	AS EXPECTED	3	'A\n'	M.cbl:49:1: reading F (o) failed with the status 9/068	
+mdr-655b	run	AS EXPECTED	3	'1 9068 aaa\n'	M.cbl:40:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-655	run	AS EXPECTED	0	'1 0048 aaa\n2 0048 aaa\n'		
+mdr-655c	run	AS EXPECTED	3	'1 9068 aaa\n'	M.cbl:34:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-656	run	AS EXPECTED	3	''	M.cbl:34:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-656b	run	AS EXPECTED	3	''	M.cbl:34:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-656c	run	AS EXPECTED	3	''	M.cbl:34:1: not supported: READ of a record of the file G WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait for ever (HRLHLHPDFB03)	
+mdr-656d	run	AS EXPECTED	0	'1 0048 aaa\n2 0048 aaa\n'		
+mdr-657	run	AS EXPECTED	0	'S 0048\naaa\n'		
+mdr-658	run	AS EXPECTED	3	'A\n'	M.cbl:29:1: not supported: the file F (/home/ubuntu/t/des/tmpmnyl2ar8/o) is open I-O, and the file G of the same run unit has it open I-O: AUTOLOCK, FILESHARE, RM, MS, WRITELOCK, DETECTLOCK or the LOCKING or LO	
+mdr-602	compiled	AS EXPECTED	0	'1 0048 aaa\n2 9068 bbb\n'		
+mdr-603	compiled	AS EXPECTED	3	'1 9068 aaa\n'	M.cbl:38:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-601b	compiled	AS EXPECTED	0	'1 9068 aaa\n2 0048 aaa\n'		
+mdr-601	compiled	AS EXPECTED	0	'1 9068 aaa\n2 0048 aaa\n'		
+mdr-600b	compiled	AS EXPECTED	0	'1 0048 aaa\n2 0048 bbb\n'		
+mdr-600	compiled	AS EXPECTED	0	'1 0048 aaa\n2 0048 bbb\n'		
+mdr-602b	compiled	AS EXPECTED	0	'1 0048 aaa\n2 9068 bbb\n'		
+mdr-603b	compiled	AS EXPECTED	3	'1 9068 aaa\n'	M.cbl:38:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-600c	compiled	AS EXPECTED	0	'1 0048 aaa\n2 0048 bbb\n'		
+mdr-602c	compiled	AS EXPECTED	0	'1 0048 aaa\n2 9068 bbb\n'		
+mdr-601c	compiled	AS EXPECTED	0	'1 9068 aaa\n2 0048 aaa\n'		
+mdr-603c	compiled	AS EXPECTED	3	'1 9068 aaa\n'	M.cbl:38:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-606	compiled	AS EXPECTED	0	'S 0048\nR 9068\nD 9068\n1 9068 new\n2 9068 new\n'		
+mdr-645	compiled	AS EXPECTED	3	'A\n'	M.cbl:35:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-645b	compiled	AS EXPECTED	3	'A\n'	M.cbl:35:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-646	compiled	AS EXPECTED	0	'A\nI 9068\nB\n'		
+mdr-647	compiled	AS EXPECTED	3	'A\n'	M.cbl:35:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-605	compiled	AS EXPECTED	0	'USE\n1 9068 aaa\nUSE\n2 9068 aaa\n'		
+mdr-647b	compiled	AS EXPECTED	3	'A\n'	M.cbl:35:1: reading G (o) failed with the status 9/068	
+mdr-648	compiled	AS EXPECTED	0	'A\nI 9068\nB\n'		
+mdr-648b	compiled	AS EXPECTED	0	'A\nUSE out\nI 9068\nB\n'		
+mdr-649	compiled	AS EXPECTED	0	'A\nUSE in\nI 9068\nB\n'		
+mdr-649b	compiled	AS EXPECTED	3	'A\n'	M.cbl:28:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-650	compiled	AS EXPECTED	3	'A\n'	M.cbl:46:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-651	compiled	AS EXPECTED	0	'A\nI 9068\nB\n'		
+mdr-651c	compiled	AS EXPECTED	3	'A\n'	M.cbl:41:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-651b	compiled	AS EXPECTED	3	'A\n'	M.cbl:35:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+x-649-remedy	compiled	AS EXPECTED	3	'A\n'	M.cbl:41:1: not supported: READ of a record of the file G WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait for ever (HRLHLHPDFB03)	
+mdr-651d	compiled	AS EXPECTED	0	'A\nUSE in\nI 9068\nB\n'		
+mdr-652	compiled	AS EXPECTED	0	'A\nS 0048 aaa\nB\n'		
+mdr-653	compiled	AS EXPECTED	3	'A\n'	M.cbl:49:1: not supported: READ of a record of the file F: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-653b	compiled	AS EXPECTED	3	'A\nS 9068 aaa\nB\n'	M.cbl:31:1: not supported: READ of a record of the file F: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-654	compiled	AS EXPECTED	3	'A\n'	M.cbl:49:1: not supported: READ of a record of the file F: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-655	compiled	AS EXPECTED	0	'1 0048 aaa\n2 0048 aaa\n'		
+mdr-654b	compiled	AS EXPECTED	3	'A\n'	M.cbl:49:1: reading F (o) failed with the status 9/068	
+mdr-655b	compiled	AS EXPECTED	3	'1 9068 aaa\n'	M.cbl:40:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-656	compiled	AS EXPECTED	3	''	M.cbl:34:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-655c	compiled	AS EXPECTED	3	'1 9068 aaa\n'	M.cbl:34:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-656b	compiled	AS EXPECTED	3	''	M.cbl:34:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-656c	compiled	AS EXPECTED	3	''	M.cbl:34:1: not supported: READ of a record of the file G WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait for ever (HRLHLHPDFB03)	
+mdr-656d	compiled	AS EXPECTED	0	'1 0048 aaa\n2 0048 aaa\n'		
+mdr-657	compiled	AS EXPECTED	0	'S 0048\naaa\n'		
+mdr-658	compiled	AS EXPECTED	3	'A\n'	M.cbl:29:1: not supported: the file F (/home/ubuntu/t/des/tmpnbe7lefp/o) is open I-O, and the file G of the same run unit has it open I-O: AUTOLOCK, FILESHARE, RM, MS, WRITELOCK, DETECTLOCK or the LOCKING or LO	
+mdr-600	java	AS EXPECTED	0	'1 0048 aaa\n2 0048 bbb\n'		
+mdr-601b	java	AS EXPECTED	0	'1 9068 aaa\n2 0048 aaa\n'		
+mdr-603	java	AS EXPECTED	3	'1 9068 aaa\n'	M.cbl:38:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-600b	java	AS EXPECTED	0	'1 0048 aaa\n2 0048 bbb\n'		
+mdr-601	java	AS EXPECTED	0	'1 9068 aaa\n2 0048 aaa\n'		
+mdr-602	java	AS EXPECTED	0	'1 0048 aaa\n2 9068 bbb\n'		
+mdr-602b	java	AS EXPECTED	0	'1 0048 aaa\n2 9068 bbb\n'		
+mdr-600c	java	AS EXPECTED	0	'1 0048 aaa\n2 0048 bbb\n'		
+mdr-601c	java	AS EXPECTED	0	'1 9068 aaa\n2 0048 aaa\n'		
+mdr-603c	java	AS EXPECTED	3	'1 9068 aaa\n'	M.cbl:38:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-602c	java	AS EXPECTED	0	'1 0048 aaa\n2 9068 bbb\n'		
+mdr-603b	java	AS EXPECTED	3	'1 9068 aaa\n'	M.cbl:38:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-605	java	AS EXPECTED	0	'USE\n1 9068 aaa\nUSE\n2 9068 aaa\n'		
+mdr-606	java	AS EXPECTED	0	'S 0048\nR 9068\nD 9068\n1 9068 new\n2 9068 new\n'		
+mdr-646	java	AS EXPECTED	0	'A\nI 9068\nB\n'		
+mdr-645	java	AS EXPECTED	3	'A\n'	M.cbl:35:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-645b	java	AS EXPECTED	3	'A\n'	M.cbl:35:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-647	java	AS EXPECTED	3	'A\n'	M.cbl:35:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-647b	java	AS EXPECTED	3	'A\n'	M.cbl:35:1: reading G (o) failed with the status 9/068	
+mdr-648	java	AS EXPECTED	0	'A\nI 9068\nB\n'		
+mdr-650	java	AS EXPECTED	3	'A\n'	M.cbl:46:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-649b	java	AS EXPECTED	3	'A\n'	M.cbl:28:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-649	java	AS EXPECTED	0	'A\nUSE in\nI 9068\nB\n'		
+mdr-648b	java	AS EXPECTED	0	'A\nUSE out\nI 9068\nB\n'		
+mdr-651	java	AS EXPECTED	0	'A\nI 9068\nB\n'		
+mdr-651c	java	AS EXPECTED	3	'A\n'	M.cbl:41:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-651b	java	AS EXPECTED	3	'A\n'	M.cbl:35:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-654	java	other	REFUSED	''	M.cbl:39:8: not supported in Java: the EXTERNAL file F, as whether it has a FILE STATUS is not the same in all programs	
+mdr-652	java	AS EXPECTED	0	'A\nS 0048 aaa\nB\n'		
+mdr-651d	java	AS EXPECTED	0	'A\nUSE in\nI 9068\nB\n'		
+x-649-remedy	java	AS EXPECTED	3	'A\n'	M.cbl:41:1: not supported: READ of a record of the file G WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait for ever (HRLHLHPDFB03)	
+mdr-654b	java	other	REFUSED	''	M.cbl:39:8: not supported in Java: the EXTERNAL file F, as whether it has a FILE STATUS is not the same in all programs	
+mdr-653	java	AS EXPECTED	3	'A\n'	M.cbl:49:1: not supported: READ of a record of the file F: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-653b	java	AS EXPECTED	3	'A\nS 9068 aaa\nB\n'	M.cbl:31:1: not supported: READ of a record of the file F: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-655	java	AS EXPECTED	0	'1 0048 aaa\n2 0048 aaa\n'		
+mdr-656	java	AS EXPECTED	3	''	M.cbl:34:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-655b	java	AS EXPECTED	3	'1 9068 aaa\n'	M.cbl:40:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-655c	java	AS EXPECTED	3	'1 9068 aaa\n'	M.cbl:34:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-656b	java	AS EXPECTED	3	''	M.cbl:34:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-656c	java	AS EXPECTED	3	''	M.cbl:34:1: not supported: READ of a record of the file G WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait for ever (HRLHLHPDFB03)	
+mdr-656d	java	AS EXPECTED	0	'1 0048 aaa\n2 0048 aaa\n'		
+mdr-658	java	AS EXPECTED	3	'A\n'	M.cbl:29:1: not supported: the file F (o) is open I-O, and the file G of the same run unit has it open I-O: AUTOLOCK, FILESHARE, RM, MS, WRITELOCK, DETECTLOCK or the LOCKING or LOCK MODE clause is not the same 	
+mdr-657	java	AS EXPECTED	0	'S 0048\naaa\n'		
+=== two runs
+rel	reader	run	holder	run	N-R	after 4 s:	waits	4.0s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+rel	reader	run	holder	run	R-N	after 4 s:	waits	4.0s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+rel	reader	run	holder	compiled	N-R	after 4 s:	waits	4.1s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+rel	reader	run	holder	compiled	R-N	after 4 s:	waits	4.1s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+rel	reader	run	holder	java	N-R	after 4 s:	waits	4.0s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+rel	reader	run	holder	java	R-N	after 4 s:	waits	4.0s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+rel	reader	compiled	holder	run	N-R	after 4 s:	waits	4.0s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+rel	reader	compiled	holder	run	R-N	after 4 s:	waits	4.0s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+rel	reader	compiled	holder	compiled	N-R	after 4 s:	waits	4.1s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+rel	reader	compiled	holder	compiled	R-N	after 4 s:	waits	4.1s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+rel	reader	compiled	holder	java	N-R	after 4 s:	waits	4.0s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+rel	reader	compiled	holder	java	R-N	after 4 s:	waits	4.0s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+rel	reader	java	holder	run	N-R	after 4 s:	waits	4.1s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+rel	reader	java	holder	run	R-N	after 4 s:	waits	4.1s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+rel	reader	java	holder	compiled	N-R	after 4 s:	waits	4.2s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+rel	reader	java	holder	compiled	R-N	after 4 s:	waits	4.1s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+rel	reader	java	holder	java	N-R	after 4 s:	waits	4.1s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+rel	reader	java	holder	java	R-N	after 4 s:	waits	4.1s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+idx	reader	run	holder	run	N-R	after 4 s:	waits	4.1s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+idx	reader	run	holder	run	R-N	after 4 s:	waits	4.0s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+idx	reader	run	holder	compiled	N-R	after 4 s:	waits	4.0s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+idx	reader	run	holder	compiled	R-N	after 4 s:	waits	4.0s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+idx	reader	run	holder	java	N-R	after 4 s:	waits	4.1s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+idx	reader	run	holder	java	R-N	after 4 s:	waits	4.1s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+idx	reader	compiled	holder	run	N-R	after 4 s:	waits	4.1s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+idx	reader	compiled	holder	run	R-N	after 4 s:	waits	4.1s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+idx	reader	compiled	holder	compiled	N-R	after 4 s:	waits	4.1s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+idx	reader	compiled	holder	compiled	R-N	after 4 s:	waits	4.0s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+idx	reader	compiled	holder	java	N-R	after 4 s:	waits	4.0s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+idx	reader	compiled	holder	java	R-N	after 4 s:	waits	4.0s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+idx	reader	java	holder	run	N-R	after 4 s:	waits	4.1s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+idx	reader	java	holder	run	R-N	after 4 s:	waits	4.1s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+idx	reader	java	holder	compiled	N-R	after 4 s:	waits	4.1s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+idx	reader	java	holder	compiled	R-N	after 4 s:	waits	4.1s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+idx	reader	java	holder	java	N-R	after 4 s:	waits	4.1s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+idx	reader	java	holder	java	R-N	after 4 s:	waits	4.1s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+seq	reader	run	holder	run	N-R	after 4 s:	waits	4.1s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+seq	reader	run	holder	run	R-N	after 4 s:	waits	4.1s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+seq	reader	run	holder	compiled	N-R	after 4 s:	waits	4.1s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+seq	reader	run	holder	compiled	R-N	after 4 s:	waits	4.0s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+seq	reader	run	holder	java	N-R	after 4 s:	waits	4.0s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+seq	reader	run	holder	java	R-N	after 4 s:	waits	4.0s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+seq	reader	compiled	holder	run	N-R	after 4 s:	waits	4.1s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+seq	reader	compiled	holder	run	R-N	after 4 s:	waits	4.1s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+seq	reader	compiled	holder	compiled	N-R	after 4 s:	waits	4.1s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+seq	reader	compiled	holder	compiled	R-N	after 4 s:	waits	4.1s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+seq	reader	compiled	holder	java	N-R	after 4 s:	waits	4.1s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+seq	reader	compiled	holder	java	R-N	after 4 s:	waits	4.0s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+seq	reader	java	holder	run	N-R	after 4 s:	waits	4.1s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+seq	reader	java	holder	run	R-N	after 4 s:	waits	4.1s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+seq	reader	java	holder	compiled	N-R	after 4 s:	waits	4.0s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+seq	reader	java	holder	compiled	R-N	after 4 s:	waits	4.1s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+seq	reader	java	holder	java	N-R	after 4 s:	waits	4.1s	1 9068 aaa|2 0048 anw|	AS EXPECTED
+seq	reader	java	holder	java	R-N	after 4 s:	waits	4.1s	1 0048 anw|2 0048 bbb|	AS EXPECTED
+=== tests
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.66s
+test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.64s
+test comp_directive_overflow_hrcdrhcdir1z ... ok
+test result: ok. 244 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 4.08s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+test restore_and_overflow_buffers_of_adis_bkciciadiss043 ... ok
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+test directive_cases ... FAILED
+thread 'directive_cases' (1748834) panicked at apps/cobaltite-cli/tests/directive_cases.rs:271:5:
+mdr-490 RETRYLOCK within a program: READ statements for one file before and after it (HRCDRHCDIR5P)
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 221.24s
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+test result: ok. 110 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 265.17s
+error: 1 target failed:
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.21s
+pool-run: sccache: Compile requests 207 Cache hits 132 Cache misses 21 Non-cacheable calls 47 
+
+# second round: only the USE of the describing program counts. x-649-remedy, mdr-649 and mdr-651d above are of the first rule; with one setting the new rule is that of main, so main shows the result:
+mdr-649	run	AS EXPECTED	3	'A\n'	M.cbl:41:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-649b	run	AS EXPECTED	3	'A\n'	M.cbl:28:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-651d	run	AS EXPECTED	3	'A\n'	M.cbl:41:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	

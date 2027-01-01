@@ -6,10 +6,13 @@ Description=PM service of Cobaltite (tools/pm/DESIGN.md)
 # service rules: both are no reason not to start.
 ExecStartPre=-%h/.cobaltite/pm/bin/pm-server mirror
 # The switch adds `--write-ledger yes` (11.5): before it nothing may be written there.
+# `--copy-command %h/Workspaces/koopa-rs/tools/pm/copy-to-s3.sh` is added when this machine may write below pm/ in the bucket (11.9).
 ExecStart=%h/.cobaltite/pm/bin/pm-server
 Environment=PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 Restart=always
 RestartSec=5
+# Taking up the ledger into an empty database takes most of a minute, longer on a busy machine.
+TimeoutStartSec=300
 
 [Install]
 WantedBy=default.target

@@ -1,0 +1,75 @@
+diff --git a/crates/cobaltite-java/src/recursion.rs b/crates/cobaltite-java/src/recursion.rs
+index 8b9b45c49a..20b892e21e 100644
+--- a/crates/cobaltite-java/src/recursion.rs
++++ b/crates/cobaltite-java/src/recursion.rs
+@@ -46,7 +46,7 @@ impl Translator<'_> {
+                 }
+             }
+         }
+-        kept.extend(self.behind.values().map(|n| (n.clone(), format!("{n} = Cobol.cast(f[@]);"))));
++        kept.extend(self.behind.values().filter(|_| std::env::var("MUT").as_deref() != Ok("frame")).map(|n| (n.clone(), format!("{n} = Cobol.cast(f[@]);"))));
+         kept.extend(self.counters.iter().map(|(_, n)| (n.clone(), format!("{n} = Cobol.cast(f[@]);"))));
+         kept.extend(self.any_end.iter().map(|n| (format!("{n}.saved()"), format!("{n}.restore(f[@]);"))));
+         out.push("\n    /** Before it is called while it is running: what this call has of its own. */".into());
+diff --git a/crates/cobaltite-java/src/undefined.rs b/crates/cobaltite-java/src/undefined.rs
+index 95d086a311..dd9157b5f2 100644
+--- a/crates/cobaltite-java/src/undefined.rs
++++ b/crates/cobaltite-java/src/undefined.rs
+@@ -59,7 +59,7 @@ pub(crate) fn carried(world: &World) -> Vec<BTreeSet<usize>> {
+     }
+     loop {
+         let more: Vec<(usize, usize)> = passed.iter().filter(|(from, to)| out[to.0].contains(&to.1) && !out[from.0].contains(&from.1)).map(|(from, _)| *from).collect();
+-        if more.is_empty() {
++        if more.is_empty() || std::env::var("MUT").as_deref() == Ok("loop") {
+             return out;
+         }
+         for (id, m) in more {
+@@ -261,6 +261,7 @@ impl<'a> Translator<'a> {
+             // [MF] A routine asks itself for the bytes which it reads (`CobolLibrary.Arguments`).
+             _ if self.world.calls_routine(self.id, end) => undefined::end_uses_of_routine(self.ir, end).into_iter().cloned().collect(),
+             // What is after an argument of a CALL is asked for where the program is entered ([`Translator::check_behind`]).
++            _ if std::env::var("MUT").as_deref() == Ok("old") => undefined::end_uses(self.ir, end).into_iter().cloned().collect(),
+             _ => undefined::end_uses_before_call(self.ir, end).into_iter().cloned().collect(),
+         }
+     }
+@@ -298,6 +299,7 @@ impl<'a> Translator<'a> {
+     fn start_after(&mut self, p: &Place, from: usize) -> Result<String> {
+         let mut known = (p.address - from) as i128;
+         let mut code = Vec::new();
++        if std::env::var("MUT").as_deref() == Ok("start") { return Ok("0".into()); }
+         for s in &p.subscripts {
+             match literal(&s.value) {
+                 Some(n) => known += (n - 1) * s.stride as i128,
+@@ -335,13 +337,15 @@ impl<'a> Translator<'a> {
+         if self.invoked.is_some() {
+             return Ok(());
+         }
++        if std::env::var("MUT").as_deref() == Ok("check") { return Ok(()); }
+         let (caller, called) = (self.ir, self.world.all[id].1);
+         for (n, a) in call.arguments.iter().enumerate() {
+             let Some(reach) = undefined::reach_behind(caller, a, called, n) else { continue };
+             let Some((storage, start)) = self.storage_behind(&a.place)? else { continue };
+             let reach = match reach {
++                Reach::Bytes(_) if std::env::var("MUT").as_deref() == Ok("whole") => "-1".into(),
+                 Reach::Bytes(size) => size.to_string(),
+-                Reach::ToEnd => "-1".into(),
++                Reach::ToEnd => (if std::env::var("MUT").as_deref() == Ok("toend") { "0" } else { "-1" }).into(),
+             };
+             let [name, called, parameter] = [&a.place.name, &called.name, &called.parameters[n]].map(|t| crate::encoded::quoted_text(t));
+             self.method.line(format!("Cobol.usedBehind({storage}, {start}, {reach}, {name}, {called}, {parameter});"));
+@@ -358,6 +362,7 @@ impl<'a> Translator<'a> {
+                 Some(a) => self.storage_behind(&a.place)?,
+                 None => None,
+             };
++            let storage = if std::env::var("MUT").as_deref() == Ok("field") { None } else { storage };
+             let value = match storage {
+                 // A recursive program can pass its own.
+                 Some((storage, start)) => self.kept(format!("Cobol.behindFrom({storage}, {start})")),
+@@ -373,6 +378,7 @@ impl<'a> Translator<'a> {
+     /// behind the item (p. 320 of the Language Reference of 6.4: "the same storage area"). None for other arguments.
+     pub(crate) fn text_to_parameter(&mut self, id: usize, call: &Call, p: &Parameter, a: &Place) -> Result<Option<Text>> {
+         let (Some(part), None, true) = (&a.part, a.known_size(), self.world.leaves_short && self.invoked.is_none()) else { return Ok(None) };
++        if std::env::var("MUT").as_deref() == Ok("text") { return Ok(None); }
+         let n = parameter_number(&self.interfaces[id], p);
+         let Some(argument) = call.arguments.get(n) else { return Ok(None) };
+         // One which is longer than all of the item is refused, not yet, as for other arguments.

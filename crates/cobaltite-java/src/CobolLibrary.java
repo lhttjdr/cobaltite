@@ -346,6 +346,13 @@ final class CobolLibrary {
             }
         }
 
+        /** The same for bytes which the routine has read there: only what it changed is stored. */
+        void putBack(int which, int from, String bytes) {
+            Cobol.Before before = bytes.isEmpty() ? null : Cobol.before(part(which, from, bytes.length()));
+            put(which, from, bytes);
+            Cobol.putBack(before);
+        }
+
         /** Two places which share only some of their bytes are a point (UCA044). How far the second is behind the first, or null. */
         private Integer apart(int first, int second, String overlap) {
             Cobol.Area a = areas[first];
@@ -405,7 +412,7 @@ final class CobolLibrary {
         if (hasKept) {
             point(inside);
         }
-        at.put(0, 0, new String(bytes));
+        at.putBack(0, 0, new String(bytes));
     }
 
     /** Whether they are UTF-8; the length can end within a character of it. */
@@ -426,7 +433,7 @@ final class CobolLibrary {
         for (int i = 0; i < size; i++) {
             bytes[i] ^= 0xFF;
         }
-        at.put(0, 0, new String(bytes));
+        at.putBack(0, 0, new String(bytes));
     }
 
     /** The routines with a source and a target, by their truth tables (HRCLRHCALL0E). */
@@ -450,7 +457,7 @@ final class CobolLibrary {
                 default -> throw new IllegalStateException("no routine with a source and a target: " + does);
             });
         }
-        at.put(1, 0, new String(bytes));
+        at.putBack(1, 0, new String(bytes));
     }
 
     /** X"F4": the lowest bit of each of eight bytes, the first of which becomes bit 7 (HRCLRHCALL74). */

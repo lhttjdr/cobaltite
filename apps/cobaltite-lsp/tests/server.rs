@@ -1076,8 +1076,8 @@ fn byte_order_mark_of_utf8_in_a_shift_jis_project_guid_8d8bb85b() {
 
 /// At a version of Micro Focus whose storage pages were not read (cobaltite_rules::storage_checked; 3.0 is not
 /// known, 4.0 on lets COMP-X have 16 bytes, HRLHLHPDF40Q), hover shows no offset and length but says why, and a
-/// warning tells it once for the file, as `cobaltite layout` refuses such a version (T0415, T0425). At 11.0,
-/// whose pages were read, both are as before.
+/// warning tells it once for the file, as `cobaltite layout` refuses such a version (T0415, T0425). At 8.0
+/// to 11.0, whose pages were read (10.0: orn0QZ4XgkL2ETAB_kfGIw), both are there.
 #[test]
 fn hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q() {
     let program = "       IDENTIFICATION DIVISION.
@@ -1089,7 +1089,13 @@ fn hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q() 
            MOVE 1 TO TOTAL.
            GOBACK.
 ";
-    for (name, syntax, known) in [("storage-mf30", "MF:VC-3.0", false), ("storage-mf11", "MF:VC-11.0", true)] {
+    for (name, syntax, known) in [
+        ("storage-mf30", "MF:VC-3.0", false),
+        ("storage-mf8", "MF:VC-8.0", true),
+        ("storage-mf9", "MF:VC-9.0", true),
+        ("storage-mf10", "MF:VC-10.0", true),
+        ("storage-mf11", "MF:VC-11.0", true),
+    ] {
         let config = format!("[source]\ndialect = \"mf\"\nsyntax = \"{syntax}\"\n");
         let f = Folder::new(name, &[("cobaltite.toml", &config), ("MFPROG.cbl", program)]);
         let mut e = Editor::new(Some(&f), json!({}));

@@ -2,7 +2,7 @@
 //! (`mq`) and OpenTP1 (`opentp1`). They are the interpreter's `Args`: the items as the program
 //! passes them, and where the storage of its items is.
 
-use cobaltite_description::mq::Arguments;
+use cobaltite_description::mq::{Arguments, WholeArguments};
 use cobaltite_runtime::{is_little, Kind};
 
 use crate::{bytes, bytes_mut, Ctx, DataArea};
@@ -50,6 +50,23 @@ impl<'c, 'a> Args<'c, 'a> {
         }
     }
 
+    /// Where `count` bytes from `offset` of an argument on are.
+    fn part(&self, i: usize, offset: usize, count: usize) -> Result<*mut u8, String> {
+        let a = &self.arguments[i];
+        if offset + count > a.len as usize {
+            return Err(format!("{} has {} bytes, not {}", self.name(i), a.len, offset + count));
+        }
+        // SAFETY: within what the called program can reach of the argument.
+        Ok(unsafe { a.ptr.add(offset) })
+    }
+
+    /// These bytes, which are used as `name`.
+    fn asked(&self, ptr: *const u8, count: usize, name: &str) -> Result<Vec<u8>, String> {
+        let policy = &self.ctx.meta.programs[self.caller].unspecified;
+        // SAFETY: within what the called program can reach of an argument, or an item of 4 bytes.
+        unsafe { self.ctx.undefined.argument_bytes(ptr, count, name, policy) }
+    }
+
     /// The program `up` programs around program `caller`.
     fn outer(&self, up: u32) -> usize {
         (0..up).fold(self.caller, |i, _| self.ctx.meta.programs[i].parent.expect("there are as many") as usize)
@@ -78,6 +95,14 @@ impl<'c, 'a> Args<'c, 'a> {
     }
 }
 
+impl WholeArguments for Args<'_, '_> {
+    fn bytes(&self, i: usize) -> Result<Vec<u8>, String> {
+        let a = &self.arguments[i];
+        // SAFETY: what the called program can reach of the argument.
+        Ok(unsafe { bytes(a.ptr, a.len) }.to_vec())
+    }
+}
+
 impl Arguments for Args<'_, '_> {
     fn count(&self) -> usize {
         self.arguments.len()
@@ -87,33 +112,54 @@ impl Arguments for Args<'_, '_> {
         self.arguments[i].omitted
     }
 
+    fn is_long(&self, i: usize) -> Result<(), String> {
+        self.long_at(i).map(|_| ())
+    }
+
     fn long(&self, i: usize) -> Result<i32, String> {
         let (ptr, is_little) = self.long_at(i)?;
-        // SAFETY: an item of 4 bytes.
-        let bytes: [u8; 4] = unsafe { bytes(ptr, 4) }.try_into().expect("4 bytes");
+        let bytes: [u8; 4] = self.asked(ptr, 4, &self.name(i))?.try_into().expect("4 bytes");
         Ok(if is_little { i32::from_le_bytes(bytes) } else { i32::from_be_bytes(bytes) })
     }
 
     fn set_long(&mut self, i: usize, value: i32) -> Result<(), String> {
         let (ptr, is_little) = self.long_at(i)?;
+        self.ctx.undefined.defines(ptr, 4);
         // SAFETY: an item of 4 bytes.
         unsafe { bytes_mut(ptr, 4) }.copy_from_slice(&if is_little { value.to_le_bytes() } else { value.to_be_bytes() });
         Ok(())
     }
 
-    fn bytes(&self, i: usize) -> Result<Vec<u8>, String> {
-        let a = &self.arguments[i];
-        // SAFETY: what the called program can reach of the argument.
-        Ok(unsafe { bytes(a.ptr, a.len) }.to_vec())
+    /// Only where the code follows it ([`crate::Meta::follows_not_known`]), as the interpreter: else the item has what it had.
+    fn set_not_known(&mut self, i: usize, why: &str) -> Result<(), String> {
+        let (ptr, _) = self.long_at(i)?;
+        if self.ctx.meta.follows_not_known {
+            self.ctx.undefined.defines(ptr, 4);
+            self.ctx.undefined.not_known(ptr as usize..ptr as usize + 4, why);
+        }
+        Ok(())
+    }
+
+    fn size(&self, i: usize) -> Result<usize, String> {
+        Ok(self.arguments[i].len as usize)
+    }
+
+    fn bytes_at(&self, i: usize, from: usize, count: usize, name: &str) -> Result<Vec<u8>, String> {
+        let ptr = self.part(i, from, count)?;
+        self.asked(ptr, count, name)
+    }
+
+    fn known_at(&self, i: usize, from: usize, count: usize) -> Result<Option<Vec<u8>>, String> {
+        let ptr = self.part(i, from, count)?;
+        // SAFETY: within what the called program can reach of the argument.
+        Ok(self.ctx.undefined.has_nothing(ptr, count).then(|| unsafe { bytes(ptr, count as u64) }.to_vec()))
     }
 
     fn set_bytes(&mut self, i: usize, offset: usize, data: &[u8]) -> Result<(), String> {
-        let a = &self.arguments[i];
-        if offset + data.len() > a.len as usize {
-            return Err(format!("{} has {} bytes, not {}", self.name(i), a.len, offset + data.len()));
-        }
+        let ptr = self.part(i, offset, data.len())?;
+        self.ctx.undefined.defines(ptr, data.len() as u64);
         // SAFETY: within what the called program can reach of the argument.
-        unsafe { bytes_mut(a.ptr.add(offset), data.len() as u64) }.copy_from_slice(data);
+        unsafe { bytes_mut(ptr, data.len() as u64) }.copy_from_slice(data);
         Ok(())
     }
 

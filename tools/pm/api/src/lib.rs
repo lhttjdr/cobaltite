@@ -1,5 +1,11 @@
 //! What the service is asked and what it answers (DESIGN.md, sections 4.3 and 7). Fields have the names of the tables.
 
+pub mod board;
+pub mod change;
+pub mod charts;
+pub mod people;
+pub mod reports;
+
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -39,24 +45,33 @@ requests! {
     /// `private-words.txt`, whole.
     LoadWords "load_words" { text: String }
 
-        /// `mirror`: the files of the ledger rule, and only they change tasks. `service`: this service does.
+    /// `workflow.toml`, whole.
+    LoadWorkflow "load_workflow" { text: String }
+        /// `mirror`: the files of the ledger rule, and only they change issues. `service`: this service does.
     SetMode "set_mode" { mode: Mode }
 
     /// The first request of a session of the PM: gives its token.
     Hello "hello" { take_over: bool }
-    NewUser "new_user" { role: String }
-    RetireUser "retire_user" { user: String, why: String }
-    ActivateUser "activate_user" { user: String }
+    /// `people.toml`, whole; `why`: the commit which changed it.
+    LoadPeople "load_people" { text: String, why: String }
+    /// `epics.toml`, whole.
+    LoadEpics "load_epics" { text: String }
+    /// The server makes no member by itself (2.1).
+    AddPerson "add_person" { person: NewPerson, why: String }
+    SetPerson "set_person" { person: String, set: SetPerson, why: String }
+    /// Leaves; only without an assignment.
+    RetirePerson "retire_person" { person: String, version: Option<i64>, why: String }
+    ActivatePerson "activate_person" { person: String, version: Option<i64>, why: String }
     /// Ends the open run of a user who has work, and gives a token for a new one.
     NewRun "new_run" { user: String }
     /// Which agent of Claude Code a run is.
     LinkRun "link_run" { run: String, agent: String }
 
-    NewTask "new_task" { task: NewTask }
-    /// Fields of a task or a step.
+    NewIssue "new_issue" { issue: NewIssue }
+    /// Fields of an issue or a task.
     SetFields "set_fields" { item: String, set: SetFields }
-    /// `until`: what a blocked task waits for; then it is paused, and named again when that is over.
-    SetState "set_state" { item: String, to: TaskState, why: Option<String>, until: Option<String> }
+    /// `until`: what a blocked issue waits for; then it is paused, and named again when that is over.
+    SetState "set_state" { item: String, to: IssueState, why: Option<String>, until: Option<String> }
     SetMark "set_mark" { item: String, mark: Mark }
     /// Before all others, with the words of the user; without words no longer.
     SetFirst "set_first" { item: String, words: Option<String>, told: Option<String> }
@@ -64,36 +79,48 @@ requests! {
     RemoveDepend "remove_depend" { item: String, on: String }
     AddClaim "add_claim" { item: String, pattern: String }
     RemoveClaim "remove_claim" { item: String, pattern: String }
-    /// Exempts a task or a step from one rule.
+    /// Exempts an issue or a task from one rule.
     Waive "waive" { item: String, rule: Code, why: String }
 
     Dispatch "dispatch" { dispatch: Dispatch }
-    Withdraw "withdraw" { step: String, user: Option<String>, why: Option<String> }
-    Start "start" { step: String }
-    Stop "stop" { step: String }
-    Block "block" { step: String, why: String }
-    Submit "submit" { step: String, submit: Submit }
-    Pass "pass" { step: String, what: String }
-    Return "return" { step: String, points: String, fault: Option<String> }
-    Skip "skip" { step: String, why: String }
-    /// Opens a passed step again: no verdict, only a reason. The later steps are open too.
-    Reopen "reopen" { step: String, why: String }
-    /// The common cause of the returns of a step, from the second one on.
-    Cause "cause" { step: String, text: String }
+    Withdraw "withdraw" { task: String, user: Option<String>, why: Option<String> }
+    Start "start" { task: String }
+    Stop "stop" { task: String }
+    Block "block" { task: String, why: String }
+    Submit "submit" { task: String, submit: Submit }
+    Pass "pass" { task: String, what: String }
+    Return "return" { task: String, points: String, fault: Option<String> }
+    Skip "skip" { task: String, why: String }
+    /// Opens a passed task again: no verdict, only a reason. The later tasks are open too.
+    Reopen "reopen" { task: String, why: String }
+    /// The common cause of the returns of a task, from the second one on.
+    Cause "cause" { task: String, text: String }
 
     /// What the time brings: the end of a sprint and the start of the next. Sent by the service itself.
     Clock "clock" {}
-    SetGoal "set_goal" { sprint: String, goal: String, told: Option<String> }
-    ChooseTask "choose_task" { sprint: String, task: String, why: Option<String> }
-    UnchooseTask "unchoose_task" { sprint: String, task: String, why: Option<String> }
+    /// `version`, here and below: that of the sprint when it was read, at an issue which is chosen or taken out that of the issue. What is
+    /// changed was changed since: refused.
+    SetGoal "set_goal" { sprint: String, goal: String, told: Option<String>, version: Option<i64> }
+    ChooseIssue "choose_issue" { sprint: String, issue: String, why: Option<String>, version: Option<i64> }
+    UnchooseIssue "unchoose_issue" { sprint: String, issue: String, why: Option<String>, version: Option<i64> }
     CancelSprint "cancel_sprint" { sprint: String, why: String, told: Option<String> }
     SetReached "set_reached" { sprint: String, reached: bool, why: Option<String> }
 
-    /// A task which is through was joined into `next`.
-    Join "join" { task: String, commit: String }
+    // What the user writes on the board: `change.rs`.
+    /// One transition of `workflow.toml`.
+    Move "move" { task: String, by: change::Move }
+    /// 受阻 at an issue or a task.
+    SetFlag "flag" { item: String, set: change::SetFlag }
+    TakeFlag "unflag" { item: String, why: Option<String> }
+    /// By hand, before the clock does it.
+    StartSprint "start_sprint" { sprint: String, version: Option<i64> }
+    EndSprint "end_sprint" { sprint: String, reached: bool, why: Option<String>, version: Option<i64> }
+
+    /// An issue which is through was joined into `next`.
+    Join "join" { issue: String, commit: String }
     OpenDelivery "open_delivery" { open: OpenDelivery }
-    AddToDelivery "add_to_delivery" { delivery: String, task: String }
-    TakeOutOfDelivery "take_out_of_delivery" { delivery: String, task: String, taken: TakenOut }
+    AddToDelivery "add_to_delivery" { delivery: String, issue: String }
+    TakeOutOfDelivery "take_out_of_delivery" { delivery: String, issue: String, taken: TakenOut }
     PushDelivery "push_delivery" { delivery: String, commit: String, confirm: Vec<String> }
     GiveUpDelivery "give_up_delivery" { delivery: String, why: String }
 
@@ -107,30 +134,30 @@ requests! {
     RemoveLink "remove_link" { item: String, link: LinkKey }
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 #[serde(deny_unknown_fields)]
-pub struct NewTask {
+pub struct NewIssue {
     pub title: String,
-    /// `software`: gives the steps.
+    /// `software`: gives the tasks.
     pub template: String,
     #[serde(default)]
     pub short: Option<String>,
-    /// A group, a task, or the step in which it was cut.
+    /// A group, an issue, or the task in which it was cut.
     #[serde(default)]
     pub parent: Option<String>,
     /// The text of the section Brief.
     #[serde(default)]
     pub brief: Option<String>,
-    /// Without the steps which the template leaves out for a small task.
+    /// Without the tasks which the template leaves out for a small issue.
     #[serde(default)]
     pub small: bool,
 }
 
-/// Without `role`: the one which the template names. Without `duty`: what the step waits for.
+/// Without `role`: the one which the template names. Without `duty`: what the task waits for.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Dispatch {
-    pub step: String,
+    pub task: String,
     #[serde(default)]
     pub role: Option<String>,
     #[serde(default)]
@@ -171,12 +198,12 @@ pub struct Mark {
     pub ground: String,
 }
 
-/// Without `tasks`: those which are through and joined, in the order of the points, at most 15.
+/// Without `issues`: those which are through and joined, in the order of the points, at most 15.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OpenDelivery {
     #[serde(default)]
-    pub tasks: Vec<String>,
+    pub issues: Vec<String>,
     /// Hours until the hard stop, 4 to 6; 5 when it is left out.
     #[serde(default)]
     pub hours: Option<i64>,
@@ -190,6 +217,29 @@ pub struct TakenOut {
     pub cause: String,
     /// The command which shows it again.
     pub repeat: String,
+}
+
+/// A member who is added on the page or by `pm person add`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NewPerson {
+    /// Given once, never changed and never given again.
+    pub id: String,
+    pub name: String,
+    pub role: String,
+    #[serde(default)]
+    pub good_at: Vec<String>,
+}
+
+/// What changes of a member; what is left out stays.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct SetPerson {
+    pub name: Option<String>,
+    pub role: Option<String>,
+    pub good_at: Option<Vec<String>>,
+    /// That which was read.
+    pub version: Option<i64>,
 }
 
 macro_rules! words {
@@ -218,7 +268,7 @@ words!(
     /// `finish`: must be done before. `order`: the same files, one after the other.
     DependKind { Finish "finish", Order "order" }
 );
-words!(TaskState { Todo "todo", Doing "doing", Blocked "blocked", MergeQueue "merge-queue", Done "done", Dropped "dropped" });
+words!(IssueState { Todo "todo", Doing "doing", Blocked "blocked", MergeQueue "merge-queue", Done "done", Dropped "dropped" });
 words!(LinkKind { File "file", Commit "commit", Branch "branch", Page "page", Url "url" });
 
 /// `version` is that of the item which was read. It is refused only when one of the same fields was changed since.
@@ -281,12 +331,12 @@ words!(
     Code {
         BadRequest "bad_request", NotFound "not_found", Internal "internal",
         NoUser "no_user", PmActive "pm_active", NotAllowed "not_allowed", NotAssigned "not_assigned",
-        UserBusy "user_busy", UserRetired "user_retired", BadTransition "bad_transition", ReasonMissing "reason_missing",
+        UserBusy "user_busy", NobodyFree "nobody_free", PersonInvalid "person_invalid", AgentTaken "agent_taken", UserRetired "user_retired", BadTransition "bad_transition", ReasonMissing "reason_missing",
         DependsOpen "depends_open", DependsCircle "depends_circle", ClaimOverlap "claim_overlap", ClaimMissing "claim_missing",
-        EstimateMissing "estimate_missing", StepOrder "step_order", StepTaken "step_taken", SubmitFirst "submit_first",
+        EstimateMissing "estimate_missing", TaskOrder "task_order", Flagged "flagged", SummaryMissing "summary_missing", TaskTaken "task_taken", SubmitFirst "submit_first",
         OwnWork "own_work", RoleConflict "role_conflict", CauseMissing "cause_missing", FaultMissing "fault_missing",
         CheckFailed "check_failed", OpenParts "open_parts", SprintScope "sprint_scope", GoalFixed "goal_fixed",
-        DeliveryOpen "delivery_open", NotThrough "not_through", DeliveryUnfinished "delivery_unfinished",
+        DeliveryOpen "delivery_open", CarriedAlready "carried_already", NotThrough "not_through", DeliveryUnfinished "delivery_unfinished",
         ConfirmMissing "confirm_missing", RedMissing "red_missing", VersionMissing "version_missing",
         VersionConflict "version_conflict", PrivateText "private_text", Mirror "mirror",
     }
@@ -300,6 +350,7 @@ impl Code {
             Code::NotAllowed | Code::NotAssigned => 403,
             Code::NotFound => 404,
             Code::ReasonMissing
+            | Code::SummaryMissing
             | Code::ClaimMissing
             | Code::EstimateMissing
             | Code::CauseMissing

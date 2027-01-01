@@ -1,0 +1,14 @@
+cancel	run	today ('S4 S4 FELL END', 0)	model ('S4 S4 STOPS', 3)	as the row
+cancel	compiled	today ('S4 S4 FELL END', 0)	model ('S4 S4 STOPS', 3)	as the row
+cancel	java	today ('S4 S4 FELL END', 0)	model ('S4 S4 STOPS', 3)	as the row
+twice	run	today ('S4 S4 END', 0)	model ('S4 S4 END', 0)	as the row
+twice	compiled	today ('S4 S4 END', 0)	model ('S4 S4 END', 0)	as the row
+twice	java	today ('S4 S4 END', 0)	model ('S4 S4 END', 0)	as the row
+cont	run	today ('A FELL END', 0)	model ('A STOPS', 3)	as the row
+cont	compiled	today ('A FELL END', 0)	model ('A STOPS', 3)	as the row
+cont	java	today ('A FELL END', 0)	model ('A STOPS', 3)	as the row
+decl	run	today ('A D2 B', 0)	model ('A STOPS', 3)	as the row
+decl	compiled	today ('A D2 B', 0)	model ('A STOPS', 3)	as the row
+mfrm run, MF with $SET RM: status 7
+decl java today: A D2 B 
+decl java model: A STOPS status 3 (as the row: CTL-356)

@@ -92,7 +92,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cobaltite_core::data::{SourceLine, TokenRef};
-use cobaltite_core::trees::{is_block, is_include, Tree};
+use cobaltite_core::trees::{is_include, is_sql_area, left_as_words, LeftKind, Tree};
 
 pub use options::names_terminal_format;
 pub use flow::Flow;
@@ -104,7 +104,7 @@ pub use index_items::with_index_names;
 pub use initialize::initialized;
 pub use report_groups::{facts as report_facts, Facts as ReportFacts};
 pub use storage::{given_binary_size, Sign, SqlPseudo, Usage};
-pub use uses::{access_of, by_place, correspond, first_there, is_name_kind, is_of_old_contents, leaves_its_table, measures, place, share_storage, undecided, Access, Answer, Place, NAME_KINDS, Use};
+pub use uses::{access_of, answer_of, by_place, correspond, first_there, is_name_kind, is_of_old_contents, leaves_its_table, measures, place, share_storage, undecided, Access, Answer, Place, NAME_KINDS, Use};
 pub use cobaltite_core::trees::is_left;
 pub use cobaltite_parser::preprocessing::debugging::Misread;
 pub use syntax::{is_program_address, at_pointer, operator_symbol, control_literal, control_literal_refused, EMPTY_LITERAL, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, own_name, qualifier_names, sql_calls_without_parentheses, NotUnderstood, OddDigits, text_of, text_with_places, word_count, whole_word_of, without_passwords};
@@ -1306,15 +1306,8 @@ struct Order {
     reported: HashSet<*const Tree>,
     /// Where the lines of a file do not end alike.
     lines: HashSet<SourceLine>,
-    /// The words and symbols which can be those of a statement which the grammar left.
-    words: Vec<Word>,
-}
-
-struct Word {
-    at: usize,
-    text: String,
-    /// Whether it follows the token before it without a space.
-    touches: bool,
+    /// The first token of the first statement which the grammar left as words.
+    left: Option<TokenRef>,
 }
 
 impl Order {
@@ -1327,10 +1320,10 @@ impl Order {
         let endings = line_endings::decide(&model.source_bytes, &options.rules, names_terminal_format(tree, &options.directives));
         let places = endings.refused.iter().map(|(at, _)| at).chain(endings.accepted.iter().map(|(_, at)| at)).chain(endings.warnings.iter().map(|(at, _)| at));
         let lines = places.map(|at| (at.file.as_deref().map(str::to_string), at.line)).collect();
-        let mut order = Order { reported: reported.map(Rc::as_ptr).collect(), lines, ..Order::default() };
-        order.walk(tree, true, &mut false);
-        let first = first_not_done(&order.words);
-        order.first_not_done = order.first_not_done.into_iter().chain(first).min();
+        // The items of SQLCA and SQLDA are known without their file.
+        let left = left_as_words(tree).into_iter().find(|l| l.kind != LeftKind::Include || !is_sql_area(&l.name)).map(|l| l.start);
+        let mut order = Order { reported: reported.map(Rc::as_ptr).collect(), lines, left, ..Order::default() };
+        order.walk(tree);
         order
     }
 
@@ -1340,16 +1333,9 @@ impl Order {
         self.first_not_done.is_none_or(|first| end <= first) && !self.unknown.iter().any(|at| (start..end).contains(at))
     }
 
-    fn token(&mut self, node: &Tree, t: &TokenRef, has_words: bool, touches: &mut bool) {
-        if has_words {
-            let is_word = syntax::counts(t);
-            if is_word {
-                self.words.push(Word { at: self.tokens, text: t.text().to_string(), touches: *touches });
-            }
-            *touches = is_word;
-        }
+    fn token(&mut self, node: &Tree, t: &TokenRef) {
         let has_other_end = self.lines.iter().any(|(file, line)| *line == t.start().linenumber && file.as_deref() == t.start().resource_name());
-        if node.is_reported() || has_other_end {
+        if node.is_reported() || has_other_end || self.left.as_ref().is_some_and(|left| Rc::ptr_eq(left, t)) {
             self.first_not_done.get_or_insert(self.tokens);
         }
         // A byte which is no character of the encoding is read as U+FFFD.
@@ -1359,41 +1345,21 @@ impl Order {
         self.tokens += 1;
     }
 
-    /// `has_words`: whether a REPLACE, COPY or INCLUDE among the tokens here is a statement which was left. `touches`: whether no space
-    /// is before the next token.
-    fn walk(&mut self, node: &Rc<Tree>, has_words: bool, touches: &mut bool) {
+    fn walk(&mut self, node: &Rc<Tree>) {
         if let Some(t) = node.token() {
-            return self.token(node, t, has_words, touches);
+            return self.token(node, t);
         }
         if self.reported.contains(&Rc::as_ptr(node)) || is_left(node) || is_include(node) {
             self.first_not_done.get_or_insert(self.tokens);
         }
         let start = self.tokens;
-        // What is done here has words of its own, and REPLACE is a function of SQL.
-        let has_own = node.is_applied() || is_block(node) || number_signs::is_comment_text(node);
         for c in node.children() {
-            self.walk(&c, has_words && !has_own, touches);
+            self.walk(&c);
         }
         if is_data_entry(node) {
             self.entries.insert(Rc::as_ptr(node), (start, self.tokens));
         }
     }
-}
-
-/// The first COPY, REPLACE or EXEC SQL INCLUDE which the grammar left as words: in text which it skips, or in no node of their own, as a
-/// REPLACE before an FD.
-fn first_not_done(words: &[Word]) -> Option<usize> {
-    // `_` and `#` are tokens of their own: MY_COPY and REPLACE#1 are other words.
-    let joins = |i: usize| words.get(i).is_some_and(|w| matches!(&*w.text, "_" | "#"));
-    let is_whole = |i: usize| !(words[i].touches && joins(i - 1)) && !(joins(i + 1) && words[i + 1].touches);
-    let is = |i: usize, all: &[&str]| words.get(i).is_some_and(|w| is_whole(i) && all.iter().any(|a| w.text.eq_ignore_ascii_case(a)));
-    let is_name = |i: usize| words.get(i).is_some_and(|w| w.text.starts_with(|c: char| c.is_alphanumeric() || matches!(c, '"' | '\'')));
-    let is_left = |&i: &usize| {
-        is(i, &["REPLACE"]) && !is(i + 1, &["OFF"])
-            || is(i, &["COPY"]) && is_name(i + 1) && !is(i + 1, &["RESOURCE"])
-            || is(i, &["EXEC", "EXECUTE"]) && is(i + 1, &["SQL"]) && is(i + 2, &["INCLUDE"]) && is_name(i + 3) && !is(i + 3, &["SQLCA", "SQLDA"])
-    };
-    (0..words.len()).find(is_left).map(|i| words[i].at)
 }
 
 /// [MF] The values of the constants of the programs around one which it can use, the nearest first (HRLHLHCLANU909).

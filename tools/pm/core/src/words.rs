@@ -1,7 +1,7 @@
 //! Words which must not reach the public repository, and tokens (DESIGN.md, 3.4).
 
 use crate::rows::Tx;
-use crate::{Result, internal};
+use crate::{Result, internal, secrets};
 use pm_api::{Code, Refusal, Request};
 use serde_json::Value;
 
@@ -31,13 +31,6 @@ fn same_form(text: &str) -> String {
         .join(" ")
 }
 
-fn has(text: &str, word: &str) -> bool {
-    let inside = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
-    text.match_indices(word).any(|(at, _)| {
-        !inside(text[..at].chars().next_back()) && !inside(text[at + word.len()..].chars().next())
-    })
-}
-
 fn texts<'v>(value: &'v Value, found: &mut Vec<&'v str>) {
     match value {
         Value::String(s) => found.push(s),
@@ -50,7 +43,10 @@ fn texts<'v>(value: &'v Value, found: &mut Vec<&'v str>) {
 pub(crate) fn check(tx: &Tx<'_>, request: &Request) -> Result<()> {
     if matches!(
         request,
-        Request::LoadRoles { .. } | Request::LoadTemplate { .. } | Request::LoadWords { .. }
+        Request::LoadRoles { .. }
+            | Request::LoadTemplate { .. }
+            | Request::LoadWords { .. }
+            | Request::LoadWorkflow { .. }
     ) {
         return Ok(());
     }
@@ -70,22 +66,31 @@ pub(crate) fn check(tx: &Tx<'_>, request: &Request) -> Result<()> {
             token.split('.').next().unwrap_or_default()
         ));
     }
+    if found.iter().any(|t| crate::hidden::is_in(t)) {
+        return refuse(
+            "▇▇▇, the sign in the place of a hidden word: with it the old text would be lost",
+        );
+    }
     let list = listed(tx)?;
-    let texts: Vec<_> = found.iter().map(|t| same_form(t)).collect();
-    match list.iter().find(|word| texts.iter().any(|t| has(t, word))) {
+    let stands = |word: &&String| found.iter().any(|t| secrets::has_phrase(t, word));
+    match list.iter().find(stands) {
         Some(word) => refuse(word),
         None => Ok(()),
     }
 }
 
 /// The words of `private-words.txt`, in the form in which they are compared.
-fn listed(tx: &Tx<'_>) -> Result<Vec<String>> {
-    let list = tx
-        .query(
-            "SELECT text FROM setting WHERE name = 'private-words' ORDER BY version DESC LIMIT 1",
-            &[],
-        )?
-        .pop();
+pub(crate) fn listed(tx: &Tx<'_>) -> Result<Vec<String>> {
+    listed_in(tx.connection())
+}
+
+pub(crate) fn listed_in(connection: &rusqlite::Connection) -> Result<Vec<String>> {
+    let list = crate::rows::query(
+        connection,
+        "SELECT text FROM setting WHERE name = 'private-words' ORDER BY version DESC LIMIT 1",
+        &[],
+    )?
+    .pop();
     let list = list
         .as_ref()
         .and_then(|r| r["text"].as_str())
@@ -104,8 +109,11 @@ pub(crate) fn in_texts<'t>(
     texts: impl Iterator<Item = (&'t String, String)>,
 ) -> Result<Vec<(String, String)>> {
     let list = listed(tx)?;
-    let first = |text: &str| list.iter().find(|w| has(text, w)).cloned();
+    let first = |text: &str| {
+        let mut all = list.iter();
+        all.find(|w| secrets::has_phrase(text, w)).cloned()
+    };
     Ok(texts
-        .filter_map(|(name, text)| Some((name.clone(), first(&same_form(&text))?)))
+        .filter_map(|(name, text)| Some((name.clone(), first(&text)?)))
         .collect())
 }

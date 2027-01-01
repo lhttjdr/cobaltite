@@ -1,32 +1,160 @@
-local-run: all places are taken; 2 in the line
-    Finished `test` profile [optimized + debuginfo] target(s) in 3.28s
-     Running tests/design_cases.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1268-2/debug/build/cobaltite-rules/628a659b3371cf31/out/design_cases-628a659b3371cf31)
+pool-run: took i-0ef38328fb203593d: emptiest of 3: load 26 of 96, 2 runs
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 5.08s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+
+running 36 tests
+
+thread 'results::a_program_varies_only_by_hand' (1190968) panicked at apps/cobaltite-cli/tests/three_ways/results.rs:33:35:
+apps/cobaltite-cli/tests/three_ways/results.tsv: 01 varies, and the line has to say why
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test differences_need_a_line ... ok
+test folders_of_ended_runs_are_removed ... ok
+test results::a_program_varies_only_by_hand ... ok
+test results::a_program_which_does_not_run_any_more_is_told ... ok
+test results::a_slow_machine_is_no_change ... ok
+test results::changed_results_are_told ... ok
+test results::what_is_gone_is_told_by_test ... ok
+test results_of_run ... ok
+test selection::names_of_a_selection ... ok
+test selection::what_a_case_tells_is_no_finding ... ok
+test selection::a_name_without_a_program_is_an_error ... ok
+test the_program_which_nobody_calls_starts ... ok
+test three_ways_worker ... ignored, a process of three_ways
+test ways::tests::a_refused_source_is_split ... ok
+test ways::tests::a_panic_is_always_a_difference ... ok
+test ways::tests::a_result_is_that_of_two_runs ... ok
+test ways::tests::a_result_has_all_that_is_seen ... ok
+test ways::tests::each_end_with_1_of_a_command_is_told ... ok
+test ways::tests::what_does_not_end_or_is_not_the_same_twice_is_a_difference ... ok
+test ways::tests::a_way_which_shows_nothing_before_its_error_is_silent ... ok
+test a_worker_has_one_processor ... ok
+test ways::tests::each_dialect_which_runs_has_its_rules ... ok
+test ways::tests::the_real_commands_decide ... ok
+test ways::tests::no_process_stays_behind ... ok
+test programs_are_found_in_the_text_of_tests ... ok
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+test differences_of_the_probe_have_whole_names ... ok
+   Compiling toml_edit v0.25.21+spec-1.1.0
+test selection::programs_of_the_case_tables ... ok
+test a_turn_asks_for_the_new_place_hrlhlhdpf60ru032_hrlhlhpdfa02_hrlhlhpdfc03 ... ok
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling regex v1.13.2
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+test marks_change_nothing ... ok
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 7.31s
+test long_lines_of_programs_are_parted_hrlhlhintr01u008 ... ok
+test a_class_which_cannot_start_is_not_yet ... ok
+test no_other_program_of_the_tests_has_text_before_it ... ok
+ids of the graphs of 1223 programs
+test ids_of_the_graphs_of_the_case_tables ... ok
+coverage of Java: 325 of 960 programs; told 0: 330, told 1: 2013; not known:
+  106 An exception left their paragraph.
+  29 No line of Java tells whether control came to the start of these sections and paragraphs.
+  91 No line of Java tells whether these edges were taken.
+  75 Their class is not in <classes>, or they have no Java code.
+  449 They have no Java code.
+not compared:
+  107 EXEC SQL, CICS or DL/I, which needs a description of the input
+  19 a dialect without rules
+  301 a program which Java does not take
+  2 a program which does not do the same twice, or not the same in Java
+  87 a program which run does not take
+  2 a program which run refuses before it starts
+  17 a program whose run and Java end with different messages
+  100 a version whose storage rules are not known
+test coverage_of_java_is_that_of_run ... ok
+test ids_of_coverage_are_those_of_the_graph has been running for over 60 seconds
+test three_ways has been running for over 60 seconds
+ids of coverage: 2186 statements of 332 programs, of 665; with EXEC, WHENEVER, INVOKE, declaratives: [28, 0, 7, 3]
+ids of coverage: not counted: 17 programs, a dialect without rules
+ids of coverage: not counted: 58 programs, a version whose storage rules are not known
+ids of coverage: 332 of 590 programs which can be compared
+test ids_of_coverage_are_those_of_the_graph ... ok
+three_ways: 570 of 55295 programs of the tests, in 40 s
+three_ways: 121 generated: 10 sources of 20 of them, 69 run alone
+three_ways: 691 programs: 257 refused by run too, 287 compiled, 255 in Java, 32 differ, in 56 s
+three_ways: 1 may differ: sometimes: a command at the other end of a pipe writes, reads or ends at the same time as the program
+three_ways: 65 not compared: EXEC SQL, CICS or DL/I, which needs a description of the input
+three_ways: 17 not compared: a dialect without rules
+three_ways: 58 not compared: a version whose storage rules are not known
+three_ways: 42 tests followed only in part, as they have too many steps
+three_ways: 1272 tests in which no program is found
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+
+test result: ok. 35 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 117.59s
+
+exit of the whole three_ways binary: 0
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.21s
+test ids_of_coverage_are_those_of_the_graph has been running for over 60 seconds
+ids of coverage: 217858 statements of 30891 programs, of 64186; with EXEC, WHENEVER, INVOKE, declaratives: [2223, 12, 1234, 321]
+ids of coverage: not counted: 59 programs, a dialect which is not known
+ids of coverage: not counted: 1669 programs, a dialect without rules
+ids of coverage: not counted: 5879 programs, a version whose storage rules are not known
+ids of coverage: 30891 of 56579 programs which can be compared
+test ids_of_coverage_are_those_of_the_graph ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 165.16s
+
+exit of the full run of COV-016: 0
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Finished `test` profile [optimized] target(s) in 6.62s
+  Executable tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+  Executable tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+  Executable tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
 
 running 5 tests
-test faults_of_a_case_table_are_found ... ok
 test faults_of_a_design_page_are_found ... ok
 test defects_of_host_variables_have_their_programs ... ok
+test faults_of_a_case_table_are_found ... ok
 test design_pages_name_what_is_there_and_no_tasks ... ok
-test case_tables_name_tests_which_are_there has been running for over 60 seconds
 test case_tables_name_tests_which_are_there ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 77.21s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.08s
 
-     Running tests/docs_contents.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1268-2/debug/build/cobaltite-rules/fdd3501dd85fb07e/out/docs_contents-fdd3501dd85fb07e)
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
 
 running 3 tests
 test every_doc_opens_with_a_related_line ... ok
 test parts_count_through_their_index ... ok
 test every_doc_is_in_the_contents_and_every_entry_exists ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.81s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
 
-     Running tests/manual_pages.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1268-2/debug/build/cobaltite-rules/4e42fc8873ac1618/out/manual_pages-4e42fc8873ac1618)
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
 
 running 3 tests
 test ids_of_pages ... ok
 test ids_of_pages_in_other_forms ... ok
 test cited_pages_are_tested ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.04s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.90s
 
+exit of the docs tests: 0
+pool-run: sccache: Compile requests 34 Cache hits 24 Cache misses 0 Non-cacheable calls 9 

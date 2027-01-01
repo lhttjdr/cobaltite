@@ -319,6 +319,7 @@ parent = "VC-7.0"
 level = 22
 words = "8.0"
 title = "Visual COBOL and Enterprise Developer 8.0"
+checked = { storage = "HRCDRHCDIR61, HRCDRHCDIR1T, HRCDRHCDIR83, HRLHLHPDF40N, HRLHLHPDF40Q, HRLHLHCLANU935" }
 
 [release."VC-9.0"]
 was = "9.0"
@@ -326,6 +327,7 @@ parent = "VC-8.0"
 level = 22
 words = "9.0"
 title = "Visual COBOL and Enterprise Developer 9.0"
+checked = { storage = "HRCDRHCDIR61, HRCDRHCDIR1T, HRCDRHCDIR83, HRLHLHPDF40N, HRLHLHPDF40Q, HRLHLHCLANU935" }
 
 # The tables of 10.0 to 12.0 are the English ones of docs.rocketsoftware.com, not the Japanese ones of amc, which for 10.0
 # and 11.0 are the file of 8.0 (see docs/dialects/compatibility-notes/strict-mode.md#note-5). 10.0 adds VALIDATING at 16,
@@ -338,6 +340,8 @@ parent = "VC-9.0"
 level = 23
 words = "10.0"
 title = "Visual COBOL and Enterprise Developer 10.0"
+# The Japanese pages of 10.0 are the files of 8.0 and 9.0, so these are the English ones.
+checked = { storage = "1U3j1G6nhak1523L~VSFDw, 8EGNbV3pZV81aLSsNi05VQ, _KVHXWchv22AT6vWyjAYeA, LB42amr2UjmCPsqZYCDhDw, orn0QZ4XgkL2ETAB_kfGIw, Db5HBKCaSkXQZ2eBDb04gA" }
 
 [release."VC-11.0"]
 was = "11.0"

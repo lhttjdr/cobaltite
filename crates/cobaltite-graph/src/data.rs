@@ -613,8 +613,8 @@ fn mq_parameter(model: &Model, u: &Use) -> Option<(&'static str, crate::mq::Dire
 }
 
 /// [MF] The same for a call of a routine of the library which is executed, as CBL_TOUPPER: what its page tells, unless a
-/// program or an entry point of the file has its name. `Some(None)`: the routine does not look at it, as byte-count of
-/// CBL_READ_FILE with the literal 128 for flags (HRCLRHCALL3K).
+/// program or an entry point of the file has its name. `Some(None)`: the routine does not look at it, as byte-count and the
+/// buffer of CBL_READ_FILE with the literal 128 for flags (HRCLRHCALL3K).
 fn library_direction(model: &Model, u: &Use) -> Option<Option<crate::mq::Direction>> {
     let argument = u.argument.filter(|_| u.access == Access::Any)?;
     let done = cobaltite_semantics::calls::of_executed_routine(model, u.program, argument)?;

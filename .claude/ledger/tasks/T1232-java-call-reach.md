@@ -2,18 +2,21 @@
 id: T1232
 title: "Java: a CALL uses the bytes of its arguments, and the rest of the record only as far as the program called reaches"
 short: "Java：CALL 只用到的字节（IBM 短记录）"
-state: blocked
+state: running
 priority: high
 size: S
 estimate_h: 3
-sprint: 306
+owner: java-engineer
+worktree: koopa-rs-t1232
+batch: 311
 depends: [T0048]
 claims: []
-progress: 50
-actual_min: 108
-updated: 2026-12-31 16:51
+progress: 90
+actual_min: 186
+updated: 2027-01-01 08:01
 kind: code
 phases: [study, design, code, unit]
+sprint: 2027-01-01
 ---
 
 ## Brief
@@ -31,12 +34,13 @@ Split off T0048 slice 1: review 1, points 1 to 3 (selfcheck/T0048-review-1.md). 
 - 2026-12-31 15:58 → 16:18 internal-designer (20 min)
 - 2026-12-31 16:26 → 16:40 internal-designer (14 min)
 - 2026-12-31 16:46 → 16:51 internal-designer (5 min)
+- 2027-01-01 06:33 → 07:51 java-engineer (78 min)
 
 
 ## Where it stands
-- Design (round 3) committed on t1232 (design/unknown-contents.md, "In Java", rows UKC-135 to 156), on main e36e5fc33. No parameter changes its storage.
-- No product code. The sections Cases and Work list for the code at the end are for the implementer. Matrix, proof, log in selfcheck/T1232-*.
-- Next: design review, round 3. Scratch left in ~/.cobaltite/scratch-moved/T1232, not deleted.
+- Code committed on t1232 (on batch310 e438ac095a): 13806f41b3 join, 05544b8413 code, f0f3e8be67 one row more. Worktree clean.
+- Precheck of 05544b8413 against e438ac095a green; the list of tests-for.py of f0f3e8be67: selfcheck/T1232-logs/suites.log.
+- Next: code review. Free for T1184, T1185, T1186, T1295 after its pass. Shared places touched: see Result.
 
 ## Log
 - 2026-12-31 14:05 task-investigator: read T1232, T0048 study/design/rows/review 1, T1125 study and reviews, T1243/T1149 found.md:121; read crates/cobaltite-ir/src/undefined.rs, checks.rs, cobaltite-java (undefined.rs, looks.rs, calls.rs, repeated.rs, Cobol.java), interp/llvm/native and runtime undefined texts, guides and three_ways differences.
@@ -50,6 +54,16 @@ Split off T0048 slice 1: review 1, points 1 to 3 (selfcheck/T0048-review-1.md). 
 - 2026-12-31 16:18 internal-designer: design done (10dd93ffb). Assumption 2 did not hold: a passed-on parameter is a String copy, so it is shared (Sharing::rest). Java R(1:N) shorter than the parameter gives other bytes than run today: fixed in runs with a tracked file by the same sharing, stays without one (UKC-144, for T1295). Rule by hand against the rows: see selfcheck/T1232-logs.
 - 2026-12-31 16:40 internal-designer: review 1 (P13 to P15) answered. The sharing of design 1 is dropped: a passed-on parameter gets a second field with a view of the record, R(1:N) a wider copy. can_leave_short takes an iterator. Commit a928b269b, docs tests green, rule by hand against the rows.
 - 2026-12-31 16:51 internal-designer: review 2 (P16 to P18) answered: written part checked first, record bytes past the item, recursion told, rows UKC-150 to 156.
+- 2027-01-01 06:35 java-engineer: joined batch310. What T1125 answered already: the item of RETURNING (call_forgotten_before in undefined_before, marks off where it gets its value). Open were the lists before the CALL, the reach check and the longer copy of R(1:N). T1135 and T1309 touch none of it. Every rule of the design still fits.
+- 2027-01-01 06:52 java-engineer: code compiles; 37 programs of the rows, then 45, right in the three ways; 30 programs of three_ways do not differ any more.
+- 2027-01-01 07:18 java-engineer: precheck green (920 s, 85 + 29 + 56 + 2 + 1 tests). `slides` of the design left out: Java refuses each such item before (UKC-167). The fields behind are part of saveFrame, not saved beside arguments_given.
+
+## Result (java-engineer, 2027-01-01)
+
+- **Code** (05544b8413): `undefined.rs` of cobaltite-java has all of it: `carried` (which parameters have the field `behind`), `storage_behind`, `start_after`, `check_behind`, `give_behind`, `text_to_parameter`. Shared places: `call_one` (three lines before `keeps_given = false`, one arm of the arguments), `World` and `Interface` one field each more, `frame_methods` one line, `Cobol.java` `behindFrom`, `usedBehind`, `charactersFrom`, `leftUndefined`. In the IR `can_leave_short` takes an iterator; nothing else but comments.
+- **Rows:** UKC-135 to 170 (short_record_cases.txt, 45 programs, `call_cases.rs::short_record_cases`). UKC-157 to 170 are more programs of the same rules, one for each condition. 21 rows of UKC-070 to 134 have java yes now. Of the new ones UKC-149, 165, 167, 170 are java no; UKC-144, 145, 156, 166 are defects of Java which the design leaves, told in the guide.
+- **Affected** (Java, IBM mainframe dialects, a file whose records can be shorter): R(1:N) for a longer parameter gives the bytes of the record where it gave spaces; a recursive program which reads a shorter record while a program called holds a part of it and passes it to a longer parameter stops. Both have a line in docs/using/other-results.md. A CALL with a part of a shorter record goes on where it stopped.
+- **For T1295:** UKC-144, 145, 156, 165, 166, 170 and the java no of UKC-085 to 089, 092, 093, 096, 099 to 101, 103, 105, 107, 108, 119.
 
 ## Result (feasibility-checker, 2026-12-31)
 

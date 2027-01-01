@@ -145,7 +145,7 @@ pub fn values(programs: &[Program], caller: usize, id: usize, arguments: &[Argum
     }
     let mut parameters = Vec::new();
     for (i, a) in arguments.iter().enumerate() {
-        let described = target.parameter_places.get(i).and_then(|p| p.as_ref()).filter(|_| target.chain_parameter_size(i).is_some());
+        let described = target.parameter_places.get(i).and_then(|p| p.as_ref()).zip(target.chain_parameter_size(i));
         let Some(described) = described else {
             return Err(statements::chain_unknown_parameter(target.parameter_name(i), &target.name));
         };
@@ -153,7 +153,7 @@ pub fn values(programs: &[Program], caller: usize, id: usize, arguments: &[Argum
         parameters.push(described);
     }
     let pairs = arguments.iter().zip(&moves.senders).zip(parameters);
-    pairs.map(|((a, traits), to)| moved::of_chain(Seen { place: &a.place, traits }, to.seen(), &moves.rules, &chaining.unspecified)).collect()
+    pairs.map(|((a, traits), (to, longest))| moved::of_chain(Seen { place: &a.place, traits }, to.seen(), longest, &moves.rules, &chaining.unspecified)).collect()
 }
 
 /// [MF] Each CHAIN by a literal which is certain, with these programs, to end a run that gets to it, whatever its operands hold: the index of the

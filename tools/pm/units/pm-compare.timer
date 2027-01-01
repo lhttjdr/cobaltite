@@ -1,0 +1,9 @@
+[Unit]
+Description=Each hour, until the switch
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -90,13 +90,13 @@ cobaltite run --strict --dialect MF:VC-5.0 --rules MF SIZES.cbl
 
 ## Versions whose storage rules are not known
 
-**At most versions `run`, `compile` and `java` also ask how data is stored, with or without strict mode. Set `rules = ["MF"]` under `[source]`, or give `--rules MF`.** Without it they stop with this message, and `check` gives it as a warning:
+**Before 2.1, and from 3.0 to 7.0, `run`, `compile` and `java` also ask how data is stored, with or without strict mode. Set `rules = ["MF"]` under `[source]`, or give `--rules MF`.** Without it they stop with this message, and `check` gives it as a warning:
 
 ```
 The storage rules of … are not known: give them with …
 ```
 
-- Not needed at 2.1 to 2.3 Update 2, 11.0 and 12.0, whose pages on storage were read, nor without a version.
+- Not needed at 2.1 to 2.3 Update 2 and at 8.0 to 12.0, whose pages on storage were read, nor without a version. There `rules = ["MF"]` and `--rules MF` change nothing, and can stay.
 - **What the choice means:** the data is laid out by the rules of `MF`, those of 11.0: the bytes of each usage, the signs and the alignment. No one checked that your version does the same. If it does not, records in files, groups and what is passed to other programs can have other bytes than with your compiler.
 - If you know that your version stores data otherwise, name a [rule file](../execution/semantic-rules.md) of your own in place of `MF`.
 - `rules` and `--rules` do not change what strict mode reports.

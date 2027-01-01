@@ -28978,6 +28978,1079 @@
   ]
  },
  {
+  "id": "CPR-092a",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); Enterprise COBOL 6.4 Language Reference, p. 692; ILE COBOL 7.5 Language Reference, p. 537; X3.23-1985, XII-2; B1WD-3442-06, PDF page 445; RM/COBOL 12 Language Reference Manual, p. 53; HPE COBOL Manual for TNS/E and TNS/X, p. 525; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "MF"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           STOP RUN.",
+    ""
+   ],
+   "B.cpy": [
+    "           me.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 T PIC X VALUE \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ],
+  "not": [
+   "copybook"
+  ]
+ },
+ {
+  "id": "CPR-092b",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); Enterprise COBOL 6.4 Language Reference, p. 692; ILE COBOL 7.5 Language Reference, p. 537; X3.23-1985, XII-2; B1WD-3442-06, PDF page 445; RM/COBOL 12 Language Reference Manual, p. 53; HPE COBOL Manual for TNS/E and TNS/X, p. 525; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "MF"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. COPY NOPE.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           STOP RUN.",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ],
+  "not": [
+   "copybook"
+  ]
+ },
+ {
+  "id": "CPR-092c",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); Enterprise COBOL 6.4 Language Reference, p. 692; ILE COBOL 7.5 Language Reference, p. 537; X3.23-1985, XII-2; B1WD-3442-06, PDF page 445; RM/COBOL 12 Language Reference Manual, p. 53; HPE COBOL Manual for TNS/E and TNS/X, p. 525; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           STOP RUN.",
+    ""
+   ],
+   "B.cpy": [
+    "           me.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 T PIC X VALUE \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ],
+  "not": [
+   "copybook"
+  ]
+ },
+ {
+  "id": "CPR-092d",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); Enterprise COBOL 6.4 Language Reference, p. 692; ILE COBOL 7.5 Language Reference, p. 537; X3.23-1985, XII-2; B1WD-3442-06, PDF page 445; RM/COBOL 12 Language Reference Manual, p. 53; HPE COBOL Manual for TNS/E and TNS/X, p. 525; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. COPY NOPE.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           STOP RUN.",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ],
+  "not": [
+   "copybook"
+  ]
+ },
+ {
+  "id": "CPR-092e",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); Enterprise COBOL 6.4 Language Reference, p. 692; ILE COBOL 7.5 Language Reference, p. 537; X3.23-1985, XII-2; B1WD-3442-06, PDF page 445; RM/COBOL 12 Language Reference Manual, p. 53; HPE COBOL Manual for TNS/E and TNS/X, p. 525; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "ILE",
+   "--rules",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           STOP RUN.",
+    ""
+   ],
+   "B.cpy": [
+    "           me.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 T PIC X VALUE \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ],
+  "not": [
+   "copybook"
+  ]
+ },
+ {
+  "id": "CPR-092f",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); Enterprise COBOL 6.4 Language Reference, p. 692; ILE COBOL 7.5 Language Reference, p. 537; X3.23-1985, XII-2; B1WD-3442-06, PDF page 445; RM/COBOL 12 Language Reference Manual, p. 53; HPE COBOL Manual for TNS/E and TNS/X, p. 525; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "ILE",
+   "--rules",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. COPY NOPE.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           STOP RUN.",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ],
+  "not": [
+   "copybook"
+  ]
+ },
+ {
+  "id": "CPR-092g",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); Enterprise COBOL 6.4 Language Reference, p. 692; ILE COBOL 7.5 Language Reference, p. 537; X3.23-1985, XII-2; B1WD-3442-06, PDF page 445; RM/COBOL 12 Language Reference Manual, p. 53; HPE COBOL Manual for TNS/E and TNS/X, p. 525; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           STOP RUN.",
+    ""
+   ],
+   "B.cpy": [
+    "           me.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 T PIC X VALUE \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ],
+  "not": [
+   "copybook"
+  ]
+ },
+ {
+  "id": "CPR-092h",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); Enterprise COBOL 6.4 Language Reference, p. 692; ILE COBOL 7.5 Language Reference, p. 537; X3.23-1985, XII-2; B1WD-3442-06, PDF page 445; RM/COBOL 12 Language Reference Manual, p. 53; HPE COBOL Manual for TNS/E and TNS/X, p. 525; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. COPY NOPE.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           STOP RUN.",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ],
+  "not": [
+   "copybook"
+  ]
+ },
+ {
+  "id": "CPR-092i",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); Enterprise COBOL 6.4 Language Reference, p. 692; ILE COBOL 7.5 Language Reference, p. 537; X3.23-1985, XII-2; B1WD-3442-06, PDF page 445; RM/COBOL 12 Language Reference Manual, p. 53; HPE COBOL Manual for TNS/E and TNS/X, p. 525; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "TANDEM",
+   "--rules",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           STOP RUN.",
+    ""
+   ],
+   "B.cpy": [
+    "           me.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 T PIC X VALUE \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ],
+  "not": [
+   "copybook"
+  ]
+ },
+ {
+  "id": "CPR-092j",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); Enterprise COBOL 6.4 Language Reference, p. 692; ILE COBOL 7.5 Language Reference, p. 537; X3.23-1985, XII-2; B1WD-3442-06, PDF page 445; RM/COBOL 12 Language Reference Manual, p. 53; HPE COBOL Manual for TNS/E and TNS/X, p. 525; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "TANDEM",
+   "--rules",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. COPY NOPE.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           STOP RUN.",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ],
+  "not": [
+   "copybook"
+  ]
+ },
+ {
+  "id": "CPR-092k",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); Enterprise COBOL 6.4 Language Reference, p. 692; ILE COBOL 7.5 Language Reference, p. 537; X3.23-1985, XII-2; B1WD-3442-06, PDF page 445; RM/COBOL 12 Language Reference Manual, p. 53; HPE COBOL Manual for TNS/E and TNS/X, p. 525; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "ISO:1985"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           STOP RUN.",
+    ""
+   ],
+   "B.cpy": [
+    "           me.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 T PIC X VALUE \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ],
+  "not": [
+   "copybook"
+  ]
+ },
+ {
+  "id": "CPR-092l",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); Enterprise COBOL 6.4 Language Reference, p. 692; ILE COBOL 7.5 Language Reference, p. 537; X3.23-1985, XII-2; B1WD-3442-06, PDF page 445; RM/COBOL 12 Language Reference Manual, p. 53; HPE COBOL Manual for TNS/E and TNS/X, p. 525; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "ISO:1985"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. COPY NOPE.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           STOP RUN.",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ],
+  "not": [
+   "copybook"
+  ]
+ },
+ {
+  "id": "CPR-092m",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); Enterprise COBOL 6.4 Language Reference, p. 692; ILE COBOL 7.5 Language Reference, p. 537; X3.23-1985, XII-2; B1WD-3442-06, PDF page 445; RM/COBOL 12 Language Reference Manual, p. 53; HPE COBOL Manual for TNS/E and TNS/X, p. 525; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "FUJITSU",
+   "--rules",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           STOP RUN.",
+    ""
+   ],
+   "B.cpy": [
+    "           me.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 T PIC X VALUE \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ],
+  "not": [
+   "copybook"
+  ]
+ },
+ {
+  "id": "CPR-092n",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); Enterprise COBOL 6.4 Language Reference, p. 692; ILE COBOL 7.5 Language Reference, p. 537; X3.23-1985, XII-2; B1WD-3442-06, PDF page 445; RM/COBOL 12 Language Reference Manual, p. 53; HPE COBOL Manual for TNS/E and TNS/X, p. 525; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "FUJITSU",
+   "--rules",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. COPY NOPE.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           STOP RUN.",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ],
+  "not": [
+   "copybook"
+  ]
+ },
+ {
+  "id": "CPR-092o",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); Enterprise COBOL 6.4 Language Reference, p. 692; ILE COBOL 7.5 Language Reference, p. 537; X3.23-1985, XII-2; B1WD-3442-06, PDF page 445; RM/COBOL 12 Language Reference Manual, p. 53; HPE COBOL Manual for TNS/E and TNS/X, p. 525; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "RM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           STOP RUN.",
+    ""
+   ],
+   "B.cpy": [
+    "           me.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 T PIC X VALUE \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ],
+  "not": [
+   "copybook"
+  ]
+ },
+ {
+  "id": "CPR-092p",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); Enterprise COBOL 6.4 Language Reference, p. 692; ILE COBOL 7.5 Language Reference, p. 537; X3.23-1985, XII-2; B1WD-3442-06, PDF page 445; RM/COBOL 12 Language Reference Manual, p. 53; HPE COBOL Manual for TNS/E and TNS/X, p. 525; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "RM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. COPY NOPE.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           STOP RUN.",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ],
+  "not": [
+   "copybook"
+  ]
+ },
+ {
+  "id": "CPR-093a",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); HRLHLHDDVS01 (ED 2.1 en); ACUCOBOL-GT 8.1.3 Reference Manual, PDF page 30; ISO/IEC FCD 1989:2001, 7.1.2.2; 3021-3-602-50, PDF page 807",
+  "state": "holds",
+  "options": [
+   "--directives",
+   "OSVS"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY T.",
+    "           STOP RUN.",
+    ""
+   ],
+   "B.cpy": [
+    "           me.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 T PIC X VALUE \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "b"
+  ]
+ },
+ {
+  "id": "CPR-093b",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); HRLHLHDDVS01 (ED 2.1 en); ACUCOBOL-GT 8.1.3 Reference Manual, PDF page 30; ISO/IEC FCD 1989:2001, 7.1.2.2; 3021-3-602-50, PDF page 807",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "ACU",
+   "--rules",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY T.",
+    "           STOP RUN.",
+    ""
+   ],
+   "B.cpy": [
+    "           me.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 T PIC X VALUE \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "b"
+  ]
+ },
+ {
+  "id": "CPR-093c",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); HRLHLHDDVS01 (ED 2.1 en); ACUCOBOL-GT 8.1.3 Reference Manual, PDF page 30; ISO/IEC FCD 1989:2001, 7.1.2.2; 3021-3-602-50, PDF page 807",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "ISO:2002",
+   "--rules",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY T.",
+    "           STOP RUN.",
+    ""
+   ],
+   "B.cpy": [
+    "           me.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 T PIC X VALUE \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "b"
+  ]
+ },
+ {
+  "id": "CPR-093d",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); HRLHLHDDVS01 (ED 2.1 en); ACUCOBOL-GT 8.1.3 Reference Manual, PDF page 30; ISO/IEC FCD 1989:2001, 7.1.2.2; 3021-3-602-50, PDF page 807",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "HITACHI"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY T.",
+    "           STOP RUN.",
+    ""
+   ],
+   "B.cpy": [
+    "           me.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 T PIC X VALUE \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "b"
+  ]
+ },
+ {
+  "id": "CPR-093e",
+  "page": "HRLHLHCOMP02 (VC 7.0 en); HRLHLHDDVS01 (ED 2.1 en); ACUCOBOL-GT 8.1.3 Reference Manual, PDF page 30; ISO/IEC FCD 1989:2001, 7.1.2.2; 3021-3-602-50, PDF page 807",
+  "state": "holds",
+  "options": [
+   "--directives",
+   "DOSVS"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY T.",
+    "           STOP RUN.",
+    ""
+   ],
+   "B.cpy": [
+    "           me.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 T PIC X VALUE \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "b"
+  ]
+ },
+ {
+  "id": "CPR-094a",
+  "page": "HRLHLHPDFX01 (VC 11.0 ja); Enterprise COBOL 6.4 Language Reference, pp. 117 and 692; X3.23-1985, IV-42 and XII-2; RM/COBOL 12 Language Reference Manual, p. 53; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "MF"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "       COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY T.",
+    "           STOP RUN.",
+    ""
+   ],
+   "B.cpy": [
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 T PIC X VALUE \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "b"
+  ]
+ },
+ {
+  "id": "CPR-094b",
+  "page": "HRLHLHPDFX01 (VC 11.0 ja); Enterprise COBOL 6.4 Language Reference, pp. 117 and 692; X3.23-1985, IV-42 and XII-2; RM/COBOL 12 Language Reference Manual, p. 53; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "MF"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR.",
+    "          COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY T.",
+    "           STOP RUN.",
+    ""
+   ],
+   "B.cpy": [
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 T PIC X VALUE \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "b"
+  ]
+ },
+ {
+  "id": "CPR-094c",
+  "page": "HRLHLHPDFX01 (VC 11.0 ja); Enterprise COBOL 6.4 Language Reference, pp. 117 and 692; X3.23-1985, IV-42 and XII-2; RM/COBOL 12 Language Reference Manual, p. 53; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "MF"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "           COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           STOP RUN.",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ],
+  "not": [
+   "copybook"
+  ]
+ },
+ {
+  "id": "CPR-094d",
+  "page": "HRLHLHPDFX01 (VC 11.0 ja); Enterprise COBOL 6.4 Language Reference, pp. 117 and 692; X3.23-1985, IV-42 and XII-2; RM/COBOL 12 Language Reference Manual, p. 53; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "       COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY T.",
+    "           STOP RUN.",
+    ""
+   ],
+   "B.cpy": [
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 T PIC X VALUE \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "b"
+  ]
+ },
+ {
+  "id": "CPR-094e",
+  "page": "HRLHLHPDFX01 (VC 11.0 ja); Enterprise COBOL 6.4 Language Reference, pp. 117 and 692; X3.23-1985, IV-42 and XII-2; RM/COBOL 12 Language Reference Manual, p. 53; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR.",
+    "          COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY T.",
+    "           STOP RUN.",
+    ""
+   ],
+   "B.cpy": [
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 T PIC X VALUE \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "b"
+  ]
+ },
+ {
+  "id": "CPR-094f",
+  "page": "HRLHLHPDFX01 (VC 11.0 ja); Enterprise COBOL 6.4 Language Reference, pp. 117 and 692; X3.23-1985, IV-42 and XII-2; RM/COBOL 12 Language Reference Manual, p. 53; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "           COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           STOP RUN.",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ],
+  "not": [
+   "copybook"
+  ]
+ },
+ {
+  "id": "CPR-094g",
+  "page": "HRLHLHPDFX01 (VC 11.0 ja); Enterprise COBOL 6.4 Language Reference, pp. 117 and 692; X3.23-1985, IV-42 and XII-2; RM/COBOL 12 Language Reference Manual, p. 53; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "       COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY T.",
+    "           STOP RUN.",
+    ""
+   ],
+   "B.cpy": [
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 T PIC X VALUE \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "b"
+  ]
+ },
+ {
+  "id": "CPR-094h",
+  "page": "HRLHLHPDFX01 (VC 11.0 ja); Enterprise COBOL 6.4 Language Reference, pp. 117 and 692; X3.23-1985, IV-42 and XII-2; RM/COBOL 12 Language Reference Manual, p. 53; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR.",
+    "          COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY T.",
+    "           STOP RUN.",
+    ""
+   ],
+   "B.cpy": [
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 T PIC X VALUE \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "b"
+  ]
+ },
+ {
+  "id": "CPR-094i",
+  "page": "HRLHLHPDFX01 (VC 11.0 ja); Enterprise COBOL 6.4 Language Reference, pp. 117 and 692; X3.23-1985, IV-42 and XII-2; RM/COBOL 12 Language Reference Manual, p. 53; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "           COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           STOP RUN.",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ],
+  "not": [
+   "copybook"
+  ]
+ },
+ {
+  "id": "CPR-094j",
+  "page": "HRLHLHPDFX01 (VC 11.0 ja); Enterprise COBOL 6.4 Language Reference, pp. 117 and 692; X3.23-1985, IV-42 and XII-2; RM/COBOL 12 Language Reference Manual, p. 53; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "ISO:1985"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "       COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY T.",
+    "           STOP RUN.",
+    ""
+   ],
+   "B.cpy": [
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 T PIC X VALUE \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "b"
+  ]
+ },
+ {
+  "id": "CPR-094k",
+  "page": "HRLHLHPDFX01 (VC 11.0 ja); Enterprise COBOL 6.4 Language Reference, pp. 117 and 692; X3.23-1985, IV-42 and XII-2; RM/COBOL 12 Language Reference Manual, p. 53; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "ISO:1985"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR.",
+    "          COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY T.",
+    "           STOP RUN.",
+    ""
+   ],
+   "B.cpy": [
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 T PIC X VALUE \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "b"
+  ]
+ },
+ {
+  "id": "CPR-094l",
+  "page": "HRLHLHPDFX01 (VC 11.0 ja); Enterprise COBOL 6.4 Language Reference, pp. 117 and 692; X3.23-1985, IV-42 and XII-2; RM/COBOL 12 Language Reference Manual, p. 53; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "ISO:1985"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "           COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           STOP RUN.",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ],
+  "not": [
+   "copybook"
+  ]
+ },
+ {
+  "id": "CPR-094m",
+  "page": "HRLHLHPDFX01 (VC 11.0 ja); Enterprise COBOL 6.4 Language Reference, pp. 117 and 692; X3.23-1985, IV-42 and XII-2; RM/COBOL 12 Language Reference Manual, p. 53; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "RM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "       COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY T.",
+    "           STOP RUN.",
+    ""
+   ],
+   "B.cpy": [
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 T PIC X VALUE \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "b"
+  ]
+ },
+ {
+  "id": "CPR-094n",
+  "page": "HRLHLHPDFX01 (VC 11.0 ja); Enterprise COBOL 6.4 Language Reference, pp. 117 and 692; X3.23-1985, IV-42 and XII-2; RM/COBOL 12 Language Reference Manual, p. 53; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "RM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR.",
+    "          COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY T.",
+    "           STOP RUN.",
+    ""
+   ],
+   "B.cpy": [
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 T PIC X VALUE \"b\".",
+    ""
+   ]
+  },
+  "shows": [
+   "b"
+  ]
+ },
+ {
+  "id": "CPR-094o",
+  "page": "HRLHLHPDFX01 (VC 11.0 ja); Enterprise COBOL 6.4 Language Reference, pp. 117 and 692; X3.23-1985, IV-42 and XII-2; RM/COBOL 12 Language Reference Manual, p. 53; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "RM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "           COPY B.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           STOP RUN.",
+    ""
+   ]
+  },
+  "shows": [
+   "x"
+  ],
+  "not": [
+   "copybook"
+  ]
+ },
+ {
   "id": "PCS-020a",
   "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
   "state": "holds",

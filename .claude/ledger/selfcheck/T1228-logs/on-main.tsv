@@ -1,0 +1,129 @@
+# Each program of the task with main (02c597cf3d) and with the branch; main.log, main2.log and main3.log have the runs. Only the ways which differ have a result here
+# program	main, here	where it is told	main shows
+CHK-150	as here	-	
+CHK-151	as here	-	
+CHK-152	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ [ ] ~ after 0 0007     | compiled Some(0) in ~ [ ] ~ after 0 0007    
+CHK-153	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) p ~ [            ] ~ What the program does may depend on rules which are only assumed: run.byte-order | compiled Some(0) p ~ [            ]
+CHK-154	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ [ ] ~ after 0 0007     | compiled Some(0) in ~ [ ] ~ after 0 0007     | java Some(0) in ~ [ ] ~ after 0 0007    
+CHK-155	as here	-	
+CHK-156	as here	-	
+CHK-157	as here	-	
+CHK-158	as here	-	
+CHK-159	as here	-	
+CHK-160	as here	-	
+CHK-161	as here	-	
+CHK-162	as here	-	
+CHK-163	as here	-	
+CHK-164	as here	-	
+CHK-165	as here	-	
+CHK-166	as here	-	
+CHK-167	as here	-	
+CHK-168	as here	-	
+CHK-169	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ [GH    ] ~ after | compiled Some(0) in ~ [GH    ] ~ after | java Some(0) in ~ [GH    ] ~ after
+CHK-170a	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ [GH    ] ~ after | compiled Some(0) in ~ [GH    ] ~ after | java Some(0) in ~ [GH    ] ~ after
+CHK-170b	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ [GH    ] ~ after | compiled Some(0) in ~ [GH    ] ~ after | java Some(0) in ~ [GH    ] ~ after
+CHK-170c	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ [GH    ] ~ after | compiled Some(0) in ~ [GH    ] ~ after
+CHK-171a	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ [GH    ] ~ after | compiled Some(0) in ~ [GH    ] ~ after
+CHK-171b	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ [GH    ] ~ after | compiled Some(0) in ~ [GH    ] ~ after | java Some(0) in ~ [GH    ] ~ after
+CHK-172a	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ [OLDOLD] ~ after | compiled Some(0) in ~ [OLDOLD] ~ after
+CHK-172b	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	java Some(0) in ~ after
+CHK-172c	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ after | compiled Some(0) in ~ after | java Some(0) in ~ after
+CHK-173	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ GH ~ [GH    ] ~ after | compiled Some(0) in ~ GH ~ [GH    ] ~ after | java Some(0) in ~ GH ~ [GH    ] ~ after
+CHK-174	as here	-	
+CHK-175	as here	-	
+CHK-176	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ end ~ [GH    ] | compiled Some(0) in ~ end ~ [GH    ] | java Some(0) in ~ end ~ [GH    ]
+CHK-177a	as here	-	
+CHK-177b	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ [GH    ] | compiled Some(0) in ~ [GH    ] | java Some(0) in ~ [GH    ]
+CHK-178a	main stops, here goes on	guide: the last row of the table	run Some(3) [LLLLLL] ~ What the program does may depend on rules which are only assumed: run.program-names ~ /home/ubuntu/t/tmp/file-cases-1151593/CHK-178a/m.cbl:18:1: L is | compiled Some(3) [LLLLLL] ~ /home/ubuntu/t/tmp/file-cases-1151593/CHK-178a/m.cbl:18:1: L is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable 
+CHK-178b	as here	-	
+CHK-178c	as here	-	
+CHK-179	main stops, here goes on	guide: the last row of the table	run Some(3) What the program does may depend on rules which are only assumed: run.byte-order ~ /home/ubuntu/t/tmp/file-cases-1151593/CHK-179/m.cbl:14:1: B1 is used, but ACC | compiled Some(3) /home/ubuntu/t/tmp/file-cases-1151593/CHK-179/m.cbl:14:1: B1 is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not the
+CHK-180	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ [OLDOLD] ~ after | compiled Some(0) in ~ [OLDOLD] ~ after
+CHK-181a	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	java Some(0) in ~ [x    ] ~ after
+CHK-181b	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	java Some(0) in ~ [x    ] ~ after
+CHK-181c	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	java Some(0) in ~ [x    ] ~ after
+CHK-182a	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ --- screen at the end, cursor at 2,1 --- ~ OLDOLDafter ~ --- | compiled Some(0) in ~ --- screen at the end, cursor at 2,1 --- ~ OLDOLDafter ~ ---
+CHK-182b	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ --- screen at the end, cursor at 4,1 --- ~ OLDOLDafter ~ --- | compiled Some(0) in ~ --- screen at the end, cursor at 4,1 --- ~ OLDOLDafter ~ ---
+CHK-182c	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ --- screen at the end, cursor at 3,1 --- ~ aafter ~ --- | compiled Some(0) in ~ --- screen at the end, cursor at 3,1 --- ~ aafter ~ ---
+CHK-182d	as here	-	
+CHK-183	as here	-	
+CHK-184	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) inner [GIVEN1] ~ [GIVEN1] ~ end | compiled Some(0) inner [GIVEN1] ~ [GIVEN1] ~ end
+CHK-185	as here	-	
+CHK-186	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	java Some(0) in ~ p AB ~ p    ~ after
+CHK-187a	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) 0002 [GIVEN1] ~ 0001 [GIVEN1] ~ end | compiled Some(0) 0002 [GIVEN1] ~ 0001 [GIVEN1] ~ end
+CHK-187b	as here	-	
+CHK-188	as here	-	
+CHK-189	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ --- screen for ACCEPT 1, cursor at 1,1 --- ~ OLDOLD ~ --- ~ --- screen at the end, cursor at 3,1 --- ~ OLDOLD[OLDOLD] ~ after ~ --- | compiled Some(0) in ~ --- screen for ACCEPT 1, cursor at 1,1 --- ~ OLDOLD ~ --- ~ --- screen at the end, cursor at 3,1 --- ~ OLDOLD[OLDOLD] ~ after ~ ---
+CHK-190a	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ [    00    ] ~ [    00      ] ~ after | compiled Some(0) in ~ [    00    ] ~ [    00      ] ~ after | java Some(0) in ~ [    00    ] ~ [    00      ] ~ after
+CHK-190b	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ [    00      ] | compiled Some(0) in ~ [    00      ] | java Some(0) in ~ [    00      ]
+CHK-190c	as here	-	
+CHK-191	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ 07 ~ [    ] ~ [GH  07      ] ~ after | compiled Some(0) in ~ 07 ~ [    ] ~ [GH  07      ] ~ after | java Some(0) in ~ 07 ~ [    ] ~ [GH  07      ] ~ after
+CHK-192a	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ [  00] ~ [  DO00] ~ after | compiled Some(0) in ~ [  00] ~ [  DO00] ~ after
+CHK-192b	as here	-	
+CHK-192c	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ 00000 ~ What the program does may depend on rules which are only assumed: run.program-names | compiled Some(0) in ~ 00000
+CHK-192d	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ after | compiled Some(0) in ~ after
+CHK-193a	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ after | compiled Some(0) in ~ after | java Some(0) in ~ after
+CHK-193b	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ 00 | compiled Some(0) in ~ 00 | java Some(0) in ~ 00
+CHK-194	as here	-	
+CHK-195	as here	-	
+CHK-196	as here	-	
+CHK-197a	as here	-	
+CHK-197b	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ [  ] ~ after | compiled Some(0) in ~ [  ] ~ after | java Some(0) in ~ [  ] ~ after
+CHK-197c	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ [  ] ~ after | compiled Some(0) in ~ [  ] ~ after | java Some(0) in ~ [  ] ~ after
+CHK-197d	as here	-	
+CHK-197e	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ [LD] ~ after | compiled Some(0) in ~ [LD] ~ after
+CHK-198	as here	-	
+CHK-199	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	java Some(0) in ~ 007 ~ [     ] ~ after
+CHK-200a	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ GH | compiled Some(0) in ~ GH | java Some(0) in ~ GH
+CHK-200b	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ GH | compiled Some(0) in ~ GH
+CHK-201	as here	-	
+CHK-202	as here	-	
+CHK-203a	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ --- screen at the end, cursor at 2,1 --- ~ BBBafter ~ --- | compiled Some(0) in ~ --- screen at the end, cursor at 2,1 --- ~ BBBafter ~ ---
+CHK-203b	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ --- screen at the end, cursor at 3,1 --- ~ AAafter ~ --- | compiled Some(0) in ~ --- screen at the end, cursor at 3,1 --- ~ AAafter ~ ---
+CHK-203c	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ --- screen at the end, cursor at 3,1 --- ~ aafter ~ --- | compiled Some(0) in ~ --- screen at the end, cursor at 3,1 --- ~ aafter ~ ---
+CHK-204a	main stops, here stops	the message names another item: guide, the row on MOVE (204) and on new memory (206)	run Some(3) in ~ /home/ubuntu/t/tmp/file-cases-1151593/CHK-204a/m.cbl:24:1: not supported: UR is used, but READ left it undefined, as the record of UF was shorter (HOSTFD,  | compiled Some(3) in ~ /home/ubuntu/t/tmp/file-cases-1151593/CHK-204a/m.cbl:24:1: not supported: UR is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, 
+CHK-204b	as here	-	
+CHK-205a	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ --- screen for ACCEPT 1, cursor at 1,1 --- ~ BBB ~ --- ~ --- screen at the end, cursor at 2,1 --- ~ XYZafter ~ --- | compiled Some(0) in ~ --- screen for ACCEPT 1, cursor at 1,1 --- ~ BBB ~ --- ~ --- screen at the end, cursor at 2,1 --- ~ XYZafter ~ ---
+CHK-205b	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ --- screen for ACCEPT 1, cursor at 2,1 --- ~ AAA ~ --- ~ --- screen at the end, cursor at 3,1 --- ~ XYZafter ~ --- | compiled Some(0) in ~ --- screen for ACCEPT 1, cursor at 2,1 --- ~ AAA ~ --- ~ --- screen at the end, cursor at 3,1 --- ~ XYZafter ~ ---
+CHK-205c	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ --- screen for ACCEPT 1, cursor at 1,1 --- ~ AAA ~ --- ~ --- screen at the end, cursor at 2,1 --- ~ XYZafter ~ --- | compiled Some(0) in ~ --- screen for ACCEPT 1, cursor at 1,1 --- ~ AAA ~ --- ~ --- screen at the end, cursor at 2,1 --- ~ XYZafter ~ ---
+CHK-206a	main stops, here stops	the message names another item: guide, the row on MOVE (204) and on new memory (206)	compiled Some(3) in ~ /home/ubuntu/t/tmp/file-cases-1151593/CHK-206a/m.cbl:16:1: a subscript of E is 0, and has to be from 1 to 3
+CHK-206b	main stops, here stops	the message names another item: guide, the row on MOVE (204) and on new memory (206)	run Some(3) in ~ What the program does may depend on rules which are only assumed: run.byte-order, run.program-names ~ /home/ubuntu/t/tmp/file-cases-1151593/CHK-206b/m.cbl: | compiled Some(3) in ~ /home/ubuntu/t/tmp/file-cases-1151593/CHK-206b/m.cbl:16:1: a subscript of E is 0, and has to be from 1 to 3 ~ in.toml: not used: 1 of the 1 values of keys
+CHK-206c	as here	-	
+CHK-207a	as here	-	
+CHK-207b	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ --- screen for ACCEPT 1, cursor at 1,1 --- ~ 0 ~ --- ~ --- screen at the end, cursor at 4,1 --- ~ 0 ~ ZZaabbZZ ~ after ~ --- | compiled Some(0) in ~ --- screen for ACCEPT 1, cursor at 1,1 --- ~ 0 ~ --- ~ --- screen at the end, cursor at 4,1 --- ~ 0 ~ ZZaabbZZ ~ after ~ ---
+CHK-208	main goes on, here stops	guide: "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements"	run Some(0) in ~ after ~ What the program does may depend on rules which are only assumed: run.program-names | compiled Some(0) in ~ after
+CHK-254a	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ 8225 ~ 8225 | compiled Some(0) in ~ 8225 ~ 8225 | java Some(0) in ~ 8225 ~ 8225
+CHK-254b	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ 8225 ~ 8225 | compiled Some(0) in ~ 8225 ~ 8225 | java Some(0) in ~ 8225 ~ 8225
+CHK-254c	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ 8226 ~ 8226 | compiled Some(0) in ~ 8226 ~ 8226 | java Some(0) in ~ 8226 ~ 8226
+CHK-254d	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ 8224 | compiled Some(0) in ~ 8224 | java Some(0) in ~ 8224
+CHK-254e	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ 822test file_cases ... FAILED
+CHK-255a	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ 8225 ~ 8225 | compiled Some(0) in ~ 8225 ~ 8225 | java Some(0) in ~ 8225 ~ 8225
+CHK-255b	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ [    11      ] | compiled Some(0) in ~ [    11      ] | java Some(0) in ~ [    11      ]
+CHK-255c	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ [****00******] ~ [****00******] | compiled Some(0) in ~ [****00******] ~ [****00******] | java Some(0) in ~ [****00******] ~ [****00******]
+CHK-255d	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ [    11      ] | compiled Some(0) in ~ [    11      ] | java Some(0) in ~ [    11      ]
+CHK-255e	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ [****00******] ~ [****00******] | compiled Some(0) in ~ [****00******] ~ [****00******] | java Some(0) in ~ [****00******] ~ [****00******]
+CHK-255f	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ [    00      ] | compiled Some(0) in ~ [    00      ] | java Some(0) in ~ [    00      ]
+CHK-256a	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ [X ] ~ [  ] | compiled Some(0) in ~ [X ] ~ [  ] | java Some(0) in ~ [X ] ~ [  ]
+CHK-256b	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ [07] ~ [  ] | compiled Some(0) in ~ [07] ~ [  ] | java Some(0) in ~ [07] ~ [  ]
+CHK-256c	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ [1   ] ~ [1   ] | compiled Some(0) in ~ [1   ] ~ [1   ] | java Some(0) in ~ [1   ] ~ [1   ]
+CHK-257a	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ 8225 ~ 8225 | compiled Some(0) in ~ 8225 ~ 8225 | java Some(0) in ~ 8225 ~ 8225
+CHK-257b	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ 8223 ~ 8223 | compiled Some(0) in ~ 8223 ~ 8223 | java Some(0) in ~ 8223 ~ 8223
+CHK-257c	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ 8225 ~ 8225 | compiled Some(0) in ~ 8225 ~ 8225 | java Some(0) in ~ 8225 ~ 8225
+CHK-257d	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ 8224 ~ 8224 | compiled Some(0) in ~ 8224 ~ 8224 | java Some(0) in ~ 8224 ~ 8224
+CHK-257e	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ 4112 ~ 4112 | compiled Some(0) in ~ 4112 ~ 4112 | java Some(0) in ~ 4112 ~ 4112
+CHK-258	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ AABV ~ [ ] ~ [ ] | compiled Some(0) in ~ AABV ~ [ ] ~ [ ]
+CHK-259a	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ OLD ~ . ~ What the program does may depend on rules which are only assumed: run.byte-order, run.program-names | compiled Some(0) in ~ OLD ~ .
+CHK-259b	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ old.dat    ~ What the program does may depend on rules which are only assumed: run.byte-order, run.program-names | compiled Some(0) in ~ old.dat   
+CHK-259c	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ other ~ other ~ What the program does may depend on rules which are only assumed: run.byte-order, run.program-names | compiled Some(0) in ~ other ~ other
+CHK-260a	main goes on, here goes on	the count of the warning: guide, below the text of the warning	run Some(0) in ~ ******** ~ ******** ~ warning: UFI041 unspecified.files.rest-of-area, undefined: what the record area of a file compiled with HOSTFD holds after the record | compiled Some(0) in ~ ******** ~ ******** ~ warning: UFI041 unspecified.files.rest-of-area, undefined: what the record area of a file compiled with HOSTFD holds after the record
+CHK-260b	main goes on, here goes on	the count of the warning: guide, below the text of the warning	run Some(0) in ~ [AB      ] ~ What the program does may depend on rules which are only assumed: run.byte-order, run.program-names ~ warning: UFI041 unspecified.files.rest-o | compiled Some(0) in ~ [AB      ] ~ warning: UFI041 unspecified.files.rest-of-area, undefined: what the record area of a file compiled with HOSTFD holds after the record which RE | java Some(0) in ~ [AB      ] ~ warning: UFI041 unspecified.files.rest-of-area, undefined: what the record area of a file compiled with HOSTFD holds after the record which RE
+CHK-261a	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ null ~ null ~ What the program does may depend on rules which are only assumed: run.byte-order | compiled Some(0) in ~ null ~ null
+CHK-261b	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run Some(0) in ~ set ~ set ~ What the program does may depend on rules which are only assumed: run.byte-order | compiled Some(0) in ~ set ~ set
+CHK-262	as here	-	
+CHK-263a	as here	-	
+CHK-263b	as here	-	
+CHK-263c	as here	-	
+CHK-263d	as here	-	
+CHK-263e	as here	-	
+MQI-052	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run 0 [   ] ~  2 2033 ~ [   ] ~ What the program does may depend on rules which are only assumed: run.byte-order, run.program-names | compiled 0 [   ] ~  2 2033 ~ [   ]
+MQI-053	main goes on, here goes on and is told	guide: the row on INITIALIZE (P16)	run 0  0 0000 ~ [   ] ~  0 0000 ~ [   ] ~ What the program does may depend on rules which are only assumed: run.byte-order, run.program-names | compiled 0  0 0000 ~ [   ] ~  0 0000 ~ [   ]

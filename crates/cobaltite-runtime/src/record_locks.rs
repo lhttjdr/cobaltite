@@ -45,8 +45,6 @@ pub struct RecordLocks {
     pub on_write: bool,
     /// DETECTLOCK, the default.
     pub detects: bool,
-    /// RETRYLOCK has a READ of this file repeated until the record is free (HRCDRHCDIR5P): `Settings::repeats_reads` of cobaltite-rules.
-    pub retries: bool,
 }
 
 /// The phrase for locks of a READ (HRLHLHPDFB03).
@@ -62,6 +60,26 @@ pub enum ReadLock {
     Wait,
     /// WITH IGNORE LOCK
     Ignore,
+}
+
+/// What a READ does about locks: its phrase, and what holds at its place in the source.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ReadLocking {
+    pub phrase: ReadLock,
+    /// RETRYLOCK has this READ repeated until the record is free (HRCDRHCDIR5P): `Settings::repeats_reads` of cobaltite-rules.
+    pub retries: bool,
+}
+
+impl ReadLocking {
+    /// Whether it waits for a record which is locked: `Some(true)` as WITH WAIT says so, `Some(false)` by RETRYLOCK. WITH IGNORE LOCK does not look at the
+    /// locks of others (HRLHLHPDFB03), so that it has nothing to wait for.
+    pub fn waits(self) -> Option<bool> {
+        match self.phrase {
+            ReadLock::Wait => Some(true),
+            ReadLock::Ignore => None,
+            ReadLock::None | ReadLock::NoLock | ReadLock::Lock => self.retries.then_some(false),
+        }
+    }
 }
 
 /// Why it is not known whether a record is locked.
@@ -309,7 +327,7 @@ mod tests {
     #[test]
     fn which_read_locks_hrlhlhpdfb03() {
         use ReadLock::*;
-        let of = |by| RecordLocks { by, is_multiple: false, on_write: false, detects: true, retries: false };
+        let of = |by| RecordLocks { by, is_multiple: false, on_write: false, detects: true };
         let all = [None, NoLock, Lock, Wait, Ignore];
         let locking = |by, mode| all.into_iter().filter(|&p| of(by).by_read(mode, p).is_some()).collect::<Vec<_>>();
         assert_eq!(locking(Locks::Automatic, OpenMode::Both), [None, Lock, Wait, Ignore]);
@@ -323,6 +341,16 @@ mod tests {
         let blind = RecordLocks { detects: false, ..of(Locks::Manual) };
         let looks = |l: RecordLocks| all.into_iter().filter(|&p| l.looks(OpenMode::Both, p)).collect::<Vec<_>>();
         assert_eq!((looks(of(Locks::Manual)), looks(blind)), (vec![None, NoLock, Lock, Wait], vec![Lock, Wait]));
+    }
+
+    /// WITH WAIT waits by itself (HRLHLHPDFB03), any other READ behind RETRYLOCK (HRCDRHCDIR5P), but not WITH IGNORE LOCK, which does not look.
+    #[test]
+    fn which_read_waits_hrcdrhcdir5p_hrlhlhpdfb03() {
+        use ReadLock::*;
+        let waits = |retries| [None, NoLock, Lock, Wait, Ignore].map(|phrase| ReadLocking { phrase, retries }.waits());
+        assert_eq!(waits(true), [Some(false), Some(false), Some(false), Some(true), Option::None]);
+        assert_eq!(waits(false), [Option::None, Option::None, Option::None, Some(true), Option::None]);
+        assert_eq!(ReadLocking::default().waits(), Option::None);
     }
 
     /// What another run is told: each set of doubts once, and by one doubt which is accepted the lock is not there.

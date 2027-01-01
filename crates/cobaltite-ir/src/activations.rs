@@ -5,14 +5,16 @@
 //! item with the result stood in the place of the reference.
 //!
 //! What needs places is refused here, before the run: an operand or a receiver which the function can reach, and a function which can go
-//! beyond a parameter.
+//! beyond a parameter; and what a reference can read of the arguments of one before with STICKY-LINKAGE"2", beside anything which can tell
+//! the order.
 
+use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{Figurative, Kind};
 use cobaltite_semantics as sem;
-use sem::user_functions::{alone, is_below, receivers, Activation, Way, REMEDY};
+use sem::user_functions::{alone, is_below, links, links_read, receivers, Activation, Link, Reads, Way, REMEDY};
 use sem::Definition;
 
 use crate::length::Length;
@@ -110,7 +112,7 @@ impl Lowerer<'_> {
             for (place, argument) in by_reference.iter().zip(a.arguments.iter().filter(|x| x.way == Way::Reference)) {
                 self.check_subscripts_beside(place, &argument.node, &a.name)?;
             }
-            let reached = Rc::new(self.reached_by(&a, &by_reference)?);
+            let reached = Rc::new(self.reached_by(&a, &by_reference));
             // From left to right (vka1742953022502).
             let mut places = by_reference.into_iter();
             let mut arguments = Vec::new();
@@ -164,6 +166,7 @@ impl Lowerer<'_> {
         if !a.computes_only {
             self.check_beside(outside, &a, &receivers(&a.statement), &reached)?;
         }
+        self.check_links_beside(&own.iter().chain(outside).cloned().collect::<Vec<_>>(), &a, node)?;
         // From left to right (vka1742953022502).
         for (copy, argument) in &copies {
             self.fill_argument(copy.clone(), argument, &a.statement)?;
@@ -196,6 +199,17 @@ impl Lowerer<'_> {
 
     pub(crate) fn computes_only(&self, key: PreparedKey) -> bool {
         self.prepared.get(&key).is_some_and(|p| p.a.computes_only)
+    }
+
+    /// The first activation below these nodes, in source order, whose function does more than compute its result.
+    pub(crate) fn impure_under(&self, nodes: &[Rc<Tree>]) -> Option<PreparedKey> {
+        self.prepared_under(nodes).find(|&key| !self.computes_only(key))
+    }
+
+    /// The same, also one which gives an argument that a reference in `read` leaves out: whether it was activated can be seen there.
+    pub(crate) fn impure_or_kept_under(&self, nodes: &[Rc<Tree>], read: &BTreeSet<Link>) -> Option<PreparedKey> {
+        let is_kept = |key: &PreparedKey| self.prepared.get(key).is_some_and(|p| !links(self.model, &p.a).writes.is_disjoint(read));
+        self.prepared_under(nodes).find(|key| !self.computes_only(*key) || !read.is_empty() && is_kept(key))
     }
 
     pub(crate) fn prepared_name(&self, key: PreparedKey) -> String {
@@ -301,13 +315,6 @@ impl Lowerer<'_> {
             }
             return Ok(());
         }
-        // What another function still has from a reference before is its operand here, though nothing names it (HRCDRHCDIR6S).
-        if let Some(other) = self.prepared.get(&Rc::as_ptr(node)) {
-            if let Some(kept) = other.reached.kept().iter().find(|k| self.is_reached(k, reached)) {
-                let what = format!("can change {}, which {} keeps from a reference before with STICKY-LINKAGE\"2\"", kept.name, other.a.name);
-                return error(node, not_yet(&a.name, &what, REMEDY));
-            }
-        }
         for c in node.children().iter().filter(|c| c.is_node()) {
             if Rc::ptr_eq(c, &a.node) {
                 for m in c.children_named("referenceModifier") {
@@ -363,6 +370,97 @@ impl Lowerer<'_> {
             return error(node, not_yet(&a.name, &what, REMEDY));
         }
         Ok(())
+    }
+
+    /// Refuses `a` beside what a link of STICKY-LINKAGE"2" can tie it to: a parameter which is left out is still the argument of a reference
+    /// before (HRCDRHCDIR6S), which nothing in the statement names (design/mf-user-functions.md, "Functions beside operands and each other",
+    /// rule 3). `nodes`: what stands beside `a`, what the page inserts or reads again there included.
+    fn check_links_beside(&self, nodes: &[Rc<Tree>], a: &Activation, node: &Rc<Tree>) -> Result<()> {
+        let mine = links(self.model, a);
+        // The page evaluates what stands in an argument first.
+        let is_apart = |o: &Activation| !is_below(&o.node, &a.node) && !is_below(&a.node, &o.node);
+        let others: Vec<&Activation> = self.prepared_under(nodes).filter_map(|key| self.prepared.get(&key)).map(|p| &p.a).filter(|o| is_apart(o)).collect();
+        if let Some(reads) = mine.reads {
+            if let Some(o) = others.first() {
+                return error(&o.node, self.reads_beside(a, reads, &o.node));
+            }
+            if !a.computes_only {
+                for root in nodes {
+                    if let Some((at, name)) = self.item_beside(root, a)? {
+                        return error(&at, self.reads_beside_name(a, reads, &name));
+                    }
+                }
+            }
+        }
+        for o in others {
+            let theirs = links(self.model, o);
+            if let Some(reads) = theirs.reads {
+                return error(&o.node, self.reads_beside(o, reads, &a.node));
+            }
+            // Which of the two stays the argument of a later reference depends on their order.
+            if !mine.writes.is_disjoint(&theirs.writes) && links_read(self.model).iter().any(|l| mine.writes.contains(l) && theirs.writes.contains(l)) {
+                let at = |x: &Activation| self.program.activations.iter().position(|y| Rc::ptr_eq(&x.node, &y.node));
+                let (first, second) = if at(a) < at(o) { (a, o) } else { (o, a) };
+                return error(node, two_functions(&first.name, &second.name));
+            }
+        }
+        Ok(())
+    }
+
+    fn reads_beside(&self, a: &Activation, reads: Reads, beside: &Rc<Tree>) -> String {
+        self.reads_beside_name(a, reads, &shortened(beside))
+    }
+
+    /// The words for a reference which can read a link.
+    fn reads_beside_name(&self, a: &Activation, reads: Reads, beside: &str) -> String {
+        match reads {
+            Reads::LeftOut((function, parameter)) => {
+                let f = &self.model.programs[function];
+                let q = f.items[parameter].name.clone().unwrap_or_default().to_uppercase();
+                let what = format!("beside {beside}, as the argument for {q} of {} is left out there and is that of a reference before with STICKY-LINKAGE\"2\"", f.name.to_uppercase());
+                not_yet(&a.name, &what, &format!("give the argument, or {REMEDY}"))
+            }
+            Reads::Calls => {
+                let what = format!("beside {beside}, as it calls a program, which can use the argument of a reference before with STICKY-LINKAGE\"2\"");
+                not_yet(&a.name, &what, REMEDY)
+            }
+        }
+    }
+
+    /// The first item which stands below `node` beside `a`, and its name: each identifier but a constant. The arguments of `a` are none, and
+    /// of a receiver which is only stored into what tells where it is.
+    fn item_beside(&self, node: &Rc<Tree>, a: &Activation) -> Result<Option<(Rc<Tree>, String)>> {
+        if Rc::ptr_eq(node, &a.node) {
+            for m in node.children_named("referenceModifier") {
+                if let Some(found) = self.item_beside(&m, a)? {
+                    return Ok(Some(found));
+                }
+            }
+            return Ok(None);
+        }
+        if let Some((_, is_operand)) = receivers(&a.statement).iter().find(|(r, _)| Rc::ptr_eq(r, node)) {
+            if *is_operand {
+                return Ok(Some((node.clone(), shortened(node))));
+            }
+            let place = self.any_place(node, Length::Sent)?;
+            let used = place_uses(&place).into_iter().find(|u| !std::ptr::eq(*u, &place)).map(|u| u.name.clone());
+            return Ok(used.map(|name| (node.clone(), name)));
+        }
+        let is_identifier = node.is_node_named("identifier") || node.is_node_named("qualifiedDataName");
+        let has_function = is_below(&a.node, node) || node.has_child("identifier_format1") || node.has_child("functionWithoutKeyword");
+        if is_identifier && !has_function {
+            let is_constant = self.name(node).is_ok_and(|n| matches!(self.resolved(&n.node), Ok(Some(t)) if matches!(t.definition, Definition::Constant(_))));
+            return Ok((!is_constant).then(|| (node.clone(), shortened(node))));
+        }
+        for c in node.children().iter().filter(|c| c.is_node()) {
+            if c.name().is_some_and(|n| n == "statement" || n == "nestedStatements" || n.ends_with("Statement")) {
+                continue;
+            }
+            if let Some(found) = self.item_beside(c, a)? {
+                return Ok(Some(found));
+            }
+        }
+        Ok(None)
     }
 
     /// Whether an identifier is an item. An index, a constant, a condition-name and a register are nothing which a function without a CALL can change.

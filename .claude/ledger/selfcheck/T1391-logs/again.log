@@ -1,0 +1,60 @@
+pool-run: took i-020bc103dc1d38239 (0 other runs there)
+pool-run: t1391 starts from the build of none
+c66976a03 CHAIN USING gives a parameter its own storage, not that of a longer record over it
+7 of 192 cases (COBALTITE_CASES)
+test chain_values_cases ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 29.09s
+== CALLS-2061-again, both orders
+-- again-shorter, run: status 3
+[abcde]
+[ABCDE]
+What the program does may depend on rules which are only assumed: run.program-names
+again-shorter.cbl:22:10: Q goes up to byte 10, but the program was called with something of 5 bytes
+
+-- again-shorter, compiled --optimize 0: status 3
+[abcde]
+[ABCDE]
+again-shorter.cbl:22:10: Q goes up to byte 10, but the program was called with something of 5 bytes
+
+-- again-shorter, compiled --optimize 2: status 3
+[abcde]
+[ABCDE]
+again-shorter.cbl:22:10: Q goes up to byte 10, but the program was called with something of 5 bytes
+
+-- again-longer, run: status 3
+[abcde]
+[ABCDE]
+What the program does may depend on rules which are only assumed: run.program-names
+again-longer.cbl:22:10: Q goes up to byte 10, but the program was called with something of 8 bytes
+
+-- again-longer, compiled --optimize 0: status 3
+[abcde]
+[ABCDE]
+again-longer.cbl:22:10: Q goes up to byte 10, but the program was called with something of 8 bytes
+
+-- again-longer, compiled --optimize 2: status 3
+[abcde]
+[ABCDE]
+again-longer.cbl:22:10: Q goes up to byte 10, but the program was called with something of 8 bytes
+
+-- again-longer-8, run: status 3
+[abcde]
+[ABCDE]
+[ABCDEFGH]
+What the program does may depend on rules which are only assumed: run.program-names
+again-longer-8.cbl:22:33: Q goes up to byte 9, but the program was called with something of 8 bytes
+
+-- again-longer-8, compiled --optimize 0: status 3
+[abcde]
+[ABCDE]
+[ABCDEFGH]
+again-longer-8.cbl:22:33: Q goes up to byte 9, but the program was called with something of 8 bytes
+
+-- again-longer-8, compiled --optimize 2: status 3
+[abcde]
+[ABCDE]
+[ABCDEFGH]
+again-longer-8.cbl:22:33: Q goes up to byte 9, but the program was called with something of 8 bytes
+
+pool-run: sccache: Compile requests 177 Cache hits 135 Cache misses 0 Non-cacheable calls 36 
+exit 0

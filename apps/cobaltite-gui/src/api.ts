@@ -47,6 +47,8 @@ export const SYNTAXES: [string, string][] = [
   ["MF:LEVEL-20", "Micro Focus Visual COBOL 5.0 (MFLEVEL 20)"],
   ["MF:LEVEL-21", "Micro Focus Visual COBOL 6.0–7.0 (MFLEVEL 21)"],
   ["MF:LEVEL-22", "Micro Focus Visual COBOL 8.0–9.0 (MFLEVEL 22)"],
+  ["MF:LEVEL-23", "Micro Focus Visual COBOL 10.0 (MFLEVEL 23)"],
+  ["MF:LEVEL-24", "Micro Focus Visual COBOL 11.0–12.0 (MFLEVEL 24)"],
   ["GC", "GnuCOBOL"],
   ["ACU", "ACUCOBOL-GT"],
   ["RM", "RM/COBOL"],

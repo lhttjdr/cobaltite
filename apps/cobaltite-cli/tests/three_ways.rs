@@ -831,7 +831,8 @@ fn a_turn_asks_for_the_new_place_hrlhlhdpf60ru032_hrlhlhpdfa02_hrlhlhpdfc03() {
 /// TWC-049: a known difference of the probe has the whole name of its program, and a program of [`generated`] whose receivers move has none.
 #[test]
 fn differences_of_the_probe_have_whole_names() {
-    let differences = table(include_str!("three_ways/differences.tsv"), 3..=3);
+    let text = include_str!("three_ways/differences.tsv").replace("\r\n", "\n");
+    let differences = table(&text, 3..=3);
     let probe: BTreeSet<String> = generated::snippets().into_iter().filter(|s| s.goes_on.is_some() || s.without_marks().is_some()).map(|s| format!("generated::{}", s.name)).collect();
     for line in differences.iter().filter(|d| d[1].starts_with("generated::")) {
         let is_wide = line[1].ends_with('*') && probe.iter().any(|name| name.starts_with(line[1].trim_end_matches('*')));

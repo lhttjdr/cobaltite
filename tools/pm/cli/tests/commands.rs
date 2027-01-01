@@ -8,6 +8,8 @@ use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 /// A service on a free port, with a repository whose `main` has the files of this folder.
@@ -23,6 +25,7 @@ fn git(at: &Path, words: &[&str]) {
         .arg(at)
         .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
         .args(words)
+        .env("GIT_COMMITTER_DATE", "2026-12-30T12:00:00Z")
         .output()
         .unwrap();
     assert!(done.status.success(), "{words:?}: {done:?}");
@@ -57,7 +60,13 @@ impl World {
                 }
             }
         }
+        let people = include_str!("../../core/tests/support/people.toml");
+        std::fs::write(repository.join("tools/pm/people.toml"), people).unwrap();
         std::fs::create_dir_all(repository.join(".claude/ledger/selfcheck")).unwrap();
+        std::fs::create_dir_all(repository.join("docs")).unwrap();
+        let doc =
+            "# Locks\nof files, as T0002 has them\n## Result\nnone\n## Result\n一个编译缓存\n";
+        std::fs::write(repository.join("docs/locks.md"), doc).unwrap();
         git(folder.path(), &["init", "-q", "-b", "main", "repository"]);
         git(&repository, &["add", "."]);
         git(&repository, &["commit", "-qm", "The first commit"]);
@@ -71,6 +80,7 @@ impl World {
         })
         .unwrap();
         service.load(&server()).unwrap();
+        service.copies_go_away(); // else a line of `wake` depends on the hour
         World {
             folder,
             service,
@@ -132,19 +142,19 @@ impl World {
         answer["change"].as_i64().unwrap()
     }
 
-    /// The human leaves out all steps of a task.
-    fn through(&self, task: &str) {
+    /// The human leaves out all tasks of an issue.
+    fn through(&self, issue: &str) {
         for n in 1..=3 {
             self.human(
                 "POST",
-                &format!("/api/steps/{task}.{n}/skip"),
+                &format!("/api/tasks/{issue}-{n}/skip"),
                 json!({ "why": "a" }),
             );
         }
         for to in ["doing", "merge-queue"] {
             self.human(
                 "POST",
-                &format!("/api/items/{task}/state"),
+                &format!("/api/items/{issue}/state"),
                 json!({ "to": to }),
             );
         }
@@ -169,20 +179,20 @@ impl World {
         let one = |m: &str| {
             let (id, load) = m.split_once(':').unwrap();
             // Up for an hour, less a little: the minutes left are the same for the whole session.
-            json!({ "id": id, "size": 32, "state": "running", "since": now - 3580, "answers": true, "processor": 50.0, "load": load.parse::<f64>().unwrap(), "disk_free_gb": 90.0, "disk_percent": 40.0, "memory_free_gb": 40.0, "seeded": true })
+            json!({ "id": id, "size": 32, "state": "running", "since": now - 3580, "answers": true, "processor": 50.0, "load": load.parse::<f64>().unwrap(), "disk_free_gb": 90.0, "disk_percent": 40.0, "memory_free_gb": 40.0, "ready": true })
         };
         self.pool("/api/machines/samples", json!({ "at": now, "spent": 3.5, "machines": machines.split(' ').map(one).collect::<Vec<_>>() }));
         self.service.look_at_the_machines().unwrap();
     }
 
     /// As `pool-run.sh` writes it.
-    fn test_run(&self, task: &str, command: &str) {
+    fn test_run(&self, issue: &str, command: &str) {
         let folder = self.folder.path().join("spool");
         std::fs::create_dir_all(&folder).unwrap();
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap();
-        let run = json!({ "event": "ended", "task": task, "worktree": "x", "command": command, "machine": "i-1", "asked": now.as_secs(), "exit_code": 101, "pid": 1 });
+        let run = json!({ "event": "ended", "issue": issue, "worktree": "x", "command": command, "machine": "i-1", "asked": now.as_secs(), "exit_code": 101, "pid": 1 });
         let name = format!("{}-1-ended.json", now.as_micros());
         std::fs::write(folder.join(name), run.to_string()).unwrap();
     }
@@ -233,9 +243,9 @@ fn split(line: &str) -> Vec<String> {
     words.iter().map(|w| w.replace("\\n", "\n")).collect()
 }
 
-const GROUPS: [&str; 6] = ["user", "run", "sprint", "delivery", "template", "machine"];
+const GROUPS: [&str; 6] = ["person", "run", "sprint", "delivery", "template", "machine"];
 
-/// Every command of the program, as its help names them: `start`, `user add`.
+/// Every command of the program, as its help names them: `start`, `person add`.
 fn all_commands(world: &World) -> BTreeSet<String> {
     let named = |words: &str| -> Vec<String> {
         let help = world.done(&format!("{words} --help"));
@@ -260,7 +270,9 @@ fn all_commands(world: &World) -> BTreeSet<String> {
 }
 
 /// Those which only read, and the one with which a session of the PM begins.
-const WITHOUT_TOKEN: [&str; 19] = [
+const WITHOUT_TOKEN: [&str; 21] = [
+    "named",
+    "page",
     "tests",
     "machines",
     "machine watch",
@@ -276,7 +288,7 @@ const WITHOUT_TOKEN: [&str; 19] = [
     "show",
     "sprint show",
     "team",
-    "user show",
+    "person show",
     "wake",
     "brief",
     "resume",
@@ -287,12 +299,15 @@ fn same_each_time(text: &str, folder: &Path) -> String {
     let commit = Command::new("git")
         .arg("-C")
         .arg(folder.join("repository"))
-        .args(["log", "-1", "--format=%h"])
+        .args(["log", "-1", "--format=%h %H"])
         .output()
         .unwrap();
-    let commit = String::from_utf8(commit.stdout).unwrap();
+    let commits = String::from_utf8(commit.stdout).unwrap();
+    let (commit, long) = commits.split_once(' ').unwrap();
+    let long = long.trim()[..10].to_owned();
     let text = text
         .replace(&folder.display().to_string(), "{folder}")
+        .replace(&long, "<commit>")
         .replace(commit.trim(), "<commit>");
     // The minutes a machine has left go on while the session runs.
     let left = |line: &str| match line.split_once(" min left") {
@@ -334,10 +349,10 @@ fn same_each_time(text: &str, folder: &Path) -> String {
 }
 
 /// `commands.txt` is a session: each command with what it prints. `{R0002}` stands for the token of this run, `<<<` gives
-/// the standard input, `human T0004 through` and
-/// `human says T0001 …` are what the human does on the screen, `[1]` is the exit code when it is not 0. `# run <task> <command>` leaves the report of a test run
+/// the standard input, `human T0005 through` and
+/// `human says T0001 …` are what the human does on the screen, `[1]` is the exit code when it is not 0. `# run <issue> <command>` leaves the report of a test run
 /// which ended with 101; `# machines i-1:8` is a report with these loads,
-/// after which the service looks for problems.
+/// after which the service looks for problems. `# index` brings the search up to date.
 ///
 /// Each command with a token is given without it first, where tokens lie about: it changes nothing.
 #[test]
@@ -351,13 +366,16 @@ fn a_session_of_each_command() {
     for line in session.lines() {
         if line.starts_with("# ") || line.is_empty() {
             got.push_str(&format!("{line}\n"));
-            if let Some((task, command)) =
+            if let Some((issue, command)) =
                 line.strip_prefix("# run ").and_then(|l| l.split_once(' '))
             {
-                world.test_run(task, command);
+                world.test_run(issue, command);
             }
             if let Some(machines) = line.strip_prefix("# machines ") {
                 world.report(machines);
+            }
+            if line == "# index" {
+                world.service.renew_index(true).unwrap();
             }
             if let Some(name) = line.strip_prefix("# asks for a machine: ") {
                 let ask = json!({ "request": format!("1-{name}"), "worktree": format!("/w/koopa-rs-{name}"), "command": "cargo test" });
@@ -369,20 +387,20 @@ fn a_session_of_each_command() {
             continue; // what was printed the last time
         };
         got.push_str(&format!("$ pm {line}\n"));
-        if let Some(task) = line
+        if let Some(issue) = line
             .strip_prefix("human ")
             .and_then(|l| l.strip_suffix(" through"))
         {
-            world.through(task);
+            world.through(issue);
             continue;
         }
-        if let Some((task, said)) = line
+        if let Some((issue, said)) = line
             .strip_prefix("human says ")
             .and_then(|l| l.split_once(' '))
         {
             world.human(
                 "POST",
-                &format!("/api/items/{task}/comments"),
+                &format!("/api/items/{issue}/comments"),
                 json!({ "text": said.replace("\\n", "\n") }),
             );
             continue;
@@ -473,17 +491,17 @@ fn a_check_refuses_what_a_push_would_and_only_that() {
     let world = World::new();
     let hello = world.done("hello pm");
     let pm = hello.split_whitespace().last().unwrap();
-    let skip = |step: &str| {
+    let skip = |task: &str| {
         world.human(
             "POST",
-            &format!("/api/steps/{step}/skip"),
+            &format!("/api/tasks/{task}/skip"),
             json!({ "why": "a" }),
         )
     };
-    for task in ["T0001", "T0002"] {
+    for issue in ["T0001", "T0002"] {
         world.done(&format!("-t {pm} new Threads --template tool --brief a"));
-        world.through(task);
-        world.done(&format!("-t {pm} joined {task} abc"));
+        world.through(issue);
+        world.done(&format!("-t {pm} joined {issue} abc"));
     }
     // The same answer: refused for the same reasons, or not at all.
     let both = |confirm: &str, refused: &str| {
@@ -519,16 +537,16 @@ fn a_check_refuses_what_a_push_would_and_only_that() {
     let points = "--confirm docs-read --confirm precheck-clean";
     both(points, "There is no");
     world.done(&format!("-t {pm} delivery open"));
-    both(points, "B001.1 itdesign is todo");
-    skip("B001.1");
-    both(points, "B001.2 it is todo");
-    skip("B001.2");
+    both(points, "B001-1 itdesign is todo");
+    skip("B001-1");
+    both(points, "B001-2 merge is todo");
+    ["B001-2", "B001-3", "B001-4"]
+        .into_iter()
+        .for_each(|t| drop(skip(t)));
     both("", "docs-read");
     both("--confirm docs-read", "precheck-clean");
-    // A part which was cut from a task and is still open.
-    world.done(&format!("-t {pm} new Rest --template tool --parent T0001"));
-    both(points, "T0001 has open parts: T0003");
-    world.done(&format!("-t {pm} state T0003 dropped --why a"));
+    // A part which was cut from an issue and is still open stops nothing (`core/tests/change.rs`); nor does it here.
+    world.done(&format!("-t {pm} new Rest --template tool --parent T0002"));
     world.done(&format!(
         "-t {pm} delivery remove B001 T0001 --red a --cause b --repeat c"
     ));
@@ -592,30 +610,50 @@ fn wrong_use_ends_with_2() {
     }
 }
 
-/// Stands between the program and the service: hands each request on. `answers`: how many of the first answers are lost.
-fn losing(world: &World, answers: usize) -> String {
+/// A whole request: what its head says of its length, however slowly it comes.
+fn request_of(from: &mut std::net::TcpStream) -> Vec<u8> {
+    let (mut request, mut some) = (Vec::new(), [0; 4096]);
+    loop {
+        let words = String::from_utf8_lossy(&request).to_ascii_lowercase();
+        if let Some((head, _)) = words.split_once("\r\n\r\n") {
+            let length = head.lines().find_map(|l| l.strip_prefix("content-length:"));
+            let length = length.map_or(0, |l| l.trim().parse::<usize>().unwrap());
+            if request.len() >= head.len() + 4 + length {
+                return request;
+            }
+        }
+        match from.read(&mut some).unwrap() {
+            0 => return request,
+            n => request.extend(&some[..n]),
+        }
+    }
+}
+
+/// Stands between the program and the service: hands each request on. `answers`: how many of the first answers are lost. The
+/// number grows with each answer of the service.
+fn losing(world: &World, answers: usize) -> (String, Arc<AtomicUsize>) {
     let socket = TcpListener::bind("127.0.0.1:0").unwrap();
     let (address, to) = (
         socket.local_addr().unwrap().to_string(),
         world.address.clone(),
     );
+    let answered = Arc::new(AtomicUsize::new(0));
+    let came = answered.clone();
     std::thread::spawn(move || {
         for (n, from) in socket.incoming().flatten().enumerate() {
             let mut from = from;
-            from.set_read_timeout(Some(Duration::from_millis(200)))
-                .unwrap();
-            let mut request = Vec::new();
-            let _ = from.read_to_end(&mut request); // the program sends all and waits
+            let request = request_of(&mut from);
             let mut service = std::net::TcpStream::connect(&to).unwrap();
             service.write_all(&request).unwrap();
             let mut answer = Vec::new();
             service.read_to_end(&mut answer).unwrap();
+            came.fetch_add(1, Ordering::SeqCst);
             if n >= answers {
-                from.write_all(&answer).unwrap();
+                let _ = from.write_all(&answer); // it can have given up
             }
         }
     });
-    address
+    (address, answered)
 }
 
 #[test]
@@ -627,7 +665,7 @@ fn a_lost_answer_is_told_and_nothing_is_done_twice() {
         world.run(command, "")
     };
     // The program asks again by itself; the token was in the answer which was lost.
-    let (code, out, err) = at(losing(&world, 1), "hello pm");
+    let (code, out, err) = at(losing(&world, 1).0, "hello pm");
     assert_eq!((code, out.as_str()), (1, ""), "{err}");
     assert_eq!(
         err,
@@ -641,8 +679,15 @@ fn a_lost_answer_is_told_and_nothing_is_done_twice() {
         ("comment T0001 seen", "comments T0001"),
     ] {
         let line = format!("-t {pm} --patience 0 {line}");
-        let (code, _, err) = at(losing(&world, 9), &line);
+        let (address, answered) = losing(&world, 9);
+        let (code, _, err) = at(address, &line);
         assert_eq!(code, 3, "{err}");
+        // It gives up after a second; the service can need longer.
+        let begun = std::time::Instant::now();
+        while answered.load(Ordering::SeqCst) == 0 {
+            assert!(begun.elapsed() < Duration::from_secs(60));
+            std::thread::sleep(Duration::from_millis(20));
+        }
         let key = err
             .split_once("--key ")
             .unwrap()
@@ -682,4 +727,44 @@ fn a_service_which_says_nothing_is_away() {
         err.contains("Try again.") && begun.elapsed() < Duration::from_secs(20),
         "{err}"
     );
+}
+
+/// An answer to an agent costs at most 2.5 KB, however much there is.
+#[test]
+fn few_lines_of_many_hits() {
+    let world = World::new();
+    let docs = world.folder.path().join("repository/docs");
+    for n in 0..200 {
+        let line = "增量编译的缓存放在哪里 ".repeat(40);
+        let doc = format!("# {n} {}\n## 缓存\n{line}T0001\n", "很长的标题".repeat(30));
+        std::fs::write(docs.join(format!("{n}.md")), doc).unwrap();
+    }
+    git(&world.folder.path().join("repository"), &["add", "."]);
+    git(
+        &world.folder.path().join("repository"),
+        &["commit", "-qm", "b"],
+    );
+    world.service.renew_index(true).unwrap();
+    let found = world.done("find 缓存");
+    assert!(
+        found.len() <= 2500 && found.lines().count() > 6,
+        "{}: {found}",
+        found.len()
+    );
+    assert!(
+        found
+            .lines()
+            .last()
+            .unwrap()
+            .contains("more; of all: page 201"),
+        "{found}"
+    );
+    assert!(world.done("find 缓存 --all").lines().count() > 390);
+    // Of a page nothing but its headings, unless more is asked for.
+    let page = world.done("page docs/7.md");
+    assert!(
+        !page.contains("增量编译") && page.contains("缓存"),
+        "{page}"
+    );
+    assert!(world.done("page docs/7.md --all").contains("增量编译"));
 }

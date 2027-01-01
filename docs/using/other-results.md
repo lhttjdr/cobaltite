@@ -54,6 +54,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | `EXEC SQL` of any precompiler: a `COPY` statement [in the block](input/procobol-options.md#procobol-exec-sql-in-replacing) whose copybook is missing, or without `--preprocess`; with Pro\*COBOL also `-INC` and `++INCLUDE` there | Ran, and the database got `COPY NOPE.` as text | Refused before the run | OpenESQL: give `--preprocess` and the folder of the copybook with `-I`; Pro\*COBOL and Db2: write the text in the block |
 | Pro\*COBOL: [a host variable whose entry or group `REPLACE` changes](replace.md#replace-in-exec-sql), with COMP5=YES also another binary item; and `EXEC ORACLE` which `REPLACE` changes | Ran | Refused before the run (`USR013`) | Write the text as it is to be; `--unspecified USR013=unguaranteed` keeps the result |
 | Micro Focus, IBM, ISO 1985, Fujitsu, RM/COBOL, ACUCOBOL-GT and NonStop: [a `REPLACE` with `END PROGRAM` on its line](replace.md#end-of-replace), and a second program behind it; but for Micro Focus also with `END PROGRAM` on a line of its own | The second program was replaced too | `REPLACE` ends with its program. A name which it made there is not defined now | Write the `REPLACE` again in front of the second program |
+| IBM, ILE COBOL, GnuCOBOL, Fujitsu, RM/COBOL, NonStop and ISO 1985, and without `--dialect`: [a `COPY` in a comment-entry](copybooks.md#a-copy-in-a-comment-entry), as `AUTHOR. COPY WHO.` | Its copybook was copied, or told as missing | The word is a part of the comment | Write the `COPY` behind the comment-entry, on a line which begins in area A |
 | Every dialect: [a `REPLACE` in a comment-entry](replace.md#end-of-replace), as `AUTHOR. SMITH. REPLACE …`; with Micro Focus only where another `REPLACE` stands in front of `AUTHOR.` on its line, or behind another word on the line before | It was done | A part of the comment | Write the `REPLACE` in front of the comment-entry |
 | `EXEC SQL INCLUDE` behind one on its line which is not done, as its member is missing | Its member was lost too, and `check` told its items as not defined | Its member is read; the program is still refused, for the first one | Correct the first one |
 | Pro\*COBOL: [a host variable whose entry is partly in a copybook of `COPY`](input/procobol-options.md#procobol-host-partly-in-copy), such as `01 P COPY M.`, or in its `REPLACING` | Ran | Refused before the run | Write the whole entry in the program or in a member of `EXEC SQL INCLUDE`; where the copybook has only `VALUE`, the period or a comment, `--unspecified USQ140=unguaranteed` keeps the result |
@@ -71,7 +72,9 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Java: [characters which are no digits](#characters-which-are-no-digits) in the numbers of a group, by a `MOVE` to the group or from a program called | Digits were made of them | They stay, as with `run` | Translate again |
 | Java: a dialect of the IBM mainframe, [a `MOVE` to a part of a record area](#the-rest-of-a-record-area) after a shorter record was read | The rest was taken as defined | The run stops where the rest is used, as with `run` | Read only what the record has, or fill all of it |
 | Dialects of the IBM mainframe: [an item which a shorter record left undefined](#items-which-a-shorter-record-leaves-undefined) in a comparison of pointers, `ADVANCING`, `LINAGE`, `JSON GENERATE`, `XML GENERATE`, as `RELATIVE KEY` or as the program name of `LINK` or `XCTL` | The run went on with what was in the bytes | The run stops there | Test the length of the record first |
-| Dialects of the IBM mainframe, `run` and compiled programs: [`CALL` with a part of a shorter record](#a-call-with-a-part-of-a-shorter-record) `BY REFERENCE` | The run stopped at each such `CALL`, as `F is used` | It goes on, and stops only if the parameter is longer than the argument and reaches undefined bytes | Nothing, or give the parameter the length of the argument |
+| Dialects of the IBM mainframe: [`CALL` with a part of a shorter record](#a-call-with-a-part-of-a-shorter-record) `BY REFERENCE` | The run stopped at each such `CALL`, as `F is used` | It goes on, and stops only if the parameter is longer than the argument and reaches undefined bytes | Nothing, or give the parameter the length of the argument |
+| Java with a dialect of the IBM mainframe: [`CALL` with a part of a record whose length is in an item](#a-call-with-a-part-of-a-shorter-record), as `R(1:L)`, for a longer parameter | Spaces behind the `L` characters | The bytes which the record has there, as with `run`; the run stops if a shorter record left them undefined | Translate again; where you want spaces, move the part to an item first and pass that |
+| Java with a dialect of the IBM mainframe: a recursive program reads a shorter record while a program which it called still has a part of it, and [passes that on to a longer parameter](#a-call-with-a-part-of-a-shorter-record) | The run went on | The run stops at that `CALL`, as with `run` | Give the parameter the length of the argument |
 | Dialects of the IBM mainframe: an item after `RETURNING` which a shorter record left undefined, [used in `ON EXCEPTION`](#a-call-with-a-part-of-a-shorter-record) or `ON OVERFLOW` | The run went on with what was in the bytes | The run stops where the item is used | Put a value into the item in that phrase first |
 | Java with a [description of the input](input/README.md) which does not tell all of a parameter: [`GO TO … DEPENDING ON` a number, or `CALL` of a name](#numbers-and-names-which-the-description-does-not-tell) in that part | `GO TO` went on with the next statement; `CALL` stopped with a message without a readable name | The run stops there, as with `run` | Give the item a value in the description, and translate again |
 | `run` with a [description of the input](input/README.md) which does not tell all of a parameter: [`INITIALIZE` of a group with `FILLER`](#filler-which-initialize-leaves) in that part, and then a use of the whole group | The run went on with bytes which nobody gave | The run stops there, as in Java | Move something to the group before the `INITIALIZE`, or give the rest in the description |
@@ -112,11 +115,11 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | [A rule file of your own](rule-files.md#which-value-counts) which extends a dialect and gives another `environment`: a number below zero whose digits are cut to zero | The zero kept its minus sign if the `environment` was `"micro-focus"` | It goes by the dialect: with `extends = ["IBM"]` zero has no minus sign, with `extends = ["MF"]` it has it | Add `sign-of-zero = "kept"` or `"dropped"` under `[run]` for the result of before |
 | IBM, ISO 1985 and Micro Focus: `READ ... INTO` and `RETURN ... INTO` [an item with `JUSTIFIED`](read-into.md#an-item-or-a-record-with-justified) of a file with `RECORD VARYING`; Micro Focus with `NOIOCONV`: `READ ... INTO` one, and `WRITE ... FROM` to a record with `JUSTIFIED` | Filled from the left: `1234    ` | Filled from the right, as by `MOVE`: `    1234` | An item or a record without `JUSTIFIED` for the left side |
 | IBM, ISO 1985, Micro Focus and GnuCOBOL: [`READ ... INTO` and `RETURN ... INTO`](read-into.md#one-record-description-without-record-varying) of a file with one record description which is a number or a group, or shorter than `RECORD CONTAINS` tells | The characters of the record were moved: 12.3 became 123.00, or the run stopped | The record is moved as `MOVE` does; what `MOVE` cannot do is refused before the run, and a record which is too short for a number stops the run | Nothing where the number is wanted; for its characters make the record a group |
-| Micro Focus: [`CHAIN ... USING`](calls.md#programs-whose-chain-using-stops-or-gives-another-value) of a group, to a group, or of an item which `MOVE` cannot move to the parameter; with `RM`, `TRUNC"ACU"`, `HOST-NUMMOVE`, `DE-EDIT"1"` or `SIGNDISCARD` | The value was converted without these rules | As `MOVE`: the bytes of a group, cut to the picture, or stopped at the `CHAIN` | [What the page says for each](calls.md#programs-whose-chain-using-stops-or-gives-another-value) |
+| Micro Focus: [`CHAIN ... USING`](calls.md#programs-whose-chain-using-stops-or-gives-another-value) of a group, to a group, or of an item which `MOVE` cannot move to the parameter; to a parameter which a longer record redefines; with `RM`, `TRUNC"ACU"`, `HOST-NUMMOVE`, `DE-EDIT"1"` or `SIGNDISCARD` | The value was converted without these rules | As `MOVE`: the bytes of a group, cut to the picture, or stopped at the `CHAIN`; a use of the longer record beyond what was passed stops the run | [What the page says for each](calls.md#programs-whose-chain-using-stops-or-gives-another-value) |
 | All dialects but GnuCOBOL: [`MOVE` of a level 66 which renames several items or a group](move.md#a-level-66-of-several-items-or-of-a-group) to a number or an edited item, or of a number to it, also by `INTO` of `READ` and `RETURN` and by `FROM` of `WRITE`, `REWRITE` and `RELEASE` | The characters were a number, or the run stopped with error 163; a number gave its digits | Its bytes, as of a group | Move an item `PIC X` which redefines the same storage |
 | IBM and Micro Focus: [a level 66 which renames one group](move.md#where-else-a-level-66-of-a-group-counts-as-the-group), compared with a national item, moved to or from a bit data item, or after `GIVING` of `STOP RUN`, `EXIT PROGRAM` and `GOBACK` | Taken for an elementary item | As the group: its bytes are compared and moved; one of fewer than 4 bytes after `GIVING` in a called program is refused | Use an item `PIC X` which redefines the group; after `GIVING` a `COMP-5` item |
 | IBM, ISO 1985, Micro Focus and GnuCOBOL: [`WRITE ... FROM`, `REWRITE ... FROM` and `RELEASE ... FROM`](write-from.md) where a `MOVE` to the record is refused or a directive counts for it: letters and numbers, an index, an object reference, `HOST-NUMMOVE`, `TRUNC"ACU"` | Written without these rules | As `MOVE`: refused before the run, stopped before anything is written, or cut to the picture | [What the page says for each](write-from.md#who-is-affected) |
-| Micro Focus with `STICKY-LINKAGE"2"`: [an item beside a function of the user which leaves out the argument for a parameter](functions.md#sticky-linkage2-and-an-argument-which-is-left-out) that got this item in another reference, as `K + NEXT-ONE (X)` with `NEXT-ONE (X K)` elsewhere | Ran, and took the item as the function had left it | Refused before the run | `MOVE` the result to an item in a statement before, or give all arguments |
+| Micro Focus with `STICKY-LINKAGE"2"`: a statement with [a function of the user which leaves an argument out, or which calls a program](#a-function-which-leaves-an-argument-out), and with another function or an item beside it, as `K + NEXT-ONE (X)` or `IF PUREF (X) = 1 OR PUREF (Y)` | Ran, and took the function and what stands beside it in an order which no page tells | Refused before the run; where a `WHEN` matches before one with such a function the run can stop | Give all arguments, or `MOVE` the result to an item in a statement before |
 | Micro Focus, compiled programs: [`CALL … GIVING RETURN-CODE`](library-routines.md) of a program whose `RETURN-CODE` has the status of a routine for byte-stream files which failed, as `CBL_CLOSE_FILE` | Went on with a number which no page tells | The run stops there with `UCA053`, as `run` and Java do | `CALL` it without `GIVING` and compare with 0, or give the called program `MOVE` of a number of its own to `RETURN-CODE` |
 | All dialects: [`ADD` or `SUBTRACT` with `CORRESPONDING`](numbers.md#corresponding-with-binary-long-and-pic-xn-comp-x) whose groups have `BINARY-CHAR`, `BINARY-SHORT`, `BINARY-LONG` or `BINARY-DOUBLE` items of one name, or, with Micro Focus, `PIC X(n)` with `COMP-X` or `COMP-5` | These pairs were left out, without a word | They are added and subtracted as the others. With Micro Focus a result which does not fit ends the run, or `ON SIZE ERROR` is executed | For the older result, give one of the two items another name; else write `ON SIZE ERROR`, or take a larger item |
 | Micro Focus: [a comparison of the `PIC X` result of a function of the user](functions.md#a-group-as-result) with an item of class DBCS, or of class NCHAR with `NCHAR"2"` | Ran, as with a group | Refused before the run, as with a `PIC X` item | `MOVE` the result to a group, and compare that |
@@ -162,10 +165,16 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | The same: [a binary receiver behind the item in its subscript](#receivers-and-subscripts-while-bytes-are-not-known), as `ADD 1 TO K TN(K)`; Micro Focus also `SET ADDRESS OF NM E(TN(1)) TO PT`, there in Java too | The run went on with what was in the bytes | It stops: `TN is used, but what is in it is not known`, or `READ left it undefined` | Give the item a value before the statement; for `SET ADDRESS OF` write three statements |
 | Dialects of the IBM mainframe after a shorter record, and Micro Focus with `HOSTFD` after one or after `ACCEPT ... FROM ENVIRONMENT` without the variable: [`SET` of pointers one of which moves another, or a `CALL` or `INVOKE` whose item of `RETURNING` gets nothing](#receivers-and-subscripts-while-bytes-are-not-known), and later a use of such bytes | In some of these cases went on with what was in the bytes | It stops at the later use; with IBM a `SET` of pointers stops at that statement, if the element of the subscript of before is not there, or that subscript has no value | Give the bytes a value before they are used |
 | Micro Focus: [a program with `SET` of a pointer `UP BY` or `DOWN BY`](#receivers-and-subscripts-while-bytes-are-not-known) | After `ACCEPT ... FROM ENVIRONMENT` without the variable, a use behind the `SET` went on. With `HOSTFD`, a `MOVE` of bytes which a shorter record left undefined stopped | The use stops. The `MOVE` goes on in most programs, and the run stops where what it filled is used | See the two examples of the section |
+| Micro Focus: [a contained program with `RETRYLOCK` before it](directives.md#directives-in-the-middle-of-a-program), and not before the outer one, which reads a `GLOBAL` file whose record is locked | The `READ` had 9/068 | It waits; the run stops if a file of the same run has the lock | `$SET NORETRYLOCK` before the contained program |
+| Micro Focus: the reverse, `RETRYLOCK` before the outer program and [`NORETRYLOCK` before the contained one](directives.md#directives-in-the-middle-of-a-program) | The `READ` waited, or the run stopped | 9/068 | `$SET RETRYLOCK` before the contained program |
 | Java, in other dialects than Hitachi: [spaces or `X"00"` at the end of a literal in `ASSIGN`](#spaces-at-the-end-of-a-file-name-in-java) | A part of the file name, or status 30 | Not counted, as with `run` | Translate again, and rename the files |
 | Java: [a file with a statement which `EXEC SQL INCLUDE` copies in twice](#a-file-which-exec-sql-include-copies-in), or `COPY` and then `EXEC SQL INCLUDE` | Refused: `two statements at the same place of the source` | Translated, as `run` does it | Nothing |
 | Java: [the same with a `WHEN`, in two `EVALUATE`](#a-file-which-exec-sql-include-copies-in) | The second `EVALUATE` asked for the subject of the first and took the wrong branch, without a message | The branch of `run` | Translate again |
 | `run --json`, `run --coverage` and the graph: [text of `EXEC SQL INCLUDE`, `-INC` and `++INCLUDE`](#a-file-which-exec-sql-include-copies-in) | `copy` was empty, or named an earlier `COPY` of the same file | `copy` has the statement, with those around it | Start a new file of coverage, and compile again what is compiled with `--coverage`. For the graph nothing, but for [`kept` programs](#a-file-which-exec-sql-include-copies-in) |
+| Dialects of the IBM mainframe after a shorter record, and Micro Focus with `HOSTFD` after one or after `ACCEPT ... FROM ENVIRONMENT` without the variable: [`SORT`, `CANCEL`, `FREE`, `XML PARSE`, a report or a statement for the screen](#undefined-bytes-after-sort-cancel-initialize-and-other-statements), and later a use of the undefined bytes. In Java also a NULL with `UNSAFE_NULL=YES` before `CANCEL`, `SORT`, `FREE` or `INITIALIZE ... REPLACING` | The run went on with what was in the bytes | The run stops where the bytes are used. After an `INITIALIZE` which leaves them as they were it goes on, and tells it | Use only what the record has, or give the rest a value after the `READ` |
+| `[mq]` in the description: [a call of the MQI with bytes which have no value](../execution/communication.md#the-bytes-which-a-call-uses), such as a buffer which is filled in part, or an MQMD for MQGET with only the fields which select | The run stopped at the `CALL` | The call is made if it does not use these bytes | Nothing |
+| `[mq]` in the description: [Hconn after a failed MQCONN or MQCONNX](../execution/communication.md#the-bytes-which-a-call-uses); DataLength after a failed MQGET and Hobj after a failed MQOPEN | The handle which the client left, and 0 | A use of Hconn stops the run; DataLength and Hobj keep what they had | Look at CompCode before you use them |
+| Micro Focus: `lint` of a program which uses the buffer of `CALL "CBL_READ_FILE"` with flags `X"80"` without having given it a value ([byte-stream files](library-routines.md)) | Exit status 0, no remark | Warning `DAT003`, exit status 1 (`check`: info, status 0) | Give the buffer a value, as `VALUE SPACES` |
 
 ## More than 30 digits on the way
 
@@ -889,12 +898,11 @@ what is after K in its record is used by SHOWALL, whose parameter B is longer, b
 - **The parameter is longer:** describe it with the length of the argument, or fill the rest after the `READ`. With `MOVE SPACES TO N` before the last `CALL` the program shows `ALL ABC   |`. What the program called does with the parameter does not count, only its length.
 - **`OCCURS DEPENDING ON` in the parameter** counts with its most occurrences. A record which has such a table itself is passed with its maximum length (p. 206), so its `CALL` stops after each shorter record. Pass it `BY CONTENT`.
 - **`RETURNING` with a program which is not there:** the item "is not changed" (p. 323), so `N` is still undefined in `ON EXCEPTION`, and `DISPLAY N` stops the run there. Put a value into it first, as `MOVE SPACES TO N` in that phrase.
-- **`[[calls]]` of a description of the input or MQ** in the place of the program: the run stops if anything after the argument is undefined, with `which is no program of the run` in the message. Fill the rest after the `READ`.
-- **DL/I** (`CALL 'CBLTDLI'` or `CALL 'AIBTDLI'` with `ims` in the description) asks only for the bytes its page tells the program to fill: [an I/O area which is filled in part](input/README.md#an-io-area-which-is-filled-in-part).
-- **In Java** the arguments are not yet so:
-  - The run stops at each `CALL` with a part of such a record, also where the lengths agree: `F is used, but READ left it undefined`. Fill the rest after the `READ`.
-  - The parameter is longer, and a literal names the program: if the program called uses the parameter, the program is refused when it is translated, as `CALL with K, which is shorter than B`. If it does not use it, the `CALL` is as one with equal lengths.
-  - The parameter is longer, and a name in an item or a pointer names the program: the run stops at the `CALL`, as `cannot be called here`, also when the rest is filled. Describe the parameter with the length of the argument.
+- **`[[calls]]` of a description of the input** in the place of the program: the run stops if anything after the argument is undefined, with `which is no program of the run` in the message. Fill the rest after the `READ`.
+- **DL/I** (`CALL 'CBLTDLI'` or `CALL 'AIBTDLI'` with `ims` in the description) and **MQ** (`mq` in the description) ask only for the bytes their pages tell the program to fill: [an I/O area which is filled in part](input/README.md#an-io-area-which-is-filled-in-part), [the bytes which a call of the MQI uses](../execution/communication.md#the-bytes-which-a-call-uses).
+- **In Java** the same holds, with these limits:
+  - A parameter which the program called uses must not be longer than the item, or than the length written in its reference modification. By a literal the program is refused when it is translated, as `CALL with K, which is shorter than B`. By a name in an item or a pointer the run stops at the `CALL`, as `cannot be called here`, also when the rest is filled. Describe the parameter with the length of the argument.
+  - `R(1:L)` with `L` less than the parameter: the program called gets the bytes of the record behind the `L` characters, as with `run`. Java passes spaces there for an item which is not in such a record, as one of `WORKING-STORAGE`; for a part of an item of a parameter which goes beyond that item; and behind the end of the record, where `run` stops. If the program gets the record itself too, as `USING R(1:L) R`, and changes it, the run stops where more than `L` characters of the part are used. Pass the part with the length of the parameter, as `R(1:3)`.
 
 ## A comma behind a PICTURE
 
@@ -2401,7 +2409,7 @@ display h(3:2)
 goback.
 ```
 
-**Not yet so:** with `GC`, `run` and compiled programs still stop for an operand of `STRING` or `UNSTRING` with a subscript which is not valid, also if the statement does not come to it. Test the subscript with `IF` before the statement. And some statements still take all bytes of the program as given, without a message: `SORT` and `MERGE` of a file, `RETURN`, `SORT` of a table, `FREE`, `CANCEL`, `XML PARSE`, the statements of a report as `INITIATE` and `GENERATE`, `DISPLAY` on the screen, and a `PERFORM` of a section with parameters. `ACCEPT` and `CALL` for the screen and the statements for messages are treated in the same way. Do not use the rest of a shorter record after such a statement, or give it a value first. And after `READ` or `ACCEPT` left bytes undefined, `INITIALIZE` of a group takes the mark of its `FILLER` too, which it leaves as it was: do not use the `FILLER` after it without giving it a value.
+**Not yet so:** with `GC`, `run` and compiled programs still stop for an operand of `STRING` or `UNSTRING` with a subscript which is not valid, also if the statement does not come to it. Test the subscript with `IF` before the statement.
 
 ## AFTER with an expression in FROM in Java
 
@@ -2532,3 +2540,118 @@ W IS A
 - The graph: run `analyze` as before. An upper layer (`--base`) has every unit again after a change of version, so the new `copy` is in it. Only a program listed in `kept`, whose source cannot be read now, still has the `copy` of the base layer: correct its source and run `analyze` again ([units](../ai/graph-export/units.md#units-keys-and-the-manifest)).
 - A statement which `REPLACE` writes as a whole, and which stands twice in one text, is still refused in Java. Write the statement itself there, or `COPY` it.
 - **A `WHEN` which `REPLACE` writes as a whole in two `EVALUATE` still takes the wrong branch in Java**, without a message. Write the `WHEN` itself there.
+
+## A function which leaves an argument out
+
+**Who is affected:** a program of Micro Focus with a function of the user with `STICKY-LINKAGE"2"` in which a reference leaves an argument out, itself or inside another function, or refers to a function which calls a program. What can stand beside such a reference is in [functions of the user](functions.md#sticky-linkage2-and-an-argument-which-is-left-out); each statement which does not fit there is refused before the run, reached or not; only where a `WHEN` can leave such a function out, as in the last line below, the run stops there. For example, after `PUREF (X K)` and `BUMP (X K)`, where `PUREF` adds its two parameters, `BUMP` adds 1 to its second one, `VIAB` refers to `BUMP` with one argument, `CALLER` calls a program and `CHANGE` changes its parameter:
+
+| Statement | An earlier Cobaltite | Now | Write |
+| --- | --- | --- | --- |
+| `COMPUTE Z = K + VIAB (X)` | 106, where the other order gives 105 | Refused | `MOVE VIAB (X) TO J`, then `K + J` |
+| `COMPUTE Z = Y + BUMP (X)` | Ran | Refused | `Y + BUMP (X K)` |
+| `COMPUTE Z = Y + CALLER (X)`, `ADD CALLER (X) TO Y`, `MOVE CALLER (X) TO T (J)`, `IF CALLER (X) = Y` | Ran | Refused | `MOVE CALLER (X)` to an item, and use the item |
+| `IF PUREF (X) = 1 OR PUREF (Y)`, `= 1 OR PUREF (Y K2)`, `= 1 OR CHANGE (Y)` | Ran | Refused | `PUREF (X K)` and `PUREF (Y K)`, or the `MOVE` |
+| `IF ONE (X) = 1 OR CALLER (Y)`, where `ONE` only computes | Ran | Refused | `MOVE CALLER (Y) TO J`, then `= 1 OR J` |
+| `EVALUATE PUREF (X) WHEN CHANGE (Y)` | Ran | Refused | `EVALUATE PUREF (X K)`, or the `MOVE` |
+| `IF PUREF (X K) = 1 OR PUREF (Y K2)`, with `PUREF (X)` elsewhere in the source | Ran; the later `PUREF (X)` had `K2` | Refused | `MOVE PUREF (X K) TO J`, then `J = 1 OR PUREF (Y K2)` |
+| `EVALUATE 16 WHEN 16 ... WHEN PUREF (Y K2)`, with `PUREF (X)` elsewhere in the source | The first `WHEN` | The run stops at the first `WHEN` | `MOVE PUREF (Y K2) TO J` before, then `WHEN J` |
+
+**What to do:** change the statement as the message says. A program without `STICKY-LINKAGE"2"` is not affected.
+
+## Undefined bytes after SORT, CANCEL, INITIALIZE and other statements
+
+**A statement makes only those bytes defined which it stores.** Bytes which a shorter record or an `ACCEPT` left undefined stay so until something is put there, and their use stops the run. An earlier Cobaltite took all bytes of the program as given after some statements, and went on with what was in them.
+
+Who is affected:
+
+- dialects of the IBM mainframe: a program which reads a record shorter than others of its file (Language Reference of Enterprise COBOL 6.4, p. 429);
+- Micro Focus: `ACCEPT ... FROM ENVIRONMENT` where the variable is not there (HRLHLHPDF801), and shorter records with `HOSTFD` (HRLHLHPDFB02);
+- in Java also Pro\*COBOL with `UNSAFE_NULL=YES` and `HOSTFD`, after a NULL.
+
+| Statement between the `READ` or `ACCEPT` and the use | An earlier Cobaltite | Now |
+| --- | --- | --- |
+| **`SORT`, `MERGE`, `RETURN AT END`, `SORT` of a table, `ALLOCATE` and `FREE`, `CANCEL`, `XML PARSE`, `INITIATE` to `TERMINATE` of a report, `PERFORM` of a section with parameters** | Went on with what was in the bytes | Stops at the use |
+| `INITIALIZE` of a group with `FILLER`, an index data item or a pointer, or with `REPLACING`; then a use of what it left as it was, or of the whole group, also `WRITE` of it | Went on without a word | Goes on, with a warning: `INITIALIZE` leaves these items, and with `REPLACING` those of the other categories, as they were (p. 351; HRLHLHPDF90B). An `INITIALIZE` which fills nothing, as `REPLACING NUMERIC` for a group without a number, does nothing: the use stops the run, as before. With `HOSTFD`, a record which nothing has filled since the `OPEN` or `READ` stops the run, as before |
+| **`DISPLAY` of such bytes on the screen, as `DISPLAY G AT 0101`; `DISPLAY`, `ACCEPT` or `CALL` for the screen with such an item as subscript, position or length, as `DISPLAY E(GN) AT 0101`** | Showed them, or took the element which the bytes happened to give | Stops at the statement |
+| New memory of `CBL_ALLOC_MEM` as such a subscript | Stopped with `a subscript of E is 0, and has to be from 1 to 3` | Stops with `K is used, but what is in it is not known` |
+| **Micro Focus from Net Express 4.0 and Server Express 4.0 SP1 to 6.0, as `MF:VC-2.3-U2`: `INITIALIZE` of a group with `OCCURS DEPENDING ON`, and then a use of an occurrence behind the count of that moment** | Went on | Stops at the use: with these versions `INITIALIZE` [sets the occurrences up to the count](initialize-depending.md) and no others (HRLHLHPDF40F). Set the count to its maximum before the `INITIALIZE`, and back after it; a `MOVE` to the group does not help, as it ends at the count too. `MF` without a version, and from 7.0 on, sets all |
+| **`ACCEPT` of such bytes at a position, as `ACCEPT G AT 0101`, where nothing is typed** | Took them as given | Stops at the next use: the `ACCEPT` stored nothing |
+| **Java: a NULL with `UNSAFE_NULL=YES`, then `CANCEL`, `SORT`, `FREE`, or `INITIALIZE ... REPLACING` of its record** | Showed what was in the host variable | Stops at the use, as `run` |
+| **Java, Micro Focus with `HOSTFD`: the rest of a shorter record as an argument of a `PERFORM` of a section** | The section showed the bytes | Stops at the `PERFORM`, as `run` |
+| `MOVE` of such bytes in a program with `CANCEL`, `SORT`, `FREE` or `DISPLAY` on the screen, without `CALL` | Stopped at the `MOVE` | Goes on, and stops where the copy is used. With `STRING`, `UNSTRING`, `INSPECT`, `XML` or `JSON` statements, a report, `ACCEPT` on the screen or a section with parameters it stops at the `MOVE` as before |
+| Micro Focus: `LOCAL-STORAGE` which `ACCEPT` left undefined, in the next `CALL`; memory which was freed and is allocated again with `INITIALIZED` | Stopped | Goes on: it has its `VALUE`, or spaces |
+
+This program, with `cobaltite run --dialect IBM AFTERWD.cbl`, showed `READ AB|` and then `ALL  AB          |`. Now it shows the first line and stops at the last `DISPLAY` with `R is used, but READ left it undefined`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AFTERWD.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO 'short.dat'.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F RECORD VARYING FROM 2 TO 12 DEPENDING ON LEN.
+       01 R.
+          05 A PIC X(4).
+          05 FILLER PIC X(4).
+          05 B PIC X(4).
+       WORKING-STORAGE SECTION.
+       01 LEN PIC 99.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT F
+           MOVE 'AB' TO R
+           MOVE 2 TO LEN
+           WRITE R
+           CLOSE F
+           OPEN INPUT F
+           READ F
+           CANCEL 'OTHER'
+           DISPLAY 'READ ' R(1:LEN) '|'
+           DISPLAY 'ALL  ' R '|'
+           GOBACK.
+```
+
+**What to do**, any of these:
+
+- Use only what the record has, as the first `DISPLAY` does with `R(1:LEN)`.
+- Give the rest a value **after** the `READ`; before it that does not help, as the `READ` makes the rest undefined again:
+
+```cobol
+           IF LEN < 12 MOVE SPACES TO R(LEN + 1:) END-IF
+```
+
+With `INITIALIZE R` before the last `DISPLAY` the program goes on and shows `ALL              |`. `INITIALIZE` puts nothing into the `FILLER`, so the use of `R` is told:
+
+```text
+warning: R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md)
+```
+
+The line has how often such bytes were used, until a statement stores something there. The warning of an accepted `UFI041` counts the same way. With `MOVE SPACES TO R` before the `INITIALIZE` nothing is told.
+
+This program of Micro Focus, with `cobaltite run --dialect MF --format FREE NOVAR.cbl`, showed the 4 bytes of `g`. Now it stops at the `DISPLAY` with `G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined`:
+
+```cobol
+identification division.
+program-id. NOVAR.
+data division.
+working-storage section.
+01 vn pic x(8) value "NOPE_X".
+01 g pic x(4).
+procedure division.
+accept g from environment vn
+cancel "OTHER"
+display g
+goback.
+```
+
+**What to do:** give `g` a value where the variable is not there. With this `ACCEPT` it shows `none`:
+
+```cobol
+accept g from environment vn
+  on exception move "none" to g
+end-accept
+```
+
+**Not yet so:** `ACCEPT G AT 0101` shows the undefined bytes in its field before something is typed. A `CALL` in a program with a `GLOBAL` file, or with a record which has `OCCURS DEPENDING ON`, asks for the whole record.

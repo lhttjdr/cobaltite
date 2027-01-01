@@ -582,6 +582,7 @@ impl Gen<'_> {
     /// is within what the item can hold; else what does not fit is cut off. `sign_of`: the value whose sign a zero has too.
     fn write_integer(&mut self, v: &str, sign_of: Option<&str>, b: Bounds, to: &Place, n: &Number, fits: bool) {
         let a = self.place(to);
+        // Nothing is written inline in a program with undefined bytes (`inlines`).
         self.knows(&a.ptr, &a.len);
         if is_binary(n) {
             let wraps = matches!(n.repr, Repr::Wrapped { .. });

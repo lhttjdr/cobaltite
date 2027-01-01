@@ -2070,6 +2070,10 @@ The manuals settle who can open a file together with whom, by `LOCK MODE`, `SHAR
   - Enterprise Developer 2.1 to 2.3, and cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.0: it "affects a file only if the file has a FILE STATUS item but there is no declarative specifically for that file".
   - 2.3 Update 1 and later, to 11.0: it has no effect if all of these hold: the file has `FILE STATUS`, the file has declaratives, `RM` is set.
   - A `USE` for a mode is not "specifically for that file". The later text does not speak of it; it is read in the same way, so that such a `READ` waits.
+  - Whose `FILE STATUS`, `USE` and directive count for a `GLOBAL` file which a contained program reads, or an `EXTERNAL` one whose programs differ: no page tells it. Looked up:
+    - All pages of `reference/micro-focus` with the word `RETRYLOCK`: HRCDRHCDIR5P and bqn1742953124521, cyadir, rhcdir5p; the lists of directives; `READ` (HRLHLHPDFB02, HRLHLHPDFB03, lrpdfb, lhpdfb02, and sxw1742952255288, where it "may impact" this statement); `RM` (HRCDRHCDIR5R, GUID-FFB75D4D); the file handler and its configuration (BKFHFHSHAFS010, fhcnfg, fhfser, fhisam). None names `EXTERNAL` or `GLOBAL`.
+    - fhexfh of Object COBOL 4.1.20: the description which a program hands to the file handler with an operation has the "User Status" and "RETRYLOCK directive enabled", so both come from the program with the operation. It does not say whether an `EXTERNAL` file has one such description for all.
+    - The web, 2026-12-31, with a browser, in English, Japanese and Chinese (Yahoo! JAPAN): `RETRYLOCK` with `EXTERNAL`, `GLOBAL`, `FILE STATUS`, declarative, 宣言部分 and 编译指令, and `site:docs.rocketsoftware.com RETRYLOCK`: the pages above. Bing gave other subjects; Google and DuckDuckGo asked for a captcha.
 - The `RELATIVE KEY` after `READ NEXT` with 9/068 (`UFI037`):
   - HRLHLHPDFB03 (HRLHLHPDFB02 of later versions; lrpdfb of Net Express and Server Express): a `READ` stores "the relative record number of the record made available", and "if no exception condition exists, the record is made available in the record area". The record to which the position stays after a locked one "is made available" by the next `READ`.
   - BKFHFHSHAFS010: a locked record is in the record area all the same.
@@ -3047,6 +3051,21 @@ Only RM/COBOL tells what a line with `D` before the clause `WITH DEBUGGING MODE`
 | Hitachi | 3021-3-602-50, PDF pages 751, 768, 784, 885; 3020-3-d45-q0, PDF page 428 | nothing on the place; the option decides |
 
 The web was not searched, as the page of RM/COBOL answers the question and the other dialects either have a rule or are not executed.
+
+<a id="copy-in-a-comment-entry"></a>
+
+## COPY in a comment-entry, for each dialect
+
+Question: is the word `COPY` behind `AUTHOR.` and its like a statement or text?
+
+Result: text for Micro Focus without OSVS and DOSVS, IBM, ILE COBOL, ISO 1985, Fujitsu, RM/COBOL, NonStop and GnuCOBOL. The pages are in the table of [design/copy-replace.md](../../design/copy-replace.md#decisions).
+
+- **ACUCOBOL-GT**: Reference Manual 8.1.3, each page with "comment entry" (PDF pages 23, 52, 627): COPY is not named. The rule on the place of a COPY (PDF page 30) counts.
+- **Hitachi**: 3021-3-602-30, -40 and -50 name COPY, REPLACE and INCLUDE in the comment-entries for the option `-Compati85,IDParag` alone. 3021-3-605-60 and 3020-3-D45-Q0 have one page with 注記項 each, without COPY.
+- **ISO from 2002 on**: FCD 1989:2001, CD 1.2 of 2009 and FCD 1989:2010 do not have the word "comment-entry".
+- **No dialect of Cobaltite**: BS2000 COBOL85 2.3 and OS/VS COBOL 2.4 have no sentence on it.
+- **EXEC SQL INCLUDE in a comment-entry**: the Pro\*COBOL guides 8.0.5, 10.2, 19 and 26 and the SQL Reference of Db2 12 do not have the word "comment-entry".
+- The web was not searched.
 
 <a id="hitachi-end-of-replace"></a>
 ## Hitachi: where a REPLACE ends

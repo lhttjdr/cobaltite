@@ -322,10 +322,44 @@
 | MUF | 636 to 645 | T1363 |
 | MUF | 646 to 655 | T1364 |
 | ANL | 190 to 199 | T1365 |
-| CALLS | 1940 to 1969 | T1265 slice 1 |
-| CALLS | 1980 to 1999 | T1278 |
+| CALLS | 1940 to 1973 | T1265 slice 1 |
+| CALLS | 1974, 1975 | T1278 |
+| CALLS | 1976 to 1979 | T1265 slice 1 |
+| CALLS | 1980 to 2009 | T1278 |
 | GRF | 157 | T1265 slice 1 |
-| RPL | 059 to 089 | T1323 |
+| RPL | 059 to 097 | T1323 |
 | CPR | 091 | T1323 |
 | PCS | 020 to 024 | T1323 |
-| MIF | 049 to 075 | T1331 |
+| MIF | 049 to 085 | T1331 |
+| CALLS | 2010 to 2045 | T1369 |
+| CALLS | 2080 to 2091 | T1305 |
+| MUF | 656 to 657 | T1339 (446 to 455 all taken) |
+| FILES | 1500 to 1509 | T1334 |
+| FILES | 1510 to 1529 | T1336 |
+| HIT | 380 to 389 | T1291 |
+| MDN | 080 to 089 | T1291 |
+| NUM | 778 to 785 | T1291 |
+| NUM | 786 to 789 | T1369 |
+| FILES | 1530 to 1565 | T1310 |
+| MFC | 048 to 056 | T1310 |
+| DAT | 940 to 979 | T1309 |
+| GRF | 170 to 174 | T1309 |
+| MDR | 645 to 658 | T1282 |
+| MDR | 700 to 728 | T1272 |
+| SCR | 300 to 306 | T1272 |
+| CHK | 264 to 266 | T1228 (169 to 171 before the join into 311) |
+| CHK | 254 to 263 | T1228 |
+| MQI | 052, 053 | T1228 (mq.rs of T1207) |
+| MQI | 001 to 051 (new table mqi) | T1207 |
+| CTL | 338 to 357 | T1333 |
+| CTL | 365 to 372 | T1385 |
+| FML | 149, 150 | T1333 |
+| CHK | 209 to 253 | T1273 |
+| STR | 371 to 416 | T1390 |
+| CALLS | 2100 to 2118 | T1328 |
+| ONI (openesql-null.tsv, new) | 001 to 062 | T1379; T1398 goes on from 070 |
+| CTL | 373 to 401 | T1350 |
+| CTL | 402 to 414 | T1351 |
+| MUF | 658 | T1406 (T1338: 436 to 445 all taken) |
+| SHS | 241 to 249 | T1406 |
+| CTL | 415 to 424 | T1350 |

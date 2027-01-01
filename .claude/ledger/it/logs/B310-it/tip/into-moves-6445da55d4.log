@@ -1,0 +1,207 @@
+    Finished `test` profile [optimized] target(s) in 0.31s
+     Running tests/into_moves.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1570983b379060b7/out/into_moves-1570983b379060b7)
+
+running 2 tests
+    Finished `dev` profile [optimized] target(s) in 0.42s
+test into_return_code_without_a_platform_hrcdrhcdir5s ... ok
+test into_is_the_written_move has been running for over 60 seconds
+test into_is_the_written_move ... FAILED
+
+failures:
+
+---- into_is_the_written_move stdout ----
+ibm: 662 pairs, 506 run, 448 in Java
+ibm-dbcs: 49 pairs, 25 run, 21 in Java
+iso: 342 pairs, 288 run, 288 in Java
+mf: 550 pairs, 357 run, 350 in Java
+hostfd: 655 pairs, 441 run, 432 in Java
+signdiscard: 247 pairs, 209 run, 202 in Java
+host-nummove: 247 pairs, 203 run, 203 in Java
+de-edit: 247 pairs, 192 run, 185 in Java
+trunc-acu: 301 pairs, 258 run, 258 in Java
+rm: 247 pairs, 200 run, 187 in Java
+odoslide: 103 pairs, 92 run, 92 in Java
+dbcs: 49 pairs, 41 run, 21 in Java
+nodbspace: 49 pairs, 43 run, 21 in Java
+dbcs-as-ever: 24 pairs, 16 run, 6 in Java
+
+thread 'into_is_the_written_move' (3902919) panicked at apps/cobaltite-cli/tests/into_moves.rs:202:5:
+42 differ:
+mf run: (("PIC 9(4)", "MOVE 123 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+mf run: (("PIC S9(4)", "MOVE -12 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+mf run: (("PIC S9(3)V9", "MOVE -12.3 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+mf run: (("PIC S9(3) SIGN LEADING SEPARATE", "MOVE -12 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+mf run: (("PIC 99PP", "MOVE 1200 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+mf run: (("PIC S9(4) COMP-3", "MOVE -12 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+mf run: (("PIC S9(4) COMP", "MOVE -12 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+mf run: (("PIC S9(3)V9 COMP", "MOVE -12.3 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+mf run: (("PIC S9(5) COMP-5", "MOVE -12 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+mf run: (("BINARY-LONG", "MOVE -12 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+mf run: (("BINARY-DOUBLE UNSIGNED", "MOVE 12 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+mf run: (("PIC X(4) COMP-X", "MOVE 12 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+mf run: (("USAGE POINTER", "SET @ TO NULL"), Some((".\n05 @A PIC 9(2).\n05 @B PIC X(4)", "@", 6)), None)
+INTO: Ended({"R0 is a pointer, and cannot be used here", "T0 is not a pointer, so no address can be moved to it"})
+MOVE: Ended({"R0 is a pointer, and cannot be used here", "R0 is a pointer, so it cannot be moved to T0, which is a group", "T0 is not a pointer, so no address can be moved to it"})
+
+mf run: (("USAGE POINTER", "SET @ TO NULL"), Some(("PIC S9(6)V99", "@", 8)), None)
+INTO: Ended({"R0 is a pointer, and cannot be used here", "T0 is not a pointer, so no address can be moved to it"})
+MOVE: Ended({"R0 is a pointer, and cannot be used here", "R0 is a pointer, so it cannot be moved to T0, which is numeric", "T0 is not a pointer, so no address can be moved to it"})
+
+mf run: (("USAGE POINTER", "SET @ TO NULL"), Some(("PIC 9(3) SIGN TRAILING SEPARATE", "@", 3)), None)
+INTO: Ended({"R0 is a pointer, and cannot be used here", "T0 is not a pointer, so no address can be moved to it"})
+MOVE: Ended({"R0 is a pointer, and cannot be used here", "R0 is a pointer, so it cannot be moved to T0, which is numeric", "T0 is not a pointer, so no address can be moved to it"})
+
+mf run: (("USAGE POINTER", "SET @ TO NULL"), Some(("PIC S9(6)V99 COMP-3", "@", 5)), None)
+INTO: Ended({"R0 is a pointer, and cannot be used here", "T0 is not a pointer, so no address can be moved to it"})
+MOVE: Ended({"R0 is a pointer, and cannot be used here", "R0 is a pointer, so it cannot be moved to T0, which is numeric", "T0 is not a pointer, so no address can be moved to it"})
+
+mf run: (("USAGE POINTER", "SET @ TO NULL"), Some(("PIC S9(4) COMP", "@", 2)), None)
+INTO: Ended({"R0 is a pointer, and cannot be used here", "T0 is not a pointer, so no address can be moved to it"})
+MOVE: Ended({"R0 is a pointer, and cannot be used here", "R0 is a pointer, so it cannot be moved to T0, which is numeric", "T0 is not a pointer, so no address can be moved to it"})
+
+mf run: (("USAGE POINTER", "SET @ TO NULL"), Some(("PIC S9(5) COMP-5", "@", 4)), None)
+INTO: Ended({"R0 is a pointer, and cannot be used here", "T0 is not a pointer, so no address can be moved to it"})
+MOVE: Ended({"R0 is a pointer, and cannot be used here", "R0 is a pointer, so it cannot be moved to T0, which is numeric", "T0 is not a pointer, so no address can be moved to it"})
+
+mf run: (("USAGE POINTER", "SET @ TO NULL"), Some(("PIC S9(4) OCCURS 3", "@(TWO)", 12)), None)
+INTO: Ended({"R0 is a pointer, and cannot be used here", "T0(TWO) is not a pointer, so no address can be moved to it"})
+MOVE: Ended({"R0 is a pointer, and cannot be used here", "R0 is a pointer, so it cannot be moved to T0(TWO), which is numeric", "T0(TWO) is not a pointer, so no address can be moved to it"})
+
+mf run: (("USAGE POINTER", "SET @ TO NULL"), Some(("BINARY-LONG", "@", 4)), None)
+INTO: Ended({"R0 is a pointer, and cannot be used here", "T0 is not a pointer, so no address can be moved to it"})
+MOVE: Ended({"R0 is a pointer, and cannot be used here", "R0 is a pointer, so it cannot be moved to T0, which is numeric", "T0 is not a pointer, so no address can be moved to it"})
+
+mf run: (("USAGE POINTER", "SET @ TO NULL"), Some(("PIC X(4) COMP-X", "@", 4)), None)
+INTO: Ended({"R0 is a pointer, and cannot be used here", "T0 is not a pointer, so no address can be moved to it"})
+MOVE: Ended({"R0 is a pointer, and cannot be used here", "R0 is a pointer, so it cannot be moved to T0, which is numeric", "T0 is not a pointer, so no address can be moved to it"})
+
+hostfd run: (("PIC 9(4)", "MOVE 123 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+hostfd run: (("PIC S9(4)", "MOVE -12 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+hostfd run: (("PIC S9(3)V9", "MOVE -12.3 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+hostfd run: (("PIC S9(3) SIGN LEADING SEPARATE", "MOVE -12 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+hostfd run: (("PIC 99PP", "MOVE 1200 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+hostfd run: (("PIC S9(4) COMP-3", "MOVE -12 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+hostfd run: (("PIC S9(4) COMP", "MOVE -12 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+hostfd run: (("PIC S9(3)V9 COMP", "MOVE -12.3 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+hostfd run: (("PIC S9(5) COMP-5", "MOVE -12 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+hostfd run: (("BINARY-LONG", "MOVE -12 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+hostfd run: (("BINARY-DOUBLE UNSIGNED", "MOVE 12 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+hostfd run: (("PIC X(4) COMP-X", "MOVE 12 TO @"), Some(("USAGE POINTER", "@", 8)), None)
+INTO: Ended({"T0 is a pointer, and cannot be used here"})
+MOVE: Ended({"R0 is numeric, so it cannot be moved to T0, which is a pointer", "T0 is a pointer, and cannot be used here"})
+
+hostfd run: (("USAGE POINTER", "SET @ TO NULL"), Some((".\n05 @A PIC 9(2).\n05 @B PIC X(4)", "@", 6)), None)
+INTO: Ended({"R0 is a pointer, and cannot be used here", "T0 is not a pointer, so no address can be moved to it"})
+MOVE: Ended({"R0 is a pointer, and cannot be used here", "R0 is a pointer, so it cannot be moved to T0, which is a group", "T0 is not a pointer, so no address can be moved to it"})
+
+hostfd run: (("USAGE POINTER", "SET @ TO NULL"), Some(("PIC S9(6)V99", "@", 8)), None)
+INTO: Ended({"R0 is a pointer, and cannot be used here", "T0 is not a pointer, so no address can be moved to it"})
+MOVE: Ended({"R0 is a pointer, and cannot be used here", "R0 is a pointer, so it cannot be moved to T0, which is numeric", "T0 is not a pointer, so no address can be moved to it"})
+
+hostfd run: (("USAGE POINTER", "SET @ TO NULL"), Some(("PIC 9(3) SIGN TRAILING SEPARATE", "@", 3)), None)
+INTO: Ended({"R0 is a pointer, and cannot be used here", "T0 is not a pointer, so no address can be moved to it"})
+MOVE: Ended({"R0 is a pointer, and cannot be used here", "R0 is a pointer, so it cannot be moved to T0, which is numeric", "T0 is not a pointer, so no address can be moved to it"})
+
+hostfd run: (("USAGE POINTER", "SET @ TO NULL"), Some(("PIC S9(6)V99 COMP-3", "@", 5)), None)
+INTO: Ended({"R0 is a pointer, and cannot be used here", "T0 is not a pointer, so no address can be moved to it"})
+MOVE: Ended({"R0 is a pointer, and cannot be used here", "R0 is a pointer, so it cannot be moved to T0, which is numeric", "T0 is not a pointer, so no address can be moved to it"})
+
+hostfd run: (("USAGE POINTER", "SET @ TO NULL"), Some(("PIC S9(4) COMP", "@", 2)), None)
+INTO: Ended({"R0 is a pointer, and cannot be used here", "T0 is not a pointer, so no address can be moved to it"})
+MOVE: Ended({"R0 is a pointer, and cannot be used here", "R0 is a pointer, so it cannot be moved to T0, which is numeric", "T0 is not a pointer, so no address can be moved to it"})
+
+hostfd run: (("USAGE POINTER", "SET @ TO NULL"), Some(("PIC S9(5) COMP-5", "@", 4)), None)
+INTO: Ended({"R0 is a pointer, and cannot be used here", "T0 is not a pointer, so no address can be moved to it"})
+MOVE: Ended({"R0 is a pointer, and cannot be used here", "R0 is a pointer, so it cannot be moved to T0, which is numeric", "T0 is not a pointer, so no address can be moved to it"})
+
+hostfd run: (("USAGE POINTER", "SET @ TO NULL"), Some(("PIC S9(4) OCCURS 3", "@(TWO)", 12)), None)
+INTO: Ended({"R0 is a pointer, and cannot be used here", "T0(TWO) is not a pointer, so no address can be moved to it"})
+MOVE: Ended({"R0 is a pointer, and cannot be used here", "R0 is a pointer, so it cannot be moved to T0(TWO), which is numeric", "T0(TWO) is not a pointer, so no address can be moved to it"})
+
+hostfd run: (("USAGE POINTER", "SET @ TO NULL"), Some(("BINARY-LONG", "@", 4)), None)
+INTO: Ended({"R0 is a pointer, and cannot be used here", "T0 is not a pointer, so no address can be moved to it"})
+MOVE: Ended({"R0 is a pointer, and cannot be used here", "R0 is a pointer, so it cannot be moved to T0, which is numeric", "T0 is not a pointer, so no address can be moved to it"})
+
+hostfd run: (("USAGE POINTER", "SET @ TO NULL"), Some(("PIC X(4) COMP-X", "@", 4)), None)
+INTO: Ended({"R0 is a pointer, and cannot be used here", "T0 is not a pointer, so no address can be moved to it"})
+MOVE: Ended({"R0 is a pointer, and cannot be used here", "R0 is a pointer, so it cannot be moved to T0, which is numeric", "T0 is not a pointer, so no address can be moved to it"})
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    into_is_the_written_move
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 452.33s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test into_moves`
+error: 1 target failed:
+    `-p cobaltite-cli --test into_moves`

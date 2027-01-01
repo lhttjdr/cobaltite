@@ -3567,7 +3567,7 @@ stop run.
 in
 after 1 0007 211    
 === CHK-098 short-call-not-there: CALL "NOSUCH" USING E(K) ON EXCEPTION, K = 0: nothing reaches the record (Language Reference of Enterprise COBOL 6.4, pp. 320 and 429)
---- status 0 dialect IBM run yes compiled yes java wrong
+--- status 0 dialect IBM run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -4439,7 +4439,7 @@ in
 000000000
 after 0 0007    
 === CHK-152 short-xml-parse: XML PARSE of another item, and then E(1), which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
---- status stops dialect IBM run wrong compiled wrong java no
+--- status stops dialect IBM run yes compiled yes java no
 --- not yet (java) not supported in Java: XML PARSE
 --- source
 identification division.
@@ -4473,7 +4473,7 @@ xh. continue.
 in
 --- told E is used, but READ left it undefined
 === CHK-153 accepted-perform-with-parameters: PERFORM A(3), a section with a parameter, and then G, which ACCEPT left undefined (HRLHLHPDF801)
---- status stops dialect MF run wrong compiled wrong java no
+--- status stops dialect MF run yes compiled yes java no
 --- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
 --- source
 identification division.
@@ -4495,7 +4495,7 @@ display "p".
 p
 --- told G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
 === CHK-154 short-cancel: CANCEL "NOSUCH", and then E(1), which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
---- status stops dialect IBM run wrong compiled wrong java wrong
+--- status stops dialect IBM run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -5075,3 +5075,3520 @@ stop run.
 --- out
 in
 --- told a subscript of VV is 4, and has to be from 1 to 3
+=== CHK-264 short-sort-procedures: SORT with INPUT and OUTPUT PROCEDURE and RETURN, and then R, which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+select sf assign to "sf.srt".
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic x(6).
+01 rn pic 9(6).
+01 r2 pic x(2).
+sd sf. 01 sr pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+sort sf on ascending key sr input procedure ip output procedure op.
+display "[" r "]".
+display "after".
+stop run.
+ip section.
+i1. move "BBBB" to sr release sr.
+op section.
+o1. return sf end-return.
+o2. exit.
+--- out
+in
+--- told R is used, but READ left it undefined
+=== CHK-265a short-sort-files: SORT USING GIVING, and then R, which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+select sf assign to "sf.srt".
+select fi assign to "fi.dat".
+select fj assign to "fj.dat".
+select fo assign to "fo.dat".
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic x(6).
+01 rn pic 9(6).
+01 r2 pic x(2).
+sd sf. 01 sr pic x(4).
+fd fi. 01 ri pic x(4).
+fd fj. 01 rj pic x(4).
+fd fo. 01 ro pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+open output fi move "AAAA" to ri write ri close fi.
+open output fj move "BBBB" to rj write rj close fj.
+sort sf on ascending key sr using fi giving fo.
+display "[" r "]".
+display "after".
+stop run.
+--- out
+in
+--- told R is used, but READ left it undefined
+=== CHK-265b short-merge: MERGE, and then R, which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+select sf assign to "sf.srt".
+select fi assign to "fi.dat".
+select fj assign to "fj.dat".
+select fo assign to "fo.dat".
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic x(6).
+01 rn pic 9(6).
+01 r2 pic x(2).
+sd sf. 01 sr pic x(4).
+fd fi. 01 ri pic x(4).
+fd fj. 01 rj pic x(4).
+fd fo. 01 ro pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+open output fi move "AAAA" to ri write ri close fi.
+open output fj move "BBBB" to rj write rj close fj.
+merge sf on ascending key sr using fi fj giving fo.
+display "[" r "]".
+display "after".
+stop run.
+--- out
+in
+--- told R is used, but READ left it undefined
+=== CHK-265c short-sort-return: SORT which SORT-RETURN 16 ends, and then R, which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java no
+--- not yet (java) not supported in Java: SORT-RETURN
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+select sf assign to "sf.srt".
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic x(6).
+01 rn pic 9(6).
+01 r2 pic x(2).
+sd sf. 01 sr pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+sort sf on ascending key sr input procedure ip output procedure op.
+display "[" r "]".
+display "after".
+stop run.
+ip section.
+i1. move "BBBB" to sr release sr move 16 to sort-return release sr.
+op section.
+o1. continue.
+--- out
+in
+--- told R is used, but READ left it undefined
+=== CHK-266a short-sort-table: SORT of a table, and then R, which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java no
+--- not yet (java) not supported in Java: sort t descending key t
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic x(6).
+01 rn pic 9(6).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+01 tt. 03 t pic 9 occurs 3 value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+sort t descending key t.
+display "[" r "]".
+display "after".
+stop run.
+--- out
+in
+--- told R is used, but READ left it undefined
+=== CHK-266b short-free: ALLOCATE and FREE, and then R, which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic x(6).
+01 rn pic 9(6).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+01 q pointer.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+allocate 10 characters returning q. free q.
+display "[" r "]".
+display "after".
+stop run.
+--- out
+in
+--- told R is used, but READ left it undefined
+=== CHK-172a accepted-report: GENERATE of a report without G, and then G, which ACCEPT left undefined (HRLHLHPDF801)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select rf assign to "rf.dat".
+data division.
+file section.
+fd rf report is rp.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(6) value "OLDOLD".
+01 gn redefines g pic 9(6).
+report section.
+rd rp.
+01 de type detail line plus 1.
+ 03 column 1 pic x(3) value "abc".
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+open output rf initiate rp generate de terminate rp close rf.
+display "[" g "]".
+display "after".
+stop run.
+--- out
+in
+--- told G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== CHK-172b short-report-source-hostfd: with HOSTFD, GENERATE of a line with SOURCE UR, whose rest READ left undefined (HRLHLHPDFB02)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+select rf assign to "rf.dat".
+data division.
+file section.
+fd uf record varying from 2 to 8 depending on ul.
+01 us pic x(2).
+01 ur pic x(8).
+fd rf report is rp.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+report section.
+rd rp.
+01 de type detail line plus 1.
+ 03 column 1 pic x(8) source ur.
+procedure division.
+main section.
+m1.
+open output uf move "AB" to us write us close uf.
+open input uf read uf.
+display "in".
+open output rf initiate rp generate de terminate rp close rf.
+display "after".
+stop run.
+--- out
+in
+--- told UR is used, but READ left it undefined
+=== CHK-172c short-report-source: GENERATE of a line with SOURCE R, whose rest READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+select rf assign to "rf.dat".
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic x(6).
+01 rn pic 9(6).
+01 r2 pic x(2).
+fd rf report is rp.
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+report section.
+rd rp.
+01 de type detail line plus 1.
+ 03 column 1 pic x(8) source r.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+open output rf initiate rp generate de terminate rp close rf.
+display "after".
+stop run.
+--- out
+in
+--- told R is used, but READ left it undefined
+=== CHK-173 short-cancel-carries: CANCEL "NOSUCH", MOVE R TO W, then W(1:2) and W, whose rest READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 403, 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic x(6).
+01 rn pic 9(6).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+01 w pic x(6) value spaces.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+cancel "NOSUCH".
+move r to w.
+display w(1:2).
+display "[" w "]".
+display "after".
+stop run.
+--- out
+in
+GH
+--- told W is used, but READ left it undefined
+=== CHK-174 return-defines-same-area: RETURN gives SR a record, whose area is that of R, which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 157, 444)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+select sf assign to "sf.srt".
+i-o-control.
+same record area for f sf.
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic x(6).
+01 rn pic 9(6).
+01 r2 pic x(2).
+sd sf. 01 sr pic x(6).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+sort sf on ascending key sr input procedure ip output procedure op.
+stop run.
+ip section.
+i1. move "BBBB" to sr release sr.
+i2. close f open input f read f read f.
+op section.
+o1. return sf end-return. display "[" sr "]".
+--- out
+in
+[BBBB  ]
+--- told nothing
+=== CHK-175 return-defines: MOVE R TO SR, whose rest READ left undefined, and RETURN gives SR a record (Language Reference of Enterprise COBOL 6.4, p. 444)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+select sf assign to "sf.srt".
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic x(6).
+01 rn pic 9(6).
+01 r2 pic x(2).
+sd sf. 01 sr pic x(6).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+sort sf on ascending key sr input procedure ip output procedure op.
+stop run.
+ip section.
+i1. move "BBBB" to sr release sr.
+op section.
+o1. move r to sr. return sf end-return. display "[" sr "]".
+--- out
+in
+[BBBB  ]
+--- told nothing
+=== CHK-176 return-at-end: MOVE R TO SR, whose rest READ left undefined, and RETURN comes to the end (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+select sf assign to "sf.srt".
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic x(6).
+01 rn pic 9(6).
+01 r2 pic x(2).
+sd sf. 01 sr pic x(6).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+sort sf on ascending key sr input procedure ip output procedure op.
+stop run.
+ip section.
+i1. move "BBBB" to sr release sr.
+op section.
+o1. return sf end-return. move r to sr. return sf at end display "end" end-return. display "[" sr "]".
+--- out
+in
+end
+--- told SR is used, but READ left it undefined
+=== CHK-177a release-from-short: RELEASE SR FROM R, whose rest READ left undefined, SR has 2 characters (Language Reference of Enterprise COBOL 6.4, p. 403, 429, 430)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+select sf assign to "sf.srt".
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic x(6).
+01 rn pic 9(6).
+01 r2 pic x(2).
+sd sf. 01 sr pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+sort sf on ascending key sr input procedure ip output procedure op.
+stop run.
+ip section.
+i1. release sr from r.
+op section.
+o1. return sf end-return. display "[" sr "]".
+--- out
+in
+[GH]
+--- told nothing
+=== CHK-177b release-from-short: RELEASE SR FROM R, whose rest READ left undefined, SR has 6 characters (Language Reference of Enterprise COBOL 6.4, p. 403, 429, 430)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+select sf assign to "sf.srt".
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic x(6).
+01 rn pic 9(6).
+01 r2 pic x(2).
+sd sf. 01 sr pic x(6).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+sort sf on ascending key sr input procedure ip output procedure op.
+stop run.
+ip section.
+i1. release sr from r.
+op section.
+o1. return sf end-return. display "[" sr "]".
+--- out
+in
+--- told SR is used, but READ left it undefined
+=== CHK-178a local-again: L of LOCAL-STORAGE, which ACCEPT left undefined, has its VALUE in the next CALL (HRLHLHPDF306)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+procedure division.
+main section.
+call "LOC".
+call "LOC".
+stop run.
+end program M.
+identification division.
+program-id. LOC.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+local-storage section.
+01 l pic x(6) value "LLLLLL".
+procedure division.
+main section.
+display "[" l "]".
+accept l from environment vn.
+goback.
+end program LOC.
+--- out
+[LLLLLL]
+[LLLLLL]
+--- told nothing
+=== CHK-178b cancelled-again: L, which ACCEPT left undefined, has its VALUE after CANCEL (HRLHLHPDF801)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+procedure division.
+main section.
+call "LOC".
+cancel "LOC".
+call "LOC".
+stop run.
+end program M.
+identification division.
+program-id. LOC.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 l pic x(6) value "LLLLLL".
+procedure division.
+main section.
+display "[" l "]".
+accept l from environment vn.
+goback.
+end program LOC.
+--- out
+[LLLLLL]
+[LLLLLL]
+--- told nothing
+=== CHK-178c initial-again: L of an INITIAL program, which ACCEPT left undefined, has its VALUE in the next CALL (HRLHLHPDF801)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+procedure division.
+main section.
+call "LOC".
+call "LOC".
+stop run.
+end program M.
+identification division.
+program-id. LOC is initial.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 l pic x(6) value "LLLLLL".
+procedure division.
+main section.
+display "[" l "]".
+accept l from environment vn.
+goback.
+end program LOC.
+--- out
+[LLLLLL]
+[LLLLLL]
+--- told nothing
+=== CHK-179 allocated-again: B1, which ACCEPT left undefined, is freed and allocated again with INITIALIZED (HRLHLHPDF801)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 q pointer.
+01 b1 pic x(6) based.
+procedure division.
+main section.
+allocate b1 initialized returning q.
+accept b1 from environment vn.
+free q.
+allocate b1 initialized returning q.
+display "[" b1 "]".
+stop run.
+--- out
+[      ]
+--- told nothing
+=== CHK-180 accepted-xml-parse: XML PARSE of another item, and then G, which ACCEPT left undefined (HRLHLHPDF801)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: XML PARSE
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(6) value "OLDOLD".
+01 gn redefines g pic 9(6).
+01 w pic x(20) value spaces.
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+move "<a>b</a>" to w xml parse w processing procedure xh.
+display "[" g "]".
+display "after".
+stop run.
+xh section.
+x1. continue.
+--- out
+in
+--- told G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== CHK-181a null-cancel: with UNSAFE_NULL=YES and HOSTFD, a NULL for NAME, CANCEL "NOSUCH", and then NAME (Pro*COBOL Programmer's Guide 10.2, 5-4)
+--- status stops dialect MF run yes compiled yes java yes
+--- in in.toml format = 1\nother-files = "environment"\n[[sql]]\nstatement = "SELECT NAME INTO ... FROM CUST"\nrows = [[{ null = true }]]\n
+--- args --format FIXED --preprocess --sql oracle --precompiler-option UNSAFE_NULL=YES --directives HOSTFD
+--- input in.toml
+--- source
+       identification division.
+       program-id. M.
+       environment division.
+       input-output section.
+       file-control.
+       select f assign to "f.dat".
+       data division.
+       file section.
+       fd f.
+       01 r pic x(6).
+       working-storage section.
+       01 name pic x(5) value "x".
+       exec sql include sqlca end-exec.
+       procedure division.
+       main section.
+       m1.
+       exec sql select name into :name from cust end-exec.
+       display "in".
+       cancel "NOSUCH".
+       display "[" name "]".
+       display "after".
+       stop run.
+--- out
+in
+--- told NAME is used, but what is in it is not known, as it comes from a NULL
+=== CHK-181b null-sort: with UNSAFE_NULL=YES and HOSTFD, a NULL for NAME, SORT USING GIVING, and then NAME (Pro*COBOL Programmer's Guide 10.2, 5-4)
+--- status stops dialect MF run yes compiled yes java yes
+--- in in.toml format = 1\nother-files = "environment"\n[[sql]]\nstatement = "SELECT NAME INTO ... FROM CUST"\nrows = [[{ null = true }]]\n
+--- args --format FIXED --preprocess --sql oracle --precompiler-option UNSAFE_NULL=YES --directives HOSTFD
+--- input in.toml
+--- source
+       identification division.
+       program-id. M.
+       environment division.
+       input-output section.
+       file-control.
+       select f assign to "f.dat".
+       select sf assign to "sf.srt".
+       select fi assign to "fi.dat".
+       select fo assign to "fo.dat".
+       data division.
+       file section.
+       fd f.
+       01 r pic x(6).
+       sd sf. 01 sr pic x(4).
+       fd fi. 01 ri pic x(4).
+       fd fo. 01 ro pic x(4).
+       working-storage section.
+       01 name pic x(5) value "x".
+       exec sql include sqlca end-exec.
+       procedure division.
+       main section.
+       m1.
+       exec sql select name into :name from cust end-exec.
+       display "in".
+       open output fi move "AAAA" to ri write ri close fi.
+       sort sf on ascending key sr using fi giving fo.
+       display "[" name "]".
+       display "after".
+       stop run.
+--- out
+in
+--- told NAME is used, but what is in it is not known, as it comes from a NULL
+=== CHK-181c null-free: with UNSAFE_NULL=YES and HOSTFD, a NULL for NAME, ALLOCATE and FREE, and then NAME (Pro*COBOL Programmer's Guide 10.2, 5-4)
+--- status stops dialect MF run yes compiled yes java yes
+--- in in.toml format = 1\nother-files = "environment"\n[[sql]]\nstatement = "SELECT NAME INTO ... FROM CUST"\nrows = [[{ null = true }]]\n
+--- args --format FIXED --preprocess --sql oracle --precompiler-option UNSAFE_NULL=YES --directives HOSTFD
+--- input in.toml
+--- source
+       identification division.
+       program-id. M.
+       environment division.
+       input-output section.
+       file-control.
+       select f assign to "f.dat".
+       data division.
+       file section.
+       fd f.
+       01 r pic x(6).
+       working-storage section.
+       01 name pic x(5) value "x".
+       01 q pointer.
+       exec sql include sqlca end-exec.
+       procedure division.
+       main section.
+       m1.
+       exec sql select name into :name from cust end-exec.
+       display "in".
+       allocate 10 characters returning q. free q.
+       display "[" name "]".
+       display "after".
+       stop run.
+--- out
+in
+--- told NAME is used, but what is in it is not known, as it comes from a NULL
+=== CHK-182a accepted-display-at: DISPLAY G AT 0101, which ACCEPT left undefined (HRLHLHPDF801)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- in in.toml format = 1\nother-files = "environment"\nkeys = []\nenvironment = { NOPE_X = false }\n
+--- input in.toml
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(6) value "OLDOLD".
+01 gn redefines g pic 9(6).
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+display g at 0101.
+display "after" upon sysout.
+stop run.
+--- out
+in
+--- told G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== CHK-182b accepted-display-number-at: DISPLAY GN AT 0301, a number in what ACCEPT left undefined (HRLHLHPDF801)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- in in.toml format = 1\nother-files = "environment"\nkeys = []\nenvironment = { NOPE_X = false }\n
+--- input in.toml
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(6) value "OLDOLD".
+01 gn redefines g pic 9(6).
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+display gn at 0301.
+display "after" upon sysout.
+stop run.
+--- out
+in
+--- told GN is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== CHK-182c accepted-display-line: DISPLAY "a" LINE GN, a number in what ACCEPT left undefined (HRLHLHPDF801)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- in in.toml format = 1\nother-files = "environment"\nkeys = []\nenvironment = { NOPE_X = false }\n
+--- input in.toml
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(2) value "02".
+01 gn redefines g pic 9(2).
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+display "a" line gn column 1.
+display "after" upon sysout.
+stop run.
+--- out
+in
+--- told GN is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== CHK-182d accepted-display-screen: DISPLAY of a screen item FROM G, which ACCEPT left undefined (HRLHLHPDF801)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- in in.toml format = 1\nother-files = "environment"\nkeys = []\nenvironment = { NOPE_X = false }\n
+--- input in.toml
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(6) value "OLDOLD".
+01 gn redefines g pic 9(6).
+screen section.
+01 sc.
+ 03 line 1 column 1 pic x(6) from g.
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+display sc.
+display "after" upon sysout.
+stop run.
+--- out
+in
+--- told G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== CHK-183 short-accept-at: with HOSTFD, MOVE UR TO H and ACCEPT H AT 0101, the rest of UR is undefined (HRLHLHPDFB02)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: ACCEPT on the screen
+--- in in.toml format = 1\nother-files = "environment"\nkeys = ["{Enter}"]\nenvironment = { NOPE_X = false }\n
+--- input in.toml
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 8 depending on ul.
+01 us pic x(2).
+01 ur pic x(8).
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 h pic x(8).
+procedure division.
+main section.
+m1.
+open output uf move "AB" to us write us close uf.
+open input uf read uf.
+display "in".
+move ur to h.
+display "moved" upon sysout.
+accept h at 0101.
+display "after" upon sysout.
+stop run.
+--- out
+in
+--- told UR is used, but READ left it undefined
+=== CHK-184 frame-keeps-mark: H of a section, which ACCEPT left undefined, after the section performed itself (HRLHLHPDFB01)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 td typedef. 03 b pic x(6).
+01 g2 td.
+01 n pic 9(4) value 1.
+01 vn pic x(6) value "NOPE_X".
+procedure division.
+main section.
+move "GIVEN1" to g2.
+perform p(value g2).
+display "end".
+stop run.
+p section (value h as td).
+p1.
+if n = 1 move 2 to n accept h from environment vn perform p(value g2) display "[" h "]" else display "inner [" h "]" end-if.
+--- out
+inner [GIVEN1]
+--- told H is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== CHK-185 frame-takes-mark: H of a section after the section performed itself, and ACCEPT left the inner H undefined (HRLHLHPDFB01)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 td typedef. 03 b pic x(6).
+01 g2 td.
+01 n pic 9(4) value 1.
+01 vn pic x(6) value "NOPE_X".
+procedure division.
+main section.
+move "GIVEN1" to g2.
+perform p(value g2).
+display "end".
+stop run.
+p section (value h as td).
+p1.
+if n = 1 move 2 to n perform p(value g2) display "[" h "]" else accept h from environment vn end-if.
+--- out
+[GIVEN1]
+end
+--- told nothing
+=== CHK-186 short-argument-of-section: with HOSTFD, PERFORM P(VALUE UR), whose rest READ left undefined (HRLHLHPDFB02)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 8 depending on ul.
+01 us pic x(2).
+01 ur pic x(8).
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 td typedef. 03 b pic x(8).
+procedure division.
+main section.
+m1.
+open output uf move "AB" to us write us close uf.
+open input uf read uf.
+display "in".
+perform p(value ur).
+display "after".
+stop run.
+p section (value h as td).
+p1.
+display "p " h(1:2).
+display "p " h(3:2).
+--- out
+in
+--- told UR is used, but READ left it undefined
+=== CHK-187a frame-three-deep: H of the outermost of three PERFORMs of a section, which ACCEPT left undefined (HRLHLHPDFB01)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 td typedef. 03 b pic x(6).
+01 g2 td.
+01 n pic 9(4) value 1.
+01 vn pic x(6) value "NOPE_X".
+procedure division.
+main section.
+move "GIVEN1" to g2.
+perform p(value g2).
+display "end".
+stop run.
+p section (value h as td).
+p1.
+if n < 3 add 1 to n
+ if n = 2 accept h from environment vn end-if
+ perform p(value g2)
+ subtract 1 from n
+ display n " [" h "]"
+end-if.
+--- out
+0002 [GIVEN1]
+--- told H is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== CHK-187b frame-left-by-goto: a section, whose H ACCEPT left undefined, is left by GO TO and performed again (HRLHLHPDFB01)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 td typedef. 03 b pic x(6).
+01 g2 td.
+01 n pic 9(4) value 1.
+01 vn pic x(6) value "NOPE_X".
+procedure division.
+main section.
+move "GIVEN1" to g2.
+perform p(value g2).
+m2.
+move 9 to n.
+move "GIVEN2" to g2.
+perform p(value g2).
+display "end".
+stop run.
+p section (value h as td).
+p1.
+if n = 9 display "[" h "]" exit section end-if.
+accept h from environment vn.
+add 1 to n.
+if n = 2 perform p(value g2) else go to m2 end-if.
+--- out
+[GIVEN2]
+end
+--- told nothing
+=== CHK-188 accept-at-defines: ACCEPT G AT 0101 with ABCDEF typed, G was undefined (HRLHLHPDF801)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- in in.toml format = 1\nother-files = "environment"\nkeys = ["ABCDEF{Enter}"]\nenvironment = { NOPE_X = false }\n
+--- input in.toml
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(6) value "OLDOLD".
+01 gn redefines g pic 9(6).
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+accept g at 0101.
+display "[" g "]" upon sysout.
+stop run.
+--- out
+in
+--- screen for ACCEPT 1, cursor at 1,1 ---
+OLDOLD
+---
+--- screen at the end, cursor at 2,1 ---
+ABCDEF[ABCDEF]
+---
+--- told nothing
+=== CHK-189 accept-at-enter-alone: ACCEPT G AT 0101 with Enter alone, G was undefined (HRLHLHPDF801)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- in in.toml format = 1\nother-files = "environment"\nkeys = ["{Enter}"]\nenvironment = { NOPE_X = false }\n
+--- input in.toml
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(6) value "OLDOLD".
+01 gn redefines g pic 9(6).
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+accept g at 0101.
+display "[" g "]" upon sysout.
+display "after" upon sysout.
+stop run.
+--- out
+in
+--- screen for ACCEPT 1, cursor at 1,1 ---
+OLDOLD
+---
+--- told G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== CHK-190a initialize-filler: INITIALIZE R, then A, B and C, then R with its FILLER, which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 b pic 9(2).
+ 03 filler pic x(2).
+ 03 c pic x(4).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r.
+display "[" a b c "]".
+display "[" r "]".
+display "after".
+stop run.
+--- out
+in
+[    00    ]
+[    00      ]
+after
+--- told R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-190b initialize-filler-moved: INITIALIZE R, MOVE R TO W, and then W with what READ left undefined in the FILLER of R (Language Reference of Enterprise COBOL 6.4, p. 351, 403, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 b pic 9(2).
+ 03 filler pic x(2).
+ 03 c pic x(4).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+01 w pic x(12).
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r.
+move r to w.
+display "[" w "]".
+stop run.
+--- out
+in
+[    00      ]
+--- told W is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-190c initialize-hostfd: with HOSTFD, OPEN OUTPUT, INITIALIZE R, and then R with its FILLER, which nothing has filled (HRCDRHCDIR8S)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 8 depending on ul.
+01 us pic x(2).
+01 r.
+ 03 a pic x(4).
+ 03 filler pic x(4).
+working-storage section.
+01 ul pic 9(4) comp value 2.
+procedure division.
+main section.
+m1.
+open output uf move "AB" to us write us close uf.
+open input uf read uf.
+display "in".
+close uf.
+open output uf.
+initialize r.
+display a.
+display "[" r "]".
+display "after".
+stop run.
+--- out
+in
+    
+--- told R is used, but nothing has filled it
+=== CHK-191 initialize-replacing: INITIALIZE R REPLACING NUMERIC DATA BY 7, then B, then R, whose other items READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 b pic 9(2).
+ 03 filler pic x(2).
+ 03 c pic x(4).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r replacing numeric data by 7.
+display b.
+display "[" c "]".
+display "[" r "]".
+display "after".
+stop run.
+--- out
+in
+07
+[    ]
+[GH  07      ]
+after
+--- told R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-192a accepted-initialize-filler: INITIALIZE R, then A and B, then R with its FILLER, which ACCEPT left undefined (HRLHLHPDF90B)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(6) value "OLDOLD".
+01 r redefines g.
+ 03 a pic x(2).
+ 03 filler pic x(2).
+ 03 b pic 9(2).
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+initialize r.
+display "[" a b "]".
+display "[" r "]".
+display "after".
+stop run.
+--- out
+in
+[  00]
+[  DO00]
+after
+--- told R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-192b initialize-index-hostfd: with HOSTFD, OPEN OUTPUT, INITIALIZE R and WRITE R, whose index data item nothing has filled (HRCDRHCDIR8S)
+--- status stops dialect MF run yes compiled yes java read
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 8 depending on ul.
+01 us pic x(2).
+01 r.
+ 03 a pic x(4).
+ 03 ix usage index.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+procedure division.
+main section.
+m1.
+open output uf move "AB" to us write us close uf.
+open input uf read uf.
+display "in".
+close uf.
+open output uf.
+move 8 to ul.
+initialize r.
+write r.
+display "after".
+stop run.
+--- out
+in
+--- told R is used, but nothing has filled it
+=== CHK-192c initialize-name-of-a-file: INITIALIZE R REPLACING NUMERIC leaves the name in A as it was, and CBL_CHECK_FILE_EXIST reads it (HRCLRHCALL1I, HRLHLHPDF90B)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- in old.dat x
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(12) value "old.dat   12".
+01 r redefines g.
+ 03 a pic x(10).
+ 03 b pic 9(2).
+01 d pic x(16).
+01 rc pic 9(5).
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+initialize r replacing numeric data by 7.
+call "CBL_CHECK_FILE_EXIST" using a d.
+move return-code to rc.
+display rc.
+stop run.
+--- out
+in
+00000
+--- told A is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-192d initialize-index-and-pointer: INITIALIZE R leaves an index data item and a pointer as READ left them, and WRITE R (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status 0 dialect IBM run yes compiled yes java read
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 ix usage index.
+ 03 q usage pointer.
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+close f.
+open extend f.
+initialize r.
+write r.
+display "after".
+stop run.
+--- out
+in
+after
+--- told R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-193a initialize-write: INITIALIZE R and WRITE R, whose FILLER READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 b pic 9(2).
+ 03 filler pic x(2).
+ 03 c pic x(4).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+close f.
+open extend f.
+initialize r.
+write r.
+display "after".
+stop run.
+--- out
+in
+after
+--- told R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-193b initialize-rewrite: INITIALIZE R and REWRITE R of a relative file, whose FILLER READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization relative access sequential file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 b pic 9(2).
+ 03 filler pic x(2).
+ 03 c pic x(4).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+close f.
+open i-o f.
+read f. read f.
+initialize r.
+rewrite r.
+display s.
+stop run.
+--- out
+in
+00
+--- told R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-194 accepted-initialize-with-filler: INITIALIZE R WITH FILLER, then R, which ACCEPT left undefined (HRLHLHPDF90B)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(6) value "OLDOLD".
+01 r redefines g.
+ 03 a pic x(2).
+ 03 filler pic x(2).
+ 03 b pic 9(2).
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+initialize r with filler.
+display "[" r "]".
+stop run.
+--- out
+in
+[    00]
+--- told nothing
+=== CHK-195 initialize-redefined: INITIALIZE R, in which RB redefines B, then R, which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 351)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 b pic 9(2).
+ 03 rb redefines b pic x(2).
+ 03 c pic x(6).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r.
+display "[" r "]".
+stop run.
+--- out
+in
+[    00      ]
+--- told nothing
+=== CHK-196 initialize-one-element: INITIALIZE T(2), then E(2), then E(3), which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 9.
+01 r.
+ 03 t occurs 3.
+  05 e pic x(2).
+  05 filler pic x.
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize t(2).
+display "[" e(2) "]".
+display "[" e(3) "]".
+display "after".
+stop run.
+--- out
+in
+[  ]
+--- told E is used, but READ left it undefined
+=== CHK-197a initialize-depending-all: with HOSTFD, INITIALIZE R with T(1) to T(2), then E(3) (HRLHLHPDF90B)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 12 depending on ul.
+01 us pic x(2).
+01 r.
+ 03 a pic x(2).
+ 03 t occurs 1 to 5 depending on n.
+  05 e pic x(2).
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 n pic 9 value 2.
+procedure division.
+main section.
+m1.
+open output uf move "AB" to us write us close uf.
+open input uf read uf.
+display "in".
+initialize r.
+move 4 to n.
+display "[" e(3) "]".
+display "after".
+stop run.
+--- out
+in
+[  ]
+after
+--- told nothing
+=== CHK-197b initialize-depending-as-receiver: the same with initialize-depending = "as-receiver", E(3) is left undefined (HRLHLHPDF90B, HRLHLHPDFB02)
+--- status stops dialect MF run yes compiled yes java yes
+--- in as.toml format = 1\nname = "INITIALIZE as before"\nextends = ["MF"]\n[run]\ninitialize-depending = "as-receiver"\n
+--- args --rules as.toml
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 12 depending on ul.
+01 us pic x(2).
+01 r.
+ 03 a pic x(2).
+ 03 t occurs 1 to 5 depending on n.
+  05 e pic x(2).
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 n pic 9 value 2.
+procedure division.
+main section.
+m1.
+open output uf move "AB" to us write us close uf.
+open input uf read uf.
+display "in".
+initialize r.
+move 4 to n.
+display "[" e(3) "]".
+display "after".
+stop run.
+--- out
+in
+--- told E is used, but READ left it undefined
+=== CHK-197c initialize-depending-of-a-version: the same as in a with MF:VC-2.3-U2, whose INITIALIZE sets T(1) and T(2) alone (HRLHLHPDF40F, HRLHLHPDFB02)
+--- status stops dialect MF:VC-2.3-U2 run yes compiled yes java yes
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 12 depending on ul.
+01 us pic x(2).
+01 r.
+ 03 a pic x(2).
+ 03 t occurs 1 to 5 depending on n.
+  05 e pic x(2).
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 n pic 9 value 2.
+procedure division.
+main section.
+m1.
+open output uf move "AB" to us write us close uf.
+open input uf read uf.
+display "in".
+initialize r.
+move 4 to n.
+display "[" e(3) "]".
+display "after".
+stop run.
+--- out
+in
+--- told E is used, but READ left it undefined
+=== CHK-197d initialize-depending-of-a-version-way-out: the same with N at its maximum at the INITIALIZE (HRLHLHPDF40F)
+--- status 0 dialect MF:VC-2.3-U2 run yes compiled yes java yes
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 12 depending on ul.
+01 us pic x(2).
+01 r.
+ 03 a pic x(2).
+ 03 t occurs 1 to 5 depending on n.
+  05 e pic x(2).
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 n pic 9 value 2.
+procedure division.
+main section.
+m1.
+open output uf move "AB" to us write us close uf.
+open input uf read uf.
+display "in".
+move 5 to n.
+initialize r.
+move 4 to n.
+display "[" e(3) "]".
+display "after".
+stop run.
+--- out
+in
+[  ]
+after
+--- told nothing
+=== CHK-197e accepted-depending-of-a-version: ACCEPT left R undefined, INITIALIZE R with T(1) to T(2), then E(3), with MF:VC-2.3-U2 (HRLHLHPDF40F, HRLHLHPDF801)
+--- status stops dialect MF:VC-2.3-U2 run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(10) value "OLDOLDOLDO".
+01 r redefines g.
+ 03 t occurs 1 to 5 depending on n.
+  05 e pic x(2).
+01 n pic 9 value 2.
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+initialize r.
+move 4 to n.
+display "[" e(3) "]".
+display "after".
+stop run.
+--- out
+in
+--- told E is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== CHK-198 spaces-initialize-write: MOVE SPACES TO R, INITIALIZE R and WRITE R, which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 351)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 b pic 9(2).
+ 03 filler pic x(2).
+ 03 c pic x(4).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+close f.
+open extend f.
+move spaces to r.
+initialize r.
+write r.
+display "[" r "]".
+stop run.
+--- out
+in
+[    00      ]
+--- told nothing
+=== CHK-199 null-initialize-replacing: with UNSAFE_NULL=YES and HOSTFD, a NULL for NAME, INITIALIZE of its record REPLACING NUMERIC, then NUM and NAME (Pro*COBOL Programmer's Guide 10.2, 5-4)
+--- status stops dialect MF run yes compiled yes java yes
+--- in in.toml format = 1\nother-files = "environment"\n[[sql]]\nstatement = "SELECT NAME INTO ... FROM CUST"\nrows = [[{ null = true }]]\n
+--- args --format FIXED --preprocess --sql oracle --precompiler-option UNSAFE_NULL=YES --directives HOSTFD
+--- input in.toml
+--- source
+       identification division.
+       program-id. M.
+       environment division.
+       input-output section.
+       file-control.
+       select f assign to "f.dat".
+       data division.
+       file section.
+       fd f.
+       01 g.
+        03 name pic x(5).
+        03 num pic 9(3).
+       working-storage section.
+       exec sql include sqlca end-exec.
+       procedure division.
+       open output f. move spaces to g.
+       exec sql select name into :name from cust end-exec.
+       display "in".
+       initialize g replacing numeric data by 7.
+       display num.
+       display "[" name "]".
+       display "after".
+       stop run.
+--- out
+in
+007
+--- told NAME is used, but what is in it is not known, as it comes from a NULL
+=== CHK-200a short-cancel-call-move: a program with CANCEL and a CALL does MOVE R TO W, the rest of R is undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic x(6).
+01 rn pic 9(6).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+01 w pic x(6) value spaces.
+01 x pic x(20) value "<a>b</a>".
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+cancel "NOSUCH".
+call "SUB" using n.
+move r to w.
+display w(1:2).
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 a pic 9(4).
+procedure division using a.
+goback.
+end program SUB.
+--- out
+in
+--- told R is used, but READ left it undefined
+=== CHK-200b short-xml-call-move: a program with CANCEL, XML PARSE and a CALL does MOVE R TO W, the rest of R is undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java no
+--- not yet (java) not supported in Java: XML PARSE
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic x(6).
+01 rn pic 9(6).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+01 w pic x(6) value spaces.
+01 x pic x(20) value "<a>b</a>".
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+cancel "NOSUCH".
+xml parse x processing procedure xh.
+call "SUB" using n.
+move r to w.
+display w(1:2).
+stop run.
+xh section.
+x1. continue.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 a pic 9(4).
+procedure division using a.
+goback.
+end program SUB.
+--- out
+in
+--- told R is used, but READ left it undefined
+=== CHK-201 short-size-error: COMPUTE RN = 1 / N0 with a size error, RN redefines R, which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 297, 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic x(6).
+01 rn pic 9(6).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+01 n0 pic 9 value 0.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+compute rn = 1 / n0 on size error display "size" end-compute.
+display "[" r "]".
+display "after".
+stop run.
+--- out
+in
+size
+--- told R is used, but READ left it undefined
+=== CHK-202 short-cancel-in-called: a program called does CANCEL "NOSUCH", then R, which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic x(6).
+01 rn pic 9(6).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+call "SUB" using n.
+display "[" r "]".
+display "after".
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 a pic 9(4).
+procedure division using a.
+display "sub".
+cancel "NOSUCH".
+goback.
+end program SUB.
+--- out
+in
+sub
+--- told R is used, but READ left it undefined
+=== CHK-203a accepted-subscript-display-at: DISPLAY E(GN) AT 0101, GN in what ACCEPT left undefined (HRLHLHPDF801)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- in in.toml format = 1\nother-files = "environment"\nkeys = []\nenvironment = { NOPE_X = false }\n
+--- input in.toml
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(2) value "02".
+01 gn redefines g pic 9(2).
+01 t value "AAABBBCCC". 03 e pic x(3) occurs 3.
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+display e(gn) at 0101.
+display "after" upon sysout.
+stop run.
+--- out
+in
+--- told GN is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== CHK-203b accepted-part-display-at: DISPLAY T(GN:2) AT 0201, GN in what ACCEPT left undefined (HRLHLHPDF801)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- in in.toml format = 1\nother-files = "environment"\nkeys = []\nenvironment = { NOPE_X = false }\n
+--- input in.toml
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(2) value "02".
+01 gn redefines g pic 9(2).
+01 t value "AAABBBCCC". 03 e pic x(3) occurs 3.
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+display t(gn:2) at 0201.
+display "after" upon sysout.
+stop run.
+--- out
+in
+--- told GN is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== CHK-203c accepted-line-subscript: DISPLAY "a" LINE NN(GN), GN in what ACCEPT left undefined (HRLHLHPDF801)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- in in.toml format = 1\nother-files = "environment"\nkeys = []\nenvironment = { NOPE_X = false }\n
+--- input in.toml
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(2) value "02".
+01 gn redefines g pic 9(2).
+01 nt value "010203". 03 nn pic 9(2) occurs 3.
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+display "a" line nn(gn) column 1.
+display "after" upon sysout.
+stop run.
+--- out
+in
+--- told GN is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== CHK-204a carried-subscript-display-at: with HOSTFD, MOVE UR TO H, DISPLAY E(N) AT 0101, N in H is undefined (HRLHLHPDFB02)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: DISPLAY on the screen
+--- in in.toml format = 1\nother-files = "environment"\nkeys = []\nenvironment = { NOPE_X = false }\n
+--- input in.toml
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 8 depending on ul.
+01 us pic x(2).
+01 ur pic x(8).
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 h.
+ 03 e pic x(2) occurs 3.
+ 03 n pic 9(2).
+procedure division.
+main section.
+m1.
+open output uf move "AB" to us write us close uf.
+open input uf read uf.
+display "in".
+move ur to h.
+display "moved" upon sysout.
+display e(n) at 0101.
+display "after" upon sysout.
+stop run.
+--- out
+in
+moved
+--- told N is used, but READ left it undefined
+=== CHK-204b carried-subscript-display: with HOSTFD, MOVE UR TO H, DISPLAY E(N), N in H is undefined (HRLHLHPDFB02)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 8 depending on ul.
+01 us pic x(2).
+01 ur pic x(8).
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 h.
+ 03 e pic x(2) occurs 3.
+ 03 n pic 9(2).
+procedure division.
+main section.
+m1.
+open output uf move "AB" to us write us close uf.
+open input uf read uf.
+display "in".
+move ur to h.
+display "moved" upon sysout.
+display e(n).
+display "after" upon sysout.
+stop run.
+--- out
+in
+moved
+--- told N is used, but READ left it undefined
+=== CHK-205a accepted-subscript-accept-at: ACCEPT E(GN) AT 0101, GN in what ACCEPT left undefined (HRLHLHPDF801)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- in in.toml format = 1\nother-files = "environment"\nkeys = ["XYZ{Enter}"]\nenvironment = { NOPE_X = false }\n
+--- input in.toml
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(2) value "02".
+01 gn redefines g pic 9(2).
+01 t value "AAABBBCCC". 03 e pic x(3) occurs 3.
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+accept e(gn) at 0101.
+display "after" upon sysout.
+stop run.
+--- out
+in
+--- told GN is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== CHK-205b accepted-line-accept: ACCEPT E(1) AT LINE GN, in what ACCEPT left undefined (HRLHLHPDF801)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- in in.toml format = 1\nother-files = "environment"\nkeys = ["XYZ{Enter}"]\nenvironment = { NOPE_X = false }\n
+--- input in.toml
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(2) value "02".
+01 gn redefines g pic 9(2).
+01 t value "AAABBBCCC". 03 e pic x(3) occurs 3.
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+accept e(1) at line gn column 1.
+display "after" upon sysout.
+stop run.
+--- out
+in
+--- told GN is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== CHK-205c accepted-cursor-accept: ACCEPT E(1) AT 0101 with CURSOR IS G4, which ACCEPT left undefined (HRLHLHPDF801, HRLHLHPDF205)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- in in.toml format = 1\nother-files = "environment"\nkeys = ["XYZ{Enter}"]\nenvironment = { NOPE_X = false }\n
+--- input in.toml
+--- source
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+ cursor is g4.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g4 pic 9(4) value 0101.
+01 g redefines g4 pic x(4).
+01 t value "AAABBBCCC". 03 e pic x(3) occurs 3.
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+accept e(1) at 0101.
+display "after" upon sysout.
+stop run.
+--- out
+in
+--- told G4 is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== CHK-206a new-memory-subscript-display-at: DISPLAY E(K) AT 0101, K in new memory of CBL_ALLOC_MEM (HRCLRHCALL1B)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: DISPLAY on the screen
+--- in in.toml format = 1\nother-files = "environment"\nkeys = []\nenvironment = { NOPE_X = false }\n
+--- input in.toml
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 sz pic x(4) comp-5 value 20.
+01 fl pic x(4) comp-5 value 0.
+01 t value "aabbcc". 03 e pic x(2) occurs 3.
+linkage section.
+01 k pic 9(4) comp-5.
+procedure division.
+main section.
+call "CBL_ALLOC_MEM" using pt by value sz fl.
+set address of k to pt.
+display "in".
+display e(k) at 0101.
+display t upon sysout.
+stop run.
+--- out
+in
+--- told K is used, but what is in it is not known
+=== CHK-206b new-memory-subscript-accept-at: ACCEPT E(K) AT 0101, K in new memory of CBL_ALLOC_MEM (HRCLRHCALL1B)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: ACCEPT on the screen
+--- in in.toml format = 1\nother-files = "environment"\nkeys = ["ZZ{Enter}"]\nenvironment = { NOPE_X = false }\n
+--- input in.toml
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 sz pic x(4) comp-5 value 20.
+01 fl pic x(4) comp-5 value 0.
+01 t value "aabbcc". 03 e pic x(2) occurs 3.
+linkage section.
+01 k pic 9(4) comp-5.
+procedure division.
+main section.
+call "CBL_ALLOC_MEM" using pt by value sz fl.
+set address of k to pt.
+display "in".
+accept e(k) at 0101.
+display t upon sysout.
+stop run.
+--- out
+in
+--- told K is used, but what is in it is not known
+=== CHK-206c given-memory-subscript-screen: DISPLAY and ACCEPT E(K), K in new memory which got 2 (HRCLRHCALL1B)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: DISPLAY on the screen
+--- in in.toml format = 1\nother-files = "environment"\nkeys = ["ZZ{Enter}"]\nenvironment = { NOPE_X = false }\n
+--- input in.toml
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 sz pic x(4) comp-5 value 20.
+01 fl pic x(4) comp-5 value 0.
+01 t value "aabbcc". 03 e pic x(2) occurs 3.
+linkage section.
+01 k pic 9(4) comp-5.
+procedure division.
+main section.
+call "CBL_ALLOC_MEM" using pt by value sz fl.
+set address of k to pt.
+display "in".
+move 2 to k.
+display e(k) at 0101.
+accept e(k) at 0201.
+display t upon sysout.
+stop run.
+--- out
+in
+--- screen for ACCEPT 1, cursor at 2,1 ---
+bb
+bb
+---
+--- screen at the end, cursor at 3,1 ---
+bb
+ZZaaZZcc
+---
+--- told nothing
+=== CHK-207a accept-fills-subscript: ACCEPT of a screen fills GN, which ACCEPT left undefined, and then E(GN) (HRLHLHPDF801)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- in in.toml format = 1\nother-files = "environment"\nkeys = ["2{Tab}ZZ{Enter}"]\nenvironment = { NOPE_X = false }\n
+--- input in.toml
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x value "3".
+01 gn redefines g pic 9.
+01 t value "aabbcc". 03 e pic x(2) occurs 3.
+screen section.
+01 sc.
+ 03 line 1 column 1 pic 9 using gn.
+ 03 line 2 column 1 pic xx to e(gn).
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+accept sc.
+display t upon sysout.
+stop run.
+--- out
+in
+--- screen for ACCEPT 1, cursor at 1,1 ---
+0
+---
+--- screen at the end, cursor at 3,1 ---
+2
+ZZaaZZcc
+---
+--- told nothing
+=== CHK-207b accept-leaves-subscript: ACCEPT of a screen, GN gets nothing and is undefined, and then E(GN) (HRLHLHPDF801)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- in in.toml format = 1\nother-files = "environment"\nkeys = ["{Tab}ZZ{Enter}"]\nenvironment = { NOPE_X = false }\n
+--- input in.toml
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x value "3".
+01 gn redefines g pic 9.
+01 t value "aabbcc". 03 e pic x(2) occurs 3.
+screen section.
+01 sc.
+ 03 line 1 column 1 pic 9 using gn.
+ 03 line 2 column 1 pic xx to e(gn).
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+accept sc.
+display t upon sysout.
+display "after" upon sysout.
+stop run.
+--- out
+in
+--- screen for ACCEPT 1, cursor at 1,1 ---
+0
+---
+--- told GN is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== CHK-208 accepted-subscript-call-af: CALL X"AF" USING F(GN) P, GN in what ACCEPT left undefined (HRLHLHPDF801)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- in in.toml format = 1\nother-files = "environment"\nkeys = []\nenvironment = { NOPE_X = false }\n
+--- input in.toml
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(2) value "02".
+01 gn redefines g pic 9(2).
+01 ft. 03 ff pic 9(2) comp-x occurs 3 value 1.
+01 pp. 03 p1 pic 9(2) comp-x value 1. 03 p2 pic x value "1". 03 p3 pic 9(2) comp-x value 1. 03 p4 pic 9(2) comp-x value 1.
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+call x"af" using ff(gn) pp.
+display "after" upon sysout.
+stop run.
+--- out
+in
+--- told GN is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== CHK-254a unstring-tallying-passed-over: UNSTRING TALLYING IN P, which INITIALIZE left as READ left it, and then P twice (Language Reference of Enterprise COBOL 6.4, p. 351, 429, 484)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 p pic 9(4) comp.
+ 03 c pic x(6).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+01 y pic x(9000) value "1,2".
+01 y1 pic x.
+01 y2 pic x.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r replacing alphanumeric data by 'A'.
+unstring y delimited by "," into y1 tallying in p.
+display p.
+display p.
+stop run.
+--- out
+in
+8225
+8225
+--- told P is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-254b unstring-pointer-passed-over: UNSTRING WITH POINTER P, which INITIALIZE left as READ left it, and then P twice (Language Reference of Enterprise COBOL 6.4, p. 351, 429, 484)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 p pic 9(4) comp.
+ 03 c pic x(6).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+01 y pic x(9000) value "1,2".
+01 y1 pic x.
+01 y2 pic x.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r replacing alphanumeric data by 'A'.
+unstring y into y1 with pointer p.
+display p.
+display p.
+stop run.
+--- out
+in
+8225
+8225
+--- told P is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-254c string-pointer-passed-over: STRING WITH POINTER P, which INITIALIZE left as READ left it, and then P twice (Language Reference of Enterprise COBOL 6.4, p. 351, 429, 461)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 p pic 9(4) comp.
+ 03 c pic x(6).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+01 y pic x(9000) value "1,2".
+01 y1 pic x.
+01 y2 pic x.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r replacing alphanumeric data by 'A'.
+string "XY" delimited by size into y with pointer p.
+display p.
+display p.
+stop run.
+--- out
+in
+8226
+8226
+--- told P is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-254d string-pointer-not-in-target: STRING WITH POINTER P, which is not in its target, so that nothing is stored, and then P (Language Reference of Enterprise COBOL 6.4, p. 351, 429, 461)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 p pic 9(4) comp.
+ 03 c pic x(6).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+01 y pic x(9000) value "1,2".
+01 y1 pic x.
+01 y2 pic x.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r replacing alphanumeric data by 'A'.
+string "XY" delimited by size into y1 with pointer p.
+display p.
+stop run.
+--- out
+in
+8224
+--- told P is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 2 times)
+=== CHK-254e unstring-pointer-not-in-text: UNSTRING WITH POINTER P, which is not in its text, TALLYING IN N, so that nothing is stored, and then P (Language Reference of Enterprise COBOL 6.4, p. 351, 429, 484)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 p pic 9(4) comp.
+ 03 c pic x(6).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+01 y pic x(9000) value "1,2".
+01 y1 pic x.
+01 y2 pic x.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r replacing alphanumeric data by 'A'.
+unstring y1 into y2 with pointer p tallying in n.
+display p.
+stop run.
+--- out
+in
+8224
+--- told P is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 2 times)
+=== CHK-255a inspect-tallying-passed-over: INSPECT TALLYING P, which INITIALIZE left as READ left it, and then P twice (Language Reference of Enterprise COBOL 6.4, p. 351, 356, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 p pic 9(4) comp.
+ 03 c pic x(6).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+01 y pic x(9000) value "1,2".
+01 y1 pic x.
+01 y2 pic x.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r replacing alphanumeric data by 'A'.
+inspect y tallying p for all ",".
+display p.
+display p.
+stop run.
+--- out
+in
+8225
+8225
+--- told P is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-255b inspect-replacing-others: INSPECT R REPLACING, which does not change the FILLER, and then R (Language Reference of Enterprise COBOL 6.4, p. 351, 356, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 b pic 9(2).
+ 03 filler pic x(2).
+ 03 c pic x(4).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r.
+inspect r replacing all "0" by "1".
+display "[" r "]".
+stop run.
+--- out
+in
+[    11      ]
+--- told R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 2 times)
+=== CHK-255c inspect-replacing-passed-over: INSPECT R REPLACING changes the FILLER, and then R twice (Language Reference of Enterprise COBOL 6.4, p. 351, 356, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 b pic 9(2).
+ 03 filler pic x(2).
+ 03 c pic x(4).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r.
+inspect r replacing all " " by "*".
+display "[" r "]".
+display "[" r "]".
+stop run.
+--- out
+in
+[****00******]
+[****00******]
+--- told R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-255d inspect-converting-others: INSPECT R CONVERTING, which does not change the FILLER, and then R (Language Reference of Enterprise COBOL 6.4, p. 351, 356, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 b pic 9(2).
+ 03 filler pic x(2).
+ 03 c pic x(4).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r.
+inspect r converting "0" to "1".
+display "[" r "]".
+stop run.
+--- out
+in
+[    11      ]
+--- told R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 2 times)
+=== CHK-255e inspect-converting-passed-over: INSPECT R CONVERTING changes the FILLER, and then R twice (Language Reference of Enterprise COBOL 6.4, p. 351, 356, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 b pic 9(2).
+ 03 filler pic x(2).
+ 03 c pic x(4).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r.
+inspect r converting " " to "*".
+display "[" r "]".
+display "[" r "]".
+stop run.
+--- out
+in
+[****00******]
+[****00******]
+--- told R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-255f inspect-by-the-same: INSPECT R REPLACING ALL SPACE BY SPACE leaves the FILLER as it was, and then R (Language Reference of Enterprise COBOL 6.4, p. 351, 356, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 b pic 9(2).
+ 03 filler pic x(2).
+ 03 c pic x(4).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r.
+inspect r replacing all " " by " ".
+display "[" r "]".
+stop run.
+--- out
+in
+[    00      ]
+--- told R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 2 times)
+=== CHK-256a string-into-passed-over: STRING puts 2 characters into C, which INITIALIZE left, and then these and the 2 others (Language Reference of Enterprise COBOL 6.4, p. 351, 429, 461)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 b pic 9(2).
+ 03 filler pic x(2).
+ 03 c pic x(4).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r replacing numeric data by 7.
+string "X" " " delimited by size into c.
+display "[" c(1:2) "]".
+display "[" c(3:2) "]".
+stop run.
+--- out
+in
+[X ]
+[  ]
+--- told C is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 2 times)
+=== CHK-256b string-in-turn-passed-over: STRING with a POINTER in its target puts 2 characters into C, and then these and the 2 others (Language Reference of Enterprise COBOL 6.4, p. 351, 429, 461)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 b pic 9(2).
+ 03 filler pic x(2).
+ 03 c pic x(4).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r replacing numeric data by 7.
+move 2 to n.
+string b delimited by size into c with pointer n.
+display "[" c(2:2) "]".
+display "[" c(1:1) c(4:1) "]".
+stop run.
+--- out
+in
+[07]
+[  ]
+--- told C is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 3 times)
+=== CHK-256c unstring-into-passed-over: UNSTRING INTO C, which INITIALIZE left, and then C twice (Language Reference of Enterprise COBOL 6.4, p. 351, 429, 484)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 b pic 9(2).
+ 03 filler pic x(2).
+ 03 c pic x(4).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+01 y pic x(9000) value "1,2".
+01 y1 pic x.
+01 y2 pic x.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r replacing numeric data by 7.
+unstring y delimited by "," into c.
+display "[" c "]".
+display "[" c "]".
+stop run.
+--- out
+in
+[1   ]
+[1   ]
+--- told C is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-257a arithmetic-passed-over: ADD 1 TO P, which INITIALIZE left as READ left it, and then P twice (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 p pic 9(4) comp.
+ 03 c pic x(6).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r replacing alphanumeric data by 'A'.
+add 1 to p.
+display p.
+display p.
+stop run.
+--- out
+in
+8225
+8225
+--- told P is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-257b arithmetic-passed-over: SUBTRACT 1 FROM P, which INITIALIZE left as READ left it, and then P twice (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 p pic 9(4) comp.
+ 03 c pic x(6).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r replacing alphanumeric data by 'A'.
+subtract 1 from p.
+display p.
+display p.
+stop run.
+--- out
+in
+8223
+8223
+--- told P is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-257c arithmetic-passed-over: COMPUTE P = P + 1, which INITIALIZE left as READ left it, and then P twice (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 p pic 9(4) comp.
+ 03 c pic x(6).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r replacing alphanumeric data by 'A'.
+compute p = p + 1.
+display p.
+display p.
+stop run.
+--- out
+in
+8225
+8225
+--- told P is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-257d arithmetic-passed-over: MULTIPLY 1 BY P, which INITIALIZE left as READ left it, and then P twice (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 p pic 9(4) comp.
+ 03 c pic x(6).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r replacing alphanumeric data by 'A'.
+multiply 1 by p.
+display p.
+display p.
+stop run.
+--- out
+in
+8224
+8224
+--- told P is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-257e arithmetic-passed-over: DIVIDE 2 INTO P, which INITIALIZE left as READ left it, and then P twice (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 p pic 9(4) comp.
+ 03 c pic x(6).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r replacing alphanumeric data by 'A'.
+divide 2 into p.
+display p.
+display p.
+stop run.
+--- out
+in
+4112
+4112
+--- told P is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-258 sort-table-passed-over: SORT moves the occurrence whose V has a value from the first place to the last, and then each V (Language Reference of Enterprise COBOL 6.4, p. 351, 429, 453)
+--- status 0 dialect IBM run yes compiled yes java no
+--- not yet (java) not supported in Java: sort e ascending key k
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 h pic x(2).
+ 03 e occurs 3.
+  05 k pic x.
+  05 v pic a.
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r replacing alphanumeric data by 'A'.
+move "B" to k(1) move "V" to v(1).
+sort e ascending key k.
+display k(1) k(2) k(3) v(3).
+display "[" v(1) "]".
+display "[" v(2) "]".
+display v(3).
+stop run.
+--- out
+in
+AABV
+[ ]
+[ ]
+V
+--- told V is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 2 times)
+=== CHK-259a upper-passed-over: CBL_TOUPPER of A, which INITIALIZE left as it was; then the letters which it changed, and the point which it did not (HRCLRHCALL53, HRLHLHPDF90B)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(12) value "old.dat   12".
+01 r redefines g.
+ 03 a pic x(10).
+ 03 b pic 9(2).
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+initialize r replacing numeric data by 7.
+call "CBL_TOUPPER" using a by value 10.
+display a(1:3).
+display a(4:1).
+stop run.
+--- out
+in
+OLD
+.
+--- told A is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 2 times)
+=== CHK-259b or-passed-over: CBL_OR of 0 and A, which INITIALIZE left as it was, changes nothing; then A (HRCLRHCALL0E, HRLHLHPDF90B)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(12) value "old.dat   12".
+01 r redefines g.
+ 03 a pic x(10).
+ 03 b pic 9(2).
+01 z pic x(10) value low-values.
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+initialize r replacing numeric data by 7.
+call "CBL_OR" using z a by value 10.
+display a.
+stop run.
+--- out
+in
+old.dat   
+--- told A is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 2 times)
+=== CHK-259c not-passed-over: CBL_NOT of A, which INITIALIZE left as it was, changes all of it; then A twice (HRCLRHCALL3F, HRLHLHPDF90B)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(12) value "old.dat   12".
+01 r redefines g.
+ 03 a pic x(10).
+ 03 b pic 9(2).
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+initialize r replacing numeric data by 7.
+call "CBL_NOT" using a by value 10.
+if a = "old" display "same" else display "other" end-if.
+if a = "old" display "same" else display "other" end-if.
+stop run.
+--- out
+in
+other
+other
+--- told A is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-260a inspect-of-a-rest-taken: with HOSTFD and UFI041 accepted, INSPECT changes the rest of a shorter record, and then twice UR (HRLHLHPDFB02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --unspecified UFI039=unguaranteed --unspecified UFI040=unguaranteed --unspecified UFI041=unguaranteed
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 8 depending on ul.
+01 us pic x(2).
+01 ur pic x(8).
+working-storage section.
+01 ul pic 9(4) comp value 2.
+procedure division.
+main section.
+m1.
+open output uf move "AB" to us write us close uf.
+open input uf read uf.
+display "in".
+inspect ur replacing characters by "*".
+display ur.
+display ur.
+stop run.
+--- out
+in
+********
+********
+--- told (the rest of the record area gets spaces, as without HOSTFD (run.files.rest-of-area)) (reached 1 times)
+=== CHK-260b upper-of-a-rest-taken: with HOSTFD and UFI041 accepted, CBL_TOUPPER leaves the rest of a shorter record as it was, and then UR (HRLHLHPDFB02, HRCLRHCALL53)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --unspecified UFI039=unguaranteed --unspecified UFI040=unguaranteed --unspecified UFI041=unguaranteed
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 8 depending on ul.
+01 us pic x(2).
+01 ur pic x(8).
+working-storage section.
+01 ul pic 9(4) comp value 2.
+procedure division.
+main section.
+m1.
+open output uf move "AB" to us write us close uf.
+open input uf read uf.
+display "in".
+call "CBL_TOUPPER" using ur by value 8.
+display "[" ur "]".
+stop run.
+--- out
+in
+[AB      ]
+--- told (the rest of the record area gets spaces, as without HOSTFD (run.files.rest-of-area)) (reached 2 times)
+=== CHK-261a free-passed-over: FREE of Q, which INITIALIZE left as it was, puts NULL there; then Q twice (HRLHLHPDF90B, HRLHLHPDF801)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(10).
+01 r redefines g.
+ 03 q usage pointer.
+ 03 b pic 9(2).
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+allocate 10 characters returning q.
+accept g from environment vn.
+initialize r replacing numeric data by 1.
+free q.
+if q = null display "null" end-if.
+if q = null display "null" end-if.
+stop run.
+--- out
+in
+null
+null
+--- told Q is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-261b set-up-by-passed-over: SET Q UP BY 1, which INITIALIZE left as it was; then Q twice (HRLHLHPDF90B, HRLHLHPDF801)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(10).
+01 r redefines g.
+ 03 q usage pointer.
+ 03 b pic 9(2).
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+allocate 10 characters returning q.
+accept g from environment vn.
+initialize r replacing numeric data by 1.
+set q up by 1.
+if q = null display "null" else display "set" end-if.
+if q = null display "null" else display "set" end-if.
+stop run.
+--- out
+in
+set
+set
+--- told Q is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-262 initialize-nothing-of-the-category: INITIALIZE R REPLACING NUMERIC, where R has no number, does nothing, and then R (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 12.
+01 r.
+ 03 a pic x(4).
+ 03 c pic x(8).
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize r replacing numeric data by 7.
+display "[" r "]".
+stop run.
+--- out
+in
+--- told R is used, but READ left it undefined
+=== CHK-263a initialize-nothing-out-of-the-table: INITIALIZE WE(I) REPLACING NUMERIC, WE has no number and I is 0 (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 7.
+01 r.
+ 03 we pic x(2) occurs 3.
+ 03 j pic 9.
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+01 i pic 9 value 0.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize we(i) replacing numeric data by 7.
+display "on".
+stop run.
+--- out
+in
+on
+--- told nothing
+=== CHK-263b initialize-nothing-behind-its-subscript: INITIALIZE I WE(I) REPLACING NUMERIC sets I, which was 2, and nothing of WE; then WE(2) (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 7.
+01 r.
+ 03 we pic x(2) occurs 3.
+ 03 j pic 9.
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+01 i pic 9 value 2.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize i we(i) replacing numeric data by 0.
+display i "[" we(2) "]".
+stop run.
+--- out
+in
+--- told WE is used, but READ left it undefined
+=== CHK-263c initialize-nothing-by-an-undefined-subscript: INITIALIZE WE(J) REPLACING NUMERIC, READ left J undefined; then WE(2) (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 7.
+01 r.
+ 03 we pic x(2) occurs 3.
+ 03 j pic 9.
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize we(j) replacing numeric data by 7.
+display "on".
+display we(2).
+stop run.
+--- out
+in
+on
+--- told WE is used, but READ left it undefined
+=== CHK-263d initialize-nothing-without-marks: INITIALIZE T(I) REPLACING NUMERIC, T is in WORKING-STORAGE and I is 0 (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 7.
+01 r.
+ 03 we pic x(2) occurs 3.
+ 03 j pic 9.
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+01 i pic 9 value 0.
+01 tt.
+ 03 t pic x(2) occurs 3.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize t(i) replacing numeric data by 7.
+display "on".
+stop run.
+--- out
+in
+on
+--- told nothing
+=== CHK-263e initialize-nothing-without-an-address: INITIALIZE L REPLACING NUMERIC, L in LINKAGE has no address (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 7.
+01 r.
+ 03 we pic x(2) occurs 3.
+ 03 j pic 9.
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+linkage section.
+01 l pic x(2).
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+set address of l to null.
+initialize l replacing numeric data by 7.
+display "on".
+stop run.
+--- out
+in
+on
+--- told nothing

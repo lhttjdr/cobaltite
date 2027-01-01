@@ -123,6 +123,22 @@ fn the_example_of_the_page() {
             assert!(holds(&compiled), "compiled: {} {}", String::from_utf8_lossy(&compiled.stdout), String::from_utf8_lossy(&compiled.stderr));
         }
     }
+    // A longer record which redefines the parameter (HRLHLHDPF602), and the remedies for a number and for characters.
+    let message = "Q goes up to byte 10, but the program was called with something of 3 bytes";
+    for (operand, shown, is_right) in [("B", "[123]", false), ("C", "[0000000123]", true), ("D", "[abc][abcde     ]", true)] {
+        let sources = PAGES.map(|(_, page)| example(page, operand));
+        assert!(sources.iter().all(|e| *e == sources[0]), "the examples of the three languages differ");
+        assert!(PAGES.iter().all(|(_, page)| page.contains(&format!("`{shown}`")) && page.contains(&format!("`{message}`"))));
+        std::fs::write(dir.join("v.cbl"), &sources[0]).unwrap();
+        let holds = |o: &Output| String::from_utf8_lossy(&o.stdout).trim() == shown && if is_right { o.status.success() } else { failed_with(o, message) };
+        let run = cobaltite(&["run", "--dialect", "MF", "--format", "FREE", "v.cbl"], &dir);
+        assert!(holds(&run), "run: {} {}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
+        if let Some(made) = compile("v.cbl", "vprog") {
+            assert!(made.status.success(), "compile: {}", String::from_utf8_lossy(&made.stderr));
+            let compiled = Command::new(dir.join("vprog")).current_dir(&dir).output().unwrap();
+            assert!(holds(&compiled), "compiled: {} {}", String::from_utf8_lossy(&compiled.stdout), String::from_utf8_lossy(&compiled.stderr));
+        }
+    }
     for q in &QUOTED {
         std::fs::write(dir.join("q.cbl"), q.source).unwrap();
         if matches!(q.kind, Refusal::Java) {

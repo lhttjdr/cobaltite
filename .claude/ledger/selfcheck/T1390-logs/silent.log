@@ -1,0 +1,12 @@
+a4 check: 
+a4 lint: 
+a4 check --json --for run,compile,java: {"command":"check","diagnostics":[],"exit":0,"files":["p/a4.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"
+a4 flow: PROGRAMA
+d7 check: 
+d7 lint: 
+d7 check --json --for run,compile,java: {"command":"check","diagnostics":[],"exit":0,"files":["p/d7.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"
+d7 flow: PROGRAMA
+x_e6a check: 
+x_e6a lint: /home/demo/.cobaltite/scratch-moved/T1390-des/p/x_e6a.cbl:3:12:info:CALLisnotendedbyEND-CALL[SCP001]/home/demo/.cobaltite/scratch-moved/T1390-des/p/x_e6a.cbl:3:22:info:CALLisnotendedbyEND-CALL[SCP001]
+x_e6a check --json --for run,compile,java: {"command":"check","diagnostics":[],"exit":0,"files":["p/x_e6a.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":tru
+x_e6a flow: PROGRAMA(start)canendtheprogramPROGRAMB

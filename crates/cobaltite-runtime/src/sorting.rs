@@ -102,14 +102,37 @@ fn compared<'a>(keys: &'a [SortKey], a: &[u8], b: &[u8]) -> Result<(Ordering, Op
 /// Puts records, or the occurrences of a table, in the order of the keys. [MF] With NATIVE"EBCDIC" each is then compared with the next
 /// one, and UDI084 asked for each pair whose order the pages leave open: that finds one exactly if there is one among all pairs
 /// (design/mf-native-ebcdic.md, "A sort"), and the same one whatever the algorithm is.
-pub fn in_order(all: &mut [Vec<u8>], keys: &[SortKey]) -> Result<(), String> {
+pub fn in_order<R: AsRef<[u8]>>(all: &mut [R], keys: &[SortKey]) -> Result<(), String> {
     // Finds keys which are not valid, so that the others can be compared.
-    all.iter().try_for_each(|r| order(keys, r, r).map(|_| ()))?;
-    all.sort_by(|a, b| compared(keys, a, b).map_or(Ordering::Equal, |(order, _)| order));
+    all.iter().map(R::as_ref).try_for_each(|r| order(keys, r, r).map(|_| ()))?;
+    all.sort_by(|a, b| compared(keys, a.as_ref(), b.as_ref()).map_or(Ordering::Equal, |(order, _)| order));
     if keys.iter().any(|k| k.collation.as_ref().is_some_and(|c| c.is_native())) {
-        all.windows(2).try_for_each(|pair| order(keys, &pair[0], &pair[1]).map(drop))?;
+        all.windows(2).try_for_each(|pair| order(keys, pair[0].as_ref(), pair[1].as_ref()).map(drop))?;
     }
     Ok(())
+}
+
+/// An occurrence of a table, and which one it was.
+struct Occurrence {
+    from: usize,
+    bytes: Vec<u8>,
+}
+
+impl AsRef<[u8]> for Occurrence {
+    fn as_ref(&self) -> &[u8] {
+        &self.bytes
+    }
+}
+
+/// Puts the occurrences of a table, each `stride` long, in the order of the keys. Gives which one each was, for the marks
+/// ([`crate::undefined::Marks::reorder`]).
+pub fn table_in_order(table: &mut [u8], stride: usize, keys: &[SortKey]) -> Result<Vec<usize>, String> {
+    let mut all: Vec<_> = table.chunks(stride).enumerate().map(|(from, bytes)| Occurrence { from, bytes: bytes.to_vec() }).collect();
+    in_order(&mut all, keys)?;
+    for (place, o) in table.chunks_mut(stride).zip(&all) {
+        place.copy_from_slice(&o.bytes);
+    }
+    Ok(all.into_iter().map(|o| o.from).collect())
 }
 
 /// The lengths of the records of a file, for SORT.

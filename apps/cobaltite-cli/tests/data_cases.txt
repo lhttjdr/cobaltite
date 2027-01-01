@@ -21150,3 +21150,356 @@ same
 aaaa
 --- items
 A=4
+=== DAT-979a READ INTO a pointer from a number (HRLHLHPDFA02 (ED 2.1 en); HRLHLHPDFB02 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic 9(4).
+working-storage section.
+01 p pointer.
+procedure division.
+open input f
+read f into p
+display "x"
+stop run.
+end program M.
+--- out
+--- told
+R is numeric, so it cannot be moved to p, which is a pointer
+=== DAT-979b READ INTO a number from a pointer (HRLHLHPDFA02 (ED 2.1 en); HRLHLHPDFB02 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pointer.
+working-storage section.
+01 n pic 9(9).
+procedure division.
+open input f
+read f into n
+display "x"
+stop run.
+end program M.
+--- out
+--- told
+R is a pointer, so it cannot be moved to n, which is numeric
+=== DAT-982a lengths of a record at 8.0 without --rules (HRLHLHCLANU935, HRLHLHPDF40Q, HRLHLHPDF40N (VC 9.0 ja); Db5HBKCaSkXQZ2eBDb04gA, orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- options --dialect MF:VC-8.0
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 L PIC 9(4).
+01 R.
+ 02 A PIC X(3).
+ 02 B PIC 9(4) COMP-X.
+ 02 C PIC S9(4) COMP.
+ 02 D PIC S9(9) COMP-5.
+ 02 E PIC S9(5) COMP-3.
+ 02 F PIC S9(3).
+ 02 G PIC X(16) COMP-X.
+ 02 H BINARY-LONG.
+ 02 I PIC 9(4) COMP SYNC.
+ 02 J PIC X(4).
+ 02 T OCCURS 3.
+  03 U PIC 9(3) COMP.
+  03 V COMP-1.
+01 S REDEFINES R PIC X(5).
+01 LD.
+ 02 LE PIC S9(30) COMP.
+ 02 LF COMP-2.
+PROCEDURE DIVISION.
+MOVE LENGTH OF R TO L DISPLAY L
+MOVE LENGTH OF T(1) TO L DISPLAY L
+MOVE LENGTH OF LD TO L DISPLAY L
+MOVE "abc" TO A
+MOVE 7 TO U(2)
+DISPLAY S(1:3) U(2)
+STOP RUN.
+END PROGRAM M.
+--- out
+0061
+0006
+0021
+abc007
+--- items
+R=61 A=3 B=2 C=2 D=4 E=3 F=3 G=16 H=4 I=2 J=4 T=6 U=2 V=4 S=5 LD=21 LE=13 LF=8
+=== DAT-982b lengths of a record at 9.0 without --rules (HRLHLHCLANU935, HRLHLHPDF40Q, HRLHLHPDF40N (VC 9.0 ja); Db5HBKCaSkXQZ2eBDb04gA, orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- options --dialect MF:VC-9.0
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 L PIC 9(4).
+01 R.
+ 02 A PIC X(3).
+ 02 B PIC 9(4) COMP-X.
+ 02 C PIC S9(4) COMP.
+ 02 D PIC S9(9) COMP-5.
+ 02 E PIC S9(5) COMP-3.
+ 02 F PIC S9(3).
+ 02 G PIC X(16) COMP-X.
+ 02 H BINARY-LONG.
+ 02 I PIC 9(4) COMP SYNC.
+ 02 J PIC X(4).
+ 02 T OCCURS 3.
+  03 U PIC 9(3) COMP.
+  03 V COMP-1.
+01 S REDEFINES R PIC X(5).
+01 LD.
+ 02 LE PIC S9(30) COMP.
+ 02 LF COMP-2.
+PROCEDURE DIVISION.
+MOVE LENGTH OF R TO L DISPLAY L
+MOVE LENGTH OF T(1) TO L DISPLAY L
+MOVE LENGTH OF LD TO L DISPLAY L
+MOVE "abc" TO A
+MOVE 7 TO U(2)
+DISPLAY S(1:3) U(2)
+STOP RUN.
+END PROGRAM M.
+--- out
+0061
+0006
+0021
+abc007
+--- items
+R=61 A=3 B=2 C=2 D=4 E=3 F=3 G=16 H=4 I=2 J=4 T=6 U=2 V=4 S=5 LD=21 LE=13 LF=8
+=== DAT-982c lengths of a record at 10.0 without --rules (HRLHLHCLANU935, HRLHLHPDF40Q, HRLHLHPDF40N (VC 9.0 ja); Db5HBKCaSkXQZ2eBDb04gA, orn0QZ4XgkL2ETAB_kfGIw (VC 10.0 en))
+--- options --dialect MF:VC-10.0
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 L PIC 9(4).
+01 R.
+ 02 A PIC X(3).
+ 02 B PIC 9(4) COMP-X.
+ 02 C PIC S9(4) COMP.
+ 02 D PIC S9(9) COMP-5.
+ 02 E PIC S9(5) COMP-3.
+ 02 F PIC S9(3).
+ 02 G PIC X(16) COMP-X.
+ 02 H BINARY-LONG.
+ 02 I PIC 9(4) COMP SYNC.
+ 02 J PIC X(4).
+ 02 T OCCURS 3.
+  03 U PIC 9(3) COMP.
+  03 V COMP-1.
+01 S REDEFINES R PIC X(5).
+01 LD.
+ 02 LE PIC S9(30) COMP.
+ 02 LF COMP-2.
+PROCEDURE DIVISION.
+MOVE LENGTH OF R TO L DISPLAY L
+MOVE LENGTH OF T(1) TO L DISPLAY L
+MOVE LENGTH OF LD TO L DISPLAY L
+MOVE "abc" TO A
+MOVE 7 TO U(2)
+DISPLAY S(1:3) U(2)
+STOP RUN.
+END PROGRAM M.
+--- out
+0061
+0006
+0021
+abc007
+--- items
+R=61 A=3 B=2 C=2 D=4 E=3 F=3 G=16 H=4 I=2 J=4 T=6 U=2 V=4 S=5 LD=21 LE=13 LF=8
+=== DAT-983a a group in LINKAGE at 8.0 without --rules (HRLHLHPDF804 (VC 9.0 ja))
+--- options --dialect MF:VC-8.0
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 02 A PIC S9(4) COMP-5 VALUE 5.
+ 02 T PIC X(2) OCCURS 2 VALUE "xy".
+PROCEDURE DIVISION.
+CALL "INNER" USING G
+DISPLAY A T(1) T(2)
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+DATA DIVISION.
+LINKAGE SECTION.
+01 K.
+ 02 A PIC S9(4) COMP-5.
+ 02 T PIC X(2) OCCURS 2.
+PROCEDURE DIVISION USING K.
+ADD 1 TO A
+MOVE "zz" TO T(2)
+GOBACK.
+END PROGRAM INNER.
+--- out
++00006xyzz
+--- items
+G=6 A=2 T=2 program:INNER data:INNER/K=6
+=== DAT-983b a group in LINKAGE at 9.0 without --rules (HRLHLHPDF804 (VC 9.0 ja))
+--- options --dialect MF:VC-9.0
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 02 A PIC S9(4) COMP-5 VALUE 5.
+ 02 T PIC X(2) OCCURS 2 VALUE "xy".
+PROCEDURE DIVISION.
+CALL "INNER" USING G
+DISPLAY A T(1) T(2)
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+DATA DIVISION.
+LINKAGE SECTION.
+01 K.
+ 02 A PIC S9(4) COMP-5.
+ 02 T PIC X(2) OCCURS 2.
+PROCEDURE DIVISION USING K.
+ADD 1 TO A
+MOVE "zz" TO T(2)
+GOBACK.
+END PROGRAM INNER.
+--- out
++00006xyzz
+--- items
+G=6 A=2 T=2 program:INNER data:INNER/K=6
+=== DAT-983c a group in LINKAGE at 10.0 without --rules (HRLHLHPDF804 (VC 9.0 ja))
+--- options --dialect MF:VC-10.0
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 02 A PIC S9(4) COMP-5 VALUE 5.
+ 02 T PIC X(2) OCCURS 2 VALUE "xy".
+PROCEDURE DIVISION.
+CALL "INNER" USING G
+DISPLAY A T(1) T(2)
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+DATA DIVISION.
+LINKAGE SECTION.
+01 K.
+ 02 A PIC S9(4) COMP-5.
+ 02 T PIC X(2) OCCURS 2.
+PROCEDURE DIVISION USING K.
+ADD 1 TO A
+MOVE "zz" TO T(2)
+GOBACK.
+END PROGRAM INNER.
+--- out
++00006xyzz
+--- items
+G=6 A=2 T=2 program:INNER data:INNER/K=6
+=== DAT-984a INITIALIZE of a variable table at 2.3 Update 2 without --rules (HRLHLHPDF90B (ED 2.3 ja); HRLHLHPDF90B (VC 9.0 ja))
+--- options --dialect MF:VC-2.3-U2
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 5.
+01 G.
+ 02 T PIC X OCCURS 1 TO 5 DEPENDING ON N.
+PROCEDURE DIVISION.
+MOVE ALL "A" TO G
+MOVE 2 TO N
+INITIALIZE G
+MOVE 5 TO N
+DISPLAY "[" G "]"
+STOP RUN.
+END PROGRAM M.
+--- out
+[  AAA]
+--- items
+N=1 T=1
+=== DAT-984b INITIALIZE of a variable table at 8.0 without --rules (HRLHLHPDF90B (ED 2.3 ja); HRLHLHPDF90B (VC 9.0 ja))
+--- options --dialect MF:VC-8.0
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 5.
+01 G.
+ 02 T PIC X OCCURS 1 TO 5 DEPENDING ON N.
+PROCEDURE DIVISION.
+MOVE ALL "A" TO G
+MOVE 2 TO N
+INITIALIZE G
+MOVE 5 TO N
+DISPLAY "[" G "]"
+STOP RUN.
+END PROGRAM M.
+--- out
+[     ]
+--- items
+N=1 T=1
+=== DAT-984c INITIALIZE of a variable table at 9.0 without --rules (HRLHLHPDF90B (ED 2.3 ja); HRLHLHPDF90B (VC 9.0 ja))
+--- options --dialect MF:VC-9.0
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 5.
+01 G.
+ 02 T PIC X OCCURS 1 TO 5 DEPENDING ON N.
+PROCEDURE DIVISION.
+MOVE ALL "A" TO G
+MOVE 2 TO N
+INITIALIZE G
+MOVE 5 TO N
+DISPLAY "[" G "]"
+STOP RUN.
+END PROGRAM M.
+--- out
+[     ]
+--- items
+N=1 T=1
+=== DAT-984d INITIALIZE of a variable table at 10.0 without --rules (HRLHLHPDF90B (ED 2.3 ja); HRLHLHPDF90B (VC 9.0 ja))
+--- options --dialect MF:VC-10.0
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 5.
+01 G.
+ 02 T PIC X OCCURS 1 TO 5 DEPENDING ON N.
+PROCEDURE DIVISION.
+MOVE ALL "A" TO G
+MOVE 2 TO N
+INITIALIZE G
+MOVE 5 TO N
+DISPLAY "[" G "]"
+STOP RUN.
+END PROGRAM M.
+--- out
+[     ]
+--- items
+N=1 T=1

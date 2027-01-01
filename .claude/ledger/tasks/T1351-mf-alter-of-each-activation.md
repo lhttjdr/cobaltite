@@ -2,16 +2,16 @@
 id: T1351
 title: "Micro Focus: ALTER of an outer activation is seen in the inner one of a recursive program"
 short: "Micro Focus：递归程序中 ALTER 影响到内层调用，跳错段落"
-state: todo
+state: running
 priority: high
 size: L
 estimate_h: 4
-owner: -
-worktree:
+owner: internal-designer
+worktree: koopa-rs-t1350
 branch:
 parent: T1047
-depends: [T1333]
-after: [T1350]
+depends: []
+after: [T1350, T1333]
 claims:
   - crates/cobaltite-ir/src/lower.rs
   - crates/cobaltite-java/src/recursion.rs
@@ -26,6 +26,7 @@ progress: 0
 batch: -
 kind: code
 phases: [study, design, code, unit]
+sprint: 2027-01-01
 ---
 
 ## Brief
@@ -39,7 +40,21 @@ Root 1 of studies/T1047.md (assumption A4): each activation begins with GO TO as
 
 ## Log
 
+- 2027-01-01 05:57 task-investigator: study in studies/T1350.md (both tasks). The page names programs too (lyz1742953030681, HRLHLHCPRO01U958). ALTER shared in run, compiled and Java, also in an independent segment. Not the root of T1350, and no common cause with T1333 (D5). Pages contradict for a program called again after it came back (D2). 4 h stays.
+
+- 2027-01-01 06:00 pm: study: studies/T1350.md. D2 (a) a program called again after it came back keeps the change, as today; the contradiction of the pages goes to the evidence, searched on the web before it becomes a point; D4 (b) IBM: ALTER in a RECURSIVE program is refused, as its page does (LR 6.4 p. 345), with its test and the guide; D5 only the order for the shared files.
+
+- 2027-01-01 07:11 feasibility-checker: study PASS, points 9 to 13 of studies/T1350.md "Feasibility" binding; selfcheck/T1351-points.md. IBM's page carries the refusal (LR 6.4 PDF p. 345, p. 131).
+
+- 2027-01-01 08:35 internal-designer: design in t1350, 6a0bb4d6a3: design/control-flow.md "ALTER, for each call", rows CTL-402 to 414. New against the study: a method keeps its ALTER from one INVOKE to the next in run and compiled today, which the page forbids: CTL-404. Guide and evidence entry: selfcheck/T1351-guide.md.
+
 ## Time
+
+- 2027-01-01 05:58 → 2027-01-01 07:11 feasibility-checker (counted in T1350)
+
+- 2027-01-01 04:51 → 2027-01-01 05:57 task-investigator (study, both tasks together: 21 min of work, stopped by the usage limit about 05:05 to 05:50)
+
+- 2027-01-01 07:30 → 2027-01-01 08:35 internal-designer, loop 1 design (counted in T1350)
 
 ## Result
 

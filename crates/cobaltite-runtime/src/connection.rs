@@ -11,7 +11,7 @@ use crate::files::{self, Advance, Ending, FileRules, OpenMode, Organization, Pag
 use crate::file_keys;
 use crate::keyed::{Access, Direction, Key, KeyedFile, Start, UncheckedKeys};
 use crate::one_path::{self, Elsewhere, Locking, OnePath};
-use crate::record_locks::{ReadLock, RecordLocks};
+use crate::record_locks::{ReadLocking, RecordLocks};
 
 /// What CLOSE does. There are no tapes, so none of it is more than this.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -394,18 +394,18 @@ impl<S> Opened<S> {
         }
     }
 
-    /// [MF] READ with its phrase for locks.
-    pub fn read_locking(&mut self, record: &mut [u8], by: Reading, number: Option<u64>, lock: ReadLock) -> (Status, usize, Option<u64>) {
-        self.with_phrase(lock);
+    /// [MF] READ with what it does about locks.
+    pub fn read_locking(&mut self, record: &mut [u8], by: Reading, number: Option<u64>, lock: ReadLocking) -> (Status, usize, Option<u64>) {
+        self.with_locking(lock);
         let read = self.read(record, by, number);
-        self.with_phrase(ReadLock::None);
+        self.with_locking(ReadLocking::default());
         read
     }
 
-    fn with_phrase(&mut self, lock: ReadLock) {
+    fn with_locking(&mut self, lock: ReadLocking) {
         match self {
-            Opened::Sequential(f) => f.with_phrase(lock),
-            Opened::Keyed(f) => f.with_phrase(lock),
+            Opened::Sequential(f) => f.with_locking(lock),
+            Opened::Keyed(f) => f.with_locking(lock),
             Opened::Sort(_) => {}
         }
     }

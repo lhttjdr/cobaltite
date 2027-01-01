@@ -14,7 +14,7 @@ description: The PM's procedure for the build pool and a batch of Cobaltite - st
 - Plan the money of a day first: keep back the full test (about 1.50 USD), and start machines for the joined trees in one or two windows.
 - Another one when the load stays above 32 or a machine runs out of memory. Fewer when the load is below about 8 for 15 minutes.
 - Keep about 1 USD of the day for the full test of the batch.
-- Right after `up`, `tools/dev/pool-run.sh --seed <id>`: main is built there once (1 to 3 minutes, 5.6 GB) and every task starts from it. Before any task uses the machine: one that starts without a seed stays without it until `--clean`.
+- After `up` nothing is to be built first: as soon as the tools and databases of the machine are there (at most 10 minutes), runs with `any` are sent to it.
 - `up` ends with 3 (limit) or 4 (no Spot capacity): wait or put tasks together; no retry loop.
 - `down` as soon as nobody uses a machine; first the last log line of its tasks, since an agent between two commands shows no process. Not the machines this session did not start.
 
@@ -26,6 +26,7 @@ description: The PM's procedure for the build pool and a batch of Cobaltite - st
 - After the last merge, a `docs-writer` checks README and docs of the merged tree as one (`.claude/rules/git-and-merging.md`, "Docs of the whole"). Its corrections go in before the full test; without its report nothing is pushed.
 - Before the full test, `tools/dev/precheck.sh --no-tests main` on the merged tree: it is the only place that sees a list which grew or an answer which a merge lost.
 - Full test, on a clean committed tree: `POOL_KEEP=3 setsid nohup ~/.cobaltite/ec2/pool-merge.sh <worktree> > /dev/null 2>&1 < /dev/null &`, 20 minutes on 4 machines, 31 on 3 (measured with batch 296); the result is the last line of `~/.cobaltite/logs/pm-latest/summary.txt`. It takes 3 of the 4 places: move the tasks to one machine first, where the next batch goes on meanwhile.
+- Beside the full test, not after it: every row of `it/B###.md`, "Suites", which the script does not run (speed against the delivery before on a machine of its own, two_runs alone, ODBC). The PM ticks them off against the plan when the full test starts; delivery 308 lost two hours because the speed row was remembered at the last review (run 6.1 % slower).
 - A small fix afterwards: a reduced rerun of what it touches, and compare the trees.
 - Main is fast-forwarded and pushed when `gate.py push <batch>` exits 0, `pm_green=yes`, the output was read, the tested tree is the pushed one apart from the ledger, and every review passed.
 - Scripts that touch the whole repository run alone, right after a batch and before new worktrees.

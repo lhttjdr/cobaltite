@@ -304,8 +304,8 @@ pub(super) trait GnuCobol: Shared {
         }
         let content = match (input.options.updates, &kind) {
             (false, _) => vec![b' '; width],
-            (true, Kind::Number(_)) => cobaltite_runtime::screen::shown(&kind, &self.bytes(place)?),
-            (true, _) => self.bytes(place)?,
+            (true, Kind::Number(_)) => cobaltite_runtime::screen::shown(&kind, &self.contents(place)?),
+            (true, _) => self.contents(place)?,
         };
         let mut content = content;
         content.resize(width, b' ');
@@ -413,7 +413,7 @@ pub(super) trait GnuCobol: Shared {
             if at % screen.columns() + width > screen.columns() {
                 return refused("an item of the screen which does not end on the line where it starts, as cobc then shows it elsewhere");
             }
-            let content = self.bytes(place)?;
+            let content = self.contents(place)?;
             if !content.iter().all(|b| is_shown(*b)) {
                 return refused("characters other than those of ASCII which are shown, in fields on the screen");
             }

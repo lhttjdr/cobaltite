@@ -20,7 +20,7 @@ use cobaltite_core::grammar::{Gid, Grammars};
 use cobaltite_core::parse::Parse;
 use cobaltite_core::sources::{EndingHyphens, LineEnding, LineSplitter, Source, TokenSeparator};
 use cobaltite_core::targets::{Target, TokenTracker};
-use cobaltite_core::trees::{Tree, TreeBuilder};
+use cobaltite_core::trees::{Inclusions, Tree, TreeBuilder};
 use cobaltite_grammars::dialects::{CodeTarget, Dialect};
 use cobaltite_parser::preprocessing::debugging;
 use cobaltite_parser::KeptParse;
@@ -100,6 +100,8 @@ pub struct ParseOutcome {
     /// The problems of preprocessing with where each is ([`cobaltite_parser::ParseResults::preprocessing`]);
     /// their texts are in `warnings` too.
     pub preprocessing: Vec<cobaltite_parser::Problem>,
+    /// See [`cobaltite_parser::ParseResults::inclusions`].
+    pub inclusions: Inclusions,
     /// The errors and warnings of the parser as `check --json` names them, without those of preprocessing and those
     /// of bytes which are no character: for the graph of `analyze`.
     pub told: Vec<Told>,
@@ -401,7 +403,9 @@ impl GrammarParser {
             source_bytes.add(Some(path), read.codes.clone());
         }
         // As `CobolParser` tells them without preprocessing.
-        let not_read = tree.as_ref().filter(|_| !opts.executing).and_then(|t| cobaltite_parser::preprocessing::statements_not_read(t, opts.dialect));
+        let (written, library) = cobaltite_parser::preprocessing::statements_written(tree.as_ref(), &tokens, &token_trees, opts.dialect);
+        let not_read = cobaltite_parser::preprocessing::statements_not_read(&written).filter(|_| !opts.executing);
+        let inclusions = Inclusions { parsed: None, written, library };
         let mut preprocessing: Vec<cobaltite_parser::Problem> = not_read.into_iter().collect();
         if let Some(tree) = tree.as_ref().filter(|_| opts.debugging_mode && !opts.executing) {
             preprocessing.extend(debugging::not_read(tree, opts.dialect));
@@ -413,7 +417,7 @@ impl GrammarParser {
         let mut warnings = warnings;
         warnings.extend(preprocessing.iter().map(|p| (None, p.text.clone())));
         let differs = parse.source_mut().find_source::<CompilerDirectives>().is_some_and(|d| d.readings_differ());
-        (ParseOutcome { accepted, tree, is_only_part: is_not_read && errors.len() == 1 && !begins_unit, tokens, token_trees, errors, warnings, preprocessing, told, loc, source_bytes }, differs)
+        (ParseOutcome { accepted, tree, is_only_part: is_not_read && errors.len() == 1 && !begins_unit, tokens, token_trees, errors, warnings, preprocessing, inclusions, told, loc, source_bytes }, differs)
     }
 }
 
@@ -520,6 +524,7 @@ impl Parser for PreprocessingParser {
             errors: r.errors.into_iter().map(|m| (m.token, m.text)).collect(),
             warnings,
             preprocessing,
+            inclusions: r.inclusions,
             told,
             loc: r
                 .line_counts

@@ -1,0 +1,1495 @@
+##### Trial 1: the throwaway tree koopa-rs-t1402-try (the three entries), pool. Its programs kinds, linkage and native had a slip, corrected in trial 2.
+pool-run: took i-020bc103dc1d38239: emptiest of 1: load 79 of 96, 4 runs
+pool-run: t1402-try starts from the build of none
+binary /home/ubuntu/t/debug/cobaltite
+rows 0
+@@rows
+===== kinds
+  not as with --rules MF at MF:VC-7.0 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (1, ''), 'compiled': ('refused', ''), 'java': ('refused', ''), 'layout': 0, 'check': (1, '["check.names.undefined"]')}
+  not as with --rules MF at MF:LEVEL-21 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (1, ''), 'compiled': ('refused', ''), 'java': ('refused', ''), 'layout': 0, 'check': (1, '["check.names.undefined"]')}
+  run MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      1 '' kinds.cbl:24:72: L is not defined
+  compiled MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      refused '' kinds.cbl:24:72: L is not defined
+  java MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      refused '' kinds.cbl:24:72: L is not defined
+  layout MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 'PROGRAM KINDS\n  offset  length  occurs  item\n       0      61          01 R\n       0       3            05 A                           pic x(3)\n       3       2            05 B                           pic 9(4) comp-x\n       5       2            05 C                           pic s9(4) comp\n       7       4            05 D                           pic s9(9) comp-5\n      11       3            05 E                           pic s9(5) comp-3\n      14       3            05 F                           pic s9(3)\n      17      16            05 G                           pic x(16) comp-x\n      33       4            05 H                           binary-long\n      37       2            05 I                           pic 9(4) comp sync\n      39       4            05 J                           pic n(2)\n      43       6       3    05 T                           occurs 3\n      43       2              10 U                         pic 9(3) comp\n      45       4              10 V                         comp-1\n       0       5          01 S                             redefines r pic x(5)\n       0      21          01 LD\n       0      13            05 LE                          pic s9(30) comp\n      13       8            05 LF                          comp-2\n' 
+  check MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      1 '["check.names.undefined"]' 
+  run MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:LEVEL-21
+      1 '["check.dialect.storage-unchecked", "check.names.undefined"]' 
+  run MF:VC-9.0-PU3
+      1 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. kinds.cbl:24:72: L is not defined
+  compiled MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. kinds.cbl:24:72: L is not defined
+  java MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. kinds.cbl:24:72: L is not defined
+  layout MF:VC-9.0-PU3
+      0 'PROGRAM KINDS\n  offset  length  occurs  item\n       0      61          01 R\n       0       3            05 A                           pic x(3)\n       3       2            05 B                           pic 9(4) comp-x\n       5       2            05 C                           pic s9(4) comp\n       7       4            05 D                           pic s9(9) comp-5\n      11       3            05 E                           pic s9(5) comp-3\n      14       3            05 F                           pic s9(3)\n      17      16            05 G                           pic x(16) comp-x\n      33       4            05 H                           binary-long\n      37       2            05 I                           pic 9(4) comp sync\n      39       4            05 J                           pic n(2)\n      43       6       3    05 T                           occurs 3\n      43       2              10 U                         pic 9(3) comp\n      45       4              10 V                         comp-1\n       0       5          01 S                             redefines r pic x(5)\n       0      21          01 LD\n       0      13            05 LE                          pic s9(30) comp\n      13       8            05 LF                          comp-2\n' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  check MF:VC-9.0-PU3
+      1 '["check.dialect.patch-unlisted", "check.names.undefined"]' 
+===== linkage
+  not as with --rules MF at MF:VC-7.0 : ['run', 'compiled', 'java', 'layout'] {'run': (1, ''), 'compiled': ('refused', ''), 'java': ('refused', ''), 'layout': 1}
+  not as with --rules MF at MF:LEVEL-21 : ['run', 'compiled', 'java', 'layout'] {'run': (1, ''), 'compiled': ('refused', ''), 'java': ('refused', ''), 'layout': 1}
+  run MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      1 '' linkage.cbl: error: 2:20: Incomplete parse. Last successful match: cobolWord < justAName < name < programPrototypeIdParagraph < programPrototype < sourceUnit < compilationGroup. The text which could n
+  compiled MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      refused '' linkage.cbl: error: 2:20: Incomplete parse. Last successful match: cobolWord < justAName < name < programPrototypeIdParagraph < programPrototype < sourceUnit < compilationGroup. The text which could n
+  java MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      refused '' linkage.cbl: error: 2:20: Incomplete parse. Last successful match: cobolWord < justAName < name < programPrototypeIdParagraph < programPrototype < sourceUnit < compilationGroup. The text which could n
+  layout MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      1 '' linkage.cbl: error: 2:20: Incomplete parse. Last successful match: cobolWord < justAName < name < programPrototypeIdParagraph < programPrototype < sourceUnit < compilationGroup. The text which could n
+  check MF:VC-2.3-U2,MF:VC-7.0,MF:LEVEL-21,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      1 '["check.syntax.error", "check.syntax.unparsable"]' 
+  run MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  run MF:VC-9.0-PU3
+      1 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. linkage.cbl: error: 2:20: Incomplete
+  compiled MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. linkage.cbl: error: 2:20: Incomplete
+  java MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. linkage.cbl: error: 2:20: Incomplete
+  layout MF:VC-9.0-PU3
+      1 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. linkage.cbl: error: 2:20: Incomplete
+  check MF:VC-9.0-PU3
+      1 '["check.dialect.patch-unlisted", "check.syntax.error", "check.syntax.unparsable"]' 
+===== fastinit
+  not as with --rules MF at MF:VC-7.0 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (0, '[aaa]\n'), 'compiled': ('refused', ''), 'java': (0, '[aaa]\n'), 'layout': 0, 'check': (0, '[]')}
+  not as with --rules MF at MF:LEVEL-21 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (0, '[aaa]\n'), 'compiled': ('refused', ''), 'java': (0, '[aaa]\n'), 'layout': 0, 'check': (0, '[]')}
+  run MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '[aaa]\n' 
+  compiled MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      refused '' /home/ubuntu/t/debug/libcobaltite_native.a was not found. It is the runtime of compiled programs, which is built with cobaltite (cargo build -p cobaltite-native); tell where it is with --native-lib.
+  java MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:VC-9.0-PU3,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '[aaa]\n' 
+  layout MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '' 
+  check MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '[]' 
+  run MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:LEVEL-21
+      0 '["check.dialect.storage-unchecked"]' 
+  run MF:VC-9.0-PU3
+      0 '[aaa]\n' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  compiled MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. /home/ubuntu/t/debug/libcobaltite_na
+  layout MF:VC-9.0-PU3
+      0 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted"]' 
+===== initodo
+  not as with --rules MF at MF:VC-7.0 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (0, '[     ]\n'), 'compiled': ('refused', ''), 'java': (0, '[     ]\n'), 'layout': 0, 'check': (0, '[]')}
+  not as with --rules MF at MF:LEVEL-21 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (0, '[     ]\n'), 'compiled': ('refused', ''), 'java': (0, '[     ]\n'), 'layout': 0, 'check': (0, '[]')}
+  run MF:VC-2.3-U2
+      0 '[  AAA]\n' 
+  compiled MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      refused '' /home/ubuntu/t/debug/libcobaltite_native.a was not found. It is the runtime of compiled programs, which is built with cobaltite (cargo build -p cobaltite-native); tell where it is with --native-lib.
+  java MF:VC-2.3-U2
+      0 '[  AAA]\n' 
+  layout MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '' 
+  check MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '[]' 
+  run MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:LEVEL-21
+      0 '["check.dialect.storage-unchecked"]' 
+  run MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '[     ]\n' 
+  java MF:VC-8.0,MF:VC-9.0,MF:VC-9.0-PU3,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '[     ]\n' 
+  run MF:VC-9.0-PU3
+      0 '[     ]\n' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  compiled MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. /home/ubuntu/t/debug/libcobaltite_na
+  layout MF:VC-9.0-PU3
+      0 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted"]' 
+===== native
+  not as with --rules MF at MF:VC-7.0 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (1, ''), 'compiled': ('refused', ''), 'java': ('refused', ''), 'layout': 0, 'check': (0, '["check.syntax.warning"]')}
+  not as with --rules MF at MF:LEVEL-21 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (1, ''), 'compiled': ('refused', ''), 'java': ('refused', ''), 'layout': 0, 'check': (0, '["check.syntax.warning"]')}
+  run MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      1 '' native.cbl: error: /home/ubuntu/t/out/rows/native.cbl: line 7: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $
+  compiled MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      refused '' native.cbl: error: /home/ubuntu/t/out/rows/native.cbl: line 7: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $
+  java MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      refused '' native.cbl: error: /home/ubuntu/t/out/rows/native.cbl: line 7: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $
+  layout MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '' native.cbl: warning: /home/ubuntu/t/out/rows/native.cbl: line 7: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or
+  check MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '["check.syntax.warning"]' 
+  run MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:LEVEL-21
+      0 '["check.dialect.storage-unchecked", "check.syntax.warning"]' 
+  run MF:VC-9.0-PU3
+      1 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. native.cbl: error: /home/ubuntu/t/ou
+  compiled MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. native.cbl: error: /home/ubuntu/t/ou
+  java MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. native.cbl: error: /home/ubuntu/t/ou
+  layout MF:VC-9.0-PU3
+      0 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. native.cbl: warning: /home/ubuntu/t/
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted", "check.syntax.warning"]' 
+===== dispsign
+  not as with --rules MF at MF:VC-7.0 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (0, '01K\n'), 'compiled': ('refused', ''), 'java': ('refused', ''), 'layout': 0, 'check': (0, '[]')}
+  not as with --rules MF at MF:LEVEL-21 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (0, '01K\n'), 'compiled': ('refused', ''), 'java': ('refused', ''), 'layout': 0, 'check': (0, '[]')}
+  run MF:VC-2.3-U2
+      0 '012-\n' What the program does may depend on rules which are only assumed: run.display-numbers
+  compiled MF:VC-2.3-U2
+      refused '' What the program does may depend on rules which are only assumed: run.display-numbers /home/ubuntu/t/debug/libcobaltite_native.a was not found. It is the runtime of compiled programs, which is built w
+  java MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      refused '' dispsign.cbl:2:8: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only dispsign.cbl:2:8: not supported in Java: EBCDIC data (CHARSET"EBCDIC") dispsign.cbl:2:8: not supported in 
+  layout MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '' 
+  check MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '[]' 
+  run MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:LEVEL-21
+      0 '["check.dialect.storage-unchecked"]' 
+  run MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '01K\n' 
+  compiled MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      refused '' /home/ubuntu/t/debug/libcobaltite_native.a was not found. It is the runtime of compiled programs, which is built with cobaltite (cargo build -p cobaltite-native); tell where it is with --native-lib.
+  run MF:VC-9.0-PU3
+      0 '01K\n' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  compiled MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. /home/ubuntu/t/debug/libcobaltite_na
+  java MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. dispsign.cbl:2:8: not supported in J
+  layout MF:VC-9.0-PU3
+      0 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted"]' 
+===== later
+  not as with --rules MF at MF:VC-7.0 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (1, ''), 'compiled': ('refused', ''), 'java': ('refused', ''), 'layout': 0, 'check': (0, '["check.unsupported.feature"]')}
+  not as with --rules MF at MF:LEVEL-21 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (1, ''), 'compiled': ('refused', ''), 'java': ('refused', ''), 'layout': 0, 'check': (0, '["check.unsupported.feature"]')}
+  run MF:VC-2.3-U2
+      1 '' later.cbl:1:8: not supported: the option dispsign"rocket", which is no directive of level 18: the lists of the directives (HRCDRHCDIR0W) of Enterprise Developer 2.2 Update 2 and 2.3 do not have it, no
+  compiled MF:VC-2.3-U2
+      refused '' later.cbl:1:8: not supported: the option dispsign"rocket", which is no directive of level 18: the lists of the directives (HRCDRHCDIR0W) of Enterprise Developer 2.2 Update 2 and 2.3 do not have it, no
+  java MF:VC-2.3-U2
+      refused '' later.cbl:1:8: not supported: the option dispsign"rocket", which is no directive of level 18: the lists of the directives (HRCDRHCDIR0W) of Enterprise Developer 2.2 Update 2 and 2.3 do not have it, no
+  layout MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '' 
+  check MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23
+      0 '["check.unsupported.feature"]' 
+  run MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:LEVEL-21
+      0 '["check.dialect.storage-unchecked", "check.unsupported.feature"]' 
+  run MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23
+      1 '' later.cbl:1:8: not supported: the option dispsign"rocket", which came with Visual COBOL and Enterprise Developer 11.0 (release notes, What's New): the page before has COMPAT and SEP
+  compiled MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23
+      refused '' later.cbl:1:8: not supported: the option dispsign"rocket", which came with Visual COBOL and Enterprise Developer 11.0 (release notes, What's New): the page before has COMPAT and SEP
+  java MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23
+      refused '' later.cbl:1:8: not supported: the option dispsign"rocket", which came with Visual COBOL and Enterprise Developer 11.0 (release notes, What's New): the page before has COMPAT and SEP
+  run MF:VC-9.0-PU3
+      1 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. later.cbl:1:8: not supported: the op
+  compiled MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. later.cbl:1:8: not supported: the op
+  java MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. later.cbl:1:8: not supported: the op
+  layout MF:VC-9.0-PU3
+      0 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted", "check.unsupported.feature"]' 
+  run MF:VC-11.0,MF:VC-12.0,MF
+      0 '012-\n' 
+  compiled MF:VC-11.0,MF:VC-12.0,MF
+      refused '' /home/ubuntu/t/debug/libcobaltite_native.a was not found. It is the runtime of compiled programs, which is built with cobaltite (cargo build -p cobaltite-native); tell where it is with --native-lib.
+  java MF:VC-11.0,MF:VC-12.0,MF
+      0 '012-\n' 
+  check MF:VC-11.0,MF:VC-12.0,MF
+      0 '[]' 
+===== ptr32
+  not as with --rules MF at MF:VC-7.0 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (0, '04\n'), 'compiled': ('refused', ''), 'java': (0, '04\n'), 'layout': 0, 'check': (0, '[]')}
+  not as with --rules MF at MF:LEVEL-21 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (0, '04\n'), 'compiled': ('refused', ''), 'java': (0, '04\n'), 'layout': 0, 'check': (0, '[]')}
+  run MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '04\n' What the program does may depend on rules which are only assumed: run.byte-order
+  compiled MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      refused '' What the program does may depend on rules which are only assumed: run.byte-order /home/ubuntu/t/debug/libcobaltite_native.a was not found. It is the runtime of compiled programs, which is built with c
+  java MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:VC-9.0-PU3,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '04\n' 
+  layout MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '' 
+  check MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '[]' 
+  run MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:LEVEL-21
+      0 '["check.dialect.storage-unchecked"]' 
+  run MF:VC-9.0-PU3
+      0 '04\n' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. What the program does may depend on 
+  compiled MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. What the program does may depend on 
+  layout MF:VC-9.0-PU3
+      0 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted"]' 
+===== usagesize
+  not as with --rules MF at MF:VC-7.0 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (1, ''), 'compiled': ('refused', ''), 'java': ('refused', ''), 'layout': 0, 'check': (0, '["check.layout.length"]')}
+  not as with --rules MF at MF:LEVEL-21 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (1, ''), 'compiled': ('refused', ''), 'java': ('refused', ''), 'layout': 0, 'check': (0, '["check.layout.length"]')}
+  run MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      1 '' usagesize.cbl:5:8: the length of P is not known: the rules of MF do not tell the size of USAGE FUNCTION-POINTER usagesize.cbl:8:27: not supported: P, as it does not have storage of its own, nor is it 
+  compiled MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      refused '' usagesize.cbl:5:8: the length of P is not known: the rules of MF do not tell the size of USAGE FUNCTION-POINTER usagesize.cbl:8:27: not supported: P, as it does not have storage of its own, nor is it 
+  java MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      refused '' usagesize.cbl:5:8: the length of P is not known: the rules of MF do not tell the size of USAGE FUNCTION-POINTER usagesize.cbl:8:27: not supported: P, as it does not have storage of its own, nor is it 
+  layout MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '' 
+  check MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '["check.layout.length"]' 
+  run MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:LEVEL-21
+      0 '["check.dialect.storage-unchecked", "check.layout.length"]' 
+  run MF:VC-9.0-PU3
+      1 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. usagesize.cbl:5:8: the length of P i
+  compiled MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. usagesize.cbl:5:8: the length of P i
+  java MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. usagesize.cbl:5:8: the length of P i
+  layout MF:VC-9.0-PU3
+      0 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted", "check.layout.length"]' 
+===== graph, project
+  MF:VC-2.3-U2
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G5)'] storage_unknown 0
+    items {'LD': (0, 21, None), 'LD.LE': (0, 13, None), 'LD.LF': (13, 8, None), 'R': (0, 61, None), 'R.A': (0, 3, None), 'R.B': (3, 2, None), 'R.C': (5, 2, None), 'R.D': (7, 4, None), 'R.E': (11, 3, None), 'R.F': (14, 3, None), 'R.G': (17, 16, None), 'R.H': (33, 4, None), 'R.I': (37, 2, None), 'R.J': (39, 4, None), 'R.T': (43, 6, None), 'R.T.U': (43, 2, None), 'R.T.V': (45, 4, None), 'S': (0, 5, None), 'OBJECT/show(G5)/G': (0, 5, None), 'OBJECT/show(G5)/G.C': (0, 3, None), 'OBJECT/show(G5)/G.D': (3, 2, None)}
+  MF:VC-7.0
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G?)'] storage_unknown 4
+    items {'LD': (None, None, ['storage-rules']), 'LD.LE': (None, None, ['storage-rules']), 'LD.LF': (None, None, ['storage-rules']), 'R': (None, None, ['storage-rules']), 'R.A': (None, None, ['storage-rules']), 'R.B': (None, None, ['storage-rules']), 'R.C': (None, None, ['storage-rules']), 'R.D': (None, None, ['storage-rules']), 'R.E': (None, None, ['storage-rules']), 'R.F': (None, None, ['storage-rules']), 'R.G': (None, None, ['storage-rules']), 'R.H': (None, None, ['storage-rules']), 'R.I': (None, None, ['storage-rules']), 'R.J': (None, None, ['storage-rules']), 'R.T': (None, None, ['storage-rules']), 'R.T.U': (None, None, ['storage-rules']), 'R.T.V': (None, None, ['storage-rules']), 'S': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.C': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.D': (None, None, ['storage-rules'])}
+  MF:LEVEL-21
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G?)'] storage_unknown 4
+    items {'LD': (None, None, ['storage-rules']), 'LD.LE': (None, None, ['storage-rules']), 'LD.LF': (None, None, ['storage-rules']), 'R': (None, None, ['storage-rules']), 'R.A': (None, None, ['storage-rules']), 'R.B': (None, None, ['storage-rules']), 'R.C': (None, None, ['storage-rules']), 'R.D': (None, None, ['storage-rules']), 'R.E': (None, None, ['storage-rules']), 'R.F': (None, None, ['storage-rules']), 'R.G': (None, None, ['storage-rules']), 'R.H': (None, None, ['storage-rules']), 'R.I': (None, None, ['storage-rules']), 'R.J': (None, None, ['storage-rules']), 'R.T': (None, None, ['storage-rules']), 'R.T.U': (None, None, ['storage-rules']), 'R.T.V': (None, None, ['storage-rules']), 'S': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.C': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.D': (None, None, ['storage-rules'])}
+  MF:VC-8.0
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G5)'] storage_unknown 0
+    items {'LD': (0, 21, None), 'LD.LE': (0, 13, None), 'LD.LF': (13, 8, None), 'R': (0, 61, None), 'R.A': (0, 3, None), 'R.B': (3, 2, None), 'R.C': (5, 2, None), 'R.D': (7, 4, None), 'R.E': (11, 3, None), 'R.F': (14, 3, None), 'R.G': (17, 16, None), 'R.H': (33, 4, None), 'R.I': (37, 2, None), 'R.J': (39, 4, None), 'R.T': (43, 6, None), 'R.T.U': (43, 2, None), 'R.T.V': (45, 4, None), 'S': (0, 5, None), 'OBJECT/show(G5)/G': (0, 5, None), 'OBJECT/show(G5)/G.C': (0, 3, None), 'OBJECT/show(G5)/G.D': (3, 2, None)}
+  MF:VC-9.0
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G5)'] storage_unknown 0
+    items {'LD': (0, 21, None), 'LD.LE': (0, 13, None), 'LD.LF': (13, 8, None), 'R': (0, 61, None), 'R.A': (0, 3, None), 'R.B': (3, 2, None), 'R.C': (5, 2, None), 'R.D': (7, 4, None), 'R.E': (11, 3, None), 'R.F': (14, 3, None), 'R.G': (17, 16, None), 'R.H': (33, 4, None), 'R.I': (37, 2, None), 'R.J': (39, 4, None), 'R.T': (43, 6, None), 'R.T.U': (43, 2, None), 'R.T.V': (45, 4, None), 'S': (0, 5, None), 'OBJECT/show(G5)/G': (0, 5, None), 'OBJECT/show(G5)/G.C': (0, 3, None), 'OBJECT/show(G5)/G.D': (3, 2, None)}
+  MF:VC-9.0-PU3
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G5)'] storage_unknown 0
+    items {'LD': (0, 21, None), 'LD.LE': (0, 13, None), 'LD.LF': (13, 8, None), 'R': (0, 61, None), 'R.A': (0, 3, None), 'R.B': (3, 2, None), 'R.C': (5, 2, None), 'R.D': (7, 4, None), 'R.E': (11, 3, None), 'R.F': (14, 3, None), 'R.G': (17, 16, None), 'R.H': (33, 4, None), 'R.I': (37, 2, None), 'R.J': (39, 4, None), 'R.T': (43, 6, None), 'R.T.U': (43, 2, None), 'R.T.V': (45, 4, None), 'S': (0, 5, None), 'OBJECT/show(G5)/G': (0, 5, None), 'OBJECT/show(G5)/G.C': (0, 3, None), 'OBJECT/show(G5)/G.D': (3, 2, None)}
+  MF:LEVEL-22
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G5)'] storage_unknown 0
+    items {'LD': (0, 21, None), 'LD.LE': (0, 13, None), 'LD.LF': (13, 8, None), 'R': (0, 61, None), 'R.A': (0, 3, None), 'R.B': (3, 2, None), 'R.C': (5, 2, None), 'R.D': (7, 4, None), 'R.E': (11, 3, None), 'R.F': (14, 3, None), 'R.G': (17, 16, None), 'R.H': (33, 4, None), 'R.I': (37, 2, None), 'R.J': (39, 4, None), 'R.T': (43, 6, None), 'R.T.U': (43, 2, None), 'R.T.V': (45, 4, None), 'S': (0, 5, None), 'OBJECT/show(G5)/G': (0, 5, None), 'OBJECT/show(G5)/G.C': (0, 3, None), 'OBJECT/show(G5)/G.D': (3, 2, None)}
+  MF:VC-10.0
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G5)'] storage_unknown 0
+    items {'LD': (0, 21, None), 'LD.LE': (0, 13, None), 'LD.LF': (13, 8, None), 'R': (0, 61, None), 'R.A': (0, 3, None), 'R.B': (3, 2, None), 'R.C': (5, 2, None), 'R.D': (7, 4, None), 'R.E': (11, 3, None), 'R.F': (14, 3, None), 'R.G': (17, 16, None), 'R.H': (33, 4, None), 'R.I': (37, 2, None), 'R.J': (39, 4, None), 'R.T': (43, 6, None), 'R.T.U': (43, 2, None), 'R.T.V': (45, 4, None), 'S': (0, 5, None), 'OBJECT/show(G5)/G': (0, 5, None), 'OBJECT/show(G5)/G.C': (0, 3, None), 'OBJECT/show(G5)/G.D': (3, 2, None)}
+  MF:LEVEL-23
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G5)'] storage_unknown 0
+    items {'LD': (0, 21, None), 'LD.LE': (0, 13, None), 'LD.LF': (13, 8, None), 'R': (0, 61, None), 'R.A': (0, 3, None), 'R.B': (3, 2, None), 'R.C': (5, 2, None), 'R.D': (7, 4, None), 'R.E': (11, 3, None), 'R.F': (14, 3, None), 'R.G': (17, 16, None), 'R.H': (33, 4, None), 'R.I': (37, 2, None), 'R.J': (39, 4, None), 'R.T': (43, 6, None), 'R.T.U': (43, 2, None), 'R.T.V': (45, 4, None), 'S': (0, 5, None), 'OBJECT/show(G5)/G': (0, 5, None), 'OBJECT/show(G5)/G.C': (0, 3, None), 'OBJECT/show(G5)/G.D': (3, 2, None)}
+  MF:VC-11.0
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G5)'] storage_unknown 0
+    items {'LD': (0, 21, None), 'LD.LE': (0, 13, None), 'LD.LF': (13, 8, None), 'R': (0, 61, None), 'R.A': (0, 3, None), 'R.B': (3, 2, None), 'R.C': (5, 2, None), 'R.D': (7, 4, None), 'R.E': (11, 3, None), 'R.F': (14, 3, None), 'R.G': (17, 16, None), 'R.H': (33, 4, None), 'R.I': (37, 2, None), 'R.J': (39, 4, None), 'R.T': (43, 6, None), 'R.T.U': (43, 2, None), 'R.T.V': (45, 4, None), 'S': (0, 5, None), 'OBJECT/show(G5)/G': (0, 5, None), 'OBJECT/show(G5)/G.C': (0, 3, None), 'OBJECT/show(G5)/G.D': (3, 2, None)}
+  MF:VC-12.0
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G5)'] storage_unknown 0
+    items {'LD': (0, 21, None), 'LD.LE': (0, 13, None), 'LD.LF': (13, 8, None), 'R': (0, 61, None), 'R.A': (0, 3, None), 'R.B': (3, 2, None), 'R.C': (5, 2, None), 'R.D': (7, 4, None), 'R.E': (11, 3, None), 'R.F': (14, 3, None), 'R.G': (17, 16, None), 'R.H': (33, 4, None), 'R.I': (37, 2, None), 'R.J': (39, 4, None), 'R.T': (43, 6, None), 'R.T.U': (43, 2, None), 'R.T.V': (45, 4, None), 'S': (0, 5, None), 'OBJECT/show(G5)/G': (0, 5, None), 'OBJECT/show(G5)/G.C': (0, 3, None), 'OBJECT/show(G5)/G.D': (3, 2, None)}
+  MF
+   analyze 2 p: line 7: unknown variant `MF`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+    programs [] storage_unknown 0
+    items {}
+===== incremental: base at a release without the entry (rule: MF:VC-7.0), then the same project at MF:VC-9.0
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G5)'] storage_unknown 0
+    items {'LD': (0, 21, None), 'LD.LE': (0, 13, None), 'LD.LF': (13, 8, None), 'R': (0, 61, None), 'R.A': (0, 3, None), 'R.B': (3, 2, None), 'R.C': (5, 2, None), 'R.D': (7, 4, None), 'R.E': (11, 3, None), 'R.F': (14, 3, None), 'R.G': (17, 16, None), 'R.H': (33, 4, None), 'R.I': (37, 2, None), 'R.J': (39, 4, None), 'R.T': (43, 6, None), 'R.T.U': (43, 2, None), 'R.T.V': (45, 4, None), 'S': (0, 5, None), 'OBJECT/show(G5)/G': (0, 5, None), 'OBJECT/show(G5)/G.C': (0, 3, None), 'OBJECT/show(G5)/G.D': (3, 2, None)}
+{
+  "added": [],
+  "changed": [
+    {
+      "programs": [
+        "program:SHOWS",
+        "program:SHOWS/OBJECT",
+        "program:SHOWS/OBJECT/show(G5)"
+      ],
+      "unit": "shows.cbl"
+    },
+    {
+      "programs": [
+        "program:KINDS"
+      ],
+      "unit": "t.cbl"
+    }
+  ],
+  "removed": []
+}
+
+{"type":"delete","unit":"shows.cbl"}
+{"type":"delete","unit":"t.cbl"}
+
+0.1.0+cf83f619314c1d0cd54036eeb7a7323c7723c5c1fc287d3b1a866f2c2f0bd9a0
+===== project run
+   MF:VC-2.3-U2 (1, '', 'native.cbl: /home/ubuntu/t/out/rows/gMF_VC_2_3_U2/p/native.cbl: line 7: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nnative.cbl: /home/ubuntu/t/out/rows/gMF_VC_2_3_U2/p/native.cbl: line 9: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nnative.cbl: /home/ubuntu/t/out/rows/gMF_VC_2_3_U2/p/native.cbl: line 11: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nCould not parse native.cbl\n')
+   MF:VC-7.0 (2, '', 'native.cbl: The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with `rules` in cobaltite.toml, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). The built-in ones are known to hold only at MF:VC-2.1, MF:VC-2.2, MF:VC-2.2-U1, MF:VC-2.2-U2, MF:VC-2.3, MF:VC-2.3-U1, MF:VC-2.3-U2, MF:VC-8.0, MF:VC-9.0, MF:VC-10.0, MF:VC-11.0, MF:VC-12.0, IBM:6.4, FUJITSU:10.2, whose storage pages were read.\n')
+   MF:LEVEL-21 (2, '', 'native.cbl: The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with `rules` in cobaltite.toml, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). The built-in ones are known to hold only at MF:VC-2.1, MF:VC-2.2, MF:VC-2.2-U1, MF:VC-2.2-U2, MF:VC-2.3, MF:VC-2.3-U1, MF:VC-2.3-U2, MF:VC-8.0, MF:VC-9.0, MF:VC-10.0, MF:VC-11.0, MF:VC-12.0, IBM:6.4, FUJITSU:10.2, whose storage pages were read.\n')
+   MF:VC-8.0 (1, '', 'native.cbl: /home/ubuntu/t/out/rows/gMF_VC_8_0/p/native.cbl: line 7: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nnative.cbl: /home/ubuntu/t/out/rows/gMF_VC_8_0/p/native.cbl: line 9: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nnative.cbl: /home/ubuntu/t/out/rows/gMF_VC_8_0/p/native.cbl: line 11: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nCould not parse native.cbl\n')
+   MF:VC-9.0 (1, '', 'native.cbl: /home/ubuntu/t/out/rows/gMF_VC_9_0/p/native.cbl: line 7: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nnative.cbl: /home/ubuntu/t/out/rows/gMF_VC_9_0/p/native.cbl: line 9: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nnative.cbl: /home/ubuntu/t/out/rows/gMF_VC_9_0/p/native.cbl: line 11: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nCould not parse native.cbl\n')
+   MF:VC-9.0-PU3 (1, '', 'warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.\nnative.cbl: /home/ubuntu/t/out/rows/gMF_VC_9_0_PU3/p/native.cbl: line 7: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nnative.cbl: /home/ubuntu/t/out/rows/gMF_VC_9_0_PU3/p/native.cbl: line 9: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nnative.cbl: /home/ubuntu/t/out/rows/gMF_VC_9_0_PU3/p/native.cbl: line 11: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nCould not parse native.cbl\n')
+   MF:LEVEL-22 (1, '', 'native.cbl: /home/ubuntu/t/out/rows/gMF_LEVEL_22/p/native.cbl: line 7: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nnative.cbl: /home/ubuntu/t/out/rows/gMF_LEVEL_22/p/native.cbl: line 9: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nnative.cbl: /home/ubuntu/t/out/rows/gMF_LEVEL_22/p/native.cbl: line 11: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nCould not parse native.cbl\n')
+   MF:VC-10.0 (1, '', 'native.cbl: /home/ubuntu/t/out/rows/gMF_VC_10_0/p/native.cbl: line 7: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nnative.cbl: /home/ubuntu/t/out/rows/gMF_VC_10_0/p/native.cbl: line 9: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nnative.cbl: /home/ubuntu/t/out/rows/gMF_VC_10_0/p/native.cbl: line 11: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nCould not parse native.cbl\n')
+   MF:LEVEL-23 (1, '', 'native.cbl: /home/ubuntu/t/out/rows/gMF_LEVEL_23/p/native.cbl: line 7: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nnative.cbl: /home/ubuntu/t/out/rows/gMF_LEVEL_23/p/native.cbl: line 9: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nnative.cbl: /home/ubuntu/t/out/rows/gMF_LEVEL_23/p/native.cbl: line 11: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nCould not parse native.cbl\n')
+   MF:VC-11.0 (1, '', 'native.cbl: /home/ubuntu/t/out/rows/gMF_VC_11_0/p/native.cbl: line 7: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nnative.cbl: /home/ubuntu/t/out/rows/gMF_VC_11_0/p/native.cbl: line 9: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nnative.cbl: /home/ubuntu/t/out/rows/gMF_VC_11_0/p/native.cbl: line 11: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nCould not parse native.cbl\n')
+   MF:VC-12.0 (1, '', 'native.cbl: /home/ubuntu/t/out/rows/gMF_VC_12_0/p/native.cbl: line 7: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nnative.cbl: /home/ubuntu/t/out/rows/gMF_VC_12_0/p/native.cbl: line 9: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nnative.cbl: /home/ubuntu/t/out/rows/gMF_VC_12_0/p/native.cbl: line 11: not supported: a line of directives with its $ in column 12, in the format FIXED: Micro Focus takes a line of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format ("the $ character must be in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with such a line (docs/evidence/micro-focus.md, mf-dollar-column)\nCould not parse native.cbl\n')
+   MF (2, '', './cobaltite.toml: line 2: unknown variant `MF`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`\n')
+===== rules, names
+   MF:VC-2.3-U2 0 
+     why 0 True
+   MF:VC-7.0 2 The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+     why 2 The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+   MF:LEVEL-21 2 The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+     why 2 The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+   MF:VC-8.0 0 
+     why 0 True
+   MF:VC-9.0 0 
+     why 0 True
+   MF:VC-9.0-PU3 0 warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+     why 0 True
+   MF:LEVEL-22 0 
+     why 0 True
+   MF:VC-10.0 0 
+     why 0 True
+   MF:LEVEL-23 0 
+     why 0 True
+   MF:VC-11.0 0 
+     why 0 True
+   MF:VC-12.0 0 
+     why 0 True
+   MF 0 
+     why 0 True
+   MF:9.0 2 Unknown dialect: MF:9.0. It is now called MF:VC-9.0. Usage: cobaltite <command> [options] <arguments> Commands: parse <source>... [-o <target>] Parse COBOL files or folders to XML (like Java's ToXml).
+     why 2 Unknown dialect: MF:9.0. It is now called MF:VC-9.0. Usage: cobaltite <command> [options] <arguments> Commands: parse <source>... [-o <target>] Parse COBOL files or folders to XML (like Java's ToXml).
+   MF:22 2 Unknown dialect: MF:22. It is now called MF:LEVEL-22. Usage: cobaltite <command> [options] <arguments> Commands: parse <source>... [-o <target>] Parse COBOL files or folders to XML (like Java's ToXml)
+     why 2 Unknown dialect: MF:22. It is now called MF:LEVEL-22. Usage: cobaltite <command> [options] <arguments> Commands: parse <source>... [-o <target>] Parse COBOL files or folders to XML (like Java's ToXml)
+three 101
+@@opened
+
+running 1 test
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling regex v1.13.2
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+test three_ways has been running for over 60 seconds
+    Finished `dev` profile [optimized] target(s) in 1m 26s
+three_ways: 359 of 359 programs of the tests, in 42 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 359 programs: 274 refused by run too, 83 compiled, 76 in Java, 6 differ, in 42 s
+three_ways: 4 may differ: sometimes: a command at the other end of a pipe writes, reads or ends at the same time as the program
+three_ways: 2 not compared: EXEC SQL, CICS or DL/I, which needs a description of the input
+three_ways: 42 tests followed only in part, as they have too many steps
+three_ways: 1281 tests in which no program is found
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+
+thread 'three_ways' (3661121) panicked at apps/cobaltite-cli/tests/three_ways.rs:669:5:
+1 are wrong, see /home/ubuntu/t/tmp/three-ways-3661116/found.txt:
+java out	crates/cobaltite-interp/tests/micro_focus.rs::compiled_as_native_code#d11dbe0c	MF:VC-9.0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+three_ways --- FAILED
+
+failures:
+
+failures:
+    three_ways
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 131.22s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test three_ways`
+@@wrong
+java out	crates/cobaltite-interp/tests/micro_focus.rs::compiled_as_native_code#d11dbe0c	MF:VC-9.0
+@@found
+@@@@ java errors	crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#6d317fde	MF:LEVEL-23
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN "F".
+       DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 R PIC X(4).
+       WORKING-STORAGE SECTION.
+       01 G.
+           02 TT OCCURS 3.
+               03 E PIC 9(4) OCCURS 3.
+       01 K PIC 9(4) VALUE 3.
+       PROCEDURE DIVISION.
+           MULTIPLY K BY TT(1)::E(2).
+           STOP RUN.
+
+=== run: status Some(255), files ["cobol", "java"]
+--- out
+
+--- errors
+../m0.cbl:17:12: E does not have a valid number in it, but X"20202020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+
+=== java: status Some(255), files ["cobol", "java"]
+--- out
+
+--- errors
+'    ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+
+
+@@@@ java errors	crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#acdc71bd	MF:LEVEL-23
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN "F".
+       DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 R PIC X(4).
+       WORKING-STORAGE SECTION.
+       01 G.
+           02 TT OCCURS 3.
+               03 E PIC 9(4) OCCURS 3.
+       01 K PIC 9(4) VALUE 3.
+       PROCEDURE DIVISION.
+           DIVIDE K INTO TT(1)::E(2).
+           STOP RUN.
+
+=== run: status Some(255), files ["cobol", "java"]
+--- out
+
+--- errors
+../m0.cbl:17:12: E does not have a valid number in it, but X"20202020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+
+=== java: status Some(255), files ["cobol", "java"]
+--- out
+
+--- errors
+'    ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+
+
+@@@@ java errors	crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#c7a12b34	MF:LEVEL-23
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN "F".
+       DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 R PIC X(4).
+       WORKING-STORAGE SECTION.
+       01 G.
+           02 TT OCCURS 3.
+               03 E PIC 9(4) OCCURS 3.
+       01 K PIC 9(4) VALUE 3.
+       PROCEDURE DIVISION.
+           INSPECT K TALLYING TT(1)::E(2) FOR ALL '1'.
+           STOP RUN.
+
+=== run: status Some(255), files ["cobol", "java"]
+--- out
+
+--- errors
+../m0.cbl:17:12: E does not have a valid number in it, but X"20202020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+
+=== java: status Some(255), files ["cobol", "java"]
+--- out
+
+--- errors
+'    ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+
+
+@@@@ java out	crates/cobaltite-interp/tests/micro_focus.rs::compiled_as_native_code#d11dbe0c	MF:VC-9.0
+IDENTIFICATION DIVISION.
+PROGRAM-ID. T.
+PROCEDURE DIVISION.
+$IF __native DEFINED
+DISPLAY "native"
+$ELSE
+DISPLAY "other"
+$END
+STOP RUN.
+
+=== run: status Some(0), files ["cobol", "java"]
+--- out
+native
+
+--- errors
+
+=== java: status Some(0), files ["cobol", "java"]
+--- out
+other
+
+--- errors
+
+
+@@@@ java errors	crates/cobaltite-parser/tests/reserved.rs::by_value_is_no_subscript#997a5677	MF:LEVEL-22
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. prog.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 G. 05 ID1 PIC 9 OCCURS 3.
+       01 ID2 PIC 9.
+       01 IX PIC 9.
+       PROCEDURE DIVISION.
+           MOVE ID1 ( IX ) TO ID2.
+           STOP RUN.
+
+=== run: status Some(255), files ["cobol", "java"]
+--- out
+
+--- errors
+../m0.cbl:9:12: IX does not have a valid number in it, but X"20" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+
+=== java: status Some(255), files ["cobol", "java"]
+--- out
+
+--- errors
+' ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+
+
+@@@@ java errors	crates/cobaltite-parser/tests/reserved.rs::by_value_is_no_subscript#d5d342c2	MF:VC-10.0
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. prog.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 G. 05 ID1 PIC 9 OCCURS 3.
+       01 ID2 PIC 9.
+       01 IX PIC 9.
+       PROCEDURE DIVISION.
+           MOVE ID1 ( IX ) TO ID2.
+           STOP RUN.
+
+=== run: status Some(255), files ["cobol", "java"]
+--- out
+
+--- errors
+../m0.cbl:9:12: IX does not have a valid number in it, but X"20" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+
+=== java: status Some(255), files ["cobol", "java"]
+--- out
+
+--- errors
+' ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+
+
+@@ids
+apps/cobaltite-cli/tests/conditions.rs::a_boolean_condition_by_release_yg_klqcp4_rj44fxtt1gug#8d9ddda9	MF:VC-10.0	false		
+apps/cobaltite-cli/tests/copybooks.rs::copydir_before_copypath_nge1742953117033#39c131d7	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/copybooks.rs::copydir_before_copypath_nge1742953117033#d46c9acc	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/copybooks.rs::copydir_before_copypath_nge1742953117033#b6d1ee6b	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/copybooks.rs::copydir_before_copypath_nge1742953117033#f31ebaeb	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/copybooks.rs::copydir_before_copypath_nge1742953117033#57435e7e	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/copybooks.rs::copydir_before_copypath_nge1742953117033#58487300	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/copybooks.rs::copydir_before_copypath_nge1742953117033#a9f7ced6	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/copybooks.rs::copydir_before_copypath_nge1742953117033#31396dd0	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/copybooks.rs::copydir_before_copypath_nge1742953117033#d7550f3e	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/copybooks.rs::copydir_before_copypath_nge1742953117033#b10a756b	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/copybooks.rs::copydir_before_copypath_nge1742953117033#e07d0e87	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/copybooks.rs::copydir_before_copypath_nge1742953117033#c76dea0e	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/copybooks.rs::copydir_before_copypath_nge1742953117033#5b4d7386	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/copybooks.rs::copydir_before_copypath_nge1742953117033#2b94145a	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/copybooks.rs::copydir_before_copypath_nge1742953117033#e068dba8	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/copybooks.rs::copydir_before_copypath_nge1742953117033#6543a169	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/copybooks.rs::copybooks_by_directives_mf_and_cobopt_chw1776857187575_avm1743378378012_1_mtq1742953117195_1_system_reference_1_39#5c9d7cfb	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/copybooks.rs::copybooks_by_directives_mf_and_cobopt_chw1776857187575_avm1743378378012_1_mtq1742953117195_1_system_reference_1_39#097187b6	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/copybooks.rs::copybooks_by_directives_mf_and_cobopt_chw1776857187575_avm1743378378012_1_mtq1742953117195_1_system_reference_1_39#2f8d1863	MF:VC-9.0	false		
+apps/cobaltite-cli/tests/copybooks.rs::copybooks_by_directives_mf_and_cobopt_chw1776857187575_avm1743378378012_1_mtq1742953117195_1_system_reference_1_39#88c49394	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/copybooks.rs::copybooks_by_directives_mf_and_cobopt_chw1776857187575_avm1743378378012_1_mtq1742953117195_1_system_reference_1_39#1b5e906d	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/copybooks.rs::copybooks_by_directives_mf_and_cobopt_chw1776857187575_avm1743378378012_1_mtq1742953117195_1_system_reference_1_39#45923dd7	MF:VC-9.0	false		EXEC SQL, CICS or DL/I, which needs a description of the input
+apps/cobaltite-cli/tests/copybooks.rs::copybooks_by_directives_mf_and_cobopt_chw1776857187575_avm1743378378012_1_mtq1742953117195_1_system_reference_1_39#33118c17	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#a12ad32a	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#9c0c39ee	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#072f4f29	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#f46ac9b0	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#d28c4087	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#6145d869	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#b90a77e6	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#29b28307	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#51c11bcb	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#010cb490	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#e5f554d9	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#a5c55638	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#efc0652d	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#388956da	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#b4332a83	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#3cabd778	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#86007994	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#9df15b3b	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#0d33169d	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#fbe91118	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#b2b035f6	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#478d6e2e	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#80f39e02	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#dd2e748b	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#e80f3ced	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#be37f744	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#e200ba01	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#08da3361	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#f2344dfe	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#a8eaf13e	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#7b381eeb	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#4863ffc0	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#1135e117	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#8762a9e7	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#b2b332b0	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#de272dbc	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#3fa1da06	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#46adef08	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#6be4b312	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#98fe4876	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#77e19081	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#6b859561	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#f6377cca	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#04da13f0	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#af71b652	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#cc76572a	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#82e61f60	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#ed66d06d	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#2685649f	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#baf70177	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#52d0bdb6	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#c2ebf833	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#5f8f83d5	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#9dd9c161	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#598626fe	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#78292194	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#16b669ad	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#e8887330	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#c65ec9c2	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#9cc9c239	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#f6e94779	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#f4772e53	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#58114188	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#90c58484	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#342bf9ea	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#dcdf4414	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#1a743a5f	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#ed2153d7	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#06e01653	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#03d5b467	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#0b861cf9	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#14dc4f81	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#31a39b8e	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#f708c504	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#d674e1d6	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#156c7e20	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#985b14f4	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#e8569fd4	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#8e762dff	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#5609fe5f	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#3162295b	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#ae591abc	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#57d7101a	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#3b8c1e8f	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#870c1bff	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#7da569bf	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#1972ec9b	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#e9948b5a	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#2cee6fcc	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#c05c9bce	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#bf2b90ef	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#2b112693	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#ecb00663	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#3b1f567f	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#86055715	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#06ff9a83	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#a0b55220	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#49ac2f9a	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#5261ffcf	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#e55dabb3	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#16b8b246	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#5646863a	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#f34690d8	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#eed2dc9c	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#64f2ffcc	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#4b2a188a	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#c979e39f	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#377e14e6	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#1375646b	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#daf97ac3	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#4993d9b1	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#5536dbca	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#964745e3	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#ce6f9802	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#dda0de00	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#d6f2f5f1	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#70c690f9	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#01e18c19	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#04d88867	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#6ff8ce26	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#f8b77714	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#4a6c9b75	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#5087fa99	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#24aa6989	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#e38b456f	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#0e173d51	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#b983a41c	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#e81fdaf7	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#45815e9b	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#23b2d1e3	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#f3112762	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#379a7481	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#9d0940a8	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#8270533f	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#db8ec656	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#e4d1a3e1	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#426b9bd7	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#73bad173	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#c148ae24	MF:VC-10.0	false		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#67be85f6	MF:VC-9.0	false		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#822984ef	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#116de52e	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#20c29dde	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#69b1986f	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#9e4d8356	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#75b7b891	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#7ffb4bcb	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc#8c66e395	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/three_ways.rs::three_ways#42d1d751	MF:VC-10.0	true		
+apps/cobaltite-cli/tests/three_ways.rs::three_ways#72d25c17	MF:VC-8.0	true		
+apps/cobaltite-cli/tests/three_ways.rs::three_ways#723826f6	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/user_function_cases.rs::dialects_and_releases#6e3e3e48	MF:VC-8.0	false		
+apps/cobaltite-cli/tests/user_function_cases.rs::dialects_and_releases#53fc880e	MF:VC-9.0	false		
+apps/cobaltite-cli/tests/user_function_cases.rs::dialects_and_releases#5065aa0d	MF:VC-8.0	true		
+apps/cobaltite-cli/tests/user_function_cases.rs::dialects_and_releases#4e5c0030	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/user_function_cases.rs::dialects_and_releases#8931a3e5	MF:VC-8.0	true		
+apps/cobaltite-cli/tests/user_function_cases.rs::dialects_and_releases#ac9de6c8	MF:VC-9.0	false		
+apps/cobaltite-cli/tests/user_function_cases.rs::dialects_and_releases#1c6de056	MF:VC-9.0	true		
+apps/cobaltite-cli/tests/user_function_cases.rs::dialects_and_releases#ca8e7ced	MF:VC-9.0	true		
+crates/cobaltite-backend/tests/backend.rs::constants_which_micro_focus_defines#ed6d1c91	MF:VC-8.0	false		
+crates/cobaltite-interp/tests/managed_words_as_names.rs::items_named_as_words_of_managed_cobol_hrlhlhares01u005#3f1f888e	MF:VC-9.0	false		
+crates/cobaltite-interp/tests/mf_assign_printer.rs::on_unix_the_default_is_lpt1_mapped_by_dd_lpt1_bkcgcgrmcis002f004#126ac07f	MF:VC-8.0	true		
+crates/cobaltite-interp/tests/mf_assign_printer.rs::a_pipe_in_dd_lpt1_gets_the_output_bkcgcgrmcis002f004_bkfhfhnames012#736174b7	MF:VC-8.0	true		
+crates/cobaltite-interp/tests/mf_assign_printer.rs::a_pipe_in_dd_lpt1_gets_the_output_bkcgcgrmcis002f004_bkfhfhnames012#e0d13f2b	MF:VC-8.0	true		
+crates/cobaltite-interp/tests/mf_pipes.rs::pipes_by_version_fhname_bkfhfhnames012#936fe57b	MF:VC-8.0	false		
+crates/cobaltite-interp/tests/mf_pipes.rs::pipes_by_version_fhname_bkfhfhnames012#0555f4c7	MF:VC-8.0	false		
+crates/cobaltite-interp/tests/micro_focus.rs::unsettled_parts_of_the_run_rules#94d3ad3d	MF:LEVEL-23	false		
+crates/cobaltite-interp/tests/micro_focus.rs::unsettled_parts_of_the_run_rules#192157d5	MF:VC-10.0	false		
+crates/cobaltite-interp/tests/micro_focus.rs::unsettled_parts_of_the_run_rules#a2dda9eb	MF:LEVEL-23	false		
+crates/cobaltite-interp/tests/micro_focus.rs::unsettled_parts_of_the_run_rules#3c48d443	MF:VC-10.0	false		
+crates/cobaltite-interp/tests/micro_focus.rs::unsettled_parts_of_the_run_rules#10385ca5	MF:LEVEL-23	false		
+crates/cobaltite-interp/tests/micro_focus.rs::unsettled_parts_of_the_run_rules#9a314576	MF:VC-10.0	false		
+crates/cobaltite-interp/tests/micro_focus.rs::unsettled_parts_of_the_run_rules#cfa7f95a	MF:LEVEL-23	false		
+crates/cobaltite-interp/tests/micro_focus.rs::unsettled_parts_of_the_run_rules#af4c9a75	MF:VC-10.0	false		
+crates/cobaltite-interp/tests/micro_focus.rs::level_78_from_left_to_right_at_every_version_chq1747658133654#17249516	MF:VC-10.0	false		
+crates/cobaltite-interp/tests/micro_focus.rs::level_78_powers_and_bits_x8z6xlzodkj7q_fs5m9xzq#fb5e4d4a	MF:VC-10.0	true		
+crates/cobaltite-interp/tests/micro_focus.rs::level_78_powers_and_bits_x8z6xlzodkj7q_fs5m9xzq#ba4fc021	MF:VC-10.0	true		
+crates/cobaltite-interp/tests/micro_focus.rs::level_78_powers_and_bits_x8z6xlzodkj7q_fs5m9xzq#54e172bd	MF:VC-10.0	true		
+crates/cobaltite-interp/tests/micro_focus.rs::level_78_powers_and_bits_x8z6xlzodkj7q_fs5m9xzq#a0ca12dd	MF:VC-10.0	true		
+crates/cobaltite-interp/tests/micro_focus.rs::pointer_dereferencing#a11a5e42	MF:LEVEL-22	true		
+crates/cobaltite-interp/tests/micro_focus.rs::pointer_dereferencing#a2d6d61c	MF:LEVEL-23	false		
+crates/cobaltite-interp/tests/micro_focus.rs::pointer_dereferencing#b7cda4e9	MF:LEVEL-22	true		
+crates/cobaltite-interp/tests/micro_focus.rs::pointer_dereferencing#2c458539	MF:LEVEL-23	false		
+crates/cobaltite-interp/tests/micro_focus.rs::pointer_dereferencing#ec3826fd	MF:LEVEL-23	false		
+crates/cobaltite-interp/tests/micro_focus.rs::pointer_dereferencing#d17b8a6c	MF:LEVEL-22	true		
+crates/cobaltite-interp/tests/micro_focus.rs::qualification_with_colons#82d05429	MF:LEVEL-22	false		
+crates/cobaltite-interp/tests/micro_focus.rs::qualification_with_colons#7ac28dfc	MF:VC-8.0	true		
+crates/cobaltite-interp/tests/micro_focus.rs::qualification_with_colons_and_subscripts#d5fba878	MF:LEVEL-23	false		
+crates/cobaltite-interp/tests/micro_focus.rs::qualification_with_colons_and_subscripts#e42af819	MF:LEVEL-22	true		
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#1e549202	MF:LEVEL-22	true		
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#6d317fde	MF:LEVEL-23	false	java errors	
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#62b19f8e	MF:LEVEL-22	true		
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#649103ca	MF:LEVEL-23	false		
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#3e09ad14	MF:LEVEL-22	true		
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#acdc71bd	MF:LEVEL-23	false	java errors	
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#87dbffe8	MF:LEVEL-22	true		
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#cdb15af2	MF:LEVEL-23	false		
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#9a714b12	MF:LEVEL-22	true		
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#f75cb535	MF:LEVEL-23	false		
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#3a306206	MF:LEVEL-22	true		
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#74c5d44e	MF:LEVEL-23	false		
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#4a889d3e	MF:LEVEL-22	true		
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#f5fc6dbf	MF:LEVEL-23	false		
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#719c125b	MF:LEVEL-22	true		
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#a7e4662d	MF:LEVEL-23	false		
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#c0e3d425	MF:LEVEL-22	true		
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#c7a12b34	MF:LEVEL-23	false	java errors	
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#260a93c1	MF:LEVEL-22	true		
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#3b46084a	MF:LEVEL-23	false		
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#78eaac9f	MF:LEVEL-22	true		
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#51bfb71f	MF:LEVEL-23	false		
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#f359e3e0	MF:LEVEL-22	true		
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#59dbd635	MF:LEVEL-23	false		
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#02890d82	MF:LEVEL-22	true		
+crates/cobaltite-interp/tests/micro_focus.rs::statements_with_colons_and_subscripts_minrwe_o30xc_kmair6gug#17d5a0bb	MF:LEVEL-23	false		
+crates/cobaltite-interp/tests/micro_focus.rs::compiled_as_native_code#d11dbe0c	MF:VC-9.0	false	java out	
+crates/cobaltite-interp/tests/micro_focus.rs::compiled_as_native_code#f8f63df8	MF:VC-8.0	false		
+crates/cobaltite-interp/tests/micro_focus_values.rs::rocket_from_11_0_cumulative_changes_12_0_p28#fb4c6a4c	MF:VC-10.0	true		
+crates/cobaltite-interp/tests/micro_focus_values.rs::rocket_from_11_0_cumulative_changes_12_0_p28#3d739c4f	MF:VC-10.0	true		
+crates/cobaltite-interp/tests/micro_focus_values.rs::rocket_from_11_0_cumulative_changes_12_0_p28#1524c81d	MF:VC-10.0	true		
+crates/cobaltite-interp/tests/national.rs::micro_focus_utf8_items_from_level_21_are_refused_with_their_pages#94698158	MF:LEVEL-22	true		
+crates/cobaltite-interp/tests/national.rs::micro_focus_utf8_items_from_level_21_are_refused_with_their_pages#0fc34b56	MF:LEVEL-23	true		
+crates/cobaltite-interp/tests/national.rs::micro_focus_utf8_items_from_level_21_are_refused_with_their_pages#7c43b3bc	MF:LEVEL-22	true		
+crates/cobaltite-interp/tests/national.rs::micro_focus_utf8_items_from_level_21_are_refused_with_their_pages#52cb1b17	MF:LEVEL-23	true		
+crates/cobaltite-interp/tests/programs.rs::functions_of_levels_of_micro_focus#38699236	MF:LEVEL-22	false		
+crates/cobaltite-parser/tests/diagrams.rs::syntax_diagram_overview_is_current#2ed0fb22	MF:LEVEL-22	false		
+crates/cobaltite-parser/tests/diagrams.rs::syntax_diagram_overview_is_current#d1e64b37	MF:VC-10.0	false		
+crates/cobaltite-parser/tests/diagrams.rs::syntax_diagram_overview_is_current#4c1fff38	MF:VC-8.0	false		
+crates/cobaltite-parser/tests/diagrams.rs::syntax_diagram_overview_is_current#a3f938f4	MF:LEVEL-22	false		
+crates/cobaltite-parser/tests/diagrams.rs::syntax_diagram_overview_is_current#816af4ce	MF:VC-10.0	false		
+crates/cobaltite-parser/tests/diagrams.rs::syntax_diagram_overview_is_current#decf5c79	MF:VC-8.0	false		
+crates/cobaltite-parser/tests/dialects.rs::versions_of_reserved_words#18ea5afc	MF:LEVEL-22	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_screen_phrases_after_with_hrlhlhpdf80d#e75a1c3e	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_screen_phrases_after_with_hrlhlhpdf80d#5ad6163b	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_screen_phrases_after_with_hrlhlhpdf80d#545b47a3	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_screen_phrases_after_with_hrlhlhpdf80d#69163c39	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_screen_phrases_after_with_hrlhlhpdf80d#34e88dd3	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_screen_phrases_after_with_hrlhlhpdf80d#7f749735	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_screen_phrases_after_with_hrlhlhpdf80d#a6b1129e	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_screen_phrases_after_with_hrlhlhpdf80d#659e3f8e	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_screen_phrases_after_with_hrlhlhpdf80d#3c8b07b9	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_screen_phrases_after_with_hrlhlhpdf80d#c3191f6c	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_screen_phrases_after_with_hrlhlhpdf80d#932f256f	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_screen_phrases_after_with_hrlhlhpdf80d#3ccfea34	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_screen_phrases_after_with_hrlhlhpdf80d#ee86839e	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_screen_phrases_after_with_hrlhlhpdf80d#98d3fa92	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_screen_phrases_after_with_hrlhlhpdf80d#b56d81b0	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_screen_phrases_after_with_hrlhlhpdf80d#0a7352f7	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_screen_phrases_after_with_hrlhlhpdf80d#d8f8b0f5	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_screen_phrases_after_with_hrlhlhpdf80d#504537b5	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_screen_phrases_after_with_hrlhlhpdf80d#9eaba423	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_screen_phrases_after_with_hrlhlhpdf80d#7943f2ca	MF:VC-9.0	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_screen_phrases_after_with_hrlhlhpdf80d#6b3531a9	MF:VC-9.0	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_screen_phrases_after_with_hrlhlhpdf80d#95bafceb	MF:VC-9.0	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_managed_words_are_names_in_native_code_hrlhlhares01u005#ba8ec014	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_managed_words_are_names_in_native_code_hrlhlhares01u005#91f91be4	MF:VC-9.0	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_managed_words_are_names_in_native_code_hrlhlhares01u005#949be540	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_managed_words_are_names_in_native_code_hrlhlhares01u005#06f83692	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_managed_words_are_names_in_native_code_hrlhlhares01u005#8bd380f4	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_managed_words_are_names_in_native_code_hrlhlhares01u005#091229c3	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_managed_words_as_keywords_hrlhlhares01u005#895036ae	MF:VC-9.0	false		EXEC SQL, CICS or DL/I, which needs a description of the input
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_managed_words_as_keywords_hrlhlhares01u005#eb29eee8	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_managed_words_as_keywords_hrlhlhares01u005#4e42fd35	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_managed_words_as_keywords_hrlhlhares01u005#ab69a8cd	MF:VC-9.0	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_end_exec_is_a_name_hrlhlhares01u005#860d0f01	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_end_exec_is_a_name_hrlhlhares01u005#13b750a6	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_entries_without_data_division_and_section_headers_guid_cde1f36e#18fd09cd	MF:LEVEL-22	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_entries_without_data_division_and_section_headers_guid_cde1f36e#5b8239df	MF:LEVEL-22	false		
+crates/cobaltite-parser/tests/dialects.rs::json_null_of_micro_focus_from_11_0#4129ba70	MF:VC-10.0	true		
+crates/cobaltite-parser/tests/dialects.rs::json_null_of_micro_focus_from_11_0#6efcc915	MF:VC-10.0	false		
+crates/cobaltite-parser/tests/dialects.rs::json_null_of_micro_focus_from_11_0#b7fe1010	MF:VC-10.0	false		
+crates/cobaltite-parser/tests/dialects.rs::json_null_of_micro_focus_from_11_0#d497b38a	MF:VC-10.0	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_levels_within_a_version#99bca442	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_by_the_diagrams_of_3_0#fd100676	MF:LEVEL-22	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_flag_of_set_by_level#285c771c	MF:LEVEL-22	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_flag_of_set_by_level#c839fa86	MF:LEVEL-22	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_flag_of_set_by_level#5e2c7bda	MF:LEVEL-22	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_flag_of_set_by_level#b5a02ffb	MF:LEVEL-22	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_flag_of_set_by_level#fd72b920	MF:LEVEL-22	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_flag_of_set_by_level#fac9ff3b	MF:LEVEL-22	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_flag_of_set_by_level#5d995870	MF:LEVEL-22	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_flag_of_set_by_level#852aed6d	MF:LEVEL-22	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_by_the_jvm_cobol_reference#2ee5a5b6	MF:LEVEL-22	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_by_the_jvm_cobol_reference#b1a10446	MF:VC-10.0	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_by_the_jvm_cobol_reference#ece644d4	MF:VC-9.0	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_by_the_jvm_cobol_reference#7ed33d6b	MF:LEVEL-22	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_by_the_jvm_cobol_reference#d043b143	MF:VC-10.0	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_by_the_jvm_cobol_reference#4a4cd897	MF:VC-9.0	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_by_the_jvm_cobol_reference#1a4d44e2	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_by_the_other_diagrams#d1388616	MF:VC-8.0	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_by_the_other_diagrams#ff43e415	MF:VC-9.0	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_by_the_other_diagrams#d9b27b23	MF:VC-8.0	false		
+crates/cobaltite-parser/tests/dialects.rs::constants_which_micro_focus_defines#97a634b8	MF:LEVEL-22	true		
+crates/cobaltite-parser/tests/dialects.rs::constants_which_micro_focus_defines#f856a1d1	MF:VC-10.0	true		
+crates/cobaltite-parser/tests/dialects.rs::constants_which_micro_focus_defines#181321b7	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::constants_which_micro_focus_defines#4263a7b0	MF:VC-8.0	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_by_the_list_of_changes#10b15659	MF:LEVEL-22	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_by_the_list_of_changes#c5876b20	MF:LEVEL-22	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_by_the_list_of_changes#359f0098	MF:LEVEL-22	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_level_12_reports_what_its_pictures_do_not_draw#1f42d59c	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_level_12_reports_what_its_pictures_do_not_draw#5e66ee36	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_level_12_reports_what_its_pictures_do_not_draw#c8de58c6	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_level_12_reports_what_its_pictures_do_not_draw#226edd29	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_level_12_reports_what_its_pictures_do_not_draw#6d13f4e4	MF:VC-9.0	false		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_level_12_reports_what_its_pictures_do_not_draw#598983c1	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_level_12_reports_what_its_pictures_do_not_draw#51ae60ff	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_level_12_reports_what_its_pictures_do_not_draw#4c9c9db9	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_level_12_reports_what_its_pictures_do_not_draw#f9f412fd	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_level_12_reports_what_its_pictures_do_not_draw#f72918be	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_level_12_reports_what_its_pictures_do_not_draw#3044fef4	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_level_12_reports_what_its_pictures_do_not_draw#96315088	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_attribute_of_a_parameter_without_as_hrlhlhdpf602#89b4b8a3	MF:LEVEL-22	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_attribute_of_a_parameter_without_as_hrlhlhdpf602#56422272	MF:VC-10.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_attribute_of_a_parameter_without_as_hrlhlhdpf602#5c1f62b9	MF:LEVEL-22	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_attribute_of_a_parameter_without_as_hrlhlhdpf602#c8396f98	MF:VC-10.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_attribute_of_a_parameter_without_as_hrlhlhdpf602#ae19d997	MF:LEVEL-22	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_attribute_of_a_parameter_without_as_hrlhlhdpf602#e32203e7	MF:VC-10.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_attribute_of_a_parameter_without_as_hrlhlhdpf602#8a9c4f7f	MF:LEVEL-22	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_attribute_of_a_parameter_without_as_hrlhlhdpf602#0a2bfd59	MF:VC-10.0	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_attribute_of_a_parameter_without_as_hrlhlhdpf602#d176ff6d	MF:LEVEL-22	true		
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_attribute_of_a_parameter_without_as_hrlhlhdpf602#210edb2f	MF:VC-10.0	true		
+crates/cobaltite-parser/tests/micro_focus.rs::copy_formats_need_their_words#9eb2996c	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/micro_focus.rs::copy_formats_need_their_words#212a159e	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/micro_focus.rs::copy_formats_need_their_words#08b6a573	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/micro_focus.rs::copy_formats_need_their_words#5f19e7ba	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/micro_focus.rs::copy_formats_need_their_words#bf5c71c2	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/micro_focus.rs::copy_formats_need_their_words#26987ddd	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/micro_focus.rs::copy_formats_need_their_words#ce7a0ef7	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/micro_focus.rs::copy_formats_need_their_words#782d1279	MF:VC-9.0	true		
+crates/cobaltite-parser/tests/reserved.rs::by_value_is_no_subscript#7af774be	MF:LEVEL-22	true		
+crates/cobaltite-parser/tests/reserved.rs::by_value_is_no_subscript#cd349d9e	MF:VC-10.0	true		
+crates/cobaltite-parser/tests/reserved.rs::by_value_is_no_subscript#87277de4	MF:LEVEL-22	true		
+crates/cobaltite-parser/tests/reserved.rs::by_value_is_no_subscript#ff7e1628	MF:VC-10.0	true		
+crates/cobaltite-parser/tests/reserved.rs::by_value_is_no_subscript#997a5677	MF:LEVEL-22	false	java errors	
+crates/cobaltite-parser/tests/reserved.rs::by_value_is_no_subscript#d5d342c2	MF:VC-10.0	false	java errors	
+@@end
+pool-run: sccache: Compile requests 177 Cache hits 111 Cache misses 24 Non-cacheable calls 36 
+
+##### Trial 2: the corrected programs, the hashes, 8 test files. The last command (ids_of_coverage, marks_change_nothing and coverage_of_java of three_ways) was stopped by the author after 15 minutes without a result.
+pool-run: waiting, place 8: 3 machines full, 1 machine held for b310; before it: t1306, t1390, t1297-2a, t1317, t1262, t1379, t1297-next
+pool-run: waiting, place 9: 3 machines full, 1 machine held for b310; before it: b309des2, t1306, t1390, t1297-2a, t1317, t1262, t1379, t1297-next
+pool-run: waiting, place 5: 3 machines full, 1 machine held for b310; before it: t1317, t1262, t1379, t1297-next
+pool-run: waiting, place 2: 3 machines full, 1 machine held for b310; before it: t1297-next
+pool-run: took i-02bb2d3df670dd040: emptiest of 1: load 66 of 96, 4 runs
+pool-run: t1402-try starts from the build of none
+rows 0
+@@rows
+===== kinds
+  not as with --rules MF at MF:VC-7.0 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (0, '000000061 000000006\n000000021 000000016\nabc007\n'), 'compiled': (0, '000000061 000000006\n000000021 000000016\nabc007\n'), 'java': ('refused', ''), 'layout': 0, 'check': (0, '[]')}
+  not as with --rules MF at MF:LEVEL-21 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (0, '000000061 000000006\n000000021 000000016\nabc007\n'), 'compiled': (0, '000000061 000000006\n000000021 000000016\nabc007\n'), 'java': ('refused', ''), 'layout': 0, 'check': (0, '[]')}
+  run MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '000000061 000000006\n000000021 000000016\nabc007\n' What the program does may depend on rules which are only assumed: run.byte-order, run.display-numbers
+  compiled MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:VC-9.0-PU3,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '000000061 000000006\n000000021 000000016\nabc007\n' 
+  java MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      refused '' kinds.cbl:15:10: not supported in Java: J, which has DBCS characters
+  layout MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 'PROGRAM KINDS\n  offset  length  occurs  item\n       0      61          01 R\n       0       3            05 A                           pic x(3)\n       3       2            05 B                           pic 9(4) comp-x\n       5       2            05 C                           pic s9(4) comp\n       7       4            05 D                           pic s9(9) comp-5\n      11       3            05 E                           pic s9(5) comp-3\n      14       3            05 F                           pic s9(3)\n      17      16            05 G                           pic x(16) comp-x\n      33       4            05 H                           binary-long\n      37       2            05 I                           pic 9(4) comp sync\n      39       4            05 J                           pic n(2)\n      43       6       3    05 T                           occurs 3\n      43       2              10 U                         pic 9(3) comp\n      45       4              10 V                         comp-1\n       0       5          01 S                             redefines r pic x(5)\n       0      21          01 LD\n       0      13            05 LE                          pic s9(30) comp\n      13       8            05 LF                          comp-2\n' 
+  check MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '[]' 
+  run MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:LEVEL-21
+      0 '["check.dialect.storage-unchecked"]' 
+  run MF:VC-9.0-PU3
+      0 '000000061 000000006\n000000021 000000016\nabc007\n' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. What the program does may depend on 
+  java MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. kinds.cbl:15:10: not supported in Ja
+  layout MF:VC-9.0-PU3
+      0 'PROGRAM KINDS\n  offset  length  occurs  item\n       0      61          01 R\n       0       3            05 A                           pic x(3)\n       3       2            05 B                           pic 9(4) comp-x\n       5       2            05 C                           pic s9(4) comp\n       7       4            05 D                           pic s9(9) comp-5\n      11       3            05 E                           pic s9(5) comp-3\n      14       3            05 F                           pic s9(3)\n      17      16            05 G                           pic x(16) comp-x\n      33       4            05 H                           binary-long\n      37       2            05 I                           pic 9(4) comp sync\n      39       4            05 J                           pic n(2)\n      43       6       3    05 T                           occurs 3\n      43       2              10 U                         pic 9(3) comp\n      45       4              10 V                         comp-1\n       0       5          01 S                             redefines r pic x(5)\n       0      21          01 LD\n       0      13            05 LE                          pic s9(30) comp\n      13       8            05 LF                          comp-2\n' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted"]' 
+===== linkp
+  not as with --rules MF at MF:VC-7.0 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (0, '+00006xyzz\n'), 'compiled': (0, '+00006xyzz\n'), 'java': (0, '+00006xyzz\n'), 'layout': 0, 'check': (0, '[]')}
+  not as with --rules MF at MF:LEVEL-21 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (0, '+00006xyzz\n'), 'compiled': (0, '+00006xyzz\n'), 'java': (0, '+00006xyzz\n'), 'layout': 0, 'check': (0, '[]')}
+  run MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '+00006xyzz\n' What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+  compiled MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:VC-9.0-PU3,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '+00006xyzz\n' 
+  java MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:VC-9.0-PU3,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '+00006xyzz\n' 
+  layout MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '' 
+  check MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '[]' 
+  run MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:LEVEL-21
+      0 '["check.dialect.storage-unchecked"]' 
+  run MF:VC-9.0-PU3
+      0 '+00006xyzz\n' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. What the program does may depend on 
+  layout MF:VC-9.0-PU3
+      0 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted"]' 
+===== fastinit
+  not as with --rules MF at MF:VC-7.0 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (0, '[ a a a]\n'), 'compiled': (0, '[ a a a]\n'), 'java': (0, '[ a a a]\n'), 'layout': 0, 'check': (0, '[]')}
+  not as with --rules MF at MF:LEVEL-21 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (0, '[ a a a]\n'), 'compiled': (0, '[ a a a]\n'), 'java': (0, '[ a a a]\n'), 'layout': 0, 'check': (0, '[]')}
+  run MF:VC-2.3-U2
+      0 '[ a c d]\n' 
+  compiled MF:VC-2.3-U2
+      0 '[ a c d]\n' 
+  java MF:VC-2.3-U2
+      0 '[ a c d]\n' 
+  layout MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '' 
+  check MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '[]' 
+  run MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:LEVEL-21
+      0 '["check.dialect.storage-unchecked"]' 
+  run MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '[ a a a]\n' 
+  compiled MF:VC-8.0,MF:VC-9.0,MF:VC-9.0-PU3,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '[ a a a]\n' 
+  java MF:VC-8.0,MF:VC-9.0,MF:VC-9.0-PU3,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '[ a a a]\n' 
+  run MF:VC-9.0-PU3
+      0 '[ a a a]\n' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  layout MF:VC-9.0-PU3
+      0 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted"]' 
+===== initodo
+  not as with --rules MF at MF:VC-7.0 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (0, '[     ]\n'), 'compiled': (0, '[     ]\n'), 'java': (0, '[     ]\n'), 'layout': 0, 'check': (0, '[]')}
+  not as with --rules MF at MF:LEVEL-21 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (0, '[     ]\n'), 'compiled': (0, '[     ]\n'), 'java': (0, '[     ]\n'), 'layout': 0, 'check': (0, '[]')}
+  run MF:VC-2.3-U2
+      0 '[  AAA]\n' 
+  compiled MF:VC-2.3-U2
+      0 '[  AAA]\n' 
+  java MF:VC-2.3-U2
+      0 '[  AAA]\n' 
+  layout MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '' 
+  check MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '[]' 
+  run MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:LEVEL-21
+      0 '["check.dialect.storage-unchecked"]' 
+  run MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '[     ]\n' 
+  compiled MF:VC-8.0,MF:VC-9.0,MF:VC-9.0-PU3,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '[     ]\n' 
+  java MF:VC-8.0,MF:VC-9.0,MF:VC-9.0-PU3,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '[     ]\n' 
+  run MF:VC-9.0-PU3
+      0 '[     ]\n' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  layout MF:VC-9.0-PU3
+      0 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted"]' 
+===== native
+  not as with --rules MF at MF:VC-7.0 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (0, 'none\n'), 'compiled': (0, 'none\n'), 'java': (0, 'none\n'), 'layout': 0, 'check': (0, '[]')}
+  not as with --rules MF at MF:LEVEL-21 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (0, 'none\n'), 'compiled': (0, 'none\n'), 'java': (0, 'none\n'), 'layout': 0, 'check': (0, '[]')}
+  run MF:VC-2.3-U2,MF:VC-8.0
+      0 'none\n' 
+  compiled MF:VC-2.3-U2,MF:VC-8.0
+      0 'none\n' 
+  java MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:VC-9.0-PU3,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 'none\n' 
+  layout MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '' 
+  check MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '[]' 
+  run MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:LEVEL-21
+      0 '["check.dialect.storage-unchecked"]' 
+  run MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 'native\n' 
+  compiled MF:VC-9.0,MF:VC-9.0-PU3,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 'native\n' 
+  run MF:VC-9.0-PU3
+      0 'native\n' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  layout MF:VC-9.0-PU3
+      0 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted"]' 
+===== dispsign
+  not as with --rules MF at MF:VC-7.0 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (0, '01K\n'), 'compiled': (0, '01K\n'), 'java': ('refused', ''), 'layout': 0, 'check': (0, '[]')}
+  not as with --rules MF at MF:LEVEL-21 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (0, '01K\n'), 'compiled': (0, '01K\n'), 'java': ('refused', ''), 'layout': 0, 'check': (0, '[]')}
+  run MF:VC-2.3-U2
+      0 '012-\n' What the program does may depend on rules which are only assumed: run.display-numbers
+  compiled MF:VC-2.3-U2
+      0 '012-\n' 
+  java MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      refused '' dispsign.cbl:2:8: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only dispsign.cbl:2:8: not supported in Java: EBCDIC data (CHARSET"EBCDIC") dispsign.cbl:2:8: not supported in 
+  layout MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '' 
+  check MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '[]' 
+  run MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:LEVEL-21
+      0 '["check.dialect.storage-unchecked"]' 
+  run MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '01K\n' 
+  compiled MF:VC-8.0,MF:VC-9.0,MF:VC-9.0-PU3,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '01K\n' 
+  run MF:VC-9.0-PU3
+      0 '01K\n' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  java MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. dispsign.cbl:2:8: not supported in J
+  layout MF:VC-9.0-PU3
+      0 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted"]' 
+===== later
+  not as with --rules MF at MF:VC-7.0 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (1, ''), 'compiled': ('refused', ''), 'java': ('refused', ''), 'layout': 0, 'check': (0, '["check.unsupported.feature"]')}
+  not as with --rules MF at MF:LEVEL-21 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (1, ''), 'compiled': ('refused', ''), 'java': ('refused', ''), 'layout': 0, 'check': (0, '["check.unsupported.feature"]')}
+  run MF:VC-2.3-U2
+      1 '' later.cbl:1:8: not supported: the option dispsign"rocket", which is no directive of level 18: the lists of the directives (HRCDRHCDIR0W) of Enterprise Developer 2.2 Update 2 and 2.3 do not have it, no
+  compiled MF:VC-2.3-U2
+      refused '' later.cbl:1:8: not supported: the option dispsign"rocket", which is no directive of level 18: the lists of the directives (HRCDRHCDIR0W) of Enterprise Developer 2.2 Update 2 and 2.3 do not have it, no
+  java MF:VC-2.3-U2
+      refused '' later.cbl:1:8: not supported: the option dispsign"rocket", which is no directive of level 18: the lists of the directives (HRCDRHCDIR0W) of Enterprise Developer 2.2 Update 2 and 2.3 do not have it, no
+  layout MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '' 
+  check MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23
+      0 '["check.unsupported.feature"]' 
+  run MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:LEVEL-21
+      0 '["check.dialect.storage-unchecked", "check.unsupported.feature"]' 
+  run MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23
+      1 '' later.cbl:1:8: not supported: the option dispsign"rocket", which came with Visual COBOL and Enterprise Developer 11.0 (release notes, What's New): the page before has COMPAT and SEP
+  compiled MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23
+      refused '' later.cbl:1:8: not supported: the option dispsign"rocket", which came with Visual COBOL and Enterprise Developer 11.0 (release notes, What's New): the page before has COMPAT and SEP
+  java MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23
+      refused '' later.cbl:1:8: not supported: the option dispsign"rocket", which came with Visual COBOL and Enterprise Developer 11.0 (release notes, What's New): the page before has COMPAT and SEP
+  run MF:VC-9.0-PU3
+      1 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. later.cbl:1:8: not supported: the op
+  compiled MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. later.cbl:1:8: not supported: the op
+  java MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. later.cbl:1:8: not supported: the op
+  layout MF:VC-9.0-PU3
+      0 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted", "check.unsupported.feature"]' 
+  run MF:VC-11.0,MF:VC-12.0,MF
+      0 '012-\n' 
+  compiled MF:VC-11.0,MF:VC-12.0,MF
+      0 '012-\n' 
+  java MF:VC-11.0,MF:VC-12.0,MF
+      0 '012-\n' 
+  check MF:VC-11.0,MF:VC-12.0,MF
+      0 '[]' 
+===== ptr32
+  not as with --rules MF at MF:VC-7.0 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (0, '04\n'), 'compiled': (0, '04\n'), 'java': (0, '04\n'), 'layout': 0, 'check': (0, '[]')}
+  not as with --rules MF at MF:LEVEL-21 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (0, '04\n'), 'compiled': (0, '04\n'), 'java': (0, '04\n'), 'layout': 0, 'check': (0, '[]')}
+  run MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '04\n' What the program does may depend on rules which are only assumed: run.byte-order
+  compiled MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:VC-9.0-PU3,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '04\n' 
+  java MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:VC-9.0-PU3,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '04\n' 
+  layout MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '' 
+  check MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '[]' 
+  run MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:LEVEL-21
+      0 '["check.dialect.storage-unchecked"]' 
+  run MF:VC-9.0-PU3
+      0 '04\n' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. What the program does may depend on 
+  layout MF:VC-9.0-PU3
+      0 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted"]' 
+===== usagesize
+  not as with --rules MF at MF:VC-7.0 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (1, ''), 'compiled': ('refused', ''), 'java': ('refused', ''), 'layout': 0, 'check': (0, '["check.layout.length"]')}
+  not as with --rules MF at MF:LEVEL-21 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (1, ''), 'compiled': ('refused', ''), 'java': ('refused', ''), 'layout': 0, 'check': (0, '["check.layout.length"]')}
+  run MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      1 '' usagesize.cbl:5:8: the length of P is not known: the rules of MF do not tell the size of USAGE FUNCTION-POINTER usagesize.cbl:8:27: not supported: P, as it does not have storage of its own, nor is it 
+  compiled MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      refused '' usagesize.cbl:5:8: the length of P is not known: the rules of MF do not tell the size of USAGE FUNCTION-POINTER usagesize.cbl:8:27: not supported: P, as it does not have storage of its own, nor is it 
+  java MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      refused '' usagesize.cbl:5:8: the length of P is not known: the rules of MF do not tell the size of USAGE FUNCTION-POINTER usagesize.cbl:8:27: not supported: P, as it does not have storage of its own, nor is it 
+  layout MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '' 
+  check MF:VC-2.3-U2,MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '["check.layout.length"]' 
+  run MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:LEVEL-21
+      0 '["check.dialect.storage-unchecked", "check.layout.length"]' 
+  run MF:VC-9.0-PU3
+      1 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. usagesize.cbl:5:8: the length of P i
+  compiled MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. usagesize.cbl:5:8: the length of P i
+  java MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. usagesize.cbl:5:8: the length of P i
+  layout MF:VC-9.0-PU3
+      0 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted", "check.layout.length"]' 
+===== procptr
+  not as with --rules MF at MF:VC-7.0 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (1, ''), 'compiled': ('refused', ''), 'java': ('refused', ''), 'layout': 0, 'check': (0, '["check.layout.length"]')}
+  not as with --rules MF at MF:LEVEL-21 : ['run', 'compiled', 'java', 'layout', 'check'] {'run': (1, ''), 'compiled': ('refused', ''), 'java': ('refused', ''), 'layout': 0, 'check': (0, '["check.layout.length"]')}
+  run MF:VC-2.3-U2
+      1 '' procptr.cbl:11:27: not supported: G, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the def
+  compiled MF:VC-2.3-U2
+      refused '' procptr.cbl:11:27: not supported: G, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the def
+  java MF:VC-2.3-U2
+      refused '' procptr.cbl:11:27: not supported: G, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the def
+  layout MF:VC-2.3-U2
+      0 '' 
+  check MF:VC-2.3-U2
+      0 '["check.layout.length"]' 
+  run MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  compiled MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  java MF:VC-7.0,MF:LEVEL-21
+      refused '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  layout MF:VC-7.0,MF:LEVEL-21
+      2 '' The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+  check MF:VC-7.0,MF:LEVEL-21
+      0 '["check.dialect.storage-unchecked", "check.layout.length"]' 
+  run MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '09\n' What the program does may depend on rules which are only assumed: run.byte-order
+  compiled MF:VC-8.0,MF:VC-9.0,MF:VC-9.0-PU3,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '09\n' 
+  java MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      refused '' procptr.cbl:2:8: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only procptr.cbl:2:8: not supported in Java: EBCDIC data (CHARSET"EBCDIC") procptr.cbl:2:8: not supported in Jav
+  layout MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '' 
+  check MF:VC-8.0,MF:VC-9.0,MF:LEVEL-22,MF:VC-10.0,MF:LEVEL-23,MF:VC-11.0,MF:VC-12.0,MF
+      0 '[]' 
+  run MF:VC-9.0-PU3
+      0 '09\n' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. What the program does may depend on 
+  java MF:VC-9.0-PU3
+      refused '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs. procptr.cbl:2:8: not supported in Ja
+  layout MF:VC-9.0-PU3
+      0 '' warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+  check MF:VC-9.0-PU3
+      0 '["check.dialect.patch-unlisted"]' 
+===== graph, project
+  MF:VC-2.3-U2
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G5)'] storage_unknown 0
+    items {'LD': (0, 21, None), 'LD.LE': (0, 13, None), 'LD.LF': (13, 8, None), 'R': (0, 61, None), 'R.A': (0, 3, None), 'R.B': (3, 2, None), 'R.C': (5, 2, None), 'R.D': (7, 4, None), 'R.E': (11, 3, None), 'R.F': (14, 3, None), 'R.G': (17, 16, None), 'R.H': (33, 4, None), 'R.I': (37, 2, None), 'R.J': (39, 4, None), 'R.T': (43, 6, None), 'R.T.U': (43, 2, None), 'R.T.V': (45, 4, None), 'S': (0, 5, None), 'OBJECT/show(G5)/G': (0, 5, None), 'OBJECT/show(G5)/G.C': (0, 3, None), 'OBJECT/show(G5)/G.D': (3, 2, None)}
+  MF:VC-7.0
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G?)'] storage_unknown 4
+    items {'LD': (None, None, ['storage-rules']), 'LD.LE': (None, None, ['storage-rules']), 'LD.LF': (None, None, ['storage-rules']), 'R': (None, None, ['storage-rules']), 'R.A': (None, None, ['storage-rules']), 'R.B': (None, None, ['storage-rules']), 'R.C': (None, None, ['storage-rules']), 'R.D': (None, None, ['storage-rules']), 'R.E': (None, None, ['storage-rules']), 'R.F': (None, None, ['storage-rules']), 'R.G': (None, None, ['storage-rules']), 'R.H': (None, None, ['storage-rules']), 'R.I': (None, None, ['storage-rules']), 'R.J': (None, None, ['storage-rules']), 'R.T': (None, None, ['storage-rules']), 'R.T.U': (None, None, ['storage-rules']), 'R.T.V': (None, None, ['storage-rules']), 'S': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.C': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.D': (None, None, ['storage-rules'])}
+  MF:LEVEL-21
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G?)'] storage_unknown 4
+    items {'LD': (None, None, ['storage-rules']), 'LD.LE': (None, None, ['storage-rules']), 'LD.LF': (None, None, ['storage-rules']), 'R': (None, None, ['storage-rules']), 'R.A': (None, None, ['storage-rules']), 'R.B': (None, None, ['storage-rules']), 'R.C': (None, None, ['storage-rules']), 'R.D': (None, None, ['storage-rules']), 'R.E': (None, None, ['storage-rules']), 'R.F': (None, None, ['storage-rules']), 'R.G': (None, None, ['storage-rules']), 'R.H': (None, None, ['storage-rules']), 'R.I': (None, None, ['storage-rules']), 'R.J': (None, None, ['storage-rules']), 'R.T': (None, None, ['storage-rules']), 'R.T.U': (None, None, ['storage-rules']), 'R.T.V': (None, None, ['storage-rules']), 'S': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.C': (None, None, ['storage-rules']), 'OBJECT/show(G?)/G.D': (None, None, ['storage-rules'])}
+  MF:VC-8.0
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G5)'] storage_unknown 0
+    items {'LD': (0, 21, None), 'LD.LE': (0, 13, None), 'LD.LF': (13, 8, None), 'R': (0, 61, None), 'R.A': (0, 3, None), 'R.B': (3, 2, None), 'R.C': (5, 2, None), 'R.D': (7, 4, None), 'R.E': (11, 3, None), 'R.F': (14, 3, None), 'R.G': (17, 16, None), 'R.H': (33, 4, None), 'R.I': (37, 2, None), 'R.J': (39, 4, None), 'R.T': (43, 6, None), 'R.T.U': (43, 2, None), 'R.T.V': (45, 4, None), 'S': (0, 5, None), 'OBJECT/show(G5)/G': (0, 5, None), 'OBJECT/show(G5)/G.C': (0, 3, None), 'OBJECT/show(G5)/G.D': (3, 2, None)}
+  MF:VC-9.0
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G5)'] storage_unknown 0
+    items {'LD': (0, 21, None), 'LD.LE': (0, 13, None), 'LD.LF': (13, 8, None), 'R': (0, 61, None), 'R.A': (0, 3, None), 'R.B': (3, 2, None), 'R.C': (5, 2, None), 'R.D': (7, 4, None), 'R.E': (11, 3, None), 'R.F': (14, 3, None), 'R.G': (17, 16, None), 'R.H': (33, 4, None), 'R.I': (37, 2, None), 'R.J': (39, 4, None), 'R.T': (43, 6, None), 'R.T.U': (43, 2, None), 'R.T.V': (45, 4, None), 'S': (0, 5, None), 'OBJECT/show(G5)/G': (0, 5, None), 'OBJECT/show(G5)/G.C': (0, 3, None), 'OBJECT/show(G5)/G.D': (3, 2, None)}
+  MF:VC-9.0-PU3
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G5)'] storage_unknown 0
+    items {'LD': (0, 21, None), 'LD.LE': (0, 13, None), 'LD.LF': (13, 8, None), 'R': (0, 61, None), 'R.A': (0, 3, None), 'R.B': (3, 2, None), 'R.C': (5, 2, None), 'R.D': (7, 4, None), 'R.E': (11, 3, None), 'R.F': (14, 3, None), 'R.G': (17, 16, None), 'R.H': (33, 4, None), 'R.I': (37, 2, None), 'R.J': (39, 4, None), 'R.T': (43, 6, None), 'R.T.U': (43, 2, None), 'R.T.V': (45, 4, None), 'S': (0, 5, None), 'OBJECT/show(G5)/G': (0, 5, None), 'OBJECT/show(G5)/G.C': (0, 3, None), 'OBJECT/show(G5)/G.D': (3, 2, None)}
+  MF:LEVEL-22
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G5)'] storage_unknown 0
+    items {'LD': (0, 21, None), 'LD.LE': (0, 13, None), 'LD.LF': (13, 8, None), 'R': (0, 61, None), 'R.A': (0, 3, None), 'R.B': (3, 2, None), 'R.C': (5, 2, None), 'R.D': (7, 4, None), 'R.E': (11, 3, None), 'R.F': (14, 3, None), 'R.G': (17, 16, None), 'R.H': (33, 4, None), 'R.I': (37, 2, None), 'R.J': (39, 4, None), 'R.T': (43, 6, None), 'R.T.U': (43, 2, None), 'R.T.V': (45, 4, None), 'S': (0, 5, None), 'OBJECT/show(G5)/G': (0, 5, None), 'OBJECT/show(G5)/G.C': (0, 3, None), 'OBJECT/show(G5)/G.D': (3, 2, None)}
+  MF:VC-10.0
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G5)'] storage_unknown 0
+    items {'LD': (0, 21, None), 'LD.LE': (0, 13, None), 'LD.LF': (13, 8, None), 'R': (0, 61, None), 'R.A': (0, 3, None), 'R.B': (3, 2, None), 'R.C': (5, 2, None), 'R.D': (7, 4, None), 'R.E': (11, 3, None), 'R.F': (14, 3, None), 'R.G': (17, 16, None), 'R.H': (33, 4, None), 'R.I': (37, 2, None), 'R.J': (39, 4, None), 'R.T': (43, 6, None), 'R.T.U': (43, 2, None), 'R.T.V': (45, 4, None), 'S': (0, 5, None), 'OBJECT/show(G5)/G': (0, 5, None), 'OBJECT/show(G5)/G.C': (0, 3, None), 'OBJECT/show(G5)/G.D': (3, 2, None)}
+  MF:LEVEL-23
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G5)'] storage_unknown 0
+    items {'LD': (0, 21, None), 'LD.LE': (0, 13, None), 'LD.LF': (13, 8, None), 'R': (0, 61, None), 'R.A': (0, 3, None), 'R.B': (3, 2, None), 'R.C': (5, 2, None), 'R.D': (7, 4, None), 'R.E': (11, 3, None), 'R.F': (14, 3, None), 'R.G': (17, 16, None), 'R.H': (33, 4, None), 'R.I': (37, 2, None), 'R.J': (39, 4, None), 'R.T': (43, 6, None), 'R.T.U': (43, 2, None), 'R.T.V': (45, 4, None), 'S': (0, 5, None), 'OBJECT/show(G5)/G': (0, 5, None), 'OBJECT/show(G5)/G.C': (0, 3, None), 'OBJECT/show(G5)/G.D': (3, 2, None)}
+  MF:VC-11.0
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G5)'] storage_unknown 0
+    items {'LD': (0, 21, None), 'LD.LE': (0, 13, None), 'LD.LF': (13, 8, None), 'R': (0, 61, None), 'R.A': (0, 3, None), 'R.B': (3, 2, None), 'R.C': (5, 2, None), 'R.D': (7, 4, None), 'R.E': (11, 3, None), 'R.F': (14, 3, None), 'R.G': (17, 16, None), 'R.H': (33, 4, None), 'R.I': (37, 2, None), 'R.J': (39, 4, None), 'R.T': (43, 6, None), 'R.T.U': (43, 2, None), 'R.T.V': (45, 4, None), 'S': (0, 5, None), 'OBJECT/show(G5)/G': (0, 5, None), 'OBJECT/show(G5)/G.C': (0, 3, None), 'OBJECT/show(G5)/G.D': (3, 2, None)}
+  MF:VC-12.0
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G5)'] storage_unknown 0
+    items {'LD': (0, 21, None), 'LD.LE': (0, 13, None), 'LD.LF': (13, 8, None), 'R': (0, 61, None), 'R.A': (0, 3, None), 'R.B': (3, 2, None), 'R.C': (5, 2, None), 'R.D': (7, 4, None), 'R.E': (11, 3, None), 'R.F': (14, 3, None), 'R.G': (17, 16, None), 'R.H': (33, 4, None), 'R.I': (37, 2, None), 'R.J': (39, 4, None), 'R.T': (43, 6, None), 'R.T.U': (43, 2, None), 'R.T.V': (45, 4, None), 'S': (0, 5, None), 'OBJECT/show(G5)/G': (0, 5, None), 'OBJECT/show(G5)/G.C': (0, 3, None), 'OBJECT/show(G5)/G.D': (3, 2, None)}
+  MF
+   analyze 2 p: line 7: unknown variant `MF`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+    programs [] storage_unknown 0
+    items {}
+===== incremental: base at a release without the entry (rule: MF:VC-7.0), then the same project at MF:VC-9.0
+    programs ['program:KINDS', 'program:SHOWS', 'program:SHOWS/OBJECT', 'program:SHOWS/OBJECT/show(G5)'] storage_unknown 0
+    items {'LD': (0, 21, None), 'LD.LE': (0, 13, None), 'LD.LF': (13, 8, None), 'R': (0, 61, None), 'R.A': (0, 3, None), 'R.B': (3, 2, None), 'R.C': (5, 2, None), 'R.D': (7, 4, None), 'R.E': (11, 3, None), 'R.F': (14, 3, None), 'R.G': (17, 16, None), 'R.H': (33, 4, None), 'R.I': (37, 2, None), 'R.J': (39, 4, None), 'R.T': (43, 6, None), 'R.T.U': (43, 2, None), 'R.T.V': (45, 4, None), 'S': (0, 5, None), 'OBJECT/show(G5)/G': (0, 5, None), 'OBJECT/show(G5)/G.C': (0, 3, None), 'OBJECT/show(G5)/G.D': (3, 2, None)}
+{
+  "added": [],
+  "changed": [
+    {
+      "programs": [
+        "program:SHOWS",
+        "program:SHOWS/OBJECT",
+        "program:SHOWS/OBJECT/show(G5)"
+      ],
+      "unit": "shows.cbl"
+    },
+    {
+      "programs": [
+        "program:KINDS"
+      ],
+      "unit": "t.cbl"
+    }
+  ],
+  "removed": []
+}
+
+{"type":"delete","unit":"shows.cbl"}
+{"type":"delete","unit":"t.cbl"}
+
+0.1.0+cf83f619314c1d0cd54036eeb7a7323c7723c5c1fc287d3b1a866f2c2f0bd9a0
+===== project run
+   MF:VC-2.3-U2 (0, 'none\n', '')
+   MF:VC-7.0 (2, '', 'native.cbl: The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with `rules` in cobaltite.toml, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). The built-in ones are known to hold only at MF:VC-2.1, MF:VC-2.2, MF:VC-2.2-U1, MF:VC-2.2-U2, MF:VC-2.3, MF:VC-2.3-U1, MF:VC-2.3-U2, MF:VC-8.0, MF:VC-9.0, MF:VC-10.0, MF:VC-11.0, MF:VC-12.0, IBM:6.4, FUJITSU:10.2, whose storage pages were read.\n')
+   MF:LEVEL-21 (2, '', 'native.cbl: The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with `rules` in cobaltite.toml, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). The built-in ones are known to hold only at MF:VC-2.1, MF:VC-2.2, MF:VC-2.2-U1, MF:VC-2.2-U2, MF:VC-2.3, MF:VC-2.3-U1, MF:VC-2.3-U2, MF:VC-8.0, MF:VC-9.0, MF:VC-10.0, MF:VC-11.0, MF:VC-12.0, IBM:6.4, FUJITSU:10.2, whose storage pages were read.\n')
+   MF:VC-8.0 (0, 'none\n', '')
+   MF:VC-9.0 (0, 'native\n', '')
+   MF:VC-9.0-PU3 (0, 'native\n', 'warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.\n')
+   MF:LEVEL-22 (0, 'native\n', '')
+   MF:VC-10.0 (0, 'native\n', '')
+   MF:LEVEL-23 (0, 'native\n', '')
+   MF:VC-11.0 (0, 'native\n', '')
+   MF:VC-12.0 (0, 'native\n', '')
+   MF (2, '', './cobaltite.toml: line 2: unknown variant `MF`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`\n')
+===== rules, names
+   MF:VC-2.3-U2 0 
+     why 0 True
+   MF:VC-7.0 2 The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+     why 2 The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+   MF:LEVEL-21 2 The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+     why 2 The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJI
+   MF:VC-8.0 0 
+     why 0 True
+   MF:VC-9.0 0 
+     why 0 True
+   MF:VC-9.0-PU3 0 warning: MF:VC-9.0-PU3 is a patch which is not listed: it is taken as MF:VC-9.0, the release before it. A rule file can add it with [release] and say what differs.
+     why 0 True
+   MF:LEVEL-22 0 
+     why 0 True
+   MF:VC-10.0 0 
+     why 0 True
+   MF:LEVEL-23 0 
+     why 0 True
+   MF:VC-11.0 0 
+     why 0 True
+   MF:VC-12.0 0 
+     why 0 True
+   MF 0 
+     why 0 True
+   MF:9.0 2 Unknown dialect: MF:9.0. It is now called MF:VC-9.0. Usage: cobaltite <command> [options] <arguments> Commands: parse <source>... [-o <target>] Parse COBOL files or folders to XML (like Java's ToXml).
+     why 2 Unknown dialect: MF:9.0. It is now called MF:VC-9.0. Usage: cobaltite <command> [options] <arguments> Commands: parse <source>... [-o <target>] Parse COBOL files or folders to XML (like Java's ToXml).
+   MF:22 2 Unknown dialect: MF:22. It is now called MF:LEVEL-22. Usage: cobaltite <command> [options] <arguments> Commands: parse <source>... [-o <target>] Parse COBOL files or folders to XML (like Java's ToXml)
+     why 2 Unknown dialect: MF:22. It is now called MF:LEVEL-22. Usage: cobaltite <command> [options] <arguments> Commands: parse <source>... [-o <target>] Parse COBOL files or folders to XML (like Java's ToXml)
+@@tests
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 185 filtered out; finished in 31.35s
+1568c1568
+< mf	(none) storage_checked()	2f2af1c7c5694d30	-	-
+---
+> mf	(none) storage_checked()	989a3107a3d910fd	-	-
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.04s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.12s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.49s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.93s
+test versions_of_the_dialects ... FAILED
+thread 'versions_of_the_dialects' (3137252) panicked at apps/cobaltite-cli/tests/help.rs:108:5:
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+error: test failed, to rerun pass `-p cobaltite-cli --test help`
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.09s
+test check_tells_errors_of_the_source ... ok
+test results ... ok
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.81s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.37s
+error: 1 target failed:

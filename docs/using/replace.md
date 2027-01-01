@@ -49,7 +49,7 @@ old
 | Text | What happens | Another result until now | Page |
 | --- | --- | --- | --- |
 | `REPLACE` after `END PROGRAM` of a separately compiled program, also one on a line with the sentence before it (`GOBACK. END PROGRAM ORDERS.`) | It ends there. Write it again in the next program | `new` in the last line | HRLHLHCOMP03 |
-| `REPLACE` or `COPY` in a comment-entry, as after `AUTHOR.` | A part of the comment. With `OSVS`, `COPY` is processed | It was carried out | HRLHLHCOMP03, HRLHLHCOMP02 |
+| `REPLACE` or `COPY` in a comment-entry, as after `AUTHOR.` | A part of the comment. With `OSVS` or `DOSVS`, `COPY` is processed | It was carried out | HRLHLHCOMP03, HRLHLHCOMP02, HRLHLHDDVS01 |
 | `==(1:2)==`, `==W(1:==` | A colon is a text-word of its own, so they match | They did not match | HRLHLHGLOS01, HRLHLHCLANU904 |
 | `==:TAG==`, `==TAG:==` and `==:==` with `:TAG:` | They match, as `:TAG:` is three text-words. `==:TAG:==` and `==TAG==` match as before | `==:TAG==` did not match, and `==:==` only the second colon | HRLHLHCLANU904 |
 | `==>==` with `>=`, `==*==` with `**` | Not replaced: `>=`, `<=`, `<>` and `**` are one text-word each | `<=` | HRLHLHGLOS01 |

@@ -5,7 +5,7 @@
 # not_waive: rules from which this set exempts nobody.
 
 [set.human]
-all = ["machines", "create", "state", "assign", "plan", "cancel_sprint", "verdict", "return_earlier", "write", "comment", "mark", "first", "waive", "load"]
+all = ["machines", "create", "state", "assign", "plan", "cancel_sprint", "submit", "verdict", "return_earlier", "write", "comment", "mark", "first", "waive", "load"]
 
 [set.system]
 all = ["assign", "load", "machines"]
@@ -36,7 +36,7 @@ own = ["submit", "verdict", "return_earlier", "write"]
 all = ["comment"]
 own = ["submit", "write"]
 
-# The test machines, and nothing of tasks (6.3).
+# The test machines, and nothing of issues (6.3).
 [set.machines]
 all = ["machines", "comment"]
 
@@ -44,7 +44,7 @@ all = ["machines", "comment"]
 all = ["comment"]
 own = ["submit", "write"]
 
-# single: one worker, whose id has no letter. many: not bound to one task.
+# single: one worker, whose id has no letter. many: not bound to one issue.
 [role]
 pm = { label = "项目经理", short = "pm", set = "pm", single = true, many = true }
 wbs-planner = { label = "WBS 规划师", short = "wbs", set = "wbs", single = true, many = true }
@@ -67,5 +67,3 @@ manual-researcher = { label = "手册研究员", short = "manual", set = "author
 docs-writer = { label = "文档工程师", short = "docs", set = "author" }
 ec2-runner = { label = "测试机操作员", short = "ec2", set = "author" }
 helper = { label = "助手", short = "helper", set = "helper" }
-# Who stands in the old ledger: a name within one task, retired from the start.
-former = { label = "旧成员", short = "former", set = "helper" }

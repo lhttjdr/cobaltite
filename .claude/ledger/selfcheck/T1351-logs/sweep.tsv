@@ -1,0 +1,207 @@
+F_alter	comp	CHANGED	TODAY 0 2 P2~2 P3~1 P3~	RULE 0 2 P1~2 P3~1 P2~
+F_alter	java	same	TODAY 1 Usage: java [options] <mainclass> [args...]~           (to execute a class)~   or  java [options] -jar <jarfile> [args...]~           (to execute a jar file)~   or  java [options] -m <module>[/<mainclass>] [args...]~       java [options] --module <module>[/<ma	RULE 1 Usage: java [options] <mainclass> [args...]~           (to execute a class)~   or  java [options] -jar <jarfile> [args...]~           (to execute a jar file)~   or  java [options] -m <module>[/<mainclass>] [args...]~       java [options] --module <module>[/<mainclass>] [args...]~           (to execute the main class in a module)
+F_alter	run	CHANGED	TODAY 0 2 P2~2 P3~1 P3~	RULE 0 2 P1~2 P3~1 P2~
+F_alter2ls	comp	same	TODAY 0 P1~P2~	RULE 0 P1~P2~
+F_alter2ls	java	same	TODAY 0 P1~P2~	RULE 0 P1~P2~
+F_alter2ls	run	same	TODAY 0 P1~P2~	RULE 0 P1~P2~
+F_alter2x	comp	same	TODAY 0 P1~P2~	RULE 0 P1~P2~
+F_alter2x	java	same	TODAY 0 P1~P2~	RULE 0 P1~P2~
+F_alter2x	run	same	TODAY 0 P1~P2~	RULE 0 P1~P2~
+F_cls	comp	same	TODAY c1 F_cls.cbl:0:0: not supported when compiling: rec is not a program, and a run starts with the first program~	RULE c1 F_cls.cbl:0:0: not supported when compiling: rec is not a program, and a run starts with the first program~
+F_cls	java	same	TODAY 1 Usage: java [options] <mainclass> [args...]~           (to execute a class)~   or  java [options] -jar <jarfile> [args...]~           (to execute a jar file)~   or  java [options] -m <module>[/<mainclass>] [args...]~       java [options] --module <module>[/<ma	RULE 1 Usage: java [options] <mainclass> [args...]~           (to execute a class)~   or  java [options] -jar <jarfile> [args...]~           (to execute a jar file)~   or  java [options] -m <module>[/<mainclass>] [args...]~       java [options] --module <module>[/<mainclass>] [args...]~           (to execute the main class in a module)
+F_cls	run	same	TODAY 3 F_cls.cbl:0:0: rec is not a program, and a run starts with the first program~	RULE 3 F_cls.cbl:0:0: rec is not a program, and a run starts with the first program~
+F_seg	comp	CHANGED	TODAY 0 2 P1~2 end~1 P1~1 end~	RULE 0 2 P1~2 end~1 P2~1 end~
+F_seg	java	same	TODAY 1 Usage: java [options] <mainclass> [args...]~           (to execute a class)~   or  java [options] -jar <jarfile> [args...]~           (to execute a jar file)~   or  java [options] -m <module>[/<mainclass>] [args...]~       java [options] --module <module>[/<ma	RULE 1 Usage: java [options] <mainclass> [args...]~           (to execute a class)~   or  java [options] -jar <jarfile> [args...]~           (to execute a jar file)~   or  java [options] -m <module>[/<mainclass>] [args...]~       java [options] --module <module>[/<mainclass>] [args...]~           (to execute the main class in a module)
+F_seg	run	CHANGED	TODAY 0 2 P1~2 end~1 P1~1 end~	RULE 0 2 P1~2 end~1 P2~1 end~
+F_w_alter	comp	CHANGED	TODAY 0 2 P2~2 P3~1 P3~	RULE 0 2 P1~2 P3~1 P2~
+F_w_alter	java	CHANGED	TODAY 0 2 P2~2 P3~1 P3~	RULE 0 2 P1~2 P3~1 P2~
+F_w_alter	run	CHANGED	TODAY 0 2 P2~2 P3~1 P3~	RULE 0 2 P1~2 P3~1 P2~
+F_w_seg	comp	CHANGED	TODAY 0 2 P1~2 end~1 P1~1 end~	RULE 0 2 P1~2 end~1 P2~1 end~
+F_w_seg	java	CHANGED	TODAY 0 2 P1~2 end~1 P1~1 end~	RULE 0 2 P1~2 end~1 P2~1 end~
+F_w_seg	run	CHANGED	TODAY 0 2 P1~2 end~1 P1~1 end~	RULE 0 2 P1~2 end~1 P2~1 end~
+F_wcan	comp	CHANGED	TODAY 0 2 P2~2 P3~1 P3~	RULE 0 2 P1~2 P3~1 P2~
+F_wcan	java	same	TODAY 1 Usage: java [options] <mainclass> [args...]~           (to execute a class)~   or  java [options] -jar <jarfile> [args...]~           (to execute a jar file)~   or  java [options] -m <module>[/<mainclass>] [args...]~       java [options] --module <module>[/<ma	RULE 1 Usage: java [options] <mainclass> [args...]~           (to execute a class)~   or  java [options] -jar <jarfile> [args...]~           (to execute a jar file)~   or  java [options] -m <module>[/<mainclass>] [args...]~       java [options] --module <module>[/<mainclass>] [args...]~           (to execute the main class in a module)
+F_wcan	run	CHANGED	TODAY 0 2 P2~2 P3~1 P3~	RULE 0 2 P1~2 P3~1 P2~
+F_wdecl	comp	CHANGED	TODAY 0 2 D3~1 D3~	RULE 0 2 D2~1 D3~
+F_wdecl	java	same	TODAY 1 Usage: java [options] <mainclass> [args...]~           (to execute a class)~   or  java [options] -jar <jarfile> [args...]~           (to execute a jar file)~   or  java [options] -m <module>[/<mainclass>] [args...]~       java [options] --module <module>[/<ma	RULE 1 Usage: java [options] <mainclass> [args...]~           (to execute a class)~   or  java [options] -jar <jarfile> [args...]~           (to execute a jar file)~   or  java [options] -m <module>[/<mainclass>] [args...]~       java [options] --module <module>[/<mainclass>] [args...]~           (to execute the main class in a module)
+F_wdecl	run	CHANGED	TODAY 0 2 D3~1 D3~	RULE 0 2 D2~1 D3~
+F_wempty	comp	CHANGED	TODAY 0 2 P2~2 P3~1 P3~	RULE 0 2 P1~2 P3~1 P2~
+F_wempty	java	same	TODAY 1 Usage: java [options] <mainclass> [args...]~           (to execute a class)~   or  java [options] -jar <jarfile> [args...]~           (to execute a jar file)~   or  java [options] -m <module>[/<mainclass>] [args...]~       java [options] --module <module>[/<ma	RULE 1 Usage: java [options] <mainclass> [args...]~           (to execute a class)~   or  java [options] -jar <jarfile> [args...]~           (to execute a jar file)~   or  java [options] -m <module>[/<mainclass>] [args...]~       java [options] --module <module>[/<mainclass>] [args...]~           (to execute the main class in a module)
+F_wempty	run	CHANGED	TODAY 0 2 P2~2 P3~1 P3~	RULE 0 2 P1~2 P3~1 P2~
+F_wend	comp	CHANGED	TODAY 0 2 P2~2 P3~1 P3~	RULE 0 2 P1~2 P3~1 P2~
+F_wend	java	same	TODAY 1 Usage: java [options] <mainclass> [args...]~           (to execute a class)~   or  java [options] -jar <jarfile> [args...]~           (to execute a jar file)~   or  java [options] -m <module>[/<mainclass>] [args...]~       java [options] --module <module>[/<ma	RULE 1 Usage: java [options] <mainclass> [args...]~           (to execute a class)~   or  java [options] -jar <jarfile> [args...]~           (to execute a jar file)~   or  java [options] -m <module>[/<mainclass>] [args...]~       java [options] --module <module>[/<mainclass>] [args...]~           (to execute the main class in a module)
+F_wend	run	CHANGED	TODAY 0 2 P2~2 P3~1 P3~	RULE 0 2 P1~2 P3~1 P2~
+F_wexit	comp	CHANGED	TODAY 0 2 P2~2 P3~1 P3~	RULE 0 2 P1~2 P3~1 P2~
+F_wexit	java	same	TODAY 1 Usage: java [options] <mainclass> [args...]~           (to execute a class)~   or  java [options] -jar <jarfile> [args...]~           (to execute a jar file)~   or  java [options] -m <module>[/<mainclass>] [args...]~       java [options] --module <module>[/<ma	RULE 1 Usage: java [options] <mainclass> [args...]~           (to execute a class)~   or  java [options] -jar <jarfile> [args...]~           (to execute a jar file)~   or  java [options] -m <module>[/<mainclass>] [args...]~       java [options] --module <module>[/<mainclass>] [args...]~           (to execute the main class in a module)
+F_wexit	run	CHANGED	TODAY 0 2 P2~2 P3~1 P3~	RULE 0 2 P1~2 P3~1 P2~
+F_wgob	comp	CHANGED	TODAY 0 2 P2~2 P3~1 P3~	RULE 0 2 P1~2 P3~1 P2~
+F_wgob	java	same	TODAY 1 Usage: java [options] <mainclass> [args...]~           (to execute a class)~   or  java [options] -jar <jarfile> [args...]~           (to execute a jar file)~   or  java [options] -m <module>[/<mainclass>] [args...]~       java [options] --module <module>[/<ma	RULE 1 Usage: java [options] <mainclass> [args...]~           (to execute a class)~   or  java [options] -jar <jarfile> [args...]~           (to execute a jar file)~   or  java [options] -m <module>[/<mainclass>] [args...]~       java [options] --module <module>[/<mainclass>] [args...]~           (to execute the main class in a module)
+F_wgob	run	CHANGED	TODAY 0 2 P2~2 P3~1 P3~	RULE 0 2 P1~2 P3~1 P2~
+F_wself	comp	CHANGED	TODAY 3 2 P2~2 P3~F_wself.cbl:17:12: R is cancelled before it came back~	RULE 3 2 P1~2 P3~F_wself.cbl:17:12: R is cancelled before it came back~
+F_wself	java	same	TODAY 1 Usage: java [options] <mainclass> [args...]~           (to execute a class)~   or  java [options] -jar <jarfile> [args...]~           (to execute a jar file)~   or  java [options] -m <module>[/<mainclass>] [args...]~       java [options] --module <module>[/<ma	RULE 1 Usage: java [options] <mainclass> [args...]~           (to execute a class)~   or  java [options] -jar <jarfile> [args...]~           (to execute a jar file)~   or  java [options] -m <module>[/<mainclass>] [args...]~       java [options] --module <module>[/<mainclass>] [args...]~           (to execute the main class in a module)
+F_wself	run	CHANGED	TODAY 3 2 P2~2 P3~F_wself.cbl:17:12: R is cancelled before it came back~	RULE 3 2 P1~2 P3~F_wself.cbl:17:12: R is cancelled before it came back~
+I_ls	comp	same	TODAY 0 P1~P2~	RULE 0 P1~P2~
+I_ls	java	same	TODAY 0 P1~P2~	RULE 0 P1~P2~
+I_ls	run	same	TODAY 0 P1~P2~	RULE 0 P1~P2~
+I_meth	comp	CHANGED	TODAY c1 I_meth.cbl:0:0: not supported when compiling: object-oriented COBOL of IBM~I_meth.cbl:11:8: not supported when compiling: object-oriented COBOL of IBM~I_meth.cbl:12:8: not supported when compiling: object-oriented COBOL of IBM~	RULE c1 I_meth.cbl:31:21: not supported: ALTER in a method, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF~
+I_meth	java	CHANGED	TODAY c1 I_meth.cbl:1:8: not supported in Java: INVOKE and object references~I_meth.cbl:15:8: not supported in Java: classes and methods~I_meth.cbl:22:8: not supported in Java: classes and methods~I_meth.cbl:25:8: not supported in Java: classes and methods~	RULE c1 I_meth.cbl:31:21: not supported: ALTER in a method, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF~
+I_meth	run	CHANGED	TODAY 0 P1~	RULE 1 I_meth.cbl:31:21: not supported: ALTER in a method, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF~
+I_nols	comp	same	TODAY 0 P1~P2~	RULE 0 P1~P2~
+I_nols	java	same	TODAY 0 P1~P2~	RULE 0 P1~P2~
+I_nols	run	same	TODAY 0 P1~P2~	RULE 0 P1~P2~
+I_noname	comp	same	TODAY 0 P1~P1~	RULE 0 P1~P1~
+I_noname	java	same	TODAY 0 P1~P1~	RULE 0 P1~P1~
+I_noname	run	same	TODAY 0 P1~P1~	RULE 0 P1~P1~
+I_rec	comp	CHANGED	TODAY 0 2 P2~2 P3~1 P3~	RULE c1 I_rec.cbl:12:21: not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF~I_rec.cbl:15:15: not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterpr
+I_rec	java	CHANGED	TODAY 1 Usage: java [options] <mainclass> [args...]~           (to execute a class)~   or  java [options] -jar <jarfile> [args...]~           (to execute a jar file)~   or  java [options] -m <module>[/<mainclass>] [args...]~       java [options] --module <module>[/<ma	RULE c1 I_rec.cbl:12:21: not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF~I_rec.cbl:15:15: not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterpr
+I_rec	run	CHANGED	TODAY 0 2 P2~2 P3~1 P3~	RULE 1 I_rec.cbl:12:21: not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF~I_rec.cbl:15:15: not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterpr
+I_remedy	comp	same	TODAY 0 2 P1~2 P3~1 P2~	RULE 0 2 P1~2 P3~1 P2~
+I_remedy	java	same	TODAY 0 2 P1~2 P3~1 P2~	RULE 0 2 P1~2 P3~1 P2~
+I_remedy	run	same	TODAY 0 2 P1~2 P3~1 P2~	RULE 0 2 P1~2 P3~1 P2~
+I_remedy_mf	comp	same	TODAY 0 2 P1~2 P3~1 P2~	RULE 0 2 P1~2 P3~1 P2~
+I_remedy_mf	java	same	TODAY 0 2 P1~2 P3~1 P2~	RULE 0 2 P1~2 P3~1 P2~
+I_remedy_mf	run	same	TODAY 0 2 P1~2 P3~1 P2~	RULE 0 2 P1~2 P3~1 P2~
+I_thread	comp	same	TODAY 0 P1~P2~	RULE 0 P1~P2~
+I_thread	java	same	TODAY 0 P1~P2~	RULE 0 P1~P2~
+I_thread	run	same	TODAY 0 P1~P2~	RULE 0 P1~P2~
+I_wrec	comp	CHANGED	TODAY 0 2 P2~2 P3~1 P3~	RULE c1 I_wrec.cbl:18:21: not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF~I_wrec.cbl:21:15: not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enter
+I_wrec	java	CHANGED	TODAY 0 2 P2~2 P3~1 P3~	RULE c1 I_wrec.cbl:18:21: not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF~I_wrec.cbl:21:15: not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enter
+I_wrec	run	CHANGED	TODAY 0 2 P2~2 P3~1 P3~	RULE 1 I_wrec.cbl:18:21: not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF~I_wrec.cbl:21:15: not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enter
+METH_noname_exit	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P1/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P1~4 P2~
+METH_noname_exit	java	refused	refused	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P1/4 P2	TODAY c1 METH_noname_exit.cbl:41:16: not supported in Java: J~METH_noname_exit.cbl:44:16: not supported in Java: J~	RULE c1 METH_noname_exit.cbl:41:16: not supported in Java: J~METH_noname_exit.cbl:44:16: not supported in Java: J~
+METH_noname_exit	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P1/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P1~4 P2~
+METH_noname_fall	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P1/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P1~4 P2~
+METH_noname_fall	java	refused	refused	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P1/4 P2	TODAY c1 METH_noname_fall.cbl:53:16: not supported in Java: J~METH_noname_fall.cbl:56:16: not supported in Java: J~	RULE c1 METH_noname_fall.cbl:53:16: not supported in Java: J~METH_noname_fall.cbl:56:16: not supported in Java: J~
+METH_noname_fall	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P1/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P1~4 P2~
+METH_noname_goback	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P1/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P1~4 P2~
+METH_noname_goback	java	refused	refused	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P1/4 P2	TODAY c1 METH_noname_goback.cbl:41:16: not supported in Java: J~METH_noname_goback.cbl:44:16: not supported in Java: J~	RULE c1 METH_noname_goback.cbl:41:16: not supported in Java: J~METH_noname_goback.cbl:44:16: not supported in Java: J~
+METH_noname_goback	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P1/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P1~4 P2~
+METH_noname_stop	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/STOP	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~STOP~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~STOP~
+METH_noname_stop	java	refused	refused	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/STOP	TODAY c1 METH_noname_stop.cbl:41:16: not supported in Java: J~METH_noname_stop.cbl:44:16: not supported in Java: J~	RULE c1 METH_noname_stop.cbl:41:16: not supported in Java: J~METH_noname_stop.cbl:44:16: not supported in Java: J~
+METH_noname_stop	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/STOP	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~STOP~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~STOP~
+METH_plain_exit	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P1/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P1~4 P2~
+METH_plain_exit	java	refused	refused	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P1/4 P2	TODAY c1 METH_plain_exit.cbl:41:16: not supported in Java: J~METH_plain_exit.cbl:44:16: not supported in Java: J~	RULE c1 METH_plain_exit.cbl:41:16: not supported in Java: J~METH_plain_exit.cbl:44:16: not supported in Java: J~
+METH_plain_exit	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P1/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P1~4 P2~
+METH_plain_fall	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P1/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P1~4 P2~
+METH_plain_fall	java	refused	refused	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P1/4 P2	TODAY c1 METH_plain_fall.cbl:53:16: not supported in Java: J~METH_plain_fall.cbl:56:16: not supported in Java: J~	RULE c1 METH_plain_fall.cbl:53:16: not supported in Java: J~METH_plain_fall.cbl:56:16: not supported in Java: J~
+METH_plain_fall	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P1/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P1~4 P2~
+METH_plain_goback	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P1/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P1~4 P2~
+METH_plain_goback	java	refused	refused	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P1/4 P2	TODAY c1 METH_plain_goback.cbl:41:16: not supported in Java: J~METH_plain_goback.cbl:44:16: not supported in Java: J~	RULE c1 METH_plain_goback.cbl:41:16: not supported in Java: J~METH_plain_goback.cbl:44:16: not supported in Java: J~
+METH_plain_goback	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P1/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P1~4 P2~
+METH_plain_stop	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/STOP	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~STOP~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~STOP~
+METH_plain_stop	java	refused	refused	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/STOP	TODAY c1 METH_plain_stop.cbl:41:16: not supported in Java: J~METH_plain_stop.cbl:44:16: not supported in Java: J~	RULE c1 METH_plain_stop.cbl:41:16: not supported in Java: J~METH_plain_stop.cbl:44:16: not supported in Java: J~
+METH_plain_stop	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/STOP	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~STOP~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~STOP~
+METH_seg_exit	comp	WRONG	ok	WANT 3 P1/2 P3/1 P2/END/4 P2	TODAY 0 3 P1~2 P1~1 P1~END~4 P2~	RULE 0 3 P1~2 P3~1 P2~END~4 P2~
+METH_seg_exit	java	refused	refused	WANT 3 P1/2 P3/1 P2/END/4 P2	TODAY c1 METH_seg_exit.cbl:41:16: not supported in Java: S6~	RULE c1 METH_seg_exit.cbl:41:16: not supported in Java: S6~
+METH_seg_exit	run	WRONG	ok	WANT 3 P1/2 P3/1 P2/END/4 P2	TODAY 0 3 P1~2 P1~1 P1~END~4 P2~	RULE 0 3 P1~2 P3~1 P2~END~4 P2~
+METH_seg_goback	comp	WRONG	ok	WANT 3 P1/2 P3/1 P2/END/4 P2	TODAY 0 3 P1~2 P1~1 P1~END~4 P2~	RULE 0 3 P1~2 P3~1 P2~END~4 P2~
+METH_seg_goback	java	refused	refused	WANT 3 P1/2 P3/1 P2/END/4 P2	TODAY c1 METH_seg_goback.cbl:41:16: not supported in Java: S6~	RULE c1 METH_seg_goback.cbl:41:16: not supported in Java: S6~
+METH_seg_goback	run	WRONG	ok	WANT 3 P1/2 P3/1 P2/END/4 P2	TODAY 0 3 P1~2 P1~1 P1~END~4 P2~	RULE 0 3 P1~2 P3~1 P2~END~4 P2~
+METH_seg_stop	comp	WRONG	ok	WANT 3 P1/2 P3/STOP	TODAY 0 3 P1~2 P1~STOP~	RULE 0 3 P1~2 P3~STOP~
+METH_seg_stop	java	refused	refused	WANT 3 P1/2 P3/STOP	TODAY c1 METH_seg_stop.cbl:41:16: not supported in Java: S6~	RULE c1 METH_seg_stop.cbl:41:16: not supported in Java: S6~
+METH_seg_stop	run	WRONG	ok	WANT 3 P1/2 P3/STOP	TODAY 0 3 P1~2 P1~STOP~	RULE 0 3 P1~2 P3~STOP~
+METH_segtwice_exit	comp	WRONG	ok	WANT 3 P1/3 P1/2 P3/2 P1/1 P2/1 P1/END/4 P2/4 P1	TODAY 0 3 P1~3 P1~2 P1~2 P1~1 P1~1 P1~END~4 P2~4 P1~	RULE 0 3 P1~3 P1~2 P3~2 P1~1 P2~1 P1~END~4 P2~4 P1~
+METH_segtwice_exit	java	refused	refused	WANT 3 P1/3 P1/2 P3/2 P1/1 P2/1 P1/END/4 P2/4 P1	TODAY c1 METH_segtwice_exit.cbl:41:16: not supported in Java: S6~METH_segtwice_exit.cbl:41:27: not supported in Java: S6~	RULE c1 METH_segtwice_exit.cbl:41:16: not supported in Java: S6~METH_segtwice_exit.cbl:41:27: not supported in Java: S6~
+METH_segtwice_exit	run	WRONG	ok	WANT 3 P1/3 P1/2 P3/2 P1/1 P2/1 P1/END/4 P2/4 P1	TODAY 0 3 P1~3 P1~2 P1~2 P1~1 P1~1 P1~END~4 P2~4 P1~	RULE 0 3 P1~3 P1~2 P3~2 P1~1 P2~1 P1~END~4 P2~4 P1~
+METH_segtwice_goback	comp	WRONG	ok	WANT 3 P1/3 P1/2 P3/2 P1/1 P2/1 P1/END/4 P2/4 P1	TODAY 0 3 P1~3 P1~2 P1~2 P1~1 P1~1 P1~END~4 P2~4 P1~	RULE 0 3 P1~3 P1~2 P3~2 P1~1 P2~1 P1~END~4 P2~4 P1~
+METH_segtwice_goback	java	refused	refused	WANT 3 P1/3 P1/2 P3/2 P1/1 P2/1 P1/END/4 P2/4 P1	TODAY c1 METH_segtwice_goback.cbl:41:16: not supported in Java: S6~METH_segtwice_goback.cbl:41:27: not supported in Java: S6~	RULE c1 METH_segtwice_goback.cbl:41:16: not supported in Java: S6~METH_segtwice_goback.cbl:41:27: not supported in Java: S6~
+METH_segtwice_goback	run	WRONG	ok	WANT 3 P1/3 P1/2 P3/2 P1/1 P2/1 P1/END/4 P2/4 P1	TODAY 0 3 P1~3 P1~2 P1~2 P1~1 P1~1 P1~END~4 P2~4 P1~	RULE 0 3 P1~3 P1~2 P3~2 P1~1 P2~1 P1~END~4 P2~4 P1~
+METH_segtwice_stop	comp	WRONG	ok	WANT 3 P1/3 P1/2 P3/2 P1/STOP	TODAY 0 3 P1~3 P1~2 P1~2 P1~STOP~	RULE 0 3 P1~3 P1~2 P3~2 P1~STOP~
+METH_segtwice_stop	java	refused	refused	WANT 3 P1/3 P1/2 P3/2 P1/STOP	TODAY c1 METH_segtwice_stop.cbl:41:16: not supported in Java: S6~METH_segtwice_stop.cbl:41:27: not supported in Java: S6~	RULE c1 METH_segtwice_stop.cbl:41:16: not supported in Java: S6~METH_segtwice_stop.cbl:41:27: not supported in Java: S6~
+METH_segtwice_stop	run	WRONG	ok	WANT 3 P1/3 P1/2 P3/2 P1/STOP	TODAY 0 3 P1~3 P1~2 P1~2 P1~STOP~	RULE 0 3 P1~3 P1~2 P3~2 P1~STOP~
+METH_two_exit	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P1/4 P2/4 P5	TODAY 0 1 P1~2 P2~3 P3~3 P3~3 P5~2 P3~2 P5~1 P3~1 P5~END~4 P3~4 P2~4 P5~	RULE 0 1 P1~2 P1~3 P1~3 P1~3 P4~2 P3~2 P4~1 P2~1 P5~END~4 P1~4 P2~4 P5~
+METH_two_exit	java	refused	refused	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P1/4 P2/4 P5	TODAY c1 METH_two_exit.cbl:41:16: not supported in Java: J~METH_two_exit.cbl:45:16: not supported in Java: J~METH_two_exit.cbl:46:16: not supported in Java: J2~	RULE c1 METH_two_exit.cbl:41:16: not supported in Java: J~METH_two_exit.cbl:45:16: not supported in Java: J~METH_two_exit.cbl:46:16: not supported in Java: J2~
+METH_two_exit	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P1/4 P2/4 P5	TODAY 0 1 P1~2 P2~3 P3~3 P3~3 P5~2 P3~2 P5~1 P3~1 P5~END~4 P3~4 P2~4 P5~	RULE 0 1 P1~2 P1~3 P1~3 P1~3 P4~2 P3~2 P4~1 P2~1 P5~END~4 P1~4 P2~4 P5~
+METH_two_fall	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P1/4 P2/4 P5	TODAY 0 1 P1~2 P2~3 P3~3 P3~3 P5~2 P3~2 P5~1 P3~1 P5~END~4 P3~4 P2~4 P5~	RULE 0 1 P1~2 P1~3 P1~3 P1~3 P4~2 P3~2 P4~1 P2~1 P5~END~4 P1~4 P2~4 P5~
+METH_two_fall	java	refused	refused	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P1/4 P2/4 P5	TODAY c1 METH_two_fall.cbl:61:16: not supported in Java: J~METH_two_fall.cbl:65:16: not supported in Java: J~METH_two_fall.cbl:66:16: not supported in Java: J2~	RULE c1 METH_two_fall.cbl:61:16: not supported in Java: J~METH_two_fall.cbl:65:16: not supported in Java: J~METH_two_fall.cbl:66:16: not supported in Java: J2~
+METH_two_fall	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P1/4 P2/4 P5	TODAY 0 1 P1~2 P2~3 P3~3 P3~3 P5~2 P3~2 P5~1 P3~1 P5~END~4 P3~4 P2~4 P5~	RULE 0 1 P1~2 P1~3 P1~3 P1~3 P4~2 P3~2 P4~1 P2~1 P5~END~4 P1~4 P2~4 P5~
+METH_two_goback	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P1/4 P2/4 P5	TODAY 0 1 P1~2 P2~3 P3~3 P3~3 P5~2 P3~2 P5~1 P3~1 P5~END~4 P3~4 P2~4 P5~	RULE 0 1 P1~2 P1~3 P1~3 P1~3 P4~2 P3~2 P4~1 P2~1 P5~END~4 P1~4 P2~4 P5~
+METH_two_goback	java	refused	refused	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P1/4 P2/4 P5	TODAY c1 METH_two_goback.cbl:41:16: not supported in Java: J~METH_two_goback.cbl:45:16: not supported in Java: J~METH_two_goback.cbl:46:16: not supported in Java: J2~	RULE c1 METH_two_goback.cbl:41:16: not supported in Java: J~METH_two_goback.cbl:45:16: not supported in Java: J~METH_two_goback.cbl:46:16: not supported in Java: J2~
+METH_two_goback	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P1/4 P2/4 P5	TODAY 0 1 P1~2 P2~3 P3~3 P3~3 P5~2 P3~2 P5~1 P3~1 P5~END~4 P3~4 P2~4 P5~	RULE 0 1 P1~2 P1~3 P1~3 P1~3 P4~2 P3~2 P4~1 P2~1 P5~END~4 P1~4 P2~4 P5~
+METH_two_stop	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/STOP	TODAY 0 1 P1~2 P2~3 P3~3 P3~3 P5~2 P3~2 P5~STOP~	RULE 0 1 P1~2 P1~3 P1~3 P1~3 P4~2 P3~2 P4~STOP~
+METH_two_stop	java	refused	refused	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/STOP	TODAY c1 METH_two_stop.cbl:41:16: not supported in Java: J~METH_two_stop.cbl:45:16: not supported in Java: J~METH_two_stop.cbl:46:16: not supported in Java: J2~	RULE c1 METH_two_stop.cbl:41:16: not supported in Java: J~METH_two_stop.cbl:45:16: not supported in Java: J~METH_two_stop.cbl:46:16: not supported in Java: J2~
+METH_two_stop	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/STOP	TODAY 0 1 P1~2 P2~3 P3~3 P3~3 P5~2 P3~2 P5~STOP~	RULE 0 1 P1~2 P1~3 P1~3 P1~3 P4~2 P3~2 P4~STOP~
+MF_noname_cancel	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_noname_cancel	java	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_noname_cancel	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_noname_exit	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_noname_exit	java	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_noname_exit	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_noname_fall	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_noname_fall	java	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_noname_fall	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_noname_goback	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_noname_goback	java	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_noname_goback	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_noname_stop	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/STOP	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~STOP~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~STOP~
+MF_noname_stop	java	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/STOP	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~STOP~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~STOP~
+MF_noname_stop	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/STOP	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~STOP~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~STOP~
+MF_noname_use	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 D1/3 P1/2 P3/1 P2/END/4 P2/4 D1/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 D1~3 P3~2 P3~1 P3~END~4 P3~4 D2~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 D1~3 P1~2 P3~1 P2~END~4 P2~4 D1~4 P2~
+MF_noname_use	java	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 D1/3 P1/2 P3/1 P2/END/4 P2/4 D1/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 D1~3 P3~2 P3~1 P3~END~4 P3~4 D2~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 D1~3 P1~2 P3~1 P2~END~4 P2~4 D1~4 P2~
+MF_noname_use	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 D1/3 P1/2 P3/1 P2/END/4 P2/4 D1/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 D1~3 P3~2 P3~1 P3~END~4 P3~4 D2~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 D1~3 P1~2 P3~1 P2~END~4 P2~4 D1~4 P2~
+MF_plain_cancel	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_plain_cancel	java	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_plain_cancel	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_plain_exit	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_plain_exit	java	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_plain_exit	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_plain_fall	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_plain_fall	java	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_plain_fall	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_plain_goback	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_plain_goback	java	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_plain_goback	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/1 P2/END/4 P2/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~1 P3~END~4 P3~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~1 P2~END~4 P2~4 P2~
+MF_plain_stop	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/STOP	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~STOP~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~STOP~
+MF_plain_stop	java	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/STOP	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~STOP~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~STOP~
+MF_plain_stop	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/2 P3/STOP	TODAY 0 1 P1~2 P2~3 P3~3 P3~2 P3~STOP~	RULE 0 1 P1~2 P1~3 P1~3 P1~2 P3~STOP~
+MF_plain_use	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 D1/3 P1/2 P3/1 P2/END/4 P2/4 D1/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 D1~3 P3~2 P3~1 P3~END~4 P3~4 D2~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 D1~3 P1~2 P3~1 P2~END~4 P2~4 D1~4 P2~
+MF_plain_use	java	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 D1/3 P1/2 P3/1 P2/END/4 P2/4 D1/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 D1~3 P3~2 P3~1 P3~END~4 P3~4 D2~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 D1~3 P1~2 P3~1 P2~END~4 P2~4 D1~4 P2~
+MF_plain_use	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 D1/3 P1/2 P3/1 P2/END/4 P2/4 D1/4 P2	TODAY 0 1 P1~2 P2~3 P3~3 D1~3 P3~2 P3~1 P3~END~4 P3~4 D2~4 P2~	RULE 0 1 P1~2 P1~3 P1~3 D1~3 P1~2 P3~1 P2~END~4 P2~4 D1~4 P2~
+MF_seg_cancel	comp	WRONG	ok	WANT 3 P1/2 P3/1 P2/END/4 P2	TODAY 0 3 P1~2 P1~1 P1~END~4 P2~	RULE 0 3 P1~2 P3~1 P2~END~4 P2~
+MF_seg_cancel	java	WRONG	ok	WANT 3 P1/2 P3/1 P2/END/4 P2	TODAY 0 3 P1~2 P1~1 P1~END~4 P2~	RULE 0 3 P1~2 P3~1 P2~END~4 P2~
+MF_seg_cancel	run	WRONG	ok	WANT 3 P1/2 P3/1 P2/END/4 P2	TODAY 0 3 P1~2 P1~1 P1~END~4 P2~	RULE 0 3 P1~2 P3~1 P2~END~4 P2~
+MF_seg_exit	comp	WRONG	ok	WANT 3 P1/2 P3/1 P2/END/4 P2	TODAY 0 3 P1~2 P1~1 P1~END~4 P2~	RULE 0 3 P1~2 P3~1 P2~END~4 P2~
+MF_seg_exit	java	WRONG	ok	WANT 3 P1/2 P3/1 P2/END/4 P2	TODAY 0 3 P1~2 P1~1 P1~END~4 P2~	RULE 0 3 P1~2 P3~1 P2~END~4 P2~
+MF_seg_exit	run	WRONG	ok	WANT 3 P1/2 P3/1 P2/END/4 P2	TODAY 0 3 P1~2 P1~1 P1~END~4 P2~	RULE 0 3 P1~2 P3~1 P2~END~4 P2~
+MF_seg_goback	comp	WRONG	ok	WANT 3 P1/2 P3/1 P2/END/4 P2	TODAY 0 3 P1~2 P1~1 P1~END~4 P2~	RULE 0 3 P1~2 P3~1 P2~END~4 P2~
+MF_seg_goback	java	WRONG	ok	WANT 3 P1/2 P3/1 P2/END/4 P2	TODAY 0 3 P1~2 P1~1 P1~END~4 P2~	RULE 0 3 P1~2 P3~1 P2~END~4 P2~
+MF_seg_goback	run	WRONG	ok	WANT 3 P1/2 P3/1 P2/END/4 P2	TODAY 0 3 P1~2 P1~1 P1~END~4 P2~	RULE 0 3 P1~2 P3~1 P2~END~4 P2~
+MF_seg_stop	comp	WRONG	ok	WANT 3 P1/2 P3/STOP	TODAY 0 3 P1~2 P1~STOP~	RULE 0 3 P1~2 P3~STOP~
+MF_seg_stop	java	WRONG	ok	WANT 3 P1/2 P3/STOP	TODAY 0 3 P1~2 P1~STOP~	RULE 0 3 P1~2 P3~STOP~
+MF_seg_stop	run	WRONG	ok	WANT 3 P1/2 P3/STOP	TODAY 0 3 P1~2 P1~STOP~	RULE 0 3 P1~2 P3~STOP~
+MF_seg_use	comp	WRONG	ok	WANT 3 D1/3 P1/2 P3/1 P2/END/4 D1/4 P2	TODAY 0 3 D1~3 P1~2 P1~1 P1~END~4 D2~4 P2~	RULE 0 3 D1~3 P1~2 P3~1 P2~END~4 D1~4 P2~
+MF_seg_use	java	WRONG	ok	WANT 3 D1/3 P1/2 P3/1 P2/END/4 D1/4 P2	TODAY 0 3 D1~3 P1~2 P1~1 P1~END~4 D2~4 P2~	RULE 0 3 D1~3 P1~2 P3~1 P2~END~4 D1~4 P2~
+MF_seg_use	run	WRONG	ok	WANT 3 D1/3 P1/2 P3/1 P2/END/4 D1/4 P2	TODAY 0 3 D1~3 P1~2 P1~1 P1~END~4 D2~4 P2~	RULE 0 3 D1~3 P1~2 P3~1 P2~END~4 D1~4 P2~
+MF_segtwice_cancel	comp	WRONG	ok	WANT 3 P1/3 P1/2 P3/2 P1/1 P2/1 P1/END/4 P2/4 P1	TODAY 0 3 P1~3 P1~2 P1~2 P1~1 P1~1 P1~END~4 P2~4 P1~	RULE 0 3 P1~3 P1~2 P3~2 P1~1 P2~1 P1~END~4 P2~4 P1~
+MF_segtwice_cancel	java	WRONG	ok	WANT 3 P1/3 P1/2 P3/2 P1/1 P2/1 P1/END/4 P2/4 P1	TODAY 0 3 P1~3 P1~2 P1~2 P1~1 P1~1 P1~END~4 P2~4 P1~	RULE 0 3 P1~3 P1~2 P3~2 P1~1 P2~1 P1~END~4 P2~4 P1~
+MF_segtwice_cancel	run	WRONG	ok	WANT 3 P1/3 P1/2 P3/2 P1/1 P2/1 P1/END/4 P2/4 P1	TODAY 0 3 P1~3 P1~2 P1~2 P1~1 P1~1 P1~END~4 P2~4 P1~	RULE 0 3 P1~3 P1~2 P3~2 P1~1 P2~1 P1~END~4 P2~4 P1~
+MF_segtwice_exit	comp	WRONG	ok	WANT 3 P1/3 P1/2 P3/2 P1/1 P2/1 P1/END/4 P2/4 P1	TODAY 0 3 P1~3 P1~2 P1~2 P1~1 P1~1 P1~END~4 P2~4 P1~	RULE 0 3 P1~3 P1~2 P3~2 P1~1 P2~1 P1~END~4 P2~4 P1~
+MF_segtwice_exit	java	WRONG	ok	WANT 3 P1/3 P1/2 P3/2 P1/1 P2/1 P1/END/4 P2/4 P1	TODAY 0 3 P1~3 P1~2 P1~2 P1~1 P1~1 P1~END~4 P2~4 P1~	RULE 0 3 P1~3 P1~2 P3~2 P1~1 P2~1 P1~END~4 P2~4 P1~
+MF_segtwice_exit	run	WRONG	ok	WANT 3 P1/3 P1/2 P3/2 P1/1 P2/1 P1/END/4 P2/4 P1	TODAY 0 3 P1~3 P1~2 P1~2 P1~1 P1~1 P1~END~4 P2~4 P1~	RULE 0 3 P1~3 P1~2 P3~2 P1~1 P2~1 P1~END~4 P2~4 P1~
+MF_segtwice_goback	comp	WRONG	ok	WANT 3 P1/3 P1/2 P3/2 P1/1 P2/1 P1/END/4 P2/4 P1	TODAY 0 3 P1~3 P1~2 P1~2 P1~1 P1~1 P1~END~4 P2~4 P1~	RULE 0 3 P1~3 P1~2 P3~2 P1~1 P2~1 P1~END~4 P2~4 P1~
+MF_segtwice_goback	java	WRONG	ok	WANT 3 P1/3 P1/2 P3/2 P1/1 P2/1 P1/END/4 P2/4 P1	TODAY 0 3 P1~3 P1~2 P1~2 P1~1 P1~1 P1~END~4 P2~4 P1~	RULE 0 3 P1~3 P1~2 P3~2 P1~1 P2~1 P1~END~4 P2~4 P1~
+MF_segtwice_goback	run	WRONG	ok	WANT 3 P1/3 P1/2 P3/2 P1/1 P2/1 P1/END/4 P2/4 P1	TODAY 0 3 P1~3 P1~2 P1~2 P1~1 P1~1 P1~END~4 P2~4 P1~	RULE 0 3 P1~3 P1~2 P3~2 P1~1 P2~1 P1~END~4 P2~4 P1~
+MF_segtwice_stop	comp	WRONG	ok	WANT 3 P1/3 P1/2 P3/2 P1/STOP	TODAY 0 3 P1~3 P1~2 P1~2 P1~STOP~	RULE 0 3 P1~3 P1~2 P3~2 P1~STOP~
+MF_segtwice_stop	java	WRONG	ok	WANT 3 P1/3 P1/2 P3/2 P1/STOP	TODAY 0 3 P1~3 P1~2 P1~2 P1~STOP~	RULE 0 3 P1~3 P1~2 P3~2 P1~STOP~
+MF_segtwice_stop	run	WRONG	ok	WANT 3 P1/3 P1/2 P3/2 P1/STOP	TODAY 0 3 P1~3 P1~2 P1~2 P1~STOP~	RULE 0 3 P1~3 P1~2 P3~2 P1~STOP~
+MF_segtwice_use	comp	WRONG	ok	WANT 3 D1/3 P1/3 P1/2 P3/2 P1/1 P2/1 P1/END/4 D1/4 P2/4 P1	TODAY 0 3 D1~3 P1~3 P1~2 P1~2 P1~1 P1~1 P1~END~4 D2~4 P2~4 P1~	RULE 0 3 D1~3 P1~3 P1~2 P3~2 P1~1 P2~1 P1~END~4 D1~4 P2~4 P1~
+MF_segtwice_use	java	WRONG	ok	WANT 3 D1/3 P1/3 P1/2 P3/2 P1/1 P2/1 P1/END/4 D1/4 P2/4 P1	TODAY 0 3 D1~3 P1~3 P1~2 P1~2 P1~1 P1~1 P1~END~4 D2~4 P2~4 P1~	RULE 0 3 D1~3 P1~3 P1~2 P3~2 P1~1 P2~1 P1~END~4 D1~4 P2~4 P1~
+MF_segtwice_use	run	WRONG	ok	WANT 3 D1/3 P1/3 P1/2 P3/2 P1/1 P2/1 P1/END/4 D1/4 P2/4 P1	TODAY 0 3 D1~3 P1~3 P1~2 P1~2 P1~1 P1~1 P1~END~4 D2~4 P2~4 P1~	RULE 0 3 D1~3 P1~3 P1~2 P3~2 P1~1 P2~1 P1~END~4 D1~4 P2~4 P1~
+MF_two_cancel	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P2/4 P2/4 P5	TODAY 0 1 P1~2 P2~3 P3~3 P3~3 P5~2 P3~2 P5~1 P3~1 P5~END~4 P3~4 P2~4 P5~	RULE 0 1 P1~2 P1~3 P1~3 P1~3 P4~2 P3~2 P4~1 P2~1 P5~END~4 P2~4 P2~4 P5~
+MF_two_cancel	java	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P2/4 P2/4 P5	TODAY 0 1 P1~2 P2~3 P3~3 P3~3 P5~2 P3~2 P5~1 P3~1 P5~END~4 P3~4 P2~4 P5~	RULE 0 1 P1~2 P1~3 P1~3 P1~3 P4~2 P3~2 P4~1 P2~1 P5~END~4 P2~4 P2~4 P5~
+MF_two_cancel	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P2/4 P2/4 P5	TODAY 0 1 P1~2 P2~3 P3~3 P3~3 P5~2 P3~2 P5~1 P3~1 P5~END~4 P3~4 P2~4 P5~	RULE 0 1 P1~2 P1~3 P1~3 P1~3 P4~2 P3~2 P4~1 P2~1 P5~END~4 P2~4 P2~4 P5~
+MF_two_exit	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P2/4 P2/4 P5	TODAY 0 1 P1~2 P2~3 P3~3 P3~3 P5~2 P3~2 P5~1 P3~1 P5~END~4 P3~4 P2~4 P5~	RULE 0 1 P1~2 P1~3 P1~3 P1~3 P4~2 P3~2 P4~1 P2~1 P5~END~4 P2~4 P2~4 P5~
+MF_two_exit	java	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P2/4 P2/4 P5	TODAY 0 1 P1~2 P2~3 P3~3 P3~3 P5~2 P3~2 P5~1 P3~1 P5~END~4 P3~4 P2~4 P5~	RULE 0 1 P1~2 P1~3 P1~3 P1~3 P4~2 P3~2 P4~1 P2~1 P5~END~4 P2~4 P2~4 P5~
+MF_two_exit	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P2/4 P2/4 P5	TODAY 0 1 P1~2 P2~3 P3~3 P3~3 P5~2 P3~2 P5~1 P3~1 P5~END~4 P3~4 P2~4 P5~	RULE 0 1 P1~2 P1~3 P1~3 P1~3 P4~2 P3~2 P4~1 P2~1 P5~END~4 P2~4 P2~4 P5~
+MF_two_fall	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P2/4 P2/4 P5	TODAY 0 1 P1~2 P2~3 P3~3 P3~3 P5~2 P3~2 P5~1 P3~1 P5~END~4 P3~4 P2~4 P5~	RULE 0 1 P1~2 P1~3 P1~3 P1~3 P4~2 P3~2 P4~1 P2~1 P5~END~4 P2~4 P2~4 P5~
+MF_two_fall	java	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P2/4 P2/4 P5	TODAY 0 1 P1~2 P2~3 P3~3 P3~3 P5~2 P3~2 P5~1 P3~1 P5~END~4 P3~4 P2~4 P5~	RULE 0 1 P1~2 P1~3 P1~3 P1~3 P4~2 P3~2 P4~1 P2~1 P5~END~4 P2~4 P2~4 P5~
+MF_two_fall	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P2/4 P2/4 P5	TODAY 0 1 P1~2 P2~3 P3~3 P3~3 P5~2 P3~2 P5~1 P3~1 P5~END~4 P3~4 P2~4 P5~	RULE 0 1 P1~2 P1~3 P1~3 P1~3 P4~2 P3~2 P4~1 P2~1 P5~END~4 P2~4 P2~4 P5~
+MF_two_goback	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P2/4 P2/4 P5	TODAY 0 1 P1~2 P2~3 P3~3 P3~3 P5~2 P3~2 P5~1 P3~1 P5~END~4 P3~4 P2~4 P5~	RULE 0 1 P1~2 P1~3 P1~3 P1~3 P4~2 P3~2 P4~1 P2~1 P5~END~4 P2~4 P2~4 P5~
+MF_two_goback	java	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P2/4 P2/4 P5	TODAY 0 1 P1~2 P2~3 P3~3 P3~3 P5~2 P3~2 P5~1 P3~1 P5~END~4 P3~4 P2~4 P5~	RULE 0 1 P1~2 P1~3 P1~3 P1~3 P4~2 P3~2 P4~1 P2~1 P5~END~4 P2~4 P2~4 P5~
+MF_two_goback	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P2/4 P2/4 P5	TODAY 0 1 P1~2 P2~3 P3~3 P3~3 P5~2 P3~2 P5~1 P3~1 P5~END~4 P3~4 P2~4 P5~	RULE 0 1 P1~2 P1~3 P1~3 P1~3 P4~2 P3~2 P4~1 P2~1 P5~END~4 P2~4 P2~4 P5~
+MF_two_stop	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/STOP	TODAY 0 1 P1~2 P2~3 P3~3 P3~3 P5~2 P3~2 P5~STOP~	RULE 0 1 P1~2 P1~3 P1~3 P1~3 P4~2 P3~2 P4~STOP~
+MF_two_stop	java	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/STOP	TODAY 0 1 P1~2 P2~3 P3~3 P3~3 P5~2 P3~2 P5~STOP~	RULE 0 1 P1~2 P1~3 P1~3 P1~3 P4~2 P3~2 P4~STOP~
+MF_two_stop	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 P1/3 P4/2 P3/2 P4/STOP	TODAY 0 1 P1~2 P2~3 P3~3 P3~3 P5~2 P3~2 P5~STOP~	RULE 0 1 P1~2 P1~3 P1~3 P1~3 P4~2 P3~2 P4~STOP~
+MF_two_use	comp	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 D1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P2/4 D1/4 P2/4 P5	TODAY 0 1 P1~2 P2~3 P3~3 D1~3 P3~3 P5~2 P3~2 P5~1 P3~1 P5~END~4 P3~4 D2~4 P2~4 P5~	RULE 0 1 P1~2 P1~3 P1~3 D1~3 P1~3 P4~2 P3~2 P4~1 P2~1 P5~END~4 P2~4 D1~4 P2~4 P5~
+MF_two_use	java	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 D1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P2/4 D1/4 P2/4 P5	TODAY 0 1 P1~2 P2~3 P3~3 D1~3 P3~3 P5~2 P3~2 P5~1 P3~1 P5~END~4 P3~4 D2~4 P2~4 P5~	RULE 0 1 P1~2 P1~3 P1~3 D1~3 P1~3 P4~2 P3~2 P4~1 P2~1 P5~END~4 P2~4 D1~4 P2~4 P5~
+MF_two_use	run	WRONG	ok	WANT 1 P1/2 P1/3 P1/3 D1/3 P1/3 P4/2 P3/2 P4/1 P2/1 P5/END/4 P2/4 D1/4 P2/4 P5	TODAY 0 1 P1~2 P2~3 P3~3 D1~3 P3~3 P5~2 P3~2 P5~1 P3~1 P5~END~4 P3~4 D2~4 P2~4 P5~	RULE 0 1 P1~2 P1~3 P1~3 D1~3 P1~3 P4~2 P3~2 P4~1 P2~1 P5~END~4 P2~4 D1~4 P2~4 P5~

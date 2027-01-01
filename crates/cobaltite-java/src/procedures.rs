@@ -103,6 +103,10 @@ impl Translator<'_> {
         if self.can_miss() {
             self.arguments_given = Some(self.fields.top.add("argumentsGiven"));
         }
+        for &n in &self.world.carried[self.id] {
+            let name = self.fields.top.add(&camel(&format!("BEHIND-{}", self.ir.parameters[n])));
+            self.behind.insert(n, name);
+        }
         let mut names = Scope::default();
         for i in 0..self.units.len() {
             let name = match (self.units[i].entry, self.units[i].procedure) {

@@ -1,0 +1,31 @@
+reader	who knows a statement which sets an address: grep '"setStatement"' and '"addressOf"' over all crates; those of the table in the design; the others go by "addressOf" and have MOVE by the one tree	crates/cobaltite-semantics/src/resolve.rs:658 crates/cobaltite-graph/src/address.rs:303 crates/cobaltite-semantics/src/given.rs:540 crates/cobaltite-semantics/src/forbidden.rs:859 crates/cobaltite-ir/src/one_storage.rs:173 crates/cobaltite-ir/src/cics.rs:1206
+reader	P1 graph: the four mixtures; SET SET is the rule: DEFINES_INTO and REACHES through A; the other three lack them today; CALL between: unknown address	selfcheck/T1309-logs/rule-against-rows.log
+reader	P2 uses.rs:1300 knows addressOf: with the one tree A and L are "set or used"; not in the study: the check of a missing argument (calls.rs:3202) told "U uses its parameter L, which is not given" for MOVE and nothing for SET: the same cause	crates/cobaltite-semantics/src/uses.rs:1300 crates/cobaltite-semantics/src/calls.rs:3202
+reader	who reads all children of a MOVE and meets the coercion: move_statement (left out there), floating_stores.rs:95, types.rs:777 (identifier alone); value() unwraps "sending" (operands.rs:988)	crates/cobaltite-ir/src/floating_stores.rs:95 crates/cobaltite-semantics/src/types.rs:777 crates/cobaltite-ir/src/operands.rs:988
+reader	who executes: Point alone, in interp, llvm and java; Java goes through move_statement, which has the arm	crates/cobaltite-interp/src/pointers.rs:226 crates/cobaltite-llvm/src/emit.rs:2854 crates/cobaltite-java/src/statements.rs:513
+reader	T1140 (delivery 308) is in the base; T1125 and T1156 are not: their lists of what changes a pointer have to ask address_moves	crates/cobaltite-ir/src/one_storage.rs:173
+valid	each row which runs: the SET with the same operands ran in run, compiled and Java, which is what MOVE has to give (r.py, order.py, order2.py)	selfcheck/T1309-logs/rule-against-rows.log
+valid	P10 a group with a pointer, CORRESPONDING (stays), P7 SET P9 AS KIND9, a typedef of the program before: run today, unchanged	selfcheck/T1309-logs/rule-against-rows.log
+valid	P8 SET Q TO O AS KC with CLASS-CONTROL goes on: is_class is not changed (decision of the PM)	tasks/T1309-mf-move-as-typedef.md
+refusal	P6 types: remedies AS behind the sender, ADDRESS OF, a receiver, ADDRESS OF as receiver: as-sender, as-of, as-recv, as-recv-to ran as SET	selfcheck/T1309-logs/rule-against-rows.log
+refusal	unknown name: remedy, the TYPEDEF described or AS left out: as-same, typed	selfcheck/T1309-logs/rule-against-rows.log
+refusal	P9 version: remedy SET ran in all versions which can run (VC-2.1, 12.0); MF:SX-5.0 needs a rule file to run at all	selfcheck/T1309-logs/rule-against-rows.log
+refusal	a pointer and another kind, a number to ADDRESS OF: no remedy but another item, the page allows none	selfcheck/T1309-logs/today.log
+claim	P11 order: SET ADDRESS OF L PT(LI) TO P gives PT(2), sender once: the same in the three ways	selfcheck/T1309-logs/rule-against-rows.log
+claim	P12 FROM: a record which is a pointer cannot be written today, whatever fills it (more.py from SET); READ F with SET Q TO R runs, INTO is refused today by the words of MOVE	selfcheck/T1309-logs/rule-against-rows.log
+claim	P3 P4 UCA078, STICKY-LINKAGE, COBCH1966, UDT073: SET is the rule; MOVE to a constant is told with other words today (GUID-7F6B6B3B)	selfcheck/T1309-logs/today.log
+claim	the program-pointer of the page: same type; SET lets a procedure-pointer get a program-pointer, MOVE does not	selfcheck/T1309-logs/rule-against-rows.log
+when	Micro Focus from level 16 (pointers-in-move), AS from level 23 (colons); GnuCOBOL keeps its tree and way; IBM as today; Hitachi and Fujitsu have no rule for pointers	selfcheck/T1309-logs/rule-against-rows.log
+when	[move] of MF.toml has only pointer to pointer; the other pairs are answered in moved(), as set_pointer asks the table for SET too	crates/cobaltite-semantics/src/types.rs:1848
+told	P13 design/data-descriptions.md ("Not yet") corrected; with the code: the comment of move_address, micro_focus.rs:2192, other-results.md section "AS with a TYPEDEF in SET", semantic rules, the comment of USAGE in resolve.rs	selfcheck/T1309-logs/with-the-code.md
+told	docs/using, docs/dialects, docs/execution searched for "only in SET", "typed pointer", MOVE of a pointer: no page tells the old state	docs/using/other-results.md:1817
+control	P5 one comparison: mismatch-second (DAT-948) and as-first (DAT-951) turn red if one receiver is taken for all	by reading
+control	is_typedef for the name, not type_of_operand: DAT-957 turns red; pointer operand alone: SET O2 AS C TO O of an object is outside	by reading
+control	no-typedef before the types: DAT-955; the version: DAT-958, 965; same USAGE: DAT-947; exactly one side a pointer: DAT-961 is outside	by reading
+control	step 1 of the tree for Micro Focus alone: DAT-966 (GnuCOBOL)	by reading
+question	cases.md: every operand form (qualified, subscript, EXTERNAL, LINKAGE, several receivers): DAT-940 to 945; every analysis: DAT-967 to 972, GRF-170 to 173	selfcheck/T1309-matrix.tsv
+when	P14 SET changes for Micro Focus from level 23 alone; below it, IBM and GC: KIND2, TYPE1 and NOPE behind a receiver run in run, compiled and Java, and go on (DAT-973 to 975); the condition is Micro Focus and colons, as GC has colons too	selfcheck/T1309-logs/set-as.log
+claim	P15 the English pages of 11.0 and 12.0 have no sentence on data pointers, the Japanese one of 11.0 has it: corrected	../../reference/micro-focus/visual-cobol-11.0-en/coCjRdkXPXzYULBDaoBD8g.html
+reader	P16 who looks for identifier in sending: gift, move_statement, texts.rs change (grep sending): in the design with what each does with addressOf	crates/cobaltite-semantics/src/calls.rs:2200 crates/cobaltite-semantics/src/texts.rs:335
+told	which programs stop: one kind of SET, from level 23; the guide says so and names who is not affected	selfcheck/T1309-logs/with-the-code.md
+cause	first return: a new step was put into the common comparison without asking what SET does at each version and dialect; searched: each step of types_match and of move_address against VC-2.1, no version, IBM and GC	selfcheck/T1309-logs/set-as.log

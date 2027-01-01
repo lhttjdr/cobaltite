@@ -176,7 +176,7 @@ refused ([what runs](docs/using/hitachi.md)).
 - **Reserved words**: whether strict mode also reports names which the dialect
   reserves.
 - **Record layouts**: a version has the storage rules of its dialect only where its
-  storage pages were read: `MF:VC-2.1` to `MF:VC-2.3-U2`, `MF:VC-11.0`, `MF:VC-12.0`, `IBM:6.4` and `FUJITSU:10.2`
+  storage pages were read: `MF:VC-2.1` to `MF:VC-2.3-U2`, `MF:VC-8.0` to `MF:VC-12.0`, `IBM:6.4` and `FUJITSU:10.2`
   ([dialect-versions.md](docs/dialects/dialect-versions.md)). So `--dialect MF:VC-2.3-U2`
   needs no `--rules`. `cobaltite layout`, `run` and `rules` refuse other versions and
   dialects without storage rules (ILE, ACU, TANDEM, ISO after 1985), and the message

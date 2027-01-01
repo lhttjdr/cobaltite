@@ -82,7 +82,8 @@ pub fn can_arise(programs: &[Program]) -> bool {
     let all = uses.whole || uses.passes;
     let looks = all || uses.count || uses.state || uses.warnings || uses.offset || uses.message || uses.oraca_text || uses.oraca_statistics;
     // [MF] Memory of CBL_ALLOC_MEM, before something is put into it (UCA072).
-    crate::library::can_allocate(programs.iter()) || programs.iter().any(|p| {
+    // And Hconn after MQCONN or MQCONNX failed.
+    crate::library::can_allocate(programs.iter()) || crate::library::can_connect_to_mq(programs.iter()) || programs.iter().any(|p| {
         // The SQLCODE is there in each SQLCA; the ORACA only where a statement of Pro*COBOL fills it.
         let has_area = p.sql_area.code.is_some() || p.sql_area.state.is_some() || p.sql_area.oraca.is_some();
         p.blocks.iter().flat_map(|b| &b.operations).any(|(o, _)| match o {

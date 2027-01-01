@@ -2,8 +2,9 @@
 //! programs use too.
 
 use std::io::Write;
+use std::ops::Range;
 
-use cobaltite_ir::{unknown, Expression, InProgram, Operand, Operation, Place};
+use cobaltite_ir::{undefined, unknown, Expression, InProgram, Operand, Operation, Place};
 use cobaltite_runtime::screen::{Key, Terminal};
 use cobaltite_runtime::{Decimal, Figurative};
 
@@ -13,6 +14,17 @@ use crate::{Machine, Outcome, Result1};
 impl Machine<'_> {
     pub(crate) fn has_screens_of_gnucobol(&self) -> bool {
         self.rules().screens == cobaltite_ir::Screens::GnuCobol
+    }
+}
+
+impl Machine<'_> {
+    /// Where an item of a statement for the screen is. What finds it is used, whether the item is then read, filled or only measured: asked here,
+    /// where it is found, and not before the statement, as ACCEPT can fill what finds its next item (HRLHLHPDF801).
+    fn find_on_screen(&self, i: &Place) -> Result1<Range<usize>> {
+        let finds = undefined::finds(i);
+        self.check_all(&finds)?;
+        self.check_known(&finds)?;
+        self.range(i)
     }
 }
 
@@ -56,22 +68,31 @@ impl<'m> Executes for Machine<'m> {
     }
 
     fn bytes(&self, i: &Place) -> Result1<Vec<u8>> {
-        Ok(self.memory[self.known_range_at(i, &[])?].to_vec())
+        let range = self.find_on_screen(i)?;
+        self.check_known_at(&range, &i.name)?;
+        self.check_defined(&range, &i.name)?;
+        Ok(self.memory[range].to_vec())
+    }
+
+    fn contents(&self, i: &Place) -> Result1<Vec<u8>> {
+        let range = self.find_on_screen(i)?;
+        self.check_known_at(&range, &i.name)?;
+        Ok(self.memory[range].to_vec())
     }
 
     fn length_of(&self, i: &Place) -> Result1<usize> {
-        Ok(self.range(i)?.len())
+        Ok(self.find_on_screen(i)?.len())
     }
 
     fn put_bytes(&mut self, i: &Place, bytes: &[u8]) -> Result1<()> {
-        let range = self.range(i)?;
+        let range = self.find_on_screen(i)?;
         self.defines(&range);
         self.memory[range].copy_from_slice(bytes);
         Ok(())
     }
 
     fn put_first(&mut self, i: &Place, bytes: &[u8]) -> Result1<()> {
-        let start = self.range(i)?.start;
+        let start = self.find_on_screen(i)?.start;
         let range = start..start + bytes.len();
         self.defines(&range);
         self.memory[range].copy_from_slice(bytes);
@@ -79,12 +100,14 @@ impl<'m> Executes for Machine<'m> {
     }
 
     fn number_in(&self, i: &Place) -> Result1<Decimal> {
-        self.check_known(&unknown::place_uses(i))?;
+        self.bytes(i)?;
         Machine::number(self, i)
     }
 
     fn number(&self, n: &Expression) -> Result1<Decimal> {
-        self.check_known(&unknown::expression_uses(n))?;
+        let uses = unknown::expression_uses(n);
+        self.check_all(&uses)?;
+        self.check_known(&uses)?;
         self.evaluate(n)
     }
 
@@ -101,7 +124,9 @@ impl<'m> Executes for Machine<'m> {
     }
 
     fn characters(&self, t: &Operand, length: usize) -> Result1<Vec<u8>> {
-        self.check_known(&unknown::operand_uses(t))?;
+        let uses = unknown::operand_uses(t);
+        self.check_all(&uses)?;
+        self.check_known(&uses)?;
         Machine::characters(self, t, length)
     }
 

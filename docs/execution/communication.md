@@ -314,6 +314,75 @@ A structure is the bytes of the argument as the COBOL declaration on its page pl
 - MQGET puts only the bytes of the message into Buffer, at most BufferLength; the rest of Buffer stays as it was. A BufferLength longer than Buffer is refused. A negative DataLength from the C client ends the run with an error.
 - MQINQ and MQSET take arrays of MQLONG (Selectors, IntAttrs); each element is read and written in the order of its declaration, as the fields of a structure. A count larger than the array is refused. Tested with COMP-5 arrays against the queue manager.
 
+### The bytes which a call uses
+
+**A call asks for the bytes which its page tells the program to fill, and for no others.** One of them which has no value ends the run at the `CALL`, before the client is called, with the name of the argument or of its field: `BUF is used, but …`, `MsgId of MD is used, but …`. Bytes have no value in new memory of `CBL_ALLOC_MEM`, behind a shorter record (IBM, and Micro Focus with `HOSTFD`), after a NULL with `UNSAFE_NULL=YES`, and after `ACCEPT ... FROM ENVIRONMENT` without the variable.
+
+| Call or structure | What has to have a value |
+| --- | --- |
+| MQPUT, MQPUT1 | Buffer up to BufferLength |
+| MQGET | nothing of Buffer and DataLength; with MQGMO_UNLOCK only the MQGMO |
+| MQINQ | Selectors; nothing of IntAttrs and CharAttrs |
+| MQSET | Selectors, and as much of IntAttrs and CharAttrs as their counts tell |
+| MQMD of MQPUT and MQPUT1 | all but BackoutCount; MsgId and CorrelId not with MQPMO_NEW_MSG_ID and MQPMO_NEW_CORREL_ID; UserIdentifier to ApplIdentityData only with MQPMO_SET_IDENTITY_CONTEXT or MQPMO_SET_ALL_CONTEXT, PutApplType to ApplOriginData only with MQPMO_SET_ALL_CONTEXT; GroupId to Offset of version 2 not for MQPUT with MQPMO_LOGICAL_ORDER |
+| MQMD of MQGET | StrucId and Version; each selection field, such as MsgId, with its option in MatchOptions (in an MQGMO of version 1 MsgId and CorrelId); Encoding and CodedCharSetId with MQGMO_CONVERT |
+| MQGMO | StrucId, Version, Options; WaitInterval with MQGMO_WAIT or MQGMO_SET_SIGNAL; MatchOptions and the reserved fields of its version; MsgToken with MQMO_MATCH_MSG_TOKEN |
+| MQPMO | StrucId, Version, Options; Context with MQPMO_PASS_IDENTITY_CONTEXT or MQPMO_PASS_ALL_CONTEXT |
+| MQOD | StrucId to ObjectQMgrName; DynamicQName for MQOPEN; AlternateUserId with the option for it |
+
+These are the fields which the IBM MQ 9.4 Developing Applications Reference (pp. 339 to 359, 391 to 427, 444 to 447, 464 to 473, 667, 689, 723, 745) does not call output or ignored. The initial values of the copybooks (`CMQMDV`, `CMQPMOV`, `CMQGMOV`, `CMQODV`) are values.
+
+**After the call exactly what the client wrote has a value.** "Other parameters are unchanged" after a failure (p. 846): then DataLength and Hobj keep what they had. This program gets a message of 5 bytes into a buffer of 100. With `cobaltite run --preprocess --dialect MF --input mq.toml REPLY.cbl` it shows `HELLO               |`, and stops at the last `DISPLAY` with `BUF is used, but what is in it is not known`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. REPLY.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 QM PIC X(48) VALUE 'QM1'.
+       01 H PIC S9(9) BINARY.
+       01 O PIC S9(9) BINARY.
+       01 OPTS PIC S9(9) BINARY VALUE 17.
+       01 CC PIC S9(9) BINARY.
+       01 RC PIC S9(9) BINARY.
+       01 L PIC S9(9) BINARY.
+       01 D PIC S9(9) BINARY.
+       01 W PIC X(100).
+       01 P POINTER.
+       01 OD.
+           COPY CMQODV.
+       01 MD.
+           COPY CMQMDV.
+       01 PMO.
+           COPY CMQPMOV.
+       01 GMO.
+           COPY CMQGMOV.
+       LINKAGE SECTION.
+       01 BUF PIC X(100).
+       PROCEDURE DIVISION.
+           CALL 'CBL_ALLOC_MEM' USING P BY VALUE 100 0
+           SET ADDRESS OF BUF TO P
+           CALL 'MQCONN' USING QM H CC RC
+           IF CC = 2 DISPLAY 'NO CONNECTION ' RC STOP RUN END-IF
+           MOVE 'CBL.REPLY' TO MQOD-OBJECTNAME
+           CALL 'MQOPEN' USING H OD OPTS O CC RC
+           MOVE 273 TO MQMD-ENCODING
+           MOVE 819 TO MQMD-CODEDCHARSETID
+           MOVE 'HELLO' TO BUF(1:5)
+           MOVE 5 TO L
+           CALL 'MQPUT' USING H O MD PMO L BUF CC RC
+           MOVE 100 TO L
+           CALL 'MQGET' USING H O MD GMO L BUF D CC RC
+           MOVE BUF(1:D) TO W
+           DISPLAY W(1:20) '|'
+           DISPLAY BUF
+           STOP RUN.
+```
+
+- **What to do:** use only what came, as `MOVE BUF(1:D) TO W` does. Or write `MOVE SPACES TO BUF` before the MQGET: then the last `DISPLAY` shows the message and spaces.
+- **Hconn after a failed MQCONN or MQCONNX is undefined** (pp. 638, 641, 643). Its use stops the run: `H is used, but what is in it is not known, as it comes from CALL 'MQCONN', which failed`. Look at CompCode first, as the program does, or write `MOVE 0 TO H` where the call failed.
+- An argument `BY CONTENT` is copied before the call. After a shorter record or such an `ACCEPT` the whole item has to have a value for that.
+
 ### Encoding
 
 The mode does not set or convert MQMD-ENCODING: the queue manager gets what the program put there. An MQPUT or MQPUT1 whose Encoding is not made of one constant of each kind is refused (q103990_, q091390_).

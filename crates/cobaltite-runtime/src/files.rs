@@ -14,7 +14,7 @@ use crate::headed::{Headed, FILE_HEADER};
 use crate::keyed::Stopped;
 use crate::one_path::LockedBy;
 use crate::pipes::{Pipe, Process, Way};
-use crate::record_locks::{Doubt, ReadLock, RecordLocks, Table};
+use crate::record_locks::{Doubt, ReadLocking, RecordLocks, Table};
 use crate::run_records::{Area, Pause, RunRecords, Turn};
 
 /// How records are kept in a file.
@@ -545,8 +545,8 @@ pub struct SequentialFile {
     runs: Option<Rc<RunRecords>>,
     locks: Option<RecordLocks>,
     policy: cobaltite_rules::unspecified::Policy,
-    /// See [`SequentialFile::with_phrase`].
-    phrase: ReadLock,
+    /// See [`SequentialFile::with_locking`].
+    reading: ReadLocking,
     /// [MF] See [`SequentialFile::reversed`].
     opens_reversed: bool,
     /// See [`SequentialFile::refused_change`].
@@ -590,7 +590,7 @@ impl SequentialFile {
             runs: None,
             locks: None,
             policy: Default::default(),
-            phrase: ReadLock::None,
+            reading: ReadLocking::default(),
             opens_reversed: false,
             stopped: None,
             is_waiting: false,
@@ -755,9 +755,9 @@ impl SequentialFile {
 
     // -- locks for records ---------------------------------------------------
 
-    /// [MF] The next READs have this phrase for locks.
-    pub(crate) fn with_phrase(&mut self, phrase: ReadLock) {
-        self.phrase = phrase;
+    /// [MF] The next READs do this about locks.
+    pub(crate) fn with_locking(&mut self, reading: ReadLocking) {
+        self.reading = reading;
     }
 
     /// [MF] Whether the next OPEN has REVERSED: "the file is positioned at its end", and READ gives the last record first (HRLHLHPDFA07).
@@ -899,7 +899,7 @@ impl SequentialFile {
             return status;
         }
         let Some(at) = at else { return status };
-        let (mode, phrase) = (self.mode_of_reading(), self.phrase);
+        let (mode, phrase) = (self.mode_of_reading(), self.reading.phrase);
         let by = if locks.looks(mode, phrase) { self.locked_by(at) } else { Ok(LockedBy::Nobody) };
         let Ok(by) = by else {
             self.ended(FAILED);
@@ -913,10 +913,7 @@ impl SequentialFile {
                 Stream::Reader(r) => r.seek(SeekFrom::Start(at)),
                 _ => Ok(at),
             };
-            let waits = match phrase {
-                ReadLock::Wait => Some(true),
-                _ => locks.retries.then_some(false),
-            };
+            let waits = self.reading.waits();
             match by {
                 LockedBy::Unknown(r, is_other_run) => self.stopped = Some(Stopped::Lock(r, is_other_run)),
                 // "until no lock is found" (HRFLRHEXFH1T): the other run can free it.

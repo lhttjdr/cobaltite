@@ -316,6 +316,75 @@ mode = "ibm-mq"
 - MQGET は Buffer にメッセージのバイトだけを、最大 BufferLength まで入れます。Buffer の残りはそのままです。BufferLength が Buffer より長ければ拒否します。C クライアントが負の DataLength を返せば、実行はエラーで終わります。
 - MQINQ と MQSET は MQLONG の配列（Selectors、IntAttrs）を受け取ります。各要素は構造のフィールドと同じく、その宣言の順序で読み書きします。個数が配列より大きければ拒否します。COMP-5 の配列でキュー・マネージャーに対してテストしています。
 
+### 呼び出しが使うバイト
+
+**呼び出しは、マニュアルのページがプログラムに埋めるよう定めるバイトだけに値を求めます。** そのうちの一つに値がなければ、クライアントを呼ぶ前に `CALL` で実行が止まり、メッセージに引数かそのフィールドの名前が入ります：`BUF is used, but …`、`MsgId of MD is used, but …`。値がないのは、`CBL_ALLOC_MEM` の新しいメモリ、短いレコードの後ろ（IBM と、`HOSTFD` 付きの Micro Focus）、`UNSAFE_NULL=YES` で受け取った NULL、変数がない `ACCEPT ... FROM ENVIRONMENT` のバイトです。
+
+| 呼び出しまたは構造体 | 値が必要なもの |
+| --- | --- |
+| MQPUT、MQPUT1 | Buffer の BufferLength まで |
+| MQGET | Buffer と DataLength は不要。MQGMO_UNLOCK では MQGMO だけ |
+| MQINQ | Selectors。IntAttrs と CharAttrs は不要 |
+| MQSET | Selectors と、IntAttrs と CharAttrs のうち個数が示す分 |
+| MQPUT と MQPUT1 の MQMD | BackoutCount 以外のすべて。MQPMO_NEW_MSG_ID と MQPMO_NEW_CORREL_ID では MsgId と CorrelId は不要。UserIdentifier から ApplIdentityData までは MQPMO_SET_IDENTITY_CONTEXT か MQPMO_SET_ALL_CONTEXT のときだけ、PutApplType から ApplOriginData までは MQPMO_SET_ALL_CONTEXT のときだけ必要。バージョン 2 の GroupId から Offset までは、MQPMO_LOGICAL_ORDER 付きの MQPUT では不要 |
+| MQGET の MQMD | StrucId と Version。MsgId などの選択フィールドは、MatchOptions にそのオプションがあるときに必要（バージョン 1 の MQGMO では MsgId と CorrelId）。MQGMO_CONVERT では Encoding と CodedCharSetId |
+| MQGMO | StrucId、Version、Options。MQGMO_WAIT か MQGMO_SET_SIGNAL では WaitInterval。MatchOptions とそのバージョンの予約フィールド。MQMO_MATCH_MSG_TOKEN では MsgToken |
+| MQPMO | StrucId、Version、Options。MQPMO_PASS_IDENTITY_CONTEXT か MQPMO_PASS_ALL_CONTEXT では Context |
+| MQOD | StrucId から ObjectQMgrName まで。MQOPEN では DynamicQName。そのオプションがあれば AlternateUserId |
+
+これらは、IBM MQ 9.4 Developing Applications Reference（339 から 359、391 から 427、444 から 447、464 から 473、667、689、723、745 ページ）が出力や無視とはしていないフィールドです。コピーブック（`CMQMDV`、`CMQPMOV`、`CMQGMOV`、`CMQODV`）の初期値も値です。
+
+**呼び出しの後は、クライアントが書いたものだけに値があります。** 失敗の後は "Other parameters are unchanged"（846 ページ）なので、DataLength と Hobj は前の内容のままです。次のプログラムは 5 バイトのメッセージを 100 バイトのバッファーに受け取ります。`cobaltite run --preprocess --dialect MF --input mq.toml REPLY.cbl` では `HELLO               |` と表示し、最後の `DISPLAY` で `BUF is used, but what is in it is not known` と出して止まります。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. REPLY.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 QM PIC X(48) VALUE 'QM1'.
+       01 H PIC S9(9) BINARY.
+       01 O PIC S9(9) BINARY.
+       01 OPTS PIC S9(9) BINARY VALUE 17.
+       01 CC PIC S9(9) BINARY.
+       01 RC PIC S9(9) BINARY.
+       01 L PIC S9(9) BINARY.
+       01 D PIC S9(9) BINARY.
+       01 W PIC X(100).
+       01 P POINTER.
+       01 OD.
+           COPY CMQODV.
+       01 MD.
+           COPY CMQMDV.
+       01 PMO.
+           COPY CMQPMOV.
+       01 GMO.
+           COPY CMQGMOV.
+       LINKAGE SECTION.
+       01 BUF PIC X(100).
+       PROCEDURE DIVISION.
+           CALL 'CBL_ALLOC_MEM' USING P BY VALUE 100 0
+           SET ADDRESS OF BUF TO P
+           CALL 'MQCONN' USING QM H CC RC
+           IF CC = 2 DISPLAY 'NO CONNECTION ' RC STOP RUN END-IF
+           MOVE 'CBL.REPLY' TO MQOD-OBJECTNAME
+           CALL 'MQOPEN' USING H OD OPTS O CC RC
+           MOVE 273 TO MQMD-ENCODING
+           MOVE 819 TO MQMD-CODEDCHARSETID
+           MOVE 'HELLO' TO BUF(1:5)
+           MOVE 5 TO L
+           CALL 'MQPUT' USING H O MD PMO L BUF CC RC
+           MOVE 100 TO L
+           CALL 'MQGET' USING H O MD GMO L BUF D CC RC
+           MOVE BUF(1:D) TO W
+           DISPLAY W(1:20) '|'
+           DISPLAY BUF
+           STOP RUN.
+```
+
+- **対処方法：** `MOVE BUF(1:D) TO W` のように、届いたものだけを使ってください。または、MQGET の前に `MOVE SPACES TO BUF` と書いてください。最後の `DISPLAY` はメッセージと空白を表示します。
+- **MQCONN や MQCONNX が失敗した後の Hconn は未定義です**（638、641、643 ページ）。使うと `H is used, but what is in it is not known, as it comes from CALL 'MQCONN', which failed` と出して実行が止まります。このプログラムのように先に CompCode を調べるか、失敗したところで `MOVE 0 TO H` と書いてください。
+- `BY CONTENT` の引数は呼び出しの前に写されます。短いレコードやこのような `ACCEPT` の後では、そのために項目全体に値が必要です。
+
 ### Encoding
 
 このモードは MQMD-ENCODING を設定も変換もしません：キュー・マネージャーはプログラムが入れたものを受け取ります。Encoding が種類ごとに一つの定数を足したものでない MQPUT と MQPUT1 は拒否します（q103990_、q091390_）。

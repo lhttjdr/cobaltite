@@ -1,0 +1,452 @@
+pool-run: waiting, place 1: 2 machines full, 1 machine held for b310, 1 machine under a full test, 1 machine without a free place
+pool-run: took i-020bc103dc1d38239: emptiest of 1: load 44 of 96, 4 runs
+pool-run: b309trial starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 42.27s
+EQUAL 387-MF r exit=0 out='END\n'
+EQUAL 387-MF c exit=0 out='END\n'
+EQUAL 387-MF J exit=0 out='END\n'
+EQUAL 387-IBM r exit=0 out='END\n'
+EQUAL 387-IBM c exit=0 out='END\n'
+EQUAL 387-IBM J exit=0 out='END\n'
+EQUAL 387-GC r exit=0 out='END\n'
+EQUAL 387-GC c exit=0 out='END\n'
+EQUAL 387-GC J exit=0 out='END\n'
+EQUAL 387-GC B exit=0 out='END\n'
+EQUAL 387-lines r exit=0 out='END\n'
+EQUAL 387-lines c exit=0 out='END\n'
+EQUAL 387-lines J exit=0 out='END\n'
+EQUAL 387-byte r exit=0 out='END\n'
+EQUAL 387-byte c exit=0 out='END\n'
+EQUAL 387-byte J exit=0 out='END\n'
+EQUAL 388-MF r exit=0 out='BUSY 9065\n'
+EQUAL 388-MF c exit=0 out='BUSY 9065\n'
+EQUAL 388-MF J exit=0 out='BUSY 9065\n'
+EQUAL 388-IBM r exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-IBM c exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-IBM J exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-GC r exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-GC c exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-GC J exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-GC B exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 389-MF r exit=3 out='ABCD\n'
+EQUAL 389-MF c exit=3 out='ABCD\n'
+EQUAL 389-MF J exit=3 out='ABCD\n'
+EQUAL 389-MF k exit=0
+EQUAL 389-IBM r exit=3 out='ABCD\n'
+EQUAL 389-IBM c exit=3 out='ABCD\n'
+EQUAL 389-IBM J exit=3 out='ABCD\n'
+EQUAL 389-IBM k exit=0
+EQUAL 389-accepted r exit=0 out='ABCD\nafter\n'
+EQUAL 389-accepted c exit=0 out='ABCD\nafter\n'
+EQUAL 389-accepted J exit=0 out='ABCD\nafter\n'
+EQUAL 389-objects r exit=0 out='null\n'
+EQUAL 389-objects c exit=0 out='null\n'
+EQUAL 389-objects J exit=0 out='null\n'
+EQUAL 390-mistake-MF r exit=1 out=''
+EQUAL 390-mistake-MF c exit=1 out=''
+EQUAL 390-mistake-MF J exit=1 out=''
+EQUAL 390-mistake-MF k exit=1
+EQUAL 390-mistake-MF L exit=1
+EQUAL 390-mistake-MF K exit=1
+EQUAL 390-right-MF r exit=0 out='END\n'
+EQUAL 390-right-MF c exit=0 out='END\n'
+EQUAL 390-right-MF J exit=0 out='END\n'
+EQUAL 390-right-MF k exit=0
+EQUAL 390-mistake-IBM r exit=1 out=''
+EQUAL 390-mistake-IBM c exit=1 out=''
+EQUAL 390-mistake-IBM J exit=1 out=''
+EQUAL 390-mistake-IBM k exit=1
+EQUAL 390-mistake-IBM L exit=1
+EQUAL 390-mistake-IBM K exit=1
+EQUAL 390-right-IBM r exit=0 out='END\n'
+EQUAL 390-right-IBM c exit=0 out='END\n'
+EQUAL 390-right-IBM J exit=0 out='END\n'
+EQUAL 390-right-IBM k exit=0
+EQUAL 391-MF I exit=0
+EQUAL 391-IBM I exit=0
+EQUAL 392 r exit=3 out='2\n'
+EQUAL 392 c exit=3 out='2\n'
+EQUAL 392 J exit=3 out='2\n'
+EQUAL 437-before r exit=0 out='in\n1 null\n'
+EQUAL 437-before c exit=0 out='in\n1 null\n'
+EQUAL 437-before J exit=0 out='in\n1 null\n'
+EQUAL 437-turn r exit=3 out='in\n'
+EQUAL 437-turn c exit=3 out='in\n'
+EQUAL 437-turn J exit=3 out='in\n'
+EQUAL 393-MF r exit=0 out='second\n2\n'
+EQUAL 393-MF c exit=0 out='second\n2\n'
+EQUAL 393-MF J exit=0 out='second\n2\n'
+EQUAL 393-remedy-MF r exit=0 out='first\n2\n'
+EQUAL 393-remedy-MF c exit=0 out='first\n2\n'
+EQUAL 393-remedy-MF J exit=0 out='first\n2\n'
+EQUAL 393-remedy-IBM r exit=0 out='first\n2\n'
+EQUAL 393-remedy-IBM c exit=0 out='first\n2\n'
+EQUAL 393-remedy-IBM J exit=0 out='first\n2\n'
+EQUAL 394 r exit=0 out='SPACES\n'
+EQUAL 394 c exit=0 out='SPACES\n'
+EQUAL 394 J exit=1 out=''
+EQUAL 396 r exit=0 out='3\n'
+EQUAL 396 c exit=0 out='3\n'
+EQUAL 396 J exit=0 out='3\n'
+EQUAL 396 k exit=0
+EQUAL 397-MF r exit=0 out='3\n'
+EQUAL 397-MF c exit=0 out='3\n'
+EQUAL 397-MF J exit=0 out='3\n'
+EQUAL 397-remedy-MF r exit=0 out='2\n'
+EQUAL 397-remedy-MF c exit=0 out='2\n'
+EQUAL 397-remedy-MF J exit=0 out='2\n'
+EQUAL 397-IBM r exit=0 out='3\n'
+EQUAL 397-IBM c exit=0 out='3\n'
+EQUAL 397-IBM J exit=0 out='3\n'
+EQUAL 397-remedy-IBM r exit=0 out='2\n'
+EQUAL 397-remedy-IBM c exit=0 out='2\n'
+EQUAL 397-remedy-IBM J exit=0 out='2\n'
+EQUAL 397-ISO r exit=0 out='3\n'
+EQUAL 397-ISO c exit=0 out='3\n'
+EQUAL 397-ISO J exit=0 out='3\n'
+EQUAL 397-remedy-ISO r exit=0 out='2\n'
+EQUAL 397-remedy-ISO c exit=0 out='2\n'
+EQUAL 397-remedy-ISO J exit=0 out='2\n'
+EQUAL 397-RM r exit=0 out='3\n'
+EQUAL 397-RM c exit=0 out='3\n'
+EQUAL 397-remedy-RM r exit=0 out='2\n'
+EQUAL 397-remedy-RM c exit=0 out='2\n'
+EQUAL 397-HIT r exit=0 out='3\n'
+EQUAL 397-HIT c exit=0 out='3\n'
+EQUAL 397-HIT J exit=0 out='3\n'
+EQUAL 397-remedy-HIT r exit=0 out='2\n'
+EQUAL 397-remedy-HIT c exit=0 out='2\n'
+EQUAL 397-remedy-HIT J exit=0 out='2\n'
+EQUAL 397-GC r exit=0 out='2\n'
+EQUAL 397-GC c exit=0 out='2\n'
+EQUAL 397-GC J exit=0 out='2\n'
+EQUAL 397-GC B exit=0 out='2\n'
+EQUAL 397-remedy-GC r exit=0 out='2\n'
+EQUAL 397-remedy-GC c exit=0 out='2\n'
+EQUAL 397-remedy-GC J exit=0 out='2\n'
+EQUAL 397-remedy-GC B exit=0 out='2\n'
+EQUAL 398-MF r exit=3 out=''
+EQUAL 398-MF c exit=3 out=''
+EQUAL 398-MF J exit=3 out=''
+EQUAL 398-remedy-MF r exit=0 out='ABCDEFGH\n'
+EQUAL 398-remedy-MF c exit=0 out='ABCDEFGH\n'
+EQUAL 398-remedy-MF J exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-MF r exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-MF c exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-MF J exit=0 out='ABCDEFGH\n'
+EQUAL 398-IBM r exit=3 out=''
+EQUAL 398-IBM c exit=3 out=''
+EQUAL 398-IBM J exit=3 out=''
+EQUAL 398-remedy-IBM r exit=0 out='ABCDEFGH\n'
+EQUAL 398-remedy-IBM c exit=0 out='ABCDEFGH\n'
+EQUAL 398-remedy-IBM J exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-IBM r exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-IBM c exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-IBM J exit=0 out='ABCDEFGH\n'
+EQUAL 399-MF r exit=0 out='SPACES\n'
+EQUAL 399-MF c exit=0 out='SPACES\n'
+EQUAL 399-MF J exit=0 out='SPACES\n'
+EQUAL 399-IBM r exit=0 out='LOW-VALUES\n'
+EQUAL 399-IBM c exit=0 out='LOW-VALUES\n'
+EQUAL 399-IBM J exit=0 out='LOW-VALUES\n'
+EQUAL 399-GC r exit=0 out='LOW-VALUES\n'
+EQUAL 399-GC c exit=0 out='LOW-VALUES\n'
+EQUAL 399-GC J exit=0 out='LOW-VALUES\n'
+EQUAL 399-GC B exit=0 out='LOW-VALUES\n'
+EQUAL 399-byte r exit=0 out='LOW-VALUES\n'
+EQUAL 399-byte c exit=0 out='LOW-VALUES\n'
+EQUAL 399-byte J exit=0 out='LOW-VALUES\n'
+EQUAL 399-remedy r exit=0 out='LOW-VALUES\n'
+EQUAL 399-remedy c exit=0 out='LOW-VALUES\n'
+EQUAL 399-remedy J exit=0 out='LOW-VALUES\n'
+EQUAL 400-before-MF r exit=0 out='35\n'
+EQUAL 400-before-MF J exit=0 out='35\n'
+EQUAL 400-after-MF r exit=0 out='00\nABCD\n'
+EQUAL 400-after-MF c exit=0 out='00\nABCD\n'
+EQUAL 400-after-MF J exit=0 out='00\nABCD\n'
+EQUAL 400-both-MF r exit=0 out='00\nWXYZ\n'
+EQUAL 400-both-MF J exit=0 out='00\nWXYZ\n'
+EQUAL 400-before-IBM r exit=0 out='35\n'
+EQUAL 400-before-IBM J exit=0 out='35\n'
+EQUAL 400-after-IBM r exit=0 out='00\nABCD\n'
+EQUAL 400-after-IBM c exit=0 out='00\nABCD\n'
+EQUAL 400-after-IBM J exit=0 out='00\nABCD\n'
+EQUAL 400-both-IBM r exit=0 out='00\nWXYZ\n'
+EQUAL 400-both-IBM J exit=0 out='00\nWXYZ\n'
+EQUAL 400-before-GC r exit=0 out='35\n'
+EQUAL 400-before-GC J exit=0 out='35\n'
+EQUAL 400-after-GC r exit=0 out='00\nABCD\n'
+EQUAL 400-after-GC c exit=0 out='00\nABCD\n'
+EQUAL 400-after-GC J exit=0 out='00\nABCD\n'
+EQUAL 400-both-GC r exit=0 out='00\nWXYZ\n'
+EQUAL 400-both-GC J exit=0 out='00\nWXYZ\n'
+EQUAL 401-mistake r exit=1 out=''
+EQUAL 401-mistake c exit=1 out=''
+EQUAL 401-mistake J exit=1 out=''
+EQUAL 401-mistake k exit=1
+EQUAL 401-right r exit=0 out='ACTIVATED 0005\n0005\n'
+EQUAL 401-right c exit=0 out='ACTIVATED 0005\n0005\n'
+EQUAL 401-right J exit=1 out=''
+EQUAL 402 G exit=0
+EQUAL 403 I exit=3
+EQUAL 404 k exit=0
+EQUAL 404 G exit=0
+EQUAL 405 r exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405 c exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405 J exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405-level r exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405-level c exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405-level J exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405-nocase r exit=0 out='sub 1\nsub 1\nsub 2\nsub 1\nnone\nnone\n'
+EQUAL 405-nocase c exit=0 out='sub 1\nsub 1\nsub 2\nsub 1\nnone\nnone\n'
+EQUAL 405-nocase J exit=0 out='sub 1\nsub 1\nsub 2\nsub 1\nnone\nnone\n'
+EQUAL 405-graph G exit=0
+EQUAL 406-small r exit=0 out='sub\nnone\n'
+EQUAL 406-small c exit=0 out='sub\nnone\n'
+EQUAL 406-small J exit=0 out='sub\nnone\n'
+EQUAL 406-default-unix r exit=0 out='NONE\nDONE\n'
+EQUAL 406-default-unix c exit=0 out='NONE\nDONE\n'
+EQUAL 406-default-unix J exit=0 out='NONE\nDONE\n'
+EQUAL 406-default-windows r exit=0 out='IN S\nDONE\n'
+EQUAL 406-default-windows c exit=0 out='IN S\nDONE\n'
+EQUAL 406-default-windows J exit=0 out='IN S\nDONE\n'
+EQUAL 407-11.2-MF r exit=1 out=''
+EQUAL 407-11.2-MF c exit=1 out=''
+EQUAL 407-11.2-MF J exit=1 out=''
+EQUAL 407-11.2-MF K exit=1
+EQUAL 407-remedy-MF r exit=0 out='[AB   ]0002\n'
+EQUAL 407-remedy-MF c exit=0 out='[AB   ]0002\n'
+EQUAL 407-remedy-MF J exit=0 out='[AB   ]0002\n'
+EQUAL 407-remedy-MF K exit=0
+EQUAL 407-12.1-MF r exit=0 out='[AB   ]0002\n'
+EQUAL 407-12.1-MF c exit=0 out='[AB   ]0002\n'
+EQUAL 407-12.1-MF J exit=0 out='[AB   ]0002\n'
+EQUAL 407-12.1-MF K exit=0
+EQUAL 407-11.2-IBM r exit=1 out=''
+EQUAL 407-11.2-IBM c exit=1 out=''
+EQUAL 407-11.2-IBM J exit=1 out=''
+EQUAL 407-11.2-IBM K exit=1
+EQUAL 407-remedy-IBM r exit=0 out='[AB   ]0002\n'
+EQUAL 407-remedy-IBM c exit=0 out='[AB   ]0002\n'
+EQUAL 407-remedy-IBM J exit=0 out='[AB   ]0002\n'
+EQUAL 407-remedy-IBM K exit=0
+EQUAL 407-12.1-IBM r exit=0 out='[AB   ]0002\n'
+EQUAL 407-12.1-IBM c exit=0 out='[AB   ]0002\n'
+EQUAL 407-12.1-IBM J exit=0 out='[AB   ]0002\n'
+EQUAL 407-12.1-IBM K exit=0
+EQUAL 430-include r exit=1 out=''
+EQUAL 430-include c exit=1 out=''
+EQUAL 430-include J exit=1 out=''
+EQUAL 430-include k exit=1
+EQUAL 430-include K exit=1
+EQUAL 430-copy r exit=1 out=''
+EQUAL 430-copy c exit=1 out=''
+EQUAL 430-copy J exit=1 out=''
+EQUAL 430-copy k exit=1
+EQUAL 430-copy K exit=1
+EQUAL 431 G exit=0
+EQUAL 431 I exit=0
+EQUAL 432-12.1 r exit=0 out='M\n[AB   ]\n[AB   ]\n'
+EQUAL 432-12.1 c exit=0 out='M\n[AB   ]\n[AB   ]\n'
+EQUAL 432-12.1 J exit=0 out='M\n[AB   ]\n[AB   ]\n'
+EQUAL 432-12.1 K exit=0
+EQUAL 432-11.2 r exit=1 out=''
+EQUAL 432-11.2 c exit=1 out=''
+EQUAL 432-11.2 J exit=1 out=''
+EQUAL 432-11.2 K exit=1
+EQUAL 433 r exit=0 out='sub 1\nnone\nsub 2\nnone\nsub 3\nnone\n'
+EQUAL 433 c exit=0 out='sub 1\nnone\nsub 2\nnone\nsub 3\nnone\n'
+EQUAL 433 J exit=0 out='sub 1\nnone\nsub 2\nnone\nsub 3\nnone\n'
+EQUAL 433-graph G exit=0
+EQUAL 434-MF r exit=0 out='2\n3\n'
+EQUAL 434-MF c exit=0 out='2\n3\n'
+EQUAL 434-MF J exit=0 out='2\n3\n'
+EQUAL 434-IBM r exit=0 out='2\n3\n'
+EQUAL 434-IBM c exit=0 out='2\n3\n'
+EQUAL 434-IBM J exit=0 out='2\n3\n'
+EQUAL 435-MF r exit=0 out='END\n'
+EQUAL 435-MF c exit=0 out='END\n'
+EQUAL 435-MF J exit=0 out='END\n'
+EQUAL 435-IBM r exit=0 out='END\n'
+EQUAL 435-IBM c exit=0 out='END\n'
+EQUAL 435-IBM J exit=0 out='END\n'
+EQUAL 436 r exit=3 out='-----\n-----\nW IS A\n'
+EQUAL 436 c exit=3 out='-----\n-----\nW IS A\n'
+EQUAL 436 J exit=3 out='-----\n-----\nW IS A\n'
+TOTAL 271 runs, judged 271, equal 271, different 0
+GO: all equal
+== go309 0
+PROCESSES of cobaltite-oracle-2362689 is 200: set to 400, and the instance starts again
+   Compiling serde_core v1.0.230
+   Compiling syn v1.0.109
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling ident_case v1.0.1
+   Compiling fnv v1.0.7
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.18
+   Compiling strsim v0.10.0
+   Compiling aho-corasick v1.1.5
+   Compiling paste v1.0.15
+   Compiling once_cell v1.21.4
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling cc v1.14.0
+   Compiling regex-automata v0.4.19
+   Compiling odpic-sys v0.1.1 (/home/ubuntu/src/vendor/odpic-sys)
+   Compiling regex v1.13.2
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling darling_core v0.13.4
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling darling_macro v0.13.4
+   Compiling darling v0.13.4
+   Compiling oracle_procmacro v0.1.2
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling oracle v0.6.3 (/home/ubuntu/src/vendor/oracle)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 32.43s
+suite oracle: //localhost:32768/CBL_R240D41_935A8_ORACLE, no database in JA16SJIS
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling proc-macro2 v1.0.107
+   Compiling syn v2.0.119
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 20s
+  Executable tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3d9f23351dfe6edc/out/oracle-3d9f23351dfe6edc)
+    Finished `test` profile [optimized] target(s) in 0.24s
+     Running tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3d9f23351dfe6edc/out/oracle-3d9f23351dfe6edc)
+
+running 12 tests
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling libc v0.2.191
+   Compiling rustversion v1.0.23
+   Compiling autocfg v1.5.1
+   Compiling serde_core v1.0.230
+   Compiling cfg-if v1.0.5
+   Compiling scopeguard v1.2.0
+   Compiling memchr v2.8.4
+   Compiling equivalent v1.0.3
+   Compiling serde v1.0.230
+   Compiling winnow v1.0.5
+   Compiling hashbrown v0.17.2
+   Compiling syn v1.0.109
+   Compiling multiversion_no_op v1.0.0
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling simdutf8 v0.1.5
+   Compiling zmij v1.0.23
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling core_detect v1.0.0
+   Compiling ident_case v1.0.1
+   Compiling fnv v1.0.7
+   Compiling shlex v2.0.1
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling serde_json v1.0.157
+   Compiling find-msvc-tools v0.1.18
+   Compiling strsim v0.10.0
+   Compiling unicode-segmentation v1.14.0
+   Compiling parking_lot_core v0.9.12
+   Compiling iana-time-zone v0.1.65
+   Compiling itoa v1.0.19
+   Compiling signal-hook v0.3.18
+   Compiling rustix v1.1.6
+   Compiling thiserror v2.0.21
+   Compiling smallvec v1.16.6
+   Compiling log v0.4.35
+   Compiling regex-syntax v0.8.12
+   Compiling num-traits v0.2.19
+   Compiling indexmap v2.14.2
+   Compiling paste v1.0.15
+   Compiling libm v0.2.16
+   Compiling lock_api v0.4.14
+   Compiling tinyvec v1.13.3
+   Compiling bitflags v2.13.2
+   Compiling cc v1.14.0
+   Compiling aho-corasick v1.1.5
+   Compiling litrs v1.1.0
+   Compiling linux-raw-sys v0.12.1
+   Compiling pxfm v0.1.30
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling once_cell v1.21.4
+   Compiling unicode-normalization v0.1.26
+   Compiling convert_case v0.10.0
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling document-features v0.2.12
+   Compiling odpic-sys v0.1.1 (/home/ubuntu/src/vendor/odpic-sys)
+   Compiling regex-automata v0.4.19
+   Compiling encoding_rs v0.8.44
+   Compiling num-integer v0.1.47
+   Compiling chrono v0.4.46
+   Compiling num-bigint v0.4.8
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling signal-hook-registry v1.4.9
+   Compiling parking_lot v0.12.5
+   Compiling regex v1.13.2
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling signal-hook-mio v0.2.5
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling derive_more-impl v2.1.1
+   Compiling darling_core v0.13.4
+   Compiling darling_macro v0.13.4
+   Compiling cobs v0.3.0
+   Compiling derive_more v2.1.1
+   Compiling darling v0.13.4
+   Compiling crossterm v0.29.0
+   Compiling oracle_procmacro v0.1.2
+   Compiling oracle v0.6.3 (/home/ubuntu/src/vendor/oracle)
+test host_length_with_the_database ... ok
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+test tables_of_from_with_host_variables_with_the_database ... ok
+test conditions_of_expressions_with_host_variables_with_the_database ... ok
+test a_national_bind_cut_usq068_with_the_database_t0535 has been running for over 60 seconds
+test a_prepared_call_with_the_database_6_16_9_22 has been running for over 60 seconds
+test a_text_bind_cut_usq056_with_the_database_t0506 has been running for over 60 seconds
+test constants_and_letters_with_the_database_guid_0499c071_8_12 has been running for over 60 seconds
+test defects_with_the_database has been running for over 60 seconds
+test in_java_with_the_database has been running for over 60 seconds
+test records_at_addresses_with_the_database_4_17_hrclrhcall1b_hrlhlhpdfc03 has been running for over 60 seconds
+test refused_with_the_database has been running for over 60 seconds
+test with_the_database_and_with_the_answers has been running for over 60 seconds
+    Finished `dev` profile [optimized] target(s) in 1m 03s
+test a_text_bind_cut_usq056_with_the_database_t0506 ... ok
+test defects_with_the_database ... ok
+test constants_and_letters_with_the_database_guid_0499c071_8_12 ... ok
+test a_national_bind_cut_usq068_with_the_database_t0535 ... ok
+test records_at_addresses_with_the_database_4_17_hrclrhcall1b_hrlhlhpdfc03 ... ok
+test refused_with_the_database ... ok
+test in_java_with_the_database ... ok
+test with_the_database_and_with_the_answers ... ok
+test a_prepared_call_with_the_database_6_16_9_22 ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 84 filtered out; finished in 461.93s
+
+listener of cobaltite-oracle-ja16sjis: 0 refusals during the run
+most cobaltite-oracle-ja16sjis: processes 100 of	200
+most cobaltite-oracle-ja16sjis: sessions 130 of        322
+listener of cobaltite-oracle-2362689: 0 refusals during the run
+most cobaltite-oracle-2362689: processes 106 of	400
+most cobaltite-oracle-2362689: sessions 140 of        622
+== oracle 0
+pool-run: sccache: Compile requests 327 Cache hits 230 Cache misses 8 Non-cacheable calls 78 

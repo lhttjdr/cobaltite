@@ -326,7 +326,6 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 **有内容未知的字节时，** 各种方式都按[有字节内容未知时的接收项和下标](other-results.md#receivers-and-subscripts-while-bytes-are-not-known)继续或停止，但以下情况例外：
 
-- 读到较短记录之后，`K` 为 0 时 Java 在 `CALL "NOSUCH" USING E(K) ON EXCEPTION` 处停止，因为它在 `CALL` 之前要求整条记录。
 - `K` 为 0 且 `Q` 是没有地址的记录时，编译后的程序在 `COMPUTE C = 1 / K + Q ON SIZE ERROR` 处停止。
 - 编译后的程序不接受带有 `rest = "unknown"` 的输入描述：它一开始就结束，消息是 `not supported in compiled programs: `，并指出该参数的 `rest = "unknown"`。
 
@@ -954,6 +953,7 @@ END PROGRAM S.
 | `RM`：字符到 `COMP`、`COMP-3` 或 `COMP-5` | 该数 | `not supported: moving characters to P with RM, as it is not of USAGE DISPLAY` | 用 `MOVE FUNCTION NUMVAL(A)` 移到一个数，再传它 |
 | `DE-EDIT"1"`：含空格、小数点或符号的数字编辑项到数 | 该数 | `not supported: moving A with DE-EDIT"1", …`，带 `UDI033` | 用 `MOVE FUNCTION NUMVAL(A)` 移到一个数，再传它 |
 | `HOST-NUMMOVE`（也包括由 `DIALECT"OS390"` 设定的）：含其他字符的 `USAGE DISPLAY` 数 | 它的字符，或错误 163 | `not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number` | 先用 `IF A IS NOT NUMERIC` 检查，或给该项一个值 |
+| 任何操作数，而程序使用重定义参数的更长记录，超出了实际传递的内容 | 值写满整个记录，或为空格 | `Q goes up to byte 10, but the program was called with something of 3 bytes` | [把数移到更大的项，或在头部写更长的记录](#重定义参数的更长记录) |
 
 以下情况继续运行，但得到另一个值：
 
@@ -966,6 +966,7 @@ END PROGRAM S.
 | `RM`：字符到 `USAGE DISPLAY` 的 `PIC 9` | `0012` | `  12`，与 `MOVE` 相同 | `FUNCTION NUMVAL` |
 | `TRUNC"ACU"`：位数过多的数到 `COMP-5` | 全部数字 | 按 PICTURE 截断 | 使用位数更多的参数 |
 | 被转入的程序以另一种顺序用自己的参数继续 `CHAIN`，或它调用的程序又 `CHAIN` 回它 | 同一个值出现两次 | 每个参数得到自己的值 | 无需处理 |
+| 参数是数、编辑项、浮点项或 `JUSTIFIED`，并有[重定义它的更长记录](#重定义参数的更长记录) | 错误的值（例如 `000`）、错误 163 或内部错误 | `MOVE` 的值 | 无需处理 |
 
 各二进制类型需要的位数：`BINARY-CHAR` 用 `PIC S9(3)`，`BINARY-SHORT` 用 `S9(5)`，`BINARY-LONG` 用 `S9(10)`，`BINARY-DOUBLE` 用 `S9(19)`；带 `UNSIGNED` 时为 `9(3)`、`9(5)`、`9(10)` 和 `9(20)`。参数至少要有同样的长度。
 
@@ -1011,6 +1012,88 @@ LINKAGE SECTION.
 01 P PIC X(12).
 PROCEDURE DIVISION USING P.
 DISPLAY "[" P "]"
+GOBACK.
+END PROGRAM S.
+```
+
+#### 重定义参数的更长记录
+
+**被转入的程序使用这样的记录时，一旦超出实际传递的内容，运行就在该处停止。**例如 `01 P PIC X(3)` 上的 `01 Q REDEFINES P PIC X(10)`。无论 `P` 是哪种项，值都只进入 `P`，它后面只有实际传递的内容：
+
+- `MOVE` 复制字符时（例如到 `PIC X`、`PIC A` 或组），可以使用该记录中与操作数等长的部分。操作数为 `PIC X(10)` 时，整个 `Q` 都可用。
+- `MOVE` 生成另一个值时（例如数、编辑项或 `JUSTIFIED`），只能使用该记录中与 `P` 等长的部分，操作数更长时也一样。
+- 这适用于每一种使用：`DISPLAY`、向该记录的 `MOVE`、`INITIALIZE`，或继续传递它。没有运行到这种使用的程序照常运行。
+
+旧版把值写满整个更长的记录。因此 `P` 可能出错，例如 `PIC 9(3)` 得到 `000`，或运行以内部错误结束；`Q` 则显示带前导零的数，或字符后面的空格。
+
+下面的程序显示 `[123]`，然后以 `Q goes up to byte 10, but the program was called with something of 3 bytes` 停止：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 B PIC 9(3) VALUE 123.
+PROCEDURE DIVISION.
+CHAIN "S" USING B.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC 9(3).
+01 Q REDEFINES P PIC 9(10).
+PROCEDURE DIVISION USING P.
+DISPLAY "[" P "]"
+DISPLAY "[" Q "]"
+GOBACK.
+END PROGRAM S.
+```
+
+- **数：**把参数移到位数更多的项，操作数比参数长时也这样做。下面的程序显示 `[0000000123]`：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 C PIC 9(3) VALUE 123.
+PROCEDURE DIVISION.
+CHAIN "S" USING C.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9(10).
+LINKAGE SECTION.
+01 P PIC 9(3).
+PROCEDURE DIVISION USING P.
+MOVE P TO N
+DISPLAY "[" N "]"
+GOBACK.
+END PROGRAM S.
+```
+
+- **字符（参数原为 `JUSTIFIED` 时也一样）：**在头部写更长的记录，让较短的记录重定义它。下面的程序显示 `[abc][abcde     ]`：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC X(5) VALUE "abcde".
+PROCEDURE DIVISION.
+CHAIN "S" USING D.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 Q PIC X(10).
+01 P REDEFINES Q PIC X(3).
+PROCEDURE DIVISION USING Q.
+DISPLAY "[" P "][" Q "]"
 GOBACK.
 END PROGRAM S.
 ```

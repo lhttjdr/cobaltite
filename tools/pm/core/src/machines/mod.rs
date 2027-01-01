@@ -6,6 +6,7 @@
 //! Nothing here starts, ends or holds a machine, or stops a run.
 
 mod choice;
+mod pool;
 mod problems;
 mod records;
 
@@ -87,6 +88,9 @@ pub struct Report {
     /// USD of the day, by `pool.sh spend`.
     #[serde(default)]
     pub spent: Option<f64>,
+    /// The day which that names, `2027-01-01`. None: a reporter of before, which meant the day of `at`.
+    #[serde(default)]
+    pub spent_day: Option<String>,
     pub machines: Vec<Sample>,
 }
 
@@ -112,8 +116,9 @@ pub struct Sample {
     pub disk_free_gb: Option<f64>,
     #[serde(default)]
     pub disk_percent: Option<f64>,
-    #[serde(default)]
-    pub seeded: bool,
+    /// Its tools and databases are there. `seeded`: as reports before called it, which waited for a build nobody makes any more.
+    #[serde(default, alias = "seeded")]
+    pub ready: bool,
     /// `<worktree> <program>`, busy for a long time without a pause.
     #[serde(default)]
     pub stuck: Vec<String>,
