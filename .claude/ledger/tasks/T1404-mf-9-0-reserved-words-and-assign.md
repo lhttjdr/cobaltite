@@ -3,7 +3,7 @@ id: T1404
 title: "Micro Focus 9.0: new reserved words as names, and ASSIGN TO a word declared nowhere"
 short: "Micro Focus 9.0：新保留字当名字用、ASSIGN 到未声明的词时，提示要说清楚"
 state: running
-updated: 2027-01-01 13:42
+updated: 2027-01-01 13:52
 priority: high
 size: S
 estimate_h: 5
@@ -15,7 +15,7 @@ kind: code
 batch: -
 phases: [study, design, code, unit]
 sprint: 2027-01-01
-actual_min: 16
+actual_min: 24
 progress: 10
 ---
 
@@ -28,9 +28,11 @@ progress: 10
 - 2027-01-01 13:42 task-investigator: study written in studies/T1404.md (86 lines): 8 new reserved words (ALLOCATE FREE JSON END-JSON 19, JSON-CODE 19 JSON-STATUS 20 DECLARE 21, POINTER-32 22), 31 dropped; D2 warning only under strict today (dialects.rs:2228-2242, parser.rs:900); "TO is not defined" from resolve.rs:1836-1840 / lower.rs:3632-3634; D1 search found 9.0 pages (eci1743705375553, gyz1743705106074, pdh1743705022000_1) + 5.0/unnamed VC results (SF bugs/669, thread 0f5164db51: spaces -> OPEN INPUT 35), no 9.0 refusal; D3 message resolve.rs:511; tried run/check/lint/java at 2.3 U2, 5.0, 6.0, 8.0, 9.0, 10.0, 12.0 with devbox binary. Progress 100% of loop 0 (study deliverable).
 
 - 2027-01-01 13:58 pm: decisions on studies/T1404.md: D2 (b) the 8 new reserved words of 9.0 (levels 19-22: ALLOCATE FREE JSON END-JSON JSON-CODE JSON-STATUS DECLARE POINTER-32); a warning without --strict in run, check and lint naming the word and how the page says to remove the reservation (REMOVE/MFLEVEL); the undefined-name message changes only for these 8 words (says it is a reserved word of Micro Focus 9.0 and how to keep the name); Java and compiled too where they name the word; defined_names extended (DECLARE local, FUNCTION-ID, REPORT, OO names). D1 (a) ASSIGN TO a word declared nowhere at 9.0 stays refused (UFI027) with a message citing the 9.0 pages (compiler creates PIC X(255), the program must set it) and naming the ways out (a literal, a declared item, EXTERNAL); 2.3 U2 stays as it is (opens the file). D3 only dereference_level; wording cites What's New 9.0. T1218 stays separate. Rows: RAD-089 onwards. Order: T1402 (pushed in 311) first.
+- 2027-01-01 13:52 feasibility-checker: study checked and passed (studies/T1404.md section 9, binding points B1-B9). Devbox binary of main (9.0 with `--rules MF`) and reading of main/batch311: A2 warning without strict exits 0 in run/check/lint/java (bad-byte warning), strict unchanged; A3 three parser call sites (Options + GrammarParser/PreprocessingParser), dialect available without strict; A4 refuted (10 missing name positions, node names confirmed; defined_names also read by detect.rs:506); A5 ASSIGN ways out run at 9.0 and `$SET REMOVE`/`MFLEVEL"18"` work; A8/A10 proved (p::a one message in run/check/lint/java; UFI027 in check --for run/java/compile, graph text-only); B1: `MOVE FREE TO X` reports `TO is not defined` and TO is not one of the 8, so the FREE-verb rule must be stated; pages cited are not in reference/ (editions.tsv). Open: A6, A7 (pool down; nothing compiled/golden).
 
 ## Time
 - 2027-01-01 13:26 → 2027-01-01 13:42 task-investigator (16 min)
+- 2027-01-01 13:44 → 2027-01-01 13:52 feasibility-checker (8 min)
 
 ## Result
 
