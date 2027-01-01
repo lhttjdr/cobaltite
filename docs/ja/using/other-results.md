@@ -175,6 +175,7 @@
 | IBM メインフレームの方言で短いレコードの後、および `HOSTFD` 付きの Micro Focus で短いレコードの後か変数がない `ACCEPT ... FROM ENVIRONMENT` の後：[`SORT`、`CANCEL`、`FREE`、`XML PARSE`、報告書、画面の文](#undefined-bytes-after-sort-cancel-initialize-and-other-statements)の後で、未定義のバイトを使う。Java では、`UNSAFE_NULL=YES` で NULL を受け取った後の `CANCEL`、`SORT`、`FREE`、`INITIALIZE ... REPLACING` も | バイトの中身のまま続いた | そのバイトを使うところで止まる。`INITIALIZE` がそのまま残したバイトなら、続いて警告を出す | レコードにあるものだけを使うか、`READ` の後で残りに値を入れる |
 | 記述に `[mq]` がある場合：一部だけ埋めたバッファーや、選択フィールドだけを埋めた MQGET 用の MQMD など、[値のないバイトを渡す MQI の呼び出し](../execution/communication.md#呼び出しが使うバイト) | `CALL` で実行が止まった | そのバイトを使わなければ呼び出しが行われる | 不要 |
 | 記述に `[mq]` がある場合：[MQCONN や MQCONNX が失敗した後の Hconn](../execution/communication.md#呼び出しが使うバイト)。MQGET が失敗した後の DataLength と、MQOPEN が失敗した後の Hobj | クライアントが残したハンドルと 0 | Hconn を使うと実行が止まる。DataLength と Hobj は前の内容のまま | 使う前に CompCode を調べる |
+| Micro Focus：flags が `X"80"` の `CALL "CBL_READ_FILE"` のバッファーを、値を与えずに使うプログラムの `lint`（[バイトストリームファイル](library-routines.md)） | 終了ステータス 0、指摘なし | 警告 `DAT003`、終了ステータス 1（`check`：info、ステータス 0） | バッファーに `VALUE SPACES` などの値を与える |
 
 ## 30 桁を超える途中の結果
 

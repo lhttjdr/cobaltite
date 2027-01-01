@@ -264,7 +264,13 @@ HELLO.....
 - **`STOP RUN` looks at it too**, as `RETURN-CODE` is the status of the run. `MOVE 0 TO RETURN-CODE`, or the next `CALL` of such a routine, gives it a new value.
 - **The status** is 0 or two bytes, a file status: 12592 (1/0) at the end of the file, 14605 (9/013) for a missing file, 14657 (9/065) if another one has the file. For other failures no page has the number: `IF RETURN-CODE NOT = 0` runs, a look at the number is `UCA053`.
 - **After flags 128** the buffer has what it had before the call. Remove a setting for `UCA052`, which is no longer a point: with it the command stops and says so.
-- **`check`, `lint` and `analyze` know that after flags 128 the buffer is unchanged.** `check` reports `DAT003` when a program reads the buffer after a `CALL "CBL_READ_FILE" ... X"80"` without having given it a value before (`BUFFER is used, but never given a value` at the use, info, exit status 0), also when the buffer is read before the `CALL` (`DAT003` at the use instead of `DAT002`); `lint` reports it as the warning `DAT003` and exits 1. An item passed to a program which forwards its parameter to the buffer is `DAT003` at its use in the caller, and the graph has no `USES` edge from the `CALL` to the buffer or to that parameter. Give the buffer a value, as `VALUE SPACES`, to silence it. With flags in an item or in a level-78 constant the `CALL` still counts as writing the buffer. With flags `X"80"`, a buffer passed `BY CONTENT` has no `CAL002`; a `file-offset` passed `BY CONTENT` has `CAL002`, as the size which it receives is lost.
+- **`check`, `lint` and `analyze` know that after flags 128 the buffer is unchanged.** The flags have to be the literal `X"80"`.
+  - **A buffer which is read without a value** is `DAT003` at the use (`BUFFER is used, but never given a value`): in `check` info with exit status 0, in `lint` a warning with exit status 1. So also where it is read before the `CALL`, instead of `DAT002`.
+  - **Through a program which passes its parameter on to the buffer,** `DAT003` is at the use in the caller.
+  - **The graph** has no `USES` edge from the `CALL` to the buffer or to that parameter.
+  - **To have no remark,** give the buffer a value, as `VALUE SPACES`.
+  - **Flags in an item or in a level-78 constant:** the `CALL` counts as writing the buffer.
+  - **`BY CONTENT` with flags `X"80"`:** a buffer has no `CAL002`; a `file-offset` has one, as the size which it receives is lost.
 
   ```cobol
   identification division.

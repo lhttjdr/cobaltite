@@ -105,22 +105,27 @@ fn examples_of_the_guide_in_java() {
     let page = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/using/library-routines.md");
     let text = fs::read_to_string(page).unwrap().replace('\r', "");
     let blocks: Vec<&str> = text.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1).collect();
+    // A block is told by what is in it, not by its number: a block added to the page does not move the others.
+    let at = |program: &str| blocks.iter().position(|b| b.contains(&format!("program-id. {program}."))).unwrap_or_else(|| panic!("no block of {program}"));
+    let program = |name: &str| blocks[at(name)];
+    // What the guide shows stands behind the program.
+    let shown_of = |name: &str| blocks[at(name) + 1];
     let work = work("library-guide-java");
     for (folder, files, displayed, told) in [
         ("alone", &["PRINTIT.cbl"][..], "start\n", Some("so ON EXCEPTION is not taken. A given program of that name takes its place; the answers of [[calls]] are not for Java")),
         ("both", &["PRINTIT.cbl", "PC_PRINT_FILE.cbl"], "start\nprinted\nend\n", None),
         ("texts", &["TEXTS.cbl"], "ABCdef\n", None),
         ("own", &["TEXTS.cbl", "CBL_TOUPPER.cbl"], "own\nabcdef\n", None),
-        ("held", &["HELD.cbl"], blocks[11], None),
-        ("memory", &["MEMCALL.cbl"], blocks[19], None),
+        ("held", &["HELD.cbl"], shown_of("HELD"), None),
+        ("memory", &["MEMCALL.cbl"], shown_of("MEMCALL"), None),
     ] {
         let here = work.join(folder);
         fs::create_dir_all(&here).unwrap();
-        fs::write(here.join("PRINTIT.cbl"), blocks[0]).unwrap();
-        fs::write(here.join("PC_PRINT_FILE.cbl"), blocks[2]).unwrap();
-        fs::write(here.join("TEXTS.cbl"), blocks[6]).unwrap();
-        fs::write(here.join("HELD.cbl"), blocks[10]).unwrap();
-        fs::write(here.join("MEMCALL.cbl"), blocks[18]).unwrap();
+        fs::write(here.join("PRINTIT.cbl"), program("PRINTIT")).unwrap();
+        fs::write(here.join("PC_PRINT_FILE.cbl"), program("PC_PRINT_FILE")).unwrap();
+        fs::write(here.join("TEXTS.cbl"), program("TEXTS")).unwrap();
+        fs::write(here.join("HELD.cbl"), program("HELD")).unwrap();
+        fs::write(here.join("MEMCALL.cbl"), program("MEMCALL")).unwrap();
         fs::write(here.join("CBL_TOUPPER.cbl"), "identification division.\nprogram-id. CBL_TOUPPER.\nprocedure division.\ndisplay \"own\"\ngoback.\n").unwrap();
         let made = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["java", "--format", "FREE", "--dialect", "MF", "-o", "."]).args(files).current_dir(&here).stdin(Stdio::null()).output().unwrap();
         assert!(made.status.success(), "{}", shown(&made));
@@ -133,9 +138,9 @@ fn examples_of_the_guide_in_java() {
         assert!(told.is_none_or(|t| shown(&ran).contains(t)), "{}", shown(&ran));
     }
     // The CALL which its page does not allow is refused by the translation, with the text of the page.
-    fs::write(work.join("FAULTY.cbl"), blocks[8]).unwrap();
+    fs::write(work.join("FAULTY.cbl"), program("FAULTY")).unwrap();
     let made = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["java", "--format", "FREE", "--dialect", "MF", "-o", ".", "FAULTY.cbl"]).current_dir(&work).stdin(Stdio::null()).output().unwrap();
-    assert!(!made.status.success() && shown(&made).contains(blocks[9].trim().split_once("not supported: ").unwrap().1), "{}", shown(&made));
+    assert!(!made.status.success() && shown(&made).contains(shown_of("FAULTY").trim().split_once("not supported: ").unwrap().1), "{}", shown(&made));
     fs::remove_dir_all(&work).unwrap();
 }
 

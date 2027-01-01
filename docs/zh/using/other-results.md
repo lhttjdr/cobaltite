@@ -175,6 +175,7 @@
 | IBM 大型机方言读到较短记录之后，以及带 `HOSTFD` 的 Micro Focus 读到较短记录之后或变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后：[`SORT`、`CANCEL`、`FREE`、`XML PARSE`、报表或屏幕语句](#undefined-bytes-after-sort-cancel-initialize-and-other-statements)，之后使用未定义的字节。在 Java 中还包括 `UNSAFE_NULL=YES` 时得到 NULL 之后的 `CANCEL`、`SORT`、`FREE` 或 `INITIALIZE ... REPLACING` | 按字节中的内容继续运行 | 在使用这些字节处停止。如果 `INITIALIZE` 保留了这些字节，则继续运行并给出警告 | 只使用记录中有的内容，或在 `READ` 之后给其余部分赋值 |
 | 描述中有 `[mq]`：[MQI 调用的参数中有字节没有值](../execution/communication.md#调用使用的字节)，例如只填了一部分的缓冲区，或用于 MQGET 且只填了选择字段的 MQMD | 运行在 `CALL` 处停止 | 调用不使用这些字节时照常执行 | 无需处理 |
 | 描述中有 `[mq]`：[MQCONN 或 MQCONNX 失败后的 Hconn](../execution/communication.md#调用使用的字节)；MQGET 失败后的 DataLength 和 MQOPEN 失败后的 Hobj | 客户端留下的句柄，以及 0 | 使用 Hconn 会使运行停止；DataLength 和 Hobj 保持原有内容 | 使用之前先检查 CompCode |
+| Micro Focus：程序使用了 flags 为 `X"80"` 的 `CALL "CBL_READ_FILE"` 的缓冲区，而没有给过它值时的 `lint`（[字节流文件](library-routines.md)） | 退出状态 0，没有提示 | 警告 `DAT003`，退出状态 1（`check`：info，状态 0） | 给缓冲区一个值，例如 `VALUE SPACES` |
 
 ## 中间结果超过 30 位
 
