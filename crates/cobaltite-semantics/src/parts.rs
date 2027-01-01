@@ -65,7 +65,7 @@ pub(crate) fn bound_number(owner: &Program, node: &Rc<Tree>) -> Option<u64> {
     loop {
         let name = at.name().unwrap_or_default();
         match name {
-            "arithmeticExpression" | "nested" | "expression" | "term" | "factor" | "numericAtom" | "numeric" | "integer" | "directSubscript" | "identifierAtom" | "identifier" => {
+            "arithmeticExpression" | "nested" | "expression" | "term" | "factor" | "numericAtom" | "numeric" | "integer" | "subscript" | "directSubscript" | "identifierAtom" | "identifier" => {
                 let children: Vec<Rc<Tree>> = at.children().into_iter().filter(|c| c.is_node()).collect();
                 match children.as_slice() {
                     [one] => at = one.clone(),

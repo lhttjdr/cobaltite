@@ -294,18 +294,17 @@ pub fn refused_calls(programs: &[Program], routine: &dyn Fn(&str, &Policy) -> Op
             // [MF] A reference to a function of the user which gives two storages to a parameter and its returning item (UCA067).
             if let End::Activate { function, arguments, .. } = &b.end {
                 if let Some(id) = crate::programs::function_named(programs, i, function) {
-                    let refused = match crate::taking::taken(p, &programs[id], None, arguments) {
-                        Ok(mapped) => match crate::taking::known_doubt(mapped.clone()) {
-                            Some(text) => Some(text),
-                            None => {
-                                let given: &[Argument] = match &mapped {
-                                    Some(t) => t.arguments.as_slice(),
-                                    None => arguments.as_slice(),
-                                };
-                                (0..given.len()).find_map(|k| crate::not_told_for(&programs[id], k, &given[k]))
-                            }
-                        },
-                        Err(text) => Some(text),
+                    // As for a CALL: an error of `taken` is not refused here (the header gates of a function refuse a name twice,
+                    // BY VALUE and ANY LENGTH before); before the run only `known_doubt` and `not_told_for` are refused.
+                    let mapped = crate::taking::taken(p, &programs[id], None, arguments);
+                    let refused = if let Some(text) = crate::taking::known_doubt(mapped.clone().ok().flatten()) {
+                        Some(text)
+                    } else {
+                        let given: Vec<Argument> = match mapped {
+                            Ok(Some(t)) => t.arguments,
+                            _ => arguments.clone(),
+                        };
+                        (0..given.len()).find_map(|k| crate::not_told_for(&programs[id], k, &given[k]))
                     };
                     if let Some(text) = refused {
                         out.push((i, b.end_position.clone(), text));
