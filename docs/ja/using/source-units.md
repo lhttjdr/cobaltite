@@ -184,6 +184,7 @@ SHOW.cbl: error: 1:41: Incomplete parse.
 ```
 
 - 段落の場合、たとえば `SPECIAL-NAMES. NONE.` では、メッセージは `not understood: NONE` です。
+- プログラム名の後ろ（同じ行または次の行の B 領域）の `OPTIONS.` は、GnuCOBOL と ISO 2002 以降ではそこの見出しです（OPTIONS 段落があるため）。OPTIONS の句でない語、または `OPTIONS.` だけの後ろに続けられない語は、`AUTHOR.` の後ろの独立した行と同じく、その語のところで構文解析により止まります（`Incomplete parse`）。
 - **すること：** 注記行にします。Micro Focus では、指令 `PROGID-COMMENT` でそのまま残すこともできます：
 
 ```cobol
@@ -210,7 +211,7 @@ SHOW.cbl:3:8: this line begins in area A, so it ends the comment-entry of AUTHOR
 ```
 
 - Micro Focus の `OSVS` と `DOSVS` では、このような行は今も注記です。Hitachi と Fujitsu でも同じです。読んだページに別の記述がないためです。そこでも見出しは注記を終わらせます。
-- 言語に OPTIONS 段落があるときは、`OPTIONS.` とその句が見出しです：GnuCOBOL（cobc 3.2 での実測。INTERMEDIATE ROUNDING は手引のみ）と ISO 2002 以降です。そこでは行が注記を終わらせ、段落が読まれます。OPTIONS の句でない語、句の終わりの句点がないとき、または `OPTIONS.` だけの後ろに続けられない語（`OPTIONS. NONE.` など）は、その語のところで構文解析が止め、上のメッセージではありません。Micro Focus、IBM、ISO 1985、RM/COBOL、ACUCOBOL-GT、NonStop、ILE には OPTIONS 段落がないので、見出しでないほかの行と同じく上のメッセージが出ます。Fujitsu と Hitachi には、その段落があるかを示すページがありません：句があるときと同じく読まれ、`PROGRAM-ID.` の後ろの独立した行の `OPTIONS.` も同じで、`--strict` は何も言いません。`SPECIAL-NAMES`、`SOURCE-COMPUTER`、`OBJECT-COMPUTER`、`REPOSITORY` はどの方言でも見出しです：独立した行と同じく解析され、句は有効になり（`SPECIAL-NAMES. DECIMAL-POINT IS COMMA.`、`SOURCE-COMPUTER. PC WITH DEBUGGING MODE.`）、その句でない語は拒否されます（`SPECIAL-NAMES. NONE.`）。
+- 言語に OPTIONS 段落があるときは、`OPTIONS.` とその句が見出しです：GnuCOBOL（cobc 3.2 での実測。INTERMEDIATE ROUNDING は手引のみ）と ISO 2002 以降です。そこでは行が注記を終わらせ、段落が読まれます。OPTIONS の句でない語、または `OPTIONS.` だけの後ろに続けられない語（`OPTIONS. NONE.` など）は、その語のところで構文解析が止め、上のメッセージではありません。句の終わりの句点がないときは、次の語のところで報告します（次の行の `PROCEDURE DIVISION.`、固定形式は 4:8、自由形式は 4:1）。Micro Focus、IBM、ISO 1985、RM/COBOL、ACUCOBOL-GT、NonStop、ILE には OPTIONS 段落がないので、見出しでないほかの行と同じく上のメッセージが出ます。Fujitsu と Hitachi には、その段落があるかを示すページがありません：`AUTHOR.` の後ろでは以前と同じく注記のままで、`PROGRAM-ID.` の後ろの独立した行では、句があるときと同じく段落が読まれ、`OPTIONS.` だけの場合も同じで、`--strict` は何も言いません。`SPECIAL-NAMES`、`SOURCE-COMPUTER`、`OBJECT-COMPUTER`、`REPOSITORY` はどの方言でも見出しです：独立した行と同じく解析され、句は有効になり（`SPECIAL-NAMES. DECIMAL-POINT IS COMMA.`、`SOURCE-COMPUTER. PC WITH DEBUGGING MODE.`）、その句でない語は拒否されます（`SPECIAL-NAMES. NONE.`）。
 - 自由形式では、注記は以前と同じくその行で終わります。メッセージは今は理由を示します：`in free format the comment-entry of AUTHOR ends with its line`。次の行の `OPTIONS.` とその句は、GnuCOBOL と ISO 2002 以降では読まれます。Micro Focus、IBM、ISO 1985、RM/COBOL、ACUCOBOL-GT、NonStop、ILE では、自由形式についての上のメッセージが出ます。固定形式で始まった注記の後ろにある自由形式の行も同じで、これは以前は実行されました。
 - **すること：** その行を 12 桁目から始めます：
 

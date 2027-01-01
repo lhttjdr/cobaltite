@@ -184,6 +184,7 @@ SHOW.cbl: error: 1:41: Incomplete parse.
 ```
 
 - 如果是段，如 `SPECIAL-NAMES. NONE.`，消息为 `not understood: NONE`。
+- 程序名之后（同一行或下一行的 B 区）的 `OPTIONS.`，在 GnuCOBOL 和 ISO 2002 及以后中在那里是头，因为这些语言有 OPTIONS 段：不是 OPTIONS 子句的词，或单独 `OPTIONS.` 之后不能跟在后面的词，会使程序由语法分析在那个词处停止（`Incomplete parse`），与 `AUTHOR.` 之后的独立一行相同。
 - **办法：** 改成注释行。对 Micro Focus，也可以用指令 `PROGID-COMMENT` 保持原样：
 
 ```cobol
@@ -210,7 +211,7 @@ SHOW.cbl:3:8: this line begins in area A, so it ends the comment-entry of AUTHOR
 ```
 
 - 使用 Micro Focus 的 `OSVS` 和 `DOSVS` 时，这样的行仍是注释；Hitachi 和 Fujitsu 也是如此，因为读过的页面没有别的说法。在这些情况下，头同样结束注释。
-- 如果语言有 OPTIONS 段，`OPTIONS.` 及其子句就是头：GnuCOBOL（按 cobc 3.2 实测；INTERMEDIATE ROUNDING 仅按其手册）和 ISO 2002 及以后。在那里，这一行结束注释，并读取该段；不是 OPTIONS 子句的词、子句之后缺少的句点，或单独 `OPTIONS.` 之后不能跟在后面的词（如 `OPTIONS. NONE.`），会使程序由语法分析在那个词处停止，而不是给出这条消息。Micro Focus、IBM、ISO 1985、RM/COBOL、ACUCOBOL-GT、NonStop 和 ILE 没有 OPTIONS 段：对它们给出上面的消息，与任何不是头的行一样。Fujitsu 和 Hitachi 没有页面说明该段是否存在：它和带子句时一样会被读取，`PROGRAM-ID.` 之后单独一行的 `OPTIONS.` 也是如此，`--strict` 什么都不说。`SPECIAL-NAMES`、`SOURCE-COMPUTER`、`OBJECT-COMPUTER` 和 `REPOSITORY` 在所有方言中都是头：它们按独立一行解析，其子句生效（`SPECIAL-NAMES. DECIMAL-POINT IS COMMA.`、`SOURCE-COMPUTER. PC WITH DEBUGGING MODE.`），不是其子句的词会被拒绝（`SPECIAL-NAMES. NONE.`）。
+- 如果语言有 OPTIONS 段，`OPTIONS.` 及其子句就是头：GnuCOBOL（按 cobc 3.2 实测；INTERMEDIATE ROUNDING 仅按其手册）和 ISO 2002 及以后。在那里，这一行结束注释，并读取该段；不是 OPTIONS 子句的词，或单独 `OPTIONS.` 之后不能跟在后面的词（如 `OPTIONS. NONE.`），会使程序由语法分析在那个词处停止，而不是给出这条消息；子句之后缺少的句点报告在下一个词处（下一行的 `PROCEDURE DIVISION.`，固定格式 4:8，自由格式 4:1）。Micro Focus、IBM、ISO 1985、RM/COBOL、ACUCOBOL-GT、NonStop 和 ILE 没有 OPTIONS 段：对它们给出上面的消息，与任何不是头的行一样。Fujitsu 和 Hitachi 没有页面说明该段是否存在：在 `AUTHOR.` 之后它和以前一样仍是注释；在 `PROGRAM-ID.` 之后单独一行时，该段和带子句时一样被读取，单独的 `OPTIONS.` 也是如此，`--strict` 什么都不说。`SPECIAL-NAMES`、`SOURCE-COMPUTER`、`OBJECT-COMPUTER` 和 `REPOSITORY` 在所有方言中都是头：它们按独立一行解析，其子句生效（`SPECIAL-NAMES. DECIMAL-POINT IS COMMA.`、`SOURCE-COMPUTER. PC WITH DEBUGGING MODE.`），不是其子句的词会被拒绝（`SPECIAL-NAMES. NONE.`）。
 - 自由格式中，注释与以前一样到行尾结束；现在的消息说明原因：`in free format the comment-entry of AUTHOR ends with its line`。下一行上的 `OPTIONS.` 及其子句，在 GnuCOBOL 和 ISO 2002 及以后会被读取；在 Micro Focus、IBM、ISO 1985、RM/COBOL、ACUCOBOL-GT、NonStop 和 ILE 中给出上面针对自由格式的消息。固定格式中开始的注释之后，自由格式的行也是如此；这种情况以前能运行。
 - **办法：** 让这一行从第 12 列开始：
 
