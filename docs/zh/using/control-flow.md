@@ -244,7 +244,6 @@ rules = { UDT061 = "unguaranteed" }
 这样的程序会被拒绝：
 
 ```cobol
-       IDENTIFICATION DIVISION.
        PROGRAM-ID. R IS RECURSIVE.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
@@ -267,7 +266,6 @@ rules = { UDT061 = "unguaranteed" }
 用 `LOCAL-STORAGE` 中的数据项写 `GO TO P1 P2 P3 DEPENDING ON W`，或用 `IF`。在 `GO TO` 前写 `MOVE 2 TO W` 时，这个程序以状态 0 运行并显示 `P2`：
 
 ```cobol
-       IDENTIFICATION DIVISION.
        PROGRAM-ID. R.
        DATA DIVISION.
        LOCAL-STORAGE SECTION.

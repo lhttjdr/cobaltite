@@ -242,7 +242,6 @@ rules = { UDT061 = "unguaranteed" }
 Such a program:
 
 ```cobol
-       IDENTIFICATION DIVISION.
        PROGRAM-ID. R IS RECURSIVE.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
@@ -265,7 +264,6 @@ Such a program:
 Write `GO TO P1 P2 P3 DEPENDING ON W` with `01 W PIC 9 VALUE 1.` in `LOCAL-STORAGE`, or an `IF`. With `MOVE 2 TO W` before the `GO TO`, this program runs with status 0 and shows `P2`:
 
 ```cobol
-       IDENTIFICATION DIVISION.
        PROGRAM-ID. R.
        DATA DIVISION.
        LOCAL-STORAGE SECTION.

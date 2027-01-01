@@ -244,7 +244,6 @@ rules = { UDT061 = "unguaranteed" }
 そのようなプログラムは拒否される：
 
 ```cobol
-       IDENTIFICATION DIVISION.
        PROGRAM-ID. R IS RECURSIVE.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
@@ -267,7 +266,6 @@ rules = { UDT061 = "unguaranteed" }
 `LOCAL-STORAGE` の項目で `GO TO P1 P2 P3 DEPENDING ON W` を書くか、`IF` にする。`GO TO` の前に `MOVE 2 TO W` を書くと、このプログラムは状態 0 で実行され、`P2` を表示する：
 
 ```cobol
-       IDENTIFICATION DIVISION.
        PROGRAM-ID. R.
        DATA DIVISION.
        LOCAL-STORAGE SECTION.
