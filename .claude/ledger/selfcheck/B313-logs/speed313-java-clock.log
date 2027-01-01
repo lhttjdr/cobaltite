@@ -1,0 +1,21 @@
+pool-run: took i-0076f39c21de2cd75: it ran there last, and it is at most half full: load 1 of 96, 0 runs
+    Finished `dev` profile [optimized] target(s) in 13.94s
+    Finished `dev` profile [optimized] target(s) in 14.10s
+quiet=yes load 1.84 11.39 25.76 1/992 895363
+load (1.84375, 11.39453125, 25.76220703125) clang /usr/bin/clang rounds 9
+PLAIN java, 28,608 rounds: 311 0.819 s, 313 0.817 s, -0.2 %
+    311: 0.815 0.814 0.838 0.819 0.818 0.819 0.823 0.816 0.838   [(0, b'0144470400 abcdabcd 0010000\n')]
+    313: 0.838 0.819 0.817 0.821 0.816 0.812 0.817 0.809 0.815   [(0, b'0144470400 abcdabcd 0010000\n')]
+ALTER java, 10,539 rounds: 311 0.860 s, 313 0.904 s, +5.1 %
+    311: 0.846 0.858 0.861 0.882 0.879 0.860 0.854 0.860 0.858   [(0, b'1 P1\n2 P2\n3 P3\n3 P3\n2 P3\n1 P3\n1 P3\n2 P2\n3 P3\n3 P3\n2 P3\n1 P3\n1 P3\n2 P2\n3 P3\n3 P3\n2 P3\n1 P3\n1 P3\n2 P2\n3 P3\n3 P3\n2 P3\n1 P3\n1 P3\n2 P2\n3 P3\n3 P3\n2 P3\n1 P3\n1 P3\n2 P2\n3 P3\n3 P3\n2 P3\n1 P3\n1 P3\n2 P2\n3 P3\n3 P3\n')]
+    313: 0.905 0.905 0.867 0.880 0.907 0.904 0.878 0.918 0.851   [(0, b'1 P1\n2 P1\n3 P1\n3 P1\n2 P3\n1 P2\n1 P2\n2 P1\n3 P1\n3 P1\n2 P3\n1 P2\n1 P2\n2 P1\n3 P1\n3 P1\n2 P3\n1 P2\n1 P2\n2 P1\n3 P1\n3 P1\n2 P3\n1 P2\n1 P2\n2 P1\n3 P1\n3 P1\n2 P3\n1 P2\n1 P2\n2 P1\n3 P1\n3 P1\n2 P3\n1 P2\n1 P2\n2 P1\n3 P1\n3 P1\n')]
+    output differs: T1351 changes ALTER per call (expected)
+    over 5 %: once more
+ALTER java, 10,539 rounds: 311 0.860 s, 313 0.877 s, +2.0 %
+    311: 0.860 0.857 0.878 0.859 0.776 0.880 0.894 0.845 0.862   [(0, b'1 P1\n2 P2\n3 P3\n3 P3\n2 P3\n1 P3\n1 P3\n2 P2\n3 P3\n3 P3\n2 P3\n1 P3\n1 P3\n2 P2\n3 P3\n3 P3\n2 P3\n1 P3\n1 P3\n2 P2\n3 P3\n3 P3\n2 P3\n1 P3\n1 P3\n2 P2\n3 P3\n3 P3\n2 P3\n1 P3\n1 P3\n2 P2\n3 P3\n3 P3\n2 P3\n1 P3\n1 P3\n2 P2\n3 P3\n3 P3\n')]
+    313: 0.898 0.903 0.850 0.877 0.851 0.877 0.879 0.875 0.875   [(0, b'1 P1\n2 P1\n3 P1\n3 P1\n2 P3\n1 P2\n1 P2\n2 P1\n3 P1\n3 P1\n2 P3\n1 P2\n1 P2\n2 P1\n3 P1\n3 P1\n2 P3\n1 P2\n1 P2\n2 P1\n3 P1\n3 P1\n2 P3\n1 P2\n1 P2\n2 P1\n3 P1\n3 P1\n2 P3\n1 P2\n1 P2\n2 P1\n3 P1\n3 P1\n2 P3\n1 P2\n1 P2\n2 P1\n3 P1\n3 P1\n')]
+    output differs: T1351 changes ALTER per call (expected)
+load (3.24853515625, 10.802734375, 25.1064453125)
+CLOCK: within the bound
+== clock 0
+pool-run: sccache: Compile requests 300 Cache hits 224 Cache misses 0 Non-cacheable calls 66 

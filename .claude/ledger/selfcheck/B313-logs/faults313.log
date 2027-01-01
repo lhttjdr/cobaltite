@@ -1,0 +1,37 @@
+pool-run: took i-0076f39c21de2cd75: it ran there last, and it is at most half full: load 6 of 96, 2 runs
+SOUND  without a fault: go.sh 486 487 488 489 490 491 494 495 496 512 515 ends with 0
+        TOTAL 70 runs, judged 70, equal 70, different 0
+        GO: all equal
+RED    (1) parameters out of Machine::enter: go.sh 486 488b ends with 1
+        DIFF  486 r exit=0 out='A 000000007\nZ 000000055 W 000000042\nA 000000000\nZ 000000055 W 000000042\nABCD.\nEFGH.\n'
+        DIFF  488b r exit=0 out='in 000000007\nA 000000042\nZ 000000055 W 000000042\nin 000000008\nA 000000000\nZ 000000055 W 000000042\n'
+        TOTAL 2 runs, judged 2, equal 0, different 2
+        GO: FAILED
+RED    (2) keep_values_of_method dropped: go.sh 486 ends with 1
+        DIFF  486 r exit=0 out='A 000000007\nZ 000000055 W 000000042\nA 000000007\nZ 000000055 W 000000042\nABCD.\nEFGH.\n'
+        TOTAL 1 runs, judged 1, equal 0, different 1
+        GO: FAILED
+RED    (3) altered None in Machine::enter_method: go.sh 488a ends with 1
+        DIFF  488a r exit=0 out='7 1 P1\n7 2 P1\n7 3 P1\n7 3 P1\n7 2 P1\n7 1 P2\nEND\n8 4 P1\n8 4 P2\n'
+        TOTAL 2 runs, judged 2, equal 1, different 1
+        GO: FAILED
+RED    (4) is_not_looked_at uses is_method: go.sh 495 ends with 1
+        DIFF  495-remedy-d r exit=0 out='000000000\n'
+        TOTAL 8 runs, judged 8, equal 7, different 1
+        GO: FAILED
+RED    (5) without_storage ends_with hides the withheld use: go.sh 515 ends with 1
+        DIFF  515a K exit=1
+        TOTAL 4 runs, judged 4, equal 3, different 1
+        GO: FAILED
+RED    (6) a constant in RECORD CONTAINS is refused: go.sh 487 494 ends with 1
+        DIFF  487 r exit=1 out=''
+        DIFF  487 c exit=1 out=''
+        DIFF  487 J exit=1 out=''
+        DIFF  494 r exit=1 out=''
+        DIFF  494 c exit=1 out=''
+RED    (7) the restore in unwind is dropped: go.sh 488a ends with 1
+        DIFF  488a r exit=0 out='7 1 P1\n7 2 P1\n7 3 P1\n7 3 P1\n7 2 P3\n7 1 P1\nEND\n8 4 P1\n8 4 P2\n'
+        TOTAL 2 runs, judged 2, equal 1, different 1
+        GO: FAILED
+FAULTS: all red
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

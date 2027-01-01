@@ -1,0 +1,690 @@
+   Compiling proc-macro2 v1.0.113
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling libc v0.2.192
+   Compiling syn v3.0.14
+   Compiling smallvec v1.16.7
+   Compiling serde_core v1.0.230
+   Compiling memchr v2.8.4
+   Compiling scopeguard v1.2.0
+   Compiling cfg-if v1.0.5
+   Compiling itoa v1.0.19
+   Compiling serde v1.0.230
+   Compiling serde_derive v1.0.230
+   Compiling zmij v1.0.23
+   Compiling serde_json v1.0.158
+   Compiling rustversion v1.0.23
+   Compiling bitflags v2.13.4
+   Compiling shlex v2.0.1
+   Compiling foldhash v0.2.0
+   Compiling typenum v1.20.1
+   Compiling find-msvc-tools v0.1.18
+   Compiling cc v1.16.0
+   Compiling encoding_rs v0.8.44
+   Compiling hybrid-array v0.4.16
+   Compiling vcpkg v0.2.15
+   Compiling getrandom v0.4.4
+   Compiling pkg-config v0.3.34
+   Compiling libsqlite3-sys v0.41.0
+   Compiling core_detect v1.0.0
+   Compiling rustix v1.1.7
+   Compiling simdutf8 v0.1.5
+   Compiling cpufeatures v0.3.2
+   Compiling multiversion_no_op v1.0.0
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.3
+   Compiling hashbrown v0.17.2
+   Compiling pm-api v0.1.0 (/home/demo/Workspaces/koopa-rs-merge-20270102-r3/tools/pm/api)
+   Compiling aho-corasick v1.1.5
+   Compiling linux-raw-sys v0.12.1
+   Compiling regex-syntax v0.8.12
+   Compiling const-oid v0.10.3
+   Compiling winnow v1.0.5
+   Compiling once_cell v1.21.4
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling digest v0.11.3
+   Compiling regex-automata v0.4.19
+   Compiling hashlink v0.12.3
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling tinyvec v1.13.3
+   Compiling fastrand v2.5.0
+   Compiling fallible-iterator v0.3.0
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling rusqlite v0.44.0
+   Compiling tempfile v3.27.0
+   Compiling unicode-normalization v0.1.26
+   Compiling sha2 v0.11.3
+   Compiling regex v1.13.2
+   Compiling synstructure v0.14.0
+   Compiling zerofrom-derive v0.1.8
+   Compiling pm-core v0.1.0 (/home/demo/Workspaces/koopa-rs-merge-20270102-r3/tools/pm/core)
+   Compiling pin-project-lite v0.2.19
+   Compiling zerofrom v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling stable_deref_trait v1.2.1
+   Compiling yoke v0.8.4
+   Compiling log v0.4.35
+   Compiling zerovec-derive v0.11.7
+   Compiling zerovec v0.11.9
+   Compiling displaydoc v0.2.7
+   Compiling bytes v1.12.2
+   Compiling tinystr v0.8.5
+   Compiling lock_api v0.5.0
+   Compiling parking_lot_core v0.10.0
+   Compiling errno v0.3.15
+   Compiling syn v2.0.119
+   Compiling futures-core v0.3.34
+   Compiling utf_types v1.0.0
+   Compiling litemap v0.8.3
+   Compiling writeable v0.6.4
+   Compiling icu_locale_core v2.4.0
+   Compiling utf8_iter v1.1.0
+   Compiling signal-hook-registry v1.4.9
+   Compiling parking_lot v0.13.0
+   Compiling zerotrie v0.2.5
+   Compiling potential_utf v0.1.6
+   Compiling mio v1.2.6
+   Compiling socket2 v0.6.7
+   Compiling tokio-macros v2.7.2
+   Compiling icu_properties_data v2.4.0
+   Compiling icu_normalizer_data v2.4.0
+   Compiling tokio v1.55.1
+   Compiling icu_collections v2.4.0
+   Compiling icu_provider v2.4.0
+   Compiling tracing-attributes v0.1.32
+   Compiling tracing-core v0.1.37
+   Compiling tracing v0.1.45
+   Compiling percent-encoding v2.3.2
+   Compiling unicode-segmentation v1.14.0
+   Compiling convert_case v0.10.0
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling futures-sink v0.3.34
+   Compiling httparse v1.10.1
+   Compiling fnv v1.0.7
+   Compiling unicode-xid v0.2.6
+   Compiling regex-lite v0.1.9
+   Compiling derive_more-impl v2.1.1
+   Compiling http v0.2.12
+   Compiling tokio-util v0.7.20
+   Compiling bytestring v1.6.1
+   Compiling idna_adapter v1.2.2
+   Compiling form_urlencoded v1.2.3
+   Compiling actix-service v2.1.1
+   Compiling futures-task v0.3.34
+   Compiling slab v0.4.12
+   Compiling futures-util v0.3.34
+   Compiling idna v1.1.0
+   Compiling actix-router v0.5.10
+   Compiling actix-codec v0.5.7
+   Compiling derive_more v2.1.1
+   Compiling actix-rt v2.16.1
+   Compiling actix-utils v3.1.0
+   Compiling hashify v0.3.3
+   Compiling language-tags v0.3.2
+   Compiling httpdate v1.0.4
+   Compiling mime v0.3.18
+   Compiling impl-more v0.3.12
+   Compiling ryu v1.0.23
+   Compiling deranged v0.5.9
+   Compiling num-conv v0.2.2
+   Compiling powerfmt v0.2.1
+   Compiling time-core v0.1.9
+   Compiling time v0.3.55
+   Compiling serde_urlencoded v0.7.1
+   Compiling actix-server v2.11.0
+   Compiling actix-web-codegen v4.8.0
+   Compiling actix-http v3.25.1
+   Compiling url v2.5.9
+   Compiling actix-macros v0.2.5
+   Compiling actix-web v4.25.2
+   Compiling utf8parse v0.2.2
+   Compiling anstyle-parse v1.0.1
+   Compiling anstyle v1.0.15
+   Compiling anstyle-query v1.1.6
+   Compiling colorchoice v1.0.6
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstream v1.0.1
+   Compiling heck v0.5.0
+   Compiling thiserror v2.0.28
+   Compiling clap_lex v1.1.2
+   Compiling strsim v0.11.1
+   Compiling clap_builder v4.6.10
+   Compiling clap_derive v4.6.9
+   Compiling pm-server v0.1.0 (/home/demo/Workspaces/koopa-rs-merge-20270102-r3/tools/pm/server)
+   Compiling thiserror-impl v2.0.28
+   Compiling termcolor v1.4.1
+   Compiling ts-rs-macros v12.0.1
+   Compiling clap v4.6.10
+   Compiling pm-cli v0.1.0 (/home/demo/Workspaces/koopa-rs-merge-20270102-r3/tools/pm/cli)
+   Compiling ts-rs v12.0.1
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 19s
+     Running unittests src/lib.rs (target/debug/build/pm-api/1455440cbaf78318/out/pm_api-1455440cbaf78318)
+
+running 3 tests
+test board::tests::the_types_of_the_screens ... ok
+test reports::tests::the_types_of_the_reports ... ok
+test charts::tests::the_types_of_the_charts ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/pm-cli/4ff8607c355fca29/out/pm-4ff8607c355fca29)
+
+running 5 tests
+test client::tests::parts_and_answers ... ok
+test show::tests::long_texts_are_cut_with_a_sign ... ok
+test show::tests::times_of_the_machine ... ok
+test show::tests::what_can_be_begun_is_not_pushed_out_by_what_is_in_work ... ok
+test show::tests::no_text_is_cut_without_the_way_to_the_rest ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/commands.rs (target/debug/build/pm-cli/6fef1454fe5a3cb2/out/commands-6fef1454fe5a3cb2)
+
+running 9 tests
+test a_check_refuses_what_a_push_would_and_only_that ... ok
+test a_lost_answer_is_told_and_nothing_is_done_twice ... ok
+test person_show_prints_the_agent_type ... ok
+test a_service_which_says_nothing_is_away ... ok
+test few_lines_of_many_hits ... ok
+test wrong_use_ends_with_2 ... ok
+test template_load_prints_a_roles_drift_and_succeeds_after ... ok
+test without_an_answer_it_ends_with_3 ... ok
+test a_session_of_each_command ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.81s
+
+     Running unittests src/lib.rs (target/debug/build/pm-core/63b57aa96fd5ae13/out/pm_core-63b57aa96fd5ae13)
+
+running 57 tests
+test agents::tests::each_line_of_the_table_of_ended_agents ... ok
+test backup::tests::numbers_are_found_in_names ... ok
+test facts::tests::hours_which_name_their_kind ... ok
+test claims::tests::claims_with_a_path_in_common ... ok
+test facts::tests::the_lines_of_the_pm_about_a_delivery ... ok
+test agents::tests::agents_are_found_by_the_token_of_their_first_message ... ok
+test facts::tests::the_number_of_a_delivery ... ok
+test hidden::tests::words_and_keys_are_hidden_and_lines_stay ... ok
+test facts::tests::why_a_file_waits ... ok
+test hidden::tests::a_word_over_the_lines_of_a_difference ... ok
+test leads::tree::tests::secrets_have_names ... ok
+test leads::tests::words_and_their_lines ... ok
+test leads::tree::tests::a_word_finds_its_files ... ok
+test ledger::parse::tests::what_is_just_being_written_is_no_issue ... ok
+test ledger::side::tests::each_table_of_an_item_is_written ... ok
+test ledger::parse::tests::an_issue_file_with_everything_that_is_unusual ... ok
+test machines::tests::names ... ok
+test names::tests::ids_of_tasks ... ok
+test points::tests::floors_and_factors ... ok
+test machines::tests::limits_of_the_file ... ok
+test reports::tests::what_a_run_does ... ok
+test reports::tests::whose_run_it_is ... ok
+test reports::tests::a_file_which_is_not_whole_gives_nothing ... ok
+test rows::tests::a_question_cannot_write_and_versions_cannot_be_passed_by ... ok
+test rows::tests::bytes_and_fractions_come_back_as_they_were ... ok
+test rows::tests::a_row_written_past_the_history_is_not_kept ... ok
+test rows::tests::the_history_itself_cannot_be_changed ... ok
+test backup::tests::of_old_ones_the_last_of_each_day_stays ... ok
+test search::names::tests::each_kind_of_name ... ok
+test search::names::tests::fenced_code_names_nothing ... ok
+test search::names::tests::links_lead_from_the_place_of_the_text ... ok
+test search::sources::tests::the_state_of_an_issue_is_that_of_its_tasks ... ok
+test search::sources::tests::what_a_path_says ... ok
+test search::texts::tests::a_text_is_divided ... ok
+test rows::tests::rows_of_the_old_files_have_a_place ... ok
+test search::texts::tests::titles_have_no_marks ... ok
+test search::tree::tests::patterns ... ok
+test schema::tests::a_new_form_is_taken_after_a_copy ... ok
+test search::tree::tests::the_files_of_this_folder_can_be_read ... ok
+test search::words::tests::texts_and_questions_have_one_form ... ok
+test search::texts::tests::pieces_do_not_disturb_each_other ... ok
+test search::words::tests::nothing_in_a_question_is_an_operator ... ok
+test secrets::tests::a_phrase_on_two_lines_is_one ... ok
+test secrets::tests::each_kind_is_found_with_its_line_and_masked ... ok
+test secrets::tests::what_only_looks_like_one_stays ... ok
+test search::words::tests::the_line_with_the_words_is_shown ... ok
+test workflow::tests::a_kind_of_work_has_one_workflow ... ok
+test secrets::tests::a_key_without_an_end_takes_the_rest_and_several_are_counted ... ok
+test workflow::tests::a_transition_is_refused_with_what_is_missing ... ok
+test workflow::tests::a_state_in_use_needs_a_successor ... ok
+test workflow::tests::each_kind_of_a_workflow_is_one_of_a_type ... ok
+test workflow::tests::the_columns_stand_in_the_order_of_the_states ... ok
+test workflow::tests::the_other_workflows ... ok
+test workflow::tests::what_a_state_and_a_transition_may_have ... ok
+test workflow::tests::each_fault_is_told_with_its_line ... ok
+test workflow::tests::who_may_do_what ... ok
+test programs::tests::a_program_has_its_time ... ok
+
+test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.02s
+
+     Running tests/board.rs (target/debug/build/pm-core/91a9ce59c44899cd/out/board-91a9ce59c44899cd)
+
+running 14 tests
+test an_epic_which_is_none ... ok
+test an_issue_which_is_done_and_not_pushed ... ok
+test one_issue_with_its_events_and_what_can_be_done ... ok
+test a_blocked_issue_shows_it_on_its_open_tasks ... ok
+test a_delivery_is_an_issue ... ok
+test the_labels_and_the_file_in_force ... ok
+test the_backlog ... ok
+test issues_of_other_types ... ok
+test what_cannot_be_read_is_told ... ok
+test the_word_of_the_pm_holds_when_this_service_rules ... ok
+test what_stands_on_the_board ... ok
+test what_waits_for_its_push_stays ... ok
+test who_is_at_it_and_since_when ... ok
+test the_state_of_each_task ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.47s
+
+     Running tests/carry.rs (target/debug/build/pm-core/b300421bda934742/out/carry-b300421bda934742)
+
+running 3 tests
+test what_is_not_renewed ... ok
+test killed_on_the_way ... ok
+test what_only_the_service_has_goes_with_it ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/change.rs (target/debug/build/pm-core/d5a445c2dcc32d40/out/change-d5a445c2dcc32d40)
+
+running 28 tests
+test a_flag_which_waited_for_an_issue_is_told_and_stays ... ok
+test a_delivery_without_its_push_is_given_up ... ok
+test a_blocked_issue_makes_the_integration_test_due_again ... ok
+test a_return_has_its_reason_and_the_author_goes_on ... ok
+test a_sprint_which_was_ended_meanwhile_takes_nothing ... ok
+test a_blocked_task_and_a_blocked_issue_stop_the_work ... ok
+test a_push_needs_its_confirmations_and_no_blocked_issue ... ok
+test a_sprint_is_started_and_ended_by_hand ... ok
+test a_task_is_given_only_to_who_is_free_and_does_such_work ... ok
+test a_task_keeps_its_exact_state ... ok
+test a_verb_does_not_jump_over_a_state ... ok
+test a_task_taken_back_puts_its_issue_into_work_again ... ok
+test a_verdict_is_that_of_the_reviewer_who_was_given_it ... ok
+test an_issue_which_somebody_moved_meanwhile_stays_there ... ok
+test an_agent_does_what_its_role_may_with_its_own_task ... ok
+test an_issue_stands_in_one_sprint_and_a_running_one_asks_why ... ok
+test the_first_sprint_begun_and_ended_before_its_day_brings_no_other ... ok
+test back_to_the_beginning_left_out_and_opened_again ... ok
+test only_the_transitions_of_the_file_and_only_from_their_state ... ok
+test the_page_says_what_stops_each_button ... ok
+test the_later_of_two_changes_is_refused ... ok
+test a_whole_delivery_by_the_numbers_of_the_board ... ok
+test the_parts_of_what_is_pushed ... ok
+test the_user_brings_a_task_from_one_column_to_the_next ... ok
+test the_tasks_of_a_pushed_delivery_stay_as_they_are ... ok
+test what_the_ledger_called_blocked_can_be_taken_away ... ok
+test the_push_takes_the_commit_or_the_tip_of_main ... ok
+test what_is_done_and_not_pushed_stays_in_the_sprint_which_ends ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.30s
+
+     Running tests/changes.rs (target/debug/build/pm-core/0dd265585bddbece/out/changes-0dd265585bddbece)
+
+running 18 tests
+test a_key_is_for_one_request_of_one_user_and_for_a_day ... ok
+test a_change_tells_what_was_before_and_why ... ok
+test a_reader_cannot_write ... ok
+test a_field_conflicts_only_with_itself ... ok
+test a_refusal_is_not_kept_for_its_key ... ok
+test a_repeated_request_which_changed_nothing_still_changes_nothing ... ok
+test a_text_is_changed_with_its_version_and_added_to_without ... ok
+test issues_and_tasks_have_numbers_and_places ... ok
+test many_at_once_lose_nothing ... ok
+test a_long_history_says_that_there_is_more ... ok
+test opened_again_it_is_the_same ... ok
+test the_history_of_an_issue_has_that_of_its_tasks_and_no_other ... ok
+test the_list_of_tables_is_that_of_the_database ... ok
+test a_long_list_comes_in_parts ... ok
+test what_is_so_already_is_no_change ... ok
+test what_is_not_well_formed_changes_nothing ... ok
+test no_change_is_without_history ... ok
+test a_request_sent_twice_is_done_once ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.15s
+
+     Running tests/charts.rs (target/debug/build/pm-core/798b84182d62b2a2/out/charts-798b84182d62b2a2)
+
+running 13 tests
+test a_ledger_which_cannot_be_read_is_told ... ok
+test another_priority_is_added_or_goes_and_what_is_opened_again_is_new ... ok
+test an_issue_which_has_passed_waits_for_the_push_on_the_path ... ok
+test estimates_need_both_figures ... ok
+test a_sprint_begins_at_nine_with_what_was_chosen_for_it ... ok
+test left_is_what_was_added_less_what_is_over ... ok
+test the_issues_of_a_sprint_of_the_service_go_before_those_of_the_files ... ok
+test how_long_an_issue_stands_and_what_the_finished_ones_took ... ok
+test the_tree_of_the_work ... ok
+test too_few_finished_issues_say_nothing ... ok
+test the_critical_path ... ok
+test verdicts_and_what_the_returns_speak_of ... ok
+test where_the_issues_wait_and_for_whom ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running tests/leads.rs (target/debug/build/pm-core/8914ab680f3ad561/out/leads-8914ab680f3ad561)
+
+running 6 tests
+test a_private_word_on_two_lines_is_hidden_everywhere ... ok
+test a_commit_with_its_files_and_its_difference ... ok
+test each_form_of_a_word ... ok
+test what_only_the_branch_of_the_issue_has ... ok
+test files_are_shown_and_never_those_which_no_list_has ... ok
+test what_the_branch_has_instead_stands_first ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.03s
+
+     Running tests/ledger.rs (target/debug/build/pm-core/65699b04bdd0a05f/out/ledger-65699b04bdd0a05f)
+
+running 23 tests
+test a_backup_of_another_form ... ok
+test a_damaged_copy_is_no_backup ... ok
+test a_ledger_is_taken_over_only_into_an_empty_database ... ok
+test a_file_which_somebody_else_changed_is_not_written_over ... ok
+test a_file_which_is_just_being_written_is_left_for_the_next_pass ... ok
+test a_move_on_the_board_stands_in_the_files ... ok
+test an_export_into_the_ledger_itself_is_refused ... ok
+test a_number_which_is_taken_is_given_anew ... ok
+test everything_is_taken_over ... ok
+test a_pass_writes_only_what_differs ... ok
+test files_which_were_changed_after_the_way_back_rule ... ok
+test files_which_change_all_the_time ... ok
+test headings_and_lists_within_a_text_stay_within_it ... ok
+test the_export_is_committed_on_main_and_not_during_a_delivery ... ok
+test every_column_comes_back_from_the_files ... ok
+test the_progress_follows_each_pass ... ok
+test what_was_not_changed_is_written_back_byte_for_byte ... ok
+test the_versions_of_the_templates_come_back ... ok
+test a_backup_and_the_way_back_to_it ... ok
+test what_was_done_here_stands_in_the_files ... ok
+test who_stands_in_the_old_files ... ok
+test while_the_files_rule_only_the_team_and_the_goals_are_changed_here ... ok
+test what_would_break_the_form_of_a_file_is_refused ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.35s
+
+     Running tests/machines.rs (target/debug/build/pm-core/a15aec32794e85fc/out/machines-a15aec32794e85fc)
+
+running 17 tests
+test a_full_test_keeps_its_machines ... ok
+test a_held_machine_is_given_back ... ok
+test a_killed_script_frees_its_place ... ok
+test a_delivery_is_first_and_nobody_waits_behind_one_who_cannot_go ... ok
+test a_command_seen_before_gives_its_minutes ... ok
+test a_problem_which_was_taken_up_wakes_nobody_until_it_stays ... ok
+test a_new_machine_with_its_tools_is_ready ... ok
+test a_script_whose_machine_has_no_place_or_which_is_gone ... ok
+test an_old_report_is_not_known_while_the_service_answers ... ok
+test one_more_machine_within_the_limits ... ok
+test the_state_and_the_files_of_the_pool ... ok
+test a_wish_and_the_last_machine_are_taken_when_half_full ... ok
+test what_is_no_problem ... ok
+test what_was_given_counts_at_once_and_for_a_minute ... ok
+test the_machine_which_a_run_takes ... ok
+test what_asks_for_one_more_machine ... ok
+test each_problem_at_its_limit ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/people.rs (target/debug/build/pm-core/cebf9e99f8dd9043/out/people-cebf9e99f8dd9043)
+
+running 11 tests
+test a_database_of_form_4 ... ok
+test a_load_changes_only_what_the_file_changed ... ok
+test a_file_which_cannot_be_written_takes_no_change ... ok
+test killed_while_the_file_is_written ... ok
+test names_change_hands ... ok
+test a_dispatch_makes_nobody ... ok
+test no_load_of_the_roles_makes_a_member ... ok
+test what_the_page_changed_comes_into_the_file ... ok
+test one_agent_is_one_member ... ok
+test each_fault_of_the_file_with_its_line ... ok
+test a_member_is_changed_on_the_page_with_a_reason ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.89s
+
+     Running tests/planning.rs (target/debug/build/pm-core/198fbac24e833565/out/planning-198fbac24e833565)
+
+running 25 tests
+test a_claim_which_stands_in_the_way_is_named ... ok
+test a_paused_issue_waits_for_a_delivery_too ... ok
+test a_change_after_the_integration_test_makes_it_due_again ... ok
+test a_dispatch_tells_how_much_is_in_work ... ok
+test a_push_sets_the_priorities_which_follow_from_the_points ... ok
+test a_red_integration_test_goes_back_to_the_issues_at_fault ... ok
+test a_session_in_the_place_of_the_pm_is_told ... ok
+test a_delivery_from_its_opening_to_its_push ... ok
+test a_red_issue_leaves_the_delivery_and_keeps_its_red ... ok
+test a_sprint_without_a_goal_and_a_service_that_was_away ... ok
+test a_sprint_goes_from_nine_to_nine ... ok
+test agents_which_are_gone_quiet_or_wait_for_a_dead_run ... ok
+test after_a_sprint_come_its_report_and_the_retrospective ... ok
+test only_the_user_cancels_a_sprint ... ok
+test a_test_under_way_begins_again_when_an_issue_changes ... ok
+test an_issue_pushed_after_nine_counts_where_its_tasks_were_done ... ok
+test the_human_may_write_the_brief ... ok
+test the_plan_of_a_day_is_made_in_the_day ... ok
+test the_order_of_work ... ok
+test what_is_proposed_for_the_next_sprint ... ok
+test the_pm_leaves_out_nothing_of_a_delivery ... ok
+test the_pm_takes_an_issue_of_a_delivery_back ... ok
+test who_wrote_an_issue_of_a_delivery_does_not_review_its_test ... ok
+test several_deliveries_are_under_way ... ok
+test what_the_pm_sees_when_it_wakes ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.67s
+
+     Running tests/reports.rs (target/debug/build/pm-core/46079f7e8745945f/out/reports-46079f7e8745945f)
+
+running 10 tests
+test a_database_without_the_money_gets_it_from_its_reports ... ok
+test cost_by_role_reads_the_role_of_the_loaded_roles ... ok
+test no_report_is_told ... ok
+test hours_of_the_service ... ok
+test a_day_is_shared_out ... ok
+test the_forecast_of_the_network ... ok
+test the_machines_with_their_runs ... ok
+test the_money_belongs_to_the_day_it_names ... ok
+test the_session_of_the_pm_stands_by_itself ... ok
+test what_is_recorded_of_an_issue ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+     Running tests/roles.rs (target/debug/build/pm-core/ecc6637336e1fc78/out/roles-ecc6637336e1fc78)
+
+running 14 tests
+test a_database_before_the_agent_table ... ok
+test a_role_without_an_agent_row_is_shown_from_its_role ... ok
+test agent_rows_of_types_no_longer_there_are_removed ... ok
+test a_good_set_after_a_refused_one ... ok
+test all_faults_at_once_and_roles_parse_first ... ok
+test a_role_left_out_and_former ... ok
+test load_roles_with_no_agent_files ... ok
+test role_of_agent_reads_the_loaded_roles ... ok
+test load_roles_without_agents ... ok
+test the_repositorys_own_roles_and_agents_fit ... ok
+test the_builtin_rules_and_a_bad_agent ... ok
+test each_agent_file_fault_has_its_exact_line ... ok
+test frontmatter_forms_and_edge_values ... ok
+test two_roles_with_one_agent_type ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.71s
+
+     Running tests/rules.rs (target/debug/build/pm-core/625f38208fe0f846/out/rules-625f38208fe0f846)
+
+running 5 tests
+test a_check_counts_only_for_the_task_as_it_was ... ok
+test an_exemption_is_for_one_rule_and_one_issue ... ok
+test duties_which_the_template_keeps_apart ... ok
+test nobody_reviews_the_own_work ... ok
+test each_rule_refuses_and_does_not_beside_it ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.11s
+
+     Running tests/search.rs (target/debug/build/pm-core/f78453cefdf1677b/out/search-f78453cefdf1677b)
+
+running 14 tests
+test a_question_is_never_an_order ... ok
+test an_answer_has_groups ... ok
+test an_index_which_does_not_follow_says_so ... ok
+test each_text_has_one_source ... ok
+test docs_follow_main ... ok
+test a_page_gives_what_is_asked_for ... ok
+test an_index_which_is_deleted_is_built_anew ... ok
+test it_is_asked_within_a_place ... ok
+test private_words_and_keys_are_hidden ... ok
+test the_table_of_the_design ... ok
+test the_database_is_followed ... ok
+test the_page_and_the_tree_of_the_screens ... ok
+test three_languages_are_one_hit ... ok
+test what_is_named_where ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.40s
+
+     Running tests/steps.rs (target/debug/build/pm-core/1cfc4c77c42a062f/out/steps-1cfc4c77c42a062f)
+
+running 30 tests
+test a_pm_who_is_quiet_is_replaced ... ok
+test a_blocked_issue_frees_its_users_and_goes_on ... ok
+test a_faulty_workflow_leaves_the_one_before_in_force ... ok
+test a_return_brings_a_waiting_issue_back_to_work ... ok
+test a_session_which_nobody_ended_is_over_with_the_last_sign_of_life ... ok
+test a_return_goes_to_the_task_at_fault ... ok
+test a_task_which_is_submitted_again_opens_the_later_ones ... ok
+test a_token_is_void_when_its_run_is_over_and_stands_nowhere ... ok
+test an_issue_keeps_the_template_with_which_it_began ... ok
+test a_template_with_a_fault_is_refused_with_its_line ... ok
+test an_issue_from_the_first_task_to_the_last ... ok
+test each_template_goes_from_start_to_end ... ok
+test only_the_human_leaves_out_what_was_begun ... ok
+test many_at_once_with_random_requests_break_no_rule ... ok
+test roles_which_cannot_be_read_lock_nobody_out ... ok
+test roles_which_do_not_fit_are_refused ... ok
+test the_brief_is_the_brief_with_a_space_too ... ok
+test the_history_of_a_task_has_all_that_was_done_with_it ... ok
+test the_human_hands_over_what_an_author_has ... ok
+test the_permissions_are_those_of_the_design ... ok
+test the_pm_hands_over_for_an_agent_which_has_ended ... ok
+test random_requests_get_far_and_break_no_rule ... ok
+test the_pm_leaves_out_only_the_study_of_a_small_issue ... ok
+test the_user_who_knows_it_is_taken_first ... ok
+test what_has_no_template_says_so ... ok
+test the_pm_opens_a_passed_task_again ... ok
+test what_may_not_be_returned ... ok
+test withdrawing_asks_whom_when_there_are_two ... ok
+test each_state_of_an_issue_and_what_follows ... ok
+test each_state_of_a_task_and_what_follows ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.75s
+
+     Running unittests src/lib.rs (target/debug/build/pm-server/7fc51d8d6b4cf705/out/pm_server-7fc51d8d6b4cf705)
+
+running 1 test
+test tests::once_a_day_from_nine_to_ten ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/pm-server/744130eba35a04db/out/pm_server-744130eba35a04db)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/change.rs (target/debug/build/pm-server/ccc3b5c70f9ead20/out/change-ccc3b5c70f9ead20)
+
+running 4 tests
+test a_body_with_another_word_is_refused_and_a_refusal_has_its_status ... ok
+test while_the_files_rule_each_is_refused_with_the_reason ... ok
+test what_the_page_writes_is_done_and_done_once ... ok
+test without_the_types_the_old_database_stays ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+
+     Running tests/http.rs (target/debug/build/pm-server/0b7103148bca7a94/out/http-0b7103148bca7a94)
+
+running 32 tests
+test a_git_fault_in_agent_files_is_the_answer_before_any_item ... ok
+test a_design_is_handed_over_only_with_its_proof ... ok
+test a_git_fault_in_load_from_is_the_answer_before_any_item ... ok
+test a_repeated_request_gets_the_first_answer ... ok
+test a_faulty_workflow_on_main ... ok
+test a_bad_machines_file_and_item_order_on_load ... ok
+test a_sprint_and_a_delivery_by_their_addresses ... ok
+test agents_are_linked_to_their_runs ... ok
+test a_git_fault_of_a_later_file_keeps_the_items_before ... ok
+test agent_files_on_main_reload_and_a_branch_does_not ... ok
+test a_roles_drift_is_told_until_a_good_load ... ok
+test an_absent_agents_folder_refuses_as_an_empty_list ... ok
+test an_answer_which_is_there_already ... ok
+test an_old_private_word_leaves_the_service_nowhere ... ok
+test an_issue_by_its_pm_an_author_and_a_reviewer ... ok
+test checks_run_as_they_are_on_main ... ok
+test each_address_changes_and_reads ... ok
+test other_names_of_this_machine_are_not_answered ... ok
+test refusals_have_their_status_and_say_what_is_wrong ... ok
+test roles_and_their_agents_by_their_addresses ... ok
+test main_moves ... ok
+test the_ledger_is_followed_and_then_written ... ok
+test the_members_by_their_addresses ... ok
+test files_count_only_as_they_are_committed_on_main ... ok
+test the_role_page_while_the_files_rule ... ok
+test the_screens_read ... ok
+test token_counts_are_kept_beside_the_database ... ok
+test the_words_of_a_text_lead_somewhere ... ok
+test test_machines_by_their_addresses ... ok
+test what_the_search_lacks_and_what_the_machines_run_is_told ... ok
+test without_a_user_everything_is_only_read ... ok
+test the_search_and_the_pages_by_their_addresses ... ok
+
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.68s
+
+     Running tests/reports.rs (target/debug/build/pm-server/7926fe93aec7b87f/out/reports-7926fe93aec7b87f)
+
+running 1 test
+test the_answers_of_the_reports ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/switch.rs (target/debug/build/pm-server/0cfcfd61aab8dd9f/out/switch-0cfcfd61aab8dd9f)
+
+running 14 tests
+test a_table_which_does_not_fit_changes_nothing ... ok
+test a_delivery_goes_on_where_the_pm_said_it_is ... ok
+test a_mark_on_the_board_reaches_the_files ... ok
+test a_mark_ends_with_the_word_of_the_file ... ok
+test one_agent_is_one_member_in_the_table ... ok
+test merges_go_through_after_the_switch ... ok
+test the_past_counts_whatever_line_it_is_in ... ok
+test the_program_says_what_does_not_fit ... ok
+test others_go_on_writing ... ok
+test the_table_has_a_line_for_each_duty ... ok
+test killed_on_the_way ... ok
+test the_switch_loses_nothing_of_the_files ... ok
+test there_and_back ... ok
+test a_writer_which_never_stops_is_told ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.23s
+
+   Doc-tests pm_api
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pm_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pm_server
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+PM_CARGO_EXIT=0
