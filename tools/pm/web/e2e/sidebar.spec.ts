@@ -314,6 +314,12 @@ test("at 900 px the folded menu is a compact bar above the page with no horizont
     expect(Math.abs(box.y - boxes[0]!.y)).toBeLessThanOrEqual(1);
     expect(box.width).toBeLessThan(navBox.width / 3);
   }
+  // The folded bar is one compact line: the nav is no taller than a parent button, and an open
+  // group's child icons flow in that line right after their parent (display: contents).
+  expect(Math.abs(navBox.height - boxes[0]!.height)).toBeLessThanOrEqual(2);
+  const openChild = (await nav(page).getByRole("link", { name: "待办清单", exact: true }).boundingBox())!;
+  expect(Math.abs(openChild.y - boxes[0]!.y)).toBeLessThanOrEqual(2);
+  expect(openChild.x).toBeGreaterThanOrEqual(boxes[0]!.x + boxes[0]!.width);
   const caretBox = await navParent(page, "工作").locator("svg.caret").boundingBox();
   expect(caretBox!.width).toBe(9);
   expect(caretBox!.height).toBe(9);
@@ -328,6 +334,8 @@ test("at 900 px the folded menu is a compact bar above the page with no horizont
   await expect(page.getByRole("link", { name: "工作流", exact: true })).toHaveCount(0);
   boxes = await parentBoxes();
   for (const box of boxes) expect(Math.abs(box.y - boxes[0]!.y)).toBeLessThanOrEqual(1);
+  const closedNavBox = (await nav(page).boundingBox())!;
+  expect(Math.abs(closedNavBox.height - boxes[0]!.height)).toBeLessThanOrEqual(2);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 
