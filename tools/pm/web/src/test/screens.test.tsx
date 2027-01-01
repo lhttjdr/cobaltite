@@ -152,10 +152,12 @@ test("an unknown issue says so", async () => {
   expect((await screen.findByRole("alert")).textContent).toBe("没有 T9999。");
 });
 
-const MENU_LABELS = ["首页", "待办清单", "Sprint 看板", "时间线", "燃尽图", "燃起图", "新增与完成", "累积流量图", "退回分析", "停留过久", "估算准不准", "负荷与瓶颈", "关键路径", "工作分解", "成本", "测试机", "成员", "知识", "工作流"];
+const MENU_LABELS = ["待办清单", "Sprint 看板", "时间线", "工作流", "首页", "知识", "搜索", "成员", "燃尽图", "燃起图", "新增与完成", "累积流量图", "退回分析", "停留过久", "估算准不准", "负荷与瓶颈", "关键路径", "工作分解", "成本", "测试机"];
+const PARENTS = ["工作", "知识", "团队", "报表"];
 const frameNode = () => document.querySelector(".frame")!;
 const menuNav = () => screen.getByRole("navigation", { name: "主菜单" });
 const menuLink = (label: string) => within(menuNav()).getByRole("link", { name: label });
+const menuParent = (label: string) => within(menuNav()).getByRole("button", { name: label });
 const sideLabels = () => [...document.querySelectorAll<HTMLElement>(".frame > aside .label")].map((s) => s.textContent);
 
 test("the menu folds: the toggle sets folded, keeps the labels in the DOM, stores it and asks nothing", async () => {
@@ -168,7 +170,7 @@ test("the menu folds: the toggle sets folded, keeps the labels in the DOM, store
   fireEvent.click(button);
   expect(frameNode().className).toBe("frame folded");
   expect(localStorage.getItem("pm.menu")).toBe("folded");
-  expect(sideLabels()).toEqual(["Cobaltite", ...MENU_LABELS.slice(0, 4), "报表", ...MENU_LABELS.slice(4)]);
+  expect(sideLabels()).toEqual(["Cobaltite", "工作", ...MENU_LABELS.slice(0, 4), "知识", ...MENU_LABELS.slice(4, 7), "团队", MENU_LABELS[7], "报表", ...MENU_LABELS.slice(8)]);
   const folded = screen.getByRole("button", { name: "展开侧边栏" });
   expect(folded.getAttribute("title")).toBe("展开侧边栏");
   expect(folded.getAttribute("aria-expanded")).toBe("false");
@@ -189,7 +191,7 @@ test("the menu unfolds: open removes folded, stores open and clears the titles o
   const openButton = screen.getByRole("button", { name: "折叠侧边栏" });
   expect(openButton.getAttribute("title")).toBe("折叠侧边栏");
   expect(openButton.getAttribute("aria-expanded")).toBe("true");
-  expect(document.querySelectorAll("#main-menu a[title], #main-menu .group[title], .frame > aside .brand[title]")).toHaveLength(0);
+  expect(document.querySelectorAll("#main-menu a[title], #main-menu .menu-parent[title], .frame > aside .brand[title]")).toHaveLength(0);
   expect(asked.mock.calls.length).toBe(n);
 });
 
@@ -271,26 +273,31 @@ test("the toggle is a button for the main menu; folded, every label stays as DOM
   expect(links.map((a) => a.textContent)).toEqual(MENU_LABELS);
   for (const [i, a] of links.entries()) expect(a.querySelector(".label")?.textContent).toBe(MENU_LABELS[i]);
   expect(within(nav).queryByRole("link", { name: "报表" })).toBeNull();
-  const group = nav.querySelector(".group")!;
-  expect(group.tagName).toBe("SPAN");
-  expect(group.querySelector(".label")?.textContent).toBe("报表");
-  expect(group.querySelector("a, button")).toBeNull();
+  expect(nav.querySelector(".group")).toBeNull();
+  const report = menuParent("报表");
+  expect(report.tagName).toBe("BUTTON");
+  expect(report.getAttribute("type")).toBe("button");
+  expect(report.className).toContain("menu-parent");
+  expect(report.querySelector(".label")?.textContent).toBe("报表");
+  expect(report.querySelector("svg.caret")?.getAttribute("aria-hidden")).toBe("true");
+  expect(report.querySelector("a")).toBeNull();
   for (const svg of document.querySelectorAll(".frame > aside svg.icon")) expect(svg.getAttribute("aria-hidden")).toBe("true");
+  for (const caret of document.querySelectorAll("#main-menu svg.caret")) expect(caret.getAttribute("aria-hidden")).toBe("true");
   fireEvent.click(button);
   expect(button.getAttribute("aria-expanded")).toBe("true");
 });
 
-test("folded every link and the 报表 group carries its label as title; open none does", async () => {
+test("folded every link and parent carries its label as title; open none does", async () => {
   open("/board");
   await screen.findByRole("region", { name: "T0001" });
   for (const label of MENU_LABELS) expect(menuLink(label).getAttribute("title")).toBeNull();
-  expect(menuNav().querySelector(".group")?.getAttribute("title")).toBeNull();
+  for (const label of PARENTS) expect(menuParent(label).getAttribute("title")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "折叠侧边栏" }));
   for (const label of MENU_LABELS) expect(menuLink(label).getAttribute("title")).toBe(label);
-  expect(menuNav().querySelector(".group")?.getAttribute("title")).toBe("报表");
+  for (const label of PARENTS) expect(menuParent(label).getAttribute("title")).toBe(label);
   fireEvent.click(screen.getByRole("button", { name: "展开侧边栏" }));
   for (const label of MENU_LABELS) expect(menuLink(label).getAttribute("title")).toBeNull();
-  expect(menuNav().querySelector(".group")?.getAttribute("title")).toBeNull();
+  for (const label of PARENTS) expect(menuParent(label).getAttribute("title")).toBeNull();
   expect(document.querySelector(".frame > aside .brand")?.getAttribute("title")).toBeNull();
 });
 
@@ -306,22 +313,23 @@ test("folding and unfolding asks the server nothing", async () => {
   expect(asked.mock.calls.length).toBe(n);
 });
 
-test("the 报表 group is a heading span, its label in a span in the DOM, its title only folded", async () => {
+test("the 报表 parent is a button, its label in a span in the DOM, its title only folded", async () => {
   open("/board");
   await screen.findByRole("region", { name: "T0001" });
-  const group = menuNav().querySelector(".group")!;
-  expect(group.tagName).toBe("SPAN");
-  expect(group.className).toBe("group");
-  expect(group.textContent).toBe("报表");
-  expect(group.querySelector(".label")?.textContent).toBe("报表");
-  expect(group.getAttribute("title")).toBeNull();
-  expect(group.getAttribute("tabindex")).toBeNull();
-  expect(group.querySelector("svg.icon")?.getAttribute("aria-hidden")).toBe("true");
+  const parent = menuParent("报表");
+  expect(parent.tagName).toBe("BUTTON");
+  expect(parent.className).toContain("menu-parent");
+  expect(parent.getAttribute("type")).toBe("button");
+  expect(parent.querySelector(".label")?.textContent).toBe("报表");
+  expect(parent.querySelector("svg.caret")?.getAttribute("aria-hidden")).toBe("true");
+  expect(parent.getAttribute("title")).toBeNull();
+  expect(parent.getAttribute("tabindex")).toBeNull();
+  expect(parent.querySelector("svg.icon")?.getAttribute("aria-hidden")).toBe("true");
   expect(within(menuNav()).queryByRole("link", { name: "报表" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "折叠侧边栏" }));
-  expect(group.getAttribute("title")).toBe("报表");
-  expect(group.querySelector(".label")?.textContent).toBe("报表");
-  expect(group.querySelector("svg.icon")?.getAttribute("aria-hidden")).toBe("true");
+  expect(parent.getAttribute("title")).toBe("报表");
+  expect(parent.querySelector(".label")?.textContent).toBe("报表");
+  expect(parent.querySelector("svg.icon")?.getAttribute("aria-hidden")).toBe("true");
 });
 
 test("the brand is a link home with the mark out of its name and its title only folded; the toggle is in the side head with it", async () => {

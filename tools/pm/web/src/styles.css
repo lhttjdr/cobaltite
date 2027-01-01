@@ -26,11 +26,21 @@ code { font: 12.5px ui-monospace, "Noto Sans Mono", monospace; background: var(-
 .frame.folded > aside .side-head { flex-direction: column; align-items: center; gap: 9px; padding: 2px 0 14px; }
 .frame.folded > aside .label { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .frame:not(.folded) #main-menu a.under .icon { display: none; }
-.frame.folded #main-menu a, .frame.folded #main-menu a.under, .frame.folded #main-menu .group { justify-content: center; gap: 0; padding: 7px 0; }
+.frame.folded #main-menu a, .frame.folded #main-menu a.under, .frame.folded #main-menu .menu-parent { justify-content: center; gap: 0; padding: 7px 0; }
 nav a, nav .group { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 4px; color: inherit; }
 nav a:hover { background: var(--hover); text-decoration: none; }
 nav a.under { padding-left: 36px; font-size: 13px; }
 nav a.on { background: var(--accbg); color: var(--acc); font-weight: 600; }
+#main-menu .menu-parent { display: flex; align-items: center; gap: 10px; box-sizing: border-box; border: 0; background: none; font: inherit; color: inherit; text-align: left; padding: 7px 9px; border-radius: 4px; cursor: pointer; }
+#main-menu .menu-parent:hover { background: var(--hover); }
+#main-menu .menu-parent:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+#main-menu .menu-parent .caret { width: 14px; height: 14px; flex: none; margin-left: auto; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#main-menu .menu-parent.on { color: var(--acc); font-weight: 600; }
+#main-menu .menu-parent.on[aria-expanded="false"] { background: var(--accbg); }
+#main-menu .menu-children { display: flex; flex-direction: column; }
+#main-menu .menu-children[hidden] { display: none; }
+.frame.folded #main-menu .menu-parent { gap: 2px; }
+.frame.folded #main-menu .menu-parent .caret { margin-left: 0; width: 9px; height: 9px; }
 .right > header { display: flex; justify-content: space-between; align-items: center; height: 48px; padding: 0 24px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 4; }
 .page { padding: 16px 24px 48px; }
 .title { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
@@ -132,7 +142,8 @@ nav a.on { background: var(--accbg); color: var(--acc); font-weight: 600; }
   .frame > aside { position: static; height: auto; }
   .frame.folded > aside .side-head { flex-direction: row; padding: 2px 8px 14px; }
   .frame.folded #main-menu { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
-  .frame.folded #main-menu a, .frame.folded #main-menu a.under, .frame.folded #main-menu .group { padding: 7px; }
+  .frame.folded #main-menu a, .frame.folded #main-menu a.under, .frame.folded #main-menu .menu-parent { padding: 7px; }
+  .frame.folded #main-menu .menu-children:not([hidden]) { display: contents; }
 }
 
 .panel { border: 1px solid var(--line); border-radius: 5px; background: var(--card); margin-bottom: 14px; }
