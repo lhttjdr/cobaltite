@@ -21,6 +21,7 @@ A service for managing the work of this project: tasks, reviews, sprints and del
 15. [Knowledge pages](#15-knowledge-pages)
 16. [Chat](#16-chat)
 17. [Conductor: the service dispatches the agents](#17-conductor-the-service-dispatches-the-agents)
+18. [Public-surface notices](#18-public-surface-notices)
 
 ## 1. Decisions in short
 
@@ -567,6 +568,7 @@ Each refusal has a code, a message which says what to do, and a test. Codes are 
 | `carried_already` | An issue is linked to a second delivery which is neither pushed nor dropped | `T1213 is carried by B308: pm delivery remove B308 T1213 first.` |
 | `delivery_unfinished` | 推送 is done before the tasks before it, or before every carried issue is done | `B309-5 cannot be done: B309-3 集成测试 is in review; T1268-4 测试 is doing.` |
 | `confirm_missing` | A task of a delivery is submitted, or it is pushed, without a point which the template asks to be confirmed | `Say that it was done: --confirm docs-read.` |
+| `surface_invalid` | The Result of a written task has no valid `Public surface:` block (18) | `T1448-3 is not handed over:` and the lines of 18.4 |
 | `red_missing` | An issue is taken out of a delivery without its red, the cause and the command to repeat it | `Keep what the next delivery starts from: --red "…" --cause "…" --repeat "…".` |
 | `not_author` | Somebody else's comment is edited | `The comment is of lin-zhou: answer it instead.` |
 | `wrong_result_note` | A proposal marked as a wrong result is refused without a commit | `#5188 is a wrong result: name the commit, or make an issue of it.` |
@@ -1396,7 +1398,8 @@ JSON over HTTP under `/api`. Fields have the names of section 3.
 | `GET /api/people?role=…&free=1&active=1`, `POST /api/people`, `PATCH /api/people/lin-zhou`, `POST /api/people/lin-zhou/{retire,activate}` | Members with role, good_at, what each does now and whether free: for 成员 and for the list at `@`, which gets the roles too. Each change with `why` and the version read |
 | `POST /api/users/lin-zhou/resume`, `GET /api/users/lin-zhou/{brief,runs,record}`, `POST /api/mentions/5120/give` | Taking up again; one member; a mention of a role given to a member |
 | `POST /api/hello` | Registers a PM session |
-| `GET /api/me`, `/api/brief` | Only with a token: whose it is, its duty, task and issue; and all a new run has to know (2.3), with what git and the report files of tests say now |
+| `GET /api/me`, `/api/brief` | Only with a token: whose it is, its duty, task and issue; and all a new run has to know (2.3), with what git and the report files of tests say now. `brief` carries the public-surface notices matching the task's claims (18.6) |
+| `GET /api/notices?q=…&task=…&issue=…&state=…&after=…&limit=…` | Public-surface notices (18.5): accepted by default; `q` repeatable (path, glob, code or surface id), all terms must match |
 | `GET /api/changes?item=T1213&user=…&since=…` | History from a number on; `last=40` gives the last ones |
 | `GET /api/events?since=48213` | Live events |
 | `GET /api/health` | Version, number of the last change, `zone`: seconds which the clock of the machine is ahead of UTC |
@@ -1539,10 +1542,10 @@ data: {"item":"T1213-3","task":"T1213","verb":"dispatch","by":"pm","user":"zhou-
 - `not_pushed`: everything is done, and its type ends with a push which has not come. `delivery`: the issue which contains it and is not dropped; also a planned one.
 - An issue stands in one place: in its sprint, else in the backlog. One which is 完成 is not in the backlog, also when it is not pushed. Work begun stands first there, then the order of 6.1; 100 at a time.
 
-**`GET /api/issues/T1268`**: the issue with its texts (as `GET /api/items`), `links` by kind and direction (of a delivery what it contains, each with its state), and `tasks`, all of them with state, holder, `returned`, hours estimated and worked, reviews with verdict, reason and time, and **`transitions`: which ones are possible now, for whom, and what each needs**, from the workflow in force. A screen draws its buttons from that and knows no rule itself. In mirror mode they come with `"refused": "mirror"`.
+**`GET /api/issues/T1268`**: the issue with its texts (as `GET /api/items`), `links` by kind and direction (of a delivery what it contains, each with its state), and `tasks`, all of them with state, holder, `returned`, hours estimated and worked, reviews with verdict, reason and time, and **`transitions`: which ones are possible now, for whom, and what each needs**, from the workflow in force. A screen draws its buttons from that and knows no rule itself. In mirror mode they come with `"refused": "mirror"`. It also has `notices` (18.5: the notices of its tasks, every state, newest first) and `relevant_notices` (accepted notices of other issues matching its claims, at most 20).
 
 `GET /api/workflow` gives the version in force: states, columns, transitions, labels of kinds and types.
-`GET /api/items/…` stays; its kinds are `issue`, `task`, `sprint`.
+`GET /api/items/…` stays; its kinds are `issue`, `task`, `sprint`. `with=notices` adds `notices`: of a task its own, of an issue those of all its tasks (every state, newest first); the list of parts in the refusal of an unknown `with` names `notices` too.
 
 ### 7.7 Test machines, cost and timeline
 
@@ -1670,7 +1673,7 @@ $ pm tests
 | Every specialist; the token knows user, issue and task | `brief`, `start`, `log <text>`, `block <reason> --for <whom or what>`, `submit <what> --summary "<要点>" [--commit … --confirm … --try]`, `stop`, `ask --for pm/user "<question>"` |
 | | `result - [--version n or --append] [--section <name>]`, `stands -`, `comment [<id>] "<text with @names>"`, `comment --edit <number>`, `read`, `propose "<title>"`, `link <file or commit>`, `file add <path>… [--at <id>] [--kind …]`, `file withdraw <D####>` |
 | Reviewer | `pass <what was read>`, `return <points> [--fault <task>]` |
-| Reading | `show <id>`, `list [filters]`, `tree [id]`, `find <words>`, `history <id or user>`, `comments <id>`, `files <id>`, `file get <D####> [--to <path>]`, `team`, `tests`, `machines`, `cost [--by issue,task,sprint,day]`, `load` |
+| Reading | `show <id>`, `list [filters]`, `tree [id]`, `find <words>`, `history <id or user>`, `comments <id>`, `files <id>`, `file get <D####> [--to <path>]`, `team`, `tests`, `machines`, `cost [--by issue,task,sprint,day]`, `load`, `notices [<term>…] [--state …] [--task …] [--issue …] [--after …] [--limit …]` (18.5) |
 | PM: work | `new`, `set <id> field=value …`, `link <id> <kind> <id>`, `block`, `unblock`, `drop --why`, `move <task> <transition>`, `new --from #n`, `refuse #n --why`, `dispatch [--agent <id>]`, `withdraw <user>`, `resume <user> [--new]`, `cause`, `reopen`, `leave-out`, `waive`, `mark`, `first`, `joined <id> <commit>`; `submit --for <user> --task <task>` for a user whose agent ended |
 | PM: team | `person add/set/retire/activate --why`, `person show`, `give #n <member>`, `run link` |
 | PM: overview | `wake`, `next`, `check <delivery>`, `report`, `path`, `stats burn/flow/estimates/returns` |
@@ -1816,6 +1819,7 @@ Purpose: everything about one issue, and about one piece of work at it. Two page
 - **评论 and 历史** are two lists: talk, and each change with who, when, before and after. The log of an author and the reports of the hook stand among the comments, in small, and can be left out. A comment of the user is marked and counts as his word (4.7); one which asks has its options as buttons.
 - **评审**: each round with its verdict, the points whole, and the files which counted.
 - **纳品报告**: 要点 first (4.10), then the parts of the report; the whole one click below.
+- **公共面公告** (18.5): on the task page and the issue page, below 纳品报告, the notices of the page's task(s): one line each, `#3 已公告 · grammar.cobol · 检查、图分析 · MF、IBM · 1a2b3c4d · 张衡 · 01-02 04:40`, with state 待评审 (pending), 已公告 (accepted) or 已取代 (superseded); opened, a second line: `文件 … · 代码 … · 消费者 …` and the block line as written. On the task page, **相关公告** below it lists the accepted notices of its `relevant_notices` (same lines, with the task id). Both blocks are hidden when empty; nothing is editable here.
 - **文件**: kind, name, size, who, when, "最新" at the newest of its kind, "交付时采用" at those which counted. A report opens as Markdown without raw HTML, links as text and no picture from elsewhere; a log and a patch as plain text, first and last 2,000 lines, the rest on demand; a picture. From the text the page fetched, never in a frame. "下载" saves it.
 - **工时和成本**: working time against the estimate, tokens, machine hours and USD, for the issue and each task; "未记录" where nothing is known.
 
@@ -4270,3 +4274,233 @@ success, no report, sign per state); a template role that is `many` (pm) left to
   user line for as long as the transcript exists, as today's subagent transcripts do; the prompt file is deleted after init.
 - The PM session's own conversation grows across wakes (resume); it compacts by Claude Code's auto window as a long session
   does; a new PM session is made only when the user or the PM starts one or the session is lost.
+
+## 18. Public-surface notices
+
+**A task that changes something another task relies on announces it in its Result; the service keeps one notice for each changed surface and puts the notices that concern a task where its agent and its reviewer read them.** The project has no cross-task bulletin: the shared surfaces (grammars, lowering, Java mirror, message and UCA codes, rule tables, tools) are listed by `design/interfaces.tsv` and `design/interfaces.md` (T1447), and a notice is the one line of that kind that other tasks must not miss. A notice never refuses a change, a dispatch or a submit: it is stored, named in the brief and in the wake, and shown on the screens.
+
+### 18.1 The Public surface block in a Result
+
+The Result of a task is the issue's `Result` section (3.4). **A task whose template task has `written = true` writes a `Public surface:` block in it**; it is read at `submit` (18.4). A task whose `written` is false is never read for a block: a block another task left in the Result is not taken for its own, and a malformed line there is not refused.
+
+A block starts at a line which begins at column 0 with `Public surface:` outside a ``` fence. **The last top-level block of the Result counts** (a task that adds its Result to the end of the one before has its own block last). It is one of two forms:
+
+```
+Public surface: none
+```
+
+or the opening line alone, followed at once (no blank line) by one to twenty lines which begin with `- `:
+
+```
+Public surface:
+- surface: grammar.cobol | fronts: check, graph | dialects: MF, IBM | codes: UCA040
+- files: crates/cobaltite-core/src/messages.rs | fronts: run, compiled, java | dialects: all
+```
+
+- **The ids are those of `design/interfaces.tsv`** (T1447, page `design/interfaces.md`): a surface id is `<area>.<name>` — small letters, digits, `.` and `_`, at least one `.` (`grammar.cobol`, `messages.uca`, `ir.undefined`). A task design names the surfaces it touches in the `Interfaces touched` block (`design/README.md` 8); the `Public surface` block of its Result announces which of them changed and how (this service is not itself in the inventory: its code tasks use `files`, not `surface`).
+- **One line is one notice.** Fields stand in one line separated by ` | `, each as `field: value`. The fields are `surface`, `files`, `codes`, `fronts`, `dialects`; a line may leave out `surface`, `files` and `codes`, and its other fields stand in any order. The block ends at the first line which does not begin with `- ` (a blank line included).
+- `surface` is one surface id per line. `files` is one to twenty paths or claim patterns (5), relative to the repository root, separated by commas: `*` within a name, `**` any folders, a folder takes all in it. At least one of `surface` and `files` is given.
+- `codes` is message or UCA codes separated by commas (`UCA040`, `MISSING-0012`: a letter, one to 39 letters, digits, `_` or `-`), or `none`; left out, it is empty. Stored upper-cased and without a repeated code.
+- `fronts` is one of the fronts of `design/interfaces.tsv`: `run`, `compiled`, `java`, `check`, `lint`, `graph`, `format` (any case written), or `all` (all seven), or `none`; separated by commas, without repeats; stored in that list's order. Required.
+- `dialects` is `all`, `none`, or dialect names as the guide writes them, separated by commas (`MF`, `IBM`, `GC`, `ISO`, `FUJITSU`, `ORACLE`, `CICS`, …, with a version after `:` such as `MF:VC-9.0`); a name is upper-cased, its version kept. Required. `fronts: none` and `dialects: none` go together, and `none` in one with a value in the other is refused.
+- If `surface` names a surface of the catalog (18.3), its paths are added to `files` (no repeat) and its consumers are the notice's `consumers`. Without a catalog a surface id is kept as written and `files` is required; with a catalog an id which is not in it is refused.
+
+### 18.2 The tables and the migration
+
+**One new SQL file at the next free number of the merged tree.** On `main` today that is `0006.sql` (`core/migrations/0003.sql` to `0005.sql`; `schema::MIGRATIONS` is `[&str; 3]` and becomes `[&str; 4]`); when other slices are in the tree first their files keep their numbers and this one takes the number after the highest (16.3, 17.3 list the numbers in flight; `core/migrations/` has no holes). It creates two tables; no table of before is changed. Both are listed in `schema::TABLES` with `item: Some("task")` (`[Table; 25]` becomes `[Table; 27]`), so the history notes every write in `change.fields` and `history::replay` gives the same rows; `ledger::side::TABLES` (the export of 11.7) is **not** changed; the two go into `NO_WORK` of `core/tests/ledger.rs` (`[(&str, &str); 6]` becomes `[(&str, &str); 8]`, reason `surface notices live in the service only`).
+
+```sql
+CREATE TABLE surface_submit (
+  number INTEGER PRIMARY KEY,
+  at INTEGER NOT NULL,                -- submitted
+  task TEXT NOT NULL,                 -- T1448-3
+  issue TEXT NOT NULL,                -- T1448
+  round INTEGER NOT NULL,             -- round of the task at this submit
+  result_version INTEGER NOT NULL,    -- version of the Result section read; 0 when there is none
+  result_line INTEGER NOT NULL,       -- 1-based line of the block; 0 when there is no Result section
+  user TEXT NOT NULL,                 -- the author (member id); also for submit --for
+  commits TEXT NOT NULL DEFAULT '[]', -- JSON: the commits named with submit --commit
+  none INTEGER NOT NULL DEFAULT 0 CHECK (none IN (0, 1)),
+  state TEXT NOT NULL CHECK (state IN ('pending', 'accepted', 'superseded')),
+  accepted INTEGER,
+  UNIQUE (task, round)
+) STRICT;
+
+CREATE TABLE surface_notice (
+  number INTEGER PRIMARY KEY,
+  submit INTEGER NOT NULL REFERENCES surface_submit (number),
+  task TEXT NOT NULL,
+  issue TEXT NOT NULL,
+  surface TEXT NOT NULL DEFAULT '',    -- id of design/interfaces.tsv; '' when files only
+  paths TEXT NOT NULL DEFAULT '[]',    -- JSON: the files of the line (with the catalog paths of surface)
+  codes TEXT NOT NULL DEFAULT '[]',    -- JSON: upper-cased codes
+  fronts TEXT NOT NULL DEFAULT '[]',   -- JSON: fronts in the order of 18.1
+  dialects TEXT NOT NULL DEFAULT '[]', -- JSON: as written, name upper-cased
+  consumers TEXT NOT NULL DEFAULT '[]',-- JSON: the surface's consumers from the catalog
+  text TEXT NOT NULL                   -- the "- " line as written
+) STRICT;
+CREATE INDEX surface_notice_submit ON surface_notice (submit);
+```
+
+- A `surface_submit` row is one hand-over of one round: `pending` while the task is in review (`accepted` null), `accepted` from its pass (or at once when the task has no reviewer), `superseded` when the task is returned, left out or dropped, or the same task is submitted again (18.4). `none = 1` is a submit whose block was `Public surface: none`: it makes no `surface_notice` row and still takes part in the reuse rule (18.4).
+- The notices of a submit are its rows of `surface_notice`; their state is that of their submit. A write of a submit and its notices is in the same transaction and change row as the submit (`verb = submit`, `item = task`); `pass` writes the state of the pending submit and its notices in the pass's change row; `return` and the leaving-out do the same in theirs.
+- The result version and line are kept for the reuse rule: a block which was already another task's in the same version of the Result is not this task's.
+
+### 18.3 The catalog `design/interfaces.tsv`
+
+`design/interfaces.tsv` (T1447; page `design/interfaces.md`) is read from `main` only, as roles, words, templates, `workflow.toml` and `epics.toml` are: `server/load.rs` asks `git show <revision>:design/interfaces.tsv` when `ls-tree` finds it, and sends `Request::LoadSurfaces { text }` in `Service::load` (at start and with `pm template load`). `requests::apply` checks it and keeps it with `keep_version(..., "setting", "surfaces", text)` (`surface::SETTING = "surfaces"`). The newest version is the catalog; `surface::catalog(tx)` reads it (a small file, parsed at use). No file on `main` gives no request, no line and an empty catalog.
+
+- **Columns** (first non-comment line, tab-separated): `surface`, `paths`, `consumers` are required by name; the other columns of 18's source (`contract`, `required`, `evidence`) are ignored; `#` lines and empty lines are ignored. `surface` is the id of 18.1 (`<area>.<name>`). `paths`: one or more paths, directory prefixes or globs, `;` separated (the reading of `design/interfaces.md`). `consumers`: tokens separated by `;` (the fixed set of `design/interfaces.md`: `parser`, `semantics`, `ir`, `run`, `compiled`, `java`, `check`, `lint`, `graph`, `format`, …).
+- **Faults**, all at once with their line, each `design/interfaces.tsv:<line>: <words>`: `no column <names>.`; `<n> columns, the header has <m>.`; `surface "<id>" is not an id (small letters, digits, . and _, as grammar.cobol).`; `surface <id> is given twice.`; `surface <id> has no path.`; `the header line is missing.` The whole file is refused; the catalog before stays in force and `pm wake` shows one own line `SURFACES` with the faults joined by `; ` and ` The one before stays in force.` (like `WORKFLOW`, 4.1). No fault writes no line. (The full inventory validation — consumer set, `required` selectors, `evidence` files — is T1447's and `tests-for.py`'s; the service checks only what it uses.)
+- A notice stores the paths and consumers of its surface as they were when the notice was accepted; a later change of the catalog changes no stored notice.
+
+### 18.4 Submit, pass, return and the order of checks
+
+One module `core/src/surface.rs` answers every question of this section: the parser of the block and the catalog, the check at `submit`, the writes of `submit`, `pass`, `return` and leaving out, the relevance of a task, the search of the command and the lines of brief, dispatch, wake and prompt. No other place parses the block or matches paths; path overlap is `claims::overlap` (core/src/claims.rs) and nothing else.
+
+**At `submit`** (`work::submit`, `requests::apply` of `Submit`), after `way_there` and before `end_session` and the change of state:
+
+1. If the template task has no `written`, nothing is parsed and no row is written.
+2. Otherwise the last top-level block of the issue's `Result` section is read with the catalog of 18.3 and checked; **every fault is collected**, not only the first. The reuse rule: when the Result section exists and another task of the same issue has a `surface_submit` with the same `result_version` and `result_line`, the block belongs to that task (the Result text was not changed since its submit) and is refused as missing.
+3. Any fault refuses with `surface_invalid` (422): message `{task} is not handed over:`, details the lines below; nothing is written (no state, no session end, no `Submitted` entry, no commit link).
+4. When the block is valid: pending submits of the same task from an earlier round are first set `superseded`; one `surface_submit` row and one `surface_notice` row per item are inserted. `state` is `pending` when the template task has reviewers, and `accepted` (`accepted = now`) when it has none. `user` is the author (`author.user`, also for `--for <user>`), `commits` are `submit.commits`, `round` is the task's round. The answer's `more` carries `notices`: the number of notices made (0 for `none`).
+
+`pm submit --try` (`POST /api/tasks/{id}/submit/try`): after the template checks' lines, the same check (2) runs on a copy and its fault lines are appended to `missing` (template lines first). It writes nothing. A submit whose proof check fails and whose block is faulty refuses at step 3 (`surface_invalid`) before `checks::hold`.
+
+**At `pass`** (`work::pass`): the task's pending submit is set `accepted` with `accepted = now` (and so its notices); the answer's `more` carries `notices`: the number accepted. A pass of a task without a pending submit (a task without a block, or one without a reviewer) changes nothing. A pass refused by the rules of the task writes nothing (the pending notice stays pending).
+
+**A task which leaves `review` without a pass** — at `return` (`work::give_back`), at `skip`, and at `Request::Move` (`change::shift`) to a state which is not `review` — has its pending submit set `superseded` in the same transaction and change row. `surface::settle(tx, task)` is the one function: it sets every `pending` submit of the task to `superseded` when the task's state is no longer `review` after the change; it is called after the state is set, and `pass` calls the accept before it. A task dropped with its issue (`delivery::dropped`) has its tasks settled the same way. `reopen` leaves accepted notices accepted; a later round adds new rows when it passes.
+
+**The reuse of a block.** For a written task whose Result has no block and no earlier block of its own, the submit is refused with the block missing. Two written tasks of one issue therefore each write their own block, or `Public surface: none`: after the first task has submitted, the second one whose Result text did not change is refused, because the block at that line in that version of the Result was the first task's. Rewriting or adding to the Result makes a new version and is accepted. A task resubmitted in a new round with an unchanged Result (its own earlier block) is accepted; the old submit is `superseded`.
+
+**The fault lines of `surface_invalid`**, each as a detail of the refusal (`{k}` is the item's number from 1, `{v}` a value as written, `<line>` the line in the Result):
+
+| When | Line |
+| --- | --- |
+| No block (outside ``` fences), or a block used by another task in the same Result version | `The Result has no Public surface block: write "Public surface: none", or one "- " line for each changed surface.` / `The Public surface block at line <line> was <other>'s in version <n> of the Result: write this task's own block, or "Public surface: none".` |
+| `Public surface: none` followed by a `- ` line | `Public surface: none takes no item: write one or the other.` |
+| `Public surface:` with no `- ` line at once | `Public surface has no item: write "Public surface: none", or one "- " line for each changed surface.` |
+| Other text after `Public surface:` | `Public surface: write "Public surface: none", or one "- " line for each changed surface; it has "{rest}".` |
+| More than 20 items | `Public surface has {n} items: at most 20.` |
+| A line longer than 2000 characters | `Public surface, item {k}: the line is longer than 2000 characters.` |
+| A part without `:` | `Public surface, item {k}: expected field: value, got "{part}".` |
+| A field not in the list | `Public surface, item {k}: unknown field "{key}": fields are surface, files, codes, fronts, dialects.` |
+| A field twice | `Public surface, item {k}: {key} is given twice.` |
+| Empty value after the colon | `Public surface, item {k}: {key} is empty.` |
+| Empty element in a list (`,,` or a trailing comma) | `Public surface, item {k}: {key} has an empty value: separate with commas.` |
+| Neither `surface` nor `files` given | `Public surface, item {k}: name surface or files.` |
+| `surface` with commas | `Public surface, item {k}: surface takes one id; write one item for each.` |
+| `surface` not of the id form | `Public surface, item {k}: surface "{v}" is not an id of design/interfaces.tsv (small letters, digits, . and _, as grammar.cobol).` |
+| `surface` not in the catalog | `Public surface, item {k}: surface "{v}" is not in design/interfaces.tsv: see design/interfaces.md.` |
+| No catalog (or surface unknown without catalog) and no `files` | `Public surface, item {k}: files is missing: name files, or add the surface to design/interfaces.tsv.` |
+| A path with a space | `Public surface, item {k}: files has "{v}": no spaces; separate with commas.` |
+| A path absolute or with `..` | `Public surface, item {k}: files has "{v}": paths are relative to the repository root.` |
+| `fronts` left out | `Public surface, item {k}: fronts is missing: write run, compiled, java, check, lint, graph, format, all or none.` |
+| A front not of the seven | `Public surface, item {k}: fronts has "{v}": write run, compiled, java, check, lint, graph, format, all or none.` |
+| `all` or `none` with others | `Public surface, item {k}: {key} has all with others: write all alone.` (same words for `none` with others) |
+| `dialects` left out | `Public surface, item {k}: dialects is missing: write all, none, or the dialects the change touches.` |
+| A dialect not of the form | `Public surface, item {k}: dialects has "{v}": write all, none, or a name such as MF, IBM, MF:VC-9.0.` |
+| `fronts: none` with a dialect, or `dialects: none` with a front | `Public surface, item {k}: fronts is none, so dialects must be none.` / `Public surface, item {k}: dialects is none, so fronts must be none.` |
+| A code not of the form | `Public surface, item {k}: codes has "{v}": a code is letters, digits, _ and - (UCA040, MISSING-0012).` |
+| `codes: none` with others | `Public surface, item {k}: codes has none with others: write none alone.` |
+
+Paths are normalized before they are stored: `./`, empty segments and a repeated path removed. The order of `files` is that written, with the catalog paths of `surface` after the explicit ones without a repeat. All faults of one submit are given in item order and, within an item, in the order of the table above.
+
+No other refusal comes from a notice: a task that matches one is dispatched, started, submitted and passed exactly as one that does not. A submit which was refused leaves the task in `doing`, the round unchanged and no `surface_submit` or `surface_notice` row.
+
+### 18.5 Reading notices: API, command and screens
+
+**`GET /api/notices`** (read; no token; masked as any read): query `q` (repeatable: one term, all must match), `task`, `issue`, `state` (`accepted` by default; `pending`, `superseded` or `all`), `after` (a number: notices below it), `limit` (1 to 200, default 50). Answer `{head, notices: [Notice], next}`; newest first by `(accepted, number)` (a pending notice has `accepted` null), `next` is the number of the last shown when more stand (give it as `after`), else null. A bad `limit` is 400 `bad_request` `limit is a number of 1 to 200.`; a bad `state` is 400 `bad_request` `state is accepted, pending, superseded or all.`
+
+```json
+"Notice": { "number": 3, "task": "T1447-2", "issue": "T1447", "state": "accepted", "round": 1,
+  "user": { "id": "zhang-heng", "name": "张衡" }, "commits": ["1a2b3c4d5e"], "surface": "grammar.cobol",
+  "files": ["crates/cobaltite-grammars/kg/Cobol.kg"], "codes": ["UCA040"],
+  "fronts": ["check", "graph"], "dialects": ["MF", "IBM"], "consumers": ["parser", "semantics"],
+  "text": "- surface: grammar.cobol | fronts: check, graph | dialects: MF, IBM | codes: UCA040",
+  "submitted": 1798750000, "accepted": 1798750100 }
+```
+
+**A term** matches a notice when any of these holds: `surface` equals the term; the term is an id of the catalog and one of its paths overlaps one of the notice's `files`; the upper-cased term is one of `codes`; or the term as a claim pattern overlaps one of `files` (`claims::overlap`, so an exact file, a folder and a glob match as claims do). Surface ids and paths are compared as written (case-sensitive); codes without case. The types stand in `api/src/notices.rs` (`Notice`, `NoticeState`, `NoticesAnswer`, `NoticesQuestion`) and come into `web/src/api/types.ts` by the ts-rs test of 10.3.
+
+**`pm notices [<term>…] [--state …] [--task …] [--issue …] [--after …] [--limit …] [--json]`** is a read without a token. A notice is two lines:
+
+```
+#3 T1447-2 accepted grammar.cobol · check, graph · MF, IBM · 1a2b3c4d · zhang-heng · 01-02 04:40
+  files: crates/cobaltite-grammars/kg/Cobol.kg · codes: UCA040 · consumers: parser, semantics
+```
+
+The label is `surface` when there is one, else the first path; the commit is the first ten characters of the first commit, `no commit` when none; the time is `accepted`, or `submitted` while pending. The second line has `files:` always, `codes:` and `consumers:` only when not empty. When `next` is not null the last line is `… more: pm notices --after {next}`. No notice at all with no term: `No surface notices yet.`; with terms: `No surface notice matches {terms joined by a space}.` Exit 0. The command is added to `WITHOUT_TOKEN` and the session script of `cli/tests/commands.rs` (`cli/tests/commands.txt`), which compare the command list with `--help`.
+
+**`GET /api/issues/T####`** adds `notices` (the notices of its tasks, every state, newest by number first) and `relevant_notices` (accepted notices of other issues which match its claims, newest accepted first, at most 20). **`GET /api/items/<id>?with=notices`** adds `notices` (7.6: of a task its own, of an issue those of its tasks, newest by number first); the refusal of an unknown `with` names `notices` in its list. **`pm show <id>`** asks for `notices` with the other parts and prints, below the texts and only when there are some: `Public-surface notices: {n}`, then the two lines of each with its state (`pending`, `accepted`, `superseded`).
+
+**The screen 9.3** shows the block 公共面公告 as written there: states `待评审`, `已公告`, `已取代`; on the task page the relevant notices of other issues below it. Nothing on the screen edits a notice.
+
+### 18.6 The brief, the dispatch, the conductor's prompt and the wake
+
+**One function** `surface::relevant(tx, task) -> (Vec<Notice>, more)`: the accepted notices whose `files` overlap any claim pattern of the task's issue (`claim` of the issue, `claims::overlap`), the task's own notice excluded, newest accepted first, at most 20; `more` is how many stand beyond 20. No claim, or no accepted notice: empty. `pm brief`, `POST /api/dispatch`, the conductor's prompt and `pm wake` all call it; no other place matches notices to a task.
+
+- **`GET /api/brief`** gains `notices` (the list) and `notices_more` for the token's task; with no task the answer is as before (no key). `pm brief` prints the section at the top, after the three lines of the task and issue and before `## Brief (version …)`; no section when both are empty:
+
+```
+## Public-surface notices (21)
+  #3 T1447-2 accepted grammar.cobol · check, graph · MF, IBM · 1a2b3c4d · zhang-heng · 01-02 04:40
+    files: crates/cobaltite-grammars/kg/Cobol.kg · codes: UCA040 · consumers: parser, semantics
+  … 1 more: pm notices tools/pm/core
+```
+
+  The number in the heading is shown plus `more`; the last line gives the first claim pattern of the issue as the term.
+- **`POST /api/dispatch`**: the answer's `more` gains `notices` and `notices_more` (the same call, for the dispatched task; the duty does not change it). `pm dispatch` prints, after the first line for the agent and only when there are some:
+
+```
+Notices for T1448-3 (they changed what it claims; name them in its brief):
+  #3 T1447-2 accepted grammar.cobol · check, graph · MF, IBM · 1a2b3c4d · zhang-heng · 01-02 04:40
+    files: crates/cobaltite-grammars/kg/Cobol.kg · codes: UCA040 · consumers: parser, semantics
+  … 1 more: pm notices tools/pm/core
+```
+
+  A refused dispatch prints none of it. The PM writes the lines that concern the author into the brief section itself when the brief must say what expects what (task-flow, "Before dispatch").
+- **The wake** (6.x / `wake.rs`): `KINDS` gains `SURFACE` right after `NOBODY` (`[&str; 28]` becomes `[&str; 29]`). For each task of a `RETURNED`, `REVIEW` or `NOBODY` line of the same wake (a task waiting for its dispatch or review) with `relevant` not empty, one `SURFACE` line is added: `item` the task, `key` the kind of that task (as its line), `since` the newest accepted time; words:
+  - one notice and no more: `{n.task} changed what you claim ({label}; {fronts}; {dialects}; {commit}): name it in the brief (pm notices {term})`
+  - more: `{n.task} changed what you claim ({label}) and {k} more: name them in the brief (pm notices {term})` (`k` = the other notices and `more` together)
+
+  `label` is `surface` or the first path; `term` is `surface`, else the first path, else the first code, else the task id; `fronts` and `dialects` are joined by `, ` or `none`; `commit` as in 18.5. A task which is not of those three kinds gets no line, also when a notice matches it.
+- **The conductor (amendment to 17, for T1443's code):** the row `SURFACE` of the 17.4 table: conductor nothing (the prompt and the brief carry the notices), PM yes. In 17.5, the prompt of a new specialist session gets after `Read the brief first.`, when the Dispatch answer's `notices` is not empty, the lines:
+
+```
+Public-surface notices for {task} (name them in the brief or ask the PM):
+  #3 T1447-2 accepted grammar.cobol · check, graph · MF, IBM · 1a2b3c4d · zhang-heng · 01-02 04:40
+  … {n} more: pm notices {term of the first}
+```
+
+  at most five notices, the rest counted; none when empty, and the prompt is as today. The resume prompt carries none (the session has its brief). The conductor reads `notices` and `notices_more` from `Request::Dispatch`'s answer; no new request.
+
+### 18.7 The skills: read before, write the block, read in review
+
+`.claude/skills/task-work/SKILL.md` gains, after "## Before you report" or beside "Case table before the code" (a section of its own):
+
+```
+## Public surface: read before coding, and write in your Result
+
+- Before the first change, read the notices for what your issue claims: `pm notices <claim>` for each claim, and the section `## Public-surface notices` at the top of your brief (it lists the accepted notices that match your claims). The `SURFACE` lines of `pm wake` are the same for the PM.
+- When your change will alter what another task relies on (a surface of `design/interfaces.tsv`, a message or UCA code, a shared file) and no notice answers what that task expects, ask the PM before you code: `pm comment T#### "…"`. Do not guess and do not quietly change another task's contract.
+- Every task whose template task is written (`written = true`) puts a `Public surface:` block in its Result (`pm result -`): `Public surface: none`, or one line `- surface: <id> | files: <path or glob>, … | codes: … | fronts: … | dialects: …` for each changed surface (fields and rules: `tools/pm/DESIGN.md` 18.1; `surface` and `files` at least one, `fronts` and `dialects` required). The service reads it at `submit`; a missing or bad block refuses the hand-over (`surface_invalid`), and `pm submit --try` names every line. At `pass` (or at once when the task has no reviewer) the notices are accepted and shown to the tasks that claim those files (`pm notices`, `pm show <task>`).
+- A reviewer reads the notices of the task (`pm show <task>`, `pm notices <claim>`) and checks that the fronts, dialects and consumers named cover the diff.
+```
+
+`.claude/skills/task-flow/SKILL.md`, in "Before dispatch: cross-task effects" (replacing its "once T1448 lands; today read …"): before dispatching code or a fix of reds, the PM runs `pm wake` (its `SURFACE` lines name the pending-dispatch tasks with a matching notice) and `pm notices <claim>` for the task's claims; `pm dispatch` prints the matching notices and the agent's brief carries them at its top; the PM writes the lines that concern this author into the brief ("your change meets X (task, commit); its test/table expects Y"). Add: a `design-reviewer`, `rules-reviewer` or `test-reviewer` reads the notices of the task's issue claims and the task's own notices, and a notice whose fronts or dialects the diff does not cover is a return point; the integration designer (`it-design`) reads the accepted notices of the carried issues for their claims (`pm notices <claim>`, or the brief of its task) and lists in the `it` table the pairs of tasks whose changes meet (same surface, same code, same file) and the test that pins each.
+
+### 18.8 Tests and cases
+
+Cases are `selfcheck/T1448-cases.tsv`, rows SN-001 to SN-125; the model of the rules is `selfcheck/T1448-logs/model.py`, run against every row in `selfcheck/T1448-logs/rule-against-rows.log`. In the code task they become tests: `core/tests/notices.rs` (block parser, catalog, submit `--try`/submit/pass/return/skip/move with `surface_invalid` and its lines, one change row, reuse, query terms, states, paging, relevance, brief/dispatch/wake/prompt lines, issue and item `notices`, export `NO_WORK`, replay), `server/tests/notices.rs` (`GET /api/notices`, `/api/brief`, `/api/dispatch`, `/api/issues/{id}`, `/api/items?with=notices`, `POST /api/tasks/{id}/submit` and `/submit/try`, `Request::LoadSurfaces`), `cli/tests/notices.rs` (`pm notices`, `pm dispatch` lines, `pm brief` section, `pm show` block, `--try` lines; `commands.txt` and `WITHOUT_TOKEN`), and web `notices.test.tsx` (the block of 9.3: three states, relevant list, empty hidden, no edit controls). The schema test counts 27 tables; the ledger test names the two in `NO_WORK`. Tests which still list the wake kinds (28), the `with=` parts, the `schema::TABLES` count 25 or `MIGRATIONS` 3 are changed with them (a `told` search, not only `notices.rs`).
+
+### 18.9 Slice
+
+One slice of the tool task T1448: `T1448-2` code (module `surface.rs`, migration, `work.rs`/`requests.rs`/`change.rs`, `read.rs`/`wake.rs`/`screens.rs`, `server/load.rs` and routes, `api` types and `Code::SurfaceInvalid`, `cli` command and lines, the two skills); `T1448-3` tests. The code depends on no code of T1447: with no `design/interfaces.tsv` on `main` the catalog is empty and `files` is required (18.3); when T1447 lands its columns are read as 18.3 says and nothing here changes.
+
+### 18.10 Known limits
+
+- Nothing is backfilled: a Result written before this code's deploy makes no notice, and `design/interfaces.tsv` has no history of changes before its first load.
+- The block lives in the Result section of the issue, which all tasks of an issue share (18.4): a task whose Result is not rewritten inherits no block of another task (the reuse rule refuses it), but a block pasted into a new task's own Result is taken as written; the service reads text, not the diff.
+- Matching is by path patterns of the claims and of the notice, not by whether the change really breaks the other task; that judgment stays with the author, the reviewer and the PM.
+- `design/interfaces.tsv` is read from `main`; a surface added on a branch is unknown until merged, and a notice naming it before then is refused (catalog present) or taken opaque (catalog absent).

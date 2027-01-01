@@ -1,0 +1,51 @@
+== pm wake (head 5, tail 5), today
+wake 04:55: 44 lines · in work 39 · through, not pushed 17 · reviews waiting: none
+  ! 17 issues are through and not pushed: no new study or design; open a delivery
+PEOPLE                       01-01 08:32  35 added (f8dea453c5 PM service: members stand in people.toml and are made by people only)
+TAKEOVER                     01-01 13:57  a session became the PM in the place of R0001, which was quiet; last act 08:34. Was it you? If not, tell the user
+TAKEOVER                     01-01 13:59  a session became the PM in the place of R0013, which was at work; last act 13:57. Was it you? If not, tell the user
+...
+NOBODY    T1428-2 code       01-02 02:26  in work, and its next task has no author; design passed 02:26; not yet: T1428 claims no path: pm set T1428 claims=…
+NOBODY    T1432-2 code       01-02 01:14  in work, and its next task has no author; design passed 01:14; not yet: T1432 claims no path: pm set T1432 claims=…
+NOBODY    T1443-2 code       01-02 04:25  in work, and its next task has no author; design passed 04:25; not yet: tools/pm is claimed by T1422. Wait for it, or exempt it: pm waive T1443 claim_overlap --why "…".
+JOIN      T1423              01-01 16:16  through, and not joined into next
+… 6 more lines: pm wake --all
+
+== pm notices (command absent today)
+error: unrecognized subcommand 'notices'
+
+Usage: pm [OPTIONS] <COMMAND>
+
+exit=0
+
+== pm brief head (top of brief, no notices section today)
+You are 林舒 (lin-shu, internal-designer), run R0416.
+Give this with every command: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0416.8weptbpbsexw6vpmif97eh3z
+T1448-1 design · author · round 1 · doing · since 01-02 04:45
+T1448 公共面变更公告：Result 公共面块→服务公告→派单 brief 附带→技能先查 · doing · 4 h
+## Brief (version 1)
+  From the 2027-01-02 discussion (user: 封闭的开发环境，没有跨任务公告，怎么知道？/ 动手前，没有询问或查询公告？): make the public-surface announcements real in the service. (1) Each task Result carries a short 'public surface' block (shared files/grammar/lowering/Java mirror/messages/UCA codes changed, dialects x fronts affected) — task-work skill step. (2) The service derives an announcement per change (who, commit, surface, affected consumers) from that block and stores it (e.g. surface_notice table), queryable: pm notices <path|code|surface> and /api/notices, shown in wake for the PM. (3) Dispatch (PM now, conductor T1443 later) attaches the announcements matching the task's claims/shared files at the top of the brief automatically. (4) Skills task-flow/task-work: before coding, read the announcements for your claimed surfaces and ask the PM when a change will affect another task's behaviour; reviews and the it-design read them. Depends on T1447 (design/interfaces.tsv surfaces). High priority, ~4 h, template tool, parent T1297.
+## Claims: .claude/skills/task-flow, .claude/skills/task-work, tools/pm/DESIGN.md, tools/pm/cli, tools/pm/core, tools/pm/server
+## Comments of the others
+
+== migrations on main
+0003.sql
+0004.sql
+0005.sql
+
+== schema counts and wake KINDS today
+8:const MIGRATIONS: [&str; 3] = [
+34:pub const TABLES: [Table; 25] = [
+213:const KINDS: [&str; 28] = [
+1201:const NO_WORK: [(&str, &str); 6] = [
+273:const WITHOUT_TOKEN: [&str; 21] = [
+
+== skills today
+.claude/skills/task-flow/SKILL.md:42:- Before dispatching code or a fix of reds, check what the task's claims and shared surfaces touch: the files' other tasks in the delivery (`pm show`), the shared-surface notices (once T1448 lands; today read the merged tasks' Results and the failing log), and write the lines that concern this author into its brief: "your change meets X (task, commit); its test/table expects Y".
+42:- Before dispatching code or a fix of reds, check what the task's claims and shared surfaces touch: the files' other tasks in the delivery (`pm show`), the shared-surface notices (once T1448 lands; today read the merged tasks' Results and the failing log), and write the lines that concern this author into its brief: "your change meets X (task, commit); its test/table expects Y".
+
+== with= list today
+156:                        "with={other} is not known. These are: sections, log, comments, tasks, links, reviews, users, sessions, depends, claims, waivers, changes."
+
+== design/interfaces.tsv today
+design/interfaces.tsv
