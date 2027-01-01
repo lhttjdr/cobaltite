@@ -1299,10 +1299,7 @@ fn is_record_of_file(p: &Program, item: ItemId) -> bool {
 
 /// A MOVE which FASTINIT of Micro Focus adds to INITIALIZE: the bytes of a FILLER item of the
 /// first element of a table to the same item of another element, as places in the group without
-/// an item of their own.
+/// an item of their own (`cobaltite_ir::undefined::first_element_copy`).
 pub(crate) fn fast_copy(o: &Operation) -> Option<(&Place, &Place)> {
-    let Operation::Move { from: Operand::Item(from), to } = o else { return None };
-    let [to] = &to[..] else { return None };
-    let is_filler = |p: &Place| p.item.is_none() && p.name == "FILLER" && p.area == cobaltite_ir::Area::Own;
-    (is_filler(from) && is_filler(to)).then_some((from, to))
+    cobaltite_ir::undefined::first_element_copy(o)
 }

@@ -2417,7 +2417,7 @@ impl<'a> Gen<'a> {
                 // [GC] run.zoned-moves, as the interpreter: the source may be rewritten where it is if no target can move it.
                 let fixed = to.len() <= 1 || matches!(from, Operand::Item(p) if p.subscripts.is_empty() && p.slides.is_none() && p.cut.is_none() && p.part.is_none());
                 self.line(format!("call void @cbl_move_rewrites(ptr %ctx, i1 {fixed})"));
-                let carries = self.carry_take(from, to, &ptr, &len);
+                let carries = self.carry_take(operation, from, to, &ptr, &len);
                 if moves_not_known {
                     self.line(match from {
                         Operand::Function(_) => format!("call void @cbl_not_known_take_result(ptr %ctx, i32 {id})"),
@@ -2434,7 +2434,7 @@ impl<'a> Gen<'a> {
                         let (tag, id, ptr, len, name) = self.source(from);
                         self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {tag}, i32 {id}, ptr {ptr}, i64 {len}, i32 {name})"));
                         self.line(format!("call void @cbl_move_rewrites(ptr %ctx, i1 {fixed})"));
-                        self.carry_take(from, to, &ptr, &len);
+                        self.carry_take(operation, from, to, &ptr, &len);
                         if moves_not_known {
                             self.line(format!("call void @cbl_not_known_take(ptr %ctx, ptr {ptr}, i64 {len})"));
                         }

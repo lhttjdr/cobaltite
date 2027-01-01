@@ -1024,6 +1024,8 @@ Java 尚不支持数值项（如 `PIC 9(6)`）的一部分：翻译被拒绝，�
 
 **`INITIALIZE` 不向 `FILLER` 放入任何内容，所以输入描述没有说明的 `FILLER` 仍然未知。** 此后使用整个组会使运行停止（HRLHLHPDF90B）。组中有名称的数据项可以使用。
 
+**在 Micro Focus 3.0 及以后，表中的 `FASTINIT` 把第一个元素的 `FILLER` 数据项连同其中的内容复制到其他元素（HRLHLHPDF90B）。** 使用 `NOFASTINIT`（2.3 Update 2 及以前的默认值）时，每个元素保留自己的内容。
+
 ```cobol
        IDENTIFICATION DIVISION.
        PROGRAM-ID. EMPTIED.
@@ -2574,7 +2576,7 @@ W IS A
 | `READ` 或 `ACCEPT` 与使用之间的语句 | 以前的 Cobaltite | 现在 |
 | --- | --- | --- |
 | **`SORT`、`MERGE`、`RETURN AT END`、表的 `SORT`、`ALLOCATE` 和 `FREE`、`CANCEL`、`XML PARSE`、报表的 `INITIATE` 到 `TERMINATE`、带参数的节的 `PERFORM`** | 按字节中的内容继续运行 | 在使用处停止 |
-| 含有 `FILLER`、索引数据项或指针的组的 `INITIALIZE`，或带 `REPLACING` 的 `INITIALIZE`；之后使用它没有改变的内容或整个组，包括 `WRITE` | 继续运行，没有消息 | 继续运行，并给出警告：`INITIALIZE` 不改变这些数据项，带 `REPLACING` 时也不改变其他类别的数据项（第 351 页；HRLHLHPDF90B）。如果 `INITIALIZE` 没有可填的数据项，例如对没有数字项的组使用 `REPLACING NUMERIC`，它什么也不做：使用时运行仍然停止。带 `HOSTFD` 时，如果记录在 `OPEN` 或 `READ` 之后没有被填入内容，运行仍然停止 |
+| 含有 `FILLER`、索引数据项或指针的组的 `INITIALIZE`，或带 `REPLACING` 的 `INITIALIZE`；之后使用它没有改变的内容或整个组，包括 `WRITE` | 继续运行，没有消息 | 继续运行，并给出警告：`INITIALIZE` 不改变这些数据项，带 `REPLACING` 时也不改变其他类别的数据项（第 351 页；HRLHLHPDF90B）。在 Micro Focus 3.0 及以后（`FASTINIT` 是默认值），表的其他元素得到第一个元素的 `FILLER` 数据项：第一个 `FILLER` 未定义时全部未定义，使用整个组时如上给出一次警告（带 `HOSTFD` 时在该使用处停止，与上表所述由文件记录留下的情况一样，为 UFI040 或 UFI041）；第一个有值时其他元素得到该值，不给出警告（HRLHLHPDF90B）；使用 `NOFASTINIT` 时每个元素保留自己的内容。如果 `INITIALIZE` 没有可填的数据项，例如对没有数字项的组使用 `REPLACING NUMERIC`，它什么也不做：使用时运行仍然停止。带 `HOSTFD` 时，如果记录在 `OPEN` 或 `READ` 之后没有被填入内容，运行仍然停止 |
 | **在屏幕上 `DISPLAY` 这样的字节，如 `DISPLAY G AT 0101`；屏幕的 `DISPLAY`、`ACCEPT` 或 `CALL` 用这样的数据项作下标、位置或长度，如 `DISPLAY E(GN) AT 0101`** | 显示这些字节，或采用字节恰好指到的元素 | 在该语句停止 |
 | 以 `CBL_ALLOC_MEM` 的新内存作这种下标 | 停止，消息为 `a subscript of E is 0, and has to be from 1 to 3` | 停止，消息为 `K is used, but what is in it is not known` |
 | **Micro Focus，从 Net Express 4.0 和 Server Express 4.0 SP1 到 6.0，如 `MF:VC-2.3-U2`：对含有 `OCCURS DEPENDING ON` 的组执行 `INITIALIZE`，之后使用超出当时次数的表元素** | 继续运行 | 在使用处停止：这些版本的 `INITIALIZE` 只[设置到当前次数为止](initialize-depending.md)（HRLHLHPDF40F）。请在 `INITIALIZE` 之前把次数设为最大值，之后再改回；对该组执行 `MOVE` 没有用，因为它同样只到当前次数为止。不带版本的 `MF` 以及 7.0 及以后设置所有表元素 |

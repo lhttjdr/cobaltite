@@ -30,6 +30,7 @@ declare void @cbl_hostfd(ptr, i32, i32, i32)
 declare void @cbl_read_marks(ptr)
 declare void @cbl_read_refused(ptr, i32)
 declare void @cbl_carry_take(ptr, ptr, i64, i32)
+declare void @cbl_first_element_take(ptr, ptr, i64)
 declare void @cbl_carry_put(ptr, ptr, i64, i1)
 declare zeroext i1 @cbl_some_undefined(ptr)
 declare zeroext i1 @cbl_some_not_known(ptr)
@@ -430,9 +431,17 @@ impl Gen<'_> {
         }
     }
 
-    /// Whether a MOVE from `from` [carries](undefined::carries) marks of undefined bytes to `to`:
-    /// then the runtime takes those of the bytes at `ptr`, which `len` long, before the move.
-    pub(super) fn carry_take(&mut self, from: &Operand, to: &[Place], ptr: &str, len: &str) -> bool {
+    /// Whether a MOVE from `from` [carries](undefined::carries) marks of undefined bytes to `to`, or is the copy which FASTINIT of
+    /// INITIALIZE makes from the first element of a table ([`undefined::first_element_copy`]): then the runtime takes those of the
+    /// bytes at `ptr`, which `len` long, before the move. For that copy all marks go, also those of ACCEPT ... FROM ENVIRONMENT,
+    /// and what it copies is no use of its bytes (HRLHLHPDF90B).
+    pub(super) fn carry_take(&mut self, operation: &Operation, from: &Operand, to: &[Place], ptr: &str, len: &str) -> bool {
+        if undefined::first_element_copy(operation).is_some() {
+            if self.program_tracks() {
+                self.line(format!("call void @cbl_first_element_take(ptr %ctx, ptr {ptr}, i64 {len})"));
+            }
+            return self.program_tracks();
+        }
         let program = &self.programs[self.program];
         let carried = match from {
             Operand::Item(p) if undefined::carries(program, p, to) && undefined::is_watched(program, p) => Some(p),

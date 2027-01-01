@@ -1024,6 +1024,8 @@ Java は、数字項目（`PIC 9(6)` など）の一部にはまだ対応して�
 
 **`INITIALIZE` は `FILLER` に何も入れないため、入力の記述が示していない `FILLER` は不明のままです。** その後で集団項目全体を使うと、実行が止まります（HRLHLHPDF90B）。名前のある項目は使えます。
 
+**Micro Focus 3.0 以降では、表に対する `FASTINIT` が最初の要素の `FILLER` 項目を中身とともに他の要素へコピーします（HRLHLHPDF90B）。** `NOFASTINIT`（2.3 Update 2 までの既定）では、各要素が自分の内容を保ちます。
+
 ```cobol
        IDENTIFICATION DIVISION.
        PROGRAM-ID. EMPTIED.
@@ -2574,7 +2576,7 @@ W IS A
 | `READ` や `ACCEPT` と使用の間にある文 | 以前の Cobaltite | 現在 |
 | --- | --- | --- |
 | **`SORT`、`MERGE`、`RETURN AT END`、表の `SORT`、`ALLOCATE` と `FREE`、`CANCEL`、`XML PARSE`、報告書の `INITIATE` から `TERMINATE` まで、パラメーターのある節の `PERFORM`** | バイトの中身のまま続いた | 使うところで止まる |
-| `FILLER`、指標データ項目、ポインターのある集団の `INITIALIZE`、または `REPLACING` 付きの `INITIALIZE`。その後で、変わらなかったものか集団全体を使う（`WRITE` も） | 何も言わずに続いた | 続き、警告を出す：`INITIALIZE` はこれらの項目を変えず、`REPLACING` ではほかの類の項目も変えない（351 ページ、HRLHLHPDF90B）。数字項目のない集団への `REPLACING NUMERIC` のように、入れる項目がない `INITIALIZE` は何もしない：使うところで、これまでどおり実行が止まる。`HOSTFD` で、`OPEN` や `READ` の後に何も入れられていないレコードは、これまでどおり実行を止める |
+| `FILLER`、指標データ項目、ポインターのある集団の `INITIALIZE`、または `REPLACING` 付きの `INITIALIZE`。その後で、変わらなかったものか集団全体を使う（`WRITE` も） | 何も言わずに続いた | 続き、警告を出す：`INITIALIZE` はこれらの項目を変えず、`REPLACING` ではほかの類の項目も変えない（351 ページ、HRLHLHPDF90B）。Micro Focus 3.0 以降（`FASTINIT` が既定）では、表の他の要素が最初の要素の `FILLER` 項目を得ます。最初の `FILLER` が未定義ならすべて未定義で、集団項目全体を使うときに上のように一度だけ警告します（`HOSTFD` では、上の表がファイルのレコードについて述べるのと同じく、その使用のところで UFI040 または UFI041 で止まります）。最初に値があれば他の要素がその値を得て、何も警告しません（HRLHLHPDF90B）。`NOFASTINIT` では各要素が自分の内容を保ちます。数字項目のない集団への `REPLACING NUMERIC` のように、入れる項目がない `INITIALIZE` は何もしない：使うところで、これまでどおり実行が止まる。`HOSTFD` で、`OPEN` や `READ` の後に何も入れられていないレコードは、これまでどおり実行を止める |
 | **そのようなバイトの画面への `DISPLAY`（`DISPLAY G AT 0101` など）。画面の `DISPLAY`、`ACCEPT`、`CALL` で、そのような項目を添字、位置、長さに使う（`DISPLAY E(GN) AT 0101` など）** | そのまま表示した、またはバイトがたまたま示す要素を使った | その文で止まる |
 | `CBL_ALLOC_MEM` の新しいメモリをこのような添字に使う | `a subscript of E is 0, and has to be from 1 to 3` で止まった | `K is used, but what is in it is not known` で止まる |
 | **Micro Focus の Net Express 4.0 と Server Express 4.0 SP1 から 6.0 まで（`MF:VC-2.3-U2` など）：`OCCURS DEPENDING ON` のある集団の `INITIALIZE` の後で、その時の回数より後ろの要素を使う** | 続いた | 使うところで止まる：これらの版の `INITIALIZE` は[現在の回数までの反復](initialize-depending.md)だけを設定する（HRLHLHPDF40F）。`INITIALIZE` の前に回数を最大にし、後で戻す。集団への `MOVE` も現在の回数までなので、役に立たない。版を付けない `MF` と 7.0 以降は、すべての反復を設定する |

@@ -1253,7 +1253,10 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   of Micro Focus and a table whose first element gives its `FILLER` items or pointers to the others, an item
   after `BY` is refused, as there is no group to copy them in.
 - **FASTINIT** of Micro Focus: the IR copies the `FILLER` items of the first element of a table to the others before
-  `INITIALIZE`. The record is then a `Cobol.Area`, and these copies are copies of its characters (`fast_copy`).
+  `INITIALIZE`. The record is then a `Cobol.Area`, and these copies are copies of its bytes (`fast_copy`,
+  `cobaltite_ir::undefined::first_element_copy`), with the marks of undefined bytes and of bytes not known: `Cobol.copyMarks`
+  gives the receiving part the marks of the source, also those of `ACCEPT ... FROM ENVIRONMENT` and of a NULL, and the
+  source is no use of its bytes (HRLHLHPDF90B).
 - **`PROGRAM COLLATING SEQUENCE`** is a field `collation`, a `Cobol.Order` with the position of each character
   and the first character at each position. Comparisons of characters use it (`collation.compare(a, b)`), and
   so do `MAX`, `MIN`, `ORD-MAX` and `ORD-MIN` of characters; `ORD` and `CHAR` where `run.ord-and-char` is

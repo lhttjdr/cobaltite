@@ -6958,6 +6958,44 @@ final class Cobol {
         taken.clear();
     }
 
+    /**
+     * After FASTINIT copied the bytes of `from` to `to` of a table, which have the same size: `to` gets the marks of
+     * undefined bytes and of bytes not known which `from` has, also those of ACCEPT ... FROM ENVIRONMENT and of a NULL,
+     * and its own go (HRLHLHPDF90B).
+     */
+    static void copyMarks(Area from, Area to) {
+        from.checkAddress();
+        to.checkAddress();
+        if (undefined.isEmpty() && unknown.isEmpty()) {
+            return;
+        }
+        List<Undefined> marks = marksOf(from);
+        List<Unknown> notKnown = new ArrayList<>();
+        int fromAt = from.offset();
+        char[] fromAll = from.root();
+        for (Unknown u : unknown) {
+            if (u.all == fromAll && u.from < fromAt + from.size && fromAt < u.to) {
+                notKnown.add(new Unknown(null, Math.max(u.from, fromAt) - fromAt, Math.min(u.to, fromAt + from.size) - fromAt, u.why, u.name));
+            }
+        }
+        defines(to);
+        int at = to.offset();
+        char[] all = to.root();
+        for (Undefined u : marks) {
+            int start = Math.max(u.from, 0);
+            int end = Math.min(u.to, to.size);
+            if (start < end) {
+                undefined.add(new Undefined(all, at + start, at + end, u.file, u.point, u.passed));
+            }
+        }
+        for (Unknown u : notKnown) {
+            int end = Math.min(u.to, to.size);
+            if (u.from < end) {
+                unknown.add(new Unknown(all, at + u.from, at + end, u.why, u.name));
+            }
+        }
+    }
+
     /** How many characters an area has. */
     static int sizeOf(Area area) {
         return area.size;

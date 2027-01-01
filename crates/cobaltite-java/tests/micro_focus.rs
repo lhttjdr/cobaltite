@@ -1291,6 +1291,28 @@ fn initialize_of_tables_with_filler() {
                      INITIALIZE T REPLACING ALPHANUMERIC BY 'z' DISPLAY TV \
                      INITIALIZE W DISPLAY W MOVE 7 TO WX(3) DISPLAY WX(3) STOP RUN.";
     check("mf-fastinit", data, procedure);
+    // [MF] FASTINIT copies the FILLER items of the first element with the marks of undefined bytes, also over a shorter record
+    // (run.files.rest-of-area = "undefined"): what the first has undefined is so in all, and a later one gets the value of the first,
+    // through a nested table too (CHK-267, 268, 270, 271; HRLHLHPDF90B).
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.run.rest_of_area = Some(cobaltite_rules::RestOfArea::Undefined);
+    common::with_rules(rules, || {
+        let select = "SELECT F ASSIGN TO \"f.dat\".";
+        let files = "FD F RECORD VARYING FROM 1 TO 6.\n01 G.\n 05 E OCCURS 3.\n  10 V PIC X.\n  10 FILLER PIC X.\n01 R2 PIC X(1).";
+        let data = "";
+        let procedure = "OPEN OUTPUT F MOVE \"aBcDeF\" TO G WRITE G MOVE \"X\" TO R2 WRITE R2 CLOSE F \
+                         OPEN INPUT F READ F READ F INITIALIZE G DISPLAY \"[\" G \"]\" STOP RUN.";
+        let group = vec![with_files("MFMARKS", select, files, data, procedure)];
+        assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), "[      ]\n");
+        check_groups_by("mf-fastinit-marks", &[group], &[], Dialect::MicroFocus);
+        let files = "FD F RECORD VARYING FROM 4 TO 10.\n01 G.\n 05 O OCCURS 2.\n  10 FILLER PIC X.\n  10 I OCCURS 2.\n\
+                     15 FILLER PIC X.\n   15 V PIC X.\n01 R2 PIC X(4).";
+        let procedure = "OPEN OUTPUT F MOVE \"01x3\" TO G WRITE G MOVE \"01x3\" TO R2 WRITE R2 CLOSE F \
+                         OPEN INPUT F READ F READ F INITIALIZE G DISPLAY \"[\" G \"]\" STOP RUN.";
+        let group = vec![with_files("MFNESTED", select, files, data, procedure)];
+        assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), "[01 1 01 1 ]\n");
+        check_groups_by("mf-fastinit-nested", &[group], &[], Dialect::MicroFocus);
+    });
 }
 
 /// NOFASTINIT, the default of Enterprise Developer 2.1 to 2.3 Update 2 (GUID-4ADDAE29 of each; FASTINIT from 3.0): there
