@@ -3388,6 +3388,15 @@ impl Lowerer<'_> {
         if !self.program.settings.flags.alter {
             return error(s, "not supported: ALTER with NOALTER, whose page tells only that the program then has none (HRCDRHCDIR16)");
         }
+        // Enterprise COBOL 6.4 Language Reference, p. 317: "Do not use the ALTER statement in programs that have the RECURSIVE
+        // attribute, in methods, or in programs compiled with the THREAD option".
+        if self.rules.recursion == cobaltite_rules::Recursion::Recursive && self.is_recursive {
+            let place = if self.is_method() { "a method".to_string() } else { format!("{}, which is RECURSIVE", self.program.name) };
+            let text = format!(
+                "not supported: ALTER in {place}, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317).                  Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF"
+            );
+            return error(s, text);
+        }
         for a in nodes(s) {
             let names = a.children_named("procedureName");
             let [from, to] = names.as_slice() else { return unsupported(s) };
