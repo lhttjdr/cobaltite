@@ -3,11 +3,11 @@ id: T1328
 title: SET ADDRESS OF an item whose storage is a RETURNING item or a parameter of a method
 short: "IBM 方法：用到传值参数的地址时改写了别的数据"
 state: review
-updated: 2027-01-01 11:18
+updated: 2027-01-01 13:15
 priority: high
 size: M
 estimate_h: 1.5
-actual_min: 200
+actual_min: 208
 owner: runtime-engineer
 worktree: koopa-rs-t1328
 branch: t1328
@@ -35,6 +35,7 @@ Then Java for methods (cut out of T1135): the matrix STICKY-LINKAGE (none, "1", 
 - 2027-01-01 06:40 internal-designer: design of S1 8e14659f8a in t1328, on batch310. design/calls.md "The address of a parameter of an IBM method", rows CALLS-2100 to 2118. Sweep of 528 programs with the rule built in the pool: selfcheck/T1328-logs/sweep.tsv. The code step also takes selfcheck/T1328-guide.md, and calls-1923-ibm, 1927-ibm, 1927-b-ibm out of address_cases.txt.
 - 2027-01-01 07:23 runtime-engineer: code of S1 begun, paused for T1228. In koopa-rs-t1328, not committed, type-checks, not yet run: the three parts of the design (ir lower.rs, objects.rs, one_storage.rs; interp objects.rs) and the remedy in the message (P16; also cli refusals.rs). Next: the cases of CALLS-2100 to 2118 into address_cases.txt with P17 and P18, rows, guide, the sweep against ~/.cobaltite/scratch-moved/T1328sw/sweep.tsv.
 - 2027-01-01 07:50 runtime-engineer: the programs of CALLS-2100 to 2120 and the remedy in programs are in address_cases.txt and calls.tsv; address_cases green in the pool. Not committed. Next: guide with its test, design (the words, P17, P18), sweep, Changed-results, precheck.
+- 2027-01-01 13:15 runtime-engineer: return 1 (rules-reviewer) answered, no code change: P8 claim corrected (design/calls.md:317, title of calls-2108, selfcheck P8: reversal not reached under IBM big-endian), guide en/zh/ja:810 now "the storage of the method", T1328-code.tsv controls labelled MUT 1..10 with conditions and red rows (controls-labels.tsv), rule-against-rows claim qualified; commit 5472b5d935; precheck.py text e438ac095a ok; code gate submitted again. Logs stay those of e4155e931a (code unchanged); tests/precheck at 5472b5d935 to rerun when a pool machine is back.
 - 2027-01-01 11:18 runtime-engineer: self-check logs of e4155e931a saved (precheck.log and tests.log: precheck of e4155e931 against e438ac095 ok 472 s, rules 46/46, address_beside_parameters 11, call_cases 24, check_for 47, json 33, interp micro_focus 245, objects 115, pointers 18, programs 100; controls.log 10 switches each red), gate proof whole, code submitted.
 - 2027-01-01 09:26 runtime-engineer: committed e4155e931a in t1328 (guide with its test, design, rows, Changed-results with 12 names found by comparing the result lists of base and branch). Precheck ok on the same tree (8ecfc9e9da, before the lines on results), suites green, sweep of 528 programs the same (T1328-logs/sweep-of-the-code.tsv). The controls run in the pool from koopa-rs-t1328-base (scratch tree with a switch for each rule, to be removed): ~/.cobaltite/scratch-moved/T1328-code/controls.log. Next: controls.log, precheck on e4155e931a, submit.
 
@@ -47,6 +48,7 @@ Then Java for methods (cut out of T1135): the matrix STICKY-LINKAGE (none, "1", 
 - 2027-01-01 07:51 → 08:55 runtime-engineer, loop 2 code (more than half of it waiting for machines)
 - 2027-01-01 06:21 → 2027-01-01 06:40 internal-designer, loop 1 design (goes on from a colleague's unfinished page)
 - 2027-01-01 11:15 → 11:18 runtime-engineer, loop 2 code (self-check and submit)
+- 2027-01-01 13:07 → 13:15 runtime-engineer, loop 2 code (return 1: docs, titles, controls labels; submit again)
 
 ## Result
 

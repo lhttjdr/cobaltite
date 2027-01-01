@@ -2,14 +2,16 @@
 id: T1340
 title: "Micro Focus: an item of LOCAL-STORAGE without VALUE is shown as blanks without a word"
 short: "Micro Focus：LOCAL-STORAGE 项未赋值就使用时悄悄当成空格"
-state: running
-updated: 2027-01-01 12:53
+state: blocked
+wait_reason: "code, tests and docs committed; waits for a pool machine to run the tests, precheck and the STRING-loop speed.log (no machine up)"
+updated: 2027-01-01 13:10
 priority: high
 size: L
 estimate_h: 4
-owner: internal-designer
+actual_min: 17
+owner: runtime-engineer
 worktree: koopa-rs-t1340
-branch:
+branch: t1340
 parent: T1047
 depends: [T1228]
 after: [T1228]
@@ -24,7 +26,7 @@ claims:
   - docs/unspecified-behaviour.md
   - docs/zh/unspecified-behaviour.md
   - docs/ja/unspecified-behaviour.md
-progress: 0
+progress: 80
 batch: -
 kind: code
 phases: [study, design, code, unit]
@@ -55,6 +57,7 @@ Root 2 of studies/T1047.md (assumption A9), for programs; no function is needed.
 - 2027-01-01 12:53 internal-designer: design returned a second time (Log 11:52), corrected in 962f649293 and 73da6aea2f on t1340. (1) `unset_uses` leaves out the places of `unset_filled` (ir/undefined.rs; trial.patch updated), so a STRING into a buffer without a value is quiet at that operation; gen.py and speed-string.sh/speed-only.sh have the string loop; its instruction count could not be measured: all three pool machines were reserved for b311 and then none were up (Open). (2) VERSION 61: guide has a second row in other-results and a row plus section in docs/using/compiled.md (en/zh/ja); the LOCAL-STORAGE row's What-to-do no longer says compile again. (3) ledger sweep.py (165) + sweep-extra.py (9) regenerate cases.json (174, ids equal to sweep-run.log/compile.log) and rows.json maps all 174. (4) bytes in Micro Focus ASCII are spaces X"20" (null for object references; EBCDIC low-values zero), DEFAULTBYTE's byte with the directive; design and guide corrected. Evidence: proof whole, docs tests green, trial.patch = 12c03f7067 + prototype, scripts copied to selfcheck/T1340-logs/.
 
 - 2027-01-01 12:53 design-reviewer: PASS design (third round), 73da6aea2f on t1340 after 962f649293/50ae681c74. Read the diff only: (1) `unset_uses` (trial.patch) now filters out the places of `unset_filled` by pointer for the operation which fills; a sender which is the same item is a different Place and stays, so a STRING/UNSTRING sender is still told; the STRING loop is in gen.py/speed-string.sh and LCS-004/032; its measurement is openly not in speed.log yet (no machine) - the change can only remove looks (the 7 measured programs stay <= +3.8 %) and speed.log must be renewed with the string program on one small machine before or with the code. (2) VERSION 61 has its own row in other-results.md and a row plus section in docs/using/compiled.md en/zh/ja; What-to-do of the LOCAL-STORAGE row fixed; Other places names both. (3) selfcheck/T1340-logs/sweep.py (165) + sweep-extra.py (9) give cases.json 174 whose ids equal sweep-run.log and sweep-compile.log (verified), rows.json covers all 174 (176 entries, 174 unique, two rows share one case). (4) bytes wording: spaces X"20" in MF ASCII, null for object references, DEFAULTBYTE's byte with the directive, in Decision and guide en/zh/ja. proof whole; docs tests in t1340 green (5+3+3). Notes for the code: (a) renew speed.log including the string program; (b) compiled.md's intro sentence '`cobaltite run` does the same as before ... compiled programs now do what it does' does not fit the version row (run is not affected), say it for that row; (c) other-results VERSION row says 'Refused before anything runs' - give the exit status in the test that drives it.
+- 2027-01-01 13:10 runtime-engineer: code slice 1 committed in b21560a8b2 on t1340 (merge main 4bf1054774 at 8e4690193c; base 12c03f7067). Code from the passed design and its prototype: Program::unset/unset_uses (ir lower/undefined.rs), Marks::unset + take/passed_on/check_without_unset + unset_text (runtime), is_quiet fast path and check_used (interp), @unset/@again code bytes and cbl_used_unset/cbl_sets/cbl_used_marks/cbl_passed_on (llvm/native), ProgramMeta::unset + VERSION 61, cbl_start reads the version before the rest of @meta so an old program is refused with status 3 (new child-process test old_meta_version_is_refused), Java clears unset. Prototype MUT switches removed. Tests: apps/cobaltite-cli/tests/local_storage.rs with local_storage_cases.txt, 174 cases from the design sweep covering LCS-001..031,036..038 in run and compiled (status, output, files, exact warning lines with counts), plus local_storage_guide_examples (TOTALS/TOTVAL/TOTINI/TOTMOVE, quotes en/zh/ja) and local_storage_json_and_unit_test (run --json, cobaltite test); rows LCS-001..031,033,035,036..038 updated; local-run docs green (5+3+3); precheck.py text main ok; ways.py confirms every yes. Open: no pool machine up (pool.sh list empty; day budget used), so the cargo tests, precheck on a machine, the red-control throwaway build and the renewed speed.log with the STRING loop are not run; expected counts of g-search/v-search-all and the recursion cases are reasoned and to confirm. Affected: MF programs with a LOCAL-STORAGE SECTION which use items without VALUE now get the warning run.data.undefined-bytes (docs/using/other-results.md, en/zh/ja); compiled programs of version 60 are refused (compile them again, docs/using/compiled.md).
 
 ## Time
 
@@ -62,10 +65,19 @@ Root 2 of studies/T1047.md (assumption A9), for programs; no function is needed.
 - 2027-01-01 10:04 → 2027-01-01 10:52 internal-designer (design slice 1, continuing the earlier designer's files)
 - 2027-01-01 11:08 → 2027-01-01 11:47 internal-designer (design, correction after the return)
 - 2027-01-01 11:53 → 2027-01-01 12:53 internal-designer (design, second correction, pool waits: all machines reserved for b311, then none up)
+- 2027-01-01 12:53 → 2027-01-01 13:10 runtime-engineer (code slice 1; no pool machine: committed, tests not run)
 
 ## Result
 
-Design ready for design-reviewer: 73da6aea2f on t1340 (base 12c03f7067, after 962f649293, 50ae681c74, 0850b6acee); `tools/dev/local-run.sh ... docs` green; `gate.py proof T1340 design` whole; the only open evidence item is the string-loop instruction count (speed-string.sh) because no pool machine was free.
+Code composed and committed in b21560a8b2 on t1340 (after 8e4690193c = main 4bf1054774 joined into delivery 311 tip 12c03f7067); `gate.py proof T1340 code` whole; `tools/dev/local-run.sh ... docs` green (5+3+3); `precheck.py text main` ok; `ways.py --confirm` every LCS yes goes it. Not yet run: `local_storage_cases` (174 cases, run and compiled), `local_storage_guide_examples`, `local_storage_json_and_unit_test`, `old_meta_version_is_refused`, precheck on a machine, the red-control throwaway build and the renewed speed.log with the STRING loop: the pool had no machine (pool.sh list empty). Commits: b21560a8b2 in t1340.
+
+### Where it stands
+
+- Committed: b21560a8b2 (code, design rows, guide en/zh/ja, tests local_storage.rs + local_storage_cases.txt); worktree clean.
+- Not run (no machine): cargo tests of cobaltite-cli tests/local_storage, cobaltite-native tests, workspace check/clippy, precheck, three_ways/results_of_run, speed.sh/speed-string.sh.
+- After a machine is up: run `COBALTITE_CASES= cargo test -p cobaltite-cli --test local_storage`, `cargo test -p cobaltite-native`; fix expected counts if SEARCH/recursion differ; run precheck on the commit (selfcheck/T1340-logs/{tests,suites,unit,precheck}.log); renew speed.log including the STRING loop; then `gate.py submit T1340 code runtime-engineer`.
+- Open design notes: compiled.md intro sentence done; version test gives status 3; differences.tsv has no line (table cases are run by their own test, Java read only: LCS-034).
+- Estimated hours left: about 1 h on a small machine.
 
 ## Notes for others
 - 2026-12-31 22:08 pm: blocked: waits for T1228 (marks which statements lose today; without it they would be silent blanks here). Decisions on the study: D1 refuse by default, as the other points of undefined values, code UDT080; D2 CALL BY REFERENCE of an unset item passes, the exact check is T1184's; D3, D4 as the existing points do; D5 no order may make Java refuse programs which run there today. To be cut into four tasks after T1228's study; the web search comes before the point is registered.
