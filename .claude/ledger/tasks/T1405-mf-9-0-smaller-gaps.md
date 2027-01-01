@@ -23,8 +23,10 @@ phases: [study, design, code, unit]
 - From the check of T1402: at 9.0 and 10.0 `**`, `B-AND` and `B-OR` in a level 78 end as "not supported: K"; at 9.0 `SET ... AS` a type on a pointer can end as "not supported: G AS TYPE2": reasons.
 
 ## Log
+- 2027-01-01 13:37 task-investigator: study (loop 0) started; read T1401 rows 7-11, 15 and section 7 tasks 5, 6, 9, T1402 findings, ledger neighbours; T1402 is not in main (batch311), devbox binary is Dec 31 21:52, so trials at 9.0 use --dialect MF:VC-9.0 --rules MF.
 
 ## Time
+- 2027-01-01 13:37 → (open) task-investigator
 
 ## Result
 
