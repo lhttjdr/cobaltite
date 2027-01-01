@@ -7,6 +7,10 @@
 # A test: <crate without cobaltite->:<file in tests/, without .rs>, or <crate> for all tests of a small crate. oracle:<part of a
 # name> is a test at a database. Unit tests in the source file itself are found without a line. Keep a line narrow: the full test of the
 # batch runs everything.
+#
+# =speed<tab><beginnings of sources> <-beginnings of file names, without "cobol">   what can make check, analyze or a program slower: these need
+# speed.sh, but not the files with such a name, whose statements are in none of its rows
+=speed	crates/cobaltite-semantics/src/ crates/cobaltite-ir/src/ crates/cobaltite-interp/src/ crates/cobaltite-llvm/src/ crates/cobaltite-native/src/ crates/cobaltite-runtime/src/ crates/cobaltite-java/src/ -cics -communication -database -described -description -dli -markup -mq -objects -opentp1 -screen -sql -testing -unit
 @arithmetic	cli:arithmetic_cases java:filled_binaries interp:size_errors
 @strings	cli:strings_cases
 @tables	cli:table_cases java:keyed_and_sorted

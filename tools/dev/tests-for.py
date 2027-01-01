@@ -12,6 +12,7 @@ Run in a worktree. Compares the files as they are now, committed or not, with th
 those which use a changed helper, and for a source file the tests of its line in tests-for.tsv. It narrows the work on a
 task; the full test of a batch runs everything, without a selection.
 """
+import json
 import os
 import re
 import shlex
@@ -21,6 +22,10 @@ from collections import OrderedDict, defaultdict
 
 CARGO = "cargo test --locked --no-fail-fast"
 TABLE = "tools/dev/tests-for.tsv"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.dont_write_bytecode = True
+import speed  # noqa: E402
+
 SOURCE = re.compile(r"(crates|apps)/[^/]+/(?!tests/|examples/).*\.(rs|java|kg|toml|tsv|txt|cbl|cpy)$|vendor/oracle/.*\.rs$")
 DOCUMENTS = "-p cobaltite-rules --test docs_contents --test manual_pages --test design_cases"
 
@@ -205,6 +210,14 @@ def blocks(text):
     return {"": parts[0], **{p.split(None, 1)[0]: p.rstrip() for p in parts[1:]}}
 
 
+def blocks_of_json(text):
+    """The same of a *_cases.json, a list of rows with an `id`; none if it is something else."""
+    try:
+        return {row["id"]: row for row in json.loads(text or "[]")}
+    except (ValueError, TypeError, KeyError):
+        return {}
+
+
 def rows(text):
     """The rows of a table of design/cases by their ids: the line, and the tests which it names."""
     lines = [l.split("\t") for l in text.replace("\r", "").split("\n") if l]
@@ -226,8 +239,9 @@ def package(path):
 class Sources:
     def __init__(self, text):
         self.areas, self.lines = {}, {}
+        # `=speed` is for speed.py.
         for line in text.replace("\r", "").split("\n"):
-            if line and not line.startswith("#"):
+            if line and line[0] not in "#=":
                 key, tests = line.split("\t")
                 (self.areas if key.startswith("@") else self.lines)[key] = tests.split(" ")
 
@@ -292,6 +306,11 @@ def as_text(table):
 # ---- what is needed ----
 
 
+def short(why):
+    why = list(OrderedDict.fromkeys(why))
+    return "; ".join(why[:3]) + (f" and {len(why) - 3} more" if len(why) > 3 else "")
+
+
 class Needed:
     def __init__(self, base, commit):
         self.base = git("merge-base", base, commit or "HEAD").strip()
@@ -302,7 +321,11 @@ class Needed:
         if not commit:
             changed |= set(git("ls-files", "-z", "--others", "--exclude-standard").split("\0"))
         self.files = sorted(filter(None, changed))
-        self.sources = Sources(newest_table(self.tree, commit) or open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tests-for.tsv"), encoding="utf-8").read())
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tests-for.tsv"), encoding="utf-8") as f:
+            own = f.read()
+        table = newest_table(self.tree, commit) or own
+        self.sources = Sources(table)
+        self.speed = table if "=speed\t" in table else own
         self.crates = defaultdict(list)     # crate -> reasons: all its tests
         self.whole = defaultdict(list)      # (crate, target) -> reasons: all tests of a file
         self.some = defaultdict(dict)       # (crate, target) -> test -> reasons
@@ -500,6 +523,11 @@ class Needed:
             if before.get("", "") == now[""] or not before[""]:
                 return self.of_file(path, name, ids)
             return self.of_file(path, name, ())  # the head is of all cases
+        if name.endswith("_cases.json"):
+            before, now = blocks_of_json(self.old(path)), blocks_of_json(self.tree.read(path))
+            ids = [i for i in now if before.get(i) != now[i]]
+            # Only the test of the table knows its ids; others take programs of it for something else.
+            return None if self.of_file(path, name, lambda root: ids if root.endswith(f"/{stem}.rs") else ()) else self.unknown.append(path)
         if name.endswith(".cbl") and self.is_compared(path):
             self.ways[path] = path
         if folder.endswith("/tests/oracle-statements") and self.statement(folder, stem.removesuffix("-after"), path):
@@ -526,7 +554,9 @@ class Needed:
         return found == len(of)
 
     def of_file(self, path, name, ids):
-        """The tests which name a file, and those which read the folder it is in; whether there is one."""
+        """The tests which name a file, and those which read the folder it is in; whether there is one. `ids`: the changed cases, or what
+        gives those for a file of tests."""
+        ids_of = ids if callable(ids) else lambda _: ids
         quoted = re.compile(rf'["/]{re.escape(name)}(?=["/\\.#])')
         if name.endswith("_cases.txt"):  # some tests name it without `.txt`
             name = name[:-4]
@@ -534,7 +564,7 @@ class Needed:
         found, folder = 0, path
         for root in self.tree.roots:
             for test in self.tree.tests_using(root, lambda i: quoted.search(i.text), name) if package(root) in (package(path), "cobaltite-java") else []:
-                self.test(root, test, path, ids)
+                self.test(root, test, path, ids_of(root))
                 found += 1
         if name.endswith("_cases"):
             return found
@@ -551,7 +581,7 @@ class Needed:
                 constants = {i.name for i in items if last.search(i.text) and "(" not in i.text.split("=")[0]}
                 walks = lambda i: "read_dir" in i.uses and (last.search(i.text) or i.uses & constants)
                 for test in self.tree.tests_using(root, walks) or (self.tree.tests_using(root, lambda i: last.search(i.text)) if not found else []):
-                    self.test(root, test, path, ids)
+                    self.test(root, test, path, ids_of(root))
                     here += 1
             if here:
                 return found + here
@@ -611,10 +641,6 @@ class Needed:
     # -- told
 
     def commands(self):
-        def short(why):
-            why = list(OrderedDict.fromkeys(why))
-            return "; ".join(why[:3]) + (f" and {len(why) - 3} more" if len(why) > 3 else "")
-
         for crate, why in self.crates.items():
             yield f"{CARGO} -p {crate}", short(why)
         targets = defaultdict(list)
@@ -670,6 +696,9 @@ class Needed:
     def told(self):
         out = [f"{len(self.files)} files differ from {self.base[:9]}"]
         commands = list(self.commands())
+        slower = speed.touched(self.files, self.speed)
+        if slower:
+            commands.append((f"tools/dev/speed.sh {shlex.quote(os.getcwd())}", f"{short(slower)}: the last commit, on a machine of the pool"))
         out += [line for command, why in commands for line in ("", command, f"    # {why}")] or ([] if self.unknown else ["", "Nothing to run."])
         for title, all_ in (("Notes:", self.notes), ("No rule for these, decide yourself:", self.unknown)):
             if all_:

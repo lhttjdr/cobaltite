@@ -1,7 +1,8 @@
-"""The checks of precheck.sh which read the diff: python3 tools/dev/precheck.py text|notes|clippy|results|code|crates|cases <base> [--batch] [--old-branches]
+"""The checks of precheck.sh which read the diff: python3 tools/dev/precheck.py text|notes|clippy|results|code|crates|cases <base> [--batch] [--old-branches] [--base-results <file>]
 and of what the selected cases printed: python3 tools/dev/precheck.py selected; to look at again is on the standard error
 
---batch: the commits have the new list of a batch. --old-branches, for results: a change which no commit tells is only shown.
+--batch: the commits have the new list of a batch. --old-branches, for results: a change which no commit tells is only shown. --base-results: what
+results_of_run wrote on the base, for programs which only an earlier commit tells, by their dialect alone.
 
 Everything is told of the difference between HEAD and its merge base with <base>, so what
 was there before is never reported. With `text`, what is not committed yet counts too. The tests are in precheck_test.py.
@@ -720,6 +721,9 @@ def commits_since(listed, head, base):
     return [(sha, message, sha in own) for sha, message in all_of]
 
 
+NO_BASE = "a change of this branch cannot be told from theirs"
+
+
 def told_results(message):
     """The names of each line `Changed-results: <name>, <name>: <why>`: [(name, whether there is a reason)]."""
     out = []
@@ -738,9 +742,21 @@ def is_named(name, program, dialect):
     return dialect == name or dialect.startswith(name + ":") or any(w == name or w.endswith("/" + name) for w in whole)
 
 
-def results(lines, commits, old_branches=False):
+def is_dialect(name, dialect):
+    """Whether a name of a line is a dialect alone, so that it says nothing of which programs."""
+    return dialect == name or dialect.startswith(name + ":")
+
+
+def changes(lines):
+    """(program, dialect, parts, old, new) of each program whose result is not that of the list."""
+    return [tuple(line.rstrip("\n").split("\t")[1:]) for line in lines if line.startswith("changed\t")]
+
+
+def results(lines, commits, old_branches=False, of_base=None):
     """What to correct and what to tell, of what the test results_of_run wrote. `commits`: as commits_since gives them. `old_branches`: a
-    change which no commit tells is only shown, as branches from before this check do not tell theirs; all else fails as ever."""
+    change which no commit tells is only shown, as branches from before this check do not tell theirs; all else fails as ever. `of_base`: the
+    lines of the same test on the base; None: not known. Where only an earlier commit tells a program, by its dialect alone, the line covers it
+    when the base had the same result: else it is a change of this branch, which nobody told."""
     lines = [line.rstrip("\n") for line in lines]
     wrong = []
     # Without its last line nothing was compared, which is not the same as no change.
@@ -757,12 +773,15 @@ def results(lines, commits, old_branches=False):
             names.append((name, sha[:9], is_own))
     # Those of the branch first: what only an earlier commit told may be another change of the same program.
     names.sort(key=lambda n: not n[2])
-    untold, told = {}, {}
-    for line in lines:
-        if not line.startswith("changed\t"):
-            continue
-        _, program, dialect, parts, old, new = line.split("\t")
-        by = next((n for n in names if is_named(n[0], program, dialect)), None)
+    untold, told, doubtful = {}, {}, 0
+    before = None if of_base is None else {(program, dialect, new) for program, dialect, _, _, new in changes(of_base)}
+    for program, dialect, parts, old, new in changes(lines):
+        of = [n for n in names if is_named(n[0], program, dialect)]
+        by = next((n for n in of if n[2] or not is_dialect(n[0], dialect)), None)
+        if of and not by:
+            if before is not None and (program, dialect, new) in before:
+                by = of[0]
+            doubtful += before is None
         if by:
             told.setdefault(by, Counter())[f"{program.split('#')[0]} ({dialect})"] += 1
         else:
@@ -774,6 +793,9 @@ def results(lines, commits, old_branches=False):
         more = f" and {len(all_of) - 1} more of it" if len(all_of) > 1 else ""
         to.append(f"{program} ({dialect}){more}: {parts} changed: {old} -> {new}")
     if untold:
+        if doubtful:
+            to.append(f"{doubtful} of them are told by an earlier commit for their whole dialect only, and the results of the base are not known:"
+                      f" {NO_BASE}")
         to.append(f"run gives another result for {sum(map(len, untold.values()))} programs. If it is meant, tell in the guide who is affected, and in a"
                      f" commit message in one line: {TOLD} <dialect, file or file::test>, ...: <why, or the page of the guide>")
     for (name, sha, is_own), places in told.items():
@@ -902,6 +924,14 @@ def main():
         print("\n".join(found), end="\n" if found else "")
         sys.exit(1 if found else 0)
     what, base, *options = sys.argv[1:]
+    of_base = None
+    if what == "results" and "--base-results" in options:
+        at = options.index("--base-results")
+        with open(options[at + 1], encoding="utf-8", errors="replace") as f:
+            of_base = f.readlines()
+        del options[at:at + 2]
+        if not any(re.match(r"run results: \d+ programs, (?!.*not a whole run)", line) for line in of_base):
+            sys.exit("the run of the base did not come to its end, or ran a part: its results say nothing")
     if set(options) - {"--batch", "--old-branches"}:
         sys.exit(__doc__)
     is_batch = "--batch" in options
@@ -916,7 +946,7 @@ def main():
         return
     elif what == "results":
         found, known = results(sys.stdin, commits_since(list_commit(change.head, change.base), change.head, change.base),
-                               "--old-branches" in options)
+                               "--old-branches" in options, of_base)
         wrong, shown = list_checks(change, is_batch)
         found += wrong
         known += shown

@@ -48,7 +48,8 @@ COBALTITE_GOLDEN=full cargo test --locked --release   # the whole COBOL 85 suite
 - `COBALTITE_RUN_RESULTS=1 cargo test -p cobaltite-cli --test three_ways results_of_run -- --nocapture` names each of these programs
   whose result with `run` a change altered, not those with `EXEC SQL`, CICS or DL/I. Tell each one that is meant in a line of
   the commit message: `Changed-results: <dialect, file or file::test>: <why, or the page of the guide>`. `tools/dev/precheck.sh`
-  checks it. Only a batch replaces the list `three_ways/results.tsv` ([design/three-ways.md](design/three-ways.md)).
+  checks it; a dialect alone in an earlier commit covers no change of yours. Only a batch replaces the list
+  `three_ways/results.tsv` ([design/three-ways.md](design/three-ways.md)).
 - A crashed test binary prints no `FAILED`. When you filter output, also grep for
   `error:`, `overflow` and `signal`.
 - Many tests compare results with Java Koopa. They need its sources in `../koopa`,
