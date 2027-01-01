@@ -6,6 +6,8 @@ The round-2 dimension added: "who" (specialist vs PM session vs manual subagent/
 limit with the PM wake due, slot full, quiet/stop threshold, init wait).
 The round-3 dimensions: PM run state (none / own linked with token in memory / own unlinked / restart without token / manual
 another session / manual null agent_id) and the 09:00 day boundary (running and ended sessions across it).
+The round-4 dimension: place of the delivery way: the manual PM's CLI row (pm chat claim/sent in 16.11) against the API's
+How (16.10), 16.4 item 8, 16.5 and 17.9, for wake, manual and session.
 Run: python3 gen_matrix.py ../T1443-matrix.tsv
 """
 import sys
@@ -68,6 +70,7 @@ a("PM dedupe and restart", "conductor memory set of told keys", "same line next 
 a("PM run token ownership", "hello request as pm (the_member -> shen-yan) + memory + transcript", "no open run (hello, new session, no TAKEOVER) / own run linked + token in memory (second wake: no hello, resume, prompt alone, no TAKEOVER) / own run agent_id null + token in memory (start failed before init: no hello, same session) / restart (no token memory, own session or null: hello take_over, new session, TAKEOVER) / manual run another session (no hello, no wake) / manual null agent_id (hello take_over) / token in transcript", "read: work.rs:349-390 hello, store.rs the_member; 17.8; model CD46, CD71, CD72, CD64", "CD46, CD71, CD72, CD64")
 a("chat outbox member", "conductor -> chat::claim/sent/failed (16.5, 16.8 column)", "ready false / idle session / run no invocation / running / non-conductor run / no run / retired", "model §chat; read 16.5, 16.8, 16.10", "CD47, CD48, CD57")
 a("chat outbox PM", "conductor -> PM wake, claim in same step", "ready / digest not due / PM running / PM start fails after claim", "model §chat pm; read 16.6 digest", "CD49, CD56")
+a("manual PM chat delivery how", "manual PM session -> pm chat claim/sent (16.5, 16.11)", "claim no --how; sent --how wake / manual / session (API and CLI How keep session; neither conductor nor manual PM sets it; manual PM sets only wake or manual)", "model CD57; read 16.4 item 8, 16.5, 16.10, 16.11, 17.9; grep --how in DESIGN", "CD57, CD51")
 a("user talks to PM from chat", "chat -> outbox -> PM prompt -> pm chat send", "direct / channel / decision answer", "model §chat pm; read 16.5, 16.7", "CD56")
 a("dispatcher duties machines", "conductor -> Service::machine_act (same fn as HTTP), Problem typed act", "reporter/network/memory/disk/delivery/long_wait/near_end/held_idle vs PM-owned silent/idle/money; stuck owner user/PM", "read: 6.3 table, machines.rs:173-247, problems.rs:20-50, 136-142, 203-215; live MACHINE line", "CD50, CD68")
 a("fallback conductor off / on", "conductor enabled flag in conductor.toml", "off at start / on->off / off->on / manual PM session", "model §fallback; read 6.3 to_the_pm, 16.5 manual delivery", "CD51, CD52")
@@ -83,6 +86,7 @@ a("dialect / manual page IDs", "not applicable: the manual here is the Claude Co
 header = ("# dimensions: what (event or act) | where (part) | state (conductor, budget at limit, slots, session, PM run, hook env) | version | tried or read | answer (CD rows)\n"
           "# round-2 dimension added: who (specialist session / PM session / manual PM / manual subagent / manual top-level / human) and at a limit or boundary; the table below carries both in 'state'\n"
           "# round-3 dimension added: PM run state (none / own linked / own unlinked / restart / manual / manual null) and the 09:00 Tokyo day boundary; carried in 'state'\n"
+          "# round-4 dimension added: place of the delivery way (manual PM's CLI row 16.11 against the API's How, 16.4 item 8, 16.5, 17.9) for wake / manual / session; carried in 'state'\n"
           "# run / compiled / Java / check / graph: not applicable - tools/pm is a Rust service with node hooks (DESIGN 16.13, 17.12)\n")
 with open(sys.argv[1], "w") as f:
     f.write(header)

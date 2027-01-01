@@ -112,7 +112,7 @@ CD46	PASS	open run agent_id null, token in memory: no Hello, same session starts
 CD46	PASS	token in transcript as first user line (probe 5, 0600) not only in memory	
 CD46	PASS	DESIGN 17.8 states the three states and the token memory; 17.5 resume prompt is the message alone	
 CD64	PASS	PM prompt says already registered; pm.md changes in cd-2	
-CD73	PASS	snapshot keeps running rows and open-run ended rows across 09:00, drops closed-run ended rows of yesterday	{'sB', 'sC', 'sA', 'sE'}
+CD73	PASS	snapshot keeps running rows and open-run ended rows across 09:00, drops closed-run ended rows of yesterday	['sA', 'sB', 'sC', 'sE']
 CD73	PASS	find: running across 09:00 not finished (quiet/STALE signs), ended open-run sessions finished (LOST/RETURNED), not quiet	
 CD73	PASS	DESIGN 17.5 names all running rows, open-run ended rows, ended rows of the day (09:00 to 09:00 Tokyo)	
 CD73	PASS	DESIGN 17.5 Agents sharing: owned by service.config.agents and Outside, borrowed by Around and &Agents methods; no 'cloned into every Reader'	
@@ -124,6 +124,7 @@ CD47	PASS	retired member: never woken
 CD47	PASS	run with no invocation yet: claimed then started with kind=chat	
 CD57	PASS	how=wake only (design text says how=session never used)	
 CD57	PASS	16.4 item 8, 16.5 and 17.9 one answer: how=session never set by conductor; manual PM wake/manual; How keeps session	
+CD57	PASS	16.11 agrees: claim takes no --how; sent keeps --how session|wake|manual as the How of 16.10; manual PM sets only wake or manual	
 CD57	PASS	17.2/17.9: conductor chat rights = outbox read + claim/sent/failed/retry/drop; never chat_move/unplaced/messages	
 CD57	PASS	no-run/non-conductor path: pm conductor resume --new ends it and starts a conductor run with the group	
 CD49	PASS	PM chat group: claim in same step as PM wake, once	
@@ -148,4 +149,4 @@ CD25	PASS	settings path is ~/.cobaltite/pm/conductor/settings.json
 CD54	PASS	one order in 17.4 (endings, dispatcher, budget sums, evaluate, slots, execute) and 17.7 refers to it	
 CD20	PASS	design has no '2nd order' in 17.7	
 
-summary: 149 PASS, 0 FAIL, rows 73 of CD1..CD73 touched
+summary: 150 PASS, 0 FAIL, rows 73 of CD1..CD73 touched

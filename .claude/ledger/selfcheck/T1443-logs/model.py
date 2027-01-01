@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""A rule model of the conductor's rules (DESIGN 17, round 3) run against every row of selfcheck/T1443-cases.tsv (CD1..CD73).
+"""A rule model of the conductor's rules (DESIGN 17, round 4) run against every row of selfcheck/T1443-cases.tsv (CD1..CD73).
 It is a rule model, not product code: state in, the actions and notes the design's rules give out, checked against the expected
 result of each row. Output: one PASS/FAIL line a check, then the summary (selfcheck/T1443-logs/rule-against-rows.log).
 Run: python3 model.py > rule-against-rows.log
 """
-import copy, json, sys
+import copy, json, re, sys
 
 ROLES = ["pm", "wbs-planner", "dispatcher", "process-coach", "task-investigator", "feasibility-checker",
          "internal-designer", "design-reviewer", "runtime-engineer", "grammar-engineer", "java-engineer",
@@ -588,8 +588,22 @@ row("CD7", "GET /api/conductor; close by role (PM/human); member with Comment re
 
 # CD4 set_of and chat may
 roles_set = "conductor"
-PERMISSIONS = ["create", "state", "assign", "plan", "cancel_sprint", "submit", "verdict", "return_earlier",
-               "write", "comment", "mark", "first", "waive", "load", "machines"]  # permissions.rs:13-31, all 15
+PERMISSIONS_RS = "/home/demo/Workspaces/koopa-rs/tools/pm/core/src/permissions.rs"
+def read_permissions(path=PERMISSIONS_RS):
+    """The Permission variants read from the enum in permissions.rs (serde snake_case names)."""
+    src = open(path).read()
+    body = src.split("pub enum Permission {", 1)[1].split("}", 1)[0]
+    names = []
+    for line in body.splitlines():
+        line = line.strip()
+        if not line or line.startswith("//"):
+            continue
+        variant = line.split(",", 1)[0].strip()
+        if variant:
+            names.append(re.sub(r"(?<!^)(?=[A-Z])", "_", variant).lower())
+    return names
+
+PERMISSIONS = read_permissions()  # permissions.rs:13-31, all 15, parsed so a change in the enum is seen
 allowed = {"assign", "comment", "machines"}
 refused = set(PERMISSIONS) - allowed
 CHAT_YES = {"outbox_read", "claim", "sent", "failed", "retry", "drop"}
@@ -1129,7 +1143,7 @@ rows73 = [
 snap = snapshot_rows(rows73, day_start, {"sB", "sC"})
 kept = {r["session"] for r in snap}
 row("CD73", "snapshot keeps running rows and open-run ended rows across 09:00, drops closed-run ended rows of yesterday",
-    kept == {"sA", "sB", "sC", "sE"}, str(kept))
+    kept == {"sA", "sB", "sC", "sE"}, str(sorted(kept)))
 fa, fb, fc, fd = (find_snapshot(snap, s) for s in ("sA", "sB", "sC", "sD"))
 row("CD73", "find: running across 09:00 not finished (quiet/STALE signs), ended open-run sessions finished (LOST/RETURNED), not quiet",
     fa == dict(finished=False, last_write=day_start - 3600) and fb["finished"] and fc["finished"] and fd is None
@@ -1188,7 +1202,15 @@ row("CD57", "16.4 item 8, 16.5 and 17.9 one answer: how=session never set by con
     and "hands it the messages through the session" not in DESIGN
     and "the conductor hands it through the session" not in DESIGN
     and "**`how = session` is never set**" in DESIGN.split("### 16.5")[1].split("### 16.6")[0]
-    and "only a value of the API's `How`" in DESIGN)
+    and "a value of the API's `How` (16.10) and of the CLI's `--how` (16.11)" in DESIGN)
+d1611 = DESIGN.split("### 16.11 Command line")[1].split("### 16.12")[0]
+row1611 = [l for l in d1611.splitlines() if "`pm chat claim <member>`" in l][0]
+row("CD57", "16.11 agrees: claim takes no --how; sent keeps --how session|wake|manual as the How of 16.10; manual PM sets only wake or manual",
+    "`pm chat claim <member>`;" in row1611
+    and "`pm chat sent <key>… [--how session\\|wake\\|manual]`" in row1611
+    and "`claim` takes no `--how`" in row1611
+    and "the manual PM sets only `wake` or `manual`" in row1611
+    and "the manual PM's commands offer only" not in DESIGN)
 row("CD57", "17.2/17.9: conductor chat rights = outbox read + claim/sent/failed/retry/drop; never chat_move/unplaced/messages",
     "never `chat_move`, `unplaced` or a channel or message read" in D17n
     and "no `move` (an unplaced mirror is the PM's, 16.10, 17.8)" in D17n
