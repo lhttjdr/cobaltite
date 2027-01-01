@@ -43,6 +43,26 @@ task = [
 ]
 "#;
 
+/// One written task of the direct workflow (`do`): submitted, it is done at once and leaves no open task.
+const ONE: &str = r#"
+name = "one"
+label = "x"
+finish = "direct"
+task = [
+  { key = "do", label = "Do", progress = 75, author = ["runtime-engineer"], written = true },
+]
+"#;
+
+/// One written task with a reviewer, waiting for its merge by the word of the PM (`done_by_the_word`).
+const REVIEWED: &str = r#"
+name = "reviewed"
+label = "x"
+finish = "direct"
+task = [
+  { key = "code", label = "Code", progress = 75, author = ["runtime-engineer"], reviewer = ["rules-reviewer"], written = true },
+]
+"#;
+
 /// Two written tasks with reviewers which can wait in review together (the second does not build on the first).
 const PAIR: &str = r#"
 name = "pair"
@@ -65,7 +85,7 @@ fn new_issue(fields: Value) -> Request {
 
 fn suite(template: &str, catalog: bool) -> (Test, String) {
     let mut test = Test::new();
-    for text in [WRITTEN, SOLO, TWIN] {
+    for text in [WRITTEN, SOLO, TWIN, ONE, REVIEWED] {
         test.done("server", Request::LoadTemplate { text: text.into() });
     }
     if catalog {
@@ -367,6 +387,10 @@ fn sn_011_to_sn_050_each_fault_line_with_its_remedy() {
         ),
         (
             "Public surface:\n- files: crates/x | fronts: run | dialects: none\n",
+            "Public surface, item 1: dialects is none, so fronts must be none.",
+        ),
+        (
+            "Public surface:\n- files: crates/x | fronts: all | dialects: none\n",
             "Public surface, item 1: dialects is none, so fronts must be none.",
         ),
         (
@@ -981,6 +1005,22 @@ ir.reports\tcrates/cobaltite-ir/src/reports.rs\tx\tir; run; java; check\t\t\n"
         ..Default::default()
     });
     assert_eq!(both.notices.len(), 1);
+    // Default list: accepted only, newest first (SN-071).
+    let reviewer = test.done("pm", dispatch(&code)).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let passed = test.done(&reviewer, pass(&code));
+    assert_eq!(passed.more["notices"], 3);
+    let accepted = all(Default::default());
+    assert_eq!(
+        accepted
+            .notices
+            .iter()
+            .map(|n| n.number)
+            .collect::<Vec<_>>(),
+        vec![3, 2, 1]
+    );
     let _ = issue;
 }
 
@@ -1226,6 +1266,54 @@ impl Test {
     fn screen<T>(&self, what: impl Fn(&pm_core::Reader, &Around<'_>) -> pm_core::Result<T>) -> T {
         what(&self.store.reader().unwrap(), &around(self)).unwrap()
     }
+}
+
+fn wake_of(test: &Test, own: &[(&str, String)]) -> Value {
+    let now = test.now.load(Ordering::SeqCst);
+    test.store
+        .reader()
+        .unwrap()
+        .wake(
+            &Default::default(),
+            &Agents(test.folder.path().join("projects")),
+            &pm_core::Spool(test.folder.path().join("spool")),
+            own,
+            now,
+        )
+        .unwrap()
+}
+
+fn lines_of(wake: &Value) -> Vec<Value> {
+    wake["lines"].as_array().cloned().unwrap_or_default()
+}
+
+/// Another issue whose one written task is submitted and accepted at once (solo: no reviewer).
+fn solo_accepted(test: &mut Test, title: &str, pattern: &str, file: &str) -> (String, String) {
+    test.member("runtime-engineer");
+    let issue = test
+        .done(
+            "pm",
+            new_issue(json!({ "title": title, "template": "one" })),
+        )
+        .id;
+    test.done("pm", set(&issue, json!({ "version": 1, "estimate_h": 4 })));
+    if !pattern.is_empty() {
+        test.done("pm", claim(&issue, pattern));
+    }
+    let task = format!("{issue}-1");
+    let author = test.done("pm", dispatch_as(&task, "runtime-engineer")).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&author, start(&task));
+    put_result(
+        test,
+        &issue,
+        &format!("Public surface:\n- files: {file} | fronts: run | dialects: MF\n"),
+    );
+    test.done(&author, sub_with(&task, &["1a2b3c4d5e"], None));
+    test.done("pm", state(&issue, IssueState::Done, None));
+    (issue, task)
 }
 
 #[test]
@@ -1557,5 +1645,885 @@ fn fault_order_is_that_of_the_design_table() {
             "Public surface, item 1: unknown field \"bogus\": fields are surface, files, codes, fronts, dialects.",
             "Public surface, item 1: files is empty.",
         ]
+    );
+}
+
+#[test]
+fn sn_026_path_norm() {
+    let (mut test, issue) = suite("tool", true);
+    let user = code_author(&mut test, &issue);
+    put_result(
+        &mut test,
+        &issue,
+        "Public surface:\n- files: ./crates//x, crates/x | fronts: run | dialects: MF\n",
+    );
+    test.done(&user, sub(&format!("{issue}-2")));
+    let rows = table(&test, "surface_notice");
+    assert_eq!(list(&rows[0], "paths"), vec!["crates/x"]);
+}
+
+#[test]
+fn sn_047_dialect_version() {
+    let (mut test, issue) = suite("tool", true);
+    let user = code_author(&mut test, &issue);
+    put_result(
+        &mut test,
+        &issue,
+        "Public surface:\n- files: crates/x | fronts: run | dialects: mf:VC-9.0, fujitsu\n",
+    );
+    test.done(&user, sub(&format!("{issue}-2")));
+    let rows = table(&test, "surface_notice");
+    assert_eq!(list(&rows[0], "dialects"), vec!["MF:VC-9.0", "FUJITSU"]);
+}
+
+#[test]
+fn sn_128_move_handover_done() {
+    let (mut test, issue) = suite("one", true);
+    let task = format!("{issue}-1");
+    let author = test.done("pm", dispatch_as(&task, "runtime-engineer")).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&author, start(&task));
+    put_result(
+        &mut test,
+        &issue,
+        "Public surface:\n- files: crates/x | fronts: run | dialects: MF\n",
+    );
+    let at = test.now.load(Ordering::SeqCst);
+    let moved = test.done(
+        "human",
+        Request::Move {
+            task: task.clone(),
+            by: from(json!({ "transition": "submit", "what": "done" })),
+        },
+    );
+    assert_eq!(moved.more["notices"], 1);
+    assert_eq!(test.item(&task, &[])["state"], "done");
+    let submits = table(&test, "surface_submit");
+    assert_eq!(submits.len(), 1);
+    assert_eq!(submits[0]["state"], "accepted");
+    assert_eq!(submits[0]["at"], json!(at));
+    assert_eq!(submits[0]["accepted"], json!(at));
+    let notices = table(&test, "surface_notice");
+    assert_eq!(notices.len(), 1);
+    let reader = test.store.reader().unwrap();
+    let shown = &reader
+        .notices(&Default::default(), &around(&test))
+        .unwrap()
+        .notices[0];
+    assert_eq!(shown.accepted, Some(at));
+}
+
+#[test]
+fn sn_132_skip_supersedes() {
+    let (mut test, issue) = suite("tool", true);
+    let user = code_author(&mut test, &issue);
+    let task = format!("{issue}-2");
+    put_result(
+        &mut test,
+        &issue,
+        "Public surface:\n- files: crates/x | fronts: run | dialects: MF\n",
+    );
+    test.done(&user, sub(&task));
+    assert_eq!(table(&test, "surface_submit")[0]["state"], "pending");
+    test.done(
+        "human",
+        Request::Skip {
+            task: task.clone(),
+            why: "not needed".into(),
+        },
+    );
+    assert_eq!(test.item(&task, &[])["state"], "skipped");
+    assert_eq!(table(&test, "surface_submit")[0]["state"], "superseded");
+    let reader = test.store.reader().unwrap();
+    assert!(
+        reader
+            .notices(&Default::default(), &around(&test))
+            .unwrap()
+            .notices
+            .is_empty()
+    );
+    let q = pm_api::notices::SurfaceNoticesQuestion {
+        state: Some("superseded".into()),
+        ..Default::default()
+    };
+    assert_eq!(reader.notices(&q, &around(&test)).unwrap().notices.len(), 1);
+}
+
+#[test]
+fn sn_133_open_after() {
+    let (mut test, issue) = suite("tool", true);
+    let user = code_author(&mut test, &issue);
+    let code = format!("{issue}-2");
+    let design = format!("{issue}-1");
+    put_result(
+        &mut test,
+        &issue,
+        "Public surface:\n- files: crates/x | fronts: run | dialects: MF\n",
+    );
+    test.done(&user, sub(&code));
+    assert_eq!(test.states(&issue), "done review todo");
+    assert_eq!(table(&test, "surface_submit")[0]["state"], "pending");
+    // Opening the earlier task again runs open_after: the later task in review goes to todo and its pending submit is superseded.
+    test.done(
+        "pm",
+        Request::Reopen {
+            task: design.clone(),
+            why: "again".into(),
+        },
+    );
+    assert_eq!(test.states(&issue), "returned todo todo");
+    assert_eq!(table(&test, "surface_submit")[0]["state"], "superseded");
+    // The earlier task is submitted again and stays in review while the later one is todo.
+    let designer = test
+        .done("pm", dispatch_as(&design, "internal-designer"))
+        .more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&designer, start(&design));
+    test.done(&designer, sub(&design));
+    assert_eq!(test.states(&issue), "review todo todo");
+}
+
+#[test]
+fn sn_135_blocked_keeps() {
+    let (mut test, issue) = suite("tool", true);
+    let user = code_author(&mut test, &issue);
+    let code = format!("{issue}-2");
+    put_result(
+        &mut test,
+        &issue,
+        "Public surface:\n- files: crates/x | fronts: run | dialects: MF\n",
+    );
+    test.done(&user, sub(&code));
+    test.done(
+        "pm",
+        Request::SetState {
+            item: issue.clone(),
+            to: IssueState::Blocked,
+            why: Some("waits for a page".into()),
+            until: None,
+        },
+    );
+    assert_eq!(test.states(&issue), "done review todo");
+    assert_eq!(table(&test, "surface_submit")[0]["state"], "pending");
+}
+
+#[test]
+fn sn_136_setmode_done() {
+    let (mut test, issue) = suite("reviewed", true);
+    let code = format!("{issue}-1");
+    let user = test.done("pm", dispatch_as(&code, "runtime-engineer")).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&user, start(&code));
+    put_result(
+        &mut test,
+        &issue,
+        "Public surface:\n- files: crates/x | fronts: run | dialects: MF\n",
+    );
+    test.done(&user, sub(&code));
+    // An imported ledger can have an issue in merge-queue while a task is still in review: set that state directly.
+    {
+        let db = rusqlite::Connection::open(&test.path).unwrap();
+        db.execute(
+            "UPDATE item SET state = 'merge-queue' WHERE id = ?1",
+            [issue.as_str()],
+        )
+        .unwrap();
+    }
+    test.done("human", Request::SetMode { mode: Mode::Mirror });
+    let submit_state = |test: &Test| -> String {
+        test.store
+            .reader()
+            .unwrap()
+            .connection()
+            .query_row(
+                "SELECT state FROM surface_submit ORDER BY number DESC LIMIT 1",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap()
+    };
+    assert_eq!(submit_state(&test), "pending");
+    // The switch back to the service rules the tasks done by the word of the PM (done_by_the_word) through Tx::set_item.
+    test.done(
+        "human",
+        Request::SetMode {
+            mode: Mode::Service,
+        },
+    );
+    assert_eq!(test.item(&code, &[])["state"], "done");
+    assert_eq!(submit_state(&test), "superseded");
+}
+
+#[test]
+fn sn_137_give_up() {
+    let (mut test, issue) = suite("tool", true);
+    let user = code_author(&mut test, &issue);
+    let code = format!("{issue}-2");
+    put_result(
+        &mut test,
+        &issue,
+        "Public surface:\n- files: crates/x | fronts: run | dialects: MF\n",
+    );
+    test.done(&user, sub(&code));
+    let reviewer = test.done("pm", dispatch(&code)).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&reviewer, pass(&code));
+    // The unit task, also passed, so the issue is through.
+    let unit = format!("{issue}-3");
+    let uauthor = test.done("pm", dispatch_as(&unit, "runtime-engineer")).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&uauthor, start(&unit));
+    test.done(&uauthor, sub(&unit));
+    let ureviewer = test.done("pm", dispatch(&unit)).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&ureviewer, pass(&unit));
+    test.done(
+        "pm",
+        Request::SetState {
+            item: issue.clone(),
+            to: IssueState::MergeQueue,
+            why: None,
+            until: None,
+        },
+    );
+    test.done(
+        "pm",
+        Request::Join {
+            issue: issue.clone(),
+            commit: "abc".into(),
+        },
+    );
+    let delivery = test
+        .done(
+            "pm",
+            Request::OpenDelivery {
+                open: OpenDelivery::default(),
+            },
+        )
+        .id;
+    // Open the code task again and submit it: again in review with a pending submit, the delivery still carrying the issue.
+    test.done(
+        "pm",
+        Request::Reopen {
+            task: code.clone(),
+            why: "again".into(),
+        },
+    );
+    let again = test.done("pm", dispatch_as(&code, "runtime-engineer")).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&again, start(&code));
+    let submitted = test.done(&again, sub(&code));
+    assert_eq!(submitted.more["notices"], 1);
+    let before = test.states(&issue);
+    assert_eq!(before, "done review todo");
+    let last = table(&test, "surface_submit").pop().unwrap();
+    assert_eq!(last["state"], "pending");
+    test.done(
+        "pm",
+        Request::GiveUpDelivery {
+            delivery,
+            why: "the machine is gone".into(),
+        },
+    );
+    assert_eq!(test.states(&issue), before);
+    let last = table(&test, "surface_submit").pop().unwrap();
+    assert_eq!(last["state"], "pending");
+    let reader = test.store.reader().unwrap();
+    let pending = reader
+        .notices(
+            &pm_api::notices::SurfaceNoticesQuestion {
+                state: Some("pending".into()),
+                ..Default::default()
+            },
+            &around(&test),
+        )
+        .unwrap();
+    assert_eq!(pending.notices.len(), 1);
+}
+
+#[test]
+fn sn_138_same_round_resubmit() {
+    let (mut test, issue) = suite("tool", true);
+    let user = code_author(&mut test, &issue);
+    let task = format!("{issue}-2");
+    put_result(
+        &mut test,
+        &issue,
+        "Public surface:\n- files: crates/x | fronts: run | dialects: MF\n",
+    );
+    test.done(&user, sub(&task));
+    test.done(
+        "human",
+        Request::Skip {
+            task: task.clone(),
+            why: "not needed".into(),
+        },
+    );
+    test.done(
+        "human",
+        Request::Move {
+            task: task.clone(),
+            by: from(json!({ "transition": "take_back", "why": "back in" })),
+        },
+    );
+    assert_eq!(test.item(&task, &[])["state"], "todo");
+    let user = test.done("pm", dispatch_as(&task, "runtime-engineer")).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&user, start(&task));
+    let done = test.done(&user, sub(&task));
+    assert_eq!(done.more["notices"], 1);
+    assert_eq!(test.item(&task, &[])["state"], "review");
+    let submits = table(&test, "surface_submit");
+    assert_eq!(submits.len(), 2);
+    assert_eq!(
+        submits
+            .iter()
+            .map(|s| s["state"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        ["superseded", "pending"]
+    );
+    assert_eq!(
+        submits
+            .iter()
+            .map(|s| s["round"].as_i64().unwrap())
+            .collect::<Vec<_>>(),
+        [1, 1]
+    );
+    assert_eq!(submits[0]["result_version"], submits[1]["result_version"]);
+    assert_eq!(submits[0]["result_line"], submits[1]["result_line"]);
+    assert_eq!(
+        submits.iter().filter(|s| s["state"] == "pending").count(),
+        1
+    );
+}
+
+#[test]
+fn sn_090_not_accepted_excluded() {
+    let (mut test, issue) = suite("tool", true);
+    let _ = code_author(&mut test, &issue);
+    let code = format!("{issue}-2");
+    // Pending: a tool issue whose code task was submitted and not passed.
+    test.member("runtime-engineer");
+    let pending_issue = test
+        .done(
+            "pm",
+            new_issue(json!({ "title": "Pending", "template": "tool" })),
+        )
+        .id;
+    test.done(
+        "pm",
+        set(&pending_issue, json!({ "version": 1, "estimate_h": 4 })),
+    );
+    test.done("pm", claim(&pending_issue, "tools/pm/**"));
+    test.done(
+        "pm",
+        Request::Waive {
+            item: pending_issue.clone(),
+            rule: Code::ClaimOverlap,
+            why: "test".into(),
+        },
+    );
+    let p_user = code_author(&mut test, &pending_issue);
+    let p_task = format!("{pending_issue}-2");
+    put_result(
+        &mut test,
+        &pending_issue,
+        "Public surface:\n- files: tools/pm/core/pending.rs | fronts: run | dialects: MF\n",
+    );
+    test.done(&p_user, sub(&p_task));
+    // Superseded: submitted, then returned while pending.
+    test.member("runtime-engineer");
+    let sup_issue = test
+        .done(
+            "pm",
+            new_issue(json!({ "title": "Superseded", "template": "tool" })),
+        )
+        .id;
+    test.done(
+        "pm",
+        set(&sup_issue, json!({ "version": 1, "estimate_h": 4 })),
+    );
+    test.done("pm", claim(&sup_issue, "tools/pm/**"));
+    test.done(
+        "pm",
+        Request::Waive {
+            item: sup_issue.clone(),
+            rule: Code::ClaimOverlap,
+            why: "test".into(),
+        },
+    );
+    let s_user = code_author(&mut test, &sup_issue);
+    let s_task = format!("{sup_issue}-2");
+    put_result(
+        &mut test,
+        &sup_issue,
+        "Public surface:\n- files: tools/pm/core/superseded.rs | fronts: run | dialects: MF\n",
+    );
+    test.done(&s_user, sub(&s_task));
+    let s_reviewer = test.done("pm", dispatch(&s_task)).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&s_reviewer, give_back(&s_task, None));
+    // Accepted.
+    let (_, a_task) = solo_accepted(
+        &mut test,
+        "Accepted",
+        "tools/pm/**",
+        "tools/pm/core/accepted.rs",
+    );
+    let (notices, more) =
+        pm_core::surface::relevant_conn(test.store.reader().unwrap().connection(), &code).unwrap();
+    assert_eq!((notices.len(), more), (1, 0));
+    assert_eq!(notices[0].task, a_task);
+    assert_eq!(notices[0].files, vec!["tools/pm/core/accepted.rs"]);
+}
+
+#[test]
+fn sn_091_no_claims() {
+    let (mut test, _issue) = suite("tool", true);
+    solo_accepted(&mut test, "Accepted", "tools/pm/**", "tools/pm/core/a.rs");
+    let bare = test
+        .done(
+            "pm",
+            new_issue(json!({ "title": "Bare", "template": "tool" })),
+        )
+        .id;
+    let task = format!("{bare}-2");
+    let (notices, more) =
+        pm_core::surface::relevant_conn(test.store.reader().unwrap().connection(), &task).unwrap();
+    assert!(notices.is_empty());
+    assert_eq!(more, 0);
+    let page = test.screen(|r, a| r.issue(&bare, a));
+    assert!(page.relevant_notices.is_empty());
+}
+
+#[test]
+fn sn_095_duty() {
+    let (mut test, issue) = suite("tool", true);
+    solo_accepted(&mut test, "One", "tools/pm/**", "tools/pm/core/a.rs");
+    solo_accepted(&mut test, "Two", "tools/pm/**", "tools/pm/core/b.rs");
+    let reader = test.store.reader().unwrap();
+    let conn = reader.connection();
+    let (code, more_code) = pm_core::surface::relevant_conn(conn, &format!("{issue}-2")).unwrap();
+    let (unit, more_unit) = pm_core::surface::relevant_conn(conn, &format!("{issue}-3")).unwrap();
+    assert_eq!(code.len(), 2);
+    assert_eq!(more_code, 0);
+    assert_eq!(unit.len(), 2);
+    assert_eq!(more_unit, 0);
+    assert_eq!(
+        unit.iter().map(|n| n.number).collect::<Vec<_>>(),
+        code.iter().map(|n| n.number).collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn sn_096_sn_146_dispatch_cap_and_term() {
+    let mut test = Test::new();
+    for text in [WRITTEN, SOLO, TWIN, ONE, REVIEWED] {
+        test.done("server", Request::LoadTemplate { text: text.into() });
+    }
+    test.done(
+        "server",
+        Request::LoadSurfaces {
+            text: CATALOG.into(),
+        },
+    );
+    let issue = test
+        .done(
+            "pm",
+            new_issue(json!({ "title": "Main", "template": "tool" })),
+        )
+        .id;
+    test.done("pm", set(&issue, json!({ "version": 1, "estimate_h": 4 })));
+    // zzz first, tools/pm second: the term is the first by ORDER BY pattern, not by insertion.
+    test.done("pm", claim(&issue, "zzz/**"));
+    test.done("pm", claim(&issue, "tools/pm/**"));
+    test.done(
+        "pm",
+        Request::Waive {
+            item: issue.clone(),
+            rule: Code::ClaimOverlap,
+            why: "test".into(),
+        },
+    );
+    design_passed(&mut test, &issue);
+    // Another issue's two written tasks make 20 + 2 accepted notices matching tools/pm/**.
+    let other = test
+        .done(
+            "pm",
+            new_issue(json!({ "title": "Other", "template": "twin" })),
+        )
+        .id;
+    test.done("pm", set(&other, json!({ "version": 1, "estimate_h": 4 })));
+    test.done("pm", claim(&other, "tools/pm/**"));
+    for (suffix, count) in [("1", 20), ("2", 2)] {
+        let task = format!("{other}-{suffix}");
+        let author = test.done("pm", dispatch_as(&task, "runtime-engineer")).more["user"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        test.done(&author, start(&task));
+        let items: String = (0..count)
+            .map(|i| format!("- files: tools/pm/core/f{i}.rs | fronts: run | dialects: MF\n"))
+            .collect();
+        put_result(&mut test, &other, &format!("Public surface:\n{items}"));
+        test.done(&author, sub(&task));
+    }
+    assert_eq!(table(&test, "surface_notice").len(), 22);
+    let code = format!("{issue}-2");
+    let answer = test.done("pm", dispatch_as(&code, "runtime-engineer"));
+    let notices = answer.more["notices"].as_array().unwrap();
+    assert_eq!(notices.len(), 20);
+    assert_eq!(notices[0]["number"], 22);
+    assert_eq!(answer.more["notices_more"], 2);
+    assert_eq!(answer.more["notices_term"], "tools/pm/**");
+}
+
+#[test]
+fn sn_098_not_pending() {
+    let (mut test, issue) = suite("tool", true);
+    let design = format!("{issue}-1");
+    let designer = test
+        .done("pm", dispatch_as(&design, "internal-designer"))
+        .more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&designer, start(&design));
+    solo_accepted(&mut test, "Accepted", "tools/pm/**", "tools/pm/core/a.rs");
+    let wake = wake_of(&test, &[]);
+    assert!(
+        lines_of(&wake).iter().all(|l| l["kind"] != "SURFACE"),
+        "{wake}"
+    );
+}
+
+#[test]
+fn sn_099_no_match() {
+    let (mut test, issue) = suite("tool", true);
+    test.done(
+        "pm",
+        Request::RemoveClaim {
+            item: issue.clone(),
+            pattern: "tools/pm/**".into(),
+        },
+    );
+    test.done("pm", claim(&issue, "crates/x/**"));
+    let user = code_author(&mut test, &issue);
+    let code = format!("{issue}-2");
+    put_result(
+        &mut test,
+        &issue,
+        "Public surface:\n- files: crates/x/a.rs | fronts: run | dialects: MF\n",
+    );
+    test.done(&user, sub(&code));
+    solo_accepted(&mut test, "Other", "docs/**", "docs/a.md");
+    let wake = wake_of(&test, &[]);
+    let lines = lines_of(&wake);
+    assert!(
+        lines
+            .iter()
+            .any(|l| l["kind"] == "REVIEW" && l["item"] == code.as_str()),
+        "{wake}"
+    );
+    assert!(lines.iter().all(|l| l["kind"] != "SURFACE"), "{wake}");
+}
+
+#[test]
+fn sn_100_wake_many() {
+    let (mut test, issue) = suite("tool", true);
+    design_passed(&mut test, &issue);
+    solo_accepted(&mut test, "One", "tools/pm/**", "tools/pm/core/f1.rs");
+    solo_accepted(&mut test, "Two", "tools/pm/**", "tools/pm/core/f2.rs");
+    let (_, newest) = solo_accepted(&mut test, "Three", "tools/pm/**", "tools/pm/core/f3.rs");
+    let wake = wake_of(&test, &[]);
+    let lines = lines_of(&wake);
+    let nobody = lines
+        .iter()
+        .find(|l| l["kind"] == "NOBODY")
+        .unwrap_or_else(|| panic!("{wake}"));
+    assert_eq!(nobody["item"], format!("{issue}-2"));
+    let surface: Vec<_> = lines.iter().filter(|l| l["kind"] == "SURFACE").collect();
+    assert_eq!(surface.len(), 1, "{wake}");
+    let s = surface[0];
+    assert_eq!(s["item"], format!("{issue}-2"));
+    assert_eq!(s["key"], "code");
+    assert!(s["since"].as_i64().is_some());
+    assert_eq!(
+        s["text"],
+        format!(
+            "{newest} changed what you claim (tools/pm/core/f3.rs) and 2 more: name them in the brief (pm notices tools/pm/core/f3.rs)"
+        )
+    );
+}
+
+#[test]
+fn sn_101_pending_not_woken() {
+    let (mut test, issue) = suite("tool", true);
+    design_passed(&mut test, &issue);
+    test.member("runtime-engineer");
+    let other = test
+        .done(
+            "pm",
+            new_issue(json!({ "title": "Pending", "template": "tool" })),
+        )
+        .id;
+    test.done("pm", set(&other, json!({ "version": 1, "estimate_h": 4 })));
+    test.done("pm", claim(&other, "tools/pm/**"));
+    test.done(
+        "pm",
+        Request::Waive {
+            item: other.clone(),
+            rule: Code::ClaimOverlap,
+            why: "test".into(),
+        },
+    );
+    let user = code_author(&mut test, &other);
+    let task = format!("{other}-2");
+    put_result(
+        &mut test,
+        &other,
+        "Public surface:\n- files: tools/pm/core/a.rs | fronts: run | dialects: MF\n",
+    );
+    test.done(&user, sub(&task));
+    let wake = wake_of(&test, &[]);
+    let lines = lines_of(&wake);
+    assert!(
+        lines
+            .iter()
+            .any(|l| l["kind"] == "NOBODY" && l["item"] == format!("{issue}-2")),
+        "{wake}"
+    );
+    assert!(lines.iter().all(|l| l["kind"] != "SURFACE"), "{wake}");
+}
+
+#[test]
+fn sn_102_own_not_woken() {
+    let (mut test, issue) = suite("tool", true);
+    let user = code_author(&mut test, &issue);
+    let code = format!("{issue}-2");
+    put_result(
+        &mut test,
+        &issue,
+        "Public surface:\n- files: tools/pm/core/a.rs | fronts: run | dialects: MF\n",
+    );
+    test.done(&user, sub(&code));
+    let reviewer = test.done("pm", dispatch(&code)).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&reviewer, pass(&code));
+    test.done(
+        "pm",
+        Request::Reopen {
+            task: code.clone(),
+            why: "again".into(),
+        },
+    );
+    let wake = wake_of(&test, &[]);
+    let lines = lines_of(&wake);
+    assert!(
+        lines
+            .iter()
+            .any(|l| l["kind"] == "RETURNED" && l["item"] == code.as_str()),
+        "{wake}"
+    );
+    assert!(lines.iter().all(|l| l["kind"] != "SURFACE"), "{wake}");
+}
+
+#[test]
+fn sn_103_wake_order() {
+    let source = include_str!("../src/wake.rs");
+    let begin = source.find("const KINDS").unwrap();
+    let end = source[begin..].find("];").unwrap() + begin + 2;
+    let decl = &source[begin..end];
+    assert!(decl.starts_with("const KINDS: [&str; 30] = ["), "{decl}");
+    let kinds: Vec<&str> = decl
+        .split('"')
+        .enumerate()
+        .filter(|(i, _)| i % 2 == 1)
+        .map(|(_, s)| s)
+        .collect();
+    assert_eq!(kinds.len(), 30, "{kinds:?}");
+    let pos = |k: &str| {
+        kinds
+            .iter()
+            .position(|x| *x == k)
+            .unwrap_or_else(|| panic!("{k} in {kinds:?}"))
+    };
+    assert_eq!(pos("SURFACES"), pos("WORKFLOW") + 1);
+    assert_eq!(pos("SURFACE"), pos("NOBODY") + 1);
+    assert_eq!(pos("SURFACE") + 1, pos("CLOSE"));
+    // The lines follow that order: WORKFLOW before SURFACES, NOBODY before SURFACE before CLOSE.
+    let (mut test, issue) = suite("tool", true);
+    design_passed(&mut test, &issue);
+    solo_accepted(&mut test, "Notice", "tools/pm/**", "tools/pm/core/a.rs");
+    let close = test
+        .done(
+            "pm",
+            new_issue(json!({ "title": "Close", "template": "tool" })),
+        )
+        .id;
+    test.done("pm", set(&close, json!({ "version": 1, "estimate_h": 4 })));
+    test.done("pm", claim(&close, "crates/close/**"));
+    let c_user = code_author(&mut test, &close);
+    let c_code = format!("{close}-2");
+    put_result(&mut test, &close, "Public surface: none\n");
+    test.done(&c_user, sub(&c_code));
+    let c_reviewer = test.done("pm", dispatch(&c_code)).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&c_reviewer, pass(&c_code));
+    let c_unit = format!("{close}-3");
+    let c_author = test
+        .done("pm", dispatch_as(&c_unit, "runtime-engineer"))
+        .more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&c_author, start(&c_unit));
+    test.done(&c_author, sub(&c_unit));
+    let c_reviewer = test.done("pm", dispatch(&c_unit)).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&c_reviewer, pass(&c_unit));
+    let wake = wake_of(
+        &test,
+        &[
+            (
+                "SURFACES",
+                "design/interfaces.tsv:1: no column consumers. The one before stays in force"
+                    .into(),
+            ),
+            (
+                "WORKFLOW",
+                "workflow.toml, line 1: a label is empty. The one before stays in force".into(),
+            ),
+        ],
+    );
+    let lines = lines_of(&wake);
+    let kinds_of: Vec<&str> = lines.iter().map(|l| l["kind"].as_str().unwrap()).collect();
+    let at = |k: &str| {
+        kinds_of
+            .iter()
+            .position(|x| *x == k)
+            .unwrap_or_else(|| panic!("{k} in {kinds_of:?}"))
+    };
+    assert_eq!(at("SURFACES"), at("WORKFLOW") + 1, "{kinds_of:?}");
+    assert_eq!(at("SURFACE"), at("NOBODY") + 1, "{kinds_of:?}");
+    assert!(at("SURFACE") < at("CLOSE"), "{kinds_of:?}");
+}
+
+#[test]
+fn sn_144_wake_returned_not_told() {
+    let (mut test, issue) = suite("tool", true);
+    let author = code_author(&mut test, &issue);
+    let code = format!("{issue}-2");
+    put_result(
+        &mut test,
+        &issue,
+        "Public surface:\n- files: tools/pm/core/own.rs | fronts: run | dialects: MF\n",
+    );
+    test.done(&author, sub(&code));
+    let (_, other_task) = solo_accepted(&mut test, "Other", "tools/pm/**", "tools/pm/core/a.rs");
+    let reviewer = test.done("pm", dispatch(&code)).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&reviewer, give_back(&code, None));
+    test.agent_ends(&author);
+    let wake = wake_of(&test, &[]);
+    let lines = lines_of(&wake);
+    let returned = lines
+        .iter()
+        .find(|l| l["kind"] == "RETURNED" && l["item"] == code.as_str())
+        .unwrap_or_else(|| panic!("{wake}"));
+    assert!(
+        returned["text"]
+            .as_str()
+            .unwrap()
+            .contains("was not told of the return"),
+        "{returned}"
+    );
+    let surface: Vec<_> = lines.iter().filter(|l| l["kind"] == "SURFACE").collect();
+    assert_eq!(surface.len(), 1, "{wake}");
+    assert_eq!(surface[0]["item"], code.as_str());
+    assert_eq!(surface[0]["key"], "code");
+    assert!(surface[0]["since"].as_i64().is_some());
+    assert_eq!(
+        surface[0]["text"],
+        format!(
+            "{other_task} changed what you claim (tools/pm/core/a.rs; run; MF; 1a2b3c4d5e): name it in the brief (pm notices tools/pm/core/a.rs)"
+        )
+    );
+}
+
+#[test]
+fn sn_145_wake_returned_nobody() {
+    let (mut test, issue) = suite("tool", true);
+    let user = code_author(&mut test, &issue);
+    let code = format!("{issue}-2");
+    put_result(
+        &mut test,
+        &issue,
+        "Public surface:\n- files: tools/pm/core/own.rs | fronts: run | dialects: MF\n",
+    );
+    test.done(&user, sub(&code));
+    let (_, _first) = solo_accepted(&mut test, "One", "tools/pm/**", "tools/pm/core/a.rs");
+    let (_, newest) = solo_accepted(&mut test, "Two", "tools/pm/**", "tools/pm/core/b.rs");
+    let reviewer = test.done("pm", dispatch(&code)).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&reviewer, give_back(&code, None));
+    test.done(
+        "pm",
+        Request::Withdraw {
+            task: code.clone(),
+            user: None,
+            why: Some("nobody".into()),
+        },
+    );
+    let wake = wake_of(&test, &[]);
+    let lines = lines_of(&wake);
+    let returned = lines
+        .iter()
+        .find(|l| l["kind"] == "RETURNED" && l["item"] == code.as_str())
+        .unwrap_or_else(|| panic!("{wake}"));
+    assert!(
+        returned["text"]
+            .as_str()
+            .unwrap()
+            .contains("returns, nobody at it"),
+        "{returned}"
+    );
+    let surface: Vec<_> = lines.iter().filter(|l| l["kind"] == "SURFACE").collect();
+    assert_eq!(surface.len(), 1, "{wake}");
+    assert_eq!(surface[0]["item"], code.as_str());
+    assert_eq!(surface[0]["key"], "code");
+    assert_eq!(
+        surface[0]["text"],
+        format!(
+            "{newest} changed what you claim (tools/pm/core/b.rs) and 1 more: name them in the brief (pm notices tools/pm/core/b.rs)"
+        )
     );
 }

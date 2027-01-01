@@ -384,6 +384,132 @@ fn show_delivery_block() {
 }
 
 #[test]
+fn brief_no_task() {
+    let world = World::new();
+    let pm = token_of(&world.done("hello pm"));
+    let out = world.done(&format!("-t {pm} brief"));
+    let lines: Vec<&str> = out.lines().collect();
+    assert_eq!(lines.len(), 3, "{out}");
+    assert_eq!(lines[2], "You have no task now.");
+    assert!(!out.contains("Public-surface notices"), "{out}");
+}
+
+#[test]
+fn empty_messages_and_fields() {
+    let world = World::new();
+    for (args, want) in [
+        (vec!["notices"], "No surface notices yet."),
+        (vec!["notices", "nope"], "No surface notice matches nope."),
+        (vec!["notices", "a", "b"], "No surface notice matches a b."),
+        (
+            vec!["notices", "--state", "pending"],
+            "No surface notice matches.",
+        ),
+        (
+            vec!["notices", "--task", "T0001-2"],
+            "No surface notice matches.",
+        ),
+    ] {
+        let (code, out, err) = world.run(&args);
+        assert_eq!((code, out.trim()), (0, want), "{args:?}: {err}");
+    }
+    // `fronts: all` expands to the seven fronts and `dialects: all` prints all (SN-163).
+    let pm = token_of(&world.done("hello pm"));
+    let issue = new_issue(&world, &pm, "All", "tools/pm/**");
+    let author = code_author(&world, &pm, &issue);
+    world.done_args(
+        &[
+            "-t",
+            &author,
+            "result",
+            "Public surface:\n- files: tools/pm/core/a.rs | fronts: all | dialects: all\n",
+        ],
+        "",
+    );
+    world.done(&format!("-t {author} submit \"x\" --commit 1a2b3c4d5e"));
+    let reviewer = token_of(&world.done(&format!("-t {pm} dispatch {issue}-2")));
+    world.done(&format!("-t {reviewer} pass \"ok\""));
+    let (code, out, err) = world.run(&["notices"]);
+    assert_eq!(code, 0, "{out}{err}");
+    let lines: Vec<&str> = out.lines().collect();
+    assert_eq!(lines.len(), 2, "{out}");
+    assert!(
+        lines[0].starts_with(&format!(
+            "#1 {issue}-2 accepted tools/pm/core/a.rs · run, compiled, java, check, lint, graph, format · all · 1a2b3c4d5e · runtime-a · "
+        )),
+        "{}",
+        lines[0]
+    );
+    assert_eq!(lines[1], "  files: tools/pm/core/a.rs");
+}
+
+#[test]
+fn dispatch_lines() {
+    let world = World::new();
+    let pm = token_of(&world.done("hello pm"));
+    // 20 + 2 accepted notices from two quick issues, both matching tools/pm/**.
+    for (title, count) in [("Many", 20usize), ("Few", 2)] {
+        let issue = world
+            .done(&format!("-t {pm} new {title} --template quick --brief Do"))
+            .split_whitespace()
+            .next()
+            .unwrap()
+            .to_owned();
+        world.done(&format!(
+            "-t {pm} set {issue} estimate_h=4 claims=other/{}/**",
+            title.to_lowercase()
+        ));
+        let a = token_of(&world.done(&format!(
+            "-t {pm} dispatch {issue}-1 --role runtime-engineer"
+        )));
+        world.done(&format!("-t {a} start"));
+        let items: String = (0..count)
+            .map(|i| format!("- files: tools/pm/core/f{i}.rs | fronts: run | dialects: MF\n"))
+            .collect();
+        let text = format!("Public surface:\n{items}");
+        world.done_args(&["-t", &a, "result", &text], "");
+        world.done(&format!("-t {a} submit \"x\" --commit 1a2b3c4d5e"));
+    }
+    let target = world
+        .done(&format!("-t {pm} new Target --template tool --brief Do"))
+        .split_whitespace()
+        .next()
+        .unwrap()
+        .to_owned();
+    // zzz first, tools/pm second: the term is the first by ORDER BY pattern (SN-146).
+    world.done(&format!(
+        "-t {pm} set {target} estimate_h=4 claims=zzz/**,tools/pm/**"
+    ));
+    world.done(&format!("-t {pm} waive {target} claim_overlap --why test"));
+    let dispatched = world.done(&format!(
+        "-t {pm} dispatch {target}-1 --role internal-designer"
+    ));
+    let lines: Vec<&str> = dispatched.lines().collect();
+    assert!(
+        lines[0].starts_with(&format!("{target}-1 → ")),
+        "{dispatched}"
+    );
+    assert!(
+        lines[1].starts_with("first line for its agent: "),
+        "{dispatched}"
+    );
+    assert_eq!(
+        lines[2],
+        format!("Notices for {target}-1 (they changed what it claims; name them in its brief):")
+    );
+    assert_eq!(lines.len(), 3 + 20 * 2 + 1, "{dispatched}");
+    assert!(lines[3].starts_with("  #22 "), "{}", lines[3]);
+    assert_eq!(lines.last().unwrap(), &"  … 2 more: pm notices tools/pm/**");
+    let token = token_of(&dispatched);
+    let brief = world.done(&format!("-t {token} brief"));
+    assert!(brief.contains("## Public-surface notices (22)"), "{brief}");
+    assert!(
+        brief.contains("  … 2 more: pm notices tools/pm/**"),
+        "{brief}"
+    );
+}
+
+#[test]
 fn notices_paging_keeps_after_in_place() {
     let world = World::new();
     let pm = token_of(&world.done("hello pm"));

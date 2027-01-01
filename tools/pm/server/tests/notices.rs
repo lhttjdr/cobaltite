@@ -346,6 +346,50 @@ async fn try_submit_and_submit_lines() {
 }
 
 #[actix_web::test]
+async fn try_invalid() {
+    let client = Client::new();
+    let pm = client.pm().await;
+    let issue = client.make_issue(&pm, "Try invalid", "tools/pm/**").await;
+    let author = client.code_author(&pm, &issue).await;
+    let task = format!("{issue}-2");
+    client
+        .put_result(
+            &issue,
+            "Public surface:\n- files: tools/pm/core/a.rs | fronts: analysis | dialects: MF\n- files: crates/x | fronts: run\n",
+        )
+        .await;
+    let before = client.get("/api/health").await.1["change"].clone();
+    let (status, answer) = client
+        .with(
+            &author,
+            Method::POST,
+            &format!("/api/tasks/{task}/submit/try"),
+            json!({ "what": "x" }),
+        )
+        .await;
+    assert_eq!(status, 200, "{answer}");
+    let faults = json!([
+        "Public surface, item 1: fronts has \"analysis\": write run, compiled, java, check, lint, graph, format, all or none.",
+        "Public surface, item 2: dialects is missing: write all, none, or the dialects the change touches."
+    ]);
+    assert_eq!(answer["missing"], faults);
+    assert_eq!(client.get("/api/health").await.1["change"], before);
+    let (status, refused) = client
+        .with(
+            &author,
+            Method::POST,
+            &format!("/api/tasks/{task}/submit"),
+            json!({ "what": "x", "commits": ["1a2b3c4d5e"] }),
+        )
+        .await;
+    assert_eq!(status, 422);
+    assert_eq!(refused["error"], "surface_invalid");
+    assert_eq!(refused["message"], format!("{task} is not handed over:"));
+    assert_eq!(refused["details"], faults);
+    assert_eq!(client.get("/api/health").await.1["change"], before);
+}
+
+#[actix_web::test]
 async fn move_submit_refused_and_pass() {
     let client = Client::new();
     let pm = client.pm().await;
@@ -541,6 +585,14 @@ async fn notices_query_filters_and_errors() {
 async fn brief_dispatch_and_relevance() {
     let client = Client::new();
     let pm = client.pm().await;
+    // A brief without a task has no notices keys (SN-093).
+    let (status, no_task) = client
+        .ask(Some(&pm), false, Method::GET, "/api/brief", Value::Null)
+        .await;
+    assert_eq!(status, 200, "{no_task}");
+    for key in ["notices", "notices_more", "notices_term"] {
+        assert!(no_task.get(key).is_none(), "{key} in {no_task}");
+    }
     // Issue T0001 with a notice about tools/pm/core/changed.rs, accepted by a pass through Move.
     let first = client.make_issue(&pm, "First", "tools/pm/core/**").await;
     let a1 = client.code_author(&pm, &first).await;
